@@ -60,6 +60,10 @@ public abstract class RecyclerView extends ViewGroup {
          * of its cursor, which is the one thing about a post that does not move when the rows
          * around it are swept away.
          */
+        /** notifyDataSetChanged. */
+        public void t() {
+        }
+
         public long o(int position) {
             return 0L;
         }

@@ -38,11 +38,14 @@ class SuppressScreenshotNotificationFixtureTest {
             }.map(ImmutableClassDef::of)
             val context = PatchContexts.of(ExtensionDex.classes() + hosts)
             suppressScreenshotNotificationPatch.execute(context)
-            val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods
-                .single { it.origName == "suppressScreenshotNotification" }
-                .implementation!!.instructions.toList()
-            assertEquals("${build.name}: status flag set", 1, (status[0] as NarrowLiteralInstruction).narrowLiteral)
-            assertEquals(Opcode.RETURN, status[1].opcode)
+            // The second switch's row comes from the same patch, whether or not Telegram's notice is found.
+            for (flag in listOf("suppressScreenshotNotification", "secureWindows")) {
+                val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods
+                    .single { it.origName == flag }
+                    .implementation!!.instructions.toList()
+                assertEquals("${build.name}: $flag set", 1, (status[0] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals(Opcode.RETURN, status[1].opcode)
+            }
             val hooked = hosts.flatMap { host ->
                 context.tgMutableClassDefBy(host.type).methods.flatMap { method ->
                     method.implementation?.instructions?.toList()?.filter { it.origRef() == SUPPRESS_HOOK }.orEmpty()

@@ -54,6 +54,7 @@ final class V2RayEditor {
                 .setNegativeButton(L10n.t("Cancel"), null)
                 .show();
         ScreenColors.dialog(dialog);
+        form.keepEdits(dialog);
         // The keyboard makes room rather than covering Save and Cancel.
         if (dialog.getWindow() != null) dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         // Set after show, so links that can't be saved keep the dialog and what was typed.

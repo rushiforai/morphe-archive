@@ -73,4 +73,24 @@ public final class AquaSettings {
     public static void attachChatPreview(View root, View anchor) {
         AquaSettingsPage.attach(root, anchor, AquaSettingsPage.FEATURE_CHAT_PREVIEW);
     }
+
+    public static void attachZCloud(View root, View anchor) {
+        AquaSettingsPage.attach(root, anchor, AquaSettingsPage.FEATURE_ZCLOUD);
+    }
+
+    public static void attachZStyle(View root, View anchor) {
+        AquaSettingsPage.attach(root, anchor, AquaSettingsPage.FEATURE_ZSTYLE);
+    }
+
+    public static void attachFoldableTwoColumn(View root, View anchor) {
+        AquaSettingsPage.attach(root, anchor, AquaSettingsPage.FEATURE_FOLDABLE_TWO_COLUMN);
+    }
+
+    public static void attachAppIcon(View root, View anchor) {
+        AquaSettingsPage.attach(root, anchor, AquaSettingsPage.FEATURE_APP_ICON);
+    }
+
+    public static void attachCallRecording(View root, View anchor) {
+        AquaSettingsPage.attach(root, anchor, AquaSettingsPage.FEATURE_CALL_RECORDING);
+    }
 }

@@ -12,7 +12,9 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.telegram.misc.extension.enableCapability
 import app.morphe.patches.telegram.misc.extension.enableStatus
+import app.morphe.patches.telegram.misc.extension.patchLog
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
@@ -44,10 +46,26 @@ val allowChatBlurPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.telegram())
     execute {
         val rating = resolveAllowChatBlur()
+        val slower = resolveSlowerPhone()
+        val refresh = resolveRefreshRate()
         // Assembled on a copy first, so a refusal leaves the app untouched.
         insertBlurAnswer(MutableMethod(ImmutableMethod.of(rating)))
+        if (slower.missing == null) slower.rehearse()
+        if (refresh.missing == null) refresh.rehearse()
         insertBlurAnswer(rating)
         enableStatus("allowChatBlur")
+        if (slower.missing == null) {
+            slower.apply()
+            enableCapability("slowerPhone")
+        } else {
+            patchLog.warning("Allow chat blur on slower phones: ${slower.missing}. The patch goes on without Treat this phone as a slower one.")
+        }
+        if (refresh.missing == null) {
+            refresh.apply()
+            enableCapability("limit60Hz")
+        } else {
+            patchLog.warning("Allow chat blur on slower phones: ${refresh.missing}. The patch goes on without Limit the screen to 60 Hz.")
+        }
     }
 }
 

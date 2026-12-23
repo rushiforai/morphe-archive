@@ -61,6 +61,8 @@ Download button on reels	Кнопка скачивания в Reels
 Download failed. Try again in a moment.	Не удалось скачать. Повторите попытку позже.
 Download feed and Watch videos	Скачивание видео из Ленты и Watch
 Save any photo	Сохранять любые фото
+Open photos at full size	Открывать фото в полном размере
+Opens photos at the biggest size Facebook has instead of about your screen's size, so you can zoom in further. Uses more data.	Открывает фото в самом большом размере, который есть у Facebook, а не примерно в размер экрана, чтобы можно было сильнее приблизить. Расходует больше трафика.
 Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest size. Off or paused, Facebook decides again.	Показывает пункт «Сохранить фото» для каждого открытого фото, даже если сохранение отключено, и сохраняет изображение в максимальном размере. Если функция выключена или приостановлена, решение снова принимает Facebook.
 Download to phone	Скачать на телефон
 Downloading	Скачивание
@@ -444,8 +446,8 @@ Hide chat list promotions	Скрывать рекламу в списке чат
 Hides the banners at the top of Chats, like the one asking you to turn on notifications.	Скрывает баннеры вверху раздела «Чаты», например предложение включить уведомления.
 # context: switch title under Chats; Meta AI is Meta's assistant and keeps its name; the button sits beside the search box at the top of Chats and on Chats' search screen
 Hide the Meta AI button in Chats	Скрывать кнопку Meta AI в чатах
-# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list
-Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The search box stays, and so do your chats with Meta AI.	Удаляет кнопку Meta AI рядом с полем поиска в разделе «Чаты», вверху списка и на экране поиска. Поле поиска и ваши чаты с Meta AI остаются.
+# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list; Muse is Meta's agent, a brand name kept as is, with a round button and a chat of its own
+Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The Muse button and chat go too. The search box stays, and so do your chats with Meta AI.	Удаляет кнопку Meta AI рядом с полем поиска в разделе «Чаты», вверху списка и на экране поиска. Кнопка и чат Muse тоже исчезают. Поле поиска и ваши чаты с Meta AI остаются.
 # context: switch title under Chats; on, Facebook's Messenger icon opens the Messenger app
 Open the Messenger app	Открывать приложение Messenger
 # context: summary of that switch; Messenger is the app's name, Chats is Facebook's own chat screen as named above
@@ -537,6 +539,15 @@ Open every reply thread	Открывать все ветки ответов
 Comments show their replies right away, so there's no View replies to tap.	Ответы под комментариями сразу отображаются, поэтому нажимать «Посмотреть ответы» не нужно.
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	Загружать все ответы в ветках
+Open missing replies on the web	Открывать недостающие ответы в веб-версии
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, right in the app. You're signed out there, so it works for public posts.	Если нажать «Посмотреть ответы», а Facebook не пришлёт ни одного, комментарий откроется на сайте Facebook прямо в приложении. Вход в аккаунт там не выполнен, поэтому это работает для общедоступных публикаций.
+Facebook sent no replies. Opened on the web.	Facebook не прислал ответов. Открыто в веб-версии.
+# context: a toast after a tap on View replies led to a post that a visitor who is not signed in may not see
+Only public posts show replies on the web.	На сайте видны ответы только к открытым постам.
+# context: a toast after View replies came up empty; Android System WebView is the name of an app in the Play Store
+No replies. Update Android System WebView.	Ответов нет. Обновите Android System WebView.
+# context: the title over Facebook's website when it opens inside the app for missing replies; the reader is not signed in on it
+Facebook's website, signed out	Сайт Facebook, без входа в аккаунт
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Открытая ветка ответов продолжает загружаться при прокрутке, поэтому нажимать «Показать больше ответов» не нужно.
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
@@ -2408,6 +2419,22 @@ Most liked	Сначала самые популярные
 Of the reels Facebook has loaded, the ones with the most reactions play first.	Сначала воспроизводятся ролики с наибольшим количеством реакций среди загруженных Facebook Reels.
 Of the reels Facebook has loaded, the newest posted play first.	Сначала воспроизводятся самые новые ролики из загруженных Facebook Reels.
 Reels order will be set to %1$s.	Порядок Reels будет изменен на %1$s.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	Порядок в группах по умолчанию
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	Группы открываются в порядке, выбранном ниже. Группа, где вы выбрали другой порядок, сохраняет ваш.
+# context: title of the list below that switch
+Group order	Порядок в группах
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	Недавние действия
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	Новые публикации
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	Группы открываются в порядке, который выбирает Facebook.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	Группы открываются с сортировкой «%1$s», если она доступна в группе.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	Порядок в группах будет изменен на %1$s.
 Cast button on feed videos	Кнопка трансляции для видео в Ленте
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	Добавляет кнопку трансляции к видео в Ленте. Она передает видео в установленное приложение для трансляции, например Web Video Caster, которое отправляет его на телевизор. В Facebook больше нет собственной функции трансляции.
 Cast this video	Транслировать это видео
@@ -2903,9 +2930,9 @@ Blocked accounts	Заблокированные аккаунты
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Заблокированные вами люди показываются без фото профиля на странице блокировки в настройках Facebook. Если страница уже открыта, откройте её заново.
 Hide Up next on videos	Скрывать «Далее» в видео
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Убирает полосу ДАЛЕЕ со следующим видео внизу видео, открытого из Ленты, вместе с пустым местом под неё, так что шкала воспроизведения остаётся внизу. Изменение действует со следующего видео, которое вы откроете.
-Icons look soft. Repatch with the 120-480dpi bundle.	Значки размыты. Перепатчите с набором 120-480dpi.
+Icons look soft. Repatch with the arm64-v8a bundle.	Значки размыты. Перепатчите с набором arm64-v8a.
 Icons look soft on this screen	Значки на этом экране выглядят размытыми
-The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	В пропатченном вами Facebook нет изображений для этого экрана, поэтому некоторые значки увеличены. Пропатчите Facebook заново из пакета (arm64-v8a) (120-480dpi) с APKMirror, в котором есть изображения для любого экрана.
+The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every screen.	В пропатченном вами Facebook нет изображений для этого экрана, поэтому некоторые значки увеличены. Пропатчите Facebook заново из пакета arm64-v8a с APKMirror, в котором есть изображения для любого экрана.
 Let each post come back once	Показывать каждую публикацию ещё раз
 A post you scrolled past shows up one more time, and scrolling past it again hides it. Fewer posts go missing after a quick scroll.	Публикация, мимо которой вы прокрутили, появится ещё один раз, а если снова прокрутить мимо, она будет скрыта. Так после быстрой прокрутки теряется меньше публикаций.
 There's no Facebook link in what you shared.	В том, чем вы поделились, нет ссылки на Facebook.
@@ -2958,6 +2985,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	Когда включена «Полоса перемотки в Историях», полоса становится бледнее через несколько секунд после начала Истории или после последнего касания. Касание или пауза возвращают её.
 Clean mode	Чистый режим
 Clean mode button on reels	Кнопка чистого режима в Reels
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	Кнопка «Неинтересно» в Reels
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	Добавляет кнопку «Неинтересно» рядом с видео Reels. Она делает то же, что «Неинтересно» от Facebook при удержании видео, включая «Отменить».
 Faint Clean mode button	Бледная кнопка чистого режима
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	Кнопка Facebook для выхода из чистого режима становится бледной, и текст в видео под ней остается читаемым. Нажатие на нее по-прежнему работает.
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	Добавляет кнопку чистого режима к кнопкам сбоку от Reels. Нажмите ее, чтобы скрыть их, и чистый режим останется включенным при пролистывании. Собственная кнопка чистого режима Facebook возвращает их.
@@ -3145,6 +3176,12 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: title of that row's list of checkboxes
 Hide from the 3-dot menus of posts, reels and stories	Скрывать в меню с тремя точками у публикаций, Reels и историй
 Stories: %1$s	Истории: %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	Долгое нажатие: %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	Скрыть
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	Звук Reels
 Mute	Заглушить
 Save photo or video	Сохранить фото или видео
 Create a story	Создать историю
@@ -3263,7 +3300,7 @@ Copy photo	Копировать фото
 Long press to copy feed photos	Копировать фото из ленты новостей долгим нажатием
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
 With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	Когда включено «Сохранять любые фото», долгое нажатие на фото в ленте новостей предлагает «Копировать фото»: фото попадает в буфер обмена, и его можно вставить в чат или другое приложение.
-# context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
+# context: names of the places ticked in the lists Where your words work and Where link posts are hidden, shown where changed settings are listed; Home, the Reels tab and Pages are Facebook's own names for them
 Your words on Home	Ваши слова на Главной
 Your words on the Reels tab	Ваши слова во вкладке Reels
 Your words in groups	Ваши слова в группах
@@ -3272,14 +3309,29 @@ Link posts on Home	Публикации со ссылками на Главно�
 Link reels on the Reels tab	Reels со ссылками во вкладке Reels
 Link posts in groups	Публикации со ссылками в группах
 Link posts on profiles and Pages	Публикации со ссылками в профилях и на Страницах
-Posts on Home, the feed Facebook opens on.	Публикации на Главной, в ленте, с которой открывается Facebook.
-Reels on the Reels tab, going by their captions.	Видео во вкладке Reels, по их подписи.
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	Публикации в ленте группы, во вкладке «Группы» и в публикациях участника в группе. Публикации, ожидающие администратора, остаются.
-Posts on people's profiles and on Pages.	Публикации в профилях людей и на Страницах.
-# context: the search results switches under Hide posts with words you choose and Hide link posts, which start off; search results is Facebook's own name for the page a search opens
+# context: the search results place of those two lists, which starts off; search results is Facebook's own name for the page a search opens
 Your words in search results	Ваши слова в результатах поиска
 Link posts in search results	Публикации со ссылками в результатах поиска
-Posts in search results. Off to begin with, so what you search for still shows.	Публикации в результатах поиска. Сначала выключено, чтобы то, что вы ищете, по-прежнему показывалось.
+# context: the same for the list Where AI posts are hidden; AI posts are the ones Facebook marked or their creator labeled as made with AI
+AI posts on Home	Публикации с ИИ на Главной
+AI posts in groups	Публикации с ИИ в группах
+AI posts on profiles and Pages	Публикации с ИИ в профилях и на Страницах
+AI posts in search results	Публикации с ИИ в результатах поиска
+# context: titles of the three rows that open a list of places to tick, for the words, link posts and AI posts filters
+Where your words work	Где действуют ваши слова
+Where link posts are hidden	Где скрывать публикации со ссылками
+Where AI posts are hidden	Где скрывать публикации с ИИ
+# context: places in those lists, next to News feed and Groups; the Reels tab, profiles and Pages are Facebook's own
+Reels tab	Вкладка Reels
+Profiles and Pages	Профили и Страницы
+Search results	Результаты поиска
+# context: note under those lists and in the row's summary; "stay" means the posts are still shown
+Facebook seldom marks posts in search results, so most of those stay.	Facebook редко помечает публикации в результатах поиска, поэтому большинство из них остаётся.
+Reels go by their captions, and posts waiting for a group admin stay.	Видео Reels оцениваются по подписи, а публикации, ожидающие администратора группы, остаются.
+# context: summary of such a row with nothing ticked
+No place picked, so nothing is hidden.	Место не выбрано, поэтому ничего не скрывается.
+# context: summary of such a row; the placeholder is the ticked places joined as a list, such as News feed and Groups
+Hides them in: %s.	Скрывает здесь: %s.
 # context: title of the list under Video quality that picks how much of a video loads before it starts and while it plays
 Video buffer	Буфер видео
 # context: the three sizes in the Video buffer list, from the least loaded ahead to the most
@@ -3703,6 +3755,18 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	Скрыть объявления eBay в Marketplace
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Скрывает из ленты и результатов поиска Marketplace объявления, которые Facebook берёт с eBay. Объявления, которые люди публикуют на Facebook, остаются.
+# context: a switch under Marketplace; made-up prices are numbers like $1 or $1,234 that sellers type when they do not want to say the price
+Hide made-up prices in Marketplace	Скрывать выдуманные цены в Marketplace
+# context: summary of Hide made-up prices in Marketplace; the numbers are examples, keep the digits
+Hides listings priced at numbers sellers put in when they won't say the price, like $1, $123, $1,234 or $1,111, from Marketplace's feed and search results. Free listings stay.	Убирает из ленты и результатов поиска Marketplace объявления с числами, которые продавцы ставят, когда не хотят называть цену, например $1, $123, $1234 или $1111. Бесплатные объявления остаются.
+# context: a switch under Marketplace; it hides listings whose price is Free
+Hide free listings in Marketplace	Скрывать бесплатные объявления в Marketplace
+# context: summary of Hide free listings in Marketplace; Free stuff is Facebook's own shortcut in Marketplace, described here in words since Facebook's own wording per language isn't known; the top price is the highest price in the search filter
+Hides listings marked Free from Marketplace's feed and search results. They still show when you open Free stuff, search for something free or set the top price to zero.	Убирает бесплатные объявления из ленты и результатов поиска Marketplace. Они по-прежнему видны, когда вы открываете страницу бесплатных вещей, ищете что-то бесплатное или ставите максимальную цену ноль.
+# context: a switch under Marketplace; your words are the ones in the Words to hide list
+Hide listings with your words	Скрывать объявления по заданным словам
+# context: summary of Hide listings with your words; Words to hide, News feed and Words that keep a post are named as the settings name them
+Hides listings whose title has a word from your Words to hide list in News feed. Words that keep a post keep a listing too.	Убирает объявления, в названии которых есть слово из списка «Слова для скрытия» в разделе «Лента новостей». Слова, разрешающие публикацию, оставляют и объявление.
 # context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
 Hide the Discover button in Groups	Скрывать кнопку «Обзор» в разделе «Группы»
 # context: summary under the Hide the Discover button in Groups switch
@@ -3739,6 +3803,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	Порядок меню с тремя точками у Reels
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Как в Facebook. Нажмите, чтобы выбрать пункты, которые будут сверху, в нужном порядке.
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	Кнопки, которые появляются при удержании видео Reels, тоже следуют этому порядку.
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Сверху, в таком порядке: %1$s. Каждый пункт перемещается только в своей части меню, остальные сохраняют порядок Facebook.
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
@@ -3917,3 +3983,30 @@ Keep story order	Сохранять порядок историй
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Новые истории добавляются в конец, пока вы не потянете вниз для обновления главной страницы или не перезапустите Facebook. Заданные приоритеты историй сохраняются.
 Local profile badge	Локальный значок в профиле
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Когда вы снова откроете свой профиль, рядом с именем появится синяя галочка. Она видна только вам на этом телефоне. Аккаунт при этом не проходит проверку.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Ярлык «Истории»
+Stories isn't available in this build.	Истории недоступны в этой сборке.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Добавляет «Истории», страницу только с историями, в меню, открываемое долгим нажатием на значок Facebook, если есть место, а также строку «Истории» в разделе «Настройки и конфиденциальность». Существующие ярлыки остаются.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Добавляет «Истории», страницу только с историями, в меню, открываемое долгим нажатием на значок Facebook, если есть место. Существующие ярлыки остаются.
+Facebook opens on a page with only stories. Back goes to Home.	Facebook открывается на странице только с историями. Кнопка «Назад» ведет на «Главную».
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Сохранять место в ленте историй
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	Лента историй на «Главной» остается там, где вы ее оставили, когда вы закрываете историю. Нажатие на «Главную» или потягивание вниз для обновления по-прежнему возвращает к началу.
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	Пропускать заставки деликатного контента
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Фото и видео, которые Facebook прячет за предупреждением, видны сразу, ничего нажимать не нужно. Видео могут запускаться сами. Публикации с возрастным ограничением или проверкой фактов остаются закрытыми.
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	Продавцы для скрытия
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	Откройте чьё-нибудь объявление в Marketplace, затем выберите продавца здесь, и его объявления пропадут из ленты и результатов поиска.
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	Сначала откройте объявление в Marketplace.
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	Список продавцов Marketplace для скрытия будет пуст.
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	В списке продавцов Marketplace для скрытия будет %1$d продавец.
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	В списке продавцов Marketplace для скрытия будет %1$d продавцов.
+Your list of Marketplace sellers to hide will hold %1$d sellers.|few	В списке продавцов Marketplace для скрытия будет %1$d продавца.
+Your list of Marketplace sellers to hide will hold %1$d sellers.|many	В списке продавцов Marketplace для скрытия будет %1$d продавцов.

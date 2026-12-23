@@ -5,8 +5,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import io.github.jordanwoodson.patches.shared.ivs.IvsPauseFingerprint
 import io.github.jordanwoodson.patches.shared.ivs.IvsPlayFingerprint
 import io.github.jordanwoodson.patches.shared.ivs.IvsReleaseFingerprint

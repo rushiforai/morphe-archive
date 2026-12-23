@@ -2,7 +2,6 @@ package io.github.jordanwoodson.extension.shared.twitch;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 
@@ -12,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -36,7 +36,7 @@ public final class TwitchEmoteFavorites {
     /**
      * The section's set ID. The presenter puts the channel's own set first and sorts the others by set ID (a
      * plain String comparison); Twitch's are digits, the services' "lurk..." ones follow them. '!' sorts before
-     * both, so Favorites come right after the channel's set.
+     * both, so Favorites come right after the channel's set, until {@link #moveToTop} puts them first.
      */
     private static final String SET_ID = "!lurkfav";
 
@@ -103,6 +103,53 @@ public final class TwitchEmoteFavorites {
         openSurface = surface;
     }
 
+    /**
+     * Injection point: the picker's sections, once Twitch has put Frequently used and the channel's own emotes before
+     * the rest. Moves Favorites to the front.
+     */
+    public static void moveToTop(List sections) {
+        try {
+            if (!Settings.isEnabled(KEY)) return;
+            for (int i = 1; i < sections.size(); i++) {
+                if (isFavorites(sections.get(i))) {
+                    sections.add(0, sections.remove(i));
+                    return;
+                }
+            }
+        } catch (RuntimeException e) {
+            Logger.d("emote favorites: can't move the section: " + e);
+        }
+    }
+
+    /**
+     * Injection point: a tap on one of the picker's tabs scrolls to {@code position}, which Twitch counted as if
+     * Frequently used came first and the channel's emotes second (every section is its emotes and a header). With
+     * Favorites in front, both are one section further down.
+     */
+    public static Integer tabPosition(int position, Object tap, Object state) {
+        try {
+            List sections = stateSections(state);
+            if (sections == null || sections.size() < 2 || !isFavorites(sections.get(0))) return position;
+            int favorites = sectionEmotes(sections.get(0)).size() + 1;
+            int frequent = sectionEmotes(sections.get(1)).size() + 1;
+            switch (((Enum) tappedTab(tap)).name()) {
+                case "FREQUENTLY_USED": return favorites;
+                case "CHANNEL": return favorites + frequent;
+                // Twitch added up the first section and every channel's, so it counted Favorites twice.
+                case "ALL": return position - favorites + frequent;
+                default: return position;
+            }
+        } catch (RuntimeException e) {
+            Logger.d("emote favorites: can't place the tab: " + e);
+            return position;
+        }
+    }
+
+    /** Whether a section of the picker is Favorites: its owner's login is the title, which no channel's can be. */
+    private static boolean isFavorites(Object section) {
+        return Strings.t(TITLE).equals(sectionLogin(section));
+    }
+
     // ---------------------------------------------------------------------------------------------
     // The section
 
@@ -162,32 +209,14 @@ public final class TwitchEmoteFavorites {
         if (id == null || id.isEmpty() || code == null || code.isEmpty() || !(asset instanceof Enum) || !(kind instanceof Enum)) {
             return false;
         }
-        boolean added;
-        synchronized (TwitchEmoteFavorites.class) {
-            List<Favorite> favorites = new ArrayList<>(favorites());
-            int at = indexOf(favorites, id);
-            added = at < 0;
-            if (added) {
-                if (favorites.size() >= MAX) {
-                    tell(context, Strings.format("Favorites are full (%d): long-press one to remove it", MAX));
-                    return true;
-                }
-                favorites.add(new Favorite(clean(id), clean(code), ((Enum) asset).name(), ((Enum) kind).name()));
-            } else {
-                favorites.remove(at);
-            }
-            save(favorites);
-        }
-        tell(context, added ? Strings.format("Added %s to Favorites", code)
-                : Strings.format("Removed %s from Favorites", code));
-        reload();
+        change(context, id, code, ((Enum) asset).name(), ((Enum) kind).name());
         return true;
     }
 
     /**
      * Emote and badge info's sheet (issue 112): whether it offers the favorites for the chat image at {@code url}.
      * Only for a third-party emote a loaded list holds, whose ID is then the one the picker's copy has. Twitch's
-     * own emotes open Twitch's emote card for a signed-in viewer, and nobody else has a picker.
+     * own emotes open Twitch's emote card for a signed-in viewer, which has a row of its own ({@link TwitchEmoteCard}).
      */
     static boolean offered(String url) {
         return Settings.isEnabled(KEY) && TwitchEmotes.idOf(url) != null;
@@ -196,7 +225,7 @@ public final class TwitchEmoteFavorites {
     /** Whether the third-party emote at {@code url} is a favorite. */
     static boolean isFavorite(String url) {
         String id = TwitchEmotes.idOf(url);
-        return id != null && indexOf(favorites(), id) >= 0;
+        return id != null && contains(id);
     }
 
     /**
@@ -207,6 +236,16 @@ public final class TwitchEmoteFavorites {
     static boolean toggleUrl(Context context, String code, String url) {
         String id = Settings.isEnabled(KEY) ? TwitchEmotes.idOf(url) : null;
         if (id == null || code == null || code.isEmpty()) return false;
+        return change(context, id, code, id.charAt(5) == 'a' ? "ANIMATED" : "STATIC", "OTHER");
+    }
+
+    /** Whether the emote with this ID is a favorite. */
+    static boolean contains(String id) {
+        return indexOf(favorites(), id) >= 0;
+    }
+
+    /** Adds the emote, or removes it if it is a favorite. False when the list is full and stayed as it was. */
+    static boolean change(Context context, String id, String code, String asset, String type) {
         boolean added;
         synchronized (TwitchEmoteFavorites.class) {
             List<Favorite> favorites = new ArrayList<>(favorites());
@@ -217,7 +256,7 @@ public final class TwitchEmoteFavorites {
                     tell(context, Strings.format("Favorites are full (%d): long-press one to remove it", MAX));
                     return false;
                 }
-                favorites.add(new Favorite(clean(id), clean(code), id.charAt(5) == 'a' ? "ANIMATED" : "STATIC", "OTHER"));
+                favorites.add(new Favorite(clean(id), clean(code), asset, type));
             } else {
                 favorites.remove(at);
             }
@@ -278,10 +317,16 @@ public final class TwitchEmoteFavorites {
     }
 
     private static int indexOf(List<Favorite> favorites, String id) {
+        String wanted = sameEmote(id);
         for (int i = 0; i < favorites.size(); i++) {
-            if (favorites.get(i).id.equals(id)) return i;
+            if (sameEmote(favorites.get(i).id).equals(wanted)) return i;
         }
         return -1;
+    }
+
+    /** One ID for a FrankerFaceZ emote, whether its list came from FrankerFaceZ or from BetterTTV's copy. */
+    private static String sameEmote(String id) {
+        return id.startsWith("lurkz") ? "lurkf" + id.substring(5) : id;
     }
 
     /** Tabs and line breaks would break the stored lines; emote IDs and codes have none. */
@@ -314,9 +359,8 @@ public final class TwitchEmoteFavorites {
         Object channel = openChannel;
         Object surface = openSurface;
         if (presenter == null || channel == null || surface == null) return;
-        Looper main = Looper.getMainLooper();
-        if (main == null) return;
-        new Handler(main).post(() -> {
+        if (Looper.getMainLooper() == null) return;
+        Guarded.handler("emote favorites").post(() -> {
             try {
                 reloadPicker(presenter, channel, surface);
             } catch (RuntimeException e) {
@@ -333,6 +377,26 @@ public final class TwitchEmoteFavorites {
      * variants (those keep Twitch's long press), else null.
      */
     static Object pickerEmote(Object item) {
+        return null;
+    }
+
+    /** Replaced at patch time: the owner's login in the header of a picker section, or null when it has no owner. */
+    static String sectionLogin(Object section) {
+        return null;
+    }
+
+    /** Replaced at patch time: a picker section's emote items. */
+    static List sectionEmotes(Object section) {
+        return null;
+    }
+
+    /** Replaced at patch time: the tab (an enum: FREQUENTLY_USED, CHANNEL, ALL) of a tap on the picker's tabs. */
+    static Object tappedTab(Object tap) {
+        return null;
+    }
+
+    /** Replaced at patch time: the sections in the picker's state. */
+    static List stateSections(Object state) {
         return null;
     }
 

@@ -1,0 +1,253 @@
+name: Native cart test
+on:
+  push:
+    branches: [fix/native-cart-glow]
+  workflow_dispatch:
+concurrency:
+  group: blinkit-cart-test-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+  packages: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/fix/native-cart-glow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set isolated test version
+        run: |
+          sed -i 's/^version = .*/version = 0.1.4/' gradle.properties
+          sed -i 's/0\.0\.20/0.1.4/g' tests/verify_0_0_10_candidate.py
+          find extensions -name PatchSettingsActivity.java -exec sed -i 's/0\.1\.1/0.1.4/g;s/0\.0\.20/0.1.4/g' {} +
+      - name: Test OSM geometry and JavaScript syntax
+        run: |
+          mkdir -p /tmp/osm-test
+          javac -d /tmp/osm-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/OsmGeometry.java tests/OsmGeometryTest.java
+          java -cp /tmp/osm-test OsmGeometryTest
+          node --check patches/src/main/resources/blinkit/osm/map.js
+          node tests/osm-camera.test.js
+      - name: Bundle pinned MapLibre assets
+        run: bash scripts/prepare-osm-assets.sh
+      - name: Verify bundled map coordinate accuracy
+        run: node tests/osm-coordinate-accuracy.test.js
+      - name: Test scoped order history hint policy
+        run: |
+          mkdir -p /tmp/blinkit-hint-test
+          javac -d /tmp/blinkit-hint-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/HistoryHintPolicy.java tests/HistoryHintPolicyTest.java
+          java -cp /tmp/blinkit-hint-test HistoryHintPolicyTest
+      - name: Test live cart label and monetary formatting
+        run: |
+          mkdir -p /tmp/blinkit-cart-test
+          javac -d /tmp/blinkit-cart-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/CartValuePolicy.java tests/CartValuePolicyTest.java
+          java -cp /tmp/blinkit-cart-test CartValuePolicyTest
+      - name: Test scoped tracking promotion filter
+        run: |
+          mkdir -p /tmp/tracking-policy
+          javac -d /tmp/tracking-policy extensions/extension/src/main/java/dev/vtsal/blinkit/extension/DeliveryPromotionPolicy.java $(find tests/order-card-fixtures -name '*.java') tests/DeliveryPromotionPolicyTest.java
+          java -cp /tmp/tracking-policy DeliveryPromotionPolicyTest
+      - name: Test spending ledger
+        run: |
+          mkdir -p /tmp/blinkit-spending-test
+          javac -d /tmp/blinkit-spending-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java tests/SpendingLedgerTest.java
+          java -cp /tmp/blinkit-spending-test SpendingLedgerTest
+      - name: Test automatic history sync policy
+        run: |
+          mkdir -p /tmp/blinkit-sync-test
+          javac -d /tmp/blinkit-sync-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/HistorySyncPolicy.java tests/HistorySyncPolicyTest.java
+          java -cp /tmp/blinkit-sync-test HistorySyncPolicyTest
+      - name: Test history failure privacy
+        run: |
+          mkdir -p /tmp/blinkit-failure-test
+          javac -d /tmp/blinkit-failure-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/HistoryFailure.java tests/retrofit2/HttpException.java tests/HistoryFailureTest.java
+          java -cp /tmp/blinkit-failure-test HistoryFailureTest
+      - name: Test scoped order card extraction
+        run: |
+          mkdir -p /tmp/blinkit-order-card-test
+          javac -d /tmp/blinkit-order-card-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/OrderCardPolicy.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/OrderCardReader.java tests/OrderCardPolicyTest.java
+          java -cp /tmp/blinkit-order-card-test OrderCardPolicyTest
+          javac -cp /tmp/blinkit-order-card-test -d /tmp/blinkit-order-card-test $(find tests/order-card-fixtures -name '*.java') tests/OrderCardReaderTest.java
+          java -cp /tmp/blinkit-order-card-test dev.vtsal.blinkit.extension.OrderCardReaderTest
+      - name: Test dashboard presentation and month comparison
+        run: |
+          mkdir -p /tmp/blinkit-spending-presentation
+          javac -d /tmp/blinkit-spending-presentation extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingPresentation.java tests/SpendingPresentationTest.java
+          java -cp /tmp/blinkit-spending-presentation SpendingPresentationTest
+      - name: Test spending calendar
+        run: |
+          mkdir -p /tmp/blinkit-calendar-test
+          javac -d /tmp/blinkit-calendar-test extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingCalendar.java tests/SpendingCalendarTest.java
+          java -cp /tmp/blinkit-calendar-test SpendingCalendarTest
+      - name: Test shopping habits
+        run: |
+          mkdir -p /tmp/blinkit-shopping-habits
+          javac -d /tmp/blinkit-shopping-habits extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/ShoppingHabits.java tests/ShoppingHabitsTest.java
+          java -cp /tmp/blinkit-shopping-habits ShoppingHabitsTest
+      - name: Test all 13 Lit runtime policies
+        run: python3 tests/verify_lit_runtime.py
+      - name: Verify Insights integration source contracts
+        run: python3 tests/verify_insights_integration.py
+      - name: Verify cart glow drawing scope
+        run: python3 tests/verify_cart_glow.py
+      - name: Test regular AMOLED palette
+        run: |
+          mkdir -p /tmp/amoled-policy
+          javac -d /tmp/amoled-policy extensions/extension/src/main/java/dev/vtsal/blinkit/extension/AmoledPalette.java tests/AmoledPaletteTest.java
+          java -cp /tmp/amoled-policy dev.vtsal.blinkit.extension.AmoledPaletteTest
+      - name: Build Blinkit 0.1.4 test bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid --no-daemon
+      - name: Verify nine approved icon assets and picker registration in MPP
+        run: python3 tests/verify_icon_assets.py
+      - name: Preserve Android-ready bundle before metadata generation
+        run: |
+          mkdir -p release-staging
+          cp patches/build/libs/patches-0.1.4.mpp release-staging/patches-0.1.4.mpp
+          python3 tests/verify_android_bundle.py release-staging/patches-0.1.4.mpp 0.1.4 18.45.1 0.1.4
+      - name: Generate patch compatibility metadata
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:generatePatchesList --no-daemon
+      - name: Verify exact 34-patch dual-app test metadata
+        run: python3 tests/verify_0_0_10_candidate.py release-staging/patches-0.1.4.mpp
+      - name: Verify staged Android bundle after metadata generation
+        run: python3 tests/verify_android_bundle.py release-staging/patches-0.1.4.mpp 0.1.4 18.45.1 0.1.4
+      - name: Generate candidate source metadata and documentation
+        run: |
+          python3 .github/scripts/generate_patches_readme.py "$GITHUB_REPOSITORY" main patches-list.json README.md
+          mkdir -p release-metadata
+          cp patches-list.json PATCHES.md README.md release-metadata/
+      - name: Generate test bundle checksum
+        run: |
+          (cd release-staging && sha256sum patches-0.1.4.mpp) > release-staging/SHA256SUMS
+      - name: Download and verify exact Lit APK and official CLI
+        env:
+          LIT_FILE: 1XKoOCWcOc37nrqGDx0_ruQ_p8ooq5jgf
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/lit-patch-test"
+          python3 -m pip install --quiet 'gdown==5.2.0' 'androguard==4.1.3'
+          python3 -m gdown --quiet "$LIT_FILE" -O "$RUNNER_TEMP/lit-patch-test/input.apk"
+          echo "4e9490e31059856db162da12d9fb345a60f9cdb379219264998735ddc0e30a99  $RUNNER_TEMP/lit-patch-test/input.apk" | sha256sum -c -
+          gh release download v2.7.0 --repo MorpheApp/morphe-cli --pattern 'morphe-desktop-2.7.0-all.jar' --dir "$RUNNER_TEMP/lit-patch-test" || gh release download v2.7.0 --repo MorpheApp/morphe-desktop --pattern 'morphe-desktop-2.7.0-all.jar' --dir "$RUNNER_TEMP/lit-patch-test"
+      - name: Verify Lit APK runtime reflection contracts
+        run: python3 tests/verify_lit_apk_contract.py "$RUNNER_TEMP/lit-patch-test/input.apk"
+      - name: Verify exact Lit AMOLED DEX hook contracts
+        run: python3 tests/verify_amoled_apk_contract.py "$RUNNER_TEMP/lit-patch-test/input.apk" lit
+      - name: Inspect Lit scoped header and nav contracts
+        run: |
+          python3 - "$RUNNER_TEMP/lit-patch-test/input.apk" <<'PY'
+          import sys
+          sys.path.insert(0,"tests")
+          from verify_amoled_apk_contract import load,insns,ref
+          for _,dex,(classes,strings,types,fields,methods) in load(sys.argv[1]):
+              for owner,cls in classes.items():
+                  if not (owner.startswith("Lcom/blinkit/consumerapp/ui/bottomnavbar/") or owner.endswith("HeaderType4View;") or owner.endswith("ImageTextSnippetTypeHeaderLiteVH;")): continue
+                  for name,ret,args,flags,offset in cls["methods"]:
+                      calls=[ref(op,w,strings,types,fields,methods) for _,op,w in insns(dex,offset)]
+                      hits=[x for x in calls if isinstance(x,tuple) and (len(x)==3 and x[0].endswith("BottomNavBar;") and x[2]=="Landroid/graphics/Paint;" or len(x)==4 and (x[0].startswith("Lcom/blinkit/commons/ui/ui/customdrawable/") or x[0]=="Landroid/graphics/Paint;" and x[1]=="setColor"))]
+                      if hits: print(owner,name,args,hits)
+          PY
+      - name: Apply all 17 Lit patches using only default selection
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/lit-patch-test"
+          export JAVA_TOOL_OPTIONS="-Xmx5g"
+          mapfile -t names < <(jq -r '.patches[]|select(.compatiblePackages[0].packageName=="com.grofers.customerapp.lit")|.name' patches-list.json)
+          test "${#names[@]}" = 17
+          java -jar "$work/morphe-desktop-2.7.0-all.jar" patch -p "$PWD/release-staging/patches-0.1.4.mpp" --continue-on-error --unsigned --result-file "$work/result.json" -o "$work/patched.apk" "$work/input.apk" 2>&1 | tee "$work/patch.log"
+          test -s "$work/patched.apk"
+          test -s "$work/result.json"
+          python3 - <<'PY'
+          import json,os,zipfile
+          from pathlib import Path
+          from androguard.core.apk import APK
+          from loguru import logger
+          logger.remove()
+          work=Path(os.environ["RUNNER_TEMP"])/"lit-patch-test"
+          result=json.loads((work/"result.json").read_text())
+          # Print the CLI's structured results for an explicit per-patch audit.
+          print("PATCH_RESULT",json.dumps(result))
+          metadata=json.loads(Path("patches-list.json").read_text())
+          expected={p["name"] for p in metadata["patches"] if p["compatiblePackages"][0]["packageName"]=="com.grofers.customerapp.lit"}
+          applied=result["appliedPatches"]
+          assert len(expected)==17 and len(applied)==17 and set(applied)==expected, (expected-set(applied), result["failedPatches"])
+          assert result["success"] and not result["failedPatches"] and all(s["success"] for s in result["stepResults"]), result
+          a=APK(str(work/"patched.apk"))
+          assert a.get_package()=="com.grofers.customerapp.lit" and a.get_androidversion_name()=="18.45.1"
+          root=a.get_android_manifest_xml()
+          ns="{http://schemas.android.com/apk/res/android}"
+          names={e.attrib.get(ns+"name") for e in root.findall("./application/meta-data")}
+          print("PATCH_MARKERS",sorted(x for x in names if x and "vtsal" in x))
+          aliases={e.attrib[ns+"name"]:e.attrib[ns+"targetActivity"] for e in root.findall("./application/activity-alias")}
+          stock={f"com.grofers.customerapp.{x}" for x in ("DEFAULT","HFS","CHRISTMAS")}
+          gallery={f"com.grofers.customerapp.lit.PATCH_{x}" for x in ("MIDNIGHT","GROCERY","ROSE","FESTIVE","EMERALD_SPEED","ELECTRIC_BLACK","WINKING_B","WORDMARK_3D","EMERALD_GLOW")}
+          assert stock|gallery <= aliases.keys() and all(aliases[x]=="com.blinkit.home.HomeActivity" for x in stock|gallery), aliases
+          gallery_entries=[e for e in root.findall("./application/activity-alias") if e.attrib[ns+"name"] in gallery]
+          assert len(gallery_entries)==9
+          assert all(e.attrib[ns+"enabled"]=="false" and e.attrib[ns+"icon"]==e.attrib[ns+"roundIcon"] for e in gallery_entries)
+          assert len({e.attrib[ns+"icon"] for e in gallery_entries})==9
+          print("Verified nine independent custom launcher aliases")
+          assert any("post_delivery_review" in x for x in names if x)
+          assert any("cart_value" in x for x in names if x)
+          assert any("spending_dashboard" in x for x in names if x)
+          assert "dev.vtsal.blinkitlit.patch.amoled" in names
+          with zipfile.ZipFile(work/"patched.apk") as z: assert z.testzip() is None
+          # Audit original application callsites rather than relying on patch metadata.
+          import sys
+          sys.path.insert(0,"tests")
+          from verify_amoled_apk_contract import load,insns,ref
+          promo_hooks=set()
+          redirected=0
+          scroll=set()
+          remaining=[]
+          for _,dex,(classes,strings,types,fields,methods) in load(str(work/"patched.apk")):
+              for owner,cls in classes.items():
+                  if owner.startswith("Ldev/vtsal/"): continue
+                  for name,ret,args,flags,offset in cls["methods"]:
+                      for _,op,words in insns(dex,offset):
+                          if op not in (0x6e,0x74,0x71,0x77,0x72,0x78): continue
+                          target=ref(op,words,strings,types,fields,methods)
+                          if not target: continue
+                          if target[0]=="Ldev/vtsal/blinkitlit/extension/DeliveryPromotionPolicy;" and target[1]=="filterCwPage":
+                              promo_hooks.add((owner,name))
+                          if target[0]=="Ldev/vtsal/blinkitlit/extension/VibrationGate;": redirected+=1
+                          if target[0]=="Ldev/vtsal/blinkitlit/extension/VibrationGate$Scroll;": scroll.add(target[1])
+                          if target[0]=="Landroid/view/ScrollFeedbackProvider;" and target[1] in ("onScrollProgress","onScrollLimit","onSnapToItem"): remaining.append((owner,name,target))
+                          if target[0]=="Landroid/view/View;" and target[1]=="performHapticFeedback" and target[3] in (["I"],["I","I"]): remaining.append((owner,name,target))
+                          if target[0]=="Landroid/os/Vibrator;" and target[1]=="vibrate" and target[3] in (["J"],["Landroid/os/VibrationEffect;"],["[J","I"]): remaining.append((owner,name,target))
+          assert promo_hooks=={("Lcom/blinkit/commonwidgetized/ui/ui/viewmodel/CwViewModel;",n) for n in ("lA","sA","wA")},promo_hooks
+          print("Verified CW tracking promotion hooks only at expected response entrypoints:",promo_hooks)
+          assert {"onScrollProgress","onScrollLimit"} <= scroll,scroll
+          assert redirected>=100 and not remaining,(redirected,remaining)
+          print("Verified redirected vibration calls:",redirected)
+          PY
+      - name: Remove proprietary APKs and temporary test files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/lit-patch-test"
+      - name: Upload stable-target candidate MPP
+        uses: actions/upload-artifact@v4
+        with:
+          name: lit-18.45.1-0.1.4-tracking-candidate-mpp
+          path: release-staging/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload candidate source metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: 0.1.4-tracking-candidate-metadata
+          path: release-metadata/
+          if-no-files-found: error
+          retention-days: 14
+

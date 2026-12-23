@@ -35,7 +35,7 @@ val copyPostTextPatch = bytecodePatch(
             "as Sync offers on a text post.",
     default = true,
 ) {
-    category("6. Text")
+    category("7. Text")
 
     // Brings the Sync Up credits with it, as every patch does.
     dependsOn(sharedExtensionPatch)

@@ -1,15 +1,8 @@
-## [1.24.0](https://github.com/Entree3k/Morning-Entree-Patches/compare/v1.23.0...v1.24.0) (2026-12-15)
+## [1.25.0](https://github.com/Entree3k/Morning-Entree-Patches/compare/v1.24.0...v1.25.0) (2026-12-22)
 
 ### ✨ New Features
 
-* update ([377c7c4](https://github.com/Entree3k/Morning-Entree-Patches/commit/377c7c406e1278e44f205bda5b8047eb596d6a56))
-
-## [1.23.0](https://github.com/Entree3k/Morning-Entree-Patches/compare/v1.22.0...v1.23.0) (2026-12-15)
-
-### ✨ New Features
-
-* update ([a4a1d81](https://github.com/Entree3k/Morning-Entree-Patches/commit/a4a1d816ef5e9cb7e4b31c9176e6a640141f4c58))
-* update ([661eb66](https://github.com/Entree3k/Morning-Entree-Patches/commit/661eb666caabcdc0c7f90cac09044393e1c9263b))
+* update ([d8807e3](https://github.com/Entree3k/Morning-Entree-Patches/commit/d8807e3395976fb23d65c371336d1ea694e11dc0))
 
 ## [1.22.0](https://github.com/Entree3k/Morning-Entree-Patches/compare/v1.21.0...v1.22.0) (2026-09-08)
 

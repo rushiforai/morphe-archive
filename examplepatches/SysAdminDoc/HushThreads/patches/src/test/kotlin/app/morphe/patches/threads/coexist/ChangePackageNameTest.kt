@@ -257,7 +257,7 @@ class ChangePackageNameTest {
             ),
         )
 
-        assertEquals(2, context.routeOwnAuthorities("test", THREADS_PACKAGE, setOf(lite, usdid)))
+        assertEquals(2, routeOwnAuthorities("test", THREADS_PACKAGE, setOf(lite, usdid)))
 
         val routed = context.mutableClassDefBy(tables).methods.single().instructions()
         assertEquals(9, routed.size)

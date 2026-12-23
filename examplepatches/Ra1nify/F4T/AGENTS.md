@@ -19,6 +19,11 @@ This repository is a [Morphe](https://morphe.software) patch bundle. Read these 
   versions are declared in the docs only (`docs/dev/README.md`), never pinned in code.
 - Extension code (`extensions/extension`) is **Java-only**: R8 minifies it and the Kotlin standard library
   is excluded on purpose.
+- The Twitter extension (`extensions/twitter`) must keep **R8 optimization OFF** (`-dontoptimize` in
+  its `proguard-rules.pro`): R8 method outlining generates synthetic helper classes that the
+  patcher-side dex rewrite drops, crashing the patched app at launch with `NoSuchMethodError`
+  (seen twice: `La.<init>(Activity)` and `La.a(LinearLayout,IIII)`). Also avoid lambdas in
+  extension code for the same patcher-rewrite reason; use anonymous classes.
 - Do not push, publish, or control the test device unless the user explicitly asks for that action in the
   current request.
 

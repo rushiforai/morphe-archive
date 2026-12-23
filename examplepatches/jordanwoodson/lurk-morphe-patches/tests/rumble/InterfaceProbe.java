@@ -17,7 +17,7 @@ public final class InterfaceProbe {
     private static void run() throws Exception {
         // The rumble_prefs helper's startup tab getter the patch matched. Its SharedPreferences and key fields are
         // found by type: every String field gets the key.
-        Method tab = ProbeSupport.method("rumble.startup_tab.getter", "Lzd/d;->a()I");
+        Method tab = ProbeSupport.method("rumble.startup_tab.getter");
         Object helper = ProbeSupport.allocate(tab.getDeclaringClass());
         SharedPreferences stored = (SharedPreferences) Proxy.newProxyInstance(
                 SharedPreferences.class.getClassLoader(), new Class<?>[]{SharedPreferences.class},
@@ -44,8 +44,7 @@ public final class InterfaceProbe {
         }
 
         Class<?> sectionType = Class.forName("com.rumble.network.dto.home.HomeSectionDto");
-        Method kind = ProbeSupport.method("rumble.hide_home_sections.kind_getter",
-                "Lcom/rumble/network/dto/home/HomeSectionDto;->f()Ljava/lang/String;");
+        Method kind = ProbeSupport.method("rumble.hide_home_sections.kind_getter");
         Object creators = section(sectionType, "creators", "Top Channels");
         Object editors = section(sectionType, "videos", "Editor Picks");
         ProbeSupport.check("creators".equals(kind.invoke(creators)), "creator rows shown while off");

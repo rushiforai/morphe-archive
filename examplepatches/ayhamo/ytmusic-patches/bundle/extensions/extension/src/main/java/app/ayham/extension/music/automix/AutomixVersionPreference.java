@@ -2,14 +2,11 @@ package app.ayham.extension.music.automix;
 
 import android.content.Context;
 import android.preference.ListPreference;
-import android.preference.Preference;
 import android.util.AttributeSet;
 
 /**
- * The settings' Automix lists, as in the extension's popup. "Automix version" (Classic / Automix v2
- * (test); Original is retired and a saved 1 shows as Classic): the key-clash toggle is Classic's own,
- * so it is greyed out (its setting kept) under Automix v2, which always checks keys. "Blend length"
- * (Auto / Up to N bars). The entries are set here, by key.
+ * The settings' lists (blend length, equalizer preset, canvas and artist video choices, length
+ * match). The entries are set here, by key.
  */
 @SuppressWarnings("deprecation")
 public class AutomixVersionPreference extends ListPreference {
@@ -55,12 +52,9 @@ public class AutomixVersionPreference extends ListPreference {
             setEntries(new CharSequence[]{"Clips (the song's best part, looped)", "Full video (the whole music video, muted)"});
             setEntryValues(new CharSequence[]{"clips", "full"});
         } else if (Automix.KEY_BARS.equals(key)) {
-            setEntries(new CharSequence[]{"Auto (picks per song, like BitChord phone)", "Up to 4 bars", "Up to 8 bars",
-                    "Up to 16 bars (BitChord web default)", "Up to 32 bars"});
+            setEntries(new CharSequence[]{"Auto (picks per song)", "Up to 4 bars", "Up to 8 bars",
+                    "Up to 16 bars", "Up to 32 bars"});
             setEntryValues(new CharSequence[]{"auto", "4", "8", "16", "32"});
-        } else {
-            setEntries(new CharSequence[]{"Classic", "Automix v2 (test)"});
-            setEntryValues(new CharSequence[]{"2", "3"});
         }
     }
 
@@ -95,29 +89,5 @@ public class AutomixVersionPreference extends ListPreference {
             dialog.dismiss();
         });
         builder.setPositiveButton(null, null);
-    }
-
-    @Override
-    protected void onAttachedToActivity() {
-        super.onAttachedToActivity();
-        keyAware(getValue());
-    }
-
-    @Override
-    public void setValue(String value) {
-        // Original (1) is retired: a saved 1 is Classic
-        if (Automix.KEY_VERSION.equals(getKey()) && !"3".equals(value)) value = "2";
-        super.setValue(value);
-        keyAware(value);
-    }
-
-    private void keyAware(String value) {
-        if (!Automix.KEY_VERSION.equals(getKey())) return;
-        try {
-            if (getPreferenceManager() == null) return;
-            Preference p = getPreferenceManager().findPreference(Automix.KEY_KEY_AWARE);
-            if (p != null) p.setEnabled(!"3".equals(value));
-        } catch (Throwable ignored) {
-        }
     }
 }

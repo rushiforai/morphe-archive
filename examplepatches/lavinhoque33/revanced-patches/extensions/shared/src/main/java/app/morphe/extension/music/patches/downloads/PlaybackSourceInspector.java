@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-23.
  * Written by lavinhoque33, 2026-11-22.
@@ -8,6 +9,7 @@
 package app.morphe.extension.music.patches.downloads;
 
 import app.morphe.extension.music.patches.MusicDrcSelection;
+import app.morphe.extension.music.sponsorblock.SegmentPlaybackController;
 import app.morphe.extension.shared.settings.BaseSettings;
 
 /** Observed media input for the selected native playback, not a claim about the audio output device. */
@@ -184,7 +186,10 @@ public final class PlaybackSourceInspector {
             if (active == null || active.selectedAudio == null) return false;
 
             LocalFormat audio = active.selectedAudio;
-            if (audio.source != Source.CACHED_VIDEO_AUDIO || !matchesLocal(audio, videoId)) return false;
+            if (!matchesLocal(audio, videoId)) return false;
+            // A paired song is reported as cached song audio, but still belongs to the native video switch.
+            if (audio.source != Source.CACHED_VIDEO_AUDIO
+                    && !StreamSwapSources.KIND_SONG.equals(audio.media.served.kind())) return false;
 
             LocalFormat video = active.selectedVideo;
             return video == null ? active.selectedVideoItag < 0 : matchesLocal(video, videoId);
@@ -202,6 +207,14 @@ public final class PlaybackSourceInspector {
             LocalFormat audio = active.confirmed(active.selectedAudio);
             return audio != null && audio.source == Source.CACHED_AUDIO && matchesLocal(audio, videoId)
                     && OnlineVideoHybrid.marks(clip.rvxPlaybackStreams(), videoId, audio.media);
+        }
+    }
+
+    /** The selected clip wins over another response prepared for the same queue item. */
+    static String activeAudioId(String videoId) {
+        synchronized (LOCK) {
+            LocalFormat audio = active == null ? null : active.selectedAudio;
+            return audio != null && matchesLocal(audio, videoId) ? audio.media.copyId : null;
         }
     }
 
@@ -262,11 +275,15 @@ public final class PlaybackSourceInspector {
         if (audio != null) active.attempt(audio).select(audio);
         if (video != null) active.attempt(video).select(video);
 
+        boolean audioChanged = active.selectedAudio != audio;
         active.selectedAudio = audio;
         active.selectedVideo = video;
         active.selectedAudioItag = audioItag > 0 ? audioItag : -1;
         active.selectedVideoItag = videoItag > 0 ? videoItag : -1;
         publish();
+        if (audioChanged && audio != null && audio.media != null) {
+            SegmentPlaybackController.sourceChanged(audio.media.videoId);
+        }
     }
 
     static Read openLocal(String nonce, LocalFormat format) {

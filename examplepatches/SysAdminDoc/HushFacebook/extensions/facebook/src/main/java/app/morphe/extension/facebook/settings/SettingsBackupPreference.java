@@ -48,8 +48,10 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 
+import app.morphe.extension.facebook.ads.MarketplaceSellers;
 import app.morphe.extension.facebook.comments.CommentOrder;
 import app.morphe.extension.facebook.comments.CommentsHeight;
+import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.facebook.reels.BurnInMode;
 import app.morphe.extension.facebook.reels.BurnInWait;
 import app.morphe.extension.facebook.reels.CleanReturn;
@@ -64,6 +66,7 @@ import app.morphe.extension.facebook.feed.PostSources;
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.feed.FeedTypeNames;
 import app.morphe.extension.facebook.feed.FoldLines;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.menu.MenuTiles;
 import app.morphe.extension.facebook.media.BufferSize;
 import app.morphe.extension.facebook.media.PlaybackQuality;
@@ -249,7 +252,7 @@ public class SettingsBackupPreference extends Preference {
         Activity activity = page.getActivity();
         if (activity == null) return;
         try {
-            activity.startActivity(SettingsFileActivity.open(activity, action));
+            OpenScreen.start(activity, SettingsFileActivity.open(activity, action));
             return;
         } catch (ActivityNotFoundException undeclared) {
             Logger.printInfo(() -> "The settings file screen isn't in this install's manifest, so the page opens the picker");
@@ -514,6 +517,9 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.ceilingChange() != null) parts.add(ceilingSentence(snapshot.ceilingChange()));
             if (snapshot.postAgeChange() != null) parts.add(postAgeSentence(snapshot.postAgeChange()));
             if (snapshot.shareItemsChange() != null) parts.add(shareItemsSentence(snapshot.shareItemsChange()));
+            if (snapshot.marketplaceSellersChange() != null) {
+                parts.add(marketplaceSellersSentence(snapshot.marketplaceSellersChange()));
+            }
             if (snapshot.postMenuItemsChange() != null) parts.add(postMenuItemsSentence(snapshot.postMenuItemsChange()));
             if (snapshot.menuOrderChange() != null) parts.add(menuOrderSentence(snapshot.menuOrderChange()));
             if (snapshot.menuTilesChange() != null) parts.add(menuTilesSentence(snapshot.menuTilesChange()));
@@ -522,6 +528,7 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.tabOrderChange() != null) parts.add(tabOrderSentence(snapshot.tabOrderChange()));
             if (snapshot.homeFeedChange() != null) parts.add(homeFeedSentence(snapshot.homeFeedChange()));
             if (snapshot.reelsOrderChange() != null) parts.add(reelsOrderSentence(snapshot.reelsOrderChange()));
+            if (snapshot.groupOrderChange() != null) parts.add(groupOrderSentence(snapshot.groupOrderChange()));
             if (snapshot.burnInChange() != null) parts.add(burnInSentence(snapshot.burnInChange()));
             if (snapshot.burnInWaitChange() != null) parts.add(burnInWaitSentence(snapshot.burnInWaitChange()));
             if (snapshot.cleanReturnChange() != null) parts.add(cleanReturnSentence(snapshot.cleanReturnChange()));
@@ -731,6 +738,11 @@ public class SettingsBackupPreference extends Preference {
     /** The sentence that says what Sort loaded reels sorts by after an import. */
     static String reelsOrderSentence(ReelsOrder order) {
         return L10n.f("Reels order will be set to %1$s.", HushfacebookPreferenceFragment.reelsOrderLabel(order));
+    }
+
+    /** The sentence that says what order groups open in after an import (D#763). */
+    static String groupOrderSentence(GroupOrder order) {
+        return L10n.f("Group order will be set to %1$s.", HushfacebookPreferenceFragment.groupOrderLabel(order));
     }
 
     /** The sentence that says what Burn-in guard does after an import (#288). */
@@ -1108,6 +1120,14 @@ public class SettingsBackupPreference extends Preference {
                 "Your list of share sheet items to hide will hold %1$d items.", items);
     }
 
+    /** The sentence that says how many Marketplace sellers will be hidden after an import, never who. */
+    static String marketplaceSellersSentence(String list) {
+        int sellers = MarketplaceSellers.count(list);
+        if (sellers == 0) return L10n.t("Your list of Marketplace sellers to hide will be empty.");
+        return L10n.quantity(sellers, "Your list of Marketplace sellers to hide will hold %1$d seller.",
+                "Your list of Marketplace sellers to hide will hold %1$d sellers.", sellers);
+    }
+
     /** The sentence that says how many kinds of 3-dot menu row will be hidden after an import. */
     static String postMenuItemsSentence(String list) {
         int items = PostMenuItems.count(list);
@@ -1365,6 +1385,7 @@ public class SettingsBackupPreference extends Preference {
                     + (snapshot.ceilingChange() == null ? "" : " " + ceilingSentence(snapshot.ceilingChange()))
                     + (snapshot.postAgeChange() == null ? "" : " " + postAgeSentence(snapshot.postAgeChange()))
                     + (snapshot.shareItemsChange() == null ? "" : " " + shareItemsSentence(snapshot.shareItemsChange()))
+                    + (snapshot.marketplaceSellersChange() == null ? "" : " " + marketplaceSellersSentence(snapshot.marketplaceSellersChange()))
                     + (snapshot.postMenuItemsChange() == null ? "" : " " + postMenuItemsSentence(snapshot.postMenuItemsChange()))
                     + (snapshot.menuOrderChange() == null ? "" : " " + menuOrderSentence(snapshot.menuOrderChange()))
                     + (snapshot.menuTilesChange() == null ? "" : " " + menuTilesSentence(snapshot.menuTilesChange()))
@@ -1373,6 +1394,7 @@ public class SettingsBackupPreference extends Preference {
                     + (snapshot.tabOrderChange() == null ? "" : " " + tabOrderSentence(snapshot.tabOrderChange()))
                     + (snapshot.homeFeedChange() == null ? "" : " " + homeFeedSentence(snapshot.homeFeedChange()))
                     + (snapshot.reelsOrderChange() == null ? "" : " " + reelsOrderSentence(snapshot.reelsOrderChange()))
+                    + (snapshot.groupOrderChange() == null ? "" : " " + groupOrderSentence(snapshot.groupOrderChange()))
                     + (snapshot.burnInChange() == null ? "" : " " + burnInSentence(snapshot.burnInChange()))
                     + (snapshot.burnInWaitChange() == null ? "" : " " + burnInWaitSentence(snapshot.burnInWaitChange()))
                     + (snapshot.cleanReturnChange() == null ? "" : " " + cleanReturnSentence(snapshot.cleanReturnChange()))

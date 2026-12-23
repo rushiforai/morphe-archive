@@ -25,6 +25,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.preference.Preference;
 import android.preference.PreferenceFragment;
+import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.view.View;
 import android.widget.Button;
@@ -116,6 +117,40 @@ public class CaptionSettingsFlowTest {
         Preference preference = fragment.findPreference(PREFIX + key);
         assertNotNull(key, preference);
         return preference;
+    }
+
+    @Test
+    public void styleRowsSwitchInPlaceAndAlwaysKeepReset() {
+        shadowOf(Looper.getMainLooper()).idle();
+        assertNotNull(row("text_size"));
+        assertNull(fragment.findPreference(PREFIX + "follow_official"));
+        var type = app.yydarlinker.aicaptions.appearance.MorpheCaptionStyleMirror.class;
+        try {
+            org.robolectric.util.ReflectionHelpers.callStaticMethod(type, "overrideCapabilityForTests",
+                    org.robolectric.util.ReflectionHelpers.ClassParameter.from(Boolean.class, true));
+            inflate();
+            shadowOf(Looper.getMainLooper()).idle();
+            var prefs = activity.getSharedPreferences("morphe_prefs", 0);
+            Preference reset = row("reset_position");
+            assertFalse(row("follow_official").isSelectable());
+            assertTrue(row("follow_official").getSummary().toString().contains("Morphe"));
+            assertNull(fragment.findPreference(PREFIX + "text_size"));
+            prefs.edit().putBoolean("morphe_use_android_caption_style", true).apply();
+            assertTrue(row("follow_official").getSummary().toString().contains("Android"));
+            for (int i = 0; i < 2; i++) {
+                prefs.edit().putBoolean("morphe_captions_enabled", false).apply();
+                assertNull(fragment.findPreference(PREFIX + "follow_official"));
+                assertTrue(row("text_size").isSelectable());
+                assertTrue(row("background_opacity").isSelectable());
+                prefs.edit().remove("morphe_captions_enabled").apply();
+                assertNull(fragment.findPreference(PREFIX + "background_opacity"));
+                assertSame(reset, row("reset_position"));
+                assertTrue(reset.isSelectable());
+            }
+        } finally {
+            org.robolectric.util.ReflectionHelpers.callStaticMethod(type, "overrideCapabilityForTests",
+                    org.robolectric.util.ReflectionHelpers.ClassParameter.from(Boolean.class, null));
+        }
     }
 
     private MorpheDialog open(String key) {
@@ -331,7 +366,7 @@ public class CaptionSettingsFlowTest {
         String format = CaptionStrings.get(activity, "profile_default_name");
         String two = String.format(Locale.SIMPLIFIED_CHINESE, format, 2);
         String three = String.format(Locale.SIMPLIFIED_CHINESE, format, 3);
-        assertEquals("Profile %d", CaptionTextResolver.string(activity, Locale.ENGLISH, "profile_default_name"));
+        assertEquals("Profile %s", CaptionTextResolver.string(activity, Locale.ENGLISH, "profile_default_name"));
         ApiProfiles.rename(activity, "default", two);
         press(open("profiles"), button3);
         MorpheDialog create = latest();
@@ -345,7 +380,7 @@ public class CaptionSettingsFlowTest {
 
     @Test
     public void confirmationUsesPhysicalSpacingAndPrimaryOnTheRight() {
-        MorpheDialog dialog = open("reset_position");
+        MorpheDialog dialog = open("clear_cache");
         assertHorizontalFooter(dialog, dialog.button(button2), dialog.button(button1));
         assertEquals(CaptionStrings.get(activity, "cancel"), dialog.button(button2).getText());
         assertEquals(Color.BLACK, fill(dialog.button(button1)));
@@ -574,16 +609,60 @@ public class CaptionSettingsFlowTest {
     public void positionResetRestoresAllSurfacesAndKeepsOtherStyle() {
         AiCaptionConfig.saveCaptionPosition(activity, false, -1f);
         AiCaptionConfig.saveCaptionPosition(activity, true, 5f);
-        AiCaptionConfig.saveShortsPosition(activity, Float.NaN);
+        AiCaptionConfig.saveShortsPosition(activity, .5f);
         AiCaptionConfig.saveBackgroundOpacity(activity, 42);
-        assertEquals(0f, AiCaptionConfig.captionPositionY(activity, false), 0f);
+        assertEquals(1f, AiCaptionConfig.captionPositionY(activity, false), 0f);
         assertEquals(1f, AiCaptionConfig.captionPositionY(activity, true), 0f);
         assertEquals(.5f, AiCaptionConfig.shortsPosition(activity), 0f);
-        press(open("reset_position"), button1);
+        ((CaptionSettingsPreference) row("reset_position")).onClick();
+        assertTrue(row("reset_position").isSelectable());
+        assertEquals(CaptionStrings.get(activity, "position_restored"),
+                org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
         assertEquals(.82f, AiCaptionConfig.captionPositionY(activity, false), 0f);
         assertEquals(.80f, AiCaptionConfig.captionPositionY(activity, true), 0f);
         assertEquals(.72f, AiCaptionConfig.shortsPosition(activity), 0f);
         assertEquals(42, AiCaptionConfig.displayStyle(activity).backgroundOpacity);
+    }
+
+    @Test
+    public void legacyFreeOrAmbiguousSourceRequiresExplicitEnable() throws Exception {
+        var prefs = CaptionStorage.SETTINGS.open(activity);
+        for (String source : new String[]{"free_official", null, "unknown"}) {
+            prefs.edit().putBoolean("enabled", true).putString("translation_source", source).apply();
+            assertFalse(AiCaptionConfig.enabled(activity));
+            assertFalse(AiCaptionConfig.requestSettings(activity).provider.enabled);
+            AiCaptionConfig.saveEnabled(activity, true);
+            assertTrue(AiCaptionConfig.enabled(activity));
+        }
+        assertXmlTraversal();
+    }
+
+    private void assertXmlTraversal() throws Exception {
+        int resource = activity.getResources().getIdentifier(
+                "caption_settings_fixture", "xml", activity.getPackageName());
+        try (var parser = activity.getResources().getXml(resource)) {
+            int event;
+            do {
+                event = parser.next();
+            } while (event != org.xmlpull.v1.XmlPullParser.START_TAG
+                    && event != org.xmlpull.v1.XmlPullParser.END_DOCUMENT);
+            assertEquals(org.xmlpull.v1.XmlPullParser.START_TAG, event);
+            assertXmlPreference(parser, fragment.getPreferenceScreen());
+        }
+    }
+
+    private static void assertXmlPreference(android.content.res.XmlResourceParser parser, Preference row)
+            throws Exception {
+        assertEquals(parser.getAttributeValue("http://schemas.android.com/apk/res/android", "key"),
+                row.getKey());
+        int children = 0;
+        int event;
+        while ((event = parser.next()) != org.xmlpull.v1.XmlPullParser.END_TAG
+                && event != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+            if (event == org.xmlpull.v1.XmlPullParser.START_TAG)
+                assertXmlPreference(parser, ((PreferenceGroup) row).getPreference(children++));
+        }
+        if (row instanceof PreferenceGroup group) assertEquals(group.getPreferenceCount(), children);
     }
 
     @Test

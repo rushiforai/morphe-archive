@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 import app.hushtumblr.extension.shared.diagnostics.HookStatus;
 import app.hushtumblr.extension.shared.settings.BooleanSetting;
@@ -62,10 +63,14 @@ public final class PostRules {
 
     enum Kind { VIDEO, PHOTO, TEXT }
 
+    /** Tumblr blog-name pattern (lowercase ASCII letters, digits, hyphens, up to 64 chars). */
+    private static final Pattern BLOG_NAME = Pattern.compile("[a-z0-9-]{1,64}");
+
     final boolean reblogs;
     final boolean keepTaggedReblogs;
     final boolean keepReblogsWithContent;
     final boolean keepCommunityReblogs;
+    final Set<String> reblogAllowedBlogs;
     final boolean video;
     final boolean photo;
     final boolean text;
@@ -81,10 +86,19 @@ public final class PostRules {
     PostRules(boolean reblogs, boolean keepTaggedReblogs, boolean keepReblogsWithContent,
               boolean keepCommunityReblogs, boolean video, boolean photo, boolean text, List<String> words, List<String> allowedWords, boolean wordsCurrentText,
               boolean wordsReblogTrail, boolean wordsTags, boolean wordsSummary, boolean filtered) {
+        this(reblogs, keepTaggedReblogs, keepReblogsWithContent, keepCommunityReblogs, Collections.emptySet(),
+                video, photo, text, words, allowedWords, wordsCurrentText, wordsReblogTrail, wordsTags, wordsSummary, filtered);
+    }
+
+    PostRules(boolean reblogs, boolean keepTaggedReblogs, boolean keepReblogsWithContent,
+              boolean keepCommunityReblogs, Set<String> reblogAllowedBlogs, boolean video, boolean photo, boolean text,
+              List<String> words, List<String> allowedWords, boolean wordsCurrentText,
+              boolean wordsReblogTrail, boolean wordsTags, boolean wordsSummary, boolean filtered) {
         this.reblogs = reblogs;
         this.keepTaggedReblogs = keepTaggedReblogs;
         this.keepReblogsWithContent = keepReblogsWithContent;
         this.keepCommunityReblogs = keepCommunityReblogs;
+        this.reblogAllowedBlogs = reblogAllowedBlogs;
         this.video = video;
         this.photo = photo;
         this.text = text;
@@ -105,6 +119,8 @@ public final class PostRules {
     private static volatile Parsed parsed;
     @Nullable
     private static volatile Parsed allowedParsed;
+    @Nullable
+    private static volatile ParsedBlogs allowedBlogsParsed;
 
     /** The post switches on now, or null when none is. Throws for TimelineFilter to report. */
     @Nullable
@@ -123,9 +139,10 @@ public final class PostRules {
                 Settings.HIDE_FILTERED_POSTS);
         if (!reblogs && !video && !photo && !text && words.isEmpty() && !filtered) return null;
         List<String> allowed = words.isEmpty() ? Collections.emptyList() : cachedWordList(TextSettings.ALLOWED_WORDS.get(), true);
+        Set<String> allowedBlogs = reblogs ? cachedBlogSet(TextSettings.REBLOG_ALLOWED_BLOGS.get()) : Collections.emptySet();
         return new PostRules(reblogs, reblogs && Settings.KEEP_TAGGED_REBLOGS.get(),
                 reblogs && Settings.KEEP_REBLOGS_WITH_CONTENT.get(),
-                reblogs && Settings.KEEP_COMMUNITY_REBLOGS.get(), video, photo, text,
+                reblogs && Settings.KEEP_COMMUNITY_REBLOGS.get(), allowedBlogs, video, photo, text,
                 words, allowed, current, trail, tags, summary, filtered);
     }
 
@@ -160,7 +177,8 @@ public final class PostRules {
                 ? post.hushTrail() : null;
         if (reblogs && isReblog(post, trail) && !(keepTaggedReblogs && hasCurrentTags(post))
                 && !(keepReblogsWithContent && hasCurrentContent(post))
-                && !(keepCommunityReblogs && isCommunityPost(payload))) return FamilyNames.HIDE_REBLOGS;
+                && !(keepCommunityReblogs && isCommunityPost(payload))
+                && !isAllowedReblogBlog(post)) return FamilyNames.HIDE_REBLOGS;
         if (video || photo || text) {
             Kind kind = kindOf(post, trail);
             if (video && kind == Kind.VIDEO) return FamilyNames.HIDE_VIDEO_POSTS;
@@ -425,7 +443,9 @@ public final class PostRules {
      * Whether [phrase] is in [text] with no word continuation before or after it, so "cat" finds
      * "Cat pics" and "my cat." but not "category". Both are in NFC and ROOT lower case.
      * Letters, Unicode digits, combining marks and connector punctuation such as underscores
-     * continue a word. Other punctuation and symbols, including emoji, separate words. This is
+     * continue a word. Other punctuation and symbols, including emoji, separate words. Chinese,
+     * Japanese, Thai and their like put no space between words, so a phrase in one of those
+     * scripts is found wherever it stands, and a Korean one with a particle on its end. This is
      * a code-point boundary policy, not language-specific segmentation.
      */
     static boolean containsWord(String text, String phrase) {
@@ -435,18 +455,47 @@ public final class PostRules {
             int at = text.indexOf(phrase, from);
             if (at < 0) return false;
             int end = at + phrase.length();
-            boolean starts = at == 0 || !continuesWord(text.codePointBefore(at));
-            boolean ends = end == text.length() || !continuesWord(text.codePointAt(end));
+            boolean starts = at == 0 || startsWord(text.codePointBefore(at), phrase.codePointAt(0));
+            boolean ends = end == text.length() || endsWord(phrase.codePointBefore(phrase.length()), text.codePointAt(end));
             if (starts && ends) return true;
             from = at + 1;
         }
     }
 
+    private static boolean startsWord(int before, int first) {
+        return !continuesWord(before) || unspaced(before) || unspaced(first) || hangul(before) != hangul(first);
+    }
+
+    private static boolean endsWord(int last, int after) {
+        if (!continuesWord(after)) return true;
+        // A mark belongs to the letter it follows, in every script.
+        return !isMark(after) && (unspaced(last) || unspaced(after) || hangul(last) || hangul(after));
+    }
+
     private static boolean continuesWord(int point) {
-        if (Character.isLetterOrDigit(point)) return true;
+        return Character.isLetterOrDigit(point) || isMark(point)
+                || Character.getType(point) == Character.CONNECTOR_PUNCTUATION;
+    }
+
+    private static boolean isMark(int point) {
         int type = Character.getType(point);
         return type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
-                || type == Character.ENCLOSING_MARK || type == Character.CONNECTOR_PUNCTUATION;
+                || type == Character.ENCLOSING_MARK;
+    }
+
+    /** Whether [point] is of a script written with no space between words. */
+    private static boolean unspaced(int point) {
+        if (point < 0x0E00) return false;
+        Character.UnicodeScript script = Character.UnicodeScript.of(point);
+        return script == Character.UnicodeScript.HAN || script == Character.UnicodeScript.HIRAGANA
+                || script == Character.UnicodeScript.KATAKANA || script == Character.UnicodeScript.THAI
+                || script == Character.UnicodeScript.LAO || script == Character.UnicodeScript.KHMER
+                || script == Character.UnicodeScript.MYANMAR;
+    }
+
+    /** Korean puts spaces between words, and its particles straight on the end of one. */
+    private static boolean hangul(int point) {
+        return point >= 0x1100 && Character.UnicodeScript.of(point) == Character.UnicodeScript.HANGUL;
     }
 
     /**
@@ -461,6 +510,9 @@ public final class PostRules {
     private static String nfc(String text) {
         return Normalizer.isNormalized(text, Normalizer.Form.NFC) ? text : Normalizer.normalize(text, Normalizer.Form.NFC);
     }
+
+    /** What the typed lists are split at: a line break, or a comma, the ones East Asian keyboards type included. */
+    public static final String LIST_BREAKS = "[,，、\\n\\r]";
 
     /**
      * The phrases in [saved]: one a line or split by commas, trimmed, in NFC and ROOT lower case,
@@ -483,14 +535,80 @@ public final class PostRules {
     }
 
     /** [saved] parsed as {@link #wordList} does, without touching the saved lists' cache. */
-    static List<String> parseWords(@Nullable String saved) {
+    public static List<String> parseWords(@Nullable String saved) {
         if (saved == null || saved.trim().isEmpty()) return Collections.emptyList();
         Set<String> words = new LinkedHashSet<>();
-        for (String entry : saved.split("[,\\n\\r]")) {
+        for (String entry : saved.split(LIST_BREAKS)) {
             String word = matchingText(entry.trim());
             if (!word.isEmpty()) words.add(word);
         }
         return Collections.unmodifiableList(new ArrayList<>(words));
+    }
+
+    private boolean isAllowedReblogBlog(HushPost post) {
+        if (reblogAllowedBlogs.isEmpty()) return false;
+        String blog = normalizeBlogName(post.hushBlogName());
+        return blog != null && reblogAllowedBlogs.contains(blog);
+    }
+
+    /**
+     * Normalizes a Tumblr blog name: trims whitespace, lowercases, strips optional leading '@' and
+     * optional trailing ".tumblr.com", and validates against Tumblr's hostname rules. Returns null
+     * if blank or malformed.
+     */
+    @Nullable
+    public static String normalizeBlogName(@Nullable String raw) {
+        if (raw == null) return null;
+        String name = raw.trim().toLowerCase(Locale.ROOT);
+        if (name.startsWith("@")) name = name.substring(1).trim();
+        if (name.endsWith(".tumblr.com")) name = name.substring(0, name.length() - ".tumblr.com".length()).trim();
+        if (name.isEmpty() || name.startsWith("-") || name.endsWith("-") || !BLOG_NAME.matcher(name).matches()) {
+            return null;
+        }
+        return name;
+    }
+
+    /**
+     * Validates a blog-allowlist string (newline or comma separated) as saved by its editor or read
+     * from a settings backup. Returns the canonical newline-joined lowercased list (empty string if
+     * no entries), or null if any non-blank token is not a valid Tumblr blog name.
+     */
+    @Nullable
+    public static String validateBlogList(@Nullable String raw) {
+        if (raw == null) return null;
+        if (raw.trim().isEmpty()) return "";
+        Set<String> blogs = new LinkedHashSet<>();
+        for (String entry : raw.split(LIST_BREAKS)) {
+            String trimmed = entry.trim();
+            if (trimmed.isEmpty()) continue;
+            String normalized = normalizeBlogName(trimmed);
+            if (normalized == null) return null;
+            blogs.add(normalized);
+        }
+        return String.join("\n", blogs);
+    }
+
+    /**
+     * Valid normalized blog names in [saved], deduplicated in order. Malformed entries are ignored
+     * so corrupted preferences never throw during feed filtering.
+     */
+    public static List<String> blogList(@Nullable String saved) {
+        if (saved == null || saved.trim().isEmpty()) return Collections.emptyList();
+        Set<String> blogs = new LinkedHashSet<>();
+        for (String entry : saved.split(LIST_BREAKS)) {
+            String normalized = normalizeBlogName(entry);
+            if (normalized != null) blogs.add(normalized);
+        }
+        return Collections.unmodifiableList(new ArrayList<>(blogs));
+    }
+
+    private static Set<String> cachedBlogSet(@Nullable String saved) {
+        if (saved == null || saved.trim().isEmpty()) return Collections.emptySet();
+        ParsedBlogs last = allowedBlogsParsed;
+        if (last != null && last.saved.equals(saved)) return last.blogs;
+        Set<String> blogs = Collections.unmodifiableSet(new LinkedHashSet<>(blogList(saved)));
+        allowedBlogsParsed = new ParsedBlogs(saved, blogs);
+        return blogs;
     }
 
     private static final class Parsed {
@@ -500,6 +618,16 @@ public final class PostRules {
         Parsed(String saved, List<String> words) {
             this.saved = saved;
             this.words = words;
+        }
+    }
+
+    private static final class ParsedBlogs {
+        final String saved;
+        final Set<String> blogs;
+
+        ParsedBlogs(String saved, Set<String> blogs) {
+            this.saved = saved;
+            this.blogs = blogs;
         }
     }
 }

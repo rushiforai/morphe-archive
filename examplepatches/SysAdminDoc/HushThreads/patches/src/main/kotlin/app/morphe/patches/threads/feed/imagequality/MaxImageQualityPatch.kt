@@ -7,9 +7,11 @@
 package app.morphe.patches.threads.feed.imagequality
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.feed.reaching
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
@@ -74,7 +76,7 @@ private const val TWENTIETH = 20
  * caller, so the hook stays on the photo chooser's entry and the generic one has to do the aiming.
  */
 @Suppress("unused")
-val maxImageQualityPatch = bytecodePatch(
+val maxImageQualityPatch = patch(
     name = PATCH,
     description = "Loads photos at the largest size Threads has, instead of one picked for your screen. Photos look" +
         " sharper but use more data. Starts off. Turn it on in HushThreads settings > Feed.",
@@ -190,7 +192,7 @@ internal fun Method.requireGenericChooser() {
  * From 455 it calls the generic chooser once and hands it the width as the last argument, as it
  * arrived or through one move, and reads it nowhere else.
  */
-internal fun BytecodePatchContext.chooserReads(chooser: Method): List<Int> {
+internal fun chooserReads(chooser: Method): List<Int> {
     val body = chooser.implementation?.instructions?.toList() ?: throw PatchException("$PATCH: ${chooser.signature()} has no body")
     val handoffs = body.indices.filter { body[it].methodReference()?.isGenericChooserShape() == true }
     if (handoffs.isEmpty()) return chooser.targetReads()
@@ -226,7 +228,7 @@ private fun Instruction.registersRead(): Set<Int> = when (this) {
 }
 
 /** Threads' photo size chooser: the one method outside the extension with its signature and body. */
-internal fun BytecodePatchContext.sizeChooser(): Method {
+internal fun sizeChooser(): Method {
     val found = mutableListOf<Method>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach

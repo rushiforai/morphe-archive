@@ -1,0 +1,367 @@
+diff --git a/decoded/AndroidManifest.xml b/decoded/AndroidManifest.xml
+index 9ea45a82..a844a3d6 100644
+--- a/decoded/AndroidManifest.xml
++++ b/decoded/AndroidManifest.xml
+@@ -161,11 +161,6 @@
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="www.romateck.com.u1.backup.ui.U3LoadingActivity"/>
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="www.romateck.com.u1.backup.ui.U3LoadOkActivity"/>
+         <service android:enabled="true" android:excludeFromRecents="true" android:exported="false" android:foregroundServiceType="dataSync" android:name="www.romateck.com.u1.ble.BleService3"/>
+-        <service android:exported="false" android:name="www.romateck.com.u1.MyFirebaseMessagingService">
+-            <intent-filter>
+-                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
+-            </intent-filter>
+-        </service>
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="www.romateck.com.x.XMainActivity"/>
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="www.romateck.com.x.ui.activity.GuideActivity"/>
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="www.romateck.com.x.ui.activity.FqaActivity"/>
+@@ -519,30 +514,6 @@
+             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>
+         </provider>
+         <activity android:name="www.romateck.com.crash.CrashActivity" android:theme="@style/AppTheme"/>
+-        <receiver android:exported="true" android:name="com.google.firebase.iid.FirebaseInstanceIdReceiver" android:permission="com.google.android.c2dm.permission.SEND">
+-            <intent-filter>
+-                <action android:name="com.google.android.c2dm.intent.RECEIVE"/>
+-            </intent-filter>
+-            <meta-data android:name="com.google.android.gms.cloudmessaging.FINISHED_AFTER_HANDLED" android:value="true"/>
+-        </receiver>
+-        <service android:directBootAware="true" android:exported="false" android:name="com.google.firebase.messaging.FirebaseMessagingService">
+-            <intent-filter android:priority="-500">
+-                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
+-            </intent-filter>
+-        </service>
+-        <service android:directBootAware="true" android:exported="false" android:name="com.google.firebase.components.ComponentDiscoveryService">
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingKtxRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsKtxRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.datatransport.TransportRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-        </service>
+-        <receiver android:enabled="true" android:exported="false" android:name="com.google.android.gms.measurement.AppMeasurementReceiver"/>
+-        <service android:enabled="true" android:exported="false" android:name="com.google.android.gms.measurement.AppMeasurementService"/>
+-        <service android:enabled="true" android:exported="false" android:name="com.google.android.gms.measurement.AppMeasurementJobService" android:permission="android.permission.BIND_JOB_SERVICE"/>
+-        <provider android:authorities="www.romateck.com.u1.firebaseinitprovider" android:directBootAware="true" android:exported="false" android:initOrder="100" android:name="com.google.firebase.provider.FirebaseInitProvider"/>
+         <activity android:exported="false" android:name="com.google.android.gms.common.api.GoogleApiActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+         <uses-library android:name="androidx.window.extensions" android:required="false"/>
+         <uses-library android:name="androidx.window.sidecar" android:required="false"/>
+diff --git a/decoded/smali_classes4/io.smali b/decoded/smali_classes4/io.smali
+index dfcbacbb..f1f5454d 100644
+--- a/decoded/smali_classes4/io.smali
++++ b/decoded/smali_classes4/io.smali
+@@ -517,11 +517,8 @@
+     .line 229
+     .line 230
+     .line 231
+-    iget-object p0, p0, Ll20;->OooO0O0:Lwww/romateck/com/x/utils/upgrade2/CheckUpgradeX2Utils;
+-
+-    .line 232
+-    .line 233
+-    invoke-virtual {p0, v2}, Lwww/romateck/com/x/utils/upgrade2/CheckUpgradeX2Utils;->check(Landroid/app/Activity;)V
++    # Automatic firmware check chain removed; call listener.ok() directly (privacy patch)
++    invoke-virtual {v1}, Lj20;->ok()V
+ 
+     .line 234
+     .line 235
+@@ -557,11 +554,9 @@
+     .line 250
+     .line 251
+     .line 252
+-    iget-object p0, p0, Ll20;->OooO00o:Lwww/romateck/com/x/utils/upgrade/CheckUpgradeXUtils;
+-
+     .line 253
+-    .line 254
+-    invoke-virtual {p0, v2}, Lwww/romateck/com/x/utils/upgrade/CheckUpgradeXUtils;->check(Landroid/app/Activity;)V
++    # Automatic firmware check chain removed; call listener.ok() directly (privacy patch)
++    invoke-virtual {v1}, Lk20;->ok()V
+ 
+     .line 255
+     .line 256
+diff --git a/decoded/smali_classes4/www/romateck/com/u1/ChooseProductActivity.smali b/decoded/smali_classes4/www/romateck/com/u1/ChooseProductActivity.smali
+index d07ad8b5..c7bbba8d 100644
+--- a/decoded/smali_classes4/www/romateck/com/u1/ChooseProductActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/u1/ChooseProductActivity.smali
+@@ -1241,6 +1241,8 @@
+     .line 26
+     .line 27
+     :goto_1
++    # APPUPDATELOG automatic check removed (privacy patch)
++    goto :skip_appupdate
+     sget-object v0, Lwww/thl/mvp/base/Urls;->APPUPDATELOG:Ljava/lang/String;
+ 
+     .line 28
+@@ -1333,6 +1335,7 @@
+     .line 71
+     .line 72
+     .line 73
++    :skip_appupdate
+     const/4 p1, 0x1
+ 
+     .line 74
+diff --git a/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali b/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali
+index c228514c..46711eef 100644
+--- a/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali
++++ b/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali
+@@ -670,65 +670,7 @@
+     .line 274
+     .line 275
+     .line 276
+-    new-instance v1, Lcom/hyphenate/chat/EMOptions;
+-
+-    .line 277
+-    .line 278
+-    invoke-direct {v1}, Lcom/hyphenate/chat/EMOptions;-><init>()V
+-
+-    .line 279
+-    .line 280
+-    .line 281
+-    new-instance v6, Lcom/hyphenate/push/EMPushConfig$Builder;
+-
+-    .line 282
+-    .line 283
+-    invoke-direct {v6, v0}, Lcom/hyphenate/push/EMPushConfig$Builder;-><init>(Landroid/content/Context;)V
+-
+-    .line 284
+-    .line 285
+-    .line 286
+-    const-string v7, "463866479284"
+-
+-    .line 287
+-    .line 288
+-    invoke-virtual {v6, v7}, Lcom/hyphenate/push/EMPushConfig$Builder;->enableFCM(Ljava/lang/String;)Lcom/hyphenate/push/EMPushConfig$Builder;
+-
+-    .line 289
+-    .line 290
+-    .line 291
+-    invoke-virtual {v6}, Lcom/hyphenate/push/EMPushConfig$Builder;->build()Lcom/hyphenate/push/EMPushConfig;
+-
+-    .line 292
+-    .line 293
+-    .line 294
+-    move-result-object v6
+-
+-    .line 295
+-    invoke-virtual {v1, v6}, Lcom/hyphenate/chat/EMOptions;->setPushConfig(Lcom/hyphenate/push/EMPushConfig;)V
+-
+-    .line 296
+-    .line 297
+-    .line 298
+-    const-string v6, "1116230829172130#sofabaton"
+-
+-    .line 299
+-    .line 300
+-    invoke-virtual {v1, v6}, Lcom/hyphenate/chat/EMOptions;->setAppKey(Ljava/lang/String;)V
+-
+-    .line 301
+-    .line 302
+-    .line 303
+-    invoke-static {}, Lcom/hyphenate/chat/EMClient;->getInstance()Lcom/hyphenate/chat/EMClient;
+-
+-    .line 304
+-    .line 305
+-    .line 306
+-    move-result-object v6
+-
+-    .line 307
+-    invoke-virtual {v6, v0, v1}, Lcom/hyphenate/chat/EMClient;->init(Landroid/content/Context;Lcom/hyphenate/chat/EMOptions;)V
+-
++    # Hyphenate EMClient init removed (privacy patch)
+     .line 308
+     .line 309
+     .line 310
+diff --git a/decoded/smali_classes4/www/romateck/com/x/XMainActivity.smali b/decoded/smali_classes4/www/romateck/com/x/XMainActivity.smali
+index fcc1b029..4e86179e 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/XMainActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/XMainActivity.smali
+@@ -437,29 +437,7 @@
+     .line 182
+     .line 183
+     .line 184
+-    sget-object p1, Lwww/thl/mvp/base/Urls;->GETUNREADNUM:Ljava/lang/String;
+-
+-    .line 185
+-    .line 186
+-    invoke-static {p1}, Lcom/lzy/okgo/OkGo;->post(Ljava/lang/String;)Lcom/lzy/okgo/request/PostRequest;
+-
+-    .line 187
+-    .line 188
+-    .line 189
+-    move-result-object p1
+-
+-    .line 190
+-    new-instance v1, Lgj;
+-
+-    .line 191
+-    .line 192
+-    invoke-direct {v1, v0}, Lgj;-><init>(I)V
+-
+-    .line 193
+-    .line 194
+-    .line 195
+-    invoke-virtual {p1, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
+-
++    # GETUNREADNUM call removed (privacy patch)
+     .line 196
+     .line 197
+     .line 198
+@@ -487,40 +465,7 @@
+ 
+     .line 209
+     :cond_1
+-    invoke-static {}, Lcom/google/firebase/messaging/FirebaseMessaging;->getInstance()Lcom/google/firebase/messaging/FirebaseMessaging;
+-
+-    .line 210
+-    .line 211
+-    .line 212
+-    move-result-object p0
+-
+-    .line 213
+-    invoke-virtual {p0}, Lcom/google/firebase/messaging/FirebaseMessaging;->getToken()Lcom/google/android/gms/tasks/Task;
+-
+-    .line 214
+-    .line 215
+-    .line 216
+-    move-result-object p0
+-
+-    .line 217
+-    new-instance p1, Lc00;
+-
+-    .line 218
+-    .line 219
+-    const/16 v0, 0x13
+-
+-    .line 220
+-    .line 221
+-    invoke-direct {p1, v0}, Lc00;-><init>(I)V
+-
+-    .line 222
+-    .line 223
+-    .line 224
+-    invoke-virtual {p0, p1}, Lcom/google/android/gms/tasks/Task;->addOnCompleteListener(Lcom/google/android/gms/tasks/OnCompleteListener;)Lcom/google/android/gms/tasks/Task;
+-
+-    .line 225
+-    .line 226
+-    .line 227
++    # FirebaseMessaging token request removed (privacy patch)
+     return-void
+ .end method
+ 
+@@ -993,6 +938,8 @@
+ 
+     .line 29
+     :cond_0
++    # LOGIN activation report removed (privacy patch)
++    goto :goto_0
+     sget-object v1, Lwww/thl/mvp/base/Urls;->LOGIN:Ljava/lang/String;
+ 
+     .line 30
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/activity/ScanActivity.smali b/decoded/smali_classes4/www/romateck/com/x/ui/activity/ScanActivity.smali
+index 84431575..93f68792 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/ScanActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/ScanActivity.smali
+@@ -2642,6 +2642,8 @@
+ 
+     .line 22
+     .line 23
++    # SYSTEMMESSAGE removed (privacy patch)
++    goto :skip_sysmsg
+     sget-object v1, Lwww/thl/mvp/base/Urls;->SYSTEMMESSAGE:Ljava/lang/String;
+ 
+     .line 24
+@@ -2707,6 +2709,7 @@
+     .line 54
+     .line 55
+     .line 56
++    :skip_sysmsg
+     invoke-virtual {p0}, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
+ 
+     .line 57
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/rf/RfLearnFillDeviceMsgActivity.smali b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/rf/RfLearnFillDeviceMsgActivity.smali
+index eae33b6c..1261ec04 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/rf/RfLearnFillDeviceMsgActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/rf/RfLearnFillDeviceMsgActivity.smali
+@@ -241,6 +241,8 @@
+ 
+     .line 93
+     .line 94
++    # ADDLOG removed (privacy patch)
++    return-void
+     sget-object p3, Lwww/thl/mvp/base/Urls;->ADDLOG:Ljava/lang/String;
+ 
+     .line 95
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/HueSetDeviceMsgActivity.smali b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/HueSetDeviceMsgActivity.smali
+index 31ea801c..818b1e22 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/HueSetDeviceMsgActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/HueSetDeviceMsgActivity.smali
+@@ -983,6 +983,8 @@
+ 
+     .line 49
+     .line 50
++    # ADDLOG removed (privacy patch)
++    goto :skip_addlog
+     sget-object v5, Lwww/thl/mvp/base/Urls;->ADDLOG:Ljava/lang/String;
+ 
+     .line 51
+@@ -1144,6 +1146,7 @@
+     .line 129
+     .line 130
+     .line 131
++    :skip_addlog
+     iget-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/wifi/HueSetDeviceMsgActivity;->OooOO0O:Ljava/util/ArrayList;
+ 
+     .line 132
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/RokuSetDeviceMsgActivity.smali b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/RokuSetDeviceMsgActivity.smali
+index 36712de3..cb503663 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/RokuSetDeviceMsgActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/RokuSetDeviceMsgActivity.smali
+@@ -1577,6 +1577,8 @@
+ 
+     .line 55
+     .line 56
++    # ADDLOG removed (privacy patch)
++    goto :skip_addlog
+     sget-object v4, Lwww/thl/mvp/base/Urls;->ADDLOG:Ljava/lang/String;
+ 
+     .line 57
+@@ -1742,6 +1744,7 @@
+     .line 137
+     .line 138
+     .line 139
++    :skip_addlog
+     invoke-virtual {p0}, Lwww/thl/mvp/mvp/XActivity;->getP()Llj;
+ 
+     .line 140
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/SonosSetDeviceMsgActivity.smali b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/SonosSetDeviceMsgActivity.smali
+index 07e86ac5..b0e31e7b 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/SonosSetDeviceMsgActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/SonosSetDeviceMsgActivity.smali
+@@ -945,6 +945,8 @@
+ 
+     .line 46
+     .line 47
++    # ADDLOG removed (privacy patch)
++    goto :skip_addlog
+     sget-object v3, Lwww/thl/mvp/base/Urls;->ADDLOG:Ljava/lang/String;
+ 
+     .line 48
+@@ -1110,6 +1112,7 @@
+     .line 128
+     .line 129
+     .line 130
++    :skip_addlog
+     iget-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/wifi/SonosSetDeviceMsgActivity;->OooO0o:Ljava/lang/String;
+ 
+     .line 131
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/fragment/PersonalCenterFragment.smali b/decoded/smali_classes4/www/romateck/com/x/ui/fragment/PersonalCenterFragment.smali
+index 087f32fb..abd4b5da 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/fragment/PersonalCenterFragment.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/fragment/PersonalCenterFragment.smali
+@@ -649,6 +649,8 @@
+     .locals 5
+ 
+     .line 1
++    # ISSURVEY check removed (privacy patch)
++    return-void
+     sget-object v0, Lwww/thl/mvp/base/Urls;->ISSURVEY:Ljava/lang/String;
+ 
+     .line 2

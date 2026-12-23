@@ -2027,7 +2027,8 @@ public final class Probe extends Instrumentation {
                         break;
                     }
                     case "captionstate": {
-                        // The caption strip (dln) and its text (dlu) in one read. A caption line is
+                        // The caption strip and its text in one read, and a drama's own caption view
+                        // (lj4 on 48.3.3), which is a text view of its own. A caption line is
                         // on screen only while it is spoken, and separate reads kept landing after
                         // it had gone. For each shown view with either id: place, size and
                         // background, and for the text its size in pixels and its line count.
@@ -2035,22 +2036,27 @@ public final class Probe extends Instrumentation {
                                 .getMethod("getActivity").invoke(null);
                         if (activity == null) throw new IllegalStateException("no current activity");
                         android.content.res.Resources resources = activity.getResources();
-                        // 47.5.3 names them dln and dlu (47.1.4 had dm5 and dmb): -e strip dm5 -e text dmb.
+                        // The names Caption text size uses on this build, unless -e strip, -e text or
+                        // -e drama says another.
+                        Class<?> style = loader.loadClass("app.morphe.extension.pinedrama.captions.CaptionStyle");
                         String stripName = intent.getStringExtra("strip");
                         String textName = intent.getStringExtra("text");
-                        if (stripName == null) stripName = "dln";
-                        if (textName == null) textName = "dlu";
-                        int strip = resources.getIdentifier(stripName, "id", activity.getPackageName());
-                        int text = resources.getIdentifier(textName, "id", activity.getPackageName());
+                        String dramaName = intent.getStringExtra("drama");
+                        int strip = stripName == null ? captionId(loader, activity, (String[]) staticField(style, "BACKGROUND_IDS"))
+                                : resources.getIdentifier(stripName, "id", activity.getPackageName());
+                        int text = textName == null ? captionId(loader, activity, (String[]) staticField(style, "TEXT_IDS"))
+                                : resources.getIdentifier(textName, "id", activity.getPackageName());
+                        if (dramaName == null) dramaName = "lj4";
+                        int drama = resources.getIdentifier(dramaName, "id", activity.getPackageName());
                         StringBuilder out = new StringBuilder();
                         java.util.ArrayDeque<android.view.View> pending = new java.util.ArrayDeque<>(windowRoots());
                         while (!pending.isEmpty()) {
                             android.view.View view = pending.removeFirst();
                             int id = view.getId();
-                            if (id != 0 && (id == strip || id == text) && view.isShown()) {
+                            if (id != 0 && (id == strip || id == text || id == drama) && view.isShown()) {
                                 int[] where = new int[2];
                                 view.getLocationOnScreen(where);
-                                out.append(' ').append(id == strip ? "strip" : "text")
+                                out.append(' ').append(id == strip ? "strip" : id == text ? "text" : "drama")
                                         .append("[at=").append(where[0]).append(',').append(where[1])
                                         .append(" size=").append(view.getWidth()).append('x').append(view.getHeight())
                                         .append(" bg=").append(describeDrawable(view.getBackground(), 0));
@@ -2059,6 +2065,9 @@ public final class Probe extends Instrumentation {
                                     out.append(" textPx=").append(label.getTextSize())
                                             .append(" textSp=").append(textSp(label, label.getTextSize()))
                                             .append(" lines=").append(label.getLineCount());
+                                    if (id == drama) out.append(" maxLines=").append(label.getMaxLines())
+                                            .append(" ty=").append(view.getTranslationY())
+                                            .append(" chars=").append(label.getText().length());
                                     if (label.getLayout() != null) out.append(" layout:").append(layoutReport(label.getLayout()));
                                 }
                                 if (id == strip) {
@@ -2122,8 +2131,8 @@ public final class Probe extends Instrumentation {
                             }
                             Object source = ((java.lang.ref.Reference<?>) staticField(tools, "captionSource")).get();
                             out.append(" waits[clear=").append(staticField(tools, "clear"))
-                                    .append(" cue=").append(String.valueOf(staticField(tools, "cue")).length())
-                                    .append(" sameVideo=").append(java.util.Objects.equals(staticField(tools, "cueId"), staticField(tools, "currentId")))
+                                    .append(" cue=").append(captionCue(tools, false).length())
+                                    .append(" sameVideo=").append(captionCue(tools, true).length() > 0)
                                     .append(" source=").append(source == null ? "none"
                                             : ((android.view.View) source).isAttachedToWindow() ? "attached" : "detached")
                                     .append(" focus=").append(activity.hasWindowFocus()).append(']');
@@ -2131,8 +2140,9 @@ public final class Probe extends Instrumentation {
                             out.append(" overlay=unreadable");
                         }
                         // An id this build lacks must not read the same as no caption on screen.
-                        if (strip == 0) out.append(' ').append(stripName).append("=missing");
-                        if (text == 0) out.append(' ').append(textName).append("=missing");
+                        if (strip == 0) out.append(" strip=missing");
+                        if (text == 0) out.append(" text=missing");
+                        if (drama == 0) out.append(" drama=missing");
                         Log.i(TAG, "ok captionstate" + (out.length() == 0 ? " none" : out.toString()));
                         break;
                     }
@@ -2325,9 +2335,11 @@ public final class Probe extends Instrumentation {
                         // The caption views sampled every 100 ms on the phone for -e for ms (15000
                         // by default) and reported once, so a short cue isn't lost between two adb
                         // round trips. Counts: cleared (the controls hidden), strip (PineDrama's own
-                        // caption drawn), line (HushPine's kept caption shown with text) and cue
-                        // (HushPine holds a cue for the video on screen). clearedCue is the control:
-                        // a line never seen while cleared means nothing without a cue to show.
+                        // caption drawn), line (HushPine's kept caption shown with text), cue
+                        // (HushPine holds a cue for the video on screen) and drama (a drama's own
+                        // caption view shown with text, which none of the others see). clearedCue is
+                        // the control: a line never seen while cleared means nothing without a cue to
+                        // show, unless clearedDrama says this was a drama.
                         android.app.Activity activity = (android.app.Activity) loader.loadClass(UTILS)
                                 .getMethod("getActivity").invoke(null);
                         if (activity == null) throw new IllegalStateException("no current activity");
@@ -2341,7 +2353,8 @@ public final class Probe extends Instrumentation {
                         int strip = captionId(loader, activity, (String[]) staticField(style, "BACKGROUND_IDS"));
                         int drawn = captionId(loader, activity, (String[]) staticField(style, "TEXT_IDS"));
                         if (strip == 0 || drawn == 0) throw new IllegalStateException("caption ids not on this build");
-                        int[] counts = new int[9];
+                        Class<?> dramas = loader.loadClass("app.morphe.extension.pinedrama.captions.DramaCaption");
+                        int[] counts = new int[11];
                         android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
                         long start = android.os.SystemClock.uptimeMillis();
                         main.post(new Runnable() {
@@ -2355,8 +2368,8 @@ public final class Probe extends Instrumentation {
                                     boolean lineShown = line instanceof android.widget.TextView
                                             && ((android.view.View) line).isShown() && ((android.view.View) line).getHeight() > 0
                                             && ((android.widget.TextView) line).getText().length() > 0;
-                                    boolean cue = String.valueOf(staticField(tools, "cue")).length() > 0
-                                            && java.util.Objects.equals(staticField(tools, "cueId"), staticField(tools, "currentId"));
+                                    boolean cue = captionCue(tools, true).length() > 0;
+                                    boolean drama = dramaCaptionDrawn(dramas);
                                     counts[0]++;
                                     if (cleared) counts[1]++;
                                     if (stripDrawn) counts[2]++;
@@ -2366,6 +2379,8 @@ public final class Probe extends Instrumentation {
                                     if (cleared && lineShown) counts[6]++;
                                     if (cleared && cue) counts[7]++;
                                     if (!cleared && lineShown) counts[8]++;
+                                    if (drama) counts[9]++;
+                                    if (cleared && drama) counts[10]++;
                                 } catch (Exception error) {
                                     Log.e(TAG, "failed captionwatch", error);
                                     return;
@@ -2378,7 +2393,8 @@ public final class Probe extends Instrumentation {
                                         + " strip=" + counts[2] + " line=" + counts[3] + " cue=" + counts[4]
                                         + " clearedStrip=" + counts[5] + " clearedLine=" + counts[6]
                                         + " clearedCue=" + counts[7] + " lineWithControls=" + counts[8]
-                                        + (strip == 0 || drawn == 0 ? " dln/dlu=missing" : ""));
+                                        + " drama=" + counts[9] + " clearedDrama=" + counts[10]
+                                        + (strip == 0 || drawn == 0 ? " ids=missing" : ""));
                             }
                         });
                         break;
@@ -2936,105 +2952,6 @@ public final class Probe extends Instrumentation {
                                     + text.substring(at, Math.min(text.length(), at + 3000)));
                         }
                         Log.i(TAG, "ok topviews " + text.length() + " chars in " + pieces + " pieces");
-                        break;
-                    }
-                    case "livechip": {
-                        // Each check the Record button's watcher makes on the LIVE room page it
-                        // holds (#37), so a button that never stays up shows which one says no.
-                        Class<?> owner = loader.loadClass("app.morphe.extension.pinedrama.live.LiveRecordChip");
-                        StringBuilder out = new StringBuilder();
-                        Object fragment = null;
-                        android.app.Activity activity = null;
-                        for (String name : new String[]{"page", "host"}) {
-                            Field field = owner.getDeclaredField(name);
-                            field.setAccessible(true);
-                            Object held = ((java.lang.ref.Reference<?>) field.get(null)).get();
-                            if ("page".equals(name)) fragment = held; else activity = (android.app.Activity) held;
-                            out.append(' ').append(name).append('=').append(held == null ? "null" : held.getClass().getName());
-                        }
-                        if (fragment != null) {
-                            for (String name : new String[]{"isResumed", "getUserVisibleHint", "isRemoving", "isDetached",
-                                    "isHidden", "isVisible", "isAdded", "getLifecycle"}) {
-                                Object value;
-                                try {
-                                    value = fragment.getClass().getMethod(name).invoke(fragment);
-                                    if (name.equals("getLifecycle") && value != null) {
-                                        value = value.getClass().getMethod("getCurrentState").invoke(value);
-                                    }
-                                } catch (NoSuchMethodException missing) {
-                                    value = "no such method";
-                                }
-                                out.append(' ').append(name).append('=').append(value);
-                            }
-                        }
-                        if (activity != null) {
-                            android.view.View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
-                            out.append(" finishing=").append(activity.isFinishing())
-                                    .append(" destroyed=").append(activity.isDestroyed())
-                                    .append(" decorShown=").append(decor != null && decor.isShown());
-                            // Every room page the activity's fragment managers hold, with its
-                            // lifecycle and how much of its view is on screen: whether the pager
-                            // resumes the rooms beside the one in front.
-                            // PineDrama renames FragmentManager.getFragments, so the list is found by
-                            // shape: a no-argument method of the manager that returns fragments.
-                            Class<?> fragmentType = loader.loadClass("androidx.fragment.app.Fragment");
-                            Class<?> managerType = loader.loadClass("androidx.fragment.app.FragmentManager");
-                            java.util.ArrayDeque<Object> managers = new java.util.ArrayDeque<>();
-                            managers.add(activity.getClass().getMethod("getSupportFragmentManager").invoke(activity));
-                            int seen = 0;
-                            while (!managers.isEmpty() && seen < 200) {
-                                Object manager = managers.poll();
-                                java.util.List<?> children = java.util.Collections.emptyList();
-                                for (Method method : managerType.getDeclaredMethods()) {
-                                    if (method.getParameterCount() != 0 || !java.util.List.class.isAssignableFrom(method.getReturnType())
-                                            || java.lang.reflect.Modifier.isStatic(method.getModifiers())) continue;
-                                    method.setAccessible(true);
-                                    Object list = method.invoke(manager);
-                                    if (!(list instanceof java.util.List) || ((java.util.List<?>) list).isEmpty()) continue;
-                                    boolean fragments = true;
-                                    for (Object item : (java.util.List<?>) list) fragments &= fragmentType.isInstance(item);
-                                    if (fragments) {
-                                        children = (java.util.List<?>) list;
-                                        break;
-                                    }
-                                }
-                                for (Object child : children) {
-                                    seen++;
-                                    if (child == null) continue;
-                                    if (Boolean.TRUE.equals(child.getClass().getMethod("isAdded").invoke(child))) {
-                                        // The child manager is the one that isn't the manager
-                                        // holding this fragment, whatever the method is called.
-                                        for (Method method : fragmentType.getDeclaredMethods()) {
-                                            if (method.getParameterCount() != 0 || !managerType.isAssignableFrom(method.getReturnType())
-                                                    || java.lang.reflect.Modifier.isStatic(method.getModifiers())) continue;
-                                            method.setAccessible(true);
-                                            Object other;
-                                            try {
-                                                other = method.invoke(child);
-                                            } catch (java.lang.reflect.InvocationTargetException refused) {
-                                                continue;
-                                            }
-                                            if (other != null && other != manager && !managers.contains(other)) {
-                                                managers.add(other);
-                                                break;
-                                            }
-                                        }
-                                    }
-                                    if (!child.getClass().getName().endsWith("LivePlayFragment")) continue;
-                                    Object lifecycle = child.getClass().getMethod("getLifecycle").invoke(child);
-                                    android.view.View view = (android.view.View) child.getClass().getMethod("getView").invoke(child);
-                                    android.graphics.Rect rect = new android.graphics.Rect();
-                                    boolean onScreen = view != null && view.getGlobalVisibleRect(rect);
-                                    out.append("\n  room page ").append(Integer.toHexString(System.identityHashCode(child)))
-                                            .append(child == fragment ? " (held)" : "")
-                                            .append(" state=").append(lifecycle.getClass().getMethod("getCurrentState").invoke(lifecycle))
-                                            .append(" hint=").append(child.getClass().getMethod("getUserVisibleHint").invoke(child))
-                                            .append(" shown=").append(view != null && view.isShown())
-                                            .append(" visibleRect=").append(onScreen ? rect.toShortString() : "none");
-                                }
-                            }
-                        }
-                        Log.i(TAG, "ok livechip" + out);
                         break;
                     }
                     case "click": {
@@ -4638,6 +4555,17 @@ public final class Probe extends Instrumentation {
             return false;
         }
 
+        /** A drama's own caption view on screen with words in it. They're the views DramaCaption styled. */
+        private static boolean dramaCaptionDrawn(Class<?> dramas) throws ReflectiveOperationException {
+            for (Object view : ((java.util.Map<?, ?>) staticField(dramas, "LOOKS")).keySet()) {
+                if (!(view instanceof android.widget.TextView)) continue;
+                android.widget.TextView caption = (android.widget.TextView) view;
+                if (caption.isShown() && caption.getHeight() > 0
+                        && android.text.TextUtils.getTrimmedLength(caption.getText()) > 0) return true;
+            }
+            return false;
+        }
+
         /** A view's own text Layout, when it keeps one in a field (PineDrama's caption view does). */
         private static android.text.Layout layoutOf(android.view.View view) {
             for (Class<?> type = view.getClass(); type != null && type != android.view.View.class; type = type.getSuperclass()) {
@@ -4866,6 +4794,22 @@ public final class Probe extends Instrumentation {
             Field field = owner.getDeclaredField(name);
             field.setAccessible(true);
             return field.get(null);
+        }
+
+        /**
+         * The line CaptionTools holds, or nothing. With [forCurrent] a line kept for another video
+         * counts as nothing too.
+         */
+        private static String captionCue(Class<?> tools, boolean forCurrent) throws ReflectiveOperationException {
+            Object cue = staticField(tools, "current");
+            if (cue == null) return "";
+            Field owner = cue.getClass().getDeclaredField("owner");
+            Field line = cue.getClass().getDeclaredField("line");
+            owner.setAccessible(true);
+            line.setAccessible(true);
+            if (forCurrent && !java.util.Objects.equals(owner.get(cue), staticField(tools, "currentId"))) return "";
+            Object text = line.get(cue);
+            return text == null ? "" : text.toString();
         }
 
         /** One holdpath waypoint, "x,y,ms". */

@@ -20,6 +20,7 @@ import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.call
 import app.morphe.util.namedRegisters
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -464,12 +465,7 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
         nop
     """.trimIndent(), "String gate and holiday placement math")
 
-    val screens = mutableListOf<Method>()
-    forEachClassMentioning(Mention.member(bar.definingClass, "setSupportsHolidayImage")) { owner -> if (!owner.origType.startsWith("Lapp/hushtelegram/extension/")) {
-        owner.methods.filterTo(screens) { method -> method.body().any { it.call()?.let { call ->
-            call.origDefiningClass == bar.origDefiningClass && call.origName == "setSupportsHolidayImage" &&
-                call.parameterTypes.map(CharSequence::toString) == listOf("Z") && call.origReturnType == "V" } == true } }
-    } }
+    val screens = holidayScreens(bar)
     shape(screens.size == 1 && screens.single().origName == "createView", "the holiday image no longer belongs to one chat list screen")
     val originalCreate = screens.single()
     val create = tgMutableClassDefBy(originalCreate.definingClass).methods.single { it.origName == "createView" &&
@@ -597,6 +593,46 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
         flow.normal[modeRead + 7] == listOf(support - 3) && flow.dominates(modeRead + 1, start),
         "the logo is no longer confined to chat list mode zero")
     return HolidayLogoSites(bar, at + 6, at + 79, create, logo + 32, logo + 35, span, overlay, titleType, theme, stub)
+}
+
+/** Every method that tells the top bar [bar] draws in that it may wear the hat. */
+private fun BytecodePatchContext.holidayScreens(bar: Method): List<Method> {
+    val screens = mutableListOf<Method>()
+    forEachClassMentioning(Mention.member(bar.definingClass, "setSupportsHolidayImage")) { owner -> if (!owner.origType.startsWith("Lapp/hushtelegram/extension/")) {
+        owner.methods.filterTo(screens) { method -> method.body().any { it.setsHolidayImage(bar) } }
+    } }
+    return screens
+}
+
+private fun Instruction.setsHolidayImage(bar: Method) = call()?.let { call ->
+    call.origDefiningClass == bar.origDefiningClass && call.origName == "setSupportsHolidayImage" &&
+        call.parameterTypes.map(CharSequence::toString) == listOf("Z") && call.origReturnType == "V" } == true
+
+/**
+ * True for a build whose chat list writes its title as plain text, which is Plus Messenger: it makes
+ * Telegram's title without the logo in it, then puts the open folder's name, or the name picked in
+ * Plus's settings, over it before the bar is told it may wear the hat. Telegram's own block draws the
+ * hat over any text title, so that build needs the holiday check and no logo bridge. It has no logo
+ * title either, so the title emoji and a title of one's own stay out of it.
+ */
+internal fun BytecodePatchContext.chatListTitleIsText(holiday: HolidayLookSites): Boolean {
+    val bar = holiday.readers.single { it.origName == "drawChild" }
+    val create = holidayScreens(bar).singleOrNull()?.takeIf { it.origName == "createView" } ?: return false
+    val body = create.body()
+    if (body.any { it.opcode == Opcode.NEW_INSTANCE && it.reference() == SPAN }) return false
+    val support = body.indices.filter { body[it].setsHolidayImage(bar) }.singleOrNull() ?: return false
+    // The last title the bar gets before that, with the drawable beside it.
+    val set = (0 until support).lastOrNull { at -> body[at].call()?.let { call -> call.origDefiningClass == bar.origDefiningClass &&
+        call.parameterTypes.size == 2 && call.parameterTypes[0].toString() == TEXT && call.origReturnType == "V" } == true } ?: return false
+    val writes = ControlFlow.of(create).writesReaching(set, body[set].namedRegisters()[1])
+    if (writes.isEmpty() || writes.any { at -> at < 1 || body[at].opcode != Opcode.MOVE_RESULT_OBJECT ||
+            body[at - 1].call()?.origReturnType != "Ljava/lang/String;" }) return false
+    // The stock block: asked for the hat, the bar checks for a text title once and draws the hat over it.
+    val drawn = bar.body()
+    val ask = drawn.indexOfFirst { it.call()?.toString() == "${holiday.check.definingClass}->${holiday.check.name}()$DRAWABLE" }
+    val gate = drawn.indices.filter { drawn[it].opcode == Opcode.INSTANCE_OF && drawn[it].reference() == "Ljava/lang/String;" }.singleOrNull() ?: return false
+    val hat = drawn.indexOfFirst { it.call()?.toString() == "$DRAWABLE->draw($CANVAS)V" }
+    return ask in 0 until gate && gate < hat
 }
 
 /** 13.2's logo loader must be Context.getResources().getDrawable(id).mutate() and nothing else. */

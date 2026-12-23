@@ -58,7 +58,22 @@ val compileHermes = tasks.register("compileHermes") {
         }
     }
 }
+// This version's section of the changelog, for "What's new" in Lurk settings (releaseNotes() in shared/settings).
+// release.py writes the changelog before it builds; a build between releases has the last release's section.
+val whatsNew = tasks.register("whatsNew") {
+    val changelog = rootProject.file("CHANGELOG.md")
+    val heading = "## [${project.version}]"
+    val output = layout.buildDirectory.file("generated/whatsNew/lurk/whats-new.md")
+    inputs.file(changelog)
+    inputs.property("heading", heading)
+    outputs.file(output)
+    doLast {
+        val section = changelog.readLines().dropWhile { !it.startsWith(heading) }.drop(1).takeWhile { !it.startsWith("## [") }
+        output.get().asFile.apply { parentFile.mkdirs() }.writeText(section.joinToString("\n").trim() + "\n")
+    }
+}
 tasks.named<ProcessResources>("processResources") {
-    dependsOn(compileHermes)
+    dependsOn(compileHermes, whatsNew)
     from(compiledHermes)
+    from(layout.buildDirectory.dir("generated/whatsNew"))
 }

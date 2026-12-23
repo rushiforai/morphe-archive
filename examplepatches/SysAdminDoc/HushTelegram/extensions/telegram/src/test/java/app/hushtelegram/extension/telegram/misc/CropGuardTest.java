@@ -7,8 +7,12 @@ package app.hushtelegram.extension.telegram.misc;
 import static org.junit.Assert.*;
 
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.widget.ImageView;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,9 +29,12 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
@@ -37,6 +44,7 @@ public class CropGuardTest {
     private static final String TRY_AGAIN = "Couldn't crop the photo. Try again.";
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+    @Rule public final TemporaryFolder files = new TemporaryFolder();
 
     @Before public void reset() { restore(); }
     @After public void restore() {
@@ -123,6 +131,173 @@ public class CropGuardTest {
         assertTrue(String.join("\n", HookStatus.report()).contains("file not deleted"));
         assertTrue(inside.delete());
         assertTrue(folder.delete());
+    }
+
+    /** The fields of Telegram's edit state the guard reads and gives back. */
+    public static class Edit {
+        public String imagePath;
+        public String thumbPath;
+        public String paintPath;
+        public String fullPaintPath;
+        public String filterPath;
+        public boolean isCropped;
+    }
+
+    private Edit edited(String... marks) throws Exception {
+        Edit edit = new Edit();
+        edit.imagePath = picture("image", Bitmap.createBitmap(4, 2, Bitmap.Config.ARGB_8888));
+        edit.thumbPath = picture("thumb", Bitmap.createBitmap(2, 1, Bitmap.Config.ARGB_8888));
+        for (String mark : marks) {
+            if (mark.equals("cropped")) edit.isCropped = true;
+            if (mark.equals("filtered")) edit.filterPath = "filter.jpg";
+            if (mark.equals("drawn")) {
+                Bitmap drawing = Bitmap.createBitmap(4, 8, Bitmap.Config.ARGB_8888);
+                for (int x = 0; x < 4; x++) for (int y = 6; y < 8; y++) drawing.setPixel(x, y, Color.GREEN);
+                edit.paintPath = edit.fullPaintPath = picture("drawing", drawing);
+            }
+        }
+        return edit;
+    }
+
+    private String picture(String name, Bitmap picture) throws Exception {
+        File file = files.newFile(name + ".png");
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            assertTrue(picture.compress(Bitmap.CompressFormat.PNG, 100, out));
+        }
+        return file.getPath();
+    }
+
+    /** A photo stored on its side: 8 by 4 pixels, its left half red and the rest blue. */
+    private static Bitmap sideways() {
+        Bitmap photo = Bitmap.createBitmap(8, 4, Bitmap.Config.ARGB_8888);
+        for (int x = 0; x < 8; x++) for (int y = 0; y < 4; y++) photo.setPixel(x, y, x < 4 ? Color.RED : Color.BLUE);
+        return photo;
+    }
+
+    /** What Telegram's apply does to a photo's earlier copy when the crop is drawn from {@code photo}. */
+    private static void crop(Edit edit, Bitmap photo, int[] turn) {
+        CropGuard.begin();
+        CropGuard.cropping();
+        CropGuard.setAside(edit, photo, turn);
+        for (String path : new String[]{edit.imagePath, edit.thumbPath}) if (path != null) assertTrue(new File(path).delete());
+        edit.imagePath = null;
+        edit.thumbPath = null;
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test public void aHeldCropGivesAnUncroppedPhotoItsEditsBack() throws Exception {
+        Edit edit = edited("drawn", "filtered");
+        String image = edit.imagePath, thumb = edit.thumbPath;
+        crop(edit, sideways(), null);
+        assertTrue(CropGuard.notMade(null));
+        CropGuard.keepEdits(edit);
+        assertEquals(image, edit.imagePath);
+        assertEquals(thumb, edit.thumbPath);
+        assertTrue(CropGuard.held());
+        CropGuard.begin();
+        assertTrue("the next apply leaves it alone", new File(image).exists() && new File(thumb).exists());
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test public void aHeldCropDrawsTheEditsOfACroppedPhotoAgainWhole() throws Exception {
+        Edit edit = edited("cropped", "drawn");
+        String image = edit.imagePath, thumb = edit.thumbPath;
+        crop(edit, sideways(), new int[]{90, 0});
+        assertTrue(CropGuard.notMade(null));
+        CropGuard.keepEdits(edit);
+        assertFalse(new File(image).exists());
+        assertFalse(new File(thumb).exists());
+        assertNotEquals(image, edit.imagePath);
+        Bitmap whole = BitmapFactory.decodeFile(edit.imagePath);
+        assertEquals("upright", 4, whole.getWidth());
+        assertEquals(8, whole.getHeight());
+        assertEquals("the photo's left is its top now", Color.RED, whole.getPixel(1, 1));
+        assertEquals(Color.BLUE, whole.getPixel(1, 5));
+        assertEquals("the drawing lies over it", Color.GREEN, whole.getPixel(1, 7));
+        assertNotNull(BitmapFactory.decodeFile(edit.thumbPath));
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test public void aHeldCropOfACroppedPhotoWithNoEditsLeavesThePhotoItself() throws Exception {
+        Edit edit = edited("cropped");
+        String image = edit.imagePath, thumb = edit.thumbPath;
+        crop(edit, sideways(), null);
+        assertTrue(CropGuard.notMade(null));
+        CropGuard.keepEdits(edit);
+        assertNull(edit.imagePath);
+        assertNull(edit.thumbPath);
+        assertFalse(new File(image).exists());
+        assertFalse(new File(thumb).exists());
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test public void editsThatCantBeDrawnAgainStayInTheCroppedCopy() throws Exception {
+        // The drawing's file is gone, so a whole copy would lose it.
+        Edit edit = edited("cropped", "drawn");
+        assertTrue(new File(edit.fullPaintPath).delete());
+        String image = edit.imagePath, thumb = edit.thumbPath;
+        crop(edit, sideways(), null);
+        assertTrue(CropGuard.notMade(null));
+        CropGuard.keepEdits(edit);
+        assertEquals(image, edit.imagePath);
+        assertEquals(thumb, edit.thumbPath);
+        assertTrue(String.join("\n", HookStatus.report()).contains("whole copy not made"));
+
+        // A live photo's still that can't be read has nothing to draw from either, and stops before the copy is touched.
+        CropGuard.begin();
+        CropGuard.cropping();
+        assertTrue(CropGuard.stillUnread(null));
+        CropGuard.keepEdits(edit);
+        assertEquals(image, edit.imagePath);
+        assertTrue(new File(image).exists() && new File(thumb).exists());
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test public void aCropThatGoesThroughDeletesTheEarlierCopy() throws Exception {
+        Edit edit = edited("drawn");
+        String image = edit.imagePath, thumb = edit.thumbPath;
+        crop(edit, sideways(), null);
+        assertTrue(new File(image).exists());
+        assertFalse(CropGuard.notMade(sideways()));
+        assertFalse(new File(image).exists());
+        assertFalse(new File(thumb).exists());
+        assertNull(edit.imagePath);
+
+        // A photo with no crop left to draw never asks about a copy; Done and Send ask right after.
+        edit = edited("filtered");
+        image = edit.imagePath;
+        crop(edit, sideways(), null);
+        assertFalse(CropGuard.held());
+        assertFalse(new File(image).exists());
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test public void onlyACropWithTheSwitchOnTouchesTheEarlierCopy() throws Exception {
+        Edit edit = edited("drawn");
+        String image = edit.imagePath;
+        // A drawing or a filter is applied through the same method, and Telegram deletes the copy itself.
+        CropGuard.begin();
+        CropGuard.setAside(edit, sideways(), null);
+        assertEquals(image, edit.imagePath);
+
+        Settings.CROP_GUARD.save(false);
+        CropGuard.cropping();
+        CropGuard.setAside(edit, sideways(), null);
+        assertEquals(image, edit.imagePath);
+        Settings.CROP_GUARD.save(true);
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        CropGuard.cropping();
+        CropGuard.setAside(edit, sideways(), null);
+        assertEquals(image, edit.imagePath);
+        assertTrue(new File(image).exists());
+    }
+
+    @Test public void theCropButtonLosesItsTint() {
+        ImageView button = new ImageView(RuntimeEnvironment.getApplication());
+        button.setColorFilter(Color.BLUE);
+        CropGuard.untint(button);
+        assertNull(button.getColorFilter());
+        CropGuard.untint(null);
     }
 
     @Test public void offPausedOrUnreadableTelegramGoesOnAsBefore() {

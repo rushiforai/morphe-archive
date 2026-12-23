@@ -14,7 +14,9 @@ export interface Mention {
 export function mentionAt(draft: string, cursor: number): Mention | null {
   const before = draft.slice(0, cursor);
   const start = before.lastIndexOf('@');
-  if (start < 0 || (start > 0 && !/\s/.test(before[start - 1]))) return null;
+  if (start < 0 || (start > 0 && !/\s/.test(before[start - 1]))) {
+    return null;
+  }
   const query = before.slice(start + 1);
   return /\s/.test(query) ? null : { start, end: cursor, query };
 }
@@ -40,7 +42,9 @@ export function toggleMention(
   const from = Math.max(0, Math.min(start, draft.length));
   const to = Math.max(from, Math.min(end, draft.length));
   const found = from === to ? mentionAt(draft, to) : null;
-  if (found) return { draft: withoutMention(draft, found), cursor: found.start };
+  if (found) {
+    return { draft: withoutMention(draft, found), cursor: found.start };
+  }
   const prefix = from > 0 && !/\s/.test(draft[from - 1]) ? ' @' : '@';
   return { draft: draft.slice(0, from) + prefix + draft.slice(to), cursor: from + prefix.length };
 }

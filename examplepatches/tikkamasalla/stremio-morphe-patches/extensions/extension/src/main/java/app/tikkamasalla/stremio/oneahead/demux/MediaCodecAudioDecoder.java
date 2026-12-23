@@ -8,13 +8,12 @@ import android.os.Build;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.Locale;
 
 /**
  * The Android side: one synchronous MediaCodec. Software decoders first by name, so a Dolby
  * hardware instance the player is using is never contended; a busy or missing decoder is a clean
- * failure, never a wait.
+ * failure, never a wait. The feed and drain loop is {@link CodecPump}.
  */
 public final class MediaCodecAudioDecoder implements AudioDecoder {
     private static final long WAIT_US = 10_000;
@@ -60,7 +59,7 @@ public final class MediaCodecAudioDecoder implements AudioDecoder {
                 codec = MediaCodec.createByCodecName(name);
                 codec.configure(format, null, null, 0);
                 codec.start();
-                return new MediaCodecAudioDecoder(codec, output, track);
+                return new MediaCodecAudioDecoder(codec, output, track, name);
             } catch (IOException | RuntimeException busy) {
                 if (codec != null) codec.release();
                 throw new DemuxException(DemuxException.Kind.DECODER_BUSY, name + " " + busy.getClass().getSimpleName());
@@ -86,87 +85,115 @@ public final class MediaCodecAudioDecoder implements AudioDecoder {
     }
 
     private final MediaCodec codec;
-    private final Output output;
-    private final MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-    private int channels, rate, encoding = PCM_16BIT;
+    private final CodecPump pump;
     private final boolean vorbis;
+    private final String codecName;
 
-    private MediaCodecAudioDecoder(MediaCodec codec, Output output, TrackInfo track) {
+    private MediaCodecAudioDecoder(MediaCodec codec, Output output, TrackInfo track, String codecName) {
         this.codec = codec;
-        this.output = output;
-        this.channels = Math.max(1, track.channels);
-        this.rate = track.sampleRate;
+        this.pump = new CodecPump(new McPort(codec), output, Math.max(1, track.channels), track.sampleRate, WAIT_US, STUCK_MS);
         this.vorbis = "audio/vorbis".equals(track.mime);
+        this.codecName = codecName;
+    }
+
+    /** MediaCodec behind the pump's port. */
+    private static final class McPort implements CodecPump.Port {
+        private final MediaCodec codec;
+        private final MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
+
+        McPort(MediaCodec codec) {
+            this.codec = codec;
+        }
+
+        @Override
+        public int dequeueInput(long timeoutUs) {
+            return codec.dequeueInputBuffer(timeoutUs);
+        }
+
+        @Override
+        public ByteBuffer inputBuffer(int index) {
+            return codec.getInputBuffer(index);
+        }
+
+        @Override
+        public void queueInput(int index, int size, long ptsUs, int flags) {
+            codec.queueInputBuffer(index, 0, size, ptsUs, flags);
+        }
+
+        @Override
+        public int dequeueOutput(CodecPump.Info info, long timeoutUs) {
+            int out = codec.dequeueOutputBuffer(bi, timeoutUs);
+            if (out >= 0) {
+                info.offset = bi.offset;
+                info.size = bi.size;
+                info.flags = bi.flags;
+                info.ptsUs = bi.presentationTimeUs;
+            }
+            return out;
+        }
+
+        @Override
+        public ByteBuffer outputBuffer(int index) {
+            return codec.getOutputBuffer(index);
+        }
+
+        @Override
+        public void releaseOutput(int index) {
+            codec.releaseOutputBuffer(index, false);
+        }
+
+        @Override
+        public int[] outputFormat() {
+            MediaFormat f = codec.getOutputFormat();
+            return new int[] {
+                    f.containsKey(MediaFormat.KEY_CHANNEL_COUNT) ? f.getInteger(MediaFormat.KEY_CHANNEL_COUNT) : -1,
+                    f.containsKey(MediaFormat.KEY_SAMPLE_RATE) ? f.getInteger(MediaFormat.KEY_SAMPLE_RATE) : -1,
+                    f.containsKey(MediaFormat.KEY_PCM_ENCODING) ? f.getInteger(MediaFormat.KEY_PCM_ENCODING) : -1 };
+        }
+    }
+
+    @Override
+    public String decoderName() {
+        return codecName;
+    }
+
+    @Override
+    public long waitInMs() {
+        return pump.waitInMs();
+    }
+
+    @Override
+    public long waitOutMs() {
+        return pump.waitOutMs();
+    }
+
+    @Override
+    public long framesFed() {
+        return pump.framesFed();
+    }
+
+    @Override
+    public long ioCalls() {
+        return pump.ioCalls();
     }
 
     @Override
     public void queue(byte[] data, int off, int len, long ptsUs) throws DemuxException {
         // The software Vorbis decoder fails on a packet under 4 bytes; ffmpeg ends its files with one.
         if (vorbis && len < 4) return;
-        long deadline = System.currentTimeMillis() + STUCK_MS;
-        while (true) {
-            try {
-                int in = codec.dequeueInputBuffer(WAIT_US);
-                if (in >= 0) {
-                    ByteBuffer buffer = codec.getInputBuffer(in);
-                    buffer.clear();
-                    if (len > buffer.remaining()) {
-                        throw new DemuxException(DemuxException.Kind.DECODER_FAILED, "frame " + len + " over input buffer");
-                    }
-                    buffer.put(data, off, len);
-                    codec.queueInputBuffer(in, 0, len, ptsUs, 0);
-                    drain(false);
-                    return;
-                }
-                drain(false);
-            } catch (IllegalStateException failed) {
-                throw new DemuxException(DemuxException.Kind.DECODER_FAILED, failed.getClass().getSimpleName());
-            }
-            if (System.currentTimeMillis() > deadline) throw new DemuxException(DemuxException.Kind.DECODER_FAILED, "input stuck");
+        try {
+            pump.queue(data, off, len, ptsUs);
+        } catch (IllegalStateException failed) {
+            throw new DemuxException(DemuxException.Kind.DECODER_FAILED, failed.getClass().getSimpleName());
         }
     }
 
     @Override
     public void drainToEnd() throws DemuxException {
         try {
-            long deadline = System.currentTimeMillis() + STUCK_MS;
-            int in;
-            while ((in = codec.dequeueInputBuffer(WAIT_US)) < 0) {
-                drain(false);
-                if (System.currentTimeMillis() > deadline) throw new DemuxException(DemuxException.Kind.DECODER_FAILED, "input stuck");
-            }
-            codec.queueInputBuffer(in, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-            drain(true);
+            pump.drainToEnd();
         } catch (IllegalStateException failed) {
             throw new DemuxException(DemuxException.Kind.DECODER_FAILED, failed.getClass().getSimpleName());
-        }
-    }
-
-    private void drain(boolean toEnd) throws DemuxException {
-        long deadline = System.currentTimeMillis() + STUCK_MS;
-        while (true) {
-            int out = codec.dequeueOutputBuffer(info, toEnd ? WAIT_US : 0);
-            if (out == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                if (!toEnd) return;
-                if (System.currentTimeMillis() > deadline) throw new DemuxException(DemuxException.Kind.DECODER_FAILED, "output stuck");
-            } else if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                MediaFormat f = codec.getOutputFormat();
-                if (f.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) channels = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
-                if (f.containsKey(MediaFormat.KEY_SAMPLE_RATE)) rate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE);
-                if (f.containsKey(MediaFormat.KEY_PCM_ENCODING)) encoding = f.getInteger(MediaFormat.KEY_PCM_ENCODING);
-            } else if (out >= 0) {
-                boolean end = (info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
-                if (info.size > 0) {
-                    ByteBuffer pcm = codec.getOutputBuffer(out);
-                    pcm.position(info.offset);
-                    pcm.limit(info.offset + info.size);
-                    pcm.order(ByteOrder.nativeOrder());
-                    output.onDecoded(pcm, encoding, channels, rate, info.presentationTimeUs);
-                }
-                codec.releaseOutputBuffer(out, false);
-                deadline = System.currentTimeMillis() + STUCK_MS;
-                if (end) return;
-            }
         }
     }
 
@@ -174,6 +201,7 @@ public final class MediaCodecAudioDecoder implements AudioDecoder {
     public void flush() throws DemuxException {
         try {
             codec.flush();
+            pump.flushed();
         } catch (IllegalStateException failed) {
             throw new DemuxException(DemuxException.Kind.DECODER_FAILED, failed.getClass().getSimpleName());
         }

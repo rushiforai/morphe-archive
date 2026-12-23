@@ -95,6 +95,11 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
             "findIndex" -> Fn("findIndex") { _, a -> target.items.indexOfFirst { truth(call(a[0], Undefined, listOf(it))) } }
             "indexOf" -> Fn("indexOf") { _, a -> target.items.indexOfFirst { same(it, a[0]) } }
             "map" -> Fn("map") { _, a -> JsArray(target.items.map { call(a[0], Undefined, listOf(it)) }.toMutableList()) }
+            "filter" -> Fn("filter") { _, a -> JsArray(target.items.filter { truth(call(a[0], Undefined, listOf(it))) }.toMutableList()) }
+            "includes" -> Fn("includes") { _, a -> target.items.any { same(it, a[0]) } }
+            "slice" -> Fn("slice") { _, a ->
+                JsArray(target.items.drop(number(a[0]).toInt()).take(maxOf(0, number(a[1]).toInt() - number(a[0]).toInt())).toMutableList())
+            }
             "join" -> Fn("join") { _, a -> target.items.joinToString(a[0].toString()) }
             "sort" -> Fn("sort") { _, a ->
                 target.items.sortWith { x, y -> number(call(a[0], Undefined, listOf(x, y))).compareTo(0.0) }
@@ -227,12 +232,13 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
                     0x1d -> set(ordered(reg(1), reg(2)) { x, y -> x >= y })
                     0x1e, 0x1f -> set(arithmetic(reg(1), reg(2)) { x, y -> x + y })
                     0x21, 0x22 -> set(arithmetic(reg(1), reg(2)) { x, y -> x * y })
+                    0x25 -> set(arithmetic(reg(1), reg(2)) { x, y -> x % y })
                     0x26, 0x27 -> set(arithmetic(reg(1), reg(2)) { x, y -> x - y })
                     0x2e -> set(number(reg(1)) + 1)
                     0x2f -> set(number(reg(1)) - 1)
                     0x34 -> { var e = env; repeat(o[1]) { e = e?.parent }; set(e ?: error("no parent environment ${o[1]} in ${where()}")) }
                     0x37, 0x39 -> environment(0).slots[o[1]] = reg(2)
-                    0x3b -> environment(1).let { e -> set(if (e.slots.containsKey(o[2])) e.slots[o[2]] else e.label?.let { Opaque("$it[${o[2]}]") } ?: Undefined) }
+                    0x3b, 0x3c -> environment(1).let { e -> set(if (e.slots.containsKey(o[2])) e.slots[o[2]] else e.label?.let { Opaque("$it[${o[2]}]") } ?: Undefined) }
                     0x3d -> set(global)
                     0x40, 0x41 -> set(Env(env))
                     0x44, 0x45, 0x46, 0x48, 0x49 -> set(property(reg(1), string(3)))
@@ -244,6 +250,7 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
                         check(o[2] < array.items.size) { "DefineOwnInDenseArray past the length in ${where()}" }
                         array.items[o[2]] = reg(1)
                     }
+                    0x5c -> setProperty(reg(0), reg(2), reg(1))
                     0x5d -> set(property(reg(1), reg(2).let { if (it is Number) it.toInt() else it }))
                     0x5e -> set(property(reg(1), o[2]))
                     0x60, 0x61 -> setProperty(reg(0), reg(1), reg(2))
@@ -258,8 +265,17 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
                     0x6e -> set(invoke(reg(1), reg(2), listOf(reg(3))))
                     0x6f -> set(invoke(reg(1), reg(2), listOf(reg(3), reg(4))))
                     0x70 -> set(invoke(reg(1), reg(2), listOf(reg(3), reg(4), reg(5))))
+                    0x73 -> {
+                        // CallBuiltin: arguments as for Call. Object spread is the one the probes meet.
+                        check(o[1] == COPY_DATA_PROPERTIES) { "unmodelled builtin ${o[1]} in ${where()}" }
+                        val base = function.frameSize - 8
+                        val target = r[base - 1] as JsObject
+                        target.props.putAll((r[base - 2] as JsObject).props)
+                        set(target)
+                    }
                     0x76 -> { stopped = -1; return reg(0) }
-                    0x84 -> set(closure(bundle.functions[o[2]], environment(1)))
+                    // A function that uses nothing of its scope is made without an environment.
+                    0x84 -> set(closure(bundle.functions[o[2]], if (reg(1) === Undefined) null else environment(1)))
                     0x89 -> set(if (o[1] == 0) self else params.getOrElse(o[1] - 1) { Undefined })
                     0x8b, 0x8c -> set(o[1])
                     0x90, 0x91 -> set(string(1))
@@ -301,6 +317,8 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
     }
 
     companion object {
+        private const val COPY_DATA_PROPERTIES = 46
+
         /**
          * The operands of each v99 instruction, by opcode: R a register, 1, 2 and 4 unsigned integers of that many
          * bytes (string IDs, cache indexes, counts), a and A a signed 8- and 32-bit jump offset, i a signed 32-bit

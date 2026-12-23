@@ -3,10 +3,13 @@ package app.tikkamasalla.stremio.introskip;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
 
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -22,10 +25,19 @@ public final class SpoilerHide {
 
     private static final Map<Object, Boolean> REFRESH_CACHE =
             Collections.synchronizedMap(new WeakHashMap<Object, Boolean>());
+    /** Active DataBinding instances (header + episode cards) -> spoiler state they last bound with. */
+    private static final Map<Object, Boolean> BINDINGS =
+            Collections.synchronizedMap(new WeakHashMap<Object, Boolean>());
 
-    /** Setting cache, kept current by {@link #LISTENER}. Set once the application is available. */
+    /** Setting cache, kept current by {@link #listener}. Set once the application is available. */
     private static volatile boolean setupDone = false;
     private static volatile boolean enabled = false;
+    /** Optional Compose Snapshot MutableState<Boolean> so active Composables recompose on toggle. */
+    private static volatile Object composeState;
+    private static volatile Method composeGet;
+    private static volatile Method composeSet;
+    /** Package-private test override (null in production). */
+    static volatile Boolean testEnabled;
 
     /** Strong reference: SharedPreferences holds its listeners weakly. */
     private static SharedPreferences.OnSharedPreferenceChangeListener listener;
@@ -53,8 +65,49 @@ public final class SpoilerHide {
             new ConcurrentHashMap<Class<?>, Shape>();
     private static final ConcurrentHashMap<Class<?>, MethodRef> EPISODE_METHODS =
             new ConcurrentHashMap<Class<?>, MethodRef>();
+    private static final ConcurrentHashMap<Class<?>, MethodRef> INVALIDATE_METHODS =
+            new ConcurrentHashMap<Class<?>, MethodRef>();
 
     private SpoilerHide() {
+    }
+
+    /** One line per play when something is hidden, so a test round can see it: what and which episode, no names. */
+    private static volatile boolean noted;
+    /** That line, read by the self test. */
+    static volatile String lastNote;
+
+    /** A new play: the next thing hidden is logged again. */
+    static void newPlay() {
+        noted = false;
+    }
+
+    private static void noteHidden(Object video, String what) {
+        if (noted) return;
+        noted = true;
+        String episode = "";
+        try {
+            Object info = video.getClass().getMethod("getSeriesInfo").invoke(video);
+            Object season = info.getClass().getMethod("getSeason").invoke(info);
+            episode = " S" + season + "E" + info.getClass().getMethod("getEpisode").invoke(info);
+        } catch (Throwable ignored) {
+            // No episode numbers: the line still says that it acted.
+        }
+        lastNote = "hid the " + what + " of an unwatched episode" + episode;
+        Log.i("SpoilerHide", lastNote);
+    }
+
+    /** Package-private test reset. Never called in production. */
+    static void resetForTest(Boolean override, boolean markSetupDone) {
+        testEnabled = override;
+        enabled = Boolean.TRUE.equals(override);
+        setupDone = markSetupDone;
+        composeState = null;
+        composeGet = null;
+        composeSet = null;
+        REFRESH_CACHE.clear();
+        BINDINGS.clear();
+        noted = false;
+        lastNote = null;
     }
 
     /**
@@ -67,6 +120,8 @@ public final class SpoilerHide {
 
     /** The setting, read fresh from the preferences (legacy paths, unchanged). */
     public static boolean isEnabled() {
+        Boolean override = testEnabled;
+        if (override != null) return override;
         try {
             Class<?> thread = Class.forName("android.app.ActivityThread");
             Method current = thread.getMethod("currentApplication");
@@ -86,8 +141,39 @@ public final class SpoilerHide {
      * it returns false and tries again on the next call.
      */
     private static boolean cachedEnabled() {
+        Boolean override = testEnabled;
+        if (override != null) return override;
         if (!setupDone) setup();
+        Object state = composeState;
+        Method get = composeGet;
+        if (state != null && get != null) {
+            try {
+                return Boolean.TRUE.equals(get.invoke(state));
+            } catch (Throwable ignored) {
+            }
+        }
         return enabled;
+    }
+
+    private static void initComposeState(boolean initial) {
+        if (composeState != null) return;
+        try {
+            Class<?> kt = Class.forName("androidx.compose.runtime.SnapshotStateKt");
+            Class<?> policyType = Class.forName("androidx.compose.runtime.SnapshotMutationPolicy");
+            Object policy = kt.getMethod("structuralEqualityPolicy").invoke(null);
+            Object state = kt.getMethod("mutableStateOf", Object.class, policyType)
+                    .invoke(null, Boolean.valueOf(initial), policy);
+            if (state == null) return;
+            Method get = state.getClass().getMethod("getValue");
+            Method set = state.getClass().getMethod("setValue", Object.class);
+            get.setAccessible(true);
+            set.setAccessible(true);
+            composeGet = get;
+            composeSet = set;
+            composeState = state;
+        } catch (Throwable ignored) {
+            // Compose runtime absent (1.6.12 / JVM tests) or obfuscated: volatile boolean fallback.
+        }
     }
 
     private static synchronized void setup() {
@@ -100,11 +186,12 @@ public final class SpoilerHide {
             SharedPreferences prefs = prefsOf(app);
             if (prefs == null) return;
             enabled = prefs.getBoolean(KEY, false);
+            initComposeState(enabled);
             listener = new SharedPreferences.OnSharedPreferenceChangeListener() {
                 @Override
                 public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
                     if (key == null || KEY.equals(key)) {
-                        enabled = sharedPreferences.getBoolean(KEY, false);
+                        onSettingChanged(sharedPreferences.getBoolean(KEY, false));
                     }
                 }
             };
@@ -161,7 +248,9 @@ public final class SpoilerHide {
             Shape shape = shapeOf(video.getClass());
             if (shape.watched == null || shape.seriesInfo == null) return false;
             if (Boolean.TRUE.equals(shape.watched.invoke(video))) return false;
-            return shape.seriesInfo.invoke(video) != null;
+            if (shape.seriesInfo.invoke(video) == null) return false;
+            noteHidden(video, "details");
+            return true;
         } catch (Throwable ignored) {
             return false;
         }
@@ -202,7 +291,10 @@ public final class SpoilerHide {
     public static String overviewOf(Object video) {
         if (video == null) return null;
         try {
-            if (hides(video)) return null;
+            if (hides(video)) {
+                noteHidden(video, "synopsis");
+                return null;
+            }
             Method getter = video.getClass().getMethod("getOverview");
             Object value = getter.invoke(video);
             return (String) value;
@@ -214,7 +306,10 @@ public final class SpoilerHide {
     public static String thumbnailOf(Object video) {
         if (video == null) return null;
         try {
-            if (hides(video)) return null;
+            if (hides(video)) {
+                noteHidden(video, "picture");
+                return null;
+            }
             Method getter = video.getClass().getMethod("getThumbnail");
             Object value = getter.invoke(video);
             return (String) value;
@@ -242,61 +337,158 @@ public final class SpoilerHide {
             }
             long episode = ep instanceof Number ? ((Number) ep).longValue() : 0L;
             if (episode <= 0) return null;
+            noteHidden(video, "title");
             return "Episode " + episode;
         } catch (Throwable ignored) {
             return null;
         }
     }
 
+    private static Method invalidateMethodOf(Class<?> type) {
+        MethodRef ref = INVALIDATE_METHODS.get(type);
+        if (ref == null) {
+            Method method = null;
+            try {
+                method = type.getMethod("invalidateAll");
+            } catch (Throwable ignored) {
+            }
+            ref = new MethodRef(method);
+            MethodRef raced = INVALIDATE_METHODS.putIfAbsent(type, ref);
+            if (raced != null) ref = raced;
+        }
+        return ref.method;
+    }
+
     /**
-     * Redraws the episode row when the setting changed, matching the hand made
-     * VideosController.refreshSpoilers. Fail soft: any problem does nothing.
-     * Only parameter and result registers are used by the call sites.
+     * Records a ViewDataBinding (header or episode card) right after its executeBindings() ran,
+     * along with the spoiler state it bound with, so a toggle can invalidate it immediately.
+     * Uses the cached setting (single volatile read) so every card scroll on the UI thread
+     * does not redo reflection + SharedPreferences I/O.
      */
-    public static void refresh(Object controller) {
+    public static void trackBinding(Object binding) {
+        if (binding == null) return;
+        try {
+            BINDINGS.put(binding, cachedEnabled());
+        } catch (Throwable ignored) {
+            // Refresh tracking is optional.
+        }
+    }
+
+    /** Invalidates every tracked DataBinding whose last-bound spoiler state differs from current. */
+    static void refreshBindings(boolean current) {
+        List<Object> stale = new ArrayList<Object>();
+        synchronized (BINDINGS) {
+            for (Map.Entry<Object, Boolean> entry : BINDINGS.entrySet()) {
+                Object binding = entry.getKey();
+                Boolean bound = entry.getValue();
+                if (binding != null && (bound == null || bound != current)) {
+                    stale.add(binding);
+                }
+            }
+        }
+        for (Object binding : stale) {
+            try {
+                Method invalidate = invalidateMethodOf(binding.getClass());
+                if (invalidate != null) invalidate.invoke(binding);
+            } catch (Throwable ignored) {
+                // Refresh is optional; the binding keeps working.
+            }
+        }
+    }
+
+    /**
+     * Called when the Hide spoilers toggle flips (from SpoilerSettings, ModSettingsActivity, or
+     * the SharedPreferences listener): updates cached/Compose state and immediately refreshes
+     * tracked header/card bindings and episode-row controllers. Idempotent: a repeated call
+     * with the same value (apply() fires the pref listener synchronously, then the settings
+     * row calls onSettingChanged again) is a no-op so bindings are not invalidated twice.
+     */
+    public static void onSettingChanged(boolean newValue) {
+        if (setupDone && enabled == newValue) return;
+        enabled = newValue;
+        Object state = composeState;
+        Method set = composeSet;
+        if (state != null && set != null) {
+            try {
+                set.invoke(state, Boolean.valueOf(newValue));
+            } catch (Throwable ignored) {
+            }
+        }
+        refreshBindings(newValue);
+        List<Object> controllers = new ArrayList<Object>();
+        synchronized (REFRESH_CACHE) {
+            for (Object controller : REFRESH_CACHE.keySet()) {
+                if (controller != null) controllers.add(controller);
+            }
+        }
+        for (Object controller : controllers) {
+            refreshController(controller, newValue);
+        }
+    }
+
+    private static void refreshController(Object controller, boolean current) {
         if (controller == null) return;
         try {
-            boolean current = isEnabled();
             Boolean last = REFRESH_CACHE.get(controller);
-            boolean previous = last == null ? false : last;
-            if (last != null && previous == current) return;
-            REFRESH_CACHE.put(controller, current);
-            if (last == null && !current) return;
-            if (last != null && previous == current) return;
+            if (last != null && last == current) return;
+            if (last == null && !current) {
+                REFRESH_CACHE.put(controller, false);
+                return;
+            }
             Method getAdapter = controller.getClass().getMethod("getRowAdapter");
             Object adapter = getAdapter.invoke(controller);
-            if (adapter == null) return;
+            if (adapter == null) {
+                REFRESH_CACHE.put(controller, current);
+                return;
+            }
             Method sizeMethod = adapter.getClass().getMethod("size");
             Object sizeValue = sizeMethod.invoke(adapter);
             if (!(sizeValue instanceof Integer)) return;
             int size = (Integer) sizeValue;
-            if (size <= 0) return;
+            if (size <= 0) {
+                REFRESH_CACHE.put(controller, current);
+                return;
+            }
             Method notifyMethod = adapter.getClass().getMethod(
                     "notifyArrayItemRangeChanged", int.class, int.class);
             notifyMethod.invoke(adapter, 0, size);
+            REFRESH_CACHE.put(controller, current);
         } catch (Throwable ignored) {
             // Refresh is optional; the list keeps working with old rows.
         }
     }
 
     /**
-     * onResume entry: takes the fragment (p0) so the hook needs no new
-     * registers, then resolves the controller and refreshes it.
+     * Redraws the episode row and any stale header/card bindings when the setting changed.
+     * Fail soft: any problem does nothing. Only parameter and result registers are used at call sites.
+     */
+    public static void refresh(Object controller) {
+        boolean current = isEnabled();
+        refreshController(controller, current);
+        refreshBindings(current);
+    }
+
+    /**
+     * onResume entry: takes the fragment (p0) so the hook needs no new registers, then resolves
+     * the controller and refreshes both the episode row and any stale header/card bindings.
      */
     public static void refreshFragment(Object fragment) {
-        if (fragment == null) return;
-        try {
-            Method getter;
+        boolean current = isEnabled();
+        if (fragment != null) {
             try {
-                getter = fragment.getClass().getDeclaredMethod("getController");
-            } catch (NoSuchMethodException missing) {
-                getter = fragment.getClass().getMethod("getController");
+                Method getter;
+                try {
+                    getter = fragment.getClass().getDeclaredMethod("getController");
+                } catch (NoSuchMethodException missing) {
+                    getter = fragment.getClass().getMethod("getController");
+                }
+                getter.setAccessible(true);
+                Object controller = getter.invoke(fragment);
+                refreshController(controller, current);
+            } catch (Throwable ignored) {
+                // Controller refresh is optional; header bindings still refresh below.
             }
-            getter.setAccessible(true);
-            Object controller = getter.invoke(fragment);
-            refresh(controller);
-        } catch (Throwable ignored) {
-            // Refresh is optional.
         }
+        refreshBindings(current);
     }
 }

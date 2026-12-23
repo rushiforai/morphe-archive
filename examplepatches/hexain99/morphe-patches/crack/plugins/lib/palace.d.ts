@@ -1,6 +1,11 @@
 // Types of globalThis.palace, the runtime in crack/morphe-patches (patches/src/main/palace/*.js).
 // Each of those files documents its part; keep this in step with them. Palace's functions do not use
 // `this`, so they are typed as properties that hold functions, which plugins may destructure.
+//
+// This file is the type boundary between the plugins and Crack, whose modules are untyped. A call
+// that hands out something of Crack's takes its type from the plugin, as in
+// withProps<{ useRootRoute: () => Route }>('useRootRoute'), so plugins never assert one. Nothing
+// checks that type: declare what Crack's bundle shows, and only as much of it as the plugin uses.
 
 interface PalaceLogger {
   log(message: string): void;
@@ -16,7 +21,7 @@ type PalaceSqlValue =
   import('../../morphe-patches/extensions/inject/nitro/src/CrackBridge.nitro.ts').SqlValue;
 
 /** A statement for PalaceDatabase.transaction: SQL alone, or SQL with its arguments. */
-type PalaceStatement = string | [sql: string, args?: PalaceSqlValue[]];
+type PalaceStatement = string | [sql: string, args?: Array<PalaceSqlValue>];
 
 /**
  * A plugin's own SQLite database, files/crack-inject/<id>/data.db. Its calls run one after another
@@ -25,14 +30,17 @@ type PalaceStatement = string | [sql: string, args?: PalaceSqlValue[]];
  */
 interface PalaceDatabase {
   /** The rows the query returns, each an object by column name. */
-  query: (sql: string, args?: PalaceSqlValue[]) => Promise<Record<string, PalaceSqlValue>[]>;
+  query: (
+    sql: string,
+    args?: Array<PalaceSqlValue>,
+  ) => Promise<Array<Record<string, PalaceSqlValue>>>;
   /** The rows the query returns, each an array of its values in the order of the columns. */
-  values: (sql: string, args?: PalaceSqlValue[]) => Promise<PalaceSqlValue[][]>;
+  values: (sql: string, args?: Array<PalaceSqlValue>) => Promise<Array<Array<PalaceSqlValue>>>;
   /** Runs one statement and resolves to the number of rows it changed. */
-  execute: (sql: string, args?: PalaceSqlValue[]) => Promise<number>;
+  execute: (sql: string, args?: Array<PalaceSqlValue>) => Promise<number>;
   transaction: {
     /** Runs the statements in one transaction: all of them, or none when one fails. */
-    (statements: PalaceStatement[]): Promise<void>;
+    (statements: Array<PalaceStatement>): Promise<void>;
     /**
      * Opens a transaction and runs `work` with `tx`, then commits when its promise resolves, or rolls
      * back when it rejects. A call through `tx` that fails dooms the transaction: later calls
@@ -63,8 +71,13 @@ interface PalacePluginDefinition {
   stop?(api: PalacePluginApi): void;
 }
 
-/** Crack's modules are untyped: check what a module exports before using it. */
-type PalaceFilter = (exports: unknown, id: number) => boolean;
+/** Says whether a module is the one looked for. A type guard gives the finder's caller its type. */
+type PalaceFilter<Exports> =
+  | ((exports: unknown, id: number) => exports is Exports)
+  | ((exports: unknown, id: number) => boolean);
+
+type PalaceArgs<Method> = Method extends (...args: infer Args) => unknown ? Args : never;
+type PalaceResult<Method> = Method extends (...args: never) => infer Result ? Result : never;
 
 interface Palace {
   createLogger: (tag: string) => PalaceLogger;
@@ -78,8 +91,8 @@ interface Palace {
      * What the plugin exposed, after running the stages it is due, so the order plugins registered
      * in does not matter. Undefined for a plugin that is not there, has stopped, or exposes nothing.
      */
-    use: (id: string) => unknown;
-    list: () => { id: string; name: string; stopped: boolean }[];
+    use: <Api>(id: string) => Api | undefined;
+    list: () => Array<{ id: string; name: string; stopped: boolean }>;
     /**
      * The database of the plugin `id`, on the same queue as its own api.db, so calls wait for the
      * plugin's calls and transactions. For development scripts, such as one that seeds test data.
@@ -110,7 +123,7 @@ interface Palace {
   native: import('../../morphe-patches/extensions/inject/nitro/src/CrackBridge.nitro.ts').CrackBridge;
   metro: {
     modules: Map<number, unknown>;
-    dependencies: Map<number, number[]>;
+    dependencies: Map<number, Array<number>>;
     onModuleFirstRequired: (id: number, callback: (id: number) => void) => PalaceUndo;
     onModuleInitialized: (
       id: number,
@@ -119,46 +132,64 @@ interface Palace {
     onAnyModuleInitialized: (callback: (exports: unknown, id: number) => void) => PalaceUndo;
   };
   modules: {
-    lookupModule: (filter: PalaceFilter) => [unknown, number] | [];
-    lookupModules: (filter: PalaceFilter) => [unknown, number][];
-    waitForModules: (
-      filter: PalaceFilter,
-      callback: (exports: unknown, id: number) => void,
+    lookupModule: <Exports>(filter: PalaceFilter<Exports>) => [Exports, number] | [];
+    lookupModules: <Exports>(filter: PalaceFilter<Exports>) => Array<[Exports, number]>;
+    waitForModules: <Exports>(
+      filter: PalaceFilter<Exports>,
+      callback: (exports: Exports, id: number) => void,
     ) => PalaceUndo;
-    getModules: (
-      filter: PalaceFilter,
-      callback: (exports: unknown, id: number) => void,
+    getModules: <Exports>(
+      filter: PalaceFilter<Exports>,
+      callback: (exports: Exports, id: number) => void,
       options?: { max?: number },
     ) => PalaceUndo;
     /** Runs the one uninitialized module that depends on all of `ids`, and returns it if the filter matches it. */
-    loadDependent: (ids: number[], filter: PalaceFilter) => [unknown, number] | [];
-    withProps: (...props: string[]) => PalaceFilter;
-    withName: (name: string) => PalaceFilter;
+    loadDependent: <Exports>(
+      ids: Array<number>,
+      filter: PalaceFilter<Exports>,
+    ) => [Exports, number] | [];
+    /** Matches a module that has all of `props`, its own or re-exported. */
+    withProps: <Exports>(...props: Array<string>) => PalaceFilter<Exports>;
+    withName: <Exports>(name: string) => PalaceFilter<Exports>;
   };
   patcher: {
-    before: (
-      parent: object,
-      key: string,
-      hook: (this: unknown, args: unknown[]) => unknown[] | void,
+    /** Runs `hook` before each call. The arguments it returns, if any, replace the call's. */
+    before: <Parent extends object, Key extends keyof Parent & string>(
+      parent: Parent,
+      key: Key,
+      hook: (
+        this: Parent,
+        args: PalaceArgs<Parent[Key]>,
+      ) => PalaceArgs<Parent[Key]> | undefined | void,
     ) => PalaceUndo;
-    after: (
-      parent: object,
-      key: string,
-      hook: (this: unknown, result: unknown, args: unknown[]) => unknown,
+    /** Runs `hook` after each call. What it returns, unless undefined, replaces the call's result. */
+    after: <Parent extends object, Key extends keyof Parent & string>(
+      parent: Parent,
+      key: Key,
+      hook: (
+        this: Parent,
+        result: PalaceResult<Parent[Key]>,
+        args: PalaceArgs<Parent[Key]>,
+      ) => PalaceResult<Parent[Key]> | undefined | void,
     ) => PalaceUndo;
-    instead: (
-      parent: object,
-      key: string,
-      hook: (this: unknown, args: unknown[], original: (...args: unknown[]) => unknown) => unknown,
+    /** Runs `hook` in place of each call, with the original to call. */
+    instead: <Parent extends object, Key extends keyof Parent & string>(
+      parent: Parent,
+      key: Key,
+      hook: (
+        this: Parent,
+        args: PalaceArgs<Parent[Key]>,
+        original: Parent[Key],
+      ) => PalaceResult<Parent[Key]>,
     ) => PalaceUndo;
   };
   react: {
     /** Crack's React. Throws before the init stage. */
-    readonly React: unknown;
+    readonly React: typeof import('react');
     /** Crack's React Native. Each export loads on first use, so read them where they are used. */
-    readonly ReactNative: unknown;
+    readonly ReactNative: typeof import('react-native');
     onRunApplication: (callback: () => void) => PalaceUndo;
-    replaceComponent: (name: string, Replacement: unknown) => PalaceUndo;
+    replaceComponent: <Component>(name: string, Replacement: Component) => PalaceUndo;
     /** Like replaceComponent, with a replacement made from the original, once per defining module. */
     wrapComponent: <Component>(
       name: string,
@@ -167,7 +198,7 @@ interface Palace {
   };
   crack: {
     /** One of Crack's zustand stores, by export name. Throws until its module has loaded. */
-    store: (name: string) => unknown;
+    store: <Store>(name: string) => Store;
   };
   /** Plugin screens in Crack's own navigator. Plugins built here use lib/screen.tsx's `defineScreen`. */
   screens: {

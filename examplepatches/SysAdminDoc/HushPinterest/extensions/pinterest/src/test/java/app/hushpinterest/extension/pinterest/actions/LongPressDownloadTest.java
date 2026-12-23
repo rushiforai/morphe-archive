@@ -37,13 +37,18 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowDownloadManager;
+import org.robolectric.shadows.ShadowToast;
 
 import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import app.hushpinterest.extension.pinterest.settings.PatchFamily;
 import app.hushpinterest.extension.pinterest.settings.PatchFamilyForTests;
@@ -69,6 +74,8 @@ public class LongPressDownloadTest {
     private static BooleanSetting[] hides() {
         return new BooleanSetting[] {Settings.LONG_PRESS_HIDE_SAVE, Settings.LONG_PRESS_HIDE_SEND, Settings.LONG_PRESS_HIDE_SEARCH};
     }
+    /** Stand-ins for Pinterest's "Delete" and "Unsave Pin" string resources. */
+    static final int DELETE = android.R.string.cancel, UNSAVE = android.R.string.no;
     private ActivityController<Activity> screen;
     private Activity activity;
 
@@ -80,11 +87,15 @@ public class LongPressDownloadTest {
         PauseForTests.resume();
         PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.PIN_DOWNLOADS, PatchFamily.Capability.LONG_PRESS_MENU,
                 PatchFamily.Capability.LONG_PRESS_CHOICES, PatchFamily.Capability.LONG_PRESS_VIEW, PatchFamily.Capability.LONG_PRESS_COPY,
-                PatchFamily.Capability.LONG_PRESS_STAYS));
+                PatchFamily.Capability.LONG_PRESS_DELETE, PatchFamily.Capability.LONG_PRESS_STAYS));
         Settings.DOWNLOAD_PINS.save(true);
         Settings.LONG_PRESS_DOWNLOAD.save(true);
         NativeMenu.label = android.R.string.ok;
         NativeMenu.copyLabel = android.R.string.copy;
+        NativeMenu.deleteLabel = DELETE;
+        NativeMenu.mine.clear();
+        NativeMenu.ownCheckFails = false;
+        NativeMenu.asked.clear();
         NativeMenu.builtWith = 0;
         // A View tap fetches the picture: here every fetch fails at once, without the network.
         CopyImage.connection = uri -> { throw new IOException("offline"); };
@@ -98,6 +109,7 @@ public class LongPressDownloadTest {
         Settings.LONG_PRESS_DOWNLOAD.save(false);
         Settings.LONG_PRESS_VIEW.save(false);
         Settings.LONG_PRESS_COPY.save(false);
+        Settings.LONG_PRESS_DELETE.save(false);
         Settings.LONG_PRESS_STAYS.save(false);
         Settings.DOWNLOAD_PINS.save(false);
         // Forget any menu a test left open, so the next one starts with none.
@@ -516,6 +528,162 @@ public class LongPressDownloadTest {
         assertTrue(LongPressDownload.composeClick(off, pin("7")));
         settle();
         assertNull(((ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE)).getPrimaryClip());
+    }
+
+    /**
+     * Long-press delete comes last on a pin of yours, with Pinterest's "Delete" when you made it and its
+     * "Unsave Pin" when you saved it. Releasing on it asks through Pinterest's own alert, once, for that pin.
+     */
+    @Test public void aPinOfYoursGetsDeleteLastAndReleasingOnItAsksPinterestOnce() {
+        Settings.LONG_PRESS_VIEW.save(true);
+        Settings.LONG_PRESS_COPY.save(true);
+        Settings.LONG_PRESS_DELETE.save(true);
+        for (boolean saved : new boolean[]{false, true}) {
+            NativeMenu.asked.clear();
+            NativeMenu.reattached.clear();
+            Object pin = own("7", saved);
+            Menu menu = menu(3);
+            List<Object> pinterest = new ArrayList<>(menu.items.subList(1, 4));
+            menu.show(new Event(pin));
+            assertEquals(8, menu.items.size());
+            assertEquals(pinterest, menu.items.subList(1, 4));
+            assertEquals(LongPressDownload.COPY_TAG, ((View) menu.items.get(6)).getTag());
+            View delete = (View) menu.items.get(7);
+            assertEquals(LongPressDownload.DELETE_TAG, delete.getTag());
+            assertEquals("Pinterest's own words, saved " + saved, saved ? UNSAVE : DELETE, NativeMenu.builtWith);
+            assertEquals(pinterest, NativeMenu.reattached);
+            assertEquals(2, menu.layouts);
+            menu.show(new Event(pin));
+            assertEquals("showing it again adds nothing", 8, menu.items.size());
+            assertTrue("the menu alone asks nothing", NativeMenu.asked.isEmpty());
+
+            assertTrue(delete.performClick());
+            assertEquals(1, NativeMenu.asked.size());
+            assertSame(pin, NativeMenu.asked.get(0));
+            assertSame("asked on Pinterest's screen", activity, NativeMenu.askedOn);
+            assertEquals("no toast of ours", 0, ShadowToast.shownToastCount());
+        }
+    }
+
+    @Test public void theNewerListGetsDeleteLastOnAPinOfYoursAndTappingItAsksPinterestOnce() {
+        Settings.LONG_PRESS_COPY.save(true);
+        Settings.LONG_PRESS_DELETE.save(true);
+        for (boolean saved : new boolean[]{false, true}) {
+            NativeMenu.asked.clear();
+            Object pin = own("7", saved);
+            ArrayList<Object> pinterest = options();
+            ArrayList<Object> shown = LongPressDownload.composeItems(pinterest, new Event(pin));
+            assertEquals(6, shown.size());
+            assertEquals(pinterest, shown.subList(0, 3));
+            assertEquals("copy", ((ComposeOption) shown.get(4)).getAnalyticsName());
+            ComposeOption delete = (ComposeOption) shown.get(5);
+            assertEquals("delete", delete.getAnalyticsName());
+            assertSame(NativeMenu.DELETE_ICON, delete.iconAndLabel());
+            assertEquals("Pinterest's own words, saved " + saved, saved ? UNSAVE : DELETE, NativeMenu.builtWith);
+            assertTrue("the list alone asks nothing", NativeMenu.asked.isEmpty());
+
+            assertTrue(LongPressDownload.composeClick(delete, pin));
+            assertTrue("a second tap on the same option", LongPressDownload.composeClick(delete, pin));
+            assertEquals(1, NativeMenu.asked.size());
+            assertSame(pin, NativeMenu.asked.get(0));
+            assertSame(activity, NativeMenu.askedOn);
+        }
+    }
+
+    /** It needs neither Download pins nor any other button of ours. */
+    @Test public void deleteWorksWithEveryOtherSwitchOff() {
+        Settings.LONG_PRESS_DOWNLOAD.save(false);
+        Settings.DOWNLOAD_PINS.save(false);
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.LONG_PRESS_MENU, PatchFamily.Capability.LONG_PRESS_DELETE));
+        Settings.LONG_PRESS_DELETE.save(true);
+        Event event = new Event(own("7", false));
+        Menu menu = menu(3);
+        menu.show(event);
+        assertEquals(5, menu.items.size());
+        assertEquals(LongPressDownload.DELETE_TAG, ((View) menu.items.get(4)).getTag());
+        assertEquals(4, LongPressDownload.composeItems(options(), event).size());
+    }
+
+    /**
+     * Somebody else's pin, one whose owner Pinterest's check can't tell, the switch off, a build without
+     * the hook, HushPinterest paused or no label: both menus stay exactly Pinterest's.
+     */
+    @Test public void withoutItsSwitchHookOrLabelOrOnSomeoneElsesPinThereIsNoDelete() {
+        Runnable[] offs = {
+                () -> Settings.LONG_PRESS_DELETE.save(false),
+                () -> PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.PIN_DOWNLOADS, PatchFamily.Capability.LONG_PRESS_MENU,
+                        PatchFamily.Capability.LONG_PRESS_COPY)),
+                () -> PauseForTests.pause(HushPinterestPause.Reason.SWITCH),
+                () -> NativeMenu.deleteLabel = 0,
+                () -> NativeMenu.mine.clear(),
+                () -> NativeMenu.ownCheckFails = true,
+        };
+        for (int way = 0; way < offs.length; way++) {
+            Settings.LONG_PRESS_DOWNLOAD.save(false);
+            Settings.LONG_PRESS_DELETE.save(true);
+            Event event = new Event(own("7", false));
+            offs[way].run();
+            Menu menu = menu(3);
+            List<Object> before = new ArrayList<>(menu.items);
+            menu.show(event);
+            assertUntouched(menu, before);
+            ArrayList<Object> pinterest = options();
+            assertSame("way " + way, pinterest, LongPressDownload.composeItems(pinterest, event));
+            reset();
+            prepare();
+        }
+    }
+
+    /** An own-pin check that throws costs Delete only. */
+    @Test public void aFailedOwnerCheckStillAddsTheOtherButtons() {
+        Settings.LONG_PRESS_DELETE.save(true);
+        Event event = new Event(own("7", false));
+        NativeMenu.ownCheckFails = true;
+        Menu menu = menu(3);
+        menu.show(event);
+        assertEquals(5, menu.items.size());
+        assertEquals(LongPressDownload.ITEM_TAG, ((View) menu.items.get(4)).getTag());
+        assertEquals("download", ((ComposeOption) LongPressDownload.composeItems(options(), event).get(3)).getAnalyticsName());
+    }
+
+    /** The menu closed or moved on, another pin, another account signed in, or the switch off in between: nothing is asked. */
+    @Test public void aStaleDeleteAsksNothing() {
+        Settings.LONG_PRESS_DOWNLOAD.save(false);
+        Settings.LONG_PRESS_DELETE.save(true);
+        Object pin = own("7", false), other = own("8", false);
+        Menu menu = menu(2);
+        menu.show(new Event(pin));
+        View delete = (View) menu.items.get(3);
+        assertEquals(LongPressDownload.DELETE_TAG, delete.getTag());
+        Object[] tapped = new Object[5];
+        for (int at = 0; at < tapped.length; at++) tapped[at] = LongPressDownload.composeItems(options(), new Event(pin)).get(3);
+
+        menu.shown = null;
+        assertTrue(delete.performClick());
+        menu.shown = "8";
+        assertTrue(delete.performClick());
+        menu.shown = "7";
+        assertTrue(LongPressDownload.composeClick(tapped[0], other));
+        assertTrue(LongPressDownload.composeClick(tapped[1], null));
+        NativeMenu.mine.remove(pin);
+        assertTrue(delete.performClick());
+        assertTrue(LongPressDownload.composeClick(tapped[2], pin));
+        NativeMenu.mine.add(pin);
+        Utils.setActivity(null);
+        assertTrue("no screen to ask on", LongPressDownload.composeClick(tapped[3], pin));
+        Utils.setActivity(activity);
+        Settings.LONG_PRESS_DELETE.save(false);
+        assertTrue(delete.performClick());
+        assertTrue(LongPressDownload.composeClick(tapped[4], pin));
+        assertTrue(NativeMenu.asked.isEmpty());
+    }
+
+    /** A picture pin the signed-in account pinned: one it made, or one it [saved] from somebody else. */
+    private static Object own(String id, boolean saved) {
+        Map<String, Object> pin = new HashMap<>((Map<String, Object>) pin(id));
+        pin.put("is_repin", saved);
+        NativeMenu.mine.add(pin);
+        return pin;
     }
 
     /** Copies work here: Pinterest's screen has focus, its share provider is in the manifest, and the host has the picture. */
@@ -1074,6 +1242,34 @@ public class LongPressDownloadTest {
         @Implementation protected static Object composeCopyIconAndLabel(int label) {
             builtWith = label;
             return COPY_ICON;
+        }
+        /** The app's "Delete" string resource, or 0 for a build with neither label. */
+        static int deleteLabel;
+        /** The pins the signed-in account pinned, by identity, and what the check does when it can't tell. */
+        static final Set<Object> mine = Collections.newSetFromMap(new IdentityHashMap<>());
+        static boolean ownCheckFails;
+        /** The pins Pinterest's alert was opened for, in order, and the context of the last one. */
+        static final List<Object> asked = new ArrayList<>();
+        static Context askedOn;
+        static final Object DELETE_ICON = new Object();
+        @Implementation protected static int deleteLabel(Context context, boolean saved) {
+            return deleteLabel == 0 ? 0 : saved ? UNSAVE : deleteLabel;
+        }
+        @Implementation protected static View deleteItem(Context context, int label) {
+            builtWith = label;
+            return new View(context);
+        }
+        @Implementation protected static Object composeDeleteIconAndLabel(int label) {
+            builtWith = label;
+            return DELETE_ICON;
+        }
+        @Implementation protected static boolean ownPin(Object pin) {
+            if (ownCheckFails) throw new IllegalStateException("no signed-in account");
+            return mine.contains(pin);
+        }
+        @Implementation protected static void confirmDelete(Context context, Object pin) {
+            asked.add(pin);
+            askedOn = context;
         }
         @Implementation protected static Object menuChoice(Object menu, int x, int y) { return ((Menu) menu).choice; }
         @Implementation protected static void closeMenu(Object menu, boolean animated) { ((Menu) menu).close(animated); }

@@ -3,6 +3,7 @@
 // it takes and what it does in the gallery. Expanding a setup gives the gallery: one group per
 // combination of the group parameters' values, and in each group one image per combination of the
 // image parameters' values. Nothing here touches the network.
+import { isRecord } from '../../lib/util.ts';
 
 /** How a parameter's `values` text is read. */
 export type ParamType = 'list' | 'range' | 'fixed';
@@ -22,7 +23,7 @@ export interface Param {
 
 export interface Setup {
   template: string;
-  params: Param[];
+  params: Array<Param>;
 }
 
 export interface GalleryImage {
@@ -34,14 +35,14 @@ export interface GalleryImage {
 export interface GalleryGroup {
   /** The group parameters' values, or '' when no parameter makes groups. */
   label: string;
-  images: GalleryImage[];
+  images: Array<GalleryImage>;
 }
 
 export interface Gallery {
   host: string;
   /** The images of all groups together. */
   count: number;
-  groups: GalleryGroup[];
+  groups: Array<GalleryGroup>;
 }
 
 /** What keeps a setup from expanding, for the user to read, with the parameter it is about when there is one. */
@@ -50,7 +51,7 @@ export interface Problem {
   message: string;
 }
 
-export type Expansion = { ok: true; gallery: Gallery } | { ok: false; problems: Problem[] };
+export type Expansion = { ok: true; gallery: Gallery } | { ok: false; problems: Array<Problem> };
 
 /** The most images one setup may make. */
 export const LIMIT = 10_000;
@@ -62,18 +63,22 @@ const ADDRESS = /^https:\/\/([^/?#{}\s]+)(?:[/?#]|$)/;
 /** A link to si-ran.com/preview, which is a page and no image, with its query. */
 const SIRAN_LINK = /^https?:\/\/(?:www\.)?si-ran\.com\/preview\/?(?:\?([^#]*))?/;
 
+export const isSiranLink = (text: string): boolean => SIRAN_LINK.test(text);
+
 /** The distinct placeholder names of a template, in the order they first appear. */
-export function placeholdersOf(template: string): string[] {
-  const names: string[] = [];
+function placeholdersOf(template: string): Array<string> {
+  const names: Array<string> = [];
   template.replace(PLACEHOLDER, (whole, name: string) => {
-    if (!names.includes(name)) names.push(name);
+    if (!names.includes(name)) {
+      names.push(name);
+    }
     return whole;
   });
   return names;
 }
 
 /** One parameter per placeholder of the template, in its order: those the setup has, and new lists of images for the rest. */
-export function syncParams(template: string, params: readonly Param[]): Param[] {
+export function syncParams(template: string, params: ReadonlyArray<Param>): Array<Param> {
   return placeholdersOf(template).map(
     (name) =>
       params.find((param) => param.name === name) ?? {
@@ -92,16 +97,23 @@ export function withTemplate(setup: Setup, template: string): Setup {
 
 /** Why a parameter cannot be called `to`, or null when it can: not empty, no braces, and no other parameter's name. */
 export function renameProblem(setup: Setup, from: string, to: string): string | null {
-  if (to === '') return '이름을 입력하세요.';
-  if (/[{}]/.test(to)) return '이름에 { }를 쓸 수 없습니다.';
-  if (to !== from && setup.params.some((param) => param.name === to))
+  if (to === '') {
+    return '이름을 입력하세요.';
+  }
+  if (/[{}]/.test(to)) {
+    return '이름에 { }를 쓸 수 없습니다.';
+  }
+  if (to !== from && setup.params.some((param) => param.name === to)) {
     return '다른 변수가 쓰는 이름입니다.';
+  }
   return null;
 }
 
 /** The setup with a parameter renamed in every place of the template, or as it is when the name cannot be used. */
 export function renameParam(setup: Setup, from: string, to: string): Setup {
-  if (renameProblem(setup, from, to)) return setup;
+  if (renameProblem(setup, from, to)) {
+    return setup;
+  }
   return {
     template: setup.template.split(`{${from}}`).join(`{${to}}`),
     params: setup.params.map((param) => (param.name === from ? { ...param, name: to } : param)),
@@ -111,7 +123,9 @@ export function renameParam(setup: Setup, from: string, to: string): Setup {
 /** The setup with a new placeholder at the end of its template, named 변수1, 변수2, and so on. */
 export function addParam(setup: Setup): Setup {
   let number = 1;
-  while (setup.params.some((param) => param.name === `변수${number}`)) number++;
+  while (setup.params.some((param) => param.name === `변수${number}`)) {
+    number++;
+  }
   return withTemplate(setup, `${setup.template}{변수${number}}`);
 }
 
@@ -121,17 +135,24 @@ interface Value {
 }
 
 /** The codes of a range such as `s01..03`, which keeps its prefix and zero padding, or why it is none. */
-function rangeOf(text: string): Value[] | string {
+function rangeOf(text: string): Array<Value> | string {
   const match = RANGE.exec(text);
-  if (!match) return '범위는 s01..09처럼 입력하세요.';
+  if (!match) {
+    return '범위는 s01..09처럼 입력하세요.';
+  }
   const [, prefix, from, to] = match;
   const start = Number(from);
   const end = Number(to);
-  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end))
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) {
     return '범위의 숫자가 너무 큽니다.';
-  if (start > end) return '범위의 끝이 시작보다 작습니다.';
-  if (end - start >= LIMIT) return `범위가 ${LIMIT.toLocaleString()}개를 넘습니다.`;
-  const values: Value[] = [];
+  }
+  if (start > end) {
+    return '범위의 끝이 시작보다 작습니다.';
+  }
+  if (end - start >= LIMIT) {
+    return `범위가 ${LIMIT.toLocaleString()}개를 넘습니다.`;
+  }
+  const values: Array<Value> = [];
   for (let number = start; number <= end; number++) {
     const code = prefix + String(number).padStart(from.length, '0');
     values.push({ code, label: code });
@@ -140,36 +161,50 @@ function rangeOf(text: string): Value[] | string {
 }
 
 /** The values a parameter takes, each code once, or why its text cannot be read. */
-function valuesOf(param: Param): Value[] | string {
+function valuesOf(param: Param): Array<Value> | string {
   const text = param.values.trim();
-  if (!text) return '값을 입력하세요.';
-  if (param.type === 'fixed') return [{ code: param.values, label: param.values }];
-  if (param.type === 'range') return rangeOf(text);
-  const values: Value[] = [];
+  if (!text) {
+    return '값을 입력하세요.';
+  }
+  if (param.type === 'fixed') {
+    return [{ code: param.values, label: param.values }];
+  }
+  if (param.type === 'range') {
+    return rangeOf(text);
+  }
+  const values: Array<Value> = [];
   const add = (value: Value) => {
-    if (!values.some((other) => other.code === value.code)) values.push(value);
+    if (!values.some((other) => other.code === value.code)) {
+      values.push(value);
+    }
   };
   for (const entry of text.split(',')) {
     const item = entry.trim();
-    if (!item) continue;
+    if (!item) {
+      continue;
+    }
     const at = item.indexOf('=');
     // A label may end like a range, so only an entry without one is read as a range.
     const range = at < 0 && RANGE.test(item) ? rangeOf(item) : null;
-    if (typeof range === 'string') return `${item}: ${range}`;
+    if (typeof range === 'string') {
+      return `${item}: ${range}`;
+    }
     if (range) {
       range.forEach(add);
       continue;
     }
     const code = at < 0 ? item : item.slice(0, at).trim();
-    if (!code) return `${item}: = 앞에 코드를 입력하세요.`;
+    if (!code) {
+      return `${item}: = 앞에 코드를 입력하세요.`;
+    }
     add({ code, label: at < 0 ? code : item.slice(at + 1).trim() || code });
   }
   return values.length ? values : '값을 입력하세요.';
 }
 
 /** Every combination of one value per list, the last list changing fastest. One empty combination for no lists. */
-function combinations(lists: readonly Value[][]): Value[][] {
-  return lists.reduce<Value[][]>(
+function combinations(lists: ReadonlyArray<Array<Value>>): Array<Array<Value>> {
+  return lists.reduce<Array<Array<Value>>>(
     (rows, list) => rows.flatMap((row) => list.map((value) => [...row, value])),
     [[]],
   );
@@ -177,34 +212,40 @@ function combinations(lists: readonly Value[][]): Value[][] {
 
 /** The gallery a setup makes, or everything that keeps it from making one. */
 export function expand(setup: Setup): Expansion {
-  const problems: Problem[] = [];
+  const problems: Array<Problem> = [];
   const template = setup.template.trim();
   const address = ADDRESS.exec(template);
-  if (!template) problems.push({ message: '템플릿 URL을 입력하세요.' });
-  else if (SIRAN_LINK.test(template))
+  if (!template) {
+    problems.push({ message: '템플릿 URL을 입력하세요.' });
+  } else if (isSiranLink(template)) {
     problems.push({
       message:
         '시란 미리보기 링크를 읽지 못했습니다. 링크에 템플릿, 캐릭터, 상황이 모두 있어야 합니다.',
     });
-  else if (!address)
+  } else if (!address) {
     problems.push({
       message: 'https://로 시작하고 호스트에 변수가 없는 주소만 쓸 수 있습니다.',
     });
+  }
 
   const params = syncParams(template, setup.params);
-  const values = new Map<string, Value[]>();
+  const values = new Map<string, Array<Value>>();
   for (const param of params) {
     const read = valuesOf(param);
-    if (typeof read === 'string') problems.push({ param: param.name, message: read });
-    else values.set(param.name, read);
+    if (typeof read === 'string') {
+      problems.push({ param: param.name, message: read });
+    } else {
+      values.set(param.name, read);
+    }
   }
-  if (problems.length || !address) return { ok: false, problems };
+  if (problems.length || !address) {
+    return { ok: false, problems };
+  }
 
-  const count = params.reduce((product, param) => product * values.get(param.name)!.length, 1);
+  const listOf = (param: Param) => values.get(param.name) ?? [];
+  const count = params.reduce((product, param) => product * listOf(param).length, 1);
   if (count > LIMIT) {
-    const largest = params.reduce((a, b) =>
-      values.get(b.name)!.length > values.get(a.name)!.length ? b : a,
-    );
+    const largest = params.reduce((a, b) => (listOf(b).length > listOf(a).length ? b : a));
     return {
       ok: false,
       problems: [
@@ -222,8 +263,8 @@ export function expand(setup: Setup): Expansion {
   const fixed = params
     .filter((param) => param.type === 'fixed')
     .map((param): [string, string] => [param.name, param.values]);
-  const listsOf = (of: Param[]) => of.map((param) => values.get(param.name)!);
-  const labelOf = (row: Value[]) => row.map((value) => value.label).join(' · ');
+  const listsOf = (of: Array<Param>) => of.map(listOf);
+  const labelOf = (row: Array<Value>) => row.map((value) => value.label).join(' · ');
 
   const groups = combinations(listsOf(grouping)).map((groupRow): GalleryGroup => {
     const chosen = new Map<string, string>(fixed);
@@ -269,24 +310,34 @@ const SIRAN_PARAMS = [
  */
 export function importSiranLink(text: string): Setup | null {
   const pairs = SIRAN_LINK.exec(text.trim())?.[1];
-  if (!pairs) return null;
+  if (!pairs) {
+    return null;
+  }
   const query: Partial<Record<SiranField, string>> = {};
   try {
     for (const pair of pairs.split('&')) {
       const at = pair.indexOf('=');
-      if (at < 0) continue;
+      if (at < 0) {
+        continue;
+      }
       const key = SIRAN_KEYS.get(decodeURIComponent(pair.slice(0, at)));
-      if (key) query[key] ??= decodeURIComponent(pair.slice(at + 1).replace(/\+/g, ' '));
+      if (key) {
+        query[key] ??= decodeURIComponent(pair.slice(at + 1).replace(/\+/g, ' '));
+      }
     }
   } catch {
     return null;
   }
-  if (!query.template || !query.character || !query.situation) return null;
+  if (!query.template || !query.character || !query.situation) {
+    return null;
+  }
 
   let template = query.template.trim();
-  const params: Param[] = [];
+  const params: Array<Param> = [];
   for (const [keyword, key, role] of SIRAN_PARAMS) {
-    if (!template.includes(keyword)) continue;
+    if (!template.includes(keyword)) {
+      continue;
+    }
     template = template.replace(keyword, `{${keyword}}`);
     const codes = (query[key] ?? '')
       .split('~')
@@ -305,14 +356,22 @@ export function importSiranLink(text: string): Setup | null {
 
 /** A stored setup, or null for anything else. */
 export function readSetup(stored: unknown): Setup | null {
-  if (stored == null || typeof stored !== 'object') return null;
-  const { template, params } = stored as { template?: unknown; params?: unknown };
-  if (typeof template !== 'string' || !Array.isArray(params)) return null;
-  const read: Param[] = [];
-  for (const param of params as unknown[]) {
-    if (param == null || typeof param !== 'object') return null;
-    const { name, type, values, role } = param as Record<string, unknown>;
-    if (typeof name !== 'string' || typeof values !== 'string') return null;
+  if (!isRecord(stored)) {
+    return null;
+  }
+  const { template, params } = stored;
+  if (typeof template !== 'string' || !Array.isArray(params)) {
+    return null;
+  }
+  const read: Array<Param> = [];
+  for (const param of params as Array<unknown>) {
+    if (!isRecord(param)) {
+      return null;
+    }
+    const { name, type, values, role } = param;
+    if (typeof name !== 'string' || typeof values !== 'string') {
+      return null;
+    }
     read.push({
       name,
       type: type === 'range' || type === 'fixed' ? type : 'list',

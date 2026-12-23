@@ -10,7 +10,9 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.telegram.misc.extension.enableCapability
 import app.morphe.patches.telegram.misc.extension.enableStatus
+import app.morphe.patches.telegram.misc.extension.patchLog
 import app.morphe.patches.telegram.misc.extension.localRegisterCount
 import app.morphe.patches.telegram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.telegram.misc.extension.requireParameterIntact
@@ -48,10 +50,25 @@ val rearCameraFirstPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.telegram())
     execute {
         val camera = resolveRearCameraFirst()
+        requireStatusMethod("cameraShutter")
+        // And Mute the camera shutter, which leaves only its switch out when the photo call changed shape.
+        val shutter = resolveCameraShutter()
+        val unshuttered = shutter.missing ?: try {
+            shutter.rehearse()
+            null
+        } catch (failed: Exception) {
+            "the shutter sound's hook doesn't build (${failed.javaClass.simpleName}: ${failed.message})"
+        }
         // Assembled on a copy first, so a refusal leaves the app untouched.
         insertRearCamera(MutableMethod(ImmutableMethod.of(camera)))
         insertRearCamera(camera)
         enableStatus("rearCameraFirst")
+        if (unshuttered == null) {
+            shutter.apply()
+            enableCapability("cameraShutter")
+        } else {
+            patchLog.warning("Start the camera on the rear lens: $unshuttered. The patch goes on without Mute the camera shutter.")
+        }
     }
 }
 

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Lurk's own requests (LurkHttp) behind an HTTP and a SOCKS proxy on a device: ones that work, refuse, never answer, hang
+# up and aren't there. The proxies run on this computer and answer by themselves, so nothing leaves it.
+# With a URL, that is also asked for through both working proxies, for TLS over a tunnel.
+# Usage: ANDROID_SERIAL=<serial> bin/test-proxy <patched Twitch APK> [https://...]
+source "$(dirname "$0")/lib/common.sh"
+[[ ( $# == 1 || $# == 2 ) && -f "$1" ]] || die "usage: bash bin/test-proxy <patched.apk> [https://...]"
+serial=${ANDROID_SERIAL:-emulator-5580}
+out="$WORK/tests/proxy"
+remote=/data/local/tmp/lurk-proxy-test
+rm -rf "$out"; mkdir -p "$out/classes" "$out/stub" "$WORK/tmp"
+export TMPDIR="$WORK/tmp"
+javac --release 17 -classpath "$ANDROID_HOME/platforms/android-36/android.jar" -d "$out/stub" \
+    "$ROOT/extensions/shared/src/main/java/io/github/jordanwoodson/extension/shared/LurkHttp.java"
+javac --release 17 -classpath "$out/stub" -d "$out/classes" "$ROOT/tests/shared/ProxyProbe.java"
+"$(build_tool d8)" --min-api 29 --classpath "$out/stub" --output "$out" "$out"/classes/*.class
+
+ports=()
+server=
+cleanup() {
+    [[ -z "$server" ]] || kill "$server" 2>/dev/null || true
+    for port in "${ports[@]}"; do adb -s "$serial" reverse --remove "tcp:$port" >/dev/null 2>&1 || true; done
+    adb -s "$serial" shell rm -rf "$remote" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+python3 "$ROOT/tests/shared/proxy_server.py" >"$out/proxy.log" 2>&1 &
+server=$!
+for _ in {1..50}; do grep -q '^ready$' "$out/proxy.log" && break; sleep 0.1; done
+grep -q '^ready$' "$out/proxy.log" || die "the proxies didn't start: $(cat "$out/proxy.log")"
+proxies=()
+declare -A port_of
+while read -r name port; do
+    [[ "$name" != ready ]] || break
+    ports+=("$port"); proxies+=("$name" "$port"); port_of[$name]=$port
+    adb -s "$serial" reverse "tcp:$port" "tcp:$port" >/dev/null
+done <"$out/proxy.log"
+
+adb -s "$serial" shell mkdir -p "$remote"
+adb -s "$serial" push "$1" "$remote/app.apk" >/dev/null
+adb -s "$serial" push "$out/classes.dex" "$remote/probe.dex" >/dev/null
+probe() { adb -s "$serial" shell "CLASSPATH=$remote/probe.dex:$remote/app.apk app_process /system/bin ProxyProbe $*"; }
+# Nothing listens on port 1.
+probe "${proxies[@]}" http-dead 1 socks-dead 1
+if [[ $# == 2 ]]; then
+    for name in http socks; do probe live "$name" "${port_of[$name]}" "'$2'"; done
+fi

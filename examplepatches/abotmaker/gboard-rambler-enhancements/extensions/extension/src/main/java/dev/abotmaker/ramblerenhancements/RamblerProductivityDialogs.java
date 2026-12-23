@@ -293,14 +293,41 @@ final class RamblerProductivityDialogs {
         regexBox.setChecked(existing != null && existing.regex);
         LinearLayout.LayoutParams rxParams = matchWrap();
         rxParams.topMargin = dp(activity, 8);
-        container.addView(regexBox, rxParams);
+        LinearLayout matchingBox = new LinearLayout(activity);
+        matchingBox.setOrientation(LinearLayout.VERTICAL);
+        matchingBox.setTag("replace_advanced");
+        matchingBox.setVisibility(View.GONE);
+        int matchingChanged = (existing != null && existing.regex ? 1 : 0)
+                + (existing != null && existing.caseSensitive ? 1 : 0);
+        String matchingLabel = RamblerText.get(activity, R.string.rambler_adv_regex);
+        TextView matchingToggle = RamblerUiKit.createPillButton(
+                activity,
+                matchingChanged == 0
+                        ? matchingLabel
+                        : RamblerText.format(
+                                activity,
+                                R.string.rambler_adv_byok_changed,
+                                matchingLabel,
+                                matchingChanged),
+                false,
+                pal,
+                () -> matchingBox.setVisibility(matchingBox.getVisibility() == View.VISIBLE
+                        ? View.GONE
+                        : View.VISIBLE));
+        matchingToggle.setTag("replace_advanced_toggle");
+        LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        toggleParams.topMargin = dp(activity, 8);
+        container.addView(matchingToggle, toggleParams);
+        matchingBox.addView(regexBox, rxParams);
+        container.addView(matchingBox);
 
         CheckBox caseBox = new CheckBox(activity);
         caseBox.setText(RamblerText.get(activity, R.string.rambler_prod_replace_case_checkbox));
         caseBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         caseBox.setTextColor(pal.primary);
         caseBox.setChecked(existing != null && existing.caseSensitive);
-        container.addView(caseBox, matchWrap());
+        matchingBox.addView(caseBox, matchWrap());
 
         CheckBox enabledBox = new CheckBox(activity);
         enabledBox.setText(RamblerText.get(activity, R.string.rambler_prod_enabled_checkbox));

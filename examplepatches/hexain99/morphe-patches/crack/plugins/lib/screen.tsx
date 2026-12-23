@@ -10,26 +10,14 @@
 //     return <ScreenPage title="설정" navigation={navigation}>{...}</ScreenPage>;
 //   }
 import { crack, keyboardScreenLayout } from './crack.ts';
-import {
-  type Component,
-  h,
-  native,
-  type Node,
-  type Ref,
-  type ScrollViewHandle,
-  useEffect,
-  useState,
-} from './react.ts';
+import { h, native, useEffect, useState } from './react.ts';
+import type { NavigationProp, ParamListBase } from '@react-navigation/native';
+import type { RefObject } from 'react';
+import type { ScrollView } from 'react-native';
+import type { Component, Node } from './react.ts';
 
-/** React Navigation's navigation object, as far as plugin screens use it. */
-export interface Navigation {
-  goBack(): void;
-  /**
-   * Calls back each time the screen comes to the top ("focus"), when it opens and when the screen
-   * above it closes, or when another screen covers it ("blur"). Returns the unsubscribe.
-   */
-  addListener(event: 'focus' | 'blur', callback: () => void): () => void;
-}
+/** React Navigation's navigation object, for any of Crack's navigators. */
+export type Navigation = NavigationProp<ParamListBase>;
 
 /** What a screen's component gets. A screen opened without params gets undefined. */
 export interface ScreenProps<Params> {
@@ -72,7 +60,9 @@ export function useVisits(navigation: Navigation): number {
     let covered = false;
     const stopBlur = navigation.addListener('blur', () => (covered = true));
     const stopFocus = navigation.addListener('focus', () => {
-      if (covered) setVisits((count) => count + 1);
+      if (covered) {
+        setVisits((count) => count + 1);
+      }
       covered = false;
     });
     return () => {
@@ -93,7 +83,7 @@ export function ScreenPage(props: {
   navigation: Navigation;
   header?: Node;
   banner?: Node;
-  scrollRef?: Ref<ScrollViewHandle | null>;
+  scrollRef?: RefObject<ScrollView | null>;
   children?: Node;
 }) {
   const { ScrollView } = native();

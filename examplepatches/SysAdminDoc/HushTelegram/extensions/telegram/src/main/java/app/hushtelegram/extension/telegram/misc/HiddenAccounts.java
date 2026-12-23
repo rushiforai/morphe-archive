@@ -73,7 +73,10 @@ public final class HiddenAccounts {
     public static boolean activated(Object config) {
         boolean real = telegram.activated(config);
         try {
-            if (!real || !available()) return real;
+            if (!real) return false;
+            // One the duress passcode hides stays out whatever the switch says, and isn't counted (#136).
+            if (DecoyAccounts.on() && DecoyAccounts.hides(telegram.userOf(config))) return false;
+            if (!available()) return true;
             long user = telegram.userOf(config);
             if (user == 0 || !hidden().contains(user)) return real;
             // The account in use stays in its own lists, so the list never shows the wrong "you".
@@ -109,7 +112,7 @@ public final class HiddenAccounts {
             List<Account> list = new ArrayList<>();
             for (int slot = 0; slot < telegram.accountSlots(); slot++) {
                 long user = telegram.userId(slot);
-                if (user == 0) continue;
+                if (user == 0 || DecoyAccounts.hides(user)) continue;
                 String name = telegram.peerName(slot, user);
                 list.add(new Account(slot, user, name == null || name.isEmpty()
                         ? L10n.f("Account %1$s", String.valueOf(slot + 1)) : name));
@@ -131,7 +134,8 @@ public final class HiddenAccounts {
 
     /**
      * Saves [ids] as the hidden accounts, none for an empty set. It's written before this returns,
-     * so call it off the main thread.
+     * so call it off the main thread. An account the duress passcode hides wasn't in the list to
+     * tick, so one picked before stays picked.
      *
      * @return whether it was written
      */
@@ -139,13 +143,11 @@ public final class HiddenAccounts {
         Context context = Utils.getContext();
         if (context == null) return false;
         SharedPreferences.Editor edit = store.apply(context).edit();
-        if (ids.isEmpty()) {
-            edit.remove(KEY);
-        } else {
-            Set<String> saved = new LinkedHashSet<>();
-            for (long id : ids) saved.add(String.valueOf(id));
-            edit.putStringSet(KEY, saved);
-        }
+        Set<String> saved = new LinkedHashSet<>();
+        for (long id : ids) saved.add(String.valueOf(id));
+        for (long id : hidden()) if (DecoyAccounts.hides(id)) saved.add(String.valueOf(id));
+        if (saved.isEmpty()) edit.remove(KEY);
+        else edit.putStringSet(KEY, saved);
         return edit.commit();
     }
 

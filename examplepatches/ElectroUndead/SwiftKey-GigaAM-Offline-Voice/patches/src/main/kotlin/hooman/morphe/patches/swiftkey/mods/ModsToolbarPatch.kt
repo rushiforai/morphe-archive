@@ -33,7 +33,7 @@ private object ItemFactory : Fingerprint(returnType = "Ljava/lang/Object;",
     strings = listOf("No toolbar item for toolbar item type "))
 private object ToolbarBuild : Fingerprint(strings = listOf("seen_ordering", "changed_ordering", "toolbar_default_order_override"))
 
-internal val modsToolbarPatch = bytecodePatch(description = "Поддерживает дополнительные кнопки панели вместе с редактором панели.") {
+internal val modsToolbarPatch = bytecodePatch(description = "Supports extra toolbar buttons together with the toolbar editor.") {
     compatibleWith(swiftKeyCompatibility)
     dependsOn(customToolbarPatch)
     extendWith("extensions/swiftkey.mpe")
@@ -131,7 +131,7 @@ private object Prediction : Fingerprint(definingClass = "Lcom/microsoft/fluency/
 private object Term : Fingerprint(definingClass = "Lcom/microsoft/fluency/Prediction;", name = "get", returnType = "Lcom/microsoft/fluency/Term;", parameters = listOf("I"))
 
 @Suppress("unused")
-val capitalIPatch = bytecodePatch(name = "Заглавная I", description = "Добавляет необязательную кнопку i / I для заглавной буквы в английском местоимении.", default = false) {
+val capitalIPatch = bytecodePatch(name = "Capital I", description = "Adds an optional i / I button to capitalise the English pronoun I.", default = false) {
     compatibleWith(swiftKeyCompatibility)
     dependsOn(modsToolbarPatch)
     extendWith("extensions/swiftkey.mpe")

@@ -305,7 +305,8 @@ final class Engine {
             Models.loadNative();
             // each song's opening and end are kept decoded: a window placed anywhere (editor.md §6) is
             // read from the part that holds it, or from both joined (a song up to 4.5 min)
-            double outFrom = m.out.needFrom, outTo = m.out.needTo;
+            // (A's cue jumps: straight on only up to the first; each jump's stretch is read by itself)
+            double outFrom = m.out.needFrom, outTo = m.out.cueV != null ? m.out.cueV[1] : m.out.needTo;
             double inFrom = Math.max(0, m.in.needFrom), inTo = m.in.deckAt(m.elementAt) + 2;
             Analyzer.Pcm ot = Analyzer.tail(ctx, m.outId), oh = Analyzer.head(ctx, m.outId);
             Analyzer.Pcm ih = Analyzer.head(ctx, m.inId), it = Analyzer.tail(ctx, m.inId);
@@ -334,26 +335,22 @@ final class Engine {
                 Log.w(TAG, String.format(Locale.US, "mix not built: the playing song is decoded from %.1f s, the mix needs it from %.1f s", outPcm.start(), m.out.needFrom));
                 return null;
             }
-            Region ro = region(outPcm, m.out.needFrom, m.out.needTo);
+            Region ro;
+            if (m.out.cueV != null) {
+                Analyzer.Pcm h = ao != null ? AddonPcm.head(ctx, m.outId) : oh, tl = ao != null ? AddonPcm.tail(ctx, m.outId) : ot;
+                // (a stretch may run past A's end: silent there, as the song is)
+                ro = cueRegion(m.out, m.out.needFrom, m.out.needTo, source(tl, h, h, tl), tl != null ? tl.end() : Double.NaN);
+                if (ro == null || stopsEarly(m, ro, tl != null ? tl.end() : Double.NaN)) {
+                    Log.w(TAG, "mix not built: the playing song isn't decoded where its cue jumps go");
+                    return null;
+                }
+            } else ro = region(outPcm, m.out.needFrom, m.out.needTo);
             Region ri;
             if (m.in.cueV != null) {
                 // B's cue jumps (mix-file.md rule 2): the deck's line spliced from each stretch of B, read
                 // from the part of B's decoded audio that holds it
                 Analyzer.Pcm h = ai != null ? AddonPcm.head(ctx, m.inId) : ih, tl = ai != null ? AddonPcm.tail(ctx, m.inId) : it;
-                ri = cueRegion(m.in, m.in.needFrom, m.in.needTo, (a, b) -> {
-                    Analyzer.Pcm pc = Analyzer.Pcm.covering(h, tl, h, tl, a, b);
-                    // a stretch that runs on past B's end (the last one, read to the take-over + 30 s) is
-                    // held by neither part whole: read it from the part holding its start (audit B2-02)
-                    if (pc != null && !(pc.start() <= a + 0.01 && pc.end() >= b - 0.01)) {
-                        for (Analyzer.Pcm p : new Analyzer.Pcm[]{tl, h}) {
-                            if (p != null && p.start() <= a + 0.01 && p.end() > a + 0.01) {
-                                pc = p;
-                                break;
-                            }
-                        }
-                    }
-                    return pc == null ? null : region(pc, a, b);
-                });
+                ri = cueRegion(m.in, m.in.needFrom, m.in.needTo, source(h, tl, h, tl));
                 if (ri == null) {
                     Log.w(TAG, "mix not built: the next song isn't decoded where B's cue jumps go");
                     return null;
@@ -390,18 +387,49 @@ final class Engine {
         Region read(double from, double to) throws Exception;
     }
 
+    /**
+     * A's spliced line [r] stops inside the mix while the song itself goes on (its last jump runs off
+     * the decoded opening of a long song): A would go silent mid-mix. [songEnd]: where A's decoded end ends.
+     */
+    static boolean stopsEarly(Mix m, Region r, double songEnd) {
+        return r.end() < m.out.deckAt(m.t0 + m.D) - 0.05 && !(m.out.song(r.end()) >= songEnd - 0.1);
+    }
+
+    /** A song's seconds read from the part of its decoded audio that holds them ([prefer] first). */
+    private static Source source(Analyzer.Pcm prefer, Analyzer.Pcm other, Analyzer.Pcm h, Analyzer.Pcm tl) {
+        return (a, b) -> {
+            Analyzer.Pcm pc = Analyzer.Pcm.covering(prefer, other, h, tl, a, b);
+            // a stretch that runs on past the song's end (B's last one, read to the take-over + 30 s) is
+            // held by neither part whole: read it from the part holding its start (audit B2-02)
+            if (pc != null && !(pc.start() <= a + 0.01 && pc.end() >= b - 0.01)) {
+                for (Analyzer.Pcm p : new Analyzer.Pcm[]{tl, h}) {
+                    if (p != null && p.start() <= a + 0.01 && p.end() > a + 0.01) {
+                        pc = p;
+                        break;
+                    }
+                }
+            }
+            return pc == null ? null : region(pc, a, b);
+        };
+    }
+
     /** Each spliced stretch crossfades into the next over this long (a jump with no click). */
     static final double CUE_XF_SEC = 0.01;
     /** Read this much more on each side of a stretch: a resampled read's edges stay out of the splice. */
     private static final double CUE_MARGIN_SEC = 0.05;
 
     /**
-     * B's deck with cue jumps (mix-file.md rule 2, Mix.cues): its seconds [from, to) as one line of
-     * audio, each stretch of B (Deck.pieces) read from [src] and laid in place, crossfading over
-     * CUE_XF_SEC into the next from the one before played on. B's seconds before 0 are silence; the
-     * last stretch may stop at B's end. null when a stretch isn't decoded.
+     * A deck with cue jumps (mix-file.md rule 2, Mix.cues, Mix.outCues): its seconds [from, to) as one line of
+     * audio, each stretch of the song (Deck.pieces) read from [src] and laid in place, crossfading over
+     * CUE_XF_SEC into the next from the one before played on. The song's seconds before 0 are silence;
+     * the last stretch may stop at its end, and any stretch at [songEnd] (where the song's decoded audio
+     * ends; NaN: only the last). null when a stretch isn't decoded.
      */
     static Region cueRegion(Mix.Deck d, double from, double to, Source src) throws Exception {
+        return cueRegion(d, from, to, src, Double.NaN);
+    }
+
+    static Region cueRegion(Mix.Deck d, double from, double to, Source src, double songEnd) throws Exception {
         List<double[]> pieces = d.pieces(from, to);
         int n = (int) Math.round((to - from) * SR), xf = (int) Math.round(CUE_XF_SEC * SR);
         if (n <= 0 || pieces.isEmpty()) return null;
@@ -417,11 +445,15 @@ final class Engine {
             String key = a + ":" + b;
             Region g = reads.get(key);
             if (g == null && !reads.containsKey(key)) {
-                g = src.read(Math.max(0, a), b);
+                if (pc[1] >= songEnd - 0.01) {   // (past the song's end: silence)
+                    g = new Region();
+                    g.start = pc[1];
+                    g.left = g.right = new float[0];
+                } else g = src.read(Math.max(0, a), b);
                 reads.put(key, g);
             }
-            // decoded from B's start (or its 0:00) to the stretch's end; the last may stop at B's end
-            if (g == null || g.start > Math.max(0, pc[1]) + 0.01 || (!last && g.end() < pc[1] + pc[2] - 0.01)) return null;
+            // decoded from the stretch's start (or 0:00) to its end; the last may stop at the song's end
+            if (g == null || g.start > Math.max(0, pc[1]) + 0.01 || (!last && !(g.end() >= songEnd - 0.05) && g.end() < pc[1] + pc[2] - 0.01)) return null;
             if (last && g.end() < pc[1] + pc[2] - 0.01) end = Math.min(n, at + (int) Math.max(0, Math.floor((g.end() - pc[1]) * SR)));
             int off = (int) Math.round((pc[1] - g.start) * SR);
             for (int j = 0; j < len + xf; j++) {

@@ -3,15 +3,22 @@ package app.tikkamasalla.stremio.introskip
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.tikkamasalla.stremio.inactive
+import app.tikkamasalla.stremio.tryHook
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
 /*
@@ -86,16 +93,6 @@ object PortHasPlayingStubFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
-/**
- * PlayerFragment's view factory on the Compose TV builds: PlayerFragment.onCreateView (1.10.x),
- * obfuscated name in 1.12.0 (`y`); the only method there that takes a LayoutInflater and returns a View.
- */
-object PlayerScreenViewFingerprint : Fingerprint(
-    definingClass = "Lcom/stremio/tv/views/player/PlayerFragment;",
-    returnType = "Landroid/view/View;",
-    custom = { method, _ -> method.parameterTypes.firstOrNull()?.toString() == "Landroid/view/LayoutInflater;" },
-)
-
 /** stremio-core-kotlin's generated decoder of the Player model (named in every build: JNI-bound). */
 object PlayerModelFingerprint : Fingerprint(
     definingClass = "Lcom/stremio/core/models/PlayerKt;",
@@ -123,6 +120,25 @@ object MainActivityOnCreateFingerprint : Fingerprint(
     name = "onCreate",
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
+)
+
+/**
+ * Media3 SeekParameters.resolveSeekPositionUs(position, keyframe before, keyframe after): the one place that decides where
+ * an Exo seek lands. Media3 is renamed in 1.12.0+, so by shape: two long fields and constants of its own type.
+ */
+object SeekResolveFingerprint : Fingerprint(
+    returnType = "J",
+    parameters = listOf("J", "J", "J"),
+    custom = { method, classDef ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && classDef.instanceFields.map { it.type } == listOf("J", "J") &&
+            classDef.staticFields.any { it.type == classDef.type }
+    },
+)
+
+object PortExactStubFingerprint : Fingerprint(
+    definingClass = PORT_HOOKS,
+    name = "exactImpl",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/String;"),
 )
 
 /** Interfaces of a class and of its superclasses (app classes only). */
@@ -173,12 +189,8 @@ fun BytecodePatchContext.resolvePlayerInterface(): PlayerInterface? {
     return PlayerInterface(iface.type, setTimeName, time, duration, playing)
 }
 
-/**
- * Calls PortHooks.onStremioPlayer(this) at the end of every constructor of every class that
- * implements the player interface (ExoPlayer wrapper, MpvPlayer, LibVLC and YouTube players).
- * Returns the number of constructors hooked.
- */
-fun BytecodePatchContext.hookPlayerConstructors(iface: PlayerInterface): Int {
+/** Every class that implements the player interface: the Exo wrapper, mpv, LibVLC and YouTube players. */
+fun BytecodePatchContext.playerEngines(iface: PlayerInterface): List<ClassDef> {
     // Direct implementors plus their subclasses: R8 drops trivial constructors of abstract
     // bases (1.12.0: w10, the VLC/YouTube base, has none), so subclasses are hooked too.
     // A double call (base and subclass constructor) only re-stores the same instance.
@@ -192,9 +204,17 @@ fun BytecodePatchContext.hookPlayerConstructors(iface: PlayerInterface): Int {
         grew = false
         all.forEach { c -> if (c.type !in types && c.superclass in types) { types += c.type; grew = true } }
     }
-    val implementors = all.filter { it.type in types }
+    return all.filter { it.type in types }
+}
+
+/**
+ * Calls PortHooks.onStremioPlayer(this) at the end of every constructor of every class that
+ * implements the player interface (ExoPlayer wrapper, MpvPlayer, LibVLC and YouTube players).
+ * Returns the number of constructors hooked.
+ */
+fun BytecodePatchContext.hookPlayerConstructors(iface: PlayerInterface): Int {
     var hooked = 0
-    implementors.forEach { classDef ->
+    playerEngines(iface).forEach { classDef ->
         mutableClassDefBy(classDef).methods.filter { it.name == "<init>" }.forEach { ctor ->
             val instructions = ctor.implementation?.instructions ?: return@forEach
             val returns = instructions.withIndex()
@@ -238,6 +258,7 @@ fun hookEveryReturn(method: MutableMethod, opcode: Opcode, only: Int? = null, ho
     val returns = method.implementation!!.instructions.withIndex()
         .filter { it.value.opcode == opcode && (only == null || it.index == only) }
         .map { it.index to ((it.value as? OneRegisterInstruction)?.registerA ?: 0) }
+    check(returns.isNotEmpty()) { "${method.name} has no ${opcode.name}" } // nothing hooked is a missing hook, not a success
     returns.reversed().forEach { (index, register) ->
         val lines = hook(register).trimIndent().lines().filter { it.isNotBlank() }
         val ret = if (opcode == Opcode.RETURN_VOID) "return-void" else "return-object v$register"
@@ -260,6 +281,47 @@ fun hookReturnObject(method: MutableMethod, hook: String, replace: Boolean): Int
             "invoke-static/range {v$register .. v$register}, $hook"
         }
     }
+
+private fun Method.isViewFactory() = !AccessFlags.STATIC.isSet(accessFlags) && implementation != null &&
+    returnType == "Landroid/view/View;" && parameterTypes.firstOrNull()?.toString() == "Landroid/view/LayoutInflater;"
+
+/**
+ * Passes the view of the screen [fragment] through [hook] (static, View to View). TV 1.10.x and 1.12.0: the
+ * fragment builds it itself (onCreateView, `y` in 1.12.0). TV 1.13.0+: the fragment only supplies its Compose
+ * content; the view comes from the app's own base class of all screens (`pu0.w` in 1.14.0). That method has
+ * overwritten `this` by the time it returns, so a hook there could not tell which screen it built. [fragment]
+ * gets an override instead: super, then [hook] on the result; the other screens keep the stock method.
+ * Throws where the parent is an androidx class (settings of 1.6.12: Leanback) or has no such factory.
+ */
+fun BytecodePatchContext.wrapScreen(fragment: String, hook: String) {
+    val owner = mutableClassDefBy(fragment)
+    owner.methods.firstOrNull { it.isViewFactory() }?.let {
+        hookReturnObject(it, hook, replace = true)
+        return
+    }
+    val base = owner.superclass!!
+    check(!base.startsWith("Landroidx/")) { "$fragment has a stock androidx parent" }
+    val factory = mutableClassDefBy(base).methods.single { it.isViewFactory() }
+    check(factory.parameterTypes.none { it.toString() == "J" || it.toString() == "D" }) { "a wide parameter in the view factory" }
+    check(AccessFlags.PUBLIC.isSet(factory.accessFlags)) { "the view factory of $base cannot be overridden" }
+    // R8 marks it final, as nothing overrides it in the stock app.
+    factory.setAccessFlags(factory.accessFlags and AccessFlags.FINAL.value.inv())
+    val override = ImmutableMethod(
+        fragment, factory.name, factory.parameters, factory.returnType, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+        null, null, MutableMethodImplementation(factory.parameters.size + 2), // v0, this and the parameters (all objects)
+    ).toMutable()
+    override.addInstructions(
+        0,
+        """
+            invoke-super/range {p0 .. p${factory.parameters.size}}, $base->${factory.name}(${factory.parameterTypes.joinToString("")})Landroid/view/View;
+            move-result-object v0
+            invoke-static {v0}, $hook
+            move-result-object v0
+            return-object v0
+        """.trimIndent(),
+    )
+    owner.methods.add(override)
+}
 
 /** Calls the static [hook] with this (p0) at every return-void of the method; [hook] is a full method reference. */
 fun hookReturnVoidWithThis(method: MutableMethod, hook: String): Int =
@@ -316,4 +378,72 @@ fun BytecodePatchContext.generatePlayerStubs(iface: PlayerInterface) {
             """.trimIndent(),
         )
     }
+}
+
+/**
+ * Exact landing of our own seeks on the builds with the app's player interface. Exo: while PortHooks.exactSeekActive() the
+ * asked position is returned as it is (what SeekParameters.EXACT does). mpv: the app sets hr-seek=no; the generated
+ * PortHooks.exactImpl switches it for our seek. LibVLC is left alone: Stremio calls its setTime with fast=false (landing not measured).
+ */
+fun BytecodePatchContext.hookExactSeek(iface: PlayerInterface) {
+    val exo = tryHook("Exo seek parameters") {
+        val engine = playerEngines(iface).single { c ->
+            c.methods.any { m -> m.name == "<init>" && m.parameterTypes.any { it.toString() == "Lcom/stremio/core/types/resource/Stream;" } }
+        }
+        check(AccessFlags.PUBLIC.isSet(engine.accessFlags)) { "${engine.type} is not public" } // PortHooks tests for it
+        // Seven registers are this and the three longs: without an eighth, v0 would overwrite this.
+        check(SeekResolveFingerprint.method.implementation!!.registerCount > 7) { "no free register" }
+        SeekResolveFingerprint.method.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $PORT_HOOKS->exactSeekActive()Z
+                move-result v0
+                if-eqz v0, :stock
+                return-wide p1
+                :stock
+                nop
+            """.trimIndent(),
+        )
+        engine.type
+    } ?: inactive("Exact skip landing with the ExoPlayer engine").let { null }
+    val mpv = tryHook("mpv hr-seek") {
+        check(classDefByOrNull(MPVLIB)!!.methods.any { m ->
+            m.name == "setPropertyString" && m.returnType == "V" && m.parameterTypes.map { it.toString() } == List(2) { "Ljava/lang/String;" } &&
+                AccessFlags.PUBLIC.isSet(m.accessFlags) && !AccessFlags.STATIC.isSet(m.accessFlags)
+        }) { "no MPVLib.setPropertyString(name, value)" }
+        val engine = mutableClassDefBy(MpvSetTimeFingerprint.originalClassDef)
+        check(AccessFlags.PUBLIC.isSet(engine.accessFlags)) { "${engine.type} is not public" }
+        val lib = engine.fields.single { it.type == MPVLIB }
+        // Private in 1.10.4 and phone 2.4.0: PortHooks may not read it there (IllegalAccessError).
+        lib.setAccessFlags(lib.accessFlags and AccessFlags.PRIVATE.value.inv() and AccessFlags.PROTECTED.value.inv() or AccessFlags.PUBLIC.value)
+        engine.type to lib.name
+    } ?: inactive("Exact skip landing with the mpv engine").let { null }
+    val exoPart = exo?.let {
+        """
+            instance-of v0, p0, $it
+            if-eqz v0, :not_exo
+            return v0
+            :not_exo
+        """
+    } ?: ""
+    val mpvPart = mpv?.let { (type, field) ->
+        """
+            instance-of v0, p0, $type
+            if-eqz v0, :not_mpv
+            check-cast p0, $type
+            iget-object v1, p0, $type->$field:$MPVLIB
+            const-string v0, "hr-seek"
+            invoke-virtual {v1, v0, p1}, $MPVLIB->setPropertyString(Ljava/lang/String;Ljava/lang/String;)V
+            const/4 v0, 0x1
+            return v0
+            :not_mpv
+        """
+    } ?: ""
+    // The compiled stub has no free register (only its two parameters), so it gets a new body with v0 and v1.
+    val stub = PortExactStubFingerprint.method
+    val body = ImmutableMethod(
+        PORT_HOOKS, stub.name, stub.parameters, stub.returnType, stub.accessFlags, null, null, MutableMethodImplementation(4),
+    ).toMutable()
+    body.addInstructionsWithLabels(0, (exoPart + mpvPart + "const/4 v0, 0x0\nreturn v0").trimIndent())
+    mutableClassDefBy(PORT_HOOKS).methods.apply { remove(stub); add(body) }
 }

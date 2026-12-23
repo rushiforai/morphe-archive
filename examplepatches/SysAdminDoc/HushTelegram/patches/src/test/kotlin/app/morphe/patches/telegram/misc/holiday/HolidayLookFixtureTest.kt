@@ -8,7 +8,6 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.PlusPending
 import app.morphe.util.names.addInstructions
 import app.morphe.util.names.addInstructionsWithLabels
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -17,10 +16,12 @@ import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -50,7 +51,6 @@ import app.morphe.util.names.tgClassDefByOrNull
 import app.morphe.util.names.tgMutableClassDefBy
 
 /** The holiday check's class, every class that reads its snow flag and the runtime are the whole context. */
-@PlusPending
 class HolidayLookFixtureTest {
     @Test
     fun `the holiday check shows the look or puts it back before its date test`() {
@@ -90,9 +90,9 @@ class HolidayLookFixtureTest {
 
             val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "holidayLook" }.instructions()
             assertEquals("$name: build fact", 1, (status[0] as NarrowLiteralInstruction).narrowLiteral)
-            assertEquals("$name: title emoji build fact", 1, flag(context, "titleEmoji"))
+            assertEquals("$name: title emoji build fact", if (hasLogoTitle(build)) 1 else 0, flag(context, "titleEmoji"))
             // The person's own chat list title rides the same decorate call, so the same build carries it.
-            assertEquals("$name: chat list title build fact", 1, flag(context, "chatListTitle"))
+            assertEquals("$name: chat list title build fact", if (hasLogoTitle(build)) 1 else 0, flag(context, "chatListTitle"))
             assertEquals("$name: chat list banner build fact", 1, flag(context, "chatListBanner"))
         }
     }
@@ -186,7 +186,7 @@ class HolidayLookFixtureTest {
                 assertEquals("${build.name}: $case leaves the top bar's draw alone", before, draw.instructions().map(::operation))
                 assertEquals("${build.name}: $case leaves the banner fact false", 0, flag(context, "chatListBanner"))
                 assertEquals("${build.name}: $case keeps the look", 1, flag(context, "holidayLook"))
-                assertEquals("${build.name}: $case keeps the own title", 1, flag(context, "chatListTitle"))
+                assertEquals("${build.name}: $case keeps the own title", if (hasLogoTitle(build)) 1 else 0, flag(context, "chatListTitle"))
             }
         }
     }
@@ -214,9 +214,12 @@ class HolidayLookFixtureTest {
 
     // Keep the stock plain-title block pinned while the logo has its own additive bridge.
     @Test
-    fun `the bar draws the hat only over a plain-text title, and the chat list title is Telegram's logo`() {
+    fun `the bar draws the hat only over a plain-text title, and the chat list title is Telegram's logo or Plus's text`() {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
+            val context = contextFor(build)
+            assertEquals("$name: the patch reads which title it has", !hasLogoTitle(build),
+                context.chatListTitleIsText(context.resolveHolidayLookSites()))
             val check = FixtureDex.methodsWhere(build, { true }) { method -> method.instructions().any { it.reference() == NEW_YEAR_HAT } }.single()
             val asks = { method: Method -> method.instructions().any { it.reference()?.endsWith("->${check.name}()$DRAWABLE") == true } }
             val bar = FixtureDex.methodsWhere(build, { true }) { method -> method.origName == "drawChild" && asks(method) }.single().instructions()
@@ -230,14 +233,14 @@ class HolidayLookFixtureTest {
             assertEquals("$name: one screen wants the holiday image", 1, screens.size)
             val title = screens.single().instructions()
             assertTrue("$name: its title is the logo", title.any { it.reference() == "Lorg/telegram/messenger/R\$drawable;->telegram_logo_2:I" })
-            assertTrue("$name: spanned over the app name", title.any {
+            assertEquals("$name: spanned over the app name", hasLogoTitle(build), title.any {
                 it.opcode == Opcode.NEW_INSTANCE && it.reference() == "Landroid/text/style/ImageSpan;" })
         }
     }
 
     @Test
     fun `the patched logo title has an owned span bridge without converting its app name to text`() {
-        for (build in Fixtures.declaredBuilds()) {
+        for (build in logoBuilds()) {
             val context = contextFor(build)
             val sites = context.resolveHolidayLookSites()
             val logo = context.resolveHolidayLogoSites(sites)
@@ -280,6 +283,56 @@ class HolidayLookFixtureTest {
     }
 
     @Test
+    fun `a chat list with a text title gets the hat from Telegram's own block and no logo bridge`() {
+        val builds = Fixtures.declaredBuilds().filterNot(::hasLogoTitle)
+        assertEquals("Plus Messenger is the one build with a text title", 1, builds.size)
+        for (build in builds) {
+            val name = build.name
+            val context = contextFor(build)
+            val sites = context.resolveHolidayLookSites()
+            val bar = sites.readers.single { it.origName == "drawChild" }
+            val drawn = context.tgMutableClassDefBy(bar.definingClass).methods.single { it.origName == "drawChild" }
+            val create = textTitleScreen(context)
+            val bridge = context.tgMutableClassDefBy(HOLIDAY_LOOK).methods.single { it.origName == "drawLogoHat" }
+            val before = listOf(drawn, create, bridge).map { it.instructions().map(::operation) }
+            assertEquals(emptyList<String>(), PatchLogCapture.warnings { holidayLookPatch.execute(context) })
+            assertEquals("$name: the bar, the title and the bridge stay as they were", before,
+                listOf(context.tgMutableClassDefBy(bar.definingClass).methods.single { it.origName == "drawChild" },
+                    context.tgMutableClassDefBy(create.definingClass).methods.single { it.origName == "createView" },
+                    context.tgMutableClassDefBy(HOLIDAY_LOOK).methods.single { it.origName == "drawLogoHat" })
+                    .map { it.instructions().map(::operation) })
+            assertEquals("$name: build fact", 1, flag(context, "holidayLook"))
+        }
+    }
+
+    @Test
+    fun `a text title that stopped being one refuses before editing`() {
+        for (build in Fixtures.declaredBuilds().filterNot(::hasLogoTitle)) {
+            val changes: List<Pair<String, (MutableMethod) -> Unit>> = listOf(
+                "the last title is no longer a String" to { create ->
+                    val body = create.instructions()
+                    val set = lastTitle(create)
+                    val made = ControlFlow.of(create).writesReaching(set, body[set].namedRegisters()[1]).max()
+                    create.replaceInstruction(made, "const/4 v${body[made].namedRegisters()[0]}, 0x0")
+                },
+                "the title gets a logo span" to { create ->
+                    create.addInstructions(0, "new-instance v0, Landroid/text/style/ImageSpan;")
+                },
+                "nothing sets the last title" to { create ->
+                    val body = create.instructions()
+                    val setter = body[lastTitle(create)].reference()
+                    for (at in body.indices) if (body[at].reference() == setter) create.replaceInstruction(at, "nop")
+                },
+            )
+            for ((case, change) in changes) {
+                val context = contextFor(build)
+                change(textTitleScreen(context))
+                assertRefusedUntouched(build, case, context)
+            }
+        }
+    }
+
+    @Test
     fun `changed logo String gate refuses before editing`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = contextFor(build)
@@ -295,7 +348,7 @@ class HolidayLookFixtureTest {
 
     @Test
     fun `changed span ownership placement and bridge access refuse atomically on both targets`() {
-        for (build in Fixtures.declaredBuilds()) {
+        for (build in logoBuilds()) {
             val changes: List<Pair<String, (BytecodePatchContext, HolidayLookSites, HolidayLogoSites) -> Unit>> = listOf(
                 "String cast" to { _, _, logo ->
                     val at = logo.bar.instructions().indices.single { logo.bar.instructions()[it].opcode == Opcode.CHECK_CAST &&
@@ -428,7 +481,7 @@ class HolidayLookFixtureTest {
 
     @Test
     fun `changed title geometry getter bodies refuse before editing`() {
-        for (build in Fixtures.declaredBuilds()) {
+        for (build in logoBuilds()) {
             for (name in listOf("getTextHeight", "getTextStartX", "getTextStartY")) {
                 val context = contextFor(build)
                 val logo = context.resolveHolidayLogoSites(context.resolveHolidayLookSites())
@@ -443,7 +496,7 @@ class HolidayLookFixtureTest {
 
     @Test
     fun `changed title geometry fields arithmetic and branches refuse atomically`() {
-        for (build in Fixtures.declaredBuilds()) {
+        for (build in logoBuilds()) {
             for (case in listOf("height field", "horizontal addition", "vertical branch")) {
                 val context = contextFor(build)
                 val logo = context.resolveHolidayLogoSites(context.resolveHolidayLookSites())
@@ -504,6 +557,28 @@ class HolidayLookFixtureTest {
             }
             assertRefusedUntouched(build, "no runtime", contextFor(build, runtime = false))
         }
+    }
+
+    /** The builds whose chat list title is Telegram's logo. Plus Messenger writes a text title of its own. */
+    private fun logoBuilds() = Fixtures.declaredBuilds().filter(::hasLogoTitle)
+
+    private fun hasLogoTitle(build: java.io.File) = !build.name.startsWith("${Fixtures.prefix(AppCompatibilities.PLUS_PACKAGE)}-")
+
+    /** The chat list's createView, by the app logo it still loads. */
+    private fun textTitleScreen(context: BytecodePatchContext): MutableMethod {
+        val bar = context.resolveHolidayLookSites().readers.single { it.origName == "drawChild" }.definingClass
+        val screen = FixtureDex.classesWhere(Fixtures.declaredBuilds().single { !hasLogoTitle(it) }, SCREEN_CENSUS, { true }) { method ->
+            method.origName == "createView" && method.instructions().any { it.reference() == "$bar->setSupportsHolidayImage(Z)V" } }.single()
+        return context.tgMutableClassDefBy(screen.type).methods.single { it.origName == "createView" }
+    }
+
+    /** Where [create] hands the bar its last title before it says the bar may wear the hat. */
+    private fun lastTitle(create: MutableMethod): Int {
+        val body = create.instructions()
+        val support = body.indexOfFirst { it.reference()?.endsWith("->setSupportsHolidayImage(Z)V") == true }
+        val bar = body[support].reference()!!.substringBefore("->")
+        return (0 until support).last { body[it].reference()?.let { call -> call.startsWith("$bar->") &&
+            call.contains("(Ljava/lang/CharSequence;L") && call.endsWith(";)V") } == true }
     }
 
     private fun assertRefusedUntouched(file: java.io.File, case: String, context: BytecodePatchContext) {
@@ -602,6 +677,7 @@ class HolidayLookFixtureTest {
     private companion object {
         val HAT_CENSUS = FixtureDex.ClassCensus()
         val SNOW_CENSUS = FixtureDex.ClassCensus()
+        val SCREEN_CENSUS = FixtureDex.ClassCensus()
         const val DECORATE = "$TITLE_EMOJI->decorate(Landroid/text/SpannableStringBuilder;)V"
         val HOOK = listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.IF_NE, Opcode.SPUT_BOOLEAN,
             Opcode.SGET_OBJECT, Opcode.IF_NEZ, Opcode.GOTO, Opcode.CONST_4, Opcode.SPUT_OBJECT, Opcode.SPUT_BOOLEAN,

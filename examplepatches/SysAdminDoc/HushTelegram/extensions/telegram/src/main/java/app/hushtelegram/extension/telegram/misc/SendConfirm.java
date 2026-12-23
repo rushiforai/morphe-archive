@@ -6,10 +6,12 @@ package app.hushtelegram.extension.telegram.misc;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.Application;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.pm.PackageManager;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -32,7 +34,7 @@ import java.util.function.ToLongFunction;
 
 /**
  * Questions Telegram doesn't ask: send this sticker, this GIF, this voice message, this round video
- * message, this typed message, start this call, join this voice chat. Each is its own switch and
+ * message, this typed message, this tapped command, start this call, join this voice chat. Each is its own switch and
  * each stands in front of the one method that does the work, so with the switch off the method
  * runs as it always did.
  *
@@ -48,8 +50,8 @@ import java.util.function.ToLongFunction;
  *
  * <p>Only what a person starts by hand is asked about: a sticker or GIF picked in Telegram's
  * panels or its suggestion strip, a recording sent from the record button or from its preview, a typed message sent from
- * the chat bar, the call buttons in a chat's header and on a profile, and joining a group's voice chat or a channel's
- * live stream. A scheduled send, a send without sound, a send that already carries its own paid-message confirmation, an
+ * the chat bar, a /command tapped in a message, the call buttons in a chat's header and on a profile, and joining a group's
+ * voice chat or a channel's live stream. A scheduled send, a send without sound, a send that already carries its own paid-message confirmation, an
  * edit, a forward with nothing typed and a call started from anywhere else go through untouched.
  */
 public final class SendConfirm {
@@ -63,6 +65,7 @@ public final class SendConfirm {
     private static final int STRIP = 6;
     private static final int TEXT = 7;
     private static final int JOIN = 8;
+    private static final int COMMAND = 9;
 
     /** The state Telegram's chat bar sends a paused round video in, the one its paid-message question sends with. */
     static final int VIDEO_PREVIEW = 4;
@@ -86,6 +89,9 @@ public final class SendConfirm {
 
     /** The last question shown, so a second send while it's up asks nothing more. */
     private static WeakReference<Dialog> asked = new WeakReference<>(null);
+
+    /** The tapped command the question on screen is about, or null. On the main thread. */
+    private static HeldCommand held;
 
     /** Counts the round video sends that wait for their clip's preview; only the latest one asks. */
     private static int clipWait;
@@ -154,7 +160,7 @@ public final class SendConfirm {
         Activity window = current();
         if (window == null || !mainThread() || !holdVoice(media, once)) return true;
         return askHeld(VOICE, window, L10n.t(window, "Send voice message"), L10n.t(window, "Send this voice message to this chat?"),
-                () -> fromPreview(VOICE, window, () -> resumeVoice(media, send, notify, scheduleDate, once, stars), PREVIEW_TRIES));
+                () -> sendHeldVoice(media, window, send, notify, scheduleDate, once, stars));
     }
 
     /**
@@ -283,6 +289,93 @@ public final class SendConfirm {
     }
 
     /**
+     * In front of the chat bar's send of a /command tapped in a message, in a bot's description or in
+     * its bio, once Telegram has settled that it goes out now: a long press, which only writes the
+     * command in the message box, a hidden chat bar and a slow mode still counting down don't get
+     * here. Send runs the bar's own send again, so the reply, the topic and the account are the ones
+     * the tap had. Leaving the chat or Telegram drops the question, as Cancel does.
+     *
+     * @param message the message it was tapped in, or null
+     * @param longPress 1 for a long press
+     * @param username 1 when Telegram adds the bot's username in a group
+     */
+    public static boolean command(Object bar, Object message, Object command, int longPress, int username) {
+        if (passed(COMMAND)) return true;
+        if (longPress != 0 || !on(Settings.ASK_BEFORE_COMMAND)) return true;
+        return askAboutCommand(bar, String.valueOf(command), () -> resumeCommand(bar, message, command, username != 0), () -> closeReply(bar));
+    }
+
+    /** {@link #command}'s question. Send runs [send], and [closeReply] after it where the chat waits to close the reply. */
+    static boolean askAboutCommand(Object bar, String command, Runnable send, Runnable closeReply) {
+        Activity window = activity(bar);
+        if (window == null) return true;
+        if (asking()) return false;
+        HeldCommand now = new HeldCommand((View) bar, window);
+        boolean goesOn = ask(COMMAND, window, L10n.t(window, "Send command"), L10n.f(window, "Send %1$s to this chat?", L10n.isolate(command)),
+                L10n.t(window, "Send"), () -> {
+                    now.over();
+                    send.run();
+                    if (now.closesReply) closeReply.run();
+                }, now::over);
+        if (goesOn) return true;
+        now.watch(asked.get());
+        held = now;
+        return false;
+    }
+
+    /**
+     * The text the chat finds in its message box right after it handed the chat bar a tapped command.
+     * An empty box, null, has Telegram close the reply above it, which the send just took along. While
+     * the question is up nothing was sent, so the box reads as filled and the reply stays for Send.
+     */
+    public static CharSequence fieldAfterCommand(CharSequence text) {
+        HeldCommand now = held;
+        if (now == null) return text;
+        now.closesReply = true;
+        return text == null ? "" : text;
+    }
+
+    /** A tapped command whose question is up, dropped once its chat leaves the screen or Telegram goes to the background. */
+    private static final class HeldCommand implements View.OnAttachStateChangeListener, Application.ActivityLifecycleCallbacks {
+        private final View bar;
+        private final Activity window;
+        private Dialog question;
+        boolean closesReply;
+
+        HeldCommand(View bar, Activity window) {
+            this.bar = bar;
+            this.window = window;
+        }
+
+        void watch(Dialog question) {
+            this.question = question;
+            bar.addOnAttachStateChangeListener(this);
+            window.getApplication().registerActivityLifecycleCallbacks(this);
+        }
+
+        void over() {
+            if (held == this) held = null;
+            bar.removeOnAttachStateChangeListener(this);
+            window.getApplication().unregisterActivityLifecycleCallbacks(this);
+        }
+
+        private void left() {
+            if (question != null) question.dismiss();
+        }
+
+        @Override public void onViewAttachedToWindow(View view) {}
+        @Override public void onViewDetachedFromWindow(View view) { left(); }
+
+        @Override public void onActivityPaused(Activity activity) { if (activity == window) left(); }
+        @Override public void onActivityCreated(Activity activity, Bundle state) {}
+        @Override public void onActivityStarted(Activity activity) {}
+        @Override public void onActivityResumed(Activity activity) {}
+        @Override public void onActivityStopped(Activity activity) {}
+        @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
+        @Override public void onActivityDestroyed(Activity activity) {}
+    }
+
+    /**
      * Asks about the clip waiting in [bar]'s preview; Send runs [send], the bar's send again. A tap
      * while a question is up keeps the preview and asks nothing more. A round video [length]
      * milliseconds long that Telegram drops at its send as too short goes on to that send unasked.
@@ -383,8 +476,9 @@ public final class SendConfirm {
      * sends the clip in its preview and closes the preview behind it. Ending the recording instead
      * sends the clip too, but a chat bar that saw it paused never hears about that, and its preview
      * stays up. The preview shows once the paused clip is written, a moment after the pause, so Send
-     * waits for it; with none by then, [stop] ends the recording, which sends the clip everywhere but
-     * on the older voice recorder. A window closed meanwhile gives way to the main window in front.
+     * waits for it; with none by then, [stop] ends the recording, which sends the clip too, on the older
+     * voice recorder with the help of {@link #endOlderVoice}. A window closed meanwhile gives way to the
+     * main window in front.
      */
     static void fromPreview(int kind, Activity window, Runnable stop, int tries) {
         if (!mainThread()) {
@@ -396,6 +490,74 @@ public final class SendConfirm {
         else if (tries > 0) new Handler(Looper.getMainLooper()).postDelayed(() -> fromPreview(kind, window, stop, tries - 1), PREVIEW_STEP_MS);
         else answered(kind, stop);
     }
+
+    /** Sends a paused voice clip from its preview, or by ending the recording when no preview shows in time. */
+    static void sendHeldVoice(Object media, Activity window, int send, boolean notify, int scheduleDate, boolean once, long stars) {
+        Runnable stop = () -> recorder.stop(media, send, notify, scheduleDate, once, stars);
+        fromPreview(VOICE, window, () -> endOlderVoice(media, window, stop), PREVIEW_TRIES);
+    }
+
+    /**
+     * Ends a recording whose paused clip never reached a preview, so that the clip goes out on the
+     * older of Telegram's two voice recorders too. That one closes its microphone to pause, and its end
+     * of a recording forgets a clip it finds no open microphone for, unless the clip is marked as
+     * stopped and held for sending, as Telegram marks one of its own. So the clip gets that mark on the
+     * recorder's own queue, right in front of the end, which then sends it once and opens nothing.
+     *
+     * <p>A pause may still be waiting on that queue, and it takes two steps there. Both go first, and
+     * the preview gets one more look after them. The newer recorder sends a paused clip by itself.
+     */
+    private static void endOlderVoice(Object media, Activity window, Runnable stop) {
+        Runnable end = () -> fromPreview(VOICE, window, () -> {
+            onQueue(media, () -> recorder.hold(media));
+            stop.run();
+        }, 0);
+        if (!afterQueued(media, 2, end)) stop.run();
+    }
+
+    /** Runs [then] on the main thread once what waits on the recorder's queue is over, [steps] times in a row. */
+    private static boolean afterQueued(Object media, int steps, Runnable then) {
+        return onQueue(media, () -> new Handler(Looper.getMainLooper()).post(() -> {
+            if (steps <= 1 || !afterQueued(media, steps - 1, then)) then.run();
+        }));
+    }
+
+    /** Puts [work] on the recorder's queue. False when it can't be, and then nothing runs. */
+    private static boolean onQueue(Object media, Runnable work) {
+        try {
+            return recorder.queue(media, () -> {
+                try {
+                    work.run();
+                } catch (Throwable failure) {
+                    HookStatus.threw(FamilyNames.ASK_BEFORE_STICKER, "voice hold", failure);
+                }
+            });
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ASK_BEFORE_STICKER, "voice queue", failure);
+            return false;
+        }
+    }
+
+    /** What the last resort needs of Telegram's voice recorder. */
+    interface VoiceRecorder {
+        /** Puts work on the older recorder's queue, or answers false. */
+        boolean queue(Object media, Runnable work);
+        /** Marks the older recorder's paused clip as held for sending, and answers whether there was one. */
+        boolean hold(Object media);
+        /** Telegram's own end of a recording. */
+        void stop(Object media, int send, boolean notify, int scheduleDate, boolean once, long stars);
+    }
+
+    static final VoiceRecorder TELEGRAM = new VoiceRecorder() {
+        @Override public boolean queue(Object media, Runnable work) { return onVoiceQueue(media, work); }
+        @Override public boolean hold(Object media) { return holdPausedVoice(media); }
+        @Override public void stop(Object media, int send, boolean notify, int scheduleDate, boolean once, long stars) {
+            resumeVoice(media, send, notify, scheduleDate, once, stars);
+        }
+    };
+
+    /** The recorder, which a test stands in for. */
+    static volatile VoiceRecorder recorder = TELEGRAM;
 
     /** The chat bar on screen in [window] that holds a paused clip of this kind, or null. */
     static Object previewBar(Activity window, int kind) {
@@ -612,6 +774,16 @@ public final class SendConfirm {
     /** Telegram's own end of a recording, again. Replaced when patching. */
     public static void resumeVoice(Object media, int send, boolean notify, int scheduleDate, boolean once, long stars) {}
 
+    /** Puts work on the older voice recorder's queue, behind what waits there. Replaced when patching, except where that recorder changed. */
+    public static boolean onVoiceQueue(Object media, Runnable work) { return false; }
+
+    /**
+     * Marks the older voice recorder's paused clip as stopped and held for sending, so ending the
+     * recording sends it. Only on that recorder's queue. False, with nothing changed, for a clip of
+     * the newer recorder, a recording still going on and no clip at all. Replaced when patching.
+     */
+    public static boolean holdPausedVoice(Object media) { return false; }
+
     /** Whether Telegram's voice recording is paused. Replaced when patching. */
     public static boolean voicePaused(Object media) { return false; }
 
@@ -644,6 +816,12 @@ public final class SendConfirm {
 
     /** The chat bar's send, as its send button runs it: now, with sound. Replaced when patching. */
     public static void sendFromBar(Object bar) {}
+
+    /** The chat bar's own send of a tapped command, again, with the same arguments. Replaced when patching. */
+    public static void resumeCommand(Object bar, Object message, Object command, boolean username) {}
+
+    /** Telegram's close of the reply above the message box, where that box is empty. Replaced when patching. */
+    public static void closeReply(Object bar) {}
 
     /** Telegram's own start of a call. Replaced when patching. */
     public static void startCall(Object user, boolean video, boolean canVideo, Object activity, Object userFull, Object account) {}

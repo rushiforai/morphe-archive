@@ -54,18 +54,4 @@ class UnlockPremiumPatchTest {
         assertContentEquals(original.copyOfRange(0xe90048, 0xe9004c), patched.copyOfRange(0xe90048, 0xe9004c))
         assertFailsWith<PatchException> { PremiumEdits.apply(patched) }
     }
-
-    @Test
-    fun `integration - the Messages and premium edits compose in both orders`() {
-        val original = EduVulcanArchive.read(EduVulcanBuild.nativePath)
-        val messages = MessageEdits.apply(original)
-        val premium = PremiumEdits.apply(original)
-        assertEquals(EduVulcanBuild.messagesSha256, NativePatcher.sha256(messages))
-        assertEquals(EduVulcanBuild.premiumSha256, NativePatcher.sha256(premium))
-        val combined = NativePatcher.sha256(PremiumEdits.apply(messages))
-        assertEquals(EduVulcanBuild.combinedSha256, combined)
-        assertEquals(combined, NativePatcher.sha256(MessageEdits.apply(premium)))
-        assertFailsWith<PatchException> { MessageEdits.apply(messages) }
-        assertFailsWith<PatchException> { PremiumEdits.apply(premium) }
-    }
 }

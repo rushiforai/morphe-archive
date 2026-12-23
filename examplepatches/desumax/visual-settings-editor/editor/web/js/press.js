@@ -4,7 +4,7 @@ import "./select.js"; // runs first: the files keep their old order (tools/esm/c
 import { expose } from "./env.js";
 import { $, textSwap } from "./dom.js";
 import { motion } from "./motion.js";
-import { I, esc, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder, tabsOf, A, mode, selected, section, PREF,
+import { I, esc, GROUPS, grouped, setGrouped, groupOf, tabOrder, openingTab, A, mode, selected, section, PREF,
   setSelected, setModeValue, state, setPref, store, defaults, shown, SHOWS_NOTHING_UNLESS, design, setDesign,
   shownTitle, DRAWS_NOTHING, entryLabel, tapFeel } from "./core.js";
 import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
@@ -55,7 +55,7 @@ function down(e) {
   if (e.pointerType === "mouse" && e.target.closest("#stage")) drag = { x: e.clientX, y: e.clientY, t: e.target, on: false };
   // tapping a switch flips it straight away (the row itself keeps tap = select, hold = switch)
   if (e.target.closest(".sw,.lt7")) return;
-  if (e.target.closest("input,select,textarea,button.opt,.lst,.lreset,.filepick,.goto,.kidbtn,[data-tray],.wheel")) return; // (a value wheel selects on its own press)
+  if (e.target.closest("input,select,textarea,button.opt,.selbtn,.lst,.lreset,.filepick,.goto,.kidbtn,[data-tray],.wheel")) return; // (a value wheel selects on its own press)
   const el = e.target.closest("[data-k]"); if (!el) return;
   const k = el.dataset.k; const from = el.closest("#stage") ? "stage" : "list";
   // holding only does something for settings it can switch (on/off, or a short list it can step
@@ -563,14 +563,14 @@ $("list").addEventListener("change", e => {
 });
 
 $("secPill").onclick = () => setPicker(!pickerOpen);
-$("tabs").addEventListener("click", e => { if (tabDrag.justDragged) { tabDrag.justDragged = false; return; } const t = e.target.closest("[data-tab]"); if (!t || t.dataset.tab === ($("tabs").dataset.sel || section)) return; /* (the tab already marked: a switch to it may still be on its way) */ setReturnTo(null); markTab(t.dataset.tab); switchSection(t.dataset.tab); });
+$("tabs").addEventListener("click", e => { if ($("tabs").inert) return; if (tabDrag.justDragged) { tabDrag.justDragged = false; return; } const t = e.target.closest("[data-tab]"); if (!t || t.dataset.tab === ($("tabs").dataset.sel || section)) return; /* (the tab already marked: a switch to it may still be on its way) */ setReturnTo(null); markTab(t.dataset.tab); switchSection(t.dataset.tab); });
 // Tabs scroll sideways (touch, mouse wheel, mouse drag). Holding a tab lifts it; drag it to reorder.
 const tabDrag = { justDragged: false };
 (() => {
   const box = $("tabs"); let st = null;
   box.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   box.addEventListener("pointerdown", e => {
-    if (e.button > 0) return;
+    if (box.inert || e.button > 0) return;
     const t = e.target.closest("[data-tab]");
     // In the Glass design a hold drives the liquid glass along the row (liquid.js; at the row's ends it scrolls it), so
     // it does not pick the tab up to move it: both at once moved the tabs under the glass, the words jumped and the
@@ -630,7 +630,7 @@ $("pickGrid").addEventListener("click", e => {
     renderStage(); store.save(); if (grouped) tutOnce("groups"); return;
   }
   const gb = e.target.closest("[data-group]");
-  if (gb) { const g = GROUPS.find(x => x.id === gb.dataset.group), tabs = tabsOf(g), id = lastTab[g.id] && tabs.some(([t]) => t === lastTab[g.id]) ? lastTab[g.id] : tabs[0][0]; setReturnTo(null); chooseCard();
+  if (gb) { const g = GROUPS.find(x => x.id === gb.dataset.group), id = openingTab(g); setReturnTo(null); chooseCard();
     if (menuCovers()) { quickSection(id); setPicker(false); } else { setPicker(false); switchSection(id); } return; }
   // leaves the new design for Morphe's own settings screen; in the app the patch's switch at the top
   // of Morphe's settings turns it back on

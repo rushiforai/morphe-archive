@@ -19,6 +19,11 @@ public final class BundleProbe {
     /** The stock bundle's SHA-256 as Hermes.kt pins it; bin/test-twitch passes it as the third argument. */
     private static String STOCK;
     private static final Map<String, Boolean> switches = new HashMap<>();
+    /** The one choice that selects an edit, instead of a switch: Home's tab row, always (2) or with one tab left (1). */
+    private static final String TAB_ROW = "hide_home_tabs";
+    private static String tabRow = "2";
+    /** The choices with edits of their own per value, and the value such a key has while it is on in [switches]. */
+    private static final Map<String, String> choices = new HashMap<>();
 
     private static void check(boolean value, String message) {
         if (!value) throw new AssertionError(message);
@@ -61,6 +66,11 @@ public final class BundleProbe {
                 if (method.getName().equals("getBoolean")) {
                     return switches.getOrDefault((String) values[0], (Boolean) values[1]);
                 }
+                if (method.getName().equals("getString")) {
+                    String value = TAB_ROW.equals(values[0]) ? tabRow : choices.get(values[0]);
+                    Boolean on = value == null ? null : switches.get(values[0]);
+                    return on == null ? values[1] : on ? value : "0";
+                }
                 throw new UnsupportedOperationException(method.getName());
             });
         Context context = new ContextWrapper(null) {
@@ -87,7 +97,15 @@ public final class BundleProbe {
         Files.write(stale.toPath(), new byte[]{1});
         check(prepare.invoke(null, assets, "assets://index.android.bundle") == null, "Defaults made a private copy");
         check(!stale.exists(), "Defaults left a stale private copy");
-        for (int i = 0; i < edits.length(); i++) switches.put(edits.getJSONObject(i).getString("key"), false);
+        Map<String, JSONObject> values = new HashMap<>();
+        for (int i = 0; i < edits.length(); i++) {
+            JSONObject edit = edits.getJSONObject(i);
+            switches.put(edit.getString("key"), false);
+            if (edit.has("values")) {
+                values.put(edit.getString("key"), edit.getJSONObject("values"));
+                choices.put(edit.getString("key"), edit.getJSONObject("values").keys().next());
+            }
+        }
         if (append != null) switches.put(append.getString("key"), false);
         check(prepare.invoke(null, assets, "assets://index.android.bundle") == null, "Settings changed without restart");
 
@@ -104,6 +122,39 @@ public final class BundleProbe {
             check(Arrays.equals(MessageDigest.getInstance("SHA-1").digest(content),
                 Arrays.copyOfRange(selected, content.length, selected.length)), "Invalid Hermes footer: " + key);
             switches.put(key, false);
+        }
+
+        // Every value of a choice writes bytes of its own; one no edit knows leaves Twitch's.
+        for (Map.Entry<String, JSONObject> choice : values.entrySet()) {
+            String key = choice.getKey();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            switches.put(key, true);
+            for (java.util.Iterator<String> names = choice.getValue().keys(); names.hasNext(); ) {
+                choices.put(key, names.next());
+                byte[] selected = load(prepare, prepared, defaults, assets, embedded);
+                check(!Arrays.equals(selected, restored) && seen.add(digest("SHA-256", selected)), key + ": a value without its own bytes");
+            }
+            String first = choice.getValue().keys().next();
+            choices.put(key, "99");
+            check(Arrays.equals(load(prepare, prepared, defaults, assets, embedded), restored), key + ": an unknown value changed the bundle");
+            choices.put(key, first);
+            switches.put(key, false);
+        }
+
+        // "When only one tab is left" leaves the row alone until Clips and Live are hidden too.
+        if (switches.containsKey(TAB_ROW) && switches.containsKey("hide_clips") && switches.containsKey("hide_home_live")) {
+            for (String key : new String[]{"hide_clips", "hide_home_live"}) switches.put(key, true);
+            byte[] row = load(prepare, prepared, defaults, assets, embedded);
+            switches.put(TAB_ROW, true);
+            byte[] none = load(prepare, prepared, defaults, assets, embedded);
+            tabRow = "1";
+            check(!Arrays.equals(none, row), "Always kept the tab row");
+            check(Arrays.equals(load(prepare, prepared, defaults, assets, embedded), none), "One tab left kept the tab row");
+            switches.put("hide_home_live", false);
+            byte[] two = load(prepare, prepared, defaults, assets, embedded);
+            switches.put(TAB_ROW, false);
+            check(Arrays.equals(load(prepare, prepared, defaults, assets, embedded), two), "The tab row went with two tabs left");
+            switches.put("hide_clips", false);
         }
 
         // Cold starts with unchanged settings reuse the prepared copy instead of rewriting 28 MB.

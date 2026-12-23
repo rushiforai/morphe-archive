@@ -82,7 +82,7 @@ class FullSizeProfilePictureFixtureTest {
 
             val context = context(build)
             assertEquals(where, 0, status(context))
-            val picture = context.focusedPicture()
+            val picture = focusedPicture()
             assertEquals(where, stock.signature(), picture.method.signature())
             assertEquals(where, 0, picture.composer)
             assertEquals(where, userId, picture.userId)
@@ -156,7 +156,7 @@ class FullSizeProfilePictureFixtureTest {
     fun `a second session read is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val picture = context.focusedPicture()
+            val picture = focusedPicture()
             val composer = picture.method.parameterTypes[picture.composer]
             context.mutable(picture.method).addInstructions(0,
                 "invoke-static { v0, v1 }, LX/Elsewhere;->A00(${composer}I)$USER_SESSION")
@@ -170,7 +170,7 @@ class FullSizeProfilePictureFixtureTest {
     @Test
     fun `an enlarged picture without its callback is refused`() {
         for (build in Fixtures.declaredBuilds()) {
-            val stock = context(build).focusedPicture().method
+            val stock = context(build).run { focusedPicture() }.method
             val parameters = stock.parameters.map { parameter ->
                 val type = if (parameter.type == "Lkotlin/jvm/functions/Function0;") "Ljava/lang/Object;" else parameter.type
                 ImmutableMethodParameter(type, parameter.annotations, parameter.name)
@@ -186,7 +186,7 @@ class FullSizeProfilePictureFixtureTest {
     fun `a stub missing from the extension is refused before the hook goes in`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val picture = context.focusedPicture()
+            val picture = focusedPicture()
             context.mutableClassDefBy(PROFILE_MODEL).methods.removeIf { it.name == "dismiss" }
             val error = assertThrows(build.name, PatchException::class.java) { fullSizeProfilePicturePatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("has no single static dismiss"))
@@ -250,11 +250,11 @@ class FullSizeProfilePictureFixtureTest {
 
         /** The user cache and the user's picture and name fields, read by hand from a dump of the build. */
         val BY_HAND = mapOf(
-            "512908289" to listOf(
-                "LX/2om;",
-                "LX/2nA;->A15:$PROFILE_PIC_URL_INFO",
-                "LX/2nA;->A1b:$IMAGE_URL",
-                "LX/2nA;->A7S:Ljava/lang/String;",
+            "513008701" to listOf(
+                "LX/2ot;",
+                "LX/2nh;->A15:$PROFILE_PIC_URL_INFO",
+                "LX/2nh;->A1b:$IMAGE_URL",
+                "LX/2nh;->A7R:Ljava/lang/String;",
             ),
         )
     }

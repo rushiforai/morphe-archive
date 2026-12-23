@@ -42,50 +42,49 @@ export interface Line {
 
 /** The lines of one completed turn: what led up to the reply, then the reply. */
 export interface CompletedTurn {
-  lines: Line[];
+  lines: Array<Line>;
   /** Whether a later message follows, so the reply can no longer be replaced by a reroll. */
   settled: boolean;
 }
 
 /** A hash of a text, for telling whether it changed. Not for secrets. */
 export function hashText(text: string): string {
-  let a = 0xdeadbeef;
-  let b = 0x41c6ce57;
+  let a = 0xde_ad_be_ef;
+  let b = 0x41_c6_ce_57;
   for (let index = 0; index < text.length; index++) {
     const code = text.charCodeAt(index);
-    a = Math.imul(a ^ code, 2654435761);
-    b = Math.imul(b ^ code, 1597334677);
+    a = Math.imul(a ^ code, 2_654_435_761);
+    b = Math.imul(b ^ code, 1_597_334_677);
   }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  a = Math.imul(a ^ (a >>> 16), 2_246_822_507) ^ Math.imul(b ^ (b >>> 13), 3_266_489_909);
+  b = Math.imul(b ^ (b >>> 16), 2_246_822_507) ^ Math.imul(a ^ (a >>> 13), 3_266_489_909);
   return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
 }
 
 /** Statuses under which a message is not finished. A message that names another, or none, is. */
-const UNFINISHED = ['generating', 'streaming', 'pending', 'failed', 'error'];
+const UNFINISHED = new Set(['generating', 'streaming', 'pending', 'failed', 'error']);
 
 const isReply = (message: StoredMessage) => message.role === 'assistant' && !!message.parentTurnId;
-const unfinishedAt = (messages: readonly StoredMessage[]) =>
+const unfinishedAt = (messages: ReadonlyArray<StoredMessage>) =>
   messages.findIndex(
-    (message) => !message.content.trim() || UNFINISHED.includes(message.status.toLowerCase()),
+    (message) => !message.content.trim() || UNFINISHED.has(message.status.toLowerCase()),
   );
 
 /** Whether an unfinished message ends the selected history early, so what follows it is not known. */
-export const cutShort = (messages: readonly StoredMessage[]): boolean =>
+export const cutShort = (messages: ReadonlyArray<StoredMessage>): boolean =>
   unfinishedAt(messages) >= 0;
 
 /**
  * The selected history of messages listed oldest first. `typed` gives what the player typed for a
- * message that holds an addition this plugin is editing on or off right now, before its record says
- * so, as before a reroll. Otherwise `additions` holds, by message ID, the exact text this plugin
- * recorded adding to a message, which is taken off its end. A message without text is a placeholder
+ * message that holds blocks the chat plugin added. Otherwise `additions` holds, by message ID, the
+ * exact text earlier versions of this plugin recorded adding to a message, which is taken off its end. A message without text is a placeholder
  * of a reply being written and is left out, and so is everything after an unfinished one.
  */
 export function selectHistory(
-  messages: readonly StoredMessage[],
+  messages: ReadonlyArray<StoredMessage>,
   additions: ReadonlyMap<string, string>,
   typed: (id: string, content: string) => string | undefined = () => undefined,
-): Line[] {
+): Array<Line> {
   const unfinished = unfinishedAt(messages);
   const finished = unfinished < 0 ? messages : messages.slice(0, unfinished);
   const selected = finished.filter(
@@ -116,12 +115,14 @@ export function selectHistory(
 }
 
 /** The completed turns of a selected history, oldest first. Messages after the last reply belong to no turn yet. */
-export function completedTurns(lines: readonly Line[]): CompletedTurn[] {
-  const turns: CompletedTurn[] = [];
-  let open: Line[] = [];
+export function completedTurns(lines: ReadonlyArray<Line>): Array<CompletedTurn> {
+  const turns: Array<CompletedTurn> = [];
+  let open: Array<Line> = [];
   lines.forEach((line, index) => {
     open.push(line);
-    if (!line.reply) return;
+    if (!line.reply) {
+      return;
+    }
     turns.push({ lines: open, settled: index < lines.length - 1 });
     open = [];
   });
@@ -129,7 +130,7 @@ export function completedTurns(lines: readonly Line[]): CompletedTurn[] {
 }
 
 /** The hash of everything learned through a batch: the hash before it, and the batch's lines. */
-export const chainHash = (before: string, lines: readonly Line[]): string =>
+export const chainHash = (before: string, lines: ReadonlyArray<Line>): string =>
   hashText([before, ...lines.map((line) => line.hash)].join('\n'));
 
 /**
@@ -163,8 +164,8 @@ export interface Coverage {
  * replaced since.
  */
 export function coverage(
-  lines: readonly Line[],
-  learned: readonly LearnedBatch[],
+  lines: ReadonlyArray<Line>,
+  learned: ReadonlyArray<LearnedBatch>,
   limit = lines.length,
 ): Coverage {
   let through = 0;
@@ -175,13 +176,19 @@ export function coverage(
     batch.through <= limit &&
     chainHash('', lines.slice(0, batch.through)) === batch.hash;
   let start = learned.length;
-  while (start > 0 && !restarted(learned[start - 1])) start--;
+  while (start > 0 && !restarted(learned[start - 1])) {
+    start--;
+  }
   for (const batch of learned.slice(Math.max(0, start - 1))) {
-    if (batch.through > limit) return { through, hash, checkpoint, whole: false };
+    if (batch.through > limit) {
+      return { through, hash, checkpoint, whole: false };
+    }
     const next = batch.restart
       ? chainHash('', lines.slice(0, batch.through))
       : chainHash(hash, lines.slice(through, batch.through));
-    if (next !== batch.hash) return { through, hash, checkpoint, whole: false };
+    if (next !== batch.hash) {
+      return { through, hash, checkpoint, whole: false };
+    }
     ({ through, checkpoint } = batch);
     hash = next;
   }
@@ -193,7 +200,7 @@ export function coverage(
  * another chat. The last of them is the fork's cutoff. Null when a copied message follows one
  * written here, which no fork does, so nothing about the chat's start is taken as known.
  */
-export function copiedPrefix(lines: readonly Line[], chatId: string): number | null {
+export function copiedPrefix(lines: ReadonlyArray<Line>, chatId: string): number | null {
   const own = lines.findIndex((line) => line.origin === chatId);
   const copied = own < 0 ? lines.length : own;
   return lines.slice(copied).some((line) => line.origin !== chatId) ? null : copied;

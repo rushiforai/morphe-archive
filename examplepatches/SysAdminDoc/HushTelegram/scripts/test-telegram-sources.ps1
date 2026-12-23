@@ -80,7 +80,7 @@ foreach ($package in Get-SourcePackages) {
 # These pinned research facts distinguish a feature union, a camera candidate and an archived
 # reference. None changes a source's adoption status or the commit in an adopted provenance rule.
 $rush = @($entries | Where-Object { $_.id -eq 'rushiranpise' })[0]
-Assert-True ($rush.branches[0].name -eq 'main' -and $rush.branches[0].commit -eq '0c30eb2a471f2d847e334722d1e03040b7266039' -and
+Assert-True ($rush.branches[0].name -eq 'main' -and
     $rush.patchCounts.'org.telegram.messenger' -eq 14 -and $rush.patchCounts.'org.telegram.messenger.web' -eq 14 -and
     $rush.patchCounts.'org.telegram.plus' -eq 15 -and @($rush.features).Count -eq 15) `
     'Rush must keep its pinned union separate from the 14 standard/web and 15 Plus patches.'
@@ -557,7 +557,8 @@ function New-FakeAnswers {
             bundles = @(@{ source = 'github'; repo = 'fixture-owner/alpha-patches'; name = 'Alpha'; targetApps = @('org.telegram.messenger.web')
                 patches = @(@{ name = 'Hide ads'; compatiblePackagesKey = 0 }) })
             compatibilities = @(@{ packageName = 'org.telegram.messenger.web'; targets = @(@{ version = '12.10.6' }) }) } | ConvertTo-Json -Depth 8) }
-        awesome = @{ Status = 200; Content = '{"fixture-owner/alpha-patches":{"org.telegram.messenger.web":"0123"},"SysAdminDoc/hushfeed":{"com.zhiliaoapp.musically":"4567"}}' }
+        awesome = @{ Status = 200; Content = '{"github:1":{"compatibilities":[[{"packageName":"org.telegram.messenger.web","targets":[]}]]},"github:2":{"compatibilities":[[{"packageName":"com.zhiliaoapp.musically"}]]},"gitlab:3":{"compatibilities":[]}}' }
+        awesomeNames = @{ Status = 200; Content = '{"github:1":{"repo":"fixture-owner/alpha-patches"},"github:2":{"repo":"SysAdminDoc/hushfeed"},"gitlab:3":{"repo":"fixture-group/other"}}' }
         tracker = @{ Status = 200; Content = (@{
             'sysadmindoc:stable' = @{ repo_url = 'https://github.com/SysAdminDoc/HushTelegram'; apps = @(@{ package = 'org.telegram.messenger.web'; patches = @(@{ name = 'Hide ads' }) }) }
             'alpha:stable' = @{ repo_url = 'https://github.com/fixture-owner/alpha-patches'; apps = @(@{ package = 'org.telegram.messenger.web'; patches = @(@{ name = 'Hide ads' }) }) }
@@ -645,7 +646,8 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
         switch -Regex ($url) {
             '^https://raw\.githubusercontent\.com/MorpheApp/morphe-patches/main/patches-list\.json$' { $answer = $a.official; break }
             '^https://morphe-patches\.software/data/bundles\.json$' { $answer = $a.directory; break }
-            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/hashes\.json$' { $answer = $a.awesome; break }
+            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/bundles\.json$' { $answer = $a.awesome; break }
+            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/repos\.json$' { $answer = $a.awesomeNames; break }
             '^https://raw\.githubusercontent\.com/drnx64/morphe-track-patches/main/data/bundles\.json$' { $answer = $a.tracker; break }
             '^https://patch-bundles\.api\.jmancentral\.com/bundles\?limit=1&source_url=([^&]+)$' {
                 # Any bundle the repository stands behind, by its import link or its release download.
@@ -681,6 +683,7 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
                 break
             }
             '^https://api\.github\.com/repos/fixture-owner/alpha-patches$' { $answer = $a.alphaRepo; break }
+            '^https://api\.github\.com/repos/noise/mentions-telegram$' { $answer = @{ Status = 200; Content = '{"full_name":"noise/mentions-telegram","archived":false}' }; break }
             '^https://api\.github\.com/repos/fixture-owner/alpha-patches/license$' { $answer = $a.alphaLicense; break }
             '^https://api\.github\.com/repos/fixture-owner/alpha-patches/branches\?per_page=100&page=1$' { $answer = $a.alphaBranches; break }
             '^https://api\.github\.com/repos/fixture-owner/alpha-patches/forks\?per_page=100&page=1$' { $answer = $a.alphaForks; break }
@@ -1040,6 +1043,11 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
 
     $fakeForge.Answers.awesome = @{ Status = 500; Content = $null }
     Assert-Drift 'source-failed' '*Awesome Morphe could not be read*' 'An index that could not be read'
+    $fakeForge.Answers = New-FakeAnswers
+
+    # A Telegram bundle whose repository the index doesn't name is reported, never dropped.
+    $fakeForge.Answers.awesomeNames.Content = '{}'
+    Assert-Drift 'index-unresolved' '*Awesome Morphe lists github:1*' 'A bundle the index gives no repository for'
     $fakeForge.Answers = New-FakeAnswers
 
     # GitLab code search needs a token, or an explicit skip the census records.

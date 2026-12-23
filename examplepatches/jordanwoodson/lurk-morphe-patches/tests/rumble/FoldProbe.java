@@ -26,7 +26,7 @@ public final class FoldProbe {
             return;
         }
         // The use case, made without its constructor around its one field: a tablet, as a foldable's inner screen is.
-        Method choose = ProbeSupport.method("rumble.match.video_page_layout_type", "LUe/s;->a(ZZII)LTe/k;");
+        Method choose = ProbeSupport.method("rumble.match.video_page_layout_type");
         Object useCase = ProbeSupport.allocate(choose.getDeclaringClass());
         Field device = null;
         for (Field field : choose.getDeclaringClass().getDeclaredFields()) {
@@ -59,8 +59,7 @@ public final class FoldProbe {
         ProbeSupport.check(layout(choose, useCase, 900, LANDSCAPE).equals("WideWithPanel"), "and the panel is back after it");
 
         // The private layout update the extension calls again when tabletop mode starts or ends.
-        Method update = ProbeSupport.method("rumble.tabletop_mode.layout_update",
-                "Lcom/rumble/battles/feed/presentation/videodetails/VideoDetailsViewModel;->dg(II)V");
+        Method update = ProbeSupport.method("rumble.tabletop_mode.layout_update");
         Object name = ProbeSupport.call(FOLD, "chooser", new Class<?>[0]);
         ProbeSupport.check(update.getName().equals(name), "the extension knows the layout update as " + update.getName());
     }

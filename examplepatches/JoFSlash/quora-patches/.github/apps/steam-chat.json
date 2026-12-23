@@ -1,0 +1,87 @@
+{
+  "name": "Steam Chat",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/steamchat",
+  "docs": "docs/steam-chat/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Look",
+      "Privacy",
+      "App"
+    ],
+    "intro": {
+      "Look": "How the app looks.",
+      "Privacy": "What the app sends and what it may use.",
+      "App": "Installing next to the official app."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.valvesoftware.android.steam.friendsui",
+  "package": "com.valvesoftware.android.steam.friendsui",
+  "summary": "A black theme, no typing indicator or error reports, fewer permissions, and a clone next to the official app.",
+  "owners": [
+    "Valve"
+  ],
+  "apk": {
+    "release": "steam-chat",
+    "version": "first",
+    "asset": "*.apk",
+    "file": "steam-chat.apk"
+  },
+  "checks": {
+    "screen": "(?i)sign in",
+    "screen_shown": "The sign-in screen shows.",
+    "screen_missing": "The sign-in screen doesn't show.",
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "clone": {
+      "patch": "Clone app"
+    }
+  },
+  "android": {
+    "note": "Steam Chat 1.1 needs Android 8 (minSdk 26), and its APK has x86_64 code. The release tries the oldest supported version, the newest stable one and the next one; a pull request the oldest and the newest stable.",
+    "pull_request": [
+      {
+        "api": "26",
+        "android": "8.0",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "26",
+        "android": "8.0",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      },
+      {
+        "api": "37.0",
+        "android": "17",
+        "channel": "canary"
+      }
+    ]
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py steam-chat \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "1.2",
+    "source": "apkpure",
+    "apkpure": "https://apkpure.com/steam-chat/com.valvesoftware.android.steam.friendsui",
+    "file": "apk",
+    "signer": "Valve",
+    "check_flags": "--expect-screen",
+    "shows": "shows its sign-in screen",
+    "phone_test": "sign in on a phone and open a chat: the emulator test only reaches the sign-in screen."
+  }
+}

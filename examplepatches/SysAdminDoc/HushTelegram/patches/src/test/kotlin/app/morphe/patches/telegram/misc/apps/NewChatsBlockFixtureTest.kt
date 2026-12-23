@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.hostsOf
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.util.names.origRef
 import app.morphe.util.names.addInstructions
@@ -48,7 +49,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import app.morphe.util.names.origName
 import app.morphe.util.names.origString
 import app.morphe.util.names.origType
@@ -249,7 +249,7 @@ class NewChatsBlockFixtureTest {
         }
     }
 
-    /** smali drops an instruction it can't build and only logs it; the rehearsal counts what went in. */
+    /** The patcher refuses an instruction it can't build; the rehearsal turns that into a reason. */
     @Test fun `a check that loses an instruction is caught by the rehearsal and the screen stays stock`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = contextFor(build)
@@ -258,7 +258,7 @@ class NewChatsBlockFixtureTest {
             val site = NewChatOpenSite(topics, 0, 2) { "const/4 v0, 0x0\nconst/4 v16, 0x0" }
             val failed = site.rehearse()
             assertNotNull(build.name, failed)
-            assertTrue("${build.name}: $failed", failed!!.contains("doesn't compile") && failed.contains("didn't compile whole"))
+            assertTrue("${build.name}: $failed", failed!!.contains("doesn't compile"))
             assertEquals("${build.name}: the rehearsal works on a copy", stock, topics.operations())
         }
     }
@@ -422,7 +422,7 @@ class NewChatsBlockFixtureTest {
         (instruction as? NarrowLiteralInstruction)?.narrowLiteral)
 }
 
-private val NEW_CHATS_HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val NEW_CHATS_HOSTS = KeptClasses<String, ClassDef>()
 
 /**
  * What blocking new chats reads or edits on [build]: ConnectionsManager for the gate, the screens

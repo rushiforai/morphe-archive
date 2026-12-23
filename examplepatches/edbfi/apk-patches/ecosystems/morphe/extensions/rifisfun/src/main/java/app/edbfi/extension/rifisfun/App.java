@@ -3,7 +3,6 @@ package app.edbfi.extension.rifisfun;
 
 import android.app.Application;
 import android.content.Context;
-import android.content.SharedPreferences;
 import app.edbfi.runtime.net.http.Http;
 
 /** The app's context, which the extension patch hands over first thing in {@code Application.onCreate}. */
@@ -28,9 +27,8 @@ public final class App {
         return Http.systemUserAgent();
     }
 
-    /** The extension's own preferences, apart from the app's; null before the app started. */
-    static SharedPreferences preferences() {
-        Context app = context;
-        return app == null ? null : app.getSharedPreferences("app.edbfi.extension.rifisfun", Context.MODE_PRIVATE);
+    /** rif's application context, or null before it started. */
+    static Context context() {
+        return context;
     }
 }

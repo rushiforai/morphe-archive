@@ -1,0 +1,75 @@
+{
+  "name": "HelloTalk",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/hellotalk",
+  "docs": "docs/hellotalk/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Privacy"
+    ],
+    "intro": {
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.hellotalk",
+  "package": "com.hellotalk",
+  "summary": "Turn off trackers and remove the advertising ID.",
+  "owners": [
+    "HelloTalk"
+  ],
+  "apk": {
+    "release": "hellotalk",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "hellotalk.apks"
+  },
+  "android": {
+    "note": "HelloTalk 6.4.70 needs Android 12L (minSdk 32). The tested file has ARM code, which the emulator translates.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Join HelloTalk|Sign in with WeChat"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py hellotalk \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "6.4.70",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "781f1f70ecb116e3a659d675ca36b9987edb7222078620f8934a774231d8e610",
+    "signer": "HelloTalk",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try signing in and a chat on a phone: the emulator test only starts the app."
+  }
+}

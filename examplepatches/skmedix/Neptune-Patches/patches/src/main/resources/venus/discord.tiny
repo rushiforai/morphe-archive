@@ -3,6 +3,9 @@ tiny	2	0	venus	discord
 	discord_release	358.15 - Stable
 c	androidx/metrics/performance/JankStatsApi24Impl	g6/m
 	m	(Z)V	setupFrameTimer	q
+c	com/brentvatne/exoplayer/ReactExoplayerView	p8/h
+	m	()V	updateResumePosition	V
+	f	Lcom/google/android/exoplayer2/SimpleExoPlayer;	player	M
 c	com/discord/analytics/touch/TouchEventDetails	y8/c
 c	com/discord/analytics/touch/TouchLogger	y8/d
 	m	()V	disable	b
@@ -135,6 +138,7 @@ c	com/facebook/react/common/assets/ReactFontManager	ro/c
 	m	(Ljava/lang/String;Lcom/facebook/react/common/assets/ReactFontManager$TypefaceStyle;Landroid/content/res/AssetManager;)Landroid/graphics/Typeface;	getTypeface	a
 c	com/google/android/exoplayer2/SimpleExoPlayer	fs/x1
 	m	()Lcom/google/android/exoplayer2/video/VideoSize;	z	L
+	m	(JIIZ)V	seekTo	K1
 c	com/google/android/exoplayer2/video/VideoSize	ku/x
 c	com/google/android/gms/ads/identifier/AdvertisingIdClient$Info	ou/a
 c	com/google/android/gms/ads/identifier/AdvertisingIdClient	ou/b

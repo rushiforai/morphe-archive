@@ -61,8 +61,8 @@ private fun MutableMethod.verifyInstruction(index: Int, opcode: Opcode, referenc
 
 @Suppress("unused")
 val keepPinnedClipboardOnTopPatch = bytecodePatch(
-    name = "Закреплённое из буфера — сверху",
-    description = "Держит закреплённые элементы буфера выше новых копий в буфере SwiftKey. Порядок внутри каждой группы можно менять. Работает независимо от бесконечной истории.",
+    name = "Pinned clipboard items on top",
+    description = "Keeps pinned clipboard items above new copies in the SwiftKey clipboard. The order within each group can be changed. Works independently of infinite history.",
     default = false,
 ) {
     compatibleWith(swiftKeyCompatibility)

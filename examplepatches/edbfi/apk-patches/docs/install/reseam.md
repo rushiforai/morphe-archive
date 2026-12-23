@@ -14,8 +14,10 @@ and **Spoof client** settings.
    ```
 
 2. Compare **Signed by** with the first 16 characters of `keys/reseam-signing.pub` at the release tag. Add the source.
-3. Tap **Pick an APK**, select the original APK, then patch and install. To share a crash log, open the app's page
-   in Manager and select **Crash reports**.
+3. Tap **Pick an APK** and select the original APK.
+4. Open its patch list, tap **reseam-patches** and turn off **Use for** that app. Manager's own source also patches
+   rif and Sync, and with both on, conflicting patches such as **Disable ads** and **Spoof client** are left out.
+5. Patch and install. To share a crash log, open the app's page in Manager and select **Crash reports**.
 
 ## Reseam CLI
 

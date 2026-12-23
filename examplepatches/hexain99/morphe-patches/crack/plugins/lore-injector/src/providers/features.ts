@@ -4,19 +4,14 @@
 import type { Ai, AiChoice, AiFeature } from '../../../ai/src/api.ts';
 import type { Config } from '../defaults.ts';
 import { decisionChoice, inheritedJudge } from './decide.ts';
-import {
-  configuredModel,
-  connectionChoice,
-  embeddingChoice,
-  type ModelSetting,
-  providerOf,
-} from './generate.ts';
+import { configuredModel, connectionChoice, embeddingChoice, providerOf } from './generate.ts';
+import type { ModelSetting } from './generate.ts';
 
 const SETTINGS = { place: '채팅 설정 > 로어 인젝터 설정 > API 및 모델' };
 const SAME_AS_API = 'API 연결과 같음';
 const DRAFT = '보내려는 메시지와 최근 대화';
 
-export function featuresOf(config: Config, resolve: Ai['resolve']): AiFeature[] {
+export function featuresOf(config: Config, resolve: Ai['resolve']): Array<AiFeature> {
   const provider = providerOf(config.autoExtApiType);
   const writer: AiChoice = provider
     ? connectionChoice(provider, config.autoExtCredential)
@@ -26,7 +21,7 @@ export function featuresOf(config: Config, resolve: Ai['resolve']): AiFeature[] 
     label: string,
     model: ModelSetting,
     enabled: boolean,
-    sends: string[],
+    sends: Array<string>,
   ): AiFeature => ({
     id,
     label,
@@ -61,7 +56,7 @@ export function featuresOf(config: Config, resolve: Ai['resolve']): AiFeature[] 
         ? { kind: 'explicit', id: config.refinerDecisionCredential }
         : (inheritedJudge(config) ?? { kind: 'unselected' }),
       ...(config.refinerDecisionCredential || !inheritedJudge(config)
-        ? {}
+        ? null
         : { inherited: SAME_AS_API }),
       model: 'reason' in judge ? '' : judge.model,
       sends: ['AI 응답과 최근 대화', '로어'],

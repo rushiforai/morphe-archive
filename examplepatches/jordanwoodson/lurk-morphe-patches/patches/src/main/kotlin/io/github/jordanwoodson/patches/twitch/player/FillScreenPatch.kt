@@ -27,10 +27,22 @@ import io.github.jordanwoodson.patches.twitch.shared.requireNotBranchTarget
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 
 private const val KEY = "fill_screen"
+private const val CUTOUT_KEY = "ignore_cutout"
 private const val FILL = "Lio/github/jordanwoodson/extension/shared/twitch/TwitchFillScreen;"
 private const val DELEGATE_VIEW_OWNER = "Ltv/twitch/android/core/mvp/viewdelegate/BaseViewDelegate;"
 private const val RESIZE_MODE = "Lcom/amazonaws/ivs/player/ResizeMode;"
 private const val SURFACE = "Lcom/twitchrn/player/PlaybackSurface;"
+
+/** The hooks both switches need: the players' video sizing and the padding around them. */
+private val playerEdgesPatch = bytecodePatch {
+    dependsOn(twitchSettingsPatch)
+
+    execute {
+        hookNativePlayer()
+        hookFullscreenInsets()
+        hookReactNativePlayer()
+    }
+}
 
 @Suppress("unused")
 val fillScreenPatch = bytecodePatch(
@@ -38,19 +50,37 @@ val fillScreenPatch = bytecodePatch(
     description = "Zooms video to fill the screen in landscape, cropping the edges.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
-    dependsOn(twitchSettingsPatch)
+    dependsOn(twitchSettingsPatch, playerEdgesPatch)
 
     execute {
-        hookNativePlayer()
-        hookFullscreenInsets()
-        hookReactNativePlayer()
-
         twitchSettings.add(
             SwitchSetting(
                 KEY,
                 "Fill screen",
                 "Zooms widescreen video to fill the screen in landscape. Vertical video, side-by-side chat and " +
                     "picture-in-picture keep their usual size.",
+                Section.PLAYBACK,
+                default = false,
+            ),
+        )
+    }
+}
+
+@Suppress("unused")
+val useCutoutPatch = bytecodePatch(
+    name = "Use the camera cutout area",
+    description = "Lets video use the strip beside the camera in landscape.",
+) {
+    compatibleWith(COMPATIBILITY_TWITCH)
+    dependsOn(twitchSettingsPatch, playerEdgesPatch)
+
+    execute {
+        twitchSettings.add(
+            SwitchSetting(
+                CUTOUT_KEY,
+                "Use the camera cutout area",
+                "In landscape, video also uses the strip beside the camera, so it's bigger next to chat and centered " +
+                    "without. Buttons stay clear of the camera. No effect while chat is on the camera's side.",
                 Section.PLAYBACK,
                 default = false,
             ),

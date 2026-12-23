@@ -7,16 +7,38 @@ import java.util.List;
 /**
  * Black theme: runs the theme color set's constructor and the palette's static initializer the patch hooked.
  * Rumble's surface grey (#1B2127) becomes black while the switch is on and near-black with Near-black surfaces;
- * the divider grey (#283139) and every other color stay.
+ * the divider grey (#283139) and every other color stay. Black video bars: the navy behind a video becomes black.
  */
 public final class ThemeProbe {
     private static final long GREY = 0xFF1B2127L;
     private static final long DIVIDER = 0xFF283139L;
+    private static final long NAVY = 0xFF020D16L;
     private static final long BLACK = 0xFF000000L;
     private static final long NEAR_BLACK = 0xFF0B0B0CL;
 
     public static void main(String[] args) {
         ProbeSupport.run("Black theme surfaces in the theme colors and the palette", ThemeProbe::run);
+        ProbeSupport.run("Black video bars", ThemeProbe::bars);
+    }
+
+    /** The navy the palette's getter hands to the player is what the extension turns into black, and only while on. */
+    private static void bars() throws Exception {
+        if (!ProbeSupport.registered("black_video_bars")) {
+            System.out.println("Black video bars is not included: nothing to check");
+            return;
+        }
+        long navy = (Long) ProbeSupport.method("rumble.black_video_bars.navy").invoke(null);
+        ProbeSupport.check(navy == color(NAVY), "the getter's color: " + Long.toHexString(navy));
+        ProbeSupport.check(painted(navy) == navy, "off: Rumble's navy");
+        ProbeSupport.setting("black_video_bars", "true");
+        ProbeSupport.check(painted(navy) == color(BLACK), "on: black");
+        ProbeSupport.unregister("black_video_bars");
+        ProbeSupport.check(painted(navy) == navy, "Rumble's navy while the patch isn't included");
+    }
+
+    private static long painted(long color) throws Exception {
+        return (Long) ProbeSupport.call("io.github.jordanwoodson.extension.shared.rumble.RumbleInterface", "videoBars",
+                new Class<?>[]{long.class}, color);
     }
 
     private static void run() throws Exception {
@@ -27,7 +49,7 @@ public final class ThemeProbe {
 
         // The palette's static initializer runs once per process: switch on before anything touches the class.
         ProbeSupport.setting("amoled_black", "true");
-        Class<?> palette = owner(ProbeSupport.locate("rumble.amoled_black.palette", "LAg/f;-><clinit>()V"));
+        Class<?> palette = owner(ProbeSupport.locate("rumble.amoled_black.palette"));
         Class.forName(palette.getName(), true, palette.getClassLoader());
         List<Long> constants = longs(palette, null);
         ProbeSupport.check(!constants.contains(color(GREY)), "palette: the surface grey must be black while on");
@@ -35,7 +57,7 @@ public final class ThemeProbe {
         ProbeSupport.check(constants.contains(color(DIVIDER)), "palette: the divider grey must stay");
 
         // The theme's color set, RumbleColors(isLight): one instance per theme, each with every color.
-        String reference = ProbeSupport.locate("rumble.amoled_black.colors", "LAg/e;-><init>(Z)V");
+        String reference = ProbeSupport.locate("rumble.amoled_black.colors");
         Constructor<?> colors = owner(reference).getDeclaredConstructor(boolean.class);
         colors.setAccessible(true);
 

@@ -478,6 +478,12 @@ public final class ConfigurationBackup {
             settings.put(Settings.SAVE_FOLDER.key, Settings.SAVE_FOLDER);
             // Its row shows only with Save comment photo in the build (#959).
             if (PatchFamily.COMMENT_PHOTO.inBuild()) settings.put(Settings.COMMENT_SAVE_FOLDER.key, Settings.COMMENT_SAVE_FOLDER);
+            // The switches only. The folders picked in the box stay on the phone.
+            settings.put(Settings.ASK_BEFORE_SAVE.key, Settings.ASK_BEFORE_SAVE);
+            settings.put(Settings.ASK_FOR_VIDEOS.key, Settings.ASK_FOR_VIDEOS);
+            settings.put(Settings.ASK_FOR_PHOTOS.key, Settings.ASK_FOR_PHOTOS);
+            settings.put(Settings.ASK_FOR_AUDIO.key, Settings.ASK_FOR_AUDIO);
+            settings.put(Settings.ASK_ONLY_WHEN_HELD.key, Settings.ASK_ONLY_WHEN_HELD);
             settings.put(Settings.SAVE_FOLDER_PER_ACCOUNT.key, Settings.SAVE_FOLDER_PER_ACCOUNT);
             settings.put(Settings.SAVE_NAME_BY_POST.key, Settings.SAVE_NAME_BY_POST);
             settings.put(Settings.SAVE_POST_DATE.key, Settings.SAVE_POST_DATE);

@@ -34,6 +34,11 @@ import urllib.request
 
 import websockets
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # Also under python -I.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
+from refresh_chat_page_contract import REQUIRED  # noqa: E402
+from tiny_font import font  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = (ROOT / "patches/src/main/resources/kick/chat/chat-page.js").read_text()
 MODERATOR = (ROOT / "patches/src/main/resources/kick/chat/moderator-view.js").read_text()
@@ -50,7 +55,7 @@ JSON_RESPONSES = {
     "https://7tv.io/v3/users/kick/676": {"emote_set": {"emotes": [
         {"id": "111111111111111111111111", "name": "OMEGALUL"},
         {"id": "222222222222222222222222", "name": "shared"},
-    ]}},
+    ]}, "padding": "x" * 2_600_000},  # As long as a full set's answer: xQc's 967 emotes are 2.4 MB.
     "https://7tv.io/v3/emote-sets/global": {"emotes": [
         {"id": "333333333333333333333333", "name": "EZ"},
         {"id": "444444444444444444444444", "name": "shared"},
@@ -81,6 +86,17 @@ def contract_check():
                  and not literal.endswith((".com", ".app", ".io", ".tv"))}
     used = {name for selector in selectors for name in re.findall(r"\.([a-z][a-z0-9-]*)", selector)}
     check(used and used <= classes, "the page's captured classes include every class Lurk selects: " + ", ".join(sorted(used)))
+    # The refresh script is what notices a change of the live page, so everything the scripts read must be in its list.
+    listed = {key.split(":", 1)[1] for key in REQUIRED if key.startswith("class:")}
+    check(used <= listed, "refresh_chat_page_contract.py watches every class Lurk selects" +
+          ("" if used <= listed else ": not " + ", ".join(sorted(used - listed))))
+    read = {name for source in sources for name in re.findall(r"\.dataset\.(\w+)", source)}
+    read |= {re.sub(r"-(\w)", lambda m: m[1].upper(), name) for source in sources for name in re.findall(r"\[data-([\w-]+)", source)}
+    read = {name for name in read if not name.startswith("lurk")}
+    watched = {name for pattern in REQUIRED.values() for name in re.findall(r"\\\.dataset\\\.(\w+)", pattern)}
+    check(read and read <= watched and set(REQUIRED) == set(contract["required"]),
+          "and every attribute Lurk reads of a line: " + ", ".join(sorted(read)) +
+          ("" if read <= watched else "; not " + ", ".join(sorted(read - watched))))
     missing = [key for key, value in contract["required"].items() if not value["present"]]
     check(not missing, f"the page captured on {contract['captured']} had everything Lurk relies on" +
           (": missing " + ", ".join(missing) if missing else ""))
@@ -244,8 +260,21 @@ async def scenario(page):
     await page.until("document.querySelectorAll('#app > div:last-child img[alt=EZ]').length === 1")
     check(True, "a message added later is rewritten")
 
+    # Kick's own copy of a message you sent, as its page builds it: only [emote:<digits>:name] is an emote to it, so
+    # the token the app makes of a typed 7TV name arrives as text.
+    await page.eval("""(() => { const sent = '[emote:lurk7tv_333333333333333333333333:EZ] gg [emote:lurk7tv_9:gone]';
+        const m = document.createElement('div'); m.className = 'message-container'; m.id = 'echo';
+        const content = document.createElement('span'); content.className = 'message-content';
+        m.dataset.originalContent = content.dataset.originalContent = sent;
+        content.append(sent); m.append(content); document.getElementById('app').append(m); })()""")
+    await page.until("document.querySelector('#echo img[alt=EZ]')")
+    check(await page.eval("""Array.from(document.querySelector('#echo .message-content').childNodes).map(n => n.data || n.alt)""")
+          == ["EZ", " gg gone"], "your own message shows the 7TV emote, and a name that is no emote any more as the word")
+    check(await page.eval("""[document.getElementById('echo'), document.querySelector('#echo .message-content')]
+        .map(e => e.dataset.originalContent)""") == ["EZ gg gone"] * 2, "copying it or replying to it gets the words that were sent")
+
     check(await page.eval("(() => { const app = document.getElementById('app'); app.innerHTML = ''; "
-                          "return app.children.length; })()") == 6, "a clear keeps the messages")
+                          "return app.children.length; })()") == 7, "a clear keeps the messages")
     check(await page.eval("(() => { const app = document.getElementById('app'); app.innerHTML = '<p>x</p>'; "
                           "return app.innerHTML; })()") == "<p>x</p>", "other assignments still work")
 
@@ -428,6 +457,7 @@ async def search_scenario(page):
 # Kick's page styles chat from custom properties on <body> that its own code sets inline from the app's settings
 # (tests/kick/chat-page-contract.json pins these rules on the real page).
 LOOK_PAGE = """<!doctype html><html><head><style>
+html,body{font-family:Inter,sans-serif}
 body{--timestamps-display:inline;--message-gap:2px;--chatroom-font-size:16px;font-size:var(--chatroom-font-size);line-height:1.5}
 #app{display:flex;flex-direction:column;row-gap:var(--message-gap)}
 .message-container{padding:4px 8px}
@@ -463,9 +493,74 @@ async def look_scenario(page):
         await page.go(PAGE)
         await page.apply({"textSize": 99})
         check((await page.eval(measure))[1] == "16px", "a text size outside 10 to 32 px is ignored")
+        await font_checks(page)
         await clock_checks(page)
     finally:
         page.html = HTML
+
+
+async def font_checks(page):
+    """Chat font replaces the family the page's stylesheet sets, for every line; anything that isn't a plain
+    family list is ignored."""
+    family = "getComputedStyle(document.querySelector('.message-content')).fontFamily"
+    await page.go(PAGE)
+    check(await page.apply({}) == "nothing" and await page.eval(family) == "Inter, sans-serif",
+          "control: without Chat font the page keeps Kick's font")
+    await page.go(PAGE)
+    check(await page.apply({"font": "'google-sans-text',system-ui,sans-serif"})
+          == "font 'google-sans-text',system-ui,sans-serif", "reports the font")
+    check((await page.eval(family)).replace('"', "") == "google-sans-text, system-ui, sans-serif",
+          "Chat font replaces the page's font")
+    for bad in ("serif}body{display:none", "", 4, "url(https://example.com/a)"):
+        await page.go(PAGE)
+        check(await page.apply({"font": bad}) == "nothing" and await page.eval(family) == "Inter, sans-serif",
+              f"a font that isn't a family list is ignored: {bad!r}")
+    await font_file_checks(page)
+
+
+async def font_file_checks(page):
+    """A picked font: the app sends its bytes in parts after the script ran."""
+    options = {"font": "'Lurk font',Inter,sans-serif", "fontFile": "text"}
+    width = """(text => { const line = document.querySelector('.message-content'); line.style.display = 'inline-block';
+        line.textContent = text; return Math.round(line.getBoundingClientRect().width); })"""
+
+    async def send(data, size, order=None):
+        parts = [base64.b64encode(data[at:at + size]).decode() for at in range(0, len(data), size)]
+        for index in order(len(parts)) if order else range(len(parts)):
+            await page.eval(f"window.lurkChat.fontPart({index},{len(parts)},'{parts[index]}')")
+        return len(parts)
+
+    await page.go(PAGE)
+    kick = await page.eval(width + "('ABAB')")
+    check(await page.apply(options) == "font 'Lurk font',Inter,sans-serif, font file", "reports the font file")
+    check(await page.eval(width + "('ABAB')") == kick, "until the file is there, lines keep Kick's font")
+    # Parts of a delivery that began for the page before this one come first and are left out.
+    count = await send(font("AB1", padding=5000), 999, lambda n: [n - 2, n - 1, *range(n)])
+    await page.until("window.lurkChat.fontState")
+    check(count > 3 and await page.eval("window.lurkChat.fontState") == "loaded", f"the file arrives in {count} parts")
+    check(await page.eval(width + "('ABAB')") == 192, "the file's letters are drawn: 3 em each, at 16 px")
+    check(await page.eval(width + "('xx')") < 40, "a letter the file doesn't have is in Kick's font")
+
+    await page.go(PAGE)
+    await page.apply(options)
+    await send(b"\0\1\0\0 not a font at all", 999)
+    await page.until("window.lurkChat.fontState")
+    check(await page.eval("window.lurkChat.fontState") == "failed" and await page.eval(width + "('ABAB')") == kick,
+          "a broken file leaves Kick's font")
+
+    emojis = font("1\U0001F600", form=12)
+    await page.go(PAGE)
+    one = await page.eval(width + "('1111')")
+    await page.apply(options)
+    await send(emojis, 999)
+    await page.until("window.lurkChat.fontState")
+    check(await page.eval(width + "('1111')") == 192, "control: the emoji font's own digits would be used")
+    await page.go(PAGE)
+    await page.apply(options | {"fontFile": "symbols"})
+    await send(emojis, 999)
+    await page.until("window.lurkChat.fontState")
+    check(await page.eval(width + "('\U0001F600\U0001F600')") == 96, "a font of emojis draws the emojis")
+    check(await page.eval(width + "('1111')") == one, "and leaves digits in Kick's font")
 
 
 async def clock_checks(page):
@@ -578,7 +673,8 @@ async def resilient_scenario(page):
             return Promise.resolve(new Response('',{status:429,headers:{'Retry-After':'2'}}));
         };""")
     await page.apply({"sevenTv":True,"sevenTvUser":"676"})
-    await asyncio.sleep(0.15)
+    await page.until("attempts >= 6")
+    await asyncio.sleep(0.15)  # Room for a seventh, which must not come.
     check(await page.eval("attempts") == 6, "body stall and 429 each stop after three attempts")
     check(await page.eval("delays.includes(2000)"), "429 Retry-After is honored within the cap")
     await page.eval("window.dispatchEvent(new Event('pagehide'))")
@@ -740,7 +836,10 @@ async def main():
         for attempt in range(2):
             # Its own process group, so stop_chrome can wait for the helpers Chrome starts.
             with stderr.open("ab") as log:
-                process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=log, start_new_session=True)
+                # Chrome puts a socket under TMPDIR, whose path the system limits to 107 characters: a worktree's
+                # work folder can be too long for it.
+                process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=log, start_new_session=True,
+                                           env={**os.environ, "TMPDIR": "/tmp"})
             processes.append(process)
             for _ in range(600):
                 if process.poll() is not None:

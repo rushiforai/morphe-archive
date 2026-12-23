@@ -26,6 +26,7 @@ internal data class FlagTargets(
     val flagNameField: String,
     val recomputeMethod: MutableMethod,
     val notifyMethod: String,
+    val valueMethod: String?,
     val resolvedValueRegister: Int,
     val insertIndex: Int,
     val flagManagerClass: String = "",
@@ -111,6 +112,14 @@ internal data class PreferenceLaunchTargets(
     val setVisibleMethod: String = "W",
 )
 
+internal data class ImeLifecycleTargets(
+    val serviceClass: MutableClass,
+    val onStartInputViewMethod: MutableMethod,
+    val onFinishInputViewMethod: MutableMethod?,
+    val inputConnectionProviderClass: String = "",
+    val setInputConnectionProviderMethod: String = "",
+)
+
 internal data class VoiceSettingsVisibilityTargets(
     val voiceSettingsClass: MutableClass,
     val selectorUpdateMethod: MutableMethod?,
@@ -127,12 +136,6 @@ internal data class SessionBundleTargets(
     val contextField: String,
     val editorInfoField: String,
     val returnIndicesAndRegisters: List<Pair<Int, Int>>,
-)
-
-internal data class ScriptOutputTarget(
-    val method: MutableMethod,
-    val insertIndex: Int,
-    val templateRegister: Int,
 )
 
 internal data class RamblerToolbarFlagReadSite(
@@ -155,9 +158,16 @@ internal data class RamblerCloseButtonTargets(
     val stateField: FieldReference,
     val cancelField: FieldReference,
     val anchorIdGetter: MethodReference,
+    val rightAnchorIdGetter: MethodReference?,
     val bindMethod: MutableMethod,
     val unbindMethod: MutableMethod,
     val stateMethods: List<MutableMethod>,
+)
+
+internal data class AccessoryModeTargets(
+    val modeClassName: String,
+    val minimizeMethodName: String,
+    val expandMethodName: String,
 )
 
 internal data class CollapsedWidgetThemeTargets(
@@ -165,18 +175,6 @@ internal data class CollapsedWidgetThemeTargets(
     val insertIndex: Int,
     val styledInflaterBgColorMethod: String,
     val styledInflaterFgColorMethod: String,
-)
-
-internal data class ScriptSpeechLocaleTarget(
-    val owner: MutableClass,
-    val sessionMethod: MutableMethod,
-    val lookupIndex: Int,
-    val argumentRegisters: List<Int>,
-    val stockLookup: MethodReference,
-    val keyboardLookup: MethodReference,
-    val toLocale: MethodReference,
-    val fromLocale: MethodReference,
-    val acceptsSpeechLocale: MethodReference,
 )
 
 internal data class ActivateHookTargets(
@@ -191,6 +189,10 @@ internal data class CommitPipelineTargets(
     val textRegister: Int,
     val pcnGetEditorInfoMethod: String,
     val pcnPerformActionMethod: String,
+    val pcnBeginBatchEditMethod: String = "n",
+    val pcnEndBatchEditMethod: String = "u",
+    val pcnDeleteSurroundingMethod: String = "t",
+    val pcnCommitTextMethod: String = "r",
 )
 
 internal data class VoiceLifecycleTargets(
@@ -247,6 +249,7 @@ internal data class SpacebarTriggerTargets(
     val extGetContextMethod: String,
     val agenticIsActiveMethod: String,
     val agenticTriggerMethod: String,
+    val agenticAbortMethod: String = "",
     val agenticClassName: String,
     val agenticUiManagerField: String,
     val uiManagerGetStateMethod: String,
@@ -548,6 +551,16 @@ internal object RamblerDynamicResolver {
                 "Could not locate flag listener notify ()V method on ${flagClass.type}",
             )
 
+        // The class has three getters of the same shape: the value in use, the default and the
+        // server override. Only the first one can fail with this message.
+        val valueMethod = flagClass.methods.singleOrNull { method ->
+            method.parameterTypes.isEmpty() &&
+                method.returnType == OBJECT_TYPE &&
+                method.hasInstruction { insn ->
+                    ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "Invalid flag: "
+                }
+        }?.name
+
         val instructions = recomputeMethod.implementation?.instructions
             ?: throw PatchException("Flag recompute method ${recomputeMethod.name} has no body")
 
@@ -620,6 +633,7 @@ internal object RamblerDynamicResolver {
             flagNameField = flagNameField,
             recomputeMethod = recomputeMethod,
             notifyMethod = notifyMethod,
+            valueMethod = valueMethod,
             resolvedValueRegister = resolvedValueReg,
             insertIndex = insertIndex,
             flagManagerClass = overrideEditor?.flagManagerClass.orEmpty(),
@@ -766,138 +780,6 @@ internal object RamblerDynamicResolver {
             extensionClass = extensionClass,
             contextConstructor = ctor,
             contextParamIndex = 1, // p0 = this, p1 = Context
-        )
-    }
-
-    fun resolveScriptOutputTarget(context: BytecodePatchContext): ScriptOutputTarget? {
-        val candidates = mutableListOf<Method>()
-        context.classDefForEach { cls ->
-            candidates += cls.methods.filter {
-                it.containsString("{HINGLISH_OVERRIDE_RULE}") &&
-                    it.containsString("{GIF_EXTENSION_CONTEXT}")
-            }
-        }
-        val original = candidates.singleOrNull() ?: return null
-        val method = context.mutableClassDefBy(original.definingClass).methods.singleOrNull {
-            it.name == original.name && it.parameterTypes == original.parameterTypes &&
-                it.returnType == original.returnType
-        } ?: return null
-        return resolveScriptOutputTarget(method)
-    }
-
-    internal fun resolveScriptOutputTarget(method: MutableMethod): ScriptOutputTarget? {
-        val instructions = method.implementation?.instructions ?: return null
-        fun stringAt(index: Int): String? =
-            ((instructions.getOrNull(index) as? ReferenceInstruction)?.reference as? StringReference)
-                ?.string
-
-        val index = instructions.indices.singleOrNull { stringAt(it) == "{HINGLISH_OVERRIDE_RULE}" }
-            ?: return null
-        if (stringAt(index - 3) != "{GIF_EXTENSION_CONTEXT}" ||
-            stringAt(index + 4) != "{CURRENT_TEXT}" ||
-            stringAt(index + 1)?.startsWith("\n3. Hinglish Override: ") != true
-        ) return null
-
-        fun replaceInvokeAt(index: Int): FiveRegisterInstruction? {
-            val instruction = instructions.getOrNull(index) ?: return null
-            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                ?: return null
-            if (instruction.opcode != Opcode.INVOKE_VIRTUAL ||
-                reference.definingClass != "Ljava/lang/String;" || reference.name != "replace" ||
-                reference.parameterTypes.map { it.toString() } !=
-                    listOf("Ljava/lang/CharSequence;", "Ljava/lang/CharSequence;") ||
-                reference.returnType != "Ljava/lang/String;"
-            ) return null
-            return instruction as? FiveRegisterInstruction
-        }
-
-        val previousReplace = replaceInvokeAt(index - 2) ?: return null
-        val result = instructions[index - 1]
-        val nextReplace = replaceInvokeAt(index + 2) ?: return null
-        val templateRegister = (result as? OneRegisterInstruction)?.registerA ?: return null
-        if (result.opcode != Opcode.MOVE_RESULT_OBJECT || nextReplace.registerC != templateRegister ||
-            templateRegister == nextReplace.registerD || templateRegister == nextReplace.registerE ||
-            previousReplace.registerD != (instructions[index - 3] as? OneRegisterInstruction)?.registerA ||
-            nextReplace.registerD != (instructions[index] as? OneRegisterInstruction)?.registerA ||
-            nextReplace.registerE != (instructions[index + 1] as? OneRegisterInstruction)?.registerA
-        ) return null
-
-        // This is the intermediate template after screen-context selection and before any
-        // draft or preference text is interpolated. The original template stays intact for retries.
-        return ScriptOutputTarget(method, index, templateRegister)
-    }
-
-    fun resolveScriptSpeechLocaleTarget(context: BytecodePatchContext): ScriptSpeechLocaleTarget? {
-        val candidates = mutableListOf<Method>()
-        context.classDefForEach { cls ->
-            candidates += cls.methods.filter {
-                it.parameterTypes.map(CharSequence::toString) == listOf(EDITOR_INFO_TYPE, OBJECT_TYPE) &&
-                    it.containsString("session_type") && it.containsString("getSessionParams") &&
-                    it.containsString("user_preferences")
-            }
-        }
-        val original = candidates.singleOrNull() ?: return null
-        val instructions = original.implementation?.instructions?.toList() ?: return null
-        // The primary locale lookup is followed by the branch selecting Rambler's
-        // list of secondary locales. Pass the same session flag to the wrapper.
-        val (index, stockLookup, registers) = instructions.indices.mapNotNull { i ->
-            val invoke = instructions[i] as? FiveRegisterInstruction ?: return@mapNotNull null
-            val ref = (invoke as? ReferenceInstruction)?.reference as? MethodReference
-                ?: return@mapNotNull null
-            val branch = instructions.getOrNull(i + 2) as? OneRegisterInstruction
-                ?: return@mapNotNull null
-            if (invoke.opcode != Opcode.INVOKE_STATIC ||
-                ref.parameterTypes.size != 2 || ref.parameterTypes.first() != CONTEXT_TYPE ||
-                ref.returnType == OBJECT_TYPE || !ref.returnType.startsWith("L") ||
-                instructions[i + 1].opcode != Opcode.MOVE_RESULT_OBJECT ||
-                branch.opcode != Opcode.IF_EQZ || branch.registerA > 15
-            ) return@mapNotNull null
-            Triple(i, ref, listOf(invoke.registerC, invoke.registerD, branch.registerA))
-        }.singleOrNull() ?: return null
-
-        val tagType = stockLookup.returnType
-        val supportedType = stockLookup.parameterTypes[1].toString()
-        val utils = context.classDefByOrNull(stockLookup.definingClass) ?: return null
-        val tagClass = context.classDefByOrNull(tagType) ?: return null
-        val localeType = "Ljava/util/Locale;"
-        val keyboardLookup = utils.methods.singleOrNull { method ->
-            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == tagType &&
-                method.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT_TYPE) &&
-                !method.hasInstruction { (it as? ReferenceInstruction)?.reference == stockLookup }
-        } ?: return null
-        val toLocale = tagClass.virtualMethods.singleOrNull {
-            it.parameterTypes.isEmpty() && it.returnType == localeType
-        } ?: return null
-        val fromLocale = tagClass.directMethods.singleOrNull {
-            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == tagType &&
-                it.parameterTypes.map(CharSequence::toString) == listOf(localeType)
-        } ?: return null
-
-        val filteredLookup = utils.methods.singleOrNull { it == stockLookup } ?: return null
-        val selector = filteredLookup.implementation?.instructions?.mapNotNull {
-            val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
-                ?: return@mapNotNull null
-            ref.takeIf { candidate ->
-                it.opcode == Opcode.INVOKE_STATIC && candidate.definingClass == utils.type &&
-                    candidate.returnType == tagType && candidate.parameterTypes.lastOrNull() == supportedType
-            }
-        }?.singleOrNull() ?: return null
-        val acceptsSpeechLocale = utils.methods.singleOrNull { it == selector }
-            ?.implementation?.instructions?.mapNotNull {
-                val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
-                    ?: return@mapNotNull null
-                ref.takeIf { candidate ->
-                    it.opcode == Opcode.INVOKE_VIRTUAL && candidate.definingClass == supportedType &&
-                        candidate.returnType == "Z" &&
-                        candidate.parameterTypes.map(CharSequence::toString) == listOf(tagType)
-                }
-            }?.distinct()?.singleOrNull() ?: return null
-
-        val owner = context.mutableClassDefBy(original.definingClass)
-        val method = owner.methods.single { it == original }
-        return ScriptSpeechLocaleTarget(
-            owner, method, index, registers, stockLookup, keyboardLookup,
-            toLocale, fromLocale, acceptsSpeechLocale,
         )
     }
 
@@ -1143,7 +1025,12 @@ internal object RamblerDynamicResolver {
             "Could not resolve ()EditorInfo method on ${spacing.pcnType}",
         )
 
+        val beginBatchRef = (insns[beginBatchIdx] as? ReferenceInstruction)?.reference as? MethodReference
+        val beginBatchMethod = beginBatchRef?.name ?: "n"
         var performActionMethod: String? = null
+        var deleteSurroundingMethod: String? = null
+        var commitTextMethod: String? = null
+        var endBatchMethod: String? = null
         context.classDefForEach { cls ->
             if (performActionMethod != null) return@classDefForEach
             if (!cls.interfaces.contains(spacing.pcnType)) return@classDefForEach
@@ -1154,6 +1041,39 @@ internal object RamblerDynamicResolver {
             }
             if (found != null) {
                 performActionMethod = found.name
+                deleteSurroundingMethod = cls.methods.firstOrNull { m ->
+                    m.parameterTypes.map { it.toString() } == listOf("I", "I") &&
+                        m.returnType == "V" &&
+                        m.containsString("InputConnectionWrapper.deleteSurroundingText")
+                }?.name
+                commitTextMethod = cls.methods.firstOrNull { m ->
+                    m.parameterTypes.map { it.toString() } == listOf(CHAR_SEQUENCE_TYPE, "I") &&
+                        m.returnType == "V" &&
+                        m.containsString("InputConnectionWrapper.commitText")
+                }?.name
+                // replaceTextWithStyle wraps its mutations with beginBatchEdit() / endBatchEdit().
+                val replaceWithStyle = cls.methods.firstOrNull { m ->
+                    m.containsString("InputConnectionWrapper.replaceTextWithStyle")
+                }
+                val rwsInsns = replaceWithStyle?.implementation?.instructions?.toList().orEmpty()
+                val batchDelegates = rwsInsns.mapNotNull { insn ->
+                    if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
+                        return@mapNotNull null
+                    }
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+                    if (ref.parameterTypes.size == 1 && ref.returnType == "V") ref else null
+                }
+                if (batchDelegates.size >= 2) {
+                    val endDelegate = batchDelegates.last()
+                    endBatchMethod = cls.methods.firstOrNull { m ->
+                        m.parameterTypes.isEmpty() &&
+                            m.returnType == "V" &&
+                            m.name != beginBatchMethod &&
+                            m.hasInstruction { insn ->
+                                (insn as? ReferenceInstruction)?.reference == endDelegate
+                            }
+                    }?.name
+                }
             }
         }
         val resolvedPerformAction = performActionMethod ?: throw PatchException(
@@ -1167,6 +1087,10 @@ internal object RamblerDynamicResolver {
             textRegister = spacing.textRegister,
             pcnGetEditorInfoMethod = getEditorInfoMethod,
             pcnPerformActionMethod = resolvedPerformAction,
+            pcnBeginBatchEditMethod = beginBatchMethod,
+            pcnEndBatchEditMethod = endBatchMethod ?: "u",
+            pcnDeleteSurroundingMethod = deleteSurroundingMethod ?: "t",
+            pcnCommitTextMethod = commitTextMethod ?: "r",
         )
     }
 
@@ -2219,6 +2143,78 @@ internal object RamblerDynamicResolver {
     }
 
     /**
+     * Locates Gboard's primary {@code InputMethodService} subclass so Quick Action Chips can
+     * read/transform any typed or selected text via {@code getCurrentInputConnection()} and clear
+     * cleanly when the keyboard closes.
+     */
+    fun resolveImeLifecycleTargets(context: BytecodePatchContext): ImeLifecycleTargets? {
+        val matches = mutableListOf<ClassDef>()
+        context.classDefForEach { cls ->
+            if (cls.superclass == "Landroid/inputmethodservice/InputMethodService;" &&
+                cls.methods.any { m ->
+                    m.name == "onStartInputView" &&
+                        m.returnType == "V" &&
+                        m.parameterTypes.map { it.toString() } ==
+                        listOf("Landroid/view/inputmethod/EditorInfo;", "Z")
+                }
+            ) {
+                matches.add(cls)
+            }
+        }
+        if (matches.isEmpty()) {
+            return null
+        }
+        if (matches.size > 1) {
+            throw PatchException(
+                "Expected a single InputMethodService subclass with onStartInputView, found: " +
+                    matches.joinToString { it.type },
+            )
+        }
+        val serviceMutable = context.mutableClassDefBy(matches.single().type)
+        val onStart = serviceMutable.methods.singleOrNull { m ->
+            m.name == "onStartInputView" &&
+                m.returnType == "V" &&
+                m.parameterTypes.map { it.toString() } ==
+                listOf("Landroid/view/inputmethod/EditorInfo;", "Z")
+        } ?: return null
+        val onFinish = serviceMutable.methods.singleOrNull { m ->
+            m.name == "onFinishInputView" &&
+                m.returnType == "V" &&
+                m.parameterTypes.map { it.toString() } == listOf("Z")
+        }
+        val (providerClass, setProviderMethod) = resolveInputConnectionProviderBinding(serviceMutable)
+        return ImeLifecycleTargets(
+            serviceClass = serviceMutable,
+            onStartInputViewMethod = onStart,
+            onFinishInputViewMethod = onFinish,
+            inputConnectionProviderClass = providerClass,
+            setInputConnectionProviderMethod = setProviderMethod,
+        )
+    }
+
+    internal fun resolveInputConnectionProviderBinding(serviceClass: ClassDef): Pair<String, String> {
+        val updateMethod = serviceClass.methods.firstOrNull { m ->
+            m.parameterTypes.isNotEmpty() &&
+                m.parameterTypes[0].toString().startsWith("L") &&
+                m.containsString("updateInputConnectionProvider(), reset=%s")
+        } ?: return "" to ""
+        val providerType = updateMethod.parameterTypes[0].toString()
+        val setter = serviceClass.methods.firstOrNull { m ->
+            AccessFlags.PUBLIC.isSet(m.accessFlags) &&
+                !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                m.returnType == "V" &&
+                m.parameterTypes.map(CharSequence::toString) == listOf(providerType) &&
+                m.hasInstruction { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    ref != null &&
+                        ref.definingClass == serviceClass.type &&
+                        ref.name == updateMethod.name
+                }
+        } ?: return "" to ""
+        return descriptorToJavaName(providerType) to setter.name
+    }
+
+    /**
      * Dynamically fingerprints Gboard's Toolbar Access Point catalog, controller, and descriptor
      * builder classes (verified on both Gboard 18.5.4 and 18.8.0) so a draggable "Rambler"
      * shortcut can be registered cleanly alongside GboardWu.
@@ -2572,6 +2568,12 @@ internal object RamblerDynamicResolver {
                 }
             } ?: return null
 
+        val agenticAbortMethod = agenticClass.methods.singleOrNull { method ->
+            method.parameterTypes.isEmpty() &&
+                method.returnType == "V" &&
+                method.containsString("Aborting Jetson session.")
+        }?.name.orEmpty()
+
         return SpacebarTriggerTargets(
             langPickerClass = langPickerClass,
             consumeEventMethod = consumeEventMethod,
@@ -2585,6 +2587,7 @@ internal object RamblerDynamicResolver {
             extGetContextMethod = extGetContextMethod,
             agenticIsActiveMethod = agenticIsActiveMethod,
             agenticTriggerMethod = agenticTriggerMethod,
+            agenticAbortMethod = agenticAbortMethod,
             agenticClassName = descriptorToJavaName(agenticClass.type),
             agenticUiManagerField = agenticUiManagerField,
             uiManagerGetStateMethod = uiManagerGetStateMethod,
@@ -2933,12 +2936,118 @@ internal object RamblerDynamicResolver {
             anchorGetter.parameterTypes.isNotEmpty()
         ) return null
 
+        // The second findViewById in bind() resolves the right-side microphone / tick button (y()).
+        val rightLookup = bindInsns.drop(anchorLookup + 1).indexOfFirst {
+            val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.name == "findViewById" && ref.returnType == VIEW_TYPE
+        }.let { if (it >= 0) it + anchorLookup + 1 else -1 }
+        val rightAnchorGetter = if (rightLookup >= 2) {
+            ((bindInsns.getOrNull(rightLookup - 2) as? ReferenceInstruction)
+                ?.reference as? MethodReference)?.takeIf {
+                it.definingClass == controller.type &&
+                    it.returnType == "I" &&
+                    it.parameterTypes.isEmpty()
+            }
+        } else {
+            null
+        }
+
         val stateMethods = controller.methods.filter { method ->
             method.name != "<init>" && method.hasInstruction { it.writes(state) }
         }
         if (stateMethods.isEmpty()) return null
         return RamblerCloseButtonTargets(
-            controller, root, waveform, state, cancel, anchorGetter, bind, unbind, stateMethods,
+            controller, root, waveform, state, cancel, anchorGetter, rightAnchorGetter,
+            bind, unbind, stateMethods,
+        )
+    }
+
+    fun resolveAccessoryModeTargets(context: BytecodePatchContext): AccessoryModeTargets? {
+        var modeClass: ClassDef? = null
+        context.classDefForEach { cls ->
+            if (modeClass != null || cls.type.startsWith("Ldev/")) return@classDefForEach
+            val strings = cls.collectStrings()
+            if (strings.contains("AccessoryInputModeNotification") &&
+                strings.contains("AccessoryInputModeNotification.notifyStartMode->NotificationCenter.notify") &&
+                strings.contains("AccessoryInputModeNotification.notifyEndMode->NotificationCenter.notify")
+            ) {
+                modeClass = cls
+            }
+        }
+        return resolveAccessoryModeTargetsFromModeClass(modeClass ?: return null) { type ->
+            context.classDefByOrNull(type)
+        }
+    }
+
+    internal fun resolveAccessoryModeTargetsFromModeClass(
+        modeClass: ClassDef,
+        classLookup: (String) -> ClassDef?,
+    ): AccessoryModeTargets? {
+        val startModeMethod = modeClass.methods.firstOrNull { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.returnType == "V" &&
+                method.parameterTypes.size == 2 &&
+                method.parameterTypes[1].toString() == "Z" &&
+                method.containsString("AccessoryInputModeNotification.notifyStartMode->NotificationCenter.notify")
+        } ?: return null
+        val endModeMethod = modeClass.methods.firstOrNull { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.returnType == "V" &&
+                method.containsString("AccessoryInputModeNotification.notifyEndMode->NotificationCenter.notify")
+        } ?: return null
+
+        val enumType = startModeMethod.parameterTypes[0].toString()
+        val enumClass = classLookup(enumType) ?: return null
+        val clinitInsns = enumClass.methods.firstOrNull { it.name == "<clinit>" }
+            ?.implementation?.instructions?.toList() ?: return null
+        val ramblerStrIdx = clinitInsns.indexOfFirst { insn ->
+            ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "RAMBLER"
+        }
+        if (ramblerStrIdx < 0) return null
+        var ramblerField: FieldReference? = null
+        for (i in (ramblerStrIdx + 1)..minOf(ramblerStrIdx + 8, clinitInsns.lastIndex)) {
+            val insn = clinitInsns[i]
+            if (insn.opcode == Opcode.SPUT_OBJECT) {
+                val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                if (ref != null && ref.definingClass == enumType && ref.type == enumType) {
+                    ramblerField = ref
+                    break
+                }
+            }
+        }
+        val targetField = ramblerField ?: return null
+
+        fun Method.readsFieldAndCalls(field: FieldReference, target: MethodReference): Boolean {
+            if (!AccessFlags.STATIC.isSet(accessFlags) ||
+                returnType != "V" ||
+                parameterTypes.isNotEmpty()
+            ) {
+                return false
+            }
+            var readsField = false
+            var callsTarget = false
+            val insns = implementation?.instructions ?: return false
+            for (insn in insns) {
+                val ref = (insn as? ReferenceInstruction)?.reference
+                if (insn.opcode == Opcode.SGET_OBJECT && ref == field) {
+                    readsField = true
+                } else if (insn.opcode == Opcode.INVOKE_STATIC && ref == target) {
+                    callsTarget = true
+                }
+            }
+            return readsField && callsTarget
+        }
+
+        val minimizeMethod = modeClass.methods.firstOrNull {
+            it.readsFieldAndCalls(targetField, startModeMethod)
+        } ?: return null
+        val expandMethod = modeClass.methods.firstOrNull {
+            it.readsFieldAndCalls(targetField, endModeMethod)
+        } ?: return null
+        return AccessoryModeTargets(
+            modeClassName = descriptorToJavaName(modeClass.type),
+            minimizeMethodName = minimizeMethod.name,
+            expandMethodName = expandMethod.name,
         )
     }
 

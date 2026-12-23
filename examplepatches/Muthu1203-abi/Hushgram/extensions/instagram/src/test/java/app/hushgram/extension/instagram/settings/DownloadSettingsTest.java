@@ -41,6 +41,7 @@ import app.hushgram.extension.instagram.download.SaveTree;
 import app.hushgram.extension.instagram.download.SaveTreeTest;
 import app.hushgram.extension.instagram.download.SavesForTests;
 import app.hushgram.extension.instagram.reels.HiddenSounds;
+import app.hushgram.extension.shared.settings.BooleanSetting;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
@@ -1181,6 +1182,30 @@ public class DownloadSettingsTest {
         List<String> texts = new ArrayList<>();
         for (CharSequence entry : entries) texts.add(String.valueOf(entry));
         return texts;
+    }
+
+    /** Ask before each save sits with its four switches after what can be saved, off at first. */
+    @Test
+    public void askBeforeEachSaveComesWithItsSwitches() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(pageIn(controller));
+            int ask = indexOfKey(rows, Settings.ASK_BEFORE_SAVE.key);
+            assertEquals("Ask before each save", String.valueOf(rows.get(ask).getTitle()));
+            assertFalse(((SwitchPreference) rows.get(ask)).isChecked());
+            assertEquals(ask + 1, indexOfKey(rows, Settings.ASK_FOR_VIDEOS.key));
+            assertEquals(ask + 2, indexOfKey(rows, Settings.ASK_FOR_PHOTOS.key));
+            assertEquals(ask + 3, indexOfKey(rows, Settings.ASK_FOR_AUDIO.key));
+            assertEquals(ask + 4, indexOfKey(rows, Settings.ASK_ONLY_WHEN_HELD.key));
+            for (BooleanSetting setting : List.of(Settings.ASK_FOR_VIDEOS, Settings.ASK_FOR_PHOTOS, Settings.ASK_FOR_AUDIO)) {
+                assertTrue(setting.key, setting.defaultValue);
+            }
+            assertFalse(Settings.ASK_ONLY_WHEN_HELD.defaultValue);
+            for (BooleanSetting setting : List.of(Settings.ASK_BEFORE_SAVE, Settings.ASK_FOR_VIDEOS, Settings.ASK_FOR_PHOTOS,
+                    Settings.ASK_FOR_AUDIO, Settings.ASK_ONLY_WHEN_HELD)) {
+                assertTrue(setting.key, ConfigurationBackup.eligible().containsKey(setting.key));
+            }
+        }
     }
 
     /** Folder per account sits under the folder and the file name, starts off and goes in a settings file. */

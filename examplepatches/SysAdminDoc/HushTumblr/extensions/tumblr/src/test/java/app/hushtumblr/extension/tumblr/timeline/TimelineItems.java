@@ -339,6 +339,83 @@ public final class TimelineItems {
         }
     }
 
+    /**
+     * The post [id], a reblog of the post [root] by way of [parent], both null for an original, with
+     * [added] as the reblogger's own content.
+     */
+    public static TimelineObject postGoingBackTo(String id, String root, String parent, Object... added) {
+        return new TimelineObject(new Post(Arrays.asList(added), null, null, null, parent) {
+            @Override public String hushPostId() { return id; }
+            @Override public String hushReblogRootId() { return root; }
+            @Override public String hushReblogParentId() { return parent; }
+        }, false);
+    }
+
+    /** PausedHooksTest's probe for Hide repeated reblogs. */
+    public static boolean aDashboardLosesARepeatedReblog() {
+        HushDashboardTimeline dashboard = () -> true;
+        return RootPostMutes.dashboardPage(dashboard, null, Arrays.asList(postGoingBackTo("2", "1", "1").getData(),
+                post().getData(), postGoingBackTo("3", "1", "1").getData())).size() == 2;
+    }
+
+    /** PausedHooksTest's probe for Hide repeats with comments, with Hide repeated reblogs on. */
+    public static boolean aDashboardLosesARepeatWithAComment() {
+        boolean before = app.hushtumblr.extension.tumblr.settings.Settings.HIDE_REPEATED_REBLOGS.savedValue();
+        app.hushtumblr.extension.tumblr.settings.Settings.HIDE_REPEATED_REBLOGS.save(true);
+        try {
+            HushDashboardTimeline dashboard = () -> true;
+            return RootPostMutes.dashboardPage(dashboard, null, Arrays.asList(postGoingBackTo("2", "1", "1").getData(),
+                    post().getData(), postGoingBackTo("3", "1", "1", new TextBlock("me too")).getData())).size() == 2;
+        } finally {
+            app.hushtumblr.extension.tumblr.settings.Settings.HIDE_REPEATED_REBLOGS.save(before);
+        }
+    }
+
+    /** The wrapper of the card for the post [id], which keeps one note for as long as the card lives. */
+    static HushPostFacts cardOf(String id) {
+        PostNote note = DashboardPosts.note(postGoingBackTo(id, null, null).getData());
+        return () -> note;
+    }
+
+    /** PausedHooksTest's probe for Dim seen posts, signed in with one post seen before. */
+    public static boolean aDashboardRowIsDimmed() {
+        return withASeenPost(() -> {
+            HushDashboardTimeline dashboard = () -> true;
+            HushPostFacts seen = cardOf("1001");
+            RootPostMutes.dashboardPage(dashboard, null, Arrays.asList(seen, cardOf("1002")));
+            android.view.View row = new android.view.View(org.robolectric.RuntimeEnvironment.getApplication());
+            SeenPosts.row(row, seen);
+            return row.getTransitionAlpha() < 1f;
+        });
+    }
+
+    /** PausedHooksTest's probe for Hide seen posts instead, with Dim seen posts on. */
+    public static boolean aDashboardLosesASeenPost() {
+        boolean dims = app.hushtumblr.extension.tumblr.settings.Settings.DIM_SEEN_POSTS.savedValue();
+        app.hushtumblr.extension.tumblr.settings.Settings.DIM_SEEN_POSTS.save(true);
+        try {
+            return withASeenPost(() -> {
+                HushDashboardTimeline dashboard = () -> true;
+                return RootPostMutes.dashboardPage(dashboard, null, Arrays.asList(cardOf("1001"), cardOf("1002"))).size() == 1;
+            });
+        } finally {
+            app.hushtumblr.extension.tumblr.settings.Settings.DIM_SEEN_POSTS.save(dims);
+        }
+    }
+
+    private static boolean withASeenPost(java.util.function.BooleanSupplier probe) {
+        MatureAccountsForTests.reset();
+        SeenPosts.restartForTests(true);
+        try {
+            MatureAccountsForTests.commit(accountWithBlogs("me"));
+            SeenPosts.rememberForTests("1001");
+            return probe.getAsBoolean();
+        } finally {
+            SeenPosts.restartForTests(true);
+            MatureAccountsForTests.restore();
+        }
+    }
+
     /** A post made of [blocks], whose id is [id]. */
     public static TimelineObject postWithId(String id, Object... blocks) {
         return new TimelineObject(new Post(Arrays.asList(blocks), null, null, null, null) {
@@ -452,7 +529,7 @@ public final class TimelineItems {
     /** PausedHooksTest's probe for Hide followed blogs in For you. */
     public static boolean aForYouPageLosesAFollowedBlogsPost() {
         TimelineObject item = followedPostWith(new TextBlock("from a blog you follow"));
-        return RootPostMutes.dashboardPage(forYouTab(), Arrays.asList(post().getData(), item.getData(), post().getData())).size() == 2;
+        return RootPostMutes.dashboardPage(forYouTab(), null, Arrays.asList(post().getData(), item.getData(), post().getData())).size() == 2;
     }
 
     /** PausedHooksTest's probe for Hide community posts. */
@@ -482,7 +559,7 @@ public final class TimelineItems {
      */
     private static boolean aDashboardScreenLoses(TimelineObject item) {
         HushDashboardTimeline dashboard = () -> true;
-        return RootPostMutes.dashboardPage(dashboard, Arrays.asList(post().getData(), item.getData(), post().getData())).size() == 2;
+        return RootPostMutes.dashboardPage(dashboard, null, Arrays.asList(post().getData(), item.getData(), post().getData())).size() == 2;
     }
 
     /** PausedHooksTest's probe for Hide video posts. */
@@ -515,7 +592,7 @@ public final class TimelineItems {
 
     /** A post Tumblr's model would carry, as the post bridge patches make it. */
     static class Post extends Item implements HushPost, HushPostState, HushPaidPost, HushFilteredPost, HushLikedPost,
-            HushReblogSource, HushCommunityPost {
+            HushReblogSource, HushCommunityPost, HushPostIds {
         private final List<?> content;
         private final List<?> trail;
         private final List<?> tags;
@@ -536,6 +613,7 @@ public final class TimelineItems {
         @Override public List<?> hushTags() { return tags; }
         @Override public String hushSummary() { return summary; }
         @Override public String hushRebloggedFrom() { return rebloggedFrom; }
+        @Override public String hushBlogName() { return null; }
         @Override public Object hushState() { return null; }
         @Override public Object hushReplyPreview() { return null; }
         @Override public String hushHeaderIcon() { return null; }
@@ -547,6 +625,9 @@ public final class TimelineItems {
         @Override public Object hushCommunity() { return null; }
         @Override public String hushRebloggedFromName() { return null; }
         @Override public String hushRebloggedRootName() { return null; }
+        @Override public String hushPostId() { return null; }
+        @Override public String hushReblogRootId() { return null; }
+        @Override public String hushReblogParentId() { return null; }
     }
 
     private static final class Carousel extends Item {

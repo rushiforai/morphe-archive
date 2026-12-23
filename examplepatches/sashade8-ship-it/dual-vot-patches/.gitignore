@@ -3,6 +3,7 @@ morphe-signing.key
 
 # Gradle files
 .gradle/
+.kotlin/
 build/
 
 # Local toolchains used only for development builds.
@@ -26,9 +27,6 @@ output-metadata.json
 # IntelliJ
 *.iml
 .idea/
-misc.xml
-deploymentTargetDropDown.xml
-render.experimental.xml
 
 # Keystore files
 *.jks

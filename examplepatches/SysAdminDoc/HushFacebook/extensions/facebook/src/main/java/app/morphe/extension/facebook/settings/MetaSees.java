@@ -73,6 +73,8 @@ final class MetaSees {
             Settings.UPLOAD_STORIES_IN_HD,
             Settings.UPLOAD_PHOTOS_IN_HD,
             Settings.ORIGINAL_CHAT_MEDIA,
+            // A bigger copy of a photo asked for than Facebook asks for.
+            Settings.FULL_SIZE_PHOTOS,
             // A value in a query changed: told to skip a part, a flag answered for this account.
             Settings.HIDE_STORY_PROMPTS,
             Settings.HIDE_NOTIFICATION_POST_FOOTER,
@@ -84,6 +86,7 @@ final class MetaSees {
             // Another feed, order, date range or results tab asked for than this account is given.
             Settings.FOLLOWING_FEED_HOME,
             Settings.DEFAULT_COMMENT_ORDER,
+            Settings.DEFAULT_GROUP_ORDER,
             Settings.PROFILE_REELS_SORT_BUTTONS,
             Settings.SEARCH_DATE_RANGE,
             Settings.SEARCH_POSTS_TAB,

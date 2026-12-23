@@ -2,6 +2,8 @@ package app.yydarlinker.aicaptions.overlay;
 
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
 
 public final class SubtitleStyleMetrics {
     // Use the two measured anchor glyphs separately, rather than a line box or view height.
@@ -10,6 +12,20 @@ public final class SubtitleStyleMetrics {
 
     static int alpha(int opacity) {
         return Math.round(255f * Math.max(0, Math.min(100, opacity)) / 100f);
+    }
+
+    /** Morphe viewport base at unit publisher scale, used when there is no native cue em. */
+    public static float officialSizePx(int videoWidth, int videoHeight, int percent,
+            DisplayMetrics metrics) {
+        float minimum = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, metrics);
+        float reference = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14f, metrics);
+        float portraitBlend = videoWidth > 0
+                ? Math.max(0f, Math.min(1f, (videoHeight / (float) videoWidth - 1f) / (7f / 9f)))
+                : 0f;
+        float viewport = Math.max(minimum, Math.min(videoWidth, videoHeight) / (16f + 2f * portraitBlend));
+        float base = viewport <= reference ? viewport
+                : Math.min(2 * reference, (float) Math.sqrt(reference * viewport));
+        return Math.max(1f, base * percent / 100f);
     }
 
     /**

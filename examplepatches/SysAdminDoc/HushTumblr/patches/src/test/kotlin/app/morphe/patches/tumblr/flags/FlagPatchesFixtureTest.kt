@@ -21,6 +21,7 @@ import app.morphe.patches.tumblr.privacy.disableAnalyticsPatch
 import app.morphe.patches.tumblr.ui.hideBlazePromptsPatch
 import app.morphe.patches.tumblr.ui.hideCommunitiesTabPatch
 import app.morphe.patches.tumblr.ui.hideTumblrTvPatch
+import app.morphe.patches.tumblr.ui.pauseAnimatedAvatarsPatch
 import app.morphe.patches.tumblr.ui.turnOffScreenshotSharingPatch
 import app.morphe.patches.tumblr.ui.disableUpdatePromptsPatch
 import app.morphe.patches.tumblr.lookup.methodRef
@@ -53,6 +54,10 @@ class FlagPatchesFixtureTest {
     @Test
     fun `Hide the ad-free banner claims a flag Tumblr has and turns its switch on`() =
         check(hideAdFreeBannerPatch, "hideAdFreeBanner", "adFreeBannerFlags", "AD_FREE_CTA_BANNER")
+
+    @Test
+    fun `Pause animated avatars claims a flag Tumblr has and turns its switch on`() =
+        check(pauseAnimatedAvatarsPatch, "pauseAnimatedAvatars", "animatedAvatarFlags", "ANIMATED_AVATARS")
 
     @Test
     fun `Hide Tumblr TV claims flags Tumblr has and turns its switch on`() =

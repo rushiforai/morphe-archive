@@ -1,6 +1,7 @@
 // The injector's data, in the shapes the userscript stores them, so a backup moves between the two
 // unchanged.
 
+import type { ChatKind } from '../../lib/chat-screen.ts';
 import type { EntryDraft } from './core/read-entry.ts';
 
 // A lore entry and its parts are described by their readers.
@@ -8,7 +9,6 @@ export type {
   ArcPhase,
   CallChange,
   CallTerm,
-  EntryDetail,
   EntryDraft,
   EventTime,
   HistoryEvent,
@@ -17,7 +17,6 @@ export type {
   RankComponents,
   SummaryLevels,
   TemporalDecision,
-  Timeline,
 } from './core/read-entry.ts';
 
 export interface Pack {
@@ -39,7 +38,7 @@ export interface EmbeddingRow {
   hash?: string;
   schemaVersion?: number;
   taskType?: string;
-  vector: number[];
+  vector: Array<number>;
 }
 
 export interface WorkingMemoryRow {
@@ -47,7 +46,7 @@ export interface WorkingMemoryRow {
   url: string;
   scene?: string;
   emotion?: string;
-  activeChars?: string[];
+  activeChars?: Array<string>;
   lastAction?: string;
   turn?: number;
   updatedAt?: number;
@@ -90,36 +89,10 @@ export interface SnapshotRow {
   label: string;
   type: string;
   /** The pack's entries without their IDs. Ones from a backup may lack fields. */
-  data: EntryDraft[] | null;
+  data: Array<EntryDraft> | null;
   itemCount?: number;
   dataGzip?: string;
   dataEncoding?: string;
-}
-
-export interface CleanupItem {
-  id: string;
-  chatKey: string;
-  chatId: string;
-  messageId: string | null;
-  turn: number;
-  cleanupAfterTurns: number;
-  createdAt: number;
-  completedAt?: number;
-  status: 'pending' | 'tracked' | 'done' | 'failed' | 'stale';
-  position: 'before' | 'after';
-  originalText: string;
-  injectedText: string;
-  finalText: string;
-  originalHash: string;
-  injectedHash: string;
-  finalHash: string;
-  linkAttempts: number;
-  cleanupAttempts: number;
-  linkedAt?: number;
-  lastLinkAttemptAt?: number;
-  /** How the block was taken out: "exact", "block", "tag", or "already_clean". */
-  cleanedMode?: string;
-  failReason?: string;
 }
 
 /** A map with one value per chat, by chat key. */
@@ -182,7 +155,7 @@ export interface RefLogItem {
 export interface InjLogItem {
   time: string;
   turn: number;
-  matched: string[];
+  matched: Array<string>;
   count: number;
   note?: string;
   reason?: string;
@@ -198,16 +171,6 @@ export interface ChatMessage {
   role: string;
   message: string;
 }
-
-/** A chat message as Crack's API returns it, reduced to what the injector reads. */
-export interface RawChatMessage {
-  id: string;
-  role: string;
-  content: string;
-}
-
-/** Which of Crack's two chat products a chat belongs to. They have separate message APIs. */
-export type ChatKind = 'episode' | 'character';
 
 export interface ChatRef {
   chatId: string;

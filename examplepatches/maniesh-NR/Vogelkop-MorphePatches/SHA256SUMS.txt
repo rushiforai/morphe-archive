@@ -1,3 +1,3 @@
-74a0863f9c42881464467a418b6ab8f0b5a7fec2afaaa882182e4d92880bf7d8  patches-1.3.1.mpp
-ae528392aa42d7a9ea7d35f4e9d99ac69dfc7b909adbaedb71b590e3896c82ef  patches-1.3.1-sources.mpp
-a02afe87f16873e924cc3382ff3ffe76de24f474ac1ee9a7c219f5e09ebb4700  patches-1.3.1-javadoc.mpp
+2691e67e6123bcb842db8828f590c6c2b65fbd97e0baff00e41ec6bf378a8a9c  patches-1.5.0.mpp
+0e77cdc49b67f0899f4b1ea263ac8a11b0f8cbe6aba4c14d60ff8a37524f4087  patches-1.5.0-sources.mpp
+1ad2064b3ca7bf1b2f0ea863a7fbded0d49a0c08656198a51b18a08e2179182e  patches-1.5.0-javadoc.mpp

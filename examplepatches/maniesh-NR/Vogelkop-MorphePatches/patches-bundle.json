@@ -1,8 +1,8 @@
 {
- "created_at": "2026-12-21T11:41:10",
- "public_key": "Zt0YuX3jzROhOoZXz63lS+Fb0BUxVwTezuH2hk+8Bgs=",
- "description": "## v1.3.1 — Android 16 startup hotfix\n\nFixes #4. The signature hook can now be subclassed by OperaApplication. On Android 16, Opera Stable 103.3.5234.91185 reached the welcome screen and remained in the foreground for 35 seconds with all nine applicable patches. This checks startup only. Repatch a clean Opera APK.\n\n**Signing key changed.** The previous private key was exposed in a public release asset and has been retired. Do not trust the old key. Compare the new public key below with morphe-signing.pub in this release before accepting a new trust prompt.\n\n`Zt0YuX3jzROhOoZXz63lS+Fb0BUxVwTezuH2hk+8Bgs=`",
- "download_url": "https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/download/v1.3.1/patches-1.3.1.mpp",
+ "created_at": "2026-12-22T21:00:35",
+ "public_key": "jFPhZjkDjMHsuKoiLb1fJagLsAIXo5L+/Pqr8/zL6FE=",
+ "description": "## v1.5.0 — 1DM routing and offline filter tools\n\n**Signing key changed since v1.4.1.** Before accepting the update, compare the new Ed25519 public key in Morphe with `jFPhZjkDjMHsuKoiLb1fJagLsAIXo5L+/Pqr8/zL6FE=`. The previous recovery file was unavailable.\n\n- The optional Stable download patch now opens 1DM Downloader directly. Complete 1DM setup first. If its Downloader alias is missing, the patch retries once within 1DM.\n- Prepare up to eight trusted, compiled OFA v2 lists as a local overlay. The tool rejects empty and duplicate lists.\n- Compare new stock APKs against saved Stable, Mini and GX reports. All 28 catalog entries retain their existing targets and defaults.\n\n### Testing and limits\n\nThe Android 16 test captured outgoing intents. Fresh real-client transfers, native ARM Stable and Beta navigation, Mini live browsing and on-device filter behavior remain unverified. ADM support is inferred. External downloads remain experimental and Stable-only.\n\n[Setup and test details](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/v1.5.0/docs/v1.5.0-testing.md) · [PR #12](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/12)",
+ "download_url": "https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/download/v1.5.0/patches-1.5.0.mpp",
  "signature_download_url": "",
- "version": "1.3.1"
+ "version": "1.5.0"
 }

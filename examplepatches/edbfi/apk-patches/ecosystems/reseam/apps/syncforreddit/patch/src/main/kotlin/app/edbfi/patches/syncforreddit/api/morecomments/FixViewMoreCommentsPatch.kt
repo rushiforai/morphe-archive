@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.api.morecomments
 
-import app.edbfi.extension.syncforreddit.morecomments.bindings.MoreCommentsNetwork
+import app.edbfi.extension.syncforreddit.morecomments.bindings.MoreComments
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
+import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.performRequest
 import app.edbfi.patches.syncforreddit.syncForReddit
-import app.reseam.patch.before
+import app.edbfi.patches.syncforreddit.volley
 import app.reseam.patch.method
 import app.reseam.patch.patch
 
@@ -18,15 +19,13 @@ private val moreCommentsRequest = method("Sync more comments request constructor
 val fixViewMoreComments = patch(SyncPatchStrings.fixViewMoreComments) {
     description(SyncPatchStrings.fixViewMoreCommentsDescription)
     compatibleWith(syncForReddit)
+    dependsOn(volley)
 
     execute {
         moreCommentsRequest.method
         performRequest.method
 
-        // Answered before Volley sends it, failures included: Reddit refuses the endpoint.
-        performRequest.before {
-            val answer = MoreCommentsNetwork.answer(param(0))
-            whenNotNull(answer) { returnValue(answer) }
-        }
+        // Reddit refuses the endpoint.
+        answerRequests(MoreComments.answer)
     }
 }

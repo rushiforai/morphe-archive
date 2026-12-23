@@ -199,7 +199,7 @@ public final class SettingsDialog extends DialogFragment {
         column = root;
         root.setBackgroundColor(background());
         // The picked Settings language's way, so English on an Arabic phone reads left to right (#582).
-        root.setLayoutDirection(rightToLeft() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        L10n.setDirection(root);
 
         LinearLayout bar = new LinearLayout(getContext());
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -300,7 +300,7 @@ public final class SettingsDialog extends DialogFragment {
 
     /** Pads [view] off the bars and the keyboard. Before Android 11 the system window insets hold both. */
     @SuppressWarnings("deprecation")
-    private static void padForBars(View view, WindowInsets insets) {
+    static void padForBars(View view, WindowInsets insets) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
@@ -376,6 +376,7 @@ public final class SettingsDialog extends DialogFragment {
         search.setHintTextColor(palette.hint);
         search.setPaddingRelative(dp(12), dp(10), 0, dp(10));
         search.setMinimumHeight(dp(48));
+        L10n.setBoxSide(search);
         searchBox.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         android.widget.ImageButton clear = new android.widget.ImageButton(getContext());
         clear.setImageDrawable(SettingsIcons.icon(getContext(), SettingsIcons.CLOSE, palette.summary));
@@ -768,8 +769,12 @@ public final class SettingsDialog extends DialogFragment {
         super.onStart();
         PictureInPicture.settingsShown(getActivity());
         Dialog dialog = getDialog();
-        Window window = dialog == null ? null : dialog.getWindow();
-        if (colors == null || !colors.light || window == null) return;
+        if (dialog != null && colors != null) darkIcons(dialog.getWindow(), colors);
+    }
+
+    /** Dark icons in [window]'s bars when the page under them is a light one. */
+    static void darkIcons(@Nullable Window window, ScreenColors colors) {
+        if (!colors.light || window == null) return;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             lightBarsBefore11(window.getDecorView());
             return;

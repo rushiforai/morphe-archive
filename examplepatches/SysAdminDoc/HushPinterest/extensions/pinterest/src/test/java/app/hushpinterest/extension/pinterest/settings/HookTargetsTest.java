@@ -70,7 +70,7 @@ public class HookTargetsTest {
 
     @Test
     public void everyTargetWholeReadsAsFullCoverage() {
-        record("feedList=2/2;pagedResponse=1/1;modelList=1/1",
+        record("feedList=2/2;pagedResponse=1/1;modelList=1/1;sectionPage=1/1",
                 "TextAdView=2/2;LegacyPromotedCloseupActionButtonModule=2/2;"
                         + "PromotedPinCloseupFloatingActionBarModule=2/2;BoardSponsoredCuratorView=2/2");
         assertEquals(COMPLETE, PatchFamily.HIDE_ADS.coverageSummary(COMPLETE));
@@ -78,7 +78,7 @@ public class HookTargetsTest {
         assertTrue(report.toString(), report.contains("Hide ads coverage: promoted pins in lists, ad-only views, Google ad SDK start, Meta ad SDK, "
                 + "full-screen ads when opening a pin"));
         assertTrue(report.toString(), report.contains("Hide ads targets for promoted pins in lists: feedList 2 of 2, "
-                + "pagedResponse 1 of 1, modelList 1 of 1" + NOT_COVERED));
+                + "pagedResponse 1 of 1, modelList 1 of 1, sectionPage 1 of 1" + NOT_COVERED));
         assertTrue(report.toString(), report.contains("Hide ads targets for ad-only views: TextAdView 2 of 2, "
                 + "LegacyPromotedCloseupActionButtonModule 2 of 2, PromotedPinCloseupFloatingActionBarModule 2 of 2, "
                 + "BoardSponsoredCuratorView 2 of 2"));
@@ -86,7 +86,7 @@ public class HookTargetsTest {
 
     @Test
     public void aPartialBuildNamesEachHolderConstructorAndViewItLacks() {
-        record("feedList=1/2;pagedResponse=0/1;modelList=1/1",
+        record("feedList=1/2;pagedResponse=0/1;modelList=1/1;sectionPage=0/1",
                 "TextAdView=2/2;LegacyPromotedCloseupActionButtonModule=0/2;"
                         + "PromotedPinCloseupFloatingActionBarModule=1/2;BoardSponsoredCuratorView=0/2");
         String summary = PatchFamily.HIDE_ADS.coverageSummary(COMPLETE);
@@ -98,7 +98,7 @@ public class HookTargetsTest {
                 "full-screen ads when opening a pin"}) {
             assertTrue(summary, halves[0].contains(handled));
         }
-        for (String missing : new String[]{"promoted pins in paged results", "ad buttons on pin closeups", "sponsor credits on boards"}) {
+        for (String missing : new String[]{"promoted pins in paged results", "promoted pins in visual search", "ad buttons on pin closeups", "sponsor credits on boards"}) {
             assertTrue(summary, halves[1].contains(missing));
             assertFalse(summary, halves[0].contains(missing));
         }
@@ -109,7 +109,7 @@ public class HookTargetsTest {
                 "Hide ads coverage: promoted pins in lists (partial), ad-only views (partial), Google ad SDK start, Meta ad SDK, "
                         + "full-screen ads when opening a pin"));
         assertTrue(report.toString(), report.contains("Hide ads targets for promoted pins in lists: feedList 1 of 2 partial, "
-                + "pagedResponse 0 of 1 missing, modelList 1 of 1" + NOT_COVERED));
+                + "pagedResponse 0 of 1 missing, modelList 1 of 1, sectionPage 0 of 1 missing" + NOT_COVERED));
         assertTrue(report.toString(), report.contains("Hide ads targets for ad-only views: TextAdView 2 of 2, "
                 + "LegacyPromotedCloseupActionButtonModule 0 of 2 missing, PromotedPinCloseupFloatingActionBarModule 1 of 2 partial, "
                 + "BoardSponsoredCuratorView 0 of 2 missing"));

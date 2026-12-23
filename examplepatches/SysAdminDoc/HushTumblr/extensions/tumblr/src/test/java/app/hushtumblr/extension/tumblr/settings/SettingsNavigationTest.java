@@ -1046,6 +1046,8 @@ public class SettingsNavigationTest {
         try {
             page.navigation.navigate("Notifications");
             layout(dialog.getView());
+            list().setSelectionFromTop(position(key), 0);
+            layout(dialog.getView());
             tap(key);
             layout(dialog.getView());
             ShadowLooper.idleMainLooper();
@@ -1117,6 +1119,8 @@ public class SettingsNavigationTest {
         durationScale.invoke(null, 0f);
         try {
             page.navigation.navigate("Notifications");
+            layout(dialog.getView());
+            list().setSelectionFromTop(position(key), 0);
             layout(dialog.getView());
             tap(key);
             layout(dialog.getView());
@@ -1412,7 +1416,7 @@ public class SettingsNavigationTest {
     private static List<BooleanSetting> flagBacked() {
         return Arrays.asList(Settings.DISABLE_ANALYTICS, Settings.HIDE_AD_FREE_BANNER, Settings.HIDE_TUMBLR_TV,
                 Settings.HIDE_COMMUNITIES_TAB, Settings.HIDE_BLAZE_PROMPTS, Settings.TURN_OFF_SCREENSHOT_SHARING,
-                Settings.DISABLE_UPDATE_PROMPTS);
+                Settings.DISABLE_UPDATE_PROMPTS, Settings.PAUSE_ANIMATED_AVATARS);
     }
 
     /**
@@ -1846,8 +1850,7 @@ public class SettingsNavigationTest {
     }
 
     @Test public void alternateSearchWordsFindTheActualRowsInEveryShippedLanguage() {
-        String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"},
-                {"tr", "tr"}};
+        String[][] languages = app.hushtumblr.extension.shared.L10nTablesForTests.shipped("en");
         Map<String, String> english = SettingsNavigation.localizedSearchAliases();
         for (String[] language : languages) {
             controller.close();
@@ -2271,6 +2274,67 @@ public class SettingsNavigationTest {
      */
     @Test public void undoingAPauseFromTheCardWithAScreenReaderAndTheKeysOnARowKeepsTheReaderOnTheCardThroughARebuildBeforeTheListSaysSo() {
         pauseFromTheCardWithTheKeysOnARow(true, false, false, true, true);
+    }
+
+    /**
+     * Seen on the lab emulator with TalkBack, two times in three: Undo on the Pause page's card took
+     * the whole card away, and TalkBack left the list for Back at the top of the screen.
+     */
+    @Test public void undoingAPauseFromAPagesCardMovesAScreenReaderToTheRowUnderIt() {
+        undoWithAScreenReader("Pause, backup and diagnostics", false, BaseSettings.PAUSED.key);
+    }
+
+    /** The save can land before the reader is back on the button the press rebuilt. */
+    @Test public void undoingAPauseFromAPagesCardMovesAScreenReaderToTheRowUnderItWhenTheSaveLandsFirst() {
+        undoWithAScreenReader("Pause, backup and diagnostics", true, BaseSettings.PAUSED.key);
+    }
+
+    @Test public void undoingAPauseFromTheHomeCardMovesAScreenReaderToTheRowUnderIt() {
+        undoWithAScreenReader(null, false, null);
+        undoWithAScreenReader(null, true, null);
+    }
+
+    /** Undo on the card of [name], or on home's. The reader ends up on [key], or on the row that was second. */
+    private void undoWithAScreenReader(String name, boolean saveFirst, String key) {
+        BaseSettings.PAUSED.save(true);
+        recreate();
+        if (name != null) page.navigation.navigate(name);
+        android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
+        org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
+        org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(true);
+        showWindow();
+        layout(dialog.getView());
+        android.widget.Button undo = name == null ? statusAction() : pageAction();
+        assertEquals("Undo", undo.getText().toString());
+        int card = name == null ? 0 : position(SettingsNavigation.PAGE_STATUS);
+        Preference under = (Preference) list().getItemAtPosition(card + 1);
+        if (key != null) assertEquals(key, under.getKey());
+        List<Runnable> writes = new ArrayList<>();
+        if (saveFirst) HushTumblrPreferenceFragment.editWorkerForTests = writes::add;
+        try {
+            // Held frames keep the list from laying out the press until the save is in.
+            org.robolectric.shadows.ShadowChoreographer.setPaused(saveFirst);
+            assertTrue(undo.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+            assertTrue(undo.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null));
+            for (Runnable write : writes) write.run();
+            writes.clear();
+            ShadowLooper.idleMainLooper();
+            for (int frame = 0; saveFirst && frame < 6; frame++) {
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(16));
+            }
+        } finally {
+            org.robolectric.shadows.ShadowChoreographer.setPaused(false);
+            HushTumblrPreferenceFragment.editWorkerForTests = Runnable::run;
+        }
+        layout(dialog.getView());
+        ShadowLooper.idleMainLooper();
+        layout(dialog.getView());
+        ShadowLooper.idleMainLooper();
+        assertFalse(BaseSettings.PAUSED.savedValue());
+        assertSame("the card is gone", under, list().getItemAtPosition(card));
+        View reader = readerFocus(list());
+        assertNotNull("the screen reader left the list", reader);
+        assertSame(under, list().getItemAtPosition(list().getPositionForView(reader)));
     }
 
     private void pauseFromTheCardWithTheKeysOnARow(boolean reader, boolean saveLater) {
@@ -2852,8 +2916,7 @@ public class SettingsNavigationTest {
      * all three in search.
      */
     @Test public void theAccountScopeIsSearchableInEveryShippedLanguage() {
-        String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"},
-                {"tr", "tr"}};
+        String[][] languages = app.hushtumblr.extension.shared.L10nTablesForTests.shipped("en");
         for (String[] language : languages) {
             controller.close();
             org.robolectric.RuntimeEnvironment.setQualifiers("+" + language[0]);

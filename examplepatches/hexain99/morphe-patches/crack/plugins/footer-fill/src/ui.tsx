@@ -3,20 +3,20 @@
 // shared by every chat, the decision model's connection and model and its threshold, and the
 // writing model's connection and model. Only a story chat gets the switch, under "스토리 고급 설정".
 // A Crack whose components cannot be found gets neither row.
-import { type Ai, SETTINGS_PLACE, SETTINGS_TITLE } from '../../ai/src/api.ts';
-import {
-  registerChatSettingRow,
-  type ScreenChat,
-  STORY_ADVANCED_SETTINGS_TITLE,
-} from '../../lib/chat-screen.ts';
+import { SETTINGS_PLACE, SETTINGS_TITLE } from '../../ai/src/api.ts';
+import type { Ai } from '../../ai/src/api.ts';
+import { registerChatSettingRow, STORY_ADVANCED_SETTINGS_TITLE } from '../../lib/chat-screen.ts';
+import type { ScreenChat } from '../../lib/chat-screen.ts';
 import { crackIcon } from '../../lib/crack.ts';
 import { NumberRow, Note, Section } from '../../lib/kit.tsx';
 import { h, useEffect, useState } from '../../lib/react.ts';
-import { defineScreen, type Navigation, ScreenPage } from '../../lib/screen.tsx';
+import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
+import type { Navigation } from '../../lib/screen.tsx';
 import { registerSettingRow } from '../../lib/setting-list.ts';
-import { type Filler, judgeChoice, PLUGIN, type Settings, writerChoice } from './fill.ts';
+import { judgeChoice, PLUGIN, writerChoice } from './fill.ts';
+import type { Filler, Settings } from './fill.ts';
 
-export const TITLE = PLUGIN.name;
+const TITLE = PLUGIN.name;
 const SWITCH = '이 채팅에서 잘린 하단 채우기';
 
 /** Crack's ArrowDownSquareStroke icon. */
@@ -88,7 +88,7 @@ function FooterFillScreen(props: {
             edit({
               ...(selection.connection.kind === 'explicit' && connection
                 ? { decisionCredential: connection.id }
-                : {}),
+                : null),
               decisionModel: selection.model,
             })
           }
@@ -115,7 +115,7 @@ function FooterFillScreen(props: {
             edit({
               ...(selection.connection.kind === 'explicit' && connection
                 ? { provider: connection.provider, credential: connection.id }
-                : {}),
+                : null),
               model: selection.model,
               reasoning: selection.reasoning,
               reasoningBudget: selection.reasoningBudget,

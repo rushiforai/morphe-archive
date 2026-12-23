@@ -14,6 +14,7 @@ android {
 }
 dependencies {
     compileOnly("androidx.annotation:annotation-jvm:1.8.1")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation(project(":caption-contracts"))
     implementation(project(":translation-core"))
     implementation(project(":caption-shared"))

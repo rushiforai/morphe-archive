@@ -36,7 +36,7 @@
       "properties": { "start": { "type": "number" }, "step": { "type": "number" }, "values": { "type": "array", "items": { "type": "number" } } },
       "description": "K-weighted (ITU BS.1770) mean square every 0.1 s, in dB (floor -120). Automix v2 reads a region's EBU R128 gated loudness from it. null: not measured."
     },
-    "contentEndSec": { "type": ["number", "null"], "description": "Where the music ends (trailing silence cut). Advanced AutoDJ (version 2) plans its mix-out against this. null: not measurable." },
+    "contentEndSec": { "type": ["number", "null"], "description": "Where the music ends (trailing silence cut). Automix plans its mix-out against this. null: not measurable." },
 
     "bpm": { "type": ["number", "null"], "description": "Tempo of the whole song's beat grid." },
     "beatIntervalSec": { "type": ["number", "null"], "description": "60 / bpm, the grid's beat length." },

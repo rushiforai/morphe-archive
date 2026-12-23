@@ -36,6 +36,7 @@ import android.text.style.StyleSpan;
 import app.hushpinterest.extension.pinterest.ads.BlockedPeople;
 import app.hushpinterest.extension.pinterest.ads.BlockedPeopleForTests;
 import app.hushpinterest.extension.pinterest.ui.PinPageArrows;
+import app.hushpinterest.extension.pinterest.ui.UiHooksForTests;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 import app.hushpinterest.extension.shared.settings.BaseSettings;
@@ -297,6 +298,28 @@ public class HushPinterestPreferenceFragmentTest {
         }
     }
 
+    /**
+     * #66: a logo picked when patching is part of the launch screen, so it can show with the switch
+     * off. The row says so in such a build, and how to get Pinterest's logo back.
+     */
+    @Test
+    public void theSplashLogoRowSaysWhenThePickedLogoIsPartOfTheBuild() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.CUSTOM_SPLASH_LOGO);
+        try {
+            for (boolean picked : new boolean[]{false, true}) {
+                UiHooksForTests.logoPickedWhenPatching(picked);
+                try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                    String says = String.valueOf(pageOf(controller).findPreference(Settings.CUSTOM_SPLASH_LOGO.key).getSummary());
+                    assertEquals(says, picked, says.contains("it can show with this off too"));
+                    assertEquals(says, picked, says.contains("patch again without picking one"));
+                    assertEquals(says, !picked, says.contains("instead of Pinterest's"));
+                }
+            }
+        } finally {
+            UiHooksForTests.logoPickedWhenPatching(false);
+        }
+    }
+
     /** Partial target matches used to show the complete-build promise beside the family switch. */
     @Test
     public void partialBuildRowsNameTheirSurvivingAndMissingCoverage() {
@@ -313,6 +336,14 @@ public class HushPinterestPreferenceFragmentTest {
                     String kept = String.valueOf(page.findPreference(Settings.TRANSPARENT_STATUS_BAR.key).getSummary());
                     assertTrue(kept, kept.startsWith("Lets the page show through "));
                     assertFalse(kept, kept.contains("scrolls up under it"));
+                    assertFalse(kept, kept.contains("This build"));
+                    continue;
+                }
+                if (missing == PatchFamily.Capability.PAGES_UNDER_STATUS_BAR) {
+                    // The same row, which still promises the pins.
+                    String kept = String.valueOf(page.findPreference(Settings.TRANSPARENT_STATUS_BAR.key).getSummary());
+                    assertTrue(kept, kept.contains("An open pin scrolls up under it."));
+                    assertFalse(kept, kept.contains("Home and Search"));
                     assertFalse(kept, kept.contains("This build"));
                     continue;
                 }
@@ -801,6 +832,10 @@ public class HushPinterestPreferenceFragmentTest {
             assertEquals("Hide Notifications dot", String.valueOf(dot.getTitle()));
             assertFalse("Hide Notifications dot starts off", dot.isChecked());
             assertEquals(keyboard + 1, indexOfKey(rows, Settings.HIDE_NAV_BADGE.key));
+            SwitchPreference messages = (SwitchPreference) page.findPreference(Settings.MESSAGES_TAB.key);
+            assertEquals("Messages tab", String.valueOf(messages.getTitle()));
+            assertFalse("Messages tab starts off", messages.isChecked());
+            assertEquals(indexOfKey(rows, Settings.HIDE_NAV_SEARCH.key) + 1, indexOfKey(rows, Settings.MESSAGES_TAB.key));
             assertEquals(keyboard + 2, indexOfKey(rows, "action_nav_badge_color"));
             assertEquals("Notifications dot color", String.valueOf(page.findPreference("action_nav_badge_color").getTitle()));
             SwitchPreference tips = (SwitchPreference) page.findPreference(Settings.HIDE_TIPS.key);
@@ -823,12 +858,14 @@ public class HushPinterestPreferenceFragmentTest {
         }
         Set<PatchFamily.Capability> without = EnumSet.allOf(PatchFamily.Capability.class);
         without.remove(PatchFamily.Capability.NAV_BADGE);
+        without.remove(PatchFamily.Capability.MESSAGES_TAB);
         without.remove(PatchFamily.Capability.TIPS);
         without.remove(PatchFamily.Capability.SAVE_BUTTON_HINT);
         PatchFamily.capabilitiesForTests = without;
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushPinterestPreferenceFragment page = pageOf(controller);
             assertNull(page.findPreference(Settings.HIDE_NAV_BADGE.key));
+            assertNull(page.findPreference(Settings.MESSAGES_TAB.key));
             assertNull(page.findPreference("action_nav_badge_color"));
             assertNull(page.findPreference(Settings.HIDE_TIPS.key));
             assertNull(page.findPreference(Settings.HIDE_SAVE_BUTTON_HINT.key));
@@ -1054,8 +1091,8 @@ public class HushPinterestPreferenceFragmentTest {
                 assertNotNull(row);
                 assertEquals(titles[n], String.valueOf(row.getTitle()));
                 assertFalse(titles[n] + " starts off", row.isChecked());
-                // After Long-press view, Arrows in View, Long-press copy and Keep the long-press menu open.
-                assertEquals(indexOfKey(rows, Settings.LONG_PRESS_DOWNLOAD.key) + 5 + n, indexOfKey(rows, longPressHides()[n].key));
+                // After Long-press view, Arrows in View, Long-press copy, Long-press delete and Keep the long-press menu open.
+                assertEquals(indexOfKey(rows, Settings.LONG_PRESS_DOWNLOAD.key) + 6 + n, indexOfKey(rows, longPressHides()[n].key));
             }
         }
     }
@@ -1159,7 +1196,32 @@ public class HushPinterestPreferenceFragmentTest {
         }
     }
 
-    /** Keep the long-press menu open (#48) sits under Long-press copy, starts off, and shows only where its hook went in. */
+    /** Long-press delete sits under Long-press copy, starts off, and shows only where its hook went in. */
+    @Test
+    public void longPressDeleteShowsUnderCopyOnlyWhereItsHookWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        Set<PatchFamily.Capability> withoutIt = EnumSet.allOf(PatchFamily.Capability.class);
+        withoutIt.remove(PatchFamily.Capability.LONG_PRESS_DELETE);
+        PatchFamily.capabilitiesForTests = withoutIt;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.LONG_PRESS_DELETE.key));
+            assertNotNull(page.findPreference(Settings.LONG_PRESS_COPY.key));
+        }
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            SwitchPreference row = (SwitchPreference) page.findPreference(Settings.LONG_PRESS_DELETE.key);
+            assertNotNull(row);
+            assertEquals("Long-press delete", String.valueOf(row.getTitle()));
+            assertFalse("Long-press delete starts off", row.isChecked());
+            assertEquals(indexOfKey(rows, Settings.LONG_PRESS_COPY.key) + 1, indexOfKey(rows, Settings.LONG_PRESS_DELETE.key));
+        }
+    }
+
+    /** Keep the long-press menu open (#48) sits under Long-press delete, starts off, and shows only where its hook went in. */
     @Test
     public void keepTheLongPressMenuOpenShowsOnlyWhereItsHookWentIn() {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
@@ -1180,7 +1242,7 @@ public class HushPinterestPreferenceFragmentTest {
             assertNotNull(row);
             assertEquals("Keep the long-press menu open", String.valueOf(row.getTitle()));
             assertFalse("it starts off", row.isChecked());
-            assertEquals(indexOfKey(rows, Settings.LONG_PRESS_COPY.key) + 1, indexOfKey(rows, Settings.LONG_PRESS_STAYS.key));
+            assertEquals(indexOfKey(rows, Settings.LONG_PRESS_DELETE.key) + 1, indexOfKey(rows, Settings.LONG_PRESS_STAYS.key));
         }
     }
 
@@ -1438,7 +1500,9 @@ public class HushPinterestPreferenceFragmentTest {
             ShadowLooper.idleMainLooper();
             assertNull("Copy is still in the menu", ShadowToast.getTextOfLatestToast());
 
+            // Most pins aren't yours, so Delete alone doesn't fill the menu.
             Settings.LONG_PRESS_COPY.save(false);
+            Settings.LONG_PRESS_DELETE.save(true);
             assertTrue(flip.onPreferenceChange(search, true));
             ShadowLooper.idleMainLooper();
             assertEquals("With nothing left in it, the menu keeps Pinterest's buttons.", ShadowToast.getTextOfLatestToast());
@@ -1447,6 +1511,7 @@ public class HushPinterestPreferenceFragmentTest {
             Settings.LONG_PRESS_DOWNLOAD.resetToDefault();
             Settings.LONG_PRESS_VIEW.resetToDefault();
             Settings.LONG_PRESS_COPY.resetToDefault();
+            Settings.LONG_PRESS_DELETE.resetToDefault();
         }
     }
 
@@ -1549,9 +1614,9 @@ public class HushPinterestPreferenceFragmentTest {
     }
 
     /**
-     * #56: Transparent status bar's row says an open pin scrolls up under the bar only in a build
-     * whose pin pages took the hook. Without it the switch still clears the bar, and the row says
-     * only that.
+     * #56: Transparent status bar's row says open pins, Home and Search scroll up under the bar only
+     * in a build whose pages took the hook. Without them the switch still clears the bar, and the row
+     * says only that.
      */
     @Test
     public void theStatusBarRowPromisesPinScrollingOnlyWhereThePinPagesWereFound() {
@@ -1560,7 +1625,7 @@ public class HushPinterestPreferenceFragmentTest {
         PatchFamily.capabilitiesForTests = every;
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             String summary = String.valueOf(pageOf(controller).findPreference(Settings.TRANSPARENT_STATUS_BAR.key).getSummary());
-            assertTrue(summary, summary.contains("An open pin scrolls up under it."));
+            assertTrue(summary, summary.contains("Open pins, Home and Search scroll up under it."));
             assertTrue(summary, summary.contains("stay readable"));
         }
         Set<PatchFamily.Capability> barOnly = EnumSet.copyOf(every);
@@ -1570,7 +1635,7 @@ public class HushPinterestPreferenceFragmentTest {
             Preference row = pageOf(controller).findPreference(Settings.TRANSPARENT_STATUS_BAR.key);
             assertNotNull("the bar still clears without the pin pages", row);
             String summary = String.valueOf(row.getSummary());
-            assertFalse(summary, summary.contains("scrolls up under it"));
+            assertFalse(summary, summary.contains("up under it"));
             assertTrue(summary, summary.contains("status bar at the top of the screen"));
             assertTrue(summary, summary.contains("stay readable"));
             assertTrue(summary, summary.contains("next time Pinterest starts"));

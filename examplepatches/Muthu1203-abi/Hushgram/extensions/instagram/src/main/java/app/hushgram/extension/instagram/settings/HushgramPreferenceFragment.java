@@ -192,6 +192,7 @@ import app.hushgram.extension.instagram.download.DownloadHistory;
 import app.hushgram.extension.instagram.profile.Unfollowers;
 import app.hushgram.extension.instagram.profile.SentRequests;
 import app.hushgram.extension.instagram.download.FileNameTemplate;
+import app.hushgram.extension.instagram.download.KeptInstants;
 import app.hushgram.extension.instagram.download.PostDetails;
 import app.hushgram.extension.instagram.download.HoldFingers;
 import app.hushgram.extension.instagram.download.HoldTime;
@@ -319,6 +320,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final String CLEAR_PROFILE_HISTORY = "hushgram_clear_profile_history";
     static final String ONLINE_HISTORY_ROW = "hushgram_online_history_row";
     static final String CLEAR_ONLINE_HISTORY = "hushgram_clear_online_history";
+    static final String KEPT_INSTANTS_ROW = "hushgram_kept_instants_row";
+    static final String CLEAR_KEPT_INSTANTS = "hushgram_clear_kept_instants";
     static final String STORY_VIEWERS_ROW = "hushgram_story_viewers_row";
     static final String CLEAR_STORY_VIEWERS = "hushgram_clear_story_viewers";
     static final String SAVED_PROFILES_ROW = "hushgram_saved_profiles_row";
@@ -1217,6 +1220,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || SAVED_PROFILES_ROW.equals(key) || Settings.SAVED_PROFILES_TAB_TARGET.key.equals(key));
                     belongs |= family == PatchFamily.ONLINE_HISTORY
                             && (ONLINE_HISTORY_ROW.equals(key) || CLEAR_ONLINE_HISTORY.equals(key));
+                    belongs |= family == PatchFamily.SAVE_INSTANTS
+                            && (KEPT_INSTANTS_ROW.equals(key) || CLEAR_KEPT_INSTANTS.equals(key));
                     belongs |= family == PatchFamily.STORY_VIEWERS
                             && (STORY_VIEWERS_ROW.equals(key) || CLEAR_STORY_VIEWERS.equals(key));
                     belongs |= family == PatchFamily.SENT_FOLLOW_REQUESTS
@@ -7179,6 +7184,61 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
+     * The row opening the Instants Save Instants listed, with how many there are. Read off the main
+     * thread, so it says so until it's read.
+     */
+    static Preference keptInstantsRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(KEPT_INSTANTS_ROW);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Instants to save"));
+        row.setSummary(L10n.t("Reading the list…"));
+        row.setOnPreferenceClickListener(tapped -> {
+            KeptInstantsPage.open(tapped.getContext(), tapped);
+            return true;
+        });
+        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        if (!Utils.runOnBackgroundThread(() -> {
+            String summary = keptInstantsSummary(KeptInstants.entries(application).size());
+            Utils.runOnMainThread(() -> row.setSummary(summary));
+        })) {
+            row.setSummary(keptInstantsSummary(KeptInstants.entries(application).size()));
+        }
+        return mark(row, SettingsIcons.DOWNLOADS);
+    }
+
+    /** What the list of Instants says of itself with [count] on it. */
+    static String keptInstantsSummary(int count) {
+        return count == 0
+                ? L10n.t("Nothing here yet. With Save Instants on, the Instants your friends send show up here as Instagram loads them.")
+                : L10n.f("Tap to see and save them. On the list: %1$d.", count);
+    }
+
+    /** Empties the list of Instants, says so on [list], the row that opens it, then runs [after]. */
+    static void clearKeptInstants(Preference row, Preference list, @Nullable Runnable after) {
+        if (!allowMutation(row, true)) return;
+        Context context = row.getContext();
+        if (!Utils.runOnBackgroundThread(() -> {
+            if (!asyncChangesAllowed()) {
+                Utils.showToastLong(heldMessage());
+                return;
+            }
+            boolean cleared = KeptInstants.clear(context);
+            Utils.runOnMainThread(() -> {
+                if (cleared) {
+                    Utils.showToastShort(L10n.t("Instants list cleared."));
+                    list.setSummary(keptInstantsSummary(0));
+                    if (after != null) after.run();
+                } else {
+                    Utils.showToastLong(L10n.t("Couldn't clear the Instants list. Try again."));
+                }
+            });
+        })) {
+            Utils.showToastLong(L10n.t("Couldn't clear the Instants list. Try again."));
+        }
+    }
+
+    /**
      * The row saying how many of your stories have their viewers kept, and since when. Read off the
      * main thread, so it says so until it's read. Tapping it opens them on a page.
      */
@@ -7891,17 +7951,6 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         SliderRow row = new SliderRow(context, Settings.FEED_AUTO_SCROLL_SECONDS, 1, L10n.t("%1$d seconds"));
         row.setTitle(L10n.t("Time on each post"));
         row.setText(String.valueOf(Settings.FEED_AUTO_SCROLL_SECONDS.savedValue()));
-        return row;
-    }
-
-    /**
-     * How far past the hidden Share button a tap in clear mode still shares the reel, from a slider in dp (Muthu
-     * build, {@link app.hushgram.extension.instagram.reels.ReelClearMode#shareTouch}).
-     */
-    static SliderRow clearModeShareAreaRow(Context context) {
-        SliderRow row = new SliderRow(context, Settings.CLEAR_MODE_SHARE_TOUCH_SLOP_DP, 2, L10n.t("%1$d dp"));
-        row.setTitle(L10n.t("Invisible Share touch area"));
-        row.setText(String.valueOf(Settings.CLEAR_MODE_SHARE_TOUCH_SLOP_DP.savedValue()));
         return row;
     }
 

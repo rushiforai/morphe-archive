@@ -3870,7 +3870,6 @@ Glass ring on the chat's avatar	Glasring um das Profilbild im Chat
 Hold a message with text and tap Translate. Google Translate's pop-up opens over the chat, or, without the Translate app, Google Translate on the web translates it into Tamil.	Halte eine Nachricht mit Text gedrückt und tippe auf Übersetzen. Das Pop-up von Google Übersetzer öffnet sich über dem Chat, oder ohne die Übersetzer-App übersetzt Google Übersetzer im Web sie ins Tamil.
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	%1$d Zuordnungen importiert. Starte Instagram neu, damit MetaConfig die Namen zeigt.
 Instagram	Instagram
-Invisible Share touch area	Unsichtbarer Teilen-Tippbereich
 No app can translate this	Keine App kann das übersetzen
 Open MetaConfig directly when long pressing Home.	MetaConfig direkt öffnen, wenn du lange auf Startseite tippst.
 Puts a ring of glass round the profile picture in a chat's top bar.	Legt einen Glasring um das Profilbild oben im Chat.
@@ -3950,3 +3949,35 @@ Settings Meta can see	Einstellungen, die Meta sehen kann
 Every switch with the red ! in one list, each with the category it's in.	Jeder Schalter mit dem roten ! in einer Liste, jeweils mit seiner Kategorie.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	Abstand über der Tab-Leiste
+Fully clear sheets	Komplett durchsichtige Blätter
+With Glass share and comments sheets on, the share sheet turns fully see-through, so the reel behind shows as it plays, with a blur behind the button row alone. Names turn white, and the search bar and the round buttons turn to clear glass. Comments and menus keep Instagram's own look.	Mit „Glas-Blätter für Teilen und Kommentare“ wird das Teilen-Blatt komplett durchsichtig, sodass das Reel dahinter beim Abspielen zu sehen ist. Nur hinter der Tastenreihe wird es unscharf. Namen werden weiß, Suchleiste und runde Tasten werden zu klarem Glas. Kommentare und Menüs behalten das Aussehen von Instagram.
+Ask before each save	Vor jedem Speichern fragen
+A box asks for the file's name and folder before a save starts. What you pick is for that save only. Leave the name empty for the usual one. Profile pictures save without asking.	Vor dem Speichern fragt ein Fenster nach Name und Ordner der Datei. Deine Auswahl gilt nur für dieses eine Mal. Lass den Namen leer, um den üblichen zu behalten. Profilbilder werden ohne Nachfrage gespeichert.
+Ask for videos	Bei Videos fragen
+Reels, feed videos, stories and chat videos.	Reels, Feed-Videos, Storys und Chat-Videos.
+Ask for photos	Bei Fotos fragen
+Feed photos, covers, stories and chat photos. A post with several pages asks once and numbers them.	Feed-Fotos, Titelbilder, Storys und Chat-Fotos. Bei einem Beitrag mit mehreren Seiten wird einmal gefragt, und die Seiten werden nummeriert.
+Ask for audio	Bei Audio fragen
+A reel's sound, whole songs and voice messages. The folders you pick for them are kept apart from the ones for photos and videos.	Der Ton eines Reels, ganze Songs und Sprachnachrichten. Die Ordner dafür werden getrennt von denen für Fotos und Videos gemerkt.
+Ask only when you hold Download	Nur fragen, wenn du Download gedrückt hältst
+A tap on a Download icon saves at once. Press and hold the icon to get the box. Saves from a menu don't ask.	Ein Tippen auf ein Download-Symbol speichert sofort. Halte das Symbol gedrückt, um das Fenster zu öffnen. Beim Speichern aus einem Menü wird nicht gefragt.
+Save as	Speichern unter
+Leave empty for the usual name	Leer lassen für den üblichen Namen
+Each page gets its number at the end of the name.	Jede Seite bekommt ihre Nummer ans Ende des Namens.
+Folder	Ordner
+Type a folder name	Gib einen Ordnernamen ein
+Save Instants	Instants speichern
+Lists the Instants your friends send as Instagram loads them, so you can save one to your phone. They stay listed for up to a week, or until Instagram's link to them runs out. The list stays on this phone.	Listet die Instants deiner Freunde auf, sobald Instagram sie lädt, damit du sie auf deinem Handy speichern kannst. Sie bleiben bis zu einer Woche in der Liste oder bis Instagrams Link dazu abläuft. Die Liste bleibt auf diesem Handy.
+Clear the Instants list	Instants-Liste leeren
+Takes every Instant off the list. The ones you saved stay on your phone.	Entfernt alle Instants aus der Liste. Die gespeicherten bleiben auf deinem Handy.
+Gallery photos in Instants	Galeriefotos in Instants
+Adds a gallery button to the Instants camera. Pick a photo, pinch and drag to frame it, then tap the shutter to send it. Tap the X to go back to the camera. Photos only, not videos.	Fügt der Instants-Kamera eine Galerie-Taste hinzu. Wähle ein Foto, passe den Ausschnitt durch Zoomen und Ziehen an und tippe zum Senden auf den Auslöser. Mit dem X kommst du zurück zur Kamera. Nur Fotos, keine Videos.
+Instants to save	Instants zum Speichern
+Nothing here yet. With Save Instants on, the Instants your friends send show up here as Instagram loads them.	Noch nichts hier. Wenn Instants speichern an ist, erscheinen hier die Instants deiner Freunde, sobald Instagram sie lädt.
+Tap to see and save them. On the list: %1$d.	Tippe, um sie zu sehen und zu speichern. In der Liste: %1$d.
+Instants list cleared.	Instants-Liste geleert.
+Couldn't clear the Instants list. Try again.	Die Instants-Liste konnte nicht geleert werden. Versuch es noch einmal.
+Tap one to save it. Hold it to take it off the list.	Tippe auf ein Instant, um es zu speichern. Halte es gedrückt, um es aus der Liste zu nehmen.
+Video, %s	Video, %s
+Photo, %s	Foto, %s
+Pick a photo from your gallery	Wähle ein Foto aus deiner Galerie

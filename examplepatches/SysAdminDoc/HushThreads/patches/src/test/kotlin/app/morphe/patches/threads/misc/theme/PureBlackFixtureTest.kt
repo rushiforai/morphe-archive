@@ -10,7 +10,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -71,7 +70,7 @@ class PureBlackFixtureTest {
             assertTrue(build.name, fixture.helpers.single().holdsNote(IG_PALETTE_GETTER))
             // Each of the two backgrounds, once for the scheme 456 copies and once for the palette.
             assertEquals(build.name, 4, fixture.backgroundReads().size)
-            val scheme = context(fixture).darkScheme(fixture.theme)
+            val scheme = context(fixture).run { darkScheme(fixture.theme) }
             assertEquals(build.name, fixture.holder, scheme.holder)
             // Threads 450 passes the gray twice: the screen's background and the feed's.
             assertEquals(build.name, 2, scheme.registers.size)
@@ -98,7 +97,7 @@ class PureBlackFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val fixture = fixture(build)
             val context = context(fixture)
-            val scheme = context.darkScheme(fixture.theme)
+            val scheme = darkScheme(fixture.theme)
             pureBlackPatch.execute(context)
 
             for (builder in fixture.builders) {
@@ -192,7 +191,7 @@ class PureBlackFixtureTest {
             val theme = context.mutableMethod(fixture.theme)
             val index = fixture.backgroundReads(fixture.backgroundFields()[1]).first()
             val register = (theme.body()[index] as TwoRegisterInstruction).registerA
-            theme.addInstructionsWithLabels(index, """
+            theme.addInstructions(index, """
                 const-wide/16 v$register, 0x0
                 if-eqz v12, :bypass
             """, ExternalLabel("bypass", theme.getInstruction(index + 1)))
@@ -220,7 +219,7 @@ class PureBlackFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val fixture = fixture(build)
             val context = context(fixture)
-            val initializer = context.mutableMethod(context.darkScheme(fixture.theme).initializer)
+            val initializer = context.mutableMethod(darkScheme(fixture.theme).initializer)
             initializer.body().withIndex().filter { it.value.isWide(THREADS_DARK) }.forEach { (index, load) ->
                 initializer.replaceInstruction(index, "const-wide v${(load as OneRegisterInstruction).registerA}, 0xff121212L")
             }
@@ -234,7 +233,7 @@ class PureBlackFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val fixture = fixture(build)
             val context = context(fixture)
-            val scheme = context.darkScheme(fixture.theme)
+            val scheme = darkScheme(fixture.theme)
             val register = scheme.registers.first()
             context.mutableMethod(scheme.initializer).addInstructions(scheme.call + 1, "move-wide/from16 v0, v$register")
             val error = assertThrows(build.name, PatchException::class.java) { pureBlackPatch.execute(context) }
@@ -265,7 +264,7 @@ class PureBlackFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val fixture = fixture(build)
             val context = context(fixture)
-            val scheme = context.darkScheme(fixture.theme)
+            val scheme = darkScheme(fixture.theme)
             for (method in fixture.builders + scheme.initializer) {
                 assertFalse(build.name, context.method(method).any {
                     (it as? ReferenceInstruction)?.reference?.toString()?.startsWith(PURE_BLACK) == true

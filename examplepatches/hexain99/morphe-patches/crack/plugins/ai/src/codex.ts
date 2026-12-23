@@ -4,10 +4,11 @@
 // authorization code that it exchanges for tokens. Calls then go to ChatGPT's Codex backend with
 // the access token, which the refresh token renews (codex-rs/login/src/auth/manager.rs).
 import { encode } from 'qss';
-import { AbortError, type AbortSignalLike } from '@azure/abort-controller';
+import { AbortError } from '@azure/abort-controller';
+import type { AbortSignalLike } from '@azure/abort-controller';
 import { fromBase64Url, toBytes } from '../../lib/binary.ts';
 import { timeoutSignal } from '../../lib/timeout.ts';
-import type { Credential } from './credentials.ts';
+import type { CredentialOf } from './credentials.ts';
 import { isRecord } from '../../lib/util.ts';
 
 const ISSUER = 'https://auth.openai.com';
@@ -17,7 +18,7 @@ const CLIENT_ID = 'app_EMoamEEZ73f0CkXaXp7hrann';
 const CODE_LIFETIME_MS = 15 * 60 * 1000;
 
 /** The models a ChatGPT sign-in offers through Codex, as [label, model]: the Codex CLI's list, newest first. */
-export const CODEX_MODELS: [label: string, model: string][] = [
+export const CODEX_MODELS: Array<[label: string, model: string]> = [
   ['GPT-6.3 Astra', 'gpt-6.3-astra'],
   ['GPT-6.2 Sol', 'gpt-6.2-sol'],
   ['GPT-6.2 Astra', 'gpt-6.2-astra'],
@@ -38,7 +39,7 @@ export const CODEX_INSTRUCTIONS =
 
 /** What a sign-in stores in its credential. */
 export type CodexTokens = Pick<
-  Credential,
+  CredentialOf<'codex'>,
   'accessToken' | 'refreshToken' | 'expiresAt' | 'accountId' | 'email'
 >;
 
@@ -84,7 +85,7 @@ const authClaims = (claims: Record<string, unknown>): Record<string, unknown> =>
  * The tokens an answer of the token endpoint holds, with the account and email its ID token names.
  * A refresh may leave any of them out, so each falls back to what the sign-in had before.
  */
-export function tokensFrom(
+function tokensFrom(
   answer: Record<string, unknown>,
   previous?: CodexTokens,
   now = Date.now(),
@@ -121,17 +122,25 @@ export async function requestDeviceCode(
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify({ client_id: CLIENT_ID }),
-    signal: timeoutSignal(30000, signal),
+    signal: timeoutSignal(30_000, signal),
   });
-  if (r.status === 404) throw new Error('ChatGPT가 기기 코드 로그인을 받지 않음 (HTTP 404)');
-  if (!r.ok) throw new Error(`코드 요청 실패 (HTTP ${r.status})`);
+  if (r.status === 404) {
+    throw new Error('ChatGPT가 기기 코드 로그인을 받지 않음 (HTTP 404)');
+  }
+  if (!r.ok) {
+    throw new Error(`코드 요청 실패 (HTTP ${r.status})`);
+  }
   const answer = parse(await r.text());
   const userCode = text(answer.user_code) || text(answer.usercode);
   const deviceAuthId = text(answer.device_auth_id);
-  if (!userCode || !deviceAuthId) throw new Error('코드 요청의 응답을 읽지 못함');
+  if (!userCode || !deviceAuthId) {
+    throw new Error('코드 요청의 응답을 읽지 못함');
+  }
   // A number sent as text, which the Codex CLI reads as such.
   const interval =
-    typeof answer.interval === 'number' ? answer.interval : parseInt(text(answer.interval), 10);
+    typeof answer.interval === 'number'
+      ? answer.interval
+      : Number.parseInt(text(answer.interval), 10);
   return {
     verificationUrl: `${ISSUER}/codex/device`,
     userCode,
@@ -158,23 +167,31 @@ export async function completeDeviceLogin(
   const started = now();
   let grant: Record<string, unknown>;
   for (;;) {
-    if (signal?.aborted) throw new AbortError('aborted');
+    if (signal?.aborted) {
+      throw new AbortError('aborted');
+    }
     const r = await fetch(`${ISSUER}/api/accounts/deviceauth/token`, {
       method: 'POST',
       headers: JSON_HEADERS,
       body: JSON.stringify({ device_auth_id: code.deviceAuthId, user_code: code.userCode }),
-      signal: timeoutSignal(30000, signal),
+      signal: timeoutSignal(30_000, signal),
     });
     if (r.ok) {
       grant = parse(await r.text());
       break;
     }
     // Not entered yet.
-    if (r.status !== 403 && r.status !== 404) throw new Error(`로그인 실패 (HTTP ${r.status})`);
-    if (now() - started >= CODE_LIFETIME_MS) throw new Error('15분 안에 코드를 입력하지 않음');
+    if (r.status !== 403 && r.status !== 404) {
+      throw new Error(`로그인 실패 (HTTP ${r.status})`);
+    }
+    if (now() - started >= CODE_LIFETIME_MS) {
+      throw new Error('15분 안에 코드를 입력하지 않음');
+    }
     await wait(code.intervalMs);
   }
-  if (signal?.aborted) throw new AbortError('aborted');
+  if (signal?.aborted) {
+    throw new AbortError('aborted');
+  }
   const form = encode({
     grant_type: 'authorization_code',
     client_id: CLIENT_ID,
@@ -186,12 +203,15 @@ export async function completeDeviceLogin(
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: form,
-    signal: timeoutSignal(30000, signal),
+    signal: timeoutSignal(30_000, signal),
   });
-  if (!r.ok) throw new Error(`토큰 교환 실패 (HTTP ${r.status})`);
+  if (!r.ok) {
+    throw new Error(`토큰 교환 실패 (HTTP ${r.status})`);
+  }
   const tokens = tokensFrom(parse(await r.text()), undefined, now());
-  if (!tokens.accessToken || !tokens.refreshToken)
+  if (!tokens.accessToken || !tokens.refreshToken) {
     throw new Error('토큰 교환의 응답에 토큰이 없음');
+  }
   return tokens;
 }
 
@@ -208,9 +228,11 @@ export async function refreshCodexTokens(
       grant_type: 'refresh_token',
       refresh_token: credential.refreshToken,
     }),
-    signal: timeoutSignal(45000),
+    signal: timeoutSignal(45_000),
   });
   const body = await r.text();
-  if (!r.ok) throw new Error(`HTTP ${r.status} ${body.slice(0, 300).replace(/\n/g, ' ')}`);
+  if (!r.ok) {
+    throw new Error(`HTTP ${r.status} ${body.slice(0, 300).replace(/\n/g, ' ')}`);
+  }
   return tokensFrom(parse(body), credential);
 }

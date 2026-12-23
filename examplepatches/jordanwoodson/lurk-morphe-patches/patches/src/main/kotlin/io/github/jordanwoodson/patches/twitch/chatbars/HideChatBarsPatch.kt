@@ -10,19 +10,19 @@ import io.github.jordanwoodson.patches.twitch.settings.twitchSettings
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettingsPatch
 import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
 import io.github.jordanwoodson.patches.twitch.shared.addInstructions
+import io.github.jordanwoodson.patches.twitch.shared.twitchHermes
+import io.github.jordanwoodson.patches.twitch.shared.twitchHermesPatch
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 
 private const val CHAT_BARS_CLASS = "Lio/github/jordanwoodson/extension/shared/twitch/TwitchChatBars;"
-private const val HIDE_HEADER = "chat_hide_landscape_header"
-private const val HIDE_INPUT = "chat_hide_input"
 
 @Suppress("unused")
 val hideChatBarsPatch = bytecodePatch(
     name = "Hide chat header and input",
-    description = "Hides the native chat header in landscape and the message box in the orientations you choose.",
+    description = "Hides the chat header in landscape and the message box in the orientations you choose.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
-    dependsOn(twitchSettingsPatch)
+    dependsOn(twitchSettingsPatch, twitchHermesPatch)
     execute {
         // Both bars are containers of the inflated chat the constructor is given. The extension gives them no
         // height while they should be hidden, and never touches what Twitch puts in them or their visibility.
@@ -35,14 +35,18 @@ val hideChatBarsPatch = bytecodePatch(
             invokeStatic("$CHAT_BARS_CLASS->attachReplay(Landroid/view/View;)V",
                 replay.argumentRegister(2, "Landroid/view/ViewGroup;")))
 
+        // The React Native theatre has bars of its own.
+        twitchHermes.hideChatColumnHeader()
+        twitchHermes.hideChatInput()
+
         twitchSettings.add(
             SwitchSetting(HIDE_HEADER, "Hide landscape chat header",
                 "Hides the \"Chat\" bar and its buttons on live streams and the \"Chat Replay\" bar on videos in landscape.",
-                Section.CHAT, default = false),
+                Section.CHAT, default = false, restart = true),
             ChoiceSetting(HIDE_INPUT, "Hide chat input",
-                "The message box under native live chat, with the emote, Bits and channel points buttons beside it. " +
+                "The message box under live chat, with the emote, Bits and channel points buttons beside it. " +
                     "Show it again to send a message.",
-                Section.CHAT, "0", listOf("Off" to "0", "In landscape" to "1", "Always" to "2")),
+                Section.CHAT, "0", listOf("Off" to "0", "In landscape" to "1", "Always" to "2"), restart = true),
         )
     }
 }

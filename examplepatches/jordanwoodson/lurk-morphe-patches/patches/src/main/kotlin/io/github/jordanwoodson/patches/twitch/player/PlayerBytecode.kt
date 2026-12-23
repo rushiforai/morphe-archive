@@ -4,9 +4,9 @@ import io.github.jordanwoodson.patches.twitch.shared.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
@@ -14,10 +14,11 @@ import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.shared.requireLowRegisters
-import io.github.jordanwoodson.patches.shared.requireReferences
 import io.github.jordanwoodson.patches.twitch.shared.requireNotBranchTarget
 import io.github.jordanwoodson.patches.twitch.shared.TWITCH_CODE
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
@@ -85,17 +86,33 @@ internal fun hookPlayerViewAttach() {
 internal fun MutableMethod.requireUnwritten(register: Int, end: Int, what: String) =
     sharedRequireUnwritten(TWITCH_CODE, register, 0, end, what)
 
+/** The shared bridge() for a stub of [PLAYER] that returns nothing. */
+context(context: BytecodePatchContext)
+internal fun bridge(name: String, smali: String) = context.bridge(PLAYER, name, "${smali.trimIndent()}\nreturn-void")
+
 /**
- * Gives an empty extension stub of [PLAYER] a body that calls into obfuscated app code, so the
- * extension never names R8 types. Like the shared bridge(), it fails when the app lacks a class, method
- * or field [smali] names.
+ * Calls [hook] with the settings gear of a classic overlay ([what] player), right after the overlay looks the view up
+ * by its settings_button ID, moves the result into a register and casts it to ImageView.
  */
 context(context: BytecodePatchContext)
-internal fun bridge(name: String, smali: String) {
-    val stub = context.mutableClassDefBy(PLAYER).methods.singleOrNull { it.name == name }
-        ?: throw PatchException("Lurk: no $name stub")
-    val code = stub.implementation!!.instructions
-    if (code.size != 1 || code[0].opcode != Opcode.RETURN_VOID) throw PatchException("Lurk: $name stub is not empty")
-    stub.addInstructions(0, smali)
-    context.requireReferences("the $name bridge of TwitchPlayer", stub.implementation!!.instructions)
+internal fun hookSettingsGear(overlay: Fingerprint, what: String, hook: String) {
+    val match = overlay.twitchMatch("$what player overlay")
+    val method = match.method
+    val code = method.implementation!!.instructions
+    val id = match.instructionMatches[1]
+    val idRegister = (id.instruction as OneRegisterInstruction).registerA
+    val lookup = code[id.index + 1] as? FiveRegisterInstruction
+    val cast = (id.index + 2..id.index + 5).firstOrNull { index ->
+        code[index].opcode == Opcode.CHECK_CAST &&
+            ((code[index] as ReferenceInstruction).reference as TypeReference).type == "Landroid/widget/ImageView;"
+    }
+    val arguments = lookup?.let {
+        listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount)
+    }.orEmpty()
+    if (idRegister !in arguments || code[id.index + 2].opcode != Opcode.MOVE_RESULT_OBJECT || cast == null) {
+        throw PatchException("Twitch: the $what player's settings button lookup changed")
+    }
+    val gear = (code[cast] as OneRegisterInstruction).registerA
+    method.requireNotBranchTarget(cast + 1, "the $what player's settings button")
+    method.addInstructions(cast + 1, "invoke-static/range { v$gear .. v$gear }, $hook(Landroid/view/View;)V")
 }

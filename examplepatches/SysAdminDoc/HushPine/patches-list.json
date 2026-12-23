@@ -1826,7 +1826,7 @@
     },
     {
       "name": "Create stickers",
-      "description": "Adds a Create button to the Saved page of the comment sticker panel. Pick a photo and it turns into one of your saved stickers. Make sticker in a video's share sheet does the same with its cover. PineDrama 48.0.4 dropped its own sticker save, so this calls a save the app itself no longer makes. Works as soon as you patch it in, with no switch. TikTok, which makes PineDrama, can see this one.",
+      "description": "Adds a Create button to the Saved page of the comment sticker panel. Pick a photo and it turns into one of your saved stickers. Make sticker in a video's share sheet does the same with its cover. PineDrama 48.0.4 dropped its own sticker save, so this calls a save the app itself no longer makes. Needs a PineDrama from Google Play, since the APKMirror bundle comes without the sticker panel. Works as soon as you patch it in, with no switch. TikTok, which makes PineDrama, can see this one.",
       "category": "Comments",
       "use": true,
       "dependencies": [
@@ -2905,6 +2905,118 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Feed and bottom tabs",
+      "description": "Lets you choose which tabs show above the feed and along the bottom, and hide the names above the feed or the unread badges on the bottom tabs. Starts off. Turn it on in HushPine settings > Feed tabs.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.3",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803030,
+                "ARMEABI_V7A": 2024803030,
+                "X86": 2024803030,
+                "X86_64": 2024803030
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "feed_navigation",
+          "title": "Default: feed navigation",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "feed_navigation_tabs",
+          "title": "Default: feed navigation tabs",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "FOLLOWING,HOT,AI_SERIES,SERIES,ACTIVITY",
+          "values": null
+        },
+        {
+          "key": "feed_navigation_block_new_tabs",
+          "title": "Default: feed navigation block new tabs",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_feed_tab_strip",
+          "title": "Default: hide feed tab strip",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "bottom_navigation",
+          "title": "Default: bottom navigation",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "bottom_navigation_tabs",
+          "title": "Default: bottom navigation tabs",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "HOME,DISCOVER,REWARDS,MY_LIST,INBOX,PUBLISH,PROFILE",
+          "values": null
+        },
+        {
+          "key": "bottom_navigation_block_new_tabs",
+          "title": "Default: bottom navigation block new tabs",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_tab_badges",
+          "title": "Default: hide tab badges",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Feed filter",
@@ -5190,7 +5302,7 @@
     },
     {
       "name": "Keep recent stickers",
-      "description": "Adds Recently used above Saved in the comment sticker panel, with the last stickers you sent, and keeps it when you close and reopen the app. Works as soon as you patch it in, with no switch.",
+      "description": "Adds Recently used above Saved in the comment sticker panel, with the last stickers you sent, and keeps it when you close and reopen the app. Needs a PineDrama from Google Play, since the APKMirror bundle comes without the sticker panel. Works as soon as you patch it in, with no switch.",
       "category": "Comments",
       "use": true,
       "dependencies": [
@@ -5334,6 +5446,64 @@
       ]
     },
     {
+      "name": "Keep the feed in place",
+      "description": "Stops a tap on Home or a pull down from reloading the feed, so the video you're on stays. Each has its own switch. Starts off. Turn it on in HushPine settings > Feed tabs.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.3",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803030,
+                "ARMEABI_V7A": 2024803030,
+                "X86": 2024803030,
+                "X86_64": 2024803030
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "keep_for_you_on_tab_tap",
+          "title": "Default: keep for you on tab tap",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "keep_for_you_on_pull_down",
+          "title": "Default: keep for you on pull down",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Keep the screen's refresh rate",
       "description": "Stops PineDrama slowing your screen down to the video's frame rate, so scrolling stays smooth on 90 or 120 Hz phones. Starts off. Turn it on in HushPine settings > App.",
       "category": "Playback",
@@ -5427,6 +5597,64 @@
           "required": false,
           "type": "kotlin.Boolean",
           "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Keep unsent messages",
+      "description": "Keeps a message in your chat when the other person unsends it, instead of removing it, and can mark it as unsent. A button removes the kept messages. Messages you unsend yourself are still removed. It needs a copy of PineDrama saved from Google Play, since the APKMirror bundle comes without the chat code it changes. Starts off. Turn it on in HushPine settings > Inbox. TikTok can see this, and it might get your PineDrama account banned.",
+      "category": "Inbox",
+      "use": false,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.3",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803030,
+                "ARMEABI_V7A": 2024803030,
+                "X86": 2024803030,
+                "X86_64": 2024803030
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "keep_unsent_messages",
+          "title": "Default: keep unsent messages",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "mark_kept_unsent_messages",
+          "title": "Default: mark kept unsent messages",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
           "values": null
         }
       ]
@@ -5598,7 +5826,7 @@
     },
     {
       "name": "Load all saved stickers",
-      "description": "Loads every sticker you saved when you open the sticker panel. PineDrama otherwise shows only the first 100 and never loads the rest. Works as soon as you patch it in, with no switch.",
+      "description": "Loads every sticker you saved when you open the sticker panel. PineDrama otherwise shows only the first 100 and never loads the rest. Needs a PineDrama from Google Play, since the APKMirror bundle comes without the sticker panel. Works as soon as you patch it in, with no switch.",
       "category": "Comments",
       "use": true,
       "dependencies": [
@@ -7327,6 +7555,208 @@
       ]
     },
     {
+      "name": "Screen time",
+      "description": "Adds limits you set for yourself, like a number of videos or minutes a day, hours for the feed and a first video that waits for a tap. Starts off. Turn it on in HushPine settings > Screen time.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.3",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803030,
+                "ARMEABI_V7A": 2024803030,
+                "X86": 2024803030,
+                "X86_64": 2024803030
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "feed_lock",
+          "title": "Default: feed lock",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "feed_lock_hours",
+          "title": "Default: feed lock hours",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "no_resume_on_foreground",
+          "title": "Default: no resume on foreground",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "pause_first_video",
+          "title": "Default: pause first video",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "keep_paused_on_return",
+          "title": "Default: keep paused on return",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "leave_on_rest_reminder",
+          "title": "Default: leave on rest reminder",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "idle_leave_minutes",
+          "title": "Default: idle leave minutes",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "session_budget_videos",
+          "title": "Default: session budget videos",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "session_budget_minutes",
+          "title": "Default: session budget minutes",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "session_budget_notice_minutes",
+          "title": "Default: session budget notice minutes",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "session_budget_lock_minutes",
+          "title": "Default: session budget lock minutes",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "session_budget_ramp",
+          "title": "Default: session budget ramp",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "session_budget_finish_video",
+          "title": "Default: session budget finish video",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "session_budget_cue",
+          "title": "Default: session budget cue",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "session_budget_reset_hour",
+          "title": "Default: session budget reset hour",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 4,
+          "values": null
+        },
+        {
+          "key": "session_budget_lock",
+          "title": "Default: session budget lock",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "session_budget_passes_per_day",
+          "title": "Default: session budget passes per day",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "session_budget_wait_to_loosen",
+          "title": "Default: session budget wait to loosen",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Settings",
       "description": "Adds the HushPine settings page to PineDrama, at the top of Settings and privacy. Pressing and holding any tab at the top of the feed opens it too. That's where you turn HushPine's features on and off. Works as soon as you patch it in, with no switch.",
       "category": "Settings",
@@ -7470,6 +7900,15 @@
         {
           "key": "settings_as_list",
           "title": "Default: settings as list",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "settings_category_grid",
+          "title": "Default: settings category grid",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -7844,6 +8283,55 @@
         {
           "key": "show_exact_counts",
           "title": "Default: show exact counts",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Show feed buttons",
+      "description": "Shows PineDrama's own previous, pause and next buttons on the feed, which it normally keeps for people who use a screen reader. Starts off. Turn it on in HushPine settings > Feed tabs.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.3",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803030,
+                "ARMEABI_V7A": 2024803030,
+                "X86": 2024803030,
+                "X86_64": 2024803030
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "show_feed_buttons",
+          "title": "Default: show feed buttons",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -8732,7 +9220,7 @@
     },
     {
       "name": "Subtitle tools",
-      "description": "Lets you make captions bigger or bolder, lift them higher, and change their background. Starts off. Set it up in HushPine settings > Feed screen.",
+      "description": "Lets you make captions bigger or bolder, lift them higher, change their background and keep them on screen in clear display. Starts off. Set it up in HushPine settings > Feed screen.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -8811,6 +9299,24 @@
           "required": false,
           "type": "kotlin.String",
           "default": "default",
+          "values": null
+        },
+        {
+          "key": "keep_captions_clear_display",
+          "title": "Default: keep captions clear display",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "caption_clear_display_offset",
+          "title": "Default: caption clear display offset",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
           "values": null
         }
       ]

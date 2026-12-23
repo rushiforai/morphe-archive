@@ -22,6 +22,7 @@ import app.morphe.patches.telegram.misc.notifications.NOTIFICATIONS
 import app.morphe.patches.telegram.misc.notifications.SILENCED
 import app.morphe.patches.telegram.misc.notifications.SILENT_FLAG
 import app.morphe.patches.telegram.misc.notifications.TL_USER
+import app.morphe.patches.telegram.misc.notifications.readNoticesHosts
 import app.morphe.patches.telegram.misc.notifications.silenceNonContactsPatch
 import app.morphe.patches.telegram.misc.notifications.silentCheckHost
 import app.morphe.patches.telegram.misc.notifications.silentChecks
@@ -113,11 +114,11 @@ class UnifiedPushFixtureTest {
         it.origReturnType == "Lorg/telegram/tgnet/TLRPC\$Document;" && it.parameterTypes.joinToString("") == "IJ"
     }
 
-    private fun context(build: File, withEmojiLookup: Boolean = true): BytecodePatchContext {
+    private fun context(build: File, withEmojiLookup: Boolean = true, more: List<ClassDef> = emptyList()): BytecodePatchContext {
         val host = FixtureDex.classes(build, hosts).values.map(ImmutableClassDef::of)
         assertEquals("${build.name}: Telegram's push classes", hosts.size, host.size)
         val lookups = if (withEmojiLookup) emojiLookupClasses(build).map(ImmutableClassDef::of) else emptyList()
-        return PatchContexts.of(ExtensionDex.classes() + host + lookups.filter { it.origType !in hosts })
+        return PatchContexts.of((ExtensionDex.classes() + host + lookups.filter { it.origType !in hosts } + more).distinctBy { it.type })
     }
 
     private fun ClassDef.method(name: String) = methods.single { it.origName == name }
@@ -240,7 +241,7 @@ class UnifiedPushFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             for (silenceFirst in listOf(true, false)) {
                 val name = "${build.name}, Silence non-contacts ${if (silenceFirst) "first" else "second"}"
-                val context = context(build)
+                val context = context(build, more = readNoticesHosts(build))
                 val stockMethod = ImmutableMethod.of(context.silentCheck())
                 val stock = stockMethod.controlBody()
                 val copies = silentChecks(stockMethod)

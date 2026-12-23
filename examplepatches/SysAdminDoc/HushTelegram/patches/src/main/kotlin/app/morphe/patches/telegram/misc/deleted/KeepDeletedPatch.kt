@@ -99,7 +99,8 @@ private val INVOKE_DIRECTS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RA
 val keepDeletedPatch = bytecodePatch(
     name = "Keep deleted messages",
     description = "Keeps a message on your phone when someone else deletes it, and marks it deleted next to the time. " +
-        "Your own deletes still work normally. Starts off. Turn it on in HushTelegram settings > Conversations.",
+        "Your own deletes still work normally. Starts off. Turn it on in HushTelegram settings > Conversations. " +
+        "The same page has Keep view-once and timed media, which Telegram can see.",
     default = true,
 ) {
     category("Conversations")
@@ -121,9 +122,23 @@ val keepDeletedPatch = bytecodePatch(
         }
         if (plan.editsMissing == null) {
             enableCapability("keepEditHistory")
+            // Looked for once the hooks above are in, so its places are read as they now are.
+            val (bar, barMissing) = resolveEditBar(plan.layout)
+            if (bar != null) {
+                bar.rehearse(this)
+                bar.install(this)
+                enableCapability("editHistoryBar")
+            } else {
+                patchLog.warning("Keep deleted messages: $barMissing. The patch goes on with the edit history in the message menu only.")
+            }
         } else {
             patchLog.warning("Keep deleted messages: ${plan.editsMissing}. The patch goes on without Keep edit history.")
         }
+        // Read once the label, the red one and the edits bar are in the bubble.
+        val look = applyKeptLook(plan.layout, plan.start)
+        if ("editedMark" in look) enableCapability("editedMark")
+        if ("fadeKept" in look) enableCapability("fadeKept")
+        if ("keepDeletedSkipBots" in look) enableCapability("keepDeletedSkipBots")
         if (timed.missing == null) {
             applyKeepTimedMedia(timed)
             enableCapability("keepTimedMedia")
@@ -292,6 +307,23 @@ private val EDIT_FIELDS = listOf(
     Triple(TL_MESSAGE, "message", "Ljava/lang/String;"),
     Triple(TL_MESSAGE, "edit_date", "I"),
     Triple(TL_MESSAGE, "dialog_id", "J"),
+    // What the replaced media is, and where Telegram has it.
+    Triple(TL_PHOTO, "id", "J"),
+    Triple(TL_PHOTO_SIZE, "w", "I"),
+    Triple(TL_PHOTO_SIZE, "h", "I"),
+    Triple(TL_DOCUMENT, "id", "J"),
+    Triple(TL_DOCUMENT, "mime_type", "Ljava/lang/String;"),
+    Triple(TL_DOCUMENT, "attributes", LIST),
+    Triple(TL_ATTRIBUTE, "file_name", "Ljava/lang/String;"),
+    // What kind of chat it's in.
+    Triple(TL_USER, "bot", "Z"),
+    Triple(TL_CHAT, "megagroup", "Z"),
+)
+
+/** Telegram's public methods only Keep edit history calls. */
+private val EDIT_API = listOf(
+    Api(MESSAGES_CONTROLLER, "getUser", "Ljava/lang/Long;", TL_USER),
+    Api(FILE_LOADER, "getPathToAttach", "Lorg/telegram/tgnet/TLObject;Z", "Ljava/io/File;"),
 )
 
 /**
@@ -315,6 +347,13 @@ private fun BytecodePatchContext.editHooks(updates: MutableMethod, branches: Lis
         need(cls != null && AccessFlags.PUBLIC.isSet(cls.accessFlags) && cls.fields.any {
             it.origName == name && it.origType == type && AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
         }, "$owner->$name is no longer a public field Keep edit history can read")
+    }
+    // R8 makes a method that never reads its object static, and reflection calls it all the same.
+    for (api in EDIT_API) {
+        need(tgClassDefByOrNull(api.owner)?.methods?.any {
+            it.origName == api.name && it.origParameterTypes.joinToString("") == api.parameters && it.origReturnType == api.result &&
+                AccessFlags.PUBLIC.isSet(it.accessFlags)
+        } == true, "${api.owner}->${api.name} is no longer a public method Keep edit history can call")
     }
     need(tgClassDefByOrNull(MESSAGE_OBJECT)?.methods?.any {
         it.origName == "getDialogId" && it.parameterTypes.joinToString("") == TL_MESSAGE && it.origReturnType == "J" &&
@@ -406,6 +445,8 @@ private const val BUFFER = "Lorg/telegram/tgnet/NativeByteBuffer;"
 private const val TL_MESSAGE = "Lorg/telegram/tgnet/TLRPC\$Message;"
 private const val TL_MEDIA = "Lorg/telegram/tgnet/TLRPC\$MessageMedia;"
 private const val TL_CHAT = "Lorg/telegram/tgnet/TLRPC\$Chat;"
+private const val TL_USER = "Lorg/telegram/tgnet/TLRPC\$User;"
+private const val TL_ATTRIBUTE = "Lorg/telegram/tgnet/TLRPC\$DocumentAttribute;"
 private const val TL_PHOTO = "Lorg/telegram/tgnet/TLRPC\$Photo;"
 private const val TL_PHOTO_SIZE = "Lorg/telegram/tgnet/TLRPC\$PhotoSize;"
 private const val TL_DOCUMENT = "Lorg/telegram/tgnet/TLRPC\$Document;"
@@ -486,7 +527,7 @@ private val STATIC_FIELDS = listOf(
 )
 
 /** Every type the extension reaches by name, for a test to load. */
-internal val KEEP_DELETED_TYPES: Set<String> = (API.map { it.owner } + FIELDS.map { it.first } + STATIC_FIELDS.map { it.first } +
+internal val KEEP_DELETED_TYPES: Set<String> = ((API + EDIT_API).map { it.owner } + (FIELDS + EDIT_FIELDS + STATIC_FIELDS).map { it.first } +
     listOf(MESSAGES_CONTROLLER, STORAGE, NOTIFICATIONS)).toSet()
 
 /**
@@ -542,6 +583,7 @@ internal fun BytecodePatchContext.resolveKeepDeleted(): KeepDeletedPlan {
     requireStatusMethod("redDeletedLabel")
     controlHook(KEEP_EDITS, "edited", listOf(OBJECT, OBJECT), "V")
     requireStatusMethod("keepEditHistory")
+    requireStatusMethod("editHistoryBar")
     requireTelegramNames()
 
     val controller = tgMutableClassDefByOrNull(MESSAGES_CONTROLLER)

@@ -10,7 +10,6 @@ import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.os.Handler;
-import android.os.Looper;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -37,6 +36,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.ScreenBrightness;
@@ -50,7 +50,7 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  */
 @SuppressWarnings("unused")
 public final class TwitchPlayer {
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Handler MAIN = Guarded.handler("player");
 
     private TwitchPlayer() {
     }
@@ -72,12 +72,12 @@ public final class TwitchPlayer {
      */
     public static void onPlay(Object player) {
         if (player != null) Logger.d("sleep timer: play on " + player.getClass().getName());
-        SleepTimer.onPlay(player);
+        Guarded.run("sleep timer: play", () -> SleepTimer.onPlay(player));
     }
 
     /** Injection point: the start of IVS CorePlayerImpl.pause() and release(), and of the ExoPlayer player's pause() and stop(). */
     public static void onStop(Object player) {
-        SleepTimer.onStop(player);
+        Guarded.run("sleep timer: stop", () -> SleepTimer.onStop(player));
     }
 
     /** Injection point: Twitch adding a player to its pause-everything registry. */
@@ -162,16 +162,21 @@ public final class TwitchPlayer {
         if (gear == null || !Settings.isEnabled("refresh_stream")) return;
         gear.setOnLongClickListener(view -> {
             if (!Settings.isEnabled("refresh_stream")) return false;
-            int[] location = new int[2];
-            view.getLocationOnScreen(location);
-            Object presenter = presenterAt(view, location[0] + view.getWidth() / 2f,
-                    location[1] + view.getHeight() / 2f, true);
-            if (presenter == null) {
-                Logger.d("refresh: no player for this gear");
+            try {
+                int[] location = new int[2];
+                view.getLocationOnScreen(location);
+                Object presenter = presenterAt(view, location[0] + view.getWidth() / 2f,
+                        location[1] + view.getHeight() / 2f, true);
+                if (presenter == null) {
+                    Logger.d("refresh: no player for this gear");
+                    return false;
+                }
+                refresh(presenter, view);
+                return true;
+            } catch (Throwable t) {
+                Guarded.failed("refresh: gear", t);
                 return false;
             }
-            refresh(presenter, view);
-            return true;
         });
     }
 
@@ -304,6 +309,35 @@ public final class TwitchPlayer {
     /** Injection point: a forward icon drawn with Twitch's "30". With another interval, one without it. */
     public static int seekForwardIcon(int original) {
         return skipSeconds() > 0 ? drawable("lurk_seek_forward", original) : original;
+    }
+
+    /** Injection point: a label of the media notification or session, read as Twitch reads it. */
+    public static String seekLabel(Resources resources, int id) {
+        String label = seekLabel(resources, id, skipSeconds());
+        return label != null ? label : resources.getString(id);
+    }
+
+    /** Injection point: the spoken label of a button of the vertical VOD controls, after Twitch read it. */
+    public static String seekLabel(String original, int id) {
+        int seconds = skipSeconds();
+        if (seconds <= 0) return original;
+        String label = seekLabel(application().getResources(), id, seconds);
+        return label != null ? label : original;
+    }
+
+    /** What to call Twitch's 10 second rewind or 30 second forward with another interval; null for any other text. */
+    private static String seekLabel(Resources resources, int id, int seconds) {
+        if (seconds <= 0) return null;
+        try {
+            switch (resources.getResourceEntryName(id)) {
+                case "rewind_10_vod_talkback": return Strings.format("Rewind %d seconds", seconds);
+                case "forward_30_vod_talkback": return Strings.format("Forward %d seconds", seconds);
+                default: return null;
+            }
+        } catch (RuntimeException e) {
+            Logger.d("seek labels: " + e);
+            return null;
+        }
     }
 
     /** Injection point: the classic VOD overlay's rewind button, once it is found. */
@@ -542,12 +576,12 @@ public final class TwitchPlayer {
 
             @Override
             public void onViewDetachedFromWindow(View view) {
-                resetBrightness(view);
+                Guarded.run("swipe: brightness", () -> resetBrightness(view));
             }
         });
         container.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
             if (view.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE) {
-                resetBrightness(view);
+                Guarded.run("swipe: brightness", () -> resetBrightness(view));
             }
         });
     }
@@ -608,6 +642,12 @@ public final class TwitchPlayer {
         view.setLayoutParams(params);
         view.setVisibility(View.VISIBLE);
         MAIN.removeCallbacks(HIDE_INDICATOR);
+    }
+
+    /** The same, taken away after {@code millis}. Main thread. */
+    static void showIndicatorBriefly(Window window, View container, String text, Rect over, long millis) {
+        showIndicator(window, container, text, over);
+        MAIN.postDelayed(HIDE_INDICATOR, millis);
     }
 
     /** Takes the indicator away at once. Main thread. */

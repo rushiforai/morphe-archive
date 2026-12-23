@@ -96,6 +96,9 @@ final class RebuildClock {
         if (owner == null) owner = "";
         if (!Float.isFinite(speed) || speed <= 0 || speed > 4 || position < 0 || now <= 0)
             return new Update(false, current(now), "invalid_native");
+        // A slower reader can reach the selector after another thread committed a newer sample.
+        if (nativeKnown && ownerEpoch.equals(owner) && now < nativeAt)
+            return new Update(false, lastOutput, "older_native");
         if (!ownerEpoch.equals(owner) && !ownerEpoch.isEmpty()) {
             nativeKnown = false;
             mediaKnown = false;
@@ -357,12 +360,9 @@ final class RebuildPlaybackSelection {
         pausedHookState = null;
     }
 
-    long frozenPosition() { return pausedDisplayPosition; }
+    boolean selected(RebuildClock.Observation sample) { return observation == sample; }
 
-    boolean paused() {
-        RebuildClock.Observation selected = observation;
-        return selected != null && selected.paused();
-    }
+    long frozenPosition() { return pausedDisplayPosition; }
 
     long select(RebuildClock.Observation selected, PlaybackState raw, long owner,
             boolean hook, long hookPosition) {

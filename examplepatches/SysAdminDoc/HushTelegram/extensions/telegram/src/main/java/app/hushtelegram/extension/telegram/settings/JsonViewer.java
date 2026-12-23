@@ -89,13 +89,19 @@ public final class JsonViewer {
         text.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         text.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         text.setText(shown(json));
-        ScrollView scroll = new ScrollView(themed);
+        // Most of the screen's height, so the search box and the buttons stay in view. Read as it's laid
+        // out, since turning or unfolding the phone changes it with the dialog open.
+        ScrollView scroll = new ScrollView(themed) {
+            @Override protected void onMeasure(int width, int height) {
+                int most = (int) (getResources().getDisplayMetrics().heightPixels * 0.6f);
+                super.onMeasure(width, MeasureSpec.makeMeasureSpec(most, MeasureSpec.EXACTLY));
+            }
+        };
         scroll.setId(android.R.id.list);
         scroll.setScrollbarFadingEnabled(false);
         scroll.addView(text, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        // Most of the screen's height, so the search box and the buttons stay in view.
-        int height = (int) (themed.getResources().getDisplayMetrics().heightPixels * 0.6f);
-        content.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
+        content.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         Runnable refresh = () -> {
             String kept = filter.apply(whole[0], search.getText().toString());

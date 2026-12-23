@@ -22,7 +22,7 @@ val stripLinkTrackingPatch = bytecodePatch(
         " other extra part stay unchanged. A second switch, Clean links when you copy or paste, does the same for a link " +
         "you copy or paste into the message box. A third, No automatic sign-in on Telegram's sites, opens links to " +
         "Telegram's own websites without the sign-in token Telegram adds for your account. All start off. Turn them " +
-        "on in HushTelegram settings > More settings > Links.",
+        "on in HushTelegram settings > Links.",
     default = true,
 ) {
     category("Privacy")

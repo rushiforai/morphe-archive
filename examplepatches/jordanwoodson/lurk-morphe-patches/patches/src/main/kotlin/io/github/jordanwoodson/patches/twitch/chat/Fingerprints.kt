@@ -235,3 +235,17 @@ internal object BannerCountdownFingerprint : Fingerprint(
     name = "toString", returnType = "Ljava/lang/String;", parameters = emptyList(),
     strings = listOf("BannerCountdown(durationMS=", ", remainingTimeMS="),
 )
+
+// The row under the player naming a stream's guests or the channels sharing its chat, as the presenter's state.
+internal object CollaborationPillFingerprint : Fingerprint(
+    name = "toString", returnType = "Ljava/lang/String;", parameters = emptyList(),
+    strings = listOf("CollaborationPill(users=", ", parentBackgroundColorRes="),
+)
+
+// Picks that state. Its two labels for a shared chat, with guests and without.
+internal object SharedChatLabelFingerprint : Fingerprint(
+    filters = listOf(
+        resourceLiteral(ResourceType.STRING, "guest_star_combined_chat_with_text"),
+        resourceLiteral(ResourceType.STRING, "combined_chat_with_text"),
+    ),
+)

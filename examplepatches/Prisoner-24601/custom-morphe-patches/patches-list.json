@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "patches": [
     {
       "name": "Comments menu item",
@@ -82,33 +82,6 @@
           }
         }
       ]
-    },
-    {
-      "name": "Fix downloads",
-      "description": "Fixes the 'Download in-app' and 'Export to documents' downloads of Morphe Patches 2.6, which can get stuck at 0% for videos longer than about a minute. Not needed with Morphe Patches 2.7 and newer, which have the same fix. Apply together with the Morphe YouTube patches.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube",
-          "name": "YouTube",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#FF0033",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Go to channel menu item",
@@ -261,47 +234,6 @@
             "30 fps": 30,
             "50 fps": 50,
             "60 fps": 60
-          }
-        }
-      ]
-    },
-    {
-      "name": "Keyboard fullscreen shortcut",
-      "description": "Makes a key of a hardware keyboard (F by default) enter and exit fullscreen while a video is open.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube",
-          "name": "YouTube",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#FF0033",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "fullscreenKey",
-          "title": "Key",
-          "description": "The letter or digit key that enters and exits fullscreen.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "F",
-          "values": {
-            "F": "F",
-            "G": "G",
-            "T": "T"
           }
         }
       ]

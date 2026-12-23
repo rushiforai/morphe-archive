@@ -43,6 +43,26 @@ public class StreamSwapLogicTest {
                 .setStreamingData(StreamingData.newBuilder().addAdaptiveFormats(audio()));
     }
 
+    @Test public void officialAudioMustMatchTheCommittedRecordingAndVideoClock() {
+        Format studio = audio().setApproxDurationMs(258_000).build();
+        var details = VideoDetails.newBuilder().setVideoId("song").setMusicVideoType(CommandRewrite.TYPE_ATV)
+                .setLengthSeconds(258);
+        var song = online().setVideoDetails(details)
+                .setStreamingData(StreamingData.newBuilder().addAdaptiveFormats(studio)).build();
+        Format soundtrack = audio().setApproxDurationMs(258_033).setLastModified(987).build();
+
+        assertEquals(studio, StreamSwapLogic.songAudio("song", "clip", raw(), song, soundtrack));
+        assertNull(StreamSwapLogic.songAudio("song", "clip", raw(), song,
+                soundtrack.toBuilder().setApproxDurationMs(299_000).build()));
+        assertNull(StreamSwapLogic.songAudio("song", "clip", raw(), song, audio().build()));
+        assertNull(StreamSwapLogic.songAudio("song", "song", raw(), song, soundtrack));
+        assertNull(StreamSwapLogic.songAudio("another", "clip", raw(), song, soundtrack));
+        assertNull(StreamSwapLogic.songAudio("song", "clip", raw(), song.toBuilder()
+                .setVideoDetails(details.setMusicVideoType(CommandRewrite.TYPE_OMV)).build(), soundtrack));
+        assertNull(StreamSwapLogic.songAudio("song", "clip", raw(), song.toBuilder()
+                .setStreamingData(StreamingData.newBuilder().addAdaptiveFormats(soundtrack)).build(), soundtrack));
+    }
+
     @Test public void onlyAWorkerThreadIsRequired() {
         assertNull(StreamSwapLogic.gate(false));
         assertNotNull(StreamSwapLogic.gate(true));

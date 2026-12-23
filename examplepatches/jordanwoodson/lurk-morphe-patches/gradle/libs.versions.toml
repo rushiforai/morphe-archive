@@ -1,9 +1,13 @@
 [versions]
-morphe-patcher = "1.15.1"
+# Goes into the bundle as Patcher-Version: a Manager with an older patcher asks for an update instead of using Lurk,
+# so a newer version here shuts out everyone who hasn't updated Manager yet. See Dependencies in
+# docs/development.md before raising it. The patcher, smali and the library move together: take the smali commit and the
+# patcher version from the library's own gradle/libs.versions.toml, or the build finds two copies of smali.
+morphe-patcher = "2.9.0"
 #noinspection GradleDependency
-smali = "d92701d947"
+smali = "a68ae1212f"
 gson = "2.15.0"
-morphe-patches-library = "1.8.0"
+morphe-patches-library = "2.4.1"
 # The version Kick ships (its dex says "okhttp/4.12.0"), for KickHttp to compile against: the library is
 # compileOnly and Kick's own copy runs. It follows the app, not OkHttp's releases, so Dependabot is told to
 # leave it alone (.github/dependabot.yml). Check the string again when Kick moves to a new version.

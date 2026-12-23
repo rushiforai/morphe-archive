@@ -13,6 +13,8 @@ import androidx.annotation.Nullable;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.pinedrama.settings.L10n;
+import app.morphe.extension.pinedrama.settings.Settings;
+import app.morphe.extension.pinedrama.settings.SettingsStatus;
 import app.morphe.extension.pinedrama.spoof.region.RegionSpoof;
 
 import java.text.DateFormatSymbols;
@@ -46,6 +48,8 @@ import java.util.regex.Pattern;
 public final class FeedSchedule {
     static final int MINUTES_PER_DAY = 24 * 60;
     static final int MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
+    /** The longest the on-screen check waits, so a changed clock or zone is caught up with. */
+    static final long LONGEST_WAIT_MS = 5 * 60_000L;
     /** How long an answer is reused. The pager's touch methods ask on every touch. */
     static final long ANSWER_MS = 60_000L;
 
@@ -110,6 +114,24 @@ public final class FeedSchedule {
             this.until = until;
             this.next = next;
         }
+    }
+
+    /**
+     * Whether the saved hours lock the feed right now. Paused, the setting answers its unpatched
+     * value, empty, so this is off then. Asked on every touch of the feed's pager, so the case
+     * with no hours set is one read, and an answer is reused until the next boundary or a minute.
+     */
+    public static boolean coversNow() {
+        String text = Settings.FEED_LOCK_HOURS.get();
+        if (text == null || text.isEmpty()) return false;
+        return current(text).on;
+    }
+
+    /** When the saved hours next start or stop locking, or zero when that never changes. */
+    public static long nextChangeAt() {
+        String text = Settings.FEED_LOCK_HOURS.get();
+        if (text == null || text.isEmpty()) return 0;
+        return current(text).next;
     }
 
     private static Answer current(String text) {
@@ -378,7 +400,13 @@ public final class FeedSchedule {
 
     private static void planNextCheck() {
         MAIN.removeCallbacks(CHECK);
-        return;
+        if (!SettingsStatus.screenTimeEnabled || !hours(Settings.FEED_LOCK_HOURS.get()).locksAnything()) {
+            return;
+        }
+        long now = clock.now();
+        long next = nextChangeAt();
+        long wait = next <= now ? LONGEST_WAIT_MS : Math.min(LONGEST_WAIT_MS, next - now);
+        MAIN.postDelayed(CHECK, Math.max(1_000L, wait));
     }
 
     private static void boundaryReached() {

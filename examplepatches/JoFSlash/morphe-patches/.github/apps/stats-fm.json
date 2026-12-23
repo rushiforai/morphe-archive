@@ -1,0 +1,79 @@
+{
+  "name": "stats.fm",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/statsfm",
+  "docs": "docs/stats-fm/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Ads",
+      "Interface",
+      "Privacy"
+    ],
+    "intro": {
+      "Ads": "Ads inside the app.",
+      "Interface": "What pops up in the app.",
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=dev.netlob.spotistats",
+  "package": "dev.netlob.spotistats",
+  "summary": "Hide the ads, stop the rating prompts, turn off trackers and remove the advertising ID.",
+  "owners": [
+    "stats.fm"
+  ],
+  "apk": {
+    "release": "stats-fm",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "stats-fm.apks"
+  },
+  "android": {
+    "note": "stats.fm 2.18.0 needs Android 8 (minSdk 26). The tested file has ARM code, which the emulator translates.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "your top tracks"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py stats-fm \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "2.18.0",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "6f37c728f5cc1b1a3c0141f2a8d841785649f9445ae13c704fe27c0fe2f59534",
+    "signer": "stats.fm",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try signing in with Spotify and the statistics on a phone: the emulator test only starts the app."
+  }
+}

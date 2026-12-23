@@ -11,6 +11,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -33,6 +34,8 @@ import app.hushtumblr.extension.shared.WorkerPoolForTests;
 import app.hushtumblr.extension.shared.diagnostics.HookStatus;
 import app.hushtumblr.extension.shared.settings.PauseForTests;
 import app.hushtumblr.extension.shared.settings.HushTumblrPause;
+import app.hushtumblr.extension.tumblr.notifications.ActivityNotifications;
+import app.hushtumblr.extension.tumblr.notifications.ActivityNotificationsTest;
 import app.hushtumblr.extension.tumblr.settings.PatchFamily;
 import app.hushtumblr.extension.tumblr.settings.PatchFamilyForTests;
 import app.hushtumblr.extension.tumblr.settings.Settings;
@@ -94,6 +97,27 @@ public class RootPostMutesTest {
         RootPostMutes.requestCreated(request); RootPostMutes.requestEntered(request);
         RootPostMutes.beginAccountChange((HushAccountIdentity) () -> id);
     }
+    @Test public void activityOnAPostThisAccountMutedLeavesItsListOnly() {
+        PatchFamilyForTests.inBuild(EnumSet.of(PatchFamily.MUTE_ROOT_POSTS, PatchFamily.FILTER_ACTIVITY_NOTIFICATIONS));
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.ROOT_POST_MUTES,
+                PatchFamily.Capability.ACTIVITY_NOTIFICATION_LIST, PatchFamily.Capability.MUTED_ACTIVITY));
+        Settings.HIDE_MUTED_ACTIVITY.save(true);
+        try {
+            account("first"); mute("11");
+            Object like = ActivityNotificationsTest.on("Like", false, "11"), other = ActivityNotificationsTest.on("Like", false, "12");
+            List<Object> page = Arrays.asList(like, other, ActivityNotificationsTest.on("Reply", false, null));
+            assertEquals(page.subList(1, 3), ActivityNotifications.filter(page));
+
+            Settings.MUTE_ROOT_POSTS.save(false);
+            assertSame("the list isn't used while local mutes are off", page, ActivityNotifications.filter(page));
+            Settings.MUTE_ROOT_POSTS.save(true);
+            account("second");
+            assertSame("another account's list", page, ActivityNotifications.filter(page));
+            RootPostMutes.logout();
+            assertSame("no account yet", page, ActivityNotifications.filter(page));
+        } finally { Settings.HIDE_MUTED_ACTIVITY.resetToDefault(); }
+    }
+
     /** Mutes [root] as [id], then restarts the process. The bytes are what its document held. */
     private byte[] savedMute(String id, String root) throws Exception {
         account(id); mute(root);
@@ -232,14 +256,14 @@ public class RootPostMutesTest {
         Object otherBlog = new BlogPayload("other", "11", "22", "55");
         List<Object> page = java.util.Arrays.asList(reblog, original, otherBlog);
         Object dashboard = new Dashboard(true);
-        assertEquals(java.util.Arrays.asList(original, otherBlog), RootPostMutes.dashboardPage(dashboard, page));
+        assertEquals(java.util.Arrays.asList(original, otherBlog), RootPostMutes.dashboardPage(dashboard, null, page));
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, report.contains("post removed 1"));
         // Their blog page, a permalink and every other screen keep the reblog, and parsing never hides it.
-        assertSame(page, RootPostMutes.dashboardPage(new Object(), page));
+        assertSame(page, RootPostMutes.dashboardPage(new Object(), null, page));
         // An Explore or Communities tab is the dashboard's tab class, held by another host.
-        assertSame(page, RootPostMutes.dashboardPage(new Dashboard(false), page));
-        assertSame(page, RootPostMutes.dashboardPage(null, page));
+        assertSame(page, RootPostMutes.dashboardPage(new Dashboard(false), null, page));
+        assertSame(page, RootPostMutes.dashboardPage(null, null, page));
         assertFalse(RootPostMutes.shouldHide(reblog));
         List<?> parsed = java.util.Arrays.asList(new TimelineObject((Timelineable) reblog, false), new TimelineObject((Timelineable) original, false));
         assertSame(parsed, TimelineFilter.filter(parsed));
@@ -247,17 +271,17 @@ public class RootPostMutesTest {
         Object unreadable = new BlogPayload("art-blog", "11", "22", "66") {
             @Override public String hushBlogRule() { throw new IllegalStateException("unreadable"); }
         };
-        assertEquals(java.util.Arrays.asList(unreadable), RootPostMutes.dashboardPage(dashboard, java.util.Arrays.asList(unreadable, reblog)));
+        assertEquals(java.util.Arrays.asList(unreadable), RootPostMutes.dashboardPage(dashboard, null, java.util.Arrays.asList(unreadable, reblog)));
         Settings.MUTE_ROOT_POSTS.save(false);
-        assertSame(page, RootPostMutes.dashboardPage(dashboard, page));
+        assertSame(page, RootPostMutes.dashboardPage(dashboard, null, page));
         Settings.MUTE_ROOT_POSTS.save(true);
 
         mute("originals:art-blog");
-        assertEquals(java.util.Arrays.asList(otherBlog), RootPostMutes.dashboardPage(dashboard, page));
+        assertEquals(java.util.Arrays.asList(otherBlog), RootPostMutes.dashboardPage(dashboard, null, page));
         account("account-b");
-        assertSame(page, RootPostMutes.dashboardPage(dashboard, page));
+        assertSame(page, RootPostMutes.dashboardPage(dashboard, null, page));
         account("account-a");
-        assertEquals(java.util.Arrays.asList(otherBlog), RootPostMutes.dashboardPage(dashboard, page));
+        assertEquals(java.util.Arrays.asList(otherBlog), RootPostMutes.dashboardPage(dashboard, null, page));
     }
 
     @Test public void aDashboardPageItsBlogRulesEmptyGoesOnToTheNextPage() {
@@ -266,7 +290,7 @@ public class RootPostMutesTest {
             account("account-a"); mute("reblogs:art-blog");
             Object dashboard = new Dashboard(true);
             List<Object> page = java.util.Arrays.asList(new BlogPayload("art-blog", "11", "22", "33"), new BlogPayload("art-blog", "12", "23", "34"));
-            assertTrue(RootPostMutes.dashboardPage(dashboard, page).isEmpty());
+            assertTrue(RootPostMutes.dashboardPage(dashboard, null, page).isEmpty());
             String report = String.join("\n", HookStatus.report());
             assertTrue(report, report.contains(TimelinePagingForTests.EMPTIED + " 1"));
             assertEquals(TimelinePagingForTests.NEXT, TimelinePaging.onPage(dashboard, Load.PAGINATION, new Object(), true));

@@ -94,15 +94,20 @@ final class CallPeer {
         }
         Object user = read(service, "user");
         if (user == null) return NONE;
+        return new CallPeer(PRIVATE, number(read(user, "id")), name(user));
+    }
+
+    /** The first and last name of [user], one of Telegram's users, null with neither. */
+    @Nullable
+    static String name(Object user) {
         String first = text(read(user, "first_name"));
         String last = text(read(user, "last_name"));
-        String name = first == null ? last : last == null ? first : first + " " + last;
-        return new CallPeer(PRIVATE, number(read(user, "id")), name);
+        return first == null ? last : last == null ? first : first + " " + last;
     }
 
     /** A field by its source name, wherever it's declared, or null where this build has none. */
     @Nullable
-    private static Object read(Object owner, String name) {
+    static Object read(Object owner, String name) {
         for (Class<?> type = owner.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
             try {
                 Field field = HostNames.declaredField(type, name);
@@ -117,12 +122,12 @@ final class CallPeer {
         return null;
     }
 
-    private static long number(@Nullable Object value) {
+    static long number(@Nullable Object value) {
         return value instanceof Number ? ((Number) value).longValue() : 0;
     }
 
     @Nullable
-    private static String text(@Nullable Object value) {
+    static String text(@Nullable Object value) {
         if (!(value instanceof String)) return null;
         String trimmed = ((String) value).trim();
         return trimmed.isEmpty() ? null : trimmed;

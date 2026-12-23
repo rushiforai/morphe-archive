@@ -1,6 +1,6 @@
 # Development and verification
 
-Use a Git checkout with JDK 21, Python 3.12, Android SDK platforms 35 and 36, and build-tools 36.0.0. The build uses Gradle 9.9.3, the `app.morphe.patches` Gradle plugin 2.2.0 and Patcher 2.8.2. Use Morphe Manager 2.10.2+ or Desktop 2.6.3+ when testing the built bundle.
+Use a Git checkout with JDK 21, Python 3.12, Android SDK platforms 35 and 36, and build-tools 36.0.0. The build uses Gradle 9.9.4, the `software.morphe.patches` Gradle plugin 2.3.1 and Patcher 2.9.0. Use Morphe Manager 2.11.0+ or Desktop 2.7.0+ when testing the built bundle.
 
 The add-on declares its settings through `morphe_addon_prefs.xml`. Morphe inserts the screen at **Playback → Captions → AI caption translation**. The resource fixtures also cover the stock YouTube settings fallback and coexistence with other add-ons.
 
@@ -24,7 +24,7 @@ If set, `ANDROID_SDK_ROOT` must match `ANDROID_HOME`. The Windows launchers expe
 - `13-robolectric-9030017-i7`
 - `15-robolectric-12650502-i7`
 
-Use authorized package-read credentials via `GITHUB_ACTOR` and `GITHUB_TOKEN`, or private Gradle properties `gpr.user` and `gpr.key`. Cached offline runs accept nonempty placeholders and need the plugin marker, Morphe plugin, patcher and transitive artifacts already resolved. The launchers accept process proxy settings without embedded credentials.
+Local development no longer requires GitHub Packages credentials. Offline runs need the plugin marker, Morphe plugin, Patcher and transitive dependencies in the configured Gradle cache or local Maven repository. The launchers accept process proxy settings without embedded credentials.
 
 ## Run checks
 

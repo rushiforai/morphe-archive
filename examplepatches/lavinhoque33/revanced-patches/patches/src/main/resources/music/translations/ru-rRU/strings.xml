@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by lavin33, 2026-12-04 -->
 <resources>
     <string name="gms_core_dialog_continue_text">Продолжить</string>
     <string name="gms_core_dialog_dismiss_text">Больше не показывать</string>
@@ -867,6 +868,12 @@ SABR-воспроизведение (подмена видеопотоков о�
     <string name="morphe_music_spotify_token_toast_saved">Spotify: sp_dc сохранен</string>
     <string name="morphe_music_start_downloaded_in_audio_summary">Треки с потоковой загрузкой запускаются в режиме аудио, чтобы использовалась сохранённая копия. Переключатель \"Трек/Видео\" по-прежнему открывает онлайн-видео. Также действует для копий, сохранённых до смены способа скачивания</string>
     <string name="morphe_music_start_downloaded_in_audio_title">Запускать скачанные треки в режиме аудио</string>
+    <string name="morphe_music_prefer_downloaded_song_title">Предпочитать студийную запись</string>
+    <string name="morphe_music_prefer_downloaded_song_summary">Если трек и клип совпадают по времени,
+в обоих режимах звучит скачанный трек</string>
+    <string name="morphe_music_save_download_segments_title">Сохранять сегменты SponsorBlock для загрузок</string>
+    <string name="morphe_music_save_download_segments_summary">Отправлять ID новых и прежних потоковых загрузок
+в SponsorBlock для пропуска выбранных категорий без интернета</string>
     <string name="morphe_music_stream_downloads_cancel_confirm">Остановить загрузки</string>
     <string name="morphe_music_stream_downloads_cancel_message">Активные и ожидающие возобновления потоковые загрузки будут отменены, а всё уже сохранённое ими — удалено. Треки в Music/RVX и \"Файлах на устройстве\" не затрагиваются</string>
     <string name="morphe_music_stream_downloads_cancel_title">Отменить незавершённые потоковые загрузки?</string>

@@ -42,6 +42,8 @@ public final class LocalIds {
         LocalNames.addToProfile(menu, userId, chatId);
         // Ignore in groups follows, on a person's profile only (#127).
         IgnoredUsers.addToProfile(menu, userId, chatId);
+        // So does Hide profile picture.
+        HiddenPhotos.addToProfile(menu, userId, chatId);
         // A group's or channel's Administrators, with its own switch.
         AdminList.addToProfile(menu, userId, chatId);
         // View JSON goes last; its switch sits with the message menu's.

@@ -15,7 +15,8 @@ queue").
 ## Rules
 
 1. **[all] Which songs.** The song playing, the songs after it in the queue, then the rest of the
-   playlist it plays from (the `list` of the page's address), each once, in that order. YouTube
+   playlist it plays from (the playing queue entry's own playlist id; the `list` of the player page's address only when
+   the entry has none, since the page can show another playlist: audit 2026-12-22 [all]), each once, in that order. YouTube
    Music loads a long playlist into the queue about 50 songs at a time, so the playlist's own pages
    (100 songs each, up to 10,000 songs) give the rest. Radios and mixes (`RD…`) have no end: only
    the part already in the queue. If the playlist's pages fail, the queue alone. Songs YouTube

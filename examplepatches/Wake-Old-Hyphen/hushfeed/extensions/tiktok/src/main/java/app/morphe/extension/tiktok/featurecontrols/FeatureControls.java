@@ -46,18 +46,28 @@ public final class FeatureControls {
         }
     }
 
+    /** Whether the hold speed's lock is switched off (#755). It wins over the switch that turns it on. */
+    public static boolean holdSpeedLockOff() {
+        return Settings.DISABLE_LONG_PRESS_SPEED_LOCK.get();
+    }
+
     public static boolean overrideLongPressSpeedUpEnabled(boolean enabled) {
         return Settings.ENABLE_LONG_PRESS_SPEED_LOCK.get() || enabled;
     }
 
+    /**
+     * How far down the pull has to go to lock the hold speed. TikTok reads 0 as no lock at all,
+     * and whether a hold speeds the video up is a separate answer, so the hold keeps working.
+     */
     public static int overrideLongPressSpeedUpLockDistance(int distanceDp) {
+        if (holdSpeedLockOff()) return 0;
         if (!Settings.ENABLE_LONG_PRESS_SPEED_LOCK.get()) return distanceDp;
         return distanceDp > 0 ? distanceDp : DEFAULT_LONG_PRESS_LOCK_DISTANCE_DP;
     }
 
     /**
      * Runs right after TikTok sets the quick reaction row's visibility. It hides the row itself
-     * instead of changing the value TikTok passes in: 48.3.2 reuses that register's 0 as a false
+     * instead of changing the value TikTok passes in: 48.3.3 reuses that register's 0 as a false
      * it passes on to a boolean method, and ART rejects the whole class when an int lands there.
      */
     public static void hideQuickCommentReactionRow(View row) {

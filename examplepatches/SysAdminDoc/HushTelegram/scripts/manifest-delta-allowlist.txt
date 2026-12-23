@@ -12,7 +12,7 @@
 # a way it doesn't list. A line nothing produces any more fails the receipt as well, so this
 # cannot quietly outlive the change it approved.
 #
-# Five changes are approved.
+# Fifteen changes are approved.
 #
 # HushTelegram settings adds an alias of Telegram's launcher activity that answers
 # android.intent.action.APPLICATION_PREFERENCES, so Android's App info page for Telegram shows
@@ -40,10 +40,24 @@
 # grants at install without asking, and it only lets Telegram's own service run in front as a
 # messaging service. Nothing new is reachable from other apps.
 #
+# More app icons adds ten launcher aliases, one per icon it puts in Telegram's App Icon picker. Each is
+# a copy of Telegram's own default icon alias, turned off until somebody picks it, and targets the same
+# org.telegram.ui.LaunchActivity, which every launcher icon has to be exported to open.
+#
 # Nothing else is approved. A patch that asks for any permission, drops one, or changes what other
 # apps can reach still stops the release until somebody says why.
 
 exported-added activity-alias:app.hushtelegram.extension.telegram.settings.OpenSettings
+exported-added activity-alias:org.telegram.messenger.HushBlackIcon
+exported-added activity-alias:org.telegram.messenger.HushBlueIcon
+exported-added activity-alias:org.telegram.messenger.HushCyanIcon
+exported-added activity-alias:org.telegram.messenger.HushGreenIcon
+exported-added activity-alias:org.telegram.messenger.HushOrangeIcon
+exported-added activity-alias:org.telegram.messenger.HushPinkIcon
+exported-added activity-alias:org.telegram.messenger.HushRedIcon
+exported-added activity-alias:org.telegram.messenger.HushVioletIcon
+exported-added activity-alias:org.telegram.messenger.HushWhiteIcon
+exported-added activity-alias:org.telegram.messenger.HushYellowIcon
 exported-added receiver:app.hushtelegram.extension.telegram.misc.UnifiedPushReceiver
 exported-added service:app.hushtelegram.extension.telegram.misc.UnifiedPushRaise
 permission-added android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING

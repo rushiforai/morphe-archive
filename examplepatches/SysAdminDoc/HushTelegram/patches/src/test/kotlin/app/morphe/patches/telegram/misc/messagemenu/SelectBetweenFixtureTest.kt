@@ -20,6 +20,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.localcontrols.controlString
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -50,6 +51,8 @@ class SelectBetweenFixtureTest {
             val wrapper = chat.methods.single { m -> m.origParameterTypes == listOf("Lorg/telegram/messenger/MessageObject;", "Z") && m.controlBody().size <= 4 &&
                 m.controlBody().any { it.opcode == Opcode.INVOKE_VIRTUAL && it.controlRef()?.contains("(Lorg/telegram/messenger/MessageObject;ZZ)V") == true } }
             val recorder = wrapper.controlBody().first { it.opcode == Opcode.INVOKE_VIRTUAL }.controlRef()!!
+
+            val stockDraw = context.tgMutableClassDefBy(IMAGE_RECEIVER).methods.single { it.isImageDraw() }.controlBody().filter { it.opcode != Opcode.NOP }.map { it.controlRef() }
 
             assertEquals("$name", emptyList<String>(), PatchLogCapture.warnings { messageMenuPatch.execute(context) })
 
@@ -126,6 +129,31 @@ class SelectBetweenFixtureTest {
             assertEquals("Lorg/telegram/messenger/R\$drawable;->msg_gallery:I", shot("icon").first().controlRef())
             val shotStatus = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "selectionScreenshot" }.controlBody()
             assertEquals(1L, (shotStatus.first() as WideLiteralInstruction).wideLiteral)
+            // Names and photos kept out of that picture (#130): Telegram's image drawing asks first and draws itself unless told it's done.
+            val draw = context.tgMutableClassDefBy(IMAGE_RECEIVER).methods.single { it.isImageDraw() }
+            val asking = draw.controlBody()
+            assertEquals(Opcode.INVOKE_STATIC_RANGE, asking[0].opcode)
+            assertEquals(REDACTION_PHOTO, asking[0].controlRef())
+            val image = draw.implementation!!.registerCount - 3
+            assertEquals("$name: the image and the canvas", listOf(image, image + 1), asking[0].namedRegisters())
+            assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN), asking.subList(1, 4).map { it.opcode })
+            assertEquals("$name: one answer", 1, asking.subList(1, 4).flatMap { it.namedRegisters() }.distinct().size)
+            assertEquals("$name: no goes on to Telegram's own drawing", 4, (asking[2] as BuilderOffsetInstruction).target.location.index)
+            assertEquals("$name: the rest is Telegram's", stockDraw, asking.drop(4).filter { it.opcode != Opcode.NOP }.map { it.controlRef() })
+            val hide = { n: String -> context.tgMutableClassDefBy(SELECTION_REDACTION).methods.single { it.origName == n }.controlBody() }
+            assertEquals("Lorg/telegram/messenger/DialogObject;->getName(IJ)Ljava/lang/String;", hide("name").single { it.opcode == Opcode.INVOKE_STATIC }.controlRef())
+            assertEquals("Lorg/telegram/messenger/MessageObject;->isOutOwner()Z", hide("own").single { it.opcode == Opcode.INVOKE_VIRTUAL }.controlRef())
+            assertEquals("Lorg/telegram/messenger/MessageObject;->getReplyQuoteNameWithIcon()Ljava/lang/CharSequence;",
+                hide("replyName").single { it.opcode == Opcode.INVOKE_VIRTUAL }.controlRef())
+            assertEquals("$name: the row's photo", "$row->getAvatarImage()$IMAGE_RECEIVER", hide("rowPhoto").single { it.opcode == Opcode.INVOKE_VIRTUAL }.controlRef())
+            assertEquals("$name: where the image stands", listOf("isVisible:Z", "imageX:F", "imageY:F", "imageW:F", "imageH:F").map { "$IMAGE_RECEIVER->$it" },
+                hide("box").mapNotNull { it.controlRef() }.filter { it.startsWith("$IMAGE_RECEIVER->") })
+            // The date row has a message and a photo but no album, so it's never the message row.
+            val dates = hide("dateRow").single { it.opcode == Opcode.INSTANCE_OF }.controlRef()!!
+            assertTrue("$name: only date rows $dates", dates != row && context.tgClassDefByOrNull(dates)?.methods?.let { all ->
+                all.any { it.origName == "getMessageObject" } && all.none { it.origName == "getCurrentMessagesGroup" } } == true)
+            val hidingStatus = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "selectionRedaction" }.controlBody()
+            assertEquals(1L, (hidingStatus.first() as WideLiteralInstruction).wideLiteral)
             // Hide for me in the bar needs nothing more than the bar's hooks and Hide for me's (#129).
             val hideStatus = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "selectionHide" }.controlBody()
             assertEquals(1L, (hideStatus.first() as WideLiteralInstruction).wideLiteral)
@@ -142,11 +170,29 @@ class SelectBetweenFixtureTest {
             assertTrue("$name: a message row", rows.isNotEmpty())
             for (row in rows) context.tgMutableClassDefBy(row).methods.removeIf { it.origName == "getCurrentMessagesGroup" }
             val warnings = PatchLogCapture.warnings { messageMenuPatch.execute(context) }
-            assertEquals("$name: $warnings", 1, warnings.size)
-            assertTrue(warnings.single(), "goes on without the Screenshot button" in warnings.single())
+            // Read as text shows its text on that row, so it goes with it (#124).
+            assertEquals("$name: $warnings", 2, warnings.size)
+            assertTrue("$name: $warnings", warnings.any { "goes on without the Screenshot button" in it } && warnings.any { "goes on without Read as text" in it })
             val flag = { n: String -> (context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == n }.controlBody().first() as? WideLiteralInstruction)?.wideLiteral }
             assertEquals("$name: Select between", 1L, flag("selectBetween"))
             assertTrue("$name: the Screenshot flag stays off", flag("selectionScreenshot") != 1L)
+            assertTrue("$name: and hiding names with it", flag("selectionRedaction") != 1L)
+            assertTrue("$name: and Read as text", flag("readAsText") != 1L)
+        }
+    }
+
+    @Test fun `without the image drawing the Screenshot button stays and only the hiding is left out`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = PatchContexts.of(ExtensionDex.classes() + MessageMenuFixtureTest().hosts(build))
+            assertTrue("$name: an image drawing to lose", context.tgMutableClassDefBy(IMAGE_RECEIVER).methods.removeIf { it.isImageDraw() })
+            val warnings = PatchLogCapture.warnings { messageMenuPatch.execute(context) }
+            assertEquals("$name: $warnings", 1, warnings.size)
+            assertTrue(warnings.single(), "goes on without hiding names in the Screenshot button's pictures" in warnings.single())
+            val flag = { n: String -> (context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == n }.controlBody().first() as? WideLiteralInstruction)?.wideLiteral }
+            assertEquals("$name: the Screenshot button", 1L, flag("selectionScreenshot"))
+            assertTrue("$name: the hiding flag stays off", flag("selectionRedaction") != 1L)
+            assertTrue("$name: nothing asks the extension about images", context.tgMutableClassDefBy(IMAGE_RECEIVER).methods.none { m -> m.controlBody().any { it.controlRef() == REDACTION_PHOTO } })
         }
     }
 
@@ -163,13 +209,16 @@ class SelectBetweenFixtureTest {
             val sites = context.resolveSelectBetween(chat.type)
             assertTrue("$name: ${sites.missing}", sites.missing != null && "selection bar's builder" in sites.missing!!)
             val warnings = PatchLogCapture.warnings { messageMenuPatch.execute(context) }
-            assertEquals("$name: $warnings", 1, warnings.size)
-            assertTrue(warnings.single(), "goes on without the Select between button" in warnings.single())
+            // Combine into my message box puts its button in the same bar, so it goes too.
+            assertEquals("$name: $warnings", 2, warnings.size)
+            assertTrue("$name: $warnings", warnings.any { "goes on without the Select between button" in it } && warnings.any { "goes on without Combine into my message box" in it })
             assertTrue("$name: no hook in the bar", context.tgMutableClassDefBy(chat.type).methods.none { m -> m.controlBody().any { it.controlRef() == SELECT_SELECTING } })
             val flag = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "selectBetween" }.controlBody()
             assertTrue("$name: the build flag stays off", (flag.first() as? WideLiteralInstruction)?.wideLiteral != 1L)
             val shot = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "selectionScreenshot" }.controlBody()
             assertTrue("$name: Screenshot stays off with it", (shot.first() as? WideLiteralInstruction)?.wideLiteral != 1L)
+            val names = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "selectionRedaction" }.controlBody()
+            assertTrue("$name: and hiding names in its pictures", (names.first() as? WideLiteralInstruction)?.wideLiteral != 1L)
             val hide = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "selectionHide" }.controlBody()
             assertTrue("$name: so does Hide for me in the bar", (hide.first() as? WideLiteralInstruction)?.wideLiteral != 1L)
             val menu = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "messageMenuRepeat" }.controlBody()

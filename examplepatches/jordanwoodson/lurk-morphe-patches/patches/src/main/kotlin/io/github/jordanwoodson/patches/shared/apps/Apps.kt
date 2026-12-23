@@ -22,7 +22,6 @@ internal val TWITCH = LurkApp(
     // Twitch's content providers start before Application.onCreate and may have started the settings already.
     settingsInit = "Lio/github/jordanwoodson/extension/shared/twitch/TwitchPrivacy;->initSettingsOnce(Landroid/content/Context;)V",
     reactNative = ReactNative(TWITCH_BUNDLE, TwitchBundleLoaderFingerprint),
-    // Twitch requires Android 12L, so every supported device understands adaptive vector icons.
     icon = RecoloredFigure("#9146FF"),
     // Android refuses a second install whose provider authority is already used by the original app.
     cloneRules = listOf(AmazonSignIn),
@@ -30,6 +29,7 @@ internal val TWITCH = LurkApp(
         "com.google.android.gms.permission.AD_ID",
         "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
     ),
+    certificateSha1 = "8c68c13822723a2b1fa844bed340031beb1f9463",
 )
 
 internal val KICK = LurkApp(
@@ -38,7 +38,6 @@ internal val KICK = LurkApp(
     matcher = { fingerprint, what -> fingerprint.kickMatch(what) },
     applicationClass = "Lcom/kick/mobile/MainApplication;",
     reactNative = ReactNative(KICK_BUNDLE, KickBundleLoaderFingerprint),
-    // Kick requires Android 10, so every supported device understands adaptive vector icons.
     icon = RecoloredFigure("#53FC18"),
     trackingPermissions = setOf(
         "com.google.android.gms.permission.AD_ID",
@@ -46,6 +45,7 @@ internal val KICK = LurkApp(
         "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
         "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
     ),
+    certificateSha1 = "240b5be6d53b05db20c1432ab3a6aed17e7b1b57",
 )
 
 internal val RUMBLE = LurkApp(

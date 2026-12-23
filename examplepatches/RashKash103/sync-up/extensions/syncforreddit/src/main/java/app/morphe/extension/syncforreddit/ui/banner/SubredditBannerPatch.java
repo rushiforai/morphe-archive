@@ -156,7 +156,7 @@ public class SubredditBannerPatch extends PatchedditInterceptor {
      * back from is still there with its own strip above its own posts. Only the main thread
      * touches this.
      */
-    private static final java.util.Map<ViewGroup, Boolean> FEEDS = new java.util.WeakHashMap<>();
+    private static final java.util.Map<ViewGroup, Boolean> FEEDS = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Where to put work that has to happen where views can be touched. */
     private static final android.os.Handler MAIN =

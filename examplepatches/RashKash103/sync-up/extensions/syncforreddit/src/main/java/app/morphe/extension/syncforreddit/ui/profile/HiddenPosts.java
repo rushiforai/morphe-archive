@@ -87,7 +87,7 @@ public final class HiddenPosts {
      * be showing two profiles at once — a subreddit opened over a feed leaves the one underneath
      * drawing.
      */
-    private static final Map<View, String> aboutWhom = new WeakHashMap<>();
+    private static final Map<View, String> aboutWhom = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Said at most once a profile, so a reader changing sort repeatedly is not nagged. */
     private static final Set<String> told =

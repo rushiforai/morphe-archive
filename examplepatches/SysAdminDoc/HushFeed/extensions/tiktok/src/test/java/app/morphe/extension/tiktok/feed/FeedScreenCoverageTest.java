@@ -125,7 +125,7 @@ public class FeedScreenCoverageTest {
         // both windows (#47). A LIVE room has its own screen with no rail.
         for (String rail : new String[]{"hide_rail_follow", "hide_rail_like", "hide_rail_comments",
                 "hide_rail_favourite", "hide_rail_share", "hide_rail_music", "hide_rail_counts",
-                "feed_button_color"}) {
+                "feed_button_color", "outline_feed_buttons"}) {
             put(rail, YES, YES, NONE);
         }
         put("hide_feed_action_bar", YES, YES, NONE);
@@ -156,6 +156,11 @@ public class FeedScreenCoverageTest {
         for (String button : new String[]{"block_author_button", "local_hide_button",
                 "block_sound_button", "not_interested_button", "feed_mute_button", "download_button"}) {
             put(button, YES, YES, NONE);
+        }
+        // Beside the play icon of whichever cell just paused, in either window. A LIVE room has no
+        // play icon.
+        for (String paused : new String[]{"paused_find_song", "paused_translate"}) {
+            put(paused, YES, YES, NONE);
         }
         // The chooser after a Not interested tap, so it reaches where that button does.
         put("not_interested_also_filter", YES, YES, NONE);
@@ -263,6 +268,7 @@ public class FeedScreenCoverageTest {
         put("hide_feed_report_button", YES, YES, NONE);
         put("hide_location_labels", YES, YES, NONE);
         put("hide_creation_tags", YES, YES, NONE);
+        put("hide_title_tags", YES, YES, NONE);
         put("hide_feed_surveys", YES, YES, NONE);
         put("hide_footnotes", YES, YES, NONE);
         put("hide_may_know_tag", YES, YES, NONE);
@@ -346,6 +352,7 @@ public class FeedScreenCoverageTest {
         put("hide_clear_display_controls", YES, YES, NONE);
         put("keep_clear_display_seek_bar", YES, YES, NONE);
         put("hide_video_progress_bar", YES, YES, NONE);
+        put("hide_loading_line", YES, YES, NONE);
         put("hide_status_bar_in_clear_display", YES, YES, NONE);
         put("fade_caption_opacity", YES, YES, NONE);
         put("fade_top_tabs_opacity", YES, NONE, NONE);
@@ -361,6 +368,8 @@ public class FeedScreenCoverageTest {
         put("see_through_bottom_bar", YES, NONE, NONE);
         // How the video under that same bar is drawn (#232).
         put("see_through_video_in_window", YES, NONE, NONE);
+        // The band behind the search bar in the feed's cells, opened videos' included (#770).
+        put("see_through_search_bar", YES, YES, NONE);
         // The tab pages under that same bar (#436), Community's grid, profiles and the inbox: none
         // of the three windows, whose feed it leaves where it is.
         put("pages_under_bottom_bar", NONE, NONE, NONE);
@@ -381,6 +390,8 @@ public class FeedScreenCoverageTest {
         put("glass_edge_light", YES, NONE, NONE);
         // And of that pill moving under a finger and with the feed's scroll (#573).
         put("glass_bar_motion", YES, NONE, NONE);
+        // And of putting that bar away with its arrow (#766).
+        put("collapse_bottom_bar", YES, NONE, NONE);
         // The pill's height and blur strength, and the lens's slide and ticks.
         put("glass_bar_height", YES, NONE, NONE);
         put("glass_blur_strength", YES, NONE, NONE);
@@ -610,14 +621,14 @@ public class FeedScreenCoverageTest {
         int cellId = 0x7f0a1c01;
         Map<String, Integer> ids = new LinkedHashMap<>();
         ids.put("desc", 0x7f0a1c02);
-        ids.put("48.3.2:pq2", 0x7f0a1c03);
-        ids.put("48.3.2:n1g", 0x7f0a1c04);
-        ids.put("48.3.2:gwf", 0x7f0a1c05);
+        ids.put("48.3.3:pq2", 0x7f0a1c03);
+        ids.put("48.3.3:n1g", 0x7f0a1c04);
+        ids.put("48.3.3:gwf", 0x7f0a1c05);
         Map<BooleanSetting, String> switches = new LinkedHashMap<>();
         switches.put(Settings.HIDE_FEED_CAPTION, "desc");
-        switches.put(Settings.HIDE_FEED_MUSIC, "48.3.2:pq2");
-        switches.put(Settings.HIDE_FEED_ACTION_BAR, "48.3.2:n1g");
-        switches.put(Settings.HIDE_FEED_SURVEYS, "48.3.2:gwf");
+        switches.put(Settings.HIDE_FEED_MUSIC, "48.3.3:pq2");
+        switches.put(Settings.HIDE_FEED_ACTION_BAR, "48.3.3:n1g");
+        switches.put(Settings.HIDE_FEED_SURVEYS, "48.3.3:gwf");
         for (BooleanSetting setting : switches.keySet()) {
             Coverage coverage = TABLE.get(setting.key);
             assertNotNull(setting.key, coverage);

@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Set;
 
 import app.morphe.extension.hushthreads.ads.FeedAds;
+import app.morphe.extension.hushthreads.ads.FeedTrends;
 import app.morphe.extension.hushthreads.ads.ShadowFeedAds;
 import app.morphe.extension.hushthreads.comments.CommentFilter;
 import app.morphe.extension.hushthreads.comments.CommentSettings;
@@ -47,14 +48,19 @@ import app.morphe.extension.hushthreads.feed.ReturnRefresh;
 import app.morphe.extension.hushthreads.feed.SwipeToSearch;
 import app.morphe.extension.hushthreads.feed.VideoAutoplay;
 import app.morphe.extension.hushthreads.feed.VideoLooping;
+import app.morphe.extension.hushthreads.metaai.MetaAi;
 import app.morphe.extension.hushthreads.misc.Analytics;
 import app.morphe.extension.hushthreads.misc.ExternalBrowser;
 import app.morphe.extension.hushthreads.misc.LinkCleaner;
 import app.morphe.extension.hushthreads.misc.PhotoMetadata;
 import app.morphe.extension.hushthreads.misc.PhotoMetadataForTests;
 import app.morphe.extension.hushthreads.misc.ScreenshotDetection;
+import app.morphe.extension.hushthreads.misc.SeenReceipts;
 import app.morphe.extension.hushthreads.misc.SimRegion;
+import app.morphe.extension.hushthreads.misc.TypingStatus;
+import app.morphe.extension.hushthreads.notifications.ActivitySuggestions;
 import app.morphe.extension.hushthreads.notifications.NotificationPrompts;
+import app.morphe.extension.hushthreads.notifications.ShadowActivitySuggestions;
 import app.morphe.extension.hushthreads.profile.GhostPostBubbles;
 import app.morphe.extension.hushthreads.profile.InstagramButton;
 import app.morphe.extension.hushthreads.profile.ProfilePictureForTests;
@@ -62,6 +68,8 @@ import app.morphe.extension.hushthreads.profile.ProfileSuggestions;
 import app.morphe.extension.hushthreads.search.RecentSearches;
 import app.morphe.extension.hushthreads.search.SearchSuggestions;
 import app.morphe.extension.hushthreads.share.CreateGroupButton;
+import app.morphe.extension.hushthreads.share.ShadowShareSuggestions;
+import app.morphe.extension.hushthreads.share.ShareSuggestions;
 import app.morphe.extension.hushthreads.tabs.ActivityBadgeForTests;
 import app.morphe.extension.hushthreads.tabs.FloatingTabBar;
 import app.morphe.extension.hushthreads.theme.CustomFontForTests;
@@ -82,8 +90,10 @@ import app.morphe.extension.shared.settings.PauseForTests;
  * without a probe here fails the first test.
  */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 30, shadows = {ShadowFeedAds.class, ShadowFeedAds.Status.class},
-        instrumentedPackages = "app.morphe.extension.hushthreads.ads")
+@Config(sdk = 30, shadows = {ShadowFeedAds.class, ShadowFeedAds.Status.class, ShadowActivitySuggestions.class,
+        ShadowShareSuggestions.class},
+        instrumentedPackages = {"app.morphe.extension.hushthreads.ads",
+                "app.morphe.extension.hushthreads.notifications", "app.morphe.extension.hushthreads.share"})
 public class PausedHooksTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
@@ -121,7 +131,31 @@ public class PausedHooksTest {
         ShadowFeedAds.Status.ads = true;
         ShadowFeedAds.Status.suggestions = true;
         ShadowFeedAds.Status.liveChats = true;
+        ShadowFeedAds.Status.reposts = true;
+        ShadowFeedAds.Status.aiLabeled = true;
+        ShadowFeedAds.Status.words = true;
+        ShadowFeedAds.Status.trends = true;
         Map<PatchFamily, List<Probe>> probes = new EnumMap<>(PatchFamily.class);
+        // A feed page with a post holding a listed domain comes back without that post.
+        probes.put(PatchFamily.FILTER_FEED_POSTS, Collections.singletonList(() -> {
+            CommentSettings.FILTER_COMMENT_PATTERNS.save("shopee.vn");
+            try {
+                List<Object> page = Arrays.asList("a post", "Buy it at shopee.vn/abc", "another post");
+                return FeedAds.filter(page).size() != page.size();
+            } finally {
+                CommentSettings.FILTER_COMMENT_PATTERNS.resetToDefault();
+            }
+        }));
+        // A feed page with a repost in it comes back without the repost.
+        probes.put(PatchFamily.HIDE_REPOSTS, Collections.singletonList(() -> {
+            List<Object> page = Arrays.asList("a post", new ShadowFeedAds.Repost("an account"), "another post");
+            return FeedAds.filter(page).size() != page.size();
+        }));
+        // A feed page with an AI-labeled post in it comes back without the post.
+        probes.put(PatchFamily.HIDE_AI_LABELED_POSTS, Collections.singletonList(() -> {
+            List<Object> page = Arrays.asList("a post", new ShadowFeedAds.AiPost("AI info", null), "another post");
+            return FeedAds.filter(page).size() != page.size();
+        }));
         // A feed page with a sponsored post in it comes back without the post.
         probes.put(PatchFamily.HIDE_ADS, Collections.singletonList(() -> {
             List<Object> page = Arrays.asList("a post", ShadowFeedAds.AD, "another post");
@@ -138,6 +172,19 @@ public class PausedHooksTest {
                 () -> !ProfileSuggestions.showRow(),
                 () -> !SearchSuggestions.showCarousel(),
                 () -> SuggestedThreads.relatedThreads(Collections.singletonList("a related thread")).isEmpty()));
+        // A feed page loses its trending topic card, the ticker's fetch hears its server switch is
+        // off, and the welcome card isn't asked for.
+        probes.put(PatchFamily.HIDE_TRENDS, Arrays.asList(
+                () -> {
+                    List<Object> page = Arrays.asList("a post", ShadowFeedAds.TRENDING, "another post");
+                    return FeedAds.filter(page).size() != page.size();
+                },
+                () -> !FeedTrends.ticker(1),
+                () -> !FeedTrends.welcomeCard()));
+        // An account to follow comes out of the list Threads read for Activity.
+        probes.put(PatchFamily.HIDE_ACTIVITY_SUGGESTIONS, Collections.singletonList(() -> ActivitySuggestions.entries(
+                Collections.singletonList(new ShadowActivitySuggestions.Entry("text_post_app_people_you_may_follow")))
+                .isEmpty()));
         // Each of Threads' return checks, straight after its screens were hidden, keeps the feed.
         probes.put(PatchFamily.RETURN_REFRESH, Arrays.asList(
                 () -> {
@@ -175,11 +222,23 @@ public class PausedHooksTest {
                     return !shared.equals(LinkCleaner.postLink(shared, "zuck", "C8abc"));
                 },
                 () -> {
+                    // The same in a link that stays inside Meta's apps.
+                    String shared = "https://www.threads.com/share/BAXudaEdTE/";
+                    return !shared.equals(LinkCleaner.inAppLink(shared, "zuck", "C8abc"));
+                },
+                () -> {
                     // A share coroutine's post waits in the extension for its link.
                     Object coroutine = new Object();
                     Object post = new Object();
                     LinkCleaner.rememberPost(coroutine, post);
                     return LinkCleaner.rememberedPost(coroutine) == post;
+                },
+                () -> {
+                    // A post opened in an Instagram story, whose ID waited in the extension for its link.
+                    String shared = "https://www.threads.com/share/BAXudaEdTE/";
+                    Object coroutine = new Object();
+                    LinkCleaner.rememberPost(coroutine, "4055147588488597719");
+                    return !shared.equals(LinkCleaner.storyLink(shared, coroutine));
                 }));
         // A tapped web link goes to the phone's browser instead of Threads' own.
         probes.put(PatchFamily.EXTERNAL_BROWSER, Collections.singletonList(
@@ -216,6 +275,9 @@ public class PausedHooksTest {
         probes.put(PatchFamily.HIDE_INSTAGRAM_BUTTON, Collections.singletonList(() -> !InstagramButton.show(true)));
         // A share sheet bar Threads would draw with Create group is drawn without it.
         probes.put(PatchFamily.HIDE_CREATE_GROUP_BUTTON, Collections.singletonList(() -> !CreateGroupButton.show(true)));
+        // A person Threads suggests is left out of the share sheet's list.
+        probes.put(PatchFamily.HIDE_SHARE_SUGGESTIONS, Collections.singletonList(() -> !ShareSuggestions.people(
+                Collections.singletonList(new ShadowShareSuggestions.Person())).iterator().hasNext()));
         // A dot Threads would draw on the Activity tab isn't drawn.
         probes.put(PatchFamily.HIDE_ACTIVITY_BADGE, Collections.singletonList(ActivityBadgeForTests::hidesTheActivityDot));
         // A "Turn on notifications" prompt Threads would show, in Activity or as a promotion, is held back.
@@ -232,6 +294,12 @@ public class PausedHooksTest {
             List<Object> page = Arrays.asList("a post", LiveChatUnit.LIVE_CHAT_IN_FEED_UNIT, "another post");
             return FeedAds.filter(page).size() != page.size();
         }));
+        // Ask Meta AI in search results, a Meta AI search suggestion and the post menu's Ask Meta AI
+        // row, each of which Threads would show, are held back.
+        probes.put(PatchFamily.HIDE_META_AI, Arrays.asList(
+                () -> MetaAi.hides("search results"),
+                () -> MetaAi.hidesSuggestion("MetaAiSuggestion-what is threads"),
+                () -> !MetaAi.menuRow(1)));
         // A ghost post bubble Threads would show, on a profile or in the feed's row, isn't shown.
         probes.put(PatchFamily.HIDE_GHOST_POST_BUBBLES, Arrays.asList(
                 () -> !GhostPostBubbles.showOnProfile(true), () -> !GhostPostBubbles.showTray(true)));
@@ -252,8 +320,14 @@ public class PausedHooksTest {
                         || !"Nov 14, 2023".equals(PostTime.older("Nov 14, 2023")),
                 () -> PostTime.exact(RuntimeEnvironment.getApplication(), java.lang.System.currentTimeMillis() / 1000d - 3600) != null
                         || !"1h".equals(PostTime.recent("1h"))));
-        // A search result you open stays out of Recent, on the phone and on Meta's side.
-        probes.put(PatchFamily.DONT_SAVE_RECENT_SEARCHES, Collections.singletonList(() -> !RecentSearches.keep()));
+        // A search result you open stays out of Recent, on the phone and on Meta's side, and the
+        // phone's list isn't swapped for the servers'.
+        probes.put(PatchFamily.DONT_SAVE_RECENT_SEARCHES, Arrays.asList(
+                () -> !RecentSearches.keep(), () -> !RecentSearches.allowSync()));
+        // A chat isn't told you started typing.
+        probes.put(PatchFamily.HIDE_TYPING, Collections.singletonList(() -> TypingStatus.hold(1)));
+        // A chat's seen receipt stays home.
+        probes.put(PatchFamily.HIDE_SEEN, Collections.singletonList(() -> SeenReceipts.hold()));
         // A reply carrying a listed domain is taken out of the list Threads would parse.
         probes.put(PatchFamily.FILTER_COMMENTS, Collections.singletonList(() -> {
             CommentSettings.FILTER_COMMENT_PATTERNS.save("shopee.vn");

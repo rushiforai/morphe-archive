@@ -90,8 +90,8 @@ class Failure:
     def via(self):
         if self.root == self.name:
             return ""
-        # Patches without a name (shared helpers) show up as "BytecodePatch@1234".
-        return " (in a shared patch)" if re.fullmatch(r"\w*Patch@\d+", self.root) else f" (in {self.root})"
+        # Patches without a name (shared helpers) show up as "<file>.<property>": TwitchHermesPatch.twitchHermesPatch.
+        return f" (in {self.root})"
 
 
 def classify(messages):
@@ -109,11 +109,9 @@ def classify(messages):
 
 
 def failures(result):
-    found = []
-    for entry in result.get("failedPatches", []):
-        patch = entry.get("patch")
-        name = patch.get("name") if isinstance(patch, dict) else entry.get("name") or str(patch)
-        found.append(Failure(name, entry.get("reason") or entry.get("exception") or ""))
+    # Morphe Desktop's FailedPatch(name, error). Not read with get(): when the format changes, stop here instead of
+    # listing failures without a message.
+    found = [Failure(entry["name"], entry["error"]) for entry in result["failedPatches"]]
     # "failed previously" carries no message: take it from a failure that reached the same root first.
     known = {f.root: (f.cause, f.message) for f in found if f.message}
     for failure in found:
@@ -305,7 +303,7 @@ def patch_report(app, version, result, expected=None, pinned_sha=None, new_sha=N
                 "ran. See patch.log."], ("FAIL", "Morphe wrote no result file")
     lines, broken = [], False
     failed = failures(result)
-    applied = len(result.get("appliedPatches", []))
+    applied = len(result["appliedPatches"])
     tried = applied + len(failed)
     headline = f"{applied} of {tried} patches applied, {len(failed)} failed"
     lines.append(f"{app} {version}: {headline}")
@@ -314,10 +312,11 @@ def patch_report(app, version, result, expected=None, pinned_sha=None, new_sha=N
         headline += f", but the bundle has {expected} for {app}"
         lines.append(f"  the bundle has {expected} patches for {app} and Morphe tried {tried}: the others weren't "
                      "enabled or weren't reached, so this run says nothing about them (see patch.log)")
-    steps = [s.get("step") for s in result.get("patchingSteps", []) if not s.get("success")]
-    if steps:
+    # A failed patch fails the PATCHING step too: that one is listed below.
+    steps = [s for s in result["stepResults"] if not s["success"] and not (failed and s["step"] == "PATCHING")]
+    for step in steps:
         broken = True
-        lines.append(f"  failed steps: {', '.join(steps)}")
+        lines.append(f"  failed step: {step['step']}" + (f": {shorten(step['error'])}" if step.get("error") else ""))
     if pinned_sha and new_sha and pinned_sha != new_sha:
         lines.append(f"  the bundle changed: Hermes.kt pins {pinned_sha[:12]}..., {version} has {new_sha[:12]}...")
     by_cause = defaultdict(list)

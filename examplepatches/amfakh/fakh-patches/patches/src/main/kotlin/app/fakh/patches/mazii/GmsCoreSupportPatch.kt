@@ -8,6 +8,7 @@ package app.fakh.patches.mazii
 import app.fakh.patches.mazii.shared.Constants.COMPATIBILITY_MAZII
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
+import app.fakh.patches.shared.offOnMount
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
@@ -42,6 +43,7 @@ val gmsCoreSupportPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_MAZII)
     category("Feature")
+    availability(offOnMount)
     extendWith("extensions/extension.mpe")
     dependsOn(gmsCoreSupportResourcePatch(MAZII_PACKAGE, MAZII_SIGNATURE))
 

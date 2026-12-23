@@ -1,3 +1,42 @@
+## [1.12.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.11.0...v1.12.0) (2026-12-22)
+
+### ✨ New Features
+
+* **fing:** support 12.13.7 ([608b3c2](https://github.com/NotknownnA/KnownnPatches/commit/608b3c29b5c403c0a42a90a6d4140c6758d9bee4))
+* release Fing 12.13.7 support ([7a937a7](https://github.com/NotknownnA/KnownnPatches/commit/7a937a7c1c38c05b5520dcd78e366e1c2b39ae24))
+
+## [1.12.0-dev.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.11.0...v1.12.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* **fing:** support 12.13.7 ([608b3c2](https://github.com/NotknownnA/KnownnPatches/commit/608b3c29b5c403c0a42a90a6d4140c6758d9bee4))
+
+## [1.11.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.10.0...v1.11.0) (2026-12-22)
+
+### ✨ New Features
+
+* **batteryguru:** support 2.5.1.5 (Play 750 + community 752) ([6cdea32](https://github.com/NotknownnA/KnownnPatches/commit/6cdea320a85c528aa425b6125584592fe8bde1b5))
+* release Battery Guru 2.5.1.5 support (Play + community) ([a5a3b04](https://github.com/NotknownnA/KnownnPatches/commit/a5a3b042803ee189e37ecc60c62d212337a9d46c))
+
+## [1.11.0-dev.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.10.0...v1.11.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* **batteryguru:** support 2.5.1.5 (Play 750 + community 752) ([6cdea32](https://github.com/NotknownnA/KnownnPatches/commit/6cdea320a85c528aa425b6125584592fe8bde1b5))
+
+## [1.10.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.9.0...v1.10.0) (2026-12-22)
+
+### ✨ New Features
+
+* release Smart Launcher 6.6 build 033 support ([2f4c044](https://github.com/NotknownnA/KnownnPatches/commit/2f4c044667c8e57698ae8f261a2294eb2149efe1))
+* **smartlauncher:** support 6.6 build 033 ([f01a3ee](https://github.com/NotknownnA/KnownnPatches/commit/f01a3ee265c4b1175afe898d4eaa50a6ab1fe61a))
+
+## [1.10.0-dev.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.9.0...v1.10.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* **smartlauncher:** support 6.6 build 033 ([f01a3ee](https://github.com/NotknownnA/KnownnPatches/commit/f01a3ee265c4b1175afe898d4eaa50a6ab1fe61a))
+
 ## [1.9.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.8.0...v1.9.0) (2026-12-11)
 
 ### ✨ New Features

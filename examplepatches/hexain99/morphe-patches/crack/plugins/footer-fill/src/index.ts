@@ -10,7 +10,7 @@
 // one list. A character chat's socket gets the same event in a namespace that names characters, and
 // is skipped. The reply is stored with Crack's API client and shown through react-query's cache, as
 // the lore injector stores a corrected reply.
-import { useAi } from '../../ai/src/api.ts';
+import { getAi } from '../../ai/src/api.ts';
 import { showToast } from '../../lib/crack.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
 import { errorMessage, isRecord } from '../../lib/util.ts';
@@ -19,8 +19,9 @@ import {
   nativeCrackRequest,
   nativeShowMessage,
   toMessage,
-} from '../../lore-injector/src/platform/crack.ts';
-import { createFiller, featuresOf, PLUGIN, readSettings, type Settings } from './fill.ts';
+} from '../../lib/crack-chat.ts';
+import { createFiller, featuresOf, PLUGIN, readSettings } from './fill.ts';
+import type { Settings } from './fill.ts';
 import { migrations } from './migrations.ts';
 import { installSettingsUi } from './ui.tsx';
 
@@ -34,14 +35,16 @@ palace.plugin({
   name: 'Footer fill',
 
   init({ onCleanup, db, logger }) {
-    const ai = useAi();
+    const ai = getAi();
     const documents = pluginDocuments(db, migrations);
     let settings: Settings = readSettings({});
     let writing: Promise<unknown> = Promise.resolve();
     void documents
       .read('settings')
       .then((text) => {
-        if (text != null) settings = readSettings(JSON.parse(text));
+        if (text != null) {
+          settings = readSettings(JSON.parse(text));
+        }
       })
       .catch((error: unknown) => logger.error(`Cannot read the settings: ${errorMessage(error)}`));
 
@@ -76,24 +79,35 @@ palace.plugin({
       (exports) => {
         const Socket: unknown =
           isRecord(exports) || typeof exports === 'function'
-            ? Reflect.get(exports, 'Socket')
+            ? 'Socket' in exports && exports.Socket
             : undefined;
         const prototype: unknown = typeof Socket === 'function' ? Socket.prototype : undefined;
-        if (hooked || !isRecord(prototype) || typeof prototype.emitEvent !== 'function') return;
+        if (hooked || !isRecord(prototype) || typeof prototype.emitEvent !== 'function') {
+          return;
+        }
         const unhookReceived = palace.patcher.before(
           prototype,
           'emitEvent',
           function (this: unknown, args) {
-            const [event, payload] = Array.isArray(args[0]) ? (args[0] as unknown[]) : [];
-            if (event !== REPLY_FINISHED || !isRecord(payload) || !isRecord(payload.data)) return;
-            if (payload.result != null && payload.result !== 'success') return;
-            if (payload.data.isContinuallyGeneratable !== true) return;
-            if (isRecord(this) && typeof this.nsp === 'string' && /character/i.test(this.nsp))
+            const [event, payload] = Array.isArray(args[0]) ? (args[0] as Array<unknown>) : [];
+            if (event !== REPLY_FINISHED || !isRecord(payload) || !isRecord(payload.data)) {
               return;
+            }
+            if (payload.result != null && payload.result !== 'success') {
+              return;
+            }
+            if (payload.data.isContinuallyGeneratable !== true) {
+              return;
+            }
+            if (isRecord(this) && typeof this.nsp === 'string' && /character/i.test(this.nsp)) {
+              return;
+            }
             try {
               const reply = toMessage(payload.data);
               const chatId = chatIdOf(payload.data);
-              if (reply && chatId) filler.onReply(chatId, reply);
+              if (reply && chatId) {
+                filler.onReply(chatId, reply);
+              }
             } catch (error) {
               logger.warn(`Handling a finished reply failed: ${errorMessage(error)}`);
             }

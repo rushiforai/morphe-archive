@@ -17,6 +17,7 @@ import app.hushtelegram.extension.shared.settings.PauseForTests;
 import app.hushtelegram.extension.telegram.settings.PatchFamily;
 import app.hushtelegram.extension.telegram.settings.PatchFamilyForTests;
 import app.hushtelegram.extension.telegram.settings.Settings;
+import app.hushtelegram.extension.telegram.settings.SettingsLockForTests;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -112,6 +113,7 @@ public class PickedFiltersTest {
         PauseForTests.resume();
         Settings.HIDE_PICKED.resetToDefault();
         Settings.PICKED_FILTERS.resetToDefault();
+        SettingsLockForTests.forget();
         Settings.MESSAGE_MENU_HIDE.resetToDefault();
         PatchFamilyForTests.resetCapabilities();
         Menu.selected = null;
@@ -299,6 +301,15 @@ public class PickedFiltersTest {
         assertTrue(report(), report().contains("picked sticker or source left out 2"));
     }
 
+    @Test public void whileSettingsAreLockedNothingIsAddedAndTheMessageStays() throws Exception {
+        assertTrue(SettingsLockForTests.lock());
+        choose(sticker(7, GROUP, STICKER, PACK, "x"), MessageMenuTools.HIDE_MEDIA);
+        assertEquals("", Settings.PICKED_FILTERS.savedValue());
+        assertTrue(Hidden.vanished.isEmpty());
+        String said = ShadowToast.getTextOfLatestToast();
+        assertTrue(said, said.startsWith("Settings are locked."));
+    }
+
     @Test public void hidingAPackGifPhotoOrSourceLeavesOutWhatMatches() throws Exception {
         choose(sticker(7, GROUP, STICKER, PACK, "x"), MessageMenuTools.HIDE_PACK);
         assertEquals(HiddenMessages.HIDDEN, type(sticker(20, CHANNEL, STICKER + 1, PACK, "y")));
@@ -445,5 +456,15 @@ public class PickedFiltersTest {
         if (line.length() > 0) lines.add(line.toString());
         assertTrue(language + ": " + text, lines.size() <= 2);
         for (String each : lines) assertTrue(language + ": " + each, each.length() <= 28);
+    }
+
+    /** The list can be gone through while paused, and taking one off it keeps the rest. */
+    @Test public void theListIsReadAndEditedWhilePaused() {
+        String kept = "g\t" + GIF + "\tDancing";
+        Settings.PICKED_FILTERS.save("s\t" + STICKER + "\tCat\n" + kept);
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        assertEquals(2, PickedFilters.list().entries.size());
+        PickedFilters.remove(PickedFilters.list().entries.get(0));
+        assertEquals(kept, Settings.PICKED_FILTERS.savedValue());
     }
 }

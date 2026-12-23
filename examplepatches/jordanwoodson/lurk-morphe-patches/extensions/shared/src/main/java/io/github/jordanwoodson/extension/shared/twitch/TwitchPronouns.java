@@ -12,18 +12,16 @@ import android.util.JsonReader;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -52,26 +50,23 @@ final class TwitchPronouns {
             return size() > MAX_USERS;
         }
     };
-    /** Logins being looked up. Guarded by LOCK. */
-    private static final Set<String> PENDING = new HashSet<>();
     private static final ThreadPoolExecutor LOOKUPS = new ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS,
             new LinkedBlockingQueue<>(MAX_WAITING), runnable -> {
-                Thread thread = new Thread(runnable, "lurk-pronouns");
+                Thread thread = new Thread(Guarded.task("pronouns", runnable), "lurk-pronouns");
                 thread.setDaemon(true);
                 return thread;
             });
     private static volatile long lastRequest;
+    /** Logins being looked up, and who asked. Guarded by LOCK. */
     private static final Map<String,TwitchThirdParty.Demand> DEMAND = new HashMap<>();
     private static TwitchThirdParty.Demand namesDemand;
     private static final Map<String,TwitchThirdParty.Demand> IMAGE_DEMAND = new HashMap<>();
 
     /** Pronoun ID -> { subject, object, "singular" or "" }, loaded once from /v1/pronouns. */
     private static volatile Map<String, String[]> names;
-    private static final AtomicBoolean NAMES_LOADING = new AtomicBoolean();
     private static volatile long namesRetryAt;
     /** Badge label ("he/him") -> PNG data URI. */
     private static final ConcurrentHashMap<String, String> IMAGES = new ConcurrentHashMap<>();
-    private static final Set<String> IMAGES_PENDING = ConcurrentHashMap.newKeySet();
 
     static {
         LOOKUPS.allowCoreThreadTimeOut(true);
@@ -113,7 +108,7 @@ final class TwitchPronouns {
             if (entry == null || entry.expires < SystemClock.elapsedRealtime()) {
                 TwitchThirdParty.Demand demand = DEMAND.get(key);
                 if (demand == null) {
-                    demand = new TwitchThirdParty.Demand(); DEMAND.put(key,demand); PENDING.add(key); scheduled = demand;
+                    demand = new TwitchThirdParty.Demand(); DEMAND.put(key,demand); scheduled = demand;
                 }
                 demand.add(wanted);
             }
@@ -135,9 +130,9 @@ final class TwitchPronouns {
                 if (pending != null) pending.add(wanted);
                 else {
                     TwitchThirdParty.Demand demand = new TwitchThirdParty.Demand(); demand.add(wanted);
-                    IMAGE_DEMAND.put(label,demand); IMAGES_PENDING.add(label);
+                    IMAGE_DEMAND.put(label,demand);
                     TwitchThirdParty.run("pronoun badge", () -> Settings.isEnabled(TwitchBadges.KEY_PRONOUNS) && demand.getAsBoolean(),
-                        () -> image(label), () -> { synchronized (IMAGE_DEMAND) { IMAGE_DEMAND.remove(label);IMAGES_PENDING.remove(label); } });
+                        () -> image(label), () -> { synchronized (IMAGE_DEMAND) { IMAGE_DEMAND.remove(label); } });
                 }
             }
             return null;
@@ -160,7 +155,7 @@ final class TwitchPronouns {
         } catch (RejectedExecutionException e) {
             // Too many waiting: drop it. The chatter's next line asks again.
             synchronized (LOCK) {
-                PENDING.remove(login); DEMAND.remove(login);
+                DEMAND.remove(login);
             }
         }
     }
@@ -172,7 +167,7 @@ final class TwitchPronouns {
             long wait = lastRequest + MIN_GAP_MS - SystemClock.elapsedRealtime();
             if (wait > 0) Thread.sleep(wait);
             if (!Settings.isEnabled(TwitchBadges.KEY_PRONOUNS) || !demand.getAsBoolean()) {
-                synchronized (LOCK) { PENDING.remove(login); DEMAND.remove(login); }
+                synchronized (LOCK) { DEMAND.remove(login); }
                 return;
             }
             lastRequest = SystemClock.elapsedRealtime();
@@ -189,7 +184,7 @@ final class TwitchPronouns {
             if (entry.primary != null && names == null) entry.waitingForNames = demand;
             USERS.put(login, entry);
             TwitchThirdParty.catalogChanged();
-            PENDING.remove(login); DEMAND.remove(login);
+            DEMAND.remove(login);
         }
         Map<String, String[]> list = names;
         if (Settings.isEnabled(TwitchBadges.KEY_PRONOUNS) && demand.getAsBoolean() && entry.primary != null && list != null) {
@@ -219,7 +214,6 @@ final class TwitchPronouns {
         if (namesDemand != null) { namesDemand.add(wanted); return null; }
         namesDemand = new TwitchThirdParty.Demand(); namesDemand.add(wanted);
         TwitchThirdParty.Demand demand = namesDemand;
-        NAMES_LOADING.set(true);
         TwitchThirdParty.run("pronoun list", () -> Settings.isEnabled(TwitchBadges.KEY_PRONOUNS) && demand.getAsBoolean(), () -> {
             try {
                 names = TwitchThirdParty.getJson(API + "pronouns", TwitchPronouns::parseNames, null);
@@ -233,7 +227,7 @@ final class TwitchPronouns {
                 namesRetryAt = SystemClock.elapsedRealtime() + LIST_RETRY_MS;
                 Logger.d("badges: pronoun list unavailable: " + e);
             }
-        }, () -> { synchronized (TwitchPronouns.class) { namesDemand = null; NAMES_LOADING.set(false); } });
+        }, () -> { synchronized (TwitchPronouns.class) { namesDemand = null; } });
         return null;
     }
 

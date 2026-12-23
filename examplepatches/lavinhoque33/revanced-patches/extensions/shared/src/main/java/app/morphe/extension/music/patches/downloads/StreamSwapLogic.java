@@ -106,6 +106,24 @@ final class StreamSwapLogic {
         return withDirectStreams(online, streaming, false);
     }
 
+    /**
+     * Only a distinct, committed song with its own verified format can replace a video's soundtrack.
+     * Compare the two audio streams, not rounded player lengths. Allow codec padding, not another edit.
+     */
+    @Nullable
+    static Format songAudio(String songId, String videoId, RawAudioFiles.Entry raw, PlayerResponse song,
+                            Format soundtrack) {
+        var details = song.getVideoDetails();
+        if (videoId.equals(songId) || !songId.equals(details.getVideoId()) || details.getIsLiveContent()
+                || VideoPairingLogic.isVideoRowTypeCode(details.getMusicVideoType())) return null;
+
+        Format audio = VideoCopyLogic.adaptiveOf(song, raw.itag());
+        if (audio == null || mismatch(raw, audio, song) != null) return null;
+        long songMs = audio.getApproxDurationMs();
+        long videoMs = soundtrack.getApproxDurationMs();
+        return songMs > 0 && videoMs > 0 && Math.abs(songMs - videoMs) <= 100 ? audio : null;
+    }
+
     /** An exact video must describe the same cut. Its committed song may have a different timeline. */
     static boolean matchesPair(PlayerResponse response, String requestedId, String copyId, String songId,
                                long durationMs) {

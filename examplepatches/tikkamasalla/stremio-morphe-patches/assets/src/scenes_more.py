@@ -384,3 +384,109 @@ def spoilers():
 
 SCENES = {"borrowed-chapters": borrowed, "theme-matching": themes, "early-outro-guard": guard, "auto-pick": autopick,
           "track-memory": tracks, "external-player": external, "spoiler-shield": spoilers}
+
+
+# ------------------------------------------------------------------ theme-song fingerprints
+def fingerprints():
+    sc = Scene(10, "Theme-song fingerprints", "slate", dur=8.0)
+    sc.cap("<b>1</b>  one small file per show, 4 to 25 KB", 0.15, 2.0)
+    sc.cap("<b>2</b>  the first seconds of the episode are heard", 2.0, 4.6)
+    sc.cap("<b>3</b>  one jump  ·  opening 00:08 to 01:38", 4.6, 7.5)
+    b = sc.body
+    rows = [("Harbour Lights", "6 KB", 611), ("The Long Winter", "12 KB", 612), ("Night Signal", "7 KB", 501),
+            ("Cold Meridian", "15 KB", 614), ("Paper Moons", "9 KB", 615)]
+    b.append('<div class="win" style="left:0;top:0;width:250px;height:330px">' + winbar("fingerprints", "4,015 shows"))
+    for i, (title, kb, ps) in enumerate(rows):
+        y = 42 + i * 57
+        hot = i == 2
+        if hot:
+            b.append('<div class="%s" style="position:absolute;left:8px;top:%dpx;width:234px;height:52px;border-radius:3px;'
+                     'box-shadow:inset 0 0 0 1.5px var(--acc);background:rgba(139,156,255,.08)"></div>' % (sc.fade(0.7, 7.5, 0.3), y - 6))
+        b.append('<div style="position:absolute;left:16px;top:%dpx;font-size:12.5px;font-weight:600;color:%s">%s</div>'
+                 % (y, "#f1f3f5" if hot else "#aab0b8", title))
+        b.append('<div class="mono" style="position:absolute;right:16px;top:%dpx;font-size:10.5px;color:#7d838d">%s</div>' % (y + 1, kb))
+        b.append('<img src="%s" style="position:absolute;left:16px;top:%dpx;width:218px;height:18px;image-rendering:pixelated;border-radius:2px;opacity:%s">'
+                 % (spectrogram_uri(46, 8, 40 + i, bands=[(0, 46, ps)], tint=(150, 164, 255) if hot else (120, 126, 136)), y + 22, "1" if hot else ".5"))
+    b.append('</div>')
+    # the episode's sound
+    ex, ew, ey, eh = 280, 536, 44, 118
+    cols, c0, ln = 200, 5, 60  # five minutes at 1.5 s a column; the opening runs 00:08 to 01:38
+    b.append('<div class="lbl" style="position:absolute;left:%dpx;top:4px">S1 E1  ·  first 5 minutes of sound</div>' % ex)
+    uri = spectrogram_uri(cols, 24, 33, bands=[(c0, ln, 501)], tint=(196, 202, 212))
+    b.append('<div style="position:absolute;left:%dpx;top:%dpx;width:%dpx;height:%dpx;background:#0a0a0c;border-radius:2px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)">'
+             '<img src="%s" style="width:100%%;height:100%%;image-rendering:pixelated;opacity:.92"></div>' % (ex, ey, ew, eh, uri))
+    cw = ew / cols
+    bx, bw = ex + c0 * cw, ln * cw
+    heard = sc.k([(0, "width:0px;opacity:0"), (2.0, "width:0px;opacity:1"), (4.4, "width:%.1fpx;opacity:1" % (0.14 * bw)),
+                  (4.7, "width:%.1fpx;opacity:1" % bw), (7.5, "width:%.1fpx;opacity:1" % bw), (7.9, "width:%.1fpx;opacity:0" % bw),
+                  (8, "width:0px;opacity:0")], ease="linear")
+    b.append('<div class="%s" style="position:absolute;left:%.1fpx;top:%dpx;height:%dpx;box-shadow:inset 0 0 0 1.5px var(--acc),0 0 24px rgba(139,156,255,.35);'
+             'background:rgba(139,156,255,.10)"></div>' % (heard, bx, ey - 6, eh + 12))
+    lock = sc.fade(4.7, 7.5, 0.3)
+    b.append('<div class="mono %s" style="position:absolute;left:%.1fpx;top:%dpx;font-size:10.5px;color:var(--acc)">song found in 4 s  ·  it ends at 01:38</div>'
+             % (lock, bx, ey - 24))
+    for k in range(6):
+        b.append('<div class="mono" style="position:absolute;left:%.1fpx;top:%dpx;font-size:9.5px;color:#5d636c;transform:translateX(%s)">0%d:00</div>'
+                 % (ex + ew * k / 5, ey + eh + 12, "-100%" if k == 5 else ("0" if k == 0 else "-50%"), k))
+    # playback
+    py = 238
+    f0, f1 = c0 / cols, (c0 + ln) / cols
+    b.append('<div class="lbl" style="position:absolute;left:%dpx;top:%dpx">Playback</div>' % (ex, py - 28))
+    keys = [(0, 0.0), (4.75, f0 + 0.012), (4.85, f1), (7.5, f1 + 0.03), (7.9, f1 + 0.03), (8, 0.0)]
+    played = [(t, "transform:scaleX(%.4f)" % f) for t, f in keys]
+    knob = [(t, "transform:translateX(%.1fpx)" % (ew * f)) for t, f in keys]
+    b.append(progress(sc, ex, py, ew, [(f0, f1, "var(--acc)")], played, knob))
+    for f, txt in ((f0, "00:08"), (f1, "01:38")):
+        b.append('<div class="mono" style="position:absolute;left:%.1fpx;top:%dpx;font-size:9.5px;color:#7d838d;transform:translateX(-50%%)">%s</div>'
+                 % (ex + ew * f, py + 14, txt))
+    b.append('<div class="mono %s" style="position:absolute;left:%.1fpx;top:%dpx;font-size:10.5px;color:#fff;background:#785AF6;border-radius:3px;padding:6px 10px">'
+             'opening skipped in one jump</div>' % (sc.fade(4.9, 7.5, 0.3, move=(0, 4)), ex + ew * f1 + 18, py + 34))
+    return sc
+
+
+# ------------------------------------------------------------------ credits from on-screen text
+def credits_text():
+    sc = Scene(11, "Credits from on-screen text", "gold", dur=8.0)
+    sc.cap("<b>1</b>  the last minutes are checked for text", 0.15, 2.2)
+    sc.cap("<b>2</b>  credit lines found and read", 2.2, 4.8)
+    sc.cap("<b>3</b>  credits start 42:46  ·  skipped", 4.8, 7.5)
+    b = sc.body
+    pw = 470
+    lines = [("Directed by", "ALEX MORAN"), ("Casting by", "J. RIVERA"), ("Co-Producer", "S. LINDQVIST")]
+    inner = '<div style="position:absolute;inset:0;background:rgba(0,0,0,.58)"></div>'
+    for i, (role, name) in enumerate(lines):
+        y = 62 + i * 60
+        inner += ('<div class="%s" style="position:absolute;left:0;right:0;top:%dpx;text-align:center">'
+                  '<div style="font-size:10px;letter-spacing:.16em;color:rgba(255,255,255,.72);text-transform:uppercase">%s</div>'
+                  '<div style="font-size:15px;font-weight:600;letter-spacing:.09em;color:#fff;margin-top:6px">%s</div></div>'
+                  % (sc.fade(0.8 + 0.15 * i, 7.5, 0.4), y, role, name))
+        inner += ('<div class="%s" style="position:absolute;left:%dpx;top:%dpx;width:190px;height:46px;border-radius:2px;'
+                  'box-shadow:inset 0 0 0 1.5px var(--acc);background:rgba(227,179,65,.07)"></div>'
+                  % (sc.fade(2.4 + 0.5 * i, 7.5, 0.25), (pw - 190) // 2, y - 7))
+    b.append(player(0, 0, pw, 5, "Night Signal", "S1 E4  ·  42:46", inner=inner))
+    # what was read
+    rx, rw = 500, 316
+    b.append('<div class="win" style="left:%dpx;top:0;width:%dpx;height:196px">' % (rx, rw) + winbar("text read", "3 lines"))
+    for i, (role, name) in enumerate(lines):
+        y = 46 + i * 48
+        b.append('<div class="%s"><div class="mono" style="position:absolute;left:16px;top:%dpx;font-size:11.5px;color:#f1f3f5">%s</div>'
+                 '<div class="mono" style="position:absolute;left:16px;top:%dpx;font-size:10.5px;color:#7d838d">%s</div>'
+                 '<div class="mono" style="position:absolute;right:16px;top:%dpx;font-size:10.5px;color:var(--acc)">credit line</div></div>'
+                 % (sc.fade(2.6 + 0.5 * i, 7.5, 0.3, move=(6, 0)), y, role, y + 17, name, y + 2))
+    b.append('</div>')
+    # the end of the episode
+    py = 246
+    fc = 0.45
+    b.append('<div class="lbl" style="position:absolute;left:%dpx;top:%dpx">Last 2 minutes</div>' % (rx, py - 28))
+    keys = [(0, 0.18), (5.0, fc), (5.1, 1.0), (7.5, 1.0), (7.9, 1.0), (8, 0.18)]
+    played = [(t, "transform:scaleX(%.4f)" % f) for t, f in keys]
+    knob = [(t, "transform:translateX(%.1fpx)" % (rw * f)) for t, f in keys]
+    b.append(progress(sc, rx, py, rw, [(fc, 1.0, "var(--acc)")], played, knob))
+    b.append('<div class="mono %s" style="position:absolute;left:%.1fpx;top:%dpx;font-size:9.5px;color:var(--acc);transform:translateX(-50%%)">credits 42:46</div>'
+             % (sc.fade(4.2, 7.5, 0.3), rx + rw * fc, py + 14))
+    b.append('<div class="mono %s" style="position:absolute;right:0;top:%dpx;font-size:10.5px;color:#fff;background:#785AF6;border-radius:3px;padding:6px 10px">'
+             'credits skipped</div>' % (sc.fade(5.1, 7.5, 0.3, move=(0, 4)), py + 36))
+    return sc
+
+
+SCENES.update({"theme-fingerprints": fingerprints, "credits-text": credits_text})

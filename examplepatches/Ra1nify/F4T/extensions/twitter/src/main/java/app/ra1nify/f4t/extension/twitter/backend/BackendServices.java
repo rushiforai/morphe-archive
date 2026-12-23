@@ -1,0 +1,446 @@
+package app.ra1nify.f4t.extension.twitter.backend;
+
+import app.ra1nify.f4t.extension.twitter.CommunityModel;
+import app.ra1nify.f4t.extension.twitter.ListModel;
+import app.ra1nify.f4t.extension.twitter.MessagesModel;
+import app.ra1nify.f4t.extension.twitter.TweetModel;
+import app.ra1nify.f4t.extension.twitter.UserModel;
+
+import java.io.File;
+import java.util.List;
+
+/**
+ * Domain service interfaces defining the strict boundary between the Harpy frontend shell
+ * and the underlying Twitter/X data adapter.
+ */
+public final class BackendServices {
+
+    private BackendServices() {
+    }
+
+    public enum TimelineKind {
+        HOME_FOR_YOU,
+        HOME_FOLLOWING,
+        BOOKMARKS,
+        NOTIFICATIONS_ALL,
+        NOTIFICATIONS_MENTIONS,
+        NOTIFICATIONS_PRIORITY,
+        NOTIFICATIONS_SUPER_FOLLOWERS,
+        USER_TWEETS,
+        USER_MEDIA,
+        USER_LIKES,
+        USER_SUPER_FOLLOWERS,
+        USER_REPLIES,
+        USER_REPOSTS,
+        USER_HIGHLIGHTS,
+        USER_ARTICLES,
+        LIST_TIMELINE,
+        COMMUNITIES_HOME,
+        COMMUNITIES_RANKED,
+        COMMUNITIES_EXPLORE,
+        COMMUNITY_DETAIL,
+        COMMUNITY_MEDIA,
+        COMMUNITY_SEARCH
+    }
+
+    public enum CommunityRankingMode {
+        RELEVANCE,
+        RECENCY,
+        LIKES
+    }
+
+    public enum CommunityTimeFilter {
+        ALL,
+        DAY,
+        WEEK,
+        MONTH,
+        YEAR
+    }
+
+    public enum SearchProduct {
+        TOP,
+        LATEST,
+        PEOPLE,
+        MEDIA
+    }
+
+    public enum ConnectionKind {
+        FOLLOWING,
+        FOLLOWERS,
+        FOLLOWERS_YOU_FOLLOW,
+        VERIFIED_FOLLOWERS,
+        SUBSCRIBERS,
+        SUBSCRIPTIONS
+    }
+
+    public interface TimelineService {
+        void fetchTimeline(TimelineKind kind, String targetId, String cursor,
+                           BackendTypes.Callback<BackendTypes.PageResult<TweetModel>> callback);
+
+        void fetchConversation(long tweetId, String cursor,
+                               BackendTypes.Callback<BackendTypes.PageResult<TweetModel>> callback);
+    }
+
+    public interface TweetService {
+        void setLiked(long tweetId, boolean liked, BackendTypes.Callback<Boolean> callback);
+
+        void setRetweeted(long tweetId, boolean retweeted, BackendTypes.Callback<Boolean> callback);
+
+        void setBookmarked(long tweetId, boolean bookmarked, BackendTypes.Callback<Boolean> callback);
+
+        void deleteTweet(long tweetId, BackendTypes.Callback<Boolean> callback);
+
+        void translateTweet(long tweetId, String destinationLang,
+                            BackendTypes.Callback<BackendTypes.TranslationResult> callback);
+
+        /** Translates free text (no tweet id) via the backend text-translation provider. */
+        void translateText(String text, String destinationLang,
+                           BackendTypes.Callback<BackendTypes.TranslationResult> callback);
+
+        void fetchReposters(long tweetId, String cursor,
+                            BackendTypes.Callback<BackendTypes.PageResult<UserModel>> callback);
+
+        void fetchLikers(long tweetId, String cursor,
+                         BackendTypes.Callback<BackendTypes.PageResult<UserModel>> callback);
+    }
+
+    public interface UserService {
+        void fetchByScreenName(String screenName, BackendTypes.Callback<UserModel> callback);
+
+        void fetchByUserId(String userId, BackendTypes.Callback<UserModel> callback);
+
+        void setFollowing(String userId, boolean follow, BackendTypes.Callback<Boolean> callback);
+
+        void setMuting(String userId, boolean mute, BackendTypes.Callback<Boolean> callback);
+
+        void setBlocking(String userId, boolean block, BackendTypes.Callback<Boolean> callback);
+
+        void fetchConnections(String screenName, ConnectionKind kind, String cursor,
+                              BackendTypes.Callback<BackendTypes.PageResult<UserModel>> callback);
+
+        void fetchBlockedUsers(String cursor,
+                               BackendTypes.Callback<BackendTypes.PageResult<UserModel>> callback);
+
+        void fetchMutedUsers(String cursor,
+                             BackendTypes.Callback<BackendTypes.PageResult<UserModel>> callback);
+
+        void fetchConnectionTabs(String screenName,
+                                 BackendTypes.Callback<List<BackendTypes.ConnectionTab>> callback);
+
+        void fetchAboutProfile(String screenName,
+                               BackendTypes.Callback<BackendTypes.AboutProfile> callback);
+
+        void fetchFollowRequests(String cursor,
+                                 BackendTypes.Callback<BackendTypes.PageResult<UserModel>> callback);
+
+        void acceptFollowRequest(String userId, BackendTypes.Callback<Boolean> callback);
+
+        void denyFollowRequest(String userId, BackendTypes.Callback<Boolean> callback);
+
+        void cancelFollowRequest(String userId, BackendTypes.Callback<Boolean> callback);
+
+        void fetchMutedKeywords(BackendTypes.Callback<List<BackendTypes.MutedKeyword>> callback);
+
+        void createMutedKeyword(String keyword, String muteSurfaces, String muteOptions,
+                                String duration, BackendTypes.Callback<Boolean> callback);
+
+        void updateMutedKeyword(String id, String muteSurfaces, String muteOptions,
+                                String validFrom, String duration,
+                                BackendTypes.Callback<Boolean> callback);
+
+        void deleteMutedKeyword(String id, BackendTypes.Callback<Boolean> callback);
+
+        void updateProfile(String name, String description, String location, String url,
+                           BackendTypes.Callback<Boolean> callback);
+
+        void updateProfileImage(java.io.File imageFile, BackendTypes.Callback<Boolean> callback);
+
+        void updateProfileBanner(java.io.File bannerFile, BackendTypes.Callback<Boolean> callback);
+
+        void removeProfileBanner(BackendTypes.Callback<Boolean> callback);
+    }
+
+    public interface SearchService {
+        void searchTweets(String query, SearchProduct product, String cursor,
+                          BackendTypes.Callback<BackendTypes.PageResult<TweetModel>> callback);
+
+        void searchUsers(String query, String cursor,
+                         BackendTypes.Callback<BackendTypes.PageResult<UserModel>> callback);
+
+        /** Searches the active user's bookmarks through the dedicated timeline. */
+        void searchBookmarks(String query, String cursor,
+                             BackendTypes.Callback<BackendTypes.PageResult<TweetModel>> callback);
+
+        /** Trends for a WOEID place (1 = worldwide). */
+        void fetchTrendsByWoeid(int woeid, BackendTypes.Callback<List<BackendTypes.TrendItem>> callback);
+
+        /** Loads the server-driven Explore tabs (label + backing timeline id). */
+        void fetchExploreTabs(BackendTypes.Callback<List<ExploreTypes.ExploreTab>> callback);
+
+        /** Loads one Explore tab timeline (tweets + trend entries + cursor). */
+        void fetchExploreTimeline(String timelineId, String cursor,
+                                  BackendTypes.Callback<ExploreTypes.ExploreFeed> callback);
+
+        void suggestTypeahead(String query, int count,
+                              BackendTypes.Callback<List<BackendTypes.SearchSuggestion>> callback);
+    }
+
+    public interface ListService {
+        void fetchListById(String listId, BackendTypes.Callback<ListModel> callback);
+
+        void fetchSubscribedLists(String cursor,
+                                  BackendTypes.Callback<BackendTypes.PageResult<ListModel>> callback);
+
+        void fetchListMembers(String listId, String cursor,
+                              BackendTypes.Callback<BackendTypes.PageResult<UserModel>> callback);
+
+        void fetchSubscribedListsForUser(String userId, String cursor,
+                                         BackendTypes.Callback<BackendTypes.PageResult<ListModel>> callback);
+
+        void fetchListManagement(String cursor,
+                                 BackendTypes.Callback<BackendTypes.PageResult<ListModel>> callback);
+
+        void fetchSuggestedLists(String cursor,
+                                 BackendTypes.Callback<BackendTypes.PageResult<ListModel>> callback);
+
+        void fetchListSubscribers(String listId, String cursor,
+                                  BackendTypes.Callback<BackendTypes.PageResult<UserModel>> callback);
+
+        void fetchListMemberships(String userId, String cursor,
+                                  BackendTypes.Callback<BackendTypes.PageResult<ListModel>> callback);
+
+        void createList(String name, String description, boolean isPrivate,
+                        BackendTypes.Callback<ListModel> callback);
+
+        void updateList(String listId, String name, String description, Boolean isPrivate,
+                        BackendTypes.Callback<Boolean> callback);
+
+        void deleteList(String listId, BackendTypes.Callback<Boolean> callback);
+
+        void addListMember(String listId, String userId, BackendTypes.Callback<Boolean> callback);
+
+        void removeListMember(String listId, String userId, BackendTypes.Callback<Boolean> callback);
+
+        void setListMuted(String listId, boolean muted, BackendTypes.Callback<Boolean> callback);
+
+        void setListSubscribed(String listId, boolean subscribed,
+                               BackendTypes.Callback<Boolean> callback);
+    }
+
+    public interface ComposeService {
+        void uploadMedia(File file, String mimeType, String mediaCategory, String altText,
+                         BackendTypes.UploadProgressListener progress,
+                         BackendTypes.Callback<BackendTypes.MediaUploadResult> callback);
+
+        void createPost(String text, long replyToTweetId, String quoteUrl, List<String> mediaIds,
+                        String cardUri, BackendTypes.Callback<Long> callback);
+
+        void createPostInCommunity(String text, long replyToTweetId, String quoteUrl,
+                                   List<String> mediaIds, String cardUri,
+                                   String communityId, boolean broadcastToFollowers,
+                                   BackendTypes.Callback<Long> callback);
+
+        void createPostEx(BackendTypes.ComposeRequest request,
+                          BackendTypes.Callback<Long> callback);
+
+        void createThread(List<BackendTypes.ComposeRequest> posts,
+                          BackendTypes.Callback<List<Long>> callback);
+
+        void fetchEditHistory(long tweetId,
+                              BackendTypes.Callback<List<TweetModel>> callback);
+
+        void fetchTrendingGifs(BackendTypes.Callback<List<BackendTypes.GifItem>> callback);
+
+        void searchGifs(String query,
+                        BackendTypes.Callback<List<BackendTypes.GifItem>> callback);
+
+        void searchPlaces(String query,
+                          BackendTypes.Callback<List<BackendTypes.PlaceItem>> callback);
+
+        void attachMediaMetadata(String mediaId, String altText,
+                                 List<String> sensitiveWarnings,
+                                 BackendTypes.Callback<Boolean> callback);
+
+        void createPollCard(List<String> choices, List<String> choiceImageMediaIds,
+                            int durationMinutes, BackendTypes.Callback<String> callback);
+
+        void fetchDraftPosts(BackendTypes.Callback<List<BackendTypes.DraftPostItem>> callback);
+
+        void createDraftPost(String text, long replyToTweetId, String quoteUrl,
+                             List<String> mediaIds, BackendTypes.Callback<String> callback);
+
+        void editDraftPost(String draftId, String text, long replyToTweetId, String quoteUrl,
+                           List<String> mediaIds, BackendTypes.Callback<Boolean> callback);
+
+        void deleteDraftPosts(List<String> ids, BackendTypes.Callback<Boolean> callback);
+
+        void fetchScheduledPosts(
+                BackendTypes.Callback<List<BackendTypes.ScheduledPostItem>> callback);
+
+        void createScheduledPost(String text, long replyToTweetId, String quoteUrl,
+                                 List<String> mediaIds, long executeAtMs,
+                                 BackendTypes.Callback<String> callback);
+
+        void editScheduledPost(String scheduledId, String text, long replyToTweetId,
+                               String quoteUrl, List<String> mediaIds, long executeAtMs,
+                               BackendTypes.Callback<Boolean> callback);
+
+        void deleteScheduledPost(String scheduledId, BackendTypes.Callback<Boolean> callback);
+    }
+
+    public interface ArticleService {
+        void fetchArticles(String lifecycle, String cursor, int count,
+                           BackendTypes.Callback<BackendTypes.PageResult<BackendTypes.ArticleEntityItem>> callback);
+
+        void fetchArticleById(String articleId,
+                              BackendTypes.Callback<BackendTypes.ArticleEntityItem> callback);
+
+        void createDraft(String title, List<String> blockTypes, List<String> blockTexts,
+                         String coverMediaId,
+                         BackendTypes.Callback<BackendTypes.ArticleEntityItem> callback);
+
+        void updateTitle(String articleId, String title,
+                         BackendTypes.Callback<Boolean> callback);
+
+        void updateContent(String articleId, List<String> blockTypes, List<String> blockTexts,
+                           BackendTypes.Callback<Boolean> callback);
+
+        void updateCoverMedia(String articleId, String coverMediaId,
+                              BackendTypes.Callback<Boolean> callback);
+
+        void publish(String articleId, String conversationControl, String tweetText,
+                     BackendTypes.Callback<String> callback);
+
+        void unpublish(String articleId, BackendTypes.Callback<Boolean> callback);
+
+        void deleteArticle(String articleId, BackendTypes.Callback<Boolean> callback);
+    }
+
+    public interface MediaService {
+        void downloadToFile(String url, File dest,
+                            BackendTypes.Callback<BackendTypes.BinaryDownloadResult> callback);
+
+        /**
+         * Blocking unsigned GET for public CDN assets (images). Background thread only;
+         * returns null on failure. All unsigned byte fetching goes through here so the
+         * UI shell never opens its own connections.
+         */
+        byte[] fetchBytesSync(String url);
+    }
+
+    public interface AccountSettingsService {
+        void fetchSettings(BackendTypes.Callback<BackendTypes.AccountSettings> callback);
+
+        void updateBooleanSetting(String key, boolean value,
+                                  BackendTypes.Callback<BackendTypes.AccountSettings> callback);
+
+        void updateStringSetting(String key, String value,
+                                 BackendTypes.Callback<BackendTypes.AccountSettings> callback);
+    }
+
+    public interface CommunityService {
+        void fetchJoined(String cursor,
+                         BackendTypes.Callback<BackendTypes.PageResult<CommunityModel>> callback);
+
+        void fetchById(String communityId, BackendTypes.Callback<CommunityModel> callback);
+
+        void fetchTimeline(String communityId, CommunityRankingMode ranking,
+                           CommunityTimeFilter timeFilter, String cursor,
+                           BackendTypes.Callback<BackendTypes.PageResult<TweetModel>> callback);
+
+        void fetchMedia(String communityId, String cursor,
+                        BackendTypes.Callback<BackendTypes.PageResult<TweetModel>> callback);
+
+        void searchCommunities(String query, String cursor,
+                               BackendTypes.Callback<BackendTypes.PageResult<CommunityModel>> callback);
+
+        void searchPosts(String communityId, String query, List<String> hashtags,
+                         CommunityRankingMode ranking, String cursor,
+                         BackendTypes.Callback<BackendTypes.PageResult<TweetModel>> callback);
+
+        void fetchTopics(BackendTypes.Callback<List<CommunityModel.Topic>> callback);
+
+        void fetchPopularByTopic(String topicId, String cursor,
+                                 BackendTypes.Callback<BackendTypes.PageResult<CommunityModel>> callback);
+
+        void join(String communityId, BackendTypes.Callback<CommunityModel> callback);
+
+        void leave(String communityId, BackendTypes.Callback<CommunityModel> callback);
+    }
+
+    public interface DmService {
+
+        interface ConversationsListener {
+            void onConversationsChanged(List<MessagesModel.Conversation> conversations);
+        }
+
+        boolean isReady();
+
+        void triggerSync();
+
+        /** Snapshot of currently loaded conversations (empty before first load). */
+        List<MessagesModel.Conversation> getConversations();
+
+        void addConversationsListener(ConversationsListener listener);
+
+        void removeConversationsListener(ConversationsListener listener);
+
+        void markRead(String conversationId);
+
+        void appendOptimisticMessage(String conversationId, MessagesModel.Message message);
+
+        MessagesModel.Conversation ensureConversation(MessagesModel.Conversation seed);
+
+        void clearConversations();
+
+        /** Loads older history strictly before {@code beforeTimestampMs} (ascending). */
+        void loadOlderMessages(android.content.Context context, String conversationId,
+                               long beforeTimestampMs,
+                               BackendTypes.Callback<List<MessagesModel.Message>> callback);
+
+        /** Keyset-paginated load strictly before {@code (beforeTimestampMs, beforeSequenceNumber)}. */
+        void loadOlderMessages(android.content.Context context, String conversationId,
+                               long beforeTimestampMs, long beforeSequenceNumber,
+                               BackendTypes.Callback<List<MessagesModel.Message>> callback);
+
+        /** Reloads conversations/messages from the host DM store and publishes them. */
+        void refresh(android.content.Context context);
+
+        String resolveUserId(android.content.Context context);
+
+        String canonicalOneToOneId(String myUserId, String peerUserId);
+
+        /** Downloads/decrypts an E2EE attachment; callback succeeds with the local path. */
+        void resolveEncryptedMedia(android.content.Context context, String conversationId,
+                                   MessagesModel.Message message, MessagesModel.Attachment attachment,
+                                   BackendTypes.Callback<String> callback);
+
+        void sendText(String conversationId, String text, BackendTypes.Callback<Boolean> callback);
+
+        void sendMedia(android.content.Context context, String conversationId,
+                       android.net.Uri uri, String mimeType, String caption,
+                       BackendTypes.Callback<Boolean> callback);
+
+        void markRead(String conversationId, long sequenceNumber);
+
+        /** Reads local XChat keypair/PIN/verified snapshot (no secret bytes exposed). */
+        void fetchSecurityStatus(android.content.Context context,
+                                 BackendTypes.Callback<MessagesModel.SecurityStatus> callback);
+
+        /** Attempts host Juicebox PIN / recovery-code key recovery (never logs secret input). */
+        void recoverKeyWithPin(String pin,
+                               BackendTypes.Callback<MessagesModel.KeyRecoveryResult> callback);
+
+        /** Loads 12x5-digit safety number blocks and verified flag for a 1:1 peer. */
+        void fetchSafetyNumber(android.content.Context context, String peerUserId,
+                               BackendTypes.Callback<MessagesModel.SafetyNumberResult> callback);
+
+        /** Persists and syncs a peer's verified flag via the host safety number handler. */
+        void setPeerVerified(String peerUserId, boolean verified,
+                             BackendTypes.Callback<Boolean> callback);
+
+        /** Starts a 1:1 audio or video call via the host calling navigator. */
+        void startCall(String conversationId, String peerUserId, boolean audioOnly,
+                       BackendTypes.Callback<Boolean> callback);
+    }
+}

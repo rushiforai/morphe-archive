@@ -7,8 +7,9 @@ file holds what is specific to this project.
 
 ## Related
 
-- Mor (`C:\Apps\Mor Asistant`): the desktop browser extension with the same features. This project follows it: Twitch
-  Morphed gives the same experience as Mor, except where Android does not need a feature.
+- Mor (`C:\Apps\Mor Asistant` on Windows, `~/Projects/Mor` on Fedora): the desktop browser extension with the
+  same features. This project follows it: Twitch Morphed gives the same experience as Mor, except where Android does
+  not need a feature.
 - Mor is never named in what users see: commit messages (they become the release notes and CHANGELOG), README,
   patch names and descriptions. Describe the change itself.
 - `ante.md` in this folder is the Ante spec; it follows the code (update and push it with every change).
@@ -26,12 +27,25 @@ file holds what is specific to this project.
 - Tests: `gradlew :extensions:twitch:testDebugUnitTest :patches:test`. Bundle: `gradlew buildAndroid`, run last (the
   test task rebuilds the bundle without the Android code); result `patches/build/libs/patches-<version>.mpp`.
 - Needs JDK 21, the Android SDK, and `GITHUB_ACTOR`/`GITHUB_TOKEN` with `read:packages`.
+- On Fedora: Temurin 21 (`/usr/lib/jvm/temurin-21-jdk`, set for Gradle in `~/.gradle/gradle.properties`), the SDK in
+  `~/Android/Sdk` (`local.properties`), `adb` from Fedora's android-tools. The token comes from gh:
+  `GITHUB_ACTOR=Overhypedcat GITHUB_TOKEN=$(gh auth token) ./gradlew ...`.
 - Releases are made by semantic-release in CI (`.releaserc`, `.github/workflows/release.yml`): a `feat:`/`fix:` push
   to `dev` makes a pre-release (`vX.Y.Z-dev.N`), to `main` a release. CI adds a `chore: Release ...` commit,
   so fetch and rebase before pushing.
 - To release: wait for every review, push `dev`, wait for its pre-release, then `git push origin origin/dev:main`.
   That push starts the release by itself. CI's own release commit starts no run, as GitHub ignores pushes made with
   the workflow's token, so it carries no `[skip ci]`: with it, the push to `main` would start none either.
+
+## Decisions
+
+- Blocked ads are never told in a toast: only by the label on the stream's video and the line under the Ad blocker
+  switch. With no video on screen (Home, audio only) nothing is shown, nor on the mini player.
+
+- What Twitch does by itself (Open on Following, Open streams in full screen) is on the Behaviour page; Interface only
+  hides things.
+- The Patch settings rows' icons are Twitch's own drawables, each unique on the Settings page and fitting its row
+  (`RowIcons`).
 
 ## Twitch's React Native screens
 
@@ -43,6 +57,17 @@ file holds what is specific to this project.
   by test id. React Native flushes its start-up buffer after the first script it runs, so the JS thread is held from
   the hook until the method's end (Twitch's bundle queued); without that, buffered calls could reach JS before the
   bundle registered its modules.
+
+- The player's rotate button is `TwitchScreenOrientationModule.toggle`. Home asks for upright (sensor portrait), the
+  stream's screen for USER; turned before that, the turn is undone. Turning makes Twitch's video view anew: a player
+  setting up its decoder then fails ("The surface has been released", shown as "Error #unknown"), so the full screen
+  start waits for the first picture. The mini player keeps the stream's test ids
+  (`theatre-screen`), almost as wide as the screen but a quarter of its height.
+- Just after a start (seen about 1.6 s after the switch to Following, for as long as the finger goes on), Twitch's
+  script answers every scroll event of Home's list with a `scrollTo` command to 0, not animated: that fought the
+  finger. `ui/HomeScroll` drops it; why Twitch sends it isn't known. To see it: swipe from 1 to 2 s after a cold start.
+- Home's tabs don't say which one is selected (`isSelected` is always false), and `DebugLog` writes only in Debug mode:
+  a missing line there proves nothing.
 
 ## The quality unlock's connections
 
@@ -67,6 +92,10 @@ file holds what is specific to this project.
   preview of ... goes on as the stream watched"); opened later or from another row, it loads anew.
 - Test ad: `adb shell setprop debug.twitchmorphed.fake_ad 3` marks the newest 3 segments of the watched stream as a
   stitched ad; `0` ends it. Logcat tag `TwitchMorphed`.
+- An unreleased build: `adb push` the `.mpp` to Download, Morphe Manager, Sources, Add, "Select patch source files", then
+  pick its version in the Twitch patch dialog. Remove the source and the file afterwards. A later build: push it under
+  the same name, then the source's own Update button. Installing takes one to three minutes; stopping the Manager meanwhile
+  cancels it, so wait for `lastUpdateTime` in `dumpsys package tv.twitch.android.app` to change.
 - Afterwards leave the phone at rest: home screen, Twitch and Morphe Manager force-stopped, and any setting changed for
   a test set back.
 - The unpatched Twitch APKMs sit in the root for patching on the PC; `*.apkm` is git-ignored.

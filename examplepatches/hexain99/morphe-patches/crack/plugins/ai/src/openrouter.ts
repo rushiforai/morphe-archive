@@ -5,7 +5,8 @@
 import { encode } from 'qss';
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { timeoutSignal } from '../../lib/timeout.ts';
-import { base64Url, type Crypto } from './antigravity.ts';
+import { base64Url } from './antigravity.ts';
+import type { Crypto } from './antigravity.ts';
 import { isRecord } from '../../lib/util.ts';
 
 /** The OpenRouter page to open, and the verifier that exchanging its code proves the sign-in with. */
@@ -34,8 +35,12 @@ export async function exchangeOpenRouterCode(
   signal?: AbortSignalLike | null,
 ): Promise<string> {
   const code = pasted.trim();
-  if (!code) throw new Error('인증 코드를 붙여넣을 것');
-  if (/\s/.test(code)) throw new Error('인증 코드가 아님');
+  if (!code) {
+    throw new Error('인증 코드를 붙여넣을 것');
+  }
+  if (/\s/.test(code)) {
+    throw new Error('인증 코드가 아님');
+  }
   const r = await fetch('https://openrouter.ai/api/v1/auth/keys', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -44,7 +49,7 @@ export async function exchangeOpenRouterCode(
       code_verifier: authorization.verifier,
       code_challenge_method: 'S256',
     }),
-    signal: timeoutSignal(30000, signal),
+    signal: timeoutSignal(30_000, signal),
   });
   const body = await r.text();
   let answer: unknown;
@@ -57,11 +62,14 @@ export async function exchangeOpenRouterCode(
         ? answer.error.message
         : body.slice(0, 200).replace(/\n/g, ' ');
     // OpenRouter answers a wrong or expired code with 400 or 403; the challenge method is always right.
-    if (r.status === 400 || r.status === 403)
+    if (r.status === 400 || r.status === 403) {
       throw new Error(`코드가 틀렸거나 만료됨 (10분). 로그인을 다시 시작할 것 (${said})`);
+    }
     throw new Error(`키 발급 실패 (HTTP ${r.status}) ${said}`);
   }
   const key = isRecord(answer) && typeof answer.key === 'string' ? answer.key.trim() : '';
-  if (!key) throw new Error('키 발급의 응답에 키가 없음');
+  if (!key) {
+    throw new Error('키 발급의 응답에 키가 없음');
+  }
   return key;
 }

@@ -1,0 +1,27 @@
+<resources>
+    <string name="x2_files">Local files</string>
+    <string name="x2_files_info">Manually export or restore encrypted X2 backups on this device.</string>
+    <string name="x2_local_backup">Local backup &amp; restore</string>
+    <string name="x2_backup_disconnected">Connect to your X2 hub to back up or restore settings.</string>
+    <string name="x2_backup_interrupted">The backup session ended. Check the hub before starting again.</string>
+    <string name="x2_backup_picker_error">Could not open a local document. Try a different file provider.</string>
+    <string name="x2_backup_scope">What the backup covers</string>
+    <string name="x2_backup_coverage">Includes IR, Bluetooth and RF devices, activities, learned keys, button order, power mode, inputs, macros and mappings. Excludes Wi-Fi commands, credentials, pairing, retry settings and unknown types. Bluetooth may need pairing again.</string>
+    <string name="x2_backup_local">Choose a folder on this device. The file picker requests local storage only, but the provider decides whether to honor that request.</string>
+    <string name="x2_backup_export">Export encrypted backup</string>
+    <string name="x2_backup_merge">Restore by merging</string>
+    <string name="x2_backup_review">Open a .x2backup file to compare it with the hub. Review each change and resolve conflicts before applying. Preview makes no changes. The hub is never reset.</string>
+    <string name="x2_backup_open">Open backup</string>
+    <string name="x2_backup_preview">Preview changes</string>
+    <string name="x2_backup_safety">Safety backup</string>
+    <string name="x2_backup_safety_info">Before applying changes, save the current hub settings to a new encrypted file. Choose a different file from the one you opened.</string>
+    <string name="x2_backup_destination">Choose safety backup location</string>
+    <string name="x2_backup_confirm">Save the safety backup, then apply the selected changes to the connected hub? Keep the hub connected until the merge finishes.</string>
+    <string name="x2_backup_apply">Save and apply changes</string>
+    <string name="x2_backup_unlock_info">Enter the passphrase used to encrypt this backup.</string>
+    <string name="x2_backup_password_info">Choose a strong passphrase for this file. Keep it safe. A lost passphrase cannot be recovered.</string>
+    <string name="x2_backup_password">Passphrase</string>
+    <string name="x2_backup_repeat">Confirm passphrase</string>
+    <string name="x2_backup_required">Enter a passphrase.</string>
+    <string name="x2_backup_mismatch">The passphrases do not match.</string>
+</resources>

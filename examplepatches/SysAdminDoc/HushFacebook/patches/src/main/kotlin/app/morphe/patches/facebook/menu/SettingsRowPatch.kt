@@ -61,7 +61,8 @@ val hushfacebookInTheMenuPatch = patch(
     description = "Adds a Hushfacebook settings row to Facebook's Menu, at the end of Settings and privacy, so " +
         "the settings are easy to find. A Saved row joins it while the Saved shortcut switch is on, a Watch " +
         "history row while the Watch history shortcut switch is, a Likes and reactions row while the Likes and " +
-        "reactions shortcut switch is, a Recently watched row while Recently watched in " +
+        "reactions shortcut switch is, a Stories row, a page with only stories, while the Stories shortcut switch " +
+        "is, a Recently watched row while Recently watched in " +
         "the Menu is, and a Free stuff row, Marketplace's free listings, while the Free stuff shortcut switch under " +
         "Marketplace is. On by default. Turn it off with Settings row in Menu in Hushfacebook settings > Menu, unless it's the last " +
         "way into the settings still on.",
@@ -141,6 +142,12 @@ val hushfacebookInTheMenuPatch = patch(
             val found = inlinedRowTap(lambda, resolve, isRowItem)
                 ?: throw PatchException("$ROW_PATCH: ${lambda.definingClass}->invoke changed before its tap could be hooked")
             lambda.skipInlinedRow(found)
+            // 591 inlines only the tap: the row component still has both of the row's loggers.
+            val component = mutableClassDefBy(found.component)
+            rowLoggers(component, null, item).forEach { logger ->
+                val mutable = component.findMutableMethodOf(logger)
+                mutable.skipRow(mutable.parameterTypes.indexOfFirst { it.toString() == item }, id, tapToo = false)
+            }
             enableStatus("menuSettingsRow")
             return@execute
         }

@@ -49,8 +49,8 @@ param(
     [string]$ExpectedAvd,
     # Print every line the desktop CLI writes, not only errors.
     [switch]$ShowPatchLog,
-    # Patch names to leave out of this build. The catalog applies everything, including any patch
-    # that is off by default, so a check of what Telegram does without one of them needs a build
+    # Patch names to leave out of this build. The catalog applies everything that keeps the app's
+    # own ID, including any patch that is off by default, so a check of what Telegram does without one of them needs a build
     # that leaves it out.
     [string[]]$Exclude = @(),
     # Option values for this build, each 'Patch name:key=value', for checking a patch option such
@@ -199,7 +199,7 @@ try {
                 '(or pass -AllowStaleBundle to patch with it as it is).')
         }
     }
-    $names = @($catalog.patches | ForEach-Object { $_.name } | Where-Object { $_ -notin $Exclude })
+    $names = @(Get-UpdatePatchNames -PatchList $catalog | Where-Object { $_ -notin $Exclude })
     foreach ($excluded in $Exclude) {
         if ($excluded -notin ($catalog.patches | ForEach-Object { $_.name })) { throw "No patch named '$excluded' to exclude." }
     }

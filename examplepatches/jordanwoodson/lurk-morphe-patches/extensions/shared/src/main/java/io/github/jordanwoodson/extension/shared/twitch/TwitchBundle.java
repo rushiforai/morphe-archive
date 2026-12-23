@@ -42,18 +42,21 @@ public final class TwitchBundle {
             if (context == null) throw new IllegalStateException("No application context");
             byte[] manifestBytes = read(assets, "lurk-hermes.json", 1024 * 1024);
             JSONObject manifest = new JSONObject(new String(manifestBytes, StandardCharsets.UTF_8));
-            if (manifest.getInt("format") != 1 || manifest.getInt("version") != 99) {
+            if (manifest.getInt("format") != 2 || manifest.getInt("version") != 99) {
                 throw new IllegalArgumentException("Unknown bundle manifest");
             }
             JSONArray edits = manifest.getJSONArray("edits");
-            // Each process gets a single snapshot. A TreeMap keeps its text stable for the sidecar.
-            Map<String, Boolean> snapshot = new TreeMap<>();
+            // Each process gets a single snapshot: "true" or "false" for a switch, the number for a choice. A
+            // TreeMap keeps its text stable for the sidecar.
+            Map<String, String> snapshot = new TreeMap<>();
             boolean defaults = true;
             for (int i = 0; i < edits.length(); i++) {
                 JSONObject edit = edits.getJSONObject(i);
                 String key = edit.getString("key");
-                if (!snapshot.containsKey(key)) snapshot.put(key, Settings.isEnabled(key));
-                if (snapshot.get(key) != edit.getBoolean("default")) defaults = false;
+                if (!snapshot.containsKey(key)) {
+                    snapshot.put(key, edit.has("values") ? String.valueOf(Settings.getInt(key)) : String.valueOf(selected(key)));
+                }
+                if (!snapshot.get(key).equals(String.valueOf(edit.get("default")))) defaults = false;
             }
             JSONObject append = manifest.optJSONObject("append");
             if (append != null) {
@@ -61,8 +64,8 @@ public final class TwitchBundle {
                 if (!"chat_show_deleted".equals(key) || !append.getBoolean("default")) {
                     throw new IllegalArgumentException("Unsupported predicate selection");
                 }
-                snapshot.put(key, Settings.isEnabled(key));
-                if (!snapshot.get(key)) defaults = false;
+                snapshot.put(key, String.valueOf(Settings.isEnabled(key)));
+                if (!Boolean.parseBoolean(snapshot.get(key))) defaults = false;
             }
             File output = new File(context.getCodeCacheDir(), "lurk-twitch.hbc");
             File sidecar = new File(context.getCodeCacheDir(), "lurk-twitch.json");
@@ -99,16 +102,14 @@ public final class TwitchBundle {
                 JSONObject edit = edits.getJSONObject(i);
                 int offset = edit.getInt("offset");
                 byte[] original = unhex(edit.getString("original"));
-                byte[] replacement = unhex(edit.getString("replacement"));
-                if (original.length == 0 || original.length != replacement.length || offset < previousEnd ||
-                        offset > bundle.length - 20 - original.length) {
+                if (original.length == 0 || offset < previousEnd || offset > bundle.length - 20 - original.length) {
                     throw new IllegalArgumentException("Invalid bundle edit range");
                 }
-                byte[] expected = edit.getBoolean("default") ? replacement : original;
+                byte[] expected = bytesFor(edit, String.valueOf(edit.get("default")), original);
                 if (!Arrays.equals(expected, Arrays.copyOfRange(bundle, offset, offset + expected.length))) {
                     throw new IllegalArgumentException("Bundle edit mismatch");
                 }
-                byte[] selected = snapshot.get(edit.getString("key")) ? replacement : original;
+                byte[] selected = bytesFor(edit, snapshot.get(edit.getString("key")), original);
                 System.arraycopy(selected, 0, bundle, offset, selected.length);
                 previousEnd = offset + original.length;
             }
@@ -126,7 +127,7 @@ public final class TwitchBundle {
                         !Arrays.equals(tail, Arrays.copyOfRange(bundle, originalLength - 20, bundle.length - 20))) {
                     throw new IllegalArgumentException("Invalid appended predicate");
                 }
-                if (!snapshot.get("chat_show_deleted")) {
+                if (!Boolean.parseBoolean(snapshot.get("chat_show_deleted"))) {
                     bundleLength = originalLength;
                     System.arraycopy(originalHeader, 0, bundle, headerOffset, 12);
                     for (int i = 0; i < 4; i++) bundle[32 + i] = (byte) (originalLength >>> (8 * i));
@@ -159,6 +160,24 @@ public final class TwitchBundle {
                             + "stays, report a problem below."));
             return null;
         }
+    }
+
+    /**
+     * The bytes an edit writes for a setting value: a switch's replacement while "true", a choice's entry for the
+     * value, or else the original. Every candidate must have the original's length.
+     */
+    private static byte[] bytesFor(JSONObject edit, String value, byte[] original) throws Exception {
+        JSONObject values = edit.optJSONObject("values");
+        String selected = values == null ? ("true".equals(value) ? edit.getString("replacement") : null)
+                : values.optString(value, null);
+        byte[] bytes = selected == null ? original : unhex(selected);
+        if (bytes.length != original.length) throw new IllegalArgumentException("Invalid bundle edit length");
+        return bytes;
+    }
+
+    /** Whether the edits of the switch {@code key} apply: its switch is on, or, for Home's tab row, the choice says so. */
+    private static boolean selected(String key) {
+        return TwitchHome.TAB_ROW.equals(key) ? TwitchHome.withoutTabRow() : Settings.isEnabled(key);
     }
 
     /**

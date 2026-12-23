@@ -171,7 +171,9 @@ console.log('Review stationary screen pin, browsing, labels, recenter and addres
 const editWindow={innerWidth:400,innerHeight:800}, fixedPin={style:{},hidden:true};
 vm.runInNewContext(fs.readFileSync('patches/src/main/resources/blinkit/osm/map.js','utf8'),{window:editWindow,document:{getElementById:id=>id==='selection-pin'?fixedPin:null},maplibregl:{Map:MockMap,Marker:MockMarker}});
 const editor=editWindow.vtsMap;
-editor.camera({center:[73,23],zoom:17,bearing:0,x:.5,y:.5,preview:false,fixedSelection:true,interactive:true,serial:10});
+editor.camera({center:[73,23],zoom:17,bearing:0,x:.5,y:.5,preview:false,fixedSelection:true,interactive:false,serial:10});
+assert.equal(instance.options.interactive,true);
+editor.selection({x:.5,y:.5,locked:true});
 editor.features({markers:[[73,23]],lines:[]});
 instance.callbacks.load();
 instance.callbacks.sourcedata({sourceId:'openmaptiles',tile:{state:'loaded'}});

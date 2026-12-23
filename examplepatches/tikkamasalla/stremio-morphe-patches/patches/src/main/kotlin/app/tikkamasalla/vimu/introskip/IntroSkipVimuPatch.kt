@@ -18,7 +18,7 @@ private const val MOD_VERSION = "1.0.0"
 private const val REPOSITORY_URL = "https://github.com/tikkamasalla/stremio-morphe-patches"
 
 /**
- * Adds intro and recap skip for TV shows, movies and anime in Vimu.
+ * Adds intro and recap skip for TV shows and anime in Vimu.
  *
  * Ports the proven apktool mod hook by hook. Every edit reuses only registers
  * that are free at its site, so no method needs extra locals. The media engine
@@ -26,7 +26,7 @@ private const val REPOSITORY_URL = "https://github.com/tikkamasalla/stremio-morp
  */
 val introSkipVimuPatch = bytecodePatch(
     name = "Intro Skip (Vimu)",
-    description = "Adds intro and recap skip for TV shows, movies and anime in Vimu.\n\nIntro Skip v$MOD_VERSION\nRepository: $REPOSITORY_URL",
+    description = "Adds intro and recap skip for TV shows and anime in Vimu.\n\nIntro Skip v$MOD_VERSION\nRepository: $REPOSITORY_URL",
     default = true,
 ) {
     compatibleWith(Constants.VIMU_COMPATIBILITY)

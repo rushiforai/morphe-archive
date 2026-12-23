@@ -376,6 +376,8 @@ class TelemetrySendAnchorsTest {
                 OrbuLogSendFingerprint,
                 OrbuServerTypeBaseUrlFingerprint,
                 OrbuServerConfigInitFingerprint,
+                MonitorErrorSendFingerprint,
+                MonitorSelfReportFingerprint,
             )
             val taken = anchors.associateWith { mutableListOf<Signature>() }
             classes().forEach { classDef ->
@@ -395,6 +397,51 @@ class TelemetrySendAnchorsTest {
             for (abstract in listOf(AppsFlyerLogEventFingerprint, AppsFlyerLogLocationFingerprint)) {
                 val wanted = taken.getValue(abstract).single().copy(owner = "")
                 assertTrue("$implementation does not override $wanted", wanted in overrides)
+            }
+        }
+    }
+
+    /**
+     * The monitoring SDK's two copies each post their batches through one method, somebody outside
+     * it branches on what it answers, and the guard's answer is the one that reads as sent, in an
+     * instruction that reaches a register past v15.
+     */
+    @Test
+    fun `each declared build's monitoring batches leave through two uploads that answer whether they went`() {
+        onEachDeclared {
+            val uploads = classes().flatMap { classDef ->
+                classDef.methods.asSequence().filter { MonitorBatchSendFingerprint.takes(it, classDef) }
+            }.map { it.signature() to checkNotNull(it.implementation).registerCount }.toList()
+            assertEquals("the monitoring batch uploads: $uploads", 2, uploads.size)
+            for ((upload, registers) in uploads) {
+                val callers = methods().filter { method ->
+                    method.signature() != upload && method.calls().any { it.matches(upload) }
+                }.toList()
+                assertTrue("nothing outside $upload sends a batch", callers.isNotEmpty())
+                assertTrue("no caller of $upload branches on its answer", callers.any { it.branchesOnResultOf(upload) })
+                assertEquals(
+                    listOf("const/16 v$registers, 1", "return v$registers"),
+                    MONITOR_BATCH_ANSWER(registers).lines().map(String::trim).filter(String::isNotEmpty),
+                )
+            }
+        }
+    }
+
+    /**
+     * Every post the monitoring SDK makes of what the app did or how it failed goes through one of
+     * the four guarded methods. What else calls doPost on 48.3.3 fetches settings, a compression
+     * dictionary, a sending quota or remote commands, and carries no report.
+     */
+    @Test
+    fun `each declared build's monitoring reports post from the guarded methods`() {
+        onEachDeclared {
+            val guards = listOf(MonitorBatchSendFingerprint, MonitorErrorSendFingerprint, MonitorSelfReportFingerprint)
+            val posting = classes().flatMap { classDef ->
+                classDef.methods.asSequence().filter { method -> guards.any { it.takes(method, classDef) } }
+            }.map { it.signature() to it.calls().map(MethodReference::getName) }.toList()
+            assertEquals("the guarded reports: ${posting.map { it.first }}", 4, posting.size)
+            for ((report, calls) in posting) {
+                assertTrue("$report no longer posts: $calls", "doPost" in calls)
             }
         }
     }

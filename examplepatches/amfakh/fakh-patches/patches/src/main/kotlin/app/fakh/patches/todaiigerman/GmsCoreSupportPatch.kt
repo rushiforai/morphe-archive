@@ -8,6 +8,7 @@ package app.fakh.patches.todaiigerman
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.gms.warnWithoutGmsCore
+import app.fakh.patches.shared.offOnMount
 import app.fakh.patches.todaiigerman.shared.Constants.COMPATIBILITY_TODAII_GERMAN
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -42,6 +43,7 @@ val gmsCoreSupportPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_TODAII_GERMAN)
     category("Feature")
+    availability(offOnMount)
     extendWith("extensions/extension.mpe")
     dependsOn(gmsCoreSupportResourcePatch(TODAII_GERMAN_PACKAGE, TODAII_GERMAN_SIGNATURE))
 

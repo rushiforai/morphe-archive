@@ -26,6 +26,15 @@ import app.morphe.extension.pinedrama.settings.Settings;
  * <p>Hushfeed's LIVE bubble switch isn't here: PineDrama 48.2.3 has no LiveBubbleUtil.
  */
 public final class PopupSwitches {
+    /** What the checklist calls PineDrama's "Tap the stars to rate your experience" sheet. */
+    static final String RATING_PROMPT = "Rate your experience";
+    /** And its offer to put a drama widget on the home screen, made on the way out of a drama. */
+    static final String WIDGET_PROMPT = "Add the drama widget to your home screen";
+
+    /** What a test hands {@link #isWidgetPrompt} in place of PineDrama's own popup. */
+    interface WidgetPromptForTests {
+    }
+
     private static volatile Field nameField;
 
     private PopupSwitches() {
@@ -74,6 +83,32 @@ public final class PopupSwitches {
         } catch (Throwable failure) {
             Logger.printException(() -> "Block popups: could not report a skipped campaign", failure);
         }
+    }
+
+    /**
+     * Injection point, first thing where PineDrama queues its rating sheet, whose task carries no
+     * label. Records it for the checklist under {@link #RATING_PROMPT} and answers whether the
+     * reader ticked it, in which case the sheet is never built.
+     */
+    public static boolean dropRatingPrompt() {
+        try {
+            if (!PopupLabels.shouldDrop(RATING_PROMPT, null)) return false;
+            Logger.printDebug(() -> "Block popups: skipped the rating sheet");
+            return true;
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Block popups: could not check the rating sheet", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether this popup layer task is PineDrama's widget offer. PineDrama's own class for it is
+     * queued with no label and no trigger, and the one it shares with TikTok has both or neither,
+     * by a server flag, so the class is what tells. Block popups replaces this body with a check
+     * for the two.
+     */
+    static boolean isWidgetPrompt(Object task) {
+        return task instanceof WidgetPromptForTests;
     }
 
     /** The campaign's popupName, or empty when it names none. */

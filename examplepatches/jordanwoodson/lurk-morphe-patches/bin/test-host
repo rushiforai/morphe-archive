@@ -5,6 +5,7 @@
 source "$(dirname "$0")/lib/common.sh"
 export MORPHE_WORK="$WORK"
 export PYTHONDONTWRITEBYTECODE=1
+find_chrome
 
 checks=(
     tests/twitch/verify_interface.py
@@ -17,7 +18,14 @@ checks=(
     tests/twitch/test_portals.py
     tests/twitch/test_http.py
     tests/twitch/test_layout.py
+    tests/twitch/test_startup.py
+    tests/twitch/test_guarded.py
+    tests/twitch/test_choices.py
     tests/twitch/test_chat_mode.py
+    tests/twitch/test_double_tap.py
+    tests/twitch/test_playback_speed.py
+    tests/twitch/test_audio_focus.py
+    tests/twitch/test_lists.py
     tests/twitch/test_chat_bars.py
     tests/twitch/test_favorite_sheet.py
     tests/twitch/test_providers.py
@@ -25,15 +33,30 @@ checks=(
     tests/twitch/test_image_cache.py
     tests/twitch/test_rn_chat.py
     tests/shared/test_sleep_timer.py
+    tests/shared/test_crash_report.py
+    tests/shared/test_font_file.py
+    tests/shared/test_google_sign_in.py
     tests/shared/test_settings.py
+    tests/shared/test_settings_dialog.py
     tests/shared/test_strings.py
+    tests/shared/test_register_flow.py
+    tests/rumble/test_gestures.py
+    tests/rumble/test_hold_speed.py
+    tests/rumble/test_force_landscape.py
+    tests/rumble/test_paused_info.py
+    tests/rumble/test_remote.py
     tests/rumble/test_state_transitions.py
     tests/rumble/test_video_stats.py
+    tests/rumble/verify_settings.py
     tests/kick/verify_player.py
     tests/kick/verify_privacy.py
     tests/kick/verify_sources.py
+    tests/kick/test_quality.py
+    tests/kick/test_speed.py
     tests/kick/test_touch.py
+    tests/kick/test_reconnect.py
     tests/kick/test_http.py
+    tests/kick/test_streams.py
     tests/kick/test_chat_page.py
     tests/kick/test_chat_parity.py
     tests/kick/test_compiled_bundle.py

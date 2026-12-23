@@ -332,7 +332,10 @@ val likeCommentHistoryPatch = patch(
                 .addInstructionsAtControlFlowLabel(0, "invoke-static/range { p1 .. p1 }, $PIN_OPENED_HOOK")
             enableCapability("earlierLikes")
         }
-        optionalTarget(PATCH, "Back from a pin to the list") { installHistoryReturn(PATCH, "historyReturn") }
+        optionalTarget(PATCH, "Back from a pin to the list") {
+            installHistoryReturn(PATCH)
+            enableCapability("historyReturn")
+        }
         enableStatus("likeCommentHistory")
     }
 }

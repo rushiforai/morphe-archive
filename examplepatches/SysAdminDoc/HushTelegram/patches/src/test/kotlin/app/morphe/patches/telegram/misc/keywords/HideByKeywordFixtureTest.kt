@@ -9,6 +9,7 @@ import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.telegram.misc.blocked.BLOCKED_TYPE
+import app.morphe.patches.telegram.misc.blocked.IgnoreListFixtureTest
 import app.morphe.patches.telegram.misc.blocked.MESSAGE_OBJECT
 import app.morphe.patches.telegram.misc.blocked.MIGRATE_TO
 import app.morphe.patches.telegram.misc.blocked.PEERS
@@ -22,6 +23,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.notifications.NOTIFICATIONS
 import app.morphe.patches.telegram.misc.notifications.runsNotificationsLambda
 import app.morphe.util.namedRegisters
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -71,8 +73,29 @@ class HideByKeywordFixtureTest {
             assertTrue("$MESSAGE_OBJECT->isOut()Z" in stub("out"))
             assertTrue(POST in stub("post"))
             assertTrue(TEXT in stub("text"))
+            assertTrue("$MESSAGE_OBJECT->messageOwner:$TL_MESSAGE" in stub("owner"))
             val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "hideByKeyword" }.controlBody()
             assertEquals(1L, (status.first() as WideLiteralInstruction).wideLiteral)
+        }
+    }
+
+    @Test fun `the fields that hold a message's links and buttons are in every build`() {
+        val fields = listOf(
+            TL_MESSAGE to listOf("reply_markup", "entities"),
+            "Lorg/telegram/tgnet/TLRPC\$TL_replyInlineMarkup;" to listOf("rows"),
+            "Lorg/telegram/tgnet/tl/TL_keyboard\$KeyboardInlineButtonRow;" to listOf("buttons"),
+            "Lorg/telegram/tgnet/tl/TL_keyboard\$KeyboardInlineButton;" to listOf("type"),
+            "Lorg/telegram/tgnet/tl/TL_keyboard\$TL_inlineButtonTypeUrl;" to listOf("url"),
+            "Lorg/telegram/tgnet/TLRPC\$MessageEntity;" to listOf("url"),
+        )
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = FixtureDex.classes(build, fields.map { it.first }.toSet())
+            for ((type, names) in fields) {
+                val owner = classes[type]
+                assertTrue("${build.name}: $type", owner != null && AccessFlags.PUBLIC.isSet(owner.accessFlags))
+                for (name in names) assertTrue("${build.name}: $type->$name",
+                    owner!!.fields.any { it.name == name && AccessFlags.PUBLIC.isSet(it.accessFlags) })
+            }
         }
     }
 
@@ -80,7 +103,8 @@ class HideByKeywordFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             for (blockedFirst in listOf(true, false)) {
                 val name = "${build.name} blocked first=$blockedFirst"
-                val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+                // The ignore list's own places too, or Hide blocked users goes on without them and logs it.
+                val context = PatchContexts.of(ExtensionDex.classes() + (hosts(build) + IgnoreListFixtureTest.ignoreHosts(build)).distinctBy { it.type })
                 val sites = context.resolveHideByKeyword()
                 val first = if (blockedFirst) hideBlockedInGroupsPatch else hideByKeywordPatch
                 val second = if (blockedFirst) hideByKeywordPatch else hideBlockedInGroupsPatch

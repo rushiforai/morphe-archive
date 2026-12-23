@@ -119,7 +119,9 @@ public final class PortHooks {
     /** End of every constructor of a class implementing the app's player interface. */
     public static void onStremioPlayer(Object instance) {
         if (instance == null) return;
+        Object old = player.get();
         player = new WeakReference<>(instance);
+        if (old != instance && exactSeek) endExact(old); // a second constructor of the same player keeps it
         Log.i(TAG, "player " + instance.getClass().getName());
         maybeOffer();
     }
@@ -282,6 +284,36 @@ public final class PortHooks {
         }
     }
 
+    static volatile boolean exactSeek;
+
+    /**
+     * SeekParameters.resolveSeekPositionUs, index 0, on Exo's playback thread (called from the patch): true = land on the
+     * asked time. Stremio builds Exo with NEXT_SYNC, which lands on the next keyframe: up to a whole interval too late.
+     */
+    public static boolean exactSeekActive() {
+        return exactSeek;
+    }
+
+    /** From here until {@link #endExact} the engine's seeks land on the asked time; false when it cannot. */
+    static boolean beginExact(Object p) {
+        try {
+            exactSeek = exactImpl(p, "yes");
+        } catch (Throwable t) {
+            Log.w(TAG, "exact seek failed", t);
+            exactSeek = false;
+        }
+        return exactSeek;
+    }
+
+    static void endExact(Object p) {
+        exactSeek = false;
+        try {
+            exactImpl(p, "no");
+        } catch (Throwable t) {
+            Log.w(TAG, "exact seek not switched off", t);
+        }
+    }
+
     /** True from ActionLoad.Player until Unload (or a model without a selected stream). */
     public static boolean isLoaded() {
         return loaded;
@@ -377,6 +409,14 @@ public final class PortHooks {
 
     /** The engine's isPlaying(); only meaningful when {@link #hasPlayingStub()}. */
     static boolean playingImpl(Object p) {
+        return false;
+    }
+
+    /**
+     * Exact landing for the seeks of the Exo and mpv engines: "yes" for our seek, "no" (the app's own setting in every
+     * build) afterwards. False for an engine without it. mpv takes the word itself; Exo asks {@link #exactSeekActive()}.
+     */
+    static boolean exactImpl(Object p, String hrSeek) {
         return false;
     }
 

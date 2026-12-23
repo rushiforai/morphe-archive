@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.util.Log;
 import android.widget.Toast;
 
+import app.morphe.extension.swiftkey.I18n;
 import app.morphe.extension.swiftkey.mods.settings.ModSettings;
 import app.morphe.extension.swiftkey.mods.toolbar.ToolbarIcons;
 
@@ -29,7 +30,7 @@ public final class CapitalIPatch {
     // Same telemetry slot as the autocorrect button; the item needs one.
     private static final String TELEMETRY_ITEM_NAME = "AUTOCORRECT";
 
-    private static final String CAPTION = "Заглавная I";
+    private static final String CAPTION = I18n.tr("Заглавная I", "Capital I", "I mayúscula");
 
     private static Context context;
     private static SharedPreferences preferences;
@@ -164,7 +165,7 @@ public final class CapitalIPatch {
     }
 
     private static String description() {
-        return capitalize ? "Заглавная I: вкл" : "Заглавная I: выкл";
+        return capitalize ? I18n.tr("Заглавная I: вкл", "Capital I: on", "I mayúscula: activada") : I18n.tr("Заглавная I: выкл", "Capital I: off", "I mayúscula: desactivada");
     }
 
     private static void toggle() {
@@ -172,7 +173,7 @@ public final class CapitalIPatch {
         if (preferences != null) preferences.edit().putBoolean(PREFERENCE_KEY, capitalize).apply();
         if (ModSettings.debug()) Log.d(TAG, "CapitalI toggled: capitalize=" + capitalize);
         if (context != null) {
-            Toast.makeText(context, capitalize ? "Заглавная I: вкл" : "Заглавная I: выкл", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, capitalize ? I18n.tr("Заглавная I: вкл", "Capital I: on", "I mayúscula: activada") : I18n.tr("Заглавная I: выкл", "Capital I: off", "I mayúscula: desactivada"), Toast.LENGTH_SHORT).show();
         }
     }
 

@@ -3,7 +3,6 @@
 // All of it is read in the background, when the chat's composer shows, when a reply has finished,
 // and when a rule or a pin changed, and never while a message is typed or sent. What was read for a
 // room that has switched plugins since is thrown away.
-import type { RoomChoice } from '../api.ts';
 import type { ChatContext, NativeMemory, Turn } from '../compose/recall.ts';
 import type { RoomView } from '../store/view.ts';
 import { errorMessage } from '../../../lib/util.ts';
@@ -11,7 +10,7 @@ import { errorMessage } from '../../../lib/util.ts';
 /** Crack's chat, as far as this plugin reads it. Both reject when Crack's API fails. */
 export interface ChatReader {
   /** The chat's newest messages, oldest first. */
-  recent(chatId: string, count: number): Promise<Turn[]>;
+  recent(chatId: string, count: number): Promise<Array<Turn>>;
   memory(chatId: string): Promise<NativeMemory>;
 }
 
@@ -35,7 +34,8 @@ export interface Sessions {
 }
 
 export interface SessionDeps {
-  choices: Pick<RoomChoice, 'claim'>;
+  /** Whether the chat uses this plugin. */
+  uses(chatId: string): boolean;
   prepare(chatId: string): Promise<RoomView>;
   /** Without a reader nothing of the chat is read, and nothing counts as already said. */
   reader?: ChatReader;
@@ -49,7 +49,7 @@ type Part = 'view' | 'recent' | 'memory';
 
 interface Session {
   view?: RoomView;
-  recent: readonly Turn[] | null;
+  recent: ReadonlyArray<Turn> | null;
   memory: NativeMemory | null;
   /**
    * What is being read now, so it is not read twice at once: `outdated` when the part changed since
@@ -63,7 +63,7 @@ export function createSessions(deps: SessionDeps): Sessions {
   const listeners = new Set<(chatId: string) => void>();
 
   /**
-   * Reads one part for the chat and keeps it when the chat is still this plugin's and still open.
+   * Reads one part for the chat and keeps it when the chat still uses this plugin and is still open.
    * What is held of a part that is not read again, because its read failed or its chat switched
    * plugins, is out of date and is dropped.
    */
@@ -74,27 +74,39 @@ export function createSessions(deps: SessionDeps): Sessions {
     keep: (session: Session, value: T | null) => void,
   ): void {
     const session = sessions.get(chatId);
-    if (!session) return;
+    if (!session) {
+      return;
+    }
     if (session.reading.has(part)) {
       session.reading.set(part, 'again');
       return;
     }
-    const ours = deps.choices.claim(chatId, 'hyperthymesia');
+    const ours = () => deps.uses(chatId);
     session.reading.set(part, 'current');
     const landed = (result: { value: T } | null) => {
       const state = session.reading.get(part);
       session.reading.delete(part);
-      if (sessions.get(chatId) !== session) return;
-      if (!ours()) return keep(session, null);
-      if (state === 'again') return read(chatId, part, load, keep);
-      if (state === 'current' && result) keep(session, result.value);
-      else if (session[part]) keep(session, null);
-      else return;
+      if (sessions.get(chatId) !== session) {
+        return;
+      }
+      if (!ours()) {
+        return keep(session, null);
+      }
+      if (state === 'again') {
+        return read(chatId, part, load, keep);
+      }
+      if (state === 'current' && result) {
+        keep(session, result.value);
+      } else if (session[part]) {
+        keep(session, null);
+      } else {
+        return;
+      }
       listeners.forEach((listener) => listener(chatId));
     };
     load().then(
       (value) => landed({ value }),
-      (error) => {
+      (error: unknown) => {
         landed(null);
         deps.warn(`Cannot read the ${part} of a chat: ${errorMessage(error)}`);
       },
@@ -110,23 +122,25 @@ export function createSessions(deps: SessionDeps): Sessions {
     );
   function readRecent(chatId: string): void {
     const { reader } = deps;
-    if (reader)
+    if (reader) {
       read(
         chatId,
         'recent',
         () => reader.recent(chatId, RECENT),
         (session, recent) => void (session.recent = recent),
       );
+    }
   }
   function readMemory(chatId: string): void {
     const { reader } = deps;
-    if (reader)
+    if (reader) {
       read(
         chatId,
         'memory',
         () => reader.memory(chatId),
         (session, memory) => void (session.memory = memory),
       );
+    }
   }
 
   return {
@@ -143,19 +157,31 @@ export function createSessions(deps: SessionDeps): Sessions {
       };
       sessions.set(chatId, session);
       const missing = (part: Part) => !session[part] && session.reading.get(part) !== 'current';
-      if (missing('view')) readView(chatId);
-      if (missing('recent')) readRecent(chatId);
-      if (missing('memory')) readMemory(chatId);
+      if (missing('view')) {
+        readView(chatId);
+      }
+      if (missing('recent')) {
+        readRecent(chatId);
+      }
+      if (missing('memory')) {
+        readMemory(chatId);
+      }
     },
     sent(chatId) {
       const session = sessions.get(chatId);
-      if (!session) return;
+      if (!session) {
+        return;
+      }
       session.recent = null;
-      if (session.reading.get('recent') === 'current') session.reading.set('recent', 'outdated');
+      if (session.reading.get('recent') === 'current') {
+        session.reading.set('recent', 'outdated');
+      }
     },
     replied(chatId, summarized) {
       const session = sessions.get(chatId);
-      if (!session) return;
+      if (!session) {
+        return;
+      }
       session.recent = null;
       readRecent(chatId);
       if (summarized) {
@@ -165,7 +191,9 @@ export function createSessions(deps: SessionDeps): Sessions {
     },
     rewritten(chatId) {
       const session = sessions.get(chatId);
-      if (!session) return;
+      if (!session) {
+        return;
+      }
       session.recent = null;
       readRecent(chatId);
     },

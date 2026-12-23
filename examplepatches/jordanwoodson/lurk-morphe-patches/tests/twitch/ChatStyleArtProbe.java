@@ -18,9 +18,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Integration test for Chat filters, Chat appearance and Emote and badge info: Twitch's real chat line builder and
- * chat image box (with the emitted hooks) and live message models, run on ART with a fake settings store and a fake
- * signed-in account. Each setting is checked on and off; off must give Twitch's own line. The line builder, the
+ * Integration test for Chat filters, Chat appearance, Emote and badge info and Overlay emotes: Twitch's real chat
+ * line builder and chat image box (with the emitted hooks) and live message models, run on ART with a fake settings
+ * store and a fake signed-in account. Each setting is checked on and off; off must give Twitch's own line. The line builder, the
  * chat image box and the badge key come from the APK's locators (the first argument); the models the builder takes
  * are its parameter types, and what those don't say (the text token, the badge view model, the two message styles)
  * is found by constructor and by what Twitch's own toString prints.
@@ -248,13 +248,13 @@ public final class ChatStyleArtProbe {
         settings.put("chat_keywords", false);
         check(verdict(line("viewer", "buy spam now", "k11", false, "Chat")) == 0, "Off must leave every line alone");
 
-        Method live = Class.forName(KEYWORDS).getMethod("onLiveMessage", String.class, Object.class, List.class);
+        Method live = Class.forName(KEYWORDS).getMethod("onLiveMessage", String.class, Object.class, List.class, List.class);
         settings.put("chat_keywords", true);
-        check((boolean) live.invoke(null, "l1", sender("viewer"), tokens("hello")), "Blocked user must be dropped live");
-        check((boolean) live.invoke(null, "l2", sender("someone"), tokens("so much spam")), "Blocked word must be dropped live");
-        check(!(boolean) live.invoke(null, "l3", sender("someone"), tokens("hello")), "Others must reach the chat list");
+        check((boolean) live.invoke(null, "l1", sender("viewer"), tokens("hello"), null), "Blocked user must be dropped live");
+        check((boolean) live.invoke(null, "l2", sender("someone"), tokens("so much spam"), null), "Blocked word must be dropped live");
+        check(!(boolean) live.invoke(null, "l3", sender("someone"), tokens("hello"), null), "Others must reach the chat list");
         settings.put("chat_keywords", false);
-        check(!(boolean) live.invoke(null, "l4", sender("viewer"), tokens("spam")), "Off must drop nothing");
+        check(!(boolean) live.invoke(null, "l4", sender("viewer"), tokens("spam"), null), "Off must drop nothing");
     }
 
     /** The row color the line's mark asks for (0: the default highlight). */
@@ -544,6 +544,129 @@ public final class ChatStyleArtProbe {
         for (String[] row : urls) check(row[1].equals(larger.invoke(null, row[0])), "Larger copy of " + row[0]);
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // Overlay emotes: zero-width emotes over the emote before them, on Twitch's real chat image placeholders.
+
+    private static final String OVERLAYS = "io.github.jordanwoodson.extension.shared.twitch.TwitchOverlayEmotes";
+    private static final String KAPPA = "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/2.0";
+    private static final String HAZMAT = "https://cdn.betterttv.net/emote/5e76d338d6581c3724c0f0b2/2x.webp";
+    private static final String MASK = "https://cdn.betterttv.net/emote/5e76d399d6581c3724c0f0b8/2x.webp";
+    private static final String HAT = "https://cdn.betterttv.net/emote/5e76d34dd6581c3724c0f0b4/2x.webp";
+    private static final String RAIN = "https://cdn.7tv.app/emote/01F6MD6KWR0004D7NYGWEDJF3X/2x.webp";
+
+    /** BetterTTV's global list and a 7TV set with a zero-width emote, as the providers send them. */
+    private static void overlayLists() throws Exception {
+        Class<?> emotes = Class.forName("io.github.jordanwoodson.extension.shared.twitch.TwitchEmotes");
+        Method bttv = emotes.getDeclaredMethod("parseBttvList", android.util.JsonReader.class);
+        Method seventv = emotes.getDeclaredMethod("parse7tvSet", android.util.JsonReader.class);
+        bttv.setAccessible(true);
+        seventv.setAccessible(true);
+        bttv.invoke(null, new android.util.JsonReader(new java.io.StringReader("["
+            + "{\"id\":\"5e76d338d6581c3724c0f0b2\",\"code\":\"cvHazmat\",\"animated\":false},"
+            + "{\"id\":\"5e76d399d6581c3724c0f0b8\",\"code\":\"cvMask\",\"animated\":false},"
+            + "{\"id\":\"5e76d34dd6581c3724c0f0b4\",\"code\":\"FeelsBirthdayMan\",\"animated\":false}]")));
+        seventv.invoke(null, new android.util.JsonReader(new java.io.StringReader("{\"emotes\":["
+            + "{\"id\":\"01F6MD6KWR0004D7NYGWEDJF3X\",\"name\":\"RainTime\",\"flags\":1,\"data\":{\"animated\":true}}]}")));
+    }
+
+    /** A message of words and emotes, as Twitch's line builder makes it: each emote's text holds an image span. */
+    private static Spanned emotes(Object... words) throws Exception {
+        StringBuilder text = new StringBuilder();
+        List<int[]> ranges = new ArrayList<>();
+        List<String> urls = new ArrayList<>();
+        for (int index = 0; index < words.length; index += 2) {
+            if (text.length() > 0) text.append(' ');
+            int start = text.length();
+            text.append((String) words[index]);
+            if (words[index + 1] != null) {
+                ranges.add(new int[]{start, text.length()});
+                urls.add((String) words[index + 1]);
+            }
+        }
+        android.text.SpannableString spanned = new android.text.SpannableString(text);
+        for (int index = 0; index < ranges.size(); index++) {
+            spanned.setSpan(new android.text.style.ImageSpan(placeholder(urls.get(index), "Emote")), ranges.get(index)[0],
+                ranges.get(index)[1], 33);
+        }
+        return spanned;
+    }
+
+    private static CharSequence stacked(Spanned message) throws Exception {
+        return (CharSequence) Class.forName(OVERLAYS).getMethod("message", CharSequence.class).invoke(null, message);
+    }
+
+    /** The overlay spans of a message, in text order: the start of each one's text. */
+    private static List<Integer> overlaysAt(CharSequence message) throws Exception {
+        List<Integer> starts = new ArrayList<>();
+        if (!(message instanceof Spanned)) return starts;
+        Spanned spanned = (Spanned) message;
+        for (Object span : spanned.getSpans(0, spanned.length(), Class.forName(OVERLAYS + "$Overlay"))) {
+            starts.add(spanned.getSpanStart(span));
+        }
+        Collections.sort(starts);
+        return starts;
+    }
+
+    private static void overlays() throws Exception {
+        reset();
+        overlayLists();
+        Spanned two = emotes("Kappa", KAPPA, "cvHazmat", HAZMAT, "cvMask", MASK);
+        check(stacked(two) == two, "Off (the default) leaves the message alone");
+
+        settings.put("emotes_overlay", true);
+        // Two consecutive overlays: both go over Kappa, and the spaces before them take no room.
+        CharSequence both = stacked(two);
+        check(overlaysAt(both).equals(java.util.Arrays.asList(6, 15)), "Two overlays over Kappa: " + overlaysAt(both));
+        Spanned out = (Spanned) both;
+        Object[] gaps = out.getSpans(0, out.length(), Class.forName(OVERLAYS + "$Gap"));
+        check(gaps.length == 2, "The two spaces before the overlays take no room: " + gaps.length);
+        check(out.getSpans(6, 14, android.text.style.ImageSpan.class).length == 1, "Twitch's own span stays on the overlay");
+        android.graphics.Paint paint = new android.graphics.Paint();
+        for (Object span : out.getSpans(0, out.length(), android.text.style.ReplacementSpan.class)) {
+            if (!span.getClass().getName().startsWith(OVERLAYS)) continue;
+            int start = out.getSpanStart(span), end = out.getSpanEnd(span);
+            check(((android.text.style.ReplacementSpan) span).getSize(paint, out, start, end, null) == 0,
+                "Overlays and gaps have no width");
+        }
+
+        // The overlay is drawn by Twitch's span, centred on the emote under it.
+        Object overlay = out.getSpans(6, 14, Class.forName(OVERLAYS + "$Overlay"))[0];
+        android.text.style.ImageSpan kappa = out.getSpans(0, 5, android.text.style.ImageSpan.class)[0];
+        android.text.style.ImageSpan hazmat = out.getSpans(6, 14, android.text.style.ImageSpan.class)[0];
+        int under = kappa.getSize(paint, out, 0, 5, null), over = hazmat.getSize(paint, out, 6, 14, null);
+        float[] drawnAt = {Float.NaN};
+        android.graphics.Canvas canvas = new android.graphics.Canvas(android.graphics.Bitmap.createBitmap(400, 100,
+                android.graphics.Bitmap.Config.ARGB_8888)) {
+            @Override public void translate(float dx, float dy) {
+                if (Float.isNaN(drawnAt[0])) drawnAt[0] = dx;
+                super.translate(dx, dy);
+            }
+        };
+        ((android.text.style.ReplacementSpan) overlay).draw(canvas, out, 6, 14, 100f, 0, 50, 100, paint);
+        check(Math.abs(drawnAt[0] - (100f - (under + over) / 2f)) < 0.01f, "Centred on Kappa: drawn at " + drawnAt[0]
+            + " for widths " + under + " and " + over);
+
+        // A standalone overlay, one after a word, and one after a non-overlay emote.
+        Spanned alone = emotes("cvHazmat", HAZMAT);
+        check(overlaysAt(stacked(alone)).isEmpty(), "An overlay with no emote before it stays an ordinary emote");
+        check(overlaysAt(stacked(emotes("hi", null, "cvHazmat", HAZMAT))).isEmpty(), "An overlay after a word stays put");
+        check(overlaysAt(stacked(emotes("Kappa", KAPPA, "hi", null, "cvHazmat", HAZMAT))).isEmpty(),
+            "Text between the emotes keeps the overlay beside it");
+        check(overlaysAt(stacked(emotes("Kappa", KAPPA, "FeelsBirthdayMan", HAT))).isEmpty(),
+            "A BetterTTV emote that isn't an overlay stays beside the one before it");
+        // A 7TV zero-width emote (its set entry flag) goes over a BetterTTV one.
+        check(overlaysAt(stacked(emotes("cvMask", MASK, "RainTime", RAIN))).equals(Collections.singletonList(7)),
+            "A 7TV zero-width emote stacks");
+
+        // A disabled provider: the line builder leaves its emotes as words, so there is nothing to stack.
+        Spanned plain = emotes("Kappa", KAPPA, "cvHazmat", null);
+        check(stacked(plain) == plain, "A provider that is off leaves the word beside Kappa");
+        check(stacked(emotes("Kappa", KAPPA)) instanceof Spanned, "A single emote passes through");
+
+        settings.put("emotes_overlay", false);
+        check(stacked(two) == two, "Off leaves the message alone");
+    }
+
     /** The real line builder with these badge view models. */
     private static Object lineWithBadges(List<Object> badges) throws Exception {
         return lineFrom("viewer", badges, "hi", "Chat");
@@ -601,6 +724,7 @@ public final class ChatStyleArtProbe {
         section("chat appearance: /me style, alternating rows, landscape width", ChatStyleArtProbe::appearance);
         section("chat appearance: emote and badge size, emote image scale, text size and spacing on views", ChatStyleArtProbe::sizes);
         section("emote and badge info: tap spans, Twitch's emote card signed in, badge names", ChatStyleArtProbe::info);
+        section("overlay emotes: two in a row, standalone, after text, disabled provider, centred drawing", ChatStyleArtProbe::overlays);
         if (failures > 0) {
             System.out.println("FAILED: " + failures + " section(s)");
             System.exit(1);

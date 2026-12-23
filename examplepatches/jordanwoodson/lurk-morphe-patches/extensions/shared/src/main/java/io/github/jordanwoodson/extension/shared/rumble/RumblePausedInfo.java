@@ -2,14 +2,18 @@ package io.github.jordanwoodson.extension.shared.rumble;
 
 import android.app.Activity;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -26,10 +30,12 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * Video info while paused, for Remote control (issue #113). Rumble's phone player shows its title and seek bar
  * only after a touch, so a video paused with a TV remote says nothing about itself. While the remote has the
  * video page's player paused, a bar over the bottom of the video shows the title, the channel, the position and
- * length and a progress line. It goes when the video plays again (the remote's key, a touch or Rumble itself),
- * when the video's place on screen changes (full screen, the mini player, another page) and with the switch.
+ * length and a progress line. A pause by a mouse pointer (an air mouse) shows it too, and on a device without a
+ * touchscreen any pause does; a finger's doesn't. It goes when the video plays again (the remote's key, a touch or
+ * Rumble itself), when the video's place on screen changes (full screen, the mini player, another page) and with
+ * the switch.
  *
- * Nothing here takes touches or focus, and Rumble's own controls are not changed.
+ * Nothing here takes touches or focus. The bar steps aside while Rumble's own controls or one of its sheets show.
  */
 @SuppressWarnings("unused")
 public final class RumblePausedInfo {
@@ -41,7 +47,17 @@ public final class RumblePausedInfo {
     /** The green of Rumble's own seek bar. */
     private static final int GREEN = 0xFF85C742;
 
+    /** How long after a click of the pointer a pause still counts as the pointer's. */
+    private static final long CLICK_MILLIS = 1000;
+    /** Lets Rumble finish what stopped the video (another video, the page closing) before it counts as a pause. */
+    private static final long SETTLE_MILLIS = 250;
+
     private static final Runnable REFRESH = RumblePausedInfo::refresh;
+    private static final Runnable STOPPED = RumblePausedInfo::stopped;
+    /** The main activity, from its last key or touch. */
+    private static WeakReference<Activity> seen = new WeakReference<>(null);
+    /** When the pointer's button was last let go, in uptime milliseconds, or 0. */
+    private static long clickedAt;
     /** The main thread's handler, made when the bar first shows. */
     private static Handler main;
 
@@ -69,6 +85,70 @@ public final class RumblePausedInfo {
             this.player = new WeakReference<>(player);
             this.place = place;
         }
+    }
+
+    /** Called by RumbleRemote and RumbleTouch with every key and touch the main activity gets. */
+    static void seen(Activity activity) {
+        if (seen.get() != activity) seen = new WeakReference<>(activity);
+    }
+
+    /** Called by RumbleTouch with every touch the main activity gets. */
+    static void onTouch(Activity activity, MotionEvent event) {
+        seen(activity);
+        if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+            clickedAt = event.isFromSource(InputDevice.SOURCE_MOUSE) ? SystemClock.uptimeMillis() : 0;
+        }
+    }
+
+    static {
+        RumbleControls.onChange(RumblePausedInfo::controlsChanged);
+    }
+
+    /** Rumble's controls came or went: the bar steps aside or back at once, not at its next refresh. */
+    private static void controlsChanged() {
+        if (main == null || panel == null) return;
+        main.removeCallbacks(REFRESH);
+        main.post(REFRESH);
+    }
+
+    /** Injection point: the start of the player service listener's onIsPlayingChanged (a pause, a stall, the end). */
+    public static void onPlayingChanged(boolean playing) {
+        try {
+            if (main != null) main.removeCallbacks(STOPPED);
+            if (playing || !on()) return;
+            Activity activity = seen.get();
+            if (activity == null) return;
+            boolean clicked = clickedAt > 0 && SystemClock.uptimeMillis() - clickedAt < CLICK_MILLIS;
+            if (!clicked && activity.getResources().getConfiguration().touchscreen != Configuration.TOUCHSCREEN_NOTOUCH) {
+                return;
+            }
+            if (main == null) main = new Handler(Looper.getMainLooper());
+            main.postDelayed(STOPPED, SETTLE_MILLIS);
+        } catch (Throwable t) {
+            Logger.d("paused info: " + t);
+        }
+    }
+
+    /** The player stopped, not by a finger: shows the bar when the video page's player is paused. */
+    private static void stopped() {
+        try {
+            Activity activity = seen.get();
+            if (activity == null || !on()) return;
+            View[] frame = {null};
+            Object player = RumbleRemote.pagePlayer(activity, frame);
+            if (player == null || playing(player)) return;
+            // A stream that buffers and a video that ended still want to play.
+            Object media = media((View) frame[0].getParent());
+            if (media == null || playWhenReady(media)) return;
+            onRemote(activity, frame[0], player, true);
+        } catch (Throwable t) {
+            Logger.d("paused info: " + t);
+        }
+    }
+
+    /** Whether Rumble's own controls or one of its sheets are up, which the bar must not lie over. */
+    private static boolean covered(Object player) {
+        return RumbleControls.over(player) || RumbleRemote.sheetOpen();
     }
 
     /**
@@ -157,7 +237,7 @@ public final class RumblePausedInfo {
         at.topMargin = place.top;
         decor.addView(container, at);
 
-        if (RumbleRemote.sheetOpen()) container.setVisibility(View.INVISIBLE);
+        if (covered(player)) container.setVisibility(View.INVISIBLE);
         panel = new Panel(container, row, progress, clock, frame, player, place);
         times(panel);
         Logger.d("paused info: shown");
@@ -189,9 +269,9 @@ public final class RumblePausedInfo {
                 hide();
                 return;
             }
-            // Under one of Rumble's sheets (the player's menu) the bar would lie over its rows, the window's top
-            // layer being Lurk's: it steps aside while the sheet is up and comes back when it closes.
-            shown.container.setVisibility(RumbleRemote.sheetOpen() ? View.INVISIBLE : View.VISIBLE);
+            // The window's top layer is Lurk's, so the bar would lie over Rumble's controls and the rows of its
+            // sheets (the player's menu): it steps aside while they are up and comes back when they go.
+            shown.container.setVisibility(covered(player) ? View.INVISIBLE : View.VISIBLE);
             times(shown);
             main.postDelayed(REFRESH, REFRESH_MILLIS);
         } catch (Throwable t) {
@@ -278,6 +358,11 @@ public final class RumblePausedInfo {
     /** The Media3 player a PlayerView shows, or null for any other view. */
     private static Object media(View view) {
         return null;
+    }
+
+    /** Whether the Media3 player is meant to play: false once it was paused. */
+    private static boolean playWhenReady(Object media) {
+        return false;
     }
 
     /** The Media3 player's position in milliseconds, as a Long. */

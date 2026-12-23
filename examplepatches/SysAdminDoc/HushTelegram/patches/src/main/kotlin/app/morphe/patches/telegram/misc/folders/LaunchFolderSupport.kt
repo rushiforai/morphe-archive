@@ -133,7 +133,7 @@ internal class LaunchFolderPlan(val tabs: MutableMethod?, val at: Int, val self:
         val method = tabs?.let(into) ?: return
         val before = method.implementation!!.instructions.size
         method.addInstructions(at, "invoke-static/range {v$self .. v$self}, $LAUNCH_FOLDER->firstTabs($OBJECT)V")
-        // smali drops an instruction it can't build and only logs it.
+        // A patcher before 2.9 drops an instruction it can't build and only logs it.
         fits(method.implementation!!.instructions.size - before == LAUNCH_FOLDER_SIZE, "the folder pick didn't compile whole")
     }
 
@@ -144,7 +144,9 @@ internal class LaunchFolderPlan(val tabs: MutableMethod?, val at: Int, val self:
      */
     fun rehearse() = try {
         apply { MutableMethod(ImmutableMethod.of(it)) }
-    } catch (failed: RuntimeException) {
+    } catch (unfit: Unpicked) {
+        throw unfit
+    } catch (failed: Exception) {
         throw Unpicked("the folder pick doesn't compile (${failed.javaClass.simpleName}: ${failed.message})")
     }
 }
@@ -358,7 +360,7 @@ internal class AllChatsPlan(
             move-result v$answer
         """)
         build.replaceInstruction(allChats, "invoke-static/range {v${add.startRegister} .. v${add.startRegister + 7}}, $ALL_CHATS_TAB")
-        // smali drops an instruction it can't build and only logs it.
+        // A patcher before 2.9 drops an instruction it can't build and only logs it.
         fits(build.implementation!!.instructions.size - before == TABS_ADDED_SIZE &&
             build.getInstruction(allChats).opcode == Opcode.INVOKE_STATIC_RANGE, "the tabs without All Chats didn't compile whole")
 
@@ -384,7 +386,9 @@ internal class AllChatsPlan(
     /** The same edits on copies, as [LaunchFolderPlan.rehearse] does. */
     fun rehearse() = try {
         apply { MutableMethod(ImmutableMethod.of(it)) }
-    } catch (failed: RuntimeException) {
+    } catch (unfit: Unpicked) {
+        throw unfit
+    } catch (failed: Exception) {
         throw Unpicked("leaving All Chats out doesn't compile (${failed.javaClass.simpleName}: ${failed.message})")
     }
 }

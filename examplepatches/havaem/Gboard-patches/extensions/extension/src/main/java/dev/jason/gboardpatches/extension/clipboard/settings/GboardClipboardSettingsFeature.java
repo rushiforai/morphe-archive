@@ -279,7 +279,11 @@ public final class GboardClipboardSettingsFeature
                 GboardClipboardSettings.readSearch(preferences),
                 value -> preferences.edit()
                         .putBoolean(GboardClipboardSettings.PREF_KEY_SEARCH, value)
-                        .apply()));
+                        .apply(),
+                new GboardPatchesSettingsContract.PreviewSpec(
+                        GboardSettingsText.get(context, R.string.gboard_clipboard_search_toggle), "",
+                        new GboardPatchesSettingsContract.PreviewImage(
+                                "settings-previews/clipboard/search.png", ""))));
         if (GboardPatchesFeatureAvailability.hasFeature(
                 context, GboardPatchesFeatureAvailability.FEATURE_CUSTOM_STICKERS)) {
             rows.add(new GboardPatchesSettingsContract.ToggleRow(

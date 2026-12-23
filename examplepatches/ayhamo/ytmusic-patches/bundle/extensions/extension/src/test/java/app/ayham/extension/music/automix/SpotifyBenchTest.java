@@ -92,7 +92,7 @@ public class SpotifyBenchTest {
 
         // rule 5: the export mixes, planned on these analyses
         Planner.Settings s = new Planner.Settings();
-        s.version = 2;   // the app's default (Automix.settings): Classic, Auto bars, not key-aware
+        s.version = 2;   // the bench's engine (spotify-benchmark.md rule 5): Classic, Auto bars, not key-aware
         List<Object> plans = new ArrayList<>();
         for (String name : EXPORTS) {
             File f = new File(exports, name + ".json");

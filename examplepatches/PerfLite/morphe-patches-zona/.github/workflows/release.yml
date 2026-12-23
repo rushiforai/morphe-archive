@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -33,9 +35,34 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid
 
+      - name: Generate changelog from commits
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: changelog
+        run: |
+          CURRENT_TAG="${GITHUB_REF_NAME}"
+          PREV_TAG=$(git describe --tags --abbrev=0 "${CURRENT_TAG}^" 2>/dev/null || echo "")
+          BUNDLE_DESC=$(python3 -c "import json; print(json.load(open('patches-bundle.json', encoding='utf-8')).get('description', '').strip())" 2>/dev/null || echo "")
+          {
+            echo "## Изменения"
+            echo ""
+            if [ -n "$BUNDLE_DESC" ]; then
+              echo "$BUNDLE_DESC"
+            elif [ -n "$PREV_TAG" ]; then
+              git log "${PREV_TAG}..${CURRENT_TAG}" --no-merges --pretty=format:"- %s"
+              echo ""
+            else
+              git log "${CURRENT_TAG}" --no-merges --pretty=format:"- %s"
+              echo ""
+            fi
+            if [ -n "$PREV_TAG" ]; then
+              echo ""
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${CURRENT_TAG}"
+            fi
+          } > release_notes.md
+
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: patches/build/libs/patches-*.mpp
-          generate_release_notes: true
+          body_path: release_notes.md

@@ -13,9 +13,11 @@
 package app.morphe.patches.threads.feed.autoplay
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.feed.reaching
@@ -104,7 +106,7 @@ internal val VIDEO_CALLERS = listOf(POST_SINGLE_MEDIA, POST_CAROUSEL, INLINE_IG_
  * test returns it, and every prefetch that asks the test skips while the switch is on.
  */
 @Suppress("unused")
-val disableVideoAutoplayPatch = bytecodePatch(
+val disableVideoAutoplayPatch = patch(
     name = PATCH,
     description = "Videos in your feed wait for a tap instead of playing as you scroll. Good for a calmer feed and " +
         "less data use. Starts off. Turn it on in HushThreads settings > Feed.",
@@ -195,7 +197,7 @@ private fun Method.signature() = "$definingClass->$name(${parameterTypes.joinToS
  * method holding "data_saver_mode_on". The dispatcher tests its answer straight away and skips the
  * prefetch when it's true. The settings screen's switch holds the key too, but answers nothing.
  */
-internal fun BytecodePatchContext.prefetchSkip(): PrefetchSkip {
+internal fun prefetchSkip(): PrefetchSkip {
     val saver = classDefByStrings(DATA_SAVER, StringComparisonType.EQUALS).flatMap { it.methods }
         .filter { it.returnType == "Z" && it.holdsString(DATA_SAVER) }
         .map { it.signature() }
@@ -272,7 +274,7 @@ private data class PlayTarget(val method: Method, val parameter: Int?, val defau
  * 454's overload has no play flag of its own: it pins PostVideo's to false, which leaves playing to
  * the default whenever the caller's mask has the default's bit, so only the mask is followed there.
  */
-private fun BytecodePatchContext.playTargets(postVideo: Method, play: Int, default: PlayDefault?): List<PlayTarget> {
+private fun playTargets(postVideo: Method, play: Int, default: PlayDefault?): List<PlayTarget> {
     val forwards = mutableClassDefBy(postVideo.definingClass).methods.filter { method ->
         (method.name != postVideo.name || method.parameterTypes != postVideo.parameterTypes) &&
             method.implementation?.instructions?.any { it.calls(postVideo) } == true
@@ -352,7 +354,7 @@ internal fun Method.requirePlaybackEffect(): Int {
  * boolean on every path to the test, as it arrived or through one move, or the default Compose
  * gives it when a caller leaves it out. 455 makes the same test in a lambda ([lambdaPlayTest]).
  */
-internal fun BytecodePatchContext.playParameter(postVideo: Method, effect: Method): Int = playTest(postVideo, effect).parameter
+internal fun playParameter(postVideo: Method, effect: Method): Int = playTest(postVideo, effect).parameter
 
 /**
  * Where PostVideo's play flag decides whether its video plays: the [test] of the flag in [method]
@@ -372,7 +374,7 @@ internal data class PlayTest(
     val default: PlayDefault? = null,
 )
 
-internal fun BytecodePatchContext.playTest(postVideo: Method, effect: Method): PlayTest {
+internal fun playTest(postVideo: Method, effect: Method): PlayTest {
     if (!AccessFlags.STATIC.isSet(postVideo.accessFlags)) {
         throw PatchException("$PATCH: PostVideo ${postVideo.definingClass}->${postVideo.name} isn't static")
     }
@@ -411,7 +413,7 @@ private fun Method.heldBoolean(at: Int, register: Int): Int? {
  * followed from the lambda's test to its field, to the constructor parameter stored there, and to
  * what PostVideo passes for it.
  */
-private fun BytecodePatchContext.lambdaPlayTest(postVideo: Method, player: Method, effect: Method): PlayTest {
+private fun lambdaPlayTest(postVideo: Method, player: Method, effect: Method): PlayTest {
     if (!AccessFlags.STATIC.isSet(player.accessFlags)) {
         throw PatchException("$PATCH: the video player ${player.definingClass}->${player.name} isn't static")
     }
@@ -473,7 +475,7 @@ private fun BytecodePatchContext.lambdaPlayTest(postVideo: Method, player: Metho
     val stores = lambdaClass.methods.flatMap { method ->
         (method.implementation?.instructions?.toList() ?: emptyList()).withIndex().filter { (_, instruction) ->
             instruction.opcode == Opcode.IPUT_BOOLEAN && instruction.getReference<FieldReference>()?.let {
-                it.definingClass == flag!!.definingClass && it.name == flag!!.name
+                it.definingClass == flag!!.definingClass && it.name == flag.name
             } == true
         }.map { method to it.index }
     }
@@ -521,7 +523,7 @@ private fun Method.arrivedBoolean(at: Int, register: Int): Int? {
  * rather than writing a 0 or 1 over them. When [register] holds that call's answer at [at], this is
  * the call, the register it reads the flag from, and the default it stands for. Null otherwise.
  */
-private fun BytecodePatchContext.mergedPlayFlag(postVideo: Method, at: Int, register: Int): Triple<Int, Int, PlayDefault>? {
+private fun mergedPlayFlag(postVideo: Method, at: Int, register: Int): Triple<Int, Int, PlayDefault>? {
     val body = postVideo.implementation!!.instructions.toList()
     val reaching = postVideo.reaching(at, setOf(register))
     val write = reaching.writes.singleOrNull()?.takeUnless { reaching.fromEntry } ?: return null
@@ -546,7 +548,7 @@ private data class PlayerDefault(val mask: Int, val bit: Int, val value: Int)
  * the flag while the bit is clear, and both that merge and the path skipping it start from one move,
  * so [following] holds only the copies on the current path, never every one already followed.
  */
-private fun BytecodePatchContext.handedBoolean(
+private fun handedBoolean(
     player: Method,
     at: Int,
     register: Int,
@@ -561,7 +563,7 @@ private fun BytecodePatchContext.handedBoolean(
     }
 }
 
-private fun BytecodePatchContext.handedBooleanFrom(
+private fun handedBooleanFrom(
     player: Method,
     at: Int,
     register: Int,
@@ -620,7 +622,7 @@ private fun inlineDefault(player: Method, write: Int): PlayerDefault? {
  * The 0 or 1 a call to Compose's default merge answers in place of its boolean, or null when [call]
  * isn't one: a static `(IZ)Z` that returns the boolean while the int is 0 and its own constant otherwise.
  */
-private fun BytecodePatchContext.defaultMerge(call: Instruction): Int? {
+private fun defaultMerge(call: Instruction): Int? {
     val called = call.getReference<MethodReference>()?.takeIf {
         call.opcode == Opcode.INVOKE_STATIC && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf("I", "Z")
     } ?: return null
@@ -748,7 +750,7 @@ private fun Method.constantAt(at: Int, register: Int): Int? {
  * A call to a forwarder that pins the flag supplies only its mask, and is left alone when the mask
  * lacks the default's bit, since PostVideo then plays by the pinned false.
  */
-private fun BytecodePatchContext.playSites(targets: List<PlayTarget>, note: String): List<PlaySite> =
+private fun playSites(targets: List<PlayTarget>, note: String): List<PlaySite> =
     classesNoted(note).flatMap { it.methods }
         .filter { it.holdsNote(note) }
         .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}${it.returnType}" }
@@ -821,7 +823,7 @@ private fun Instruction.calls(method: Method): Boolean =
             it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
     } == true
 
-private fun BytecodePatchContext.composable(note: String, label: String): MutableMethod {
+private fun composable(note: String, label: String): MutableMethod {
     val method = classesNoted(note).flatMap { it.methods }
         .filter { it.holdsNote(note) }
         .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}${it.returnType}" }

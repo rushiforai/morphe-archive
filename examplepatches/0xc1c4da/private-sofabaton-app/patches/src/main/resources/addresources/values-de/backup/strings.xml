@@ -1,0 +1,27 @@
+<resources>
+    <string name="x2_files">Lokale Dateien</string>
+    <string name="x2_files_info">Verschlüsselte X2-Sicherungen auf diesem Gerät manuell exportieren oder wiederherstellen.</string>
+    <string name="x2_local_backup">Lokal sichern und wiederherstellen</string>
+    <string name="x2_backup_disconnected">Verbinden Sie sich zum Sichern oder Wiederherstellen mit Ihrem X2-Hub.</string>
+    <string name="x2_backup_interrupted">Die Sicherungssitzung wurde beendet. Prüfen Sie den Hub, bevor Sie erneut beginnen.</string>
+    <string name="x2_backup_picker_error">Lokale Datei nicht verfügbar. Versuchen Sie es mit einem anderen Dateianbieter.</string>
+    <string name="x2_backup_scope">Umfang der Sicherung</string>
+    <string name="x2_backup_coverage">IR-, Bluetooth- und RF-Geräte, Aktivitäten, Tasten, Reihenfolge, Eingänge, Makros und Zuordnungen. Keine WLAN-Befehle, Zugangsdaten, Kopplungen, Wiederholungseinstellungen oder unbekannten Einträge. Bluetooth eventuell erneut koppeln.</string>
+    <string name="x2_backup_local">Wählen Sie einen Ordner auf diesem Gerät. Die Dateiauswahl fordert nur lokale Speicherorte an. Ob der Dateianbieter diese Vorgabe beachtet, hängt von ihm ab.</string>
+    <string name="x2_backup_export">Verschlüsselte Sicherung exportieren</string>
+    <string name="x2_backup_merge">Einstellungen zusammenführen</string>
+    <string name="x2_backup_review">Öffnen Sie eine .x2backup-Datei zum Vergleich mit dem Hub. Prüfen Sie jede Änderung und lösen Sie Konflikte vor der Übernahme. Die Vorschau ändert nichts. Der Hub wird nie zurückgesetzt.</string>
+    <string name="x2_backup_open">Sicherung öffnen</string>
+    <string name="x2_backup_preview">Vorschau anzeigen</string>
+    <string name="x2_backup_safety">Sicherheitskopie</string>
+    <string name="x2_backup_safety_info">Speichern Sie vor der Übernahme die aktuellen Hub-Einstellungen in einer neuen verschlüsselten Datei. Wählen Sie dazu eine andere Datei als die geöffnete Sicherung.</string>
+    <string name="x2_backup_destination">Speicherort für Sicherheitskopie wählen</string>
+    <string name="x2_backup_confirm">Sicherheitskopie speichern und danach die ausgewählten Änderungen auf den verbundenen Hub übertragen? Lassen Sie den Hub bis zum Abschluss verbunden.</string>
+    <string name="x2_backup_apply">Speichern und übernehmen</string>
+    <string name="x2_backup_unlock_info">Geben Sie die Passphrase ein, mit der diese Sicherung verschlüsselt wurde.</string>
+    <string name="x2_backup_password_info">Wählen Sie eine starke Passphrase für diese Datei. Bewahren Sie sie sicher auf. Eine verlorene Passphrase lässt sich nicht wiederherstellen.</string>
+    <string name="x2_backup_password">Passphrase</string>
+    <string name="x2_backup_repeat">Passphrase bestätigen</string>
+    <string name="x2_backup_required">Geben Sie eine Passphrase ein.</string>
+    <string name="x2_backup_mismatch">Die Passphrasen stimmen nicht überein.</string>
+</resources>

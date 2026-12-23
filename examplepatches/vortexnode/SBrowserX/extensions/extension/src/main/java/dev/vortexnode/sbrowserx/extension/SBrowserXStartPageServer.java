@@ -13,6 +13,7 @@ import android.graphics.Matrix;
 import android.media.ExifInterface;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import android.util.LruCache;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -36,7 +37,6 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Featherweight local loopback server (127.0.0.1) serving the SBrowserX Start Page:
@@ -70,8 +70,8 @@ public final class SBrowserXStartPageServer {
             java.util.concurrent.Executors.newCachedThreadPool();
     private static final java.util.concurrent.atomic.AtomicBoolean sDailyRefreshing =
             new java.util.concurrent.atomic.AtomicBoolean(false);
-    private static final ConcurrentHashMap<String, byte[]> sFaviconRamCache =
-            new ConcurrentHashMap<>();
+    private static final LruCache<String, byte[]> sFaviconRamCache =
+            new LruCache<>(MAX_FAVICON_RAM_ENTRIES);
 
     private static final String WX_DISK_PREFS = "sbrowserx_weather_cache";
     private static volatile Context sLastWxAppCtx = null;
@@ -425,7 +425,17 @@ public final class SBrowserXStartPageServer {
             }
         }
         String safeHost = sb.toString();
-        if (safeHost.isEmpty() || safeHost.startsWith(".") || safeHost.contains("..")) return null;
+        if (safeHost.isEmpty()
+                || safeHost.startsWith(".")
+                || safeHost.endsWith(".")
+                || safeHost.startsWith("-")
+                || safeHost.endsWith("-")
+                || safeHost.contains("..")
+                || safeHost.indexOf('.') < 0
+                || "http".equals(safeHost)
+                || "https".equals(safeHost)) {
+            return null;
+        }
         return safeHost;
     }
 
@@ -434,178 +444,6 @@ public final class SBrowserXStartPageServer {
             sAppCtx = ctx.getApplicationContext();
             SBrowserXNativeStartPageView.prewarmWallpaper(sAppCtx);
         }
-    }
-
-    private static ServerSocket bindLoopbackSocket() {
-        try {
-            InetAddress lo = InetAddress.getByAddress(new byte[] {127, 0, 0, 1});
-            for (int attempt = 0; attempt < 5; attempt++) {
-                ServerSocket ss = null;
-                try {
-                    ss = new ServerSocket();
-                    ss.setReuseAddress(true);
-                    ss.bind(new java.net.InetSocketAddress(lo, PREFERRED_PORT), 64);
-                    sPort = PREFERRED_PORT;
-                    return ss;
-                } catch (Throwable busy) {
-                    if (ss != null) try { ss.close(); } catch (Throwable ignored) {}
-                    if (attempt < 4) {
-                        try { Thread.sleep(40L); } catch (InterruptedException ignored) {}
-                    }
-                }
-            }
-            ServerSocket fallback = new ServerSocket(0, 64, lo);
-            sPort = fallback.getLocalPort();
-            return fallback;
-        } catch (Throwable t) {
-            Log.e(TAG, "Failed to bind StartPage loopback socket", t);
-            return null;
-        }
-    }
-
-    private static void runAcceptLoop(ServerSocket server) {
-        boolean unexpectedExit = false;
-        try {
-            while (server != null && !server.isClosed() && !sExplicitlyStopped) {
-                final Socket client = server.accept();
-                sExecutor.execute(() -> handleClient(client));
-            }
-        } catch (Throwable t) {
-            if (!sExplicitlyStopped) {
-                unexpectedExit = true;
-                Log.w(TAG, "StartPage server accept loop interrupted; will auto-restart", t);
-            }
-        } finally {
-            synchronized (SBrowserXStartPageServer.class) {
-                if (sServerSocket == server) {
-                    sServerSocket = null;
-                    sStarted = false;
-                }
-            }
-            if (server != null) {
-                try { server.close(); } catch (Throwable ignored) {}
-            }
-        }
-        if (unexpectedExit && !sExplicitlyStopped) {
-            try { Thread.sleep(200L); } catch (InterruptedException ignored) {}
-            if (!sExplicitlyStopped) {
-                Context ctx = sAppCtx != null ? sAppCtx : SBrowserXPrefs.getAppContext();
-                if (ctx != null) {
-                    ensureStarted(ctx);
-                }
-            }
-        }
-    }
-
-    private static void handleClient(Socket socket) {
-        try {
-            socket.setSoTimeout(5000);
-            socket.setTcpNoDelay(true);
-            InputStream in = new BufferedInputStream(socket.getInputStream());
-            OutputStream out = socket.getOutputStream();
-
-            String requestLine = readLine(in);
-            if (requestLine == null || requestLine.isEmpty()) return;
-            String[] parts = requestLine.split(" ");
-            if (parts.length < 2) return;
-            String method = parts[0];
-            String rawPath = parts[1];
-            String path = rawPath;
-            String query = "";
-            int qIdx = rawPath.indexOf('?');
-            if (qIdx >= 0) {
-                path = rawPath.substring(0, qIdx);
-                query = rawPath.substring(qIdx + 1);
-            }
-
-            int contentLength = 0;
-            String headerLine;
-            while ((headerLine = readLine(in)) != null && !headerLine.isEmpty()) {
-                int colon = headerLine.indexOf(':');
-                if (colon > 0) {
-                    String name = headerLine.substring(0, colon).trim().toLowerCase(Locale.US);
-                    if ("content-length".equals(name)) {
-                        try {
-                            contentLength = Integer.parseInt(headerLine.substring(colon + 1).trim());
-                        } catch (Throwable ignored) {}
-                    }
-                }
-            }
-
-            byte[] bodyBytes = new byte[0];
-            if (contentLength > 0 && contentLength < 256 * 1024) {
-                bodyBytes = new byte[contentLength];
-                int read = 0;
-                while (read < contentLength) {
-                    int n = in.read(bodyBytes, read, contentLength - read);
-                    if (n < 0) break;
-                    read += n;
-                }
-            }
-
-            boolean isHead = "HEAD".equalsIgnoreCase(method);
-            Context ctx = sAppCtx != null ? sAppCtx : SBrowserXPrefs.getAppContext();
-            if ("/".equals(path) || "/index.html".equals(path)) {
-                sendResponse(out, "200 OK", "text/html; charset=utf-8", buildHtmlPage(ctx).getBytes(StandardCharsets.UTF_8), false, isHead);
-            } else if ("/api/state".equals(path)) {
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", buildStateJson(ctx).getBytes(StandardCharsets.UTF_8), false, isHead);
-            } else if ("/api/shortcuts".equals(path) && "POST".equalsIgnoreCase(method)) {
-                String jsonBody = new String(bodyBytes, StandardCharsets.UTF_8).trim();
-                JSONArray arr = new JSONArray(jsonBody);
-                if (ctx != null) {
-                    SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());
-                }
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8), false, isHead);
-            } else if ("/api/weather".equals(path)) {
-                String wJson = fetchWeatherJson(ctx);
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", wJson.getBytes(StandardCharsets.UTF_8), false, isHead);
-            } else if ("/api/wallpaper".equals(path)) {
-                byte[] img = loadWallpaperBytes(ctx);
-                if (img != null && img.length > 0) {
-                    sendResponse(out, "200 OK", "image/jpeg", img, true, isHead);
-                } else {
-                    sendResponse(out, "404 Not Found", "text/plain", new byte[0], false, isHead);
-                }
-            } else if ("/api/icon".equals(path)) {
-                String host = extractQueryParam(query, "h");
-                byte[] iconBytes = loadOrFetchFavicon(ctx, host);
-                if (iconBytes != null && iconBytes.length > 0) {
-                    sendResponse(out, "200 OK", "image/png", iconBytes, true, isHead);
-                } else {
-                    sendResponse(out, "404 Not Found", "text/plain", new byte[0], false, isHead);
-                }
-            } else if ("/api/open-settings".equals(path)) {
-                if (ctx != null) {
-                    try {
-                        Intent intent = new Intent(ctx, dev.vortexnode.sbrowserx.extension.settings.SBrowserXStartPageSettingsActivity.class);
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        ctx.startActivity(intent);
-                    } catch (Throwable ignored) {}
-                }
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8), false, isHead);
-            } else {
-                sendResponse(out, "404 Not Found", "text/plain", "Not Found".getBytes(StandardCharsets.UTF_8), false, isHead);
-            }
-        } catch (Throwable ignored) {
-        } finally {
-            try { socket.close(); } catch (Throwable ignored) {}
-        }
-    }
-
-    private static String extractQueryParam(String query, String key) {
-        if (query == null || query.isEmpty()) return "";
-        String[] pairs = query.split("&");
-        for (String pair : pairs) {
-            int eq = pair.indexOf('=');
-            if (eq > 0 && key.equals(pair.substring(0, eq))) {
-                try {
-                    return URLDecoder.decode(pair.substring(eq + 1), "UTF-8");
-                } catch (Throwable ignored) {
-                    return pair.substring(eq + 1);
-                }
-            }
-        }
-        return "";
     }
 
     public static byte[] loadOrFetchFavicon(Context ctx, String rawHost) {
@@ -1605,9 +1443,7 @@ public final class SBrowserXStartPageServer {
     }
 
     private static void putFaviconRam(String host, byte[] data) {
-        if (sFaviconRamCache.size() >= MAX_FAVICON_RAM_ENTRIES) {
-            sFaviconRamCache.clear();
-        }
+        if (host == null || data == null) return;
         sFaviconRamCache.put(host, data);
     }
 
@@ -1621,93 +1457,6 @@ public final class SBrowserXStartPageServer {
             return baos.toByteArray();
         } catch (Throwable ignored) {
             return null;
-        }
-    }
-
-    private static String readLine(InputStream in) throws Exception {
-        ByteArrayOutputStream baos = new ByteArrayOutputStream(64);
-        int b;
-        while ((b = in.read()) != -1) {
-            if (b == '\n') break;
-            if (b != '\r') baos.write(b);
-        }
-        if (b == -1 && baos.size() == 0) return null;
-        return baos.toString("UTF-8");
-    }
-
-    private static void sendResponse(OutputStream out, String status, String contentType, byte[] body, boolean immutableCache, boolean isHead) throws Exception {
-        String cache = immutableCache
-                ? "public, max-age=31536000, immutable"
-                : "no-store, no-cache, must-revalidate";
-        String headers = "HTTP/1.1 " + status + "\r\n"
-                + "Content-Type: " + contentType + "\r\n"
-                + "Content-Length: " + body.length + "\r\n"
-                + "Cache-Control: " + cache + "\r\n"
-                + "Connection: close\r\n\r\n";
-        out.write(headers.getBytes(StandardCharsets.US_ASCII));
-        if (!isHead && body.length > 0) {
-            out.write(body);
-        }
-        out.flush();
-    }
-
-    private static String buildStateJson(Context ctx) {
-        try {
-            JSONObject obj = new JSONObject();
-            String mode = ctx != null ? SBrowserXPrefs.getStartPageWallpaperMode(ctx) : WALLPAPER_AMOLED;
-            int dim = ctx != null ? SBrowserXPrefs.getStartPageWallpaperDim(ctx) : 30;
-            boolean weatherOn = ctx != null && SBrowserXPrefs.isStartPageWeatherEnabled(ctx);
-            String city = ctx != null ? SBrowserXPrefs.getStartPageWeatherCity(ctx) : "";
-            String unit = ctx != null ? SBrowserXPrefs.getStartPageWeatherUnit(ctx) : "C";
-            String shortcutsRaw = ctx != null ? SBrowserXPrefs.getStartPageShortcutsJson(ctx) : "[]";
-            JSONArray shortcuts;
-            try {
-                shortcuts = new JSONArray(shortcutsRaw);
-            } catch (Throwable ignored) {
-                shortcuts = new JSONArray();
-            }
-
-            boolean hasWallpaper = false;
-            if (ctx != null) {
-                if (WALLPAPER_LOCAL.equals(mode)) {
-                    hasWallpaper = getLocalWallpaperFile(ctx).exists();
-                } else if (WALLPAPER_ONLINE.equals(mode)) {
-                    hasWallpaper = true; // will auto-fetch if not cached yet
-                }
-            }
-
-            obj.put("wallpaperMode", mode);
-            obj.put("wallpaperDim", dim);
-            obj.put("hasWallpaper", hasWallpaper);
-            obj.put("wallpaperVer", ctx != null ? SBrowserXPrefs.getStartPageWallpaperVersion(ctx) : 1);
-            if (ctx != null) {
-                try {
-                    DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
-                    float dens = dm.density > 0f ? dm.density : 3.0f;
-                    int stPx = 0;
-                    int resId = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
-                    if (resId > 0) stPx = ctx.getResources().getDimensionPixelSize(resId);
-                    int fullHpx = dm.heightPixels;
-                    try {
-                        android.view.WindowManager wm = (android.view.WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
-                        if (wm != null && android.os.Build.VERSION.SDK_INT >= 30) {
-                            fullHpx = wm.getCurrentWindowMetrics().getBounds().height();
-                        }
-                    } catch (Throwable ignored2) {}
-                    obj.put("statusBarCss", Math.round(stPx / dens));
-                    obj.put("fullHeightCss", Math.round(fullHpx / dens));
-                } catch (Throwable ignored) {}
-            }
-            obj.put("weatherEnabled", weatherOn);
-            obj.put("weatherCity", city);
-            obj.put("weatherUnit", unit);
-            obj.put("shortcuts", shortcuts);
-            obj.put("gridCols", ctx != null ? SBrowserXPrefs.getStartPageGridColumns(ctx) : 4);
-            obj.put("tileFill", ctx != null && SBrowserXPrefs.isStartPageTileFillEnabled(ctx));
-            obj.put("lang", SBrowserXStrings.getAppLang().startsWith("ru") ? "ru" : "en");
-            return obj.toString();
-        } catch (Throwable t) {
-            return "{}";
         }
     }
 
@@ -2415,201 +2164,4 @@ public final class SBrowserXStartPageServer {
 
     // --- Handcrafted Ultra-Clean Start Page HTML/CSS/JS ---
 
-    private static String buildHtmlPage(Context ctx) {
-        String initBgCss = "";
-        String initDimCss = "0";
-        String initPosCss = "top:0;height:100lvh;min-height:calc(100vh + 240px);";
-        boolean wxFresh = isWeatherCacheFresh(ctx);
-        if (ctx != null) {
-            try {
-                String mode = SBrowserXPrefs.getStartPageWallpaperMode(ctx);
-                boolean hasWp = (WALLPAPER_LOCAL.equals(mode) && getLocalWallpaperFile(ctx).exists())
-                        || (WALLPAPER_ONLINE.equals(mode) && getOnlineWallpaperFile(ctx).exists());
-                if (hasWp && !WALLPAPER_AMOLED.equals(mode)) {
-                    int ver = SBrowserXPrefs.getStartPageWallpaperVersion(ctx);
-                    int dim = SBrowserXPrefs.getStartPageWallpaperDim(ctx);
-                    initBgCss = "background-image:url(/api/wallpaper?v=" + ver + ");";
-                    initDimCss = String.format(Locale.US, "%.2f", dim / 100.0f);
-                }
-                DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
-                float dens = dm.density > 0f ? dm.density : 3.0f;
-                int stPx = 0;
-                int resId = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
-                if (resId > 0) stPx = ctx.getResources().getDimensionPixelSize(resId);
-                int fullHpx = dm.heightPixels;
-                try {
-                    android.view.WindowManager wm = (android.view.WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
-                    if (wm != null && android.os.Build.VERSION.SDK_INT >= 30) {
-                        fullHpx = wm.getCurrentWindowMetrics().getBounds().height();
-                    }
-                } catch (Throwable ignored2) {}
-                int stCss = Math.round(stPx / dens);
-                int fullCss = Math.round(fullHpx / dens);
-                if (stCss > 0 && fullCss > 0) {
-                    initPosCss = "top:-" + stCss + "px;height:" + fullCss + "px;min-height:" + fullCss + "px;";
-                }
-            } catch (Throwable ignored) {}
-        }
-        return "<!DOCTYPE html><html lang=\"en\"><head>"
-                + "<meta charset=\"utf-8\">"
-                + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover\">"
-                + "<title>SBrowserX</title>"
-                + "<style>"
-                + "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}"
-                + "html,body{scrollbar-width:none;-ms-overflow-style:none}"
-                + "::-webkit-scrollbar{display:none;width:0;height:0}"
-                + "html{width:100%;min-height:100%;background:#000 center/cover no-repeat fixed;" + initBgCss + "}"
-                + "body{width:100%;min-height:100%;background:transparent;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow-x:hidden}"
-                + "#bg{position:fixed;left:0;right:0;" + initPosCss + "background:#000 center/cover no-repeat;" + initBgCss + "z-index:0}"
-                + "#dim{position:fixed;left:0;right:0;" + initPosCss + "background:#000;opacity:" + initDimCss + ";z-index:1;pointer-events:none}"
-                + "#wrap{position:relative;z-index:2;min-height:100%;padding:max(20px,env(safe-area-inset-top)) 18px 96px;display:flex;flex-direction:column;align-items:center}"
-                + ".top-actions{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:10;display:flex;gap:8px}"
-                + ".fab-btn{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(16,18,24,.42);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:rgba(255,255,255,.78);font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.58;transition:opacity .2s,transform .15s}"
-                + ".fab-btn:active{opacity:1;transform:scale(.94)}"
-                + "#weather{display:none;margin-top:34px;margin-bottom:26px;padding:14px 20px;border-radius:24px;background:rgba(18,20,28,.48);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);min-width:220px;max-width:340px;width:100%;align-items:center;justify-content:space-between;gap:14px}"
-                + ".wx-left{display:flex;align-items:center;gap:12px}"
-                + ".wx-ico{font-size:32px;line-height:1}"
-                + ".wx-temp{font-size:30px;font-weight:700;letter-spacing:-.5px}"
-                + ".wx-right{text-align:right}"
-                + ".wx-city{font-size:15px;font-weight:600;color:#fff}"
-                + ".wx-sub{font-size:12px;color:rgba(255,255,255,.72);margin-top:2px}"
-                + "#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px;width:100%;max-width:460px;margin-top:44px}"
-                + "#weather[style*='flex'] + #grid{margin-top:8px}"
-                + ".tile{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:#f5f5f7;user-select:none;-webkit-user-select:none}"
-                + ".tile-ico{width:56px;height:56px;border-radius:18px;background:rgba(20,22,30,.58);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:22px;font-weight:700;color:#93c5fd;transition:transform .12s}"
-                + ".tile:active .tile-ico{transform:scale(.93)}"
-                + ".tile-ico img{width:30px;height:30px;border-radius:7px;object-fit:contain}"
-                + ".tile-ico.fill{width:60px;height:60px;border-radius:18px;border:none;background:rgba(20,22,30,.26)}"
-                + ".tile-ico.fill img{width:100%;height:100%;border-radius:18px;object-fit:cover}"
-                + ".tile-lbl{margin-top:7px;font-size:12px;text-align:center;max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.75)}"
-                + "#modalBg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.68);backdrop-filter:blur(8px);z-index:30;align-items:center;justify-content:center;padding:20px}"
-                + ".modal{width:100%;max-width:340px;background:#14161d;border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:20px}"
-                + ".modal h3{font-size:18px;font-weight:700;margin-bottom:14px}"
-                + ".modal input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:#0b0c10;color:#fff;font-size:15px;margin-bottom:10px;outline:none}"
-                + ".modal input:focus{border-color:#3b82f6}"
-                + ".m-row{display:flex;gap:10px;margin-top:8px}"
-                + ".btn{flex:1;padding:11px;border-radius:14px;border:none;font-size:14px;font-weight:600;cursor:pointer}"
-                + ".btn-pri{background:#2563eb;color:#fff}"
-                + ".btn-sec{background:#232632;color:#cbd5e1}"
-                + ".btn-del{background:#3f1820;color:#fda4af}"
-                + "</style></head><body>"
-                + "<div id=\"bg\"></div><div id=\"dim\"></div>"
-                + "<div class=\"top-actions\">"
-                + "<button class=\"fab-btn\" id=\"btnAdd\" title=\"Add shortcut\">+</button>"
-                + "<button class=\"fab-btn\" id=\"btnCfg\" title=\"Settings\">&#9881;</button>"
-                + "</div>"
-                + "<div id=\"wrap\">"
-                + "<div id=\"weather\"><div class=\"wx-left\"><div class=\"wx-ico\" id=\"wxIco\">&#9728;</div><div class=\"wx-temp\" id=\"wxTemp\">--</div></div>"
-                + "<div class=\"wx-right\"><div class=\"wx-city\" id=\"wxCity\"></div><div class=\"wx-sub\" id=\"wxSub\"></div></div></div>"
-                + "<div id=\"grid\"></div>"
-                + "</div>"
-                + "<div id=\"modalBg\"><div class=\"modal\">"
-                + "<h3 id=\"mTitle\">Shortcut</h3>"
-                + "<input id=\"inName\" type=\"text\" placeholder=\"Name\" autocomplete=\"off\">"
-                + "<input id=\"inUrl\" type=\"url\" placeholder=\"https://example.com\" autocomplete=\"off\">"
-                + "<div class=\"m-row\"><button class=\"btn btn-sec\" id=\"mCancel\">Cancel</button><button class=\"btn btn-del\" id=\"mDel\" style=\"display:none\">Delete</button><button class=\"btn btn-pri\" id=\"mSave\">Save</button></div>"
-                + "</div></div>"
-                + "<script>"
-                + "let STATE=" + buildStateJson(ctx) + ";let EDIT_IDX=-1;"
-                + "const INIT_WX=" + (sCachedWeatherJson != null ? sCachedWeatherJson : "null") + ";"
-                + "const INIT_WX_FRESH=" + (wxFresh ? "true" : "false") + ";"
-                + "const T={en:{add:'Add shortcut',edit:'Edit shortcut',name:'Title',url:'https://example.com',cancel:'Cancel',del:'Delete',save:'Save',feels:'Feels like'},"
-                + "ru:{add:'Новый ярлык',edit:'Изменить ярлык',name:'Название',url:'https://example.com',cancel:'Отмена',del:'Удалить',save:'Сохранить',feels:'Ощущается'}};"
-                + "function wxIcon(c,day){if(c===0)return day?'&#9728;':'&#127769;';if(c<=2)return day?'&#9925;':'&#9729;';if(c===3)return '&#9729;';if(c<=48)return '&#127787;';if(c<=67)return '&#127783;';if(c<=77)return '&#10052;';if(c<=82)return '&#127782;';return '&#9928;';}"
-                + "function getHost(u){try{return new URL(u).hostname;}catch(e){return '';}}"
-                + "function renderShortcuts(){"
-                + "  const g=document.getElementById('grid');g.innerHTML='';"
-                + "  const list=STATE.shortcuts||[];"
-                + "  if(list.length===0){g.style.display='none';return;}"
-                + "  g.style.display='grid';"
-                + "  g.style.gridTemplateColumns='repeat('+(STATE.gridCols===5?5:4)+',minmax(0,1fr))';"
-                + "  list.forEach((s,idx)=>{"
-                + "    const a=document.createElement('a');a.className='tile';a.href=s.url;"
-                + "    const ico=document.createElement('div');ico.className=STATE.tileFill?'tile-ico fill':'tile-ico';"
-                + "    const host=getHost(s.url);const letter=((s.title||host||'?')[0]||'?').toUpperCase();"
-                + "    if(host){const img=document.createElement('img');img.decoding='async';img.src='/api/icon?h='+encodeURIComponent(host);"
-                + "      img.onerror=()=>{ico.textContent=letter;};ico.appendChild(img);}else{ico.textContent=letter;}"
-                + "    const lbl=document.createElement('div');lbl.className='tile-lbl';lbl.textContent=s.title||host||s.url;"
-                + "    a.appendChild(ico);a.appendChild(lbl);"
-                + "    let pt=null;a.addEventListener('touchstart',()=>{pt=setTimeout(()=>{pt=null;openModal(idx);},520);},{passive:true});"
-                + "    a.addEventListener('touchend',()=>{if(pt)clearTimeout(pt);});"
-                + "    a.addEventListener('touchmove',()=>{if(pt)clearTimeout(pt);});"
-                + "    a.addEventListener('contextmenu',e=>{e.preventDefault();openModal(idx);});"
-                + "    g.appendChild(a);"
-                + "  });"
-                + "}"
-                + "function openModal(idx){"
-                + "  EDIT_IDX=idx;const tr=T[STATE.lang]||T.en;"
-                + "  document.getElementById('mTitle').textContent=idx>=0?tr.edit:tr.add;"
-                + "  document.getElementById('inName').placeholder=tr.name;"
-                + "  document.getElementById('inUrl').placeholder=tr.url;"
-                + "  document.getElementById('mCancel').textContent=tr.cancel;"
-                + "  document.getElementById('mDel').textContent=tr.del;"
-                + "  document.getElementById('mSave').textContent=tr.save;"
-                + "  if(idx>=0){const s=STATE.shortcuts[idx];document.getElementById('inName').value=s.title||'';document.getElementById('inUrl').value=s.url||'';document.getElementById('mDel').style.display='block';}"
-                + "  else{document.getElementById('inName').value='';document.getElementById('inUrl').value='';document.getElementById('mDel').style.display='none';}"
-                + "  document.getElementById('modalBg').style.display='flex';"
-                + "}"
-                + "function closeModal(){document.getElementById('modalBg').style.display='none';}"
-                + "async function persistShortcuts(){"
-                + "  await fetch('/api/shortcuts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(STATE.shortcuts)});"
-                + "  renderShortcuts();"
-                + "}"
-                + "document.getElementById('btnAdd').onclick=()=>openModal(-1);"
-                + "document.getElementById('btnCfg').onclick=()=>fetch('/api/open-settings');"
-                + "document.getElementById('mCancel').onclick=closeModal;"
-                + "document.getElementById('modalBg').onclick=e=>{if(e.target.id==='modalBg')closeModal();};"
-                + "document.getElementById('mDel').onclick=async()=>{if(EDIT_IDX>=0){STATE.shortcuts.splice(EDIT_IDX,1);closeModal();await persistShortcuts();}};"
-                + "document.getElementById('mSave').onclick=async()=>{"
-                + "  let u=document.getElementById('inUrl').value.trim();let n=document.getElementById('inName').value.trim();"
-                + "  if(!u)return;if(!/^https?:\\/\\//i.test(u))u='https://'+u;if(!n)n=getHost(u)||u;"
-                + "  if(EDIT_IDX>=0)STATE.shortcuts[EDIT_IDX]={title:n,url:u};else STATE.shortcuts.push({title:n,url:u});"
-                + "  closeModal();await persistShortcuts();"
-                + "};"
-                + "function applyWeather(w){"
-                + "  if(!w||!w.enabled)return;"
-                + "  const tr=T[STATE.lang]||T.en;"
-                + "  document.getElementById('wxIco').innerHTML=wxIcon(w.code,w.isDay);"
-                + "  document.getElementById('wxTemp').textContent=w.temp+w.unit;"
-                + "  document.getElementById('wxCity').textContent=w.city||'';"
-                + "  let sub=tr.feels+' '+w.feels+w.unit;"
-                + "  if(w.hi!==undefined&&w.lo!==undefined)sub+=' • '+w.lo+'° / '+w.hi+'°';"
-                + "  document.getElementById('wxSub').textContent=sub;"
-                + "  document.getElementById('weather').style.display='flex';"
-                + "}"
-                + "renderShortcuts();"
-                + "if(STATE.weatherEnabled&&INIT_WX&&INIT_WX.enabled){applyWeather(INIT_WX);}"
-                + "async function loadAll(){"
-                + "  try{"
-                + "    if(STATE.weatherEnabled){"
-                + "      const wr=await fetch('/api/weather');const w=await wr.json();"
-                + "      applyWeather(w);"
-                + "    }"
-                + "  }catch(e){}"
-                + "}"
-                + "async function refreshState(){"
-                + "  try{"
-                + "    const r=await fetch('/api/state?t='+Date.now(),{cache:'no-store'});const s=await r.json();if(!s)return;"
-                + "    const wpChanged=s.wallpaperVer!==STATE.wallpaperVer||s.wallpaperMode!==STATE.wallpaperMode||s.hasWallpaper!==STATE.hasWallpaper;"
-                + "    const wxChanged=s.weatherEnabled!==STATE.weatherEnabled||s.weatherCity!==STATE.weatherCity||s.weatherUnit!==STATE.weatherUnit;"
-                + "    STATE=s;"
-                + "    if(wpChanged){"
-                + "      const bgEl=document.getElementById('bg');"
-                + "      if(s.hasWallpaper&&s.wallpaperMode!=='amoled'){"
-                + "        const u='url(\"/api/wallpaper?v='+(s.wallpaperVer||1)+'\")';"
-                + "        bgEl.style.backgroundImage=u;document.documentElement.style.backgroundImage=u;"
-                + "      }else{bgEl.style.backgroundImage='none';document.documentElement.style.backgroundImage='none';}"
-                + "    }"
-                + "    const dimEl=document.getElementById('dim');"
-                + "    if(dimEl)dimEl.style.opacity=((s.wallpaperMode==='amoled'||!s.hasWallpaper)?0:Math.max(0,Math.min(80,s.wallpaperDim||0))/100).toFixed(2);"
-                + "    if(!s.weatherEnabled){document.getElementById('weather').style.display='none';}"
-                + "    else if(wxChanged||document.getElementById('weather').style.display!=='flex'){loadAll();}"
-                + "    renderShortcuts();"
-                + "  }catch(e){}"
-                + "}"
-                + "document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshState();});"
-                + "window.addEventListener('pageshow',e=>{if(e.persisted)refreshState();});"
-                + "if(STATE.weatherEnabled&&!INIT_WX_FRESH){loadAll();}"
-                + "</script></body></html>";
-    }
 }

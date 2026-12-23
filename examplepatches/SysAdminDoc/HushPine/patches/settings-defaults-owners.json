@@ -365,6 +365,10 @@
     "Lift text length limits": [
       "LIFT_LENGTH_LIMITS"
     ],
+    "Keep unsent messages": [
+      "KEEP_UNSENT_MESSAGES",
+      "MARK_KEPT_UNSENT_MESSAGES"
+    ],
     "Limit background traffic": [
       "LIMIT_BACKGROUND_TRAFFIC"
     ],
@@ -474,7 +478,8 @@
       "MORPHE_LANGUAGE",
       "SHOW_MENU_ICONS",
       "HIDE_SETTINGS_ROW",
-      "SETTINGS_AS_LIST"
+      "SETTINGS_AS_LIST",
+      "SETTINGS_CATEGORY_GRID"
     ],
     "Share sheet tools": [
       "HIDE_SHARE_CHANNELS",
@@ -565,7 +570,9 @@
       "CAPTION_BOTTOM_OFFSET",
       "CAPTION_LANDSCAPE_OFFSET",
       "CAPTION_FONT_WEIGHT",
-      "CAPTION_BACKGROUND"
+      "CAPTION_BACKGROUND",
+      "KEEP_CAPTIONS_CLEAR_DISPLAY",
+      "CAPTION_CLEAR_DISPLAY_OFFSET"
     ],
     "Translate comments": [
       "COMMENT_BATCH_TRANSLATION",
@@ -598,6 +605,43 @@
     ],
     "Episodes in full screen": [
       "LANDSCAPE_EPISODES"
+    ],
+    "Screen time": [
+      "FEED_LOCK",
+      "FEED_LOCK_HOURS",
+      "NO_RESUME_ON_FOREGROUND",
+      "PAUSE_FIRST_VIDEO",
+      "KEEP_PAUSED_ON_RETURN",
+      "LEAVE_ON_REST_REMINDER",
+      "IDLE_LEAVE_MINUTES",
+      "SESSION_BUDGET_VIDEOS",
+      "SESSION_BUDGET_MINUTES",
+      "SESSION_BUDGET_NOTICE_MINUTES",
+      "SESSION_BUDGET_LOCK_MINUTES",
+      "SESSION_BUDGET_RAMP",
+      "SESSION_BUDGET_FINISH_VIDEO",
+      "SESSION_BUDGET_CUE",
+      "SESSION_BUDGET_RESET_HOUR",
+      "SESSION_BUDGET_LOCK",
+      "SESSION_BUDGET_PASSES_PER_DAY",
+      "SESSION_BUDGET_WAIT_TO_LOOSEN"
+    ],
+    "Show feed buttons": [
+      "SHOW_FEED_BUTTONS"
+    ],
+    "Keep the feed in place": [
+      "KEEP_FOR_YOU_ON_TAB_TAP",
+      "KEEP_FOR_YOU_ON_PULL_DOWN"
+    ],
+    "Feed and bottom tabs": [
+      "FEED_NAVIGATION",
+      "FEED_NAVIGATION_TABS",
+      "FEED_NAVIGATION_BLOCK_NEW_TABS",
+      "HIDE_FEED_TAB_STRIP",
+      "BOTTOM_NAVIGATION",
+      "BOTTOM_NAVIGATION_TABS",
+      "BOTTOM_NAVIGATION_BLOCK_NEW_TABS",
+      "HIDE_TAB_BADGES"
     ],
     "Subtitle and dub preference": [
       "SUBTITLE_PRIORITY",
@@ -636,41 +680,6 @@
     "FIRST_TIME_APP_LAUNCHED": "Runtime state or legacy migration data; not a configurable feature default.",
     "EXPERIMENTAL_APP_CONFIRMED": "Runtime state or legacy migration data; not a configurable feature default.",
     "PAUSED": "Runtime state or legacy migration data; not a configurable feature default.",
-    "SAFE_MODE": "Runtime state or legacy migration data; not a configurable feature default.",
-    "BOTTOM_NAVIGATION": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "BOTTOM_NAVIGATION_BLOCK_NEW_TABS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "BOTTOM_NAVIGATION_TABS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "CAPTION_CLEAR_DISPLAY_OFFSET": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "COMPACT_COMMENT_HEADER": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "FEED_LOCK": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "FEED_LOCK_HOURS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "FEED_NAVIGATION": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "FEED_NAVIGATION_BLOCK_NEW_TABS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "FEED_NAVIGATION_TABS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "FOCUS_WAITS_FOR_VIDEO": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "HIDE_FEED_TAB_STRIP": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "HIDE_TAB_BADGES": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "IDLE_LEAVE_MINUTES": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "KEEP_CAPTIONS_CLEAR_DISPLAY": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "KEEP_FOR_YOU_ON_PULL_DOWN": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "KEEP_FOR_YOU_ON_TAB_TAP": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "KEEP_PAUSED_ON_RETURN": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "LARGER_COMMENT_LIKE_TARGET": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "LEAVE_ON_REST_REMINDER": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "NO_RESUME_ON_FOREGROUND": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "PAUSE_FIRST_VIDEO": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SESSION_BUDGET_CUE": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SESSION_BUDGET_FINISH_VIDEO": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SESSION_BUDGET_LOCK": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SESSION_BUDGET_LOCK_MINUTES": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SESSION_BUDGET_MINUTES": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SESSION_BUDGET_NOTICE_MINUTES": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SESSION_BUDGET_PASSES_PER_DAY": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SESSION_BUDGET_RAMP": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SESSION_BUDGET_RESET_HOUR": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SESSION_BUDGET_VIDEOS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SESSION_BUDGET_WAIT_TO_LOOSEN": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SHOW_FEED_BUTTONS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "START_PAGE": "No patch offers this on PineDrama. Only code that stays off reads it."
+    "SAFE_MODE": "Runtime state or legacy migration data; not a configurable feature default."
   }
 }

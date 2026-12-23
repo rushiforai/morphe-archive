@@ -219,6 +219,37 @@ internal object InstallActiveCheckFingerprint : Fingerprint(
     },
 )
 
+/**
+ * The performance monitoring SDK's batch uploads. The SDK ships twice, once for the app and once
+ * for the libraries that report on their own, and each copy has one method that posts a batch to
+ * the monitoring host and answers whether it went. Neither goes through AppLog: with every guard
+ * above in place PineDrama 48.3.3 still sent the monitoring host 25 KB in two minutes. There they
+ * are LX/0ah1;->LJFF(String, LX/0agy)Z and LX/0agO;->LJFF(String, LX/0agy)Z. Named by the two
+ * settings both read out of the reply, which the settings parsers name too, and by the shape only
+ * the uploads have.
+ */
+internal object MonitorBatchSendFingerprint : Fingerprint(
+    returnType = "Z",
+    strings = listOf("dict_interval", "force_zstd_timestamp"),
+    custom = { method, _ ->
+        method.parameterTypes.size == 2 && method.parameterTypes[0].toString() == "Ljava/lang/String;"
+    },
+)
+
+/** The monitoring SDK's error report, posted the moment something in the app reports an error. */
+internal object MonitorErrorSendFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "L"),
+    strings = listOf("APM-CustomException", "http request:url:"),
+)
+
+/** The monitoring SDK's report about its own faults, posted under app ID 44444. */
+internal object MonitorSelfReportFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "[B"),
+    strings = listOf("Content-Encoding", "44444"),
+)
+
 internal const val ORBU_LOG_PARAMS = "Lttp/orbu/sdk/logging/LogParams;"
 internal const val ORBU_LOG_BODY = "Lttp/orbu/sdk/network/request/APIPutLogsDetailsBody;"
 internal const val RESOLVER_LOOKUP_HOST = "whoami.akamai.net"

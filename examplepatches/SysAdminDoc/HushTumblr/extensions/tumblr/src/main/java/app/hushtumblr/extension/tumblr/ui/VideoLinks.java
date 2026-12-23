@@ -70,7 +70,7 @@ public final class VideoLinks {
             String address = addressOf(pressed);
             if (address == null) return false;
             Context context = pressed.getContext();
-            CharSequence[] choices = VideoSaves.savable(address)
+            CharSequence[] choices = MediaSaves.savable(address)
                     ? new CharSequence[] {L10n.t("Share video link"), L10n.t("Copy video link"), L10n.t("Save video")}
                     : new CharSequence[] {L10n.t("Share video link"), L10n.t("Copy video link")};
             AlertDialog dialog = new AlertDialog.Builder(HushTumblrPreferenceFragment.themed(context))

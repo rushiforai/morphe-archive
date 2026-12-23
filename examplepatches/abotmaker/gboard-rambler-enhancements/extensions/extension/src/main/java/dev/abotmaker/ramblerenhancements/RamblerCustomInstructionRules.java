@@ -6,7 +6,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.inputmethod.EditorInfo;
 
 import org.json.JSONArray;
@@ -371,6 +370,10 @@ public final class RamblerCustomInstructionRules {
             PENDING_SESSION.remove();
             return;
         }
+        if (RamblerPostDictationByok.isCustomPromptInputActive()) {
+            PENDING_SESSION.remove();
+            return;
+        }
         try {
             ensureExtensionFields(agenticExtension.getClass());
             Context ctx = null;
@@ -408,7 +411,18 @@ public final class RamblerCustomInstructionRules {
     public static void applyPerAppCustomInstruction(Bundle bundle) {
         SessionSnapshot snapshot = PENDING_SESSION.get();
         PENDING_SESSION.remove();
-        if (!RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS || bundle == null || snapshot == null) {
+        if (!RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS || bundle == null) {
+            return;
+        }
+        if (RamblerPostDictationByok.isCustomPromptInputActive()) {
+            try {
+                rewriteBundleCustomInstruction(bundle, null);
+            } catch (Throwable throwable) {
+                logWarningSafely("Failed to clear custom instruction for prompt dictation", throwable);
+            }
+            return;
+        }
+        if (snapshot == null) {
             return;
         }
         try {
@@ -437,32 +451,6 @@ public final class RamblerCustomInstructionRules {
                             ? "none"
                             : resolved.length() + " chars"));
         }
-        if (RamblerDynamicConfig.FEATURE_SCRIPT_OUTPUT
-                && RamblerEnhancementsSettings.readPreferNativeIndicScript(context)
-                && (packageName == null || !disabled.contains(packageName.trim()))) {
-            appendScriptPreference(bundle);
-        }
-    }
-
-    private static void appendScriptPreference(Bundle bundle) {
-        ArrayList<String> existing = bundle.getStringArrayList(BUNDLE_USER_PREFERENCES_KEY);
-        ArrayList<String> updated = existing == null
-                ? new ArrayList<>() : new ArrayList<>(existing);
-        String guidance = RamblerScriptOutput.NATIVE_INDIC_GUIDANCE;
-        for (int i = 0; i < updated.size(); i++) {
-            String entry = updated.get(i);
-            if (entry == null || !entry.contains(CUSTOM_INSTRUCTION_MARKER)) {
-                continue;
-            }
-            int end = entry.lastIndexOf(CUSTOM_INSTRUCTION_END);
-            if (end >= 0 && !entry.substring(0, end).endsWith(guidance)) {
-                updated.set(i, entry.substring(0, end) + "\n" + guidance + entry.substring(end));
-                bundle.putStringArrayList(BUNDLE_USER_PREFERENCES_KEY, updated);
-            }
-            return;
-        }
-        updated.add(wrapCustomInstruction(guidance));
-        bundle.putStringArrayList(BUNDLE_USER_PREFERENCES_KEY, updated);
     }
 
     public static void rewriteBundleCustomInstruction(Bundle bundle, String resolvedInstruction) {
@@ -1033,7 +1021,7 @@ public final class RamblerCustomInstructionRules {
 
     private static void logInfoSafely(String message) {
         try {
-            Log.i(TAG, message);
+            RamblerLog.i(TAG, message);
         } catch (Throwable ignored) {
             // Never propagate logging errors into Gboard.
         }
@@ -1041,7 +1029,7 @@ public final class RamblerCustomInstructionRules {
 
     private static void logWarningSafely(String message, Throwable throwable) {
         try {
-            Log.w(TAG, message, throwable);
+            RamblerLog.w(TAG, message, throwable);
         } catch (Throwable ignored) {
             // Never propagate logging errors into Gboard.
         }

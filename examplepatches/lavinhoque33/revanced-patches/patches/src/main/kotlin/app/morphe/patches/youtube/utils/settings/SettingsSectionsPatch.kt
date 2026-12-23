@@ -58,8 +58,8 @@ internal fun arrangeYouTubeSettings(root: Element) {
     val captions = sections.promote(player, CAPTIONS) ?: sections.screen(CAPTIONS, "morphe_captions_screen_title")
     general?.movePreferencesTo(
         captions,
-        "morphe_preferred_caption_language", "revanced_auto_captions_style", "revanced_disable_auto_captions",
-        "morphe_auto_translate_additional_languages",
+        "morphe_preferred_caption_language", "revanced_auto_captions_style", "morphe_shorts_auto_captions_style",
+        "revanced_disable_auto_captions", "morphe_auto_translate_additional_languages",
     )
     player?.movePreferencesTo(captions, "revanced_sanitize_video_subtitle", "morphe_transcript_screen")
 

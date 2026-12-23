@@ -247,7 +247,9 @@ public final class SettingsNavigationChecks extends Instrumentation {
 
     private void nestedBack() throws Exception {
         visibleClick("About");
-        require("".equals(route()) && expanded("About"), "The About section did not open in place");
+        require("About".equals(route()), "The About page did not open");
+        back();
+        require("".equals(route()) && dialog() != null, "System Back did not return the About page to home");
         visible("Changed switches");
         Position home = position();
         visibleClick("Changed switches");
@@ -255,15 +257,8 @@ public final class SettingsNavigationChecks extends Instrumentation {
         if ("gesture".equals(mode)) cancelGesture();
         back();
         require("".equals(route()) && dialog() != null, "System Back did not return Changed switches to home");
-        require(expanded("About"), "System Back closed the open About section");
         samePosition(home, position(), "System Back from Changed switches lost the home scroll anchor");
         checks.put("systemBackNested", true).put("nestedScrollRetained", true);
-    }
-
-    private boolean expanded(String section) throws Exception {
-        java.lang.reflect.Method open = navigation().getClass().getDeclaredMethod("isExpanded", String.class);
-        open.setAccessible(true);
-        return (Boolean) open.invoke(navigation(), section);
     }
 
     private void searchBackAndRotation() throws Exception {

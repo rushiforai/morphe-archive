@@ -2,6 +2,40 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Glass performance, taken over from Codex (branch `claude/glass-performance-0.1.42`, on `dev` 57667cd)
+- **Request (Max, Dec 22):** commit Codex's unfinished Glass work and carry on with its three targets: the first
+  opening of a card, building its preview, drawing its settings. The look and the motion stay the same.
+- **Done:** Codex's work as it left it (450e23c). On top: (1) while the menu rests after the entry, each card's preview
+  and first rows are laid out once unseen, one piece per idle moment (`warmCards`, app-post.js); (2) the rules for
+  "every element" that hung on `<html>`'s `peekreset` and `cardgrow` now hang on `#picker[data-still]` and
+  `.app[data-lite]` (app.css); (3) the Back arrow goes straight to `menuGrow`, so the screen is not hidden and shown
+  again in the tap; (4) a quick tap's thumb is no longer cut off when Morphe answers mid-slide (`tapSlides`,
+  list-glide.js; came with Codex's quick tap, never released).
+- **Measured** (headless, pinned to fast cores, 6 runs each, median time in the tap, 450e23c against now): opening Feed
+  46 to 37 ms, Playback 38 to 29, Watch page 42 to 36; Back from them 18 to 5, 10 to 5, 9 to 6. Feed's 15 ms stall after
+  the opening (the "⋮" of a heading, a symbol no font of the page has) is gone.
+- **Checked:** 67 related regression checks, then 27 toggle and glass checks after (4); the static checks; pictures and
+  boxes of six groups in Glass (Full, Light, Flat, light theme), Morphe and Original: same at rest, and in motion apart
+  from the moment at which a frame was caught.
+- **GitHub on 450e23c:** three failures. The toggle check was the real bug of (4). The thumbnail badge check passes here
+  three times out of three. The changelog check fails since `dev` got the version name 0.1.42-dev.1.
+- **Drawing the list (Max, Dec 22, "find optimization paths and tricks"; 61ce4e9):** kept: (a) open sub-settings are
+  written open instead of opened after the first page was measured (Watch page laid out six cards too many, down to
+  2545 px on an 861 px screen); (b) a new screen's cards are no longer marked `.painting`, whose removal styled each one
+  again; (c) `growHold` reads a page's worth of cards per layout; (d) the list being left is not measured; (e) `twinTitled`,
+  `overOf`, `condOf` and `keyWords` are remembered; (f) the rows after the landing start with one card, not four.
+  Median `renderList` / whole tap, ms, 166e897 to now (7 paired runs): Feed 16.4 to 13.4 / 31.6 to 28.2, Watch page 13.3
+  to 8.5 / 29.5 to 21.2, Playback 11.0 to 8.1 / 22.9 to 18.9, Player 13.0 to 10.5 / 25.0 to 22.6, App 11.9 to 10.7 /
+  21.9 to 21.1, Browsing 6.2 to 5.2 / 15.9 to 14.7. Before (f) all tabs of the six cards had the same list, place by
+  place, and the opened cards the same pixels, in Glass Full and Original (Glass without App's and Browsing's other tabs).
+- **Unsteady before and after:** `dec12-1640-glass-thumbnail-badges-grow-while-they-frost-over` fails about 3 times in 8
+  on 166e897 too (the badge is read a moment before it settles: 1.03 instead of 1).
+- **Version (Max, Dec 22):** 0.1.42-dev.1 was a mistake; its version files are reverted here (01741fe). The published
+  pre-release and its tag are still on GitHub; Max asked on Dec 23 for both to be deleted.
+- **Not run:** the phone. The full regress and animation suites pass on GitHub (dae6085).
+- **Left out of 0.1.42:** the catalogue from Morphe 2.7.0 (PR #41): 4 checks fail (previews and words of new settings).
+- **Context:** this thread compacted three times on Dec 22.
+
 ## Thread "Fix locked new player setting and toast" (branch `claude/new-settings-say-why-locked`, on `main` 0a3de99)
 - **Report (Dec 18):** on the phone (Morphe patches 2.7.0-dev) **Glass player controls background**, tagged New, was
   locked with "Not available with the current settings"; a tap said "Not available here"; no Take me.

@@ -81,7 +81,7 @@ public class CustomFontTest {
         CustomFontForTests.keep(context, CustomFontForTests.FONT + " picked");
         Typeface asset = CustomFont.assetFont(null, "Optimistic_VF_App_Lite.ttf");
         assertNotNull(asset);
-        assertSame(asset, CustomFont.systemFont(null, "sans-serif-medium"));
+        assertSame(asset, CustomFont.systemFont("sans-serif", Typeface.NORMAL));
         assertEquals("made once and kept", Collections.singletonList("400"), loader.asked);
         assertTrue(report(), report().contains(FamilyNames.CUSTOM_FONT + ": invoked 2"));
         assertTrue(report(), report().contains(CustomFont.SWAPPED + " 2"));
@@ -219,8 +219,8 @@ public class CustomFontTest {
     @Test public void otherFontsStayThreads() throws IOException {
         CustomFontForTests.keep(context, CustomFontForTests.FONT + " picked");
         assertSame(threads, CustomFont.assetFont(threads, "bcn_icon_font.ttf"));
-        assertSame(threads, CustomFont.systemFont(threads, "serif"));
-        assertSame(threads, CustomFont.systemFont(threads, null));
+        assertEquals(Typeface.create("serif", Typeface.BOLD), CustomFont.systemFont("serif", Typeface.BOLD));
+        assertEquals(Typeface.create((String) null, Typeface.NORMAL), CustomFont.systemFont(null, Typeface.NORMAL));
         assertSame(threads, CustomFont.resourceFont(threads, 0));
         assertTrue(loader.asked.isEmpty());
         assertTrue(report(), report().contains(CustomFont.LEFT_TO_THREADS + "not a text font 4"));
@@ -266,7 +266,7 @@ public class CustomFontTest {
     @Test public void aFileThatWontLoadIsTriedOnce() throws IOException {
         CustomFontForTests.keep(context, "JUNK");
         assertSame(threads, CustomFont.assetFont(threads, "Optimistic_VF_App_Lite.ttf"));
-        assertSame(threads, CustomFont.systemFont(threads, "sans-serif"));
+        assertEquals(Typeface.create("sans-serif", Typeface.ITALIC), CustomFont.systemFont("sans-serif", Typeface.ITALIC));
         assertEquals(loader.asked.toString(), 1, loader.asked.size());
         assertTrue(report(), report().contains(CustomFont.LEFT_TO_THREADS + "the font file won't load 2"));
     }

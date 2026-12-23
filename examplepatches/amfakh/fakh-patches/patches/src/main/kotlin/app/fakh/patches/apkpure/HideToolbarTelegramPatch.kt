@@ -13,10 +13,14 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
-/** Fills the app detail toolbar once the page has loaded, reading the community button the server sent. */
+/**
+ * Fills the app detail toolbar once the page has loaded, reading the community button the server sent. R8 merges this
+ * callback with unrelated ones into one class, so it is found by that read; the response class itself also reads it.
+ */
 private val toolbarCommunityFingerprint = Fingerprint(
-    definingClass = "Lcom/apkpure/aegon/utils/i;",
     name = "run",
+    returnType = "V",
+    parameters = listOf(),
     filters = listOf(fieldAccess(name = "communityEnter")),
 )
 

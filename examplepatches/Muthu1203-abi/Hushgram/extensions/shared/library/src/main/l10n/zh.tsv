@@ -3873,7 +3873,6 @@ Glass ring on the chat's avatar	聊天头像的玻璃圆环
 Hold a message with text and tap Translate. Google Translate's pop-up opens over the chat, or, without the Translate app, Google Translate on the web translates it into Tamil.	长按含文字的消息并点按“翻译”。Google 翻译弹窗会在聊天上方打开；若未安装翻译应用，网页版 Google 翻译会将其译成泰米尔语。
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	已导入 %1$d 条映射。重启 Instagram 即可在 MetaConfig 中显示名称。
 Instagram	Instagram
-Invisible Share touch area	隐形分享触控区
 No app can translate this	没有可翻译此内容的应用
 Open MetaConfig directly when long pressing Home.	长按“首页”时直接打开 MetaConfig。
 Puts a ring of glass round the profile picture in a chat's top bar.	在聊天顶栏的头像周围加一圈玻璃圆环。
@@ -3953,3 +3952,35 @@ Settings Meta can see	Meta 可以看到的设置
 Every switch with the red ! in one list, each with the category it's in.	所有带红色 ! 的开关集中在一个列表中，并注明各自所在的类别.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	标签栏上方的间距
+Fully clear sheets	完全透明的面板
+With Glass share and comments sheets on, the share sheet turns fully see-through, so the reel behind shows as it plays, with a blur behind the button row alone. Names turn white, and the search bar and the round buttons turn to clear glass. Comments and menus keep Instagram's own look.	开启玻璃分享和评论面板后，分享面板变为完全透明，可看到后面正在播放的短视频，只有按钮行后面会模糊。名字变为白色，搜索栏和圆形按钮变为透明玻璃。评论和菜单保持 Instagram 原本的外观。
+Ask before each save	每次保存前询问
+A box asks for the file's name and folder before a save starts. What you pick is for that save only. Leave the name empty for the usual one. Profile pictures save without asking.	开始保存前会弹出一个框，询问文件名和文件夹。所选内容只用于这一次保存。名称留空则使用平常的名称。头像保存时不询问。
+Ask for videos	保存视频时询问
+Reels, feed videos, stories and chat videos.	Reels、动态视频、快拍和聊天视频。
+Ask for photos	保存照片时询问
+Feed photos, covers, stories and chat photos. A post with several pages asks once and numbers them.	动态照片、封面、快拍和聊天照片。有多页的帖子只询问一次，并为各页编号。
+Ask for audio	保存音频时询问
+A reel's sound, whole songs and voice messages. The folders you pick for them are kept apart from the ones for photos and videos.	Reels 的声音、完整歌曲和语音消息。为它们选的文件夹与照片和视频的文件夹分开记录。
+Ask only when you hold Download	仅在长按下载时询问
+A tap on a Download icon saves at once. Press and hold the icon to get the box. Saves from a menu don't ask.	轻触下载图标会立即保存。长按图标可打开该框。从菜单保存时不询问。
+Save as	保存为
+Leave empty for the usual name	留空则使用平常的名称
+Each page gets its number at the end of the name.	每页的编号会加在名称末尾。
+Folder	文件夹
+Type a folder name	请输入文件夹名称
+Save Instants	保存 Instants
+Lists the Instants your friends send as Instagram loads them, so you can save one to your phone. They stay listed for up to a week, or until Instagram's link to them runs out. The list stays on this phone.	在 Instagram 加载好友发送的 Instants 时将其列出，方便你保存到手机。它们最多保留一周，或保留到 Instagram 的链接失效为止。列表只保存在这部手机上。
+Clear the Instants list	清空 Instants 列表
+Takes every Instant off the list. The ones you saved stay on your phone.	从列表中移除所有 Instants。已保存的仍在你的手机上。
+Gallery photos in Instants	在 Instants 中使用相册照片
+Adds a gallery button to the Instants camera. Pick a photo, pinch and drag to frame it, then tap the shutter to send it. Tap the X to go back to the camera. Photos only, not videos.	在 Instants 相机中添加相册按钮。选择一张照片，双指缩放并拖动来取景，然后点按快门发送。点按 X 返回相机。仅限照片，不支持视频。
+Instants to save	可保存的 Instants
+Nothing here yet. With Save Instants on, the Instants your friends send show up here as Instagram loads them.	这里还没有内容。开启“保存 Instants”后，好友发送的 Instants 会在 Instagram 加载时显示在这里。
+Tap to see and save them. On the list: %1$d.	点按即可查看和保存。列表中：%1$d。
+Instants list cleared.	已清空 Instants 列表。
+Couldn't clear the Instants list. Try again.	无法清空 Instants 列表。请重试。
+Tap one to save it. Hold it to take it off the list.	点按即可保存。长按可从列表中移除。
+Video, %s	视频，%s
+Photo, %s	照片，%s
+Pick a photo from your gallery	从相册中选择照片

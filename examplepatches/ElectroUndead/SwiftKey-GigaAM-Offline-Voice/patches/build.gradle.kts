@@ -9,7 +9,7 @@ tasks.jar {
     dependsOn(":extensions:swiftkey:bundle")
     from(extensionBundle) { into("extensions") }
     manifest.attributes(mapOf("Name" to "SwiftKey GigaAM Offline Voice & Mods", "Version" to project.version,
-        "Description" to "Офлайн-диктовка GigaAM (ONNX / GGUF / Ukrainian), 25 кастомных раскладок, 67 тем, панель 123 с BB-кодами, звук iOS и моды SwiftKey",
+        "Description" to "Offline GigaAM dictation (ONNX / GGUF / Ukrainian), 29 custom layouts, 67 themes, iOS key sounds and SwiftKey mods",
         "Author" to "ElectroUndead (based on M1zir, gusruben, Tanh, kureichyk)",
         "Source" to providers.gradleProperty("patchRepository").get(),
         "Website" to providers.gradleProperty("patchRepository").get(),

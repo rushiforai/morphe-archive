@@ -55,6 +55,7 @@ public final class RenamePrompt {
         if (given) builder.setNeutralButton(L10n.t("Remove"), (dialog, which) -> save.accept(""));
         AlertDialog dialog = builder.show();
         ScreenColors.dialog(dialog);
+        form.keepEdits(dialog);
         // The keyboard makes room rather than covering the buttons.
         if (dialog.getWindow() != null) dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         field.setOnEditorActionListener((view, action, event) -> {

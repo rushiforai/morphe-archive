@@ -48,12 +48,12 @@ public final class CarInfoCard {
     private final Runnable read = this::read;
     private CardModule module;
     private View view;
-    private boolean loading, active, reading, again, compact, canSplit;
+    private boolean loading, active, reading, again, canSplit;
     /**
      * BYD Destroyer Services 1.4.10 or newer says when the gear, lights, doors or windows change (it listens to the car
      * while this card reads it): read again at once instead of on the next 2-second reading (owner, 2026-12-19).
      */
-    private static final android.net.Uri CHANGES = android.net.Uri.parse("content://com.overlay.byd.destroyer.services.car/car_info");
+    private static final android.net.Uri CHANGES = android.net.Uri.parse("content://com.gil.byd.destroyer.services.car/car_info");
     private final android.database.ContentObserver changes = new android.database.ContentObserver(main) {
         @Override
         public void onChange(boolean self) {
@@ -148,15 +148,10 @@ public final class CarInfoCard {
         show();
     }
 
-    public void setCompact(boolean on) {
-        setSize(on ? "third" : "full");
-    }
-
     /** The card's size (owner, 2026-12-21): "third", "two_thirds" or "full" of the card's full height. */
     public void setSize(String to) {
         if (to.equals(size)) return;
         size = to;
-        compact = "third".equals(to);
         show();
     }
 
@@ -267,7 +262,6 @@ public final class CarInfoCard {
         try {
             Bundle all = new Bundle(values);
             all.putBoolean("dark", dark());
-            all.putBoolean("compact", compact);
             all.putString("size", size);
             all.putBoolean("can_split", canSplit);
             android.graphics.Bitmap icon = appIcon();

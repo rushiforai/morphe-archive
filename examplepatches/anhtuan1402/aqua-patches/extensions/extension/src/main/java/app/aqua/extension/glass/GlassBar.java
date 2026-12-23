@@ -1784,7 +1784,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
             }
         }
         int glow = night ? 0xFF4E9BFF : 0xFF0866FF;
-        int dim = night ? 0xFFB0B3B8 : 0xFF1C1E21;
+        int dim = night ? 0xF0FFFFFF : 0xFF1C1E21;
         for (int i = 0; i < count(); i++) {
             float tc = tabCenter(i);
             float near = Math.max(0f, Math.min(1f, 1f - Math.abs(tc - capX) / Math.max(1f, tw)));

@@ -192,6 +192,45 @@ public final class ZVault {
         }
     }
 
+    /** Zalo has put the messages of its own backup back; ours then adds what is missing. */
+    public static void onZaloRestored() {
+        try {
+            TextRestore.onZaloRestored();
+        } catch (RuntimeException | LinkageError failure) {
+            hookFailed("restore hook failed", failure);
+        }
+    }
+
+    /** Zalo deletes one message from its database: by the user, a recall, or its own cleanup. */
+    public static void onMessageDeleted(Object message) {
+        try {
+            String[] id = ZVaultBridge.messageIdParts(ZVaultBridge.messageId(message));
+            if (id != null) TextBackup.onMessagesDeleted(id[2], Collections.singletonList(id));
+        } catch (RuntimeException | LinkageError failure) {
+            hookFailed("message delete hook failed", failure);
+        }
+    }
+
+    /** Zalo deletes several messages of a conversation; {@code messageIds} are its MessageId objects. */
+    public static void onMessagesDeleted(String owner, List<?> messageIds) {
+        try {
+            List<String[]> ids = new ArrayList<>();
+            for (Object messageId : messageIds) ids.add(ZVaultBridge.messageIdParts(messageId));
+            TextBackup.onMessagesDeleted(owner, ids);
+        } catch (RuntimeException | LinkageError failure) {
+            hookFailed("message delete hook failed", failure);
+        }
+    }
+
+    /** Zalo deletes a whole conversation. */
+    public static void onChatDeleted(String owner) {
+        try {
+            if (owner != null && !owner.isEmpty()) TextBackup.onChatDeleted(owner);
+        } catch (RuntimeException | LinkageError failure) {
+            hookFailed("conversation delete hook failed", failure);
+        }
+    }
+
     /** Zalo's media download tracker: a finished download makes the queued item ready to upload. */
     public static void onMediaEvent(Object message, Object event) {
         try {

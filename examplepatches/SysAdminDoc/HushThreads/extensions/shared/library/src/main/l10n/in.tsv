@@ -1,4 +1,28 @@
 # Indonesian for HushThreads: the English key, a tab, the translation. One row per string.
+Saved posts	Postingan tersimpan
+Open saved videos and their comments.	Buka video tersimpan beserta komentarnya.
+Couldn't read saved videos.	Video tersimpan tidak dapat dibaca.
+No saved videos yet. Use Save video on a post to add one here.	Belum ada video tersimpan. Pilih Simpan video pada postingan untuk menambahkannya di sini.
+Saved post	Postingan tersimpan
+Unknown author	Penulis tidak diketahui
+No post text was saved.	Teks postingan tidak disimpan.
+No comments were saved.	Tidak ada komentar yang disimpan.
+Saved text is unavailable.	Teks tersimpan tidak tersedia.
+Video unavailable	Video tidak tersedia
+Play	Putar
+Video position	Posisi pemutaran video
+Saved reposts: %1$d	Postingan ulang tersimpan: %1$d
+Saved forwards: %1$d	Jumlah penerusan tersimpan: %1$d
+Saved comment	Komentar tersimpan
+No replies were saved.	Tidak ada balasan yang disimpan.
+Open saved comment	Buka komentar tersimpan
+Saved likes: %1$d	Jumlah suka tersimpan: %1$d
+Collapse replies to %1$s	Sembunyikan balasan untuk %1$s
+Expand replies to %1$s	Tampilkan balasan untuk %1$s
+View %1$d reply	Lihat %1$d balasan
+View %1$d replies	Lihat %1$d balasan
+Save dates and counts with a video	Simpan tanggal dan jumlah bersama video
+Saving a video also writes when each reply was posted and the likes, reposts and forwards Threads has loaded into a text file. They aren't updated later.	Saat menyimpan video, waktu setiap balasan diposting serta jumlah suka, postingan ulang, dan penerusan yang sudah dimuat Threads juga ditulis ke file teks. Angka ini tidak diperbarui nanti.
 # After editing, run python scripts/gen-l10n.py from the repository root.
 Build %1$s	Versi build %1$s
 %1$d item in that file isn't a setting this version of HushThreads knows, so it'll be left out.	%1$d item dalam file itu bukan pengaturan yang dikenali versi HushThreads ini, jadi tidak akan disertakan.
@@ -197,6 +221,9 @@ Hide the Instagram button	Sembunyikan tombol Instagram
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	Menghapus tombol Instagram di bagian atas profil, milik Anda dan milik orang lain. Mulai ulang Threads untuk melihat perubahannya.
 Hide the Create group button	Sembunyikan tombol Buat grup
 Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	Saat memilih dua orang atau lebih di lembar bagikan, hanya ada Kirim secara terpisah, tanpa Buat grup. Anda tetap bisa membuat grup dari pesan Anda.
+# context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
+Hide suggested people when sharing	Sembunyikan orang yang disarankan saat berbagi
+The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	Lembar bagikan hanya menampilkan chat yang sudah Anda punya, tanpa orang yang disarankan Threads. Pencarian tetap bisa menemukan siapa saja.
 Hide ghost post bubbles	Sembunyikan gelembung postingan hantu
 Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	Menghapus gelembung postingan hantu dari foto profil, di profil dan di baris bagian atas feed Anda. Mulai ulang Threads untuk melihat perubahannya.
 Full size profile pictures	Foto profil ukuran penuh
@@ -210,12 +237,12 @@ Bio copied	Bio disalin
 Turn features on or off	Aktifkan atau nonaktifkan fitur
 # Menyimpan foto dan video
 %1$d saved in lower quality than on Threads.	%1$d disimpan dengan kualitas lebih rendah daripada di Threads.
-%1$d saves stopped. Reopen the post and save again.	%1$d penyimpanan terhenti. Buka kembali postingan dan simpan lagi.
+%1$d saves stopped. Reopen the post and save again.	%1$d penyimpanan terhenti. Buka ulang postingan, lalu simpan.
 %1$d saves were interrupted	%1$d penyimpanan terputus
 %1$s becomes the date and time of the save, %2$s the video's number on Threads, %3$s who posted it and %4$s the day it was posted. What a save doesn't know is left out, and a name with none of these gets the date added. When the name is already in the folder, the time of the save goes on the end. Invalid characters become underscores. Leave it blank to use the default, %5$s.	%1$s diganti dengan tanggal dan waktu penyimpanan, %2$s dengan nomor video di Threads, %3$s dengan nama pengunggahnya, dan %4$s dengan tanggal unggahnya. Yang tidak diketahui saat menyimpan akan dihilangkan, dan nama tanpa satu pun di antaranya akan ditambahi tanggal. Jika nama itu sudah ada di folder, waktu penyimpanan ditambahkan di akhir. Karakter yang tidak valid menjadi garis bawah. Kosongkan untuk memakai nama bawaan, %5$s.
 %1$s of %2$s	%1$s dari %2$s
 %1$s so far	%1$s terunduh
-A save stopped. Reopen the post and save again.	Penyimpanan terhenti. Buka kembali postingan dan simpan lagi.
+A save stopped. Reopen the post and save again.	Penyimpanan terhenti. Buka ulang postingan, lalu simpan.
 A save was interrupted	Penyimpanan terputus
 Adds Save to a post's menu. A post with several photos or videos saves them all. Off or paused, you get Threads' normal menu.	Menambahkan Simpan ke menu postingan. Postingan dengan beberapa foto atau video menyimpan semuanya. Saat mati atau dijeda, menunya kembali seperti biasa di Threads.
 Best	Terbaik
@@ -261,12 +288,12 @@ Saved %1$d. Failed %2$d. Skipped %3$d.	Disimpan %1$d. Gagal %2$d. Dilewati %3$d.
 Saved to %1$s	Disimpan ke %1$s
 Saved to %1$s in lower quality than on Threads	Disimpan ke %1$s, kualitas lebih rendah dari Threads
 Saved to the gallery	Disimpan ke galeri
-Saved to the gallery in lower quality than on Threads	Disimpan ke galeri dengan kualitas lebih rendah daripada di Threads
+Saved to the gallery in lower quality than on Threads	Disimpan ke galeri, kualitas lebih rendah dari Threads
 Saving a carousel	Menyimpan carousel
 Saving a photo	Menyimpan foto
 Saving a video	Menyimpan video
 Saving...	Menyimpan...
-Saving... To cancel, open Downloads in HushThreads settings.	Menyimpan... Untuk membatalkan, buka Unduhan di HushThreads.
+Saving... You can cancel in HushThreads settings.	Menyimpan... Bisa dibatalkan di pengaturan HushThreads.
 Smallest	Terkecil
 Video file name	Nama file video
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	Video diberi nama %1$s. Foto selalu diberi nama %2$s diikuti tanggal dan waktu.
@@ -309,6 +336,12 @@ Threads sees your SIM and network as the region picked below. Meta can still go 
 # context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
 Don't save recent searches	Jangan simpan pencarian terbaru
 Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	Akun dan kata yang Anda cari tidak masuk ke daftar pencarian terbaru Anda, di Pencarian maupun di pesan. Pencarian yang sudah ada tetap di sana sampai Anda menghapusnya.
+# context: Hide that you're typing: the Privacy switch and its summary, about chats in Threads' messages
+Hide that you're typing	Sembunyikan bahwa Anda sedang mengetik
+The people you're chatting with don't see when you're typing. You still see when they type.	Orang yang Anda ajak chat tidak melihat saat Anda mengetik. Anda tetap melihat saat mereka mengetik.
+# context: "Seen" is the small line under a message in a chat that says the other person has read it. The switch keeps yours from being sent.
+Hide that you've seen messages	Sembunyikan bahwa Anda sudah melihat pesan
+People don't see that you've seen their messages. You still see when they've seen yours. A chat you've read can show as unread again later.	Orang lain tidak melihat bahwa Anda sudah melihat pesan mereka. Anda tetap melihat saat mereka sudah melihat pesan Anda. Chat yang sudah Anda baca bisa tampil belum dibaca lagi nanti.
 SIM region	Wilayah SIM
 Full size photos	Foto ukuran penuh
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	Foto dimuat dalam ukuran terbesar yang dimiliki Threads, bukan ukuran yang dipilih untuk layarmu. Foto terlihat lebih tajam dan memakai lebih banyak data.
@@ -393,6 +426,9 @@ Spam replies by words or links	Balasan spam berdasarkan kata atau tautan
 Filter comments	Saring komentar
 Replies matching the patterns below are left out of a post's replies, so a spam reply never shows. A reply and the replies shown under it are checked and left out as one. Normal replies keep their order.	Balasan yang cocok dengan pola di bawah tidak ditampilkan pada balasan sebuah postingan, jadi balasan spam tidak akan muncul. Sebuah balasan dan balasan yang tampil di bawahnya diperiksa dan disembunyikan bersama. Balasan biasa tetap dalam urutannya.
 Blocked words and domains	Kata dan domain yang diblokir
+# context: Filter feed posts: the Comments page switch and its summary. It matches feed posts against the same list as Filter comments, the row titled Blocked words and domains. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Filter feed posts	Saring postingan feed
+Posts in For you and Following that match your blocked words and domains are left out before Threads shows them. The posts that stay keep their order.	Postingan di Untuk Anda dan Mengikuti yang cocok dengan kata dan domain yang Anda blokir dihapus sebelum Threads menampilkannya. Postingan lainnya tetap dalam urutannya.
 One pattern a line, or separated by commas. A shop's domain such as shopee.vn takes out the replies linking to it.	Satu pola per baris, atau dipisahkan koma. Domain toko seperti shopee.vn menghapus balasan yang menautkannya.
 One pattern a line, or separated by commas. Matched whatever the letter case.	Satu pola per baris, atau dipisahkan koma. Dicocokkan tanpa membedakan huruf besar-kecil.
 Hide comments with links	Sembunyikan komentar yang berisi tautan
@@ -433,6 +469,24 @@ Font file removed.	File font dihapus.
 Couldn't remove the font file. Try again.	File font tidak bisa dihapus. Coba lagi.
 Hide interest prompts	Sembunyikan pertanyaan minat
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Menghapus kartu yang menanyakan apakah Anda tertarik dengan postingan, atau apakah hasil pencarian relevan. Tidak ada yang dijawab atas nama Anda.
+# context: Hide reposts: the Feed switch and its summary, then the row under it that lists accounts (its title, its dialog's message and its summary). A repost is a post someone shares to their followers unchanged with Threads' Repost button; a quote adds their own text and stays. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide reposts	Sembunyikan repost
+Reposts come out of For you and Following, every one or only those by the accounts below. Original posts and quotes stay.	Repost dihapus dari Untuk Anda dan Mengikuti, semuanya atau hanya dari akun di bawah. Postingan asli dan kutipan tetap ada.
+Only reposts by	Hanya repost dari
+One username a line, or separated by commas. Leave it empty to hide every repost.	Satu nama pengguna per baris, atau pisahkan dengan koma. Biarkan kosong untuk menyembunyikan semua repost.
+Leave it empty to hide every repost, or list the usernames whose reposts you don't want.	Biarkan kosong untuk menyembunyikan semua repost, atau tulis nama pengguna yang repost-nya tidak ingin Anda lihat.
+# context: Hide AI-labeled posts: the Feed switch and its summary. The label is the small "AI info" line Threads puts on a post made with AI, set by its author, by a tag in the file or by Meta. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide AI-labeled posts	Sembunyikan postingan berlabel AI
+Posts with an AI label, and reposts of them, come out of For you and Following. One nobody labeled still shows.	Postingan berlabel AI dan repost-nya dihapus dari Untuk Anda dan Mengikuti. Postingan yang tidak diberi label tetap tampil.
+# context: Hide Meta AI: the Feed switch and its summary. Ask Meta AI is Threads' own label for the button and the menu row that open a chat with Meta AI, Meta's assistant: use the label Threads shows in this language (the post menu's Ask Meta AI row). Meta AI is a name and stays as it is. An empty inbox is the Messages screen before you have any conversations.
+Hide Meta AI	Sembunyikan Meta AI
+Takes away Ask Meta AI in search, in an empty inbox, on a post's page and in a post's menu. Search, your messages and the post stay as they are.	Menghapus Tanya Meta AI dari pencarian, kotak masuk yang kosong, halaman postingan, dan menu postingan. Pencarian, pesanmu, dan postingan tetap seperti semula.
+# context: "trends" are the topics Threads says people are talking about now (its string 0x7f14150f, "What's trending"). The ticker is the scrolling row of them at the top of For you, and the welcome card is the card Threads shows there to people new to it.
+Hide trends and promo cards	Sembunyikan tren dan kartu promo
+Takes the trends ticker and the welcome card off the top of For you, and trending topic cards out of your feed. Restart Threads to see the change.	Menghapus baris tren dan kartu sambutan di bagian atas Untuk Anda, serta kartu topik yang sedang tren dari feed Anda. Mulai ulang Threads untuk melihat perubahannya.
+# context: "Activity" is the name of the tab with your likes, replies and follows, written the way the app shows it. The suggestions are accounts to follow and threads by people you don't follow, which Threads mixes into that list.
+Hide Activity suggestions	Sembunyikan saran di Aktivitas
+Takes accounts to follow and suggested threads out of your Activity list. Likes, replies, follows and requests stay. Pull down in Activity to see the change.	Menghapus akun untuk diikuti dan utas yang disarankan dari daftar Aktivitas Anda. Suka, balasan, pengikut baru, dan permintaan tetap ada. Tarik ke bawah di Aktivitas untuk melihat perubahannya.
 Hide the Activity badge	Sembunyikan lencana Aktivitas
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Menghapus titik merah atau angka dari tab Aktivitas, jadi balasan dan suka baru tidak menampilkan lencana. Pesan tetap memiliki lencananya. Mulai ulang Threads untuk melihat perubahannya.
 # context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
@@ -478,6 +532,8 @@ Threads' older way of signing up for notifications could crash on Android 12 and
 the notification setup fix	perbaikan penyiapan notifikasi
 # context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
 Interest prompts in your feed	Pertanyaan minat di feed Anda
+Trends and promo cards in your feed	Tren dan kartu promo di feed Anda
+Suggestions in your Activity list	Saran di daftar Aktivitas Anda
 Full size photos in your feed	Foto ukuran penuh di feed Anda
 Swiping from your feed into Search	Geser dari feed Anda ke Pencarian
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
@@ -486,3 +542,17 @@ Copy text and the buttons on posts	Salin teks dan tombol pada posting
 Hide live chats	Sembunyikan obrolan langsung
 Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Kartu Obrolan Langsung dihapus dari feed sebelum Threads menampilkannya, tanpa menyentuh postingan biasa.
 Live Chats cards in your feed	Kartu Obrolan Langsung di feed
+# context: the Feed heading's line on the main page when the build's only feed switches are Hide reposts or Hide Meta AI (Ask Meta AI is Threads' own button name).
+Reposts in your feed	Repost di feed Anda
+AI-labeled posts in your feed	Postingan berlabel AI di feed Anda
+Ask Meta AI in search and on posts	Tanya Meta AI di pencarian dan postingan
+# context: the Comments heading's line on the main page when the build has Filter feed posts and not Filter comments: the list of blocked words and domains also filters feed posts.
+Feed posts by words or domains	Postingan feed berdasarkan kata atau domain
+# context: a settings row that opens a box for one website address, for example example.com. Post links the person copies or shares outside Meta's apps then open on that website.
+Website for shared links	Situs web untuk tautan yang dibagikan
+Post links you copy or share keep Threads' address. Type a website to use instead.	Tautan postingan yang Anda salin atau bagikan tetap memakai alamat Threads. Ketik situs web untuk menggantikannya.
+# context: %1$s is the website the person typed, for example example.com
+Post links you copy or share open on %1$s instead of Threads.	Tautan postingan yang Anda salin atau bagikan terbuka di %1$s, bukan di Threads.
+Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Ketik situs web yang bisa menampilkan postingan Threads, lalu tautan postingan yang Anda salin atau bagikan akan terbuka di sana. Situs web itu melihat setiap postingan yang dibuka melaluinya. Kembalikan threads.com ke dalam tautan untuk mendapatkan aslinya. Tautan di chat Threads, di Instagram, dan di status WhatsApp Anda tetap di Threads. Biarkan kosong untuk tetap memakai alamat Threads di mana saja.
+# context: a short message after typing something that isn't a website address
+That isn't a website address.	Itu bukan alamat situs web.

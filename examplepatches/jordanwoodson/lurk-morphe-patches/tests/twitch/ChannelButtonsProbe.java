@@ -69,7 +69,7 @@ public final class ChannelButtonsProbe {
         ProbeLocators.load(args[0]);
         if (!ProbeLocators.has("twitch.match.stream_info_buttons")) {
             System.out.println("SKIP: Hide follow and notification buttons (not in this APK)");
-            return;
+            System.exit(77);
         }
         settings();
         Class<?> bar = ProbeLocators.typeClass("twitch.match.stream_info_buttons");

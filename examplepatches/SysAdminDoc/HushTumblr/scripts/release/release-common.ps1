@@ -17,8 +17,7 @@ $script:IndexSubject = 'release: publish the {0} index to Morphe Manager'
 # built and tagged at the prepare commit. 0.0.10's census went stale between the cut and the
 # publish and was refreshed this way; 0.0.13's walk met the new settings pages only after the cut.
 $script:AfterPreparePaths = @('sources/tumblr-sources.json', 'scripts/audit-tumblr-sources.ps1',
-    'scripts/tumblr-sources.ps1', 'scripts/test-tumblr-sources.ps1', 'scripts/walk-app.ps1',
-    'scripts/walk-plan.ps1', 'scripts/test-walk-app.ps1')
+    'scripts/tumblr-sources.ps1', 'scripts/walk-app.ps1', 'scripts/walk-plan.ps1')
 $script:AfterPrepareFolders = @('scripts/release/')
 
 function Write-ReleaseStep([string]$Text) { Write-Host "[release] $Text" }

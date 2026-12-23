@@ -40,6 +40,8 @@ private val ROWS = listOf(
     Triple("sync_up_nav_actions", "Button 2 (Actions)", "Show"),
     Triple("sync_up_nav_explore", "Button 3 (Explore)", "Show"),
     Triple("sync_up_nav_inbox", "Button 4 (Inbox)", "Show when signed in"),
+    // The side bar in the tablet layout carries Settings as a fifth item; the bottom bar has none.
+    Triple("sync_up_nav_settings", "Settings (side bar only)", "Show"),
 )
 
 /** Sync's own switch for the actions button, which the second row takes the place of. */

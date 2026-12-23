@@ -24,7 +24,7 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
 /**
  * A pin page under Transparent status bar, for {@link AmoledBlack}: the pin scrolls up under the
  * clock (#56). Pinterest's top inset moves from the page to its list, and the floating back button
- * bar moves down to where it was. Pages whose header stays pinned at the top keep Pinterest's layout.
+ * bar moves down to where it was. Home and Search have {@link AmoledListPages}.
  */
 final class AmoledPinPage {
     private AmoledPinPage() {}
@@ -73,6 +73,18 @@ final class AmoledPinPage {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.AMOLED_BLACK, "pin page", failure);
         }
+    }
+
+    /** True when the window [view] is in has no inset at its top. Not known yet counts as having one. */
+    @SuppressWarnings("deprecation")
+    static boolean noTopInset(View view) {
+        if (pinWindowTopForTests >= 0) return pinWindowTopForTests == 0;
+        WindowInsets insets = view.getRootWindowInsets();
+        if (insets == null) return false;
+        int top = Build.VERSION.SDK_INT >= 30
+                ? insets.getInsets(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top
+                : insets.getSystemWindowInsetTop();
+        return top == 0;
     }
 
     /**
@@ -198,18 +210,6 @@ final class AmoledPinPage {
                 }
             }
             return changed;
-        }
-
-        /** True when the window [view] is in has no inset at its top. Not known yet counts as having one. */
-        @SuppressWarnings("deprecation")
-        private static boolean noTopInset(View view) {
-            if (pinWindowTopForTests >= 0) return pinWindowTopForTests == 0;
-            WindowInsets insets = view.getRootWindowInsets();
-            if (insets == null) return false;
-            int top = Build.VERSION.SDK_INT >= 30
-                    ? insets.getInsets(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top
-                    : insets.getSystemWindowInsetTop();
-            return top == 0;
         }
 
         /** The list that scrolls gets its own top padding plus [inset]. Pinterest's list view draws it past its padding. */

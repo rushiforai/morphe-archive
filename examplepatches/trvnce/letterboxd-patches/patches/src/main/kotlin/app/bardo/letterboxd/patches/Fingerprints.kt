@@ -3,7 +3,7 @@ package app.bardo.letterboxd.patches
 import app.morphe.patcher.Fingerprint
 
 /*
- * Letterboxd para Android no está ofuscada (comprobado en 3.6.7): clases y métodos
+ * Letterboxd para Android no está ofuscada (comprobado en 3.6.7 y 3.6.14): clases y métodos
  * conservan su nombre, así que los fingerprints usan nombres exactos.
  *
  * Si una versión futura renombra o mueve alguno de estos métodos, el parche fallará

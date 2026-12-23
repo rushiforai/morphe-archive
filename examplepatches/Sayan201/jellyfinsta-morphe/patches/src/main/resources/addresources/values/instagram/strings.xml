@@ -14,6 +14,9 @@
     <string name="jellyfinsta_liquid_glass_dock_frost_desc">0% = Crystal clear refraction, 20% = Subtle frosted glass, 100% = Heavy frost</string>
     <string name="jellyfinsta_liquid_glass_dock_rim">Rim brightness</string>
     <string name="jellyfinsta_liquid_glass_dock_rim_desc">Outer glass edge highlight (0% = off)</string>
+    <string name="jellyfinsta_liquid_glass_dock_premium">Premium Glass</string>
+    <string name="jellyfinsta_liquid_glass_dock_premium_desc">Vivid rainbow prism refraction, deeper curved lens, and clearer vibrancy on the dock and refresh popups. Uses more GPU.</string>
+    <string name="jellyfinsta_liquid_glass_dock_premium_unavailable">Requires Android 13 or newer</string>
     <string name="jellyfinsta_liquid_glass_dock_reset">Reset glass dock settings</string>
     <string name="jellyfinsta_liquid_glass_dock_reset_done">Glass dock settings reset to defaults</string>
 

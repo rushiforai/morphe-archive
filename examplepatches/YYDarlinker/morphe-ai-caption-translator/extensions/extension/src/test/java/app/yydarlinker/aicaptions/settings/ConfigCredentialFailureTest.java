@@ -151,7 +151,7 @@ public class ConfigCredentialFailureTest {
         Map<String, ?> indexBefore = c.getSharedPreferences(INDEX, 0).getAll();
         String legacyCiphertext = encode162(A);
         String profileCiphertext = encode162(B);
-        originalGlobal.edit().putBoolean("enabled", true).putInt("caption_size_tier", 3)
+        originalGlobal.edit().putBoolean("enabled", true).putString("translation_source", "custom_api").putInt("caption_size_tier", 3)
                 .putString("base_url", "https://alpha.invalid/v1")
                 .putString("model", "fixture-model-a").commit();
         originalSecret.edit().putString(VALUE, legacyCiphertext)
@@ -226,6 +226,31 @@ public class ConfigCredentialFailureTest {
         assertNotEquals("AndroidKeyStore",Cipher.getInstance("AES/GCM/NoPadding").getProvider().getName());
 
     }
+    @Test public void v203EnabledProfileRequiresConfirmationWithoutLosingCredentials() {
+        var prefs = c.getSharedPreferences(GLOBAL, 0);
+        prefs.edit().remove("translation_source").putBoolean("enabled", true).apply();
+        assertFalse(AiCaptionConfig.enabled(c));
+        assertFalse(AiCaptionConfig.requestSettings(c).provider.ready());
+        assertEquals(A, SecureApiKey.load(c));
+        AiCaptionConfig.saveEnabled(c, true);
+        assertEquals("custom_api", prefs.getString("translation_source", ""));
+        assertTrue(AiCaptionConfig.load(c).ready());
+        assertEquals("fixture-model-a", AiCaptionConfig.load(c).model);
+        assertEquals(A, SecureApiKey.load(c));
+    }
+
+    @Test public void switchingToFreeWithStoredKeysCannotAuthorizePaidRequests() throws Exception {
+        var prefs = c.getSharedPreferences(GLOBAL, 0);
+        for (String source : new String[]{"free_official", null, "unknown"}) {
+            prefs.edit().putString("translation_source", source).apply();
+            assertFalse(AiCaptionConfig.enabled(c));
+            assertFalse(AiCaptionConfig.requestSettings(c).provider.ready());
+            assertEquals(A, SecureApiKey.load(c));
+            AiCaptionConfig.saveEnabled(c, true);
+            assertTrue(AiCaptionConfig.load(c).ready());
+        }
+    }
+
     @After public void after() throws Exception {
         try {
             assertEquals("no connection was even attempted",0,connections);
@@ -421,7 +446,7 @@ public class ConfigCredentialFailureTest {
                 .remove("api_key_ciphertext_origin").commit();
         c.getSharedPreferences("ai_caption_translator", 0).edit()
                 .putString("base_url", "https://alpha.invalid/v1").putString("model", "legacy-model")
-                .putBoolean("enabled", true).putFloat("shorts_y", .68f).commit();
+                .putBoolean("enabled", true).putString("translation_source", "custom_api").putFloat("shorts_y", .68f).commit();
         Map<String, Map<String, ?>> before = c.snapshot();
         assertEquals("legacy-fixture", SecureApiKey.loadChecked(c));
         assertEquals("legacy-model", AiCaptionConfig.model(c));

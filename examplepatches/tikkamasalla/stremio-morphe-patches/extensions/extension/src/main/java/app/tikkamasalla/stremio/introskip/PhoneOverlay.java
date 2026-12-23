@@ -29,8 +29,8 @@ final class PhoneOverlay {
     private static final long ATTACH_RETRY_MS = 200L;
     private static final long OUTGOING_WAIT_MS = 3000L;
     private static final long OUTGOING_POLL_MS = 100L;
-    /** dp the pill is raised while Stremio's controls are up (TV 56, phone 84: the phone seek row is taller). */
-    private static final int LIFT_DP_TV = 56;
+    /** dp the button is raised while Stremio's controls are up: 16 dp clear of the TV bar; the phone seek row is taller. */
+    private static final int LIFT_DP_TV = 66;
     private static final int LIFT_DP_PHONE = 84;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());

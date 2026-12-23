@@ -25,4 +25,17 @@ public final class ExactCounts {
         // counts off the main thread.
         return NumberFormat.getIntegerInstance().format(count);
     }
+
+    /** The same for the formatters that take an int. */
+    public static String format(int count) {
+        return format((long) count);
+    }
+
+    /**
+     * The same for the formatters that take a number of any kind, such as the followers and likes
+     * in a profile's header. A missing number and a fraction stay PineDrama's.
+     */
+    public static String format(Number count) {
+        return count instanceof Long || count instanceof Integer ? format(count.longValue()) : null;
+    }
 }

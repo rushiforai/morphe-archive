@@ -16,9 +16,9 @@ import app.morphed.extension.twitch.patches.DebugLog;
 import app.morphed.extension.twitch.settings.PatchSettings;
 
 /**
- * The Interface page's work on the views of Twitch's React Native screens (InterfacePrelude leaves elements out before
- * layout): Home's Following tab picked at each start of React Native's screens, and a check that what's left out
- * is gone; found by their test ids on layout passes of a screen.
+ * The Interface and Behaviour pages' work on the views of Twitch's React Native screens (InterfacePrelude leaves
+ * elements out before layout): Home's Following tab picked at each start of React Native's screens, and a check that
+ * what's left out is gone; found by their test ids on layout passes of a screen.
  */
 public final class InterfaceTweaks {
     static final String FOLLOWING_TAB = "feed-tabs-following";
@@ -68,6 +68,7 @@ public final class InterfaceTweaks {
     public static void apply(Activity activity, View root) {
         dumpNow(activity, root);
         if (!InterfacePrelude.patched()) return;
+        FullScreenStart.safely(() -> FullScreenStart.look(activity, root));
         long now = SystemClock.uptimeMillis();
         boolean follow = followFrom >= 0 && PatchSettings.get(PatchSettings.OPEN_FOLLOWING);
         if (follow) {
@@ -145,12 +146,13 @@ public final class InterfaceTweaks {
         if (found.tab == null) {
             if (found.tabs) {
                 followFrom = -1;
-                InterfacePrelude.report("Home's Following tab wasn't found");
+                Behaviour.failed(PatchSettings.OPEN_FOLLOWING, "Home's Following tab wasn't found");
             }
             return;
         }
         if (covered(found) || fingerOn(SystemClock.uptimeMillis())) return; // (on a later pass, within the window)
         followFrom = -1;
+        Behaviour.worked(PatchSettings.OPEN_FOLLOWING);
         View tab = found.tab;
         if (tab.isSelected()) return;
         int[] at = new int[2];
@@ -162,9 +164,9 @@ public final class InterfaceTweaks {
         MotionEvent release = MotionEvent.obtain(down, down + 50, MotionEvent.ACTION_UP, x, y, 0);
         try {
             if (window.dispatchTouchEvent(press) & window.dispatchTouchEvent(release)) {
-                DebugLog.log("Interface: opened on Following");
+                DebugLog.log("Behaviour: opened on Following");
             } else {
-                InterfacePrelude.report("Home didn't take the tap on its Following tab");
+                Behaviour.failed(PatchSettings.OPEN_FOLLOWING, "Home didn't take the tap on its Following tab");
             }
         } finally {
             press.recycle();

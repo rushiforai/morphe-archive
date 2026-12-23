@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-11T16:45:17",
-  "description": "## [1.9.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.8.0...v1.9.0) (2026-12-11)\n\n### ✨ New Features\n\n* **batteryguru:** merge premium redirect and glyph into Enable premium ([99ebca3](https://github.com/NotknownnA/KnownnPatches/commit/99ebca3db6c46c269872ec9b8b7f54e0c92a35bf))\n* release BatteryGuru merged premium patches ([89b1462](https://github.com/NotknownnA/KnownnPatches/commit/89b1462ee66f52a6077611ef311bc12610382f7a))",
-  "download_url": "https://github.com/NotknownnA/KnownnPatches/releases/download/v1.9.0/patches-1.9.0.mpp",
+  "created_at": "2026-12-22T20:16:31",
+  "description": "## [1.12.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.11.0...v1.12.0) (2026-12-22)\n\n### ✨ New Features\n\n* **fing:** support 12.13.7 ([608b3c2](https://github.com/NotknownnA/KnownnPatches/commit/608b3c29b5c403c0a42a90a6d4140c6758d9bee4))\n* release Fing 12.13.7 support ([7a937a7](https://github.com/NotknownnA/KnownnPatches/commit/7a937a7c1c38c05b5520dcd78e366e1c2b39ae24))",
+  "download_url": "https://github.com/NotknownnA/KnownnPatches/releases/download/v1.12.0/patches-1.12.0.mpp",
   "signature_download_url": "",
-  "version": "1.9.0"
+  "version": "1.12.0"
 }

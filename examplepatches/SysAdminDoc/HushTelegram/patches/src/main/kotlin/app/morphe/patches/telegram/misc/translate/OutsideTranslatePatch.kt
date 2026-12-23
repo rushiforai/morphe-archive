@@ -11,13 +11,16 @@ import app.morphe.util.names.addInstructions
 import app.morphe.util.names.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.telegram.misc.extension.enableCapability
 import app.morphe.patches.telegram.misc.extension.enableStatus
+import app.morphe.patches.telegram.misc.extension.patchLog
 import app.morphe.patches.telegram.misc.extension.requireParameterIntact
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.requireThisIntact
@@ -45,8 +48,12 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import app.morphe.patches.telegram.misc.analytics.READS_MENU_ITEM
+import app.morphe.patches.telegram.misc.blocked.IGNORED_IN_GROUP_ITEM
+import app.morphe.patches.telegram.misc.channelbar.CHANNEL_NEWS_ITEM
 import app.morphe.patches.telegram.misc.mymessages.ADMIN_TOOLS_ITEM
+import app.morphe.patches.telegram.misc.mymessages.BOT_TOPICS_ITEM
 import app.morphe.patches.telegram.misc.mymessages.MY_MESSAGES_ITEM
+import app.morphe.patches.telegram.misc.notifications.READ_NOTICES_ITEM
 import app.morphe.patches.telegram.misc.spoilers.QUOTES_ITEM
 import app.morphe.patches.telegram.misc.spoilers.SPOILERS_ITEM
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -101,7 +108,8 @@ internal val TRANSLATE_NUMBERS = listOf(0x48545405, TRANSLATE_HEADER_ITEM, TRANS
  * own: the old numbers reached the delegate as 6 to 15, Telegram's items (#162, #156).
  */
 internal val CHAT_HEADER_ITEMS = listOf(TRANSLATE_HEADER_ITEM, TRANSLATE_HEADER_LANGUAGE, MY_MESSAGES_ITEM, SPOILERS_ITEM,
-    QUOTES_ITEM, READS_MENU_ITEM, ADMIN_TOOLS_ITEM)
+    QUOTES_ITEM, READS_MENU_ITEM, ADMIN_TOOLS_ITEM, IGNORED_IN_GROUP_ITEM, CHANNEL_NEWS_ITEM, BOT_TOPICS_ITEM,
+    READ_NOTICES_ITEM)
 
 private val ITEM_NUMBER_STORES = setOf(Opcode.IPUT, Opcode.IPUT_BYTE, Opcode.IPUT_SHORT, Opcode.IPUT_CHAR)
 
@@ -134,17 +142,25 @@ internal fun keptAs(store: Opcode, number: Int): Int = when (store) {
 val outsideTranslatePatch = bytecodePatch(
     name = NAME,
     description = "Adds Translate here to a message's menu and Translate this chat to a chat's menu. Text you turn on goes " +
-        "to Google's web translate, or to an AI service with your own key if you set one, one message at a time, and " +
-        "nothing is sent before that. With an AI service, a How to translate box lets you say how you want it done. " +
+        "to Google's web translate, to an AI service with your own key if you set one, or to the Translator app on your " +
+        "phone if you pick it, one message at a time, and nothing is sent before that. With an AI service, a How to translate box lets you say how you want it done. " +
+        "Translate what I type adds the same service to the message box's text menu and shows you the translation before it replaces your text. " +
         "Telegram's own translation and its Premium checks stay as they are. Starts off. " +
         "Turn it on in HushTelegram settings > Conversations.",
     default = true,
 ) {
     category("Conversations")
-    dependsOn(settingsPatch, telegramExtensionPatch)
+    dependsOn(settingsPatch, telegramExtensionPatch, translatorVisibilityPatch)
     compatibleWith(*AppCompatibilities.telegram())
     execute {
+        requireStatusMethod("translateTyped")
         val site = resolveOutsideTranslate()
+        val typed = try {
+            resolveTranslateTyped()
+        } catch (unfit: PatchException) {
+            patchLog.warning("$NAME: ${unfit.message}. Translate what I type is left out.")
+            null
+        }
         // Assembled on copies first, so a refusal leaves the app untouched.
         site.insertShow(MutableMethod(ImmutableMethod.of(site.update)))
         site.insertFill(MutableMethod(ImmutableMethod.of(site.fill)))
@@ -157,6 +173,10 @@ val outsideTranslatePatch = bytecodePatch(
         site.insertChosen(site.choose)
         site.insertHeaderMenu(site.visibility)
         site.insertHeaderClick(site.delegate)
+        typed?.let {
+            it.insert(this)
+            enableCapability("translateTyped")
+        }
         enableStatus("outsideTranslate")
     }
 }

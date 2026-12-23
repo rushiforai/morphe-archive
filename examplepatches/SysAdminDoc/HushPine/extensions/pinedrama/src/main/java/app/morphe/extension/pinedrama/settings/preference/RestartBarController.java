@@ -58,6 +58,12 @@ final class RestartBarController {
         return restartSlot != null && restartSlot.getVisibility() == View.VISIBLE;
     }
 
+    /** Lets go of the page's views as it goes; the next page builds its own. */
+    void forgetViews() {
+        restartSlot = null;
+        restartButton = null;
+    }
+
     void clearSummaries() {
         pendingSummaries.clear();
     }

@@ -71,7 +71,6 @@
       "description": "spotify-mixes.md rule 10: the speed A (out) and B (in) play at in the playlist the mix came from, pitch kept, the whole time each song plays; absent: 1",
       "properties": { "out": { "type": "number", "minimum": 0.5, "maximum": 2 }, "in": { "type": "number", "minimum": 0.5, "maximum": 2 } }
     },
-    "engine": { "enum": [2, 3], "description": "the Automix version the user saw when saving (informational)" },
     "savedAt": { "type": "integer", "description": "ms since the epoch; the cap evicts the oldest unlocked" }
   },
   "allOf": [

@@ -136,6 +136,29 @@ Mornye 7d35c877.
    at x1 (crossfade.js: `playbackRate === 1`); at any other speed YouTube plays the song through,
    unmixed.
 
+## With other features (audit 2026-12-22) [all]
+
+Bugs that only show when two features meet; `scripts/combination_tests.mjs` checks them on the PC.
+
+1. **Muted player.** A mix starts at the listener's level from its first sample. Muted, or the volume at 0,
+   it starts silent (a level applied a moment later let about 0.2 s out). Raised from 0 during the mix, the
+   volume counts from full.
+2. **The same song twice in the queue.** The next song is the one after the entry that plays, never after the
+   first entry with that id. A song that can't be played here is passed over.
+3. **Next, then another song picked** before the skip's blend is ready: the pick wins, the skip is dropped.
+   Previous drops it too.
+4. **Another audio source** (addon deck): it doesn't take over while the song glides back from a mix's tempo,
+   nor during a mix; it starts again after a mix that was called off, and when repeat one starts the song over.
+5. **Memory.** The playing song's and the next one's file and analysis are never thrown out for others
+   ("Analyse the queue", Best Mix). A file thrown out is reported, so it is asked for again.
+6. **Non-music parts (SponsorBlock).** Nothing is skipped during a mix, nor in the part a mix brought the
+   song in at. A non-music part that runs to the song's end is where the song ends for the plan, so the
+   mix comes before it; a saved mix that goes out later keeps its place. A skip waits for 1 s of steady play:
+   a link's start time lands a moment after 0:00, and a skip at once undid it.
+7. **Crossfade switched off** at a playlist speed: the song goes back to x1.
+8. **Saved mixes** are written pair by pair into what is stored then; when that can't be read, nothing is
+   written and the editor says so.
+
 ## Sleep timer [all]
 
 Mornye 8a6b7fb5.

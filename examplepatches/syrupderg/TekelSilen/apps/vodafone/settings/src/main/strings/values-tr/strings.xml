@@ -14,6 +14,8 @@
     <string name="wheel_claimed">Hediye alındı</string>
     <string name="block_trackers">Takipçileri engelle</string>
     <string name="block_trackers_summary">Analiz, reklam takibi ve oturum kaydını durdurur. Bildirimler çalışmaya devam eder.</string>
+    <string name="widget_opacity">Arka plan opaklığı</string>
+    <string name="widget_opacity_summary">Tüm widgetların arka planının ne kadar opak olduğu.</string>
     <string name="widget_internet">İnternet</string>
     <string name="widget_internet_summary">İnternetinden kalanı gösterir.</string>
     <string name="widget_minutes">Dakika</string>
@@ -22,6 +24,12 @@
     <string name="widget_sms_summary">SMS hakkından kalanı gösterir.</string>
     <string name="widget_add_ons">Ek paketler</string>
     <string name="widget_add_ons_summary">Yukarıdaki türlerin ek paketlerini de gösterir.</string>
+    <string name="widget_filled">Dolan küçük widgetlar</string>
+    <string name="widget_filled_summary">Bir satır yüksekliğindeki widgetlar halka göstermek yerine kalan kadar dolar ve miktarlar daha büyük görünür.</string>
+    <string name="widget_hidden_add_ons">Gizlenen ek paketler</string>
+    <string name="widget_no_add_ons">Henüz ek paket yok. Ana sayfa kullanımını yükleyince burada görünürler.</string>
+    <string name="widget_choice">Bu widget neyi göstersin?</string>
+    <string name="widget_choice_first">İlk kullanım</string>
     <string name="usage_on_home">Kalan kullanımlar</string>
     <string name="usage_on_home_summary">Tarifeni ve ek paketlerini ana sayfada gösterir.</string>
     <string name="used_amounts">Kullanılan miktarlar</string>

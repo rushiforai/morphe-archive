@@ -21,6 +21,15 @@ instructions fail the run. Covered, when the APK has them:
 - Hide chat highlights' Hide leaderboard: LeaderboardRow, run with its store, queries and jsx as doubles, returns null
   at entry and calls none of its hooks when on; when off Kick's own code draws the row for a channel with gifts, and
   nothing when Kick's own Show leaderboard preference is off, gifts are off or the channel is still loading.
+- Hide chat highlights' other switches: the pinned message, polls, predictions, goal, pinned KICKs, celebration and
+  banner components return null at entry when on; the card for a new sub, a gift or a host is scheduled when off and
+  never when on.
+- Disable autoplay: the preferences slice, run whole, starts with showStreamPreviews false when on, and every other
+  default and each of its functions as in stock.
+- Skip VOD ad sessions: the session request's generator step ends with an empty answer and asks Kick for nothing when
+  on; when off it sends Kick's own request.
+- No automatic feed refresh: the app-state handler, run over short and long absences, reloads every query after more
+  than five minutes away when off, and never when on; what it remembers stays the same.
 - Lurk in account menu: AccountScreen's developer settings row, run from its role check for an account without
   staff roles, is drawn when on as an AccountMenuItem labelled "Lurk" whose href is Lurk's link, one expo-router
   hands to Linking.openURL; when off nothing is drawn, as in stock.
@@ -45,6 +54,8 @@ from test_hermes import footer, selected_bytes, verify as structural  # noqa: E4
 
 UNDEFINED = object()
 HOLE = object()
+# What the executed code reads of the global object: template strings call HermesInternal.concat.
+GLOBAL = {"HermesInternal": {"concat": lambda this, *parts: this + "".join(parts)}}
 
 
 class Returned(Exception):
@@ -126,6 +137,7 @@ class Bundle:
         """A function value for CreateClosure: called as (this, *arguments), it runs [header] and returns its result."""
         def call(this, *arguments):
             return returns(self, header, data, environments=(environment,), params=arguments)
+        call.function = self.strings[header.functionName]
         return call
 
     def literal(self, value):
@@ -154,6 +166,12 @@ class Bundle:
                 r[a[0]] = params[a[1] - 1]
             elif op == "LoadFromEnvironment":
                 r[a[0]] = r[a[1]][a[2]]
+            elif op == "CreateFunctionEnvironment":
+                r[a[0]] = [UNDEFINED] * a[1]
+            elif op in ("StoreToEnvironment", "StoreNPToEnvironment"):
+                r[a[0]][a[1]] = r[a[2]]
+            elif op == "LoadConstUInt8":
+                r[a[0]] = a[1]
             elif op == "LoadConstUndefined":
                 r[a[0]] = UNDEFINED
             elif op == "LoadConstNull":
@@ -164,7 +182,9 @@ class Bundle:
                 r[a[0]] = self.strings[a[1]]
             elif op in ("Call1", "Call2", "Call3"):
                 r[a[0]] = r[a[1]](*[r[x] for x in a[2:]])  # this, then the arguments
-            elif op in ("GetById", "GetByIdShort"):
+            elif op == "GetGlobalObject":
+                r[a[0]] = GLOBAL
+            elif op in ("GetById", "GetByIdShort", "TryGetById"):
                 r[a[0]] = r[a[1]].get(self.strings[a[3]], UNDEFINED)
             elif op == "GetByIndex":
                 r[a[0]] = r[a[1]][a[2]]
@@ -175,6 +195,8 @@ class Bundle:
                 r[a[0]] = {self.literal(k): self.literal(v) for k, v in zip(keys, parsed)}
             elif op == "PutOwnBySlotIdx":
                 r[a[0]][list(r[a[0]])[a[2]]] = r[a[1]]
+            elif op == "NewObject":
+                r[a[0]] = {}
             elif op == "NewArray":
                 r[a[0]] = [HOLE] * a[1]
             elif op == "DefineOwnInDenseArray":
@@ -185,9 +207,24 @@ class Bundle:
                 r[a[0]] = r[a[1]]
             elif op == "CreateClosure":
                 r[a[0]] = self.closure(self.reader.function_headers[a[2]], data, r[a[1]])
-            elif op == "JStrictEqual":
+            elif op in ("JStrictEqual", "JStrictEqualLong"):
                 if r[a[1]] == r[a[2]]:
                     pc = i.original_pos + a[0]
+            elif op == "JStrictNotEqual":
+                if r[a[1]] != r[a[2]]:
+                    pc = i.original_pos + a[0]
+            elif op == "JNotGreater":
+                if not r[a[1]] > r[a[2]]:
+                    pc = i.original_pos + a[0]
+            elif op == "Eq":
+                empty = [r[x] is None or r[x] is UNDEFINED for x in a[1:]]
+                r[a[0]] = all(empty) or not any(empty) and r[a[1]] == r[a[2]]
+            elif op == "Sub":
+                r[a[0]] = r[a[1]] - r[a[2]]
+            elif op == "CreateRegExp":
+                r[a[0]] = re.compile(self.strings[a[1]])
+            elif op == "PutByIdStrict":
+                r[a[0]][self.strings[a[3]]] = r[a[1]]
             elif op in ("JmpTrue", "JmpTrueLong", "JmpFalse", "JmpFalseLong"):
                 truth = r[a[1]] is not UNDEFINED and bool(r[a[1]])
                 if truth == op.startswith("JmpTrue"):
@@ -425,6 +462,120 @@ def leaderboard(bundle):
         check(render(on, **state) == (None, []), f"{key} on: no row and no hook runs ({state or 'gifts on'})")
 
 
+# The components each Hide chat highlights switch keeps off the screen by returning null at entry. The cards for hosts
+# and gifts, and the leaderboard, are run below.
+HIGHLIGHTS = {
+    "hide_pinned_messages": ["PinnedMessage"],
+    "hide_polls_predictions": ["PollFloating", "PredictionBannerView"],
+    "hide_goals": ["FloatingGoalCard"],
+    "hide_pinned_kicks": ["PinnedKicks"],
+    "hide_celebrations": ["ConsumingCelebration"],
+    "hide_banners": ["DropsBanner", "StreamEventBanner"],
+}
+
+
+def owner(bundle, key, name, text=None):
+    """The one function called [name], loading the string [text] if given, that an edit of [key] is in."""
+    offsets = [e["offset"] for e in bundle.manifest["edits"] if e["key"] == key]
+    found = {h.offset: h for h in bundle.reader.function_headers for offset in offsets
+             if h.offset <= offset < h.offset + h.bytecodeSizeInBytes and bundle.strings[h.functionName] == name and
+             (text is None or text in (bundle.strings[i.arg2] for i in bundle.code(h, bundle.stock).values()
+                                       if i.inst.name in ("LoadConstString", "LoadConstStringLongIndex")))}
+    assert len(found) == 1, f"expected one function {name or text} with an edit of {key}, found {len(found)}"
+    return next(iter(found.values()))
+
+
+def event_card(bundle, key, prefix):
+    """The handler that puts a card above chat for a new sub, a gift or a host: scheduleOnUI(show, {id, type, eventType, data})."""
+    header = owner(bundle, key, "", prefix + "-")
+    for value in ("false", "true"):
+        shown = []
+
+        class Module(dict):
+            """The handler's environment and its modules at once: every slot holds all its imports."""
+            def __getitem__(self, slot):
+                return self
+
+        module = Module(scheduleOnUI=lambda this, show, card: shown.append(card), getUniqueID=lambda this: "7")
+        result = returns(bundle, header, bundle.state({key: value}), environments=(module, module),
+                         params=({"name": "lurk", "months": 1},))
+        check(result is UNDEFINED, f"{key}={value}: the {prefix} card handler returns nothing, as in stock")
+        if value == "true":
+            check(shown == [], f"{key} on: no {prefix} card is scheduled")
+        else:
+            check(len(shown) == 1 and shown[0]["id"] == prefix + "-7" and shown[0]["data"] == {"name": "lurk", "months": 1},
+                  f"{key} off: Kick's own {prefix} card is scheduled")
+
+
+def previews(bundle):
+    """Disable autoplay: preferencesSettingsSlice(set, get), the preferences' first state."""
+    key = "disable_autoplay"
+    header = owner(bundle, key, "preferencesSettingsSlice")
+    slices = {value: returns(bundle, header, bundle.state({key: value}), params=("set", "get"))
+              for value in ("false", "true")}
+    plain = {value: {name: getattr(field, "function", field) for name, field in state.items()}
+             for value, state in slices.items()}
+    check(plain["false"]["showStreamPreviews"] is True, f"{key} off: previews play by default, as in stock")
+    check(plain["true"] == {**plain["false"], "showStreamPreviews": False} and list(plain["true"]) == list(plain["false"]),
+          f"{key} on: previews are off by default, and the other {len(plain['true']) - 1} defaults and functions are stock")
+
+
+def vod_session(bundle):
+    """Skip VOD ad sessions: the generator step of getVodSession that sends the request."""
+    key = "bypass_vod_ad_sessions"
+    header = owner(bundle, key, "?anon_0_getVodSession")
+    for value in ("false", "true"):
+        sent = []
+
+        def send(this, request):
+            sent.append(request)
+            return {"manifestUrl": "https://example.com/session.m3u8"}
+
+        step = ["https://example.com/vod", 0]  # The request's address and the generator's state.
+        result = returns(bundle, header, bundle.state({key: value}), environments=(step, [{"APIRequest": {"send": send}}]),
+                         params=(0, UNDEFINED))
+        check(step[1] == 3 and result["done"] is True, f"{key}={value}: the generator finishes")
+        if value == "true":
+            check(sent == [] and result["value"] == {}, f"{key} on: no session is asked for, the answer names no video")
+        else:
+            check(sent == [{"method": "GET", "url": "https://example.com/vod", "parse": True}] and
+                  result["value"] == {"manifestUrl": "https://example.com/session.m3u8"},
+                  f"{key} off: Kick's own request and its answer")
+
+
+class State(str):
+    """An AppState string, whose match method the handler reads and calls."""
+    def get(self, name, default=None):
+        return (lambda this, pattern: pattern.search(this)) if name == "match" else default
+
+
+def feed_refresh(bundle):
+    """No automatic feed refresh: the app-state handler, called as React Native calls it, over a few absences."""
+    key = "no_feed_refresh"
+    edits = [e for e in bundle.manifest["edits"] if e["key"] == key]
+    check(len(edits) == 1 and edits[0]["default"] is False, "one refresh on return edit, off by default")
+    handler, = [h for h in bundle.reader.function_headers
+                if h.offset <= edits[0]["offset"] < h.offset + h.bytecodeSizeInBytes]
+    minute = 60_000
+    for value in ("true", "false"):
+        data = bundle.state({key: value})
+        now, reloads = [0], []
+        # The component's refs (state, time it was left) and query client; the module's clock and its limit.
+        state, left = {"current": State("active")}, {"current": 0}
+        client = {"invalidateQueries": lambda this, *filters: reloads.append((now[0], filters))}
+        module = [None, None, None, {"getNow": lambda this: now[0]}, 5 * minute]
+        for at, event in [(1 * minute, "background"), (5 * minute, "active"),  # Four minutes away.
+                          (10 * minute, "inactive"), (10 * minute, "background"), (15 * minute, "active"),  # Exactly five.
+                          (20 * minute, "background"), (25 * minute + 1, "active"),  # Over five.
+                          (90 * minute, "active")]:  # No absence before it.
+            now[0] = at
+            returns(bundle, handler, data, environments=([state, left, client], module), params=(State(event),))
+            assert state["current"] == event, f"{key}={value}: {event} at {at} ms isn't remembered"
+        check(left["current"] == 20 * minute, f"{key}={value}: the app's state and the time it was left are still kept")
+        expected = [] if value == "true" else [(25 * minute + 1, ())]
+        check(reloads == expected, f"{key}={value}: reloads {reloads or 'nothing'}")
+
+
 def lurk_menu(bundle):
     """Lurk in account menu: the developer settings row of AccountScreen, from its role check to the element."""
     key = "lurk_menu_entry"
@@ -535,6 +686,23 @@ def main():
     if "hide_leaderboard" in keys:
         leaderboard(bundle)
         covered.append("Hide leaderboard")
+    for key, names in HIGHLIGHTS.items():
+        if key in keys:
+            entry_returns_null(bundle, key, names)
+            covered.append("Hide chat highlights")
+    for key, prefix in (("hide_host_messages", "host"), ("hide_sub_messages", "sub"), ("hide_sub_messages", "gift")):
+        if key in keys:
+            event_card(bundle, key, prefix)
+            covered.append("Hide chat highlights")
+    if "disable_autoplay" in keys:
+        previews(bundle)
+        covered.append("Disable autoplay")
+    if "bypass_vod_ad_sessions" in keys:
+        vod_session(bundle)
+        covered.append("Skip VOD ad sessions")
+    if "no_feed_refresh" in keys:
+        feed_refresh(bundle)
+        covered.append("No automatic feed refresh")
     if "lurk_menu_entry" in keys:
         lurk_menu(bundle)
         covered.append("Lurk in account menu")

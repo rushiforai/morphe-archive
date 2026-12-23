@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -26,6 +27,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -41,6 +43,8 @@ public final class RumbleStats {
     private static final long REFRESH_MS = 1000;
     /** Media3's C.TIME_UNSET: no live offset (a recorded video, or a stream without wall-clock times). */
     private static final long TIME_UNSET = Long.MIN_VALUE + 1;
+    /** The side of the square each button of Rumble's controls takes. */
+    private static final int BUTTON_DP = 48;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     /** What each player last reported, by player. */
@@ -126,6 +130,19 @@ public final class RumbleStats {
         // Turned on while a video is paused: nothing is measured and no format arrives, so the switch itself wakes
         // the refresh. A frame behind the settings screen is drawn when its window comes back.
         Settings.onChange(RumbleStats::wake);
+        RumbleControls.onChange(RumbleStats::controlsChanged);
+    }
+
+    /** Rumble's controls came or went: the panels make room for them at once, not at the next refresh. */
+    private static void controlsChanged() {
+        if (enabled()) MAIN.post(RumbleStats::makeRoom);
+    }
+
+    private static void makeRoom() {
+        for (Map.Entry<View, Panel> entry : FRAMES.entrySet()) {
+            View frame = entry.getKey();
+            if (frame != null && entry.getValue() != null) entry.getValue().room(room(frame));
+        }
     }
 
     private static boolean enabled() {
@@ -180,9 +197,11 @@ public final class RumbleStats {
         observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() {
-                // The observer a view hands out changes when it is attached to a window: ask for it again.
-                ViewTreeObserver now = frame.getViewTreeObserver();
-                if (now.isAlive()) now.removeOnPreDrawListener(this);
+                // The window's observer it was added to, not the frame's current one: a frame that left the window
+                // meanwhile has an observer of its own, and the listener would stay on the window for good. That
+                // observer is only gone when the frame was attached to another window, which took it over.
+                ViewTreeObserver now = observer.isAlive() ? observer : frame.getViewTreeObserver();
+                now.removeOnPreDrawListener(this);
                 HIDDEN.remove(frame);
                 wake();
                 return true;
@@ -194,7 +213,8 @@ public final class RumbleStats {
         try {
             Object player = viewPlayer(frame.getParent());
             Stats stats = player == null ? null : STATS.get(player);
-            if (stats == null) return null;
+            // The mini player's picture is smaller than the panel.
+            if (stats == null || RumbleRemote.minimized(player)) return null;
             Object video = stats.video;
             Object audio = stats.audio;
             Object counters = stats.counters;
@@ -218,38 +238,46 @@ public final class RumbleStats {
         Map<String, String> a = format(audio);
         List<String> lines = new ArrayList<>();
         if (liveOffset instanceof Long && (Long) liveOffset != TIME_UNSET && (Long) liveOffset >= 0) {
-            lines.add("Latency  " + seconds((Long) liveOffset));
+            add(lines, Strings.t("Latency"), seconds((Long) liveOffset));
         }
         long bitrate = number(v.get("bitrate"));
         if (bitrate > 0 || estimate > 0) {
-            lines.add("Bitrate  " + (bitrate > 0 ? rate(bitrate) : "-") + (estimate > 0 ? ", network " + rate(estimate) : ""));
+            add(lines, Strings.t("Bitrate"), (bitrate > 0 ? rate(bitrate) : "-")
+                    + (estimate > 0 ? ", " + Strings.t("network") + " " + rate(estimate) : ""));
         }
-        if (buffered instanceof Long) lines.add("Buffer   " + seconds(Math.max(0, (Long) buffered)));
+        if (buffered instanceof Long) add(lines, Strings.t("Buffer"), seconds(Math.max(0, (Long) buffered)));
         Map<String, String> c = counters(counters);
         if (c.containsKey("droppedBuffers") && c.containsKey("renderedOutputBuffers")) {
             long dropped = number(c.get("droppedBuffers"));
-            lines.add("Dropped  " + dropped + " of " + (dropped + number(c.get("renderedOutputBuffers"))) + " frames");
+            lines.add(Strings.format("Dropped %d of %d frames", dropped, dropped + number(c.get("renderedOutputBuffers"))));
         }
         String resolution = v.get("res");
         if (resolution != null) {
             double fps = decimal(v.get("fps"));
-            lines.add("Video    " + resolution + (fps > 0 ? ", " + trim(fps) + " fps" : ""));
+            add(lines, Strings.t("Video"), resolution + (fps > 0 ? ", " + trim(fps) + " fps" : ""));
         }
         String videoCodec = codec(v);
         String audioCodec = codec(a);
         // A stream with audio and video in one track names both codecs in the video format.
         if (videoCodec != null && audioCodec != null && videoCodec.contains(audioCodec)) audioCodec = null;
         if (videoCodec != null || audioCodec != null) {
-            lines.add("Codecs   " + (videoCodec == null ? "" : videoCodec)
+            add(lines, Strings.t("Codecs"), (videoCodec == null ? "" : videoCodec)
                     + (videoCodec != null && audioCodec != null ? ", " : "") + (audioCodec == null ? "" : audioCodec));
         }
         long rate = number(a.get("sample_rate"));
         long channels = number(a.get("channels"));
         if (rate > 0 || channels > 0) {
-            lines.add("Audio    " + (rate > 0 ? trim(rate / 1000.0) + " kHz" : "")
+            add(lines, Strings.t("Audio"), (rate > 0 ? trim(rate / 1000.0) + " kHz" : "")
                     + (rate > 0 && channels > 0 ? ", " : "") + (channels > 0 ? channels + " ch" : ""));
         }
         return lines.toArray(new String[0]);
+    }
+
+    /** A label and its value, with the values of short labels under each other in the panel's monospace. */
+    private static void add(List<String> lines, String label, String value) {
+        StringBuilder line = new StringBuilder(label);
+        do line.append(' '); while (line.length() < 9);
+        lines.add(line + value);
     }
 
     /** The key=value pairs of a Media3 format log string. Values may contain commas (codecs). */
@@ -329,6 +357,7 @@ public final class RumbleStats {
             Logger.d("video stats: shown on a player");
         }
         int[] corner = shownCorner(frame);
+        panel.room(room(frame));
         panel.show(lines, corner[0], corner[1], frame.getWidth(), frame.getHeight());
     }
 
@@ -344,6 +373,36 @@ public final class RumbleStats {
                 Math.max(0, Math.min(-frame.getLeft(), frame.getWidth() - parent.getWidth())),
                 Math.max(0, Math.min(-frame.getTop(), frame.getHeight() - parent.getHeight())),
         };
+    }
+
+    /**
+     * The room the panel has beside the buttons that Rumble's controls put along the top of the video page's player,
+     * while they are up: where it may start and where it has to end, in pixels from the left of the part of
+     * [frame] that is shown. Null when no button lies over the panel's place. It would otherwise lie under Collapse.
+     */
+    private static int[] room(View frame) {
+        try {
+            Object player = viewPlayer(frame.getParent());
+            if (player == null || !RumbleControls.embeddedOver(player)) return null;
+            return room(frame, Math.round(BUTTON_DP * frame.getResources().getDisplayMetrics().density));
+        } catch (RuntimeException e) {
+            Logger.d("video stats: " + e);
+            return null;
+        }
+    }
+
+    /** {@link #room(View)} for buttons of this many pixels: Collapse on one side, Cast and More on the other. */
+    static int[] room(View frame, int button) {
+        View parent = (View) frame.getParent();
+        // A wide video's frame can start below the buttons.
+        if (frame.getTop() >= button) return null;
+        boolean mirrored = frame.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        // The icons sit in the middle of their squares, and Cast's comes closer to More's, so one and a half are taken.
+        int two = button * 3 / 2;
+        int left = Math.max(0, frame.getLeft());
+        int start = (mirrored ? two : button) - left;
+        int end = parent.getWidth() - (mirrored ? button : two) - left;
+        return new int[]{Math.max(0, start), end};
     }
 
     private static void remove(View frame) {
@@ -401,6 +460,8 @@ public final class RumbleStats {
         private final float padding;
         private final float radius;
         String[] lines = new String[0];
+        /** Where the panel may start and has to end beside Rumble's buttons, or null while none are in its way. */
+        private int[] room;
 
         Panel(View view) {
             DisplayMetrics metrics = view.getResources().getDisplayMetrics();
@@ -419,6 +480,12 @@ public final class RumbleStats {
             invalidateSelf();
         }
 
+        void room(int[] room) {
+            if (Arrays.equals(this.room, room)) return;
+            this.room = room;
+            invalidateSelf();
+        }
+
         @Override
         public void draw(Canvas canvas) {
             String[] current = lines;
@@ -428,7 +495,9 @@ public final class RumbleStats {
             float widest = 0;
             for (String value : current) widest = Math.max(widest, text.measureText(value));
             Rect bounds = getBounds();
-            float left = bounds.left + margin;
+            float left = bounds.left + (room == null ? margin : Math.max(margin, room[0]));
+            // With no space between the buttons (large text), the panel waits until they go.
+            if (room != null && left + widest + 2 * padding > bounds.left + room[1]) return;
             float top = bounds.top + margin;
             canvas.drawRoundRect(left, top, left + widest + 2 * padding, top + line * current.length + 2 * padding,
                     radius, radius, box);

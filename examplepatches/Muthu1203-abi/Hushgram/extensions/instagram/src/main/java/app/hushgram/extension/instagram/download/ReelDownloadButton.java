@@ -573,6 +573,7 @@ public final class ReelDownloadButton {
      */
     static void tap(View anchor, Object column, @Nullable Activity activity) {
         try {
+            AskBeforeSave.tapped();
             boolean on = enabled();
             if (on) DownloadTick.tick(anchor, FamilyNames.REEL_DOWNLOAD);
             Object item = on ? bridge.item(column) : null;
@@ -615,6 +616,7 @@ public final class ReelDownloadButton {
                 return;
             }
             HookStatus.counted(FamilyNames.REEL_DOWNLOAD, COUNT_HELD);
+            AskBeforeSave.held();
             if (actions.music(media)) {
                 actions.choose(anchor, () -> save(anchor, ReelDownload.VIDEO_OPTION, media, activity),
                         () -> save(anchor, ReelDownload.PHOTO_OPTION, media, activity));

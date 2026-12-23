@@ -217,7 +217,8 @@ public class SettingsScreenStatesTest {
         RuntimeEnvironment.setFontScale(2f);
         try {
             // Arabic exercises right-to-left layout with the documented English fallback.
-            for (String language : new String[]{"de-rDE", "es-rES", "in-rID", "pt-rBR", "ru-rRU", "tr-rTR", "ar"}) {
+            for (String language : new String[]{"de-rDE", "es-rES", "fr-rFR", "in-rID", "ja-rJP", "ko-rKR",
+                    "pl-rPL", "pt-rBR", "ru-rRU", "tr-rTR", "zh-rCN", "ar"}) {
                 RuntimeEnvironment.setQualifiers(language + "-w411dp-h891dp-notnight-xxhdpi");
                 RuntimeEnvironment.setFontScale(2f);
                 SettingsDialog.failNextMount = new IllegalStateException("mount failure");

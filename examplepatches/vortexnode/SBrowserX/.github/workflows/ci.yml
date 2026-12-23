@@ -25,6 +25,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Check release invariants (soft on dev)
+        continue-on-error: true
+        run: python3 scripts/verify_release.py --dev
+
       - name: Verify Morphe GitHub Packages credentials
         env:
           MORPHE_PACKAGES_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}

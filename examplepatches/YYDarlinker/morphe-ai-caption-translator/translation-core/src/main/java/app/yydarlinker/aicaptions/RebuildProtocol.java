@@ -1,5 +1,7 @@
 package app.yydarlinker.aicaptions;
 
+import app.yydarlinker.aicaptions.CaptionTranslationText.Origin;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONTokener;
@@ -277,11 +279,11 @@ final class RebuildProtocol {
             CaptionLanguageContext context,
             boolean prefix)
             throws Exception {
-        return parseInternal(content, s, b, context, prefix, true);
+        return parseInternal(content, s, b, context, prefix, true, Origin.API);
     }
 
     static Plan parse(String content, RebuildSource s, RebuildPlanner.Block b) throws Exception {
-        return parseInternal(content, s, b, CaptionLanguageContext.LEGACY, false, false);
+        return parseInternal(content, s, b, CaptionLanguageContext.LEGACY, false, false, Origin.API);
     }
 
     /**
@@ -308,22 +310,28 @@ final class RebuildProtocol {
         }
     }
 
+    static Plan parseCached(String content, RebuildSource source, RebuildPlanner.Block block,
+            CaptionLanguageContext context) throws Exception {
+        return parseInternal(content, source, block, context, false, true,
+                Origin.API_CACHE);
+    }
+
     private static Plan parseInternal(
             String content, RebuildSource source, RebuildPlanner.Block block,
-            CaptionLanguageContext context, boolean prefix, boolean requireQuote) throws Exception {
+            CaptionLanguageContext context, boolean prefix, boolean requireQuote, Origin origin) throws Exception {
         JSONObject root = decodeReply(content, block);
         bindQuotedEvents(root, source, block);
         int rebound = 0;
         Plan plan;
         try {
-            plan = validateBound(root, source, block, context, prefix, rebound);
+            plan = validateBound(root, source, block, context, prefix, rebound, origin);
         } catch (Invalid invalid) {
             // Only coverage and quote mismatches in historical indexed replies can rebind.
             if (prefix || !(invalid.code.equals("source_coverage")
                     || invalid.code.equals("source_quote_mismatch"))) throw invalid;
             rebound = alignBySource(root, source, block, false, false);
             if (rebound == 0) throw invalid;
-            plan = validateBound(root, source, block, context, false, rebound);
+            plan = validateBound(root, source, block, context, false, rebound, origin);
         }
         if (requireQuote) {
             JSONArray rows = root.getJSONArray("events");
@@ -338,7 +346,7 @@ final class RebuildProtocol {
 
     private static Plan validateBound(
             JSONObject root, RebuildSource s, RebuildPlanner.Block b,
-            CaptionLanguageContext context, boolean prefix, int reboundEvents) throws Exception {
+            CaptionLanguageContext context, boolean prefix, int reboundEvents, Origin origin) throws Exception {
         JSONArray rows = root.getJSONArray("events");
         List<Event> out = new ArrayList<>();
         List<RebuildReview.Issue> presentation = new ArrayList<>();
@@ -359,7 +367,7 @@ final class RebuildProtocol {
                 throw new Invalid("source_coverage");
             }
             String source = s.text(from, to);
-            String text = normalizedEvent(e, source, from, to, presentation);
+            String text = normalizedEvent(e, source, from, to, presentation, origin);
             if (quoteDiffers(e, source))
                 throw new Invalid("source_quote_mismatch",
                         "range=" + from + "-" + to + "; exact source=" + source);
@@ -885,7 +893,7 @@ final class RebuildProtocol {
             next = to + 1;
             String text;
             try {
-                text = normalizedEvent(e, source, from, to, issues);
+                text = normalizedEvent(e, source, from, to, issues, Origin.API);
                 e.put("text", text);
             } catch (Invalid unusable) {
                 issues.add(issue(from, to, "salvage_" + unusable.code, "unusable event text; dropped"));
@@ -1018,8 +1026,9 @@ final class RebuildProtocol {
     }
 
     private static String normalizedEvent(JSONObject row, String source, int from, int to,
-            List<RebuildReview.Issue> issues) throws Invalid {
+            List<RebuildReview.Issue> issues, Origin origin) throws Invalid {
         if (!(row.opt("text") instanceof String raw)) throw new Invalid("text_type");
+        raw = CaptionTranslationText.normalize(source, raw, origin);
         String text = eventText(source, raw);
         if (!text.equals(normalizeText(raw)))
             issues.add(new RebuildReview.Issue(from, to, "protocol_suffix_removed",

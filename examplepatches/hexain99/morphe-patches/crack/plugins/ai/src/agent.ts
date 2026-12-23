@@ -1,17 +1,21 @@
-// A model that calls tools until it is done: the AI SDK's generateText (ai-sdk.dev) on the model of
-// a connection (sdk.ts).
-import { AbortError, type AbortSignalLike } from '@azure/abort-controller';
-import { generateText, isLoopFinished, jsonSchema, tool, type ToolSet } from 'ai';
+// A model that calls tools until it is done. PocketFlow (github.com/The-Pocket/PocketFlow-Typescript)
+// runs the loop as a flow of three nodes: the model is asked, its tool calls run, and it is asked
+// again with their results, until it calls none. The requests are those of a connection's model
+// (provider.ts), sent again when they fail by call.ts, so a tool never runs twice for one call.
+import type { AbortSignalLike } from '@azure/abort-controller';
+import { Flow, Node } from 'pocketflow';
 import { errorMessage } from '../../lib/util.ts';
-import { cancelled, isError, logged, missingConnection, unreadable } from './call.ts';
-import { CODEX_INSTRUCTIONS } from './codex.ts';
-import { type Credential, normalizeOpenAIFormat } from './credentials.ts';
+import { cancelled, isError, logged, missingConnection, retrying, unreadable } from './call.ts';
+import type { Credential } from './credentials.ts';
 import type { AiFeatureRef } from './features.ts';
-import { reasoningFor, reasoningShapes, type Usage } from './generate.ts';
-import { type CustomModel, defaultModel } from './models.ts';
+import type { Usage } from './generate.ts';
+import type { CustomModel } from './models.ts';
+import { textOf } from './protocol.ts';
+import type { Answer, Said, ToolOutcome } from './protocol.ts';
+import { providerModel } from './provider.ts';
 import type { Renew } from './renew.ts';
+import type { Shape } from './request.ts';
 import type { AiError, AiResult } from './result.ts';
-import { nothingSent, reportedUsage, sdkModel } from './sdk.ts';
 
 /** A tool the model may call. */
 export interface AgentTool {
@@ -36,6 +40,10 @@ export interface AgentOptions {
   reasoningBudget?: number;
   /** The system prompt. */
   instructions?: string;
+  /**
+   * The calls of one answer run one after another, in the order the model made them, so a tool sees
+   * what the calls before it did.
+   */
   tools: Record<string, AgentTool>;
   /** How often a request that failed and may succeed later is sent again. Default 1. */
   maxRetries?: number;
@@ -86,8 +94,8 @@ export interface AgentTranscript {
   readonly model?: string;
   readonly instructions?: string;
   readonly prompt: string;
-  /** In the order they came, so the results of calls made together may come in another order than the calls. */
-  readonly entries: readonly TranscriptEntry[];
+  /** In the order they came: the calls of one answer, then their results. */
+  readonly entries: ReadonlyArray<TranscriptEntry>;
   /** When the run started and ended, in milliseconds since the epoch. */
   readonly startedAt: number;
   readonly endedAt?: number;
@@ -95,60 +103,35 @@ export interface AgentTranscript {
   readonly error?: AiError;
 }
 
-/** The caller's signal as the SDK reads one: with a `reason` and `throwIfAborted()`, which Crack's lacks. */
-function sdkSignal(signal: AbortSignalLike) {
-  const reason = new AbortError('aborted');
-  return {
-    get aborted() {
-      return signal.aborted;
-    },
-    reason,
-    throwIfAborted() {
-      if (signal.aborted) throw reason;
-    },
-    addEventListener: (type: 'abort', listener: (event: unknown) => void) =>
-      signal.addEventListener(type, listener),
-    removeEventListener: (type: 'abort', listener: (event: unknown) => void) =>
-      signal.removeEventListener(type, listener),
-  };
-}
+/** A call of one answer, with why it runs nothing when it cannot. */
+type Call = Extract<Said, { type: 'call' }> & { problem?: string };
 
-/** The caller's tools as the SDK's, each call counted with `called`. */
-function sdkTools(tools: AgentOptions['tools'], called: () => void): ToolSet {
-  return Object.fromEntries(
-    Object.entries(tools).map(([name, each]) => [
-      name,
-      tool({
-        description: each.description,
-        inputSchema: jsonSchema(each.parameters),
-        execute: async (input: unknown) => {
-          called();
-          return (await each.execute(input)) ?? null;
-        },
-      }),
-    ]),
-  );
-}
+/** Gives a node's action as what its `exec` resolved to. */
+const acted = async (_shared: unknown, _prepared: unknown, action: string) => action;
 
 /**
  * `stored` gives the credential with an ID as it is when a call starts, and `renew` a ChatGPT or
- * Antigravity sign-in a new access token. `warn` is told what a provider said when it refused a
- * request, which the result leaves out. `record` gets each run's transcript as the run starts.
+ * Antigravity sign-in a new access token. `backoffMs` is the wait before a request is first sent
+ * again, which doubles with each time after it. `warn` is told what a provider said when it refused
+ * a request, which the result leaves out. `record` gets each run's transcript as the run starts,
+ * and `changed` is called each time one has grown or its run has ended.
  */
 export function createAgent(
   fetch: typeof globalThis.fetch,
   stored: (id: string) => Credential | undefined,
   renew: Renew,
   options: {
-    customModels?: () => readonly CustomModel[];
+    backoffMs?: number;
+    customModels?: () => ReadonlyArray<CustomModel>;
     warn?: (message: string) => void;
     record?: (transcript: AgentTranscript) => void;
+    changed?: () => void;
   } = {},
 ): Agent {
-  const { warn = () => {}, record = () => {} } = options;
+  const { backoffMs = 2000, warn = () => {}, record = () => {}, changed = () => {} } = options;
   let runs = 0;
   return async (prompt, opts) => {
-    const entries: TranscriptEntry[] = [];
+    const entries: Array<TranscriptEntry> = [];
     const transcript: { -readonly [K in keyof AgentTranscript]: AgentTranscript[K] } = {
       id: ++runs,
       credential: opts.credential,
@@ -159,140 +142,197 @@ export function createAgent(
       startedAt: Date.now(),
     };
     record(transcript);
-    const usage: Usage[] = [];
-    const sent = nothingSent();
-    // A request that failed was sent again, unless the run ended with it.
-    const retries = () => sent.resent + sent.failures - (sent.failure ? 1 : 0);
+    const usage: Array<Usage> = [];
+    let retries = 0;
     const failed = (error: AiError): AiResult<AgentRun> => {
       transcript.error = error;
       transcript.endedAt = Date.now();
-      return { ok: false, error, usage, retries: retries() };
+      changed();
+      return { ok: false, error, usage, retries };
     };
 
     const credential = stored(opts.credential);
-    if (!credential) return failed(missingConnection());
+    if (!credential) {
+      return failed(missingConnection());
+    }
     const { signal } = opts;
-    if (signal?.aborted) return failed(cancelled());
-    if (credential.provider === 'openai' && normalizeOpenAIFormat(credential.format) === 'custom')
-      return failed({
-        code: 'unsupported-operation',
-        message: '이 OpenAI 호환 형식은 도구 호출을 지원하지 않음. Chat Completions 형식을 쓸 것',
-        retryable: false,
-      });
-    const reasoning = reasoningFor(opts, credential, options.customModels?.() ?? []);
-    const made = sdkModel(
-      {
-        fetch,
-        timeoutMs: opts.timeoutMs ?? 90000,
-        signal,
-        credential,
-        model: opts.model,
-        effort: reasoning.effort,
-        renew,
-        warn,
+    if (signal?.aborted) {
+      return failed(cancelled());
+    }
+    const made = providerModel({
+      credential,
+      customModels: options.customModels?.() ?? [],
+      fetch,
+      timeoutMs: opts.timeoutMs ?? 90_000,
+      signal,
+      model: opts.model,
+      reasoning: opts.reasoning,
+      reasoningBudget: opts.reasoningBudget,
+      renew,
+      warn,
+      resent: () => {
+        retries++;
       },
-      sent,
-    );
-    if (isError(made)) return failed(made);
+    });
+    if (isError(made)) {
+      return failed(made);
+    }
+    if (made.toolless) {
+      return failed({ code: 'unsupported-operation', message: made.toolless, retryable: false });
+    }
     transcript.model = made.id;
+    changed();
 
     // A run that asks for no reasoning states none, so the model thinks as it does by itself.
-    const shapes: ReturnType<typeof reasoningShapes> =
+    const shapes: Array<Pick<Shape, 'optional' | 'reasoning'>> =
       (opts.reasoning ?? (opts.reasoningBudget == null ? 'default' : 'budget')) === 'default'
         ? [{ optional: false }]
-        : reasoningShapes(credential, opts.model || defaultModel(credential.provider), reasoning);
+        : made.request({ json: false }).shapes;
+    const instructions = opts.instructions || made.instructions;
+    const system = instructions ? [instructions] : [];
+    const tools = Object.entries(opts.tools).map(([name, { description, parameters }]) => ({
+      name,
+      description,
+      parameters,
+    }));
+    const limit = Math.max(0, Math.floor(opts.maxRetries ?? 1));
+
+    const turns = made.protocol.start(prompt);
+    let shape = 0;
+    let steps = 0;
     let toolCalls = 0;
-    const run = async ({
-      providerOptions,
-    }: (typeof shapes)[number]): Promise<AiResult<AgentRun>> => {
-      const { text, steps, finishReason } = await generateText({
-        model: made.model,
-        // Codex's backend stores nothing, so the model's reasoning goes back to it with each step, and it takes instructions only as a field.
-        ...(credential.provider === 'codex'
-          ? {
-              providerOptions: {
-                openai: {
-                  ...providerOptions?.openai,
-                  store: false,
-                  include: ['reasoning.encrypted_content'],
-                  instructions: opts.instructions || CODEX_INSTRUCTIONS,
-                },
+    let calls: Array<Call> = [];
+    let last: Answer | undefined;
+    let error: AiError | undefined;
+
+    /** Asks the model with the conversation so far, and notes what it said. */
+    const model = new Node();
+    model.exec = async () => {
+      for (;;) {
+        const { reasoning: stated } = shapes[shape];
+        const asked = await retrying(
+          async () => {
+            const answered = await made.ask(
+              {
+                system,
+                temperature: opts.temperature,
+                maxOutputTokens: opts.maxOutputTokens,
+                tools,
+                reasoning: stated,
               },
-            }
-          : { instructions: opts.instructions, providerOptions }),
-        tools: sdkTools(opts.tools, () => toolCalls++),
-        stopWhen: isLoopFinished(),
-        maxRetries: Math.max(0, Math.floor(opts.maxRetries ?? 1)),
-        temperature: opts.temperature,
-        maxOutputTokens: opts.maxOutputTokens,
-        // Not the step's own content: a step that is aborted while its tools run never finishes.
-        onLanguageModelCallEnd({ content }) {
-          // A provider gives one text in several parts: each chunk of an Antigravity stream is one.
-          let said: { type: 'text' | 'reasoning'; text: string } | undefined;
-          for (const part of content) {
-            if (part.type === 'text' || part.type === 'reasoning') {
-              if (!part.text) continue;
-              if (said?.type === part.type) {
-                // The parts of an OpenAI Responses answer are paragraphs, other providers' pieces of one text.
-                said.text += (part.providerMetadata?.openai ? '\n\n' : '') + part.text;
-              } else {
-                said = { type: part.type, text: part.text };
-                entries.push(said);
-              }
-            } else if (part.type === 'tool-call') {
-              said = undefined;
-              const call = { id: part.toolCallId, tool: part.toolName };
-              entries.push({ type: 'tool-call', ...call, input: part.input });
-              // A call of no known tool, or with input that is no JSON, runs nothing.
-              if (part.invalid)
-                entries.push({ type: 'tool-error', ...call, error: errorMessage(part.error) });
-            }
+              turns,
+            );
+            return isError(answered) ? answered : { value: answered.answer };
+          },
+          { limit, backoffMs, maxBackoffMs: 10 * backoffMs, signal, usage },
+        );
+        retries += asked.retries;
+        if (!asked.ok) {
+          // Only the first request may be refused for how it states the reasoning: no tool has run yet.
+          if (
+            asked.error.status === 400 &&
+            shapes[shape].optional &&
+            !steps &&
+            shape < shapes.length - 1
+          ) {
+            shape++;
+            continue;
           }
-        },
-        onToolExecutionEnd({ toolCall, toolOutput }) {
-          const call = { id: toolCall.toolCallId, tool: toolCall.toolName };
-          entries.push(
-            toolOutput.type === 'tool-error'
-              ? { type: 'tool-error', ...call, error: errorMessage(toolOutput.error) }
-              : { type: 'tool-result', ...call, output: toolOutput.output },
-          );
-        },
-        onStepFinish({ usage: step }) {
-          usage.push(reportedUsage(made.id, step));
-        },
-        prompt,
-        // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- Node.js's AbortSignal, which the tests are checked against, has more
-        ...(signal ? { abortSignal: sdkSignal(signal) as never } : {}),
-      });
-      transcript.endedAt = Date.now();
-      return {
-        ok: true,
-        value: { text, steps: steps.length, toolCalls, finishReason },
-        usage,
-        retries: retries(),
-      };
+          error = asked.error;
+          return 'done';
+        }
+        last = asked.value;
+        steps++;
+        usage.push({ model: made.id, ...last.usage });
+        calls = [];
+        // A provider gives one text in several parts: each chunk of an Antigravity stream is one.
+        let said: { type: 'text' | 'reasoning'; text: string } | undefined;
+        for (const part of last.said) {
+          if (part.type !== 'call') {
+            if (!part.text) {
+              continue;
+            }
+            if (said?.type === part.type) {
+              said.text += made.protocol.joiner + part.text;
+            } else {
+              said = { type: part.type, text: part.text };
+              entries.push(said);
+            }
+            continue;
+          }
+          said = undefined;
+          const call = { id: part.id, tool: part.name };
+          entries.push({ type: 'tool-call', ...call, input: part.input });
+          // A call of no known tool, or with input that is no JSON, runs nothing.
+          const problem = part.invalid
+            ? `Invalid input for tool ${part.name}: the input is not JSON.`
+            : Object.prototype.hasOwnProperty.call(opts.tools, part.name)
+              ? undefined
+              : `Model tried to call unavailable tool '${part.name}'. Available tools: ${Object.keys(opts.tools).join(', ')}.`;
+          if (problem) {
+            entries.push({ type: 'tool-error', ...call, error: problem });
+          }
+          calls.push({ ...part, problem });
+        }
+        turns.push(...last.turns);
+        changed();
+        return calls.length ? 'tools' : 'done';
+      }
     };
-    for (let index = 0; ; index++) {
-      const shape = shapes[index];
-      try {
-        return await run(shape);
-      } catch (error) {
-        if (signal?.aborted) return failed(cancelled());
-        // Only the first request may be refused for how it states the reasoning: no tool has run yet.
-        if (
-          sent.failure?.status === 400 &&
-          shape.optional &&
-          !usage.length &&
-          index < shapes.length - 1
-        ) {
-          sent.failure = undefined;
-          sent.failures--;
+    model.post = acted;
+
+    /** Runs the calls of the model's answer one after another, and gives it their outcomes. */
+    const tool = new Node();
+    tool.exec = async () => {
+      const outcomes: Array<ToolOutcome> = [];
+      for (const { id, name, input, problem } of calls) {
+        if (problem) {
+          outcomes.push({ id, name, error: problem });
           continue;
         }
-        if (sent.failure) return failed(sent.failure);
-        warn(`The tool loop failed: ${logged(errorMessage(error))}`);
-        return failed(unreadable());
+        toolCalls++;
+        try {
+          const output = (await opts.tools[name].execute(input)) ?? null;
+          entries.push({ type: 'tool-result', id, tool: name, output });
+          outcomes.push({ id, name, output });
+        } catch (thrown) {
+          entries.push({ type: 'tool-error', id, tool: name, error: errorMessage(thrown) });
+          outcomes.push({ id, name, error: String(thrown) });
+        }
+        changed();
+        if (signal?.aborted) {
+          error = cancelled();
+          return 'done';
+        }
       }
+      turns.push(...made.protocol.results(outcomes));
+      return 'model';
+    };
+    tool.post = acted;
+
+    const finish = new Node();
+    model.on('tools', tool).on('done', finish);
+    tool.on('model', model).on('done', finish);
+
+    try {
+      await new Flow(model).run(undefined);
+    } catch (thrown) {
+      if (signal?.aborted) {
+        return failed(cancelled());
+      }
+      warn(`The tool loop failed: ${logged(errorMessage(thrown))}`);
+      return failed(unreadable());
     }
+    if (error) {
+      return failed(signal?.aborted ? cancelled() : error);
+    }
+    transcript.endedAt = Date.now();
+    changed();
+    return {
+      ok: true,
+      value: { text: last ? textOf(last) : '', steps, toolCalls, finishReason: last?.ended },
+      usage,
+      retries,
+    };
   };
 }

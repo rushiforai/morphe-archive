@@ -30,10 +30,6 @@ public class DownloadsPatch {
         return getDownloadPath(Settings.DOWNLOAD_PHOTO_PATH.get(), DownloadDestination.Kind.PHOTO);
     }
 
-    public static String getMediaDownloadPath(boolean video) {
-        return video ? getVideoDownloadPath() : getPhotoDownloadPath();
-    }
-
     private static String getDownloadPath(String configuredPath, DownloadDestination.Kind kind) {
         String path = DownloadDestination.resolve(configuredPath, kind);
         if (BaseSettings.DEBUG.get() && (lastLoggedPath == null || !lastLoggedPath.equals(path))) {

@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package app.edbfi.runtime.rifisfun.api;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import app.edbfi.behaviour.reddit.api.AppTokenClient;
+
+/**
+ * Keeps {@link AppTokenClient}'s note of the last app-only token rif handed out in the extension's own preferences, so
+ * that rif gets a new token when its cached one was issued to another client. The context is null before rif started;
+ * the token then stays as it is, as it does when the preferences don't open.
+ */
+public final class AppTokenNote {
+    /** Installed apps have their note in this file, under this key. */
+    private static final String FILE = "app.edbfi.extension.rifisfun";
+    private static final String KEY = "app_token_client";
+
+    /** The note made last. rif asks about the same token on every logged-out request, so it is hashed only once. */
+    private static volatile Note last;
+
+    private AppTokenNote() {}
+
+    private static final class Note {
+        final String clientId;
+        final String token;
+        final String text;
+
+        Note(String clientId, String token) {
+            this.clientId = clientId;
+            this.token = token;
+            this.text = AppTokenClient.issuedTo(clientId, token);
+        }
+    }
+
+    /**
+     * The expiry rif reads for its cached app-only token, or 0, which makes it get a new one, when that token wasn't
+     * issued to {@code clientId}: a token from another client would fail every logged-out request until it expired.
+     */
+    public static long expiry(Context context, String clientId, String token, long expiry) {
+        try {
+            if (token == null || token.isEmpty() || context == null) return expiry;
+            return note(clientId, token).equals(preferences(context).getString(KEY, null)) ? expiry : 0;
+        } catch (RuntimeException error) {
+            return expiry;
+        }
+    }
+
+    /** Notes that the app-only token rif hands out was issued to {@code clientId}. */
+    public static void issued(Context context, String clientId, String token) {
+        try {
+            if (token == null || token.isEmpty() || context == null) return;
+            SharedPreferences preferences = preferences(context);
+            String note = note(clientId, token);
+            if (!note.equals(preferences.getString(KEY, null))) preferences.edit().putString(KEY, note).apply();
+        } catch (RuntimeException ignored) {
+            // At worst the next request gets a new token.
+        }
+    }
+
+    private static SharedPreferences preferences(Context context) {
+        return context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    static String note(String clientId, String token) {
+        Note note = last;
+        if (note == null || !note.token.equals(token) || !note.clientId.equals(clientId)) {
+            note = new Note(clientId, token);
+            last = note;
+        }
+        return note.text;
+    }
+}

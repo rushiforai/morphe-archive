@@ -20,6 +20,9 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.os.Looper;
+import android.text.StaticLayout;
+import android.text.TextPaint;
 
 import org.junit.After;
 import org.junit.Rule;
@@ -29,7 +32,10 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowToast;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,6 +49,7 @@ import app.morphe.extension.shared.SettingsContextRule;
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30, qualifiers = "en-rXA")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class SaveTextL10nTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
@@ -104,9 +111,9 @@ public class SaveTextL10nTest {
         assertEquals(String.format(german, "4,2 MB", "100 MB"), SaveControl.progressText((long) (4.2 * mib), 100 * mib));
     }
 
-    /** A French phone has no French table: an English sentence, French numbers. */
+    /** A Polish phone has no Polish table: an English sentence, Polish numbers. */
     @Test
-    @Config(qualifiers = "fr-rFR")
+    @Config(qualifiers = "pl-rPL")
     public void aPhoneWithNoTableReadsEnglishWithItsOwnNumbers() {
         long mib = 1024L * 1024L;
         assertEquals("4,2 MB of 100 MB", SaveControl.progressText((long) (4.2 * mib), 100 * mib));
@@ -127,6 +134,10 @@ public class SaveTextL10nTest {
                 MediaSave.message(context, Downloader.Status.OK, null, false));
     }
 
+    /** English and every language the catalog carries, as the phone names them. */
+    private static final String[] LANGUAGES = { "en", "ar", "de", "es", "fr", "in", "it", "ja", "ko", "pt-rBR", "ru",
+            "tr", "vi", "zh-rCN", "zh-rTW" };
+
     /**
      * Android 12 and later cut a text toast after two lines, so each toast a save shows there fits
      * two lines of a narrow phone in every language the catalog carries. The Storage permission
@@ -135,7 +146,7 @@ public class SaveTextL10nTest {
     @Test
     public void everyToastFitsTwoLinesInEveryLanguage() {
         List<String> tooLong = new ArrayList<>();
-        for (String language : new String[] { "en", "ar", "de", "es", "in", "it", "ko", "pt-rBR", "ru", "tr", "zh-rTW" }) {
+        for (String language : LANGUAGES) {
             RuntimeEnvironment.setQualifiers(language);
             List<String> toasts = new ArrayList<>();
             for (Downloader.Status status : Downloader.Status.values()) {
@@ -152,7 +163,7 @@ public class SaveTextL10nTest {
             toasts.add(new MediaSave.BatchResult(10, 10, 12, 0, true).message(context));
             toasts.add(new MediaSave.BatchResult(30, 1, 1, 30, false).message(context));
             toasts.add(new MediaSave.BatchResult(1, 1, 30, 0, false, false, true).message(context));
-            toasts.add(L10n.t(context, "Saving... To cancel, open Downloads in HushThreads settings."));
+            toasts.add(L10n.t(context, "Saving... You can cancel in HushThreads settings."));
             toasts.add(L10n.f(context, "Not saved: a carousel can have at most %1$d pages", 32));
             toasts.add(L10n.quantity(context, 1, "A save stopped. Reopen the post and save again.",
                     "%1$d saves stopped. Reopen the post and save again."));
@@ -168,11 +179,25 @@ public class SaveTextL10nTest {
         assertTrue("past two lines: " + tooLong, tooLong.isEmpty());
     }
 
+    /** With four toasts still up, the counts of a carousel's result were replaced by the line under them. */
+    @Test
+    @Config(sdk = 34)
+    public void aResultOfTwoLinesShowsBothAfterQuickSaves() {
+        Context context = RuntimeEnvironment.getApplication();
+        ShadowToast.reset();
+        for (int i = 0; i < 4; i++) Feedback.show(context, "Saved", false);
+        Feedback.show(context, "Saved 7. Failed 0. Skipped 3.\n2 saved in lower quality than on Threads.", true);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10));
+        assertEquals(6, ShadowToast.shownToastCount());
+        assertTrue(ShadowToast.showedToast("Saved 7. Failed 0. Skipped 3."));
+        assertEquals("2 saved in lower quality than on Threads.", ShadowToast.getTextOfLatestToast());
+    }
+
     /** Removing a kept font file says so in a toast that fits the same two lines, in every language. */
     @Test
     public void everyFontRemovalToastFitsTwoLinesInEveryLanguage() {
         List<String> tooLong = new ArrayList<>();
-        for (String language : new String[] { "en", "ar", "de", "es", "in", "it", "ko", "pt-rBR", "ru", "tr", "zh-rTW" }) {
+        for (String language : LANGUAGES) {
             RuntimeEnvironment.setQualifiers(language);
             for (String toast : new String[] {
                     L10n.t(context, "Font file removed. Restart Threads to see the change."),
@@ -188,7 +213,7 @@ public class SaveTextL10nTest {
     @Test
     public void everyProfileCopyToastFitsTwoLinesInEveryLanguage() {
         List<String> tooLong = new ArrayList<>();
-        for (String language : new String[] { "en", "ar", "de", "es", "in", "it", "ko", "pt-rBR", "ru", "tr", "zh-rTW" }) {
+        for (String language : LANGUAGES) {
             RuntimeEnvironment.setQualifiers(language);
             for (String toast : new String[] { L10n.t(context, "Username copied"), L10n.t(context, "Bio copied") }) {
                 if (toastLines(toast) > 2) tooLong.add(language + ": " + toast);
@@ -198,52 +223,15 @@ public class SaveTextL10nTest {
     }
 
     /**
-     * The lines a toast takes, wrapped by word at 34 characters. An S22 (384 dp wide, font scale 1)
-     * cut a toast's second line at "This network's proxy asks for a p…", 34 characters and the
-     * ellipsis. The marks that isolate a folder's name take no room. A Han or Hangul character is
-     * drawn about twice as wide as a Latin letter and a line can break before any one of them, so
-     * each is a word of its own two characters wide.
+     * The lines a toast takes on an S22 (384 dp wide, font scale 1), which cut both
+     * "This network's proxy asks for a p" and "Downloads in HushThreads setti" there: 34 letters
+     * and 31 with the ellipsis, and each 15.1 text sizes wide.
      */
     private static int toastLines(String toast) {
-        String text = toast.replace("⁨", "").replace("⁩", "");
-        int lines = 1;
-        int used = 0;
-        boolean spaced = false;
-        for (int at = 0; at < text.length(); ) {
-            int point = text.codePointAt(at);
-            if (point == ' ') {
-                spaced = true;
-                at++;
-                continue;
-            }
-            int width;
-            int end = at + Character.charCount(point);
-            if (wide(point)) {
-                width = 2;
-            } else {
-                width = 1;
-                while (end < text.length() && text.codePointAt(end) != ' ' && !wide(text.codePointAt(end))) {
-                    width++;
-                    end += Character.charCount(text.codePointAt(end));
-                }
-            }
-            int gap = used > 0 && spaced ? 1 : 0;
-            if (used > 0 && used + gap + width > 34) {
-                lines++;
-                used = width;
-            } else {
-                used += gap + width;
-            }
-            spaced = false;
-            at = end;
-        }
-        return lines;
-    }
-
-    private static boolean wide(int point) {
-        Character.UnicodeScript script = Character.UnicodeScript.of(point);
-        return script == Character.UnicodeScript.HAN || script == Character.UnicodeScript.HANGUL
-                || (point >= 0x3000 && point <= 0x303F) || (point >= 0xFF00 && point <= 0xFF60);
+        TextPaint paint = new TextPaint();
+        paint.setTextSize(200);
+        return StaticLayout.Builder.obtain(toast, 0, toast.length(), paint, Math.round(200 * 15.1f)).build()
+                .getLineCount();
     }
 
     /** A channel named in one language is renamed in the next, keeping what the person set. */

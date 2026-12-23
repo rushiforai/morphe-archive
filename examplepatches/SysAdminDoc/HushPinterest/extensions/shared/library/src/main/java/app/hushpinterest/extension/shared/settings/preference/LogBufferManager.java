@@ -230,7 +230,9 @@ public final class LogBufferManager {
             Utils.submitOnBackgroundThread(() -> {
                 try {
                     String saved = writeToFile(app, buildExportText());
-                    Utils.showToastLong(String.format(say(savedToMessage, L10n.t("Full report saved to %1$s")), L10n.isolate(saved)));
+                    // The folder without the file's name: with it a toast lost its end on every phone.
+                    String folder = saved.substring(0, saved.lastIndexOf('/'));
+                    Utils.showToastLong(String.format(say(savedToMessage, L10n.t("Full report saved to %1$s")), L10n.isolate(folder)));
                 } catch (Exception ex) {
                     Utils.showToastLong(say(exportFailedMessage, L10n.t("The diagnostic report couldn't be saved. Try again.")));
                     Logger.printException(() -> "Failed to save diagnostics", ex);

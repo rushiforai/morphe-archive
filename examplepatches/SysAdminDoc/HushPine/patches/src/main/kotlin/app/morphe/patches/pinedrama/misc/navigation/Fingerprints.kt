@@ -5,8 +5,11 @@
 package app.morphe.patches.pinedrama.misc.navigation
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patches.pinedrama.misc.settings.TOP_TAB_LAYOUT_ABILITY
+import app.morphe.patches.pinedrama.misc.settings.isTopTabLayoutConstructor
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -31,89 +34,235 @@ internal object MainNewIntentFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/Intent;"),
 )
 
-internal const val MAIN_ACTIVITY_ASSEM = "Lcom/ss/android/ugc/aweme/main/assems/MainActivityBusinessAssem;"
-internal const val PUSH_TAB_EXTRA = "com.ss.android.ugc.aweme.intent.extra.EXTRA_AWEME_PUSH_TAB"
-private const val INTENT = "Landroid/content/Intent;"
+// The tab lists.
+
+internal const val TAB_ABILITY = "Lcom/ss/android/ugc/aweme/main/assems/tabs/TabAbilityAssem;"
+private const val COPY_ON_WRITE = "Ljava/util/concurrent/CopyOnWriteArrayList;"
+private const val TOP_TAB_SCENE = "scene_get_top_tab"
+private const val BOTTOM_TAB_SCENE = "scene_get_bottom_tab"
+private val LIST_QUESTIONS = setOf("isEmpty", "size")
 
 /**
- * The main activity's onCreate, where a cold start works out the tab it opens on: the tab a
- * notification names ([PUSH_TAB_EXTRA]), else a saved one, else one PineDrama's landing rules pick,
- * else "HOME". Every one of those paths meets at a comparison with "HOME", and the tag ends up in
- * the cold-boot tab switch together with the activity's intent.
+ * Whether the method is a tab list getter for [scene]: fill the tabs, hand back the list.
+ *
+ * `TabAbilityAssem` keeps its own name and carries several `()List` methods whose names R8
+ * assigns, two of which the patch wants (`cr0` for the top and `Fb` for the bottom on 48.3.3).
+ * Both have a fast path that hands back a cached list first, and the bottom one seeds both lists
+ * on a cold launch when they're still empty, under a lock. What sets the two apart from the getter
+ * beside them (`Eb`), which hands both lists to a rebuild, is that every read of an own
+ * `CopyOnWriteArrayList` field goes straight to a return or to that list's own `isEmpty()` or
+ * `size()`, the last return hands back one own list read just before it, and the getter calls an
+ * own `()V` filler that reports `scene_get_top_tab` or `scene_get_bottom_tab`, in its own body or
+ * through one of its own `()V` calls.
  */
-internal object ColdStartTabFingerprint : Fingerprint(
-    definingClass = MAIN_ACTIVITY_ASSEM,
-    name = "onCreate",
+private fun Method.isTabModelList(classDef: ClassDef, scene: String): Boolean {
+    val instructions = implementation?.instructions?.toList() ?: return false
+    fun ownListRead(index: Int) = instructions.getOrNull(index)?.let { instruction ->
+        instruction.opcode == Opcode.IGET_OBJECT && instruction.getReference<FieldReference>()?.let { field ->
+            field.definingClass == classDef.type && field.type == COPY_ON_WRITE
+        } == true
+    } == true
+    val lastReturn = instructions.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
+    if (!ownListRead(lastReturn - 1)) return false
+    val handedBack = instructions.indices
+        .filter { instructions[it].opcode == Opcode.RETURN_OBJECT && ownListRead(it - 1) }
+        .map { instructions[it - 1].getReference<FieldReference>()!!.name }
+        .distinct()
+    if (handedBack.size != 1) return false
+    val readsStayPut = instructions.indices.filter(::ownListRead).all { index ->
+        val list = (instructions[index] as TwoRegisterInstruction).registerA
+        val next = instructions.getOrNull(index + 1) ?: return@all false
+        when (next.opcode) {
+            Opcode.RETURN_OBJECT -> (next as OneRegisterInstruction).registerA == list
+            Opcode.INVOKE_VIRTUAL -> next.getReference<MethodReference>()?.let { call ->
+                call.definingClass == COPY_ON_WRITE && call.name in LIST_QUESTIONS && call.parameterTypes.isEmpty()
+            } == true && (next as FiveRegisterInstruction).registerCount == 1 && next.registerC == list
+            else -> false
+        }
+    }
+    if (!readsStayPut) return false
+    val fillers = instructions.mapNotNull { it.getReference<MethodReference>() }.filter {
+        it.definingClass == classDef.type && it.returnType == "V" && it.parameterTypes.isEmpty()
+    }.map { it.name }.distinct()
+    return fillers.any { classDef.fillerReportsScene(it, scene, hops = 1) }
+}
+
+/** Whether the own `()V` method [name] holds [scene], itself or within [hops] of its own `()V` calls. */
+private fun ClassDef.fillerReportsScene(name: String, scene: String, hops: Int): Boolean {
+    val filler = methods.firstOrNull {
+        it.name == name && it.returnType == "V" && it.parameterTypes.none()
+    } ?: return false
+    val instructions = filler.implementation?.instructions?.toList() ?: return false
+    if (instructions.any { it.getReference<StringReference>()?.string == scene }) return true
+    if (hops == 0) return false
+    return instructions.mapNotNull { it.getReference<MethodReference>() }
+        .filter { it.definingClass == type && it.returnType == "V" && it.parameterTypes.isEmpty() && it.name != name }
+        .any { fillerReportsScene(it.name, scene, hops - 1) }
+}
+
+/** The one getter for [scene], or nothing, so that a second appearing is a failure to read. */
+private fun Method.isOnlyTabModelList(classDef: ClassDef, scene: String) =
+    isTabModelList(classDef, scene) &&
+        classDef.methods.count { it.isTabModelList(classDef, scene) } == 1
+
+internal object TopTabModelListFingerprint : Fingerprint(
+    definingClass = TAB_ABILITY,
+    returnType = "Ljava/util/List;",
+    parameters = listOf(),
+    custom = { method, classDef -> method.isOnlyTabModelList(classDef, TOP_TAB_SCENE) },
+)
+
+internal object BottomTabModelListFingerprint : Fingerprint(
+    definingClass = TAB_ABILITY,
+    returnType = "Ljava/util/List;",
+    parameters = listOf(),
+    custom = { method, classDef -> method.isOnlyTabModelList(classDef, BOTTOM_TAB_SCENE) },
+)
+
+/** The ability that owns the strip of tab names above the feed. Its constructor takes the strip in p1. */
+internal object TopTabLayoutConstructorFingerprint : Fingerprint(
+    definingClass = TOP_TAB_LAYOUT_ABILITY,
     returnType = "V",
-    parameters = listOf("Landroid/os/Bundle;"),
-    strings = listOf(PUSH_TAB_EXTRA),
-    custom = { method, _ -> method.coldStartTab() != null },
+    custom = { method, _ -> isTopTabLayoutConstructor(method) },
 )
 
 /**
- * Where the start page asks in [ColdStartTabFingerprint]'s method: right after the
- * `const-string "HOME"` every path meets at ([insertAt]), with the register holding the tag and
- * the one holding the activity. Two things say that register holds the activity there: the
- * cold-boot switch's intent comes from its getIntent(), and PineDrama passes it to the splash theme
- * restore right after the comparison.
+ * The bottom tab icon's badge setters. The icon class is renamed on every build, but its setters
+ * keep their names, and each is the one method of that name and shape in the app. Every show of a
+ * red count or a dot goes through them; the callers that fetch the views themselves animate them
+ * and write no visibility.
  */
-internal class ColdStartTab(val insertAt: Int, val tag: Int, val activity: Int)
+internal object TabCountDotVisibilityFingerprint : Fingerprint(
+    name = "setCountDotVisibility",
+    returnType = "V",
+    parameters = listOf("I"),
+)
 
-internal fun Method.coldStartTab(): ColdStartTab? {
+/** Matched in the class [TabCountDotVisibilityFingerprint] found. */
+internal object TabDotVisibilityFingerprint : Fingerprint(
+    name = "setTabDotVisibility",
+    returnType = "V",
+    parameters = listOf("I"),
+)
+
+// The feed's refresh.
+
+internal const val HOME_VIEW_PAGER_ASSEM = "Lcom/ss/android/ugc/aweme/main/assems/mainfragment/HomeViewPagerAssem;"
+
+/**
+ * The home pager's refresh of the tab on screen, which a tap on Home and a tap on the open tab
+ * above the feed both come to, with what asked for it in p2 ("click_bottom_icon" or
+ * "click_top_icon"). It works out which fragment is up and reloads that one, so it answers for
+ * every tab above the feed. Its callers drop the answer. `RP` on 48.3.3.
+ */
+internal object HomeTapRefreshFingerprint : Fingerprint(
+    definingClass = HOME_VIEW_PAGER_ASSEM,
+    returnType = "Z",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Z"),
+    strings = listOf("homepage_refresh", "click_bottom_icon", "click_top_icon"),
+)
+
+private const val REFRESH_ABILITY = "Lcom/ss/android/ugc/feed/platform/panel/refreshpanel/IRefreshAbility;"
+private const val EVENT_BUS_EVENT = "Lcom/ss/android/ugc/governance/eventbus/IEvent;"
+
+/**
+ * The For You fragment's own refresh. It's only read, for the way it ends a refresh asked for while
+ * the feed is still loading ([refreshEnding]); its log lines find it.
+ */
+internal object ForYouRefreshFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/feed/ui/FeedRecommendFragment;",
+    returnType = "Z",
+    strings = listOf("[tryRefresh] view invalide", "[tryRefresh] presenter is null"),
+    custom = { method, _ -> method.parameterTypes.size == 1 },
+)
+
+/**
+ * PineDrama's refresh-end event and the bus call that posts it. A refresh that starts nothing stops
+ * the refresh panel's spinner and posts the event, which turns the Home icon back from its refresh
+ * arrow. Both are read off the method, since R8 renames them every build.
+ */
+internal class RefreshEnding(val eventInit: MethodReference, val post: MethodReference)
+
+internal fun Method.refreshEnding(): RefreshEnding? {
     val instructions = implementation?.instructions?.toList() ?: return null
-    val switchAt = instructions.indices.firstOrNull { i ->
-        i >= 3 && instructions[i].opcode == Opcode.INVOKE_VIRTUAL &&
-            instructions[i].getReference<MethodReference>()?.let { call ->
-                val parameters = call.parameterTypes.map(CharSequence::toString)
-                call.definingClass == definingClass && call.returnType == "V" && parameters.size == 3 &&
-                    parameters[0] == INTENT && parameters[2] == "Ljava/lang/String;"
-            } == true &&
-            instructions[i - 1].opcode == Opcode.SGET_OBJECT &&
-            instructions[i - 1].getReference<FieldReference>()?.name == "COLD_BOOT"
-    } ?: return null
-    val switch = instructions[switchAt] as FiveRegisterInstruction
-    if (switch.registerCount != 4) return null
-    // 47.6.3 checks a deferred tab handoff between reading the intent and the switch, so walk back to the read.
-    val intentAt = (switchAt - 2 downTo 1).firstOrNull { i ->
-        instructions[i].opcode.setsRegister() && (instructions[i] as? OneRegisterInstruction)?.registerA == switch.registerD
-    } ?: return null
-    if (instructions[intentAt].opcode != Opcode.MOVE_RESULT_OBJECT) return null
-    val getIntent = instructions[intentAt - 1]
-    val readsIntent = getIntent.opcode == Opcode.INVOKE_VIRTUAL && getIntent.getReference<MethodReference>()?.let {
-        it.name == "getIntent" && it.returnType == INTENT && it.parameterTypes.isEmpty()
-    } == true
-    if (!readsIntent) return null
-    val activity = (getIntent as FiveRegisterInstruction).registerC
-    val tag = switch.registerF
-    val join = instructions.indices.firstOrNull { i ->
-        i + 4 < switchAt && instructions[i].opcode == Opcode.CONST_STRING &&
-            instructions[i].getReference<StringReference>()?.string == "HOME" &&
-            instructions[i + 1].opcode == Opcode.INVOKE_STATIC &&
-            (instructions[i + 1] as FiveRegisterInstruction).let { compare ->
-                compare.registerCount == 2 && compare.registerD == tag &&
-                    compare.registerC == (instructions[i] as OneRegisterInstruction).registerA
-            }
-    } ?: return null
-    val restore = instructions[join + 4]
-    val restoresTheActivity = restore.opcode == Opcode.INVOKE_STATIC &&
-        (restore as FiveRegisterInstruction).registerCount == 2 && restore.registerC == activity &&
-        restore.getReference<MethodReference>()?.let {
-            it.returnType == "V" && it.parameterTypes.map(CharSequence::toString).getOrNull(1) == "Z"
-        } == true
-    if (!restoresTheActivity) return null
-    // A jump to the comparison itself would skip anything put in front of it.
-    if (join + 1 in branchTargets()) return null
-    // The hook hands over the saved state from p1, the method's last register, so nothing before
-    // it may write that register, a wide write into the one below included.
-    val savedState = implementation!!.registerCount - 1
-    val overwritten = instructions.take(join + 1).any { instruction ->
-        if (!instruction.opcode.setsRegister()) return@any false
-        val written = (instruction as? OneRegisterInstruction)?.registerA ?: return@any false
-        written == savedState || (instruction.opcode.setsWideRegister() && written + 1 == savedState)
+    val stop = instructions.indexOfFirst {
+        it.getReference<MethodReference>()?.let { call -> call.definingClass == REFRESH_ABILITY && call.name == "setRefreshing" } == true
     }
-    if (overwritten) return null
-    return ColdStartTab(join + 1, tag, activity)
+    if (stop < 0) return null
+    val after = instructions.drop(stop + 1)
+    val init = after.firstOrNull {
+        it.opcode == Opcode.INVOKE_DIRECT && it.getReference<MethodReference>()?.let { call ->
+            call.name == "<init>" && call.parameterTypes.isEmpty()
+        } == true
+    }?.getReference<MethodReference>() ?: return null
+    val post = after.firstOrNull {
+        it.opcode == Opcode.INVOKE_STATIC && it.getReference<MethodReference>()?.let { call ->
+            call.returnType == EVENT_BUS_EVENT && call.parameterTypes.map(CharSequence::toString) == listOf(EVENT_BUS_EVENT)
+        } == true
+    }?.getReference<MethodReference>() ?: return null
+    return RefreshEnding(init, post)
 }
+
+internal const val REFRESH_PANEL = "Lcom/ss/android/ugc/feed/platform/panel/refreshpanel/RefreshPanelComponent;"
+
+/**
+ * The refresh panel's pull listener. A pull down that lets go past the threshold lands here: it
+ * asks the panel's fragment to refresh, then tells the feed and the fragment's other refresh
+ * listeners, any of which loads the feed on its own, so a kept pull ends before the first of them.
+ * One listener serves every feed's panel. `LX/0GP5;->LJ()` on 48.3.3.
+ */
+internal object PullRefreshListenerFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(),
+    strings = listOf("slide_down", "pull_refresh"),
+    custom = { method, _ -> method.refreshPanelField() != null },
+)
+
+/** The refresh panel the pull listener belongs to: the first field it reads off itself. */
+internal fun Method.refreshPanelField(): FieldReference? =
+    implementation?.instructions?.firstOrNull {
+        it.opcode == Opcode.IGET_OBJECT && it.getReference<FieldReference>()?.let { field ->
+            field.type == REFRESH_PANEL && field.definingClass == definingClass
+        } == true
+    }?.getReference<FieldReference>()
+
+// The feed's button row.
+
+private const val A11Y_FEED_TOOL = "Lcom/ss/android/ugc/feed/platform/panel/accessibility/A11yFeedToolComponent;"
+
+/**
+ * The check PineDrama's feed button row makes before it shows: its own switch for the row, stored
+ * as "settings_switch_on", and an accessibility service with touch exploration running. The row
+ * (play and pause, previous, next) is built into every feed page and stays hidden when this says no.
+ */
+internal object FeedButtonsGateFingerprint : Fingerprint(
+    definingClass = A11Y_FEED_TOOL,
+    returnType = "Z",
+    parameters = listOf(),
+    strings = listOf("settings_switch_on"),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any {
+            it.getReference<MethodReference>()?.name == "isTouchExplorationEnabled"
+        } == true
+    },
+)
+
+/**
+ * How PineDrama sets one of the feed row's buttons each time the row updates: its tint for whether
+ * it can act and its accessibility state. Each button in the layout is focusable in touch mode, so
+ * a tap on one that doesn't hold focus only takes it. A screen reader never meets that (it acts
+ * on the button directly), a finger does. Called with the button and whether it can act.
+ */
+internal object FeedButtonStateFingerprint : Fingerprint(
+    definingClass = A11Y_FEED_TOOL,
+    returnType = "V",
+    parameters = listOf("Lcom/bytedance/tux/icon/TuxIconView;", "Z"),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any {
+            it.getReference<MethodReference>()?.name == "setTintColorRes"
+        } == true
+    },
+)
 
 /** The indexes of every instruction a branch, a switch case or an exception handler can land on. */
 internal fun Method.branchTargets(): Set<Int> {
@@ -141,109 +290,4 @@ internal fun Method.branchTargets(): Set<Int> {
         block.exceptionHandlers.forEach { handler -> indexAt[handler.handlerCodeAddress]?.let(targets::add) }
     }
     return targets
-}
-
-internal const val HOME_VIEW_PAGER_ASSEM = "Lcom/ss/android/ugc/aweme/main/assems/mainfragment/HomeViewPagerAssem;"
-internal const val HOME_PAGE_EX_SERVICE = "Lcom/ss/android/ugc/aweme/homepage/IHomePageExService;"
-internal const val HOX = "Lcom/bytedance/hox/Hox;"
-
-/**
- * The home pager's view setup, where it picks the feed tab across the top it opens on. For a
- * signed-in account outside teen mode that is the tab PineDrama's home page service names, else
- * "For You", handed to Hox's tab switch by its tag. The start page answers there.
- */
-internal object FirstTopTabFingerprint : Fingerprint(
-    definingClass = HOME_VIEW_PAGER_ASSEM,
-    name = "onViewCreated",
-    returnType = "V",
-    parameters = listOf("Landroid/view/View;"),
-    strings = listOf("For You"),
-    custom = { method, _ -> method.firstTopTab() != null },
-)
-
-/** Where the home pager opens its first feed tab: the tab switch's index and the register with the tag. */
-internal class FirstTopTab(val switchAt: Int, val tag: Int)
-
-/**
- * The first tab switch in [FirstTopTabFingerprint]'s method: the call on Hox that takes a Bundle,
- * the tab's tag and a flag, a few steps after PineDrama asks its home page service for a default
- * tab and moves a non-null answer into the register "For You" was loaded into. Null when any of
- * that no longer holds, so the patch stops instead of handing over the wrong register.
- */
-internal fun Method.firstTopTab(): FirstTopTab? {
-    val instructions = implementation?.instructions?.toList() ?: return null
-    val service = instructions.indexOfFirst { instruction ->
-        instruction.opcode == Opcode.INVOKE_INTERFACE && instruction.getReference<MethodReference>()?.let {
-            it.definingClass == HOME_PAGE_EX_SERVICE && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
-        } == true
-    }
-    if (service < 0 || instructions.getOrNull(service + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return null
-    val answer = (instructions[service + 1] as OneRegisterInstruction).registerA
-    val switchAt = (service + 2 until minOf(instructions.size, service + 6)).firstOrNull { index ->
-        val instruction = instructions[index]
-        instruction.opcode == Opcode.INVOKE_VIRTUAL && instruction.getReference<MethodReference>()?.let {
-            it.definingClass == HOX && it.returnType == "V" &&
-                it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;", "Ljava/lang/String;", "Z")
-        } == true
-    } ?: return null
-    val tag = (instructions[switchAt] as FiveRegisterInstruction).registerE
-    val answered = instructions.subList(service + 2, switchAt).any {
-        it.opcode == Opcode.MOVE_OBJECT && (it as TwoRegisterInstruction).registerA == tag && it.registerB == answer
-    }
-    val defaulted = instructions.subList(0, service).any {
-        it.opcode == Opcode.CONST_STRING && (it as OneRegisterInstruction).registerA == tag &&
-            it.getReference<StringReference>()?.string == "For You"
-    }
-    return if (answered && defaulted) FirstTopTab(switchAt, tag) else null
-}
-
-internal const val SHARE_PREF_CACHE = "Lcom/ss/android/ugc/aweme/app/SharePrefCache;"
-internal const val TOP_TAB_PROTOCOL = "Lcom/bytedance/tiktok/homepage/mainfragment/TopTabProtocol;"
-
-/**
- * The home pager's default page, which it moves to once the first frame is up and again when
- * its tab list is set: the tab PineDrama's home page service names, Following when PineDrama's own
- * "change follow tab" preference is on for a signed-in account, else the tab its strip shows,
- * found among the top tabs by tag. A sibling method reads the same preference for reports, but
- * never looks at the strip's tabs.
- */
-internal object DefaultPageFingerprint : Fingerprint(
-    definingClass = HOME_VIEW_PAGER_ASSEM,
-    returnType = "I",
-    parameters = listOf(),
-    custom = { method, _ ->
-        method.followTabChoice() != null && method.implementation!!.instructions.any {
-            it.getReference<MethodReference>()?.let { reference ->
-                reference.definingClass == TOP_TAB_PROTOCOL && reference.name == "getTag"
-            } == true
-        }
-    },
-)
-
-/** Where the default page has read PineDrama's "change follow tab" preference: the next index and the register. */
-internal class FollowTabChoice(val insertAt: Int, val register: Int)
-
-/**
- * The read of PineDrama's "change follow tab" preference in [DefaultPageFingerprint]'s method: its
- * getter on SharePrefCache, the unboxing a few steps on, and the register the answer lands in.
- * Null when the answer isn't moved into a register or a jump lands right after it.
- */
-internal fun Method.followTabChoice(): FollowTabChoice? {
-    val instructions = implementation?.instructions?.toList() ?: return null
-    val read = instructions.indexOfFirst { instruction ->
-        instruction.opcode == Opcode.INVOKE_VIRTUAL && instruction.getReference<MethodReference>()?.let {
-            it.definingClass == SHARE_PREF_CACHE && it.name == "getIsChangeFollowTab" && it.parameterTypes.isEmpty()
-        } == true
-    }
-    if (read < 0) return null
-    val unbox = (read + 1 until minOf(instructions.size, read + 8)).firstOrNull { index ->
-        instructions[index].getReference<MethodReference>()?.let {
-            it.definingClass == "Ljava/lang/Boolean;" && it.name == "booleanValue"
-        } == true
-    } ?: return null
-    val result = instructions.getOrNull(unbox + 1)
-    if (result?.opcode != Opcode.MOVE_RESULT) return null
-    val insertAt = unbox + 2
-    if (insertAt >= instructions.size || insertAt in branchTargets()) return null
-    return FollowTabChoice(insertAt, (result as OneRegisterInstruction).registerA)
 }

@@ -9,6 +9,9 @@ const tick=()=>{const pending=Array.from(timers.entries());timers.clear();for(co
 const element = (type, props, ...children) => ({type, props:{...props, ...(children.length ? {children:children.length===1?children[0]:children}: {})}});
 const React = {Fragment:Symbol('Fragment'),createElement:element, cloneElement:(e,p)=>({ ...e,props:{...e.props,...p}}), isValidElement:e=>!!(e&&e.props),
  useState:initial=>[initial,()=>{refreshes++;}], useRef:()=>rowRef, useMemo:f=>f(), useEffect:f=>effects.push(f), useContext:c=>c.value, createContext:value=>({value,Provider:'Provider'}), memo:f=>({type:f})};
+// The stage keeps the answer for a kind of screen, as Twitch's memo cache does, and reads the shares at every render.
+const splits=new Map(),splitOf=p=>{const o={isTablet:!!p.isTablet,expanded:!!p.isChatColumnWidened,showsLocalVideo:!p.casting},k=JSON.stringify(o)+(p.kept||'');
+ if(!splits.has(k))splits.set(k,modules.split.resolveColumnSplit(o));return splits.get(k);};
 const modules = {
   react:React, native:{Text:'Text',View:'View',Animated:{View:'AnimatedView'},StyleSheet:{flatten:s=>Object.assign({},...[s].flat(10).filter(Boolean))},
    NativeModules:{TwitchRNFeedSettings:{getLurkChatData:raw=>{const q=JSON.parse(raw);providerCalls.push(q);if(q.op==='acquire')providerLeases.set(q.id,q);if(q.op==='release')providerLeases.delete(q.id);const lease=providerLeases.get(q.id)||{};return JSON.stringify(q.op==='revision'?{active:providerActive&&!!config.providers,token:String(catalogRevision)}:q.op==='catalog'?{id:q.id,channel:lease.channel,user:lease.user,userId:lease.userId,generation:1,emotes:{Kappa:'lurk7s_abc'},badges:[{title:'he/him',url:'data:image/png;base64,AA=='}]}:(q.op==='acquire'||q.op==='watch')?{active:true}:q.op==='config'?config:q.op==='verdict'?{verdict:q.body.includes('hide')?2:q.body.includes('bright')?1:0}:{});}}}},
@@ -17,15 +20,16 @@ const modules = {
   time:{formatTimestamp:()=> '13:05',TimestampPart:p=>element('Text',{style:{fontSize:12},children:['13:05','\u00a0']})},
   store:{useChatStore:()=>store,useChatSelector:(s,select)=>select(s.getState())},
   badges:{badgeKey:(set,v)=>set+'/'+v},
-  column:{useColumnTrackWidth:(expanded,collapsed,wide)=>expanded?wide:collapsed},
-  stage:{useClassicStagePresentation:p=>(stockStage={rootStyle:{backgroundColor:'#181818',paddingBottom:12},beforePlayerRegion:stageOverride||element(React.Fragment,{children:[element('View',{pointerEvents:'none',accessibilityElementsHidden:true,importantForAccessibility:'no-hide-descendants',children:[element('AnimatedView',{style:{width:'75%',backgroundColor:'#000000'}}),element('AnimatedView',{style:[{width:'25%',backgroundColor:'#181818'},null]})]}),element('View',{testID:'unrelated-overlay'})]}),
-    afterPlayerRegion:afterOverride||element(React.Fragment,{children:[element('AnimatedView',{style:{flexDirection:'column',overflow:'hidden',width:'25%',backgroundColor:'#181818'},children:[element('View',{style:{flexShrink:0},children:'header'}),element('View',{style:{flex:1,minHeight:0,overflow:'hidden'},children:p.chat})]}),null,null,element('View',{testID:'foreground-extra'}),null]}),widths:[modules.column.useColumnTrackWidth(false,'66.6667%','50%',true),modules.column.useColumnTrackWidth(false,'33.3333%','50%',true)]})},
+  // Twitch 32.5.0's split of the screen between video and chat.
+  split:{resolveColumnSplit:({isTablet,expanded,showsLocalVideo})=>!showsLocalVideo||expanded?{chat:'50%',player:'50%'}:isTablet?{chat:'25%',player:'75%'}:{chat:'33.3333%',player:'66.6667%'}},
+  stage:{useClassicStagePresentation:p=>(stockStage={rootStyle:{backgroundColor:'#181818',paddingBottom:12},beforePlayerRegion:stageOverride||element(React.Fragment,{children:[element('View',{pointerEvents:'none',accessibilityElementsHidden:true,importantForAccessibility:'no-hide-descendants',children:[element('AnimatedView',{style:{width:'75%',backgroundColor:'#000000'}}),element('AnimatedView',{style:[{width:splitOf(p).chat,backgroundColor:'#181818'},null]})]}),element('View',{testID:'unrelated-overlay'})]}),
+    afterPlayerRegion:afterOverride||element(React.Fragment,{children:[element('TheatreEntryChromeView',{alwaysAnimated:true,style:{flexDirection:'column',overflow:'hidden',width:splitOf(p).chat,backgroundColor:'#181818'},children:[element('View',{style:{flexShrink:0},children:'header'}),element('View',{style:{flex:1,minHeight:0,overflow:'hidden'},children:p.chat})]}),null,null,element('View',{testID:'foreground-extra'})]}),widths:[splitOf(p).player,splitOf(p).chat]})},
   metrics:{ChatTextMetricsContext:{value:{xHeight:7,ascender:12,calibrationSettled:true}},ChatFontScaleContext:{value:1}}
 };
 React.useLayoutEffect=React.useEffect;
-modules.overlayHost={OneChatOverlayHost:()=>null};modules.theatreStore={useTheatreChatStore:()=>store};
+modules.info={ChannelMetadata:()=>null};modules.overlayHost={OneChatOverlayHost:()=>null};modules.theatreStore={useTheatreChatStore:()=>store};
 const store = {getState:()=>state,subscribe:()=>()=>{}};
-modules.classicColumn={ClassicChatColumn:()=>null};modules.chatArea={ChatArea:()=>null};
+modules.classicColumn={ClassicChatColumn:()=>null};modules.columnHeader={ChatColumnHeader:()=>null};modules.chatArea={ChatArea:()=>null};
 const stockData={emoteSections:[],emoteSuggestions:[{id:'native',token:'Kappa'}]};
 modules.chatData={useChatData:()=>stockData};
 modules.completion={createEmoteProvider:list=>({getMatches(word) {
@@ -184,7 +188,7 @@ assert.equal(chatStyle.width,'25%','existing animated width preserved');
 assert.equal(chatBackground.props.children,undefined,'empty background remains empty; no new view');
 const foreground=stage.afterPlayerRegion.props.children[0];
 assert.equal(modules.native.StyleSheet.flatten(foreground.props.style).backgroundColor,'rgba(24,24,24,0.5)','only foreground background color gets alpha');
-assert.equal(foreground.props.children[0],stockStage.afterPlayerRegion.props.children[0].props.children[0],'foreground header unchanged');
+assert.equal(foreground.props.children[0].props.children.props.children,stockStage.afterPlayerRegion.props.children[0].props.children[0].props.children,'foreground header preserved within Provider');
 assert.equal(foreground.props.children[1].props.children.props.children,stockStage.afterPlayerRegion.props.children[0].props.children[1].props.children,'original chat element preserved within Provider');
 assert.equal(stage.afterPlayerRegion.props.children[3],stockStage.afterPlayerRegion.props.children[3],'foreground sibling unchanged');
 assert.equal(stage.rootStyle,stockStage.rootStyle,'root color and gutters remain original');
@@ -199,7 +203,7 @@ stageOverride=element(React.Fragment,{children:[element('View',{...pinnedShape.p
 const occupied=modules.stage.useClassicStagePresentation({mode:'landscape-column-chat'});assert.equal(occupied.beforePlayerRegion,stageOverride,'nonempty chat background remains stock');
 stageOverride=undefined;
 const pinnedAfter=stage.afterPlayerRegion;
-for(const bad of [element('View',pinnedAfter.props),element(React.Fragment,{children:[null]}),element(React.Fragment,{children:[element('View',pinnedAfter.props.children[0].props),null,null,null,null]}),element(React.Fragment,{children:[element('AnimatedView',{...pinnedAfter.props.children[0].props,style:{flexDirection:'row',overflow:'hidden'}}),null,null,null,null]})]){
+for(const bad of [element('View',pinnedAfter.props),element(React.Fragment,{children:[null]}),element(React.Fragment,{children:[element('View',{...pinnedAfter.props.children[0].props,alwaysAnimated:undefined}),null,null,null]}),element(React.Fragment,{children:[element('TheatreEntryChromeView',{...pinnedAfter.props.children[0].props,style:{flexDirection:'row',overflow:'hidden'}}),null,null,null]})]){
  afterOverride=bad;const v=modules.stage.useClassicStagePresentation({mode:'landscape-column-chat'});assert.equal(v,stockStage,'unsupported foreground shape preserves entire presentation');
 }
 afterOverride=undefined;
@@ -209,6 +213,27 @@ for(const extra of [{mode:'landscape-one-chat'},{mode:'landscape-no-chat'},{mode
 for(const change of [{appearance:false},{opacity:0}]){const old=config;config={...config,...change};global.LurkTwitchChat.invalidate();const v=modules.stage.useClassicStagePresentation({mode:'landscape-column-chat'});assert.equal(v.beforePlayerRegion,stockStage.beforePlayerRegion,'off/default background stays original');assert.equal(v.afterPlayerRegion.props.children[0].props.style,stockStage.afterPlayerRegion.props.children[0].props.style);assert.equal(v.afterPlayerRegion.props.children[0].props.children[1].props.children.props.value,null);config=old;global.LurkTwitchChat.invalidate();}
 const portrait=modules.stage.useClassicStagePresentation({mode:'portrait',chat:'chat'});
 assert.deepEqual(Array.from(portrait.widths),['66.6667%','33.3333%']);
+{
+ // Landscape chat width: the video's share, the column and the background behind it always add up to the whole screen.
+ const old=config,seen=(extra,width)=>{config={version:1,appearance:true,opacity:50,width};global.LurkTwitchChat.invalidate();
+  const v=modules.stage.useClassicStagePresentation({mode:'landscape-column-chat',chat:'chat',kept:'width',...extra}),flat=modules.native.StyleSheet.flatten;
+  const column=flat(v.afterPlayerRegion.props.children[0].props.style).width,behind=flat(v.beforePlayerRegion.props.children[0].props.children[1].props.style).width;
+  assert.equal(column,v.widths[1],'the messages are as wide as their column');assert.equal(behind,column,'and so is the background');
+  return Array.from(v.widths);};
+ for(const width of [20,25,35,40,0,40]) {
+  assert.deepEqual(seen({},width),width?[(100-width)+'%',width+'%']:['66.6667%','33.3333%'],'phone '+width);
+  assert.deepEqual(seen({isTablet:true},width),width?[(100-width)+'%',width+'%']:['75%','25%'],'tablet '+width);
+  assert.deepEqual(seen({isChatColumnWidened:true},width),['50%','50%'],'a chat the user widened keeps its half');
+  assert.deepEqual(seen({casting:true},width),['50%','50%'],'no local video');
+  assert.deepEqual(seen({isTheatreDocked:true},width),['66.6667%','33.3333%'],'docked');
+  // The zoom of the video asks for the split by itself, outside the stage.
+  assert.equal(modules.split.resolveColumnSplit({isTablet:false,expanded:false,showsLocalVideo:true}).chat,width?width+'%':'33.3333%');
+ }
+ config={version:1,appearance:false,width:40};global.LurkTwitchChat.invalidate();
+ assert.equal(modules.split.resolveColumnSplit({isTablet:false,expanded:false,showsLocalVideo:true}).chat,'33.3333%','Chat appearance off');
+ config=old;global.LurkTwitchChat.invalidate();
+ console.log('PASS landscape chat width: phone, tablet, widened, casting, docked, zoom, and a change while open');
+}
 config={version:1,providers:true};global.LurkTwitchChat.invalidate();providerActive=true;
 const mounted=[];
 for(let i=0;i<2;i++) {rowRef.current=null;effects=[];render({message:{...msg,id:'poll'+i},channelID:'42',chatStore:store});mounted.push(...effects.map(f=>f()));}
@@ -236,6 +261,6 @@ global.LurkTwitchChat.invalidate();render({message:{...msg,id:'c1',body:'bright'
 assert.equal(providerCalls.filter(q=>q.op==='config').length,2,'invalidate reads the config again');
 config={version:1};global.LurkTwitchChat.invalidate();
 global.LurkTwitchChat.configure(JSON.stringify(contract));
-for(const k of ['row','body','time','store','stage','column','chatData','completion']) for(const n of Object.keys(originals[k])) assert.equal(modules[k][n],originals[k][n],'off restores '+n);
+for(const k of ['row','body','time','store','stage','split','info','chatData','completion']) for(const n of Object.keys(originals[k])) assert.equal(modules[k][n],originals[k][n],'off restores '+n);
 assert.equal(global[1998063107](msg,{kind:'delete',targetMsgId:'m1'}),undefined,'off predicate delegates to stock');
 console.log('PASS RN timestamps, received-only deleted presentation, protected rows, history selector identity, plain action and delayed marking');

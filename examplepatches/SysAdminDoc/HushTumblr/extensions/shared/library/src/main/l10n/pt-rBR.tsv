@@ -248,6 +248,9 @@ Hide gift purchase popups	Ocultar pop-ups de compra de presentes
 Hides the pop-up suggesting you buy a gift for a blog. You can still open gifting yourself.	Oculta o pop-up que sugere comprar um presente para um blog. Você ainda pode abrir a opção de presentes por conta própria.
 Line between posts	Linha entre posts
 Draws a thin line in the gap between posts, so it's easier to see where one ends and the next begins.	Desenha uma linha fina no espaço entre os posts, para ficar mais fácil ver onde um termina e o próximo começa.
+# context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
+Pause animated avatars	Pausar avatares animados
+Shows a still picture for blogs with a moving avatar.	Mostra uma imagem parada nos blogs com avatar em movimento.
 # context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
 Text size	Tamanho do texto
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Deixa o texto do Tumblr maior ou menor do que o tamanho de fonte do seu celular. Escolha o tamanho abaixo.
@@ -258,8 +261,12 @@ Couldn't save the size. Try again.	Não foi possível salvar o tamanho. Tente de
 More images per post	Mais imagens por post
 Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	Permite adicionar até 30 imagens a um post, como no site do Tumblr, em vez de 10.
 Fix hard-to-read text	Corrigir texto difícil de ler
+# context: a switch on the Interface page. It takes away the fonts and colors a post's author picked.
+Plain post text	Texto simples nos posts
+# context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
+Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	Mostra o texto dos posts com a fonte e a cor do app em vez das fontes manuscrita, serifada ou de chat e das cores que o autor escolheu. Links e código continuam como estão.
 # context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
-Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header.	Ajusta as tags relacionadas embaixo de um assunto em alta em tamanhos de texto maiores, onde o Tumblr corta pela metade, e mantém os números embaixo de um post em uma linha só, um pouco menores quando falta espaço, para os últimos dígitos não irem para uma segunda linha. Também põe um fundo na caixa em que você digita ao buscar em um blog para as palavras aparecerem sobre um cabeçalho claro.
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	Ajusta as tags relacionadas embaixo de um assunto em alta em tamanhos de texto maiores, onde o Tumblr corta pela metade, e mantém os números embaixo de um post em uma linha só, um pouco menores quando falta espaço, para os últimos dígitos não irem para uma segunda linha. Também põe um fundo na caixa em que você digita ao buscar em um blog para as palavras aparecerem sobre um cabeçalho claro. A fileira de abas no topo de uma tela fica mais alta quando os nomes não cabem.
 Dark search bar and Follow button	Barra de busca e botão Seguir escuros
 Dark search bar	Barra de busca escura
 Turns the white search bar on Explore dark.	Deixa escura a barra de busca branca do Explorar.
@@ -344,11 +351,11 @@ Takes the Save button out of the footer under posts, when Tumblr shows one.	Tira
 # context: the bottom bar's unread badges, the small dots and numbers on the Dashboard, Communities and Notifications tabs, one switch per tab. Use Tumblr's own names for the tabs in your language.
 Hide unread dots	Ocultar os pontos de não lidos
 Hide the Dashboard count	Ocultar a contagem do Painel
-Hides the unread count on the bottom bar's Dashboard tab. One already showing goes when Tumblr next updates its counts.	Esconde a contagem de não lidos da aba Painel na barra de baixo. Se já estiver aparecendo, some quando o Tumblr atualizar as contagens de novo.
+Hides the unread count on the bottom bar's Dashboard tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Esconde a contagem de não lidos da aba Painel na barra de baixo e na linha dela no menu lateral. Se já estiver aparecendo, some quando o Tumblr atualizar as contagens de novo.
 Hide the Communities count	Ocultar a contagem de Comunidades
-Hides the unread count on the bottom bar's Communities tab. One already showing goes when Tumblr next updates its counts.	Esconde a contagem de não lidos da aba Comunidades na barra de baixo. Se já estiver aparecendo, some quando o Tumblr atualizar as contagens de novo.
+Hides the unread count on the bottom bar's Communities tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Esconde a contagem de não lidos da aba Comunidades na barra de baixo e na linha dela no menu lateral. Se já estiver aparecendo, some quando o Tumblr atualizar as contagens de novo.
 Hide the Notifications count	Ocultar a contagem de Notificações
-Hides the unread count on the bottom bar's Notifications tab. One already showing goes when Tumblr next updates its counts.	Esconde a contagem de não lidos da aba Notificações na barra de baixo. Se já estiver aparecendo, some quando o Tumblr atualizar as contagens de novo.
+Hides the unread count on the bottom bar's Notifications tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Esconde a contagem de não lidos da aba Notificações na barra de baixo e na linha dela no menu lateral. Se já estiver aparecendo, some quando o Tumblr atualizar as contagens de novo.
 # Post filters on the Feed page, and the word list
 Hide reblogs	Ocultar reblogs
 Takes reblogs out of your dashboard and other feeds, and keeps the posts people made themselves.	Tira os reblogs do seu painel e de outros feeds, e mantém os posts que as pessoas fizeram.
@@ -384,6 +391,10 @@ Hide the Notifications tab	Ocultar a aba Notificações
 Takes the Notifications button off the bottom bar.	Tira o botão de Notificações da barra de baixo.
 Reorder the bottom bar	Reordenar a barra de baixo
 Puts the bottom bar's tabs in the order set below.	Coloca as abas da barra de baixo na ordem escolhida abaixo.
+Start on another tab	Começar em outra aba
+Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	Abre o Tumblr na aba escolhida abaixo quando você o inicia pelo ícone. Links e notificações continuam abrindo o destino deles.
+Start tab	Aba inicial
+Couldn't save the tab. Try again.	Não foi possível salvar a aba. Tente de novo.
 Tab order	Ordem das abas
 Tap a tab to move it up	Toque em uma aba para subi-la
 Tumblr's order	Ordem do Tumblr
@@ -410,6 +421,15 @@ Couldn't save the tab order. Your earlier order is unchanged. Try again.	Não fo
 Filter activity notifications	Filtrar notificações de atividade
 Hide ask notifications	Ocultar notificações de perguntas
 Hide boop notifications	Ocultar notificações de boops
+# context: a switch on the Notifications page. Mutuals are blogs you follow that follow you back.
+Activity only from mutuals	Atividade só de mútuos
+# context: the switch above. The button is Tumblr's own filter button on the Activity screen.
+Hides likes, reblogs, replies, follows, mentions, asks and boops from everyone else. Anonymous asks go too, but they're still in your inbox. The button above the list says when this is on.	Oculta curtidas, reblogs, respostas, seguidores, menções, perguntas e boops de todos os outros. As perguntas anônimas também somem, mas continuam na sua caixa de entrada. O botão acima da lista avisa quando isso está ativado.
+# context: the next two rows are a switch on the Notifications page. Mute notifications is the choice in Tumblr's own post menu, so use the words Tumblr shows in your language.
+Hide activity on muted posts	Ocultar atividade em posts silenciados
+Hides likes, reblogs, replies and reactions on posts where you've picked Tumblr's Mute notifications, and on your own posts you've muted locally. By itself, Tumblr's choice only stops push notifications.	Oculta curtidas, reblogs, respostas e reações em posts nos quais você escolheu “Silenciar notificações” no Tumblr e nos seus próprios posts silenciados localmente. Sozinha, a opção do Tumblr só interrompe as notificações push.
+# context: on the filter button above the activity list. %1$s is Tumblr's name for the filter in use, like All activity.
+%1$s, only mutuals	%1$s, só mútuos
 Hide follow notifications	Ocultar notificações de seguidores
 Hide likes	Ocultar curtidas
 Hide mention notifications	Ocultar notificações de menções
@@ -430,6 +450,22 @@ Takes all of your own posts, originals and reblogs, out of your dashboard. Your 
 # context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
 Hide reblogs of your posts	Ocultar reblogs dos seus posts
 Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	Tira do seu painel os reblogs que outras pessoas fazem dos seus posts. Seu blog e o resto do Tumblr continuam mostrando esses reblogs.
+# context: a switch on the Feed page and the one under it. A repeated reblog is another blog's reblog of a post your dashboard has already shown.
+Hide repeated reblogs	Ocultar reblogs repetidos
+When several blogs you follow reblog the same post, your dashboard shows the first one and skips the rest until you refresh. Reblogs with something added stay.	Quando vários blogs que você segue reblogam o mesmo post, seu painel mostra o primeiro e pula os outros até você atualizar. Reblogs com algo adicionado continuam.
+Hide repeats with comments too	Ocultar também repetições com comentários
+When repeated reblogs are hidden, hide the ones where the blogger added something as well.	Quando os reblogs repetidos estão ocultos, ocultar também aqueles em que o blog adicionou algo.
+# context: a switch on the Feed page and the one under it. A seen post is one you scrolled past on your dashboard before.
+Dim seen posts	Escurecer posts já vistos
+Posts you scrolled past on your dashboard are dimmed the next time it loads. The list of what you've seen stays on this phone, for up to 30 days.	Os posts pelos quais você já passou no painel aparecem escurecidos na próxima vez que ele carrega. A lista do que você viu fica neste celular, por até 30 dias.
+Hide seen posts instead	Ocultar os posts já vistos
+With Dim seen posts on, a refresh leaves them out. Posts still there from your last visit stay dimmed until you refresh.	Com Escurecer posts já vistos ativado, eles somem ao atualizar. Os que ficaram da sua última visita continuam escurecidos até você atualizar.
+# context: a row under the switch above. It empties the list of posts you've seen, not the posts.
+Clear seen posts	Limpar posts vistos
+Nothing to clear yet.	Nada para limpar ainda.
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as seen.	Esquece os %1$s posts que este celular marcou como vistos.
+Seen posts cleared. Tap again to put them back.	Posts vistos limpos. Toque de novo para recuperá-los.
 Hide liked posts	Ocultar posts curtidos
 Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	Tira do seu painel os posts que você já curtiu. Suas curtidas e o resto do Tumblr continuam mostrando esses posts.
 Hide followed blogs in For you	Ocultar blogs seguidos em Para você
@@ -438,6 +474,15 @@ Match current post text	Buscar no texto do post atual
 Match reblog trail text	Buscar no texto da cadeia de reblogs
 Match current post tags	Buscar nas tags do post atual
 Match post summaries	Buscar nos resumos dos posts
+# context: switch under Hide posts with these words. A long press on a tag under a post adds it to the Words to hide list.
+Touch and hold a tag to hide it	Tocar e segurar uma tag para ocultá-la
+Adds the tag under a post to Words to hide, with an Undo. Works while Match current post tags is on. A tap still opens the tag.	Adiciona a tag que fica sob um post a “Palavras para ocultar”, com opção de desfazer. Funciona enquanto “Buscar nas tags do post atual” estiver ativado. Um toque simples ainda abre a tag.
+# context: the lines after a long press on a tag; %1$s is the tag, such as #cats
+%1$s is already in your words to hide	%1$s já está nas suas palavras para ocultar
+Couldn't save the word. Your list may be full.	Não foi possível salvar a palavra. Sua lista pode estar cheia.
+Hiding posts with %1$s from now on	A partir de agora, posts com %1$s ficam ocultos
+%1$s isn't hidden anymore	%1$s não fica mais oculta
+Couldn't undo that. Edit Words to hide instead.	Não foi possível desfazer. Edite “Palavras para ocultar”.
 Hidden and allowed words use the same selected fields. Other post filters still apply.	As palavras ocultas e permitidas usam os mesmos campos selecionados. Os outros filtros continuam valendo.
 Allowed words	Palavras permitidas
 Allowed words keep a post when the word filter would hide it. Other filters still apply.	Palavras permitidas mantêm um post que o filtro de palavras ocultaria. Os outros filtros continuam valendo.
@@ -558,12 +603,87 @@ No app can share this link	Nenhum app pode compartilhar este link
 Save video	Salvar vídeo
 Saving to Downloads	Salvando em Downloads
 Video saved to Downloads	Vídeo salvo em Downloads
+# context: a switch on the Posts page.
+Download all photos	Baixar todas as fotos
+# context: a switch on the Posts page, named after XKit's Quick Tags. A tag set is a named list of tags the person saved.
+Quick tags	Tags rápidas
+# context: the switch above.
+Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	Adiciona uma fileira com seus próprios conjuntos de tags à tela em que você marca um post. Um toque coloca o conjunto inteiro.
+# context: the row under Quick tags that opens the list of sets.
+Your tag sets	Seus conjuntos de tags
+# context: that row's summary with nothing in it.
+The list is empty. Tap to add a set, or save one from the tag screen.	A lista está vazia. Toque para adicionar um conjunto ou salve um na tela de tags.
+# context: that row's summary. %1$s is the names of the sets with commas between them.
+Your sets: %1$s	Seus conjuntos: %1$s
+# context: the label of the box the sets are typed in, one a line. Keep the colon and the commas, since that's the form the app reads.
+Name: tag, tag, tag	Nome: tag, tag, tag
+# context: above that box.
+Each line is a set: its name, a colon, then its tags with commas between them.	Cada linha é um conjunto: o nome, dois-pontos e depois as tags separadas por vírgulas.
+# context: under that box when a line can't be read. The end is an example, so use words that fit your language.
+Each line needs a name, a colon and up to 30 tags, like art: my art, sketches.	Cada linha precisa de um nome, dois-pontos e até 30 tags, por exemplo arte: minha arte, esboços.
+# context: a toast after saving that box.
+Tag sets saved	Conjuntos de tags salvos
+# context: what a screen reader says for a set's button on Tumblr's tag screen. %1$s is the set's name.
+Add the tags in %1$s	Adicionar as tags de %1$s
+# context: the last button in that row. It keeps the post's tags as a new set.
+Save these tags	Salvar estas tags
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Not every tag fit.	O post está cheio. Nem todas as tags couberam.
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Take a tag off first.	O post está cheio. Remova uma tag primeiro.
+# context: a toast after tapping a set.
+The post has those tags already.	O post já tem essas tags.
+# context: a toast after tapping Save these tags on a post with none.
+Add a tag or two first, then save them as a set.	Adicione uma ou duas tags primeiro e depois salve como conjunto.
+# context: a toast after tapping Save these tags.
+Couldn't save the tags. Your list may be full.	Não foi possível salvar as tags. Sua lista pode estar cheia.
+# context: a toast after tapping Save these tags. %1$s is the name of the set that has the same tags.
+You have those tags as %1$s	Você já tem essas tags como %1$s
+# context: a toast after tapping Save these tags. %1$s is the new set's name, its first tag.
+Saved as %1$s. You can rename it in HushTumblr settings.	Salvo como %1$s. Você pode renomear nas configurações do HushTumblr.
+Adds a choice to the menu you get when you long-press a photo, to save every photo in the post at once.	Adiciona uma opção ao menu que aparece quando você mantém uma foto pressionada, para salvar todas as fotos do post de uma vez.
+Name photos after the blog and post	Nomear fotos pelo blog e pelo post
+# context: Download all photos is the switch above it.
+Photos saved with Download all photos get names like staff_7654321_2.png: the blog, the post's number and the photo's place in it.	As fotos salvas com Baixar todas as fotos recebem nomes como staff_7654321_2.png: o blog, o número do post e a posição da foto nele.
+# context: a row under Download all photos, and the title of its list: the phone folder saved photos and videos go to.
+Save folder	Pasta para salvar
+# context: %1$s is a folder's name, or Downloads.
+Download all photos and saved videos go to %1$s. Tap to change.	Baixar todas as fotos e os vídeos salvos vão para %1$s. Toque para mudar.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't save to %1$s anymore, so files go to Downloads. Tap to pick a folder again.	O Tumblr não consegue mais salvar em %1$s, então os arquivos vão para Downloads. Toque para escolher uma pasta de novo.
+# context: the phone's own Download folder.
+Downloads	Downloads
+Choose a folder	Escolher uma pasta
+# context: stands in for a folder's name when the phone doesn't give one, as in Saving photos to your folder.
+your folder	sua pasta
+This phone has no folder picker, so files keep going to Downloads.	Este celular não tem seletor de pastas, então os arquivos continuam indo para Downloads.
+Couldn't open the folder picker. Try again.	Não foi possível abrir o seletor de pastas. Tente de novo.
+Couldn't use that folder. Try another one.	Não foi possível usar essa pasta. Tente outra.
+# context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
+Download all %1$d photos	Baixar todas as %1$d fotos
+# context: %1$s is a folder's name.
+Saving to %1$s	Salvando em %1$s
+# context: %1$s is a folder's name.
+Video saved to %1$s	Vídeo salvo em %1$s
+Saving photos to Downloads	Salvando fotos em Downloads
+# context: %1$s is a folder's name.
+Saving photos to %1$s	Salvando fotos em %1$s
+Photos saved to Downloads	Fotos salvas em Downloads
+# context: %1$s is a folder's name.
+Photos saved to %1$s	Fotos salvas em %1$s
+Couldn't save the photos	Não foi possível salvar as fotos
+# context: shown when a save is tapped again while its files are still on their way.
+Already saving	Já está sendo salvo
+Already saved	Já foi salvo
+# context: some of the photos couldn't be downloaded.
+Saved %1$d of %2$d photos	%1$d de %2$d fotos salvas
 Couldn't save the video	Não foi possível salvar o vídeo
 ad networks at launch	as redes de anúncios ao abrir
 Explore's sponsored header	o cabeçalho patrocinado do Explorar
 long reblog trail entries	as entradas longas da cadeia de reblogs
 # context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
 counts under a post	os números embaixo de um post
+tabs across the top	as abas no topo
 opening a cut post in place	a abertura no lugar de publicações cortadas
 LiveRamp at launch	o LiveRamp ao abrir
 Crashlytics at launch	o Crashlytics ao abrir
@@ -664,3 +784,11 @@ Takes the people Tumblr adds out of the menu that opens when you long-press Tumb
 # context: switch under Sharper images on the Posts page that loads a still frame for animated GIFs in feeds
 Pause feed GIFs	Pausar GIFs nos feeds
 Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates.	Carrega uma imagem estática para GIFs animados nos feeds quando o Tumblr fornece uma. Em tela cheia eles continuam animados.
+# context: row under Hide reblogs on the Feed page to keep reblogs from listed blogs
+Always show reblogs from these blogs	Sempre mostrar reblogs destes blogs
+One blog name a line	Um nome de blog por linha
+When reblogs are hidden, keep reblogs from these blogs. Other post filters still apply.	Quando os reblogs estão ocultos, mantém os reblogs destes blogs. Outros filtros continuam valendo.
+Enter valid Tumblr blog names, one a line.	Digite nomes válidos de blogs do Tumblr, um por linha.
+Blogs saved	Blogs salvos
+The list is empty. Tap to add blog names.	A lista está vazia. Toque para adicionar nomes de blogs.
+Always shows reblogs from: %1$s	Sempre mostra reblogs de: %1$s

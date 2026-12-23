@@ -2,7 +2,6 @@
 package app.edbfi.patches.rifisfun.misc.enablegoldenplatinum
 
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
-import app.edbfi.patches.rifisfun.ads.disableads.AlbumAdapterFingerprint
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.elements
 import app.edbfi.patches.shared.preference
@@ -53,12 +52,10 @@ internal val unlockPatch =
             if (count != PRO_CHECKS) throw PatchException("Expected $PRO_CHECKS pro checks, found $count")
             val albumAdapter = AlbumAdapterFingerprint.matchSingle().method
             val albumAdsOn = AlbumAdsEnabledFingerprint.matchSingle().originalMethod
-            // Disable ads, if it ran first, makes it return the album's own adapter at once: no ads to leave out.
-            val first = albumAdapter.implementation?.instructions?.firstOrNull()
-            val adsRemoved = first?.opcode == Opcode.RETURN_OBJECT
             // It has no register of its own, and first overwrites its unused Activity parameter: the check can use that.
+            val first = albumAdapter.implementation?.instructions?.firstOrNull()
             val activity = (albumAdapter.implementation?.registerCount ?: 0) - 2
-            if (!adsRemoved && (first?.opcode != Opcode.NEW_INSTANCE || (first as OneRegisterInstruction).registerA != activity)) {
+            if (first?.opcode != Opcode.NEW_INSTANCE || (first as OneRegisterInstruction).registerA != activity) {
                 throw PatchException("${albumAdapter.name} doesn't start by overwriting its Activity parameter")
             }
             val builtWithAds = builtWithAdsChecks()
@@ -80,19 +77,17 @@ internal val unlockPatch =
             }
             // The free app opened albums only with ads on, so it always slotted ads between the images; with ads off now,
             // the slots would stay "Loading ad…".
-            if (!adsRemoved) {
-                edits += Edit(1) {
-                    albumAdapter.addInstructionsWithLabels(
-                        0,
-                        """
+            edits += Edit(1) {
+                albumAdapter.addInstructionsWithLabels(
+                    0,
+                    """
                         invoke-direct { p0 }, ${albumAdsOn.definingClass}->${albumAdsOn.name}()Z
                         move-result p1
                         if-nez p1, :ads
                         return-object p2
                     """,
-                        ExternalLabel("ads", albumAdapter.getInstruction(0)),
-                    )
-                }
+                    ExternalLabel("ads", albumAdapter.getInstruction(0)),
+                )
             }
             // synccit.com no longer answers (Cloudflare 522); rifnotifier.talklittle.com has no address. The new post
             // setting goes off too, so a new push token doesn't subscribe again and the drawer shows no notify badge.

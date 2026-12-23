@@ -10,14 +10,15 @@ body:
 
         Before creating a new bug report, please keep the following in mind:
 
-        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/ElectroHeavenVN/morphe-patches/issues?q=label%3A%22Bug+report%22).
+        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/ElectroHeavenVN/morphe-patches/issues?q=is%3Aissue).
 
         ---
         # Báo cáo lỗi
 
         Trước khi tạo một báo cáo lỗi mới, vui lòng lưu ý những điều sau:
 
-        - **Không gửi báo cáo lỗi trùng lặp**: Tìm kiếm các báo cáo lỗi hiện có [tại đây](https://github.com/ElectroHeavenVN/morphe-patches/issues?q=label%3A%22Bug+report%22).
+        - **Không gửi báo cáo lỗi trùng lặp**: Tìm kiếm các báo cáo lỗi hiện có [tại đây](https://github.com/ElectroHeavenVN/morphe-patches/issues?q=is%3Aissue).
+
   - type: textarea
     attributes:
       label: Bug description | Mô tả lỗi

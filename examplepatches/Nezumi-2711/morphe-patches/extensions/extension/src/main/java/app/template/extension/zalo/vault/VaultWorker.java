@@ -250,6 +250,10 @@ final class VaultWorker {
         } catch (IOException failure) {
             NezumiLog.w(Patch.CHAT_FILE_KEEPER, TAG, "salt migration deferred: " + describe(failure));
         }
+        if (TextBackup.enabled(context)) {
+            TextRestore.resume(context);
+            TextBackup.schedule();
+        }
         boolean wifi = VaultServices.onWifi(context);
         boolean wifiOnly = VaultConfig.wifiOnly(context);
         Map<String, VaultConfig.Override> overrides = VaultConfig.overrides(context);
@@ -310,6 +314,7 @@ final class VaultWorker {
                 return;
             }
         }
+        TextBackup.await(end - System.currentTimeMillis());
     }
 
     private static void awaitTick() {

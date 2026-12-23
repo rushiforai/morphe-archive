@@ -6,10 +6,13 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-20.
  */
 
 package app.morphe.extension.youtube.patches.components;
+
+import com.google.protobuf.InvalidProtocolBufferException;
 
 import java.nio.charset.StandardCharsets;
 import app.morphe.extension.shared.utils.Logger;
@@ -78,6 +81,39 @@ public final class AdsFilter extends LazyBufferFilter {
     private static final byte[] EMPTY_BYTE_ARRAY = new byte[0];
 
     /**
+     * The shopping shelf normally supplies the top corners of the description. Tell the description
+     * to draw its own corners when we hide that shelf. Only change the regular video's body model.
+     */
+    public static byte[] detachHiddenShoppingShelf(byte[] bytes) {
+        if (bytes == null || !FeedVideoCardsPatch.getElementText(bytes).contains("description_rich_text_list.e")
+                || !Settings.HIDE_SHOPPING_LINKS.get()) {
+            return bytes;
+        }
+
+        try {
+            var element = Element.parseFrom(bytes);
+            var type = element.getType();
+            var component = type.getComponentType();
+            var model = component.getModel();
+            var lockup = model.getLockupModel();
+            var holder = lockup.getViewModel();
+            var body = holder.getDescriptionBody();
+            if (!body.getJoinedToShoppingShelf()
+                    || !"structured-description-body-state-id".equals(body.getStateId())) {
+                return bytes;
+            }
+
+            var detached = holder.toBuilder().setDescriptionBody(body.toBuilder().setJoinedToShoppingShelf(false));
+            var updated = model.toBuilder().setLockupModel(lockup.toBuilder().setViewModel(detached));
+            return element.toBuilder().setType(type.toBuilder().setComponentType(
+                    component.toBuilder().setModel(updated))).build().toByteArray();
+        } catch (InvalidProtocolBufferException ex) {
+            Logger.printDebug(() -> "Unrecognized description body: " + ex.getMessage());
+            return bytes;
+        }
+    }
+
+    /**
      * Injection point.
      * <p>
      * The ads of the Shorts feed are placed between the Shorts of every channel,
@@ -89,6 +125,7 @@ public final class AdsFilter extends LazyBufferFilter {
 
     private final ByteArrayFilterGroup creatorStoreShelfBuffer;
     private final StringFilterGroup creatorStoreShelf;
+    private final StringFilterGroup merchandise;
 
     public AdsFilter() {
         // Identifiers.
@@ -135,10 +172,10 @@ public final class AdsFilter extends LazyBufferFilter {
                 "watch_metadata_app_promo"
         );
 
-        final StringFilterGroup merchandise = new StringFilterGroup(
+        merchandise = new StringFilterGroup(
                 Settings.HIDE_MERCHANDISE_SHELF,
-                "product_carousel",
-                "shopping_carousel"
+                "product_carousel.",
+                "shopping_carousel."
         );
 
         final StringFilterGroup promotionBanner = new StringFilterGroup(
@@ -156,9 +193,10 @@ public final class AdsFilter extends LazyBufferFilter {
                 "shopping_description_shelf"
         );
 
+        // Only the player banner. The same product items also populate the expandable card
+        // and the list opened from the description.
         final StringFilterGroup viewProducts = new StringFilterGroup(
                 Settings.HIDE_VIEW_PRODUCTS,
-                "product_item",
                 "products_in_video",
                 "shopping_overlay"
         );
@@ -209,6 +247,10 @@ public final class AdsFilter extends LazyBufferFilter {
     @Override
     public boolean isFilteredLazy(String path, String identifier, String allValue, Buffer buffer,
                               StringFilterGroup matchedGroup, FilterContentType contentType, int contentIndex) {
+        if (matchedGroup == merchandise) {
+            // styled_product_carousel is part of a video's expandable product card, not a store shelf.
+            return contentIndex == 0;
+        }
         if (matchedGroup == creatorStoreShelf) {
             return contentIndex == 0 && creatorStoreShelfBuffer.check(buffer.get()).isFiltered();
         }

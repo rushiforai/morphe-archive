@@ -27,19 +27,19 @@ export interface ChatState {
   forgetEntry(chatKey: string, entryId: number): void;
   /** Forgets the chat's turn count and when each entry was last injected in it. */
   forgetChat(chatKey: string): void;
-  activePacks(chatKey: string): string[];
-  disabledEntries(chatKey: string): number[];
+  activePacks(chatKey: string): Array<string>;
+  disabledEntries(chatKey: string): Array<number>;
   isEntryEnabled(chatKey: string, entry: LoreEntry): boolean;
   /** Turns a pack on or off for the chat. Turning it on also re-enables its entries. */
   setPackEnabled(chatKey: string, packName: string, enabled: boolean): void;
   setEntryEnabled(chatKey: string, entry: LoreEntry, enabled: boolean): void;
-  extLog(chatKey: string): ExtLogItem[];
+  extLog(chatKey: string): Array<ExtLogItem>;
   addExtLog(chatKey: string, item: ExtLogItem): void;
   clearExtLog(chatKey: string): void;
-  injLog(chatKey: string): InjLogItem[];
+  injLog(chatKey: string): Array<InjLogItem>;
   addInjLog(chatKey: string, item: InjLogItem): void;
   clearInjLog(chatKey: string): void;
-  refLog(chatKey: string): RefLogItem[];
+  refLog(chatKey: string): Array<RefLogItem>;
   addRefLog(chatKey: string, item: RefLogItem): void;
   clearRefLog(chatKey: string): void;
   /** The pack that extraction writes to for this chat, named after the chat on first use. */
@@ -49,14 +49,15 @@ export interface ChatState {
   setAutoExtPack(chatKey: string, packName: string): void;
 }
 
-const packList = (list: string[] | undefined) => Array.from(new Set((list || []).filter(Boolean)));
+const packList = (list: Array<string> | undefined) =>
+  Array.from(new Set((list || []).filter(Boolean)));
 
 const hasOwn = (object: object, key: string) => Object.prototype.hasOwnProperty.call(object, key);
 
 export function createChatState(store: Store): ChatState {
   const { settings, values, db } = store;
   const config = () => settings.config;
-  const activeMap = () => values.get<ChatMap<string[]>>(ACTIVE_PACKS, {});
+  const activeMap = () => values.get<ChatMap<Array<string>>>(ACTIVE_PACKS, {});
   const turnMap = () => values.get<ChatMap<number>>(TURN_COUNTERS, {});
   const mentionMap = () => values.get<ChatMap<Record<string, number>>>(LAST_MENTION, {});
   const turn = (chatKey: string) => turnMap()[chatKey] || 0;
@@ -65,29 +66,35 @@ export function createChatState(store: Store): ChatState {
    * Keys the userscript stored this chat's state under before it used chat keys: page paths, which
    * contain the chat ID. A backup from an old userscript version can still hold them.
    */
-  function legacyKeys(chatKey: string, map: object): string[] {
+  function legacyKeys(chatKey: string, map: object): Array<string> {
     const chatId = chatKey.startsWith('chat:') ? chatKey.slice(5) : '';
     return chatId ? Object.keys(map).filter((key) => key !== chatKey && key.includes(chatId)) : [];
   }
 
-  function writeActivePacks(chatKey: string, list: string[] | undefined): string[] {
+  function writeActivePacks(chatKey: string, list: Array<string> | undefined): Array<string> {
     const normalized = packList(list);
     values.set(ACTIVE_PACKS, { ...activeMap(), [chatKey]: normalized });
     return normalized;
   }
 
   /** Moves a chat's value in a settings map from a legacy key to its chat key. */
-  function adoptLegacy(map: ChatMap<string[] | number[]>, chatKey: string): void {
-    if (map[chatKey] !== undefined) return;
+  function adoptLegacy(map: ChatMap<Array<string> | Array<number>>, chatKey: string): void {
+    if (map[chatKey] !== undefined) {
+      return;
+    }
     const legacy = legacyKeys(chatKey, map).find((key) => map[key]?.length);
-    if (!legacy) return;
+    if (!legacy) {
+      return;
+    }
     map[chatKey] = cloneJson(map[legacy]);
     settings.save();
   }
 
-  function activePacks(chatKey: string): string[] {
+  function activePacks(chatKey: string): Array<string> {
     const active = activeMap();
-    if (hasOwn(active, chatKey)) return packList(active[chatKey]);
+    if (hasOwn(active, chatKey)) {
+      return packList(active[chatKey]);
+    }
     const legacy = legacyKeys(chatKey, active)[0];
     if (legacy) {
       const migrated = writeActivePacks(chatKey, active[legacy]);
@@ -98,18 +105,23 @@ export function createChatState(store: Store): ChatState {
     adoptLegacy(config().urlPacks, chatKey);
     adoptLegacy(config().urlDisabledEntries, chatKey);
     const fromSettings = packList(config().urlPacks[chatKey]);
-    if (fromSettings.length) writeActivePacks(chatKey, fromSettings);
+    if (fromSettings.length) {
+      writeActivePacks(chatKey, fromSettings);
+    }
     return fromSettings;
   }
 
-  function disabledEntries(chatKey: string): number[] {
+  function disabledEntries(chatKey: string): Array<number> {
     adoptLegacy(config().urlDisabledEntries, chatKey);
     return Array.from(new Set(config().urlDisabledEntries[chatKey]));
   }
 
   function setEnabled(
     chatKey: string,
-    change: (packs: string[], disabled: number[]) => { packs: string[]; disabled: number[] },
+    change: (
+      packs: Array<string>,
+      disabled: Array<number>,
+    ) => { packs: Array<string>; disabled: Array<number> },
   ): void {
     const result = change(activePacks(chatKey), disabledEntries(chatKey));
     config().urlPacks[chatKey] = writeActivePacks(chatKey, result.packs);
@@ -118,7 +130,7 @@ export function createChatState(store: Store): ChatState {
   }
 
   /** Puts the item first in the chat's log, which keeps its newest `max`. */
-  function addLog<T>(map: ChatMap<T[]>, chatKey: string, item: T, max: number): void {
+  function addLog<T>(map: ChatMap<Array<T>>, chatKey: string, item: T, max: number): void {
     map[chatKey] = [item, ...(map[chatKey] || [])].slice(0, max);
     settings.save();
   }
@@ -141,7 +153,9 @@ export function createChatState(store: Store): ChatState {
         .map((key) => map[key]),
     );
     let name = baseName;
-    for (let n = 2; db.packs.get(name) || taken.has(name); n++) name = `${baseName} ${n}`;
+    for (let n = 2; db.packs.get(name) || taken.has(name); n++) {
+      name = `${baseName} ${n}`;
+    }
     return name;
   }
 
@@ -199,7 +213,9 @@ export function createChatState(store: Store): ChatState {
       activePacks(chatKey).includes(entry.packName) && !disabledEntries(chatKey).includes(entry.id),
     setPackEnabled(chatKey, packName, enabled) {
       setEnabled(chatKey, (packs, disabled) => {
-        if (!enabled) return { packs: packs.filter((name) => name !== packName), disabled };
+        if (!enabled) {
+          return { packs: packs.filter((name) => name !== packName), disabled };
+        }
         const ids = new Set(
           db.entries.filter((entry) => entry.packName === packName).map((entry) => entry.id),
         );

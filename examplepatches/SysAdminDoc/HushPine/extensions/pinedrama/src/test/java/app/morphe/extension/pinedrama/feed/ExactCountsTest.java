@@ -55,5 +55,21 @@ public class ExactCountsTest {
     @Test public void aNegativeCountStaysPineDramasToTurnIntoZero() {
         Settings.SHOW_EXACT_COUNTS.save(true);
         assertNull(ExactCounts.format(-1L));
+        assertNull(ExactCounts.format(-1));
+        assertNull(ExactCounts.format(Integer.valueOf(-1)));
+    }
+
+    @Test public void aProfilesFollowersAndLikesComeBackWholeToo() {
+        assertNull(ExactCounts.format(Integer.valueOf(796_412)));
+        Settings.SHOW_EXACT_COUNTS.save(true);
+        assertEquals("796,412", ExactCounts.format(Integer.valueOf(796_412)));
+        assertEquals("23,045,678", ExactCounts.format(Long.valueOf(23_045_678L)));
+        assertEquals("72,600", ExactCounts.format(72_600));
+    }
+
+    @Test public void aMissingNumberAndAFractionStayPineDramas() {
+        Settings.SHOW_EXACT_COUNTS.save(true);
+        assertNull(ExactCounts.format((Number) null));
+        assertNull(ExactCounts.format((Number) 1.5d));
     }
 }

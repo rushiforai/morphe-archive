@@ -20,22 +20,43 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
 import java.io.InputStream
+import java.lang.ref.SoftReference
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 
 /**
- * [getOrPut] for one build's slice of fixture classes. A cached slice comes back without its dex
- * being read again, which is what points the ambient names at a build, so they're pointed at the
- * slice's build here: a test reading source names off it before it makes a context would otherwise
- * read them through whichever build an earlier test or loop left behind.
+ * The classes a fixture test keeps between its cases, one list for each key. They're held softly:
+ * one JVM runs several fixture classes, and lists held for its whole life left the later ones
+ * without heap. A list the JVM took back is read again.
  */
-internal inline fun <K> MutableMap<K, List<ClassDef>>.hostsOf(key: K, read: () -> List<ClassDef>): List<ClassDef> =
+internal class KeptClasses<K : Any, V> {
+    val kept = ConcurrentHashMap<K, SoftReference<List<V>>>()
+
+    inline fun getOrPut(key: K, read: () -> List<V>): List<V> =
+        kept[key]?.get() ?: read().also { kept[key] = SoftReference(it) }
+}
+
+/**
+ * [KeptClasses.getOrPut] for one build's slice of fixture classes. A kept slice comes back without
+ * its dex being read again, which is what points the ambient names at a build, so they're pointed at
+ * the slice's build here: a test reading source names off it before it makes a context would
+ * otherwise read them through whichever build an earlier test or loop left behind.
+ */
+internal inline fun <K : Any> KeptClasses<K, ClassDef>.hostsOf(key: K, read: () -> List<ClassDef>): List<ClassDef> =
     getOrPut(key, read).also { slice ->
         slice.firstNotNullOfOrNull { (it as? FixtureDex.FixtureClassDef)?.versionCode }
             ?.let(TelegramNames::forVersionCode)?.let { TelegramNames.ambient = it }
     }
+
+/**
+ * A short stand-in for what a test read off a method, the same for the same instructions. Every
+ * instruction of every host class, kept as lists before and after a patch, ran past the heap.
+ */
+internal fun stateDigest(state: List<Any?>): String =
+    MessageDigest.getInstance("SHA-256").digest(state.toString().toByteArray()).joinToString("") { "%02x".format(it) }
 
 /**
  * Reads the classes a fixture test needs out of a Telegram build, one dex at a time, so no APK lands

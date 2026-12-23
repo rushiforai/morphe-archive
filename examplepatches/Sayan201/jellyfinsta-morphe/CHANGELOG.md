@@ -1,3 +1,19 @@
+## [3.17.1](https://github.com/Sayan201/jellyfinsta-morphe/compare/v3.17.0...v3.17.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **LiquidGlassDock:** keep dock hidden on Story-opened Reels while keeping Home-feed Reels visible and lifted ([96f9659](https://github.com/Sayan201/jellyfinsta-morphe/commit/96f96598d7daf9343481f302b26f155d59d3283c))
+
+## [3.17.0](https://github.com/Sayan201/jellyfinsta-morphe/compare/v3.16.1...v3.17.0) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **LiquidGlassDock:** keep dock visible and lift content on pushed Reels from Home and Stories ([e58a979](https://github.com/Sayan201/jellyfinsta-morphe/commit/e58a979a1fdd9969475cbf21704bcb28067f2f01))
+
+### ✨ New Features
+
+* **LiquidGlassDock:** add opt-in Premium Glass prism refraction for dock and popups ([f8ad545](https://github.com/Sayan201/jellyfinsta-morphe/commit/f8ad545253d7dc5925f262f0d864cbbca80dc39d))
+
 ## [3.16.1](https://github.com/Sayan201/jellyfinsta-morphe/compare/v3.16.0...v3.16.1) (2026-12-20)
 
 ### 🐛 Bug Fixes

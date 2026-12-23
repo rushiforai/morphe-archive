@@ -482,6 +482,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean sensitiveCovers() {
+        return false;
+    }
+
     public static boolean autoTranslation() {
         return false;
     }
@@ -543,6 +547,10 @@ public final class SettingsStatus {
     }
 
     public static boolean searchInsideProfiles() {
+        return false;
+    }
+
+    public static boolean defaultGroupOrder() {
         return false;
     }
 

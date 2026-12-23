@@ -161,6 +161,9 @@ class VM:
                 if op in ('JGreater', 'JNotGreater'): branch = (left > right) == (op == 'JGreater')
                 else: branch = not equal if op in ('JStrictNotEqual', 'JNotEqual') else equal
                 if branch: pc = i.original_pos + a[0]
+            elif op == 'JmpTypeOfIs':
+                assert a[2] == 128, f'Unsupported typeof mask {a[2]}'  # typeof is 'function'.
+                if callable(r[a[1]]): pc = i.original_pos + a[0]
             elif op == 'Ret': return r[a[0]]
             else: raise AssertionError(f'Unsupported executed instruction #{fid} {i.original_pos:#x}: {op}')
         raise AssertionError('Hermes step bound exceeded')

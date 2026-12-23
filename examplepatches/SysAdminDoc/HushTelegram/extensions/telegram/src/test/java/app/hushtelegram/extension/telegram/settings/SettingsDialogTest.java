@@ -209,7 +209,8 @@ public class SettingsDialogTest {
             HushTelegramPreferenceFragment page = pageOf(dialog);
             assertEquals("settings list stayed left to right", View.LAYOUT_DIRECTION_RTL,
                     page.getView().findViewById(android.R.id.list).getLayoutDirection());
-            ViewGroup bar = (ViewGroup) ((ViewGroup) root).getChildAt(0);
+            // The bar is the scrolling column's first row; the restart and undo bars sit under the column.
+            ViewGroup bar = (ViewGroup) ((ViewGroup) ((ViewGroup) root).getChildAt(0)).getChildAt(0);
             assertTrue("Back didn't move to the right of the brand", bar.getChildAt(0).getLeft() > bar.getChildAt(1).getLeft());
             assertTrue((page.getPreferenceScreen().getContext().getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL) != 0);
             assertEquals("settings changed the host's flags", retainedFlags, host.flags);

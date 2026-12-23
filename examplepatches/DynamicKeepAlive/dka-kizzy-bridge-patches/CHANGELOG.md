@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/DynamicKeepAlive/dka-kizzy-bridge-patches/compare/v1.1.0...v1.1.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* Update to Morphe patcher 2.9.0 and warn about Morphe's own Discord RPC in YouTube too ([3eae44f](https://github.com/DynamicKeepAlive/dka-kizzy-bridge-patches/commit/3eae44fbd32d00f90072b7b1477ace7772a22103))
+
 ## [1.1.0](https://github.com/DynamicKeepAlive/dka-kizzy-bridge-patches/compare/v1.0.0...v1.1.0) (2026-12-07)
 
 ### ✨ New Features

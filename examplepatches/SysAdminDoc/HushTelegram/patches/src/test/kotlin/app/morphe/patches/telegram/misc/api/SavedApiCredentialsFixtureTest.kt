@@ -15,6 +15,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.util.names.origName
 import app.morphe.util.names.replaceInstruction
 import app.morphe.util.names.tgMutableClassDefBy
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.iface.Method
@@ -61,6 +62,16 @@ class SavedApiCredentialsFixtureTest {
             assertEquals("$name: the API ID field is an int", "I", field.type)
             assertNull("$name: starting at zero", field.initialValue)
             assertEquals("$name: BuildVars sets it once, as an int", listOf(Opcode.SPUT to "I"), context.apiIdWrites())
+
+            // Android 17 refuses a write to a static final field, which is how R8 leaves both.
+            val patched = context.tgMutableClassDefBy(BUILD_VARS).fields.associate { it.origName to it.accessFlags }
+            for (credential in listOf("APP_ID", "APP_HASH")) {
+                assertEquals("$name: the extension can write $credential, still public and static",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, patched.getValue(credential))
+            }
+            assertEquals("$name: every other field keeps its flags",
+                hosts.getValue(BUILD_VARS).fields.associate { it.origName to it.accessFlags } - setOf("APP_ID", "APP_HASH"),
+                patched - setOf("APP_ID", "APP_HASH"))
 
             val after = context.tgMutableClassDefBy(CONNECTIONS).methods.single { it.isPerAccountConstructor() }.controlBody()
             assertEquals("$name: three instructions", before.size + 3, after.size)

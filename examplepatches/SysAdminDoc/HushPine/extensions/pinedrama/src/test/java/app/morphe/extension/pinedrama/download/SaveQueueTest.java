@@ -21,7 +21,6 @@ import android.widget.TextView;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.pinedrama.SettingsContextRule;
-import app.morphe.extension.pinedrama.live.LiveRecordChip;
 import app.morphe.extension.pinedrama.settings.Settings;
 import app.morphe.extension.pinedrama.settings.preference.SavesNowPreference;
 
@@ -457,26 +456,6 @@ public class SaveQueueTest {
             if (found != null) return found;
         }
         return null;
-    }
-
-    /** A LIVE recording being saved is listed last, after the saves, and offers no Cancel. */
-    @Test public void aLiveRecordingBeingSavedIsListedLast() throws Exception {
-        holdWorkers();
-        assertNotNull(MediaJobScheduler.submit("video", null, () -> { }, null));
-        LiveRecordChip.holdForTests(new LiveRecorder(null, null, null, null, null), true);
-        try {
-            List<SaveQueue.Entry> entries = SaveQueue.entries(context);
-            SaveQueue.Entry live = entries.get(entries.size() - 1);
-            assertEquals("LIVE", live.title);
-            assertEquals("Saving the recording", live.detail);
-            assertFalse(live.canCancel());
-            assertEquals("Video", entries.get(entries.size() - 2).title);
-            assertTrue(SaveQueue.summary(context, entries).endsWith(", Video, LIVE"));
-        } finally {
-            LiveRecordChip.holdForTests(null, false);
-        }
-        List<SaveQueue.Entry> after = SaveQueue.entries(context);
-        assertEquals("Video", after.get(after.size() - 1).title);
     }
 
     /** A save the full line refused was never accepted, so it isn't listed as one that ended. */

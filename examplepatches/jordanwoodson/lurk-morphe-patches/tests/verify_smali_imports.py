@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Fail on a patch that inserts smali through Morphe's own functions instead of the checked ones.
 
-Morphe's inline smali compiler drops a line it rejects (a register above v15 in a four-bit form, mostly)
-without an error: the patch applies and the instruction is missing from the patched dex.
+Morphe's own functions take a line the smali compiler rejects (a register above v15 in a four-bit form,
+mostly) and rewrite the code around it, or drop the line without an error before patcher 2.9.
 patches/shared/Smali.kt wraps addInstruction, addInstructions, addInstructionsWithLabels and
-replaceInstruction so that a dropped line fails the patch; this lists every Kotlin file under patches/src
+replaceInstruction so that such a line fails the patch; this lists every Kotlin file under patches/src
 that imports Morphe's versions (or its smali compiler) anyway. Only Smali.kt itself may.
 
     python3 tests/verify_smali_imports.py

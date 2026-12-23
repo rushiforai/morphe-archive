@@ -1,0 +1,7 @@
+<resources>
+    <string name="x2_lighting">Smart lighting setup</string>
+    <string name="x2_lighting_info">Allow online access during setup. Turning this off does not affect existing hub commands.</string>
+    <string name="x2_hue">Philips Hue</string>
+    <string name="x2_govee">Govee</string>
+    <string name="x2_lifx">LIFX</string>
+</resources>

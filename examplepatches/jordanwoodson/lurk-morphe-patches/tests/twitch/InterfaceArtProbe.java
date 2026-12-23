@@ -5,6 +5,7 @@ import android.os.Bundle;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -272,12 +273,91 @@ public final class InterfaceArtProbe {
         check(singleton, "Hidden Turbo offer isn't Twitch's own instance");
         switches.remove("hide_subscription_upsells");
     }
+    /**
+     * The state of the row under the player that Twitch's presenter makes from a stream's guests and the channels
+     * sharing its chat: a CollaborationPill with a label, or with Hide shared chat label nothing for a shared chat.
+     */
+    private static void sharedChatLabel(boolean stock) throws Exception {
+        Class<?> tuid = Class.forName("tv.twitch.android.models.Tuid");
+        Class<?> guest = Class.forName("tv.twitch.android.models.streams.StreamGuestStarGuestDetailsModel");
+        Constructor<?> channel = null;
+        for (Constructor<?> made : ProbeLocators.find("shared chat channel", type -> channelOf(type, tuid) != null).getDeclaredConstructors()) {
+            if (made.getParameterCount() == 6) channel = made;
+        }
+        Class<?> streamModel = Class.forName("tv.twitch.android.models.streams.StreamModel");
+        Class<?> presenterState = Class.forName("tv.twitch.android.core.mvp.presenter.PresenterState");
+        Class<?> stateType = ProbeLocators.find("collaboration state", type -> presenterState.isAssignableFrom(type)
+            && ProbeLocators.fieldsOfType(type, List.class).size() == 2 && ProbeLocators.fieldsOfType(type, streamModel).size() == 1
+            && ProbeLocators.fieldsOfType(type, boolean.class).size() == 3 && ProbeLocators.fieldsOfType(type, String.class).size() == 1);
+        List<Object> guests = new ArrayList<>(), channels = new ArrayList<>();
+        guests.add(guest.getConstructor(String.class, String.class, String.class, String.class, Boolean.class, String.class, Boolean.class, Integer.class, Integer.class)
+            .newInstance("3", "guest", "Guest", "https://example.com/3.png", false, null, false, 1, 1));
+        channels.add(channel.newInstance("p", tuid.getConstructor(String.class).newInstance("3"), "guest", "Guest", channel.getParameterTypes()[4].getEnumConstants()[0], "https://example.com/3.png"));
+        Class<?> pill = ProbeLocators.typeClass("twitch.match.collaboration_pill");
+        // Guests and channels, and whether that is a shared chat; its label is the switch's.
+        Object[][] cases = {{guests, new ArrayList<>(), false}, {new ArrayList<>(), channels, true}, {guests, channels, true}};
+        List<String> labels = new ArrayList<>();
+        for (boolean on : new boolean[]{false, true}) {
+            switches.put("hide_shared_chat_label", on);
+            for (Object[] one : cases) {
+                Object state = ProbeLocators.allocate(stateType);
+                List<Field> lists = ProbeLocators.fieldsOfType(stateType, List.class);
+                lists.get(0).set(state, one[0]);
+                lists.get(1).set(state, one[1]);
+                Object row = collaborationRow(state);
+                boolean hidden = on && !stock && (boolean) one[2];
+                check((row.getClass() == pill) != hidden, "Shared chat label " + (on ? "on" : "off") + ": " + row);
+                if (!on) labels.add(row.toString().replaceAll("^CollaborationPill\\(users=.*?\\], message=|, contentDescription=.*", ""));
+            }
+        }
+        check(new java.util.HashSet<>(labels).size() == 3, "The three rows don't have three labels: " + labels);
+        switches.remove("hide_shared_chat_label");
+    }
+    /** The constructor of the class for a channel in a shared chat (participant and channel ID, names, status, picture), or null. */
+    private static Constructor<?> channelOf(Class<?> type, Class<?> tuid) {
+        for (Constructor<?> made : type.getDeclaredConstructors()) {
+            Class<?>[] types = made.getParameterTypes();
+            if (types.length == 6 && types[0] == String.class && types[1] == tuid && types[2] == String.class && types[3] == String.class
+                && types[4].isEnum() && types[5] == String.class) return made;
+        }
+        return null;
+    }
+    /** What Twitch's merged function for the row makes of [state], under the case that takes a view and this state. */
+    private static Object collaborationRow(Object state) throws Exception {
+        Object viewAndState = ProbeLocators.allocate(Class.forName("tv.twitch.android.core.mvp.presenter.ViewAndState"));
+        ProbeLocators.fieldOfType(viewAndState.getClass(), Class.forName("tv.twitch.android.core.mvp.presenter.PresenterState")).set(viewAndState, state);
+        Class<?> type = ProbeLocators.typeClass("twitch.match.shared_chat_label");
+        Constructor<?> constructor = type.getConstructor(int.class);
+        Method invoke = type.getMethod(ProbeLocators.method("twitch.match.shared_chat_label"), Object.class);
+        for (int which = 0; which < 40; which++) {
+            Object made;
+            try { made = invoke.invoke(constructor.newInstance(which), viewAndState); }
+            catch (java.lang.reflect.InvocationTargetException other) { continue; }
+            if (made == null || !made.getClass().getName().equals("kotlin.Pair")) continue;
+            // Its second value; R8 renamed the getters.
+            Field[] halves = made.getClass().getDeclaredFields();
+            Object update = null;
+            for (Field half : halves) {
+                if (Modifier.isStatic(half.getModifiers())) continue;
+                half.setAccessible(true);
+                update = half.get(made);
+            }
+            if (update == null) continue;
+            for (Field field : update.getClass().getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType() != ProbeLocators.typeClass("twitch.match.collaboration_pill").getSuperclass()) continue;
+                field.setAccessible(true);
+                return field.get(update);
+            }
+        }
+        throw new AssertionError("No case makes the row");
+    }
     public static void main(String[] args) throws Exception {
         boolean stock = args[0].equals("stock");
         ProbeLocators.load(args[1]);
         if (!stock) settings();
         chatHeaders(stock);
         streamInfoRows(stock);
+        sharedChatLabel(stock);
         if (!stock) turboOffer();
         // The profile's tabs: the one enum with exactly these constants.
         List<String> original = Arrays.asList("HOME", "ABOUT", "CLIPS", "VIDEOS", "SCHEDULE", "CHAT");
@@ -326,6 +406,6 @@ public final class InterfaceArtProbe {
                     oneChatFlags + "is_bits_button_visible", oneChatFlags + "is_one_tap_enabled");
             }
         }
-        System.out.println(stock ? "PASS: original ART enum, chat flag, chat header and stream info negative controls" : "PASS: real ART EnumEntries ABI/order/immutability/off identity, Keep Clips on channel pages, native Bits constructors on/off without chat changes, chat header and stream info buttons through Twitch's builders, and the Turbo offer swap");
+        System.out.println(stock ? "PASS: original ART enum, chat flag, chat header and stream info negative controls" : "PASS: real ART EnumEntries ABI/order/immutability/off identity, Keep Clips on channel pages, native Bits constructors on/off without chat changes, chat header and stream info buttons through Twitch's builders, the shared chat label, and the Turbo offer swap");
     }
 }

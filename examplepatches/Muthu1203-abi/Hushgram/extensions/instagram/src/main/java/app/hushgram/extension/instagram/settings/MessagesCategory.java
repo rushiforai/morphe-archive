@@ -6,21 +6,27 @@
  */
 package app.hushgram.extension.instagram.settings;
 
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.CLEAR_KEPT_INSTANTS;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.callBlockAccountsRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.callBlockModeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.changePinRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.clearKeptInstants;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.keptInstantsRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.lockDelayRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.lockToggle;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.unlockWithRow;
 
 import android.content.Context;
+import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
 
 import java.util.Set;
 
+import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.Row;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Messages category of HushGram settings. */
@@ -33,6 +39,8 @@ final class MessagesCategory {
                 || build.contains(PatchFamily.INBOX_SEARCH)
                 || build.contains(PatchFamily.INBOX_SUGGESTIONS) || build.contains(PatchFamily.NEW_MESSAGE)
                 || build.contains(PatchFamily.INSTANTS)
+                || build.contains(PatchFamily.SAVE_INSTANTS)
+                || build.contains(PatchFamily.GALLERY_INSTANTS)
                 || build.contains(PatchFamily.THREAD_SEEN) || build.contains(PatchFamily.TYPING)
                 || build.contains(PatchFamily.DM_MEDIA_SEEN)
                 || build.contains(PatchFamily.ACTIVE_STATUS)
@@ -105,6 +113,31 @@ final class MessagesCategory {
                 messages.addPreference(toggle(context, Settings.HIDE_INSTANTS, L10n.t("Hide Instants"),
                         L10n.t("Removes the stack of Instants (quick photos from friends) from your messages. "
                                 + "Restart Instagram to see the change.")));
+            }
+            if (build.contains(PatchFamily.SAVE_INSTANTS)) {
+                messages.addPreference(toggle(context, Settings.SAVE_INSTANTS, L10n.t("Save Instants"),
+                        L10n.t("Lists the Instants your friends send as Instagram loads them, so you can save one "
+                                + "to your phone. They stay listed for up to a week, or until Instagram's link to "
+                                + "them runs out. The list stays on this phone.")));
+                Preference kept = keptInstantsRow(context);
+                messages.addPreference(kept);
+                Row clear = new Row(context);
+                clear.setKey(CLEAR_KEPT_INSTANTS);
+                clear.setPersistent(false);
+                clear.actsAtOnce = true;
+                clear.setTitle(L10n.t("Clear the Instants list"));
+                clear.setSummary(L10n.t("Takes every Instant off the list. The ones you saved stay on your phone."));
+                clear.setOnPreferenceClickListener(p -> {
+                    clearKeptInstants(p, kept, null);
+                    return true;
+                });
+                messages.addPreference(mark(clear, SettingsIcons.DELETE));
+            }
+            if (build.contains(PatchFamily.GALLERY_INSTANTS)) {
+                messages.addPreference(toggle(context, Settings.GALLERY_INSTANTS, L10n.t("Gallery photos in Instants"),
+                        L10n.t("Adds a gallery button to the Instants camera. Pick a photo, pinch and drag to frame "
+                                + "it, then tap the shutter to send it. Tap the X to go back to the camera. Photos "
+                                + "only, not videos.")));
             }
             if (build.contains(PatchFamily.THREAD_SEEN)) {
                 messages.addPreference(toggle(context, Settings.READ_WITHOUT_SEEN_RECEIPT,

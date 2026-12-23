@@ -7,7 +7,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  packages: read
 concurrency:
   group: validate-${{ github.ref }}
   cancel-in-progress: true
@@ -39,8 +38,6 @@ jobs:
       # The shared entry explicitly runs :translation-core:testDebugUnitTest and
       # :extensions:extension:testDebugUnitTest before checking this run's candidate.
       - name: Verify current source and candidate (no publication or model calls)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 tools/verify_current.py --run-id "ci-${{ github.run_id }}-${{ github.run_attempt }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()

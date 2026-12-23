@@ -16,28 +16,52 @@ Every HushPinterest release, newest first.
 * New `Board cover dimming` choice under `Choose board tab covers` (Interface) lets you lighten or remove the dark shade over Home board tab covers. (#67)
 * `Transparent gesture bar` clears the dark gradient scrim behind the floating bottom bar so no shadow band stays behind the gesture handle. (#70)
 * `Transparent status bar` re-lays out moved pin pages in place instead of skipping a frame, stopping the brief status-bar band flash on pin pages and transitions. (#56)
+* `Transparent status bar` covers Home and Search now too. Pins scroll up behind the clock there, the way an open pin already did, and the tabs and search box stay where you can tap them. (#56)
 * `Black Save to sheet` now paints the `Create board` row pinned at the bottom of the list Save to sheet pure black. (#67)
-* `Plain arrows` under Interface now styles the arrow buttons in full-screen View mode too, not only on pin pages. (#67)
+* `Plain arrows` under Interface now styles the arrow buttons in full-screen View mode too. (#67)
 * New `Load pins ahead` switch and `Pins loaded ahead` choice (2, 3 or 5 pins on each side) under Interface keep more neighboring pins ready while swiping through open pins. (#67)
 * New `Hide See more and See less in the long-press menu` switch under Pin actions takes the heart and the crossed-out eye out of a grid pin's long-press menu. Pinterest started adding them on 14.47.0 for some accounts. (#69)
 * New `Long-press menu as a list` switch under Pin actions opens Pinterest's list of named buttons when you long-press a grid pin, instead of the round menu. Download, View and the hide switches work there too. (#69)
 * New `Long-press copy` switch under Pin actions adds a Copy button to the menu you get when you hold a pin in a grid, the round one and the list. Let go on it and the full-size picture is on your clipboard, ready to paste into another app. It works with `Download pins` off, and videos don't get it. (#72)
+* New `Long-press delete` switch under Pin actions adds a button to the menu you get when you hold a pin of yours in a grid. It says Delete on a pin you made and Unsave Pin on one you saved, and Pinterest asks before anything goes. Other people's pins don't get it. The idea comes from [Wagg13Patch](https://github.com/WaggBR/Wagg13Patch_Morphe), which has a Delete button there.
 * New `Swipe between pins` switch under Interface brings back the sideways swipe to the next and previous pin. Pinterest takes it away from accounts that are new or just came back after a break, and from a few test groups, so pins opened one at a time there. `Arrows on pin pages` and `Volume buttons change pins` had nothing to move to on those accounts, and now turn it on themselves. (#67)
 * New `Full screen button on pin pages` switch under Interface adds a button just under the next arrow that shows the pin's picture full screen. Swipe sideways there for the pins before and after it, and when you close it you're on the last one you saw. Videos are skipped. (#48)
+* New `Messages tab` switch under Interface puts Messages back in the bottom bar, as the last button. It opens Pinterest's own list of conversations and gets a red dot when you have something unread. The idea comes from [a request to browzomje-patches](https://github.com/browzomje/browzomje-patches/issues/66).
 * The names under the bottom buttons aren't cut off anymore. Pinterest 14.47.0 gives every button the same narrow width, so longer names in other languages ended in dots (`Căut...` in Romanian) even with half the bar empty. The buttons share the free room now, and the text only gets a little smaller when that isn't enough. (#67)
 * `Hide ads` (under Feed) now takes Pinterest's holiday and season promos out of Search too. They aren't marked as ads, so they used to get past it. The idea to tell them by their source comes from [browzomje-patches v1.22.0](https://github.com/browzomje/browzomje-patches/releases/tag/v1.22.0). (#67)
+* Visual search, the results you get from the lens on a pin, is filtered now too, and so are a few other screens Pinterest loads the same newer way. `Hide ads`, `Hide AI-labeled pins`, `Hide shopping and product pins`, `Hide video pins`, `Muted words` and `Hide pins from people you've blocked` never reached them before. A pin that one of the Blur switches would blur is taken out there instead.
 * `Export settings` (under Pause, backup and diagnostics) saves your list choices now too, like `AI label`, `Opening tab`, `Save sound volume`, the hidden pin menu rows and where you dragged the pin page arrows. `Import settings` shows each one with what it was and what it becomes, and `Undo import` puts them back. A file saved by an older version leaves them as they are.
 * New `No tap sound when saving` switch under `Custom save sound` turns off the soft tap you hear when you tap Save on a pin or pick a board to save it to. The sound you picked still plays. (#67)
 * `Custom save sound` now plays when you save a pin on one of your board tabs on Home. Those saves only made the soft tap before. (#48, #67)
 * A board name long enough to wrap is now lined up line by line when you move it with `Board name position`. Its second line used to hang to the left. (#48)
 * `Pin from this board`, in the menu you get when you hold a board tab's picture, now opens the board itself with every pin in it. It used to go where `See board` goes, and Pinterest sometimes sends that to a page with only a few of them. (#48)
 * Open a pin from `Your likes and comments` or `Download history` and Back takes you to that list again, on the same filter and row. It used to leave you wherever Pinterest was before. (#48)
+* `Download history` stays where you scrolled to when you tap a download. It used to jump back to the top behind the menu. (#48)
 * `Like and comment history` now picks up pins you liked before you turned it on. Open one and it joins the list as `Liked earlier`. Pinterest has no list of its own to copy them from, so they come in one at a time. (#48)
+* The settings have a new look, the same one HushGram has. The main page puts its categories on cards under five headings, with the search box above them. `Show categories as a grid` turns the cards into tiles. On a category page, the chips at the top jump straight to the other pages.
+* A switch's description sits behind the `?` beside it now, so the pages are a lot shorter. A greyed-out switch has its `?` too. When a switch changes how Pinterest looks, two small pictures in there show it off and on.
+* Flip a switch that needs a restart and a green `Tap to apply changes` button shows up under the page. Tap it and Pinterest reopens right where you were.
+* `Reset to defaults` at the bottom of a category page puts that page back the way it started, and `Undo` is right there if you tapped it by accident. It takes the place of Quick setups, which is gone.
+* Switches that change what Pinterest can see about you have a red `!` and say so. A short note about your account sits at the top of the main page until you tap `Got it`.
 * HushPinterest's settings, menus and messages come in Ukrainian, Polish and Arabic now. In Arabic the whole screen reads from right to left. If a line sounds off in your language, open an issue and I'll fix it.
 * `Seen pins to remember` takes Arabic digits, and the storage size in it follows the language you picked for HushPinterest.
 * Settings search finds a word whichever apostrophe your keyboard types.
 * In Russian, the button that goes back to the Download folder says so. It read as if it would use a button called Download.
 * `HushPinterest language` (under Pause, backup and diagnostics) lists every language HushPinterest is translated into now, each by its own name. It used to offer only Pinterest's language and English.
+* With the phone's text at its largest, the settings page keeps HushPinterest's whole name and the whole search hint on a narrow screen, and a word too long for its line splits with a hyphen instead of after any letter. The hyphen also shows on a small phone set to its largest display size.
+* At the largest text, a switch gets its icon's room so the name isn't squeezed into a sliver. Page names and dialog titles split with a hyphen too, the button of the page you're on shows from its first letter, and `Resume` sits under its own line on a narrow screen.
+* The settings read right to left all the way through in Arabic now. The bar and the search box already did, but every row kept its icon on the left and its switch on the right, and a dialog kept its buttons on the right.
+* Pick a language for the settings and the page buttons along the top switch to it right away. They used to stay in the old one until you left the page.
+* The message after you save a full report names just the folder it went to, so it isn't cut off anymore.
+* Typing in the settings search is quicker. On a slow device with TalkBack on, it could stop responding.
+* TalkBack reaches every row in the settings. It used to jump over the ones that came up while the logo and the search box scrolled away, and a page could slip back so your next press flipped a different switch.
+* With a keyboard and TalkBack, going back from a settings page puts you on the row you opened. TalkBack used to jump between two rows of the main page without stopping.
+* If you type in the settings search on a hardware keyboard and then touch the screen, the row you touched is the one that reacts. The page used to jump first, so another row got the tap.
+* TalkBack says whether a switch is on once. It used to say it before the switch's name and again after.
+* TalkBack also says how many changes are waiting for a restart, what `Check now` found and that you can undo a reset. The page redrawing used to cut all three off.
+* When Undo or the restart button comes up at the bottom, TalkBack stays on the row you pressed. It used to move to the row above it. Undo also waits 20 seconds with TalkBack on, and stays as long as you're on it.
+* With TalkBack on, `Pause HushPinterest` keeps you on its switch and says whether it's on. A card comes in above it when you pause, and that used to push you onto the next row.
+* With a font picked under `Custom font`, the search box in the settings and the boxes you type in use it too. On Samsung phones they stayed in Roboto while everything around them changed.
 * **Tooling:** Building from source needs no GitHub token anymore. Morphe's patcher and Gradle plugin come from Maven Central and the Gradle Plugin Portal, so GitHub Packages is out of the build.
 * **Tooling:** The translation tables turn into code on every build instead of a script somebody has to remember, and the translated text takes about 110 KB less room inside Pinterest.
 * **Tooling:** The code that stamps and signs the bundle and lists its libraries moved out of the patches build script into `buildSrc/`. The release check that refuses a bundle older than its sources, and the push gate, both count that folder now.
@@ -64,6 +88,7 @@ Every HushPinterest release, newest first.
 * Fix `Blank Search page` under Interface leaving a black, empty Search tab, and leaving the whole Search page in place on phones like the Galaxy S22. (#63)
 * Fix a second quick tap on Search not opening typing on phones like the Galaxy S22. (#59)
 * Fix Pinterest's holiday animation playing over the logo picked for `Custom splash logo`, with its switch on or off. (#66)
+* The `Custom splash logo` row now tells you when the logo you picked is part of your build. It can show with the switch off too, and the row says how to get Pinterest's logo back. (#66)
 * Fix `Custom splash logo` coming out the wrong size when Morphe Manager patches on a 32-bit phone.
 * New `Hide pins from people you've blocked` switch under Feed, part of Filter feed. Pins saved or made by someone you've blocked leave Home, Search and the pins under a pin. It starts off. (#65)
 * `Muted words` under Feed takes `@username` entries now, and hides pins that account saved or made. (#65)

@@ -18,13 +18,14 @@ import app.morphe.util.addInstructionsAtControlFlowLabel
 val openExternalLinksPatch = bytecodePatch(
     name = "Open links externally",
     description = "Opens ordinary web links in your browser instead of inside Telegram. Telegram links, sign-in and " +
-        "payment pages work as before. On by default. Turn it off in HushTelegram settings > More settings > " +
-        "Links. A second switch there, Keep your location from Mini Apps, starts off. With it on, Mini Apps and web " +
-        "pages opened in Telegram are told your location isn't available.",
+        "payment pages work as before. On by default. Turn it off in HushTelegram settings > Links. " +
+        "A second switch there, Keep your location from Mini Apps, starts off. With it on, Mini Apps and web " +
+        "pages opened in Telegram are told your location isn't available. Open links in Instant View, off too, turns " +
+        "articles you open in Telegram's own browser into Instant Views instead.",
     default = true,
 ) {
     category("Privacy")
-    dependsOn(settingsPatch, telegramExtensionPatch, browserVisibilityPatch, linkConfirmPatch)
+    dependsOn(settingsPatch, telegramExtensionPatch, browserVisibilityPatch, linkConfirmPatch, instantViewLinksPatch)
     compatibleWith(*AppCompatibilities.telegram())
     execute {
         listOf("openExternalLinks", "externalBrowserRouting").forEach { requireStatusMethod(it) }

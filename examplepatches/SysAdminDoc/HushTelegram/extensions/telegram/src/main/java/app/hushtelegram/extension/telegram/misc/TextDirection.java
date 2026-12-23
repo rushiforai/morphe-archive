@@ -5,7 +5,6 @@
 package app.hushtelegram.extension.telegram.misc;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.text.Editable;
@@ -157,7 +156,7 @@ public final class TextDirection {
         String[] names = names();
         CharSequence[] rows = new CharSequence[MARKS.length];
         for (int i = 0; i < rows.length; i++) rows[i] = SHORT_NAMES[i] + "  " + names[i];
-        new AlertDialog.Builder(activity)
+        Utils.dialogBuilder(activity)
                 .setTitle(L10n.t("Control character"))
                 .setItems(rows, (shown, which) -> insert(field, start, end, MARKS[which]))
                 .setNegativeButton(L10n.t("Cancel"), null)

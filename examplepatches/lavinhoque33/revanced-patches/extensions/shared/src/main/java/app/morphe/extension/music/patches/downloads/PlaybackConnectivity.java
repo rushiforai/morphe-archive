@@ -147,6 +147,7 @@ public final class PlaybackConnectivity {
                 if (online) {
                     reconnectEpoch++;
                     PlayerFallback.reconnected();
+                    DownloadSegments.backfill();
                 } else {
                     QueueAddTail.wentOffline();
                 }

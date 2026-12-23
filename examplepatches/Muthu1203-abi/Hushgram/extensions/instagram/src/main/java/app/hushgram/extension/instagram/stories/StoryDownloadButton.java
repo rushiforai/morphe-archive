@@ -30,6 +30,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+import app.hushgram.extension.instagram.download.AskBeforeSave;
 import app.hushgram.extension.instagram.download.DownloadTick;
 import app.hushgram.extension.instagram.download.StoryDownload;
 import app.hushgram.extension.instagram.download.ViewingHistory;
@@ -221,6 +222,7 @@ public final class StoryDownloadButton {
     static void tapped(ImageView button, BooleanSupplier on, BiConsumer<View, Object> saver) {
         try {
             if (!(button.getTag() instanceof Bound)) return;
+            AskBeforeSave.tapped();
             if (!on.getAsBoolean()) {
                 hide(button);
                 return;
@@ -258,6 +260,7 @@ public final class StoryDownloadButton {
                 hide(button);
                 return true;
             }
+            AskBeforeSave.held();
             List<Object> stories = stories(bound, reader);
             List<StoryDownload.Row> more = reader.highlight(bound.reel.get(), button, media);
             if (stories.size() < 2 && more.isEmpty()) {

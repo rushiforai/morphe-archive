@@ -757,6 +757,9 @@ module.exports = [
   },
   {
     name: "card-opens-with-its-growth-right-after-back",
+    // 50 real-time cases spend about 100 s in deliberate waits alone. Allow the
+    // suite to finish on busy hosts. The per-gesture deadlines below still apply.
+    limit: 180000,
     report: "Nov 28: App > Miscellaneous, Back, then Browsing quickly: the main menu flashed over the new screen, or the opening animation was skipped",
     async run() {
       const { p, ctx } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });

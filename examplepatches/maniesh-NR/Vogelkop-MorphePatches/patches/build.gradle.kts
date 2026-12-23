@@ -40,6 +40,7 @@ tasks {
 
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("util.PatchListGeneratorKt")
+        systemProperty("patchVersion", project.version.toString())
     }
 
     register<JavaExec>("patchTestApk") {
@@ -54,12 +55,17 @@ tasks {
         }
         if (project.hasProperty("testBundle")) {
             systemProperty("testBundle", project.property("testBundle") as String)
+        } else {
+            systemProperty("testBundle", "build/libs/patches-${project.version}.mpp")
         }
         if (project.hasProperty("testOut")) {
             systemProperty("testOut", project.property("testOut") as String)
         }
         if (project.hasProperty("testPackage")) {
             systemProperty("testPackage", project.property("testPackage") as String)
+        }
+        if (project.hasProperty("testPatchNames")) {
+            systemProperty("testPatchNames", project.property("testPatchNames") as String)
         }
         jvmArgs("-Xmx2g")
     }

@@ -20,6 +20,8 @@ import app.morphe.patches.pinterest.ui.EXPERIMENT_HOOK
 import app.morphe.patches.pinterest.ui.SEE_MORE_EXPERIMENT
 import app.morphe.patches.pinterest.ui.experimentGroupLookup
 import app.morphe.patches.pinterest.ui.mutable
+import app.morphe.util.ControlFlow
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -36,6 +38,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -182,6 +185,9 @@ class LongPressDownloadFixtureTest {
             // Copy (#72) likewise, with the clipboard icon.
             assertFlag(context, "longPressCopy", 1)
             assertEquals(build.name, view.map { it.replace("->MAXIMIZE:", "->COPY_TO_CLIPBOARD:") }, stub("copyItem"))
+            // Delete likewise, with the trash can. What it runs has a test of its own.
+            assertFlag(context, "longPressDelete", 1)
+            assertEquals(build.name, view.map { it.replace("->MAXIMIZE:", "->TRASH_CAN:") }, stub("deleteItem"))
             assertEquals(build.name, listOf(CONTEXT_MENU, stays.choose.signature()), stub("menuChoice"))
             assertEquals(build.name, listOf(CONTEXT_MENU, stays.close.signature()), stub("closeMenu"))
             // The button's id field and the three ids it's compared with, pinned by hand on 14.44.0
@@ -217,7 +223,8 @@ class LongPressDownloadFixtureTest {
                 references(kinds))
             println("${build.name}: button ids ${ids.owner}, id field $idField")
             // Every member a stub names is declared where it says, so none of them fails to link at run time.
-            for (name in LONG_PRESS_STUBS + COMPOSE_STUBS + VIEW_STUBS + COPY_STUBS + STAYS_STUBS) {
+            for (name in LONG_PRESS_STUBS + COMPOSE_STUBS + VIEW_STUBS + COPY_STUBS + DELETE_STUBS +
+                listOf(OWN_PIN_STUB, CONFIRM_DELETE_STUB) + STAYS_STUBS) {
                 for (target in extension.methods.single { it.name == name }.implementation!!.instructions.mapNotNull {
                     (it as? ReferenceInstruction)?.reference
                 }) {
@@ -321,6 +328,7 @@ class LongPressDownloadFixtureTest {
             assertTrue(build.name, "${menu.strings}->download:I" in stub("composeIconAndLabel"))
             assertTrue(build.name, "${menu.icon}->MAXIMIZE:${menu.icon}" in stub("composeViewIconAndLabel"))
             assertTrue(build.name, "${menu.icon}->COPY_TO_CLIPBOARD:${menu.icon}" in stub("composeCopyIconAndLabel"))
+            assertTrue(build.name, "${menu.icon}->TRASH_CAN:${menu.icon}" in stub("composeDeleteIconAndLabel"))
             val kinds = found.kinds.type
             assertEquals(build.name, listOf(kinds, "$kinds->REPIN:$kinds", "$kinds->SEND:$kinds", "$kinds->VISUAL_SEARCH:$kinds"), stub("composeKind"))
             println("${build.name}: newer menu ${found.face.type} ${found.kinds.type} list ${found.dispatcher.definingClass}->${found.dispatcher.name}@${found.listAt} " +
@@ -372,11 +380,169 @@ class LongPressDownloadFixtureTest {
         assertEquals(before, kinds())
     }
 
-    /** View's button needs MAXIMIZE and Copy's COPY_TO_CLIPBOARD. Each goes in or stays out by its own icon. */
+    /**
+     * Long-press delete opens Pinterest's own alert and leaves the rest to it. So what the stub builds is
+     * compared with what the edit screen's Delete builds, call by call and argument by argument, once for
+     * a pin and once for an idea pin, and the row's gate is Pinterest's check of whose pin it is.
+     */
+    @Test
+    fun `Delete is gated on your own pins and asks with the edit screen's alert and delete in each declared build`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = read(build)
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            val menu = context.asCurrent { longPressMenu() }
+            val found = context.asCurrent { longPressDelete(menu) }
+            longPressDownloadPatch.execute(context)
+            assertFlag(context, "longPressDelete", 1)
+            val extension = context.mutableClassDefBy(LONG_PRESS)
+            val own = extension.methods.single { it.name == OWN_PIN_STUB }
+            val confirm = extension.methods.single { it.name == CONFIRM_DELETE_STUB }
+            assertEquals(build.name, listOf(menu.pin, "${found.ownPin}"), references(own))
+            assertEquals(build.name, listOf(Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN),
+                own.implementation!!.instructions.map { it.opcode })
+
+            val click = classes.flatMap { it.methods }.single { it.isDeleteClick() }
+            val stock = click.implementation!!.instructions.toList()
+            // The check's answer is tested a few string loads later, by the next test there is.
+            val asked = stock.indexOfFirst { "${(it as? ReferenceInstruction)?.reference}" == "${found.ideaPin}" }
+            val tested = stock.indices.first { it > asked && stock[it].opcode == Opcode.IF_EQZ }
+            val stockFlow = ControlFlow.of(click)
+            val stubFlow = ControlFlow.of(confirm)
+            for (kind in listOf("pin", "idea pin")) {
+                fun ControlFlow.taken(at: Int) = if (kind == "pin") normal[at].single { it != at + 1 } else at + 1
+                // Pinterest's click on its way to the idea pin check, that check's answer, then no null part on the way to the post.
+                val pinterest = built(click) { at, read ->
+                    if (at == tested) assertEquals("${build.name} $kind check", "${found.ideaPin}", read)
+                    if (at == tested) stockFlow.taken(at) else if (at > tested) at + 1 else stockFlow.normal[at].first { stockFlow.leads(it, tested) }
+                }
+                val stub = built(confirm) { at, read ->
+                    assertEquals("${build.name} $kind branch", "${found.ideaPin}", read)
+                    stubFlow.taken(at)
+                }
+                assertEquals("${build.name} $kind", pinterest, stub)
+                // The delete, the alert's words, the alert, its two callbacks kept on its view, and the post.
+                assertEquals("${build.name} $kind", 8, stub.size)
+                assertTrue("${build.name} $kind words", stub[1].contains("->delete_${if (kind == "pin") "pin" else "idea_pin"}_confirm_title:I"))
+            }
+            // The stub asks nothing but whether it's an idea pin, once.
+            val ours = confirm.implementation!!.instructions.toList()
+            assertEquals(build.name, 1, references(confirm).count { it == "${found.ideaPin}" })
+            assertEquals(build.name, listOf(Opcode.IF_EQZ, Opcode.IF_EQZ), ours.map { it.opcode }.filter { it in setOf(Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_EQ, Opcode.IF_NE) })
+            println("${build.name}: delete click ${click.signature()}, own pin ${found.ownPin}, delete ${found.handler}, component ${found.component}")
+            if (build.name.startsWith("pinterest-14.47.0-")) {
+                // The newer edit screen's click words the same alert, and the search had to tell the two apart.
+                assertEquals(setOf("Lhxx;", "Lowx;"), classes.filter { owner -> owner.methods.any { it.namesDeleteTitle() } }.map { it.type }.toSet())
+                assertEquals("Lhxx;", click.definingClass)
+                // Read by hand from the APK, so a search that drifts to something else of the same shape fails here.
+                assertEquals("Lxxx;->e(Lrxw;)Z", "${found.ownPin}")
+                assertEquals("Lwxx;->J0(Lrxw;)Z", "${found.ideaPin}")
+                assertEquals("Lcxx;-><init>(Luee0;Lrxw;Lkvy;Lthg;Lvly;Lk3e0;Lul1;Lnv5;)V", "${found.handler}")
+                assertEquals(listOf("Lddd;->w3:Lp910;", null, "Lddd;->D1:Lp910;", "Lddd;->x0:Lp910;", "Lddd;->K4:Lp910;", "Lddd;->o1:Lp910;",
+                    "Lddd;->s()Lul1;", "Lddd;->w4:Lt6e;"), found.parts.map { part -> part?.let { "${it.provider ?: it.getter}" } })
+                assertEquals(3, found.bus)
+                assertEquals(listOf("Lz650;->r()Landroid/content/Context;", "Luih0;->m(Landroid/content/Context;Ljava/lang/Class;)Ljava/lang/Object;", "Lpk;"),
+                    listOf("${found.context}", "${found.entry}", found.entryPoint))
+                assertEquals(listOf(AlertKeys(0, 4), AlertKeys(1, 5)), listOf(found.pinKeys, found.ideaKeys))
+            }
+        }
+    }
+
+    /** Whether the instruction at [goal] can run after the one at [start]. */
+    private fun ControlFlow.leads(start: Int, goal: Int): Boolean {
+        val seen = mutableSetOf(start)
+        val pending = ArrayDeque(seen)
+        while (pending.isNotEmpty()) normal[pending.removeFirst()].forEach { if (seen.add(it)) pending += it }
+        return goal in seen
+    }
+
+    /**
+     * What a run through [method] builds: each constructor, callback kept and alert posted, with what each
+     * argument is. [branch] picks the way on from each test, by its index and the value it reads.
+     */
+    private fun built(method: Method, branch: (Int, String?) -> Int): List<String> {
+        val body = method.implementation!!.instructions.toList()
+        val flow = ControlFlow.of(method)
+        val held = mutableMapOf<Int, String>()
+        val first = method.implementation!!.registerCount - method.parameterTypes.size
+        method.parameterTypes.forEachIndexed { at, type -> held[first + at] = "$type" }
+        if (!AccessFlags.STATIC.isSet(method.accessFlags)) held[first - 1] = method.definingClass
+        val made = mutableListOf<String>()
+        var at = 0
+        while (true) {
+            val instruction = body[at]
+            val reference = (instruction as? ReferenceInstruction)?.reference
+            fun put(value: String) { held[(instruction as OneRegisterInstruction).registerA] = value }
+            when (instruction.opcode) {
+                Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST -> put("${(instruction as NarrowLiteralInstruction).narrowLiteral}")
+                Opcode.SGET -> put("$reference")
+                Opcode.NEW_INSTANCE, Opcode.CHECK_CAST -> put("$reference")
+                Opcode.NEW_ARRAY -> put("$reference of ${held[(instruction as TwoRegisterInstruction).registerB]}")
+                Opcode.IGET_OBJECT -> put((reference as FieldReference).type)
+                Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE, Opcode.MOVE_FROM16 ->
+                    put(held.getValue((instruction as TwoRegisterInstruction).registerB))
+                Opcode.MOVE_RESULT -> put("${(body[at - 1] as ReferenceInstruction).reference}")
+                Opcode.MOVE_RESULT_OBJECT -> {
+                    val call = (body[at - 1] as ReferenceInstruction).reference as MethodReference
+                    val words = call.parameterTypes.map(CharSequence::toString) == listOf("[Ljava/lang/String;", "I")
+                    put(if (words) "$call(${body[at - 1].namedRegisters().map { held[it] }})" else call.returnType)
+                }
+                Opcode.IPUT_OBJECT -> made += "$reference = ${held[(instruction as TwoRegisterInstruction).registerA]}"
+                Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE -> made += "$reference ${instruction.namedRegisters().map { held[it] }}"
+                Opcode.INVOKE_STATIC -> if ((reference as MethodReference).returnType == "V") {
+                    return made + "$reference ${instruction.namedRegisters().map { held[it] }}"
+                }
+                else -> {}
+            }
+            at = flow.normal[at].singleOrNull() ?: branch(at, held[(instruction as OneRegisterInstruction).registerA])
+        }
+    }
+
+    /**
+     * Without the edit screen's Delete, with two of them, or with a part of it the extension couldn't
+     * reach at run time, Delete stays out with its switch, and every other button goes in as before.
+     */
+    @Test
+    fun `a build whose own delete changed leaves Delete out and still adds the rest`() {
+        val original = read(Fixtures.declaredBuilds().first())
+        val stock = PatchContexts.of(ExtensionDex.classes() + original).asCurrent { longPressDelete(longPressMenu()) }
+        fun ClassDef.hidden() = ImmutableClassDef(type, accessFlags and AccessFlags.PUBLIC.value.inv(), superclass, interfaces, sourceFile, annotations,
+            fields, methods)
+        val changes = mapOf<String, (ClassDef) -> ClassDef>(
+            "no Delete in the edit screen" to { owner -> owner.withMethods(owner.methods.filterNot { it.isDeleteClick() }) },
+            "a second Delete" to { owner ->
+                if (owner.type != stock.handler.definingClass) owner
+                else owner.withMethods(owner.methods.filterNot { it.name == "onClick" } + original.flatMap { it.methods }.single { it.isDeleteClick() })
+            },
+            "a delete out of reach" to { owner -> if (owner.type == stock.handler.definingClass) owner.hidden() else owner },
+            "an owner check out of reach" to { owner -> if (owner.type == stock.ownPin.definingClass) owner.hidden() else owner },
+            "a confirm that runs nothing" to { owner ->
+                if (owner.type == stock.confirm.definingClass) owner.withMethods(owner.methods.filterNot { it.name == "invoke" }) else owner
+            },
+            "no idea pin check" to { owner ->
+                if (owner.type == stock.ideaPin.definingClass) owner.withMethods(owner.methods.filterNot { it.signature() == stock.ideaPin.signature() }) else owner
+            },
+        )
+        for ((what, change) in changes) {
+            val context = PatchContexts.of(ExtensionDex.classes() + original.map(change))
+            assertThrows(what, PatchException::class.java) { context.asCurrent { longPressDelete(longPressMenu()) } }
+            fun kept() = (DELETE_STUBS + OWN_PIN_STUB + CONFIRM_DELETE_STUB).map { name ->
+                render(context.mutableClassDefBy(LONG_PRESS).methods.single { it.name == name }.implementation!!.instructions.toList())
+            }
+            val before = kept()
+            longPressDownloadPatch.execute(context)
+            assertFlag(context, "longPressDownload", 1)
+            assertFlag(context, "longPressCopy", 1)
+            assertFlag(context, "longPressDelete", 0)
+            assertEquals(what, before, kept())
+        }
+    }
+
+    /** View's button needs MAXIMIZE, Copy's COPY_TO_CLIPBOARD and Delete's TRASH_CAN. Each goes in or stays out by its own icon. */
     @Test
     fun `an icon set without one button's icon leaves that button out and still adds the rest`() {
         withoutIcon("MAXIMIZE", VIEW_STUBS, "longPressView", "longPressCopy")
         withoutIcon("COPY_TO_CLIPBOARD", COPY_STUBS, "longPressCopy", "longPressView")
+        withoutIcon("TRASH_CAN", DELETE_STUBS + OWN_PIN_STUB + CONFIRM_DELETE_STUB, "longPressDelete", "longPressCopy")
     }
 
     private fun withoutIcon(name: String, stubs: List<String>, out: String, stays: String) {
@@ -471,8 +637,8 @@ class LongPressDownloadFixtureTest {
     }
 
     @Test
-    fun `a missing View or Copy stub or status stub refuses before any edit`() {
-        for ((stub, status) in listOf("viewItem" to "longPressView", "copyItem" to "longPressCopy")) {
+    fun `a missing View, Copy or Delete stub or status stub refuses before any edit`() {
+        for ((stub, status) in listOf("viewItem" to "longPressView", "copyItem" to "longPressCopy", CONFIRM_DELETE_STUB to "longPressDelete")) {
             refuses(message = "missing extension stub $stub", extension = { classes ->
                 classes.map { owner -> if (owner.type != LONG_PRESS) owner else owner.withMethods(owner.methods.filterNot { it.name == stub }) }
             }) { it }
@@ -582,7 +748,7 @@ class LongPressDownloadFixtureTest {
             FixtureDex.forEach(build) { dex ->
                 for (owner in dex.classes) {
                     if (owner.type == CONTEXT_MENU || owner.type == PIN_MENU || owner.type == CONTEXT_MENU_ITEM ||
-                        owner.isStrings() || owner.methods.any { it.isCandidate() || it.isComposeCandidate() || it.isExperimentCandidate() }) {
+                        owner.isStrings() || owner.methods.any { it.isCandidate() || it.isComposeCandidate() || it.isExperimentCandidate() || it.namesDeleteTitle() }) {
                         wanted[owner.type] = ImmutableClassDef.of(owner)
                     }
                 }
@@ -614,7 +780,64 @@ class LongPressDownloadFixtureTest {
                 wanted += FixtureDex.classes(build, setOf(parent))
                 parent = wanted[parent]?.superclass
             }
+            deleteParts(build, wanted, pin)
             wanted.values.toList()
+        }
+
+        /** Every click that words the alert before a pin is deleted. Pinterest has two edit screens. */
+        fun Method.namesDeleteTitle() = name == "onClick" && implementation?.instructions?.any {
+            ((it as? ReferenceInstruction)?.reference as? FieldReference)?.name == DELETE_TITLE
+        } == true
+
+        /** The one that builds the alert itself. The other hands the words to its screen's presenter. */
+        fun Method.isDeleteClick() = namesDeleteTitle() && implementation!!.instructions.any {
+            it.opcode == Opcode.IPUT_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).type == "Lkotlin/jvm/functions/Function1;"
+        }
+
+        /**
+         * What Pinterest's delete is made of: everything its click names, the owner check and the signed-in
+         * account behind it, and the constructor that hands the edit screen its parts.
+         */
+        private fun deleteParts(build: File, wanted: MutableMap<String, ClassDef>, pin: String) {
+            fun load(types: Collection<String>) {
+                wanted += FixtureDex.classes(build, types.filter { it.startsWith("L") && !it.startsWith("Ljava/") && !it.startsWith("Landroid/") }.toSet() - wanted.keys)
+            }
+            fun Instruction.named(): List<String> = when (val target = (this as? ReferenceInstruction)?.reference) {
+                is FieldReference -> listOf(target.definingClass, target.type)
+                is MethodReference -> target.parameterTypes.map(CharSequence::toString) + target.definingClass + target.returnType
+                is TypeReference -> listOf(target.type)
+                else -> emptyList()
+            }
+            fun Method.code() = implementation?.instructions?.toList().orEmpty()
+            val click = wanted.values.flatMap { it.methods }.single { it.isDeleteClick() }
+            load(click.code().flatMap { it.named() })
+            fun Method.asksAboutPin() = returnType == "Z" && parameterTypes.map(CharSequence::toString) == listOf(pin)
+            val asked = click.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                .filter { it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf(pin) }.map { it.definingClass }.distinct()
+            val checks = asked.flatMap { wanted.getValue(it).methods }.filter { it.asksAboutPin() }
+            load(checks.flatMap { it.code() }.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }
+                .filter { it.parameterTypes.isEmpty() }.map { it.definingClass })
+            val accounts = checks.flatMap { it.code() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                .filter { it.parameterTypes.isEmpty() }.distinctBy { it.signature() }
+                .mapNotNull { call -> wanted[call.definingClass]?.methods?.singleOrNull { it.signature() == call.signature() } }
+                .filter { AccessFlags.STATIC.isSet(it.accessFlags) }
+            load(accounts.flatMap { it.code() }.flatMap { it.named() })
+            val screens = click.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }.filter { it.type == pin }
+                .map { it.definingClass }.toSet()
+            for (screen in screens) {
+                var parent: String? = screen
+                while (parent != null && !parent.startsWith("Landroid")) {
+                    load(listOf(parent))
+                    val owner = wanted[parent] ?: break
+                    for (code in owner.methods.map { it.code() }) for (at in code.indices) {
+                        val kept = (code[at] as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                        if (code[at].opcode == Opcode.IPUT_OBJECT && kept.definingClass == screen) {
+                            load(code.subList(maxOf(0, at - 4), at + 1).flatMap { it.named() })
+                        }
+                    }
+                    parent = owner.superclass
+                }
+            }
         }
 
         /** The same sweep the patch makes over every class, widened so nothing it could pick is missed. */

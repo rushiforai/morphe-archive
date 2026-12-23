@@ -100,6 +100,13 @@ val useSystemFontPatch = bytecodePatch(
             patchLog.warning("Use system font: ${unfit.message}. The patch goes on without a font file of your own.")
             false
         }
+        // Code in messages never loads a file, so its own font needs its own hooks.
+        try {
+            resolveCodeFont().forEach { it.insert() }
+            enableCapability("codeFont")
+        } catch (unfit: PatchException) {
+            patchLog.warning("Use system font: ${unfit.message}. The patch goes on without the Code font choice.")
+        }
     }
     finalize {
         // Every paint and text view Telegram builds takes the font file, so the hooks go in once

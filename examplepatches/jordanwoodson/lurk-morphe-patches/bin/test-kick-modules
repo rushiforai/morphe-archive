@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Check production Metro discovery against the pinned, extracted Kick bundle."""
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -8,10 +7,11 @@ import sys
 if len(sys.argv) not in (2, 3) or not all(Path(path).is_file() for path in sys.argv[1:]):
     raise SystemExit('usage: bin/test-kick-modules <stock index.android.bundle> [patched.apk with assets/lurk/locators.json]')
 root = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(root / 'tests/kick'))
+sys.path[:0] = [str(root / 'tests/kick'), str(root / 'bin/lib')]
 from kotlin_probe import compile_kotlin  # noqa: E402
+from work import work_dir  # noqa: E402
 
-work = Path(os.environ.get('MORPHE_WORK', Path.home() / 'build/lurk-morphe-patches')) / 'tests/kick-modules'
+work = work_dir() / 'tests/kick-modules'
 classpath = compile_kotlin(work, [root / 'tests/kick/ModuleProbe.kt'])
-subprocess.run(['java', '-cp', classpath, 'io.github.jordanwoodson.patches.kick.shared.ModuleProbeKt', *sys.argv[1:]],
-               check=True)
+raise SystemExit(subprocess.run(['java', '-cp', classpath, 'io.github.jordanwoodson.patches.kick.shared.ModuleProbeKt',
+                                 *sys.argv[1:]]).returncode)

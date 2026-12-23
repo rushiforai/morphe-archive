@@ -6,6 +6,7 @@ package app.hushtelegram.extension.telegram.ads;
 
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
+import app.hushtelegram.extension.shared.settings.HushTelegramPause;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
 import app.hushtelegram.extension.telegram.settings.Settings;
 
@@ -20,6 +21,9 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * the player as one with no ad to show, and search takes the path Telegram keeps for Premium users
  * who turned ads off. Nothing is fetched, so nothing is drawn, counted as seen or reported as
  * clicked.
+ *
+ * <p>With the switch off a sponsored account shows above the results again. Telegram draws an Ad
+ * badge on its row but leaves it out of what a screen reader gets, so {@link #rowText} puts it in.
  */
 public final class Ads {
     private Ads() {}
@@ -48,6 +52,34 @@ public final class Ads {
     public static boolean skipSearchAds() {
         return skip("search ads request skipped");
     }
+
+    /**
+     * Injected in a search row's {@code onInitializeAccessibilityNodeInfo} just before it hands over
+     * its text. A sponsored row's text starts with Telegram's own word for the badge it draws, "Ad"
+     * in the app's language. A row with no {@code ad} keeps its text, and so does every row while
+     * HushTelegram is paused. Never throws.
+     */
+    public static CharSequence rowText(CharSequence text, Object ad) {
+        if (ad == null) return text;
+        HookStatus.invoked(FamilyNames.HIDE_ADS);
+        try {
+            return withBadge(text, adWord());
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.HIDE_ADS, "search ad row text", t);
+            return text;
+        }
+    }
+
+    /** A sponsored row's text with the badge's word in front, or as it was while paused or with no word. */
+    static CharSequence withBadge(CharSequence text, String word) {
+        if (word == null || word.trim().isEmpty()) return text;
+        if (!Utils.settingsReady() || HushTelegramPause.isPaused()) return text;
+        HookStatus.counted(FamilyNames.HIDE_ADS, "search ad named for a screen reader");
+        return text == null || text.length() == 0 ? word : word + ", " + text;
+    }
+
+    /** Telegram's word for the badge on a sponsored search row, in its language. Replaced when patching. */
+    public static String adWord() { return null; }
 
     private static boolean skip(String what) {
         HookStatus.invoked(FamilyNames.HIDE_ADS);

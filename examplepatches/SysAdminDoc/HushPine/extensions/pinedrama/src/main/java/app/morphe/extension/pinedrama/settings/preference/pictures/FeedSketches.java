@@ -64,7 +64,7 @@ final class FeedSketches {
     static final int SAVING = 1 << 19;
     /** Two more tab names over the feed, the ones a filter takes out. */
     static final int MORE_NAMES = 1 << 20;
-    /** Friends and Create in the tab bar, the tabs a filter takes out. */
+    /** Two more tabs in the tab bar, the ones a filter takes out. */
     static final int MORE_TABS = 1 << 21;
     /** The tab bar with only Home, Inbox and Profile, as a bottom-tab filter leaves it. */
     static final int FILTERED_TABS = 1 << 22;
@@ -254,6 +254,48 @@ final class FeedSketches {
 
     // The sketches.
 
+    /** Four tab names over the feed, then the two a filter kept. */
+    static void filterFeedTabs(Phone p, boolean on) {
+        hides(p, on, MORE_NAMES);
+    }
+
+    static void hideTabNames(Phone p, boolean on) {
+        hides(p, on, NAMES);
+    }
+
+    static void filterBottomTabs(Phone p, boolean on) {
+        feed(p, USUAL | (on ? FILTERED_TABS : MORE_TABS), MORE_TABS);
+    }
+
+    static void hideTabBadges(Phone p, boolean on) {
+        hides(p, on, BADGES);
+    }
+
+    static void feedButtons(Phone p, boolean on) {
+        adds(p, on, BUTTONS);
+    }
+
+    static void budgetCue(Phone p, boolean on) {
+        adds(p, on, CUE);
+    }
+
+    /** The feed, then the lock's panel over it, which stops above the tab bar. */
+    static void lockFeed(Phone p, boolean on) {
+        feed(p, USUAL, 0);
+        if (!on) return;
+        p.rect(0, STATUS, WIDTH, TABS, 0, p.screen);
+        p.text(20, 66, 44, p.accent);
+        p.text(16, 76, 52, p.line);
+        p.rect(20, 86, 64, 96, 4, p.bar);
+        p.text(28, 91, 28, p.line);
+    }
+
+    /** The feed, then the same feed dimmed as the time runs out. */
+    static void fadeBeforeHold(Phone p, boolean on) {
+        feed(p, USUAL, 0);
+        if (on) p.rect(0, 0, WIDTH, TABS, 0, (p.screen & 0x00FFFFFF) | 0xB0000000);
+    }
+
     static void hideFollowButton(Phone p, boolean on) {
         hides(p, on, FOLLOW);
     }
@@ -325,6 +367,14 @@ final class FeedSketches {
     /** Clear display: the column and the caption go and leave the video. */
     static void clearDisplay(Phone p, boolean on) {
         hides(p, on, CONTROLS);
+    }
+
+    /** Clear display on a talking video, then the same with the spoken line still there. */
+    static void keepCaptions(Phone p, boolean on) {
+        feed(p, USUAL & ~CONTROLS, 0);
+        if (!on) return;
+        p.rect(14, TABS - 27, 70, TABS - 17, 2, p.bar);
+        p.text(19, TABS - 22, 46, p.accent);
     }
 
     /** A recommendation card between videos, then a video in its place. */

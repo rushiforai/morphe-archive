@@ -216,8 +216,13 @@ Already marked as not interested,Đã đánh dấu là không quan tâm
 Already saved. Open TikTok to save another copy.,Đã lưu rồi. Mở TikTok để lưu thêm bản khác.
 Also apply these filters to downloaded videos TikTok uses when the feed can't load enough new items.,Cũng áp dụng các bộ lọc này cho các video đã tải xuống mà TikTok sử dụng khi bảng tin không thể tải đủ mục mới.
 Also change the region TikTok reports internally and set TikTok to the country's time zone. Keeps your interface language. Your IP address and your account's own rules still apply.,Cũng thay đổi khu vực mà TikTok báo cáo nội bộ và đặt múi giờ TikTok theo quốc gia đó. Giữ nguyên ngôn ngữ giao diện của bạn. Địa chỉ IP và các quy tắc riêng của tài khoản vẫn được áp dụng.
+Also hide them on profiles,Ẩn cả trên trang cá nhân
 Also hide videos whose text stickers match a blocked caption word. Text stickers are the words a creator types over the video in TikTok's editor. Text that's part of the picture itself can't be read.,Cũng ẩn các video có nhãn chữ khớp với từ khóa tiêu đề bị chặn. Nhãn chữ là các từ nhà sáng tạo gõ lên video trong trình chỉnh sửa của TikTok. Văn bản là một phần của bức ảnh thì không thể đọc được.
 "Also on a block list, so still hidden: %1$s",Cũng nằm trong danh sách chặn nên vẫn bị ẩn: %1$s
+Creator commission posts,Bài đăng có hoa hồng của nhà sáng tạo
+Hide creator commission posts,Ẩn bài đăng có hoa hồng của nhà sáng tạo
+"Takes creator commission posts, paid partnerships and promotional music off profile pages too, each under its own switch above. Your own posts and the ones you liked or saved stay.","Ẩn cả trên trang cá nhân các bài đăng có hoa hồng của nhà sáng tạo, hợp tác trả phí và nhạc quảng bá, mỗi loại theo công tắc riêng ở trên. Bài đăng của bạn và những bài bạn đã thích hoặc đã lưu vẫn được giữ lại."
+"Hide creator posts labeled as earning a commission, including location-affiliate labels.","Ẩn bài đăng của nhà sáng tạo được gắn nhãn nhận hoa hồng, kể cả nhãn liên kết địa điểm."
 Hide the search bar on opened videos,Ẩn thanh tìm kiếm trên các video đã mở
 Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.,Đồng thời thay thế mã vùng và mã quốc gia đã lưu mà TikTok gửi trong mọi yêu cầu. Đăng nhập vẫn sẽ gửi khu vực thực tế của bạn. Địa chỉ IP và các quy tắc riêng của tài khoản vẫn được áp dụng.
 Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.,Đồng thời bật tính năng Tự động cuộn của riêng TikTok cho các video mở từ kết quả tìm kiếm. Khởi động lại TikTok để áp dụng.
@@ -288,6 +293,7 @@ Block this commenter,Chặn người bình luận này
 Block this creator,Chặn nhà sáng tạo này
 Block this sound,Chặn âm thanh này
 Block sound,Chặn âm thanh
+Remove sponsored videos and the ad cards TikTok inserts into feeds.,Xóa video được tài trợ và các thẻ quảng cáo mà TikTok chèn vào bảng tin.
 Unblock sound,Bỏ chặn âm thanh
 Blocked,Đã chặn
 Blocked %1$s,Đã chặn %1$s
@@ -1387,7 +1393,7 @@ Open and close TikTok's screens without their slide. Swipes inside a screen stil
 Open comments,Mở phần bình luận
 Open external links directly,Mở trực tiếp các liên kết bên ngoài
 Open messages,Mở tin nhắn
-Open profile and story website links in your system browser instead of TikTok's in-app browser.,Mở các liên kết trang web trong trang cá nhân và tin (story) bằng trình duyệt hệ thống thay vì trình duyệt bên trong ứng dụng của TikTok.
+"Open website links from profiles, stories, chats and videos in your system browser instead of TikTok's in-app browser.","Mở các liên kết trang web trong trang cá nhân, tin (story), đoạn chat và video bằng trình duyệt hệ thống thay vì trình duyệt bên trong ứng dụng của TikTok."
 Open setting location,Mở vị trí cài đặt
 Open shared videos alone,Mở riêng các video được chia sẻ
 Open the Story when a creator is LIVE,Mở Tin khi nhà sáng tạo đang phát LIVE
@@ -1590,7 +1596,6 @@ Remove,Xóa
 Remove %1$s,Xóa %1$s
 Remove all overrides,Xóa tất cả các ghi đè
 Remove feed ads,Xóa quảng cáo trên bảng tin
-"Remove feed ads, creator commission posts, paid partnerships, and branded content.","Xóa quảng cáo trên bảng tin, bài đăng hoa hồng của nhà sáng tạo, nội dung hợp tác trả phí và nội dung thương hiệu."
 Remove story rings,Xóa vòng viền tin (story)
 Remove the LIVE ring,Xóa vòng viền LIVE
 Remove the imported font,Xóa phông chữ đã nhập
@@ -1634,6 +1639,8 @@ Restore settings,Khôi phục cài đặt
 Restoring seen history,Đang khôi phục lịch sử đã xem
 Restoring your settings,Đang khôi phục cài đặt của bạn
 Resume videos after scrolling,Tiếp tục phát video sau khi cuộn
+Keep the For You list after a restart,Giữ danh sách Dành cho bạn sau khi khởi động lại
+"For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below. Kept for two days.","Dành cho bạn mở lại đúng video bạn đang xem dở, kể cả sau khi đã đóng TikTok. Các video xung quanh cũng trở lại, và video mới nối tiếp bên dưới. Danh sách được giữ trong hai ngày."
 Retry,Thử lại
 Return a copy with the fields below changed,Trả về một bản sao với các trường bên dưới đã thay đổi
 Return after using a TikTok feature to see every gate read during the recording.,Quay lại đây sau khi sử dụng tính năng của TikTok để xem mọi cổng được đọc trong quá trình ghi hình.
@@ -2541,6 +2548,9 @@ debug debugging logs logging,gỡ lỗi gỡ lỗi nhật ký ghi nhật ký
 expanded,Đã mở rộng
 picture in picture PiP,hình trong hình PiP
 save photos,lưu ảnh
+bug issue broken crash,lỗi sự cố không hoạt động
+banned ban appeal,bị cấm khóa tài khoản kháng cáo
+buy me a coffee donate donation,mời cà phê ủng hộ quyên góp
 download button,nút tải xuống tải về
 "It's in %1$s, under %2$s. Tap to go there.","Nằm trong %1$s, mục %2$s. Chạm để đến đó."
 search suggestions,gợi ý tìm kiếm
@@ -2637,6 +2647,19 @@ Long-press Inbox for read receipts,Nhấn giữ Hộp thư để bật tắt xá
 "Press and hold the Inbox tab to turn Hide read receipts on or off. A message says which. A tap on Inbox works as before. If holding Inbox does something for you already, this takes that press.","Nhấn giữ tab Hộp thư để bật hoặc tắt Ẩn trạng thái đã đọc. Một thông báo cho biết đang ở trạng thái nào. Chạm vào Hộp thư vẫn hoạt động như trước. Nếu nhấn giữ Hộp thư đã làm gì đó cho bạn, tùy chọn này sẽ lấy lần nhấn đó."
 Read receipts hidden,Đã ẩn xác nhận đã đọc
 Read receipts shown,Đã hiện xác nhận đã đọc
+Menu on a held bottom tab,Menu khi nhấn giữ thẻ dưới cùng
+"Press and hold Home, Inbox or Profile for a small menu above the tab. Pick what's in each one below. While it's on, it takes the place of the other long presses on those tabs.","Nhấn giữ Trang chủ, Hộp thư đến hoặc Hồ sơ để mở một menu nhỏ phía trên thẻ. Chọn nội dung của từng menu bên dưới. Khi đang bật, menu này thay cho các thao tác nhấn giữ khác trên những thẻ đó."
+In the Home menu,Trong menu Trang chủ
+In the Inbox menu,Trong menu Hộp thư đến
+In the Profile menu,Trong menu Hồ sơ
+"With nothing picked, holding the tab does what it did before.","Nếu không chọn mục nào, nhấn giữ thẻ vẫn hoạt động như trước."
+In the menu: %1$s,Trong menu: %1$s
+Nothing in the menu.,Không có gì trong menu.
+Your other feed tabs,Các thẻ bảng tin khác của bạn
+Hidden feed tabs in the Home menu,Thẻ bảng tin đã ẩn trong menu Trang chủ
+"Feed tabs you turned off above stay in the Home menu, with no name above the feed. Swiping between the feeds reaches them too. Restart TikTok to apply this.","Các thẻ bảng tin bạn đã tắt ở trên vẫn có trong menu Trang chủ, không có tên phía trên bảng tin. Vuốt giữa các bảng tin cũng đến được các thẻ đó. Khởi động lại TikTok để áp dụng."
+Show read receipts,Hiện trạng thái đã đọc
+Hushfeed settings,Cài đặt Hushfeed
 Compact long-press menu everywhere,Menu nhấn giữ gọn ở mọi nơi
 "A long press on a video opens TikTok's small share sheet on For You too, the same one a creator's videos get. It wins over the two full-menu switches above. It needs Long press on TikTok default.","Nhấn giữ một video sẽ mở bảng chia sẻ nhỏ của TikTok cả ở Dành cho bạn, giống video của nhà sáng tạo. Nó được ưu tiên hơn hai công tắc menu đầy đủ ở trên. Cần đặt Nhấn giữ ở mặc định của TikTok."
 Hide streak pop-ups,Ẩn cửa sổ bật lên chuỗi
@@ -2751,7 +2774,7 @@ Don't show again,Không hiện lại
 Stop the blink under the bar,Hết nhấp nháy dưới thanh
 Pages under the bar,Trang dưới thanh
 "If the feed's video blinks as you swipe with See-through bottom bar on, this draws it inside TikTok instead of on a layer of its own. It can use a little more battery. Needs See-through bottom bar.","Nếu video nhấp nháy khi bạn vuốt lúc bật Thanh dưới cùng trong suốt, tùy chọn này vẽ video ngay trong TikTok thay vì trên một lớp riêng. Có thể tốn pin hơn một chút. Yêu cầu bật Thanh dưới cùng trong suốt."
-"Lets Home's Community grid and other pages that stop above the tabs run on under the see-through bar, so they show through it in place of the black or white band. Their last row still scrolls up clear of the tabs. Needs See-through bottom bar.","Cho lưới Cộng đồng ở Trang chủ và các trang khác kết thúc phía trên các thẻ chạy tiếp xuống dưới thanh trong suốt, để chúng hiện qua thanh thay cho dải màu đen hoặc trắng. Hàng cuối vẫn cuộn lên được phía trên các thẻ. Yêu cầu bật Thanh dưới cùng trong suốt."
+"Lets Profile, Inbox, Home's Community grid and other pages that stop above the tabs run on under the see-through bar, so they show through it in place of the black or white band. Their last row still scrolls up clear of the tabs. Needs See-through bottom bar.","Cho Hồ sơ, Hộp thư, lưới Cộng đồng ở Trang chủ và các trang khác kết thúc phía trên các thẻ chạy tiếp xuống dưới thanh trong suốt, để chúng hiện qua thanh thay cho dải màu đen hoặc trắng. Hàng cuối vẫn cuộn lên được phía trên các thẻ. Yêu cầu bật Thanh dưới cùng trong suốt."
 Bend the video at the edges,Bẻ cong video ở viền
 "The glass pill's edges bend the blurred feed video behind them, like the rim of real glass, and its colors come through a little richer. Needs Blur the video behind the bar and Android 13 and up.","Viền của thanh hình viên thuốc bằng kính bẻ cong phần video bị làm mờ phía sau, giống mép kính thật, và màu sắc hiện lên đậm hơn một chút. Yêu cầu bật Làm mờ video phía sau thanh điều hướng và thiết bị chạy Android 13 trở lên."
 Hide On this day,Ẩn Ngày này năm xưa (On this day)
@@ -2899,7 +2922,7 @@ Where TikTok shows it,Nơi TikTok hiển thị
 Crop and stretch to fill the screen,Cắt và kéo giãn để lấp đầy màn hình
 "Cover the whole window with half the crop of Fill and half the stretch of Stretch, so neither is easy to spot. A video far from the screen's shape keeps TikTok's size.","Phủ kín cả cửa sổ với một nửa phần cắt của Lấp đầy và một nửa độ giãn của Kéo giãn, nên cả hai đều khó nhận ra. Video có hình dạng khác xa màn hình sẽ giữ kích thước của TikTok."
 Watch LIVEs unseen,Xem LIVE mà không bị thấy
-You stay off the viewer list of LIVEs you open. Tap the eye in a LIVE to let that host see you. Needs Ghost mode on.,Bạn sẽ không có tên trong danh sách người xem của những LIVE bạn mở. Chạm vào con mắt trong LIVE để chủ phòng thấy bạn. Yêu cầu bật Chế độ ẩn danh.
+You stay off the viewer list of LIVEs you open. The chat and gifts only load once you tap the eye to let that host see you. Needs Ghost mode on.,Bạn sẽ không có tên trong danh sách người xem của những LIVE bạn mở. Trò chuyện và quà tặng chỉ tải khi bạn chạm vào con mắt để chủ phòng thấy bạn. Yêu cầu bật Chế độ ẩn danh.
 Double tap to let the host see you,Chạm hai lần để chủ phòng thấy bạn
 "No eye on the video. Double tap a LIVE to let that host see you, and the next LIVE you open hides you again. Needs Watch LIVEs unseen on.","Không có con mắt trên video. Chạm hai lần vào LIVE để chủ phòng thấy bạn, và LIVE tiếp theo bạn mở sẽ ẩn bạn lại. Yêu cầu bật Xem LIVE mà không bị thấy."
 Keep likes on this phone,Giữ lượt thích trên điện thoại này
@@ -3029,7 +3052,7 @@ Sort pinned videos with the rest,Sắp xếp video đã ghim cùng các video kh
 Hide or reorder profile tabs,Ẩn hoặc sắp xếp lại thẻ trang cá nhân
 "Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.","Chọn các thẻ cần ẩn khỏi dải phía trên video của trang cá nhân, chẳng hạn Đăng lại hoặc Video đã thích, và dùng các mũi tên để xếp các thẻ còn lại theo thứ tự của bạn. Luôn giữ lại một thẻ. Khởi động lại TikTok để áp dụng."
 Hide tips on your profile,Ẩn mẹo trên trang cá nhân của bạn
-Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.,Ẩn lời nhắc Thêm tiểu sử và Thêm trường đại học cùng các bong bóng mẹo TikTok chỉ vào những mục trên trang cá nhân của bạn. Bạn vẫn có thể thêm chúng trong Sửa hồ sơ.
+"Hide the Add bio and Add college prompts, the post ideas above your videos and the tip bubbles TikTok points at things on your own profile. You can still add a bio or college from Edit profile.","Ẩn lời nhắc Thêm tiểu sử và Thêm trường đại học, các ý tưởng bài đăng phía trên video của bạn cùng các bong bóng mẹo TikTok chỉ vào những mục trên trang cá nhân của bạn. Bạn vẫn có thể thêm tiểu sử hoặc trường đại học trong Sửa hồ sơ."
 Show the picture before saving,Hiện ảnh trước khi lưu
 "With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.","Khi bật lưu bằng nhấn giữ, nhấn giữ ảnh đại diện sẽ mở ảnh toàn màn hình ở kích thước đầy đủ, có nút Lưu bên dưới."
 The profile picture couldn't be loaded. Try again.,Không thể tải ảnh đại diện. Vui lòng thử lại.
@@ -3382,7 +3405,6 @@ Skipped %1$s with no date,Đã bỏ qua %1$s mục không có ngày
 The LIVE stayed at %1$s,LIVE vẫn ở %1$s
 Auto,Tự động
 "Puts a button in a video's small window that opens Hushfeed's menu with Save video, Copy username and Share. Previous moves into the menu, and Next too while the window is at its smallest. The video keeps playing in the window.","Đặt một nút vào cửa sổ thu nhỏ của video để mở menu Hushfeed với Lưu video, Sao chép tên người dùng và Chia sẻ. Video trước chuyển vào menu, và cả Video tiếp theo khi cửa sổ ở kích thước nhỏ nhất. Video vẫn tiếp tục phát trong cửa sổ."
-No picture from this LIVE yet,LIVE này chưa có hình
 Like color,Màu thích
 The heart on a video you liked and its animation. As patched keeps the color picked while patching.,Trái tim trên video bạn đã thích và hiệu ứng của nó. Như khi vá giữ màu đã chọn khi vá.
 Save color,Màu lưu
@@ -3709,10 +3731,9 @@ Refresh your Inbox,Làm mới hộp thư
 200 chats saved. Reset one first.,Đã đủ 200 cuộc trò chuyện. Hãy xóa một mục.
 0 to 999,Từ 0 đến 999
 Comment translation languages,Ngôn ngữ dịch bình luận
-"Enter codes like am, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.","Nhập mã như am, en. Nhấn Dịch bên dưới bình luận hoặc câu trả lời để xem từng ngôn ngữ. Để trống để tắt."
+"Enter codes like es, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.","Nhập mã như es, en. Nhấn Dịch bên dưới bình luận hoặc câu trả lời để xem từng ngôn ngữ. Để trống để tắt."
 Translate,Dịch
 Hold a comment to share,Nhấn giữ bình luận để chia sẻ
-Open TikTok's share panel instead of the usual menu. Turn this off to use Block or Show account country.,Mở bảng chia sẻ của TikTok thay cho trình đơn thông thường. Tắt tùy chọn này để chặn hoặc xem quốc gia của tài khoản.
 Hide LIVE battles,Ẩn trận đấu LIVE
 Skip LIVEs with a battle in progress. Other co-hosted LIVEs stay in the feed.,Bỏ qua LIVE đang có trận đấu. Các LIVE khác có nhiều chủ phòng vẫn hiện trên bảng tin.
 Fade out the eye,Làm mờ dần biểu tượng mắt
@@ -4019,8 +4040,67 @@ Black feed tab names,Tên thẻ bảng tin màu đen
 Show For You and Following in black.,Hiển thị Dành cho bạn và Đang Follow bằng màu đen.
 TikTok can crop the sides even on a tall phone. Turn this on to see the whole video. It also fits photo slideshows on squarer screens.,"TikTok có thể cắt hai bên video ngay cả trên điện thoại màn hình dài. Bật tùy chọn này để xem trọn khung hình. Trên màn hình gần vuông, tùy chọn này cũng điều chỉnh trình chiếu ảnh cho vừa màn hình."
 Fade the top tabs,Làm mờ các tab trên cùng
-"Draws the top tabs over the video at this level, and they still take taps. At 100 they follow Fade the video controls.",Hiển thị các tab trên cùng trên video ở mức này và vẫn chạm được. Ở mức 100 sẽ theo Làm mờ điều khiển video.
+"Draws the top tabs over the feed at this level, and they still take taps. At 100 they follow Fade the video controls.",Hiển thị các tab trên cùng trên video ở mức này và vẫn chạm được. Ở mức 100 sẽ theo Làm mờ điều khiển video.
 Fade the bottom bar,Làm mờ thanh dưới cùng
-"Draws the bottom tab bar over the video at this level, and it still takes taps. At 100 it follows Fade the video controls.",Hiển thị thanh tab dưới cùng trên video ở mức này và vẫn chạm được. Ở mức 100 sẽ theo Làm mờ điều khiển video.
+"Draws the bottom tab bar over the feed at this level, and it still takes taps. At 100 it follows Fade the video controls.",Hiển thị thanh tab dưới cùng trên video ở mức này và vẫn chạm được. Ở mức 100 sẽ theo Làm mờ điều khiển video.
 Hide the Auto scroll icon on videos,Ẩn biểu tượng Tự động cuộn trên video
 Hides TikTok's floating Auto scroll icon on videos while leaving Auto scroll in the hold menu alone.,Ẩn biểu tượng Tự động cuộn nổi của TikTok trên video mà vẫn giữ tùy chọn trong menu nhấn giữ.
+Turn off the pull-down speed lock,Tắt khóa tốc độ bằng thao tác vuốt xuống
+"Pulling down while you hold a video won't lock its speed anymore. Holding still speeds it up, and letting go always ends it. Turns off Lock the hold speed with a pull down in Feed screen.","Vuốt xuống khi đang giữ video sẽ không khóa tốc độ nữa. Giữ video vẫn tăng tốc như cũ, và thả tay ra là luôn trở lại bình thường. Tắt Khóa tốc độ phát giữ bằng thao tác vuốt xuống trong Màn hình bảng tin."
+Outlined video buttons,Nút video dạng viền
+"Draw Like, Comments, Save and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.","Vẽ các nút Thích, Bình luận, Lưu và Chia sẻ dạng viền. Video bạn đã thích hoặc đã lưu sẽ tô đầy nút bằng màu thường dùng. Dùng được cùng với màu cột bên phải."
+Shift wide videos,Dịch chuyển video ngang
+"For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.","Dành cho màn hình OLED. Mỗi video ngang hoặc vuông nằm cao hơn hoặc thấp hơn video trước một chút, nên các cạnh không nằm mãi trên cùng điểm ảnh. Các nút và phần mô tả vẫn ở nguyên chỗ."
+Blurred backdrop for wide videos,Nền mờ cho video ngang
+"Fill the black space above and below a landscape or square video with a blurred, darkened picture of it. It's one tiny still per video, taken as the video starts, so it doesn't move and costs next to no battery.","Lấp khoảng đen phía trên và phía dưới video ngang hoặc vuông bằng hình ảnh của chính nó được làm mờ và tối đi. Chỉ là một ảnh tĩnh rất nhỏ cho mỗi video, chụp lúc video bắt đầu, nên không chuyển động và hầu như không tốn pin."
+Show when messages were seen,Hiện thời điểm tin nhắn được xem
+"Seen in the Inbox shows the time your message was read, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.","“Đã xem” trong Hộp thư đến hiện giờ tin nhắn của bạn được đọc, thay vì tính từ lúc bạn gửi. “Đã xem trước 15:40” nghĩa là tin nhắn được đọc trước giờ đó, khi TikTok đang đóng hoặc chạy nền. Tin nhắn được đọc trước khi bạn bật mục này chỉ ghi “Đã xem”. Các mốc giờ chỉ lưu trên điện thoại này."
+Seen %s,Đã xem %s
+Seen by %s,Đã xem trước %s
+Find one person's comments,Tìm bình luận của một người
+"Press and hold a comment, then tap Only comments by that person. It covers the comments that have loaded, so open a thread to include its replies. Highlight, in the same menu, marks their comments on every video.","Nhấn giữ một bình luận rồi chạm vào Chỉ bình luận của người đó. Tính năng này áp dụng cho các bình luận đã tải, nên hãy mở phần trả lời để gồm cả chúng. Mục làm nổi bật trong cùng trình đơn sẽ đánh dấu bình luận của họ trên mọi video."
+Highlighted commenters,Người bình luận được làm nổi bật
+Separate usernames with commas. Their comments and replies get a colored edge on every video.,Phân tách tên người dùng bằng dấu phẩy. Bình luận và trả lời của họ có viền màu trên mọi video.
+Only comments by %1$s,Chỉ bình luận của %1$s
+Show all comments,Hiện tất cả bình luận
+Highlight %1$s,Làm nổi bật %1$s
+Stop highlighting %1$s,Ngừng làm nổi bật %1$s
+Couldn't filter these comments. Open them again.,Không lọc được các bình luận này. Hãy mở lại.
+"Always open TikTok's full menu when you hold a comment, so you can send it to a chat. The rows Hushfeed adds stay there.",Luôn mở trình đơn đầy đủ của TikTok khi bạn nhấn giữ một bình luận để gửi bình luận đó vào cuộc trò chuyện. Các mục Hushfeed thêm vào vẫn ở đó.
+Blocks,Chặn
+Say when someone blocks you,Báo khi có người chặn bạn
+"When someone you follow or chat with blocks or unblocks you, a short note says so. It uses what TikTok already loads for your chats and profiles, so the note can come later than the block. Account facts shows it too.","Khi người bạn theo dõi hoặc trò chuyện chặn hay bỏ chặn bạn, một thông báo ngắn sẽ cho biết. Tính năng này dùng dữ liệu TikTok vốn đã tải cho cuộc trò chuyện và hồ sơ, nên thông báo có thể đến sau khi bị chặn. Thông tin tài khoản cũng hiển thị điều này."
+Show who blocked you,Hiện ai đã chặn bạn
+"Lists people you follow or chat with who blocked or unblocked you, newest first.","Liệt kê những người bạn theo dõi hoặc trò chuyện đã chặn hoặc bỏ chặn bạn, mới nhất trước."
+No blocks noticed yet,Chưa thấy lượt chặn nào
+Who blocked you,Ai đã chặn bạn
+Someone you know,Một người bạn biết
+%1$s blocked you,%1$s đã chặn bạn
+%1$s unblocked you,%1$s đã bỏ chặn bạn
+Blocked you,Đã chặn bạn
+Unblocked you,Đã bỏ chặn bạn
+Noticed %1$s,Nhận thấy lúc %1$s
+"Blocked you, noticed %1$s","Đã chặn bạn, nhận thấy lúc %1$s"
+"Unblocked you, noticed %1$s","Đã bỏ chặn bạn, nhận thấy lúc %1$s"
+Show Find song on paused videos,Hiển thị Tìm bài hát trên video đang tạm dừng
+Add a Find song button beside the play icon while a video is paused. It names the song with Shazam.,Thêm nút Tìm bài hát cạnh biểu tượng phát khi video đang tạm dừng. Nút này nhận diện bài hát bằng Shazam.
+Show Translate on paused videos,Hiển thị Dịch trên video đang tạm dừng
+"Add a Translate button beside the play icon while a video is paused, and one on the screen where you crop its picture. The picture opens in Google Translate or Google Lens, so it goes to Google.","Thêm nút Dịch cạnh biểu tượng phát khi video đang tạm dừng, và một nút trên màn hình nơi bạn cắt hình của video. Hình mở trong Google Dịch hoặc Google Lens, nên sẽ được gửi đến Google."
+Find song,Tìm bài hát
+The picture couldn't be read. Try again.,Không đọc được hình. Hãy thử lại.
+No app here reads pictures. Install the Google app.,Không có ứng dụng đọc hình. Hãy cài ứng dụng Google.
+TikTok has no translation for this comment.,TikTok không có bản dịch cho bình luận này.
+"Choose how many actions to show at first, or as many as fit side by side. Zero keeps TikTok's layout. Full height takes priority.","Chọn số thao tác hiện lúc đầu, hoặc nhiều nhất có thể xếp cạnh nhau. Số 0 giữ bố cục của TikTok. Chế độ hiển thị hết chiều cao được ưu tiên."
+Hide the loading line,Ẩn đường tải
+Hide the thin moving line along the bottom of a video while it loads. The progress bar stays.,Ẩn đường mảnh chuyển động ở cạnh dưới video khi đang tải. Thanh tiến trình vẫn còn.
+See-through search bar,Thanh tìm kiếm trong suốt
+"Take the dark band off the search bar below videos, so the video shows behind its words. You can still tap it to search.",Bỏ dải tối sau thanh tìm kiếm bên dưới video để thấy video phía sau dòng chữ. Bạn vẫn có thể nhấn vào để tìm kiếm.
+Collapse the bottom bar,Thu gọn thanh dưới cùng
+"Tap a small arrow beside Profile to slide the bottom bar away on the main feed. The caption and buttons move down into its place, and the arrow brings the bar back.","Chạm vào mũi tên nhỏ cạnh Trang cá nhân để trượt thanh dưới cùng đi trên bảng tin chính. Chú thích và các nút hạ xuống chỗ của thanh, và mũi tên đó đưa thanh trở lại."
+Hide the bottom bar,Ẩn thanh dưới cùng
+Show the bottom bar,Hiện thanh dưới cùng
+Shop in the bottom bar,Cửa hàng (Shop) ở thanh dưới cùng
+"Shop takes the second spot in the bottom bar, in place of Friends, Discover or Community. What it shows is up to TikTok Shop, so it can be empty in a country that doesn't have it.","Cửa hàng (Shop) nằm ở vị trí thứ hai trên thanh dưới cùng, thay chỗ Bạn bè, Khám phá hoặc Cộng đồng. Nội dung do TikTok Shop quyết định, nên có thể trống ở quốc gia chưa có dịch vụ này."
+"Hide film, show and game tags","Ẩn thẻ phim, chương trình và trò chơi"
+"Hide the tags above a video's description that name the film, series, anime, book, podcast or game it's about. Location labels and effect tags have their own switches.","Ẩn các thẻ phía trên phần mô tả video nêu tên bộ phim, loạt phim, anime, sách, podcast hoặc trò chơi mà video nói đến. Nhãn vị trí và thẻ hiệu ứng có công tắc riêng."
+transparent navigation bar transparent bottom bar translucent bar,thanh điều hướng trong suốt thanh dưới trong suốt thanh trong mờ

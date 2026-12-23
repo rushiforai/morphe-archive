@@ -79,13 +79,14 @@ class UiFixtureTest {
         "amoledBlack" to "blackButtons", "amoledBlack" to "blackSearchGuides",
         "amoledBlack" to "blackSettingsCard", "amoledBlack" to "blackSearchBubbles",
         "amoledBlack" to "transparentGestureBar", "amoledBlack" to "transparentStatusBar",
-        "amoledBlack" to "pinUnderStatusBar",
+        "amoledBlack" to "pinUnderStatusBar", "amoledBlack" to "pagesUnderStatusBar",
         "hideSearchHistory" to "recentSearchRows", "hideSearchHistory" to "recentSearchHeading",
         "hideComments" to "suggestedReplies", "hideComments" to "commentPreviews",
         "hideNavigationButtons" to "homeTabs", "hideSearchHistory" to "searchLanding",
         "hideNavigationButtons" to "searchKeyboard", "hidePinMenuItems" to "pinMenuRows",
         "hideSearchHistory" to "searchSuggestions", "hideHeaderButtons" to "creatorHub",
         "hideNavigationButtons" to "navBadge", "hideNavigationButtons" to "landingTab",
+        "hideNavigationButtons" to "messagesTab",
     )
 
     @Test fun `every interface family matches each supported vendor build without a warning`() {
@@ -340,12 +341,14 @@ class UiFixtureTest {
                     ?.let { it.definingClass == owner && it.name == name } == true
             }
             // Home's greeting header hands its button row over once the bell frame, its last button, is in.
+            // On 14.47.0 that's Home's onViewCreated, where AMOLED black takes the page first (#56).
             val wasGreeting = classes.flatMap { it.methods }.single { method ->
                 method.fields().any { it.name == GREETING_ROW } && method.fields().any { it.name == GREETING_NEWSHUB }
             }
             val greeting = context.mutable(wasGreeting).instructions()
             val greeted = greeting.indices.single { isCall(greeting[it], INTERFACE_CONTROLS, "greetingHeader") }
-            assertEquals("${build.name}: the greeting header gained the one call", wasGreeting.instructions().size + 1, greeting.size)
+            assertTrue("${build.name}: the page goes to AMOLED black first", isCall(greeting[0], AMOLED_BLACK, "listPage"))
+            assertEquals("${build.name}: the greeting header gained the two calls", wasGreeting.instructions().size + 2, greeting.size)
             assertTrue("${build.name}: it follows the row's last addView", isCall(greeting[greeted - 1], "Landroid/view/ViewGroup;", "addView"))
             val handed = greeting[greeted] as RegisterRangeInstruction
             assertEquals("${build.name}: it hands over the row the views went into",
@@ -666,6 +669,58 @@ class UiFixtureTest {
         }
     }
 
+    /** Home, the Search page and both kinds of search results, by the anchors Transparent status bar finds them with. */
+    private fun List<ClassDef>.listPages(): List<Method> = listOf(
+        single { owner -> owner.viewCreated()?.fields().orEmpty().any { it.name == HOME_TABS_ID } }, searchPage(),
+    ).plus(SEARCH_RESULTS.map { page -> single { it.type == page } }).map { it.viewCreated()!! }
+
+    @Test fun `Home, the Search page and search results hand their views to Transparent status bar first thing`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = read(build)
+            val pages = classes.listPages()
+            assertEquals("${build.name}: four pages", 4, pages.map { it.definingClass }.toSet().size)
+            // Blank Search page puts its own call on the Search page's first instruction, and the two go in either order.
+            for (both in listOf(listOf(amoledBlackPatch, hideSearchHistoryPatch), listOf(hideSearchHistoryPatch, amoledBlackPatch))) {
+                val context = PatchContexts.of(ExtensionDex.classes() + classes)
+                val warnings = PatchLogCapture.warnings { both.forEach { it.execute(context) } }
+                assertEquals("${build.name}: $warnings", emptyList<String>(), warnings)
+                assertFlag(context, "pagesUnderStatusBar", true)
+                assertFlag(context, "searchLanding", true)
+                for (stock in pages) {
+                    val what = "${build.name}: ${stock.definingClass}"
+                    val created = context.mutable(stock).implementation!!
+                    val shared = created.instructions.takeWhile { PinPageKit.target(it) in setOf(LIST_PAGE_HOOK, SEARCH_LANDING_HOOK) }
+                    assertEquals(what, if (stock.definingClass == classes.searchPage().type) 2 else 1, shared.size)
+                    val hook = shared.single { PinPageKit.target(it) == LIST_PAGE_HOOK }
+                    assertEquals(what, Opcode.INVOKE_STATIC_RANGE, hook.opcode)
+                    assertEquals("$what: the page's view", created.registerCount - 2, (hook as RegisterRangeInstruction).startRegister)
+                    assertEquals(what, 1, hook.registerCount)
+                    assertEquals(what, PinPageKit.kinds(stock.instructions()), PinPageKit.kinds(created.instructions.drop(shared.size)))
+                }
+            }
+        }
+    }
+
+    @Test fun `a build missing Home, the Search page or a kind of results changes none of them and says the pages stay`() {
+        val build = Fixtures.declaredBuilds().last()
+        val classes = read(build)
+        val pages = classes.listPages()
+        for (gone in pages) {
+            val context = PatchContexts.of(ExtensionDex.classes() + classes.filter { it.type != gone.definingClass })
+            val warnings = PatchLogCapture.warnings { amoledBlackPatch.execute(context) }
+            assertEquals("${gone.definingClass}: $warnings", 1, warnings.size)
+            assertTrue(warnings.single(), warnings.single().contains("Home and Search list"))
+            assertFlag(context, "transparentStatusBar", true)
+            assertFlag(context, "pinUnderStatusBar", true)
+            // The settings row reads this one to leave out that Home and Search scroll under the bar.
+            assertFlag(context, "pagesUnderStatusBar", false)
+            for (kept in pages - gone) {
+                assertEquals("${gone.definingClass} gone: ${kept.definingClass} stays as it is", PinPageKit.kinds(kept.instructions()),
+                    PinPageKit.kinds(PinPageKit.patched(context, kept)))
+            }
+        }
+    }
+
     private fun List<ClassDef>.searchPage() = single { owner ->
         owner.methods.any { method -> method.fields().any { it.name == SEARCH_LANDING_ID } }
     }
@@ -811,9 +866,12 @@ class UiFixtureTest {
         val context = PatchContexts.of(ExtensionDex.classes() + read(build))
         context.mutableClassDefBy(BOTTOM_BAR).methods.removeAll { it.name == "onClick" }
         val warnings = PatchLogCapture.warnings { hideNavigationButtonsPatch.execute(context) }
-        assertEquals(warnings.toString(), 1, warnings.size)
-        assertTrue(warnings.single(), warnings.single().contains("Second Search tap left out"))
+        // The Messages tab opens its screen with the call that handler makes, so it stays out too.
+        assertEquals(warnings.toString(), 2, warnings.size)
+        assertTrue(warnings[0], warnings[0].contains("Second Search tap left out"))
+        assertTrue(warnings[1], warnings[1].contains("Messages tab left out"))
         assertFlag(context, "searchKeyboard", false)
+        assertFlag(context, "messagesTab", false)
         assertFlag(context, "navigationButtons", true)
     }
 
@@ -1229,7 +1287,7 @@ class UiFixtureTest {
         val required = (SEARCH_HISTORY_VIEWS + TYPEAHEAD_ROW + COMMENT_PREVIEW + COMMENTS_IMAGES + COMMENTS_QUICK_REPLIES + HEADER_BAR + BOTTOM_BAR +
             BLUR_VIEW + PIN_MENU + "Lcom/pinterest/activity/pin/view/modules/PinCloseupVideoModule;" +
             BOARD_TOOL_BAR + PROFILE_PILL + PROFILE_FILTER_BAR + BOARD_HEADER_IMAGE + TOAST_CONTAINER + TAB_LAYOUT +
-            GESTALT_BUTTON + SEARCH_GUIDE + GESTALT_INDICATOR + PIN_PAGES).toSet()
+            GESTALT_BUTTON + SEARCH_GUIDE + GESTALT_INDICATOR + PIN_PAGES + SEARCH_RESULTS).toSet()
         val found = mutableMapOf<String, ClassDef>()
         // Every class with a section adder, kept below only when it holds the Updates feed.
         val adders = mutableListOf<ClassDef>()
@@ -1245,7 +1303,7 @@ class UiFixtureTest {
                         method.fields().any { it.name in FILTERABLE_PIN_MENU_TITLES ||
                             it.name == "email_verification_reminder_title" || it.name == COMMENTS_SCREEN_ID ||
                             it.name == PIN_MENU_CARD || it.name == PIN_DETAILS_SHEET || it.name == GREETING_ROW ||
-                            it.name == SEARCH_LANDING_ID || it.name == SEARCH_BUBBLE_FILL ||
+                            it.name == SEARCH_LANDING_ID || it.name == HOME_TABS_ID || it.name == SEARCH_BUBBLE_FILL ||
                             it.definingClass == SETTINGS_PROFILE_PREVIEW && it.type == CARD_VIEW ||
                             it.name == GESTALT_SHEET_COORDINATOR || it.name == LEGO_CLOSE_STICKY ||
                             it.name == CREATOR_HUB_TEXT || method.name == "<init>" && it.name == BOARD_SUGGESTIONS_LAYOUT } }
@@ -1265,6 +1323,8 @@ class UiFixtureTest {
             .filter { it.name == GREETING_NEWSHUB }.map { it.definingClass }.toSet() - found.keys)
         // The bottom bar's interface, which Opening tab asks where a tab sits.
         found += FixtureDex.classes(build, found[BOTTOM_BAR]?.interfaces.orEmpty().toSet() - found.keys)
+        // What the Messages tab reads off the bottom bar, its Inbox tab and the screens it can open.
+        for (owner in bottomBarClasses(build)) found.putIfAbsent(owner.type, owner)
         // The interfaces the typing-screen row shares with the recent-search pill name its recent search bind.
         found += FixtureDex.classes(build, listOfNotNull(found[TYPEAHEAD_ROW], found[RECENT_SEARCH_PILL])
             .flatMap { it.interfaces }.toSet() - found.keys)

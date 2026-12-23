@@ -11,8 +11,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Packets on the VPN interface whose source is not the tunnel's address: connections the app opened
- * on the normal network before the VPN came up. Android routes them into the VPN anyway, still
+ * Packets on the VPN interface that must not go to WARP: all IPv6 ({@link WarpVpnService}), and IPv4
+ * whose source is not the tunnel's address, from connections the app opened on the normal network
+ * before the VPN came up. Android routes them into the VPN anyway, still
  * carrying the old source address, and WARP drops them; unanswered, the app waits for its own
  * timeout, and a home feed request caught this way leaves the feed grey. They are not forwarded but
  * answered with a TCP reset or an ICMP port unreachable written back into the interface, so the app
@@ -33,15 +34,13 @@ final class StrayFlows {
     }
 
     private final byte[] v4;
-    private final byte[] v6;
     private final long startMs = SystemClock.elapsedRealtime();
     private final Map<String, Flow> flows = new LinkedHashMap<>();
     private boolean summarized;
     private long strayPackets;
 
-    StrayFlows(String v4, String v6) {
+    StrayFlows(String v4) {
         this.v4 = address(v4);
-        this.v6 = address(v6);
     }
 
     /** Returns true if the packet is stray: answered here, not to be forwarded. */
@@ -57,7 +56,6 @@ final class StrayFlows {
             proto = p[9] & 0xff;
             if ((p[16] & 0xf0) == 0xe0 || (p[16] & 0xff) == 0xff) return false; // multicast, broadcast
         } else if (version == 6 && n >= 40) {
-            if (v6 == null || equal(p, 8, v6)) return false;
             ipHeader = 40;
             proto = p[6] & 0xff;
             if ((p[24] & 0xff) == 0xff) return false; // multicast

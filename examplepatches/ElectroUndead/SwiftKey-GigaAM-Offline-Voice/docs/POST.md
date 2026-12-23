@@ -1,33 +1,32 @@
-# SwiftKey + GigaAM: офлайн-диктовка и моды
+# SwiftKey + GigaAM: offline dictation and mods
 
-Патч для Microsoft SwiftKey 9.13.21.4 с тремя локальными моделями GigaAM:
+A patch for Microsoft SwiftKey 9.13.21.4 with three local GigaAM models:
 
-- GigaAM v4 ONNX (около 247 МБ) для обычной русской и английской речи;
-- GigaAM-Dev GGUF (около 255 МБ) для технических терминов и смешанной RU + EN речи;
-- GigaAM Ukrainian ONNX CTC int8 (около 225 МБ) для украинской речи с автопереключением RU/EN ↔ UK по раскладке клавиатуры.
+- GigaAM v4 ONNX (about 247 MB) for regular Russian and English speech;
+- GigaAM-Dev GGUF (about 255 MB) for technical terms and mixed RU + EN speech;
+- GigaAM Ukrainian ONNX CTC int8 (about 225 MB) for Ukrainian speech with RU/EN ↔ UK auto-switching by the keyboard layout.
 
-В патче есть длинная диктовка, диктовка по зажатию, выбор модели и настройки внутри Параметров SwiftKey (**Параметры SwiftKey → Голосовой ввод GigaAM (ONNX / GGUF)**). Стоковая 153 МБ модель Whisper Microsoft автоматически вырезается, поэтому готовый APK весит ~80 МБ. Веса моделей скачиваются отдельно на телефон.
+The patch includes long dictation, hold-to-talk, model selection and settings inside SwiftKey Settings (**SwiftKey Settings → GigaAM Voice Input (ONNX / GGUF)**). The stock 153 MB Microsoft Whisper model is stripped automatically. Model weights are downloaded separately to the phone.
 
-Всего в бандле **25 публичных патчей** (10 включены по умолчанию):
+In total the bundle has **19 public patches** (5 enabled by default):
 
-- **67 дополнительных тем клавиатуры** (включая плотную чёрно-глянцевую `Black Glossy Tight` и пак `Tanh`);
-- **25 кастомных раскладок** отдельными пунктами (не заменяют штатные: `Kirhe` только парными RU+EN/EN+RU — обычная, со стрелками у пробела , `Jazzuri`, `Kureichyk`, `Llerik`, `4-рядная`, варианты со стрелками `<` `>` у пробела);
-- **цифровая панель `123`** с типографикой, знаком ударения, неразрывным пробелом и BB-кодами (`kureichyk`) — с живым тумблером в «Настройки мода»;
-- **звук клавиш iOS** (профиль «Блип»);
-- буфер обмена: история всегда, закреплённое сверху, опциональная синхронизация с Mac;
-- редактор панели инструментов и экран настроек мода с экспортом логов;
-- отключение телеметрии и приглашения войти в облако, вход в Microsoft без проверки браузера (на клоне вход не работает: сервер Microsoft не регистрирует redirect_uri пакета клона);
-- дополнительные символы по долгому нажатию на русской и английской раскладках (RU: С → «», П → — и др.; EN аналогично);
-- визуал и ввод: радужный след свайпа, кольцо при нажатии, подсказки-цифры, Capital I, двухпальцевый ввод (только EN), старая арабская раскладка 123, установка рядом с оригиналом (клон).
+- **67 extra keyboard themes** (including the tight black glossy `Black Glossy Tight` and `Tanh`'s pack);
+- **29 custom layouts** as separate entries (they do not replace the stock ones: `Kirhe` as single `RU`/`EN` and paired `RU+EN`/`EN+RU`, regular and with arrows by the space bar, `Jazzuri`, `Kureichyk`, `Llerik`, `4-row`, and the rest of the variants with `<` `>` arrows by the space bar) + **runtime `.json`/`.zip` layout import** in Mod settings without rebuilding the APK;
+- **iOS key sounds** ("Blip" profile);
+- clipboard: history kept forever, pinned items on top, optional Mac sync;
+- toolbar editor and the Mods settings screen with log export;
+- disabling telemetry and the cloud sign-in prompt, Microsoft sign-in without the browser check (does not work on the clone: Microsoft's server does not register the clone package's `redirect_uri`);
+- extra long-press symbols on Russian and English layouts (RU: С → «», П → — and so on; EN similarly);
+- visuals and input: rainbow swipe trail, press ripple, numeric hint watermarks, Capital I, two-finger input (EN only), legacy Arabic 123 layout, install alongside the original (clone).
 
-Полностью русский интерфейс. Текущая ветка `main` собирает бандл **0.7.16** под SwiftKey 9.13.21.4; бандл 0.6.0 под 9.13.19.3 сохранён в ветке `legacy/swiftkey-9.13.19.3`.
+Device-language mod UI (Russian for RU/UK/BE, Spanish for ES, English for all other locales). The current `main` branch builds bundle **0.7.24** for SwiftKey 9.13.21.4, and `beta` builds **0.7.24-beta.1** for SwiftKey Beta 9.13.22.5; bundle 0.6.0 for 9.13.19.3 is kept in branch `legacy/swiftkey-9.13.19.3`.
 
-Источник Morphe Manager (Удалённый источник → URL):
+Morphe Manager source (Remote source → URL):
 
 ```text
 https://raw.githubusercontent.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/main/patches-bundle.json
 ```
 
-Готовый MPP: https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/latest
+Ready MPP: https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/latest
 
-Готовые APK (обычный пакет и клон, ~100 МБ) и актуальный `.mpp` на Яндекс Диске: https://yadi.sk/d/EvZUXcecwV5GTQ
+Ready APKs (regular package and clone, ~171 MB) and the current `.mpp` on Yandex Disk: https://yadi.sk/d/JdJRbO2WQrChTQ

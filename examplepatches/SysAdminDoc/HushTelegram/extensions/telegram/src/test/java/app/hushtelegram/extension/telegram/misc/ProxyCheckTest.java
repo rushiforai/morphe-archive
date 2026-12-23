@@ -7,12 +7,17 @@ package app.hushtelegram.extension.telegram.misc;
 import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.Layout;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import app.hushtelegram.extension.shared.SettingsContextRule;
+import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.shared.settings.HushTelegramPause;
 import app.hushtelegram.extension.shared.settings.PauseForTests;
@@ -21,6 +26,7 @@ import app.hushtelegram.extension.telegram.settings.FamilyNames;
 import app.hushtelegram.extension.telegram.settings.PatchFamily;
 import app.hushtelegram.extension.telegram.settings.PatchFamilyForTests;
 import app.hushtelegram.extension.telegram.settings.Settings;
+import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -30,6 +36,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -52,6 +59,12 @@ public class ProxyCheckTest {
         final List<Entry> entries = new ArrayList<>(Arrays.asList(new Entry(), new Entry(), new Entry()));
         int updates;
 
+        FakeScreen() {
+            FrameLayout list = new FrameLayout(view.getContext());
+            for (Entry entry : entries) list.addView(new Row(entry));
+            view.addView(list);
+        }
+
         @Override public View viewOf(Object screen) {
             assertSame(this, screen);
             return view;
@@ -69,11 +82,33 @@ public class ProxyCheckTest {
             }
         }
 
+        /** Telegram's row writes its state when it's told to, never on the row update alone. */
+        public boolean refresh(View view) {
+            if (!(view instanceof Row)) return false;
+            ((Row) view).show();
+            return true;
+        }
+
         void answered() {
             for (Entry entry : entries) {
                 entry.checking = false;
                 entry.at = SystemClock.elapsedRealtime();
             }
+        }
+    }
+
+    /** One proxy's row, which says what its proxy was doing when it was last told to look. */
+    private static final class Row extends TextView {
+        final Entry entry;
+
+        Row(Entry entry) {
+            super(RuntimeEnvironment.getApplication());
+            this.entry = entry;
+            show();
+        }
+
+        void show() {
+            setText(entry.checking ? "Checking" : "Available");
         }
     }
 
@@ -112,7 +147,7 @@ public class ProxyCheckTest {
     @Test public void theSwitchStartsOffAndAddsNothing() {
         assertFalse(Settings.PROXY_CHECK_ALL.get());
         assertNull(resumed());
-        assertEquals(0, screen.view.getChildCount());
+        assertEquals("only Telegram's list", 1, screen.view.getChildCount());
     }
 
     @Test public void aTapChecksEveryProxyAgainTheWayTelegramDoes() {
@@ -162,13 +197,103 @@ public class ProxyCheckTest {
         TextView button = resumed();
         button.performClick();
         assertEquals("Checking proxies", button.getText().toString());
-        assertTrue(button.getAlpha() < 1f);
+        int busy = pill(button);
         screen.answered();
         ProxyCheck.place(screen);
         assertEquals("Check all now", button.getText().toString());
-        assertEquals(1f, button.getAlpha(), 0f);
+        assertNotEquals("the pill shows a round is going", busy, pill(button));
         button.performClick();
         assertEquals("a second round once the first is done", 2, screen.updates);
+    }
+
+    /** The row update alone leaves every row saying what it said before the tap. */
+    @Test public void aTapShowsEveryRowChecking() {
+        Settings.PROXY_CHECK_ALL.save(true);
+        TextView button = resumed();
+        ViewGroup list = (ViewGroup) screen.view.getChildAt(0);
+        button.performClick();
+        for (int i = 0; i < list.getChildCount(); i++) {
+            assertEquals("row " + i, "Checking", ((TextView) list.getChildAt(i)).getText().toString());
+        }
+    }
+
+    /**
+     * A centered single-line label is laid out in a line about a million pixels wide, and Android
+     * scrolls it into the button before it draws. With that lost the button is a blank pill.
+     */
+    @Test public void theLabelIsInsideThePillIdleAndRunning() {
+        Settings.PROXY_CHECK_ALL.save(true);
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        activity.setContentView(screen.view);
+        TextView button = resumed();
+        assertLabelShows(button, "Check all now");
+        button.performClick();
+        assertLabelShows(button, "Checking proxies");
+    }
+
+    private static void assertLabelShows(TextView button, String label) {
+        shadowOf(Looper.getMainLooper()).idle();
+        button.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(label, button.getText().toString());
+        Layout layout = button.getLayout();
+        assertTrue(label + " is laid out", layout != null && button.getWidth() > 0);
+        int inside = button.getWidth() - button.getCompoundPaddingLeft() - button.getCompoundPaddingRight();
+        float left = layout.getLineLeft(0) - button.getScrollX();
+        float right = layout.getLineRight(0) - button.getScrollX();
+        assertTrue(label + " runs from " + left + " to " + right + " in a pill with room for " + inside,
+                left >= -1f && right <= inside + 1f && right > left);
+    }
+
+    /** The label against the pill as they come out on Telegram's list, in both themes, idle and running. */
+    @Test public void theLabelReadsOnThePillInBothThemes() throws Exception {
+        Settings.PROXY_CHECK_ALL.save(true);
+        Field override = Utils.class.getDeclaredField("isDarkModeEnabled");
+        override.setAccessible(true);
+        Object before = override.get(null);
+        try {
+            for (boolean dark : new boolean[] {false, true}) {
+                Utils.setIsDarkModeEnabled(dark);
+                screen.answered();
+                TextView button = resumed();
+                ProxyCheck.place(screen);
+                assertReads(button, dark, "idle");
+                screen.entries.get(0).checking = true;
+                ProxyCheck.place(screen);
+                assertReads(button, dark, "running");
+            }
+        } finally {
+            override.set(null, before);
+        }
+    }
+
+    private static void assertReads(TextView button, boolean dark, String state) {
+        int list = dark ? 0xFF1D2733 : 0xFFFFFFFF;
+        double label = luminance(over(button.getCurrentTextColor(), list, button.getAlpha()));
+        double pill = luminance(over(pill(button), list, button.getAlpha()));
+        double contrast = (Math.max(label, pill) + 0.05) / (Math.min(label, pill) + 0.05);
+        assertTrue((dark ? "dark " : "light ") + state + ": " + contrast, contrast >= 4.5);
+    }
+
+    private static double luminance(int color) {
+        double[] share = {0.2126, 0.7152, 0.0722};
+        double sum = 0;
+        for (int i = 0; i < 3; i++) {
+            double channel = ((color >> (16 - 8 * i)) & 0xFF) / 255.0;
+            sum += share[i] * (channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4));
+        }
+        return sum;
+    }
+
+    private static int over(int color, int under, float alpha) {
+        int mixed = 0xFF000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            mixed |= Math.round(((color >> shift) & 0xFF) * alpha + ((under >> shift) & 0xFF) * (1 - alpha)) << shift;
+        }
+        return mixed;
+    }
+
+    private static int pill(TextView button) {
+        return ((GradientDrawable) button.getBackground()).getColor().getDefaultColor();
     }
 
     @Test public void noSavedProxyNoButton() {
@@ -185,7 +310,7 @@ public class ProxyCheckTest {
         TextView first = resumed();
         TextView second = resumed();
         assertSame(first, second);
-        assertEquals(1, screen.view.getChildCount());
+        assertEquals("Telegram's list and one button", 2, screen.view.getChildCount());
     }
 
     @Test public void turningTheSwitchOffPutsTheButtonAway() {

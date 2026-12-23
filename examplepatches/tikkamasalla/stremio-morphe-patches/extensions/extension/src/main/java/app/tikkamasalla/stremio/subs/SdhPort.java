@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import app.tikkamasalla.stremio.oneahead.OneAheadTrigger;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -39,8 +40,20 @@ import java.util.concurrent.Executors;
 public final class SdhPort {
     private static final String TAG = "SdhAvoid";
     private static final int MAX_SWITCHES = 4;
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final ExecutorService NET = Executors.newCachedThreadPool();
+    /** Lazy: creating a Handler at class load breaks plain-JVM unit tests; behaviour is unchanged. */
+    private static final class Main {
+        static final Handler VALUE = new Handler(Looper.getMainLooper());
+    }
+    /** Lazy for the same reason; the pool is still shared and unbounded. */
+    private static final class Net {
+        static final ExecutorService VALUE = Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory() {
+            @Override public Thread newThread(Runnable r) {
+                Thread t = new Thread(r, "SdhPort-NET");
+                t.setDaemon(true);
+                return t;
+            }
+        });
+    }
     private static final Map<String, Boolean> VERDICTS = new ConcurrentHashMap<String, Boolean>();
     private static final ThreadLocal<Object[]> ENTRY = new ThreadLocal<Object[]>();
     private static final Map<Class<?>, Object> CUE_SHAPES = new ConcurrentHashMap<Class<?>, Object>();
@@ -51,13 +64,14 @@ public final class SdhPort {
     private static volatile WeakReference<Object> player = new WeakReference<Object>(null);
     private static volatile String curTextId;
     private static volatile String curLang = "";
+    private static volatile boolean cleanActive;
     private static volatile int switches;
     private static volatile int generation;
 
     private SdhPort() {
     }
 
-    /** Patch-generated body: "setTrack=m;type=f;id=f;uri=f;label=f;language=f;forced=f". Empty on other builds. */
+    /** Patch-generated body: "setTrack=m;type=f;id=f;uri=f;label=f;language=f;forced=f[;mime=f]". Empty on other builds. */
     static String config() {
         return "";
     }
@@ -71,6 +85,8 @@ public final class SdhPort {
         String label;
         String lang;
         String url;
+        /** Bitmap image subtitle (PGS, VobSub, DVD subpicture, DVB): ranked after a text track. */
+        boolean bitmap;
     }
 
     // ---- layer 1: ranking -----------------------------------------------------------------
@@ -89,17 +105,33 @@ public final class SdhPort {
             if (!avoidEnabled()) return result;
             T chosen = read(result);
             if (chosen == null || !chosen.text) return result;
-            if (entry[1] != null && entry[1].equals(chosen.id)) return result; // explicit pick
+            if (entry[1] != null && entry[1].equals(chosen.id)) {
+                curTextId = chosen.id;
+                curLang = SdhLabels.normLang(chosen.lang);
+                cleanActive = computeCleanActive(null, chosen);
+                if (chosen.url != null && !VERDICTS.containsKey(chosen.url)) check(chosen, null, false);
+                return result; // explicit pick: preserve track choice, still classify SDH for cue cleaning
+            }
             List<T> all = tracks((List) entry[0]);
             Object out = result;
             if (isSdh(chosen)) {
                 T alt = best(all, chosen);
                 if (alt != null) {
-                    Log.i(TAG, "rank: " + chosen.id + " '" + chosen.label + "' is SDH, using " + alt.id + " '" + alt.label + "'");
+                    Log.i(TAG, "rank: " + safeId(chosen.id) + " '" + chosen.label + "' is SDH, using " + safeId(alt.id) + " '" + alt.label + "'");
+                    chosen = alt;
+                    out = alt.raw;
+                }
+            } else if (chosen.bitmap && kind(chosen) == SdhLabels.KIND_FULL) {
+                T alt = best(all, chosen);
+                if (alt != null && !alt.bitmap) {
+                    Log.i(TAG, "rank: " + safeId(chosen.id) + " '" + chosen.label + "' is bitmap, using " + safeId(alt.id) + " '" + alt.label + "'");
                     chosen = alt;
                     out = alt.raw;
                 }
             }
+            curTextId = chosen.id;
+            curLang = SdhLabels.normLang(chosen.lang);
+            cleanActive = computeCleanActive(all, chosen);
             if (chosen.url != null && !VERDICTS.containsKey(chosen.url)) check(chosen, all);
             return out;
         } catch (Throwable error) {
@@ -108,20 +140,38 @@ public final class SdhPort {
         }
     }
 
-    /** Best same-language, non-SDH, full-dialogue track in list order, never [avoid] itself. */
+    /** Best same-language, non-SDH, full-dialogue track in list order, never [avoid] itself. Text beats bitmap. */
     static T best(List<T> all, T avoid) {
         String lang = SdhLabels.normLang(avoid.lang);
+        T bitmapFallback = null;
         for (T t : all) {
             if (!t.text || t == avoid || (t.id != null && t.id.equals(avoid.id))) continue;
             if (!lang.equals(SdhLabels.normLang(t.lang))) continue;
             if (isSdh(t) || kind(t) != SdhLabels.KIND_FULL) continue;
-            return t;
+            if (!t.bitmap) return t;
+            if (bitmapFallback == null) bitmapFallback = t;
         }
-        return null;
+        return bitmapFallback;
+    }
+
+    /** Every English track is cleaned, whatever its label, its score or the tracks beside it. */
+    static boolean computeCleanActive(List<T> all, T chosen) {
+        return chosen != null && !chosen.bitmap && "en".equals(SdhLabels.normLang(chosen.lang));
     }
 
     static boolean isSdh(T t) {
         return (t.url != null && Boolean.TRUE.equals(VERDICTS.get(t.url))) || kind(t) == SdhLabels.KIND_SDH;
+    }
+
+    /**
+     * Log-safe id: a track id or score URL can carry the addon address (an http(s) id is an addon),
+     * so URL-like values reach logcat as "[url]". Plain ids pass through unchanged.
+     */
+    static String safeId(String id) {
+        if (id == null) return "";
+        String t = id.trim();
+        if (t.regionMatches(true, 0, "http", 0, 4) || t.contains("://")) return "[url]";
+        return id;
     }
 
     /** Label kind. The bare token "hi" is not SDH on a Hindi track or when the label is just the language code. */
@@ -142,10 +192,16 @@ public final class SdhPort {
     // ---- layer 2: addon content check -----------------------------------------------------
 
     private static void check(final T t, final List<T> all) {
+        check(t, all, true);
+    }
+
+    private static void check(final T t, final List<T> all, final boolean allowSwitch) {
         final String url = t.url;
         final int gen = generation;
+        final String trackId = t.id;
+        final String startVid = OneAheadTrigger.currentPlayVid();
         VERDICTS.put(url, Boolean.FALSE); // in flight counts as clean; replaced by the verdict
-        NET.execute(new Runnable() {
+        Net.VALUE.execute(new Runnable() {
             @Override
             public void run() {
                 boolean sdh = false;
@@ -157,23 +213,36 @@ public final class SdhPort {
                         List<String> cues = SdhLabels.parseSubtitleFile(url, body);
                         if (cues.size() > 200) cues = cues.subList(0, 200);
                         double score = SdhLabels.scoreCues(cues);
-                        Log.i(TAG, "addon score " + url + " = " + score + " over " + cues.size() + " cues");
+                        Log.i(TAG, "addon score " + safeId(url) + " = " + score + " over " + cues.size() + " cues");
                         sdh = score >= SdhLabels.SDH_THRESHOLD;
+                        if (!sdh && kind(t) == SdhLabels.KIND_FULL && gen == generation
+                                && startVid != null && !startVid.isEmpty()
+                                && trackId != null && trackId.equals(curTextId)) {
+                            try {
+                                if (startVid.equals(OneAheadTrigger.currentPlayVid())
+                                        && gen == generation && trackId.equals(curTextId)) {
+                                    SubCues.noteTrack(startVid, body, true);
+                                    Log.i(TAG, SubCues.gapShadowLine(startVid, 0.0, 0.0));
+                                    String rs = SubCues.recapShadowLineIfIntroKnown(startVid);
+                                    if (rs != null) Log.i(TAG, rs);
+                                }
+                            } catch (Throwable ignored) { }
+                        }
                     }
                 } catch (Throwable error) {
-                    Log.w(TAG, "addon fetch failed", error);
+                    Log.w(TAG, "addon fetch failed " + safeId(url) + ": " + error.getClass().getSimpleName());
                 }
                 if (!fetched) {
                     VERDICTS.remove(url); // network failure: retry on the next selection
                     return;
                 }
                 final boolean verdict = sdh;
-                MAIN.post(new Runnable() {
+                Main.VALUE.post(new Runnable() {
                     @Override
                     public void run() {
                         try {
                             VERDICTS.put(url, Boolean.valueOf(verdict));
-                            if (verdict) onSdhVerdict(t, all, gen);
+                            if (verdict) onSdhVerdict(t, all, gen, allowSwitch);
                         } catch (Throwable error) {
                             Log.w(TAG, "verdict failed", error);
                         }
@@ -184,19 +253,35 @@ public final class SdhPort {
     }
 
     private static void onSdhVerdict(T t, List<T> all, int gen) {
-        if (gen != generation || t.id == null || !t.id.equals(curTextId) || switches >= MAX_SWITCHES) return;
+        onSdhVerdict(t, all, gen, true);
+    }
+
+    private static void onSdhVerdict(T t, List<T> all, int gen, boolean allowSwitch) {
+        if (gen != generation || t.id == null || !t.id.equals(curTextId)) return;
+        if (!allowSwitch || switches >= MAX_SWITCHES || all == null) {
+            cleanActive = computeCleanActive(all, t);
+            return;
+        }
         T alt = best(all, t);
-        if (alt == null) return; // nothing better: the cue cleaner covers it
+        if (alt == null) {
+            cleanActive = computeCleanActive(all, t);
+            return; // nothing better: the cue cleaner covers it
+        }
         Object p = player.get();
         String method = cfgValue("setTrack");
-        if (p == null || method == null) return;
+        if (p == null || method == null) {
+            cleanActive = computeCleanActive(all, t);
+            return;
+        }
         try {
             Method m = p.getClass().getMethod(method, alt.raw.getClass());
             switches++;
-            Log.i(TAG, "addon is SDH, switching to " + alt.id + " '" + alt.label + "'");
+            Log.i(TAG, "addon is SDH, switching to " + safeId(alt.id) + " '" + alt.label + "'");
             m.invoke(p, alt.raw);
-            if (alt.url != null && !VERDICTS.containsKey(alt.url)) check(alt, all);
+            cleanActive = computeCleanActive(all, alt);
+            if (alt.url != null && !VERDICTS.containsKey(alt.url)) check(alt, all, true);
         } catch (Throwable error) {
+            cleanActive = computeCleanActive(all, t);
             Log.w(TAG, "switch failed", error);
         }
     }
@@ -210,16 +295,21 @@ public final class SdhPort {
                 generation++;
                 curTextId = null;
                 curLang = "";
+                cleanActive = false;
+                SdhClean.end();
             }
             if (track == null) {
                 curTextId = null; // setTrack(null) turns text off
                 curLang = "";
+                cleanActive = false;
+                SdhClean.end();
                 return;
             }
             T t = read(track);
             if (t == null || !t.text) return;
             curTextId = t.id;
             curLang = SdhLabels.normLang(t.lang);
+            cleanActive = computeCleanActive(null, t);
         } catch (Throwable error) {
             Log.w(TAG, "setTrack hook failed", error);
         }
@@ -235,26 +325,46 @@ public final class SdhPort {
         Method build;
     }
 
-    /** SubtitleView.setCues(List) hook: English cues lose sound notes; cues left empty are dropped. */
+    /** SubtitleView.setCues(List) hook: English cues lose sound notes and speaker names; emptied cues are dropped. */
     public static List cleanCues(List cues) {
         try {
-            if (cues == null || cues.isEmpty() || !"en".equals(curLang)) return cues;
+            if (cues == null || cues.isEmpty()) {
+                SdhClean.gap();
+                return cues;
+            }
             Context app = app();
-            if (app != null && !SdhPrefs.isCleanEnabled(app)) return cues;
+            if (!"en".equals(curLang) || !cleanActive || app != null && !SdhPrefs.isCleanEnabled(app)) {
+                SdhClean.end();
+                return cues;
+            }
+            String id = curTextId == null ? "" : curTextId;
+            SdhClean.begin(id.contains("://") ? SdhLabels.redactUrl(id) : id, OneAheadTrigger.currentPlayVid());
             List<Object> out = new ArrayList<Object>(cues.size());
+            String[] came = new String[cues.size()];
+            String[] shown = new String[cues.size()];
             boolean changed = false;
+            int at = -1;
             for (Object item : cues) {
+                at++;
                 CueShape shape = item == null ? null : shapeOf(item.getClass());
                 CharSequence text = shape == null ? null : (CharSequence) shape.text.get(item);
-                if (text == null || !SdhLabels.isSoundCue(text.toString())) {
+                if (text == null) {
                     out.add(item);
                     continue;
                 }
-                String cleaned = SdhLabels.cleanCueText(text.toString());
+                String raw = text.toString();
+                String cleaned = SdhClean.clean(raw);
+                came[at] = raw;
+                shown[at] = cleaned;
+                if (cleaned == raw) {
+                    out.add(item);
+                    continue;
+                }
                 changed = true;
                 if (cleaned == null) continue;
                 out.add(rebuild(shape, item, cleaned));
             }
+            SdhClean.frame(came, shown, System.nanoTime() / 1000000L);
             return changed ? out : cues;
         } catch (Throwable error) {
             return cues;
@@ -328,10 +438,7 @@ public final class SdhPort {
             java.lang.reflect.Method set = mpv.getClass().getMethod("setOptionString", String.class, String.class);
             Object code = set.invoke(mpv, "sub-filter-sdh", "yes");
             Log.i(TAG, "mpv sub-filter-sdh=yes -> " + code);
-            // Run 4: "(sighs) Fine, go on." kept its "(sighs)" with the plain filter. The option exists in
-            // the bundled libmpv of every supported build (strings: sub-filter / sdh-harder).
-            Object harder = set.invoke(mpv, "sub-filter-sdh-harder", "yes");
-            Log.i(TAG, "mpv sub-filter-sdh-harder=yes -> " + harder);
+            // OP-16: keep non-SDH brackets intact; plain sub-filter-sdh=yes only.
         } catch (Throwable error) {
             Log.w(TAG, "mpv option failed", error);
         }
@@ -398,6 +505,9 @@ public final class SdhPort {
             Object uri = get(track, "uri");
             String url = uri == null ? null : uri.toString();
             t.url = url != null && url.toLowerCase(java.util.Locale.US).startsWith("http") ? url : null;
+            // Optional patch-supplied mime/codec field; absent on current builds (get returns null -> text).
+            Object mime = get(track, "mime");
+            t.bitmap = SdhLabels.isBitmapMime(mime == null ? null : String.valueOf(mime));
             return t;
         } catch (Throwable error) {
             return null;

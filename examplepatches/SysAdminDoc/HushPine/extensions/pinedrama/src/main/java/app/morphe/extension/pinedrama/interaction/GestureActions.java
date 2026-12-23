@@ -954,8 +954,8 @@ public final class GestureActions {
      * Whether PineDrama's main pager is on its feed page, the one a left swipe leaves for the
      * creator's profile. The profile is the pager's last page and the feed the one before it, the
      * way TikTok lays it out (a side panel, the feed and the profile on the home pager, and two
-     * pages for a video opened on its own). PineDrama's page count on 48.3.3 is still owed a
-     * look on a phone. Unreadable reads as not the feed.
+     * pages for a video opened on its own). On 48.3.3 both pagers count that way (S22, 2026-12-22).
+     * Unreadable reads as not the feed.
      */
     static boolean onFeedPage(Object pager) {
         int page = currentPage(pager);

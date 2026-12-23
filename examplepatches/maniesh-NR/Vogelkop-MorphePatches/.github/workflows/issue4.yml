@@ -1,0 +1,201 @@
+name: Opera 103 and 105 external downloads on Android 16
+on:
+  push:
+    branches: ['fix/android16-and-downloads']
+    paths: ['.github/workflows/issue4.yml', 'patches/**', 'tools/DownloadSmoke.java']
+permissions:
+  contents: read
+  packages: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile isolated Android fixture
+        run: |
+          set -euo pipefail
+          bash tools/build_downloads.sh
+          python3 tools/check_startup_superclass.py
+          bash tools/build_download_smoke.sh "$GITHUB_WORKSPACE/smoke.apk"
+          # Route only the second manager to our own receiver in a disposable test build.
+          src=extensions/downloads/src/app/template/extension/downloads
+          sed -i 's/"idm.internet.download.manager"/"app.template.extension.downloads"/' "$src/DownloadPolicy.java" tools/DownloadPolicyTest.java
+          bash tools/build_downloads.sh
+          cp patches/src/main/resources/extensions/downloads.mpe receiver-test.mpe
+      - uses: actions/upload-artifact@v6
+        with:
+          name: smoke
+          path: |
+            smoke.apk
+            receiver-test.mpe
+          retention-days: 1
+  android:
+    needs: smoke
+    if: success()
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: '103'
+            file: Opera_103_3_5234_91185_Generic_Opera_arm8_LZMA.apk
+            digest: 067c45b8c0a09bca50643210571d2afa51269a1efd483d8cb64c577d984ceb64
+          - version: '105'
+            file: Opera_105_1_5290_92006_Generic_Opera_arm8_LZMA.apk
+            digest: 38188323e0988d9a683eb1d88e5b67353513dfeaf98f3285c1021d70d7d89369
+    env:
+      OPERA_VERSION: ${{ matrix.version }}
+      OPERA_FILE: ${{ matrix.file }}
+      OPERA_DIGEST: ${{ matrix.digest }}
+    timeout-minutes: 24
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        if: needs.smoke.result == 'success'
+        with:
+          name: smoke
+          path: inputs
+      - name: Boot isolated Android 16 and exercise the download extension
+        run: |
+          set -eu
+          mkdir results
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          uname -m
+          lscpu | head -15
+          sudo modprobe binder_linux devices=binder,hwbinder,vndbinder
+          grep binder /proc/filesystems
+          docker pull redroid/redroid:16.0.0_64only-latest
+          docker image inspect redroid/redroid:16.0.0_64only-latest --format '{{.Architecture}} {{index .RepoDigests 0}}'
+          sudo apt-get update -qq
+          sudo apt-get install -y adb apksigner zipalign aapt > /dev/null
+          uname -r
+          if ! test -c /dev/ashmem; then
+            test -e "/lib/modules/$(uname -r)/build/Makefile" || sudo apt-get install -y linux-headers-$(uname -r)
+            git init driver
+            git -C driver fetch --depth=1 https://github.com/remote-android/redroid-modules.git refs/pull/23/head
+            test "$(git -C driver rev-parse FETCH_HEAD)" = 1ec533fa82ecb2d34a45141a10fbc7b4d80c1d7a
+            git -C driver checkout FETCH_HEAD -- ashmem
+            (cd driver/ashmem && make -j2)
+            sudo insmod driver/ashmem/ashmem_linux.ko
+          fi
+          test -c /dev/ashmem
+          docker network create --internal lab
+          docker run --privileged --network lab --name android -d redroid/redroid:16.0.0_64only-latest androidboot.redroid_gpu_mode=guest androidboot.use_memfd=false androidboot.redroid_width=720 androidboot.redroid_height=1280
+          addr="$(docker inspect --format '{{.NetworkSettings.Networks.lab.IPAddress}}' android):5555"
+          for i in $(seq 1 36); do
+            adb connect "$addr" || true
+            if [ "$(adb -s "$addr" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then
+              adb -s "$addr" shell getprop ro.product.cpu.abilist
+              adb -s "$addr" shell getprop ro.build.version.release
+              break
+            fi
+            sleep 4
+          done
+          export ANDROID_SERIAL="$addr"
+          adb shell getprop >results/boot.txt || true
+          adb logcat -b all -d |tail -4000 >results/android.txt || true
+          adb logcat -b crash -d | tail -40
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb shell uname -m | tr -d '\r')" = aarch64
+          adb shell getprop ro.product.cpu.abilist32
+          test "$(adb shell getprop ro.build.version.sdk |tr -d '\r')" = 36
+          if test -e inputs/smoke.apk; then
+            adb install inputs/smoke.apk
+            adb shell am start -W -n app.template.extension.downloads/.DownloadSmoke
+            sleep 2
+            adb logcat -d -s VogelkopTest AndroidRuntime > results/download-test.txt
+            cat results/download-test.txt
+            grep -q "PASS two managers" results/download-test.txt
+          fi
+      - name: Fetch pinned Opera ARM64 input and prepare launch checks
+        run: |
+          set -euo pipefail
+          mkdir -p inputs
+          f="$OPERA_FILE"
+          for host in get.opera.com/ftp ftp.opera.com; do
+            curl -fLsS --proto '=https' --max-time 180 "https://$host/pub/opera/android/${OPERA_VERSION}00/$f" -o inputs/stock.apk && break
+          done
+          echo "$OPERA_DIGEST  inputs/stock.apk" | sha256sum -c -
+          cat > "$RUNNER_TEMP/launch" <<'SH'
+          #!/bin/bash
+          set -eu
+          id=$1
+          pkg=com.opera.browser
+          adb install "inputs/$id.apk"
+          adb logcat -c
+          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$pkg" || true
+          sleep 16
+          adb shell uiautomator dump /data/local/tmp/ui.xml || true
+          adb shell cat /data/local/tmp/ui.xml > "results/$id.xml" || true
+          python3 -c 'import re,sys;print(sys.argv[1], re.findall(r"(?:text|content-desc)=\"([^\"]+)\"",open("results/"+sys.argv[1]+".xml").read())[:25])' "$id"
+          sleep 5
+          adb shell pidof "$pkg" || echo "No process after launch"
+          adb shell dumpsys activity activities |grep -E 'mResumedActivity|topResumedActivity' |head -2 || true
+          adb logcat -b crash -d | grep -E 'com.opera.browser|Exception|Error|Caused by|Abort message|libopera.so' |cut -c1-260|head -24 || true
+          adb logcat -d |grep -E 'VogelkopDiag|VerifyError|Force finishing activity com.opera.browser' |cut -c1-195|tail -15 || true
+          adb shell pidof "$pkg" > "results/$id.pid" || true
+          if [ "$id" = dm ]; then
+            rc=0
+            python3 tools/test_download_sheet.py || rc=$?
+            adb logcat -b crash -d | grep -A25 -E 'FATAL EXCEPTION|Abort message|com.opera.browser' |cut -c1-245 | tail -75 || true
+            adb logcat -d | grep -E 'FATAL|VerifyError|VogelkopDiag|ActivityTaskManager.*(Finishing|finish|Force)|AndroidRuntime|Fatal signal'|cut -c1-215|tail -34 || true
+            adb shell ls -l /sdcard/Download/ || true
+            adb logcat -d |grep -E 'probe[0123]|VogelkopReceive|ActivityNotFoundException' |cut -c1-215|tail -20 || true
+            test "$rc" = 0
+          fi
+          adb uninstall "$pkg"
+          SH
+          test -s inputs/stock.apk
+      - name: Verify Opera fallback and saved external handoff
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="${JAVA_HOME_21_ARM64:-$JAVA_HOME}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          base=$PWD
+          keytool -genkeypair -alias isolated-test -keystore "$RUNNER_TEMP/test.jks" -storepass test-only -keypass test-only -dname 'CN=Disposable CI Test' -keyalg RSA -keysize 2048 -validity 1
+          names='Disable Acceptable Ads whitelist|Disable ad modules|Disable analytics & tracking|Hide broken installation dialog|Ignore browser boot failures|Remove ad & tracking permissions|Remove sponsored Speed Dial|Spoof app signature|Startup diagnostics'
+          python3 tools/check_startup_superclass.py
+          if [ "$OPERA_VERSION" = 105 ]; then
+            # Isolate the experimental save-sheet layout from 103-only patches.
+            names=''
+          fi
+          cp inputs/receiver-test.mpe patches/src/main/resources/extensions/downloads.mpe
+          ./gradlew patchTestApk "-PtestApk=$base/inputs/stock.apk" -PtestPackage=com.opera.browser "-PtestPatchNames=${names:+$names|}External download manager" "-PtestOut=$RUNNER_TEMP/dm.apk"
+          zipalign -f -p 4 "$RUNNER_TEMP/dm.apk" "$RUNNER_TEMP/dm-aligned.apk"
+          apksigner sign --v4-signing-enabled false --ks "$RUNNER_TEMP/test.jks" --ks-pass pass:test-only --out inputs/dm.apk "$RUNNER_TEMP/dm-aligned.apk"
+          if [ "$OPERA_VERSION" = 103 ]; then python3 tools/check_startup_superclass.py inputs/dm.apk; fi
+          python3 tools/check_download_hooks.py inputs/dm.apk
+          cat > "$RUNNER_TEMP/proxy.py" <<'PY'
+          import io,zipfile
+          from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+          class TestFiles(BaseHTTPRequestHandler):
+              def log_message(self,*args): pass
+              def do_CONNECT(self): self.send_error(403)
+              def do_GET(self):
+                  if self.path not in ('http://files.example.org/probe0.zip','http://files.example.org/probe1.zip','http://files.example.org/probe2.zip','http://files.example.org/probe3.zip'):
+                      self.send_error(403)
+                      return
+                  print('serving',self.path,flush=True)
+                  b=io.BytesIO()
+                  with zipfile.ZipFile(b,'w') as z: z.writestr('demo.txt','local fixture')
+                  self.send_response(200)
+                  self.send_header('Content-Type','application/zip')
+                  self.send_header('Content-Disposition','attachment; filename="'+self.path.split('/')[-1]+'"')
+                  self.send_header('Content-Length',str(len(b.getvalue())))
+                  self.end_headers()
+                  self.wfile.write(b.getvalue())
+          ThreadingHTTPServer(('127.0.0.1',8777),TestFiles).serve_forever()
+          PY
+          python3 "$RUNNER_TEMP/proxy.py" &
+          adb reverse tcp:8777 tcp:8777
+          adb shell settings put global http_proxy 127.0.0.1:8777
+          bash "$RUNNER_TEMP/launch" dm
+          test -s results/dm.pid
+      - if: always()
+        run: docker rm -f android || true

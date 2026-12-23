@@ -18,11 +18,13 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -36,7 +38,10 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * "Avoid stitched ads". Measured on Twitch's servers: an ad break the server stitches into a live stream
  * reaches every full-quality playlist session open when it starts, and a session opened during the
  * break gets ads of its own within seconds. Sessions of Twitch's own "picture-by-picture" player type
- * (Android, 360p at most), which the app shows in a small window during breaks, get neither.
+ * (Android, 360p at most), which the app shows in a small window during breaks, got neither when this was
+ * written. In December 2026, signed out, Twitch stitched the same break into them, for as long as into the
+ * stream itself, so in most breaks this finds nothing to switch to and the break plays. No other player type
+ * helps: 16 pairs of type and platform on 8 channels all started with the ads that the app's own type got.
  * <p>
  * Every Twitch player is an IVS player, and IVS fetches playlists through its own Java HTTP client.
  * Usher (master) playlists are read on the way, to know each media playlist's stream and rendition.
@@ -125,6 +130,7 @@ public final class TwitchBackupStream {
         volatile long retryAfter;
         long freshAfter;
         int mainFailures;
+        final Timeline timeline = new Timeline();
 
         Stream(String masterUrl, String channel, Map<String, Rendition> renditions) {
             this.masterUrl = masterUrl;
@@ -141,18 +147,62 @@ public final class TwitchBackupStream {
         final Rendition rendition;
         long servedFirst = -1;
         long servedLast = -1;
-        Source lastSource;
         /** Last accepted body, used when an interleaved response belongs to a retired source. */
         volatile String lastPlaylist;
         /** Requests sent to a backup since one was answered. */
         int unanswered;
-        /** Discontinuities in the player's timeline, independent of either session's counters. */
-        long discontinuityBase = -1;
-        final List<Long> discontinuities = new ArrayList<>();
 
         Media(Stream stream, Rendition rendition) {
             this.stream = stream;
             this.rendition = rendition;
+        }
+
+        void served(Timeline line, Playlist playlist) {
+            servedFirst = Math.max(servedFirst, playlist.firstSeq);
+            servedLast = Math.max(servedLast, playlist.lastSeq());
+            lastPlaylist = playlist.text();
+            line.last = Math.max(line.last, servedLast);
+            line.playlist = lastPlaylist;
+        }
+    }
+
+    /**
+     * What a stream's player was served, whichever quality it asked for. Twitch numbers a session's qualities alike,
+     * so a quality the player only now changes to continues here: ads it already got past are old for it too, and
+     * its discontinuities count like those of the quality before.
+     */
+    static final class Timeline {
+        /** The last segment listed to the player. */
+        long last = -1;
+        Source source;
+        String playlist;
+        /** Discontinuities before the first of {@link #discontinuities}, or -1 while Twitch's own count is served. */
+        long discontinuityBase = -1;
+        final List<Long> discontinuities = new ArrayList<>();
+        /** Segments that tell the app the stream plays, after each change of session. */
+        final List<Long> live = new ArrayList<>();
+
+        /** The player goes on with another session after the last segment it was served. */
+        void changed() {
+            if (!discontinuities.contains(last + 1)) discontinuities.add(last + 1);
+            live.clear();
+            // The app shows an ad until it reads a cue that says the stream is back. The session that has that cue
+            // may have put it on a segment the player got from the other one. Twice, because a segment that was
+            // announced ahead can already be loaded without it; a second cue changes nothing.
+            live.add(last + 1);
+            live.add(last + 3);
+        }
+
+        /** The discontinuities before segment {@code seq}. Forgets those far behind the player. */
+        long discontinuitiesBefore(long seq) {
+            for (int i = discontinuities.size() - 1; i >= 0; i--) {
+                if (discontinuities.get(i) >= last - 1000) continue;
+                discontinuities.remove(i);
+                discontinuityBase++;
+            }
+            long count = discontinuityBase;
+            for (long boundary : discontinuities) if (boundary < seq) count++;
+            return count;
         }
     }
 
@@ -199,7 +249,9 @@ public final class TwitchBackupStream {
             synchronized (stream) {
                 if (!handled(stream)) return url;
                 Source current = stream.current;
-                if (current.backup && ++known.unanswered > MAIN_FAILURES) {
+                // Sound only has no place in a session without it, so the break plays then.
+                boolean missing = current.backup && match(current.renditions, known.rendition) == null;
+                if (current.backup && (++known.unanswered > MAIN_FAILURES || missing)) {
                     stream.current = stream.main;
                     stream.generation++;
                     // The break plays from here on: Mute live ads has to take its cues again at once, not after
@@ -207,7 +259,8 @@ public final class TwitchBackupStream {
                     TwitchBackupState.changed(stream.channel, false);
                     stream.retryAfter = TwitchRequest.now() + RETRY_MS;
                     current = stream.current;
-                    Logger.d("ads: picture-by-picture stream of " + stream.channel + " not answering, the break plays");
+                    Logger.d("ads: picture-by-picture stream of " + stream.channel
+                            + (missing ? " has no such quality" : " not answering") + ", the break plays");
                 }
                 Rendition target = match(current.renditions, known.rendition);
                 if (target == null) return url;
@@ -251,11 +304,19 @@ public final class TwitchBackupStream {
         final boolean isMaster = master;
         final Stream requestStream = known == null ? null : known.stream;
         long deadline = TwitchRequest.now() + BUDGET_MS;
+        AtomicBoolean taken = new AtomicBoolean();
         byte[] body = TwitchRequest.run(deadline,
-                () -> handled(requestStream) && !cancelled(request), () -> read(consumer));
+                () -> handled(requestStream) && !cancelled(request),
+                () -> taken.compareAndSet(false, true) ? read(consumer) : null);
         if (body == null) {
+            if (cancelled(request)) return true;
+            // Every worker is busy, so nothing read the body: the player reads it itself, if it is what it would get.
+            if (taken.compareAndSet(false, true) && (isMaster || unchanged(known.stream, source))) {
+                Logger.d("ads: no worker free, " + (isMaster ? "stream not watched" : "playlist passed unread"));
+                return false;
+            }
             // The consumer was taken over: an expired read must still answer the player, or it waits.
-            if (!cancelled(request)) fail(request, callback, new IOException("Lurk: playlist read expired or unavailable"));
+            fail(request, callback, new IOException("Lurk: playlist read expired or unavailable"));
             return true;
         }
         AtomicBoolean unavailable = new AtomicBoolean();
@@ -292,13 +353,11 @@ public final class TwitchBackupStream {
         }
         if (out == null) {
             // A failed/expired switch must retain the existing ad fallback once the body is read.
-            // Never replay an in-flight body belonging to a source that another rendition retired.
-            Source answered = source == null && known != null ? known.stream.own : source;
-            if (known == null || answered == known.stream.current) {
+            // Never replay an in-flight body belonging to a source that another rendition retired, nor
+            // one of a session numbered unlike what the player has: it would jump, or wait for minutes.
+            if (known != null && !known.stream.current.backup) known.stream.retryAfter = TwitchRequest.now() + RETRY_MS;
+            if (known == null || unchanged(known.stream, source)) {
                 out = body;
-                if (known != null && !answered.backup) {
-                    known.stream.retryAfter = TwitchRequest.now() + RETRY_MS;
-                }
             } else {
                 String accepted = known.lastPlaylist;
                 if (accepted == null) {
@@ -314,6 +373,14 @@ public final class TwitchBackupStream {
         }
         deliver(request, callback, out);
         return true;
+    }
+
+    /** Whether the player still has its own session as Twitch wrote it, and [source] (null: not recorded) is that one. */
+    private static boolean unchanged(Stream stream, Source source) {
+        synchronized (stream) {
+            return stream.current == stream.own && (source == null || source == stream.own)
+                    && stream.timeline.discontinuityBase < 0;
+        }
     }
 
     private static boolean cancelled(Object request) {
@@ -439,7 +506,7 @@ public final class TwitchBackupStream {
                 current = stream.current;
                 generation = stream.generation;
                 if (source == current && source.backup) known.unanswered = 0;
-                if (source == current && !source.backup && !playlist.hasAdAfter(known.servedLast - source.offset)) {
+                if (source == current && !source.backup && !playlist.hasAdAfter(stream.timeline.last - source.offset)) {
                     return serve(known, playlist, source);
                 }
                 // Switched off, a changed stream is still served, but no new break starts.
@@ -530,7 +597,7 @@ public final class TwitchBackupStream {
                                Playlist main, Playlist served, boolean lost, long now) {
         long deadline = now + BUDGET_MS;
         Source resumed = main == null ? null
-                : resume(mainSource.renditions, mainSource.masterUrl, main, served, known.servedLast);
+                : resume(mainSource.renditions, mainSource.masterUrl, main, served, stream.timeline.last);
         synchronized (stream) {
             if (!current(stream, backup, generation)) return null;
             if (main == null) stream.mainFailures++;
@@ -550,7 +617,7 @@ public final class TwitchBackupStream {
         Playlist fresh = Playlist.parse(text);
         if (fresh.hasAdAfter(Long.MIN_VALUE)) return null;
         Logger.d("ads: new full-quality session for " + stream.channel);
-        return resume(renditions, masterUrl, fresh, served, known.servedLast);
+        return resume(renditions, masterUrl, fresh, served, stream.timeline.last);
     }
 
     /**
@@ -591,42 +658,30 @@ public final class TwitchBackupStream {
         if (playlist.lastSeq() + source.offset < known.servedLast && known.lastPlaylist != null) {
             return known.lastPlaylist;
         }
-        if (known.lastSource != null && known.lastSource != source && known.servedLast >= 0
-                && !known.discontinuities.contains(known.servedLast + 1)) {
-            known.discontinuities.add(known.servedLast + 1);
-        }
-        known.lastSource = source;
+        Timeline line = known.stream.timeline;
+        if (line.source != null && line.source != source && line.last >= 0) line.changed();
+        line.source = source;
         if (source.backup) TwitchBackupState.servedBackup(known.stream.channel);
-        if (source == known.stream.own && known.discontinuityBase < 0 && known.discontinuities.isEmpty()
+        if (source == known.stream.own && line.discontinuityBase < 0 && line.discontinuities.isEmpty()
                 && playlist.firstSeq >= known.servedFirst) {
-            known.servedFirst = Math.max(known.servedFirst, playlist.firstSeq);
-            known.servedLast = Math.max(known.servedLast, playlist.lastSeq());
-            known.lastPlaylist = playlist.text();
+            known.served(line, playlist);
             return null;
         }
         Playlist out = playlist.renumbered(source.offset).trimmedBelow(Math.max(0, known.servedFirst));
         // Only suppress stale cues. If a later break has to play, Mute live ads needs its cue.
-        if (!source.backup && source != known.stream.own && !out.hasAdAfter(known.servedLast)) {
-            out = out.withoutAdCues();
-        }
+        if (source != known.stream.own && !out.hasAdAfter(line.last)) out = out.withoutAdCues();
         // Seed from the last unmodified playlist once. A switch can land on a native marker,
         // so count boundaries by media sequence, never once per source (RFC 8216 section 6.2.2).
-        if (known.discontinuityBase < 0) {
-            Playlist previous = known.lastPlaylist == null ? out : Playlist.parse(known.lastPlaylist);
-            known.discontinuityBase = previous.discontinuitySequence();
-            previous.rememberDiscontinuities(known.discontinuities, -1);
+        if (line.discontinuityBase < 0) {
+            Playlist previous = line.playlist == null ? out : Playlist.parse(line.playlist);
+            line.discontinuityBase = previous.discontinuitySequence();
+            previous.rememberDiscontinuities(line.discontinuities, -1);
         }
-        out.rememberDiscontinuities(known.discontinuities, known.servedLast);
-        for (int i = known.discontinuities.size() - 1; i >= 0; i--) {
-            if (known.discontinuities.get(i) < out.firstSeq) {
-                known.discontinuities.remove(i);
-                known.discontinuityBase++;
-            }
-        }
-        out.applyDiscontinuities(known.discontinuities, known.discontinuityBase);
-        known.servedFirst = Math.max(known.servedFirst, out.firstSeq);
-        known.servedLast = Math.max(known.servedLast, out.lastSeq());
-        known.lastPlaylist = out.text();
+        out.rememberDiscontinuities(line.discontinuities, line.last);
+        out.applyDiscontinuities(line.discontinuities, line.discontinuitiesBefore(out.firstSeq));
+        out.applyLiveCues(line.live);
+        out.applyToAnnounced(line.discontinuities, line.live);
+        known.served(line, out);
         return known.lastPlaylist;
     }
 
@@ -651,10 +706,11 @@ public final class TwitchBackupStream {
             if (text == null) continue;
             Playlist playlist = Playlist.parse(text);
             if (playlist.segments.isEmpty() || playlist.hasAdAfter(Long.MIN_VALUE)) {
+                // Asked again at once, Twitch answers the same, and the player waits for its playlist meanwhile.
                 Logger.d("ads: the picture-by-picture stream of " + stream.channel + " has ads too");
-                continue;
+                return null;
             }
-            return new Source(renditions, align(served, playlist, known.servedLast), playlist, true, masterUrl);
+            return new Source(renditions, align(served, playlist, stream.timeline.last), playlist, true, masterUrl);
         }
         return null;
     }
@@ -754,6 +810,11 @@ public final class TwitchBackupStream {
             this.pdt = pdt;
             this.ad = ad;
         }
+
+        boolean has(String tag) {
+            for (String each : tags) if (each.startsWith(tag)) return true;
+            return false;
+        }
     }
 
     /** A Twitch HLS media playlist: header, segments with the tags before each, trailing tags (prefetch). */
@@ -835,13 +896,42 @@ public final class TwitchBackupStream {
             // A mid-roll can be announced at the live edge before its first media URI. By the
             // next poll IVS may already have prefetched it. Ignore stale windows and quartiles.
             if (lastSeq() >= seq) {
-                for (String tag : trailer) {
-                    if (tag.startsWith("#EXT-X-DATERANGE:") && "twitch-stitched-ad".equals(attribute(tag, "CLASS"))) {
-                        return true;
+                for (String tag : trailer) if (stitchedAd(tag)) return true;
+                // Or with the last of the stream's segments, by its time.
+                long end = end();
+                if (end == NO_TIME) return false;
+                for (Segment segment : segments) {
+                    for (String tag : segment.tags) {
+                        if (stitchedAd(tag) && time(attribute(tag, "START-DATE")) >= end - 500) return true;
                     }
                 }
             }
             return false;
+        }
+
+        private static boolean stitchedAd(String tag) {
+            return tag.startsWith("#EXT-X-DATERANGE:") && "twitch-stitched-ad".equals(attribute(tag, "CLASS"));
+        }
+
+        /** When the last segment ends, or NO_TIME. */
+        private long end() {
+            if (segments.isEmpty()) return NO_TIME;
+            Segment last = segments.get(segments.size() - 1);
+            if (last.pdt == NO_TIME) return NO_TIME;
+            for (String tag : last.tags) {
+                if (!tag.startsWith("#EXTINF:")) continue;
+                int comma = tag.indexOf(',');
+                return last.pdt + (long) (1000 * number(tag.substring("#EXTINF:".length(), comma < 0 ? tag.length() : comma), 0));
+            }
+            return NO_TIME;
+        }
+
+        private static long time(String value) {
+            try {
+                return value == null ? NO_TIME : parseTime(value.trim());
+            } catch (RuntimeException e) {
+                return NO_TIME;
+            }
         }
 
         private Playlist copyHeader(long first, boolean liveSequence) {
@@ -865,7 +955,9 @@ public final class TwitchBackupStream {
 
         /**
          * Without the segments numbered below [seq], so the media sequence never goes back. Their
-         * playlist-wide date ranges (session, timestamp) move to the first segment kept.
+         * playlist-wide date ranges (session, timestamp) move to the first segment kept, and so do the
+         * initialization section and the key that still apply to it: without the first, no segment of a
+         * fragmented MP4 stream can be played.
          */
         Playlist trimmedBelow(long seq) {
             if (firstSeq >= seq) {
@@ -875,13 +967,21 @@ public final class TwitchBackupStream {
             if (segments.isEmpty() || lastSeq() < seq) out.trailer.clear();
             long sequence = discontinuitySequence();
             List<String> carried = new ArrayList<>();
+            String map = null, key = null;
             for (Segment s : segments) {
                 if (s.seq < seq) {
                     if (s.tags.contains(DISCONTINUITY)) sequence++;
-                    for (String tag : s.tags) if (tag.startsWith("#EXT-X-DATERANGE") && !adCue(tag)) carried.add(tag);
+                    for (String tag : s.tags) {
+                        if (tag.startsWith("#EXT-X-DATERANGE") && !adCue(tag)) carried.add(tag);
+                        if (tag.startsWith(MAP)) map = tag;
+                        if (tag.startsWith(KEY)) key = tag;
+                    }
                     continue;
                 }
                 List<String> tags = s.tags;
+                if (key != null && !s.has(KEY)) carried.add(key);
+                if (map != null && !s.has(MAP)) carried.add(map);
+                map = key = null;
                 if (!carried.isEmpty()) {
                     tags = new ArrayList<>(carried);
                     tags.addAll(s.tags);
@@ -905,6 +1005,8 @@ public final class TwitchBackupStream {
             return out;
         }
 
+        private static final String MAP = "#EXT-X-MAP:";
+        private static final String KEY = "#EXT-X-KEY:";
         private static final String DISCONTINUITY = "#EXT-X-DISCONTINUITY";
         private static final String SEQUENCE = DISCONTINUITY + "-SEQUENCE:";
 
@@ -953,6 +1055,48 @@ public final class TwitchBackupStream {
             }
         }
 
+        /** Puts Twitch's "the stream plays" cue on each segment of [marks] that is one of the stream's. */
+        void applyLiveCues(List<Long> marks) {
+            for (int i = 0; i < segments.size(); i++) {
+                Segment s = segments.get(i);
+                if (s.ad || s.pdt == NO_TIME || !marks.contains(s.seq)) continue;
+                List<String> tags = new ArrayList<>(s.tags);
+                tags.add(0, liveCue(s.seq, s.pdt));
+                segments.set(i, new Segment(tags, s.uri, s.seq, s.pdt, s.ad));
+            }
+        }
+
+        /** Its own ID, the same at each refresh: the player gives the app a cue once. */
+        private static String liveCue(long seq, long pdt) {
+            return "#EXT-X-DATERANGE:ID=\"source-" + seq + "-live\",CLASS=\"twitch-stream-source\",START-DATE=\""
+                    + formatTime(pdt) + "\",END-ON-NEXT=YES,X-TV-TWITCH-STREAM-SOURCE=\"live\"";
+        }
+
+        /**
+         * The same for the segments announced after the last one. The player loads those at once, with what stands
+         * before them here: tags they only get when they are listed as segments are too late for it.
+         */
+        void applyToAnnounced(List<Long> boundaries, List<Long> marks) {
+            long seq = lastSeq() + 1, time = end();
+            boolean boundary = false, ads = segments.isEmpty() || segments.get(segments.size() - 1).ad;
+            List<String> lines = new ArrayList<>();
+            for (String line : trailer) {
+                if (line.equals(DISCONTINUITY)) boundary = true;
+                else if (adCue(line)) ads = true;
+                else if (line.startsWith("#EXT-X-DATERANGE") && line.contains("CLASS=\"twitch-stream-source\"")) ads = false;
+                else if (line.startsWith("#EXT-X-TWITCH-PREFETCH:")) {
+                    if (!boundary && boundaries.contains(seq)) lines.add(DISCONTINUITY);
+                    if (!ads && time != NO_TIME && marks.contains(seq)) lines.add(liveCue(seq, time));
+                    boundary = false;
+                    seq++;
+                    if (time != NO_TIME) time += 2000;
+                }
+                lines.add(line);
+            }
+            trailer.clear();
+            trailer.addAll(lines);
+        }
+
         String text() {
             StringBuilder out = new StringBuilder();
             for (String line : header) out.append(line).append('\n');
@@ -972,6 +1116,12 @@ public final class TwitchBackupStream {
         } catch (ParseException e) {
             throw new IllegalArgumentException(value);
         }
+    }
+
+    static String formatTime(long ms) {
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return format.format(new Date(ms));
     }
 
     // IVS body plumbing ---------------------------------------------------------------------------

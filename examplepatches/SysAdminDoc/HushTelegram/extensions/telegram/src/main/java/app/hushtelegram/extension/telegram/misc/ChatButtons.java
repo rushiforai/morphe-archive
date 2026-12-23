@@ -309,7 +309,19 @@ public final class ChatButtons {
             float center = width - STOCK_CENTER;
             for (int i = 0; i < screen.getChildCount(); i++) {
                 View child = screen.getChildAt(i);
-                if (child == view || !isRound(child, width, barTop)) continue;
+                if (child == view) continue;
+                if (holdsRounds(child, width)) {
+                    // Centered on their column even while it's empty, so ours only moves up and down.
+                    ViewGroup rounds = (ViewGroup) child;
+                    float rise = topOfRounds(rounds, barTop);
+                    if (rise <= top) {
+                        top = rise;
+                        View first = rounds.getChildAt(0);
+                        center = rounds.getX() + (first == null ? rounds.getWidth() : first.getLeft() * 2 + first.getWidth()) / 2f;
+                    }
+                    continue;
+                }
+                if (!isRound(child, width, barTop)) continue;
                 if (child.getY() < top) {
                     top = child.getY();
                     center = child.getX() + child.getWidth() / 2f;
@@ -373,6 +385,33 @@ public final class ChatButtons {
                 if (Float.isNaN(childTop)) continue;
                 if (childTop + child.getHeight() < height - Dim.dp(2)) continue;
                 top = Math.min(top, childTop);
+            }
+            return top;
+        }
+
+        /**
+         * Whether [child] is the narrow column along the right edge that 13.4 keeps its round
+         * buttons in, stacked from its bottom up. It's there, and taller than any button, while none
+         * of them shows (#174).
+         */
+        private boolean holdsRounds(View child, int width) {
+            if (!(child instanceof ViewGroup) || child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0.01f) return false;
+            return child.getWidth() > 0 && child.getWidth() <= ROUND_MAX && child.getHeight() > ROUND_MAX
+                    && child.getX() + child.getWidth() >= width - ROUND_EDGE;
+        }
+
+        /**
+         * The top of the highest button showing in [rounds], or [barTop] with none. A button slides
+         * up from under the bar, so its own top is followed from the bar on.
+         */
+        private float topOfRounds(ViewGroup rounds, float barTop) {
+            float top = barTop;
+            for (int i = 0; i < rounds.getChildCount(); i++) {
+                View button = rounds.getChildAt(i);
+                if (button.getVisibility() != View.VISIBLE || button.getAlpha() <= 0.01f) continue;
+                if (button.getWidth() == 0 || button.getWidth() > ROUND_MAX || button.getHeight() > ROUND_MAX) continue;
+                float y = rounds.getY() + button.getY();
+                if (y >= barTop - ROUND_REACH) top = Math.min(top, y);
             }
             return top;
         }

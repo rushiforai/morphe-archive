@@ -71,10 +71,12 @@ def verify(stock, patched, manifest):
     expected[table:table+12] = bytes.fromhex(append['replacementHeader'])
     struct.pack_into('<I',expected,32,len(expected))
     for edit in manifest['edits']:
-        before, after = bytes.fromhex(edit['original']), bytes.fromhex(edit['replacement'])
+        # A choice has bytes per value; one that ships at Twitch's own value changes nothing.
+        after = edit['values'].get(edit['default'], edit['original']) if 'values' in edit else edit['replacement']
+        before, after = bytes.fromhex(edit['original']), bytes.fromhex(after)
         offset = edit['offset']
         assert len(before) == len(after) and stock[offset:offset+len(before)] == before
-        if edit['default']:
+        if 'values' in edit or edit['default']:
             expected[offset:offset+len(after)] = after
     expected[-20:] = hashlib.sha1(expected[:-20]).digest()
     assert expected == patched, 'undeclared main-bundle changes'

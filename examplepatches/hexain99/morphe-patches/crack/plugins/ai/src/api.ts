@@ -1,5 +1,5 @@
 // What the ai plugin offers the plugins that call a model, and the only file of the ai plugin they
-// import. A plugin gets the API with useAi() in its init stage, which runs the ai plugin's own init
+// import. A plugin gets the API with getAi() in its init stage, which runs the ai plugin's own init
 // first when that has not run yet. Everything else here is a type or a plain constant, so importing
 // this file adds no provider's code to a plugin's script.
 import type { OptionGroup } from '../../lib/kit.tsx';
@@ -70,8 +70,8 @@ export { SETTINGS_PLACE, SETTINGS_TITLE } from './place.ts';
  */
 export interface AiHelpers {
   /** The writing models of a provider, whichever connection calls it. A connection's own are its `models`. */
-  providerModels: (provider: Provider) => OptionGroup[];
-  providerModelIds: (provider: Provider) => string[];
+  providerModels: (provider: Provider) => Array<OptionGroup>;
+  providerModelIds: (provider: Provider) => Array<string>;
   defaultModel: typeof defaultModel;
   /**
    * The value among a model's own that a call with a stored reasoning value acts as, for a settings
@@ -98,7 +98,7 @@ export interface Ai extends AiHelpers, AiPicker {
    * holds no key, token, or URL. The user adds and edits them in this plugin's own settings. Do not
    * keep the list: ask again after `onChange` calls back.
    */
-  connections: (operation?: AiOperation) => readonly AiConnection[];
+  connections: (operation?: AiOperation) => ReadonlyArray<AiConnection>;
   /**
    * The connection a stored choice stands for when asked for `operation`, or why there is none, for
    * the user to read. A choice of a connection that is gone stands for none.
@@ -110,7 +110,7 @@ export interface Ai extends AiHelpers, AiPicker {
    * chosen. Each says what to show and which reasoning values a call may name. Empty where the model
    * is a typed name, and for a connection that is gone.
    */
-  models: (operation: AiOperation, of: AiModelsOf) => readonly AiModel[];
+  models: (operation: AiOperation, of: AiModelsOf) => ReadonlyArray<AiModel>;
   /**
    * One model by its name: the listed one, or a name the user typed, with what every model of the
    * provider takes. `available` is false for a model the provider lists and the connection's account
@@ -160,36 +160,40 @@ export interface Ai extends AiHelpers, AiPicker {
    * The transcripts of the newest tool runs since the app started, oldest first, those of every
    * plugin, and those that failed or still go on included. Kept in memory only.
    */
-  transcripts: () => readonly AgentTranscript[];
+  transcripts: () => ReadonlyArray<AgentTranscript>;
   /** Asks the decision model of the connection whose ID the call names. */
   decide: Decide;
   /** Asks the embedding model of the connection whose ID the call names for the vectors of texts. */
   embed: Embed;
 }
 
-export const AI_PLUGIN = 'ai';
+const AI_PLUGIN = 'ai';
 
 /**
  * The ai plugin's API as it runs now. Throws an error that says why when the plugin is not in the
  * app, has stopped, or has not started yet.
  */
-export function useAi(): Ai {
-  const ai = palace.plugins.use(AI_PLUGIN);
+export function getAi(): Ai {
+  const ai = palace.plugins.use<Ai>(AI_PLUGIN);
   if (ai === undefined) {
     const plugin = palace.plugins.list().find((each) => each.id === AI_PLUGIN);
-    if (!plugin) throw new Error(`The ${AI_PLUGIN} plugin is not in the app`);
-    if (plugin.stopped) throw new Error(`The ${AI_PLUGIN} plugin has stopped`);
-    throw new Error(`The ${AI_PLUGIN} plugin has not started: call useAi() in init or later`);
+    if (!plugin) {
+      throw new Error(`The ${AI_PLUGIN} plugin is not in the app`);
+    }
+    if (plugin.stopped) {
+      throw new Error(`The ${AI_PLUGIN} plugin has stopped`);
+    }
+    throw new Error(`The ${AI_PLUGIN} plugin has not started: call getAi() in init or later`);
   }
-  return ai as Ai;
+  return ai;
 }
 
 /**
  * The ai plugin's helpers, for code with no `Ai` at hand. Asks for the running plugin on every
  * call, so call it in or after init, never when a file loads, and do not keep what it returns: the
  * model lists follow the user's custom models, which a plugin that has stopped no longer has. Throws
- * as useAi() does.
+ * as getAi() does.
  */
 export function aiHelpers(): AiHelpers {
-  return useAi();
+  return getAi();
 }

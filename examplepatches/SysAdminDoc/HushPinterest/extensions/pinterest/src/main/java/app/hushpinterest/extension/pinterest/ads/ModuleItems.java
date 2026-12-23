@@ -55,15 +55,17 @@ public final class ModuleItems {
      * Takes what [verdict] names out of each of [module]'s lists, counting each one under its family.
      * Returns the family of the first entry taken from a list that was left empty, since the module
      * has nothing left to show, or null to keep the module. Never throws: a failure is reported under
-     * [owner] and leaves the rest of the module as it was.
+     * [owner] and leaves the rest of the module as it was. A module that stays joins [opened], unless
+     * one of its lists failed.
      *
      * <p>Only the list a module draws as its row can be left empty here. In 14.39.0 the other lists hold
      * no models: z5.O has preview image addresses, z5.V has search filter chips (q8, no JSON names) and
      * ll's content_ids has ids. So a list left empty is the module's row, even while those keep entries.
      */
     @Nullable
-    static String prune(Object module, Verdict verdict, String owner) {
+    static String prune(Object module, Verdict verdict, String owner, @Nullable List<Object> opened) {
         String emptied = null;
+        boolean whole = true;
         for (Field field : lists(module.getClass())) {
             try {
                 Object value = field.get(module);
@@ -92,9 +94,11 @@ public final class ModuleItems {
                 for (String family : taken) HookStatus.counted(FeedFilter.owner(family), removal(family));
                 if (kept.isEmpty() && emptied == null) emptied = taken.get(0);
             } catch (Throwable t) {
+                whole = false;
                 HookStatus.threw(owner, "module filter", t);
             }
         }
+        if (whole && emptied == null && opened != null) opened.add(module);
         String gone = emptied;
         Logger.diagnosticDebug(DiagnosticCategory.FEED, "ModuleItems", () -> describe(module) + (gone != null ? ", left empty" : ""));
         return emptied;

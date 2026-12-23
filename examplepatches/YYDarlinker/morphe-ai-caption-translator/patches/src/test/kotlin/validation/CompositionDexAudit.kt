@@ -3,6 +3,14 @@ import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.analysis.ClassPath
+import com.android.tools.smali.dexlib2.analysis.ClassProvider
+import com.android.tools.smali.dexlib2.analysis.MethodAnalyzer
+import com.android.tools.smali.dexlib2.analysis.RegisterType
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import app.morphe.patcher.util.registersUsed
+import com.android.tools.smali.dexlib2.analysis.AnalyzedInstruction
+import java.net.URLClassLoader
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -104,6 +112,146 @@ private fun auditPlayerControlsVisibility(classes: Map<String, ClassDef>, native
     check((code[officialIndex - 1] as OneRegisterInstruction).registerA == nativeInput)
     check(code[officialIndex].argumentRegisters() == listOf(nativeInput))
     println("PLAYER_CONTROLS_VISIBILITY_PASS constructor=$constructor native_enum=${getter.returnType} official=1 addon=1")
+}
+
+private const val ADDON = "Lapp/yydarlinker/aicaptions/"
+
+private fun Instruction.methodReference() = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+private fun auditHookRegisters(classes: Map<String, ClassDef>, methods: List<Method>, sdk: File) {
+    URLClassLoader(arrayOf(sdk.toURI().toURL())).use { platform ->
+        val classPath = ClassPath(ClassProvider { classes[it] }, ClassProvider { type ->
+            try {
+                val cls = Class.forName(type.removePrefix("L").removeSuffix(";").replace('/', '.'), false, platform)
+                ImmutableClassDef(type, cls.modifiers, cls.superclass?.descriptorString(),
+                    cls.interfaces.map { it.descriptorString() }, null, null, null, null)
+            } catch (_: ClassNotFoundException) {
+                null
+            } catch (_: LinkageError) {
+                null
+            }
+        })
+        var calls = 0
+        var checked = 0
+        for (method in methods) {
+            val code = method.implementation?.instructions?.toList() ?: continue
+            val hookIndices = code.indices.filter { index ->
+                val reference = code[index].methodReference() ?: return@filter false
+                reference.definingClass.startsWith(ADDON) || reference.name.startsWith("aiCaption")
+            }
+            if (hookIndices.isEmpty()) continue
+            val analyzer = MethodAnalyzer(classPath, method, null, false)
+            check(analyzer.analysisException == null) { "$method: ${analyzer.analysisException}" }
+            val analyzed = analyzer.analyzedInstructions
+            for (index in hookIndices) {
+                val instruction = code[index]
+                val reference = instruction.methodReference()!!
+                val parameters = reference.parameterTypes.map { it.toString() }.toMutableList()
+                if (instruction.opcode !in listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE))
+                    parameters.add(0, reference.definingClass)
+                val registers = instruction.argumentRegisters()
+                var word = 0
+                for (parameter in parameters) {
+                    val register = registers[word++]
+                    val type = analyzed[index].getPreInstructionRegisterType(register)
+                    val integer = type.category in RegisterType.ONE..RegisterType.INTEGER
+                    // The retained OkHttp resource class constructs relocated helpers.
+                    // A new-instance receiver is uninitialized until invoke-direct returns.
+                    val constructorReceiver = word == 1 && reference.name == "<init>" &&
+                        instruction.opcode in listOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
+                    val compatible = if (constructorReceiver) {
+                        type.category == RegisterType.UNINIT_REF && type.type?.type == reference.definingClass
+                    } else when (parameter.first()) {
+                        'L', '[' -> type.category == RegisterType.NULL ||
+                            type.category == RegisterType.REFERENCE && isAssignable(classPath, requireNotNull(type.type).type, parameter)
+                        'F' -> type.category == RegisterType.FLOAT ||
+                            (integer || type.category == RegisterType.NULL) &&
+                            floatLiteralOrValue(analyzed[index], register)
+                        'J', 'D' -> {
+                            val wide = parameter == "J"
+                            val high = registers[word++]
+                            val highType = analyzed[index].getPreInstructionRegisterType(high)
+                            high == register + 1 &&
+                                type.category == (if (wide) RegisterType.LONG_LO else RegisterType.DOUBLE_LO) &&
+                                highType.category == (if (wide) RegisterType.LONG_HI else RegisterType.DOUBLE_HI)
+                        }
+                        else -> integer || type.category == RegisterType.NULL
+                    }
+                    check(compatible) {
+                        "$method @0x${analyzer.getInstructionAddress(analyzed[index]).toString(16)}: " +
+                            "$reference requires $parameter, v$register has $type"
+                    }
+                }
+                check(word == registers.size) { "$method: wrong argument word count for $reference" }
+                if (reference.name == "onCommunityCaptionOwnership") {
+                    val scratch = registers.single()
+                    check(code[index - 1].opcode == Opcode.CONST_4 &&
+                        (code[index - 1] as OneRegisterInstruction).registerA == scratch)
+                    for (successor in analyzed[index].successors)
+                        checkScratchDead(method, successor, scratch)
+                }
+                calls++
+            }
+            checked++
+        }
+        println("HOOK_REGISTER_TYPES_PASS methods=$checked calls=$calls")
+    }
+}
+
+private fun isAssignable(classPath: ClassPath, actual: String, expected: String): Boolean {
+    if (actual == expected || expected == "Ljava/lang/Object;") return true
+    if (actual.startsWith("[")) {
+        if (expected in listOf("Ljava/lang/Cloneable;", "Ljava/io/Serializable;")) return true
+        return expected.startsWith("[") && actual[1] in "L[" &&
+            isAssignable(classPath, actual.substring(1), expected.substring(1))
+    }
+    val cls = classPath.getClassDef(actual)
+    return cls.interfaces.any { isAssignable(classPath, it, expected) } ||
+        cls.superclass?.let { isAssignable(classPath, it, expected) } == true
+}
+
+/** DEX constants are untyped 32-bit values. Follow copies to distinguish them from int computations. */
+private fun floatLiteralOrValue(start: AnalyzedInstruction, register: Int): Boolean {
+    val pending = ArrayDeque(start.predecessors.map { it to register })
+    val visited = mutableSetOf<Pair<Int, Int>>()
+    while (pending.isNotEmpty()) {
+        val (step, operand) = pending.removeFirst()
+        if (!visited.add(step.instructionIndex to operand)) continue
+        if (step.instructionIndex < 0) return false
+        if (step.getPostInstructionRegisterType(operand).category == RegisterType.FLOAT) continue
+        val source = if (!step.setsRegister(operand)) operand else when (step.instruction.opcode) {
+            Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16 -> continue
+            Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16 -> (step.instruction as TwoRegisterInstruction).registerB
+            else -> return false
+        }
+        step.predecessors.forEach { pending.add(it to source) }
+    }
+    return visited.isNotEmpty()
+}
+
+private fun checkScratchDead(method: Method, start: AnalyzedInstruction, register: Int) {
+    val pending = ArrayDeque(listOf(start))
+    val visited = mutableSetOf<Int>()
+    while (pending.isNotEmpty()) {
+        val step = pending.removeFirst()
+        if (!visited.add(step.instructionIndex)) continue
+        val instruction = step.instruction
+        val opcode = instruction.opcode
+        val written = step.setsRegister(register)
+        val readsDestination = !opcode.setsRegister() || opcode == Opcode.CHECK_CAST ||
+            opcode.name.endsWith("_2ADDR")
+        val reads = instruction.registersUsed.withIndex().any { (operand, value) ->
+            (operand != 0 || readsDestination) &&
+                (value == register || value + 1 == register &&
+                    step.getPreInstructionRegisterType(value).category in listOf(RegisterType.LONG_LO, RegisterType.DOUBLE_LO))
+        }
+        check(!reads) {
+            "$method: hook scratch v$register is live at instruction ${step.instructionIndex} ($opcode)"
+        }
+        for (next in step.successors) {
+            if (!written || next.instruction.opcode == Opcode.MOVE_EXCEPTION) pending.add(next)
+        }
+    }
 }
 
 /** Read-only verification of generated DEX and the native hook operands. */
@@ -221,18 +369,48 @@ fun main(args:Array<String>){
             }
         }
         val arguments=requestCode[requestIndex].argumentRegisters()
-        check(requestCode[builderIndex].argumentRegisters().take(2)==arguments) {
-            "Timed Text observation must leave the engine and original URL registers intact"
+        val requestHook = (requestCode[requestIndex] as ReferenceInstruction).reference as MethodReference
+        check(requestHook.returnType == "V" && builderIndex == requestIndex + 1 &&
+            requestCode[builderIndex].argumentRegisters().take(2)==arguments) {
+            "Timed Text observer must use the original engine and URL arguments"
         }
-        // The official Captions patch can inspect the URL here before Cronet consumes it.
-        check(requestCode.subList(requestIndex+1,builderIndex).none { instruction ->
-            if(!instruction.opcode.setsRegister()) false
-            else {
-                val destination=(instruction as OneRegisterInstruction).registerA
-                destination in arguments || instruction.opcode.setsWideRegister() && destination+1 in arguments
+        val viewport = "Lapp/morphe/extension/youtube/patches/captions/CaptionViewportPatch;"
+        classes[viewport]?.let { owner ->
+            val measure = nativeMethods.single { method ->
+                method.implementation?.instructions?.any { it.methodReference()?.name == "onViewportFont" } == true
             }
-        }) { "An intermediate instruction overwrote a Timed Text argument" }
-        println("HOST_ENTRY_PASS single_class=true timed_text_arguments_unchanged=true")
+            val code = measure.implementation!!.instructions.toList()
+            check(code.first().methodReference()?.toString() ==
+                "${ADDON}host/NativeCaptionBridge;->onViewportMeasure(Landroid/view/View;)V")
+            check(code.first().argumentRegisters() == listOf(measure.implementation!!.registerCount - 4))
+            check(code.indices.filter { code[it].opcode == Opcode.RETURN }.onEach { exit ->
+                check(code[exit - 1].methodReference()?.toString() ==
+                    "${ADDON}host/NativeCaptionBridge;->onViewportFont(F)V")
+                check(code[exit - 1].argumentRegisters() == listOf((code[exit] as OneRegisterInstruction).registerA))
+            }.isNotEmpty())
+            val scale = owner.methods.single { it.name == "scaleFontSize" }
+            val delegate = owner.methods.single { it.name == "aiCaptionScaleFontSize" }
+            check(AccessFlags.PRIVATE.isSet(delegate.accessFlags) && AccessFlags.STATIC.isSet(delegate.accessFlags))
+            check(delegate.parameterTypes == scale.parameterTypes && delegate.returnType == scale.returnType)
+            val calls = scale.implementation!!.instructions.mapNotNull { it.methodReference()?.name }
+            check(scale.implementation!!.registerCount == 5 &&
+                calls == listOf("aiCaptionScaleFontSize", "observeFont", "useBilingualAppearance", "onFontSize"))
+        }
+        auditHookRegisters(classes, nativeMethods, File(args[1]))
+        val officialSession = "Lapp/morphe/extension/youtube/patches/captions/CaptionSession;"
+        val retired = setOf("suppressOfficialTranslation", "onPumpDeferred", "keepNativeTrackCache",
+            "replayNativeRenderer", "isNativeTranslatedTrack", "patch_aiReplayNativeCaption")
+        for (method in nativeMethods) {
+            check(method.name != "patch_aiReplayNativeCaption")
+            val pump = method.definingClass == officialSession && method.name == "pump"
+            for (instruction in method.implementation?.instructions ?: continue) {
+                val call = instruction.methodReference() ?: continue
+                check(!call.definingClass.startsWith(ADDON) || (!pump && call.name !in retired)) {
+                    "Forbidden caption interception in $method"
+                }
+            }
+        }
+        println("HOST_ENTRY_PASS single_class=true timed_text_observer=true official_session_gate=0")
     }
     val requiredAI=flags["aiInstalled"]==1L || (hostHooks["onTimedTextRequest"]?:0)>0 || (hostHooks["onMenu"]?:0)>0
     if(requiredAI) {
@@ -240,6 +418,11 @@ fun main(args:Array<String>){
         val missing=required.filter { (hostHooks[it]?:0)!=1 }
         check(missing.isEmpty()) { "AI finalizer incomplete: missing/nonunique host hooks ${missing.map { it+"="+(hostHooks[it]?:0) }}" }
         check(flags["aiInstalled"]==1L) { "AI finalizer incomplete: immutable installation permission not published" }
+        val viewport = "Lapp/morphe/extension/youtube/patches/captions/CaptionPosition\$Viewport;"
+        val hasViewport = support.methods.single { it.name == "hasCaptionViewport" }.implementation!!
+            .instructions.filterIsInstance<WideLiteralInstruction>().single().wideLiteral
+        check(hasViewport == if (classes.values.any { viewport in it.interfaces }) 1L else 0L)
+        println("CAPTION_VIEWPORT_PASS installed=$hasViewport")
         // The quick-toggle hook must pass the live panel register and the index the divider uses.
         // 1.48's VideoDelay row turns p0 into a Boolean scratch before this point, so p0 was wrong.
         val flyout=classes.getValue("Lapp/morphe/extension/youtube/patches/utils/FlyoutUtils;")
@@ -302,43 +485,58 @@ fun main(args:Array<String>){
         }) { "The draw switch must register each attached native window" }
         val bridge = "Lapp/yydarlinker/aicaptions/host/NativeCaptionBridge"
         val mask = bridge + "\$RendererMask"
-        // AGP outlines newer View APIs for the extension's API 28 fallback.
-        val maskCalls = classes.values.filter { it.type == "$mask;" || it.type.startsWith("$mask\$\$") }
-            .flatMap { it.methods }
-            .flatMap { method ->
-                method.implementation?.instructions?.filterIsInstance<ReferenceInstruction>()
-                    ?.mapNotNull { it.reference as? MethodReference }.orEmpty()
+        // R8 can relocate API outlines. Follow the actual static calls from the
+        // mask, never a package-wide search or an assumed synthetic class name.
+        fun callsOf(method: Method) = method.implementation?.instructions?.toList().orEmpty()
+            .mapNotNull { it.methodReference() }
+        val maskMethods = classes.getValue("$mask;").methods.toList()
+        val direct = maskMethods.flatMap(::callsOf)
+        val outlined = direct.filter { it.definingClass.startsWith(ADDON) && it.definingClass != "$mask;" }
+            .flatMap { ref ->
+                classes.getValue(ref.definingClass).methods.filter {
+                    AccessFlags.STATIC.isSet(it.accessFlags) && it.toString() == ref.toString()
+                }.flatMap(::callsOf)
             }
+        val maskCalls = direct + outlined
         check(listOf("getTransitionAlpha", "setTransitionAlpha", "invalidate").all { name ->
             maskCalls.any { it.definingClass == "Landroid/view/View;" && it.name == name }
         }) { "The complete native window must be masked and invalidated on restore" }
-        val captionsPackages = listOf(
-            "Lapp/morphe/extension/youtube/patches/captions/",
-            "Lapp/morphe/extension/youtube/patches/",
-        )
-        for (pkg in captionsPackages) {
-            val dual = classes[pkg + "DualCaptionOverlay;"] ?: continue
+        run {
+            val pkg = "Lapp/morphe/extension/youtube/patches/captions/"
+            val dual = classes.getValue(pkg + "DualCaptionOverlay;")
             val tracks = classes.getValue(pkg + "CaptionTracks;")
-            val carrier = pkg + "PreferredCaptionLanguagePatch\$CaptionTrackInterface;"
-            check(tracks.methods.any { it.name == "primaryTrack" && AccessFlags.STATIC.isSet(it.accessFlags)
-                && it.parameterTypes.map(CharSequence::toString) == listOf(carrier) })
-            check(tracks.methods.any { it.name == "dualCaptionEnabled" && AccessFlags.STATIC.isSet(it.accessFlags)
-                && it.parameterTypes.isEmpty() && it.returnType == "Z" })
+            val manager = pkg + "PreferredCaptionLanguagePatch\$SubtitleManagerInterface;"
+            fun methods(name: String, params: List<String>, result: String) = tracks.methods.filter {
+                it.name == name && AccessFlags.STATIC.isSet(it.accessFlags)
+                    && it.parameterTypes.map(CharSequence::toString) == params && it.returnType == result
+            }
+            val request = methods("requestOutput",
+                listOf(manager, pkg + "AutoTranslateCaptionsPatch\$CaptionTrackInterface;", "Ljava/lang/String;"), "Z")
+            run {
+                check(methods("dualCaptionEnabledForTrack", listOf(manager, "Ljava/lang/Object;"), "Z").size == 1)
+                val clear = methods("clearRequestedOutput", listOf(manager), "V").single()
+                for ((method, hook) in listOf(request.single() to "onOfficialOutputRequested",
+                        clear to "onOfficialOutputCleared")) {
+                    check(method.implementation!!.instructions.filterIsInstance<ReferenceInstruction>()
+                        .mapNotNull { it.reference as? MethodReference }
+                        .count { it.definingClass == "$bridge;" && it.name == hook } == 1)
+                }
+            }
             check(dual.methods.any { method ->
                 method.implementation?.instructions?.filterIsInstance<ReferenceInstruction>()?.any {
                     val call = it.reference as? MethodReference
                     call?.definingClass == "Landroid/view/ViewGroup;" && call.name == "getOverlay"
                 } == true
             })
-            println("OFFICIAL_DUAL_COMPAT_PASS window_overlay=true logical_primary=true package=$pkg")
+            println("OFFICIAL_DUAL_COMPAT_PASS window_overlay=true logical_primary=true shape=output_intent package=$pkg")
         }
         val filter=classes.getValue("Lapp/morphe/extension/youtube/patches/components/PlayerFlyoutMenuComponentsFilter;")
         val detector=filter.methods.filter { it.name=="isFiltered" }.single()
         val params=detector.parameterTypes.map { it.toString() };val bytes=params.indexOf("[B");val path=params.getOrNull(bytes-1)
-        check(bytes>0 && path in listOf("Ljava/lang/String;","Ljava/lang/CharSequence;")) { "Unsupported serialized menu path: $params" }
+        check(bytes>0 && path == "Ljava/lang/CharSequence;") { "Unsupported serialized menu path: $params" }
         val observer=detector.implementation!!.instructions.filterIsInstance<ReferenceInstruction>().mapNotNull { it.reference as? MethodReference }.single { it.name=="observeMenuPath" }
         check(observer.parameterTypes.map { it.toString() }==listOf("Ljava/lang/CharSequence;","[B")) {
-            "Menu path observer must accept both String and CharSequence paths"
+            "Menu path observer must accept the 2.7 CharSequence path"
         }
         val instruction=detector.implementation!!.instructions.first() as com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
         val parameterWords=(if(AccessFlags.STATIC.isSet(detector.accessFlags))0 else 1)+params.sumOf { if(it in listOf("J","D"))2 else 1 }

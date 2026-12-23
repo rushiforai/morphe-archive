@@ -62,7 +62,12 @@ were inspired by and adapted from **`nl-morphe-patches`**:
 Designed to patch cleanly alongside upstream **GboardWu** (`Advanced Voice Typing`, `Package Rename`,
 etc.) without modifying GboardWu's flag-getter composition (`oki.g()`) or Rambler selector wrapper.
 The `settings-text/` XML + Gradle codegen localization layer was also modeled after GboardWu's
-`settings-text/` approach:
+`settings-text/` approach.
+
+What this pack needs to work without GboardWu was learned from its `Package Rename`, signature,
+`Advanced Voice Typing` and `AI Writing Tools` patches: which manifest entries to rename, how the
+signature check is answered, and which Gboard flags and values turn on Rambler and AI Rewrite. See
+`RamblerStandalonePatches.kt` and `RamblerBaseFeatures.java`:
 
 - Repository: https://github.com/jasonwu1994/Gboard-patches
 - License: **GNU General Public License v3.0**

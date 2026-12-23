@@ -14,6 +14,9 @@ export interface EditWatcher {
   warn(message: string): void;
 }
 
+/** Crack's requests that change a message, by export name. */
+type Requests = Record<string, (params: object) => PromiseLike<unknown>>;
+
 const isThenable = (value: unknown): value is PromiseLike<unknown> =>
   isRecord(value) && typeof value.then === 'function';
 
@@ -24,27 +27,36 @@ function watchCall(
   stored: (params: Record<string, unknown>) => void,
 ): () => void {
   let unhook: (() => void) | null = null;
-  const stopWaiting = palace.modules.getModules(palace.modules.withProps(name), (exports) => {
-    if (unhook || !isRecord(exports) || typeof exports[name] !== 'function') return;
-    unhook = palace.patcher.after(exports, name, (result, args) => {
-      const [params] = args;
-      if (!isRecord(params) || !isThenable(result)) return undefined;
-      result.then(
-        () => {
-          try {
-            stored(params);
-          } catch (error) {
-            watcher.warn(`Watching ${name} failed: ${errorMessage(error)}`);
-          }
-        },
-        () => {},
-      );
-      return undefined;
-    });
-  });
+  const stopWaiting = palace.modules.getModules(
+    palace.modules.withProps<Requests>(name),
+    (exports) => {
+      if (unhook || typeof exports[name] !== 'function') {
+        return;
+      }
+      unhook = palace.patcher.after(exports, name, (result, args) => {
+        const [params] = args;
+        if (!isRecord(params) || !isThenable(result)) {
+          return undefined;
+        }
+        result.then(
+          () => {
+            try {
+              stored(params);
+            } catch (error) {
+              watcher.warn(`Watching ${name} failed: ${errorMessage(error)}`);
+            }
+          },
+          () => {},
+        );
+        return undefined;
+      });
+    },
+  );
   return () => {
     stopWaiting();
-    if (unhook) unhook();
+    if (unhook) {
+      unhook();
+    }
   };
 }
 
@@ -56,12 +68,14 @@ export function watchEdits(watcher: EditWatcher): () => void {
         typeof chatId === 'string' &&
         typeof messageId === 'string' &&
         typeof message === 'string'
-      )
+      ) {
         watcher.onEdited(chatId, messageId, message);
+      }
     }),
     watchCall('deleteChatMessage', watcher, ({ chatId, messageId }) => {
-      if (typeof chatId === 'string' && typeof messageId === 'string')
+      if (typeof chatId === 'string' && typeof messageId === 'string') {
         watcher.onDeleted(chatId, messageId);
+      }
     }),
   ];
   return () => undo.forEach((each) => each());

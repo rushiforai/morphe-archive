@@ -70,6 +70,7 @@ internal const val MY_MESSAGES_ITEM = -70
 val myMessagesPatch = bytecodePatch(
     name = NAME,
     description = "Adds My messages to a group's menu at the top, which searches the group for the messages you sent. " +
+        "Another switch adds Delete my messages here, which deletes them for everyone once you agree. " +
         "Starts off. Turn it on in HushTelegram settings > Conversations.",
     default = true,
 ) {
@@ -92,6 +93,40 @@ val myMessagesPatch = bytecodePatch(
             enableCapability("adminTools")
         } catch (unfit: PatchException) {
             patchLog.warning("My messages: ${unfit.message}. The patch goes on without Admin tools.")
+        }
+        // Delete my messages here rides them the same way.
+        try {
+            val base = resolveDeleteMine(site)
+            writeDeleteMineStubs(site, base, install = true)
+            enableCapability("deleteMine")
+        } catch (unfit: PatchException) {
+            patchLog.warning("My messages: ${unfit.message}. The patch goes on without Delete my messages here.")
+        }
+        // So does the list of a bot's topics, with hooks of its own in the chat list and the topic list.
+        try {
+            val topics = resolveBotTopics(site)
+            // Assembled on copies first, so a refusal leaves the app untouched.
+            insertBotTopicsEntry(MutableMethod(ImmutableMethod.of(topics.entry)), topics.base)
+            insertBotTopicsShown(MutableMethod(ImmutableMethod.of(topics.shown)))
+            insertBotTopicsClick(MutableMethod(ImmutableMethod.of(topics.click)))
+            topics.peers.forEach { replacePeerWrite(MutableMethod(ImmutableMethod.of(it.method)), it.at) }
+            writeBotTopicsStubs(site, topics)
+            topics.peers.forEach { replacePeerWrite(it.method, it.at) }
+            insertBotTopicsEntry(topics.entry, topics.base)
+            insertBotTopicsShown(topics.shown)
+            insertBotTopicsClick(topics.click)
+            enableCapability("botTopics")
+        } catch (unfit: PatchException) {
+            patchLog.warning("My messages: ${unfit.message}. The patch goes on without the list of a bot's topics.")
+        }
+        // And Jump to first message, which only calls what the chat already has.
+        try {
+            val first = resolveFirstMessage(site)
+            writeFirstMessageStubs(site, first, install = false)
+            writeFirstMessageStubs(site, first)
+            enableCapability("firstMessage")
+        } catch (unfit: PatchException) {
+            patchLog.warning("My messages: ${unfit.message}. The patch goes on without Jump to first message.")
         }
     }
 }
@@ -136,6 +171,7 @@ internal fun BytecodePatchContext.resolveMyMessages(): MyMessagesSite {
     for (name in listOf("hasHeader", "group", "search")) controlHook(MY_MESSAGES, name, listOf(OBJECT), "Z")
     controlHook(MY_MESSAGES, "addHeaderItem", listOf(OBJECT, "I", "I", "Ljava/lang/String;"), OBJECT)
     controlHook(MY_MESSAGES, "chatOf", listOf(OBJECT), OBJECT)
+    controlHook(MY_MESSAGES, "dialog", listOf(OBJECT), "J")
 
     // The instant search: the one method of a screen that reads the argument from its bundle and looks
     // the member up. Plus keeps a second reader that reads it and drops it, so a reader that looks
@@ -248,6 +284,12 @@ internal fun BytecodePatchContext.writeMyMessagesStubs(site: MyMessagesSite) {
         check-cast p0, ${header.outer.definingClass}
         iget-object v0, p0, ${header.outer}
         return-object v0
+    """)
+    writeStub(MY_MESSAGES, "dialog", 3, """
+        check-cast p0, $chat
+        invoke-virtual {p0}, ${header.dialogGetter}
+        move-result-wide v0
+        return-wide v0
     """)
     // The instant search's steps with the account's own user: open the search, press the
     // search-by-member button where the chat has one, then pick the user.

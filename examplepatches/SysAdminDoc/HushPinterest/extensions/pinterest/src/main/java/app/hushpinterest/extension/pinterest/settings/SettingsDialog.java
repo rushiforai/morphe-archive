@@ -31,9 +31,12 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.InputType;
+import android.text.Layout;
+import android.text.SpannableString;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.text.InputType;
+import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -79,6 +82,7 @@ public final class SettingsDialog extends DialogFragment {
     static final String MOUNT_BACK = "hushpinterest_mount_back";
     static final String RESTART_STATUS = "hushpinterest_restart_status";
     static final String CHECK_STATUS = "hushpinterest_check_status";
+    static final String UNDO_STATUS = "hushpinterest_undo_status";
     static final String PAGE_TITLE = "hushpinterest_page_title";
     static final String VIEW_TOGGLE = "hushpinterest_view_toggle";
     static final String RISK_NOTICE = "hushpinterest_risk_notice";
@@ -86,6 +90,8 @@ public final class SettingsDialog extends DialogFragment {
     static final String UNDO_BAR = "hushpinterest_undo_bar";
     static final String UNDO_ACTION = "hushpinterest_undo_action";
     static final int UNDO_SHOWN_MS = 8000;
+    /** With a screen reader Undo stays longer: it's read out before anyone can get to it. */
+    static final int UNDO_READ_MS = 20_000;
     static final String RESTART_BAR = "hushpinterest_restart_bar";
     /** Material green 800, the same in every look. */
     static final int RESTART_GREEN = 0xFF2E7D32;
@@ -118,7 +124,7 @@ public final class SettingsDialog extends DialogFragment {
     private TextView undoMessage;
     @Nullable
     private Runnable undoAction;
-    private final Runnable undoExpired = this::hideUndo;
+    private final Runnable undoExpired = this::expireUndo;
     private android.widget.ImageButton backButton;
     private android.widget.ImageButton clearButton;
     private LinearLayout searchBox;
@@ -136,9 +142,11 @@ public final class SettingsDialog extends DialogFragment {
     };
     private boolean settingSearch;
     /** How many changes wait for a restart, in the restart row's words. See {@link #liveStatus}. */
-    private TextView restartStatus;
+    private LiveLine restartStatus;
     /** What the last tapped Check now found. See {@link #liveStatus}. */
-    private TextView checkStatus;
+    private LiveLine checkStatus;
+    /** What Undo is for, while it shows. */
+    private LiveLine undoStatus;
     private FrameLayout container;
     private ScrollView recovery;
     private boolean mountFailed;
@@ -285,16 +293,13 @@ public final class SettingsDialog extends DialogFragment {
         title.setIncludeFontPadding(false);
         title.setPaddingRelative(dp(8), dp(8), dp(8), dp(8));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        title.setAutoSizeTextTypeUniformWithConfiguration(12, 22, 1, TypedValue.COMPLEX_UNIT_SP);
+        title.setAutoSizeTextTypeUniformWithConfiguration(SettingsHeader.NAME_LEAST_SP, 22, 1, TypedValue.COMPLEX_UNIT_SP);
         title.setMaxLines(1);
         title.setAccessibilityHeading(true);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         root.addView(bar);
-        View divider = new View(getContext());
-        divider.setBackgroundColor(palette.divider);
-        root.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
-        // The bar and its line stay put while the header, the search and the list scroll under them.
-        root.pin(2);
+        // The bar stays put while the header, the search and the list scroll under it.
+        root.pin(1);
 
         header = SettingsHeader.addTo(root, palette);
         riskNotice = buildRiskNotice(root, palette);
@@ -303,6 +308,7 @@ public final class SettingsDialog extends DialogFragment {
         labelBar();
         restartStatus = liveStatus(root, RESTART_STATUS);
         checkStatus = liveStatus(root, CHECK_STATUS);
+        undoStatus = liveStatus(root, UNDO_STATUS);
         strip = new CategoryStrip(getContext(), palette);
         strip.setVisibility(View.GONE);
         root.addView(strip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -356,7 +362,8 @@ public final class SettingsDialog extends DialogFragment {
         LinearLayout card = new LinearLayout(context);
         card.setTag(RISK_NOTICE);
         card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setPaddingRelative(dp(16), dp(14), dp(16), dp(6));
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPaddingRelative(dp(14), dp(10), dp(14), dp(6));
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(palette.card);
         surface.setCornerRadius(dp(ScreenColors.CARD_RADIUS_DP));
@@ -366,7 +373,6 @@ public final class SettingsDialog extends DialogFragment {
         bang.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams bangSpace = new LinearLayout.LayoutParams(dp(24), dp(24));
         bangSpace.setMarginEnd(dp(14));
-        bangSpace.topMargin = dp(2);
         card.addView(bang, bangSpace);
         LinearLayout texts = new LinearLayout(context);
         texts.setOrientation(LinearLayout.VERTICAL);
@@ -374,19 +380,16 @@ public final class SettingsDialog extends DialogFragment {
         TextView title = new TextView(context);
         title.setText(L10n.t(context, "About your account"));
         title.setTextColor(palette.title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setAccessibilityHeading(true);
         texts.addView(title);
         TextView text = new TextView(context);
         text.setText(riskText());
         text.setTextColor(palette.summary);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        text.setLineSpacing(dp(2), 1);
-        LinearLayout.LayoutParams textSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        textSpace.topMargin = dp(4);
-        texts.addView(text, textSpace);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        texts.addView(text, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView gotIt = new TextView(context);
         gotIt.setTag(RISK_GOT_IT);
         gotIt.setText(L10n.t(context, "Got it"));
@@ -421,7 +424,7 @@ public final class SettingsDialog extends DialogFragment {
         texts.addView(gotIt, gotItSpace);
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        place.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(4), dp(ScreenColors.CARD_SIDE_DP), dp(10));
+        place.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(4), dp(ScreenColors.CARD_SIDE_DP), dp(6));
         root.addView(card, place);
         card.setVisibility(riskNoticeDue() ? View.VISIBLE : View.GONE);
         return card;
@@ -531,8 +534,6 @@ public final class SettingsDialog extends DialogFragment {
         undoMessage.setTextColor(palette.title);
         undoMessage.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         undoMessage.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        // Said when it comes in, as a snackbar is.
-        undoMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         bar.addView(undoMessage, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView undo = new TextView(getContext());
         undo.setTag(UNDO_ACTION);
@@ -575,24 +576,35 @@ public final class SettingsDialog extends DialogFragment {
     void showUndo(CharSequence message, Runnable undo) {
         if (undoBar == null) return;
         undoMessage.setText(message);
+        // Said when it comes in with what can be done about it, as a snackbar is.
+        undoStatus.speak(message + " " + L10n.t("Undo"));
         undoAction = undo;
         undoBar.setVisibility(View.VISIBLE);
         undoBar.removeCallbacks(undoExpired);
         int shown = UNDO_SHOWN_MS;
         android.view.accessibility.AccessibilityManager accessibility = getContext() == null ? null
                 : getContext().getSystemService(android.view.accessibility.AccessibilityManager.class);
-        if (accessibility != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (accessibility != null) {
             shown = accessibility.getRecommendedTimeoutMillis(UNDO_SHOWN_MS,
                     android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT
                             | android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS);
+            if (accessibility.isTouchExplorationEnabled()) shown = Math.max(shown, UNDO_READ_MS);
         }
         undoBar.postDelayed(undoExpired, shown);
+    }
+
+    /** Undo's time is up. It stays while a screen reader is on it, or the reader would lose its place. */
+    private void expireUndo() {
+        View undo = undoBar.findViewWithTag(UNDO_ACTION);
+        if (undo != null && undo.isAccessibilityFocused()) undoBar.postDelayed(undoExpired, UNDO_SHOWN_MS);
+        else hideUndo();
     }
 
     /** Takes Undo away, if it's there. */
     void hideUndo() {
         if (undoBar == null) return;
         undoBar.removeCallbacks(undoExpired);
+        undoStatus.speak(null);
         undoAction = null;
         if (undoBar.getVisibility() != View.GONE) undoBar.setVisibility(View.GONE);
     }
@@ -624,6 +636,21 @@ public final class SettingsDialog extends DialogFragment {
     /** Lets the header follow [list]: it slides up under the bar as the rows scroll. */
     void followList(ListView list) {
         if (column != null) column.follow(list);
+    }
+
+    /** The page is about to put [list] at a row itself, which a screen reader isn't told about. */
+    void placeList(ListView list) {
+        if (column != null) column.placing(list);
+    }
+
+    /** The list position a screen reader is on, or -1 while it's somewhere else. */
+    int readPosition() {
+        return column == null ? -1 : column.readPosition();
+    }
+
+    /** Takes the reader's focus off its row before the rows under it change places. */
+    void leaveRow() {
+        if (column != null) column.leaveRow();
     }
 
     /** Brings the header, the notice and the search back into view, as a new page opens. */
@@ -673,6 +700,10 @@ public final class SettingsDialog extends DialogFragment {
         ScreenColors.searchField(search);
         search.setPaddingRelative(dp(12), dp(10), 0, dp(10));
         search.setMinimumHeight(dp(48));
+        search.addOnLayoutChangeListener((field, left, top, right, bottom, wasLeft, wasTop, wasRight, wasBottom) -> {
+            // After the layout: a new hint asks for another one.
+            if (right - left != wasRight - wasLeft) field.post(this::labelSearch);
+        });
         searchBox.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         android.widget.ImageButton clear = new android.widget.ImageButton(getContext());
         clearButton = clear;
@@ -706,7 +737,7 @@ public final class SettingsDialog extends DialogFragment {
         LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         // On the 18 dp line the cards stand on.
-        layout.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(4), dp(ScreenColors.CARD_SIDE_DP), dp(12));
+        layout.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(4), dp(ScreenColors.CARD_SIDE_DP), dp(4));
         root.addView(searchBox, layout);
         buildViewToggle(root, palette);
         // Typed letters alone tell a screen reader nothing about the list below, so the count is
@@ -738,13 +769,10 @@ public final class SettingsDialog extends DialogFragment {
         viewToggle.setOrientation(LinearLayout.HORIZONTAL);
         viewToggle.setGravity(Gravity.CENTER_VERTICAL);
         viewToggle.setMinimumHeight(dp(48));
-        viewToggle.setPaddingRelative(dp(20), dp(4), dp(20), dp(4));
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(palette.card);
-        surface.setStroke(dp(1), palette.interactionOutline(palette.outline));
-        // Edge to edge like the rows under it: only the line along its bottom shows.
-        android.graphics.drawable.Drawable inset = new InsetDrawable(surface, -dp(1), -dp(1), -dp(1), 0);
-        viewToggle.setBackground(new RippleDrawable(ScreenColors.interactionRipple(palette.heading), inset, null));
+        viewToggle.setPaddingRelative(dp(12), dp(4), dp(12), dp(4));
+        // A card of its own, like the ones under it.
+        viewToggle.setBackground(new RippleDrawable(ScreenColors.interactionRipple(palette.heading),
+                palette.loneCard(viewToggle), null));
         viewToggle.setFocusable(true);
         viewToggle.setClickable(true);
         viewToggleIcon = new ImageView(getContext());
@@ -770,8 +798,10 @@ public final class SettingsDialog extends DialogFragment {
             if (page != null && page.navigation != null) page.navigation.showAsList(!page.navigation.listMode());
         });
         viewToggle.setVisibility(View.GONE);
-        root.addView(viewToggle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        place.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(6), dp(ScreenColors.CARD_SIDE_DP), dp(6));
+        root.addView(viewToggle, place);
     }
 
     /** Shows Show settings by category under the search while the main page is the long list ([list]). */
@@ -790,8 +820,8 @@ public final class SettingsDialog extends DialogFragment {
      * to read, so the words are kept here, in a view that stays for as long as the screen does. The
      * line is one clear pixel laid over the top edge of the page, and takes no room.
      */
-    private TextView liveStatus(LinearLayout root, String tag) {
-        TextView status = new TextView(getContext());
+    private LiveLine liveStatus(LinearLayout root, String tag) {
+        LiveLine status = new LiveLine(getContext());
         status.setTag(tag);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         status.setTextColor(android.graphics.Color.TRANSPARENT);
@@ -801,9 +831,34 @@ public final class SettingsDialog extends DialogFragment {
         return status;
     }
 
+    /** How long a live line waits before it's read. */
+    static final int SAID_AFTER_MS = 500;
+
+    /**
+     * One line of {@link #liveStatus}. Its words wait half a second. The tap they answer draws the
+     * list again, the row the reader is on takes its focus back in the new list, and that cut off
+     * anything a line had said by then: neither the restart count nor Check now's answer was heard.
+     */
+    private static final class LiveLine extends TextView {
+        private String words = "";
+        private final Runnable say = () -> setText(words);
+
+        LiveLine(Context context) { super(context); }
+
+        /** Words the line already holds are left alone: a screen reader reads a change, and reads it once. */
+        void speak(@Nullable CharSequence next) {
+            String text = next == null ? "" : next.toString();
+            if (text.equals(words)) return;
+            words = text;
+            removeCallbacks(say);
+            if (text.isEmpty()) setText("");
+            else postDelayed(say, SAID_AFTER_MS);
+        }
+    }
+
     /** The restart row's title while a change waits for a restart, and null once none does. */
     void showRestartStatus(@Nullable CharSequence title) {
-        setLiveText(restartStatus, title);
+        restartStatus.speak(title);
     }
 
     /** Closes the screen for a Pinterest page a row just opened, as the back arrow would, so it isn't reopened. */
@@ -847,13 +902,30 @@ public final class SettingsDialog extends DialogFragment {
 
     /** What a tapped Check now found, and null as the next one starts. */
     void showCheckResult(@Nullable CharSequence result) {
-        setLiveText(checkStatus, result);
+        checkStatus.speak(result);
     }
 
-    /** Words the line already holds are left alone: a screen reader reads a change, and reads it once. */
-    private static void setLiveText(TextView line, @Nullable CharSequence words) {
-        String text = words == null ? "" : words.toString();
-        if (!text.contentEquals(line.getText())) line.setText(text);
+    /** The least of its own size the search hint goes down to. */
+    private static final float HINT_LEAST = 0.5f;
+
+    /**
+     * The search field's hint, smaller when it's wider than the field: a field draws its hint on one
+     * line and cuts what doesn't fit, which large text or a long language reaches on a narrow screen.
+     * The words stay whole, since the hint is the field's label. A content description on top of it
+     * replaces what's typed in a screen reader's reading of the field.
+     */
+    private void labelSearch() {
+        if (search == null) return;
+        String words = L10n.t("Search settings");
+        int room = search.getWidth() - search.getCompoundPaddingLeft() - search.getCompoundPaddingRight();
+        float wide = Layout.getDesiredWidth(words, search.getPaint());
+        if (room <= 0 || wide <= room) {
+            search.setHint(words);
+            return;
+        }
+        SpannableString hint = new SpannableString(words);
+        hint.setSpan(new RelativeSizeSpan(Math.max(HINT_LEAST, (room - 1) / wide)), 0, words.length(), 0);
+        search.setHint(hint);
     }
 
     /** The bar's own words and the way its arrow points, in HushPinterest's language as it is now. */
@@ -861,9 +933,7 @@ public final class SettingsDialog extends DialogFragment {
         backButton.getDrawable().setLayoutDirection(rightToLeft() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         backButton.setContentDescription(L10n.t(getContext(), "Back"));
         backButton.setTooltipText(backButton.getContentDescription());
-        // The hint is the field's label. A content description on top of it replaces what's typed
-        // in a screen reader's reading of the field.
-        search.setHint(L10n.t("Search settings"));
+        labelSearch();
         clearButton.setContentDescription(L10n.t("Clear search"));
         clearButton.setTooltipText(clearButton.getContentDescription());
         if (undoBar != null) ((TextView) undoBar.findViewWithTag(UNDO_ACTION)).setText(L10n.t("Undo"));
@@ -888,6 +958,9 @@ public final class SettingsDialog extends DialogFragment {
         relabelTop();
         // The last check's result was worded in the other language. The new page counts restarts itself.
         showCheckResult(null);
+        // Undo is for the rows of the page that goes.
+        hideUndo();
+        if (strip != null) strip.outdate();
         replaceFailedChild = true;
         mountPage(true);
     }

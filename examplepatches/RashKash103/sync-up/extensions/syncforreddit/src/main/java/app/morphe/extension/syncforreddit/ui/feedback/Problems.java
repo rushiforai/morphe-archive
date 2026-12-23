@@ -103,6 +103,7 @@ public final class Problems {
                 "A removed comment was not restored",
                 "The translation is wrong or failed",
                 "Comments are sorted wrongly",
+                "The navigation bar's buttons are missing or wrong",
         }),
         FEED("Feed", new String[]{
                 "The feed lost my place",
@@ -120,7 +121,7 @@ public final class Problems {
                 "Sending a message or comment failed",
                 "Uploading a picture failed",
                 "A settings screen is wrong",
-                "The bottom bar or floating button is wrong",
+                "The bottom bar, floating button, or panes are wrong",
                 "Sync Ultra features are not unlocked",
         });
 

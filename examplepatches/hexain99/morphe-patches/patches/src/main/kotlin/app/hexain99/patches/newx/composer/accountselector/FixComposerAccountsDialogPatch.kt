@@ -13,8 +13,8 @@ import app.morphe.patcher.patch.patch
  *
  * This makes the composer's account selector call the store's reload method, as the drawer switcher
  * does when it is created. The reload cancels the store's running loader, if any, and launches it
- * again; the loader merges into the store and never removes accounts, so reloading an already
- * loaded store is harmless.
+ * again; the loader lists the accounts in the system AccountManager and keeps the profiles the store
+ * already has, so reloading an already loaded store is harmless.
  */
 @Suppress("unused")
 val fixComposerAccountsDialogPatch = patch(

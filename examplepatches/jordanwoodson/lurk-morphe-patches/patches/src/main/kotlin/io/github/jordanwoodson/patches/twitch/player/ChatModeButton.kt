@@ -15,20 +15,18 @@ import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 import io.github.jordanwoodson.patches.twitch.tipping.filterUiFlag
 
 private const val CHAT_MODE_CLASS = "Lio/github/jordanwoodson/extension/shared/twitch/TwitchChatMode;"
-private const val HIDE_BUTTON = "hide_chat_mode_button"
-private const val SELECTED_MODES = "chat_mode_button_selected"
 
 /** Both switches start off: Twitch shows the button and takes it through every chat mode. */
 internal val chatModeButtonSettings
     get() = arrayOf(
         SwitchSetting(HIDE_BUTTON, "Hide chat mode button",
-            "The chat mode button in the native player's landscape controls. Double-tapping the video still " +
+            "The chat mode button in the player's landscape controls. Double-tapping the video still " +
                 "changes the chat mode.",
-            Section.INTERFACE, default = false),
+            Section.INTERFACE, default = false, restart = true),
         SwitchSetting(SELECTED_MODES, "Chat mode button: selected modes only",
-            "The chat mode button in the native player's landscape controls skips the modes you unchecked under " +
+            "The chat mode button in the player's landscape controls skips the modes you unchecked under " +
                 "Chat switching shortcut in Twitch's player settings, as double-tapping the video does.",
-            Section.INTERFACE, default = false),
+            Section.INTERFACE, default = false, restart = true),
     )
 
 /**

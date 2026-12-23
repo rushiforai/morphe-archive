@@ -1,0 +1,8 @@
+<resources>
+    <string name="x2_updates">更新の確認</string>
+    <string name="x2_updates_info">「手動」では、操作したときだけ更新を確認します。自動で確認することはありません。</string>
+    <string name="x2_app_updates">アプリの更新</string>
+    <string name="x2_firmware_updates">ファームウェアの更新</string>
+    <string name="x2_manual">手動</string>
+    <string name="x2_off">オフ</string>
+</resources>

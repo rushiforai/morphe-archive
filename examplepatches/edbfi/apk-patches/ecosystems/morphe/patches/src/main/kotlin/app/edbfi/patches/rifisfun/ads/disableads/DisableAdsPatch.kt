@@ -35,11 +35,13 @@ val disableAdsPatch =
         compatibleWith(RIF_IS_FUN)
 
         execute {
-            val adHelperLifecycle = AD_HELPER_LIFECYCLES.map { (helper, lifecycle) -> AdHelperLifecycleFingerprint(helper, lifecycle).matchSingle().method }
+            val adHelpers = AdHelpersFingerprint.matchSingle().method
             val initAdsSdk = InitAdsSdkFingerprint.matchSingle().method
-            val albumAdapter = AlbumAdapterFingerprint.matchSingle().method
             val feedAdRow = FeedAdRowFingerprint.matchSingle().method
             val feedAdCheck = feedAdCheckResult(feedAdRow)
+            val savedAdRow = SavedAdRowFingerprint.matchSingle().method
+            // The code below passes its parameter's register to a 4-bit invoke.
+            if ((savedAdRow.implementation?.registerCount ?: 0) !in 2..16) throw PatchException("${savedAdRow.name}'s registers don't fit the code")
             val bannerCheck = BannerCheckFingerprint.matchSingle().method
             if (localRegisters(bannerCheck) < 1) throw PatchException("The banner check has no register for its result")
             document("AndroidManifest.xml").use { manifest ->
@@ -49,18 +51,25 @@ val disableAdsPatch =
                     val revokeConsent = privacy.preference(REVOKE_CONSENT)
                     if (revokeConsent.tagName != "Preference") throw PatchException("$REVOKE_CONSENT is a ${revokeConsent.tagName}, not a Preference")
 
-                    // The feed and album ad helpers stay idle: no consent form, no ad loader, and so no SDK. The activity keeps
-                    // them, so skipping their teardown leaves nothing behind.
-                    adHelperLifecycle.forEach { it.returnEarly() }
+                    // No feed or album ad helper, and so no consent form, ad loader or SDK, and albums keep their own adapter.
+                    // The app goes on without a helper it couldn't make.
+                    adHelpers.returnEarly()
                     // Revoking consent would start the SDK too, and then do nothing: the setting goes, and with it the
                     // result in Settings Search, which reads the same screen.
                     initAdsSdk.returnEarly()
                     revokeConsent.parentNode.removeChild(revokeConsent)
-                    // Albums keep their own adapter, without ad slots.
-                    albumAdapter.addInstructions(0, "return-object p2")
-                    // No feed ad row, which would otherwise show "loading" forever.
+                    // No feed ad row: the list would crash asking the missing helper for its view.
                     val (index, register) = feedAdCheck
                     feedAdRow.replaceInstruction(index, if (register <= 15) "const/4 v$register, 0x0" else "const/16 v$register, 0x0")
+                    // Nor one from a list saved before an update that added this patch. The app loads a list it can't read again.
+                    savedAdRow.addInstructions(
+                        0,
+                        """
+                            new-instance p1, Ljava/io/IOException;
+                            invoke-direct { p1 }, Ljava/io/IOException;-><init>()V
+                            throw p1
+                        """,
+                    )
                     // No banner: the pane layout then hides the banner's frame, as it does on a layout without room for it.
                     bannerCheck.returnEarly(false)
                     providers.forEach { it.disableProvider() }

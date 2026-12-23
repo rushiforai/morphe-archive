@@ -455,8 +455,7 @@ public class SettingsPolishTest {
         controller = Robolectric.buildActivity(LightHost.class).setup().visible();
         // L10n reads the application's language, so each pass sets it there. The shipped tables,
         // then the mirrored pseudo-locale for right-to-left.
-        String[][] languages = {{"en-rUS", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"},
-                {"ru", "ru"}, {"tr", "tr"}, {"ar-rXB-ldrtl", null}};
+        String[][] languages = L10nTablesForTests.shipped("en-rUS", "ar-rXB-ldrtl");
         java.util.List<String> overTwoLines = new java.util.ArrayList<>();
         for (String[] pass : languages) {
             String language = pass[0];

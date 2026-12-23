@@ -208,10 +208,11 @@ if (INAPP) {
     // (a key Morphe makes once per section, "morphe_captions_about_$section", is there when any of its sections is)
     const exists = k => k in meta || (sbScreen && sbKeys.has(k) && k in values) || (k.endsWith("_$section") && Object.keys(meta).some(m => m.startsWith(k.slice(0, -8))));
     markPartPatches(cat, exists);
-    cat.preferences = cat.preferences.filter(p => exists(p.key));
+    const catalogueRows = cat.preferences;
+    cat.preferences = catalogueRows.filter(p => exists(p.key));
     // the SponsorBlock scene draws only the categories this build has
     for (let i = SB_CATS.length - 1; i >= 0; i--) if (!exists("morphe_sb_" + SB_CATS[i][0])) SB_CATS.splice(i, 1);
-    applyLive(cat);
+    applyLive(cat, catalogueRows);
     // the installed YouTube version picks the preview's layout (the newest one at or below it)
     if (Array.isArray(cat.youtubeVersions) && cat.youtubeVersions.length && LIVE.version) {
       const vs = cat.youtubeVersions.toSorted((a, b) => cmpV(b.version, a.version));
@@ -255,9 +256,32 @@ if (INAPP) {
     }
     setTimeout(() => ext.simSeed && ext.simSeed(), 0); // (once the values are loaded: app-post.js)
   }
-  function applyLive(cat) {
+  // Match both catalogue titles (even when the known rows were excluded from this build)
+  // and localised titles from installed neighbours. Never guess between conflicting IDs.
+  function liveLocations(rows, meta) {
+    const screens = new Map(), subs = new Map();
+    const norm = s => cleanText(String(s || "")).toLowerCase().replace(/\s+/g, " ");
+    const add = (map, title, id) => map.set(title, map.has(title) && map.get(title) !== id ? null : id);
+    for (const p of rows) {
+      if (!p.screen) continue;
+      for (const labels of [p, meta[p.key]]) {
+        const title = norm(labels?.screenTitle); if (!title) continue;
+        add(screens, title, p.screen);
+        const sub = norm(labels.subScreenTitle);
+        if (sub && p.subScreen) add(subs, title + "\n" + sub, p.subScreen);
+      }
+    }
+    return m => {
+      const title = norm(m.screenTitle), screen = screens.get(title) || null;
+      return { screen, subScreen: screen && subs.get(title + "\n" + norm(m.subScreenTitle)) || null };
+    };
+  }
+  function applyLive(cat, catalogueRows) {
     const meta = LIVE.meta || {};
     for (const [k, m] of Object.entries(meta)) if (m && m.blockedBy) ext.liveWhy[k] = m.blockedBy; // (list-needs.js liveNeeds)
+    const since = cat.newSince ||= {};
+    since.keys ||= [];
+    since.values ||= {};
     const known = new Set(cat.preferences.map(p => p.key));
     const TYPE_WIDGET = { action: "Preference", boolean: "SwitchPreference", enum: "ListPreference", string: "TextPreference", integer: "TextPreference", long: "TextPreference", float: "TextPreference" };
     const liveType = m => m.type === "action" ? null : m.type;
@@ -272,6 +296,7 @@ if (INAPP) {
       if (FAMILY[m.type] && FAMILY[m.type] === FAMILY[p.type]) p.type = m.type;
       else if (m.type && TYPE_WIDGET[m.type] && liveType(m) !== p.type && !(m.type === "action" && p.type == null)) {
         dropHints(p.key); // the preview and animation were made for the old kind of control
+        p.live = true;
         p.type = liveType(m);
         p.widget = Array.isArray(m.entries) && m.entries.length ? "ListPreference" : TYPE_WIDGET[m.type];
         delete p.entryVariants; delete p.versionDefault; delete p.summaryOn; delete p.summaryOff;
@@ -283,7 +308,13 @@ if (INAPP) {
       if (Array.isArray(m.entries) && m.entries.length) {
         // values this editor's stories were not written for (added or renamed since): shown plainly (core.js)
         const mine = [...(p.entries || []), ...(p.entryVariants || []).flatMap(v => v.entries || [])].map(e => String(e.value));
-        if (mine.length) { const news = m.entries.map(e => String(e[1])).filter(v => !mine.includes(v)); if (news.length) STALE_VALUES[p.key] = new Set(news); }
+        if (mine.length) {
+          const added = m.entries.map(e => String(e[1])).filter(v => !mine.includes(v));
+          if (added.length) {
+            STALE_VALUES[p.key] = new Set(added);
+            since.values[p.key] = [...new Set([...(since.values[p.key] || []), ...added])];
+          }
+        }
         p.entries = m.entries.map(([label, value]) => ({ label, value }));
         delete p.entryVariants;
         delete RUNTIME_ENTRIES[p.key];
@@ -307,16 +338,15 @@ if (INAPP) {
     // Settings this build has that the catalogue doesn't know: rows of their own, so nothing is hidden. They count as
     // new (the New tab lists them, and their page shows them under "New settings", Max, Dec 10), on the page of the
     // Morphe screen they sit on, found by its title among the settings the catalogue knows (else Miscellaneous).
-    const placeOf = new Map(); for (const p of cat.preferences) { if (!p.screen) continue; const t = (p.screenTitle || "") + "|" + (p.subScreenTitle || ""); if (!placeOf.has(t)) placeOf.set(t, [p.screen, p.subScreenTitle ? p.subScreen : null]); }
-    const screenOf = (st, sst) => placeOf.get((st || "") + "|" + (sst || "")) || (sst ? null : placeOf.get((st || "") + "|")) || null;
-    if (cat.newSince) cat.newSince.keys = cat.newSince.keys || []; else cat.newSince = { keys: [] };
+    let locate;
     for (const [k, m] of Object.entries(meta)) {
-      if (known.has(k) || !TYPE_WIDGET[m.type] || /^morphe_visual_editor_/.test(k)) continue;
+      if (known.has(k) || !m || !TYPE_WIDGET[m.type] || /^morphe_visual_editor_/.test(k)) continue;
+      locate ||= liveLocations(catalogueRows, meta);
       const entries = Array.isArray(m.entries) && m.entries.length ? m.entries.map(([label, value]) => ({ label, value })) : undefined;
       cat.preferences.push({ key: k, title: m.title || "", summary: m.summary ?? null, summaryOn: m.summaryOn ?? null, summaryOff: m.summaryOff ?? null, dialog: m.confirm || null,
         widget: entries ? "ListPreference" : TYPE_WIDGET[opensInMorphe(k, m) ? "action" : m.type], type: m.type === "action" || opensInMorphe(k, m) ? null : m.type, valueType: m.type === "action" ? undefined : m.type, default: m.default, rebootApp: !!m.rebootApp, parents: [], customAvailability: [],
-        screen: screenOf(m.screenTitle, m.subScreenTitle)?.[0] || null, screenTitle: m.screenTitle || null, subScreen: screenOf(m.screenTitle, m.subScreenTitle)?.[1] || null, subScreenTitle: m.subScreenTitle || null, entries, live: true, fresh: true });
-      if (!cat.newSince.keys.includes(k)) cat.newSince.keys.push(k);
+        ...locate(m), screenTitle: m.screenTitle || null, subScreenTitle: m.subScreenTitle || null, entries, live: true, fresh: true });
+      if (!since.keys.includes(k)) since.keys.push(k);
       if (opensInMorphe(k, m)) ext.liveActions.add(k);
       // availability as Morphe has it, read through the same rule the known rows use
       if (typeof m.available === "boolean") {

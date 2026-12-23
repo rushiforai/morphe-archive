@@ -1,0 +1,77 @@
+{
+  "name": "Babbel",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/babbel",
+  "docs": "docs/babbel/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Interface",
+      "Privacy"
+    ],
+    "intro": {
+      "Interface": "What pops up in the app.",
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.babbel.mobile.android.en",
+  "package": "com.babbel.mobile.android.en",
+  "summary": "Stop the rating prompts, turn off trackers and remove the advertising ID.",
+  "owners": [
+    "Babbel"
+  ],
+  "apk": {
+    "release": "babbel",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "babbel.apks"
+  },
+  "android": {
+    "note": "Babbel 22.27.0 needs Android 10 (minSdk 29). The tested file has ARM code, which the emulator translates.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Choose a language|Enjoy a More Personalized Experience"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py babbel \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "22.27.0",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "1e8fba5502362464201db805fbcd4aa54df39263b00dec9356b0ec2a51276841",
+    "signer": "Babbel",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try signing in and a lesson on a phone: the emulator test only starts the app."
+  }
+}

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-07.
  * Modified by lavinhoque33, 2026-11-10
  */
@@ -61,13 +62,31 @@ public class DownloadedRegistryTest {
         assertFalse(registry.hasTracks());
     }
 
-    @Test public void pruneForgetsOnlyWhatWasKnownBeforeTheCheckAndIsGone() {
+    @Test public void unchangedChecksWhileScrollingDoNotInvalidateDownloads() {
+        DownloadedRegistry registry = registryOf(SONG, OTHER);
+        registry.addAlias(THIRD, SONG);
+        registry.putSource("PLpair", List.of(THIRD, OTHER));
+
+        for (int scan = 0; scan < 3; scan++) {
+            assertFalse(registry.revalidate(registry.snapshot(), Set.of(OTHER, SONG), Map.of(THIRD, SONG)));
+            assertTrue(registry.isSourceDownloaded("PLpair"));
+        }
+
+        assertTrue(registry.revalidate(registry.snapshot(), Set.of(OTHER, SONG), Map.of(THIRD, OTHER)));
+        assertEquals(OTHER, registry.canonicalId(THIRD));
+        assertTrue(registry.revalidate(registry.snapshot(), Set.of(OTHER, SONG), Map.of()));
+        assertFalse(registry.isSourceDownloaded("PLpair"));
+        assertFalse(registry.revalidate(registry.snapshot(), Set.of(OTHER, SONG), Map.of()));
+    }
+
+    @Test public void aRescanReportsOnlyTheFirstRemovalAndKeepsConcurrentDownloads() {
         DownloadedRegistry registry = registryOf(SONG, OTHER);
         Set<String> knownBefore = registry.snapshot();
 
         // A download finishes while MediaStore is being asked: it is not in the answer, and must survive.
         registry.add(THIRD);
-        registry.prune(knownBefore, Collections.singleton(SONG));
+        assertTrue(registry.revalidate(knownBefore, Collections.singleton(SONG), Map.of()));
+        assertFalse(registry.revalidate(knownBefore, Collections.singleton(SONG), Map.of()));
 
         assertTrue(registry.isDownloaded(SONG));
         assertFalse(registry.isDownloaded(OTHER));
@@ -288,15 +307,12 @@ public class DownloadedRegistryTest {
         assertTrue(registry.isSourceDownloaded("PLpair"));
     }
 
-    @Test public void aRescanForgetsCopiesThatVanishedAndNeverOnesKeptWhileItRan() {
-        DownloadedRegistry registry = registryOf(SONG, OTHER);
+    @Test public void aDownloadThatFinishesDuringAScanDoesNotCauseASecondRefresh() {
+        DownloadedRegistry registry = registryOf(SONG);
         Set<String> knownBefore = registry.snapshot();
         registry.add(THIRD);
 
-        registry.prune(knownBefore, Collections.singleton(SONG));
-
-        assertTrue(registry.isDownloaded(SONG));
-        assertFalse(registry.isDownloaded(OTHER));
+        assertFalse(registry.revalidate(knownBefore, Set.of(SONG), Map.of()));
         assertTrue(registry.isDownloaded(THIRD));
     }
 
@@ -358,7 +374,7 @@ public class DownloadedRegistryTest {
         assertFalse(registry.isDownloaded(OTHER));
         assertEquals(OTHER, registry.canonicalId(OTHER));
 
-        registry.prune(Set.of(THIRD), Set.of());
+        assertTrue(registry.revalidate(Set.of(THIRD), Set.of(), Map.of()));
         assertFalse(registry.isDownloaded("alias123456"));
 
         registry.addAll(List.of(SONG));

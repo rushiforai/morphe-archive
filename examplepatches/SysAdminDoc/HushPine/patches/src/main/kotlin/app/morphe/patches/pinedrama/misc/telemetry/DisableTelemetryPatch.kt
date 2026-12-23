@@ -139,6 +139,16 @@ val disableTelemetryPatch = bytecodePatch(
             guard.fingerprint.method.returnEarlyIfTelemetryDisabled(guard.answer)
         }
 
+        // The performance reports. Each upload answers whether its batch went, and the callers
+        // drop a sent batch from the queue and the store, so true leaves nothing to send later.
+        val monitorSends = MonitorBatchSendFingerprint.matchAllOrNull().orEmpty()
+        if (monitorSends.isEmpty()) throw PatchException("Disable telemetry: no monitoring batch upload found.")
+        monitorSends.forEach { match -> match.method.returnEarlyIfTelemetryDisabled(MONITOR_BATCH_ANSWER) }
+        // The SDK's error report and its report about its own faults post on their own and
+        // answer nothing.
+        MonitorErrorSendFingerprint.method.returnEarlyIfTelemetryDisabled { "return-void" }
+        MonitorSelfReportFingerprint.method.returnEarlyIfTelemetryDisabled { "return-void" }
+
         // Orbu's log upload (Hushfeed #379). It answers Unit when it's done, and both callers
         // only compare the answer with the suspended marker, so handing Unit back drops the
         // batch quietly.
@@ -216,6 +226,17 @@ internal fun MutableMethod.redirectResolverLookups() {
 
 /** What a guarded send answers with the switch on, in place of its request. */
 internal class TelemetrySendGuard(val fingerprint: Fingerprint, val answer: (register: Int) -> String)
+
+/** What a monitoring batch upload answers with: true, sent. */
+internal const val MONITOR_BATCH_SENT = 1
+
+/** The uploads hold more than 16 registers, which is past what const/4 can name. */
+internal val MONITOR_BATCH_ANSWER = { register: Int ->
+    """
+        const/16 v$register, $MONITOR_BATCH_SENT
+        return v$register
+    """
+}
 
 /** The status the AppLog pack send answers with, which both of its callers read as sent. */
 internal const val PACK_SENT_STATUS = 200

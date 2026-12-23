@@ -6,11 +6,11 @@
  */
 package app.morphe.patches.threads.feed.postbuttons
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -59,13 +59,13 @@ internal enum class PostButton(val note: String, val show: String) {
  * the patch refuses rather than cutting into the wrong code.
  */
 @Suppress("unused")
-val hidePostButtonsPatch = bytecodePatch(
+val hidePostButtonsPatch = patch(
     name = PATCH,
     description = "Takes the like, reply, repost, share and save buttons off posts and replies, each on its own " +
         "switch. A hidden button's count goes with it. Good if you keep tapping one by mistake. Every button " +
         "starts out showing. Pick the ones to hide in HushThreads settings > Posts.",
 ) {
-    category("Feed")
+    category("Posts")
     dependsOn(settingsPatch)
     dependsOn(threadsExtensionPatch)
     compatibleWith(*AppCompatibilities.threads())
@@ -75,7 +75,7 @@ val hidePostButtonsPatch = bytecodePatch(
         // Every function is found and checked before the first one changes.
         val functions = PostButton.entries.associateWith { postButtonFunction(it) }
         functions.forEach { (button, method) ->
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 0,
                 """
                     invoke-static {}, $POST_BUTTONS->${button.show}()Z
@@ -91,7 +91,7 @@ val hidePostButtonsPatch = bytecodePatch(
 }
 
 /** The one Compose function holding [button]'s note, checked so an early return can go in first thing. */
-internal fun BytecodePatchContext.postButtonFunction(button: PostButton): MutableMethod {
+internal fun postButtonFunction(button: PostButton): MutableMethod {
     val method = classesNoted(button.note)
         .flatMap { it.methods }
         .filter { it.holdsNote(button.note) }

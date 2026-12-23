@@ -1,3 +1,39 @@
+## [3.2.0](https://github.com/ginDoki19/GinArena-patch/compare/v3.1.1...v3.2.0) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **daylio:** clarify patch card descriptions ([6cbaa79](https://github.com/ginDoki19/GinArena-patch/commit/6cbaa7975047f921919ec1e5893ea1351a41f5ab))
+* **playz:** refresh PlayZ TV 2.6 patch suite ([cdbc504](https://github.com/ginDoki19/GinArena-patch/commit/cdbc504d9e1c879f347120dd78704601d398a9fa))
+
+### ✨ New Features
+
+* **daylio:** add support for Daylio 1.74.0 ([052ad43](https://github.com/ginDoki19/GinArena-patch/commit/052ad4331c5a1108a15ec04ef739079004fef1b1))
+* **wps:** support WPS Office 26.12.1 (1661) ([11684bc](https://github.com/ginDoki19/GinArena-patch/commit/11684bc9cf47ef4f3128c7934e2b5ce13a980ee7))
+
+## [3.2.0-dev.4](https://github.com/ginDoki19/GinArena-patch/compare/v3.2.0-dev.3...v3.2.0-dev.4) (2026-12-22)
+
+### ✨ New Features
+
+* **wps:** support WPS Office 26.12.1 (1661) ([11684bc](https://github.com/ginDoki19/GinArena-patch/commit/11684bc9cf47ef4f3128c7934e2b5ce13a980ee7))
+
+## [3.2.0-dev.3](https://github.com/ginDoki19/GinArena-patch/compare/v3.2.0-dev.2...v3.2.0-dev.3) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **playz:** refresh PlayZ TV 2.6 patch suite ([cdbc504](https://github.com/ginDoki19/GinArena-patch/commit/cdbc504d9e1c879f347120dd78704601d398a9fa))
+
+## [3.2.0-dev.2](https://github.com/ginDoki19/GinArena-patch/compare/v3.2.0-dev.1...v3.2.0-dev.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **daylio:** clarify patch card descriptions ([6cbaa79](https://github.com/ginDoki19/GinArena-patch/commit/6cbaa7975047f921919ec1e5893ea1351a41f5ab))
+
+## [3.2.0-dev.1](https://github.com/ginDoki19/GinArena-patch/compare/v3.1.1...v3.2.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* **daylio:** add support for Daylio 1.74.0 ([052ad43](https://github.com/ginDoki19/GinArena-patch/commit/052ad4331c5a1108a15ec04ef739079004fef1b1))
+
 ## [3.1.1](https://github.com/ginDoki19/GinArena-patch/compare/v3.1.0...v3.1.1) (2026-12-21)
 
 ### 🐛 Bug Fixes

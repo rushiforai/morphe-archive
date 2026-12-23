@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -60,17 +61,6 @@ final class GboardTextExpanderEditDialog {
             shortcut.setText(original == null ? "" : GboardTextExpander.name(original));
             content.addView(shortcut);
 
-            Set<String> apps = new LinkedHashSet<>(original == null
-                    ? Set.of() : GboardTextExpander.apps(original));
-            TextView appsRow = chip(context, appsLabel(context, apps, appLabels));
-            appsRow.setOnClickListener(clicked -> pickApps(context, apps, appLabels,
-                    () -> appsRow.setText(appsLabel(context, apps, appLabels))));
-            LinearLayout.LayoutParams appsParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            appsParams.setMargins(0, dp(context, 4), 0, dp(context, 4));
-            content.addView(appsRow, appsParams);
-
             EditText expansion = new EditText(context);
             expansion.setInputType(InputType.TYPE_CLASS_TEXT
                     | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -110,6 +100,18 @@ final class GboardTextExpanderEditDialog {
             help.setText(text(context, R.string.gboard_patches_text_expander_variables_help));
             content.addView(help);
 
+            // Most shortcuts work everywhere, so the app picker comes last.
+            Set<String> apps = new LinkedHashSet<>(original == null
+                    ? Set.of() : GboardTextExpander.apps(original));
+            TextView appsRow = chip(context, appsLabel(context, apps, appLabels));
+            appsRow.setOnClickListener(clicked -> pickApps(context, apps, appLabels,
+                    () -> appsRow.setText(appsLabel(context, apps, appLabels))));
+            LinearLayout.LayoutParams appsParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            appsParams.setMargins(0, dp(context, 4), 0, dp(context, 4));
+            content.addView(appsRow, appsParams);
+
             ScrollView scroll = new ScrollView(context);
             scroll.addView(content);
             AlertDialog.Builder builder = new AlertDialog.Builder(context)
@@ -121,16 +123,37 @@ final class GboardTextExpanderEditDialog {
                             null)
                     .setNegativeButton(android.R.string.cancel, null);
             if (original != null) {
-                builder.setNeutralButton(text(context, R.string.gboard_patches_text_expander_delete),
-                        (button, which) -> {
-                            Map<String, String> updated = new LinkedHashMap<>(current);
-                            updated.remove(original);
-                            save.save(updated);
-                        });
+                builder.setNeutralButton(
+                        text(context, R.string.gboard_patches_text_expander_delete), null);
             }
             AlertDialog dialog = builder.create();
             dialog.setOnDismissListener(ignored -> onDismiss.run());
+            // A stray tap outside must not throw away typed text.
+            dialog.setCanceledOnTouchOutside(false);
+            if (original == null && dialog.getWindow() != null) {
+                dialog.getWindow().setSoftInputMode(
+                        WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+            }
             dialog.show();
+            if (original != null) {
+                // Set after show so cancelling the confirmation returns to the open editor.
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(clicked ->
+                        new AlertDialog.Builder(context)
+                                .setMessage(String.format(text(context,
+                                        R.string.gboard_patches_text_expander_delete_confirm),
+                                        GboardTextExpander.name(original)))
+                                .setPositiveButton(text(context,
+                                        R.string.gboard_patches_text_expander_delete),
+                                        (button, which) -> {
+                                            Map<String, String> updated =
+                                                    new LinkedHashMap<>(current);
+                                            updated.remove(original);
+                                            save.save(updated);
+                                            dialog.dismiss();
+                                        })
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .show());
+            }
             // Set after show so a mistake keeps the dialog open with the error on the field.
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(clicked -> {
                 String name = shortcut.getText().toString().trim();

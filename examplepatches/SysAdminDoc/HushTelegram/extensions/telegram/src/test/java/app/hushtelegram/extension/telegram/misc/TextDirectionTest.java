@@ -16,13 +16,16 @@ import android.widget.EditText;
 
 import app.hushtelegram.extension.shared.L10nTablesForTests;
 import app.hushtelegram.extension.shared.SettingsContextRule;
+import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.shared.settings.HushTelegramPause;
 import app.hushtelegram.extension.shared.settings.PauseForTests;
 import app.hushtelegram.extension.shared.settings.SettingReadsForTests;
+import app.hushtelegram.extension.shared.ui.DialogThemeForTests;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
 import app.hushtelegram.extension.telegram.settings.Settings;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -175,6 +178,19 @@ public class TextDirectionTest {
             assertEquals("where the menu was, though Telegram moved the cursor", "h" + RLM + "lo", field.getText().toString());
             assertEquals(2, field.getSelectionStart());
             assertTrue(String.join("\n", HookStatus.report()).contains("control character inserted"));
+        }
+    }
+
+    /** The list opened white over a dark Telegram (S22, 2026-12-22): the window's theme is light whatever the colors are. */
+    @Test public void theListIsDarkWhenTelegramIs() {
+        Settings.TEXT_DIRECTION.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            EditText field = new EditText(DialogThemeForTests.lightWindow(controller.get()));
+            field.setText("hello");
+            assertTrue(Utils.buildDark(() -> TextDirection.chosen(field, TextDirection.CONTROL)));
+            assertEquals(Collections.emptyList(), DialogThemeForTests.notDark(ShadowAlertDialog.getLatestAlertDialog()));
+            assertTrue(TextDirection.chosen(field, TextDirection.CONTROL));
+            assertTrue("and light when it isn't", DialogThemeForTests.notDark(ShadowAlertDialog.getLatestAlertDialog()).contains("a light dialog"));
         }
     }
 

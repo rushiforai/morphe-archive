@@ -43,17 +43,18 @@ import org.junit.Test
  * and never claimed. The vendor fixture tests check the real build separately.
  */
 class FeedPatchesTest {
-    /** Each holder with the list constructors it has in 14.39.0: the feed holder has two. */
-    private enum class Holder(val type: String, val literal: String, val constructors: List<List<String>>) {
+    /** Each holder with the list constructors it has: the feed holder has two. The page of the newer lists has a filter of its own. */
+    private enum class Holder(val type: String, val literal: String, val constructors: List<List<String>>, val filter: String = "filter") {
         FEED("Lfixture/Feed;", ", _items count:", listOf(listOf(STRING, STRING, LIST), listOf(STRING, LIST, STRING, STRING))),
         PAGE("Lfixture/Page;", "PagedResponse(bookmark=", listOf(listOf(STRING, STRING, LIST))),
         MODELS("Lfixture/Models;", "ModelListWithBookmark(models=", listOf(listOf(LIST, STRING))),
+        SECTION("Lfixture/SectionPage;", "PagedResponse(items=", listOf(listOf(LIST, STRING)), "filterPage"),
     }
 
     private val allViews = "TextAdView=2/2;LegacyPromotedCloseupActionButtonModule=2/2;" +
         "PromotedPinCloseupFloatingActionBarModule=2/2;BoardSponsoredCuratorView=2/2"
 
-    private val filterCall = "$EXTENSION_PACKAGE/ads/FeedFilter;->filter(Ljava/util/List;)Ljava/util/List;"
+    private fun filterCall(holder: Holder) = "$EXTENSION_PACKAGE/ads/FeedFilter;->${holder.filter}(Ljava/util/List;)Ljava/util/List;"
     private val visibilityCall = "$EXTENSION_PACKAGE/ads/Ads;->adViewVisibility(I)I"
     private val measureCall = "$EXTENSION_PACKAGE/ads/Ads;->adViewMeasureSpec(I)I"
 
@@ -65,7 +66,7 @@ class FeedPatchesTest {
             val warnings = PatchLogCapture.warnings {
                 if (present.isEmpty()) {
                     val failure = assertThrows(PatchException::class.java) { feedListHookPatch.execute(context) }
-                    assertTrue(failure.message, failure.message.orEmpty().contains("none of the 3"))
+                    assertTrue(failure.message, failure.message.orEmpty().contains("none of the 4"))
                 } else {
                     feedListHookPatch.execute(context)
                     hideAdsPatch.execute(context)
@@ -76,7 +77,7 @@ class FeedPatchesTest {
             // One warning per missing holder and per missing ad-only view, one for no view at all, one for no Google ad SDK
             // start, one for no Meta consent check, one for no interstitial checks, one for no Search story source,
             // one for no pin AI label, one for no AI label with the pin and one for no pin grid cell to blur in.
-            assertEquals("subset $present warnings: $warnings", 3 - present.size + AD_ONLY_VIEWS.size + 8, warnings.size)
+            assertEquals("subset $present warnings: $warnings", Holder.entries.size - present.size + AD_ONLY_VIEWS.size + 8, warnings.size)
             assertTrue(warnings.toString(), warnings.any { it.contains("blurred pins left out") })
             assertFlag(context, "aiLabel", false)
             assertFlag(context, "aiLabelFirst", false)
@@ -96,7 +97,7 @@ class FeedPatchesTest {
                 for (init in inits) {
                     val first = init.instructions()[0]
                     assertEquals(Opcode.INVOKE_STATIC_RANGE, first.opcode)
-                    assertEquals(filterCall, (first as ReferenceInstruction).reference.toString())
+                    assertEquals(filterCall(holder), (first as ReferenceInstruction).reference.toString())
                     // The list parameter is the register filtered and then replaced.
                     val listRegister = init.implementation!!.registerCount - init.parameters.size - 1 +
                         1 + init.parameterTypes.map { it.toString() }.indexOf(LIST)
@@ -108,7 +109,8 @@ class FeedPatchesTest {
                 }
             }
             // Each holder is recorded by name, whole where it survived and missing where it didn't.
-            val expected = listOf("feedList" to Holder.FEED, "pagedResponse" to Holder.PAGE, "modelList" to Holder.MODELS)
+            val expected = listOf("feedList" to Holder.FEED, "pagedResponse" to Holder.PAGE, "modelList" to Holder.MODELS,
+                "sectionPage" to Holder.SECTION)
                 .joinToString(";") { (id, holder) ->
                     val all = holder.constructors.size
                     "$id=${if (holder in present) all else 0}/$all"
@@ -126,7 +128,7 @@ class FeedPatchesTest {
             hideAdsPatch.execute(context)
         }
         assertEquals("only the absent Google ad SDK start, Meta consent check, interstitial checks and Search story: $warnings", 4, warnings.size)
-        assertEquals("feedList=2/2;pagedResponse=1/1;modelList=1/1", recorded(context, "feedLists"))
+        assertEquals("feedList=2/2;pagedResponse=1/1;modelList=1/1;sectionPage=1/1", recorded(context, "feedLists"))
         assertEquals(allViews, recorded(context, "adViews"))
         assertFlag(context, "feedAds", true)
         assertFlag(context, "adViews", true)
@@ -145,7 +147,7 @@ class FeedPatchesTest {
         assertTrue(warnings.toString(), warnings.any { "Lfixture/Feed;" in it && "1 of the 2 constructors" in it })
         assertTrue(warnings.toString(), warnings.any { "paged response" in it })
         assertEquals(2, feedListHoldersHooked)
-        assertEquals("feedList=1/2;pagedResponse=0/1;modelList=1/1", recorded(context, "feedLists"))
+        assertEquals("feedList=1/2;pagedResponse=0/1;modelList=1/1;sectionPage=0/1", recorded(context, "feedLists"))
         assertEquals("TextAdView=2/2;LegacyPromotedCloseupActionButtonModule=0/2;" +
             "PromotedPinCloseupFloatingActionBarModule=1/2;BoardSponsoredCuratorView=0/2", recorded(context, "adViews"))
         // The coarse flags still say some of each went in; the record says which.
@@ -162,7 +164,7 @@ class FeedPatchesTest {
                 val failure = assertThrows(PatchException::class.java) { feedListHookPatch.execute(context) }
                 assertTrue(failure.message, failure.message.orEmpty().contains("stub named feedLists"))
                 val init = context.mutableClassDefBy(Holder.PAGE.type).methods.single { it.name == "<init>" }
-                assertTrue("no holder hooked", calls(init, filterCall).isEmpty())
+                assertTrue("no holder hooked", calls(init, filterCall(Holder.PAGE)).isEmpty())
             } else {
                 feedListHookPatch.execute(context)
                 val failure = assertThrows(PatchException::class.java) { hideAdsPatch.execute(context) }

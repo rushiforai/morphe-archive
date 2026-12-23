@@ -2,7 +2,6 @@ package io.github.jordanwoodson.extension.shared.twitch;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.ContextWrapper;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.view.DisplayCutout;
@@ -20,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -46,10 +46,14 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * native theatre's player sizes its video on every layout, so rotating, showing the chat or entering
  * picture-in-picture checks again, and a player leaving the window gives everything back. With the switch off
  * every hook returns Twitch's own value.
+ *
+ * <p>Use the camera cutout area is the same without the crop: the video keeps Twitch's fit in the wider player. As
+ * nothing is cropped, a player next to the chat qualifies too, when the strip is on its side of the screen.
  */
 @SuppressWarnings("unused")
 public final class TwitchFillScreen {
     static final String KEY = "fill_screen";
+    static final String CUTOUT_KEY = "ignore_cutout";
     /** WindowInsets.Type.displayCutout() (and WindowInsetsCompat's), a bit of the insets type masks. */
     static final int CUTOUT = 1 << 7;
     /** Twitch's sizing when a video's size isn't known yet is its 16:9 default. */
@@ -63,6 +67,8 @@ public final class TwitchFillScreen {
     private static final Map<View, Claim> CLAIMS = new WeakHashMap<>();
     /** Player views with a detach listener. */
     private static final Map<View, Boolean> WATCHED = new WeakHashMap<>();
+    /** The video size each native player was last sized for, for {@link #recheck}. */
+    private static final Map<View, int[]> SIZES = new WeakHashMap<>();
     /** Views Twitch pads with the window insets, cutout included, from its own insets listener. */
     private static final Map<View, Boolean> PADDED = new WeakHashMap<>();
     private static int presenterId = -1;
@@ -82,13 +88,14 @@ public final class TwitchFillScreen {
      * Main thread.
      */
     public static void measure(View player, int videoWidth, int videoHeight) {
-        if (player == null || CLAIMS.isEmpty() && !Settings.isEnabled(KEY)) return;
+        if (player == null || CLAIMS.isEmpty() && !enabled()) return;
+        SIZES.put(player, new int[]{videoWidth, videoHeight});
         try {
             float video = videoWidth > 0 && videoHeight > 0 ? (float) videoWidth / videoHeight : DEFAULT_ASPECT;
-            boolean edge = Settings.isEnabled(KEY) && qualifies(player, video, true);
-            update(player, edge);
+            boolean fill = Settings.isEnabled(KEY) && qualifies(player, video, true);
+            update(player, fill || Settings.isEnabled(CUTOUT_KEY) && meetsCutout(player, video));
             Claim claim = CLAIMS.get(player);
-            if (claim != null) claim.crop = sideBars(player.getWidth(), player.getHeight(), video);
+            if (claim != null) claim.crop = fill && sideBars(player.getWidth(), player.getHeight(), video);
         } catch (RuntimeException e) {
             Logger.d("fill screen: " + e);
         }
@@ -97,16 +104,16 @@ public final class TwitchFillScreen {
     /**
      * Injection point: the React Native player's surface sizing for its player view (Twitch's newer theatre),
      * with the surface's view, the IVS resize mode, the player's size and the video's width / height. For a
-     * player that qualifies, FIT becomes ZOOM. Main thread.
+     * player that qualifies, FIT becomes ZOOM with Fill screen on. Main thread.
      */
     public static Object surfaceResizeMode(View surface, Object mode, int width, int height, float video) {
-        if (surface == null || !(mode instanceof Enum) || CLAIMS.isEmpty() && !Settings.isEnabled(KEY)) return mode;
+        if (surface == null || !(mode instanceof Enum) || CLAIMS.isEmpty() && !enabled()) return mode;
         try {
             ViewParent parent = surface.getParent();
             View player = parent instanceof View ? (View) parent : surface;
-            boolean edge = Settings.isEnabled(KEY) && video > 0 && qualifies(player, video, false);
+            boolean edge = enabled() && video > 0 && qualifies(player, video, false);
             update(player, edge);
-            if (edge && "FIT".equals(((Enum<?>) mode).name()) && sideBars(width, height, video)) {
+            if (edge && Settings.isEnabled(KEY) && "FIT".equals(((Enum<?>) mode).name()) && sideBars(width, height, video)) {
                 return constant((Enum<?>) mode, "ZOOM");
             }
         } catch (RuntimeException e) {
@@ -122,33 +129,78 @@ public final class TwitchFillScreen {
      */
     public static int insetTypes(View container, int types) {
         if (container == null || (types & CUTOUT) == 0) return types;
-        PADDED.put(container, Boolean.TRUE);
-        Claim claim = claimOf(container);
-        if (claim == null) return types;
-        schedule(claim, container);
-        return types & ~CUTOUT;
+        try {
+            PADDED.put(container, Boolean.TRUE);
+            if (Settings.isEnabled(CUTOUT_KEY)) recheck(container);
+            Claim claim = claimOf(container);
+            if (claim == null) return types;
+            schedule(claim, container);
+            return types & ~CUTOUT;
+        } catch (RuntimeException e) {
+            Logger.d("fill screen: insets: " + e);
+            return types;
+        }
+    }
+
+    /**
+     * Decides again for the native players in {@code container} once the layout after an insets change is done.
+     * Turning the phone half way round moves the cutout to the other side, which may be the chat's, and Twitch
+     * doesn't size its player for that: only the padding around it changes sides.
+     */
+    private static void recheck(View container) {
+        container.post(Guarded.task("fill screen: insets", () -> {
+            for (Map.Entry<View, int[]> entry : new ArrayList<>(SIZES.entrySet())) {
+                View player = entry.getKey();
+                if (player != null && container(player) == container) {
+                    measure(player, entry.getValue()[0], entry.getValue()[1]);
+                }
+            }
+        }));
     }
 
     // ---------------------------------------------------------------------------------------------
     // Decisions
+
+    private static boolean enabled() {
+        return Settings.isEnabled(KEY) || Settings.isEnabled(CUTOUT_KEY);
+    }
 
     /**
      * Whether {@code player} should use the whole screen: landscape, outside picture-in-picture, a video wider
      * than tall, in the theatre (native players) and covering the screen apart from the cutout.
      */
     static boolean qualifies(View player, float video, boolean theatre) {
-        if (video <= 1f || !player.isAttachedToWindow() || player.getWidth() <= 0 || player.getHeight() <= 0) {
-            return false;
-        }
-        if (player.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE) return false;
-        Activity activity = activity(player.getContext());
-        if (activity != null && activity.isInPictureInPictureMode()) return false;
-        if (theatre && presenter(player) == null) return false;
+        if (!wide(player, video) || theatre && presenter(player) == null) return false;
         View screen = player.getRootView();
         int[] cut = cutout(screen);
         float width = screen.getWidth() - cut[0] - cut[2];
         float height = screen.getHeight() - cut[1] - cut[3];
         return player.getWidth() >= width * COVER && player.getHeight() >= height * COVER;
+    }
+
+    /**
+     * Whether the native theatre's {@code player} is as high as the screen and next to the cutout's strip at the
+     * screen's left or right, or in it already: the whole screen's player, or the one beside the chat when the
+     * strip isn't on the chat's side.
+     */
+    static boolean meetsCutout(View player, float video) {
+        if (!wide(player, video) || presenter(player) == null) return false;
+        View screen = player.getRootView();
+        int[] cut = cutout(screen);
+        if (player.getHeight() < (screen.getHeight() - cut[1] - cut[3]) * COVER) return false;
+        int[] at = new int[2];
+        player.getLocationInWindow(at);
+        return cut[0] > 0 && at[0] <= cut[0] || cut[2] > 0 && at[0] + player.getWidth() >= screen.getWidth() - cut[2];
+    }
+
+    /** A player on screen in landscape, outside picture-in-picture, with a video wider than tall. */
+    private static boolean wide(View player, float video) {
+        if (video <= 1f || !player.isAttachedToWindow() || player.getWidth() <= 0 || player.getHeight() <= 0) {
+            return false;
+        }
+        if (player.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE) return false;
+        Activity activity = TwitchContext.activity(player.getContext());
+        return activity == null || !activity.isInPictureInPictureMode();
     }
 
     /** Whether a video of aspect {@code video}, fitted into width x height, leaves bars at its sides. */
@@ -221,7 +273,7 @@ public final class TwitchFillScreen {
     private static void schedule(Claim claim, View view) {
         if (claim.pending) return;
         claim.pending = true;
-        view.post(() -> inset(claim));
+        view.post(Guarded.task("fill screen: padding", () -> inset(claim)));
     }
 
     private static void release(View player, Claim claim) {
@@ -276,7 +328,7 @@ public final class TwitchFillScreen {
             @Override
             public void onViewDetachedFromWindow(View view) {
                 Claim claim = CLAIMS.get(view);
-                if (claim != null) release(view, claim);
+                if (claim != null) Guarded.run("fill screen: release", () -> release(view, claim));
             }
         });
     }
@@ -284,7 +336,7 @@ public final class TwitchFillScreen {
     /** Android 10: lets the window into the cutout area, which Twitch only asks for from Android 11. */
     private static void window(View player, Claim claim) {
         if (Build.VERSION.SDK_INT < 28) return;  // no cutouts, and no cutout mode to set, before Android 9
-        Activity activity = activity(player.getContext());
+        Activity activity = TwitchContext.activity(player.getContext());
         Window window = activity != null ? activity.getWindow() : null;
         if (window == null) return;
         WindowManager.LayoutParams attributes = window.getAttributes();
@@ -491,13 +543,5 @@ public final class TwitchFillScreen {
         } catch (IllegalArgumentException e) {
             return sibling;
         }
-    }
-
-    private static Activity activity(Context context) {
-        while (context instanceof ContextWrapper) {
-            if (context instanceof Activity) return (Activity) context;
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return null;
     }
 }

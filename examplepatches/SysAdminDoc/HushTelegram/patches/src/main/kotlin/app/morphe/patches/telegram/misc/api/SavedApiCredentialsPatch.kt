@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.telegram.misc.api
 
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.telegram.misc.extension.patchLog
@@ -12,7 +13,10 @@ import app.morphe.patches.telegram.misc.localcontrols.controlHook
 import app.morphe.util.ControlFlow
 import app.morphe.util.names.addInstructions
 import app.morphe.util.names.origName
+import app.morphe.util.names.tgMutableClassDefBy
 import app.morphe.util.names.tgMutableClassDefByOrNull
+import app.morphe.util.removeFlags
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -72,7 +76,8 @@ internal fun Method.savedApiCredentialsSites(): SavedApiCredentialsSites? {
  * pair into BuildVars once per process. The build number it hands init goes through the extension too:
  * the native connection sends the API ID to the server again only when that number changes, so a saved
  * pair gets a number of its own. Without a saved pair nothing changes. On 13.4, whose R8 narrows
- * APP_ID to a byte or short, the field gets its int back first ([widenApiId]). Part of sign-in help,
+ * APP_ID to a byte or short, the field gets its int back first ([widenApiId]), and neither field stays
+ * final ([unfinalCredentials]). Part of sign-in help,
  * which every selection carries; a build that moves the constructor patches on with a warning.
  */
 internal val savedApiCredentialsPatch = bytecodePatch {
@@ -93,6 +98,7 @@ internal val savedApiCredentialsPatch = bytecodePatch {
                 "typed into the app isn't used.")
             return@execute
         }
+        unfinalCredentials()
         val sites = constructor.savedApiCredentialsSites()!!
         // The later site first, so the earlier index still points where it did.
         constructor.addInstructions(sites.initCall, """
@@ -100,5 +106,18 @@ internal val savedApiCredentialsPatch = bytecodePatch {
             move-result v${sites.version}
         """)
         constructor.addInstructions(sites.apply, "invoke-static {}, $APPLY_SAVED_API_CREDENTIALS")
+    }
+}
+
+/**
+ * Takes final off BuildVars.APP_ID and APP_HASH, which the extension writes by reflection. R8 marks both
+ * final since only the initializer sets them, and once an app targets Android 17 a write to a static
+ * final field throws IllegalAccessException. Every reader is a plain static read, so nothing else changes.
+ */
+private fun BytecodePatchContext.unfinalCredentials() {
+    for (field in tgMutableClassDefBy(BUILD_VARS).fields) {
+        if (field.origName == "APP_ID" || field.origName == "APP_HASH") {
+            field.removeFlags(AccessFlags.FINAL)
+        }
     }
 }

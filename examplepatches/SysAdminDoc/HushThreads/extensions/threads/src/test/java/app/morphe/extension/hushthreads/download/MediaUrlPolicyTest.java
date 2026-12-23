@@ -293,4 +293,21 @@ public class MediaUrlPolicyTest {
         assertEquals("it is not a well-formed address", MediaUrlPolicy.shapeRefusal("not an address"));
         assertEquals("there is no address", MediaUrlPolicy.shapeRefusal((String) null));
     }
+
+    /** The GIF address a text file keeps: a media host's file over HTTPS, never a page or another host. */
+    @Test
+    public void aGifLinkIsAMediaHostsFileOverHttps() {
+        for (String good : new String[] { "https://scontent.xx.cdninstagram.com/v/opaque?sig=a%2Bb",
+                "https://media4.giphy.com:443/media/x/giphy.GIF?sig=y", "HTTPS://MEDIA1.TENOR.COM/path/rendition.webp",
+                "https://i.giphy.com/media/x/200.webp", "https://c.tenor.com/x/tenor.gif" }) {
+            assertTrue(good, MediaUrlPolicy.isGifLink(good));
+        }
+        for (String bad : new String[] { null, "", "http://media.giphy.com/a.gif", "https://giphy.com/search/cat.gif",
+                "https://tenor.com/view/cat.gif", "https://media.tenor.com.evil.net/a.gif", "https://127.0.0.1/a.gif",
+                "https://[::1]/a.gif", "https://media.giphy.com:445/a.gif", "https://user@media.giphy.com/a.gif",
+                "https://media.tenor.com@localhost/a.gif", "https://notfbcdn.net/a.gif", "https://media.giphy.com/",
+                "https://media.giphy.com/two words.gif" }) {
+            assertFalse(bad, MediaUrlPolicy.isGifLink(bad));
+        }
+    }
 }

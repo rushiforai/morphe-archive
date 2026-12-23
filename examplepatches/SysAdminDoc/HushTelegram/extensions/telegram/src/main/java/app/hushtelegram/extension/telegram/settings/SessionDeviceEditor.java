@@ -84,6 +84,7 @@ final class SessionDeviceEditor {
                 .setNegativeButton(L10n.t("Cancel"), null)
                 .show();
         ScreenColors.dialog(dialog);
+        form.keepEdits(dialog);
         // The keyboard makes room rather than covering Save and Cancel.
         if (dialog.getWindow() != null) dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         // Set after show, so a save that didn't land keeps the dialog and what was typed.

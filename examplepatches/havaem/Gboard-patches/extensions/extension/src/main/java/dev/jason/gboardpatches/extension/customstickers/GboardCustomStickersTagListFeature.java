@@ -47,8 +47,8 @@ final class GboardCustomStickersTagListFeature implements GboardPatchesSettingsC
             }
             String title = ui.text(R.string.gboard_patches_custom_stickers_tag_stickers,
                     "Tag stickers");
-            String noTags = ui.text(R.string.gboard_patches_custom_stickers_tags_add_row,
-                    "No tags, tap to add");
+            String noTags = ui.text(R.string.gboard_patches_custom_stickers_tags_none,
+                    "No tags yet");
             GboardPatchesSettingsContract.Row list =
                     new GboardPatchesSettingsContract.CustomViewRow(viewHost ->
                             GboardCustomStickersViews.createTagList(viewHost.getContext(), pack,

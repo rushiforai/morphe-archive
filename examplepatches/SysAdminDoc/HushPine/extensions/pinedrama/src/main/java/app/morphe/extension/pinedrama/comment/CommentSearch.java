@@ -403,12 +403,12 @@ public final class CommentSearch {
 
     /**
      * Puts the button at the left end of the sheet's header, which PineDrama leaves empty. Only a
-     * header that is on screen in the same window as the list will do: the compact header
-     * switch collapses it to nothing, and a header left from an earlier sheet is no use either.
+     * header that is on screen in the same window as the list will do: one left from an earlier
+     * sheet is no use.
      */
     private static boolean placeInHeader(View toggle, LinearLayout column) {
         View bar = header.get();
-        if (!(bar instanceof FrameLayout) || Settings.COMPACT_COMMENT_HEADER.get()) return false;
+        if (!(bar instanceof FrameLayout)) return false;
         if (!bar.isAttachedToWindow() || bar.getVisibility() != View.VISIBLE) return false;
         if (bar.getRootView() != column.getRootView()) return false;
         int size = SettingsUi.dp(toggle.getContext(), 48);

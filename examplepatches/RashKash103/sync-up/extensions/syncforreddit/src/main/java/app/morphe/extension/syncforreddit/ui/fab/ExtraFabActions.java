@@ -147,10 +147,13 @@ public final class ExtraFabActions {
         float settlingAt = Float.NaN;
 
         int settling;
+
+        /** How tall the surface was last frame: a menu opening grows it. */
+        int height;
     }
 
     private static final java.util.Map<View, Its> theirs =
-            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<View, Its>());
+            java.util.Collections.synchronizedMap(new app.morphe.extension.syncforreddit.ui.ScreenMap<View, Its>());
 
     private static Its of(View fab) {
         synchronized (theirs) {
@@ -160,6 +163,29 @@ public final class ExtraFabActions {
                 theirs.put(fab, its);
             }
             return its;
+        }
+    }
+
+    /**
+     * Asks every button on the screen whether what it was built with still holds, as a style
+     * redresses for a change of light and dark: Sync repaints its bar at once, and the button,
+     * which was built in the other mode's colors, waited for something else to rebuild it, a
+     * dark button with a dark icon on a light page for several seconds.
+     */
+    public static void restyle() {
+        List<View> fabs;
+        synchronized (theirs) {
+            fabs = new java.util.ArrayList<>(theirs.keySet());
+        }
+        for (View fab : fabs) {
+            if (fab == null || !fab.isAttachedToWindow()) continue;
+            fab.post(() -> {
+                try {
+                    rebuild(fab);
+                } catch (Throwable ex) {
+                    Logger.printInfo(() -> "fab: could not restyle: " + ex);
+                }
+            });
         }
     }
 
@@ -181,9 +207,9 @@ public final class ExtraFabActions {
                 Logger.printInfo(() -> "fab: could not rebuild after a change: " + ex);
             }
         });
-        SyncUpSettings.whenChanged("sync_up_fab_", rebuild);
+        SyncUpSettings.whenChanged("sync_up_fab_", fab, rebuild);
         // Sync's own, which is what the button itself is for.
-        SyncUpSettings.whenChanged(ITS_OWN_SETTING, rebuild);
+        SyncUpSettings.whenChanged(ITS_OWN_SETTING, fab, rebuild);
     }
 
     private static void rebuild(View fab) {
@@ -195,11 +221,21 @@ public final class ExtraFabActions {
         }
 
         List<Integer> wanted = chosen();
+        // The button's size too: its parts are built at its size, and the floating bar can
+        // change it to match the bar beside it.
         String now = wanted + "+" + mainAction() + "/"
-                + SyncUpSettings.number(ORIENTATION, VERTICAL)
-                + "/" + SyncUpSettings.flag(SEPARATORS, true);
+                + vertical(fab)
+                + "/" + SyncUpSettings.flag(SEPARATORS, true) + "/" + fab.getHeight()
+                + "/" + app.morphe.extension.syncforreddit.ui.nav.FloatingBar.iconFor(fab)
+                + "/" + menu(fab) + "/"
+                + app.morphe.extension.syncforreddit.ui.expressive.FabMenu.opensOnTap() + "/"
+                + app.morphe.extension.syncforreddit.ui.expressive.Bars.fabFill();
         Its its = of(fab);
-        if (now.equals(its.built) && parent.findViewWithTag(TAG) != null) {
+        // With nothing chosen there is no surface to find, so asking for one rebuilt every few
+        // frames and gave the button back Sync's own background each time, over the floating
+        // bar's: the button switched between the two as the feed was scrolled.
+        boolean nothing = wanted.isEmpty() && mainAction() == NOTHING;
+        if (now.equals(its.built) && (nothing || parent.findViewWithTag(TAG) != null)) {
             return;
         }
         its.built = now;
@@ -207,6 +243,7 @@ public final class ExtraFabActions {
 
         View previous = parent.findViewWithTag(TAG);
         if (previous != null) {
+            app.morphe.extension.syncforreddit.ui.expressive.FabMenu.forget(previous);
             parent.removeView(previous);
         }
         if (wanted.isEmpty() && mainAction() == NOTHING) {
@@ -255,10 +292,43 @@ public final class ExtraFabActions {
         return actions;
     }
 
+    /**
+     * Whether the actions stand in a column over the button. Where the button is joined into a
+     * floating bar they are laid out in a row along the bar instead, inside the same pill:
+     * a column there stood up out of the bar as a second shape.
+     */
+    private static boolean vertical(View fab) {
+        if (app.morphe.extension.syncforreddit.ui.nav.FloatingBar.holdsTheActions(fab)) {
+            return false;
+        }
+        return SyncUpSettings.number(ORIENTATION, VERTICAL) == VERTICAL;
+    }
+
+    /**
+     * How big the icons are drawn while a surface is built: the floating bar's own icon size
+     * where the button is matched to the bar, so the two rows of icons are one size, or nothing
+     * for the share of the part they have always taken.
+     */
+    private static int iconPx;
+
+    /**
+     * Whether the actions are drawn as the Expressive style's menu: a column of labeled pills
+     * over the button, where they stand in a column at all.
+     */
+    private static boolean menu(View fab) {
+        try {
+            return vertical(fab) && app.morphe.extension.syncforreddit.ui.expressive.FabMenu.on();
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
     private static LinearLayout build(View fab, List<Integer> actions) {
         Context context = fab.getContext();
-        boolean vertical = SyncUpSettings.number(ORIENTATION, VERTICAL) == VERTICAL;
-        boolean separators = SyncUpSettings.flag(SEPARATORS, true);
+        iconPx = app.morphe.extension.syncforreddit.ui.nav.FloatingBar.iconFor(fab);
+        boolean vertical = vertical(fab);
+        boolean menu = menu(fab);
+        boolean separators = !menu && SyncUpSettings.flag(SEPARATORS, true);
 
         Its its = of(fab);
         if (its.icon == null && fab instanceof ImageView) {
@@ -280,10 +350,28 @@ public final class ExtraFabActions {
         surface.setBackground(surfaceFor(context, fab, size));
         surface.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (menu) app.morphe.extension.syncforreddit.ui.expressive.FabMenu.column(surface);
+        // Material's menu, closed until the button is tapped, where it is chosen and there is
+        // more than the button's own action to offer.
+        boolean closes = menu && !actions.isEmpty()
+                && app.morphe.extension.syncforreddit.ui.expressive.FabMenu.opensOnTap();
+        List<View> items = new ArrayList<>();
 
         for (int action : actions) {
-            View part = extra(context, action, size, tint);
+            View part = extra(context, action, size, menu ? app.morphe.extension.syncforreddit.ui.expressive.FabMenu.tint() : tint);
             if (part == null) {
+                continue;
+            }
+            if (menu) {
+                View item = app.morphe.extension.syncforreddit.ui.expressive.FabMenu.item(context, (ImageView) part, t7.b.h(action));
+                item.setOnClickListener(view -> {
+                    if (closes) {
+                        app.morphe.extension.syncforreddit.ui.expressive.FabMenu.close(surface);
+                    }
+                    carryOut(view, action);
+                });
+                surface.addView(item);
+                items.add(item);
                 continue;
             }
             if (separators && surface.getChildCount() > 0) {
@@ -294,9 +382,84 @@ public final class ExtraFabActions {
         if (separators && surface.getChildCount() > 0) {
             surface.addView(separator(context, size, vertical, ground));
         }
-        surface.addView(itsOwn(context, fab, size, tint));
+        if (closes) {
+            // The button opens the menu now, so what it did is the item nearest it.
+            View mine = ownItem(context, fab, size, surface);
+            if (mine != null) {
+                surface.addView(mine);
+                items.add(mine);
+            }
+        }
+        View own = itsOwn(context, fab, size, menu ? app.morphe.extension.syncforreddit.ui.expressive.FabMenu.tint() : tint);
+        if (menu) {
+            // The button itself, below the menu, drawn as the button is.
+            own.setBackground(app.morphe.extension.syncforreddit.ui.expressive.FabMenu
+                    .button(context, size));
+            own.setElevation(fab.getElevation());
+            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(size, size);
+            at.topMargin = (int) fromDp(context, 4);
+            own.setLayoutParams(at);
+        }
+        surface.addView(own);
+        if (closes && own instanceof ImageView) {
+            app.morphe.extension.syncforreddit.ui.expressive.FabMenu.closes(surface, items,
+                    (ImageView) own, fab::performLongClick);
+        }
         return surface;
     }
+
+    /**
+     * The button's own action as an item of the menu, for when the button opens the menu
+     * instead: the action chosen for it here, or what Sync's own setting has it do, named as
+     * that setting names it.
+     */
+    private static View ownItem(Context context, View fab, int size, LinearLayout surface) {
+        int main = mainAction();
+        ColorStateList tint = app.morphe.extension.syncforreddit.ui.expressive.FabMenu.tint();
+        ImageView icon;
+        String name;
+        if (main != NOTHING) {
+            View chosen = extra(context, main, size, tint);
+            if (!(chosen instanceof ImageView)) return null;
+            icon = (ImageView) chosen;
+            name = t7.b.h(main);
+        } else {
+            Its its = of(fab);
+            if (its.icon == null) return null;
+            icon = part(context, size);
+            icon.setImageDrawable(its.icon.getConstantState() == null
+                    ? its.icon : its.icon.getConstantState().newDrawable().mutate());
+            icon.setImageTintList(tint);
+            name = syncsOwnName(context);
+        }
+        View item = app.morphe.extension.syncforreddit.ui.expressive.FabMenu.item(context, icon, name);
+        item.setOnClickListener(view -> {
+            app.morphe.extension.syncforreddit.ui.expressive.FabMenu.close(surface);
+            if (main != NOTHING) {
+                carryOut(view, main);
+            } else {
+                fab.performClick();
+            }
+        });
+        return item;
+    }
+
+    /** What Sync's own setting for the button has it do, in its own words. */
+    private static String syncsOwnName(Context context) {
+        try {
+            int held = SyncUpSettings.number(ITS_OWN_SETTING, SYNCS_DEFAULT);
+            int id = app.morphe.extension.shared.ResourceUtils.getIdentifier(
+                    app.morphe.extension.shared.ResourceType.ARRAY, "fab_labels");
+            String[] names = context.getResources().getStringArray(id);
+            if (held >= 0 && held < names.length) return names[held];
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "fab: could not name the button's own action: " + ex);
+        }
+        return "More actions";
+    }
+
+    /** Sync's own default for the button, More actions. */
+    private static final int SYNCS_DEFAULT = 2;
 
     /**
      * The part standing where the button stands.
@@ -340,6 +503,64 @@ public final class ExtraFabActions {
         return part;
     }
 
+    /**
+     * What the side bar draws for the button where the button is joined to it: the button's own
+     * action first, then each extra action in the order its slots are set in. The icons are
+     * drawn at {@code icon} pixels and tinted {@code tint}.
+     */
+    public static List<View> partsForTheRail(View fab, int size, int icon, ColorStateList tint) {
+        List<View> parts = new ArrayList<>();
+        try {
+            Context context = fab.getContext();
+            int wasIcon = iconPx;
+            iconPx = icon;
+            try {
+                if (fab instanceof ImageView && ((ImageView) fab).getDrawable() != null) {
+                    of(fab).icon = ((ImageView) fab).getDrawable();
+                }
+                View own = itsOwn(context, fab, size, tint);
+                List<Integer> chosen = isPatchIncluded() ? chosen() : new ArrayList<>();
+                // Chosen furthest first, so in that order the column reads top to bottom as the
+                // stack does on a phone, with the button's own action at its foot. Reversed is
+                // the stack upside down: the button's own action at the top, the nearest next.
+                boolean reversed = RAIL_NEAREST.equals(railOrder());
+                if (reversed) parts.add(own);
+                for (int i = 0; i < chosen.size(); i++) {
+                    int at = reversed ? chosen.size() - 1 - i : i;
+                    View part = extra(context, chosen.get(at), size, tint);
+                    if (part != null) parts.add(part);
+                }
+                if (!reversed) parts.add(own);
+            } finally {
+                iconPx = wasIcon;
+            }
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "fab: could not draw the button for the side bar: " + ex);
+        }
+        return parts;
+    }
+
+    /** Which way round the side bar lists the actions: as a phone reads them, or nearest first. */
+    private static final String RAIL_ORDER = "sync_up_bar_button_rail_order";
+
+    private static final String RAIL_NEAREST = "reversed";
+
+    private static String railOrder() {
+        return app.morphe.extension.syncforreddit.settings.SyncUpSettings.word(RAIL_ORDER, "same");
+    }
+
+    /** What the side bar's parts are drawn from, which changes when they have to be drawn again. */
+    public static String railKey(View fab) {
+        try {
+            Drawable icon = fab instanceof ImageView ? ((ImageView) fab).getDrawable() : null;
+            if (icon == null) icon = of(fab).icon;
+            return (isPatchIncluded() ? chosen() + "+" + mainAction() : "-") + "/"
+                    + railOrder() + "/" + System.identityHashCode(icon);
+        } catch (Throwable ex) {
+            return "?";
+        }
+    }
+
     private static View extra(Context context, int action, int size, ColorStateList tint) {
         try {
             ImageView part = part(context, size);
@@ -361,7 +582,7 @@ public final class ExtraFabActions {
     private static ImageView part(Context context, int size) {
         ImageView part = new ImageView(context);
         part.setLayoutParams(new LinearLayout.LayoutParams(size, size));
-        int padding = (int) (size * 0.28f);
+        int padding = iconPx > 0 && iconPx < size ? (size - iconPx) / 2 : (int) (size * 0.28f);
         part.setPadding(padding, padding, padding, padding);
         part.setScaleType(ImageView.ScaleType.FIT_CENTER);
         part.setClickable(true);
@@ -571,7 +792,7 @@ public final class ExtraFabActions {
 
     /** Whether the button is already being watched, so it is only watched once. */
     private static final java.util.Set<View> watched =
-            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<View, Boolean>());
+            java.util.Collections.newSetFromMap(new app.morphe.extension.syncforreddit.ui.ScreenMap<View, Boolean>());
 
     private static int frames;
 
@@ -598,6 +819,15 @@ public final class ExtraFabActions {
         Logger.printDebug(() -> "fab: watching the button");
     }
 
+    /** Lays the surface over the button now, for the floating bar once it has moved it. */
+    public static void placeNow(View fab) {
+        try {
+            if (watched.contains(fab)) over(fab);
+        } catch (Throwable ex) {
+            Logger.printDebug(() -> "fab: could not lay the surface over: " + ex);
+        }
+    }
+
     private static void over(View fab) {
         ViewGroup parent = fab.getParent() instanceof ViewGroup
                 ? (ViewGroup) fab.getParent() : null;
@@ -610,9 +840,18 @@ public final class ExtraFabActions {
             rebuild(fab);
         }
 
+        View surface = parent.findViewWithTag(TAG);
+        // Joined to the side bar, the button and its actions are drawn there instead, and
+        // nothing is laid over the button where it stood.
+        if (app.morphe.extension.syncforreddit.ui.nav.RailButton.holds(fab)) {
+            if (surface != null && surface.getVisibility() != View.GONE) {
+                surface.setVisibility(View.GONE);
+            }
+            return;
+        }
+
         showItWhereSyncWillNot(fab);
 
-        View surface = parent.findViewWithTag(TAG);
         if (surface == null || surface.getWidth() == 0 || fab.getWidth() == 0) {
             return;
         }
@@ -645,7 +884,10 @@ public final class ExtraFabActions {
         if (surface.getZ() <= fab.getZ()) {
             surface.setZ(fab.getZ() + 1f);
         }
-        if (fab.getBackground() != null) {
+        // Material's button refuses a background set from outside, logging that it is not
+        // supported and keeping its own, so this is asked once per background rather than every
+        // frame: it was logging about 120 times a second. The button is see-through here anyway.
+        if (fab.getBackground() != null && fab.getBackground() != its.background) {
             its.background = fab.getBackground();
             fab.setBackground(null);
         }
@@ -657,14 +899,25 @@ public final class ExtraFabActions {
             fillIn(fab, surface);
         }
 
-        boolean vertical = SyncUpSettings.number(ORIENTATION, VERTICAL) == VERTICAL;
+        // Where the button stands beside a floating bar, that is settled first, this frame.
+        app.morphe.extension.syncforreddit.ui.nav.FloatingBar.lineUpNow(fab);
+
+        boolean vertical = vertical(fab);
         float x = vertical
+                && !menu(fab)
                 ? fab.getX() + (fab.getWidth() - surface.getWidth()) / 2f
                 : fab.getX() + fab.getWidth() - surface.getWidth();
         float y = vertical
                 ? fab.getY() + fab.getHeight() - surface.getHeight()
                 : fab.getY() + (fab.getHeight() - surface.getHeight()) / 2f;
 
+        if (menu(fab)) {
+            // The menu's column leaves room for the button's shadow past its end and foot, so
+            // it is moved by as much to keep the button where Sync's is.
+            int room = app.morphe.extension.syncforreddit.ui.expressive.FabMenu.room(fab.getContext());
+            x += room;
+            if (vertical) y += room;
+        }
         surface.setX(x);
         // A step of about the button's own size or less is followed at once: that is the button
         // sliding or growing, and being late to it would be a stutter. A jump further than that
@@ -692,6 +945,22 @@ public final class ExtraFabActions {
         boolean keyboard = keyboardIsUp(fab);
 
         float reach = Math.max(1f, fab.getHeight());
+        if (surface.getHeight() != its.height) {
+            // The surface itself grew or shrank, as a menu does opening and closing, which moves
+            // its top by as much without the button having gone anywhere: its foot is kept where
+            // it was. Following the button at once instead took the surface with it in the one
+            // frame Sync lays its button out lower as a neighbor changes size, and the menu
+            // dropped off the screen for a few frames as it opened and as it closed.
+            int was = its.height;
+            its.height = surface.getHeight();
+            if (!Float.isNaN(its.restingY) && was > 0) {
+                its.restingY += was - its.height;
+            } else {
+                its.restingY = Float.NaN;
+            }
+            its.settlingAt = Float.NaN;
+            its.settling = 0;
+        }
         if ((wouldCoverTheBar || keyboard) && !Float.isNaN(its.restingY)) {
             // Stay exactly where it is. The button is somewhere it cannot sensibly be drawn —
             // over a bar that is plainly still up, or pushed most of the way up the screen by a
@@ -811,6 +1080,11 @@ public final class ExtraFabActions {
         }
         for (int at = 0; at < parent.getChildCount(); at++) {
             View child = parent.getChildAt(at);
+            // A bar drawn floating has the button beside it, level with it, rather than
+            // above it, so it is not a band to keep the surface clear of.
+            if (child != null && app.morphe.extension.syncforreddit.ui.nav.FloatingBar.floats(child)) {
+                continue;
+            }
             if (child == null || child == fab || child == surface
                     || child.getVisibility() != View.VISIBLE
                     || child.getHeight() <= 0
@@ -827,7 +1101,9 @@ public final class ExtraFabActions {
                 top = childTop;
             }
         }
-        return Float.isNaN(top) ? Float.NaN : top - surface.getHeight();
+        // The room the Expressive menu leaves under the button for its shadow may overlap.
+        return Float.isNaN(top) ? Float.NaN
+                : top - surface.getHeight() + surface.getPaddingBottom();
     }
 
     /**

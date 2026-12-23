@@ -168,6 +168,50 @@ public class ChatButtonsTest {
         assertEquals("a button slid away under the field doesn't count", field.getY() - Dim.dp(8), bottomOf(column), 1f);
     }
 
+    /** 13.4 keeps its round buttons in a column of their own, which hid them from ours (#174). */
+    @Test public void theColumnStaysAboveTheButtons134KeepsInAColumnOfTheirOwn() {
+        screen.removeView(round);
+        FrameLayout rounds = new FrameLayout(screen.getContext());
+        screen.addView(rounds, 0, new FrameLayout.LayoutParams(Dim.dp(57), Dim.dp(300), Gravity.BOTTOM | Gravity.RIGHT));
+        rounds.setTranslationY(-FIELD - Dim.dp(5));
+        ViewGroup column = shown(true, true);
+        float empty = column.getX();
+        assertEquals("nothing in it yet", field.getY() - Dim.dp(8), bottomOf(column), 1f);
+
+        View down = new View(screen.getContext()), mention = new View(screen.getContext());
+        for (View each : new View[]{down, mention}) {
+            rounds.addView(each, new FrameLayout.LayoutParams(Dim.dp(56), Dim.dp(64), Gravity.BOTTOM | Gravity.LEFT));
+        }
+        mention.setVisibility(View.GONE);
+        lay();
+        // It comes up from 80 dp lower while it fades in, and ours keeps out of its way all along.
+        float before = Float.MAX_VALUE;
+        for (int shown = 1; shown <= 10; shown++) {
+            down.setAlpha(shown / 10f);
+            down.setTranslationY(Dim.dp(80) * (1 - shown / 10f));
+            ChatButtons.placeNow(screen);
+            float edge = Math.min(field.getY(), rounds.getY() + down.getY());
+            assertEquals("at " + shown, edge - Dim.dp(8), bottomOf(column), 1f);
+            assertTrue("never back down at " + shown, bottomOf(column) <= before);
+            before = bottomOf(column);
+        }
+        assertEquals("clear of the arrow", rounds.getY() + down.getTop() - Dim.dp(8), bottomOf(column), 1f);
+        assertEquals("centered on the arrow", rounds.getX() + Dim.dp(28), column.getX() + column.getWidth() / 2f, 1f);
+        assertEquals("and there from the start, so it only moves up and down", empty, column.getX(), 1f);
+
+        // A second one stacks on the first.
+        mention.setVisibility(View.VISIBLE);
+        lay();
+        mention.setTranslationY(-Dim.dp(54));
+        ChatButtons.placeNow(screen);
+        assertEquals(rounds.getY() + mention.getY() - Dim.dp(8), bottomOf(column), 1f);
+
+        down.setVisibility(View.GONE);
+        mention.setVisibility(View.GONE);
+        ChatButtons.placeNow(screen);
+        assertEquals("back down once they go", field.getY() - Dim.dp(8), bottomOf(column), 1f);
+    }
+
     @Test public void selectingOrSearchingPutsTheButtonsAway() {
         ViewGroup column = shown(true, true);
         fake.selecting = true;

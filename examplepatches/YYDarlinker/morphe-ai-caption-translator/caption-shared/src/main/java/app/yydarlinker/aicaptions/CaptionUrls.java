@@ -36,6 +36,25 @@ public final class CaptionUrls {
         }
     }
 
+    /** Remove a translation target only when the Timed Text signature does not cover it. */
+    public static String withoutUnsignedTranslation(String url) {
+        if (!isTimedText(url)) return url;
+        Uri uri = Uri.parse(url);
+        String query = uri.getEncodedQuery();
+        if (query == null) return url;
+        boolean translated = false;
+        for (String part : query.split("&", -1)) {
+            int equals = part.indexOf('=');
+            String key = decode(equals < 0 ? part : part.substring(0, equals));
+            if ("tlang".equalsIgnoreCase(key)) translated = true;
+            if (equals >= 0 && "sparams".equalsIgnoreCase(key)) {
+                for (String signed : decode(part.substring(equals + 1)).split(","))
+                    if ("tlang".equalsIgnoreCase(signed.trim())) return url;
+            }
+        }
+        return translated ? sourceCaptionUrl(url) : url;
+    }
+
     /** [translatedUrl] without its tlang parameter, otherwise byte for byte as it was. */
     public static String sourceCaptionUrl(String translatedUrl) {
         if (translatedUrl == null) return null;
@@ -48,7 +67,6 @@ public final class CaptionUrls {
 
         List<String> kept = new ArrayList<>();
         for (String part : url.substring(queryStart + 1).split("&", -1)) {
-            if (part.isEmpty()) continue;
             int equals = part.indexOf('=');
             String key = equals < 0 ? part : part.substring(0, equals);
             if (!"tlang".equalsIgnoreCase(decode(key))) kept.add(part);

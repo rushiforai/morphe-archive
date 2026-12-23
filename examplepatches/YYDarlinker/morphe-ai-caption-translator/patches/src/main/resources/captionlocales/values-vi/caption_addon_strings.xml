@@ -102,6 +102,9 @@
     <string name="cap_size_tier_xl" formatted="false">"Cực lớn"</string>
     <string name="cap_size_tier_xs" formatted="false">"Tí hon"</string>
     <string name="cap_style" formatted="false">"Kiểu phụ đề"</string>
+    <string name="cap_follow_official" formatted="false">"Dùng giao diện phụ đề của Morphe"</string>
+    <string name="cap_follow_official_summary" formatted="false">"Phụ đề AI tự động dùng cài đặt giao diện phụ đề của Morphe"</string>
+    <string name="cap_restore_follow_position" formatted="false">"Khôi phục vị trí phụ đề của Morphe"</string>
     <string name="cap_switch_failed" formatted="false">"Không thể chuyển; đã khôi phục chế độ trước"</string>
     <string name="cap_test_api" formatted="false">"Kiểm tra API"</string>
     <string name="cap_translation" formatted="false">"Dịch"</string>
@@ -124,5 +127,9 @@
     <string name="cap_model_choices" formatted="false">"Chọn mô hình"</string>
     <string name="cap_close" formatted="false">"Đóng"</string>
     <string name="cap_reset" formatted="false">"Đặt lại"</string>
-    <string name="cap_profile_default_name" formatted="false">"Hồ sơ %d"</string>
+    <string name="cap_profile_default_name" formatted="false">"Hồ sơ %s"</string>
+    <string name="cap_translation_config" formatted="false">"Cài đặt bản dịch"</string>
+    <string name="cap_position_restored" formatted="false">"Đã khôi phục vị trí phụ đề mặc định."</string>
+    <string name="cap_follow_android" formatted="false">"Kiểu phụ đề Android"</string>
+    <string name="cap_follow_android_summary" formatted="false">"Phụ đề AI dùng kiểu phụ đề và tỷ lệ phông chữ của Android."</string>
 </resources>

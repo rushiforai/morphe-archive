@@ -558,6 +558,47 @@ internal val foregroundServiceGuard = bytecodePatch {
     }
 }
 
+internal const val VIDEO_VIEW = "Lcom/brentvatne/exoplayer/ReactExoplayerView;"
+private const val VIDEO_PLAYER = "$VIDEO_VIEW->player:Lcom/google/android/exoplayer2/SimpleExoPlayer;"
+internal const val VIDEO_SEEK = "Lcom/google/android/exoplayer2/SimpleExoPlayer;->seekTo(JIIZ)V"
+
+/** updateResumePosition() returns when the video's player is already released. */
+internal fun guardResumePosition(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
+    if ((method.implementation?.registerCount ?: 0) !in 2..16) throw PatchException("updateResumePosition ABI changed")
+    method.addInstructions(0, """
+        iget-object v0, p0, $VIDEO_PLAYER
+        if-nez v0, :neptune_has_player
+        return-void
+        :neptune_has_player
+        nop
+    """)
+}
+
+/** onHostResume() seeks, then reads the player again to prepare it: it returns when the seek left no player. */
+internal fun guardVideoResume(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod): Int {
+    val code = method.implementation!!.instructions.toList()
+    fun reference(index: Int) = (code.getOrNull(index) as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString()
+    val seek = code.indices.singleOrNull { reference(it) == Names.smali(VIDEO_SEEK) } ?: throw PatchException("onHostResume no longer seeks once")
+    val read = seek + 1
+    if (code[read].opcode != com.android.tools.smali.dexlib2.Opcode.IGET_OBJECT || reference(read) != Names.smali(VIDEO_PLAYER))
+        throw PatchException("onHostResume no longer reads the player after seeking")
+    val player = (code[read] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerA
+    // Smali labels only encode right at index 0, so this branches to the method's own return.
+    val body = method.implementation!!
+    val end = code.indices.last { code[it].opcode == com.android.tools.smali.dexlib2.Opcode.RETURN_VOID }
+    body.addInstruction(read + 1, com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t(
+        com.android.tools.smali.dexlib2.Opcode.IF_EQZ, player, body.newLabelForIndex(end)))
+    return read + 1
+}
+
+/** Hidden helper of Venus settings: a video whose player is released while Discord resumes no longer crashes Discord. */
+internal val videoResumeGuard = bytecodePatch {
+    execute {
+        guardResumePosition(named(definingClass = VIDEO_VIEW, name = "updateResumePosition", returnType = "V", parameters = listOf()).method)
+        guardVideoResume(named(definingClass = VIDEO_VIEW, name = "onHostResume", returnType = "V", parameters = listOf()).method)
+    }
+}
+
 internal const val REMOTE_ICONS = "Lapp/neptune/diag/RemoteIcons;"
 private const val URL_CONNECTION = "Ljava/net/URLConnection;"
 internal const val URL_CONNECT = "$URL_CONNECTION->connect()V"
@@ -622,7 +663,7 @@ val venusSettings = bytecodePatch(
     compatibleWith(discord)
     section(PLUGINS)
     dependsOn(reactNativeClient, runtimeAssets, packagedDiscordBundle, passkeyErrorHint, settingsLanguages, diagnostics,
-        foregroundServiceGuard, remoteIconGuard)
+        foregroundServiceGuard, remoteIconGuard, videoResumeGuard)
 }
 
 

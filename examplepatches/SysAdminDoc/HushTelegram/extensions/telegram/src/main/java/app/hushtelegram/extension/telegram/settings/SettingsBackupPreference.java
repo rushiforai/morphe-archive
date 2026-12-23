@@ -52,13 +52,15 @@ import java.util.concurrent.atomic.AtomicReference;
 import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.Logger;
 import app.hushtelegram.extension.shared.Utils;
+import app.hushtelegram.extension.shared.settings.IntegerSetting;
 import app.hushtelegram.extension.shared.settings.BooleanSetting;
 import app.hushtelegram.extension.shared.settings.Setting;
 import app.hushtelegram.extension.shared.settings.StringSetting;
 import app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.hushtelegram.extension.shared.settings.preference.LogBufferManager;
-import app.hushtelegram.extension.shared.settings.preference.QuickSetups;
+import app.hushtelegram.extension.telegram.misc.CacheLimit;
 import app.hushtelegram.extension.telegram.misc.ChatListAvatar;
+import app.hushtelegram.extension.telegram.misc.HiddenPhotos;
 import app.hushtelegram.extension.telegram.misc.IgnoredUsers;
 import app.hushtelegram.extension.telegram.misc.KeepRemoved;
 import app.hushtelegram.extension.telegram.misc.LinkPreviewRules;
@@ -70,7 +72,10 @@ import app.hushtelegram.extension.telegram.misc.LocalNames;
 import app.hushtelegram.extension.telegram.misc.MessageFilters;
 import app.hushtelegram.extension.telegram.misc.RecordChats;
 import app.hushtelegram.extension.telegram.misc.VoiceChanger;
+import app.hushtelegram.extension.telegram.misc.VoiceText;
+import app.hushtelegram.extension.telegram.misc.SpeedLimit;
 import app.hushtelegram.extension.telegram.misc.StickerSize;
+import app.hushtelegram.extension.telegram.misc.TextReplacements;
 
 /**
  * Export settings and Import settings.
@@ -457,6 +462,12 @@ public class SettingsBackupPreference extends Preference {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Text for the chat list title"),
                         TitleEmojiEditor.shown(Settings.CHAT_LIST_TITLE_TEXT.savedValue()),
                         TitleEmojiEditor.shown((String) change.getValue())));
+            } else if (change.getKey() == Settings.DELETED_MARK) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Your word for deleted"),
+                        TitleEmojiEditor.shown(Settings.DELETED_MARK.savedValue()), TitleEmojiEditor.shown((String) change.getValue())));
+            } else if (change.getKey() == Settings.EDITED_MARK) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Your word for edited"),
+                        TitleEmojiEditor.shown(Settings.EDITED_MARK.savedValue()), TitleEmojiEditor.shown((String) change.getValue())));
             } else if (change.getKey() == Settings.GALLERY_FOLDER) {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Gallery folder"),
                         HushTelegramPreferenceFragment.galleryFolderLabel(Settings.GALLERY_FOLDER.savedValue()),
@@ -469,18 +480,50 @@ public class SettingsBackupPreference extends Preference {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Folder icons"),
                         HushTelegramPreferenceFragment.folderIconLabel(Settings.FOLDER_ICON_PACK.savedValue()),
                         HushTelegramPreferenceFragment.folderIconLabel((String) change.getValue())));
+            } else if (change.getKey() == Settings.CODE_FONT) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Code font"),
+                        HushTelegramPreferenceFragment.codeFontLabel(Settings.CODE_FONT.savedValue()),
+                        HushTelegramPreferenceFragment.codeFontLabel((String) change.getValue())));
             } else if (change.getKey() == Settings.SAVE_KINDS_LEFT_OUT) {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("What to copy"),
                         HushTelegramPreferenceFragment.saveKindsLabel(Settings.SAVE_KINDS_LEFT_OUT.savedValue()),
                         HushTelegramPreferenceFragment.saveKindsLabel((String) change.getValue())));
+            } else if (change.getKey() == Settings.REACTION_CHATS_LEFT_OUT) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Where to hide reactions"),
+                        HushTelegramPreferenceFragment.reactionChatsLabel(Settings.REACTION_CHATS_LEFT_OUT.savedValue()),
+                        HushTelegramPreferenceFragment.reactionChatsLabel((String) change.getValue())));
+            } else if (change.getKey() == Settings.STORAGE_KINDS_LEFT_OUT) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Folders to keep in shared storage"),
+                        HushTelegramPreferenceFragment.storageKindsLabel(Settings.STORAGE_KINDS_LEFT_OUT.savedValue()),
+                        HushTelegramPreferenceFragment.storageKindsLabel((String) change.getValue())));
             } else if (change.getKey() == Settings.TRANSLATE_TARGET) {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Translate into"),
                         TranslateTargetPicker.label(Settings.TRANSLATE_TARGET.savedValue()),
                         TranslateTargetPicker.label((String) change.getValue())));
+            } else if (change.getKey() == Settings.TRANSLATE_TYPED_TARGET) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Translate what I type into"),
+                        TranslateTargetPicker.typedLabel(Settings.TRANSLATE_TYPED_TARGET.savedValue()),
+                        TranslateTargetPicker.typedLabel((String) change.getValue())));
+            } else if (change.getKey() == Settings.READ_AS_TEXT_LANGUAGE) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Read as text language"),
+                        VoiceText.languageLabel(Settings.READ_AS_TEXT_LANGUAGE.savedValue()),
+                        VoiceText.languageLabel((String) change.getValue())));
             } else if (change.getKey() == Settings.VOICE_CHANGER) {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Voice changer"),
                         HushTelegramPreferenceFragment.voiceChangerLabel(Settings.VOICE_CHANGER.savedValue()),
                         HushTelegramPreferenceFragment.voiceChangerLabel((String) change.getValue())));
+            } else if (change.getKey() == Settings.CALL_VOICE) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Voice in calls"),
+                        HushTelegramPreferenceFragment.callVoiceLabel(Settings.CALL_VOICE.savedValue()),
+                        HushTelegramPreferenceFragment.callVoiceLabel((String) change.getValue())));
+            } else if (change.getKey() == Settings.CALL_VOICE_PITCH) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Pitch in calls"),
+                        HushTelegramPreferenceFragment.callPitchLabel(Settings.CALL_VOICE_PITCH.savedValue()),
+                        HushTelegramPreferenceFragment.callPitchLabel((Integer) change.getValue())));
+            } else if (change.getKey() == Settings.IP_FIRST) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("IPv4 or IPv6"),
+                        HushTelegramPreferenceFragment.ipFirstLabel(Settings.IP_FIRST.savedValue()),
+                        HushTelegramPreferenceFragment.ipFirstLabel((String) change.getValue())));
             } else if (change.getKey() == Settings.RECORD_CALLS_WHICH) {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Calls to record"),
                         HushTelegramPreferenceFragment.recordWhichLabel(RecordChats.scope()),
@@ -493,6 +536,21 @@ public class SettingsBackupPreference extends Preference {
                 // How many, not who.
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Ignored users"),
                         ignoredCount(Settings.IGNORED_USERS.savedValue()), ignoredCount((String) change.getValue())));
+            } else if (change.getKey() == Settings.IGNORED_IN_GROUPS) {
+                // How many, not who or where.
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Ignored in one group"),
+                        ignoredCount(IgnoredUsers.countInGroups(Settings.IGNORED_IN_GROUPS.savedValue())),
+                        ignoredCount(IgnoredUsers.countInGroups((String) change.getValue()))));
+            } else if (change.getKey() == Settings.HIDDEN_VOICES) {
+                // How many, not who or where.
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Voice messages hidden in groups"),
+                        ignoredCount(IgnoredUsers.countInGroups(Settings.HIDDEN_VOICES.savedValue())),
+                        ignoredCount(IgnoredUsers.countInGroups((String) change.getValue()))));
+            } else if (change.getKey() == Settings.HIDDEN_PROFILE_PICTURES) {
+                // How many, not whose.
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Hidden profile pictures"),
+                        ignoredCount(HiddenPhotos.count(Settings.HIDDEN_PROFILE_PICTURES.savedValue())),
+                        ignoredCount(HiddenPhotos.count((String) change.getValue()))));
             } else if (change.getKey() == Settings.PICKED_FILTERS) {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Hidden stickers and sources"),
                         PickedFilters.quantity(PickedFilters.count(Settings.PICKED_FILTERS.savedValue())),
@@ -512,12 +570,28 @@ public class SettingsBackupPreference extends Preference {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Remove kept messages after"),
                         HushTelegramPreferenceFragment.keptDaysShort(Settings.KEEP_DELETED_DAYS.savedValue()),
                         HushTelegramPreferenceFragment.keptDaysShort((Integer) change.getValue())));
+            } else if (change.getKey() == Settings.KEEP_EDIT_FILES_MB) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Replaced media to keep"),
+                        HushTelegramPreferenceFragment.editMediaLabel(Settings.KEEP_EDIT_FILES_MB.savedValue()),
+                        HushTelegramPreferenceFragment.editMediaLabel((Integer) change.getValue())));
+            } else if (change.getKey() == Settings.KEEP_EDIT_HOURS) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Remove edit history after"),
+                        HushTelegramPreferenceFragment.editHoursLabel(Settings.KEEP_EDIT_HOURS.savedValue()),
+                        HushTelegramPreferenceFragment.editHoursLabel((Integer) change.getValue())));
+            } else if (change.getKey() == Settings.KEEP_EDIT_KINDS_LEFT_OUT) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Where to keep edits"),
+                        HushTelegramPreferenceFragment.editKindsLabel(Settings.KEEP_EDIT_KINDS_LEFT_OUT.savedValue()),
+                        HushTelegramPreferenceFragment.editKindsLabel((String) change.getValue())));
             } else if (change.getKey() == Settings.LINK_PREVIEW_RULE_LIST) {
                 int before = LinkPreviewRules.saved().rules.size();
                 int after = LinkPreviewRules.parse((String) change.getValue()).rules.size();
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Link preview rules"),
                         L10n.quantity(before, "%1$d rule", "%1$d rules", before),
                         L10n.quantity(after, "%1$d rule", "%1$d rules", after)));
+            } else if (change.getKey() == Settings.TEXT_REPLACEMENT_LIST) {
+                // How many, not which: they can hold a name or an address.
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Replacement list"), TextReplacements.saved().rules.size(),
+                        TextReplacements.parse((String) change.getValue()).rules.size()));
             } else if (change.getKey() == Settings.BOOKMARKS) {
                 // How many, not which: they're the person's own messages.
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Bookmarks"),
@@ -544,6 +618,13 @@ public class SettingsBackupPreference extends Preference {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Recent stickers to keep"),
                         HushTelegramPreferenceFragment.recentStickersLabel(Settings.RECENT_STICKERS.savedValue()),
                         HushTelegramPreferenceFragment.recentStickersLabel((Integer) change.getValue())));
+            } else if (change.getKey() == Settings.CACHE_SIZE_LIMIT) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Cache size limit"),
+                        CacheLimit.label(Settings.CACHE_SIZE_LIMIT.savedValue()), CacheLimit.label((Integer) change.getValue())));
+            } else if (change.getKey() == Settings.DOWNLOAD_LIMIT_WIFI || change.getKey() == Settings.DOWNLOAD_LIMIT_MOBILE) {
+                IntegerSetting limit = (IntegerSetting) change.getKey();
+                lines.add(L10n.f("%1$s: %2$s to %3$s", HushTelegramPreferenceFragment.speedLimitTitle(limit),
+                        SpeedLimit.label(limit.savedValue()), SpeedLimit.label((Integer) change.getValue())));
             } else if (change.getKey() == Settings.LIST_BACKGROUND_DIM) {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Background dim"),
                         HushTelegramPreferenceFragment.percent(Settings.LIST_BACKGROUND_DIM.savedValue()),
@@ -573,7 +654,10 @@ public class SettingsBackupPreference extends Preference {
 
     /** "2 people" for the people the ignore list [saved] holds. */
     private static String ignoredCount(String saved) {
-        int count = IgnoredUsers.count(saved);
+        return ignoredCount(IgnoredUsers.count(saved));
+    }
+
+    private static String ignoredCount(int count) {
         return L10n.quantity(count, "%1$d person", "%1$d people", count);
     }
 
@@ -678,9 +762,6 @@ public class SettingsBackupPreference extends Preference {
      * what was written; when it ends every row shows what its switch is saved as.
      */
     private static void importing(@Nullable Set<Setting<?>> owned) {
-        // An import may write a switch to the value Quick setups left there, which no write
-        // listener hears, and Undo would then take back the import's choice.
-        if (owned != null) QuickSetups.forget();
         Set<String> keys = new HashSet<>();
         if (owned != null) for (Setting<?> setting : owned) keys.add(setting.key);
         AbstractPreferenceFragment.settingImportKeys = keys;

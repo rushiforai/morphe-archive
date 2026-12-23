@@ -4,13 +4,14 @@
 // are that feature's own settings as well.
 import * as v from 'valibot';
 import { isRecord } from '../../lib/util.ts';
-import { SETTINGS_PLACE, SETTINGS_TITLE } from './place.ts';
+import { SETTINGS_PLACE } from './place.ts';
 import { lineField, listById, record, textField } from './util.ts';
 
 export const PROVIDERS = [
   'gemini',
   'deepseek',
   'anthropic',
+  'openai-api',
   'openrouter',
   'openai',
   'firebase',
@@ -18,7 +19,8 @@ export const PROVIDERS = [
   'antigravity',
 ] as const;
 /**
- * Gemini with an API key, DeepSeek, Claude with an Anthropic API key, OpenRouter, an OpenAI-compatible server, Gemini through Firebase AI Logic,
+ * Gemini with an API key, DeepSeek, Claude with an Anthropic API key, OpenAI's own API (`openai-api`), OpenRouter,
+ * an OpenAI-compatible server at a URL the user gives (`openai`), Gemini through Firebase AI Logic,
  * OpenAI's models through a ChatGPT account, signed in the way the Codex CLI signs in (codex.ts),
  * or Gemini and Claude through Google Antigravity, signed in the way the agy CLI signs in (antigravity.ts).
  */
@@ -28,14 +30,14 @@ export const providerSchema = v.picklist(PROVIDERS);
 /** How an OpenAI-compatible server is called: at the URL as typed, or at the path of one of three APIs under it. */
 export type OpenAIFormat = 'custom' | 'chat_completions' | 'responses' | 'anthropic_messages';
 /** Which Gemini API a Firebase project calls. */
-export type FirebaseBackend = v.InferOutput<typeof firebaseBackendSchema>;
 const firebaseBackendSchema = v.picklist(['googleAI', 'vertexAI']);
 
 /** The providers as a settings screen offers them, as [label, value]. */
-export const PROVIDER_OPTIONS: [label: string, value: Provider][] = [
+export const PROVIDER_OPTIONS: Array<[label: string, value: Provider]> = [
   ['Gemini API Key', 'gemini'],
   ['DeepSeek', 'deepseek'],
   ['Anthropic API', 'anthropic'],
+  ['OpenAI API', 'openai-api'],
   ['OpenRouter', 'openrouter'],
   ['OpenAI 호환', 'openai'],
   ['Firebase AI Logic', 'firebase'],
@@ -48,54 +50,97 @@ export function providerLabel(provider: Provider): string {
   return PROVIDER_OPTIONS.find(([, value]) => value === provider)?.[0] ?? provider;
 }
 
-/** One way to reach one provider. Each field gets its default when it is missing or of another type; a field its provider does not take stays empty. */
-const credentialSchema = v.object({
+const COMMON = {
   /** Never changes, so a plugin's stored choice survives a rename. */
   id: v.string(),
   /** What the user calls it, as typed. */
   name: textField,
-  /** Set when the credential is added, and never changed after. */
-  provider: providerSchema,
-  /** The API key of Gemini, DeepSeek, Anthropic, OpenRouter, or an OpenAI-compatible server. Firebase's is in `firebaseConfig`. */
-  key: lineField,
-  /** The URL of an OpenAI-compatible server. */
-  baseUrl: lineField,
-  format: v.fallback(
-    v.pipe(
-      lineField,
-      v.transform((format) => normalizeOpenAIFormat(format || 'custom')),
-    ),
-    'custom',
-  ),
-  /** The firebaseConfig object the Firebase console shows, as pasted: JSON or JavaScript. */
-  firebaseConfig: textField,
-  firebaseBackend: v.fallback(firebaseBackendSchema, 'vertexAI'),
-  /** The Vertex AI location. Empty means "global", which Gemini 3 and preview models need. */
-  firebaseLocation: lineField,
-  /** A ChatGPT or Antigravity sign-in: the tokens it gave, which a call renews when the access token runs out. */
+};
+
+/** A sign-in's tokens, which a call renews when the access token runs out. */
+const SIGN_IN = {
   accessToken: lineField,
   refreshToken: lineField,
   /** When the access token runs out, in milliseconds since 1970. 0 when unknown. */
   expiresAt: v.fallback(v.pipe(v.number(), v.gtValue(0)), 0),
-  /** The ChatGPT account (workspace) the calls are billed to, sent as ChatGPT-Account-ID. */
-  accountId: lineField,
   /** The signed-in account's email, for the user to tell sign-ins apart. */
   email: lineField,
-  /** The Google Cloud project an Antigravity sign-in's calls name, which Antigravity gave the account. */
-  projectId: lineField,
-  /**
-   * The Antigravity models the account can call, as catalog IDs, which Antigravity lists per account.
-   * Empty while unknown, which offers them all. Members of another type are left out.
-   */
-  models: v.fallback(
-    v.pipe(
-      v.array(v.unknown()),
-      v.transform((models) => models.filter((model): model is string => typeof model === 'string')),
+};
+
+/**
+ * What each provider's credential holds. `provider` is set when the credential is added, and never
+ * changed after. Any other field gets its default when it is missing or of another type, and one
+ * the provider does not take is left out.
+ */
+const CREDENTIAL_SCHEMAS = {
+  gemini: v.object({ ...COMMON, provider: v.literal('gemini'), key: lineField }),
+  deepseek: v.object({ ...COMMON, provider: v.literal('deepseek'), key: lineField }),
+  anthropic: v.object({ ...COMMON, provider: v.literal('anthropic'), key: lineField }),
+  'openai-api': v.object({ ...COMMON, provider: v.literal('openai-api'), key: lineField }),
+  openrouter: v.object({ ...COMMON, provider: v.literal('openrouter'), key: lineField }),
+  openai: v.object({
+    ...COMMON,
+    provider: v.literal('openai'),
+    key: lineField,
+    /** The URL of the server. */
+    baseUrl: lineField,
+    format: v.fallback(
+      v.pipe(
+        v.string(),
+        v.transform((format) => normalizeOpenAIFormat(format.trim() || 'custom')),
+      ),
+      'custom',
     ),
-    () => [],
-  ),
-});
-export type Credential = v.InferOutput<typeof credentialSchema>;
+  }),
+  firebase: v.object({
+    ...COMMON,
+    provider: v.literal('firebase'),
+    /** The firebaseConfig object the Firebase console shows, as pasted: JSON or JavaScript. It holds the API key. */
+    firebaseConfig: textField,
+    firebaseBackend: v.fallback(firebaseBackendSchema, 'vertexAI'),
+    /** The Vertex AI location. Empty means "global", which Gemini 3 and preview models need. */
+    firebaseLocation: lineField,
+  }),
+  codex: v.object({
+    ...COMMON,
+    ...SIGN_IN,
+    provider: v.literal('codex'),
+    /** The ChatGPT account (workspace) the calls are billed to, sent as ChatGPT-Account-ID. */
+    accountId: lineField,
+  }),
+  antigravity: v.object({
+    ...COMMON,
+    ...SIGN_IN,
+    provider: v.literal('antigravity'),
+    /** The Google Cloud project the sign-in's calls name, which Antigravity gave the account. */
+    projectId: lineField,
+    /**
+     * The Antigravity models the account can call, as catalog IDs, which Antigravity lists per account.
+     * Empty while unknown, which offers them all. Members of another type are left out.
+     */
+    models: v.fallback(
+      v.pipe(
+        v.array(v.unknown()),
+        v.transform((models) =>
+          models.filter((model): model is string => typeof model === 'string'),
+        ),
+      ),
+      () => [],
+    ),
+  }),
+};
+
+/** The credential of one provider, or of any of several. */
+export type CredentialOf<P extends Provider> = v.InferOutput<(typeof CREDENTIAL_SCHEMAS)[P]>;
+/** One way to reach one provider, which `provider` tells apart. */
+export type Credential = CredentialOf<Provider>;
+/** A credential that holds a sign-in's tokens in place of a key. */
+export type SignInCredential = CredentialOf<'codex' | 'antigravity'>;
+
+const credentialSchema = v.variant(
+  'provider',
+  PROVIDERS.map((provider) => CREDENTIAL_SCHEMAS[provider]),
+);
 
 /** A stored file of credentials. One without an ID of its own or a provider this plugin calls is left out. */
 const credentialsFileSchema = v.pipe(
@@ -108,15 +153,20 @@ const credentialsFileSchema = v.pipe(
 /** The document of the plugin's database that holds the credentials. */
 export const CREDENTIALS_DOCUMENT = 'credentials';
 
-export function normalizeOpenAIFormat(format: string | undefined): OpenAIFormat {
+function normalizeOpenAIFormat(format: string | undefined): OpenAIFormat {
   const raw = (format || '')
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, '_');
-  if (raw === 'custom' || raw === 'full_url' || raw === 'url') return 'custom';
-  if (raw === 'responses' || raw === 'response') return 'responses';
-  if (raw === 'anthropic_messages' || raw === 'anthropic' || raw === 'messages')
+  if (raw === 'custom' || raw === 'full_url' || raw === 'url') {
+    return 'custom';
+  }
+  if (raw === 'responses' || raw === 'response') {
+    return 'responses';
+  }
+  if (raw === 'anthropic_messages' || raw === 'anthropic' || raw === 'messages') {
     return 'anthropic_messages';
+  }
   return 'chat_completions';
 }
 
@@ -127,17 +177,17 @@ export function isProvider(value: unknown): value is Provider {
 const line = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
 /** A credential with the fields given. What is missing or of another type gets its default. */
-export function credentialOf(
+export function credentialOf<P extends Provider>(
   id: string,
-  provider: Provider,
+  provider: P,
   fields: Record<string, unknown>,
-): Credential {
+): CredentialOf<P> {
   // Every other field falls back to its default, so only an ID or provider the types rule out fails.
-  return v.safeParse(credentialSchema, { ...fields, id, provider }).output as Credential;
+  return v.parse(CREDENTIAL_SCHEMAS[provider], { ...fields, id, provider });
 }
 
 /** The credentials in a stored file. One without an ID of its own or a provider this plugin calls is left out. */
-export function readCredentials(stored: unknown): Credential[] {
+export function readCredentials(stored: unknown): Array<Credential> {
   const result = v.safeParse(credentialsFileSchema, stored);
   return result.success ? result.output.credentials : [];
 }
@@ -156,7 +206,9 @@ export function parseFirebaseConfig(input: string): Record<string, unknown> {
     .trim();
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (isRecord(parsed)) return parsed;
+    if (isRecord(parsed)) {
+      return parsed;
+    }
   } catch {
     // Not JSON: read the keys one by one below.
   }
@@ -172,7 +224,9 @@ export function parseFirebaseConfig(input: string): Record<string, unknown> {
   ]) {
     // [\s\S] and not the `s` flag, which Hermes need not support.
     const match = raw.match(new RegExp(`["']?${key}["']?\\s*:\\s*(["'])([\\s\\S]*?)\\1`));
-    if (match) config[key] = match[2];
+    if (match) {
+      config[key] = match[2];
+    }
   }
   return config;
 }
@@ -191,14 +245,14 @@ export function firebaseApp(firebaseConfig: string): {
   };
 }
 
-export { SETTINGS_PLACE, SETTINGS_TITLE };
-
 /**
  * Why a provider cannot be asked to write with a credential, for the user to read, or '' when it
  * can. Without a credential, where to add one.
  */
 export function missingCredential(credential: Credential | undefined, provider: Provider): string {
-  if (!credential) return `${providerLabel(provider)} 연결 없음. ${SETTINGS_PLACE}에서 추가할 것.`;
+  if (!credential) {
+    return `${providerLabel(provider)} 연결 없음. ${SETTINGS_PLACE}에서 추가할 것.`;
+  }
   switch (credential.provider) {
     case 'gemini':
       return credential.key ? '' : 'Gemini API 키 필요.';
@@ -206,13 +260,19 @@ export function missingCredential(credential: Credential | undefined, provider: 
       return credential.key ? '' : 'DeepSeek API 키 필요.';
     case 'anthropic':
       return credential.key ? '' : 'Anthropic API 키 필요.';
+    case 'openai-api':
+      return credential.key ? '' : 'OpenAI API 키 필요.';
     case 'openrouter':
       return credential.key ? '' : 'OpenRouter API 키 필요.';
     case 'openai':
-      if (!credential.baseUrl) return 'OpenAI 호환 URL 필요.';
+      if (!credential.baseUrl) {
+        return 'OpenAI 호환 URL 필요.';
+      }
       return credential.key ? '' : 'OpenAI 호환 API 키 필요.';
     case 'firebase': {
-      if (!credential.firebaseConfig.trim()) return 'Firebase 설정(firebaseConfig) 필요.';
+      if (!credential.firebaseConfig.trim()) {
+        return 'Firebase 설정(firebaseConfig) 필요.';
+      }
       const app = firebaseApp(credential.firebaseConfig);
       return app.apiKey && app.projectId ? '' : 'Firebase 설정에서 apiKey와 projectId를 찾지 못함.';
     }

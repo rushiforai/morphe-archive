@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.3.3",
+  "version": "1.4.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -240,6 +240,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "0.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 18,
+                "ARMEABI_V7A": 18,
+                "X86_64": 18,
+                "X86": 18
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "0.5.1",
               "versionCodes": {
@@ -1239,6 +1251,52 @@
       "options": []
     },
     {
+      "name": "Debloat",
+      "description": "Drops storage/Bluetooth permissions capped below minSdk 32 and disables the inert Google DataTransport components plus the exported baseline-profile install receiver.",
+      "default": true,
+      "category": "Debloat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.piyush.island",
+          "name": "Shima+ Dynamic Island",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#000000",
+          "signatures": [
+            "eebb863d29141f9157d3c50b47d05d1eb8a734d0c46781b9e3d015b71b751d1d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 18,
+                "ARMEABI_V7A": 18,
+                "X86_64": 18,
+                "X86": 18
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "0.5.1",
+              "versionCodes": {
+                "ARM64_V8A": 9,
+                "ARMEABI_V7A": 9,
+                "X86_64": 9,
+                "X86": 9
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Debloat manifest",
       "description": "Disables the exported Compose preview tooling activity in the manifest. Keeps Copilot document, Lens, Teams, Intune and accounting components untouched.",
       "default": true,
@@ -1262,6 +1320,37 @@
               },
               "isExperimental": false,
               "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Debloat manifest",
+      "description": "Disables the unused WorkManager, Room multi-instance and diagnostics components that Ninja VPN ships transitively through AdMob / Play Core. Keeps the VPN, billing and Firebase components the app actually uses.",
+      "default": true,
+      "category": "Debloat",
+      "compatiblePackages": [
+        {
+          "packageName": "app.ninjavpn.android",
+          "name": "Ninja VPN",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#E11D2E",
+          "signatures": [
+            "55be01db516cc19f5dc37163f9908216e1a3b2186e5e2df1c2f6bc72ee571bc2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.8",
+              "versionCodes": {
+                "ARM64_V8A": 45
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2247,6 +2336,37 @@
       "options": []
     },
     {
+      "name": "Disable prompts",
+      "description": "Skips the first-run consent sheet, the Play install-referrer read and the rating sheet. The referrer/rating values are also no longer attached to the edge manifest request.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "app.ninjavpn.android",
+          "name": "Ninja VPN",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#E11D2E",
+          "signatures": [
+            "55be01db516cc19f5dc37163f9908216e1a3b2186e5e2df1c2f6bc72ee571bc2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.8",
+              "versionCodes": {
+                "ARM64_V8A": 45
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable push notifications",
       "description": "Stops Sider's push registration: no FCM device token is fetched or registered with the server, and the app's notification channels are not created. Chat, sign-in and other features are unaffected. Switchable from Morphe settings at runtime.",
       "default": true,
@@ -3109,6 +3229,37 @@
     },
     {
       "name": "Disable trackers",
+      "description": "Turns off Google Analytics for Firebase measurement and DataTransport, applies the documented Firebase collection opt-outs, removes the install-referrer permission and stops Ninja VPN's own event upload. Core Firebase stays initialized.",
+      "default": true,
+      "category": "Trackers",
+      "compatiblePackages": [
+        {
+          "packageName": "app.ninjavpn.android",
+          "name": "Ninja VPN",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#E11D2E",
+          "signatures": [
+            "55be01db516cc19f5dc37163f9908216e1a3b2186e5e2df1c2f6bc72ee571bc2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.8",
+              "versionCodes": {
+                "ARM64_V8A": 45
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
       "description": "Disables Google Analytics measurement and Yandex AppMetrica telemetry, and turns off Crashlytics/Analytics data collection via their official opt-out flags.",
       "default": true,
       "category": null,
@@ -3233,6 +3384,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "0.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 18,
+                "ARMEABI_V7A": 18,
+                "X86_64": 18,
+                "X86": 18
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "0.5.1",
               "versionCodes": {
@@ -4813,6 +4976,37 @@
       "options": []
     },
     {
+      "name": "Hide Pro servers",
+      "description": "Removes servers the edge marks paid/Pro from the native home list. Controlled by the default-on \"Hide Pro servers\" Morphe switch (turn it off to show them again). Display filter only: Pro servers stay server-gated.",
+      "default": true,
+      "category": "Features",
+      "compatiblePackages": [
+        {
+          "packageName": "app.ninjavpn.android",
+          "name": "Ninja VPN",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#E11D2E",
+          "signatures": [
+            "55be01db516cc19f5dc37163f9908216e1a3b2186e5e2df1c2f6bc72ee571bc2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.8",
+              "versionCodes": {
+                "ARM64_V8A": 45
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide upgrade nudges",
       "description": "Suppresses client-side Copilot AI upsell nudges and the premium feature upsell bottom sheet. Does not unlock Copilot Pro/Cowork Premium or remove server-driven trial/upgrade banners. Off by default.",
       "default": false,
@@ -5235,6 +5429,40 @@
           }
         }
       ]
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds the native-themed Morphe settings screen opened from the launcher long-press shortcut and a bottom-right Morphe 'M' FAB, with Telegram updates, pause, backup/restore and diagnostics.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.vmi.apneo.android",
+          "name": "Apneo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#228BE6",
+          "signatures": [
+            "e3b4bada92e058364dff926c71ea4222f9c1ec6b27b5dc4cdb648ad0a1fb25d6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.5.13827",
+              "versionCodes": {
+                "ARM64_V8A": 13827,
+                "ARMEABI_V7A": 13827,
+                "X86_64": 13827,
+                "X86": 13827
+              },
+              "isExperimental": false,
+              "minSdk": 22,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Morphe settings",
@@ -5808,6 +6036,37 @@
     },
     {
       "name": "Morphe settings",
+      "description": "Adds a native Morphe settings screen opened from a \"Morphe settings\" row at the top of the app's own settings sheet and the launcher long-press shortcut, with Ninja VPN runtime controls, recovery, backup/restore and diagnostics.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "app.ninjavpn.android",
+          "name": "Ninja VPN",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#E11D2E",
+          "signatures": [
+            "55be01db516cc19f5dc37163f9908216e1a3b2186e5e2df1c2f6bc72ee571bc2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.8",
+              "versionCodes": {
+                "ARM64_V8A": 45
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
       "description": "Adds a long-press launcher shortcut opening Morphe Settings and patch information. No home-screen icon is added. Static compatibility changes remain built in; Google and Pixel Studio server-side checks still apply.",
       "default": true,
       "category": null,
@@ -5945,6 +6204,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "0.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 18,
+                "ARMEABI_V7A": 18,
+                "X86_64": 18,
+                "X86": 18
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
               "version": "0.5.1",
               "versionCodes": {
                 "ARM64_V8A": 9,
@@ -6019,6 +6290,40 @@
               },
               "isExperimental": false,
               "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds the native-themed Morphe settings screen opened from the launcher long-press shortcut and a bottom-right Morphe 'M' FAB, with Telegram updates, pause, backup/restore and diagnostics.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.shuowang.stamina",
+          "name": "Stamina",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0A0A0A",
+          "signatures": [
+            "59b07a8a60f81864b3992f4d30d5c6aa581f8b8c7e96708cee159802e41d7a31"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.24.2",
+              "versionCodes": {
+                "ARM64_V8A": 41,
+                "ARMEABI_V7A": 41,
+                "X86_64": 41,
+                "X86": 41
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -7148,6 +7453,37 @@
     },
     {
       "name": "Remove ads",
+      "description": "Removes the rewarded ad shown before a free VPN connect: disables the ad gate and preload, turns off AdMob's manifest components and strips the advertising-ID / AdServices permissions. Does not change any premium entitlement.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "app.ninjavpn.android",
+          "name": "Ninja VPN",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#E11D2E",
+          "signatures": [
+            "55be01db516cc19f5dc37163f9908216e1a3b2186e5e2df1c2f6bc72ee571bc2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.8",
+              "versionCodes": {
+                "ARM64_V8A": 45
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Disables Pdb's ad SDKs (GMS, AppLovin, Vungle, Yandex, Pangle) and turns off in-app ad initialisation.",
       "default": true,
       "category": null,
@@ -7207,6 +7543,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "0.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 18,
+                "ARMEABI_V7A": 18,
+                "X86_64": 18,
+                "X86": 18
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "0.5.1",
               "versionCodes": {
@@ -7824,6 +8172,37 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Server favourites & hidden",
+      "description": "Adds star/hide controls to every native server row, pins favourite servers in saved order and removes hidden servers. Managed from Morphe settings (feature switch, favourites, hidden servers, restore). Only reorders/filters the rendered list; premium flags are untouched.",
+      "default": true,
+      "category": "Features",
+      "compatiblePackages": [
+        {
+          "packageName": "app.ninjavpn.android",
+          "name": "Ninja VPN",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#E11D2E",
+          "signatures": [
+            "55be01db516cc19f5dc37163f9908216e1a3b2186e5e2df1c2f6bc72ee571bc2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.8",
+              "versionCodes": {
+                "ARM64_V8A": 45
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -8552,6 +8931,37 @@
       "options": []
     },
     {
+      "name": "Subscription UI only (cosmetic)",
+      "description": "Shows Ninja VPN's local Subscription/Active UI state only: isPremium returns true, Premium$Mode.get resolves to PREMIUM and the upgrade-sheet gate is suppressed. This does not unlock a paid subscription: Play Billing tokens, server-gated paid datacenters and the Play Integrity protect exchange stay server-side.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.ninjavpn.android",
+          "name": "Ninja VPN",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#E11D2E",
+          "signatures": [
+            "55be01db516cc19f5dc37163f9908216e1a3b2186e5e2df1c2f6bc72ee571bc2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.8",
+              "versionCodes": {
+                "ARM64_V8A": 45
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Suppress paywall pop-ups",
       "description": "Stops Grok's app-open paywall popup from opening on top of the chat screen. Chat, sign-in, generation and account features are unaffected. Switchable from Morphe settings at runtime.",
       "default": true,
@@ -8982,7 +9392,7 @@
     },
     {
       "name": "Unlock Pro",
-      "description": "Forces every \"pro_unlock\" entitlement check to true, unlocking the client-side Pro features without touching the signed purchase store.",
+      "description": "Unlocks Shima+ Pro locally: forces the 0.7.0 Pro state store to the lifetime plan (and the 0.5.1 pro_unlock membership tests to true). The signed purchase store and Google Play billing are left untouched.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -8997,6 +9407,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "0.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 18,
+                "ARMEABI_V7A": 18,
+                "X86_64": 18,
+                "X86": 18
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "0.5.1",
               "versionCodes": {
@@ -9016,7 +9438,7 @@
         {
           "key": "shimaUnlockPro",
           "title": "Unlock Pro",
-          "description": "Force all pro_unlock entitlement checks to true.",
+          "description": "Unlock every client-side Pro gate.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,

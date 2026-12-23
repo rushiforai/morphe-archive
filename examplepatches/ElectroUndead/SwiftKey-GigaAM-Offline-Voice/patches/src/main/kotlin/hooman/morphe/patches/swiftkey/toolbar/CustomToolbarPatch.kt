@@ -17,6 +17,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import hooman.morphe.patches.swiftkey.Localized
+import hooman.morphe.patches.swiftkey.addLocalizedStrings
 import hooman.morphe.patches.swiftkey.swiftKeyCompatibility
 import org.w3c.dom.Element
 
@@ -55,35 +57,18 @@ private val customToolbarResources = resourcePatch {
                     android:fillType="evenOdd"/>
             </vector>
         """.trimIndent())
-        document("res/values/strings.xml").use { doc ->
-            val root = doc.documentElement
-            for ((name, value) in mapOf("clean_toolbar_title" to "Настройка панели инструментов",
-                "clean_toolbar_summary" to "Выбирайте элементы, количество и порядок на панели")) {
-                if ((0 until root.childNodes.length).any {
-                    (root.childNodes.item(it) as? Element)?.getAttribute("name") == name
-                }) throw PatchException("Toolbar already patched: $name")
-                root.appendChild(doc.createElement("string").apply { setAttribute("name", name); textContent = value })
-            }
-        }
-        get("res").listFiles { file -> file.isDirectory && file.name.startsWith("values") && file.name != "values" }
-            ?.forEach { dir ->
-                if (java.io.File(dir, "strings.xml").exists()) {
-                    document("res/${dir.name}/strings.xml").use { doc ->
-                        val root = doc.documentElement
-                        for ((name, value) in mapOf("clean_toolbar_title" to "Настройка панели инструментов",
-                            "clean_toolbar_summary" to "Выбирайте элементы, количество и порядок на панели")) {
-                            val existing = (0 until root.childNodes.length).asSequence()
-                                .mapNotNull { root.childNodes.item(it) as? Element }
-                                .firstOrNull { it.getAttribute("name") == name }
-                            if (existing != null) {
-                                existing.textContent = value
-                            } else {
-                                root.appendChild(doc.createElement("string").apply { setAttribute("name", name); textContent = value })
-                            }
-                        }
-                    }
-                }
-            }
+        addLocalizedStrings(mapOf(
+            "clean_toolbar_title" to Localized(
+                ru = "Настройка панели",
+                en = "Toolbar settings",
+                es = "Personalizar barra de herramientas",
+            ),
+            "clean_toolbar_summary" to Localized(
+                ru = "Выберите элементы, их количество и порядок на панели",
+                en = "Choose the items, their number and order on the toolbar",
+                es = "Elige los elementos de la barra, cuántos y en qué orden",
+            ),
+        ))
         document("AndroidManifest.xml").use { doc ->
             val apps = doc.getElementsByTagName("application")
             if (apps.length != 1) throw PatchException("Expected one SwiftKey application")
@@ -118,8 +103,8 @@ private val customToolbarResources = resourcePatch {
 
 @Suppress("unused")
 val customToolbarPatch = bytecodePatch(
-    name = "Настройка панели инструментов",
-    description = "Добавляет локальный редактор панели инструментов в настройки SwiftKey. Выбирайте и меняйте порядок ярлыков; кнопка перестановки элементов открывает его. Можно выбрать меньше или больше ярлыков: штатная раскладка распределяет видимые значки, а пункт «Ещё» остаётся доступен.",
+    name = "Toolbar settings",
+    description = "Adds a local toolbar editor to SwiftKey settings. Choose and reorder shortcuts; the item reorder button opens it. You can pick fewer or more shortcuts: the stock layout distributes the visible icons, and the More item stays available.",
 ) {
     compatibleWith(swiftKeyCompatibility)
     dependsOn(customToolbarResources)

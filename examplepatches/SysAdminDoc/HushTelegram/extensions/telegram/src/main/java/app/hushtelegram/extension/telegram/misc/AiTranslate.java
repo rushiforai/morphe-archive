@@ -52,8 +52,9 @@ public final class AiTranslate {
     private static final int MAX_ANSWER = 512 * 1024;
     private static final Pattern THINKING = Pattern.compile("(?s)^\\s*<think>.*?</think>\\s*");
 
-    /** The service as saved. An empty key means Google's web translate is used instead. */
+    /** The service as saved. An empty key means Google's web translate is used instead, or the Translator app once it's picked. */
     public static final class Service {
+        private static final String GOOGLE_NAME = "Google";
         static final Service GOOGLE = new Service(DEFAULT_ADDRESS, DEFAULT_MODEL, "", "");
 
         public final String address;
@@ -62,20 +63,38 @@ public final class AiTranslate {
         public final String key;
         /** The person's own words on how to translate, sent after ours. Empty for none. */
         public final String style;
+        /** Whether the Translator app on this phone does it, whatever else is saved. */
+        public final boolean app;
 
         Service(String address, String model, String key) {
             this(address, model, key, "");
         }
 
         Service(String address, String model, String key, String style) {
+            this(address, model, key, style, false);
+        }
+
+        private Service(String address, String model, String key, String style, boolean app) {
+            this.app = app;
             this.address = address;
             this.model = model;
             this.key = key;
             this.style = style == null ? "" : style;
         }
 
+        /** The same, with the Translator app doing it. The AI service stays for going back to it. */
+        Service withApp() {
+            return new Service(address, model, key, style, true);
+        }
+
+        /** Whether the AI service does it. */
         public boolean enabled() {
-            return !key.isEmpty();
+            return !app && !key.isEmpty();
+        }
+
+        /** Whose translation it is, for the places that name the service before a text goes there. */
+        public String name() {
+            return app ? L10n.t("Translator app") : enabled() ? host() : GOOGLE_NAME;
         }
 
         /** The service's host name, for the settings row. Never the key. */

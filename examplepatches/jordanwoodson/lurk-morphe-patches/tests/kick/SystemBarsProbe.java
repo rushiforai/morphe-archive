@@ -118,14 +118,38 @@ public final class SystemBarsProbe {
         check((controller.getSystemBarsAppearance() & (statusBar | LIGHT_BAR)) == statusBar,
             "only the navigation bar's appearance changes");
         hook.invoke(null, (Object) null);
+
+        // Something put the bar back: the window is styled again when it comes to the front, unless the choice went.
+        Method front = hook.getDeclaringClass().getDeclaredMethod("again", Window.class);
+        front.setAccessible(true);
+        for (String choice : new String[]{"1", "2", "0"}) {
+            set(choice);
+            window.setNavigationBarContrastEnforced(!choice.equals("2"));
+            window.setNavigationBarColor(0xFFFFFFFF);
+            controller.setSystemBarsAppearance(LIGHT_BAR, LIGHT_BAR);
+            front.invoke(null, window);
+            if (choice.equals("0")) {
+                check(window.isNavigationBarContrastEnforced() && window.color == 0xFFFFFFFF && lightBar(controller),
+                    "Kick's own choice leaves a window that comes to the front alone");
+            } else {
+                check(window.isNavigationBarContrastEnforced() == choice.equals("2") && window.color == 0 && !lightBar(controller),
+                    "choice " + choice + " is applied again when the window comes to the front");
+            }
+        }
+        Field watched = hook.getDeclaringClass().getDeclaredField("WATCHED");
+        watched.setAccessible(true);
+        check(((java.util.Set<?>) watched.get(null)).size() == 1, "one window, one listener");
         System.out.println("PASS: System navigation bar keeps Kick's window for Kick's own choice, turns the "
-            + "contrast protection off for Transparent and on for Black translucent, with light buttons");
+            + "contrast protection off for Transparent and on for Black translucent, with light buttons, and again "
+            + "when the window comes to the front");
     }
 
     /** A window that keeps what the hook asks of it; everything else a window does is left out. */
     private static final class Bar extends Window {
         private boolean enforced;
         private int appearance;
+        private int color = 0xFFFFFFFF;
+        private final View decor;
         private final WindowInsetsController controller = (WindowInsetsController) Proxy.newProxyInstance(
             WindowInsetsController.class.getClassLoader(), new Class<?>[]{WindowInsetsController.class},
             (proxy, method, values) -> {
@@ -137,7 +161,7 @@ public final class SystemBarsProbe {
                 throw new UnsupportedOperationException(method.getName());
             });
 
-        Bar(Context context) { super(context); }
+        Bar(Context context) { super(context); decor = new View(context); }
 
         @Override public void setNavigationBarContrastEnforced(boolean enforce) { enforced = enforce; }
         @Override public boolean isNavigationBarContrastEnforced() { return enforced; }
@@ -177,7 +201,7 @@ public final class SystemBarsProbe {
         @Override public boolean superDispatchTrackballEvent(MotionEvent event) { throw none(); }
         @Override public boolean superDispatchGenericMotionEvent(MotionEvent event) { throw none(); }
         @Override public View getDecorView() { throw none(); }
-        @Override public View peekDecorView() { throw none(); }
+        @Override public View peekDecorView() { return decor; }
         @Override public Bundle saveHierarchyState() { throw none(); }
         @Override public void restoreHierarchyState(Bundle state) { throw none(); }
         @Override protected void onActive() { throw none(); }
@@ -188,8 +212,8 @@ public final class SystemBarsProbe {
         @Override public int getVolumeControlStream() { throw none(); }
         @Override public int getStatusBarColor() { throw none(); }
         @Override public void setStatusBarColor(int color) { throw none(); }
-        @Override public int getNavigationBarColor() { throw none(); }
-        @Override public void setNavigationBarColor(int color) { throw none(); }
+        @Override public int getNavigationBarColor() { return color; }
+        @Override public void setNavigationBarColor(int color) { this.color = color; }
         @Override public void setDecorCaptionShade(int shade) { throw none(); }
         @Override public void setResizingCaptionDrawable(Drawable drawable) { throw none(); }
     }

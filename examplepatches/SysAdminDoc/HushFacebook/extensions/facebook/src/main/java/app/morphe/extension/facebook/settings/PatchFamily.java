@@ -64,7 +64,9 @@ public enum PatchFamily {
             Settings.BLOCK_RETURN_REFRESH, Settings.RETURN_REFRESH_NO_LIMIT, Settings.BACK_KEEPS_HOME,
             Settings.HIDE_BACK_REMINDER, Settings.BACK_LEAVES_FACEBOOK),
     AI_DETECTED_POSTS(FamilyNames.AI_DETECTED_POSTS, "aiDetectedPosts", null,
-            Settings.HIDE_AI_DETECTED_POSTS, Settings.HIDE_AI_LABELLED_POSTS, Settings.HIDE_AI_DETECTED_REELS,
+            Settings.HIDE_AI_DETECTED_POSTS, Settings.HIDE_AI_LABELLED_POSTS, Settings.AI_POSTS_ON_FEED,
+            Settings.AI_POSTS_IN_GROUPS, Settings.AI_POSTS_ON_TIMELINES, Settings.AI_POSTS_IN_SEARCH,
+            Settings.HIDE_AI_DETECTED_REELS,
             Settings.HIDE_META_AI_FEED_UNITS, Settings.HIDE_AI_CHARACTER_POSTS),
     POST_WORDS(FamilyNames.POST_WORDS, "postWords", null,
             Settings.HIDE_POSTS_WITH_WORDS, Settings.POST_WORDS_WHOLE_WORDS, Settings.POST_WORDS_IN_PICTURES,
@@ -103,6 +105,8 @@ public enum PatchFamily {
             Settings.SEE_WHO_SHARED),
     PHOTO_CAROUSEL(FamilyNames.PHOTO_CAROUSEL, "photoCarousel", null,
             Settings.PHOTO_CAROUSEL, Settings.ROUNDED_FEED_MEDIA),
+    SENSITIVE_COVERS(FamilyNames.SENSITIVE_COVERS, "sensitiveCovers", null,
+            Settings.SKIP_SENSITIVE_COVERS),
     AUTO_TRANSLATION(FamilyNames.AUTO_TRANSLATION, "autoTranslation", null,
             Settings.TURN_OFF_AUTO_TRANSLATION, Settings.HIDE_SEE_TRANSLATION, Settings.TRANSLATE_EVERY_COMMENT),
     FEEDS_HEADER(FamilyNames.FEEDS_HEADER, "feedsHeader", null,
@@ -113,7 +117,7 @@ public enum PatchFamily {
             Settings.HIDE_SUGGESTED_STORIES, Settings.HIDE_CONTACT_IMPORT_CARD, Settings.HIDE_STORY_PROMPTS,
             Settings.HIDE_CREATE_STORY, Settings.HIDE_PAGE_STORIES, Settings.HIDE_PEOPLE_STORIES,
             Settings.HIDE_SEEN_STORIES, Settings.SEEN_STORIES_LAST,
-            Settings.KEEP_STORY_ORDER,
+            Settings.KEEP_STORY_ORDER, Settings.KEEP_STORIES_PLACE,
             Settings.SHOW_ONLY_WATCHED_STORIES, Settings.HIDE_PASSED_STORIES, Settings.GRAY_WATCHED_STORIES),
     STORY_AUTO_ADVANCE(FamilyNames.STORY_AUTO_ADVANCE, "storyAutoAdvance", null,
             Settings.BLOCK_STORY_AUTO_ADVANCE, Settings.LOOP_STORIES),
@@ -164,7 +168,9 @@ public enum PatchFamily {
     SPONSORED_MARKETPLACE(FamilyNames.SPONSORED_MARKETPLACE, "sponsoredMarketplace", null,
             Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS, Settings.MARKETPLACE_ADVANCED_SEARCH,
             Settings.MARKETPLACE_FILTERS_BUTTON, Settings.MARKETPLACE_LISTING_DATE, Settings.HIDE_MARKETPLACE_FEED,
-            Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS, Settings.HIDE_EBAY_MARKETPLACE_LISTINGS),
+            Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS, Settings.HIDE_EBAY_MARKETPLACE_LISTINGS,
+            Settings.HIDE_MADE_UP_MARKETPLACE_PRICES, Settings.HIDE_FREE_MARKETPLACE_LISTINGS,
+            Settings.MARKETPLACE_WORDS),
     GAME_ADS(FamilyNames.GAME_ADS, "gameAds", null,
             Settings.BLOCK_GAME_ADS, Settings.ANSWER_REWARDED_GAME_ADS),
     AFFILIATE_LINKS(FamilyNames.AFFILIATE_LINKS, "affiliateLinks", null,
@@ -228,7 +234,8 @@ public enum PatchFamily {
             Settings.LIKE_ONLY, Settings.VIEW_ONLY_COMMENTS, Settings.SKIP_HOLD_THAT_STOPS_SCROLL, Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
             Settings.PLAIN_COMMENT_EMOJI,
             Settings.HIDE_COMMENT_STICKERS, Settings.OPEN_REPLY_THREADS,
-            Settings.LOAD_WHOLE_REPLY_THREADS, Settings.SHOW_HIDDEN_COMMENTS, Settings.HIDE_REPLIES_BUTTON,
+            Settings.LOAD_WHOLE_REPLY_THREADS, Settings.MISSING_REPLIES_ON_WEB, Settings.SHOW_HIDDEN_COMMENTS,
+            Settings.HIDE_REPLIES_BUTTON,
             Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS,
             Settings.HIDE_SHOP_LINK_COMMENTS, Settings.HIDE_COMMENTS_WITH_WORDS,
             Settings.HIDE_INCOMING_COMMENT_TYPING, Settings.HIDE_NEW_COMMENTS_PILL, Settings.SHOW_EVERY_COMMENT_REACTION,
@@ -309,6 +316,7 @@ public enum PatchFamily {
             Settings.DOWNLOAD_STORIES, Settings.SAVE_STORY_PHOTOS),
     REEL_DOWNLOAD(FamilyNames.REEL_DOWNLOAD, "reelDownload", null,
             Settings.DOWNLOAD_REELS, Settings.SHOW_REEL_DOWNLOAD_BUTTON, Settings.REEL_CAST_BUTTON,
+            Settings.REEL_NOT_INTERESTED_BUTTON,
             Settings.COPY_REEL_CAPTION, Settings.QUEUE_REEL_SAVES),
     VIDEO_DOWNLOAD(FamilyNames.VIDEO_DOWNLOAD, "videoDownload", null,
             Settings.DOWNLOAD_VIDEOS, Settings.CLIPBOARD_DOWNLOAD, Settings.POST_MENU_DOWNLOAD_FIRST,
@@ -316,7 +324,7 @@ public enum PatchFamily {
     PHOTO_DOWNLOAD(FamilyNames.PHOTO_DOWNLOAD, "photoDownload", null,
             Settings.DOWNLOAD_PHOTOS, Settings.POST_MENU_PHOTO_SAVE, Settings.POST_MENU_PHOTO_SEARCH,
             Settings.COPY_TEXT_LENS,
-            Settings.MARKETPLACE_PHOTO_SAVE, Settings.COPY_FEED_PHOTOS),
+            Settings.MARKETPLACE_PHOTO_SAVE, Settings.COPY_FEED_PHOTOS, Settings.FULL_SIZE_PHOTOS),
     // Not a media download: it only picks the folder Facebook's own file download goes to, so it
     // reads none of DOWNLOAD_SWITCHES and stays out of DOWNLOADS.
     FILE_DOWNLOADS(FamilyNames.FILE_DOWNLOADS, "fileDownloads", null,
@@ -387,6 +395,8 @@ public enum PatchFamily {
             Settings.SEARCH_SAVED_BUTTON),
     SEARCH_INSIDE_PROFILES(FamilyNames.SEARCH_INSIDE_PROFILES, "searchInsideProfiles", null,
             Settings.SEARCH_INSIDE_PROFILES),
+    DEFAULT_GROUP_ORDER(FamilyNames.DEFAULT_GROUP_ORDER, "defaultGroupOrder", null,
+            Settings.DEFAULT_GROUP_ORDER),
     GROUP_SEARCH_ORDER(FamilyNames.GROUP_SEARCH_ORDER, "groupSearchOrder", null,
             Settings.SORT_GROUP_SEARCH),
     ANALYTICS_UPLOADS(FamilyNames.ANALYTICS_UPLOADS, "analyticsUploads", null,
@@ -480,8 +490,8 @@ public enum PatchFamily {
 
     /**
      * The switches of the settings entry itself, which no family owns: every build with this screen
-     * carries them. These are the release check, the Saved, Watch history, Likes and reactions, Free
-     * stuff and settings shortcuts, the logo press and Menu row that open the settings, Lock Facebook, the crash file,
+     * carries them. These are the release check, the Saved, Watch history, Likes and reactions, Stories,
+     * Free stuff and settings shortcuts, the logo press and Menu row that open the settings, Lock Facebook, the crash file,
      * Close Facebook when you leave it, the Opening pause, Take breaks and its snooze, the two looks of this
      * screen (tiles, descriptions behind an "i"). Pause turns them off like a family's switches, so
      * the screen draws them above the Pause row with the rest, but for Lock Facebook, the three ways
@@ -489,7 +499,8 @@ public enum PatchFamily {
      */
     static final List<BooleanSetting> ENTRY_SWITCHES = Collections.unmodifiableList(
             java.util.Arrays.asList(Settings.CHECK_FOR_RELEASES, Settings.SAVED_SHORTCUT,
-                    Settings.WATCH_HISTORY_SHORTCUT, Settings.LIKES_SHORTCUT, Settings.FREE_STUFF_SHORTCUT,
+                    Settings.WATCH_HISTORY_SHORTCUT, Settings.LIKES_SHORTCUT, Settings.STORIES_SHORTCUT,
+                    Settings.FREE_STUFF_SHORTCUT,
                     Settings.SETTINGS_SHORTCUT, Settings.SETTINGS_LOGO_PRESS,
                     Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,
@@ -693,7 +704,7 @@ public enum PatchFamily {
         // Options cannot enable these families without their main switch.
         if (this == MARKETPLACE_ONLY) anyOn = Settings.MARKETPLACE_ONLY.savedValue() || Settings.EVENTS_ONLY.savedValue();
         if (this == REEL_DOWNLOAD) anyOn = Settings.DOWNLOAD_REELS.savedValue() || Settings.COPY_REEL_CAPTION.savedValue()
-                || Settings.REEL_CAST_BUTTON.savedValue();
+                || Settings.REEL_CAST_BUTTON.savedValue() || Settings.REEL_NOT_INTERESTED_BUTTON.savedValue();
         if (this == VIDEO_DOWNLOAD) anyOn = Settings.DOWNLOAD_VIDEOS.savedValue() || Settings.OPEN_IN_ANOTHER_APP.savedValue();
         if (this == TAP_TO_PLAY) anyOn = Settings.TAP_TO_PLAY.savedValue() || Settings.INLINE_FEED_VIDEO_CONTROLS.savedValue()
                 || Settings.FEED_VIDEO_CAST_BUTTON.savedValue() || Settings.FEED_VIDEO_SEEK_BAR.savedValue()
@@ -721,6 +732,12 @@ public enum PatchFamily {
                     anyOn |= setting.savedValue();
                 }
             }
+        }
+        // The places an AI switch works in hide nothing on their own (#769).
+        if (this == AI_DETECTED_POSTS) {
+            anyOn = Settings.HIDE_AI_DETECTED_POSTS.savedValue() || Settings.HIDE_AI_LABELLED_POSTS.savedValue()
+                    || Settings.HIDE_AI_DETECTED_REELS.savedValue() || Settings.HIDE_META_AI_FEED_UNITS.savedValue()
+                    || Settings.HIDE_AI_CHARACTER_POSTS.savedValue();
         }
         if (this == POST_WORDS) {
             anyOn = Settings.HIDE_POSTS_WITH_WORDS.savedValue() || Settings.HIDE_POSTS_FROM_SOURCES.savedValue()

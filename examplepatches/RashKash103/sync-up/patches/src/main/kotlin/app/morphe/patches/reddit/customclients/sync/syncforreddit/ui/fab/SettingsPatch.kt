@@ -126,6 +126,9 @@ internal val extraFabActionsSettingsPatch = resourcePatch(
 
             its.setAttribute("android:title", "Main action")
             its.setAttribute("android:summary", "%s")
+            // The one row in the group Sync gave an icon, so its words started further in than
+            // every row around it, the extra actions included.
+            its.removeAttribute("android:icon")
 
             (1..SLOTS).forEach { slot ->
                 add(

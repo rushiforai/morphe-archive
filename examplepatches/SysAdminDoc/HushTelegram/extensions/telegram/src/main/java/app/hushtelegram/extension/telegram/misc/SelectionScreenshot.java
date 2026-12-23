@@ -43,6 +43,9 @@ import java.util.Set;
  * otherwise a toast asks for a scroll and the selection stays. The tap then leaves selection the
  * way the bar's back arrow does, and the picture is taken once the checks have faded. Secret chats
  * are always refused, and chats that don't allow saving are refused unless Allow screenshots is on.
+ *
+ * <p>With Hide names and photos on (#130), {@link SelectionRedaction} draws the picture instead of
+ * the screen being copied, and the file's name ends in -redacted.
  */
 public final class SelectionScreenshot {
     private SelectionScreenshot() {}
@@ -51,6 +54,8 @@ public final class SelectionScreenshot {
     static final int ITEM = 0x48544d21;
     /** The number of the bar's back arrow, which Telegram's handler answers by leaving selection. */
     static final int BACK = -1;
+    /** What a picture with the names hidden has at the end of its file name. */
+    static final String REDACTED = "-redacted";
     /** How long the checks take to fade once selection ends. */
     static long delayMillis = 500;
 
@@ -71,6 +76,10 @@ public final class SelectionScreenshot {
             }
             Set<Integer> ids = new HashSet<>();
             for (Object message : messages) ids.add(SelectBetween.messageId(message));
+            if (SelectionRedaction.wanted() && !SelectionRedaction.able()) {
+                MessageMenu.feedback(Utils.getContext(), L10n.t("Can't hide the names in these messages"));
+                return SelectBetween.TAKEN;
+            }
             View root = fragmentView(chat);
             if (root == null || find(root, ids) == null) {
                 MessageMenu.feedback(Utils.getContext(), L10n.t("Scroll so they're all on screen"));
@@ -115,15 +124,27 @@ public final class SelectionScreenshot {
         return band.isEmpty() ? null : band;
     }
 
-    /** The band holding every one of [ids] under [root], or null unless each one has a cell showing. */
-    static Rect find(View root, Set<Integer> ids) {
+    /** The selected messages' place on screen. */
+    static final class Found {
+        final ViewGroup list;
+        /** In the chat screen's own coordinates. */
+        final Rect band;
+
+        Found(ViewGroup list, Rect band) {
+            this.list = list;
+            this.band = band;
+        }
+    }
+
+    /** The list and the band of it holding every one of [ids] under [root], or null unless each one has a cell showing. */
+    static Found find(View root, Set<Integer> ids) {
         if (!(root instanceof ViewGroup)) return null;
         List<View> cells = new ArrayList<>();
         Set<Integer> seen = new HashSet<>();
         collect((ViewGroup) root, ids, cells, seen);
         if (!seen.containsAll(ids)) return null;
         ViewParent parent = cells.get(0).getParent();
-        if (!(parent instanceof View)) return null;
+        if (!(parent instanceof ViewGroup)) return null;
         Rect list = within((ViewGroup) root, (View) parent);
         List<Rect> found = new ArrayList<>();
         for (View cell : cells) {
@@ -131,8 +152,8 @@ public final class SelectionScreenshot {
             found.add(within((ViewGroup) root, cell));
         }
         Rect band = band(list, found);
-        if (band != null && !band.intersect(0, 0, root.getWidth(), root.getHeight())) return null;
-        return band;
+        if (band == null || !band.intersect(0, 0, root.getWidth(), root.getHeight())) return null;
+        return new Found((ViewGroup) parent, band);
     }
 
     private static void collect(ViewGroup group, Set<Integer> ids, List<View> cells, Set<Integer> seen) {
@@ -152,19 +173,29 @@ public final class SelectionScreenshot {
         }
     }
 
-    private static Rect within(ViewGroup root, View view) {
+    static Rect within(ViewGroup root, View view) {
         Rect rect = new Rect(0, 0, view.getWidth(), view.getHeight());
         if (view != root) root.offsetDescendantRectToMyCoords(view, rect);
         return rect;
     }
 
-    private static void capture(Object chat, Set<Integer> ids) {
+    static void capture(Object chat, Set<Integer> ids) {
         Context context = Utils.getContext();
         try {
             View root = chat == null ? null : fragmentView(chat);
-            Rect band = root == null || !root.isAttachedToWindow() ? null : find(root, ids);
-            if (band == null) {
+            Found found = root == null || !root.isAttachedToWindow() ? null : find(root, ids);
+            if (found == null) {
                 MessageMenu.feedback(context, L10n.t("Scroll so they're all on screen"));
+                return;
+            }
+            Rect band = found.band;
+            if (SelectionRedaction.wanted()) {
+                SelectionRedaction.Shot shot = SelectionRedaction.shoot((ViewGroup) root, found.list, ids, band);
+                if (shot.picture == null) {
+                    MessageMenu.feedback(context, L10n.t("Can't hide the names in these messages"));
+                    return;
+                }
+                save(context, shot.picture, REDACTED, shot.leftOut);
                 return;
             }
             Bitmap picture = Bitmap.createBitmap(band.width(), band.height(), Bitmap.Config.ARGB_8888);
@@ -178,12 +209,12 @@ public final class SelectionScreenshot {
                 source.offset(at[0], at[1]);
                 PixelCopy.request(window, source, picture, result -> {
                     if (result != PixelCopy.SUCCESS) draw(root, band, picture);
-                    save(context, picture);
+                    save(context, picture, "", false);
                 }, new Handler(Looper.getMainLooper()));
                 return;
             }
             draw(root, band, picture);
-            save(context, picture);
+            save(context, picture, "", false);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "selection screenshot capture", failure);
             MessageMenu.feedback(context, L10n.t("Couldn't save the picture"));
@@ -196,8 +227,8 @@ public final class SelectionScreenshot {
         root.draw(canvas);
     }
 
-    private static void save(Context context, Bitmap picture) {
-        String name = "Telegram_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".png";
+    private static void save(Context context, Bitmap picture, String tail, boolean leftOut) {
+        String name = "Telegram_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + tail + ".png";
         MediaArt.work.execute(() -> {
             try {
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -205,6 +236,7 @@ public final class SelectionScreenshot {
                 picture.recycle();
                 boolean saved = MediaArt.sink.write(context, out.toByteArray(), name, "image/png");
                 MessageMenu.feedback(context, saved ? L10n.t(context, "Screenshot saved to Pictures") : L10n.t(context, "Couldn't save the picture"));
+                if (saved && leftOut) MessageMenu.feedback(context, L10n.t(context, "Some messages were left out"));
                 if (saved) HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "selection screenshot saved");
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "selection screenshot save", failure);

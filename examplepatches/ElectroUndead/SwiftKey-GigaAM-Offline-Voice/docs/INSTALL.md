@@ -1,86 +1,87 @@
-# Установка на телефон
+# Installing on a phone
 
-## Что понадобится
+## What you need
 
-- Android-телефон с процессором **arm64-v8a**;
-- Microsoft SwiftKey **9.13.21.4** (ветка `main`) или **Microsoft SwiftKey Beta 9.13.22.5** (ветка `beta`);
+- An Android phone with an **arm64-v8a** CPU;
+- Microsoft SwiftKey **9.13.21.4** (`main` branch) or **Microsoft SwiftKey Beta 9.13.22.5** (`beta` branch);
 - Morphe Manager;
-- примерно 300 МБ свободного места для одной модели или 600 МБ для двух.
+- about 300 MB of free space for one model or 600 MB for two.
 
-## Шаг 1. Добавить источник
+## Step 1. Add the source
 
-В Morphe Manager открой:
+In Morphe Manager open:
 
-**Источники → Добавить → Удалённый источник**
+**Sources → Add → Remote source**
 
-Вставь нужный адрес (можно добавить оба источника одновременно):
+Insert the URL you need (you can add both sources at once):
 
-- **Релиз `9.13.21.4` (`com.touchtype.swiftkey`):**
+- **Release `9.13.21.4` (`com.touchtype.swiftkey`):**
   ```text
   https://raw.githubusercontent.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/main/patches-bundle.json
   ```
-- **Бета `9.13.22.5` (`com.touchtype.swiftkey.beta`):**
+- **Beta `9.13.22.5` (`com.touchtype.swiftkey.beta`):**
   ```text
   https://raw.githubusercontent.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/beta/patches-bundle.json
   ```
 
-## Шаг 2. Пропатчить SwiftKey
+## Step 2. Patch SwiftKey
 
-1. Выбери оригинальный единый APK (`SwiftKey 9.13.21.4` или `SwiftKey Beta 9.13.22.5`; бандл `.apkm` с APKMirror нужно предварительно склеить через AntiSplit-M или APKEditor).
-2. В списке патчей включи **GigaAM v4 offline voice input**.
-3. При необходимости включи другие патчи.
-4. Запусти патчинг.
-5. Установи новый APK.
+1. Pick the original standalone APK (`SwiftKey 9.13.21.4` or `SwiftKey Beta 9.13.22.5`; `.apkm` bundles from APKMirror have to be merged first with AntiSplit-M or APKEditor).
+2. Enable **Offline GigaAM v4 voice input** in the patch list.
+3. Optionally enable other patches.
+4. Run patching.
+5. Install the new APK.
 
-Если на телефоне уже стоит официальная SwiftKey, Android может потребовать удалить её перед установкой версии с другой подписью. Перед удалением синхронизируй нужные данные SwiftKey и сохрани свою раскладку.
+If official SwiftKey is already installed, Android may ask you to remove it before installing a build with a different signature. Sync your SwiftKey data and save your layout before removing.
 
-## Готовые APK без Morphe
+## Ready-made APKs without Morphe
 
-На Яндекс Диске лежат готовые сборки (релиз, клон, бета `9.13.22.5` и оба `.mpp`): https://yadi.sk/d/EvZUXcecwV5GTQ
+Ready-made builds (release, clone, beta `9.13.22.5` and both `.mpp` files) are on Yandex Disk: https://yadi.sk/d/JdJRbO2WQrChTQ
 
-Обычный пакет `com.touchtype.swiftkey` подписан собственным ключом: официальную версию из магазина нужно удалить, данные и скачанные модели при обновлении поверх предыдущей своей сборки сохраняются. Стоковая 153 МБ модель Whisper Microsoft уже вырезана автоматически, поэтому APK весит ~100 МБ.
+The regular `com.touchtype.swiftkey` package is signed with its own key: the official store version has to be removed, while data and downloaded models survive an update over a previous build of ours. The stock 153 MB Microsoft Whisper model is stripped automatically, and the APK stores native libraries uncompressed, so it takes ~171 MB on disk but does not unpack them into internal storage.
 
-Клон (`com.touchtype.swiftkey.modded`) ставится рядом с официальным SwiftKey и тоже лежит в этой папке. На клоне вход в аккаунт Microsoft не работает принципиально (сервер Microsoft отклоняет запрос до ввода пароля, redirect_uri пакета клона не зарегистрирован); на обычном пакете вход работает.
+The clone (`com.touchtype.swiftkey.modded`) installs alongside the official SwiftKey and is in the same folder. Microsoft account sign-in does not work on the clone by design (Microsoft's server rejects the request before the password because the clone package's `redirect_uri` is not registered); on the regular package sign-in works.
 
-Сборки x86 и x86_64 в той же папке предназначены для эмуляторов: библиотек GigaAM в них нет (только arm64), поэтому офлайн-диктовка GigaAM в них не работает.
+x86 and x86_64 builds in the same folder are meant for emulators: they have no GigaAM libraries (arm64 only), so GigaAM offline dictation does not work in them.
 
-## Необязательные патчи
+## Optional patches
 
-В Morphe каждый патч включается отдельно. Чаще всего добавляют:
+In Morphe every patch is enabled separately. The most common:
 
-- **Дополнительные символы на раскладках** — «», —, –, /, …, апостроф и другие символы по долгому нажатию на русской и английской раскладках;
-- **Буфер обмена с Mac** — синхронизация буфера с macOS (нужен Server на Mac);
-- **Ввод двумя пальцами** — свайп двумя пальцами в стиле Nintype (только английская раскладка);
-- **Установка рядом с оригиналом** — клон рядом со стоком (вход в Microsoft на клоне не работает, см. выше).
+- **Custom layouts** — 29 extra layouts (including `Kirhe`, `Jazzuri`, `Kureichyk`, `Llerik`, `4-row`) plus runtime `.json`/`.zip` layout import in *SwiftKey Settings → Mod settings*;
+- **Extra symbols on layouts** — «», —, –, /, …, apostrophe and other symbols on long-press on Russian and English layouts;
+- **Clipboard with Mac** — clipboard sync with macOS (needs the server on the Mac);
+- **Two-finger input** — Nintype-style two-finger swipe (English layout only);
+- **Install alongside the original** — a clone next to the stock app (Microsoft sign-in does not work on the clone, see above).
 
-По умолчанию уже включены: «Голосовой ввод GigaAM v4 без сети», «Вход в Microsoft без проверки браузера», «Дополнительные темы клавиатуры», «Настройка панели инструментов», «Отключить запрос входа в облако», «Отключить телеметрию», «Старая раскладка арабских цифр 123» и «Хранить историю буфера обмена всегда».
+Enabled by default: "Offline GigaAM v4 voice input", "Microsoft sign-in without browser check", "Extra keyboard themes", "Toolbar settings", "Disable cloud sign-in prompt", "Disable telemetry", "Legacy Arabic 123 layout", "Fix dash and hyphen spacing" and "Keep clipboard history forever".
 
-## Шаг 3. Скачать модель
+## Step 3. Download a model
 
-Открой в SwiftKey:
+Open in SwiftKey:
 
-**Параметры SwiftKey → Голосовой ввод GigaAM (SwiftKey)**
+**SwiftKey Settings → GigaAM Voice Input (SwiftKey)**
 
-Затем выбери одну модель:
+Then pick a model:
 
-- **GigaAM v4 (ONNX)** — обычная речь;
-- **GigaAM-Dev (GGUF)** — технические термины и смешанная русско-английская речь.
+- **GigaAM v4 (ONNX)** — regular speech;
+- **GigaAM-Dev (GGUF)** — technical terms and mixed Russian-English speech.
 
-Нажми кнопку скачивания и дождись сообщения об успешной загрузке. После этого выбери модель в верхнем блоке настроек.
+Tap the download button and wait for the success message. Then select the model in the top block of the settings.
 
-## Шаг 4. Выбрать режим
+## Step 4. Choose a mode
 
-- **Стриминг**: результат появляется по ходу речи.
-- **После остановки**: можно делать паузы, а текст вставляется после повторного нажатия на микрофон.
+- **Streaming**: the result appears while you speak.
+- **On stop**: you can pause, and the text is inserted after tapping the mic again.
 
-Для длинного текста в режиме «Стриминг» выбери **Только по нажатию (долгая диктовка)**. Паузы не выключают микрофон; нажми на него ещё раз, когда закончишь. Одна запись ограничена 10 минутами в обоих режимах.
+For long text in Streaming mode choose **Tap only (long dictation)**. Pauses do not stop the mic; tap it again when you are done. One recording is limited to 10 minutes in both modes.
 
-Если хочешь говорить, пока держишь кнопку, включи **Диктовка по зажатию**.
+If you want to talk while holding the button, enable **Hold-to-talk dictation**.
 
-## Если модель ещё не скачана
+## If the model is not downloaded yet
 
-SwiftKey временно переключится на свой встроенный голосовой ввод. Это позволяет пользоваться микрофоном до загрузки GigaAM.
+SwiftKey temporarily switches to its built-in voice input. That lets you use the mic before downloading GigaAM.
 
-## Английская диктовка
+## English dictation
 
-Добавь английский в языки SwiftKey, затем выбери его на панели диктовки. Для GGUF сервис передаёт `en` или `ru`; двуязычная ONNX-модель распознаёт речь без отдельного переключения модели.
+Add English to SwiftKey's languages, then select it on the dictation panel. For GGUF the service passes `en` or `ru`; the bilingual ONNX model recognises speech without a separate model switch.

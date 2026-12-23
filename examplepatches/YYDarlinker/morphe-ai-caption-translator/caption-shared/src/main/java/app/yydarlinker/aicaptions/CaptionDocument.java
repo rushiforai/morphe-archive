@@ -45,6 +45,17 @@ public final class CaptionDocument {
             return cues;
         }
 
+        public CaptionAuxiliaryTimeline auxiliaryTimeline() {
+            return new CaptionAuxiliaryTimeline(cues);
+        }
+
+        public List<CaptionAuxiliaryTimeline.TimedText> timedText() {
+            List<CaptionAuxiliaryTimeline.TimedText> timeline = new ArrayList<>(cues.size());
+            for (Cue cue : cues)
+                timeline.add(new CaptionAuxiliaryTimeline.TimedText(cue.startMs, cue.endMs, cue.text));
+            return timeline;
+        }
+
         public List<RawFragment> rawFragments() {
             return fragments;
         }

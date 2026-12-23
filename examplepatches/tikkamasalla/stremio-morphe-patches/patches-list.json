@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.2",
+  "version": "1.9.0",
   "patches": [
     {
       "name": "Addon subtitles in subtitle menu (Vimu)",
@@ -234,7 +234,7 @@
     },
     {
       "name": "Intro Skip",
-      "description": "Adds intro and recap skip controls for TV shows, movies and anime in Stremio.\n\nIntro Skip v1.0.0\nRepository: https://github.com/tikkamasalla/stremio-morphe-patches",
+      "description": "Adds intro and recap skip controls for TV shows and anime in Stremio.\n\nIntro Skip v1.0.0\nRepository: https://github.com/tikkamasalla/stremio-morphe-patches",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -272,7 +272,7 @@
     },
     {
       "name": "Intro Skip (Vimu)",
-      "description": "Adds intro and recap skip for TV shows, movies and anime in Vimu.\n\nIntro Skip v1.0.0\nRepository: https://github.com/tikkamasalla/stremio-morphe-patches",
+      "description": "Adds intro and recap skip for TV shows and anime in Vimu.\n\nIntro Skip v1.0.0\nRepository: https://github.com/tikkamasalla/stremio-morphe-patches",
       "default": true,
       "dependencies": [
         "RawResourcePatch",
@@ -374,8 +374,34 @@
       "options": []
     },
     {
+      "name": "LiveEar tap",
+      "description": "Copies the player's buffered audio ahead of playback so the detector can build features with no extra download. Runs only while Fingerprint Lookahead is on.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.stremio.one",
+          "name": "Stremio",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#5B67F1",
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Mod settings",
-      "description": "Adds one Mod settings screen with every setting of these patches: from Stremio Settings on TV 1.10.4/1.12.0, from the launcher shortcut or App info on phone 2.x.",
+      "description": "Adds one Mod settings screen with every setting of these patches: from the top of Stremio Settings or by holding Back on TV 1.10.4 and newer, from the launcher shortcut or App info on phone 2.x.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -523,6 +549,32 @@
       "name": "Side-by-side install",
       "description": "Installs the patched app separately as Stremio Morphe (package com.stremio.one.morphe) so it can sit next to the normal Stremio instead of replacing it. Off by default.",
       "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.stremio.one",
+          "name": "Stremio",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#5B67F1",
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip broken styled subtitle lines",
+      "description": "A styled (ASS/SSA) subtitle entry with a single time is skipped instead of stopping the video.",
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {

@@ -7,11 +7,11 @@
 package app.morphe.patches.threads.misc.externalbrowser
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -79,7 +79,7 @@ internal object BrowserLauncherFingerprint : Fingerprint(
  * opened browser when the link went out. See [directBrowserSites].
  */
 @Suppress("unused")
-val openLinksExternallyPatch = bytecodePatch(
+val openLinksExternallyPatch = patch(
     name = "Open links in browser",
     description = "Opens links you tap in your regular browser instead of inside Threads, and skips Threads' link " +
         "tracking. Threads, Instagram and other Meta pages still open in Threads. On by default. Turn it " +
@@ -125,7 +125,7 @@ val openLinksExternallyPatch = bytecodePatch(
                 iget-object v1, v2, $link
             """
         }
-        target.addInstructionsWithLabels(
+        target.addInstructions(
             0,
             hook + """
                 invoke-static { v0, v1 }, $OPEN_LINK
@@ -146,7 +146,7 @@ val openLinksExternallyPatch = bytecodePatch(
  * static method holding the launcher's work, with itself. Callers run it, and it makes an offer of
  * its own before that call. Anything but one such method stops the patch.
  */
-internal fun BytecodePatchContext.launcherEntry(body: Method): MutableMethod {
+internal fun launcherEntry(body: Method): MutableMethod {
     val parameters = body.parameterTypes.map(CharSequence::toString)
     return mutableClassDefBy(body.definingClass).methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&

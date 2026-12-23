@@ -1,160 +1,59 @@
-// React and React Native, typed as far as plugins use them, and the JSX factory. Both are Crack's
-// own copies, which exist only from a plugin's init stage on, so everything here reads them when it
-// is called, never when a file loads. React Native loads each export on first use: read `native()`
-// where it is used, and take from it only what that code uses. Add to the interfaces below what a
-// plugin starts to use.
+// React and React Native, and the JSX factory. Both are Crack's own copies, which exist only from a
+// plugin's init stage on, so everything here reads them when it is called, never when a file loads.
+// The npm packages give only their types, at the versions Crack ships (React 19.2.0, React Native
+// 0.83.5). React Native loads each export on first use: read `native()` where it is used, and take
+// from it only what that code uses.
+import type {
+  Component as ClassComponent,
+  ComponentType,
+  Context,
+  DependencyList,
+  Dispatch,
+  EffectCallback,
+  FunctionComponent,
+  Key,
+  PropsWithChildren,
+  ReactElement,
+  ReactNode,
+  RefObject,
+  SetStateAction,
+} from 'react';
+import type * as ReactNative from 'react-native';
 import { isRecord } from './util.ts';
 
-/** A rendered element. Only React reads it. */
-export interface Element {
-  readonly $$typeof: unknown;
-}
-
-/** An element with its component and props, for code that rearranges what Crack rendered. */
-export interface ElementOf<Props> extends Element {
-  readonly type: unknown;
-  readonly key: string | null;
-  readonly props: Props;
-}
+export type Element = ReactElement;
 
 /** What a component may render. */
-export type Node = Element | string | number | boolean | null | undefined | readonly Node[];
+export type Node = ReactNode;
 
-/**
- * A component, ours or Crack's. Some of Crack's are React.memo objects; only React calls a
- * component, so typing those as functions too is enough.
- */
-export type Component<Props> = (props: Props) => Node;
+/** A component, ours or Crack's. Some of Crack's are React.memo objects, which only React can call. */
+export type Component<Props> = ComponentType<Props>;
 
-/** A React Native style object. A list is the value of `transform`. */
-export type Style = Record<string, string | number | undefined | readonly Record<string, string>[]>;
+/** A React Native style object, for a view or for text. */
+export type Style = ReactNative.TextStyle;
 
-export interface Context<T> {
-  /** Never set: carries the type of the context's value. */
-  readonly value?: T;
-}
+const react = () => palace.react.React;
 
-type SetState<T> = (next: T | ((previous: T) => T)) => void;
-
-/** What useRef returns: a box that keeps its value between renders. */
-export interface Ref<T> {
-  current: T;
-}
-
-/** A mounted ScrollView, as its `ref` gets it. */
-export interface ScrollViewHandle {
-  scrollToEnd(options?: { animated?: boolean }): void;
-}
-
-/** React's API, as much of it as plugins call. */
-interface React {
-  createElement(type: unknown, props: unknown, ...children: Node[]): Element;
-  cloneElement(element: Element, props: unknown, ...children: Node[]): Element;
-  Fragment: unknown;
-  useState<T>(initial: T | (() => T)): [T, SetState<T>];
-  useEffect(effect: () => void | (() => void), dependencies?: unknown[]): void;
-  useRef<T>(initial: T): Ref<T>;
-  useContext<T>(context: Context<T>): T;
-  useSyncExternalStore<T>(subscribe: (onChange: () => void) => () => void, getSnapshot: () => T): T;
-  createContext<T>(value: T): Context<T>;
-}
-
-interface FlatListProps<Item> {
-  data: readonly Item[];
-  renderItem(info: { item: Item; index: number }): Node;
-  keyExtractor(item: Item, index: number): string;
-  /** Lays the items out in rows of this many. */
-  numColumns?: number;
-  /** How many items the first render mounts. Default 10. */
-  initialNumToRender?: number;
-  /** How many screens' heights of items stay mounted, the visible one included. Default 21. */
-  windowSize?: number;
-  /** Rendered above the items, and scrolls with them. */
-  ListHeaderComponent?: Node;
-  contentContainerStyle?: Style;
-  /** Scrolls sideways. */
-  horizontal?: boolean;
-  /** Stops on multiples of the list's width, one page at a time with disableIntervalMomentum. */
-  pagingEnabled?: boolean;
-  disableIntervalMomentum?: boolean;
-  showsHorizontalScrollIndicator?: boolean;
-  /** Android's default detaches the views off screen, which redraws images as they return. */
-  removeClippedSubviews?: boolean;
-  /** Where the list starts, with getItemLayout so it needs no measuring. */
-  initialScrollIndex?: number;
-  getItemLayout?(
-    data: readonly Item[] | null | undefined,
-    index: number,
-  ): { length: number; offset: number; index: number };
-  /** Called when a scroll comes to rest. */
-  onMomentumScrollEnd?(event: { nativeEvent: { contentOffset: { x: number; y: number } } }): void;
-  /** The style of each row when `numColumns` is above 1. */
-  columnWrapperStyle?: Style;
-  /** Draws the items again when this changes, for state that `data` does not hold. */
-  extraData?: unknown;
-}
-
-/** React Native's exports, as many of them as plugins use. Draw everything else with Crack's design system. */
-interface ReactNative {
-  ScrollView: Component<{
-    /** Gets the scroll view while it is mounted. */
-    ref?: Ref<ScrollViewHandle | null>;
-    keyboardShouldPersistTaps?: 'handled';
-    /** Scrolls sideways; its content is as wide as it needs. */
-    horizontal?: boolean;
-    showsHorizontalScrollIndicator?: boolean;
-    style?: Style;
-    contentContainerStyle?: Style;
-    children?: Node;
-  }>;
-  /** A list that mounts only the items near what is on screen. */
-  FlatList: <Item>(props: FlatListProps<Item>) => Node;
-  ActivityIndicator: Component<{ size?: 'small' | 'large'; color?: string }>;
-  /** Loads with its own cache, apart from Crack's images. `resizeMethod` 'resize' decodes at the view's size. */
-  Image: Component<{
-    source: { uri: string };
-    resizeMode: 'cover' | 'contain';
-    resizeMethod?: 'auto' | 'resize' | 'scale';
-    blurRadius?: number;
-    style: Style;
-    onLoad?(event: { nativeEvent: { source: { width: number; height: number } } }): void;
-    onError(): void;
-  }>;
-  Keyboard: { isVisible(): boolean; dismiss(): void };
-  /** Android's back button. A handler that returns true takes the press; the one added last asks first. */
-  BackHandler: {
-    addEventListener(type: 'hardwareBackPress', handler: () => boolean): { remove(): void };
-  };
-  StatusBar: { currentHeight?: number };
-  /** `openSettings` opens the app's page in Android's settings. */
-  Linking: { openURL(url: string): Promise<void>; openSettings(): Promise<void> };
-  /** A native module by name, or null when the app has none. Its methods are the module's own. */
-  TurboModuleRegistry: { get(name: string): unknown };
-  /** On Android the state is 'active' in the foreground and 'background' otherwise. */
-  AppState: {
-    addEventListener(type: 'change', listener: (state: string) => void): { remove(): void };
-  };
-}
-
-// Palace hands out Crack's React and React Native untyped. The two interfaces above are those
-// libraries' documented API.
-const react = (): React => palace.react.React as React;
-
-export function native(): ReactNative {
-  return palace.react.ReactNative as ReactNative;
+export function native(): typeof ReactNative {
+  return palace.react.ReactNative;
 }
 
 /** Stands in for React.Fragment, which cannot be read when this file loads. Never called. */
-export const Fragment: Component<{ children?: Node }> = () => null;
+export const Fragment: FunctionComponent<PropsWithChildren> = () => null;
 
 /** The JSX factory (see "jsxFactory" in tsconfig.json and build.mjs). */
-export function h(type: unknown, props: unknown, ...children: Node[]): Element {
+export function h<Props extends object>(
+  type: Component<Props> | string,
+  props: (Props & { key?: Key | null }) | null,
+  ...children: Array<Node>
+): Element {
   const React = react();
-  return React.createElement(type === Fragment ? React.Fragment : type, props, ...children);
+  const component: Component<Props> | string = type === Fragment ? React.Fragment : type;
+  return React.createElement(component, props, ...children);
 }
 
 /** An element Crack rendered, whose props are unknown but for its children. */
-export type AnyElement = ElementOf<{ children?: Node; [prop: string]: unknown }>;
+export type AnyElement = ReactElement<PropsWithChildren<Record<string, unknown>>>;
 
 /** Whether what a component rendered is an element, with its component and props. */
 export function isElement(node: unknown): node is AnyElement {
@@ -162,9 +61,11 @@ export function isElement(node: unknown): node is AnyElement {
 }
 
 /** An element's children as a list, which is empty without children. */
-export function childrenOf(element: ElementOf<{ children?: Node }>): readonly Node[] {
+export function childrenOf(element: ReactElement<PropsWithChildren>): ReadonlyArray<Node> {
   const { children } = element.props;
-  if (Array.isArray(children)) return children as readonly Node[];
+  if (Array.isArray(children)) {
+    return children as ReadonlyArray<Node>;
+  }
   return children == null ? [] : [children];
 }
 
@@ -174,35 +75,68 @@ export function childrenOf(element: ElementOf<{ children?: Node }>): readonly No
  */
 export function isFunctionComponent<Props = object>(
   component: unknown,
-): component is Component<Props> {
+): component is (props: Props) => Node {
   return typeof component === 'function';
 }
 
 /** Whether an element is a fragment, which only groups its children. */
-export function isFragment(element: ElementOf<unknown>): boolean {
+export function isFragment(element: Element): boolean {
   return element.type === react().Fragment;
 }
 
 /** A copy of an element with other children. */
-export function withChildren(element: Element, ...children: Node[]): Element {
-  return react().cloneElement(element, null, ...children);
+export function withChildren(element: Element, ...children: Array<Node>): Element {
+  return react().cloneElement(element, undefined, ...children);
 }
 
 /** A copy of an element with some props changed and other children. */
-export function cloneElement(element: Element, props: object | null, ...children: Node[]): Element {
-  return react().cloneElement(element, props, ...children);
+export function cloneElement(
+  element: Element,
+  props: object | null,
+  ...children: Array<Node>
+): Element {
+  return react().cloneElement(element, props ?? undefined, ...children);
 }
 
-export function useState<T>(initial: T | (() => T)): [T, SetState<T>] {
+/**
+ * What a component rendered, with `replace` applied to the first element that `matches`, depth
+ * first. Undefined when none does.
+ */
+export function replaceElement(
+  node: Node,
+  matches: (element: AnyElement) => boolean,
+  replace: (element: AnyElement) => Element,
+): Element | undefined {
+  if (!isElement(node)) {
+    return undefined;
+  }
+  if (matches(node)) {
+    return replace(node);
+  }
+  const children = childrenOf(node);
+  for (let at = 0; at < children.length; at++) {
+    const changed = replaceElement(children[at], matches, replace);
+    if (changed) {
+      return withChildren(node, ...children.slice(0, at), changed, ...children.slice(at + 1));
+    }
+  }
+  return undefined;
+}
+
+export function useState<T>(initial: T | (() => T)): [T, Dispatch<SetStateAction<T>>] {
   return react().useState(initial);
 }
 
-export function useEffect(effect: () => void | (() => void), dependencies?: unknown[]): void {
+export function useEffect(effect: EffectCallback, dependencies?: DependencyList): void {
   react().useEffect(effect, dependencies);
 }
 
-export function useRef<T>(initial: T): Ref<T> {
+export function useRef<T>(initial: T): RefObject<T> {
   return react().useRef(initial);
+}
+
+export function useMemo<T>(make: () => T, dependencies: DependencyList): T {
+  return react().useMemo(make, dependencies);
 }
 
 export function useContext<T>(context: Context<T>): T {
@@ -218,4 +152,43 @@ export function useSyncExternalStore<T>(
 
 export function createContext<T>(value: T): Context<T> {
   return react().createContext(value);
+}
+
+interface BoundaryProps {
+  /** What renders instead of the children once rendering them throws. */
+  fallback: Node;
+  children?: Node;
+}
+
+type BoundaryInstance = ClassComponent<BoundaryProps, { failed: boolean }>;
+
+/** The class of ErrorBoundary, made from Crack's React when it first renders. */
+let boundaryClass: Component<BoundaryProps> | undefined;
+
+/**
+ * Renders its children until rendering them throws, and its fallback from then on, for as long as
+ * it stays mounted. React only catches what a render throws in a class component with
+ * getDerivedStateFromError, and Hermes takes no class syntax, so the class is a function whose
+ * prototype extends React.Component's.
+ */
+export function ErrorBoundary(props: BoundaryProps): Node {
+  if (!boundaryClass) {
+    const { Component } = react();
+    const Boundary = function (this: BoundaryInstance, props: BoundaryProps): undefined {
+      Component.call(this, props, undefined);
+      this.state = { failed: false };
+    };
+    const prototype = {
+      constructor: Boundary,
+      render(this: BoundaryInstance): Node {
+        return this.state.failed ? this.props.fallback : this.props.children;
+      },
+    };
+    Object.setPrototypeOf(prototype, Component.prototype);
+    Boundary.prototype = prototype;
+    boundaryClass = Object.assign(Boundary, {
+      getDerivedStateFromError: () => ({ failed: true }),
+    });
+  }
+  return react().createElement(boundaryClass, props);
 }

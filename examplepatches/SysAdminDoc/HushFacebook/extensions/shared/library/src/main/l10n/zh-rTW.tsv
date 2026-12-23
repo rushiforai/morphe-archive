@@ -61,6 +61,8 @@ Download button on reels	Reels 下載按鈕
 Download failed. Try again in a moment.	下載失敗。請稍後再試。
 Download feed and Watch videos	下載動態消息與 Watch 影片
 Save any photo	儲存任何相片
+Open photos at full size	以完整尺寸開啟相片
+Opens photos at the biggest size Facebook has instead of about your screen's size, so you can zoom in further. Uses more data.	以 Facebook 擁有的最大尺寸開啟相片，而不是接近螢幕大小的尺寸，這樣可以放得更大。會使用更多數據。
 Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest size. Off or paused, Facebook decides again.	在你開啟的每張相片上顯示「儲存相片」，即使原本不允許儲存，也能儲存最大尺寸。停用或暫停後，會恢復由 Facebook 決定。
 Download to phone	下載到手機
 Downloading	下載中
@@ -442,8 +444,8 @@ Hide chat list promotions	隱藏聊天清單推廣
 Hides the banners at the top of Chats, like the one asking you to turn on notifications.	隱藏聊天頁面頂端的橫幅，例如要求開啟通知的提示。
 # context: switch title under Chats; Meta AI is Meta's assistant and keeps its name; the button sits beside the search box at the top of Chats and on Chats' search screen
 Hide the Meta AI button in Chats	隱藏聊天中的 Meta AI 按鈕
-# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list
-Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The search box stays, and so do your chats with Meta AI.	移除聊天清單頂端與搜尋畫面中，搜尋框旁的 Meta AI 按鈕。搜尋框與你和 Meta AI 的聊天仍會保留。
+# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list; Muse is Meta's agent, a brand name kept as is, with a round button and a chat of its own
+Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The Muse button and chat go too. The search box stays, and so do your chats with Meta AI.	移除聊天清單頂端與搜尋畫面中，搜尋框旁的 Meta AI 按鈕。Muse 按鈕與聊天也會移除。搜尋框與你和 Meta AI 的聊天仍會保留。
 # context: switch title under Chats; on, Facebook's Messenger icon opens the Messenger app
 Open the Messenger app	開啟 Messenger 應用程式
 # context: summary of that switch; Messenger is the app's name, Chats is Facebook's own chat screen as named above
@@ -535,6 +537,15 @@ Open every reply thread	展開所有留言回覆
 Comments show their replies right away, so there's no View replies to tap.	立即顯示留言的回覆，不必點按「查看回覆」。
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	載入完整留言回覆
+Open missing replies on the web	在網頁上開啟缺少的回覆
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, right in the app. You're signed out there, so it works for public posts.	點按「查看回覆」後，如果 Facebook 沒有傳回任何回覆，留言會直接在應用程式內以 Facebook 網站開啟。你在那裡是未登入狀態，所以只適用於公開貼文。
+Facebook sent no replies. Opened on the web.	Facebook 沒有傳回回覆。已在網頁上開啟。
+# context: a toast after a tap on View replies led to a post that a visitor who is not signed in may not see
+Only public posts show replies on the web.	網頁上只會顯示公開貼文的回覆。
+# context: a toast after View replies came up empty; Android System WebView is the name of an app in the Play Store
+No replies. Update Android System WebView.	沒有回覆。請更新 Android System WebView。
+# context: the title over Facebook's website when it opens inside the app for missing replies; the reader is not signed in on it
+Facebook's website, signed out	Facebook 網站，未登入
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	展開的留言回覆會隨捲動持續載入，不必點按「查看更多回覆」。
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
@@ -2370,6 +2381,22 @@ Most liked	最多心情
 Of the reels Facebook has loaded, the ones with the most reactions play first.	在 Facebook 已載入的 Reels 中，心情最多的會優先播放。
 Of the reels Facebook has loaded, the newest posted play first.	在 Facebook 已載入的 Reels 中，發布時間最新的會優先播放。
 Reels order will be set to %1$s.	Reels 排序方式將設為 %1$s。
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	預設社團排序
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	社團會依下方的排序開啟。你選過其他排序的社團會保留你的選擇。
+# context: title of the list below that switch
+Group order	社團排序方式
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	近期動態
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	新貼文
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	社團依 Facebook 選擇的排序開啟。
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	若社團提供此選項，開啟時會依 %1$s 排序。
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	社團排序方式將設為 %1$s。
 Cast button on feed videos	動態影片上的投放按鈕
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	為動態中的影片加入投放按鈕。它會把影片交給你已安裝的投放應用程式（例如 Web Video Caster），由它傳送到電視。Facebook 已不再內建投放功能。
 Cast this video	投放這部影片
@@ -2855,9 +2882,9 @@ Blocked accounts	已封鎖的帳號
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	你封鎖的人在 Facebook 設定的封鎖頁面上不會顯示大頭貼照。如果該頁面已開啟，請重新開啟。
 Hide Up next on videos	隱藏影片上的「接下來播放」
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	移除從動態消息開啟的影片底部顯示下一部影片的「接下來播放」列，以及為它保留的空白，讓進度列留在底部。變更會從你開啟的下一部影片起生效。
-Icons look soft. Repatch with the 120-480dpi bundle.	圖示看起來模糊。請用 120-480dpi 套件重新修補。
+Icons look soft. Repatch with the arm64-v8a bundle.	圖示看起來模糊。請用 arm64-v8a 套件重新修補。
 Icons look soft on this screen	此螢幕上的圖示看起來模糊
-The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	你修補的 Facebook 沒有適合此螢幕的圖片，因此部分圖示被放大。請使用 APKMirror 上的 (arm64-v8a) (120-480dpi) 套件重新修補 Facebook，它包含適合所有螢幕的圖片。
+The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every screen.	你修補的 Facebook 沒有適合此螢幕的圖片，因此部分圖示被放大。請使用 APKMirror 上的 arm64-v8a 套件重新修補 Facebook，它包含適合所有螢幕的圖片。
 Let each post come back once	讓每則貼文再出現一次
 A post you scrolled past shows up one more time, and scrolling past it again hides it. Fewer posts go missing after a quick scroll.	你捲動瀏覽過的貼文會再出現一次，再次捲過後才會隱藏。快速捲動後錯過的貼文會更少。
 There's no Facebook link in what you shared.	你分享的內容中沒有 Facebook 連結。
@@ -2910,6 +2937,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	開啟「限時動態上的進度列」後，進度列會在限時動態開始或你最後一次觸碰幾秒後變淡。觸碰或暫停就會恢復。
 Clean mode	簡潔模式
 Clean mode button on reels	Reels 上的簡潔模式按鈕
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	Reels 上的沒興趣按鈕
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	在 Reels 旁加入沒興趣按鈕。作用與長按 Reel 時 Facebook 內建的沒興趣相同，也可以復原。
 Faint Clean mode button	淡化簡潔模式按鈕
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	Facebook 用來退出簡潔模式的按鈕會淡化顯示，下方影片裡的文字依然清楚可讀。點擊它仍然有效。
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	在 Reels 側邊的按鈕中加入簡潔模式按鈕。點按它即可隱藏這些按鈕，滑動時簡潔模式會保持開啟。Facebook 內建的簡潔模式按鈕可讓它們重新顯示。
@@ -3097,6 +3128,12 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: title of that row's list of checkboxes
 Hide from the 3-dot menus of posts, reels and stories	從貼文、Reels 和限時動態的三點選單隱藏
 Stories: %1$s	限時動態：%1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	長按：%1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	隱藏
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	Reels 音效
 Mute	設為靜音
 Save photo or video	儲存相片或影片
 Create a story	建立限時動態
@@ -3213,7 +3250,7 @@ Copy photo	複製相片
 Long press to copy feed photos	長按複製動態消息中的相片
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
 With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	開啟「儲存任何相片」後，長按動態消息中的相片會顯示「複製相片」，將相片放入剪貼簿，以便貼到聊天或其他應用程式中.
-# context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
+# context: names of the places ticked in the lists Where your words work and Where link posts are hidden, shown where changed settings are listed; Home, the Reels tab and Pages are Facebook's own names for them
 Your words on Home	在首頁使用你的字詞
 Your words on the Reels tab	在 Reels 分頁使用你的字詞
 Your words in groups	在社團中使用你的字詞
@@ -3222,14 +3259,29 @@ Link posts on Home	首頁上的連結貼文
 Link reels on the Reels tab	Reels 分頁中的連結 Reels
 Link posts in groups	社團中的連結貼文
 Link posts on profiles and Pages	個人檔案和粉絲專頁上的連結貼文
-Posts on Home, the feed Facebook opens on.	首頁上的貼文，也就是 Facebook 開啟時顯示的動態。
-Reels on the Reels tab, going by their captions.	Reels 分頁中的 Reels，依說明文字判斷。
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	社團動態、社團分頁以及成員在社團中的貼文。等待管理員處理的貼文會保留。
-Posts on people's profiles and on Pages.	個人檔案和粉絲專頁上的貼文。
-# context: the search results switches under Hide posts with words you choose and Hide link posts, which start off; search results is Facebook's own name for the page a search opens
+# context: the search results place of those two lists, which starts off; search results is Facebook's own name for the page a search opens
 Your words in search results	在搜尋結果中使用你的字詞
 Link posts in search results	搜尋結果中的連結貼文
-Posts in search results. Off to begin with, so what you search for still shows.	搜尋結果中的貼文。預設為關閉，你搜尋的內容仍會顯示。
+# context: the same for the list Where AI posts are hidden; AI posts are the ones Facebook marked or their creator labeled as made with AI
+AI posts on Home	首頁上的 AI 貼文
+AI posts in groups	社團中的 AI 貼文
+AI posts on profiles and Pages	個人檔案和粉絲專頁上的 AI 貼文
+AI posts in search results	搜尋結果中的 AI 貼文
+# context: titles of the three rows that open a list of places to tick, for the words, link posts and AI posts filters
+Where your words work	你的字詞在哪裡生效
+Where link posts are hidden	在哪裡隱藏連結貼文
+Where AI posts are hidden	在哪裡隱藏 AI 貼文
+# context: places in those lists, next to News feed and Groups; the Reels tab, profiles and Pages are Facebook's own
+Reels tab	Reels 分頁
+Profiles and Pages	個人檔案和粉絲專頁
+Search results	搜尋結果
+# context: note under those lists and in the row's summary; "stay" means the posts are still shown
+Facebook seldom marks posts in search results, so most of those stay.	Facebook 很少標記搜尋結果中的貼文，所以其中大多數會保留。
+Reels go by their captions, and posts waiting for a group admin stay.	Reels 依說明文字判斷，等待社團管理員處理的貼文會保留。
+# context: summary of such a row with nothing ticked
+No place picked, so nothing is hidden.	未選擇任何位置，所以不會隱藏任何內容。
+# context: summary of such a row; the placeholder is the ticked places joined as a list, such as News feed and Groups
+Hides them in: %s.	隱藏位置：%s。
 # context: title of the list under Video quality that picks how much of a video loads before it starts and while it plays
 Video buffer	影片緩衝
 # context: the three sizes in the Video buffer list, from the least loaded ahead to the most
@@ -3651,6 +3703,18 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	在 Marketplace 中隱藏 eBay 商品
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	在 Marketplace 動態和搜尋結果中隱藏 Facebook 從 eBay 引入的商品。使用者在 Facebook 上發布的商品會保留。
+# context: a switch under Marketplace; made-up prices are numbers like $1 or $1,234 that sellers type when they do not want to say the price
+Hide made-up prices in Marketplace	隱藏 Marketplace 中的虛構價格
+# context: summary of Hide made-up prices in Marketplace; the numbers are examples, keep the digits
+Hides listings priced at numbers sellers put in when they won't say the price, like $1, $123, $1,234 or $1,111, from Marketplace's feed and search results. Free listings stay.	在 Marketplace 動態和搜尋結果中隱藏賣家不想說明價格時隨手填寫數字的商品，例如 $1、$123、$1,234 或 $1,111。免費商品會保留。
+# context: a switch under Marketplace; it hides listings whose price is Free
+Hide free listings in Marketplace	隱藏 Marketplace 中的免費商品
+# context: summary of Hide free listings in Marketplace; Free stuff is Facebook's own shortcut in Marketplace, described here in words since Facebook's own wording per language isn't known; the top price is the highest price in the search filter
+Hides listings marked Free from Marketplace's feed and search results. They still show when you open Free stuff, search for something free or set the top price to zero.	在 Marketplace 動態和搜尋結果中隱藏免費商品。當你開啟免費物品頁面、搜尋免費的東西或將最高價設為零時，它們仍會顯示。
+# context: a switch under Marketplace; your words are the ones in the Words to hide list
+Hide listings with your words	隱藏包含指定字詞的商品
+# context: summary of Hide listings with your words; Words to hide, News feed and Words that keep a post are named as the settings name them
+Hides listings whose title has a word from your Words to hide list in News feed. Words that keep a post keep a listing too.	隱藏標題中含有動態消息「要隱藏的字詞」清單中字詞的商品。保留貼文的字詞也會保留商品。
 # context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
 Hide the Discover button in Groups	隱藏社團中的「探索」按鈕
 # context: summary under the Hide the Discover button in Groups switch
@@ -3687,6 +3751,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	Reels 三點選單的順序
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	依 Facebook 原有設定。輕觸即可選擇要放在最上方的項目，依你想要的順序排列。
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	長按 Reel 時出現的按鈕也會依此順序排列。
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	放在最上方，依此順序：%1$s。每個項目只會在選單中自己的區塊內移動，其餘項目維持 Facebook 的順序。
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
@@ -3865,3 +3931,28 @@ Keep story order	保持限時動態順序
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	新限時動態會排在最後，直到你下拉重新整理首頁或重新啟動 Facebook。你設定的優先順序仍然有效。
 Local profile badge	本機個人檔案徽章
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	下次開啟自己的個人檔案時，姓名旁會顯示藍色勾勾。只有你能在這支手機上看到，帳號不會因此通過驗證。
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	限時動態捷徑
+Stories isn't available in this build.	此建置版本無法使用「限時動態」。
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	若有空間，在長按 Facebook 圖示的選單中新增「限時動態」，這個頁面只有限時動態，並在「設定和隱私」中新增「限時動態」項目。既有捷徑仍會保留。
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	若有空間，在長按 Facebook 圖示的選單中新增「限時動態」，這個頁面只有限時動態。既有捷徑仍會保留。
+Facebook opens on a page with only stories. Back goes to Home.	Facebook 會開啟只有限時動態的頁面。按返回鍵會回到首頁。
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	保留我在限時動態列的位置
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	關閉限時動態後，首頁的限時動態列會停在你離開的位置。點按首頁或下拉重新整理仍會回到開頭。
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	略過敏感內容遮蓋
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Facebook 用警告遮住的相片和影片會直接顯示，不必先點任何按鈕。影片可能會自動播放。有年齡限制或事實查核的貼文仍會被遮住。
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	要隱藏的賣家
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	先在 Marketplace 中開啟某位賣家的商品，再在這裡選取該賣家，動態和搜尋結果中就不會再出現其商品。
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	請先在 Marketplace 中開啟一件商品。
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	要隱藏的 Marketplace 賣家清單將會清空。
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	要隱藏的 Marketplace 賣家清單將包含 %1$d 位賣家。
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	要隱藏的 Marketplace 賣家清單將包含 %1$d 位賣家。

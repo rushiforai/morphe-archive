@@ -12,17 +12,55 @@ body:
       label: App
       options:
         # APPS_START (written by .github/scripts/sync_apps.py from .github/apps)
+        - 1DM
+        - 9GAG
+        - AccuWeather
+        - Audible
+        - Babbel
+        - Bandcamp
+        - Beelinguapp
         - Booking.com
+        - Busuu
+        - DeepL
+        - Files by Google
+        - Getcontact
         - Google Drive
         - Google Health (Fitbit)
+        - HelloTalk
         - IMDb
+        - Indeed
         - Kalorické Tabulky
+        - KMPlayer
+        - LingQ
         - Listonic
+        - MCPEDL
+        - MEGA
+        - Memento Database
+        - Mimo
+        - Obsidian
+        - Photoroom
+        - PikPak
         - Quora
+        - Simkl Lists
+        - Sofascore
+        - Soul Browser
         - Speedtest (Ookla)
+        - stats.fm
         - Steam
+        - Steam Chat
+        - Stremio
+        - Tapo
+        - TDM
         - The Crypto App (TrustSwap)
+        - The Weather Channel
+        - TradingView
+        - Truecaller
+        - Udemy
+        - Via Browser
+        - Viber
+        - VSCO
         - Wikipedia (Wikimedia Foundation)
+        - Yahoo Mail
         - Yalla Shoot (Yalla Group)
         - YouTube Kids
         # APPS_END

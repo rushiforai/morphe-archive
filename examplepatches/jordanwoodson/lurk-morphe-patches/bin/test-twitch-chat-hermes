@@ -6,10 +6,13 @@ import subprocess
 import sys
 
 repo = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(repo / "bin/lib"))
+from work import work_dir  # noqa: E402
+
 if len(sys.argv) != 2:
     raise SystemExit("usage: bin/test-twitch-chat-hermes <stock-index.android.bundle>")
 stock = Path(sys.argv[1]).resolve()
-work = Path(os.environ.get("MORPHE_WORK", Path.home() / "build/lurk-morphe-patches")) / "twitch-chat-hermes"
+work = work_dir() / "twitch-chat-hermes"
 work.mkdir(parents=True, exist_ok=True)
 libraries = sorted((Path.home() / ".gradle/wrapper/dists").glob("gradle-*/**/lib/kotlin-compiler-embeddable-*.jar"))
 if not libraries:

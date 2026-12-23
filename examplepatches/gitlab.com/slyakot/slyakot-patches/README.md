@@ -11,13 +11,20 @@ A personal [Morphe](https://morphe.software/) patch bundle covering several Andr
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v1.5.0](https://gitlab.com/slyakot/slyakot-patches/-/releases/v1.5.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**10 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.6.0](https://gitlab.com/slyakot/slyakot-patches/-/releases/v1.6.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**31 patches** across **10 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Child Growth Tracker**](PATCHES.md#child-growth-tracker-comabqappsourcechildgrowthtracker) | 3 | `A.2026.11.12`, `A.2026.11.07` | [`com.abqappsource.childgrowthtracker`](https://play.google.com/store/apps/details?id=com.abqappsource.childgrowthtracker) |
-| 2 | [**TuneIn Radio: Music &amp; Sports**](PATCHES.md#tunein-radio-music--sports-tuneinplayer) | 6 | `40.0` | [`tunein.player`](https://play.google.com/store/apps/details?id=tunein.player) |
-| 3 | [**Unolingo**](PATCHES.md#unolingo-comequaziunolingo) | 1 | `1.9.8` | [`com.equazi.unolingo`](https://play.google.com/store/apps/details?id=com.equazi.unolingo) |
+| 2 | [**LogicGames**](PATCHES.md#logicgames-comandreasabbatinilogicgamestk) | 3 | `1.2.4.2` | [`com.andreasabbatini.logicgamestk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgamestk) |
+| 3 | [**LogicGames2**](PATCHES.md#logicgames2-comandreasabbatinilogicgames2tk) | 3 | `1.0.6.8` | [`com.andreasabbatini.logicgames2tk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgames2tk) |
+| 4 | [**LogicGames3**](PATCHES.md#logicgames3-comandreasabbatinilogicgames3tk) | 3 | `1.0.4.1` | [`com.andreasabbatini.logicgames3tk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgames3tk) |
+| 5 | [**LogicGames4**](PATCHES.md#logicgames4-comandreasabbatinilogicgames4tk) | 3 | `1.0.4.1` | [`com.andreasabbatini.logicgames4tk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgames4tk) |
+| 6 | [**LogicGames5**](PATCHES.md#logicgames5-comandreasabbatinilogicgames5tk) | 3 | `1.0.3.9` | [`com.andreasabbatini.logicgames5tk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgames5tk) |
+| 7 | [**Parks: Seasons**](PATCHES.md#parks-seasons-comandreasabbatiniparksseasons) | 3 | `1.0.9.4` | [`com.andreasabbatini.parksseasons`](https://play.google.com/store/apps/details?id=com.andreasabbatini.parksseasons) |
+| 8 | [**Town and Country**](PATCHES.md#town-and-country-comandreasabbatinitownandcountry) | 3 | `1.6.0.9` | [`com.andreasabbatini.townandcountry`](https://play.google.com/store/apps/details?id=com.andreasabbatini.townandcountry) |
+| 9 | [**TuneIn Radio: Music &amp; Sports**](PATCHES.md#tunein-radio-music--sports-tuneinplayer) | 6 | `40.0` | [`tunein.player`](https://play.google.com/store/apps/details?id=tunein.player) |
+| 10 | [**Unolingo**](PATCHES.md#unolingo-comequaziunolingo) | 1 | `1.9.8` | [`com.equazi.unolingo`](https://play.google.com/store/apps/details?id=com.equazi.unolingo) |
 <!-- PATCHES_END -->
 
 ## 🚀 Getting started
@@ -58,6 +65,22 @@ Supported versions: `A.2026.11.12`, `A.2026.11.07`
   4. If MicroG is not offered, enable its Google ID provider under Android Settings → Passwords & accounts → Preferred services, then reopen the app.
   5. Fallback: **Sign in with Email** (with “Forgot password” if your account was created with Google) works without MicroG.
 
+### LogicGames family (`com.andreasabbatini.*`)
+
+The same three patches cover LogicGames and the sibling puzzle apps by the same developer:
+
+- LogicGames (`com.andreasabbatini.logicgamestk`) — `1.2.4.2`
+- LogicGames2 (`com.andreasabbatini.logicgames2tk`) — `1.0.6.8`
+- LogicGames3 (`com.andreasabbatini.logicgames3tk`) — `1.0.4.1`
+- LogicGames4 (`com.andreasabbatini.logicgames4tk`) — `1.0.4.1`
+- LogicGames5 (`com.andreasabbatini.logicgames5tk`) — `1.0.3.9`
+- Parks: Seasons (`com.andreasabbatini.parksseasons`) — `1.0.9.4`
+- Town and Country (`com.andreasabbatini.townandcountry`) — `1.6.0.9`
+
+- **`Remove ads`** — removes all ads (published on Google Play as *100 Logic Games - Time Killers*): disables Google Mobile Ads SDK initialisation, neutralises the banner, interstitial and house-promo loading/showing paths, and disables the Mobile Ads auto-initialisation provider. It also removes the share/email buttons (and “Please share me!” text) from the main page, removes the first-visit “Tap … for Rules / for Hint” help labels that would otherwise stay in the empty ad slot, and fixes bottom-anchored content (board buttons, level-list and main-page buttons) being cut off at the bottom edge on modern Android, including lifting the first-launch page's button clear of the gesture bar.
+- **`QoL tweaks`** — unlocks all puzzle sets without sharing, reviewing or installing other games; removes review prompts, the “More Free Logic Games” promo (main-page button and popup), other-game promo pages, the “More free apps” section at the bottom of the puzzle list, and the staggered tile-by-tile reveal animation on puzzle level pages (each page now appears instantly); removes Play Games Services (its settings row and sign-in, which cannot work on a re-signed build) and hides the dead “Upgrade to Remove Ads”, “More” and other-games settings rows; stops config downloads from the developer's server; makes the puzzle list, Settings and Game Services pages follow the dark theme instead of hardcoded light colours; makes Instructions text fully visible instead of truncated lines with a toast; removes the empty ad-slot border on board pages; and adds an in-app **Hint wait** setting in Settings (minutes between hints, 0–8; it shares its value with the tap-sound selection, since both cycle rows store the same setting — new installs default to instant hints), with the first-hint pop-up wording updated to reference that setting instead of the original fixed 2 minutes.
+- **`True black OLED`** — pure black (`#000000`) window background instead of the Holo theme gradient found behind pages that do not paint their own background (such as the first-launch info page). The main and board pages already use pure black from the app's dark theme.
+
 ### TuneIn Radio: Music & Sports (`tunein.player`)
 
 Supported versions: `40.0`
@@ -84,10 +107,17 @@ Patches are matched to specific app versions (an app update can rename the code 
 | App | Supported versions (version code) | Input |
 | --- | --- | --- |
 | Child Growth Tracker | `A.2026.11.12` (463), `A.2026.11.07` (462) | APK/XAPK/APKM — arm64-v8a bundle recommended for `A.2026.11.12` (APKPure XAPK is x86-only); `A.2026.11.07` XAPK is armeabi-v7a |
+| LogicGames | `1.2.4.2` (1242) | `.apk+` bundle (arm64-v8a splits) repacked as `.xapk` |
+| LogicGames2 | `1.0.6.8` (1068) | `.apk+` bundle (arm64-v8a splits) repacked as `.xapk` |
+| LogicGames3 | `1.0.4.1` (1041) | `.apk+` bundle (arm64-v8a splits) repacked as `.xapk` |
+| LogicGames4 | `1.0.4.1` (1041) | `.apk+` bundle (arm64-v8a splits) repacked as `.xapk` |
+| LogicGames5 | `1.0.3.9` (1039) | `.apk+` bundle (arm64-v8a splits) repacked as `.xapk` |
+| Parks: Seasons | `1.0.9.4` (1094) | `.apk+` bundle (arm64-v8a splits) repacked as `.xapk` |
+| Town and Country | `1.6.0.9` (1609) | `.apk+` bundle (arm64-v8a splits) repacked as `.xapk` |
 | TuneIn Radio | `40.0` (285026) | APKMirror `.apkm` (arm64) — newer versions are not supported, see above |
 | Unolingo | `1.9.8` (85) | Plain APK |
 
-All Child Growth Tracker bundles sampled carry the developer signature `6052F40276DBF50187AA2413E01BDABC5CAD43A4` (`CN=Tyler Voskuilen, O=ABQ App Source`).
+All Child Growth Tracker bundles sampled carry the developer signature `6052F40276DBF50187AA2413E01BDABC5CAD43A4` (`CN=Tyler Voskuilen, O=ABQ App Source`). LogicGames 1.2.4.2 carries `CC20E9E74030AC7A72A9483E531E77271DDBAC6B` (`CN=Andrea Sabbatini`).
 
 ## ⚠️ Notes and limitations
 

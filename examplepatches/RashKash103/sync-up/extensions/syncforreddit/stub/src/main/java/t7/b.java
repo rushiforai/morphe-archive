@@ -20,4 +20,19 @@ public class b {
     public static String h(int action) {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** The one register there is. */
+    public static b e() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** The actions shown on the sheet, in their order. */
+    public java.util.ArrayList<Integer> c() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Writes that order into the settings. */
+    public void k() {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

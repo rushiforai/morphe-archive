@@ -21,6 +21,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.URLEncoder;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -168,7 +169,7 @@ public final class TwitchClips {
     /** Looks the clip's MP4 up and hands the best quality to DownloadManager. Off the main thread. */
     static void download(Context context, String slug, String title, String channel) {
         TwitchContext.toast(context, Strings.t("Downloading clip"), "clips");
-        Thread thread = new Thread(() -> {
+        Thread thread = new Thread(Guarded.task("clips: download", () -> {
             String url = mp4(slug);
             if (url == null) {
                 TwitchContext.toast(context, Strings.t("Couldn't find this clip's video"), "clips");
@@ -189,7 +190,7 @@ public final class TwitchClips {
                 Logger.d("clips: download " + e);
                 TwitchContext.toast(context, Strings.t("Couldn't start the download"), "clips");
             }
-        }, "lurk-clip-download");
+        }), "lurk-clip-download");
         thread.setDaemon(true);
         thread.start();
     }

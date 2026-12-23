@@ -33,12 +33,14 @@ def main():
                     public static boolean autoClaim;
                     public static boolean dropsClaim;
                     public static boolean watchTime;
+                    public static boolean guests;
                     public static boolean isEnabled(String key) {
                         if (key.equals("block_cookie_notice")) return enabled;
                         if (key.equals("disable_analytics")) return analyticsEnabled;
                         if (key.equals("chat_auto_claim")) return autoClaim;
                         if (key.equals("drops_auto_claim")) return dropsClaim;
                         if (key.equals("disable_analytics_watch_time")) return watchTime;
+                        if (key.equals("watch_without_login")) return guests;
                         throw new AssertionError(key);
                     }
                     public static void init(Context value) { context = value; initializations++; }
@@ -117,6 +119,18 @@ def main():
                         if (!TwitchPrivacy.keepSpadeBatch(batch) || batch.size() != 1)
                             throw new AssertionError("Keep watch time on: the batch must keep only minute-watched");
                         Settings.watchTime = false;
+                        // Watch without signing in: a guest gets the main screen and native Home, an account what Twitch chose.
+                        if (!TwitchPrivacy.opensReactHome(true) || TwitchPrivacy.opensReactHome(false))
+                            throw new AssertionError("before the signed-in test, Home is Twitch's choice");
+                        if (TwitchPrivacy.opensMainScreen(false) || !TwitchPrivacy.opensReactHome(true))
+                            throw new AssertionError("switch off: the Log In screen, and Home is Twitch's choice");
+                        Settings.guests = true;
+                        if (!TwitchPrivacy.opensMainScreen(false) || TwitchPrivacy.opensReactHome(true) ||
+                                TwitchPrivacy.opensReactHome(false))
+                            throw new AssertionError("a guest gets the main screen with native Home");
+                        if (!TwitchPrivacy.opensMainScreen(true) || !TwitchPrivacy.opensReactHome(true) ||
+                                TwitchPrivacy.opensReactHome(false))
+                            throw new AssertionError("after signing in, Home is Twitch's choice again");
                         TwitchPrivacy.initSettingsOnce(null);
                         if (Settings.initializations != 0) throw new AssertionError("null context");
                         Context provider = new Context();

@@ -16,10 +16,11 @@ import io.github.jordanwoodson.patches.kick.shared.kickHermes
 import io.github.jordanwoodson.patches.kick.shared.kickHermesPatch
 import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.invokeStatic
-import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.shared.parameterRegisters
 import io.github.jordanwoodson.patches.shared.requireLowRegisters
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 private const val COMPOSER = "Lio/github/jordanwoodson/extension/shared/kick/KickComposer;"
 
@@ -75,12 +76,18 @@ internal val kickComposerPatch = bytecodePatch {
                 } ?: throw PatchException("Kick composer: no unique file load")
                 val registers = call.value as FiveRegisterInstruction
                 if (registers.registerC != 0 || registers.registerE != 2) throw PatchException("Kick composer: file registers changed")
-                // p0 and p2 aren't adjacent, so no range form: refuse a version where either is above v15.
-                requireLowRegisters("composer file delegate", parameterRegister(0), parameterRegister(2))
-                addInstructions(call.index + 1, "invoke-static { p0, p2 }, $COMPOSER->afterFile(Ljava/lang/Object;Ljava/lang/String;)V")
+                // The two aren't adjacent, so no range form: refuse a version where either is above v15.
+                val delegate = thisRegister()
+                val address = argumentRegister(1, "Ljava/lang/String;")
+                requireLowRegisters("composer file delegate", delegate, address)
+                addInstructions(call.index + 1,
+                    invokeStatic("$COMPOSER->afterFile(Ljava/lang/Object;Ljava/lang/String;)V", delegate, address))
             }
         Fingerprint(definingClass = "Lcom/facebook/react/runtime/ReactInstance;", name = "destroy", returnType = "V", parameters = emptyList())
-            .kickMatch("ReactInstance.destroy").method.addInstructions(0,
-                "invoke-static/range { p0 .. p0 }, Lio/github/jordanwoodson/extension/shared/CompiledBundle;->release(Ljava/lang/Object;)V")
+            .kickMatch("ReactInstance.destroy").method.apply {
+                val instance = thisRegister()
+                addInstructions(0, "invoke-static/range { v$instance .. v$instance }, " +
+                    "Lio/github/jordanwoodson/extension/shared/CompiledBundle;->release(Ljava/lang/Object;)V")
+            }
     }
 }

@@ -597,3 +597,7 @@ html:not(.touchwait) :is(.capsw, .captile):active { transform: scale(.96); }
 .capaskl { margin-bottom: 8px; }
 .capaskb { grid-template-columns: 1fr 1fr; }
 .dlg .acts.capacts { grid-template-columns: 1fr 1fr; margin-top: 12px; }
+
+/* Bound layout and style work to the card while its controls animate.
+   Unlike paint containment this leaves shadows and focus outlines visible. */
+#list .unit, #list .group > .row { contain: layout style; }

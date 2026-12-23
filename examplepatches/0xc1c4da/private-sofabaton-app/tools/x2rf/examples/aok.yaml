@@ -1,0 +1,21 @@
+# Copy to aok.yaml and fill both blank values from your remote's settings.
+name: A-OK AC123
+frequency: 433.92
+modulation: OOK
+bit_order: msb
+timings_us:
+  sync: [5000, 600]
+  zero: [285, 600]
+  one: [600, 285]
+  trailer: [600]
+  gap: 5000
+frame:
+  header: 0xA3
+  remote_id:  # 24-bit integer
+  channels:   # nonzero 16-bit raw mask, not a channel number
+  checksum: sum8_excluding_header
+commands:
+  stop: 0x23
+  up: 0x0B
+  down: 0x43
+  release: 0x24  # recognition only; not sent with movement commands

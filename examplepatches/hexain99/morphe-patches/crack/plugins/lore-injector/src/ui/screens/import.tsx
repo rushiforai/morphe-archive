@@ -37,11 +37,15 @@ export function importScreen(packName = ''): Screen {
     }
 
     async function fromFile() {
-      if (!app.userFiles) return;
+      if (!app.userFiles) {
+        return;
+      }
       setBusy(true);
       try {
         const file = await app.userFiles.openText();
-        if (file) run(file.text, file.name.replace(/\.json$/i, ''));
+        if (file) {
+          run(file.text, file.name.replace(/\.json$/i, ''));
+        }
       } catch (error) {
         ui.alert(`로어팩 가져오기 실패: ${errorMessage(error)}`);
       }
@@ -79,8 +83,11 @@ export function importScreen(packName = ''): Screen {
               size="default"
               label="입력한 JSON 가져오기"
               onPress={() => {
-                if (!json.trim()) ui.alert('가져올 JSON을 입력해 주세요.');
-                else if (run(json, '수동 추가')) setJson('');
+                if (!json.trim()) {
+                  ui.alert('가져올 JSON을 입력해 주세요.');
+                } else if (run(json, '수동 추가')) {
+                  setJson('');
+                }
               }}
             />
           </ButtonRow>

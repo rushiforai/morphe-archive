@@ -83,6 +83,7 @@ final class MediaStoreWriter implements Downloader.Sink {
     private Uri item;
     private OutputStream stream;
     private String location;
+    private String leaf;
 
     /** The name asked of MediaStore for the file, which it numbers when the name is taken. */
     private String requestedName;
@@ -182,7 +183,7 @@ final class MediaStoreWriter implements Downloader.Sink {
         // One folder name for both kinds, so a story's photos and its videos land side by side.
         // It's read here, per file, and cleaned where it's read: a slash or a dot segment in the
         // setting can't turn this into a path of the setting's choosing.
-        String leaf = SaveFolder.leaf();
+        leaf = SaveFolder.leaf();
         location = directory + "/" + leaf;
         if (legacyStorage()) return openLegacy(mime, directory, leaf);
 
@@ -266,17 +267,18 @@ final class MediaStoreWriter implements Downloader.Sink {
 
         if (legacyWork != null) {
             commitLegacy();
-            writeTextFile();
-            return;
+        } else {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            if (context.getContentResolver().update(item, values, null, null) != 1) {
+                throw new IOException("the gallery did not publish the pending entry");
+            }
+            SaveLeftovers.settled(context, item);
         }
-
-        ContentValues values = new ContentValues();
-        values.put(MediaStore.MediaColumns.IS_PENDING, 0);
-        if (context.getContentResolver().update(item, values, null, null) != 1) {
-            throw new IOException("the gallery did not publish the pending entry");
+        if (video) {
+            Uri published = legacyFile == null ? item : Uri.fromFile(legacyFile);
+            SavedVideos.record(context, published, writeTextFile());
         }
-        SaveLeftovers.settled(context, item);
-        writeTextFile();
     }
 
     /**
@@ -284,14 +286,15 @@ final class MediaStoreWriter implements Downloader.Sink {
      * the video is published, so a failed or cancelled save writes none, and never at the video's
      * expense: nothing here throws, since a throw out of commit() would abandon a published file.
      */
-    private void writeTextFile() {
-        if (!video || details.textFile == null) return;
+    private Uri writeTextFile() {
+        if (details.textFile == null) return null;
         try {
             String name = legacyFile != null ? legacyFile.getName() : publishedName();
             int dot = name.lastIndexOf('.');
-            PostTextFile.write(context, dot > 0 ? name.substring(0, dot) : name, details.textFile);
+            return PostTextFile.write(context, leaf, dot > 0 ? name.substring(0, dot) : name, details.textFile);
         } catch (Throwable failure) {
             PostTextFile.failed(failure);
+            return null;
         }
     }
 

@@ -27,7 +27,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.util.logging.Logger
 
 // "Assistant button": Maps' own assistant (mic) button opens the BYD Destroyer Assistant
-// (com.overlay.byd.destroyer.assistant) on its assistant screen.
+// (com.gil.byd.destroyer.assistant) on its assistant screen.
 // - Maps has an assistant button (the mic, with Gemini's look on newer Maps) that opens Google's car assistant
 //   (com.google.android.carassistant: Gemini's RobinActivity, or the older VoicePlateActivity). Maps shows the button
 //   only when it finds one of those screens (26.10: gsv.j() = gsv.o() != null), so on a BYD head unit it is hidden.
@@ -45,7 +45,7 @@ import java.util.logging.Logger
 //   the column (below the compass and the report incident button), and back there if Maps adds a button later. If a Maps version has no such column, the button stays where Maps puts it and patching goes on.
 
 private const val EXTENSION_CLASS = "Lapp/mapsvoice/extension/assistant/AssistantButton;"
-private const val ASSISTANT_APP = "com.overlay.byd.destroyer.assistant"
+private const val ASSISTANT_APP = "com.gil.byd.destroyer.assistant"
 private const val COMPONENT_NAME = "Landroid/content/ComponentName;"
 private val assistantLogger = Logger.getLogger("app.mapsvoice.patches.assistant.AssistantButtonPatch")
 

@@ -102,6 +102,9 @@
     <string name="cap_size_tier_xl" formatted="false">"Huge"</string>
     <string name="cap_size_tier_xs" formatted="false">"Tiny"</string>
     <string name="cap_style" formatted="false">"Caption style"</string>
+    <string name="cap_follow_official" formatted="false">"Follow Morphe caption appearance"</string>
+    <string name="cap_follow_official_summary" formatted="false">"AI captions automatically use Morphe’s caption appearance settings"</string>
+    <string name="cap_restore_follow_position" formatted="false">"Return to Morphe caption position"</string>
     <string name="cap_switch_failed" formatted="false">"Could not switch; previous mode restored"</string>
     <string name="cap_test_api" formatted="false">"Test API"</string>
     <string name="cap_translation" formatted="false">"Translation"</string>
@@ -124,5 +127,9 @@
     <string name="cap_model_choices" formatted="false">"Choose model"</string>
     <string name="cap_close" formatted="false">"Close"</string>
     <string name="cap_reset" formatted="false">"Reset"</string>
-    <string name="cap_profile_default_name" formatted="false">"Profile %d"</string>
+    <string name="cap_profile_default_name" formatted="false">"Profile %s"</string>
+    <string name="cap_translation_config" formatted="false">"Translation settings"</string>
+    <string name="cap_position_restored" formatted="false">"Default caption position restored."</string>
+    <string name="cap_follow_android" formatted="false">"Android caption style"</string>
+    <string name="cap_follow_android_summary" formatted="false">"AI captions follow Android caption settings and font scale."</string>
 </resources>

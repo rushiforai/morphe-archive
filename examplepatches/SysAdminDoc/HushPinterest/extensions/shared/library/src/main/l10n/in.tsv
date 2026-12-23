@@ -145,7 +145,6 @@ Your choices are saved. Tap Resume, then restart Pinterest.	Pilihan Anda tersimp
 No HushPinterest release is out yet.	Belum ada rilis HushPinterest.
 Accounts	Akun
 Every switch here applies to all the accounts in this Pinterest app, not only the one you have open.	Setiap sakelar di sini berlaku untuk semua akun di aplikasi Pinterest ini, bukan hanya akun yang sedang Anda buka.
-AI-labeled pins	Pin berlabel AI
 AI-labeled pins in lists	pin berlabel AI di daftar
 Android sends pinterest.com and pin.it links to a patched Pinterest only after you select those addresses for it. Selecting them sends their links here. Your other link settings stay as they are.	Android mengirim tautan pinterest.com dan pin.it ke Pinterest yang ditambal hanya setelah Anda memilih alamat itu untuknya. Memilihnya mengarahkan tautannya ke sini. Pengaturan tautan Anda yang lain tidak berubah.
 Feed	Feed
@@ -173,8 +172,6 @@ Muted	Dibisukan
 Blocked account	Akun diblokir
 # context: a short name for the two Blur ... instead switches under Muted words and Hide pins from people you've blocked, listed in the settings report among what this build covers.
 blurred muted and blocked pins	pin yang dibisukan dan diblokir yang diburamkan
-Promoted and AI-labeled pins	Pin promosi dan pin berlabel AI
-Promoted pins	Pin promosi
 Removes promoted pins from your home feed, search, related pins and boards, and hides panels that only hold ads.	Menghapus pin promosi dari beranda, pencarian, pin terkait, dan papan Anda, serta menyembunyikan panel yang hanya berisi iklan.
 ad-only views	tampilan khusus iklan
 Google ad SDK start	memulai SDK iklan Google
@@ -231,6 +228,8 @@ Hide navigation buttons	Sembunyikan tombol navigasi
 Hide Create button	Sembunyikan tombol Buat
 Hide Notifications button	Sembunyikan tombol Notifikasi
 Hide Search button	Sembunyikan tombol Cari
+# context: an Interface switch from the Hide navigation buttons patch. It adds a tab named Messages at the end of Pinterest's bottom bar
+Messages tab	Tab Pesan
 Hide header buttons	Sembunyikan tombol header
 # context: an Interface switch right under Hide header buttons. It takes the Creator Hub button and the board suggestions card off your own profile. Use the Creator Hub name Pinterest shows in your language.
 Hide Creator Hub and board suggestions	Sembunyikan Pusat Kreator dan saran papan
@@ -288,6 +287,7 @@ No tap sound when saving	Tanpa suara ketukan saat menyimpan
 Turns off the soft tap you hear when you tap Save on a pin or pick a board to save it to. A sound you picked above still plays. The change shows on the next pins and boards that load.	Mematikan suara ketukan pelan yang terdengar saat kamu mengetuk Simpan di pin atau memilih papan untuk menyimpannya. Suara yang kamu pilih di atas tetap diputar. Perubahan berlaku untuk pin dan papan berikutnya yang dimuat.
 Custom splash logo	Logo pembuka khusus
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Menampilkan logo yang dipilih saat menambal di layar yang kamu lihat saat Pinterest dimulai, bukan logo Pinterest. Android 13 dan yang lebih baru. Tampil mulai dari pembukaan berikutnya.
+Shows the logo you picked when patching on the screen you see while Pinterest starts. It's part of this build, so it can show with this off too. To get Pinterest's logo back, patch again without picking one.	Menampilkan logo yang kamu pilih saat menambal di layar yang kamu lihat saat Pinterest dimulai. Logo ini bagian dari versi ini, jadi tetap bisa muncul meski ini dimatikan. Untuk mengembalikan logo Pinterest, tambal ulang tanpa memilih logo.
 Disable update nag	Sembunyikan pemberitahuan pembaruan
 Download pin	Unduh Pin
 Share pin	Bagikan Pin
@@ -400,6 +400,8 @@ Hides your recent searches. It doesn't delete your account's search history. The
 Hides Create in the bottom bar and at the top of Home. The change shows the next time they update.	Menyembunyikan Buat di bilah bawah dan di bagian atas Beranda. Perubahan terlihat saat keduanya diperbarui berikutnya.
 Hides Notifications in the bottom bar, and Notifications or Inbox at the top of Home. The change shows the next time they update.	Menyembunyikan Notifikasi di bilah bawah, serta Notifikasi atau Kotak masuk di bagian atas Beranda. Perubahan terlihat saat keduanya diperbarui berikutnya.
 Hides Search in the bottom bar. The change shows the next time the bar updates.	Menyembunyikan Cari di bilah bawah. Perubahan terlihat saat bilah diperbarui berikutnya.
+# context: the summary of the Messages tab switch. Messages is the tab's name, use the word Pinterest uses for it in your language
+Adds Messages to the end of the bottom bar. It opens Pinterest's own list of conversations, with a red dot on it when you have unread messages. The change shows the next time the bar updates.	Menambahkan Pesan di ujung bilah bawah. Tab ini membuka daftar percakapan Pinterest sendiri, dengan titik merah saat ada pesan yang belum dibaca. Perubahan terlihat saat bilah diperbarui berikutnya.
 Hides the small icon buttons at the end of the top bar. Back, text buttons and account controls stay. The change shows the next time the bar updates.	Menyembunyikan tombol ikon kecil di ujung bilah atas. Kembali, tombol teks, dan kontrol akun tetap ada. Perubahan terlihat saat bilah diperbarui berikutnya.
 # context: the summary under Hide Creator Hub and board suggestions. The quoted title is the card's own title, so use the one Pinterest shows in your language.
 Takes the Creator Hub button and the "Keep track of what inspires you" board suggestions off your profile. Creator Hub is still in Pinterest's settings. The change shows the next time your profile loads.	Menghapus tombol Pusat Kreator dan saran papan "Pantau apa yang menginspirasi Anda" dari profil Anda. Pusat Kreator tetap ada di pengaturan Pinterest. Perubahan terlihat saat profil Anda dimuat berikutnya.
@@ -508,6 +510,10 @@ Next pin	Pin berikutnya
 Long-press copy	Salin dengan tekan lama
 Adds Copy to a grid pin's long-press menu. It puts the full-size picture on the clipboard, ready to paste into other apps. Videos don't get it.	Menambahkan Salin ke menu tekan lama pin di kisi. Menaruh gambar ukuran penuh di papan klip, siap ditempel ke aplikasi lain. Video tidak mendapatkannya.
 Copy in the long-press menu	Salin di menu tekan lama
+# context: Long-press delete, the last button in the menu a held grid pin opens, only on the signed-in person's own pins, and its switch on the Pin actions page. The button uses Pinterest's own words, so keep them in the second line: Delete (Hapus) on a pin they made and Unsave Pin (Batal simpan Pin) on one they saved. Pinterest's own question comes before anything is removed. The third line names this part of the patch in a coverage summary.
+Long-press delete	Hapus dengan tekan lama
+Adds Delete to the long-press menu on pins you made, and Unsave Pin on pins you saved. Pinterest asks before it removes one. Other people's pins don't get it.	Menambahkan Hapus ke menu tekan lama pada pin yang Anda buat, dan Batal simpan Pin pada pin yang Anda simpan. Pinterest bertanya dulu sebelum menghapusnya. Pin orang lain tidak mendapatkannya.
+Delete in the long-press menu	Hapus di menu tekan lama
 # context: Keep the long-press menu open, a switch on the Pin actions page. With it on, lifting the finger off the round menu a held grid pin opens, without landing on a button, leaves the menu open so a button can be tapped. Back is the phone's Back button or gesture.
 Keep the long-press menu open	Biarkan menu tekan lama tetap terbuka
 Lifting your finger off a grid pin's long-press menu without choosing leaves it open, so you can tap a button. Tap outside it or press Back to close it.	Jika kamu mengangkat jari dari menu tekan lama pin di kisi tanpa memilih, menu tetap terbuka agar kamu bisa mengetuk tombol. Ketuk di luar menu atau tekan Kembali untuk menutupnya.
@@ -517,6 +523,7 @@ Couldn't open the image. Check your connection and try again.	Tidak bisa membuka
 promoted pins in feed pages	pin promosi di halaman feed
 promoted pins in paged results	pin promosi di hasil per halaman
 promoted pins in bookmarked lists	pin promosi di daftar bertanda
+promoted pins in visual search	pin promosi di pencarian visual
 text ads	iklan teks
 ad buttons on pin closeups	tombol iklan di tampilan dekat pin
 floating ad bars on pin closeups	bilah iklan mengambang di tampilan dekat pin
@@ -1083,10 +1090,14 @@ Lets the page show through behind the gesture bar or navigation buttons at the b
 # context: Transparent status bar is a switch under Interface, part of AMOLED black, right under Transparent gesture bar. The status bar is Android's own strip at the very top of the screen with the clock and the battery and signal icons. Use the word Android uses for it in this language.
 Transparent status bar	Bilah status transparan
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. An open pin scrolls up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Membuat halaman terlihat tembus di balik bilah status di bagian atas layar, tempat jam berada. Pin yang dibuka bisa digulir hingga ke bawahnya. Jam dan ikon tetap mudah dibaca di halaman terang maupun gelap. Perubahan berlaku saat Pinterest dimulai berikutnya.
+# context: the same Transparent status bar summary for a build where Home and Search scroll under the status bar too. Home and Search are the names of Pinterest's own tabs.
+Lets the page show through behind the status bar at the top of the screen, where the clock sits. Open pins, Home and Search scroll up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Membuat halaman terlihat tembus di balik bilah status di bagian atas layar, tempat jam berada. Pin yang dibuka, Beranda, dan Cari bisa digulir hingga ke bawahnya. Jam dan ikon tetap mudah dibaca di halaman terang maupun gelap. Perubahan berlaku saat Pinterest dimulai berikutnya.
 # context: the same Transparent status bar summary for a build where an open pin doesn't scroll under the status bar.
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Membuat halaman terlihat tembus di balik bilah status di bagian atas layar, tempat jam berada. Jam dan ikon tetap mudah dibaca di halaman terang maupun gelap. Perubahan berlaku saat Pinterest dimulai berikutnya.
 # context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: an open pin's page scrolls up under Android's status bar.
 Pins scroll under the status bar	Pin bergulir ke bawah bilah status
+# context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: the pins on Pinterest's Home and Search tabs scroll up under Android's status bar.
+Home and Search scroll under the status bar	Beranda dan Cari bergulir ke bawah bilah status
 # context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
 Black gesture strip	Strip gestur hitam
 In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	Dalam mode gelap, mewarnai strip di balik bilah gestur atau tombol navigasi menjadi hitam pekat setelah logo pembuka Pinterest hilang. Jika hanya Bilah bawah hitam yang aktif, strip itu tetap berwarna Pinterest. Mode terang tetap seperti biasa.

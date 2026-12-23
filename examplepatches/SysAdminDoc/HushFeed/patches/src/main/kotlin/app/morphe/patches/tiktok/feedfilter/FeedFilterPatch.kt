@@ -123,8 +123,8 @@ val feedFilterPatch = bytecodePatch(
     name = "Feed filter",
     description = "Hides ads in the feed, and lets you hide other things you don't want to " +
         "see, like LIVEs, Shop posts, AI videos or videos with words, creators or sounds you " +
-        "pick. Hiding ads is on by default. Everything else starts off in Hushfeed settings > " +
-        "Feed filter.",
+        "pick. Hiding ads and creator commission posts is on by default. Everything else starts " +
+        "off in Hushfeed settings > Feed filter.",
     default = true,
 ) {
     category("Feed")
@@ -241,6 +241,11 @@ val feedFilterPatch = bytecodePatch(
             "invoke-static/range {p0 .. p0}, " +
                 "$EXTENSION_CLASS_DESCRIPTOR->filterOnRead(Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;)V",
         )
+
+        // Off For You the landscape player pages through recommendations of its own, which no
+        // main feed route hands over, so a watched video was never held back there (#732).
+        val landscape = mutableClassDefBy(LANDSCAPE_FEED_MODEL)
+        landscape.methods.single { it.loadsLandscapePage() }.filterLandscapePage(landscape)
 
         // A profile's list is read before its model stamps dataUserId on it (the advance request
         // and the feed author preload read getItems first), so it is marked where it is parsed.
@@ -719,7 +724,7 @@ val feedFilterPatch = bytecodePatch(
             "invoke-static {}, $TAKO_AI_FILTER_CLASS_DESCRIPTOR->shouldHideAskBar()Z",
             "return-void",
         )
-        // 48.3.2 has no roof variant any more, only the trigger above.
+        // 48.3.3 has no roof variant any more, only the trigger above.
         TakoFeedTriggerRoofBindFingerprint.methodOrNull?.guardAtEntry(
             "Feed filter",
             "invoke-static {}, $TAKO_AI_FILTER_CLASS_DESCRIPTOR->shouldHideAskBar()Z",

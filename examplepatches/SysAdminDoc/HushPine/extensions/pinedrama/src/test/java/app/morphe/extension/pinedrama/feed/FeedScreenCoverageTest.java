@@ -97,6 +97,7 @@ public class FeedScreenCoverageTest {
             "hide_inserted_cards",
             "caption_text_size", "caption_background", "caption_font_weight",
             "caption_bottom_offset", "caption_landscape_offset",
+            "keep_captions_clear_display", "caption_clear_display_offset",
             "double_tap_action", "double_tap_split_zones", "double_tap_top_left_action",
             "double_tap_top_right_action", "double_tap_bottom_left_action", "double_tap_bottom_right_action");
 
@@ -189,6 +190,9 @@ public class FeedScreenCoverageTest {
         put("caption_font_weight", YES, UNCHECKED, NONE);
         put("caption_bottom_offset", YES, UNCHECKED, NONE);
         put("caption_landscape_offset", YES, UNCHECKED, NONE);
+        // The line the same hook hands over, drawn on the window while clear display is on.
+        put("keep_captions_clear_display", YES, UNCHECKED, NONE);
+        put("caption_clear_display_offset", YES, UNCHECKED, NONE);
 
         // Clear display follows TikTok's own mode in either window (#84).
         put("automatic_clear_display", YES, YES, NONE);

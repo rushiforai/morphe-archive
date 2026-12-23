@@ -23,8 +23,13 @@ bin/verify-hooks rumble "$apk"
 bin/test-rumble "$apk"
 ```
 
+`bin/test-single-patches rumble` applies each patch alone and runs `bin/verify-hooks` on every APK. It needs no device. Run it
+after changing what a patch depends on, a shared hook or `expected-hooks.txt`: a build with every patch can't show that one misses something.
+
 The probes call patched methods on Android. Set `ANDROID_SERIAL` to test another device.
 App-specific scripts also check decoded resources, settings and Hermes bytecode. Each script lists its inputs at the top.
+`bin/test-twitch-structure` and `bin/test-kick-hermes` need no device: they decode the patched APK and compare it with
+the stock one of `bin/decompile`.
 
 | App | Checks |
 | --- | --- |

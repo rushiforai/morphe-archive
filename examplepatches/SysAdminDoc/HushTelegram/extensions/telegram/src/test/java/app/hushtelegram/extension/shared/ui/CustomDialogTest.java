@@ -44,6 +44,26 @@ import app.hushtelegram.extension.shared.SettingsContextRule;
 public class CustomDialogTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
+    /** Unfolding the phone while the app runs widens the next dialog, up to a width that still reads well. */
+    @Test @Config(qualifiers = "w360dp-h800dp-mdpi") public void aDialogTakesTheScreenAsItIsWhenItOpens() {
+        assertEquals("90% of a phone", 324, widthOfANewDialog());
+        org.robolectric.RuntimeEnvironment.setQualifiers("w600dp-h900dp-mdpi");
+        assertEquals("90% of the unfolded phone", 540, widthOfANewDialog());
+        org.robolectric.RuntimeEnvironment.setQualifiers("w1280dp-h800dp-land-mdpi");
+        assertEquals("no wider than 560dp on a tablet", 560, widthOfANewDialog());
+    }
+
+    private static int widthOfANewDialog() {
+        try (ActivityController<Activity> activity = Robolectric.buildActivity(Activity.class).setup()) {
+            Dialog dialog = CustomDialog.create(activity.get(), "Send message", null, null, "Send", () -> { }, null,
+                    null, null, false).first;
+            dialog.show();
+            int width = dialog.getWindow().getAttributes().width;
+            dialog.dismiss();
+            return width;
+        }
+    }
+
     @Test public void neutralCanKeepDialogOpenAndPrimaryRunsBeforeDismiss() {
         try (ActivityController<Activity> activity = Robolectric.buildActivity(Activity.class).setup()) {
             AtomicReference<Dialog> current = new AtomicReference<>();

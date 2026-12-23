@@ -113,6 +113,7 @@ final class SwitchLabels {
         if (setting == Settings.SEE_WHO_SHARED) return L10n.t("See who shared");
         if (setting == Settings.PHOTO_CAROUSEL) return L10n.t("Photo carousel");
         if (setting == Settings.ROUNDED_FEED_MEDIA) return L10n.t("Rounded feed photos and videos");
+        if (setting == Settings.SKIP_SENSITIVE_COVERS) return L10n.t("Skip sensitive content covers");
         if (setting == Settings.TURN_OFF_AUTO_TRANSLATION) return L10n.t("Turn off auto-translation");
         if (setting == Settings.HIDE_SEE_TRANSLATION) return L10n.t("Hide See translation on posts and comments");
         if (setting == Settings.TRANSLATE_EVERY_COMMENT) return L10n.t("Translate every comment");
@@ -124,6 +125,10 @@ final class SwitchLabels {
         if (setting == Settings.BACK_LEAVES_FACEBOOK) return L10n.t("Back on Home leaves Facebook");
         if (setting == Settings.HIDE_AI_DETECTED_POSTS) return L10n.t("Hide AI-detected posts");
         if (setting == Settings.HIDE_AI_LABELLED_POSTS) return L10n.t("Also hide posts labeled as AI");
+        if (setting == Settings.AI_POSTS_ON_FEED) return L10n.t("AI posts on Home");
+        if (setting == Settings.AI_POSTS_IN_GROUPS) return L10n.t("AI posts in groups");
+        if (setting == Settings.AI_POSTS_ON_TIMELINES) return L10n.t("AI posts on profiles and Pages");
+        if (setting == Settings.AI_POSTS_IN_SEARCH) return L10n.t("AI posts in search results");
         if (setting == Settings.HIDE_META_AI_FEED_UNITS) return L10n.t("Hide Meta AI in the feed");
         if (setting == Settings.HIDE_AI_CHARACTER_POSTS) return L10n.t("Hide AI character posts");
         if (setting == Settings.HIDE_POSTS_WITH_WORDS) return L10n.t("Hide posts with words you choose");
@@ -160,6 +165,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_SEEN_STORIES) return L10n.t("Hide seen stories");
         if (setting == Settings.SEEN_STORIES_LAST) return L10n.t("Move seen stories to the end");
         if (setting == Settings.KEEP_STORY_ORDER) return L10n.t("Keep story order");
+        if (setting == Settings.KEEP_STORIES_PLACE) return L10n.t("Keep my place in the stories row");
         if (setting == Settings.SHOW_ONLY_WATCHED_STORIES) return L10n.t("Show only watched stories");
         if (setting == Settings.HIDE_PASSED_STORIES) return L10n.t("Hide stories you scrolled past");
         if (setting == Settings.GRAY_WATCHED_STORIES) return L10n.t("Gray out watched stories");
@@ -196,6 +202,7 @@ final class SwitchLabels {
         if (setting == Settings.DOWNLOAD_STORIES) return L10n.t("Save any story");
         if (setting == Settings.SAVE_STORY_PHOTOS) return L10n.t("Save photo on more stories");
         if (setting == Settings.DEFAULT_COMMENT_ORDER) return L10n.t("Default comment order");
+        if (setting == Settings.DEFAULT_GROUP_ORDER) return L10n.t("Default group order");
         if (setting == Settings.HIDE_META_AI_SUMMARIES) return L10n.t("Hide Meta AI comment summaries");
         if (setting == Settings.LIKE_ONLY) return L10n.t("Like only");
         if (setting == Settings.VIEW_ONLY_COMMENTS) return L10n.t("View-only comments");
@@ -219,6 +226,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_LIVE_COMMENT_BAR) return L10n.t("Hide the live video comment bar");
         if (setting == Settings.OPEN_REPLY_THREADS) return L10n.t("Open every reply thread");
         if (setting == Settings.LOAD_WHOLE_REPLY_THREADS) return L10n.t("Load whole reply threads");
+        if (setting == Settings.MISSING_REPLIES_ON_WEB) return L10n.t("Open missing replies on the web");
         if (setting == Settings.SHOW_HIDDEN_COMMENTS) return L10n.t("Show hidden comments");
         if (setting == Settings.HIDE_REPLIES_BUTTON) return L10n.t("Hide replies button");
         if (setting == Settings.TAP_ANYWHERE_ON_VIEW_MORE_REPLIES) return L10n.t("Tap anywhere on View more replies");
@@ -392,6 +400,7 @@ final class SwitchLabels {
         if (setting == Settings.SHOW_REEL_DOWNLOAD_BUTTON) return L10n.t("Download button on reels");
         if (setting == Settings.QUEUE_REEL_SAVES) return L10n.t("Queue reel saves");
         if (setting == Settings.REEL_CAST_BUTTON) return L10n.t("Cast button on reels");
+        if (setting == Settings.REEL_NOT_INTERESTED_BUTTON) return L10n.t("Not interested button on reels");
         if (setting == Settings.COPY_REEL_CAPTION) return L10n.t("Copy reel captions");
         if (setting == Settings.TAP_TO_PLAY) return L10n.t("Tap to play");
         if (setting == Settings.TAP_TO_PLAY_REELS_AFTER_FIRST) return L10n.t("Only the first reel waits");
@@ -447,6 +456,7 @@ final class SwitchLabels {
         if (setting == Settings.DOWNLOAD_VIDEOS) return L10n.t("Download feed and Watch videos");
         if (setting == Settings.CLIPBOARD_DOWNLOAD) return L10n.t("Offer to download copied links");
         if (setting == Settings.DOWNLOAD_PHOTOS) return L10n.t("Save any photo");
+        if (setting == Settings.FULL_SIZE_PHOTOS) return L10n.t("Open photos at full size");
         if (setting == Settings.POST_MENU_PHOTO_SAVE) return L10n.t("Save photo in post menus");
         if (setting == Settings.POST_MENU_PHOTO_SEARCH) return L10n.t("Search photo in post menus");
         if (setting == Settings.COPY_TEXT_LENS) return L10n.t("Copy text with Google Lens");
@@ -471,6 +481,7 @@ final class SwitchLabels {
         if (setting == Settings.SAVED_SHORTCUT) return L10n.t("Saved shortcut");
         if (setting == Settings.WATCH_HISTORY_SHORTCUT) return L10n.t("Watch history shortcut");
         if (setting == Settings.LIKES_SHORTCUT) return L10n.t("Likes and reactions shortcut");
+        if (setting == Settings.STORIES_SHORTCUT) return L10n.t("Stories shortcut");
         if (setting == Settings.FREE_STUFF_SHORTCUT) return L10n.t("Free stuff shortcut");
         if (setting == Settings.SETTINGS_SHORTCUT) return L10n.t("Settings shortcut on the app icon");
         if (setting == Settings.SETTINGS_LOGO_PRESS) return L10n.t("Open settings from the logo");
@@ -524,6 +535,9 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_MARKETPLACE_FEED) return L10n.t("Hide the Marketplace feed");
         if (setting == Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS) return L10n.t("Hide listings that only ship");
         if (setting == Settings.HIDE_EBAY_MARKETPLACE_LISTINGS) return L10n.t("Hide eBay listings in Marketplace");
+        if (setting == Settings.HIDE_MADE_UP_MARKETPLACE_PRICES) return L10n.t("Hide made-up prices in Marketplace");
+        if (setting == Settings.HIDE_FREE_MARKETPLACE_LISTINGS) return L10n.t("Hide free listings in Marketplace");
+        if (setting == Settings.MARKETPLACE_WORDS) return L10n.t("Hide listings with your words");
         if (setting == Settings.SHOW_SELLER_VIEW_PROFILE) return L10n.t("Show View profile on Marketplace sellers");
         if (setting == Settings.REMOVE_LISTING_GAP) return L10n.t("Remove the gap above Marketplace listings");
         if (setting == Settings.BLOCK_GAME_ADS) return L10n.t("Block Instant Games ads");

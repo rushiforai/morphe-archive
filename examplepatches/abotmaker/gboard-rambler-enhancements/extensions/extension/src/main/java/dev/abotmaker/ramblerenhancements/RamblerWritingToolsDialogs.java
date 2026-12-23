@@ -161,7 +161,13 @@ final class RamblerWritingToolsDialogs {
         dialog.show();
     }
 
-    static void showByokConfigDialog(Activity activity, Runnable onSaved) {
+    static void showByokConfigDialog(RamblerEnhancementsActivity activity, Runnable onSaved) {
+        showByokConfigDialog(activity, onSaved, true);
+    }
+
+    /** {@code showEnableSwitch} is false where the page behind already has that same switch. */
+    static void showByokConfigDialog(
+            RamblerEnhancementsActivity activity, Runnable onSaved, boolean showEnableSwitch) {
         RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(activity);
         int dp = RamblerUiKit.dp(activity, 1);
         RamblerWritingToolsByokClient.Config current =
@@ -200,6 +206,7 @@ final class RamblerWritingToolsDialogs {
         LinearLayout.LayoutParams enLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         enLp.topMargin = dp * 8;
+        enableByokCheck.setVisibility(showEnableSwitch ? View.VISIBLE : View.GONE);
         container.addView(enableByokCheck, enLp);
 
         // Fields created upfront so preset chips & format pills can update them cleanly
@@ -300,19 +307,24 @@ final class RamblerWritingToolsDialogs {
             presetRow.addView(pill);
         }
 
+        // Format, endpoint and model sit in a fold: a preset fills all three.
+        final LinearLayout advancedBox = new LinearLayout(activity);
+        advancedBox.setOrientation(LinearLayout.VERTICAL);
+        advancedBox.setTag("byok_advanced");
+
         // Provider API format row (always switchable anytime)
         TextView formatHeader = createFieldLabel(
                 activity,
                 RamblerText.get(activity, R.string.rambler_wt_byok_format_header),
                 pal.accent,
                 dp * 12);
-        container.addView(formatHeader);
+        advancedBox.addView(formatHeader);
         LinearLayout providerRow = new LinearLayout(activity);
         providerRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams provRowLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         provRowLp.topMargin = dp * 6;
-        container.addView(providerRow, provRowLp);
+        advancedBox.addView(providerRow, provRowLp);
 
         formatButtons[0] = RamblerUiKit.createPillButton(
                 activity,
@@ -378,7 +390,7 @@ final class RamblerWritingToolsDialogs {
         LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         statusLp.topMargin = dp * 6;
-        container.addView(providerStatus, statusLp);
+        advancedBox.addView(providerStatus, statusLp);
 
         // API Key + clickable provider API key creation link
         TextView keyHeader = createFieldLabel(
@@ -426,12 +438,12 @@ final class RamblerWritingToolsDialogs {
                 RamblerText.get(activity, R.string.rambler_wt_byok_base_url_header),
                 pal.accent,
                 dp * 10);
-        container.addView(urlHeader);
+        advancedBox.addView(urlHeader);
         baseUrlInput.setHint(RamblerWritingToolsByokClient.DEFAULT_BASE_URL);
         baseUrlInput.setSingleLine(true);
         baseUrlInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         baseUrlInput.setText(current.baseUrl);
-        container.addView(baseUrlInput);
+        advancedBox.addView(baseUrlInput);
 
         baseUrlInput.addTextChangedListener(new TextWatcher() {
             @Override
@@ -456,12 +468,13 @@ final class RamblerWritingToolsDialogs {
                 RamblerText.get(activity, R.string.rambler_wt_byok_model_header),
                 pal.accent,
                 dp * 10);
-        container.addView(modelHeader);
+        advancedBox.addView(modelHeader);
         modelInput.setHint(RamblerWritingToolsByokClient.DEFAULT_MODEL);
         modelInput.setSingleLine(true);
         modelInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         modelInput.setText(current.model);
-        container.addView(modelInput);
+        advancedBox.addView(modelInput);
+
 
         // Fallback toggle
         android.widget.CheckBox fallbackCheck = new android.widget.CheckBox(activity);
@@ -472,6 +485,108 @@ final class RamblerWritingToolsDialogs {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         fbLp.topMargin = dp * 8;
         container.addView(fallbackCheck, fbLp);
+
+        TextView advancedToggle = RamblerUiKit.createPillButton(activity, "", false, pal, null);
+        advancedToggle.setTag("byok_advanced_toggle");
+        LinearLayout.LayoutParams advToggleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        advToggleLp.topMargin = dp * 10;
+        container.addView(advancedToggle, advToggleLp);
+        advancedBox.setVisibility(View.GONE);
+        container.addView(advancedBox);
+
+        // Optional second service
+        TextView backupHeader = createFieldLabel(
+                activity,
+                RamblerText.get(activity, R.string.rambler_byok_backup_header),
+                pal.accent,
+                dp * 12);
+        advancedBox.addView(backupHeader);
+        TextView backupHint = new TextView(activity);
+        backupHint.setText(RamblerText.get(activity, R.string.rambler_byok_backup_hint));
+        backupHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        backupHint.setTextColor(pal.secondary);
+        advancedBox.addView(backupHint);
+
+        final String[] backupId = {RamblerWritingToolsByokClient.readBackupPresetId(activity)};
+        final EditText backupKeyInput = new EditText(activity);
+        backupKeyInput.setTag("byok_backup_key");
+        backupKeyInput.setHint(RamblerText.get(activity, R.string.rambler_wt_byok_api_key_hint));
+        backupKeyInput.setSingleLine(true);
+        backupKeyInput.setInputType(
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        final EditText backupModelInput = new EditText(activity);
+        backupModelInput.setTag("byok_backup_model");
+        backupModelInput.setSingleLine(true);
+        backupModelInput.setInputType(
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+
+        RamblerUiKit.FlowRowLayout backupRow = new RamblerUiKit.FlowRowLayout(
+                activity, dp * 8, dp * 8);
+        final List<TextView> backupPills = new ArrayList<TextView>();
+        final List<String> backupIds = new ArrayList<String>();
+        Runnable refreshBackupUi = () -> {
+            for (int i = 0; i < backupPills.size(); i++) {
+                RamblerUiKit.stylePillButton(
+                        activity, backupPills.get(i), backupIds.get(i).equals(backupId[0]), pal);
+            }
+            int visibility = backupId[0].isEmpty() ? View.GONE : View.VISIBLE;
+            backupKeyInput.setVisibility(visibility);
+            backupModelInput.setVisibility(visibility);
+        };
+        java.util.function.BiConsumer<String, String> fillBackup = (id, model) -> {
+            backupId[0] = id;
+            String savedKey = keysByPreset.get(id);
+            backupKeyInput.setText(savedKey == null ? "" : savedKey);
+            backupModelInput.setText(model);
+            refreshBackupUi.run();
+        };
+        backupIds.add("");
+        backupPills.add(RamblerUiKit.createPillButton(
+                activity,
+                RamblerText.get(activity, R.string.rambler_byok_backup_off),
+                false,
+                pal,
+                () -> fillBackup.accept("", "")));
+        for (RamblerWritingToolsByokClient.Preset preset : RamblerWritingToolsByokClient.PRESETS) {
+            backupIds.add(preset.id);
+            backupPills.add(RamblerUiKit.createPillButton(
+                    activity,
+                    preset.displayLabel(activity),
+                    false,
+                    pal,
+                    () -> fillBackup.accept(preset.id, preset.model)));
+        }
+        for (TextView pill : backupPills) {
+            backupRow.addView(pill);
+        }
+        LinearLayout.LayoutParams backupRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        backupRowLp.topMargin = dp * 6;
+        advancedBox.addView(backupRow, backupRowLp);
+        advancedBox.addView(backupKeyInput);
+        advancedBox.addView(backupModelInput);
+        String savedBackupModel = RamblerWritingToolsByokClient.readBackupModel(activity);
+        for (RamblerWritingToolsByokClient.Preset preset : RamblerWritingToolsByokClient.PRESETS) {
+            if (preset.id.equals(backupId[0]) && savedBackupModel.isEmpty()) {
+                savedBackupModel = preset.model;
+            }
+        }
+        fillBackup.accept(backupId[0], savedBackupModel);
+
+        // Say how much inside was changed, so a closed fold never hides it silently.
+        RamblerWritingToolsByokClient.Preset savedPreset =
+                RamblerWritingToolsByokClient.presetFor(current.provider, current.baseUrl);
+        int advancedChanged = (savedPreset == null ? 1 : 0)
+                + (savedPreset != null && !savedPreset.model.equals(current.model) ? 1 : 0)
+                + (backupId[0].isEmpty() ? 0 : 1);
+        String advancedLabel = RamblerText.get(activity, R.string.rambler_adv_byok);
+        advancedToggle.setText(advancedChanged == 0
+                ? advancedLabel
+                : RamblerText.format(
+                        activity, R.string.rambler_adv_byok_changed, advancedLabel, advancedChanged));
+        advancedToggle.setOnClickListener(v -> advancedBox.setVisibility(
+                advancedBox.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
 
         // Live connection tester
         testResult.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
@@ -507,13 +622,14 @@ final class RamblerWritingToolsDialogs {
                                 probe.model));
                         testResult.setTextColor(pal.accent);
                     } else {
-                        testResult.setText("\u2717 " + res.errorSummary);
+                        testResult.setText("\u2717 " + RamblerByokError.message(activity, res)
+                                + "\n" + res.errorSummary);
                         testResult.setTextColor(0xFFD93025);
                     }
                 });
             }, "rambler-byok-test");
             t.setDaemon(true);
-            t.start();
+            activity.askHomeNetworkPermission(probe.baseUrl, t::start);
         });
         LinearLayout.LayoutParams tbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -556,6 +672,22 @@ final class RamblerWritingToolsDialogs {
                                     model,
                                     fallbackCheck.isChecked());
                     keysByPreset.put(updated.presetId(), updated.apiKey);
+                    if (!backupId[0].isEmpty()) {
+                        String backupKey = backupKeyInput.getText().toString().trim();
+                        int problem = backupId[0].equals(updated.presetId())
+                                ? R.string.rambler_byok_backup_same
+                                : (backupKey.isEmpty() ? R.string.rambler_byok_backup_no_key : 0);
+                        if (problem != 0) {
+                            Toast.makeText(
+                                    activity,
+                                    RamblerText.get(activity, problem),
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        keysByPreset.put(backupId[0], backupKey);
+                    }
+                    RamblerWritingToolsByokClient.writeBackup(
+                            activity, backupId[0], backupModelInput.getText().toString());
                     RamblerWritingToolsByokClient.writeProviderApiKeys(activity, keysByPreset);
                     RamblerWritingToolsByokClient.writeConfig(activity, updated);
                     dialog.dismiss();
@@ -578,6 +710,7 @@ final class RamblerWritingToolsDialogs {
                     if (onSaved != null) {
                         onSaved.run();
                     }
+                    activity.askHomeNetworkPermission(updated.baseUrl, () -> { });
                 }));
         dialog.show();
     }

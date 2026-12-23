@@ -38,8 +38,8 @@ fi
 # over a patched app when it is signed with the same key.
 export MORPHE_DATA_DIR="${MORPHE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/morphe}"
 
-MORPHE_DESKTOP_VERSION=1.18.1
-MORPHE_DESKTOP_SHA256=1b506ab5f03d16a2f65026d5e0e1910d01fc1e2152f21eaeb44ed2f30856597b
+MORPHE_DESKTOP_VERSION=2.8.0
+MORPHE_DESKTOP_SHA256=75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0
 APKTOOL_VERSION=3.0.3
 APKTOOL_SHA256=dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423
 
@@ -48,6 +48,14 @@ APKTOOL_JAR="$TOOLS/apktool_$APKTOOL_VERSION.jar"
 
 die() { echo "error: $*" >&2; exit 1; }
 note() { echo ">> $*" >&2; }
+
+# The Kick chat page checks need Chrome: without an installed one, use a Chrome for Testing unpacked in $SHARED_WORK.
+find_chrome() {
+    local unpacked="$SHARED_WORK/chrome-for-testing/chrome-linux64/chrome"
+    if [[ -z "${CHROME:-}" && -x "$unpacked" ]] && ! command -v google-chrome chromium chromium-browser >/dev/null; then
+        export CHROME="$unpacked"
+    fi
+}
 
 # Says so when the disk under $WORK has less than <MB> free, before a step that writes a lot there:
 # nothing prunes $WORK, and a full disk shows up as a tool failing halfway (Morphe, jadx, the emulator).
@@ -136,6 +144,38 @@ app_input() {
         fi
     done <<<"$files"
     return 1
+}
+
+# Takes one of this machine's Gradle build slots until the script ends. The slots are those of scripts/verify in the
+# app repos next to this one (three at a time, VERIFY_MAX_BUILDS changes it, 0 is no limit), so that builds of
+# several repos and worktrees together don't run the machine out of memory. Without flock (macOS) it does nothing.
+build_slot() {
+    local limit="${VERIFY_MAX_BUILDS:-3}" dir i told="" holder
+    [[ "$limit" =~ ^[0-9]+$ ]] || die "VERIFY_MAX_BUILDS must be a number, not '$limit'"
+    (( limit > 0 )) && command -v flock >/dev/null || return 0
+    dir="${XDG_RUNTIME_DIR:-$HOME/.cache}/gradle-verify"
+    (umask 077 && mkdir -p "$dir")
+    exec 8>>"$dir/scan"
+    while :; do
+        flock 8
+        for (( i = 1; i <= limit; i++ )); do
+            # Opened without truncating it: it names whoever holds the slot now.
+            exec 9<>"$dir/slot-$i"
+            if flock -n 9; then
+                printf '%s (pid %s)\n' "$(basename "$ROOT")" "$$" >"$dir/slot-$i"
+                exec 8>&-
+                return 0
+            fi
+            if [[ -z "$told" ]]; then
+                IFS= read -r holder <&9 || holder="slot $i"
+                note "waiting for a build slot; slot $i is held by $holder"
+            fi
+            exec 9>&-
+        done
+        told=1
+        flock -u 8
+        sleep 1
+    done
 }
 
 # GitHub Packages credentials for Morphe's Gradle plugin. ~/.gradle/gradle.properties

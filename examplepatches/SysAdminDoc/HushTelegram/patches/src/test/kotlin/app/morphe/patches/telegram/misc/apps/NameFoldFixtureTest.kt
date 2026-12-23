@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.hostsOf
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.util.names.origRef
 import app.morphe.util.names.addInstructionsWithLabels
@@ -33,7 +34,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import app.morphe.util.names.origName
 import app.morphe.util.names.origType
 import app.morphe.util.names.tgMutableClassDefBy
@@ -109,15 +109,14 @@ class NameFoldFixtureTest {
         }
     }
 
-    /** smali drops an instruction it can't build and only logs it; the rehearsal counts what went in. */
+    /** The patcher refuses an instruction it can't build; the rehearsal turns that into a reason. */
     @Test fun `a fold that can't reach its register is caught by the rehearsal`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = PatchContexts.of(ExtensionDex.classes() + nameFoldHosts(build))
             val method = padded(context.full(), 256)
             val stock = method.body().map(::operands)
             val failed = assertThrows(build.name, Exception::class.java) { NameFoldPlan(method, null).rehearse() }
-            // The count catches it, not a register guard or anything else on the way.
-            assertTrue("${build.name}: ${failed.message}", failed.message.orEmpty().contains("didn't compile whole"))
+            assertTrue("${build.name}: ${failed.message}", failed.message.orEmpty().startsWith("the name fold doesn't compile"))
             assertEquals("${build.name}: the rehearsal works on a copy", stock, method.body().map(::operands))
         }
     }
@@ -171,7 +170,7 @@ class NameFoldFixtureTest {
     private fun operands(instruction: Instruction): List<Any?> = listOf(instruction.opcode, instruction.namedRegisters(), instruction.ref())
 }
 
-private val NAME_FOLD_HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val NAME_FOLD_HOSTS = KeptClasses<String, ClassDef>()
 
 /** LocaleController, whose transliteration takes the fold. */
 internal fun nameFoldHosts(build: File): List<ClassDef> = NAME_FOLD_HOSTS.hostsOf(build.path) {

@@ -9,7 +9,6 @@ import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
@@ -89,6 +88,45 @@ class SanitizeSharingLinksFixtureTest {
         val method = cleaner.methods.single { it.name == "postLink" }
         assertTrue(AccessFlags.STATIC.isSet(method.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags))
         assertEquals(POST_LINK, "${method.definingClass}->postLink(${method.parameterTypes.joinToString("")})${method.returnType}")
+        val inApp = cleaner.methods.single { it.name == "inAppLink" }
+        assertTrue(AccessFlags.STATIC.isSet(inApp.accessFlags) && AccessFlags.PUBLIC.isSet(inApp.accessFlags))
+        assertEquals(IN_APP_LINK, "${inApp.definingClass}->inAppLink(${inApp.parameterTypes.joinToString("")})${inApp.returnType}")
+        val story = cleaner.methods.single { it.name == "storyLink" }
+        assertTrue(AccessFlags.STATIC.isSet(story.accessFlags) && AccessFlags.PUBLIC.isSet(story.accessFlags))
+        assertEquals(STORY_LINK, "${story.definingClass}->storyLink(${story.parameterTypes.joinToString("")})${story.returnType}")
+    }
+
+    /**
+     * A website of the person's own goes only in links that leave Meta's apps. Threads' chats, Instagram
+     * and a WhatsApp status know a post by Threads' address, so those keep it.
+     */
+    @Test
+    fun `each declared build tells links that leave Meta's apps from links that stay in them`() {
+        val share = "Lcom/instagram/barcelona/share/usecase/"
+        for (build in Fixtures.declaredBuilds()) {
+            clearMatches()
+            val classes = parserClasses(build)
+            val reads = linkReader(classes)
+            fun readers(type: String) = classes.single { it.type == type }.methods.filter { reads(it).isNotEmpty() }
+            val leaving = readers("${share}CopyToClipboardUseCase\$copyLink\$result\$1;") +
+                readers("${share}ShareToAppUseCase\$shareToApp\$result\$1;") +
+                listOfNotNull(fetchOf(classes).method, quickSends(build, classes))
+            val staying = RESUMED.flatMap { readers(it) } + shareToInstagram(classes)
+            assertTrue("${build.name}: ${leaving.size} leave, ${staying.size} stay", leaving.size >= 3 && staying.size == 3)
+
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            sanitizeSharingLinksPatch.execute(context)
+
+            for ((stocks, hook, other) in listOf(Triple(leaving, POST_LINK, IN_APP_LINK), Triple(staying, IN_APP_LINK, POST_LINK))) {
+                for (stock in stocks) {
+                    val calls = context.mutableClassDefBy(stock.definingClass).methods
+                        .single { it.name == stock.name && it.parameterTypes == stock.parameterTypes }
+                        .instructions().mapNotNull { it.method()?.toString() }
+                    assertEquals("${build.name} ${stock.definingClass}", listOf(reads(stock).size, 0),
+                        listOf(calls.count { it == hook }, calls.count { it == other }))
+                }
+            }
+        }
     }
 
     @Test
@@ -100,10 +138,10 @@ class SanitizeSharingLinksFixtureTest {
             val fetch = fetchOf(classes)
             val stock = fetch.body
             assertEquals("$where: the fetch reads the link twice", 2, fetch.reads.size)
-            if ("512908289" in where) {
+            if ("513008701" in where) {
                 // Read off the models' switch cases by hand.
                 val models = TreeModelFixtures.of(build)
-                assertEquals(where, listOf("LX/AIn;->A6s:Ljava/lang/String;", "LX/AIn;->A37:LX/2ov;", "LX/2nA;->A7S:Ljava/lang/String;"),
+                assertEquals(where, listOf("LX/AA0;->A6r:Ljava/lang/String;", "LX/AA0;->A37:LX/2pa;", "LX/2nh;->A7R:Ljava/lang/String;"),
                     listOf(models.field(models.post, "code"), models.field(models.post, "user"), models.field(models.user, "username"))
                         .map { it.toString() })
             }
@@ -277,7 +315,7 @@ class SanitizeSharingLinksFixtureTest {
                 assertEquals("$name: then the fetch as it was", body[call].method().toString(), patched[call + 1].method().toString())
                 for ((n, read) in stockReads.withIndex()) {
                     val at = read + 2 + (if (read > call) 1 else 0) + 15 * n + body.copiesBefore(stockReads, n)
-                    assertRecall("$name read $read", stock, read, patched, at, coroutine, models)
+                    assertRecall("$name read $read", stock, read, patched, at, coroutine, models, IN_APP_LINK)
                 }
             }
         }
@@ -365,10 +403,10 @@ class SanitizeSharingLinksFixtureTest {
             assertEquals("$where: nor after the hook", body.drop(cast + 1).map { it.opcode }, patched.drop(cast + 13).map { it.opcode })
             val block = patched.subList(cast + 1, cast + 13)
             assertEquals("$where: hook shape", POST_READS, block.map { it.opcode })
-            val (code, name) = assertPostReads("$where", block, 0, post, link, models)
+            val (code, name) = assertPostReads("$where", block, 0, post, link, models, IN_APP_LINK)
             val live = RegisterLiveness.of(stock).liveInto(cast + 1)
             assertTrue("$where: the hook's scratch registers are free there", listOf(code, name).none { it in live || it == post || it == link })
-            assertEquals("$where: one call", 1, patched.count { it.method()?.toString() == POST_LINK })
+            assertEquals("$where: one call", 1, patched.count { it.method()?.toString() == IN_APP_LINK })
         }
     }
 
@@ -389,7 +427,7 @@ class SanitizeSharingLinksFixtureTest {
                 val context = PatchContexts.of(ExtensionDex.classes() + classes)
                 context.mutableClassDefBy(stock.definingClass).methods
                     .single { it.name == stock.name && it.parameterTypes == stock.parameterTypes }
-                    .addInstructionsWithLabels(at, code)
+                    .addInstructions(at, code)
                 val error = assertThrows("${build.name} $label", PatchException::class.java) { sanitizeSharingLinksPatch.execute(context) }
                 assertTrue("$label: ${error.message}", error.message.orEmpty().contains("without one cast of its own post field on every path there"))
             }
@@ -401,7 +439,7 @@ class SanitizeSharingLinksFixtureTest {
         val reads = linkReader(classes)
         return classes.flatMap { it.methods }.single { method ->
             method.name == "invokeSuspend" && reads(method).isNotEmpty() && method.instructions().any {
-                it.opcode == Opcode.CHECK_CAST && it.type() == "Lcom/instagram/barcelona/share/usecase/ShareToInstagramFeedUseCase;"
+                it.opcode == Opcode.CHECK_CAST && it.type() == SHARE_TO_INSTAGRAM
             }
         }
     }
@@ -430,7 +468,7 @@ class SanitizeSharingLinksFixtureTest {
                 clearMatches()
                 val context = PatchContexts.of(ExtensionDex.classes() + classes)
                 context.mutableClassDefBy(story.definingClass).methods.single { it.name == story.name && it.parameterTypes == story.parameterTypes }
-                    .addInstructionsWithLabels(copy, code)
+                    .addInstructions(copy, code)
                 val error = assertThrows(label, PatchException::class.java) { sanitizeSharingLinksPatch.execute(context) }.message.orEmpty()
                 assertTrue("$label: $error", error.contains("copies something other than its continuation"))
             }
@@ -453,7 +491,7 @@ class SanitizeSharingLinksFixtureTest {
                 clearMatches()
                 val context = PatchContexts.of(ExtensionDex.classes() + classes)
                 val mutable = context.mutableClassDefBy(quick.definingClass).methods.single { it.name == quick.name }
-                if (label == "foreign field receiver") mutable.replaceInstruction(at, code) else mutable.addInstructionsWithLabels(at, code)
+                if (label == "foreign field receiver") mutable.replaceInstruction(at, code) else mutable.addInstructions(at, code)
                 val error = assertThrows(label, PatchException::class.java) { sanitizeSharingLinksPatch.execute(context) }.message.orEmpty()
                 assertTrue("$label: $error", error.contains("without one cast of its own post field") ||
                     error.contains("writes over this"))
@@ -462,34 +500,141 @@ class SanitizeSharingLinksFixtureTest {
     }
 
     /**
-     * 456's route for opening a post in an Instagram story reads the link with no post in hand and
-     * answers it as it is. The hook has nothing to keep there, so that coroutine stays as it was.
+     * Opening a post in an Instagram story reads the link with no post in hand, only a server record
+     * it made for the post, and answers the link as it is. So the record's post ID, read the way the
+     * request's own builder reads it, waits against the coroutine, and the link goes to the story hook.
      */
     @Test
-    fun `each declared build leaves the coroutine with no post alone`() {
+    fun `each declared build keeps the post's ID where a coroutine has only the post's server record`() {
         for (build in Fixtures.declaredBuilds()) {
             clearMatches()
+            val where = build.name
             val classes = parserClasses(build)
-            val reads = linkReader(classes)
-            val postType = TreeModelFixtures.of(build).post
-            val postless = classes.flatMap { it.methods }.filter { method ->
-                val body = method.instructions()
-                method.name == "invokeSuspend" && reads(method).isNotEmpty() &&
-                    body.none { it.opcode == Opcode.CHECK_CAST && it.type() == postType } &&
-                    reads(method).all { read ->
-                        body[read + 1].opcode == Opcode.MOVE_RESULT_OBJECT && body[read + 2].opcode == Opcode.RETURN_OBJECT &&
-                            (body[read + 1] as OneRegisterInstruction).registerA == (body[read + 2] as OneRegisterInstruction).registerA
-                    }
-            }
-            val stock = postless.singleOrNull() ?: throw AssertionError("${build.name}: ${postless.map { it.definingClass }}")
+            val stock = postless(build, classes)
+            val body = stock.instructions()
+            val stockReads = linkReader(classes)(stock)
+            val request = linkRequest(classes)
+            val call = body.indices.single { body[it].method()?.toString() == request.builder.descriptor() }
+            val record = body[call].argumentRegisters()[request.record]
+            val self = stock.implementation!!.registerCount - 2
+            assertTrue("$where: this sits above v15, so each call gets a copy", self > 15)
 
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             sanitizeSharingLinksPatch.execute(context)
 
             val patched = context.mutableClassDefBy(stock.definingClass).methods.single { it.name == stock.name }.instructions()
-            assertEquals(build.name, stock.instructions().counted(), patched.counted())
-            assertTrue(build.name, patched.none { it.method()?.toString() in setOf(REMEMBER_POST, REMEMBERED_POST, POST_LINK) })
+            assertEquals("$where: six before the request, three after each read",
+                body.counted() + 6 + 3 * stockReads.size, patched.counted())
+            val keep = patched.subList(call, call + 6)
+            assertEquals("$where: the ID goes in just before the request",
+                listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC),
+                keep.map { it.opcode })
+            val id = (keep[0] as TwoRegisterInstruction).registerA
+            val copy = (keep[4] as TwoRegisterInstruction).registerA
+            assertEquals("$where: off the record the request gets", record, (keep[0] as TwoRegisterInstruction).registerB)
+            assertEquals(listOf(id, id), (keep[1] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+            assertEquals("$where: through the field the builder reads", request.held, keep[1].field().toString())
+            assertEquals("$where: and the builder's own ID reader", request.id, keep[2].method().toString())
+            assertEquals(listOf(id), keep[2].argumentRegisters())
+            assertEquals(id, (keep[3] as OneRegisterInstruction).registerA)
+            assertEquals("$where: against the coroutine", self, (keep[4] as TwoRegisterInstruction).registerB)
+            assertEquals(REMEMBER_POST, keep[5].method().toString())
+            assertEquals(listOf(copy, id), keep[5].argumentRegisters())
+            val liveAtCall = RegisterLiveness.of(stock).liveInto(call)
+            assertTrue("$where: nothing reads v$id or v$copy from the request on", id != copy && id !in liveAtCall && copy !in liveAtCall)
+            assertEquals("$where: then the request as it was", body[call].method().toString(), patched[call + 6].method().toString())
+
+            for ((n, read) in stockReads.withIndex()) {
+                val at = read + 2 + (if (read > call) 6 else 0) + 3 * n
+                val link = body.linkAt(read)
+                val after = patched.subList(at, at + 4)
+                assertEquals("$where: the link goes to the story hook and comes back to be answered",
+                    listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), after.map { it.opcode })
+                val held = (after[0] as TwoRegisterInstruction).registerA
+                assertEquals("$where: with the coroutine", self, (after[0] as TwoRegisterInstruction).registerB)
+                assertEquals(STORY_LINK, after[1].method().toString())
+                assertEquals(listOf(link, held), after[1].argumentRegisters())
+                assertEquals(listOf(link, link), listOf(after[2], after[3]).map { (it as OneRegisterInstruction).registerA })
+                assertTrue("$where: nothing reads v$held after the read",
+                    held != link && held !in RegisterLiveness.of(stock).liveInto(read + 2))
+            }
         }
+    }
+
+    @Test
+    fun `a story route whose request or post ID can't be told is refused`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = parserClasses(build)
+            val stock = postless(build, classes)
+            val request = linkRequest(classes)
+            val call = stock.instructions().indices.single { stock.instructions()[it].method()?.toString() == request.builder.descriptor() }
+            val self = stock.implementation!!.registerCount - 2
+            for ((label, expected) in listOf(
+                "no request" to "the link request",
+                "no ID" to "the post ID",
+                "record overwritten" to "writes over parameter",
+                "this overwritten" to "writes over this",
+            )) {
+                clearMatches()
+                val context = PatchContexts.of(ExtensionDex.classes() + classes)
+                fun mutable(method: Method) = context.mutableClassDefBy(method.definingClass).methods.single { it.descriptor() == method.descriptor() }
+                when (label) {
+                    "no request" -> mutable(stock).replaceInstruction(call, "nop")
+                    "no ID" -> mutable(request.builder).replaceInstruction(request.read, "nop")
+                    "record overwritten" -> mutable(request.builder).addInstructions(0,
+                        "const/4 v${request.builder.implementation!!.registerCount - request.builder.parameterTypes.size + request.record}, 0x0")
+                    else -> mutable(stock).addInstructions(0, "const/16 v$self, 0x0")
+                }
+                val refused = assertThrows("${build.name} $label", PatchException::class.java) { sanitizeSharingLinksPatch.execute(context) }
+                assertTrue("${build.name} $label: ${refused.message}", refused.message!!.contains(expected))
+            }
+            // And a build whose story route reads its link some other way.
+            clearMatches()
+            val refused = assertThrows("${build.name} no route", PatchException::class.java) {
+                sanitizeSharingLinksPatch.execute(PatchContexts.of(ExtensionDex.classes() + classes.filter { it.type != stock.definingClass }))
+            }
+            assertTrue("${build.name} no route: ${refused.message}", refused.message!!.contains("so an Instagram story would keep the short link"))
+        }
+    }
+
+    /** The coroutine body that never holds a post and answers the link it reads: opening a post in an Instagram story. */
+    private fun postless(build: File, classes: List<ClassDef>): Method {
+        val reads = linkReader(classes)
+        val postType = TreeModelFixtures.of(build).post
+        val found = classes.flatMap { it.methods }.filter { method ->
+            val body = method.instructions()
+            method.name == "invokeSuspend" && reads(method).isNotEmpty() &&
+                body.none { it.opcode == Opcode.CHECK_CAST && it.type() == postType } &&
+                reads(method).all { read ->
+                    body[read + 1].opcode == Opcode.MOVE_RESULT_OBJECT && body[read + 2].opcode == Opcode.RETURN_OBJECT &&
+                        (body[read + 1] as OneRegisterInstruction).registerA == (body[read + 2] as OneRegisterInstruction).registerA
+                }
+        }
+        return found.singleOrNull() ?: throw AssertionError("${build.name}: ${found.map { it.definingClass }}")
+    }
+
+    /** The builder of the link request, the argument it reads the post's ID off, and the instruction, field and helper it reads it with. */
+    private class LinkRequestStock(val builder: Method, val record: Int, val read: Int, val held: String, val id: String)
+
+    /** Read back from the value the builder puts in its address, apart from the patch, which reads forward from the arguments. */
+    private fun linkRequest(classes: List<ClassDef>): LinkRequestStock {
+        val builder = classes.flatMap { it.methods }.single { method -> method.instructions().any { it.string() == LINK_REQUEST } }
+        val body = builder.instructions()
+        val values = (0 until body.indexOfFirst { it.string() == LINK_REQUEST }).last { body[it].opcode == Opcode.FILLED_NEW_ARRAY }
+        val put = body[values].argumentRegisters().single()
+        val answer = (0 until values).last { body[it].opcode == Opcode.MOVE_RESULT_OBJECT && (body[it] as OneRegisterInstruction).registerA == put }
+        val held = body[answer - 1].argumentRegisters().single()
+        val read = (0 until answer).last { body[it].opcode == Opcode.IGET_OBJECT && (body[it] as TwoRegisterInstruction).registerA == held }
+        val record = (body[read] as TwoRegisterInstruction).registerB - (builder.implementation!!.registerCount - builder.parameterTypes.size)
+        return LinkRequestStock(builder, record, read, body[read].field().toString(), body[answer - 1].method().toString())
+    }
+
+    private fun Method.descriptor(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+    private fun Instruction.argumentRegisters(): List<Int> = when (this) {
+        is RegisterRangeInstruction -> List(registerCount) { startRegister + it }
+        is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+        else -> emptyList()
     }
 
     @Test
@@ -556,6 +701,7 @@ class SanitizeSharingLinksFixtureTest {
         at: Int,
         key: Int,
         models: TreeModelFixtures.Models,
+        hook: String = POST_LINK,
     ) {
         val high = stock.instructions().linkAt(read)
         val link = lowLink(where, patched, at, 15, high)
@@ -572,7 +718,7 @@ class SanitizeSharingLinksFixtureTest {
         assertEquals("$where: for the coroutine", listOf(key), named)
         val post = (block[1] as OneRegisterInstruction).registerA
         assertEquals("$where: cast to a post", listOf(post, models.post), listOf((block[2] as OneRegisterInstruction).registerA, block[2].type()))
-        val (code, name) = assertPostReads(where, block, 3, post, link, models)
+        val (code, name) = assertPostReads(where, block, 3, post, link, models, hook)
         assertTrue("$where: three scratch registers apart from the link and the key",
             setOf(post, code, name, link, high, key).size == if (link == high) 5 else 6)
         val live = RegisterLiveness.of(stock).liveInto(read + 2)
@@ -588,7 +734,7 @@ class SanitizeSharingLinksFixtureTest {
      * The twelve instructions from [from] in [block] that hand the extension the post in [post]:
      * both scratch registers cleared, the post's code and its author read field by field off the
      * post's data, the author's username off the author's data, a missing post or author skipping
-     * to the call, and the call, whose answer replaces the link in [link]. The fields are the ones
+     * to the call, and the call to [hook], whose answer replaces the link in [link]. The fields are the ones
      * the models hand out for "code", "user" and "username", read apart from the patch. Answers the
      * code's and the name's registers.
      */
@@ -599,6 +745,7 @@ class SanitizeSharingLinksFixtureTest {
         post: Int,
         link: Int,
         models: TreeModelFixtures.Models,
+        hook: String = POST_LINK,
     ): Pair<Int, Int> {
         val code = (block[from] as OneRegisterInstruction).registerA
         val name = (block[from + 1] as OneRegisterInstruction).registerA
@@ -613,7 +760,7 @@ class SanitizeSharingLinksFixtureTest {
         assertEquals("$where: a missing author skips", name, (block[from + 7] as OneRegisterInstruction).registerA)
         assertEquals("$where: the author's data", listOf(name, name, models.data(models.user)), read(8))
         assertEquals("$where: the username", listOf(name, name, models.field(models.user, "username").toString()), read(9))
-        assertEquals(POST_LINK, block[from + 10].method().toString())
+        assertEquals("$where: the hook", hook, block[from + 10].method().toString())
         assertEquals(listOf(link, name, code), (block[from + 10] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE) })
         assertEquals("$where: the post's own link replaces the read one", link, (block[from + 11] as OneRegisterInstruction).registerA)
         return code to name
@@ -987,7 +1134,11 @@ class SanitizeSharingLinksFixtureTest {
                 method.instructions().any { it.opcode == Opcode.IGET_OBJECT && it.field()?.type == "Ljava/lang/String;" }
         }.map { it.name }.toSet()
         val readers = FixtureDex.classesWhere(build, { true }) { method -> method.linkReads(types, getters).isNotEmpty() }
-        return (loaded + readers).distinctBy { it.type }
+        // The builder of the link request, where the story route's post ID is read.
+        val builder = FixtureDex.classesWhere(build, { dex -> LINK_REQUEST in dex.stringSection }) { method ->
+            method.instructions().any { it.string() == LINK_REQUEST }
+        }
+        return (loaded + readers + builder).distinctBy { it.type }
     }
 
     private fun Method.linkReads(types: Set<String>, getters: Set<String>): List<Int> {

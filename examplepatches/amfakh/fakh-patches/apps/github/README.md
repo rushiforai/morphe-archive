@@ -8,7 +8,7 @@ Enabled by default.
 
 Settings gets a **Patches** card with a **Fakh Patches** row. It opens the patches in groups
 (Appearance, Navigation bar, Issues, pull requests and commits, Links and notifications, Repositories, Profiles, Comments and markdown, Code, Files
-and downloads), with a switch or a setting for each patch in the bundle. Issues, pull requests and commits, Repositories,
+and downloads, Privacy), with a switch or a setting for each patch in the bundle. Issues, pull requests and commits, Repositories,
 Comments and markdown and Files and downloads have headers within. **Disable analytics** has no switch,
 because it changes the app's manifest. Every switch starts on, except **Pitch black**,
 **Hide navigation bar labels**, **Background blur** and
@@ -29,6 +29,7 @@ at the bottom of the screen and shows code as the switches set it.
 | Feature | Hide navigation bar labels | Removes the text under the icons of the navigation bar. |
 | Theme | Liquid Glass navigation bar | Draws the navigation bar (the side bar in landscape) as a floating, translucent capsule with a sliding selection pill. Slide a finger along the bar to switch tabs, with a haptic tick for each tab. **Background blur** blurs what's behind the bar and bends it at the edges on Android 12 and newer. The pill takes the wallpaper accent with Material You and stays neutral gray without it. |
 | Privacy | Disable analytics | Turns off GitHub's own analytics, telemetry and health metrics (the **Analytics** and **Crash reporting** switches under Privacy and analytics stay off), and Firebase Analytics, Crashlytics, Performance and Sessions. Push notifications keep working. |
+| Privacy | Hide age range prompt | Stops the **GitHub is requesting your age range** sheet, which Google Play shows when the app opens and which comes back after **Not now**. The app goes on as on a phone without the Play Store, and no age range is read or sent. |
 | Feature | Landscape navigation bar position | Moves the landscape navigation bar to the left or right edge. |
 | Feature | Start page | Opens the app on **Issues** or **Pull requests** instead of Home when you start it from the launcher. Home is the default. Links and notifications still open where they point. |
 | Feature | Font size | Makes the text of the app smaller or larger than your system font size, from 80% to 120%. Icons and spacing keep their size. Pick it under **Appearance**. |

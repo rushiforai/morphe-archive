@@ -312,18 +312,6 @@ public final class AdvancedFeedRules {
         return joinCreatorEntries(entries);
     }
 
-    /** Removes one exact creator entry, ignoring case and a leading @. */
-    public static String removeCreatorEntry(String value, String entry) {
-        String candidate = entry == null ? "" : entry.trim();
-        List<String> entries = creatorEntries(value);
-        if (!candidate.isEmpty()) {
-            for (int index = entries.size() - 1; index >= 0; index--) {
-                if (sameCreatorEntry(entries.get(index), candidate)) entries.remove(index);
-            }
-        }
-        return joinCreatorEntries(entries);
-    }
-
     /** Whether the exact creator entry is already present, ignoring case and a leading @. */
     public static boolean hasCreatorEntry(String value, String entry) {
         return hasCreatorEntry(creatorEntries(value), entry);

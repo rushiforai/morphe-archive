@@ -1,0 +1,53 @@
+{
+"code": "200_1",
+"error": null,
+"success": true,
+"result": {
+"webStartUrl": "https://www.publico.pt/",
+"webStartUrlMain": "https://www.publico.pt",
+"newslettersStartUrl": "https://www.publico.pt/newsletters",
+"printImage": "https://imagens.publicocdn.com/imagens.aspx/2026/12/21/P1/Publico.jpg?tp=ARQUIVO",
+"user": {
+"isAuthenticated": true,
+"accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJFbWFpbCI6InB1YmxpY28ubW9kQGxvY2FsIiwiQ2xpZW50SWQiOiIiLCJqdGkiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAxOTEiLCJpc1N1YnNjcmliZXIiOiJUcnVlIiwiQXBwQ29uZmlnSWQiOiIzMjg2MjYzIiwiRGV2aWNlSWQiOiIwMDAwMDAwMDAwMDAwMDAwIiwiUmVwdXRhdGlvbiI6IlIzIiwiSXNQcmVtaXVtIjoiVHJ1ZSIsIkFwcFZlcnNpb24iOiIxOTEiLCJfc2t0IjoiIiwiZXhwIjo0MTAyNDQ0ODAwLCJpc3MiOiJodHRwczovL3d3dy5wdWJsaWNvLnB0LyIsImF1ZCI6Imh0dHBzOi8vd3d3LnB1YmxpY28ucHQvIn0.cHVibGljby1sb2NhbC1tb2Qtc2lnbmF0dXJl",
+"isSubscribe": true
+},
+"menu": {
+"bottom": [
+{
+"title": "Podcasts",
+"url": "PodcastsTabScreen",
+"icons": {
+"activeLight": "https://apps.publico.pt/s3/files/assets/svg/bottomTabBarSvgs/podcasts_tab_active_light.png",
+"activeDark": "https://apps.publico.pt/s3/files/assets/svg/bottomTabBarSvgs/podcasts_tab_active_dark.png",
+"dark": "https://apps.publico.pt/s3/files/assets/svg/bottomTabBarSvgs/podcasts_tab_dark.png",
+"light": "https://apps.publico.pt/s3/files/assets/svg/bottomTabBarSvgs/podcasts_tab_light.png"
+},
+"isNative": true
+},
+{
+"title": "Ed. Impressa",
+"url": "ExclusiveTab",
+"icons": {
+"activeLight": "https://apps.publico.pt/s3/files/assets/svg/bottomTabBarSvgs/press_tab_active_light.png",
+"activeDark": "https://apps.publico.pt/s3/files/assets/svg/bottomTabBarSvgs/press_tab_active_dark.png",
+"dark": "https://apps.publico.pt/s3/files/assets/svg/bottomTabBarSvgs/press_tab_dark.png",
+"light": "https://apps.publico.pt/s3/files/assets/svg/bottomTabBarSvgs/press_tab_light.png"
+},
+"isNative": true
+},
+{
+"title": "Jogos",
+"url": "/jogos",
+"icons": {
+"activeLight": "https://apps.publico.pt/s3/files/assets/svg/bottomTabBarSvgs/games_tab_active_light.png",
+"activeDark": "https://apps.publico.pt/s3/files/assets/svg/bottomTabBarSvgs/games_tab_active_dark.png",
+"dark": "https://apps.publico.pt/s3/files/assets/svg/bottomTabBarSvgs/games_tab_dark.png",
+"light": "https://apps.publico.pt/s3/files/assets/svg/bottomTabBarSvgs/games_tab_light.png"
+},
+"isNative": false
+}
+]
+}
+}
+}

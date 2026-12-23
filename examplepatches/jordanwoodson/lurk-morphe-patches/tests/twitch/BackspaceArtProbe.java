@@ -35,6 +35,9 @@ import java.util.Map;
  * Each runs twice: with the press shown after the tap timeout, as inside a scrolling container (the picker's
  * ConstraintLayout counts as one), and with the press shown at once. The delegate's class comes from the APK's
  * locators, the view IDs from its resource table.
+ *
+ * <p>Delete whole emotes: Twitch's two handlers of the picker's delete (chat's and whispers') run with their real
+ * message field class behind them, blank objects in between, after Twitch's own picker entry was made for an emote.
  */
 public final class BackspaceArtProbe {
     private static final Map<String, Object> settings = new HashMap<>();
@@ -151,6 +154,143 @@ public final class BackspaceArtProbe {
         }
     }
 
+    /** What [key] recorded in assets/lurk/locators.json. */
+    private static String located(String apk, String key) throws Exception {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(apk);
+             java.io.InputStream input = zip.getInputStream(zip.getEntry("assets/lurk/locators.json"))) {
+            String value = new org.json.JSONObject(new String(input.readAllBytes(), "UTF-8")).optString(key, "");
+            check(!value.isEmpty(), "No locator " + key + " in the APK");
+            return value;
+        }
+    }
+
+    private static Class<?> type(String descriptor) throws Exception {
+        return Class.forName(descriptor.substring(1, descriptor.length() - 1).replace('/', '.'));
+    }
+
+    private static Object blank(Class<?> type) throws Exception {
+        Field theUnsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
+        theUnsafe.setAccessible(true);
+        Object unsafe = theUnsafe.get(null);
+        return unsafe.getClass().getMethod("allocateInstance", Class.class).invoke(unsafe, type);
+    }
+
+    private static android.widget.MultiAutoCompleteTextView field;
+    private static Object handler;
+    private static Object event;
+
+    /** Twitch's handler of the picker's delete, with [field] at the end of the fields it walks. */
+    private static void connect(String site) throws Exception {
+        String[] parts = site.split(" ");
+        check(parts.length == 6, "Unexpected delete handler: " + site);
+        Object next = field;
+        for (int i = parts.length - 1; i >= 2; i--) {
+            String[] reference = parts[i].split("->|:");
+            Object owner = blank(type(reference[0]));
+            Field link = owner.getClass().getDeclaredField(reference[1]);
+            link.setAccessible(true);
+            link.set(owner, next);
+            next = owner;
+        }
+        event = null;
+        for (Field candidate : type(parts[1]).getDeclaredFields()) {
+            if (candidate.getType() == type(parts[1]) && Modifier.isStatic(candidate.getModifiers())) {
+                candidate.setAccessible(true);
+                event = candidate.get(null);
+            }
+        }
+        check(event != null, "The delete event " + parts[1] + " has no instance");
+        // R8 shares the class with other lambdas and tells them apart by a number: the one that deletes is ours.
+        settings.put("emotes_picker_delete_whole", false);
+        Class<?> lambda = type(parts[0]);
+        StringBuilder others = new StringBuilder();
+        for (int number = 0; number < 40; number++) {
+            handler = blank(lambda);
+            for (Field candidate : lambda.getDeclaredFields()) {
+                if (Modifier.isStatic(candidate.getModifiers())) continue;
+                candidate.setAccessible(true);
+                if (candidate.getType() == int.class) candidate.setInt(handler, number);
+                else if (candidate.getType().isInstance(next)) candidate.set(handler, next);
+            }
+            text("ab", 2);
+            try {
+                tap();
+            } catch (InvocationTargetException other) {
+                others.append("\n  ").append(number).append(": ").append(other.getCause());
+                continue;
+            }
+            if (field.getText().toString().equals("a")) return;
+        }
+        throw new AssertionError("No case of " + lambda + " deletes from the message field; the ones that failed:" + others);
+    }
+
+    private static void text(String text, int cursor) {
+        field.setText(text);
+        field.setSelection(cursor);
+    }
+
+    private static void tap() throws Exception {
+        Method invoke = handler.getClass().getMethod("invoke", Object.class);
+        invoke.setAccessible(true);
+        invoke.invoke(handler, event);
+    }
+
+    /** One tap with the cursor at the | of [before] leaves [after]. */
+    private static void deletes(String before, String after) throws Exception {
+        text(before.replace("|", ""), before.indexOf('|'));
+        tap();
+        String now = new StringBuilder(field.getText()).insert(field.getSelectionStart(), '|').toString();
+        check(now.equals(after), "One tap on \"" + before + "\" left \"" + now + "\", not \"" + after + "\"");
+    }
+
+    private static void wholeEmotes(Context context, String apk) throws Exception {
+        ProbeFonts.install();
+        // A text field reads the system's feature flags, which this process may not ask for: a provider without any.
+        Class<?> provider = Class.forName("android.content.IContentProvider");
+        Field holder = Class.forName("android.provider.Settings$Config").getDeclaredField("sProviderHolder");
+        holder.setAccessible(true);
+        Field asked = Class.forName("android.provider.Settings$ContentProviderHolder").getDeclaredField("mContentProvider");
+        asked.setAccessible(true);
+        asked.set(holder.get(null), Proxy.newProxyInstance(provider.getClassLoader(), new Class<?>[]{provider},
+            (proxy, method, values) -> null));
+        field = new android.widget.MultiAutoCompleteTextView(context);
+        // The delete key as every text field handles it, without the system's auto-text settings.
+        field.setKeyListener(new android.text.method.BaseKeyListener() {
+            @Override public int getInputType() { return android.text.InputType.TYPE_CLASS_TEXT; }
+        });
+        field.setTokenizer(new android.widget.MultiAutoCompleteTextView.CommaTokenizer());
+        String entry = located(apk, "twitch.emote_backspace.entry");
+        Constructor<?> made = type(entry.substring(0, entry.indexOf("->"))).getConstructor(String.class, String.class, boolean.class);
+        for (int site = 0; site < 2; site++) {
+            connect(located(apk, "twitch.emote_backspace.site_" + site));
+            made.newInstance("LurkKappa", "25", false);
+            made.newInstance(":)", "1", true);
+            settings.put("emotes_picker_delete_whole", false);
+            deletes("hi LurkKappa|", "hi LurkKapp|");
+            settings.put("emotes_picker_delete_whole", true);
+            deletes("hi LurkKappa|", "hi |");
+            deletes("LurkKappa|", "|");
+            deletes("LurkKappa LurkKappa|", "LurkKappa |");
+            deletes("LurkKappa |", "|");
+            deletes("hi LurkKappa |you", "hi |you");
+            deletes("a :)|", "a |");
+            // Anything that is not a whole emote loses one character, as in Twitch.
+            deletes("hello|", "hell|");
+            deletes("hello |", "hello|");
+            deletes("LurkKapp|a", "LurkKap|a");
+            deletes("LurkKappa|s", "LurkKapp|s");
+            deletes("xLurkKappa|", "xLurkKapp|");
+            deletes("LurkKappa  |", "LurkKappa |");
+            deletes("|LurkKappa", "|LurkKappa");
+            text("LurkKappa", 0);
+            field.setSelection(0, 9);
+            tap();
+            check(field.getText().length() == 0, "A selection is Twitch's to delete: " + field.getText());
+        }
+        System.out.println("PASS: in chat and in whispers, Twitch's own handler of the picker's delete removes a whole emote with "
+            + "the switch on, one character of anything else, and one character of an emote with the switch off");
+    }
+
     private static void run(String apk) throws Exception {
         if (Looper.getMainLooper() == null) Looper.prepareMainLooper();
         Object thread = Class.forName("android.app.ActivityThread").getMethod("systemMain").invoke(null);
@@ -247,5 +387,6 @@ public final class BackspaceArtProbe {
         System.out.println("PASS: Twitch's emote picker delegate hands its backspace button to Lurk; held, it clicks "
             + repeats + " times in 1.3 s through Twitch's listener with the switch on and its release adds none; a short "
             + "press is one click, and with the switch off a hold is one click on release");
+        wholeEmotes(context, apk);
     }
 }

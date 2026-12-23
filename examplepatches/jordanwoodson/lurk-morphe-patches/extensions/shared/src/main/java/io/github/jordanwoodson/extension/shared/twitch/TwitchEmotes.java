@@ -75,6 +75,8 @@ public final class TwitchEmotes {
     private static final String CDN_FFZ = "https://cdn.frankerfacez.com/emote/";
     /** BetterTTV's copy of FrankerFaceZ's emote images, for the lists that came from BetterTTV's copy. */
     private static final String CDN_FFZ_MIRROR = "https://cdn.betterttv.net/frankerfacez_emote/";
+    /** The image addresses of each service, in the order of {@link #TAGS}, then BetterTTV's copy of FrankerFaceZ's. */
+    private static final String[] CDNS = {CDN_7TV, CDN_BTTV, CDN_FFZ, CDN_FFZ_MIRROR};
     /** The ID tag of a FrankerFaceZ emote from BetterTTV's copy: its images come from {@link #CDN_FFZ_MIRROR}. */
     private static final char FFZ_MIRROR_TAG = 'z';
     private static final String FFZ_API = "https://api.frankerfacez.com/v1/";
@@ -100,7 +102,6 @@ public final class TwitchEmotes {
 
     /** provider:scope -> the provider's emotes for a channel ID or "global". */
     private static final ConcurrentHashMap<String, Entry> SETS = new ConcurrentHashMap<>();
-    private static final Set<String> LOADING = ConcurrentHashMap.newKeySet();
     /**
      * One lane per service, two threads each: FrankerFaceZ's API hanging until the read timeout (as in its 522
      * outages) used to hold the shared pool's threads while 7TV's and BetterTTV's channel lists waited behind it.
@@ -114,6 +115,16 @@ public final class TwitchEmotes {
     private static final Map<String, Float> RATIOS = Collections.synchronizedMap(new LinkedHashMap<String, Float>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Float> eldest) { return size() > 8192; }
     });
+    /** tag + provider emote ID of the overlay (zero-width) emotes, which go over the emote before them. */
+    private static final Map<String, Boolean> OVERLAYS = Collections.synchronizedMap(new LinkedHashMap<String, Boolean>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) { return size() > 8192; }
+    });
+    /** 7TV's zero-width flags: on a set's entry (how the channel uses the emote) and on the emote itself. */
+    private static final long SEVENTV_ENTRY_ZERO_WIDTH = 1;
+    private static final long SEVENTV_EMOTE_ZERO_WIDTH = 1 << 8;
+    /** BetterTTV's global overlay emotes, by code: its API doesn't mark them. */
+    private static final Set<String> BTTV_OVERLAYS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "SoSnowy", "IceCold", "SantaHat", "TopHat", "ReinDeer", "CandyCane", "cvMask", "cvHazmat"));
     /** Exact image URL (for instance a generated badge's data URI) -> width / height. */
     private static final ConcurrentHashMap<String, Float> URL_RATIOS = new ConcurrentHashMap<>();
     /** Bumped whenever a list changes, so cached views are rebuilt. */
@@ -712,6 +723,30 @@ public final class TwitchEmotes {
         }
     }
 
+    /**
+     * The React Native poll for a room still on screen: a list that failed is tried again once its retry time has
+     * passed. In a quiet or offline chat no new row mounts, so nothing else would ask for it.
+     */
+    static void retryRn(String channel, java.util.function.BooleanSupplier wanted) {
+        long now = SystemClock.elapsedRealtime();
+        int mask = enabledMask();
+        for (int provider = 0; provider < KEYS.length; provider++) {
+            if ((mask & (1 << provider)) == 0) continue;
+            for (String scope : new String[]{channel, GLOBAL}) {
+                Entry entry = SETS.get(key(provider, scope));
+                if (entry != null && entry.failures > 0 && entry.due(now, false)) ensure(provider, scope, wanted);
+            }
+        }
+    }
+
+    /** Whether [code] is an emote of a provider that is on, in any channel opened since the start. */
+    static boolean knows(String code) {
+        for (Resolved resolved : RESOLVED.values()) {
+            if (resolved.byCode.containsKey(code)) return true;
+        }
+        return false;
+    }
+
     private static Resolved cached(String channel, int mask) {
         int generation = GENERATION.get();
         Resolved resolved = RESOLVED.get(channel);
@@ -770,12 +805,12 @@ public final class TwitchEmotes {
             demand = RN_REQUESTS.get(key);
             if (demand != null) { demand.add(wanted); return; }
             demand = new TwitchThirdParty.Demand(); demand.add(wanted);
-            RN_REQUESTS.put(key,demand); LOADING.add(key);
+            RN_REQUESTS.put(key,demand);
         }
         TwitchThirdParty.Demand pending = demand;
         TwitchThirdParty.run(LANES[provider], key, () -> Settings.isEnabled(KEYS[provider]) && pending.getAsBoolean(),
             () -> load(provider, scope, key), () -> {
-                synchronized (RN_REQUESTS) { RN_REQUESTS.remove(key); LOADING.remove(key); }
+                synchronized (RN_REQUESTS) { RN_REQUESTS.remove(key); }
             });
     }
 
@@ -825,8 +860,9 @@ public final class TwitchEmotes {
             if (oldest == null) break;
             SETS.remove(oldest);
         }
-        SETS.put(key, new Entry(emotes, now + ttl, failures, failures > 0 ? now : 0));
-        GENERATION.incrementAndGet();
+        Entry old = SETS.put(key, new Entry(emotes, now + ttl, failures, failures > 0 ? now : 0));
+        // A list that failed again kept its emotes: nothing to rebuild.
+        if (old == null || old.emotes != emotes) GENERATION.incrementAndGet();
     }
 
     private static boolean isTwitchId(String id) {
@@ -919,8 +955,10 @@ public final class TwitchEmotes {
                 if (!TwitchThirdParty.beginObject(reader)) continue;
                 String id = null;
                 String code = null;
-                // data.animated and the first file's size, as { animated, ratio }, and data.owner's name.
-                float[] data = {0, 0};
+                // data.animated, the first file's size and data.flags' zero-width bit, as { animated, ratio,
+                // overlay }, and data.owner's name.
+                float[] data = {0, 0, 0};
+                boolean overlay = false;
                 String[] owner = {null};
                 while (reader.hasNext()) {
                     switch (reader.nextName()) {
@@ -929,6 +967,9 @@ public final class TwitchEmotes {
                             break;
                         case "name":
                             code = TwitchThirdParty.string(reader);
+                            break;
+                        case "flags":
+                            overlay = (TwitchThirdParty.number(reader, 0) & SEVENTV_ENTRY_ZERO_WIDTH) != 0;
                             break;
                         case "data":
                             parse7tvData(reader, data, owner);
@@ -939,6 +980,7 @@ public final class TwitchEmotes {
                 }
                 reader.endObject();
                 add(out, SEVENTV, id, code, data[0] != 0, data[1], owner[0]);
+                if (id != null && (overlay || data[2] != 0)) OVERLAYS.put(TAGS[SEVENTV] + id, true);
             }
             reader.endArray();
         }
@@ -955,6 +997,8 @@ public final class TwitchEmotes {
             String name = reader.nextName();
             if ("animated".equals(name)) {
                 data[0] = TwitchThirdParty.bool(reader) ? 1 : 0;
+            } else if ("flags".equals(name)) {
+                data[2] = (TwitchThirdParty.number(reader, 0) & SEVENTV_EMOTE_ZERO_WIDTH) != 0 ? 1 : 0;
             } else if ("owner".equals(name)) {
                 owner[0] = displayName(reader, "display_name");
             } else if ("host".equals(name)) {
@@ -1011,6 +1055,9 @@ public final class TwitchEmotes {
     static Emote[] parseBttvList(JsonReader reader) throws IOException {
         List<Emote> out = new ArrayList<>();
         parseBttvEmotes(reader, out, TAGS[BTTV]);
+        for (Emote emote : out) {
+            if (BTTV_OVERLAYS.contains(emote.code)) OVERLAYS.put(TAGS[BTTV] + emote.id.substring(7), true);
+        }
         return out.toArray(NONE);
     }
 
@@ -1199,27 +1246,10 @@ public final class TwitchEmotes {
      * other URL. The channel whose chat connected last is preferred, then any channel, then the global list.
      */
     static String[] describe(String url) {
-        if (url == null) return null;
-        int provider;
-        String cdn;
-        if (url.startsWith(CDN_7TV)) {
-            provider = SEVENTV;
-            cdn = CDN_7TV;
-        } else if (url.startsWith(CDN_BTTV)) {
-            provider = BTTV;
-            cdn = CDN_BTTV;
-        } else if (url.startsWith(CDN_FFZ)) {
-            provider = FFZ;
-            cdn = CDN_FFZ;
-        } else if (url.startsWith(CDN_FFZ_MIRROR)) {
-            provider = FFZ;
-            cdn = CDN_FFZ_MIRROR;
-        } else {
-            return null;
-        }
-        int end = url.indexOf('/', cdn.length());
-        if (end <= cdn.length()) return null;
-        String suffix = "_" + url.substring(cdn.length(), end);
+        String tagged = taggedId(url);
+        if (tagged == null) return null;
+        int provider = String.valueOf(TAGS).indexOf(tagged.charAt(0));
+        String suffix = "_" + tagged.substring(1);
         Object current = chatChannel;
         String preferred = current == null ? null : key(provider, String.valueOf(current));
         String[] found = null;
@@ -1246,27 +1276,10 @@ public final class TwitchEmotes {
      * list is asked because it knows whether the emote is animated, which a still image's URL doesn't say.
      */
     static String idOf(String url) {
-        if (url == null) return null;
-        int provider;
-        String cdn;
-        if (url.startsWith(CDN_7TV)) {
-            provider = SEVENTV;
-            cdn = CDN_7TV;
-        } else if (url.startsWith(CDN_BTTV)) {
-            provider = BTTV;
-            cdn = CDN_BTTV;
-        } else if (url.startsWith(CDN_FFZ)) {
-            provider = FFZ;
-            cdn = CDN_FFZ;
-        } else if (url.startsWith(CDN_FFZ_MIRROR)) {
-            provider = FFZ;
-            cdn = CDN_FFZ_MIRROR;
-        } else {
-            return null;
-        }
-        int end = url.indexOf('/', cdn.length());
-        if (end <= cdn.length()) return null;
-        String suffix = "_" + url.substring(cdn.length(), end);
+        String tagged = taggedId(url);
+        if (tagged == null) return null;
+        int provider = String.valueOf(TAGS).indexOf(tagged.charAt(0));
+        String suffix = "_" + tagged.substring(1);
         for (Map.Entry<String, Entry> entry : SETS.entrySet()) {
             if (entry.getKey().charAt(0) != TAGS[provider]) continue;
             for (Emote emote : entry.getValue().emotes) {
@@ -1310,28 +1323,36 @@ public final class TwitchEmotes {
 
     /** width / height of a third-party emote image URL that isn't square, else null. */
     static Float ratio(String url) {
+        return url.startsWith("data:") ? URL_RATIOS.get(url) : RATIOS.get(taggedId(url));
+    }
+
+    /** The service's tag and its own ID of the emote whose image URL (as {@link #cdnUrl} made it) this is, or null. */
+    private static String taggedId(String url) {
+        if (url == null) return null;
+        for (int i = 0; i < CDNS.length; i++) {
+            if (!url.startsWith(CDNS[i])) continue;
+            int start = CDNS[i].length(), end = url.indexOf('/', start);
+            // BetterTTV's copy has FrankerFaceZ's emotes, under the same IDs.
+            return end <= start ? null : TAGS[Math.min(i, FFZ)] + url.substring(start, end);
+        }
+        return null;
+    }
+
+    /** Whether a third-party emote image URL (as {@link #url} made it) is an overlay emote's. */
+    static boolean isOverlay(String url) {
         char tag;
         int start;
-        if (url.startsWith("data:")) {
-            return URL_RATIOS.get(url);
-        } else if (url.startsWith(CDN_7TV)) {
-            tag = '7';
+        if (url.startsWith(CDN_7TV)) {
+            tag = TAGS[SEVENTV];
             start = CDN_7TV.length();
         } else if (url.startsWith(CDN_BTTV)) {
-            tag = 'b';
+            tag = TAGS[BTTV];
             start = CDN_BTTV.length();
-        } else if (url.startsWith(CDN_FFZ)) {
-            tag = 'f';
-            start = CDN_FFZ.length();
-        } else if (url.startsWith(CDN_FFZ_MIRROR)) {
-            // The same emote IDs: a width FrankerFaceZ's own list gave still applies.
-            tag = 'f';
-            start = CDN_FFZ_MIRROR.length();
         } else {
-            return null;
+            return false;
         }
         int end = url.indexOf('/', start);
-        return end < 0 ? null : RATIOS.get(tag + url.substring(start, end));
+        return end > start && OVERLAYS.containsKey(tag + url.substring(start, end));
     }
 
     /** Marks a chat image Lurk generated as wide, so chat sizes it by height (see {@link #sizeEmote}). */

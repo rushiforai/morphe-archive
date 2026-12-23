@@ -1,7 +1,10 @@
 // 활동 > 실행 기록: what the injector did in this chat, newest first, and what its API calls cost.
-import { clearContradictions, type Contradiction, contradictions } from '../../lore/merge.ts';
-import { breakdownCosts, type CostRow } from '../../providers/cost.ts';
-import { chatKeyOf, type ExtLogItem, type InjLogItem, type RefLogItem } from '../../types.ts';
+import { clearContradictions, contradictions } from '../../lore/merge.ts';
+import type { Contradiction } from '../../lore/merge.ts';
+import { breakdownCosts } from '../../providers/cost.ts';
+import type { CostRow } from '../../providers/cost.ts';
+import { chatKeyOf } from '../../types.ts';
+import type { ExtLogItem, InjLogItem, RefLogItem } from '../../types.ts';
 import { crack } from '../../../../lib/crack.ts';
 import { ButtonRow, LinkRow, Note, Section } from '../../../../lib/kit.tsx';
 import { Fragment, h, native, useState } from '../../../../lib/react.ts';
@@ -9,7 +12,7 @@ import { isRecord } from '../../../../lib/util.ts';
 import type { Screen, Ui } from '../ui.ts';
 
 /** One injection, as lines: when, how much of the input limit it used, and what went in. */
-export function injectionLines(item: InjLogItem): string[] {
+function injectionLines(item: InjLogItem): Array<string> {
   const lines = [`${item.turn}턴 (${item.time})`];
   if (item.totalChars && item.maxChars) {
     const percent = Math.round((item.totalChars / item.maxChars) * 100);
@@ -21,11 +24,13 @@ export function injectionLines(item: InjLogItem): string[] {
     item.count > 0 ? `${item.count}개: ${item.matched.join(', ')}` : item.note || '매치없음',
   );
   const timing = timingLine(item.timings);
-  if (timing) lines.push(timing);
+  if (timing) {
+    lines.push(timing);
+  }
   return lines;
 }
 
-const STEP_NAMES: [string, string][] = [
+const STEP_NAMES: Array<[string, string]> = [
   ['history', '대화'],
   ['embedding', '임베딩'],
   ['judge', '장면 판단'],
@@ -34,45 +39,56 @@ const STEP_NAMES: [string, string][] = [
 
 /** How long the send waited, in all and for each step that ran: `0.42초 · 대화 0.01초(캐시) · 임베딩 0.38초`. */
 function timingLine(timings: unknown): string {
-  if (!isRecord(timings) || typeof timings.total !== 'number') return '';
+  if (!isRecord(timings) || typeof timings.total !== 'number') {
+    return '';
+  }
   const seconds = (ms: number) => `${(ms / 1000).toFixed(2)}초`;
   const steps = STEP_NAMES.flatMap(([key, name]) => {
     const ms = timings[key];
-    if (typeof ms !== 'number') return [];
+    if (typeof ms !== 'number') {
+      return [];
+    }
     return [`${name} ${seconds(ms)}${key === 'history' && timings.historyCached ? '(캐시)' : ''}`];
   });
   return [seconds(timings.total), ...steps].join(' · ');
 }
 
-export function extractionLine(item: ExtLogItem): string {
+function extractionLine(item: ExtLogItem): string {
   return `[${item.time}] ${item.isManual ? '수동' : '자동'} - ${item.status} (${item.count || 0}개)${item.error ? ` · ${item.error}` : ''}`;
 }
 
 const MAX_SHOWN_CORRECTION = 300;
 
 /** One checked reply, as lines: when and how it ended, why, the corrected reply, and the call. */
-export function refinementLines(item: RefLogItem): string[] {
+function refinementLines(item: RefLogItem): Array<string> {
   const lines = [`[${item.time}] ${item.isPass ? '통과' : item.isError ? '에러' : '교정됨'}`];
-  if (item.isError && item.result) lines.push(item.result);
-  if (item.reason) lines.push(item.reason);
-  if (item.refined)
+  if (item.isError && item.result) {
+    lines.push(item.result);
+  }
+  if (item.reason) {
+    lines.push(item.reason);
+  }
+  if (item.refined) {
     lines.push(
       item.refined.length > MAX_SHOWN_CORRECTION
         ? `${item.refined.slice(0, MAX_SHOWN_CORRECTION)}…`
         : item.refined,
     );
+  }
   const call = [item.model, item.elapsedMs ? `${(item.elapsedMs / 1000).toFixed(2)}s` : '']
     .filter(Boolean)
     .join(' · ');
-  if (call) lines.push(call);
+  if (call) {
+    lines.push(call);
+  }
   return lines;
 }
 
 function LogSection<Item>(props: {
   ui: Ui;
   title: string;
-  items: Item[];
-  lines(item: Item): string[];
+  items: Array<Item>;
+  lines(item: Item): Array<string>;
   failed?(item: Item): boolean;
   clearQuestion?: string;
   onClear(): void;
@@ -107,8 +123,9 @@ function LogSection<Item>(props: {
             size="small"
             label="초기화"
             onPress={async () => {
-              if (!(await ui.confirm(props.clearQuestion || `${props.title} 로그 삭제?`, '삭제')))
+              if (!(await ui.confirm(props.clearQuestion || `${props.title} 로그 삭제?`, '삭제'))) {
                 return;
+              }
               props.onClear();
               ui.refresh();
             }}
@@ -120,7 +137,7 @@ function LogSection<Item>(props: {
 }
 
 /** One contradiction, as lines: the entry, how its status changed, and when. */
-export function contradictionLines(item: Contradiction): string[] {
+function contradictionLines(item: Contradiction): Array<string> {
   return [
     item.name,
     `"${item.oldStatus}" → "${item.newStatus}"`,
@@ -128,7 +145,7 @@ export function contradictionLines(item: Contradiction): string[] {
   ];
 }
 
-const PERIODS: [label: string, ms: number | null][] = [
+const PERIODS: Array<[label: string, ms: number | null]> = [
   ['24h', 864e5],
   ['7d', 6048e5],
   ['30d', 2592e6],
@@ -141,6 +158,7 @@ const FEATURE_LABELS: Partial<Record<string, string>> = {
   batchExtractRetry: '실패 구간 재시도',
   temporalExtract: '장면 기억',
   urlImport: 'URL 가져오기',
+  wikiImport: '위키 가져오기',
   textImport: '텍스트 변환',
   refine: '교정',
   refineDecision: '교정 판단',
@@ -158,11 +176,13 @@ const tokens = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(
 
 /** A row's dollars: a dash when no call's cost is known, and marks for calls left out or estimated. */
 function usdCell(row: CostRow): string {
-  if (row.unknown === row.calls) return '—';
+  if (row.unknown === row.calls) {
+    return '—';
+  }
   return `${usd(row.usd)}${row.unknown ? ` (+${row.unknown} 제외)` : ''}${row.estimated ? ' ~' : ''}`;
 }
 
-const COLUMNS: [label: string, cell: (row: CostRow) => string][] = [
+const COLUMNS: Array<[label: string, cell: (row: CostRow) => string]> = [
   ['호출', (row) => String(row.calls)],
   ['입력', (row) => tokens(row.inTok)],
   ['출력', (row) => tokens(row.outTok)],
@@ -176,12 +196,12 @@ const COLUMNS: [label: string, cell: (row: CostRow) => string][] = [
 function CostTable(props: {
   title: string;
   keyLabel: string;
-  rows: CostRow[];
+  rows: Array<CostRow>;
   label(key: string): string;
 }) {
   const { Typo, View } = crack();
   const { ScrollView } = native();
-  const column = (header: string, cells: string[], right: boolean, index: number) => (
+  const column = (header: string, cells: Array<string>, right: boolean, index: number) => (
     <View key={index} gap={4} items={right ? 'end' : 'start'}>
       <Typo size="xs" fontColor="mutedForeground" numberOfLines={1}>
         {header}
@@ -244,8 +264,12 @@ function Costs(props: { ui: Ui }) {
         }
       : { usd: shown.usd, calls: shown.calls, unknown: shown.unknown, estimated: shown.estimated };
   const parts = [`${total.calls}회`];
-  if (total.unknown) parts.push(`비용 미상 ${total.unknown}회 제외`);
-  if (total.estimated) parts.push(`추정 ${total.estimated}회`);
+  if (total.unknown) {
+    parts.push(`비용 미상 ${total.unknown}회 제외`);
+  }
+  if (total.estimated) {
+    parts.push(`추정 ${total.estimated}회`);
+  }
   const packs = app.store.settings.config.urlAutoExtPacks;
   const chatLabel = (key: string) =>
     (key === 'global' ? '공통' : packs[key]) || (key.startsWith('chat:') ? key.slice(5, 13) : key);
@@ -273,8 +297,9 @@ function Costs(props: { ui: Ui }) {
                   '전체 API 비용 기록(최근 호출 기록 + 전체 기간 누적)을 삭제할까요?',
                   '삭제',
                 ))
-              )
+              ) {
                 return;
+              }
               app.costs.clear();
               ui.refresh();
             }}

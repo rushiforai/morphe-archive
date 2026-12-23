@@ -207,6 +207,59 @@ public final class ZVaultBridge {
     }
 
     /**
+     * Up to {@code limit} messages of {@code owner}, all types, skipping the {@code offset} newest
+     * ({@code u17.S}). Empty past the oldest one, or when the database is not open.
+     */
+    public static java.util.List<?> newestMessages(String owner, int offset, int limit) {
+        return null;
+    }
+
+    /** Zalo's database row ({@code w84}) for a message of the account {@code uid} ({@code nuy.a}). */
+    public static Object messageRow(Object message, String uid) {
+        return null;
+    }
+
+    /** The row as Zalo stores it, FlatBuffers ({@code w84.c()}). */
+    public static byte[] rowBytes(Object row) {
+        return null;
+    }
+
+    /** The message ({@code h04}) in {@link #rowBytes} output; {@code row} is little-endian and starts at 0. */
+    public static Object parseRow(int root, java.nio.ByteBuffer row) {
+        return null;
+    }
+
+    /**
+     * Inserts messages of one conversation the way Zalo's own restore does ({@code u17.P} with {@code qo}): no
+     * notification, and a message that is already there is left alone. Returns the inserted ones,
+     * so none when the database is not open.
+     */
+    public static java.util.List<?> insertRestored(java.util.List<?> messages) {
+        return null;
+    }
+
+    /**
+     * As Zalo does after its own restore: gives each conversation its last message ({@code k6q.a}), adding missing
+     * conversations, drops loaded chats and rebuilds the list. Reads the chat database; not on the main thread.
+     */
+    public static void refreshChats() {
+    }
+
+    /** Self-destruct time of a row; 0 for ordinary messages. */
+    public static long rowTtl(Object row) {
+        return 0;
+    }
+
+    /** Zalo's delivery status of a row. */
+    public static int rowStatus(Object row) {
+        return 0;
+    }
+
+    /** Zeroes the row's sent/received and read marks. */
+    public static void clearRowState(Object row) {
+    }
+
+    /**
      * Messages of {@code owner} ({@code <uid>} or {@code group_<id>}, never null) of the given types
      * with a database timestamp (millis) above {@code sinceTs}, oldest rowid first, {@code limit} rows
      * from row {@code offset} ({@code u17.C}). Empty when nothing matches or the database is not open.

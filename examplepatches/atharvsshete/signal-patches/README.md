@@ -43,11 +43,11 @@ Click the button below, or manually add this repository URL as a patch source in
 ## 🩹 Patches List
 
 <!-- PATCHES_START -->
-> **[v1.0.3](https://github.com/atharvsshete/lumen/releases/tag/v1.0.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.0.4](https://github.com/atharvsshete/lumen/releases/tag/v1.0.4)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Signal**](PATCHES.md#signal-orgthoughtcrimesecuresms) | 1 | `8.38.5` | [`org.thoughtcrime.securesms`](https://play.google.com/store/apps/details?id=org.thoughtcrime.securesms) |
+| 1 | [**Signal**](PATCHES.md#signal-orgthoughtcrimesecuresms) | 1 | `8.39.5` | [`org.thoughtcrime.securesms`](https://play.google.com/store/apps/details?id=org.thoughtcrime.securesms) |
 <!-- PATCHES_END -->
 
 ## 🛠️ Build the patch bundle locally
@@ -63,7 +63,15 @@ version=1.0.0
 The Android bundle is written to `patches/build/libs/patches-<version>.mpp`.
 You can import it directly in Morphe Manager under **Sources → + → Local**.
 
-## 📦 Publish a GitHub release manually
+## 📦 Publish a GitHub release
+
+The **Update Signal patch bundle** workflow checks Signal Android's latest stable
+release daily at 08:47 IST. When the target advances, it builds a new Lumen patch
+release, publishes it on GitHub, and updates the Morphe Manager bundle link and
+patch list. Previous bundles remain available in GitHub Releases. Use **Run
+workflow** on the Actions tab to check immediately.
+
+### Manual release
 
 Build from the clean `main` commit you intend to tag. Set `version` to a new
 release version, run the build above, and authenticate the GitHub CLI with

@@ -116,9 +116,8 @@ public class EditorCasesTest {
         assertEquals(13, cases.size());
         for (Object o : cases) {
             Map<String, Object> c = (Map<String, Object>) o;
-            int engine = ((Number) c.get("engine")).intValue();
             Planner.Settings s = new Planner.Settings();
-            s.version = engine;
+            s.version = 3;
             Analysis from = steady("a", (Map<String, Object>) c.get("out")), to = steady("b", (Map<String, Object>) c.get("in"));
             double pos = ((Number) c.get("pos")).doubleValue();
             // an override with a speed is planned with it (spotify-mixes.md rule 10, editor-cases notes)
@@ -133,7 +132,7 @@ public class EditorCasesTest {
             got.put("mixOutTrackTime", p.mixOutTrackTime);
             got.put("mixInTrackTime", p.mixInTrackTime);
             got.put("glide", p.glide != null);
-            got.put("kickLock", engine == 3 && Planner.kickLockAllowed(p));
+            got.put("kickLock", Planner.kickLockAllowed(p));
             got.put("warnings", p.warnings != null ? new ArrayList<Object>(p.warnings) : new ArrayList<>());
             if (speeds) {
                 got.put("outRate", Math.round((p.outRate > 0 ? p.outRate : 1) * 1e6) / 1e6);
@@ -221,7 +220,7 @@ public class EditorCasesTest {
                 }
                 case "plan": {
                     Planner.Settings s = new Planner.Settings();
-                    s.version = 2; // editor_cases.mjs load(null): the extension's default engine
+                    s.version = 3;
                     Analysis from = steady("a", (Map<String, Object>) c.get("out")), to = steady("b", (Map<String, Object>) c.get("in"));
                     double pos = num(c.get("pos"));
                     Planner.Plan p = Planner.plan(s, "a", "b", from, to, from.durationSec, pos, pos + 4.5, null, MixOverride.fromJson(c.get("override")));
@@ -360,7 +359,6 @@ public class EditorCasesTest {
         o.out = new MixOverride.Position(80, 2, 37, 192.4567);
         o.in = new MixOverride.Position(-1, 0, 0, -0.75);
         o.lock = true;
-        o.engine = 3;
         o.savedAt = 1763400000000L;
         String text = Json.write(MixOverride.normalize(o).toJson());
         MixOverride back = MixOverride.fromJson(Json.parse(text));

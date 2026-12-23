@@ -1,8 +1,10 @@
 // The runs in which a model called tools, as the settings screens show them: a row for each run the
 // plugin keeps in memory, and a run as a timeline of what the model said and did.
-import { crack, crackIcon, type Color, type IconPaths } from '../../lib/crack.ts';
+import { crack, crackIcon } from '../../lib/crack.ts';
+import type { Color, IconPaths } from '../../lib/crack.ts';
 import { ButtonRow, Note, Spinner } from '../../lib/kit.tsx';
-import { Fragment, h, type Node, useState } from '../../lib/react.ts';
+import { Fragment, h, useState } from '../../lib/react.ts';
+import type { Node } from '../../lib/react.ts';
 import type { AgentTranscript } from './agent.ts';
 import type { RegisteredFeature } from './features.ts';
 import {
@@ -12,12 +14,11 @@ import {
   runDay,
   runHeadline,
   runStatus,
-  type RunStep,
   runSteps,
-  type RunStatus,
   runTime,
   valueLine,
 } from './summary.ts';
+import type { RunStep, RunStatus } from './summary.ts';
 
 /** How much of a long text shows before the user asks for all of it, in UTF-16 units. */
 const SHOWN = 600;
@@ -141,17 +142,20 @@ function RunRow(props: { run: AgentTranscript; name: string; onPress: () => void
 
 /** The runs by day, newest first, each opening its timeline. */
 export function RunsContent(props: {
-  runs: readonly AgentTranscript[];
-  features: readonly RegisteredFeature[];
+  runs: ReadonlyArray<AgentTranscript>;
+  features: ReadonlyArray<RegisteredFeature>;
   open: (id: number) => void;
 }) {
   const { Typo, View } = crack();
-  const days: { day: string; runs: AgentTranscript[] }[] = [];
+  const days: Array<{ day: string; runs: Array<AgentTranscript> }> = [];
   for (const run of [...props.runs].reverse()) {
     const day = runDay(run);
     const last = days[days.length - 1] as (typeof days)[number] | undefined;
-    if (last?.day === day) last.runs.push(run);
-    else days.push({ day, runs: [run] });
+    if (last?.day === day) {
+      last.runs.push(run);
+    } else {
+      days.push({ day, runs: [run] });
+    }
   }
   return (
     <Fragment>
@@ -373,20 +377,23 @@ function Step(props: { step: Shown; last: boolean; open: boolean; toggle: () => 
 export function RunContent(props: {
   run: AgentTranscript;
   connection: string;
-  features: readonly RegisteredFeature[];
+  features: ReadonlyArray<RegisteredFeature>;
 }) {
   const { run } = props;
   const { Button, Divider, Typo, View } = crack();
-  const [, setAsked] = useState(0);
-  const [opened, setOpened] = useState<readonly number[]>([]);
+  const [opened, setOpened] = useState<ReadonlyArray<number>>([]);
   const status = runStatus(run);
-  const steps: Shown[] = [
+  const steps: Array<Shown> = [
     ...(run.instructions ? [asked('지시문', run.instructions)] : []),
     asked('프롬프트', run.prompt),
     ...runSteps(run.entries).map((step) => shownStep(step, run)),
   ];
-  if (status === 'failed') steps.push({ title: '여기서 실패', color: 'destructive', status });
-  if (status === 'cancelled') steps.push({ title: '여기서 취소됨', status });
+  if (status === 'failed') {
+    steps.push({ title: '여기서 실패', color: 'destructive', status });
+  }
+  if (status === 'cancelled') {
+    steps.push({ title: '여기서 취소됨', status });
+  }
   const foldable = steps.flatMap((step, index) => (step.body ? [index] : []));
   const allOpen = foldable.every((index) => opened.includes(index));
   return (
@@ -411,16 +418,6 @@ export function RunContent(props: {
           <Typo size="sm" fontColor="destructive">
             {run.error.message}
           </Typo>
-        ) : null}
-        {status === 'running' ? (
-          <ButtonRow>
-            <Button
-              label="새로고침"
-              variant="outline"
-              size="small"
-              onPress={() => setAsked((count) => count + 1)}
-            />
-          </ButtonRow>
         ) : null}
       </View>
       <Divider />

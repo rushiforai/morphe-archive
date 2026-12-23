@@ -543,10 +543,6 @@ public final class FeatureGateDetailFragment extends Fragment {
         return objectEditors.size();
     }
 
-    boolean customValueDialogShowingForTests() {
-        return customValueDialog != null && customValueDialog.isShowing();
-    }
-
     /**
      * Watches every field editor, so the page knows when something is waiting to be saved.
      *

@@ -7,20 +7,29 @@ const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 /** The vector at unit length, or null when it has no direction. */
 export function unit(values: ArrayLike<number>): Float32Array | null {
   let sum = 0;
-  for (let i = 0; i < values.length; i++) sum += values[i] * values[i];
+  for (let i = 0; i < values.length; i++) {
+    sum += values[i] * values[i];
+  }
   const length = Math.sqrt(sum);
-  if (!Number.isFinite(length) || length === 0) return null;
+  if (!Number.isFinite(length) || length === 0) {
+    return null;
+  }
   const out = new Float32Array(values.length);
-  for (let i = 0; i < values.length; i++) out[i] = values[i] / length;
+  for (let i = 0; i < values.length; i++) {
+    out[i] = values[i] / length;
+  }
   return out;
 }
 
 export function pack(vector: ArrayLike<number>): string {
   let most = 0;
-  for (let i = 0; i < vector.length; i++) most = Math.max(most, Math.abs(vector[i]));
-  const bytes: number[] = [];
-  for (let i = 0; i < vector.length; i++)
+  for (let i = 0; i < vector.length; i++) {
+    most = Math.max(most, Math.abs(vector[i]));
+  }
+  const bytes: Array<number> = [];
+  for (let i = 0; i < vector.length; i++) {
     bytes.push(Math.round((vector[i] / (most || 1)) * 127) & 255);
+  }
   let text = '';
   for (let i = 0; i < bytes.length; i += 3) {
     const group = (bytes[i] << 16) | ((bytes[i + 1] || 0) << 8) | (bytes[i + 2] || 0);
@@ -36,12 +45,14 @@ export function pack(vector: ArrayLike<number>): string {
 /** Null for text that is no stored vector. */
 export function unpack(text: string): Float32Array | null {
   const clean = text.replace(/=+$/, '');
-  const values: number[] = [];
+  const values: Array<number> = [];
   for (let i = 0; i < clean.length; i += 4) {
     const digits = [0, 1, 2, 3].map((at) =>
       i + at < clean.length ? ALPHABET.indexOf(clean[i + at]) : 0,
     );
-    if (digits.some((digit) => digit < 0)) return null;
+    if (digits.some((digit) => digit < 0)) {
+      return null;
+    }
     const group = (digits[0] << 18) | (digits[1] << 12) | (digits[2] << 6) | digits[3];
     const count = Math.min(3, Math.floor(((clean.length - i) * 3) / 4));
     for (let at = 0; at < count; at++) {
@@ -54,7 +65,9 @@ export function unpack(text: string): Float32Array | null {
 
 export function dot(a: Float32Array, b: Float32Array): number {
   let sum = 0;
-  for (let i = 0; i < a.length; i++) sum += a[i] * b[i];
+  for (let i = 0; i < a.length; i++) {
+    sum += a[i] * b[i];
+  }
   return sum;
 }
 

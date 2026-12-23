@@ -1,0 +1,75 @@
+{
+  "name": "Audible",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/audible",
+  "docs": "docs/audible/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Privacy"
+    ],
+    "intro": {
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.audible.application",
+  "package": "com.audible.application",
+  "summary": "Turn off crash reports and remove the advertising ID.",
+  "owners": [
+    "Audible"
+  ],
+  "apk": {
+    "release": "audible",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "audible.apks"
+  },
+  "android": {
+    "note": "Audible 26.49.03 needs Android 9 (minSdk 28). The tested file has x86_64 code.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Marketplace|Sign in with your Amazon"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py audible \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "26.49.03",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "57901d5c9f6744f28636f98f68ae5a3248571c0ef610470c09b08b34b6b3a80f",
+    "signer": "Audible",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try the library and playing a book on a phone: the emulator test only starts the app."
+  }
+}

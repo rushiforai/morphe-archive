@@ -35,13 +35,12 @@
     in front. Signed out (a "Start Messaging" button), nothing past sign-in can be opened, so the
     links are left out and the receipt says "account": "signed out". The Hush settings open
     through APPLICATION_PREFERENCES, the intent Android's App info page sends, and work either
-    way. Each section of the home list opens in place: a fresh uiautomator dump, the heading
-    whose text is exactly the section's name, a tap on its centre, and the section counts when
-    rows that aren't another heading show right under it and a second tap closes it again. A
-    page of its own (Changed switches) is opened from its row the same way and counts when its
-    title shows and the home list's markers are gone. Taps only ever land on Hush settings rows
-    read from a dump taken after the last swipe or Back, never on a chat, a contact or anything
-    else of Telegram's.
+    way. Each category on the home list opens a page of its own, and so does Changed switches:
+    a fresh uiautomator dump, the row whose text is exactly the page's name under the app's
+    name (a group's name that reads the same, Privacy, is passed over), a tap on its centre, and
+    the page counts when its name shows and the app's name is gone. Back has to bring the home
+    list again. Taps only ever land on Hush settings rows read from a dump taken after the last
+    swipe or Back, never on a chat, a contact or anything else of Telegram's.
 
     Device safety: the walk takes an exclusive whole-device lease in the shared pool
     (HUSHTELEGRAM_DEVICE_LEASE_DIRECTORY), checks it before every adb call and releases it when it's
@@ -69,7 +68,7 @@ param(
     [string[]]$Visit,
     # The Hush settings pages that open from a home list row, by the name each row shows in English.
     [string[]]$SettingsPages,
-    # The sections that open in place on the home list, by the name each heading shows.
+    # The categories that open a page from the home list, by the name each row shows.
     [string[]]$Sections,
     # Walk the app that's already installed instead of patching and installing a fresh one. Its
     # hash has to match the patch artifact record of an earlier walk's APK (-Artifact).
@@ -101,13 +100,13 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'walk-receipt.ps1')
 
 $WalkMainActivity = 'org.telegram.ui.LaunchActivity'
-# The settings home page, read by its search box hint and its title. A page hides both, so their
+# The settings home page, read by the app's name: the header's, or the bar's once the header has
+# scrolled away. A page names itself instead, and every page has the search box, so the name's
 # going away is how a page is told from the list.
-$WalkSearchHint = 'Search settings'
-$WalkSettingsHome = @($WalkSearchHint, 'HushTelegram')
-# The rows that close the home list after its sections. One of them, or another section's
-# heading, right under a heading means that section is closed.
-$WalkHomeTail = @('Changed switches', 'Report a problem', 'Support HushTelegram')
+$WalkAppName = 'HushTelegram'
+# The home list's group names. A group can share its name with a category (Privacy), and its
+# name sits right over its first category's row.
+$WalkGroups = @('Privacy', 'Content', 'Media and storage', 'Look', 'App')
 # Telegram's intro screen shows this button until someone signs in.
 $WalkSignedOutMarker = 'Start Messaging'
 
@@ -180,55 +179,44 @@ function Find-WalkRow {
 }
 
 function Test-WalkSettingsHome {
-    <# Whether the screen is the Hush settings home list: its search box or its title shows. #>
+    <# Whether the screen is the Hush settings home list: the app's name shows, once. #>
     param($Nodes, [string]$Package = 'org.telegram.messenger.web')
-    foreach ($marker in $WalkSettingsHome) {
-        if (Find-WalkRow $Nodes $marker $Package) { return $true }
-    }
-    return $false
+    return [bool](Find-WalkRow $Nodes $WalkAppName $Package)
 }
 
 function Test-WalkSettingsPage {
     <#
     .SYNOPSIS
-        Whether the screen is the settings page -Name: its title shows and the home list doesn't.
+        Whether the screen is the settings page -Name: its name shows (on the page's own top row,
+        and on its chip too) and the home list doesn't.
     #>
     param($Nodes, [string]$Name, [string]$Package = 'org.telegram.messenger.web')
-    if (-not (Find-WalkRow $Nodes $Name $Package)) { return $false }
+    if (@($Nodes | Where-Object { $_.Package -ceq $Package -and $_.Text -ceq $Name }).Count -eq 0) { return $false }
     if (Test-WalkSettingsHome $Nodes $Package) { return $false }
     return $true
 }
 
-function Find-WalkHeading {
+function Find-WalkLink {
     <#
     .SYNOPSIS
-        The heading of the home list section -Name: the topmost -Package node with exactly that
-        text below the search box. The toolbar's Pause button sits above the box, and a row in an
-        open section that shares its heading's name sits below the heading.
+        The home list row that opens the page -Name: the lowest -Package node with exactly that text
+        under the app's name, so the toolbar's Pause button beside the bar's name is never it. A
+        group's name that reads the same (Privacy) sits right over a row named in -Links, or at the
+        foot of the screen with its rows still below, and is passed over. $null when the home list
+        isn't showing or the row isn't on screen.
     #>
-    param($Nodes, [string]$Name, [string]$Package = 'org.telegram.messenger.web')
-    $box = Find-WalkRow $Nodes $WalkSearchHint $Package
-    if (-not $box) { return $null }
-    @($Nodes | Where-Object { $_.Package -ceq $Package -and $_.Text -ceq $Name -and $_.Top -ge $box.Bottom } |
-        Sort-Object Top) | Select-Object -First 1
-}
-
-function Get-WalkSectionState {
-    <#
-    .SYNOPSIS
-        'open' when a row that isn't a heading or a home tail row shows right under the heading of
-        -Name, 'closed' when one of those or nothing does, $null when the heading isn't on screen.
-        -Headings names every section heading.
-    #>
-    param($Nodes, [string]$Name, [string[]]$Headings, [string]$Package = 'org.telegram.messenger.web')
-    $heading = Find-WalkHeading $Nodes $Name $Package
-    if (-not $heading) { return $null }
-    $next = @($Nodes | Where-Object { $_.Package -ceq $Package -and $_.Top -ge $heading.Bottom } | Sort-Object Top) |
-        Select-Object -First 1
-    # A row named like its own section (the Pause switch under Pause) is that section's row.
-    if ($next -and $next.Text -ceq $Name) { return 'open' }
-    if (-not $next -or @($Headings) -ccontains $next.Text -or $WalkHomeTail -ccontains $next.Text) { return 'closed' }
-    return 'open'
+    param($Nodes, [string]$Name, [string[]]$Links, [string]$Package = 'org.telegram.messenger.web')
+    $app = Find-WalkRow $Nodes $WalkAppName $Package
+    if (-not $app) { return $null }
+    $below = @($Nodes | Where-Object { $_.Package -ceq $Package -and $_.Top -ge $app.Bottom } | Sort-Object Top)
+    $link = $null
+    for ($at = 0; $at -lt $below.Count; $at++) {
+        if ($below[$at].Text -cne $Name) { continue }
+        $next = if ($at + 1 -lt $below.Count) { $below[$at + 1] } else { $null }
+        if ($WalkGroups -ccontains $Name -and (-not $next -or @($Links) -ccontains $next.Text)) { continue }
+        $link = $below[$at]
+    }
+    return $link
 }
 
 function Find-WalkPermissionAsk {
@@ -553,19 +541,20 @@ function Invoke-WalkApp {
             if ($size -match '(\d+)x(\d+)\s*$') { return @([int]$Matches[1], [int]$Matches[2]) }
             return @(720, 1600)
         }
-        # Opens the settings row -Name from the list on screen and comes back to that list. Rows
+        # Opens the page -Name from its row on the home list and comes back to that list. Rows
         # lower down come into view one swipe at a time, each followed by a fresh dump; the list is
-        # the Hush settings, and nothing else is on screen to touch.
+        # the Hush settings, and nothing else is on screen to touch. -Links names every row that
+        # opens a page, so a group's name of the same text is told from its category's row.
         $walkPage = {
-            param([string]$Name, [scriptblock]$OnList, [int]$Width, [int]$Height, [string]$Prefix)
+            param([string]$Name, [string[]]$Links, [scriptblock]$OnList, [int]$Width, [int]$Height, [string]$Prefix)
             $nodes = & $readScreen
-            $row = Find-WalkRow $nodes $Name $Package
-            for ($swipe = 0; -not $row -and $swipe -lt 6; $swipe++) {
+            $row = Find-WalkLink $nodes $Name $Links $Package
+            for ($swipe = 0; -not $row -and $swipe -lt 8; $swipe++) {
                 [void](& $walkAdb @('shell', 'input', 'swipe', [string][int]($Width / 2), [string][int]($Height * 0.75),
                     [string][int]($Width / 2), [string][int]($Height * 0.35), '400'))
                 Start-Sleep -Milliseconds 900
                 $nodes = & $readScreen
-                $row = Find-WalkRow $nodes $Name $Package
+                $row = Find-WalkLink $nodes $Name $Links $Package
             }
             if (-not $row) {
                 $problems.Add("the settings page $Name isn't in its list")
@@ -601,49 +590,6 @@ function Invoke-WalkApp {
             }
             return $true
         }
-        # Opens the section -Name in place on the home list, checks its rows came up under its
-        # heading, and closes it again. The heading is found the way $walkPage finds a row, and
-        # every tap is read from a dump taken after the last swipe or tap.
-        $walkSection = {
-            param([string]$Name, [string[]]$Headings, [int]$Width, [int]$Height)
-            $nodes = & $readScreen
-            $heading = Find-WalkHeading $nodes $Name $Package
-            for ($swipe = 0; -not $heading -and $swipe -lt 6; $swipe++) {
-                [void](& $walkAdb @('shell', 'input', 'swipe', [string][int]($Width / 2), [string][int]($Height * 0.75),
-                    [string][int]($Width / 2), [string][int]($Height * 0.35), '400'))
-                Start-Sleep -Milliseconds 900
-                $nodes = & $readScreen
-                $heading = Find-WalkHeading $nodes $Name $Package
-            }
-            if (-not $heading) {
-                $problems.Add("the settings section $Name isn't in the home list")
-                Write-Host "[walk] no $Name heading in the settings list"
-                return $true
-            }
-            foreach ($want in @('open', 'closed')) {
-                [void](& $walkAdb @('shell', 'input', 'tap', [string]$heading.X, [string]$heading.Y))
-                Start-Sleep -Seconds 2
-                # Read again after an ask, never tapped again: a second tap would flip the section back.
-                $sectionRead = @{ Nodes = @(); State = $null }
-                $shown = & $openScreen {
-                    $sectionRead.Nodes = @(& $readScreen)
-                    $sectionRead.State = Get-WalkSectionState $sectionRead.Nodes $Name $Headings $Package
-                    $sectionRead.State -ceq $want -and (Test-WalkSettingsHome $sectionRead.Nodes $Package) -and (& $inFront)
-                }
-                $nodes = $sectionRead.Nodes
-                $state = $sectionRead.State
-                if (-not $shown.Opened) {
-                    $problems.Add("the settings section $Name would not $(if ($want -ceq 'open') { 'open' } else { 'close' })$($shown.Note)")
-                    Write-Host "[walk] the settings section $Name stayed $(if ($state) { $state } else { 'off screen' })"
-                    return (Test-WalkSettingsHome $nodes $Package)
-                }
-                $heading = Find-WalkHeading $nodes $Name $Package
-            }
-            $seen.Screens++; $seen.Scenarios.Add("section:$Name")
-            Write-Host "[walk] opened and closed the settings section $Name"
-            return $true
-        }
-
         [void](& $walkAdb @('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP'))
         $state = ((& $walkAdb @('get-state')).Output -join '').Trim()
         if ($state -cne 'device') { throw "$Serial is offline or unauthorized ($state)." }
@@ -726,17 +672,18 @@ function Invoke-WalkApp {
                 Write-Host '[walk] opened the Hush settings'
                 $width, $height = & $screenSize
                 $onHome = { param($nodes) Test-WalkSettingsHome $nodes $Package }
-                # Every section heading the scenarios name, walked or not, so a closed section is
-                # told apart by the heading under it.
-                $headings = @($walkScenarios | Where-Object Kind -CEQ 'section' | ForEach-Object Page) + @($Sections)
+                # Every row the scenarios name, walked or not, so a group's name of the same text is
+                # told apart from its category's row by the row under it.
+                $links = @($walkScenarios | Where-Object { $_.Kind -ceq 'section' -or $_.Kind -ceq 'settings' } |
+                    ForEach-Object Page) + @($Sections) + @($SettingsPages)
                 $listed = $true
                 foreach ($section in $Sections) {
-                    $listed = & $walkSection $section $headings $width $height
+                    $listed = & $walkPage $section $links $onHome $width $height 'section:'
                     if (-not $listed) { break }
                 }
                 if ($listed) {
                     foreach ($page in $SettingsPages) {
-                        if (-not (& $walkPage $page $onHome $width $height 'settings:')) { break }
+                        if (-not (& $walkPage $page $links $onHome $width $height 'settings:')) { break }
                     }
                 }
             }

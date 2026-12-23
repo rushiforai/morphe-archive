@@ -8,6 +8,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 
 import app.tikkamasalla.stremio.introskip.IntroSkipPrefs;
+import app.tikkamasalla.stremio.subs.SubOverlap;
 
 /**
  * Smoother playback for Stremio's own (Media3) player: frame-rate matching mode and a larger network buffer.
@@ -210,5 +211,34 @@ public final class PlayerTuning {
             Log.w(TAG, "stock buffer kept: " + t);
             return stock;
         }
+    }
+
+    // ---- subtitle overlap --------------------------------------------------------
+
+    /**
+     * Hook: the DefaultExtractorsFactory Stremio builds in ExoPlayer$Companion.createPlayer, right before it
+     * reaches DefaultMediaSourceFactory. Enables text track transcoding so embedded MKV ASS/SRT flow through
+     * the merging cue resolver (both overlapping lines reach the view). On a non-factory object,
+     * on a non-Exo build, or on any failure: the object passes through untouched. Newer Media3
+     * defaults this to true; calling the setter there is a harmless no-op.
+     */
+    public static Object transcoding(Object factory) {
+        try {
+            if (factory == null || !SubOverlap.exoEngine()) return factory;
+            if (!"androidx.media3.extractor.DefaultExtractorsFactory".equals(factory.getClass().getName())) {
+                return factory;
+            }
+            try {
+                factory.getClass().getMethod("experimentalSetTextTrackTranscodingEnabled", Boolean.TYPE)
+                        .invoke(factory, Boolean.TRUE);
+            } catch (NoSuchMethodException missing) {
+                factory.getClass().getMethod("setTextTrackTranscodingEnabled", Boolean.TYPE)
+                        .invoke(factory, Boolean.TRUE);
+            }
+            Log.i(TAG, "text track transcoding on");
+        } catch (Throwable t) {
+            Log.w(TAG, "transcoding kept stock: " + t);
+        }
+        return factory;
     }
 }

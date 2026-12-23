@@ -80,7 +80,7 @@ public enum SegmentCategory {
     /**
      * Categories currently enabled, formatted for an API call
      */
-    public static String sponsorBlockAPIFetchCategories = "[]";
+    public static volatile String sponsorBlockAPIFetchCategories = "[]";
 
     static {
         for (SegmentCategory value : categoriesWithoutUnsubmitted)

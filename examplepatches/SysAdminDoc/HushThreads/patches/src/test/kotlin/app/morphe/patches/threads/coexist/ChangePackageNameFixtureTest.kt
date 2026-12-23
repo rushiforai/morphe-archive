@@ -50,7 +50,7 @@ class ChangePackageNameFixtureTest {
             }
             assertTrue("${build.name} spells none of them out", literals > 0)
             val context = context(build)
-            assertEquals(build.name, literals, context.routeOwnAuthorities("test", THREADS_PACKAGE, AUTHORITIES))
+            assertEquals(build.name, literals, routeOwnAuthorities("test", THREADS_PACKAGE, AUTHORITIES))
             // Each literal is followed by one call now.
             val calls = ownSites(build).sumOf { type ->
                 context.mutableClassDefBy(type).methods.sumOf { method ->
@@ -63,22 +63,22 @@ class ChangePackageNameFixtureTest {
 
     /**
      * The check hands the name it was given to the extension. Yes answers yes; anything else carries
-     * on into Threads' own comparison, kept whole. On 459's ARMv7 builds the check asks Redex's
-     * table of outlined strings for the debug name, and a check whose index finds another string is
-     * refused. The other 459 builds load that name themselves.
+     * on into Threads' own comparison, kept whole. Every 460 build asks Redex's table of outlined
+     * strings for the debug name, 513008701 from a helper beside the check, and a check whose index
+     * finds another string is refused.
      */
     @Test
     fun `each declared build's copy passes Threads' own package check`() {
         for (build in Fixtures.declaredBuilds()) {
-            val (signature, outlined) = CHECKS.entries.single { build.name.contains("-${it.key}.") }.value
+            val (signature, asks, outlined) = CHECKS.entries.single { build.name.contains("-${it.key}.") }.value
             val checkClasses = checkClasses(build)
             val stock = checkClasses.flatMap { it.methods }.single { "${it.definingClass}->${it.name}" == signature }
             val stockCode = stock.implementation!!.instructions.map { it.opcode }.filter { it != Opcode.NOP }
             val strings = stock.implementation!!.instructions.mapNotNull { it.loadedString() }
             assertTrue(build.name, THREADS_PACKAGE in strings)
-            assertEquals(build.name, outlined == null, "$THREADS_PACKAGE.debug" in strings)
+            assertEquals(build.name, false, "$THREADS_PACKAGE.debug" in strings)
             val context = PatchContexts.of(ExtensionDex.classes() + checkClasses)
-            assertEquals(build.name, signature, context.countCopyAsThreads())
+            assertEquals(build.name, signature, countCopyAsThreads())
 
             val body = context.mutableClassDefBy(stock.definingClass).methods.single { it.name == stock.name && it.parameterTypes == stock.parameterTypes }
                 .implementation!!.instructions.toList()
@@ -90,19 +90,18 @@ class ChangePackageNameFixtureTest {
             assertEquals(build.name, 1, (body[3] as NarrowLiteralInstruction).narrowLiteral)
             assertEquals(build.name, stockCode, body.drop(5).map { it.opcode }.filter { it != Opcode.NOP })
 
-            if (outlined == null) continue
             val elsewhere = PatchContexts.of(ExtensionDex.classes() + checkClasses)
-            val check = elsewhere.mutableClassDefBy(stock.definingClass).methods.single { it.name == stock.name && it.parameterTypes == stock.parameterTypes }
+            val check = elsewhere.mutableClassDefBy(stock.definingClass).methods.single { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})" == asks }
             val index = check.implementation!!.instructions.indexOfFirst { it.opcode == Opcode.CONST_16 && (it as NarrowLiteralInstruction).narrowLiteral == outlined }
             check.replaceInstruction(index, "const/16 v${(check.implementation!!.instructions.elementAt(index) as OneRegisterInstruction).registerA}, ${outlined + 1}")
-            val refused = assertThrows(build.name, PatchException::class.java) { elsewhere.countCopyAsThreads() }
+            val refused = assertThrows(build.name, PatchException::class.java) { elsewhere.run { countCopyAsThreads() } }
             assertTrue(refused.message, refused.message!!.contains("found 0"))
         }
     }
 
     @Test
     fun `a build without the check is refused`() {
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(ExtensionDex.classes()).countCopyAsThreads() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(ExtensionDex.classes()).run { countCopyAsThreads() } }
         assertTrue(refused.message, refused.message!!.contains("found 0"))
     }
 
@@ -122,8 +121,13 @@ class ChangePackageNameFixtureTest {
             parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;") &&
             implementation?.instructions?.any { it.loadedString() == THREADS_PACKAGE } == true
         val holders = FixtureDex.classesWhere(build, { true }) { it.comparesOwnName() }
-        val tables = holders.flatMap { it.methods }.filter { it.comparesOwnName() }.flatMap { it.implementation!!.instructions }
-            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        fun Method.calls() = implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference } ?: emptyList()
+        val tables = holders.flatMap { holder ->
+            val called = holder.methods.filter { it.comparesOwnName() }.flatMap { it.calls() }
+            // The check's own calls, and those of a helper beside it.
+            called + holder.methods.filter { helper -> called.any { it.definingClass == holder.type && it.name == helper.name && it.returnType == "Z" } }
+                .flatMap { it.calls() }
+        }
             .filter { it.returnType == "Ljava/lang/String;" && it.parameterTypes.map { type -> type.toString() } == listOf("I") }
             .map { it.definingClass }.toSet()
         (holders + FixtureDex.classes(build, tables).values).distinctBy { it.type }
@@ -152,20 +156,14 @@ class ChangePackageNameFixtureTest {
         ).map { "$THREADS_PACKAGE.$it" }.toSet()
 
         /**
-         * Threads' check for its own package on each build, read off by hand, and the index it hands
-         * Redex's table of outlined strings for the debug name where it does, null where the check loads
-         * that name itself, as every 459 build but the ARMv7 ones does.
+         * Threads' check for its own package on each build, the method that asks Redex's table of
+         * outlined strings for the debug name, and the index it hands that table, all read off by hand.
          */
-        val CHECKS = mapOf<String, Pair<String, Int?>>(
-            "512908288" to ("LX/0o6;->A0Q" to 9),
-            "512908289" to ("LX/12n;->A0P" to null),
-            "512908290" to ("LX/10T;->A0S" to null),
-            "512908291" to ("LX/12n;->A0P" to null),
-            "512908293" to ("LX/12n;->A0P" to null),
-            "512908313" to ("LX/0o6;->A0Q" to 9),
-            "512908314" to ("LX/12n;->A0P" to null),
-            "512908315" to ("LX/10T;->A0S" to null),
-            "512908316" to ("LX/12n;->A0P" to null),
+        val CHECKS = mapOf(
+            "513008701" to Triple("LX/BSH;->A0R", "LX/BSH;->A0Q(Ljava/lang/Object;)", 0x7a),
+            "513008705" to Triple("LX/0388;->A0Q", "LX/0388;->A0Q(Ljava/lang/String;)", 0x77),
+            "513008725" to Triple("LX/0C33;->A0P", "LX/0C33;->A0P(Ljava/lang/String;)", 0x66),
+            "513008726" to Triple("LX/BRI;->A0Q", "LX/BRI;->A0Q(Ljava/lang/String;)", 0x7a),
         )
 
         val cache = HashMap<File, List<ClassDef>>()

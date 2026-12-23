@@ -149,6 +149,25 @@ public class OpenByIdTest {
         assertFalse(answer.failed);
     }
 
+    @Test public void aPersonLookupNeverAnswersWithTheChatOfTheSameNumber() {
+        Fake tables = new Fake(new Long[]{42L}, new Long[]{42L, 99L});
+        OpenById.tables = tables;
+        Answer known = new Answer();
+        Answer unknown = new Answer();
+        assertTrue(OpenById.findPerson(1, 42L, known));
+        assertTrue(OpenById.findPerson(1, 99L, unknown));
+        tables.runPosted();
+        ShadowLooper.idleMainLooper();
+        assertEquals("tg://openmessage?user_id=42", known.link);
+        assertNull(unknown.link);
+        assertFalse(unknown.failed);
+        assertEquals(1, unknown.told);
+        assertEquals(Arrays.asList("user 1 42", "user 1 99"), tables.asked);
+        for (long id : new long[]{0L, -42L}) assertFalse(OpenById.findPerson(1, id, unknown));
+        assertFalse(OpenById.findPerson(-1, 42L, unknown));
+        assertTrue(tables.posted.isEmpty());
+    }
+
     @Test public void anIdThisPhoneHasntSeenAnswersWithNoLink() {
         Fake tables = new Fake(new Long[]{}, new Long[]{});
         OpenById.tables = tables;

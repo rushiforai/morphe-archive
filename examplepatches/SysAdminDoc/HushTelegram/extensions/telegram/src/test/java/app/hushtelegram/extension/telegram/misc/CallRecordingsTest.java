@@ -48,6 +48,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.GregorianCalendar;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -290,7 +291,10 @@ public class CallRecordingsTest {
         assertTrue(theirs.exists());
     }
 
-    /** MediaStore's audio table, as much of it as saving a call touches. */
+    private static final Uri SOUNDS = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+    private static final Uri VIDEOS = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+
+    /** MediaStore's audio and video tables, as much of it as saving a call touches. */
     public static final class Recordings extends ContentProvider {
         final Map<Long, ContentValues> rows = new LinkedHashMap<>();
         long nextId = 1;
@@ -313,30 +317,33 @@ public class CallRecordingsTest {
         }
 
         @Override public Uri insert(Uri uri, ContentValues values) {
-            assertEquals(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, uri);
+            boolean video = "video/mp4".equals(values.getAsString(MediaStore.MediaColumns.MIME_TYPE));
+            assertEquals("Android takes a file only in the list of its kind", video ? VIDEOS : SOUNDS, uri);
             if (!takes) return null;
             ContentValues row = new ContentValues(values);
             if (Integer.valueOf(1).equals(row.getAsInteger(MediaStore.MediaColumns.IS_PENDING))) pendingInserts++;
             long id = nextId++;
             rows.put(id, row);
-            return uriFor(id);
+            return ContentUris.withAppendedId(uri, id);
         }
 
         /** What a cleanup's query answers, every row whatever it asked, so the code's own check is what picks. */
         List<Object[]> listing;
         String selection;
         String[] selectionArgs;
+        final List<Object[]> videoListing = new ArrayList<>();
+        String[] videoSelectionArgs;
         /** Entries an earlier install saved, which MediaStore won't let this one delete. */
         final Set<Long> notOurs = new HashSet<>();
 
         @Override public Cursor query(Uri uri, String[] projection, String selection,
                 String[] selectionArgs, String sortOrder) {
             if (listing == null) throw new AssertionError("saving a call looks nothing up");
-            assertEquals(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, uri);
             this.selection = selection;
-            this.selectionArgs = selectionArgs;
+            if (uri.equals(SOUNDS)) this.selectionArgs = selectionArgs;
             MatrixCursor cursor = new MatrixCursor(projection);
-            for (Object[] row : listing) cursor.addRow(row);
+            if (uri.equals(VIDEOS)) videoSelectionArgs = selectionArgs;
+            for (Object[] row : uri.equals(VIDEOS) ? videoListing : listing) cursor.addRow(row);
             return cursor;
         }
 
@@ -497,5 +504,47 @@ public class CallRecordingsTest {
         assertEquals("audio/ogg", recordings.row(1).getAsString(MediaStore.MediaColumns.MIME_TYPE));
         assertEquals(CallRecordings.Format.AAC, CallRecordings.Format.of(NAME));
         assertEquals(CallRecordings.Format.OPUS, CallRecordings.Format.of(name));
+    }
+
+    private Uri savedVideo(String folder) throws IOException {
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        Uri uri = ContentUris.withAppendedId(VIDEOS, 1);
+        Shadows.shadowOf(context().getContentResolver()).registerOutputStream(uri, body);
+        String name = CallRecordings.name(new GregorianCalendar(2026, Calendar.OCTOBER, 30, 21, 15).getTimeInMillis(), "Alex Kim",
+                CallRecordings.Format.VIDEO);
+        assertEquals("Telegram call with Alex Kim 2026-10-30 21-15.mp4", name);
+        assertEquals(CallRecordings.Format.VIDEO, CallRecordings.Format.of(name));
+        CallRecordings.Saved saved = CallRecordings.save(context(), finished(), name);
+        assertEquals(folder, saved.folder);
+        assertEquals("video/mp4", saved.mime);
+        ContentValues row = recordings.row(1);
+        assertEquals("video/mp4", row.getAsString(MediaStore.MediaColumns.MIME_TYPE));
+        assertEquals(folder + "/", row.getAsString(MediaStore.MediaColumns.RELATIVE_PATH));
+        assertEquals(Integer.valueOf(0), row.getAsInteger(MediaStore.MediaColumns.IS_PENDING));
+        assertArrayEquals(AUDIO, body.toByteArray());
+        return saved.uri;
+    }
+
+    @Test public void aFilmedCallGoesInTheMoviesFolder() throws IOException {
+        assertEquals(ContentUris.withAppendedId(VIDEOS, 1), savedVideo("Movies/Telegram calls"));
+    }
+
+    @Config(sdk = 33)
+    @Test public void newerAndroidKeepsFilmedCallsInMoviesToo() throws IOException {
+        savedVideo("Movies/Telegram calls");
+        assertEquals("Recordings/Telegram calls", CallRecordings.folder());
+    }
+
+    @Test public void cleanupCoversFilmedCalls() {
+        recordings.listing = new ArrayList<>();
+        long old = BEFORE / 1000 - 86_400;
+        String[] names = {"Telegram call 2026-01-01 10-00.mp4", "Holiday.mp4", "Telegram call with Alex 2026-01-04 10-00.mp4"};
+        for (int i = 0; i < names.length; i++) {
+            recordings.rows.put((long) i + 1, new ContentValues());
+            recordings.videoListing.add(new Object[]{(long) i + 1, names[i], "Movies/Telegram calls/", old});
+        }
+        assertEquals(2, CallRecordings.clean(context(), BEFORE));
+        assertEquals(Collections.singleton(2L), recordings.rows.keySet());
+        assertArrayEquals(new String[]{"Movies/Telegram calls/", "Telegram call %", String.valueOf(BEFORE / 1000)}, recordings.videoSelectionArgs);
     }
 }

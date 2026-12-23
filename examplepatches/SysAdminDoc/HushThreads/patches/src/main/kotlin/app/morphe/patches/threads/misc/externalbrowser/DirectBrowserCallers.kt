@@ -5,10 +5,12 @@
 package app.morphe.patches.threads.misc.externalbrowser
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -50,6 +52,9 @@ internal const val WEB_DESTINATION = "AD_DESTINATION_WEB"
 
 /** How the immersive browser screen names its browser's fragment. */
 internal const val IMMERSIVE_FRAGMENT = "immersive_browser_fragment_"
+
+/** The module the two callers new in 460 open Threads' own help pages from, signed in. */
+internal const val HELP_MODULE = "cip_native_help"
 
 /** The view mode of the browser an ad embeds in a card of its own, new in 456. */
 internal const val CARD_VIEW_MODE = "Lcom/facebook/browser/common/viewmode/IABViewModeLaunchConfig\$Card;"
@@ -100,7 +105,7 @@ internal class DirectBrowserSite(
                 move-object/from16 v$link, v$url
             """
         }
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             at,
             loadLink + """
                 move-object/from16 v$answer, v$context
@@ -123,19 +128,28 @@ internal class DirectBrowserSite(
  * launcher calls it twice, once for each way it shows the browser. The immersive browser screen
  * calls it after the launcher already asked, so it's left alone, and so is the factory. The fifth,
  * new in 456, builds the browser an ad embeds in a card: the page stays inside that card and no
- * Activity starts, so there is no link going out to send elsewhere. A sixth caller, or one of these
- * gone, stops the patch.
+ * Activity starts, so there is no link going out to send elsewhere. 460 adds two that open Threads'
+ * own help pages, signed in as you, which another browser can't do, so those are left alone. Any
+ * other caller, or one of the five gone, stops the patch.
  */
-internal fun BytecodePatchContext.directBrowserSites(launcher: Method): List<DirectBrowserSite> {
+internal fun directBrowserSites(launcher: Method): List<DirectBrowserSite> {
     val factory = browserFactory()
     val reference = factory.toString()
-    val callers = mutableListOf<Method>()
+    val everyCaller = mutableListOf<Method>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
         for (method in classDef.methods) {
-            if (method.implementation?.instructions?.any { it.method()?.sameAs(factory) == true } == true) callers += method
+            if (method.implementation?.instructions?.any { it.method()?.sameAs(factory) == true } == true) everyCaller += method
         }
     }
+    // Redex can fold one of the two into a lambda and take the module's name from its pool of strings,
+    // as it does on ARMv7, but the lambda still reads the help class's own field on its way there.
+    val helpTypes = everyCaller.filter { method -> method.strings().any { it == HELP_MODULE } }.map { it.definingClass }.toSet()
+    val (help, callers) = everyCaller.partition { method ->
+        method.definingClass in helpTypes ||
+            method.body().any { it.opcode == Opcode.SGET_OBJECT && it.field()?.definingClass in helpTypes }
+    }
+    ensure(help.size <= 2, "Threads' browser Intent has ${help.size} callers for its help pages, more than two")
     fun one(what: String, pick: (Method) -> Boolean): Method =
         callers.singleOrNull(pick) ?: refuse("$PATCH: $what is ${callers.count(pick)} of the ${callers.size} callers of Threads' browser Intent")
 
@@ -154,7 +168,7 @@ internal fun BytecodePatchContext.directBrowserSites(launcher: Method): List<Dir
         method !== launcherHelper && method !== adBuilder && method !== immersive && method !== card &&
             method.name == "invokeSuspend" && method.strings().any { it == WEB_DESTINATION }
     }
-    ensure(callers.size == 5, "Threads' browser Intent has ${callers.size} callers, not five")
+    ensure(callers.size == 5, "Threads' browser Intent has ${callers.size} callers besides its help pages, not five")
     ensure(launcherHelper.body().count { it.method()?.sameAs(factory) == true } == 1,
         "the launcher's Intent helper makes Threads' browser Intent more than once")
 
@@ -182,7 +196,7 @@ private fun Method.soleFactoryCall(factory: Method, what: String): Int {
  * that takes the Activity and calls the builder. The hook goes at the start of the opener, before
  * the Intent is made, and answers true when the link went out.
  */
-private fun BytecodePatchContext.adBrowserSite(builder: Method, factory: Method): DirectBrowserSite {
+private fun adBrowserSite(builder: Method, factory: Method): DirectBrowserSite {
     val body = builder.body()
     val calls = body.indices.filter { body[it].method()?.sameAs(factory) == true }
     if (calls.size != 1) refuse("the ad browser makes Threads' browser Intent ${calls.size} time(s), not 1")
@@ -206,7 +220,7 @@ private fun BytecodePatchContext.adBrowserSite(builder: Method, factory: Method)
  * the tap came from and the link, parameter 5. It parses the link with one static String-to-Uri
  * helper, and the Intent gets that Uri, or Uri.EMPTY when it parsed nothing.
  */
-private fun BytecodePatchContext.browserFactory(): Method {
+private fun browserFactory(): Method {
     val matched = Fingerprint(
         returnType = INTENT,
         parameters = listOf(CONTEXT, "L", "L", SESSION, "L", TEXT, TEXT, TEXT, TEXT, TEXT),
@@ -251,7 +265,7 @@ private fun BytecodePatchContext.browserFactory(): Method {
  * computed earlier. The hook goes in front of its factory call, and a link that went out goes on to
  * the true ending.
  */
-private fun BytecodePatchContext.mediaSite(media: MutableMethod, factory: Method, webUrl: FieldReference): DirectBrowserSite {
+private fun mediaSite(media: MutableMethod, factory: Method, webUrl: FieldReference): DirectBrowserSite {
     val code = media.body()
     val at = media.soleEntry(factory, "the media viewer's swipe up")
     val args = code[at].namedRegisters()
@@ -298,7 +312,7 @@ private fun BytecodePatchContext.mediaSite(media: MutableMethod, factory: Method
  * compares that call to action's destination with the AD_DESTINATION_WEB constant. Answers the
  * check's index; its branch is taken when the destination isn't the web.
  */
-private fun BytecodePatchContext.callToAction(
+private fun callToAction(
     caller: Method, at: Int, args: List<Int>, factory: Method, webUrl: FieldReference, what: String,
 ): Int {
     val code = caller.body()
@@ -339,7 +353,7 @@ private fun BytecodePatchContext.callToAction(
 }
 
 /** Whether [field] is the enum constant its class's initializer makes with the name AD_DESTINATION_WEB. */
-private fun BytecodePatchContext.isWebDestination(field: FieldReference): Boolean {
+private fun isWebDestination(field: FieldReference): Boolean {
     val initializer = classDefByOrNull(field.definingClass)?.methods?.singleOrNull { it.name == "<clinit>" } ?: return false
     val code = initializer.body()
     val store = code.indices.singleOrNull {
@@ -449,7 +463,7 @@ private fun Method.entry(index: Int): Int {
     return implementation!!.registerCount - parameterTypes.sumOf(::width) + parameterTypes.take(index).sumOf(::width)
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single { it.sameAs(method) }
 
 private fun MethodReference.sameAs(other: MethodReference) =

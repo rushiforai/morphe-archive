@@ -67,6 +67,13 @@ public final class SettingsActionBanner {
     }
 
     public static void showRestart(Context context, String message) {
+        // The green button pinned under the settings page restarts already; a second way to the
+        // same restart on a white bar beside it only competed with it.
+        PineDramaPreferenceFragment open = PineDramaPreferenceFragment.active();
+        if (open != null && open.restartButtonShown()) {
+            showNotice(context, message);
+            return;
+        }
         show(context, message, L10n.t(context, "Restart now"),
                 () -> RestartPendingPreference.restart(context),
                 L10n.t(context, "Couldn't restart PineDrama. Close it and open it again."));

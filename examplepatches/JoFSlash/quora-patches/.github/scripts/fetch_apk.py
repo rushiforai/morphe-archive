@@ -15,7 +15,7 @@ Where it downloads from depends on the app's "source" (see app_versions.py):
 Before the file is used it checks that it (base.apk in a bundle) is the app's package at the asked
 version, and that every APK in it is signed only with the app's certificates: the SHA-1 in
 Constants.kt (and "more_signatures"). For an APKS added by hand, base.apk has to be signed with the
-certificate whose SHA-256 is "cert_sha256".
+certificate whose SHA-256 is "cert_sha256" (and "more_cert_sha256").
 
 Usage:
     python .github/scripts/fetch_apk.py <app> <version> <out> [--apksigner <path>] [--aapt2 <path>]
@@ -200,6 +200,12 @@ def open_endpoint(endpoint):
     raise Blocked(f"{endpoint}: {last}")
 
 
+def named(served, version):
+    """Whether APKPure's file name can be this version. It leaves out what follows the numbers in a
+    version name (Busuu's 32.53.0(1835651) is 32.53.0 there); verify() checks the whole name."""
+    return version == served or re.match(re.escape(served) + r"[^\d.]", version) is not None
+
+
 def endpoint_version(endpoint):
     """The version APKPure's latest endpoint would serve, read from the redirect without downloading."""
     class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -228,12 +234,12 @@ def download_apkpure(app, version, out):
         latest = endpoint_version(endpoint)
     except Blocked:
         pass  # fall through to the full download, which also carries the version
-    if latest and latest != version:
+    if latest and not named(latest, version):
         raise NotFound(f"APKPure's latest {app.name} is {latest}, not {version}")
     response, where = open_endpoint(endpoint)
     match = re.search(r"(\d+(?:\.\d+){2,})", where)
     served = match.group(1) if match else None
-    if served and served != version:
+    if served and not named(served, version):
         response.close()
         raise NotFound(f"APKPure's latest {app.name} is {served}, not {version}")
     with response:
@@ -253,12 +259,12 @@ def download_hand(app, version, out):
         latest = endpoint_version(endpoint)
     except Blocked:
         pass  # fall through to the full download, which also carries the version
-    if latest and latest != version:
+    if latest and not named(latest, version):
         raise NotFound(f"APKPure's latest {app.name} is {latest}, not {version}")
     response, where = open_endpoint(endpoint)
     match = re.search(r"(\d+(?:\.\d+){2,})", where)
     served = match.group(1) if match else None
-    if served and served != version:
+    if served and not named(served, version):
         response.close()
         raise NotFound(f"APKPure's latest {app.name} is {served}, not {version}")
     with response:
@@ -343,7 +349,7 @@ def verify(app, path, version, apksigner, aapt2):
     they can carry code) is checked, except in an APKS added by hand, where base.apk is."""
     hand = app.file == "apks"
     if hand:
-        expected = {app.v["cert_sha256"].lower()}
+        expected = {sha256.lower() for sha256 in [app.v["cert_sha256"], *app.v.get("more_cert_sha256", [])]}
         digest = lambda der: hashlib.sha256(der).hexdigest()
     else:
         expected = app.signatures()

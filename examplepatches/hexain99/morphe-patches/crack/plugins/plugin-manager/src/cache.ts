@@ -12,6 +12,7 @@
 //   Last-Modified for a tenth of its age, which for a manifest unchanged for a year is a month
 //   without updates. A plugin's author who wants fewer requests says so with Cache-Control.
 import CachePolicy from 'http-cache-semantics';
+import { isRecord } from '../../lib/util.ts';
 
 /** The library's record of the answer the installed manifest came with, or null without one to keep. */
 export type Cached = CachePolicy.CachePolicyObject | null;
@@ -21,9 +22,16 @@ const OPTIONS: CachePolicy.Options = { shared: false, cacheHeuristic: 0 };
 /** The manifest's request, which carries no headers of its own. */
 const requestOf = (url: string): CachePolicy.Request => ({ method: 'GET', url, headers: {} });
 
+/** Whether a value is a record of this version of the library, which checks nothing else of it. */
+const isPolicyObject = (value: unknown): value is CachePolicy.CachePolicyObject =>
+  isRecord(value) && value.v === 1;
+
 function policyOf(cached: unknown): CachePolicy | null {
+  if (!isPolicyObject(cached)) {
+    return null;
+  }
   try {
-    return CachePolicy.fromObject(cached as CachePolicy.CachePolicyObject);
+    return CachePolicy.fromObject(cached);
   } catch {
     // Not a record of this library's version.
     return null;
@@ -46,9 +54,13 @@ export function isFresh(url: string, cached: Cached): boolean {
 export function revalidationHeaders(url: string, cached: Cached): Record<string, string> {
   const policy = policyOf(cached);
   const headers: Record<string, string> = {};
-  if (!policy) return headers;
+  if (!policy) {
+    return headers;
+  }
   for (const [name, value] of Object.entries(policy.revalidationHeaders(requestOf(url)))) {
-    if (typeof value === 'string') headers[name] = value;
+    if (typeof value === 'string') {
+      headers[name] = value;
+    }
   }
   return headers;
 }
@@ -70,6 +82,8 @@ export function cachedAfter(
   }
   const { policy, modified, matches } = previous.revalidatedPolicy(requestOf(url), answer);
   // A 304 that does not name the answer it confirms, as some servers send, has nothing to keep.
-  if (!modified && !matches) return cached;
+  if (!modified && !matches) {
+    return cached;
+  }
   return policy.storable() ? policy.toObject() : null;
 }

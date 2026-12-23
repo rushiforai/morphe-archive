@@ -31,10 +31,16 @@ public final class DownloadSpeed {
      * and each time it starts.
      *
      * @param flagged whether the server already picked big pieces for this account
-     * @return whether this download takes the big pieces, before Telegram's small-piece fallback
+     * @return whether this download takes the big pieces, before Telegram's small-piece fallback. Never
+     *     under a low {@link SpeedLimit}, where one big piece would be seconds of traffic in one burst
      */
     public static boolean fast(boolean flagged) {
         HookStatus.invoked(FamilyNames.FASTER_DOWNLOADS);
+        try {
+            if (SpeedLimit.smallPieces()) return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FASTER_DOWNLOADS, "speed limit", failure);
+        }
         if (flagged) return true;
         try {
             if (!Utils.settingsReady() || !Settings.FASTER_DOWNLOADS.get()) return false;

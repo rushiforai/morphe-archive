@@ -45,8 +45,12 @@ public final class MyMessages {
 
     /** Asked whenever the chat updates its own Translate item, which exists when the chat has a menu at the top. */
     public static void headerMenu(Object chat) {
-        // Admin tools has its own switch and adds its own item, with My messages on or off.
+        // Admin tools, the ignore list, a bot's topics, Jump to first message and Delete my messages here have their own switches and add their own items, with My messages on or off.
         AdminTools.headerMenu(chat);
+        IgnoredUsers.headerMenu(chat);
+        BotTopics.headerMenu(chat);
+        FirstMessage.headerMenu(chat);
+        DeleteMine.headerMenu(chat);
         try {
             if (chat == null || ADDED.contains(chat) || !active() || !hasHeader(chat) || !group(chat)) return;
             addHeaderItem(chat, ITEM, icon(), L10n.t("My messages"));
@@ -64,6 +68,10 @@ public final class MyMessages {
      */
     public static boolean headerClick(Object delegate, int id) {
         if (id == AdminTools.ITEM) return AdminTools.headerClick(delegate, id);
+        if (id == IgnoredUsers.ITEM) return IgnoredUsers.headerClick(delegate, id);
+        if (id == BotTopics.ITEM) return BotTopics.headerClick(delegate, id);
+        if (id == FirstMessage.ITEM) return FirstMessage.headerClick(delegate, id);
+        if (id == DeleteMine.ITEM) return DeleteMine.headerClick(delegate, id);
         if (id != ITEM) return false;
         try {
             // An item left in an open menu after the switch went off is still ours, and does nothing.
@@ -103,6 +111,9 @@ public final class MyMessages {
     public static Object addHeaderItem(Object chat, int id, int icon, String text) { return null; }
 
     public static Object chatOf(Object delegate) { return null; }
+
+    /** The chat's dialog ID, negative for a group. */
+    public static long dialog(Object chat) { return 0L; }
 
     /**
      * Opens the chat's search on the messages of the account the chat is in, as Telegram's own

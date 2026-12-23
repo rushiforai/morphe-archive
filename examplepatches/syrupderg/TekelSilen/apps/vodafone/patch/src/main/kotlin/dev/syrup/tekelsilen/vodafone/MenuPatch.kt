@@ -29,10 +29,8 @@ val hideAdvantagesTab = patch(PatchStrings.hideAdvantagesTab) {
     settings(vodafoneSettings, section(VodafoneStrings.sectionMenus, MenuSettings.hideAdvantages))
 
     execute {
-        val items = klass(TRAY).fieldOfType(LIST)
-        val model = klass(TRAY).fieldOfType(TRAY_MODEL)
         gate(MenuSettings.hideAdvantages) {
-            tabsReady.before { Filters.hideAdvantagesTab(thisObject.field(items), thisObject.field(model)) }
+            tabsReady.before { Filters.hideAdvantagesTab(thisObject.field(trayItems), thisObject.field(trayModel)) }
         }
         log.info("Bottom bar: ${tabsReady.descriptor} hides the Avantajlar tab.")
     }
@@ -44,9 +42,8 @@ val hideDigitalServices = patch(PatchStrings.hideDigitalServices) {
     settings(vodafoneSettings, section(VodafoneStrings.sectionMenus, MenuSettings.hideDigitalServices))
 
     execute {
-        val subItems = methodOf("com.vodafone.selfservis.core.ui.components.tray.model.BottomNavigationItem", "getSubItems")
-        gate(MenuSettings.hideDigitalServices) { subItems.after { returnValue(Filters.trayItems(result)) } }
-        log.info("Bottom bar: ${subItems.descriptor} leaves out Dijital servisler.")
+        gate(MenuSettings.hideDigitalServices) { traySubItems.after { returnValue(Filters.trayItems(result)) } }
+        log.info("Bottom bar: ${traySubItems.descriptor} leaves out Dijital servisler.")
     }
 }
 
@@ -60,7 +57,8 @@ val hideFloatingAssistant = patch(PatchStrings.hideFloatingAssistant) {
         log.info("TOBi: ${addFloatingAssistant.descriptor} adds no floating icon.")
         // The shop adds the icon on its own and needs it to exist, so there it is only hidden.
         keepGone(FLOATING_ASSISTANT, OtherSettings.hideTobi)
-        gate(OtherSettings.hideTobi) { methodOf(FLOATING_ASSISTANT, "<init>").after { Views.hide(thisObject) } }
+        gate(OtherSettings.hideTobi) { createFloatingAssistant.after { Views.hide(thisObject) } }
+        log.info("TOBi: ${createFloatingAssistant.descriptor} starts hidden in the shop.")
     }
 }
 
@@ -81,12 +79,10 @@ val cleanShortcuts = patch(PatchStrings.cleanShortcuts) {
     settings(vodafoneSettings, section(VodafoneStrings.sectionMenus, MenuSettings.cleanShortcuts))
 
     execute {
-        // The list goes straight to Android's ShortcutManager, which a patch can not hook, so the call is the target.
-        gate(MenuSettings.cleanShortcuts) {
-            setShortcuts.point { invokeVirtual { name("setDynamicShortcuts") } }
-                .captureArgumentAs("shortcuts", 1)
-                .before { capture("shortcuts").assign(Filters.shortcuts(capture("shortcuts"))) }
-        }
-        log.info("Shortcuts: ${setShortcuts.descriptor} leaves out Eğlence and Bana ne var?.")
+        // The extension checks the setting itself.
+        val calls =
+            bytecode.redirectCalls("android.content.pm.ShortcutManager", "setDynamicShortcuts", Filters.setDynamicShortcuts)
+        check(calls > 0) { "The app publishes no shortcuts" }
+        log.info("Shortcuts: setDynamicShortcuts leaves out Eğlence and Bana ne var? ($calls redirected).")
     }
 }

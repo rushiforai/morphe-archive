@@ -602,8 +602,11 @@ public final class FeedFilter {
                     && Settings.HIDE_AI_CHARACTER_POSTS.get()) {
                 reason = aiCharacterReason(feedUnit, attachmentsAccessor, styleFinder);
             }
-            boolean aiLabelled = aiPatched && Settings.HIDE_AI_LABELLED_POSTS.get();
-            if (reason == null && aiPatched && (aiLabelled || Settings.HIDE_AI_DETECTED_POSTS.get())) {
+            // The AI switches' places can leave the feed out while groups or profiles stay in (#769).
+            boolean aiHere = aiPatched && Settings.AI_POSTS_ON_FEED.get();
+            boolean aiLabelled = aiHere && Settings.HIDE_AI_LABELLED_POSTS.get();
+            boolean aiPosts = aiLabelled || aiHere && Settings.HIDE_AI_DETECTED_POSTS.get();
+            if (reason == null && aiPosts) {
                 reason = flagReason(GenAiLabel.FLAG, AI_ROUTE, feedUnit, aiAccessor);
             }
             if (reason == null && aiLabelled) {
@@ -611,7 +614,7 @@ public final class FeedFilter {
                 if (reason == null) reason = GenAiLabel.pageReason(feedUnit);
             }
             // A share's AI label sits on the post it wraps, whose header Facebook draws inside it (#651).
-            if (reason == null && aiPatched && (aiLabelled || Settings.HIDE_AI_DETECTED_POSTS.get())) {
+            if (reason == null && aiPosts) {
                 reason = sharedAiReason(feedUnit, attachedAccessor, aiAccessor, aiLabelled ? aiLabelAccessor : null);
             }
             if (reason == null) kind = HiddenTally.Kind.YOUR_FILTERS;
@@ -1031,7 +1034,7 @@ public final class FeedFilter {
             FeedFilterCounters.sawKind(WORDS_ROUTE, NO_WORDS);
             return null;
         }
-        PostText.Read read = PostText.read(feedUnit, message, attached, links, actionLinks,
+        PostText.Read read = PostText.readAll(feedUnit, message, attached, links, actionLinks,
                 Settings.POST_WORDS_IN_PICTURES.get());
         if (read.outcome != PostText.Outcome.TEXT) {
             FeedFilterCounters.sawKind(WORDS_ROUTE, read.outcome.reason);

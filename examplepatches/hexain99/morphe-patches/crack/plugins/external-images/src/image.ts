@@ -3,48 +3,47 @@
 // decodes, and caches as Crack's own images do, so the gallery keeps no cache and downloads nothing
 // itself. React Native also exports an `Image`; Crack's is the one that carries the cache's static
 // methods, which this never calls.
-import { type Component, type Style, useEffect, useState } from '../../lib/react.ts';
-import { ownExport } from '../../lib/modules.ts';
+import { useEffect, useState } from '../../lib/react.ts';
+import type { Component, Style } from '../../lib/react.ts';
+import { defines } from '../../lib/modules.ts';
 
 export type CrackImage = Component<{
   source: { uri: string };
-  contentFit: 'contain';
-  /** Keeps a view that is reused for another address from showing the one before. */
-  recyclingKey: string;
+  contentFit: 'contain' | 'cover';
+  /** A view whose key changes empties at once; else it shows the image before until the next loads. */
+  recyclingKey: string | undefined;
   style: Style;
   /** The image's size in pixels is in `source`. */
   onLoad(event: { source: { width: number; height: number } }): void;
   onError(): void;
 }>;
 
-function isCrackImage(value: unknown): value is CrackImage {
-  if (value == null || (typeof value !== 'object' && typeof value !== 'function')) return false;
-  const statics = value as { configureCache?: unknown; getCachePathAsync?: unknown };
+function isCrackImage(value: unknown): boolean {
+  if (value == null || (typeof value !== 'object' && typeof value !== 'function')) {
+    return false;
+  }
   return (
-    typeof statics.configureCache === 'function' && typeof statics.getCachePathAsync === 'function'
+    'configureCache' in value &&
+    typeof value.configureCache === 'function' &&
+    'getCachePathAsync' in value &&
+    typeof value.getCachePathAsync === 'function'
   );
 }
 
 /** The module that defines the component. A getter is never run, so no module loads to answer this. */
-const definesImage: PalaceFilter = (exports) => isCrackImage(ownExport(exports, 'Image'));
+const definesImage = defines<{ Image: CrackImage }>({ Image: isCrackImage });
 
 let image: CrackImage | undefined;
-
-function findCrackImage(): CrackImage | undefined {
-  if (!image) {
-    const [exports] = palace.modules.lookupModule(definesImage);
-    const found = ownExport(exports, 'Image');
-    if (isCrackImage(found)) image = found;
-  }
-  return image;
-}
 
 /** A hook: Crack's image component, or undefined until Crack has loaded it. */
 export function useCrackImage(): CrackImage | undefined {
   const [, setTick] = useState(0);
-  const found = findCrackImage();
+  image ??= palace.modules.lookupModule(definesImage)[0]?.Image;
+  const found = image;
   useEffect(() => {
-    if (found) return undefined;
+    if (found) {
+      return undefined;
+    }
     return palace.modules.waitForModules(definesImage, () => setTick((tick) => tick + 1));
   }, [found]);
   return found;

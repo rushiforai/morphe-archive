@@ -26,12 +26,11 @@ public final class QualityProbe {
         // The start-source chooser (sources, height, allowAuto, data saver), a source's height getter and the video
         // the player loads, as the patch matched them. The source class is the chooser's return type; its
         // constructor is (url, type, height, bitrate, quality text, bitrate text, force M3U8).
-        choose = ProbeSupport.method("rumble.default_video_quality.chooser", "LTg/g;->c(Ljava/util/List;IZZ)LWg/m;");
-        resolution = ProbeSupport.method("rumble.default_video_quality.source_height", "LWg/m;->g()I");
-        Class<?> videoType = ProbeSupport.method("rumble.default_video_quality.video_load",
-                "Lcom/rumble/videoplayer/player/a;->F4(LUg/s;)LWg/m;").getParameterTypes()[0];
+        choose = ProbeSupport.method("rumble.default_video_quality.chooser");
+        resolution = ProbeSupport.method("rumble.default_video_quality.source_height");
+        Class<?> videoType = ProbeSupport.method("rumble.default_video_quality.video_load").getParameterTypes()[0];
         Field status = ProbeSupport.field(videoType,
-                ProbeSupport.fieldName("rumble.default_video_quality.live_status", "LUg/s;->x:LUg/h;"));
+                ProbeSupport.fieldName("rumble.default_video_quality.live_status"));
         Constructor<?> source = choose.getReturnType().getConstructor(String.class, String.class, int.class, int.class,
                 String.class, String.class, boolean.class);
         sources = new ArrayList<>();

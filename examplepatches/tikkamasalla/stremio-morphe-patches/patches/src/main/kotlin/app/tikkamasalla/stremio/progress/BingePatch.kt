@@ -4,8 +4,10 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.bytecodePatch
-import app.tikkamasalla.stremio.introskip.hookReturnVoidWithThis
+import app.tikkamasalla.stremio.inactive
 import app.tikkamasalla.stremio.introskip.Constants
+import app.tikkamasalla.stremio.introskip.hookReturnVoidWithThis
+import app.tikkamasalla.stremio.tryHook
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val EXTENSION = "Lapp/tikkamasalla/stremio/progress/ExternalProgress;"
@@ -52,7 +54,7 @@ val bingeExternalPatch = bytecodePatch(
         // Compose screen: there the stock "play next" runs after a completed result and the relaunch is decided
         // in ExternalProgress.decorate (composeBinge), so the fragment hooks are dropped.
         if (BingePlaybackFingerprint.originalMethodOrNull != null) {
-            try {
+            tryHook("PlayerFragment.startStreamPlayback of 1.6.12") {
                 BingePlaybackFingerprint.method.addInstructionsWithLabels(
                     0,
                     """
@@ -64,10 +66,8 @@ val bingeExternalPatch = bytecodePatch(
                         nop
                     """.trimIndent(),
                 )
-            } catch (_: Exception) {
-                // Internal playback keeps working; binge stays off on this build.
-            }
-            try {
+            } ?: inactive("Auto-play next episode in external player")
+            tryHook("end of playback of 1.6.12") {
                 // The internal player's end-of-playback callback: only a real end opens the next episode.
                 EndNavigationFingerprint.method.addInstructionsWithLabels(
                     0,
@@ -80,20 +80,14 @@ val bingeExternalPatch = bytecodePatch(
                         nop
                     """.trimIndent(),
                 )
-            } catch (_: Exception) {
-                // Stock behaviour stays.
-            }
+            } ?: inactive("Next episode only after a real end of the video")
         } else {
-            try {
+            tryHook("composeBinge stub") {
                 BingeComposeStub.method.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
-            } catch (e: Exception) {
-                java.util.logging.Logger.getLogger("BingePatch").warning("composeBinge stub not found: binge relaunch is off on this build: ${e.message}")
-            }
+            } ?: inactive("Auto-play next episode in external player")
         }
-        try {
+        tryHook("rows in the 1.6.12 settings screens") {
             hookReturnVoidWithThis(BingePrefsFingerprint.method, "$INTRO_SETTINGS->add(Landroidx/preference/PreferenceFragmentCompat;)V")
-        } catch (_: Exception) {
-            // Settings screen moved; binge still works with its default.
         }
     }
 }

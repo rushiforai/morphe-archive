@@ -9,6 +9,7 @@ import app.fakh.patches.kompas.shared.Constants.COMPATIBILITY_KOMPAS
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.gms.warnWithoutGmsCore
+import app.fakh.patches.shared.offOnMount
 import app.morphe.patcher.patch.patch
 
 private const val KOMPAS_PACKAGE = "com.ertanto.kompas.official"
@@ -30,6 +31,7 @@ val gmsCoreSupportPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_KOMPAS)
     category("Feature")
+    availability(offOnMount)
     extendWith("extensions/extension.mpe")
     dependsOn(gmsCoreSupportResourcePatch(KOMPAS_PACKAGE, KOMPAS_SIGNATURE))
 

@@ -40,18 +40,14 @@ val changePackageName = patch(PatchStrings.changePackageName) {
     }
 }
 
-/** The parts of the remote configuration that tell which app version is required or recommended. */
-private val updateRules = listOf("getAndroidUpdate", "getVersionInfo2", "getFixForceUpdate")
-
 val disableUpdatePrompts = patch(PatchStrings.disableUpdatePrompts) {
     description(PatchStrings.disableUpdatePromptsDescription)
     compatibleWith(VODAFONE)
 
     execute {
         // Without rules the app continues as if it is up to date, and does not start a Play Store update.
-        updateRules.forEach { getter ->
-            val getters = config.methods { name(getter) }
-            check(getters.all.isNotEmpty()) { "No $getter in ${config.descriptor}" }
+        updateRules.forEach { (getter, getters) ->
+            check(getters.all.isNotEmpty()) { "The configuration has no $getter" }
             getters.forEach {
                 alwaysReturnNull()
                 log.info("Updates: $descriptor returns no update rule.")

@@ -12,7 +12,7 @@ rm -rf "$out"
 mkdir -p "$out/classes" "$out/dex" "$WORK/tmp"
 export TMPDIR="$WORK/tmp"
 android="$ANDROID_HOME/platforms/android-36/android.jar"
-javac --release 17 -classpath "$android" -d "$out/classes" "$ROOT/tests/twitch/EmotePickerArtProbe.java" "$ROOT/tests/twitch/ProbeLocators.java" "$ROOT/tests/twitch/ProbeRunner.java"
+javac --release 17 -classpath "$android" -d "$out/classes" "$ROOT/tests/twitch/EmotePickerArtProbe.java" "$ROOT/tests/twitch/EmoteCardArtProbe.java" "$ROOT/tests/shared/ProbeFonts.java" "$ROOT/tests/twitch/ProbeLocators.java" "$ROOT/tests/twitch/ProbeRunner.java"
 "$(build_tool d8)" --min-api 29 --lib "$android" --output "$out/dex" "$out/classes/"*.class
 (cd "$out/dex" && jar cf "$out/probe.jar" classes.dex)
 if $compile_only; then
@@ -24,3 +24,6 @@ trap 'adb -s "$serial" shell rm -rf "$remote" >/dev/null 2>&1 || true' EXIT
 adb -s "$serial" push "$1" "$remote/app.apk" >/dev/null
 adb -s "$serial" push "$out/probe.jar" "$remote/probe.jar" >/dev/null
 adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin ProbeRunner EmotePickerArtProbe $remote/app.apk"
+# The row in Twitch's own emote card, and a picture of it.
+adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin ProbeRunner EmoteCardArtProbe $remote/app.apk $remote/card.png"
+adb -s "$serial" pull "$remote/card.png" "$out/card.png" >/dev/null && note "Picture of the emote card: $out/card.png"

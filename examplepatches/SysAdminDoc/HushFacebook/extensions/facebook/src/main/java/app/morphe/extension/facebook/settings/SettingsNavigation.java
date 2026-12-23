@@ -45,6 +45,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -651,7 +652,7 @@ final class SettingsNavigation extends BaseAdapter {
     /** Opens Facebook's help page, or says no app here can and gives the address. */
     static void openSuspendedHelp(Context context) {
         try {
-            context.startActivity(suspendedHelpIntent());
+            OpenScreen.start(context, suspendedHelpIntent());
         } catch (ActivityNotFoundException | SecurityException missing) {
             // No browser, or none switched on. Uncaught, Android's exception closed Facebook.
             Logger.printInfo(() -> "No app opened the suspension help link");
@@ -1299,6 +1300,14 @@ final class SettingsNavigation extends BaseAdapter {
             if (pair != null) {
                 if (!into.contains(pair.first) && resets(pair.first)) into.add(pair.first);
                 if (!into.contains(pair.second) && resets(pair.second)) into.add(pair.second);
+                continue;
+            }
+            // So does each filter's list of places, for five of them.
+            PostPlaces places = PostPlaces.forRow(row.getKey());
+            if (places != null) {
+                for (BooleanSetting place : places.places) {
+                    if (!into.contains(place) && resets(place)) into.add(place);
+                }
                 continue;
             }
             Setting<?> setting = row.hasKey() ? Setting.getSettingFromPath(row.getKey()) : null;

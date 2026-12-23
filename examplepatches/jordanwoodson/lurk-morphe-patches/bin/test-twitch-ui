@@ -19,8 +19,8 @@ trap 'adb -s "$serial" shell rm -rf "$remote" >/dev/null 2>&1 || true' EXIT
 adb -s "$serial" push "$1" "$remote/app.apk" >/dev/null
 adb -s "$serial" push "$out/probe.jar" "$remote/probe.jar" >/dev/null
 failures=0
-for scenario in ${2:-overlay-navigation overlay-recreated overlay-channel overlay-off overlay-off-idle refresh-off gesture-hook overlay-destroy-view overlay-owner overlay-portrait-owner overlay-blocked overlay-name overlay-unicode overlay-lifecycle gesture-off gesture-pointer gesture-cancel gesture-boundaries gesture-brightness}; do
-    case "$scenario" in overlay-navigation|overlay-recreated|overlay-channel|overlay-off|overlay-off-idle|refresh-off|gesture-hook|overlay-destroy-view|overlay-owner|overlay-portrait-owner|overlay-blocked|overlay-name|overlay-unicode|overlay-lifecycle|gesture-off|gesture-pointer|gesture-cancel|gesture-boundaries|gesture-brightness) ;; *) die "unknown scenario: $scenario" ;; esac
+for scenario in ${2:-overlay-navigation overlay-recreated overlay-channel overlay-off overlay-off-idle refresh-off gesture-hook overlay-destroy-view overlay-owner overlay-portrait-owner overlay-blocked overlay-name overlay-unicode overlay-lifecycle gesture-off gesture-pointer gesture-cancel gesture-boundaries gesture-brightness seek-labels}; do
+    case "$scenario" in overlay-navigation|overlay-recreated|overlay-channel|overlay-off|overlay-off-idle|refresh-off|gesture-hook|overlay-destroy-view|overlay-owner|overlay-portrait-owner|overlay-blocked|overlay-name|overlay-unicode|overlay-lifecycle|gesture-off|gesture-pointer|gesture-cancel|gesture-boundaries|gesture-brightness|seek-labels) ;; *) die "unknown scenario: $scenario" ;; esac
     adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin UiBoundaryProbe $scenario $remote/app.apk" || failures=$((failures + 1))
 done
 [[ $failures == 0 ]]

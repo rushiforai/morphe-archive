@@ -1,6 +1,7 @@
 package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -39,6 +40,13 @@ private const val PREVIEW_ROW =
  */
 internal val THEME_ROLES = listOf("Q", "g", "i", "y", "G", "N")
 
+/**
+ * Parts of the palette only the Glass style colors, by their place in `ThemeColours.ROLES`:
+ * primary text, secondary text, and the highlight. Stock leaves them to Sync's own overrides,
+ * so the extension answers nothing for them there.
+ */
+internal val GLASS_ROLES = mapOf("E" to 11, "L" to 12, "r" to 13)
+
 @Suppress("unused")
 val themeColoursPatch = bytecodePatch(
     name = "More theme colors",
@@ -68,16 +76,18 @@ val themeColoursPatch = bytecodePatch(
             "$THEME_COLOURS->loaded(Lorg/json/JSONObject;)V",
             "$THEME_COLOURS->rail(I)I",
             "$THEME_COLOURS->pill(Z)I",
+            "$THEME_COLOURS->readTitle(I)I",
             "$THEME_COLOURS->panes(Landroid/view/View;)V",
             "$PANE_PREVIEW->dress(Landroid/view/View;Z)V",
-            "$PANE_PREVIEW->bind(Landroid/view/View;)V",
+            "$PANE_PREVIEW->bind(Ljava/lang/Object;Landroid/view/View;)V",
+            "$PANE_PREVIEW->begin(Landroid/view/View;)V",
         )
 
         // Each part of the theme: asked of the reader's choice first, and worked out by Sync
         // only where there is none. Index 0 is reached by every call, and nothing before it can
         // be in use, so the first register is free there.
         val palette = mutableClassDefBy(paletteFingerprint.originalClassDef.type)
-        THEME_ROLES.forEachIndexed { index, name ->
+        (THEME_ROLES.withIndex().associate { it.value to it.index } + GLASS_ROLES).forEach { (name, index) ->
             val method = palette.methods.singleOrNull { method ->
                 method.name == name &&
                         method.returnType == "I" &&
@@ -307,6 +317,26 @@ val themeColoursPatch = bytecodePatch(
             if (answered != 1) throw PatchException("The rail asks its color $answered times")
         }
 
+        // A read post's title: StyleSingleton's (Context, read, dark) answer, at the one call
+        // giving the read color. Its three registers are its parameters, so the color is
+        // answered where it lands rather than at the top.
+        Fingerprint(
+            definingClass = "Lj9/g;",
+            parameters = listOf("Landroid/content/Context;", "Z", "Z"),
+            returnType = "I",
+        ).method.apply {
+            val read = implementation!!.instructions.withIndex().filter { (_, it) ->
+                it.opcode == Opcode.INVOKE_STATIC &&
+                    (it as ReferenceInstruction).reference.toString() == "Lgb/i;->K()I"
+            }.map { it.index }
+            if (read.size != 1) throw PatchException("A read title is colored ${read.size} times")
+            val result = getInstruction<OneRegisterInstruction>(read.single() + 1).registerA
+            addInstructions(read.single() + 2, """
+                invoke-static { v$result }, $THEME_COLOURS->readTitle(I)I
+                move-result v$result
+            """)
+        }
+
         // The preview's mock screens, redrawn in two panes where that is chosen, once Sync has
         // coloured them. The flag the method opens by reading says which is the dark one.
         themePreviewFingerprint.method.apply {
@@ -328,6 +358,8 @@ val themeColoursPatch = bytecodePatch(
                 invoke-static { p0, v0 }, $PANE_PREVIEW->dress(Landroid/view/View;Z)V
                 """,
             )
+            // And before Sync colors it, which style's colors it is to be colored in.
+            addInstruction(0, "invoke-static { p0 }, $PANE_PREVIEW->begin(Landroid/view/View;)V")
         }
 
         // And the row holding them, which binds Sync's Automatic and Manual selection buttons and
@@ -349,7 +381,7 @@ val themeColoursPatch = bytecodePatch(
                 instructions.size - 1,
                 """
                 iget-object v0, p0, $kept
-                invoke-static { v0 }, $PANE_PREVIEW->bind(Landroid/view/View;)V
+                invoke-static { p0, v0 }, $PANE_PREVIEW->bind(Ljava/lang/Object;Landroid/view/View;)V
                 """,
             )
         }

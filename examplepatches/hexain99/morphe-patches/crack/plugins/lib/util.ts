@@ -5,6 +5,11 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
+/** Whether a value can be called. Nothing says what it takes or returns. */
+export function isFunction(value: unknown): value is (...args: Array<unknown>) => void {
+  return typeof value === 'function';
+}
+
 /** What a thrown value says, for a log or the user. */
 export function errorMessage(error: unknown): string {
   // Drizzle's DrizzleQueryError puts the query's arguments in its message, and those can be secrets
@@ -15,7 +20,7 @@ export function errorMessage(error: unknown): string {
     'query' in error &&
     typeof error.query === 'string'
   ) {
-    return `Failed query: ${error.query}: ${errorMessage((error as { cause?: unknown }).cause)}`;
+    return `Failed query: ${error.query}: ${errorMessage('cause' in error ? error.cause : undefined)}`;
   }
   return error instanceof Error ? error.message : String(error);
 }
@@ -28,9 +33,16 @@ export function cursorTrail(): (cursor: unknown) => void {
   const followed = new Set<string>();
   return (cursor) => {
     const key = String(cursor);
-    if (followed.has(key)) throw new Error('Crack repeated a page of messages');
+    if (followed.has(key)) {
+      throw new Error('Crack repeated a page of messages');
+    }
     followed.add(key);
   };
+}
+
+/** A count with thousands separators. Hermes's toLocaleString may leave them out. */
+export function formatCount(count: number): string {
+  return String(count).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 export function sleep(ms: number): Promise<void> {

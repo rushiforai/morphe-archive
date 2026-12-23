@@ -47,21 +47,26 @@ export function toBase64Url(bytes: Base64): string {
 
 export function fromBase64Url(text: string): Base64 {
   let base64 = text.replace(/-/g, '+').replace(/_/g, '/');
-  while (base64.length % 4) base64 += '=';
+  while (base64.length % 4) {
+    base64 += '=';
+  }
   return base64;
 }
 
 export function toBytes(base64: Base64): Uint8Array {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
-  for (let at = 0; at < binary.length; at++) bytes[at] = binary.charCodeAt(at);
+  for (let at = 0; at < binary.length; at++) {
+    bytes[at] = binary.charCodeAt(at);
+  }
   return bytes;
 }
 
 export function fromBytes(bytes: Uint8Array): Base64 {
   let binary = '';
-  for (let at = 0; at < bytes.length; at += 0x8000)
-    binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  for (let at = 0; at < bytes.length; at += 0x80_00) {
+    binary += String.fromCharCode(...bytes.subarray(at, at + 0x80_00));
+  }
   return btoa(binary);
 }
 
@@ -71,8 +76,7 @@ export function nativeBinary(): Binary {
     bytes.then((buffer) => palace.native.base64Encode(buffer));
   const decode = (bytes: Base64) => palace.native.base64Decode(bytes);
   /** The array's own bytes, which may be part of a larger buffer. */
-  const buffer = (bytes: Uint8Array) =>
-    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const buffer = (bytes: Uint8Array) => new Uint8Array(bytes).buffer;
   return {
     utf8Encode: (text) => encode(palace.native.utf8Encode(text)),
     utf8Decode: async (bytes) => palace.native.utf8Decode(decode(bytes)),

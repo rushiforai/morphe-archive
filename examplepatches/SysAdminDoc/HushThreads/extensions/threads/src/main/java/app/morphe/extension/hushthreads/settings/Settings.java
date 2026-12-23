@@ -72,6 +72,54 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_LIVE_CHATS =
             new BooleanSetting("hushthreads_hide_live_chats", FALSE);
 
+    /**
+     * Reposts are taken out of each page of the feed: posts that hold a reposted post, every one or
+     * only those by the accounts in {@link app.morphe.extension.hushthreads.ads.RepostSettings#ACCOUNTS}
+     * ({@link app.morphe.extension.hushthreads.ads.FeedAds}). Off by default: a build patched with the
+     * defaults shows every repost until the switch is turned on.
+     */
+    public static final BooleanSetting HIDE_REPOSTS =
+            new BooleanSetting("hushthreads_hide_reposts", FALSE);
+
+    /**
+     * Posts marked as made with AI, and reposts of them, are taken out of each page of the feed by the
+     * label and the detection Threads sends with a post
+     * ({@link app.morphe.extension.hushthreads.ads.FeedAds}). Off by default: a build patched with the
+     * defaults shows them until the switch is turned on.
+     */
+    public static final BooleanSetting HIDE_AI_LABELED_POSTS =
+            new BooleanSetting("hushthreads_hide_ai_labeled_posts", FALSE);
+
+    /**
+     * The ways into Meta AI that Threads' own controls leave aren't shown: Ask Meta AI on search
+     * results, in search suggestions and in an empty inbox, the offer and tip on a post's page, and
+     * the post menu's Ask Meta AI row ({@link app.morphe.extension.hushthreads.metaai.MetaAi}). Read
+     * each time Threads draws or builds one, so no restart is needed. Off by default: a build patched
+     * with the defaults shows them until the switch is turned on.
+     */
+    public static final BooleanSetting HIDE_META_AI =
+            new BooleanSetting("hushthreads_hide_meta_ai", FALSE);
+
+    /**
+     * The trends ticker and the welcome card at the top of For you aren't fetched
+     * ({@link app.morphe.extension.hushthreads.ads.FeedTrends}), and the trending topic cards
+     * between posts come out of each page by their feed unit type
+     * ({@link app.morphe.extension.hushthreads.ads.FeedAds}). The ticker and the card are fetched
+     * as the feed starts, so a change shows after a restart. A later addition to the feed filters,
+     * so it starts off.
+     */
+    public static final BooleanSetting HIDE_TRENDS =
+            new BooleanSetting("hushthreads_hide_trends", FALSE, true);
+
+    /**
+     * Accounts to follow and suggested threads come out of Activity's lists before Threads builds
+     * its sections ({@link app.morphe.extension.hushthreads.notifications.ActivitySuggestions}).
+     * Read each time Activity loads. It takes things out of a list people check for replies, so it
+     * starts off.
+     */
+    public static final BooleanSetting HIDE_ACTIVITY_SUGGESTIONS =
+            new BooleanSetting("hushthreads_hide_activity_suggestions", FALSE);
+
     /** Keep the current feed when returning to Threads within ten minutes. */
     public static final BooleanSetting BLOCK_RETURN_REFRESH =
             new BooleanSetting("hushthreads_block_return_refresh", FALSE);
@@ -159,11 +207,29 @@ public class Settings extends BaseSettings {
     /**
      * A search result you open or a word you search for isn't added to Search's Recent list, in
      * Search or in messages, and Meta's servers aren't told about it
-     * ({@link app.morphe.extension.hushthreads.search.RecentSearches}). Searches already there stay.
+     * ({@link app.morphe.extension.hushthreads.search.RecentSearches}). Searches already there stay:
+     * the job that would swap the phone's list for the servers' waits while it's on.
      * Each search reads it, so no restart is needed.
      */
     public static final BooleanSetting DONT_SAVE_RECENT_SEARCHES =
             new BooleanSetting("hushthreads_dont_save_recent_searches", FALSE);
+
+    /**
+     * The people you're chatting with aren't told when you're typing
+     * ({@link app.morphe.extension.hushthreads.misc.TypingStatus}). You still see when they type.
+     * Each time you start typing reads it, so no restart is needed.
+     */
+    public static final BooleanSetting HIDE_TYPING =
+            new BooleanSetting("hushthreads_hide_typing", FALSE);
+
+    /**
+     * The people you're chatting with aren't told you've seen their messages
+     * ({@link app.morphe.extension.hushthreads.misc.SeenReceipts}). You still see when they've seen
+     * yours. Each receipt reads it, so no restart is needed. A chat's read state on Threads' servers
+     * comes from the same receipt, so it starts off.
+     */
+    public static final BooleanSetting HIDE_SEEN =
+            new BooleanSetting("hushthreads_hide_seen_receipts", FALSE);
 
     /**
      * Dark mode's background is pure black instead of Threads' dark gray. Threads builds its colors
@@ -203,6 +269,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_CREATE_GROUP_BUTTON =
             new BooleanSetting("hushthreads_hide_create_group_button", FALSE);
+
+    /**
+     * The share sheet's list before anything is typed holds only chats, without the people Threads
+     * suggests ({@link app.morphe.extension.hushthreads.share.ShareSuggestions}). Each list reads it,
+     * so no restart is needed.
+     */
+    public static final BooleanSetting HIDE_SHARE_SUGGESTIONS =
+            new BooleanSetting("hushthreads_hide_share_suggestions", FALSE);
 
     /**
      * The red dot or count on the bottom bar's Activity tab isn't drawn, while Messages and the
@@ -277,6 +351,13 @@ public class Settings extends BaseSettings {
     /** The same text file holds the post's own text and its caption. Off by default. */
     public static final BooleanSetting SAVE_POST_TEXT =
             new BooleanSetting("hushthreads_save_post_text", FALSE);
+
+    /**
+     * The same text file holds when each reply was posted and the like, repost and forward counts
+     * Threads had loaded, as they were then. Read as replies load, never fetched. Off by default.
+     */
+    public static final BooleanSetting SAVE_POST_LIKES =
+            new BooleanSetting("hushthreads_save_post_likes", FALSE);
 
     /**
      * The same text file lists the replies Threads already loaded for the post, kept by Filter
@@ -372,7 +453,8 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushthreads_check_releases", FALSE);
 
     /**
-     * Replies matching one of {@link #FILTER_COMMENT_PATTERNS}'s lines are taken out of a post's
+     * Replies matching one of
+     * {@link app.morphe.extension.hushthreads.comments.CommentSettings#FILTER_COMMENT_PATTERNS}'s lines are taken out of a post's
      * replies before Threads builds its rows from them
      * ({@link app.morphe.extension.hushthreads.comments.CommentFilter}). Off by default: a build
      * patched with the defaults shows every reply until the switch is turned on.
@@ -388,6 +470,16 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_COMMENT_LINKS =
             new BooleanSetting("hushthreads_hide_comment_links", FALSE);
+
+    /**
+     * Feed posts matching one of the lines Filter comments saves
+     * ({@link app.morphe.extension.hushthreads.comments.CommentSettings#FILTER_COMMENT_PATTERNS}) are
+     * taken out of For you and Following before the feed cache merges them
+     * ({@link app.morphe.extension.hushthreads.ads.FeedAds}). Off by default, and its own switch:
+     * Filter comments' switches don't reach the feed.
+     */
+    public static final BooleanSetting FILTER_FEED_POSTS =
+            new BooleanSetting("hushthreads_filter_feed_posts", FALSE);
 
     static {
         // Every switch above has loaded. One left at an earlier build's default gets that default

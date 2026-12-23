@@ -9,7 +9,7 @@
 
 Stremio Morphe Patches is a set of ReVanced-style patches for the Stremio Android TV app and the Vimu media player, applied with the Morphe app patcher. They add skip intro and skip credits buttons, automatic best stream selection, per-show audio and subtitle memory, and external player support for TV series on Android TV, Google TV and Fire TV.
 
-Skip intros, recaps, and credits in Stremio and Vimu, including on episodes no database has timed. The patches add on-device skip detection, automatic stream selection, per-show audio and subtitle memory, an SDH subtitle filter (SDH: subtitles for the deaf and hard of hearing), and external player hand-off. Built for Android TV, with phone support since 1.7. Apply them to your own APK with the Morphe app patcher.
+Skip intros, recaps, and credits in Stremio and Vimu, including on episodes no database has timed. The patches add on-device skip detection, theme-song fingerprints for more than 4,000 shows, automatic stream selection, per-show audio and subtitle memory, an SDH subtitle filter (SDH: subtitles for the deaf and hard of hearing), and external player hand-off. Built for Android TV, with phone support since 1.7. Apply them to your own APK with the Morphe app patcher.
 
 ## At a glance
 
@@ -19,6 +19,8 @@ Skip intros, recaps, and credits in Stremio and Vimu, including on episodes no d
 | [Chapter-aware skip sources](#chapter-aware-skip-sources) | Intros, recaps, and credits skipped from the file's chapters first, then this project's timings and four online sources. | `Intro Skip` patch |
 | [Borrowed chapters](#borrowed-chapters-with-audio-proof-alignment) | Intro and credits marks for a release that has none, copied from another release once audio proves the files match. | Mod settings, `Borrow chapters from other releases` (off by default) |
 | [Anime theme-song matching](#anime-theme-song-matching) | Anime intros and credits found from the show's official theme songs, in a single episode. | Runs with `Fingerprint Lookahead` |
+| [Theme-song fingerprints](#theme-song-fingerprints) | The opening skipped in one jump, seconds into the first episode you play, from a small published fingerprint of the show's theme song. More than 4,000 shows so far. | Runs with `Fingerprint Lookahead` |
+| [Credits from on-screen text](#credits-from-on-screen-text) | The start of the end credits found by reading the credit lines on screen. | Mod settings, `Read credits text` (needs the text models installed) |
 | [Early-outro guard](#early-outro-guard) | An early outro is never offered as "Skip intro". | Always on |
 | [Auto-pick best stream](#auto-pick-best-stream) | Press play and the best stream starts, without a selection list. | `Auto-pick best stream` patch (on by default) |
 | [Per-show track memory](#per-show-track-memory) | Choose audio and subtitle languages once. Every later episode of the show starts with them. | `Remember tracks per show` patch |
@@ -41,7 +43,7 @@ Skip intros, recaps, and credits in Stremio and Vimu, including on episodes no d
 
 ## Supported versions
 
-Eleven Stremio patches are on by default across all five supported versions. A twelfth patch, `Side-by-side install`, is off by default. Support for 1.12.0 and 2.5.0 arrived in 1.7.
+The patch list at the end of this page names every patch. `Side-by-side install` is off by default. Support for 1.12.0 and 2.5.0 arrived in 1.7.
 
 | App | Version | Notes |
 |---|---|---|
@@ -66,11 +68,32 @@ On every Stremio version except 1.6.12, skips snap to keyframes (landing 1-2 sec
 
 A Skip button on episodes no database has timed: new releases, niche shows, and files the online sources never indexed. The next episode is analysed in the background while you watch, so its intro and credits are ready when it starts.
 
+**In plain terms.** Most shows play the same opening in every episode. While you watch, the app listens to the start of the next episode and compares it with the episodes around it. The stretch of sound they share is the opening. Nothing is looked up online and the file needs no chapters.
+
+**What to expect.** The current detector was tested on 127 shows. For each show, the third episode of season 1 was given to the app with nothing but the sound of its neighbouring episodes. No database, no chapters and no theme-song fingerprint were allowed. Every result was checked against the true opening times.
+
+| 127 shows | Opened cold from the menu | Prepared as the next episode |
+|---|---:|---:|
+| Whole opening found, start and end within 2 seconds | 61 | 59 |
+| Start and end within 5 seconds | 79 | 76 |
+| Some opening found | 104 | 101 |
+| Story cut by mistake | 0 seconds | 0 seconds |
+
+It works best where one song opens every episode. Of the 61 full matches, 58 are anime, 1 is a Korean drama and 2 are Western series. Dramas with a short or changing opening are mostly missed, and that is the gap the theme-song fingerprints and the online sources fill.
+
+For the next-episode case, the other 68 shows split like this: an opening was found with one edge more than 2 seconds off on 29, the reference times were in dispute and not judged on 13, fewer than two neighbouring episodes were available on 11, and nothing was found on 15.
+
+| Speed and data on the current version | Result |
+|---|---:|
+| First answer on a cold episode, reading time at 4 MB per second (median of 121 shows, replay) | 34 seconds |
+| Download for one episode's analysis (median, replay) | 364 MB |
+| Next episode's opening ready, counted from the start of the current episode (TV streamer, median of 3 runs) | 151 seconds |
+
 Fingerprint Lookahead is the only on-device skip detection for Stremio on Android TV that we have found. <img src="assets/logos/nuvio.png" height="18" alt="Nuvio"> Nuvio reads the chapters stored in the video file and three online databases, and does not detect anything itself. Jellyfin Intro Skipper detects on a media server instead of in the player.
 
 An isolated background process fingerprints the audio at the start and end of the next episode, matches it against other episodes of the show, and reports an intro or credits when at least 2 other episodes agree. Detected times rank below every other source and follow your Auto or Manual setting.
 
-**Against <img src="assets/logos/intro-skipper.png" height="18" alt="Intro Skipper"> Jellyfin Intro Skipper.** The shipped v1.8.0 detector and Intro Skipper v12.0.6.0 at default settings ran on the same 150 episodes (intros and credits), checked against the same hand-verified times. A wrong skip means it cut more than 1 second of the story.
+**Against <img src="assets/logos/intro-skipper.png" height="18" alt="Intro Skipper"> Jellyfin Intro Skipper.** This comparison is from v1.8.0 and has not been rerun. The shipped v1.8.0 detector and Intro Skipper v12.0.6.0 at default settings ran on the same 150 episodes (intros and credits), checked against the same hand-verified times. A wrong skip means it cut more than 1 second of the story.
 
 **Story skipped by mistake, in seconds (lower is better)**
 
@@ -115,12 +138,6 @@ Intro Skipper finds more intros and credits on two sets, at the cost of the wron
 | Intros left unmarked | 58 | **33** |
 
 When each episode is compared against only 3 other episodes (averaged over runs), Fingerprint Lookahead finds 112.2 intros with 3.8 wrong skips and 64.5 seconds of story skipped. Skiptro finds 111.8 intros with 30.0 wrong skips and 271.8 seconds skipped. Plex was not tested.
-
-| Streamer hardware test (real streams) | Time per episode | Debrid data read | Result |
-|---|---:|---:|---|
-| 1080p, comparison episodes cached locally | about 6 minutes | about 0.4 GB | Intro skipped automatically |
-| 1080p, one comparison episode to fetch | about 19 minutes | about 0.9 GB | Intro and credits found, frame-accurate |
-| 4K remux, nothing cached locally | about 40 minutes | about 5 GB | Analysis finished, no matches on that show |
 
 Results apply only to the exact file analyzed, with one attempt per episode per day. If analysis finishes while you are inside the detected intro or credits, the player shows a Skip button and never jumps.
 
@@ -183,6 +200,60 @@ Intro and credits for anime episodes no source has timed, found from the show's 
 | Real wrong skips | 0 |
 | Blood+ intros found | 0 of 5, then 5 of 5 |
 | Episodes where the app matcher agreed | 99 of 99 compared |
+
+### Theme-song fingerprints
+
+<p>
+<picture>
+  <source srcset="assets/theme-fingerprints@2x.webp" type="image/webp">
+  <img src="assets/theme-fingerprints.png" width="100%" alt="A list of small fingerprint files, one per show. The file for the show being played is matched against the first minutes of the episode's sound. The opening is found after 4 seconds and the playhead jumps over it once.">
+</picture>
+</p>
+
+The opening is skipped in one jump on the first episode you play. No other episode is needed. A fingerprint is a small file that describes a show's theme song in a compact form that cannot be played back. The player fetches the file for the show you open, listens to the start of the episode, and skips the opening once the song is found. The files are cut from episodes and published on this repository's `fingerprints` branch. For anime, the official songs from AnimeThemes.moe are tried first.
+
+| Measured | Result |
+|---|---:|
+| Shows with a published fingerprint (22 December 2026) | 4,033 |
+| Fingerprint files | 6,551 |
+| Size of one file | 4 to 25 KB |
+| First picture to the skip, opening at the start of the episode (TV streamer, 5 plays) | 4.2 to 8.6 seconds |
+| Where the skip lands, counted from the start of the opening (TV streamer, 6 plays) | 0.02 to 1.0 seconds |
+| Openings skipped in a single jump (TV streamer, one test round) | 11 of 11 |
+
+The skip starts 2 seconds into the song on purpose. That margin keeps a slightly-off match from cutting story.
+
+**Replay test.** One episode from each of 232 shows was replayed with only this feature active, from a cold start, and every skip was checked against the sound of the episode.
+
+| Replay of 232 shows | Shows |
+|---|---:|
+| Opening skipped in a single jump | 166 |
+| Of those, the skip ended within 5 seconds of the true end | 136 |
+| Two or more jumps, with part of the song left playing | 25 |
+| Song present in the episode but not skipped | 9 |
+| Published file did not match the episode | 23 |
+| Could not be judged | 8 |
+| A skip that may run past the song, not confirmed | 1 |
+| Confirmed story cuts | 0 |
+
+Skip times from online databases were also compared with the sound in that test. On 75 of 174 shows they were more than 2 seconds off for the copy being played, which is why every online time is checked against your file.
+
+### Credits from on-screen text
+
+<p>
+<picture>
+  <source srcset="assets/credits-text@2x.webp" type="image/webp">
+  <img src="assets/credits-text.png" width="100%" alt="A player shows end credits. Boxes are drawn around three credit lines, the lines are read into a list, the start of the credits is marked on the progress bar, and the playhead jumps to the end.">
+</picture>
+</p>
+
+`Read credits text` finds where the end credits start by looking for credit lines on screen in the last minutes of an episode. It is a fallback for shows no other source covers, and it reads Latin, Korean, Chinese and Japanese text. The text models are not bundled with the patches yet. The option does nothing until they are installed.
+
+| Measured on a TV streamer | Result |
+|---|---:|
+| Credits start found | 112 of 141 scans |
+| Time for one scan, in the background | 15 to 85 seconds |
+| Memory used by a scan | 38 to 54 MB |
 
 ### Early-outro guard
 
@@ -254,6 +325,9 @@ Watch in your own player and keep Stremio's progress and your binge. The title, 
 |---|---|
 | Smoother playback | Frame-rate matching in Stremio's own player: `Seamless only`, `Always`, or `Off`. |
 | Larger playback buffer | Buffers 50-120 seconds ahead (up to 256 MB), on by default, to cut stalls on high-bitrate streams. |
+| Skip broken styled subtitle lines | A styled (ASS/SSA) subtitle line with a single time is skipped instead of stopping playback. In 25 days of logs on one streamer this caused 14 of 39 playback failures. |
+| Faster matching | Matching runs as native code on 32-bit ARM. On two test shows the skip came 8.1 instead of 10.2 seconds, and 5.7 instead of 7.3 seconds, after the first picture. The next episode's opening was ready 43 seconds sooner. |
+| Resume after a crash | When the external player and Stremio both stop mid-episode, the position saved every 10 seconds is restored at the next start. In 2 of 2 tests the episode resumed 9 seconds before the cut. |
 | Mod settings | One screen with every patch option. |
 | Side-by-side install | Installs the patched app as Stremio Morphe next to the original. Off by default. |
 
@@ -261,6 +335,8 @@ Watch in your own player and keep Stremio's progress and your binge. The title, 
 
 * **Embedded chapters:** Read from Matroska and WebM files streamed over `http(s)`.
 * **Unmarked scenes:** Online credits timestamps can skip over an unmarked mid-credits or post-credits scene.
+* **Theme-song fingerprints:** The song is searched in the first 6 minutes of an episode. On very large files or slow connections an opening can be skipped in two jumps.
+* **Next-episode previews:** Finding preview cards from on-screen text is not reliable yet. None was found in 148 test scans.
 * **Required settings:** `Remember tracks` requires Stremio's built-in "auto select" option on builds newer than 1.6.12. `Auto-pick` requires `Always show stream list` to be turned off.
 
 ## Network connections
@@ -268,6 +344,7 @@ Watch in your own player and keep Stremio's progress and your binge. The title, 
 Outside of standard Stremio traffic, your addons, and your debrid service, the patches connect only to these hosts:
 
 * **Skip timestamps:** `api.aniskip.com`, `api.theintrodb.org`, `api.introdb.app`, `api.skipdb.tv`, and `raw.githubusercontent.com` (for this project's published timings file).
+* **Theme-song fingerprints (only when `Fingerprint Lookahead` is on):** `raw.githubusercontent.com` (this repository's `fingerprints` branch). The request names only the show's IMDb id.
 * **Anime theme-song backup (only when `Fingerprint Lookahead` is on):** `kitsu.app`, `graphql.anilist.co`, `graphql.animethemes.moe`, and AnimeThemes' audio host.
 * **Show matching:** `graphql.anilist.co`, `kitsu.app`, and `v3-cinemeta.strem.io`.
 
@@ -286,8 +363,8 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 * [Website](https://tikkamasalla.github.io/stremio-morphe-patches/): the same documentation with a page for every patch.
 
 <!-- PATCHES_START -->
-> **[v1.8.2](https://github.com/tikkamasalla/stremio-morphe-patches/releases/tag/v1.8.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;19 patches total
-<details open>
+> **[v1.9.0](https://github.com/tikkamasalla/stremio-morphe-patches/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;21 patches total
+<details>
 <summary> Vimu&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
 
@@ -300,7 +377,7 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 |----------|----------------|-----------|
 | [Addon subtitles in subtitle menu (Vimu)](#addon-subtitles-in-subtitle-menu-vimu) | Lists the addon subtitles from Stremio in Vimu's subtitle menu. Runs with the Intro Skip (Vimu) patch. |  |
 | [External player result (Vimu)](#external-player-result-vimu) | Returns position and duration from Vimu so Stremio saves progress. Runs with the Intro Skip (Vimu) patch. |  |
-| [Intro Skip (Vimu)](#intro-skip-vimu) | Adds intro and recap skip for TV shows, movies and anime in Vimu.<br><br>Intro Skip v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches |  |
+| [Intro Skip (Vimu)](#intro-skip-vimu) | Adds intro and recap skip for TV shows and anime in Vimu.<br><br>Intro Skip v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches |  |
 | [Intro Skip native fix (Vimu)](#intro-skip-native-fix-vimu) | Fixes native crashes on rapid seeks in the Vimu media engine. Runs with the Intro Skip (Vimu) patch. |  |
 | [Intro Skip settings row (Vimu)](#intro-skip-settings-row-vimu) | Adds the Intro Skip settings to Vimu Settings. Runs with the Intro Skip (Vimu) patch. |  |
 | [Progress journal provider (Vimu)](#progress-journal-provider-vimu) | Declares the progress journal provider. Runs with External player result (Vimu). |  |
@@ -308,8 +385,8 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 
 </details>
 
-<details open>
-<summary> Stremio&nbsp;&nbsp;•&nbsp;&nbsp;12 patches</summary>
+<details>
+<summary> Stremio&nbsp;&nbsp;•&nbsp;&nbsp;14 patches</summary>
 <br>
 
 | Patch | Description | Options |
@@ -320,11 +397,13 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 | [External player progress](#external-player-progress) | Saves watch progress in Stremio when playing in an external player, and starts the player at the saved position. |  |
 | [External player progress manifest](#external-player-progress-manifest) | Declares the keep-alive service for External player progress. Runs with that patch. |  |
 | [Hide spoilers](#hide-spoilers) | Hides thumbnails and synopses for unwatched episodes in Stremio.<br><br>Hide spoilers v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches |  |
-| [Intro Skip](#intro-skip) | Adds intro and recap skip controls for TV shows, movies and anime in Stremio.<br><br>Intro Skip v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches | • Enable debug mode |
-| [Mod settings](#mod-settings) | Adds one Mod settings screen with every setting of these patches: from Stremio Settings on TV 1.10.4/1.12.0, from the launcher shortcut or App info on phone 2.x. |  |
+| [Intro Skip](#intro-skip) | Adds intro and recap skip controls for TV shows and anime in Stremio.<br><br>Intro Skip v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches | • Enable debug mode |
+| [LiveEar tap](#liveear-tap) | Copies the player's buffered audio ahead of playback so the detector can build features with no extra download. Runs only while Fingerprint Lookahead is on. |  |
+| [Mod settings](#mod-settings) | Adds one Mod settings screen with every setting of these patches: from the top of Stremio Settings or by holding Back on TV 1.10.4 and newer, from the launcher shortcut or App info on phone 2.x. |  |
 | [Mod settings manifest](#mod-settings-manifest) | Declares the Mod settings screen in the manifest. Runs with Mod settings. |  |
 | [Remember tracks per show](#remember-tracks-per-show) | Remembers the last audio and subtitle choice for each series and applies it to other episodes. |  |
 | [Side-by-side install](#side-by-side-install) | Installs the patched app separately as Stremio Morphe (package com.stremio.one.morphe) so it can sit next to the normal Stremio instead of replacing it. Off by default. |  |
+| [Skip broken styled subtitle lines](#skip-broken-styled-subtitle-lines) | A styled (ASS/SSA) subtitle entry with a single time is skipped instead of stopping the video. |  |
 | [Smoother playback](#smoother-playback) | Frame-rate matching (Seamless only / Always / Off), a larger, debrid-friendly playback buffer, and no stream re-open freeze when arriving addon subtitles would not change what is on screen, for Stremio's own player. |  |
 
 </details>

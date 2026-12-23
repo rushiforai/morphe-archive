@@ -1,0 +1,119 @@
+diff --git a/decoded/res/values-de/strings.xml b/decoded/res/values-de/strings.xml
+index 80a4db3d..469c791f 100644
+--- a/decoded/res/values-de/strings.xml
++++ b/decoded/res/values-de/strings.xml
+@@ -422,9 +422,9 @@ Aktionen, die dieses Gerät betreffen, werden übersprungen, was sich auf automa
+     <string name="error_prov_step_1">Fehler beim Senden der WLAN-Anmeldeinformationen.</string>
+     <string name="error_prov_step_2">Fehler beim Anwenden der Wi-Fi-Zugangsdaten.</string>
+     <string name="error_prov_step_3">Fehler bei der Gerätebereitstellung.</string>
+-    <string name="error_prov_step_4">Konfiguration des Knotens Association fehlgeschlagen.</string>
+-    <string name="error_prov_step_5">Fehler beim Bestätigen der Knotenverbindung.</string>
+-    <string name="error_provisioning">Konfiguration fehlgeschlagen, bitte erneut konfigurieren</string>
++    <string name="error_prov_step_4">Cloud-Kontozugriff übersprungen (ohne Konto erwartet)</string>
++    <string name="error_prov_step_5">Knotenzuordnung übersprungen (ohne Konto erwartet)</string>
++    <string name="error_provisioning">Cloud-Verknüpfung übersprungen - ohne Konto erwartet. Zum Abschluss OK tippen.</string>
+     <string name="error_session_creation">Fehler beim Erstellen der Sitzung</string>
+     <string name="error_ssid_empty">Netzwerkname darf nicht leer sein.</string>
+     <string name="error_user">Fehler beim Überprüfen, ob der Knoten dem anfordernden Benutzer gehört.</string>
+diff --git a/decoded/res/values-en-rUS/strings.xml b/decoded/res/values-en-rUS/strings.xml
+index ec5c28f7..dff2c7ad 100644
+--- a/decoded/res/values-en-rUS/strings.xml
++++ b/decoded/res/values-en-rUS/strings.xml
+@@ -353,9 +353,9 @@ Actions involving this device will be skipped, affecting automated processes lik
+     <string name="error_prov_step_1">Failed to send Wi-Fi credentials</string>
+     <string name="error_prov_step_2">Failed to apply Wi-Fi credentials</string>
+     <string name="error_prov_step_3">Failed to provisioning device</string>
+-    <string name="error_prov_step_4">Failed to configure node Association</string>
+-    <string name="error_prov_step_5">Failed to confirm node Association</string>
+-    <string name="error_provisioning">Configuration failed, please reconfigure</string>
++    <string name="error_prov_step_4">Cloud account access skipped (expected without account)</string>
++    <string name="error_prov_step_5">Node association skipped (expected without account)</string>
++    <string name="error_provisioning">Cloud link skipped - this is expected without an account. Tap OK to finish local setup.</string>
+     <string name="error_session_creation">Failed to create session</string>
+     <string name="error_ssid_empty">Network name cannot be empty</string>
+     <string name="error_user">Error occurred while checking if node belongs to requesting user</string>
+diff --git a/decoded/res/values-fr/strings.xml b/decoded/res/values-fr/strings.xml
+index 047ff229..a9994bcc 100644
+--- a/decoded/res/values-fr/strings.xml
++++ b/decoded/res/values-fr/strings.xml
+@@ -422,9 +422,9 @@ Les actions impliquant ce appareil seront ignorées, ce qui affecte les processu
+     <string name="error_prov_step_1">Echec d’envoi des identifiants Wi-Fi</string>
+     <string name="error_prov_step_2">Échec de l’application des identifiants Wi-Fi</string>
+     <string name="error_prov_step_3">Échec de la provision du périphérique</string>
+-    <string name="error_prov_step_4">Échec de la configuration de l’association du noeud.</string>
+-    <string name="error_prov_step_5">Échec de la confirmation de l’association du nœud</string>
+-    <string name="error_provisioning">Configuration failed, please reconfigure</string>
++    <string name="error_prov_step_4">Accès au compte cloud ignoré (normal sans compte)</string>
++    <string name="error_prov_step_5">Association du nœud ignorée (normal sans compte)</string>
++    <string name="error_provisioning">Liaison cloud ignorée - normal sans compte. Appuyez sur OK pour terminer la configuration locale.</string>
+     <string name="error_session_creation">Échec de la création de session</string>
+     <string name="error_ssid_empty">Le nom du réseau ne peut pas être vide</string>
+     <string name="error_user">Une erreur est survenue lors de la vérification si le nœud appartient à l’utilisateur demandeur.</string>
+diff --git a/decoded/res/values-ja-rJP/strings.xml b/decoded/res/values-ja-rJP/strings.xml
+index d7b419b1..1dd22d63 100644
+--- a/decoded/res/values-ja-rJP/strings.xml
++++ b/decoded/res/values-ja-rJP/strings.xml
+@@ -272,9 +272,9 @@
+     <string name="error_prov_step_1">Wi-Fi認証の送信に失敗しました</string>
+     <string name="error_prov_step_2">Wi-Fi認証の適用に失敗しました</string>
+     <string name="error_prov_step_3">デバイスの設定に失敗しました</string>
+-    <string name="error_prov_step_4">ノード関連付けの設定に失敗しました</string>
+-    <string name="error_prov_step_5">ノード関連の確認に失敗しました</string>
+-    <string name="error_provisioning">構成に失敗しました。再構成してください</string>
++    <string name="error_prov_step_4">クラウドアカウント接続をスキップしました（アカウントなしでは想定内です）</string>
++    <string name="error_prov_step_5">ノード関連付けをスキップしました（アカウントなしでは想定内です）</string>
++    <string name="error_provisioning">クラウド連携をスキップしました。アカウントなしでは想定内です。OKを押してローカル設定を完了してください。</string>
+     <string name="error_session_creation">セッションの作成に失敗しました</string>
+     <string name="error_ssid_empty">ネットワーク名は空欄にできません</string>
+     <string name="error_user">ノードが要求ユーザに属しているかどうかをチェック中にエラー</string>
+diff --git a/decoded/res/values-zh-rCN/strings.xml b/decoded/res/values-zh-rCN/strings.xml
+index 539eb840..4d9d8ea4 100644
+--- a/decoded/res/values-zh-rCN/strings.xml
++++ b/decoded/res/values-zh-rCN/strings.xml
+@@ -408,9 +408,9 @@ SofaBaton是RomaTeck Inc.的消费品牌，这是无线控制解决方案的世
+     <string name="error_prov_step_1">无法发送Wi-Fi凭据</string>
+     <string name="error_prov_step_2">无法应用Wi-Fi凭据</string>
+     <string name="error_prov_step_3">配网失败</string>
+-    <string name="error_prov_step_4">配置节点关联失败</string>
+-    <string name="error_prov_step_5">确认节点关联失败</string>
+-    <string name="error_provisioning">配置失败，请重新配置</string>
++    <string name="error_prov_step_4">已跳过云账户连接（无账户属预期）</string>
++    <string name="error_prov_step_5">已跳过节点关联（无账户属预期）</string>
++    <string name="error_provisioning">已跳过云端绑定，无账户时属预期。请点击确定完成本地配置。</string>
+     <string name="error_session_creation">无法创建会话</string>
+     <string name="error_ssid_empty">网络名称不能为空</string>
+     <string name="error_user">检查节点是否属于请求用户时出错</string>
+diff --git a/decoded/res/values-zh-rTW/strings.xml b/decoded/res/values-zh-rTW/strings.xml
+index f9f3cae9..2422e97e 100644
+--- a/decoded/res/values-zh-rTW/strings.xml
++++ b/decoded/res/values-zh-rTW/strings.xml
+@@ -424,9 +424,9 @@
+     <string name="error_prov_step_1">無法發送Wi-Fi憑據</string>
+     <string name="error_prov_step_2">無法應用Wi-Fi憑據</string>
+     <string name="error_prov_step_3">配網失敗</string>
+-    <string name="error_prov_step_4">配置節點關聯失敗</string>
+-    <string name="error_prov_step_5">確認節點關聯失敗</string>
+-    <string name="error_provisioning">配置失敗，請重新配置</string>
++    <string name="error_prov_step_4">已略過雲端帳戶連線（無帳戶屬預期）</string>
++    <string name="error_prov_step_5">已略過節點關聯（無帳戶屬預期）</string>
++    <string name="error_provisioning">已略過雲端綁定，無帳戶時屬預期。請按確定完成本機設定。</string>
+     <string name="error_session_creation">無法創建會話</string>
+     <string name="error_ssid_empty">網絡名稱不能為空</string>
+     <string name="error_user">檢查節點是否屬於請求用戶時出錯</string>
+diff --git a/decoded/res/values/strings.xml b/decoded/res/values/strings.xml
+index e92ab822..9ebfad8c 100644
+--- a/decoded/res/values/strings.xml
++++ b/decoded/res/values/strings.xml
+@@ -491,9 +491,9 @@ Actions involving this device will be skipped, affecting automated processes lik
+     <string name="error_prov_step_1">Failed to send Wi-Fi credentials</string>
+     <string name="error_prov_step_2">Failed to apply Wi-Fi credentials</string>
+     <string name="error_prov_step_3">Failed to provisioning device</string>
+-    <string name="error_prov_step_4">Failed to configure node Association</string>
+-    <string name="error_prov_step_5">Failed to confirm node Association</string>
+-    <string name="error_provisioning">Configuration failed, please reconfigure</string>
++    <string name="error_prov_step_4">Cloud account access skipped (expected without account)</string>
++    <string name="error_prov_step_5">Node association skipped (expected without account)</string>
++    <string name="error_provisioning">Cloud link skipped - this is expected without an account. Tap OK to finish local setup.</string>
+     <string name="error_session_creation">Failed to create session</string>
+     <string name="error_ssid_empty">Network name cannot be empty</string>
+     <string name="error_user">Error occurred while checking if node belongs to requesting user</string>

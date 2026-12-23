@@ -93,7 +93,34 @@ public final class Sketches {
         toggle("hide_unverified_notices", FeedSketches::hideUnverifiedNotices);
         toggle("hide_check_your_sources", FeedSketches::hideCheckYourSources);
         toggle("automatic_clear_display", FeedSketches::clearDisplay);
-        // No Feed tabs or Screen time sketches: HushPine hides both pages, so their rows show nowhere.
+        toggle("hide_story_rings", RowSketches::hideStoryRing);
+        toggle("hide_live_ring", RowSketches::hideLiveRing);
+        toggle("show_exact_counts", RowSketches::exactCounts);
+        toggle("show_author_region", RowSketches::postedFrom);
+        toggle("region_as_flag", RowSketches::countryAsFlag);
+        toggle("show_author_handle", RowSketches::handleForName);
+        toggle("show_engagement_rate", RowSketches::engagementRate);
+        toggle("hide_fullscreen_button", RowSketches::hideFullscreenButton);
+        toggle("hide_feed_report_button", RowSketches::hideReportButton);
+        toggle("hide_location_labels", RowSketches::hideLocation);
+        toggle("hide_share_guide", RowSketches::hideSharePrompt);
+        toggle("hide_tako_ai", RowSketches::hideTakoBubble);
+        toggle("block_author_button", RowSketches::blockButton);
+        toggle("local_hide_button", RowSketches::hideButton);
+        toggle("block_sound_button", RowSketches::blockSoundButton);
+        toggle("not_interested_button", RowSketches::notInterestedButton);
+        toggle("feed_mute_button", RowSketches::muteButton);
+        toggle("keep_captions_clear_display", FeedSketches::keepCaptions);
+        // Feed tabs: the names over the feed, the tab bar and PineDrama's own feed buttons.
+        toggle("feed_navigation", FeedSketches::filterFeedTabs);
+        toggle("hide_feed_tab_strip", FeedSketches::hideTabNames);
+        toggle("bottom_navigation", FeedSketches::filterBottomTabs);
+        toggle("hide_tab_badges", FeedSketches::hideTabBadges);
+        toggle("show_feed_buttons", FeedSketches::feedButtons);
+        // Screen time: what covers the feed, dims it or sits on it.
+        toggle("feed_lock", FeedSketches::lockFeed);
+        toggle("session_budget_ramp", FeedSketches::fadeBeforeHold);
+        toggle("session_budget_cue", FeedSketches::budgetCue);
         // Playback: the progress bar and how a video fills the screen.
         toggle("auto_advance_hide_panel_action", FeedSketches::hideAutoScroll);
         toggle("show_seekbar", FeedSketches::showSeekbar);
@@ -119,6 +146,11 @@ public final class Sketches {
         toggle("hide_comment_eggs", PageSketches::hideCommentAds);
         toggle("enable_voice_comments", PageSketches::voiceComments);
         toggle("pinedrama_comment_photos", PageSketches::photoComments);
+        toggle("comment_search", RowSketches::commentSearch);
+        toggle("comment_search_folded", RowSketches::foldedCommentSearch);
+        toggle("hide_comment_media", RowSketches::hidePictureComments);
+        toggle("hide_comment_polls", RowSketches::hidePolls);
+        toggle("hide_comment_reply_previews", RowSketches::hideReplyPreviews);
         // Inbox and chats.
         toggle("hide_inbox_new_followers", PageSketches::hideNewFollowers);
         toggle("hide_inbox_activity", PageSketches::hideActivity);
@@ -138,6 +170,8 @@ public final class Sketches {
         toggle("hide_chat_sticker_banner", PageSketches::hideStickerSuggestions);
         toggle("hide_chat_ai_replies", PageSketches::hideSuggestedReplies);
         toggle("hide_message_streaks", PageSketches::hideMessageStreaks);
+        toggle("keep_unsent_messages", PageSketches::keepUnsent);
+        toggle("mark_kept_unsent_messages", PageSketches::markKeptMessages);
         // Search, profiles and the rest of the app.
         toggle("enable_live_search", PageSketches::liveSearch);
         toggle("hide_search_suggestions", PageSketches::hideSearchSuggestions);
@@ -150,6 +184,8 @@ public final class Sketches {
         toggle("enable_thoughts", PageSketches::turnOnThoughts);
         toggle("profile_background", PageSketches::profileBackground);
         toggle("hide_ai_cast", PageSketches::hideAiCast);
+        toggle("show_follow_status", RowSketches::followStatus);
+        toggle("amoled_dark_mode", RowSketches::amoledDark);
         toggle("hide_launcher_shortcuts", PageSketches::hideLauncherShortcuts);
         toggle("hide_settings_row", PageSketches::hideSettingsRow);
         // Sharing and saving.

@@ -1,3 +1,25 @@
+## [1.6.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.5.0...v1.6.0) (2026-12-22)
+
+### ✨ New Features
+
+* **logicgames:** add LogicGames, LogicGames2-5, Parks: Seasons and Town and Country ([d4fbc24](https://gitlab.com/slyakot/slyakot-patches/commit/d4fbc244bdd066f99097cdb6396703f46f692868))
+
+### 🐛 Bug Fixes
+
+* **logicgames:** pop all ShowAlert arguments in Town and Country ([a2fc78a](https://gitlab.com/slyakot/slyakot-patches/commit/a2fc78aeb79101f591e56d5d611b607547fb741e))
+
+## [1.6.0-dev.2](https://gitlab.com/slyakot/slyakot-patches/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **logicgames:** pop all ShowAlert arguments in Town and Country ([a2fc78a](https://gitlab.com/slyakot/slyakot-patches/commit/a2fc78aeb79101f591e56d5d611b607547fb741e))
+
+## [1.6.0-dev.1](https://gitlab.com/slyakot/slyakot-patches/compare/v1.5.0...v1.6.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* **logicgames:** add LogicGames, LogicGames2-5, Parks: Seasons and Town and Country ([d4fbc24](https://gitlab.com/slyakot/slyakot-patches/commit/d4fbc244bdd066f99097cdb6396703f46f692868))
+
 ## [1.5.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.4.0...v1.5.0) (2026-12-20)
 
 ### ✨ New Features

@@ -2,7 +2,6 @@ package dev.abotmaker.ramblerenhancements;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -346,7 +345,7 @@ public final class RamblerWritingToolsPrompts {
             String json = serializePromptsJson(prompts);
             return prefs.edit().putString(PREF_KEY_SAVED_PROMPTS, json).commit();
         } catch (Throwable err) {
-            Log.w(TAG, "Failed to persist AI Write saved prompts", err);
+            RamblerLog.w(TAG, "Failed to persist AI Write saved prompts", err);
             return false;
         }
     }
@@ -526,7 +525,7 @@ public final class RamblerWritingToolsPrompts {
             String json = serializeHiddenBuiltInStylesJson(hiddenKeys);
             return prefs.edit().putString(PREF_KEY_HIDDEN_BUILTIN_STYLES, json).commit();
         } catch (Throwable err) {
-            Log.w(TAG, "Failed to persist hidden AI Write built-in styles", err);
+            RamblerLog.w(TAG, "Failed to persist hidden AI Write built-in styles", err);
             return false;
         }
     }
@@ -586,7 +585,7 @@ public final class RamblerWritingToolsPrompts {
                 }
             }
         } catch (Throwable err) {
-            Log.w(TAG, "Failed to parse hidden AI Write built-in styles JSON", err);
+            RamblerLog.w(TAG, "Failed to parse hidden AI Write built-in styles JSON", err);
         }
         return result;
     }
@@ -706,7 +705,7 @@ public final class RamblerWritingToolsPrompts {
                 }
             }
         } catch (Throwable err) {
-            Log.w(TAG, "Failed to parse AI Write saved prompts JSON", err);
+            RamblerLog.w(TAG, "Failed to parse AI Write saved prompts JSON", err);
         }
         return result;
     }

@@ -29,6 +29,7 @@
 - 자동 권한 검사가 main/dev push를 막으면 우회하지 말고 작업 브랜치에 준비한 뒤 사용자에게 묻는다.
 
 ### 검증된 작업 절차
+- **Prerelease 배포 조건(사용자 결정)**: 공식 dev manifest 버전이 `-dev.N`(공식 Stable보다 새 Prerelease)일 때만 dev를 빌드·배포한다. 공식 dev가 Stable과 같은 버전이면 main만 배포하고, 같은 기능 코드는 dev에 `[skip ci]` cherry-pick으로 소스만 맞춘다(다음 공식 Prerelease 자동 빌드가 옛 코드로 나가지 않게). 이 경우만 코드 커밋에 `[skip ci]`를 쓴다. main/dev push 승인 규칙은 그대로다.
 - **코드 배포**: `git checkout -B main-apply origin/main` → 변경 커밋(또는 작업 브랜치 커밋 cherry-pick) → `git push origin HEAD:refs/heads/main` → Actions에 새 run 번호가 붙었는지 확인 → `git checkout -B dev-apply origin/dev` → `git cherry-pick <main 커밋>` → 변경 파일 sha256이 main과 같은지 확인 → `git push origin HEAD:refs/heads/dev` → 두 run 완료 대기(약 3–5분) → 양쪽 manifest의 version/upstream_tag/description의 소스 SHA/public_key, Release(draft=false, 자산 7개) 확인 → 세션 로그·STATE 갱신.
 - 코드 빌드 run이 끝나 manifest 커밋이 올라오기 전에는 main/dev에 문서 커밋도 push하지 않는다. 브랜치가 앞서가면 publish 단계가 stale로 판단해 배포를 건너뛴다. 이 경우 빌드 완료 후 `workflow_dispatch`로 재실행한다.
 - main/dev에 다른 세션·사용자 커밋이 있어 fast-forward가 안 되면 최신 HEAD 위에 cherry-pick한다. force push 금지.
@@ -130,8 +131,10 @@
 - 좌표/위치 불일치가 로그에 보이면 시각 증상이 없어 보여도 원인을 확인한다(20:05 판단 실수: 아래쪽에 콘텐츠가 이어져 정상처럼 보였음).
 - 메뉴 V11.2는 과도한 frosted glass를 줄였으며, 사용자 설정 블러의 약 40%, 32dp 굴절 영역, 26dp 변위, analytic bevel, 50ms 캐시, 단일 배경 샘플링이 주요 기준이다.
 - 작은 버튼은 현재 실제 영상 굴절이 아닌 경량 LinearGradient fill/rim 방식이다. 실제 굴절이라고 과장하지 않는다. 기존 네이티브 클릭, ripple, padding, 배지 및 아이콘을 보존한다. 전체 상단바를 감싸지 않는다.
-- 하단바 가장자리 굴절(V12.20): refractionAmount = min(42dp×bend, 캡슐 높이), refractionHeight는 22dp×bend(≤높이×0.49) 유지 — 바깥 몇 dp가 안쪽 내용을 뒤집어 보여주는 두꺼운 유리 테두리 효과. 샘플 수는 그대로.
-- 하단바 iOS식 외형(V12.22, 사용자 참고 사진 기준): 참고 바는 회색 frosted가 아니라 "어둡게 한 맑은 유리"다(흰 배경 위에선 회색, 얼굴 위에선 어두운 얼굴). 다크: `frost` 0(회색 섞지 않음), `dim` 0.15(기존 peak 압축 0.53 뒤 곱), `sheen` 0.03, `outline` 2dp·75%, Raw 블러 최소 3dp. 라이트: frost 0.12, dim 0. 선택 pill(V12.22.1): tintStrength −0.3(다크, peak 약 0.61), frost 0.30→0.62(누르면 70% 감소), 쉴 때 블러 최소 3dp(몸통과 같게). pill은 블러 안 된 raw capture를 직접 그리므로 몸통보다 선명·밝게 하면 스티커처럼 보인다(−0.6/frost 0.18 실패), dim 0, edgeLight ≤0.85. V12.21.1의 강한 회색(frost 0.60)은 탁한 플라스틱으로 보여 실패 — 몸통을 회색으로 덮지 않는다.
+- 하단바 가장자리 굴절(V12.23): refractionAmount = min(30dp×bend, 캡슐 높이), refractionHeight 22dp×bend(≤높이×0.49) — 바깥 몇 dp가 안쪽 내용을 뒤집어 보여주는 두꺼운 유리 테두리 효과(거울선 약 높이 19%).
+- 하단바 다크 외형(V12.23, 사용자 참고 사진 픽셀 실측): 모든 밝기를 같은 배율로 어둡게 한다(`gain` 0.41 + 호출부 5% 어두운 막 ≈ 0.39배; 흰 247→98, 회색 190→70). 밝은 톤만 제한하는 peak 압축은 배경을 한 회색으로 뭉개므로 되살리지 않는다. 회색을 섞지 않는다(V12.21.1 실패). Raw 블러 최소 2dp, 가장자리 안쪽 고른 `glow` 0.07, 검은 외곽선 없음.
+- 다크 선택 탭(V12.23): 같은 유리 위 흰 막 48/255(약 19%)뿐이다. 별도 렌즈·확대·쉴 때 테두리를 쓰지 않는다(스티커·검은 조각처럼 보여 실패: V12.22~V12.22.5). 라이트 테마만 기존 선택 렌즈를 쓰며 블러 최소 3dp를 유지한다.
+- 참고 이미지에 맞출 때는 눈대중 대신 픽셀을 재고, 셰이더 계산을 오프라인으로 시뮬레이션해 비교한 뒤 배포한다.
 
 ## 5. Shorts 버튼 규칙
 

@@ -12,7 +12,7 @@ export const MAX_INPUT_CHARS = 2000;
 export const TIMELINE_EVENT_TYPE = 'timeline_event';
 export const TIMELINE_SCHEMA_VERSION = 1;
 
-export const RERANK_PROMPT = `Given the current RP conversation context, score each lore entry for INJECTION PRIORITY (1-5).
+const RERANK_PROMPT = `Given the current RP conversation context, score each lore entry for INJECTION PRIORITY (1-5).
 
 Scoring criteria:
 5 = Directly referenced or contradicted in current scene
@@ -54,7 +54,7 @@ export const CORE_DEFAULTS = {
     default: 6,
   } as Record<string, number>,
   aiMemoryTurns: 3,
-  nativeContextTokenBudget: 10000,
+  nativeContextTokenBudget: 10_000,
   nativeContextMinTurns: 3,
   nativeContextMaxTurns: 16,
   embeddingModel: 'gemini-embedding-001',
@@ -205,18 +205,18 @@ export function defaultSettings() {
         deepSeekTemporalExtractPrompt: prompts.DEFAULT_DEEPSEEK_TEMPORAL_EXTRACT_PROMPT,
         deepSeekImportPrompt: prompts.DEFAULT_DEEPSEEK_IMPORT_PROMPT,
       },
-    ] as ExtractTemplate[],
+    ] as Array<ExtractTemplate>,
 
     // Per-chat state, keyed by chat key ("chat:<id>").
     autoPacks: ['자동추출'],
-    urlPacks: {} as ChatMap<string[]>,
-    urlDisabledEntries: {} as ChatMap<number[]>,
+    urlPacks: {} as ChatMap<Array<string>>,
+    urlDisabledEntries: {} as ChatMap<Array<number>>,
     urlTurnCounters: {} as ChatMap<number>,
     urlCooldownMaps: {} as ChatMap<Record<string, number>>,
     urlAutoExtPacks: {} as ChatMap<string>,
-    urlExtLogs: {} as ChatMap<ExtLogItem[]>,
-    urlInjLogs: {} as ChatMap<InjLogItem[]>,
-    urlRefinerLogs: {} as ChatMap<RefLogItem[]>,
+    urlExtLogs: {} as ChatMap<Array<ExtLogItem>>,
+    urlInjLogs: {} as ChatMap<Array<InjLogItem>>,
+    urlRefinerLogs: {} as ChatMap<Array<RefLogItem>>,
 
     embeddingEnabled: true,
     activeCharDetection: true,
@@ -236,7 +236,7 @@ export function defaultSettings() {
     extractStatusBadgeEnabled: true,
     aiMemoryTurns: 3,
     adaptiveAiMemory: true,
-    nativeContextTokenBudget: 10000,
+    nativeContextTokenBudget: 10_000,
     nativeContextMinTurns: 3,
     nativeContextMaxTurns: 16,
     importanceGating: true,
@@ -378,11 +378,18 @@ function kindOf(value: unknown): string {
 }
 
 function optionalKind(key: string): string | undefined {
-  if (key in OPTIONAL_SETTINGS) return OPTIONAL_SETTINGS[key as keyof typeof OPTIONAL_SETTINGS];
+  const optional: Record<string, string> = OPTIONAL_SETTINGS;
+  if (key in optional) {
+    return optional[key];
+  }
   const feature = THINKING_FEATURES.find((prefix) => key.startsWith(prefix));
-  if (!feature) return undefined;
+  if (!feature) {
+    return undefined;
+  }
   const rest = key.slice(feature.length);
-  if (rest === 'Budget') return 'number';
+  if (rest === 'Budget') {
+    return 'number';
+  }
   return rest === 'Reasoning' || rest === 'OpenAIReasoning' || rest === 'DeepSeekReasoning'
     ? 'string'
     : undefined;
@@ -395,14 +402,17 @@ function optionalKind(key: string): string | undefined {
  * from the userscript loses nothing on the way through.
  */
 export function readSettings(stored: unknown): Config {
-  const settings: Record<string, unknown> = defaultSettings();
+  const config: Config = defaultSettings();
+  const settings: Record<string, unknown> = config;
   if (isRecord(stored)) {
     for (const [key, value] of Object.entries(stored)) {
       const kind = key in settings ? kindOf(settings[key]) : optionalKind(key);
-      if (kind === undefined || kindOf(value) === kind) settings[key] = value;
+      if (kind === undefined || kindOf(value) === kind) {
+        settings[key] = value;
+      }
     }
   }
-  return adoptRefinerPrompt(settings as Config);
+  return adoptRefinerPrompt(config);
 }
 
 /**
@@ -410,7 +420,9 @@ export function readSettings(stored: unknown): Config {
  * its day becomes today's, with every topic on. A prompt the user wrote stays.
  */
 function adoptRefinerPrompt(config: Config): Config {
-  if (config.refinerPromptVersion === prompts.REFINER_PROMPT_VERSION) return config;
+  if (config.refinerPromptVersion === prompts.REFINER_PROMPT_VERSION) {
+    return config;
+  }
   if (isStockRefinerPrompt(config.refinerCustomPrompt)) {
     config.refinerTopics = allRefinerTopics();
     config.refinerUseDynamic = true;

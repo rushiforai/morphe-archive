@@ -18,9 +18,9 @@ import { byRecency } from './contract.ts';
 const PASSAGE = 400;
 
 /** The texts as passages of whole sentences. */
-function passages(texts: readonly string[]): string[] {
+function passages(texts: ReadonlyArray<string>): Array<string> {
   return texts.flatMap((text) => {
-    const out: string[] = [];
+    const out: Array<string> = [];
     let held = '';
     for (const sentence of sentences(text)) {
       if (held && Array.from(held).length + Array.from(sentence).length > PASSAGE) {
@@ -36,7 +36,7 @@ function passages(texts: readonly string[]): string[] {
 /** The ranking a learner asks for (`LearnerDeps.rank`), by the room's semantic search when there is one. */
 export function createRanker(
   semantic: () => Pick<Semantic, 'on' | 'ranked'> | undefined,
-): (known: readonly Known[], texts: readonly string[]) => Promise<number[]> {
+): (known: ReadonlyArray<Known>, texts: ReadonlyArray<string>) => Promise<Array<number>> {
   return async (known, texts) => {
     const recent = [...known].sort(byRecency);
     const encoder = semantic();

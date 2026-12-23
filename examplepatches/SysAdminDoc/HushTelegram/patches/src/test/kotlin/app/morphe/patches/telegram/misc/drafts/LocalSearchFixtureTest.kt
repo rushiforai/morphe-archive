@@ -8,12 +8,14 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.hostsOf
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.util.names.origRef
 import app.morphe.util.names.addInstructions
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patches.telegram.ads.GET_SPONSORED_PEERS
 import app.morphe.patches.telegram.ads.hideAdsPatch
+import app.morphe.patches.telegram.ads.storesASponsoredPeer
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.util.ControlFlow
@@ -34,7 +36,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import app.morphe.util.names.origDefiningClass
 import app.morphe.util.names.origName
 import app.morphe.util.names.origParameterTypes
@@ -45,6 +46,7 @@ import app.morphe.util.names.tgMutableClassDefBy
 
 private const val CONTROLLER = "Lorg/telegram/messenger/MessagesController;"
 private const val VIDEO_ADS = "Lorg/telegram/messenger/video/VideoAds;"
+private const val LOCALE_CONTROLLER = "Lorg/telegram/messenger/LocaleController;"
 private const val SEARCH_ADS = "Lapp/hushtelegram/extension/telegram/ads/Ads;->skipSearchAds()Z"
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 private val LOWERS = setOf(Opcode.SUB_INT_2ADDR, Opcode.SUB_INT, Opcode.ADD_INT_LIT8)
@@ -250,10 +252,11 @@ class LocalSearchFixtureTest {
 
     @Test fun `Hide ads and local search hook chat search in either order`() {
         for (build in Fixtures.declaredBuilds()) {
+            val row = FixtureDex.classesWhere(build, { true }, ::storesASponsoredPeer).single()
             for (adsFirst in listOf(true, false)) {
                 val where = "${build.name}, Hide ads ${if (adsFirst) "first" else "second"}"
                 val context = PatchContexts.of((ExtensionDex.classes() + localSearchHosts(build) +
-                    FixtureDex.classes(build, setOf(CONTROLLER, VIDEO_ADS)).values).distinctBy { it.type })
+                    FixtureDex.classes(build, setOf(CONTROLLER, VIDEO_ADS, LOCALE_CONTROLLER)).values + row).distinctBy { it.type })
                 val search = context.resolveLocalSearch().edits.first { it.lookup == SearchLookup.SPONSORED }.method
                 fun ads() = assertEquals("$where: Hide ads has nothing to warn about", emptyList<String>(),
                     PatchLogCapture.warnings { hideAdsPatch.execute(context) })
@@ -391,7 +394,7 @@ internal fun changeSearch(change: String, site: LocalSearchSite) {
     }
 }
 
-private val HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val HOSTS = KeptClasses<String, ClassDef>()
 
 /**
  * Chat search, the runnable that is its second step, the pager that starts it, and what those

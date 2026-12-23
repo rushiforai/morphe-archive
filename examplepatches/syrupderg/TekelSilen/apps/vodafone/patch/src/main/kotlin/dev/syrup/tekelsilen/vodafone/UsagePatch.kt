@@ -1,7 +1,6 @@
 package dev.syrup.tekelsilen.vodafone
 
 import app.reseam.patch.*
-import app.reseam.patch.dex.Opcode
 import app.reseam.patch.settings.gate
 import app.reseam.patch.settings.section
 import dev.syrup.tekelsilen.extension.bindings.HomeUsage
@@ -18,12 +17,11 @@ val usageOnHome = patch(PatchStrings.usageOnHome) {
     dependsOn(appContext, appLinks)
 
     execute {
-        val createCard = usageCard.method("<init>")
         gate(HomeSettings.usageOnHome) {
-            createCard.after { HomeUsage.onCreated(thisObject) }
-            usageLoaded.after { HomeUsage.onLoaded(thisObject, param(0)) }
+            createUsageCard.after { HomeUsage.onCreated(thisObject) }
+            usageLoaded.after { HomeUsage.onLoaded(thisObject, paramOfType(USAGES)) }
         }
-        log.info("Home usage: ${createCard.descriptor} places the tariff and add-ons on the home screen.")
+        log.info("Home usage: ${createUsageCard.descriptor} places the tariff and add-ons on the home screen.")
         log.info("Home usage: ${usageLoaded.descriptor} fills them.")
     }
 }
@@ -37,10 +35,10 @@ val showUsedAmounts = patch(PatchStrings.showUsedAmounts) {
     execute {
         // The bar's fields are final, so its total is changed while the bar is created, from the package
         // that the app is creating it for.
-        val createBar = usageBar.method("<init>")
         gate(OtherSettings.usedAmounts) {
-            createUsageBar.before { UsedAmount.beginBar(param(0)) }
+            createUsageBar.before { UsedAmount.beginBar(paramOfType(DETAILED_PACKAGE)) }
             createUsageBar.after { UsedAmount.endBar() }
+            // The first text is what is left and the second the total, as the bar's toString lists them.
             createBar.before { param(1).assign(UsedAmount.barTotal(param(1))) }
         }
         log.info("Used amounts: ${createUsageBar.descriptor} adds the used amount to the total of ${createBar.descriptor}.")
@@ -55,27 +53,28 @@ val usageColors = patch(PatchStrings.usageColors) {
     execute {
         appEntry { UsageColors.install() }
 
-        // The gradient's two colors are the only constants the fill reads; the first is where it starts.
-        val gradient = usageFill.points("gradientColor") { opcode(Opcode.SGET_WIDE) }.all
-        if (gradient.size != 2) error("The fill of the usage bars has ${gradient.size} colors, not 2")
-        val createContent = usageFillContent.method("<init>")
         gate(OtherSettings.usageColors) {
-            gradient[0].captureAs("start").after {
-                capture("start").assign(UsageColors.fillStart(param(1).field(fillProgress), capture("start")))
-            }
-            gradient[1].captureAs("end").after {
-                capture("end").assign(UsageColors.fillEnd(param(1).field(fillProgress), capture("end")))
-            }
-            createContent.before {
+            createUsageFillContent.before {
                 paramOfType(Type.Long).assign(UsageColors.glow(paramOfType(Type.Float), paramOfType(Type.Long)))
             }
+            // The fill creates its gradient right away, so the extension knows which gradient belongs to a bar.
+            usageFill.before { UsageColors.beginFill(paramOfType(progressStyle.descriptor).fieldOfType(Type.Long)) }
+            usageFill.after { UsageColors.endFill() }
+            createGradient.before {
+                whenTrue(UsageColors.isFilling()) {
+                    fun box(color: ValueRef) = newInstance(boxColor.owner, boxColor.proto, color)
+                    paramOfType(LIST).assign(
+                        UsageColors.gradient(box(UsageColors.fillStart()), box(UsageColors.fillEnd())),
+                    )
+                }
+            }
         }
-        log.info("Usage colors: ${usageFill.descriptor} fills the bars from green to red by ${fillProgress.descriptor}.")
-        log.info("Usage colors: ${createContent.descriptor} gives their glow the same color.")
+        log.info("Usage colors: ${createUsageFillContent.descriptor} glows from green to red by what is left.")
+        log.info("Usage colors: ${usageFill.descriptor} gets the same colors from ${createGradient.descriptor}.")
 
         // The unlimited bars play an animation from the app's raw resources, which Lottie opens by id.
         val rawFiles = bytecode.redirectCalls("android.content.res.Resources", "openRawResource", UsageColors.openRawResource)
-        if (rawFiles == 0) error("The app opens no raw resources")
+        check(rawFiles > 0) { "The app opens no raw resources" }
         log.info("Usage colors: $rawFiles calls open raw resources, which give the unlimited bars a green animation.")
     }
 }

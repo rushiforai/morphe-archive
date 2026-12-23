@@ -49,3 +49,20 @@ Every WARP start had 2-6 flows still using the Wi-Fi source address after the VP
 ## WARP handshake refusals (2026-11-29)
 
 Phone on mobile data (Taiwan Mobile LTE), cold starts with `warp=true`. Before the fix the first session came 10.4 s and 7.5 s after the VPN came up: each refused handshake (`PortUnreachableException` on the connected socket, matched one to one by the ICMP `InDestUnreachs` counter in `/proc/net/snmp`) waited for the next retry, 5 s (1 s in a trial build). Junk UDP from `adb shell nc` to 162.159.192.10:2408 drew ICMP port unreachable for 6/10 and 8/10 new source ports; from the PC on home Wi-Fi a freshly registered free device was refused, refused, then answered (1276 ms). Other addresses are no way out: 162.159.193.10 sent no ICMP for junk but never answered a free device's handshake (0/3), 188.114.97.10 answered 1/3. Retrying on a new socket at most every 250 ms: 3 refusals, connected at handshake 4, 0.8 s after start, the floor being the wait (the first refusal came back after 70 ms). Retrying the moment the refusal arrives: 1 refusal, connected at handshake 2, 0.47 s after start, of which 0.40 s was the answered handshake itself. Once connected, ranges came at 10–23 Mbps and no UDP receive-buffer drops (`RcvbufErrors`) were counted.
+
+## WARP exits refused by YouTube (2026-12-22)
+
+Phone on mobile data (Taiwan Mobile LTE), afternoon. `scripts/device/warp-survey/run.sh`: a new WARP connection each time, then the visionOS player request to `youtubei.googleapis.com` over IPv4 and IPv6 through that same connection.
+
+| Family | 200 | 403 after 5–7.5 s | No answer in 8 s |
+|---|---|---|---|
+| IPv4 | 39/39, mostly 130–200 ms | 0 | 0 |
+| IPv6 | 25/39, mostly 140–220 ms | 9 | 5 |
+
+Asking IPv6 first (6 of the 39) gave the same picture. `generate_204` answered in about 0.1 s on both families in the refused connections too, so it cannot be used as a check.
+
+In the app (0.4.2, `scripts/device/open-ab.sh`, 21.35.448): with WARP off 4/4 rounds had the feed, video and list within the 4 s screenshot (video playing 0.7–1.7 s after the link). With WARP on, 3 of 10 rounds were refused: spinner and grey list, 403 for every spoofed client, "Problem fetching WatchNext response". Pressing home 1 s after opening a video did not leave the list grey in the 2 rounds that were not refused.
+
+After the change to IPv4 only (0.4.3, tunnel confirmed up on mobile data through `debug.tr.warp_mobile`): 3 rounds, 6 videos, no 403, every list there at 9 s. The run was stopped there; at the earlier rate of 3 in 10, 3 good rounds alone prove little, and the case rests on the 39 connections above. Nothing was measured on home Wi-Fi.
+
+Possible cost of the change, from the same runs: the first video, opened by link in a cold start while the VPN came up, was still grey at 4 s in 2 of the 3 rounds (all there at 9 s) and in the third played after 3.3 s. In the 7 rounds before the change that were not refused it was complete at 4 s in all, playing after about 1.5 s. The one stray flow summary that was logged shows the app still trying IPv6 in the first 10 s: at least 64 flows (the counting limit), 119 packets, among them connections from the unique local address and DNS queries to the mobile network's IPv6 resolvers, all refused at once.

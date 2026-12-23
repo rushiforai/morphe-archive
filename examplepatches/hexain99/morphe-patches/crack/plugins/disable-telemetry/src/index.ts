@@ -12,20 +12,17 @@
 // Sentry's calls go to an SDK that was never started, so they do nothing.
 //
 // The "Disable telemetry" patch also turns off what native code sends before JavaScript starts.
-import { ownExport, ownFunction } from '../../lib/modules.ts';
+import type { Mixpanel } from 'mixpanel-react-native';
+import { defines } from '../../lib/modules.ts';
+import { isFunction, isRecord } from '../../lib/util.ts';
 
-function hasMethods(
-  value: unknown,
-  methods: string[],
-): value is Record<string, (...args: unknown[]) => unknown> {
-  if (value == null || typeof value !== 'object') return false;
-  const object = value as Record<string, unknown>;
-  return methods.every((method) => typeof object[method] === 'function');
+/** Crack's own analytics, which hands each event to its adapters. */
+interface Analytics {
+  init(options?: object): void;
 }
 
-/** The prototype of a class, or undefined when `value` is not a class. */
-function prototypeOf(value: unknown): unknown {
-  return typeof value === 'function' ? (value as { prototype: unknown }).prototype : undefined;
+interface SentryLogger {
+  init(): void;
 }
 
 palace.plugin({
@@ -38,12 +35,22 @@ palace.plugin({
     const { before, instead } = palace.patcher;
 
     /** Calls patch(prototype) on the class exported as `name` that has the given methods. */
-    function patchClass(name: string, methods: string[], patch: (prototype: object) => PalaceUndo) {
+    function patchClass<Instance extends object>(
+      name: string,
+      methods: Array<string>,
+      patch: (prototype: Instance) => PalaceUndo,
+    ) {
+      const isClass = (value: unknown) => {
+        const prototype: unknown = typeof value === 'function' ? value.prototype : undefined;
+        return (
+          isRecord(prototype) && methods.every((method) => typeof prototype[method] === 'function')
+        );
+      };
       onCleanup(
         getModules(
-          (exports) => hasMethods(prototypeOf(ownExport(exports, name)), methods),
+          defines<Record<string, { prototype: Instance }>>({ [name]: isClass }),
           (exports, id) => {
-            onCleanup(patch(prototypeOf(ownExport(exports, name)) as object));
+            onCleanup(patch(exports[name].prototype));
             logger.log(`Disabled ${name} in module ${id}`);
           },
           { max: 1 },
@@ -51,35 +58,39 @@ palace.plugin({
       );
     }
 
-    patchClass('Analytics', ['init', 'track', 'forAdapters'], (prototype) =>
-      before(prototype, 'init', (args) => [Object.assign({}, args[0], { adapters: [] })]),
+    patchClass<Analytics>('Analytics', ['init', 'track', 'forAdapters'], (prototype) =>
+      before(prototype, 'init', ([options]): [object] => [
+        Object.assign({}, options, { adapters: [] }),
+      ]),
     );
 
     // Opted out, the Mixpanel SDK drops every event, automatic ones included. Opting out again after
     // init also overrides an opt-in that an earlier, unpatched run saved on the device.
-    patchClass('Mixpanel', ['init', 'optOutTracking', 'track'], (prototype) =>
-      instead(prototype, 'init', function (this: unknown, args, original) {
-        const mixpanel = this as { optOutTracking(): void };
+    patchClass<Mixpanel>('Mixpanel', ['init', 'optOutTracking', 'track'], (prototype) =>
+      instead(prototype, 'init', function ([, ...rest], original) {
         const optOutTrackingDefault = true;
-        return Promise.resolve(original(optOutTrackingDefault, ...args.slice(1))).then(() =>
-          mixpanel.optOutTracking(),
+        return Promise.resolve(original(optOutTrackingDefault, ...rest)).then(() =>
+          this.optOutTracking(),
         );
       }),
     );
 
-    patchClass('SentryLogger', ['init', 'addFeatureFlag', 'login'], (prototype) =>
+    patchClass<SentryLogger>('SentryLogger', ['init', 'addFeatureFlag', 'login'], (prototype) =>
       instead(prototype, 'init', () => {}),
     );
 
-    const SALUT_FUNCTIONS = ['init', 'logEvent', 'setUserProfile', 'removeUserProfile'];
+    const SALUT_FUNCTIONS = ['init', 'logEvent', 'setUserProfile', 'removeUserProfile'] as const;
     onCleanup(
       getModules(
-        (exports) =>
-          ownExport(exports, 'client') != null &&
-          SALUT_FUNCTIONS.concat('__matchesKey').every((name) => !!ownFunction(exports, name)),
+        defines<Record<(typeof SALUT_FUNCTIONS)[number], () => void>>({
+          client: (value) => value != null,
+          __matchesKey: isFunction,
+          ...Object.fromEntries(SALUT_FUNCTIONS.map((name) => [name, isFunction])),
+        }),
         (exports, id) => {
-          for (const name of SALUT_FUNCTIONS)
-            onCleanup(instead(exports as object, name, () => undefined));
+          for (const name of SALUT_FUNCTIONS) {
+            onCleanup(instead(exports, name, () => undefined));
+          }
           logger.log(`Disabled Salut in module ${id}`);
         },
         { max: 1 },

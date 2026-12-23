@@ -77,6 +77,7 @@ import androidx.annotation.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -109,6 +110,7 @@ import app.hushtumblr.extension.tumblr.ui.BottomBarTabs;
 import app.hushtumblr.extension.tumblr.ui.TextSize;
 import app.hushtumblr.extension.shared.settings.Setting;
 import app.hushtumblr.extension.shared.settings.StringSetting;
+import app.hushtumblr.extension.tumblr.timeline.SeenPosts;
 
 /**
  * The preference list, built in code rather than from an XML resource so the bundle adds no
@@ -142,9 +144,15 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
     /** The Words to hide row's key. The list itself is {@link TextSettings#HIDDEN_WORDS}. */
     static final String HIDDEN_WORDS_ROW = "action_hidden_words";
     static final String ALLOWED_WORDS_ROW = "action_allowed_words";
+    static final String REBLOG_ALLOWED_BLOGS_ROW = "action_reblog_allowed_blogs";
+    static final String TAG_SETS_ROW = "action_tag_sets";
     static final String TAB_ORDER_ROW = "action_tab_order";
     /** The Collapsed post length row's key. What it picked is {@link TextSettings#LONG_POST_SIZE}. */
     static final String LONG_POST_SIZE_ROW = "action_long_post_size";
+    /** The Start tab row's key. What it picked is {@link TextSettings#START_TAB_CHOICE}. */
+    static final String START_TAB_ROW = "action_start_tab";
+    /** The Clear seen posts row's key. It stores nothing: {@link SeenPosts} keeps the list. */
+    static final String CLEAR_SEEN_POSTS = "action_clear_seen_posts";
     /** The Text size row's key. What it picked is {@link TextSettings#TEXT_SIZE_PERCENT}. */
     static final String TEXT_SIZE_ROW = "action_text_size";
     /** The Choose a font file row's key. What it chose is {@link TextSettings#APP_FONT_FILE}. */
@@ -152,6 +160,12 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
     static final String PHONE_FONT_ROW = "action_phone_font";
     /** The font picker's request. The settings file's actions are 7311..7313 in {@link SettingsBackupPreference}. */
     static final int FONT_FILE = 7314;
+
+    /** The Save folder row's key. What it picked is {@link TextSettings#SAVE_FOLDER}. */
+    static final String SAVE_FOLDER_ROW = "action_save_folder";
+
+    /** The folder picker's request, one past {@link #FONT_FILE}. */
+    static final int SAVE_FOLDER = 7315;
 
     /** Thrown by the next initialize() and then cleared: how a test reaches the recovery page. */
     static volatile RuntimeException failNextInitialization;
@@ -173,6 +187,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
 
     private final WordListEditor wordListEditor = new WordListEditor(this);
     private final AppFontController appFontController = new AppFontController(this);
+    private final SaveFolderController saveFolderController = new SaveFolderController(this);
     private final TabOrderEditor tabOrderEditor = new TabOrderEditor(this);
 
     @Nullable static Consumer<Runnable> editWorkerForTests;
@@ -544,10 +559,15 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         super.onActivityResult(requestCode, resultCode, data);
         // Picked or cancelled, a screen reader goes back to the row that opened the picker.
         if (navigation != null) {
-            navigation.focusOnReturn(requestCode == FONT_FILE ? FONT_FILE_ROW : SettingsBackupPreference.rowFor(requestCode));
+            navigation.focusOnReturn(requestCode == FONT_FILE ? FONT_FILE_ROW : requestCode == SAVE_FOLDER ? SAVE_FOLDER_ROW
+                    : SettingsBackupPreference.rowFor(requestCode));
         }
         if (requestCode == FONT_FILE) {
             appFontController.onFontFilePicked(resultCode, data);
+            return;
+        }
+        if (requestCode == SAVE_FOLDER) {
+            saveFolderController.onFolderPicked(resultCode, data);
             return;
         }
         SettingsBackupPreference.onResult(this, requestCode, resultCode, data);
@@ -560,12 +580,20 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         if (words != null) words.setSummary(wordsSummary(TextSettings.HIDDEN_WORDS.savedValue()));
         Preference allowed = findPreference(ALLOWED_WORDS_ROW);
         if (allowed != null) allowed.setSummary(wordsSummary(TextSettings.ALLOWED_WORDS.savedValue()));
+        Preference reblogBlogs = findPreference(REBLOG_ALLOWED_BLOGS_ROW);
+        if (reblogBlogs != null) reblogBlogs.setSummary(WordListEditor.blogSummary(TextSettings.REBLOG_ALLOWED_BLOGS.savedValue()));
+        Preference tagSets = findPreference(TAG_SETS_ROW);
+        if (tagSets != null) tagSets.setSummary(WordListEditor.tagSetSummary(TextSettings.TAG_SETS.savedValue()));
         Preference tabs = findPreference(TAB_ORDER_ROW);
         if (tabs != null) tabs.setSummary(tabOrderSummary(TextSettings.TAB_ORDER.savedValue()));
+        Preference startTab = findPreference(START_TAB_ROW);
+        if (startTab != null) startTab.setSummary(startTabSummary(TextSettings.START_TAB_CHOICE.savedValue()));
         Preference size = findPreference(LONG_POST_SIZE_ROW);
         if (size != null) size.setSummary(longPostSizeSummary(TextSettings.LONG_POST_SIZE.savedValue()));
         Preference textSize = findPreference(TEXT_SIZE_ROW);
         if (textSize != null) textSize.setSummary(textSizeSummary(TextSettings.TEXT_SIZE_PERCENT.savedValue()));
+        Preference saveFolder = findPreference(SAVE_FOLDER_ROW);
+        if (saveFolder != null) saveFolder.setSummary(SaveFolderController.summary(getContext()));
         String font = TextSettings.APP_FONT_FILE.savedValue();
         Preference fontFile = findPreference(FONT_FILE_ROW);
         if (fontFile != null) fontFile.setSummary(AppFontController.fontFileSummary(font));
@@ -664,6 +692,9 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     L10n.t("Keep reblogs in communities"),
                     L10n.t("When reblogs are hidden, keep ones shared to a community. Other post filters still apply."),
                     SettingsIcons.BLOCK);
+            if (build.contains(PatchFamily.HIDE_REBLOGS)) {
+                feed.addPreference(mark(wordListEditor.reblogAllowedBlogsRow(context), SettingsIcons.BLOCK));
+            }
             patchToggle(feed, context, build, PatchFamily.HIDE_OWN_REBLOGS, Settings.HIDE_OWN_REBLOGS,
                     L10n.t("Hide your own reblogs"), L10n.t("Takes the reblogs you made out of your dashboard. "
                         + "Your blog and the rest of Tumblr still show them."), SettingsIcons.BLOCK);
@@ -673,6 +704,22 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(feed, context, build, PatchFamily.HIDE_REBLOGS_OF_YOURS, Settings.HIDE_REBLOGS_OF_YOURS,
                     L10n.t("Hide reblogs of your posts"), L10n.t("Takes other people's reblogs of your posts out of your dashboard. "
                         + "Your blog and the rest of Tumblr still show them."), SettingsIcons.BLOCK);
+            patchToggle(feed, context, build, PatchFamily.HIDE_REPEATED_REBLOGS, Settings.HIDE_REPEATED_REBLOGS,
+                    L10n.t("Hide repeated reblogs"),
+                    L10n.t("When several blogs you follow reblog the same post, your dashboard shows the first one and skips the rest "
+                        + "until you refresh. Reblogs with something added stay."), SettingsIcons.BLOCK);
+            patchToggle(feed, context, build, PatchFamily.HIDE_REPEATED_REBLOGS, Settings.HIDE_REPEATS_WITH_COMMENTS,
+                    L10n.t("Hide repeats with comments too"),
+                    L10n.t("When repeated reblogs are hidden, hide the ones where the blogger added something as well."), SettingsIcons.BLOCK);
+            patchToggle(feed, context, build, PatchFamily.DIM_SEEN_POSTS, Settings.DIM_SEEN_POSTS,
+                    L10n.t("Dim seen posts"),
+                    L10n.t("Posts you scrolled past on your dashboard are dimmed the next time it loads. The list of what you've seen "
+                        + "stays on this phone, for up to 30 days."), SettingsIcons.FEED);
+            patchToggle(feed, context, build, PatchFamily.DIM_SEEN_POSTS, Settings.HIDE_SEEN_POSTS,
+                    L10n.t("Hide seen posts instead"),
+                    L10n.t("With Dim seen posts on, a refresh leaves them out. Posts still there from your last visit stay dimmed "
+                        + "until you refresh."), SettingsIcons.BLOCK);
+            if (build.contains(PatchFamily.DIM_SEEN_POSTS)) feed.addPreference(mark(clearSeenRow(context), SettingsIcons.DELETE));
             patchToggle(feed, context, build, PatchFamily.HIDE_LIKED_POSTS, Settings.HIDE_LIKED_POSTS,
                     L10n.t("Hide liked posts"), L10n.t("Takes the posts you've already liked out of your dashboard. "
                         + "Your likes and the rest of Tumblr still show them."), SettingsIcons.BLOCK);
@@ -720,6 +767,9 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                         L10n.t("Match current post tags"), scopeSummary, SettingsIcons.SEARCH);
                 patchToggle(feed, context, build, PatchFamily.HIDE_POSTS_WITH_WORDS, Settings.WORDS_SUMMARY,
                         L10n.t("Match post summaries"), scopeSummary, SettingsIcons.SEARCH);
+                patchToggle(feed, context, build, PatchFamily.HIDE_POSTS_WITH_WORDS, Settings.TAG_PRESS_TO_HIDE,
+                        L10n.t("Touch and hold a tag to hide it"), L10n.t("Adds the tag under a post to Words to hide, with an Undo. "
+                            + "Works while Match current post tags is on. A tap still opens the tag."), SettingsIcons.BLOCK);
             }
             patchToggle(feed, context, build, PatchFamily.HIDE_FILTERED_POSTS, Settings.HIDE_FILTERED_POSTS,
                     L10n.t("Hide filtered posts"), L10n.t("Takes the posts Tumblr covers for your filtered tags "
@@ -743,6 +793,18 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(posts, context, build, PatchFamily.SHARE_VIDEO_LINKS, Settings.SHARE_VIDEO_LINKS,
                     L10n.t("Share video links"),
                     L10n.t("Long-press a video in a post to share or copy its link, or save it."), SettingsIcons.LINKS);
+            patchToggle(posts, context, build, PatchFamily.SAVE_ALL_PHOTOS, Settings.SAVE_ALL_PHOTOS,
+                    L10n.t("Download all photos"),
+                    L10n.t("Adds a choice to the menu you get when you long-press a photo, to save every photo in the post at once."), SettingsIcons.DOWNLOADS);
+            patchToggle(posts, context, build, PatchFamily.SAVE_ALL_PHOTOS, Settings.SAVE_NAMES_BY_POST,
+                    L10n.t("Name photos after the blog and post"),
+                    L10n.t("Photos saved with Download all photos get names like staff_7654321_2.png: the blog, the post's number and "
+                        + "the photo's place in it."), SettingsIcons.DOWNLOADS);
+            if (build.contains(PatchFamily.SAVE_ALL_PHOTOS)) posts.addPreference(mark(saveFolderController.row(context), SettingsIcons.DOWNLOADS));
+            patchToggle(posts, context, build, PatchFamily.QUICK_TAGS, Settings.QUICK_TAGS,
+                    L10n.t("Quick tags"),
+                    L10n.t("Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it."), SettingsIcons.POSTS);
+            if (build.contains(PatchFamily.QUICK_TAGS)) posts.addPreference(mark(wordListEditor.tagSetsRow(context), SettingsIcons.POSTS));
             patchToggle(posts, context, build, PatchFamily.SHARPER_IMAGES, Settings.SHARPER_IMAGES,
                     L10n.t("Sharper images"),
                     L10n.t("Loads images in posts at a higher resolution. Uses more data."), SettingsIcons.SEARCH);
@@ -845,18 +907,25 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(ui, context, build, PatchFamily.REORDER_TABS, Settings.REORDER_TABS,
                     L10n.t("Reorder the bottom bar"), L10n.t("Puts the bottom bar's tabs in the order set below."), SettingsIcons.INTERFACE);
             if (build.contains(PatchFamily.REORDER_TABS)) ui.addPreference(mark(tabOrderRow(context), SettingsIcons.INTERFACE));
+            patchToggle(ui, context, build, PatchFamily.START_TAB, Settings.START_TAB,
+                    L10n.t("Start on another tab"),
+                    L10n.t("Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open "
+                        + "where they lead."), SettingsIcons.INTERFACE);
+            if (build.contains(PatchFamily.START_TAB)) ui.addPreference(mark(startTabRow(context), SettingsIcons.INTERFACE));
             // One patch, a switch per tab's badge. Read each time Tumblr's unread counts come in
             // (BottomBar), so they need no restart.
             patchToggle(ui, context, build, PatchFamily.HIDE_UNREAD_DOTS, Settings.HIDE_DASHBOARD_COUNT,
                     L10n.t("Hide the Dashboard count"), L10n.t("Hides the unread count on the bottom bar's Dashboard "
-                        + "tab. One already showing goes when Tumblr next updates its counts."), SettingsIcons.BLOCK);
+                        + "tab and its row in the side menu. One already showing goes when Tumblr next updates its counts."), SettingsIcons.BLOCK);
             patchToggle(ui, context, build, PatchFamily.HIDE_UNREAD_DOTS, Settings.HIDE_COMMUNITIES_COUNT,
                     L10n.t("Hide the Communities count"), L10n.t("Hides the unread count on the bottom bar's "
-                        + "Communities tab. One already showing goes when Tumblr next updates its counts."),
+                        + "Communities tab and its row in the side menu. One already showing goes when Tumblr next updates its "
+                        + "counts."),
                     SettingsIcons.BLOCK);
             patchToggle(ui, context, build, PatchFamily.HIDE_UNREAD_DOTS, Settings.HIDE_NOTIFICATIONS_COUNT,
                     L10n.t("Hide the Notifications count"), L10n.t("Hides the unread count on the bottom bar's "
-                        + "Notifications tab. One already showing goes when Tumblr next updates its counts."),
+                        + "Notifications tab and its row in the side menu. One already showing goes when Tumblr next updates its "
+                        + "counts."),
                     SettingsIcons.BLOCK);
             patchToggle(ui, context, build, PatchFamily.HIDE_BLAZE_PROMPTS, Settings.HIDE_BLAZE_PROMPTS,
                     L10n.t("Hide Blaze prompts"), L10n.t("Hides the Blaze buttons and banners, the nudge to promote "
@@ -901,6 +970,9 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     Settings.LINE_BETWEEN_POSTS, L10n.t("Line between posts"),
                     L10n.t("Draws a thin line in the gap between posts, so it's easier to see where one ends and the next begins."),
                     SettingsIcons.INTERFACE);
+            patchToggle(ui, context, build, PatchFamily.PAUSE_ANIMATED_AVATARS, Settings.PAUSE_ANIMATED_AVATARS,
+                    L10n.t("Pause animated avatars"),
+                    L10n.t("Shows a still picture for blogs with a moving avatar."), SettingsIcons.INTERFACE);
             patchToggle(ui, context, build, PatchFamily.APP_FONT, Settings.APP_FONT, L10n.t("App font"),
                     L10n.t("Replaces Tumblr's own font with your phone's font, or a font file you choose below. Fonts a post's author picked stay as they are."),
                     SettingsIcons.INTERFACE);
@@ -918,8 +990,12 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     SettingsIcons.INTERFACE);
             patchToggle(ui, context, build, PatchFamily.FIX_HARD_TO_READ_TEXT, Settings.FIX_HARD_TO_READ_TEXT,
                     L10n.t("Fix hard-to-read text"),
-                    L10n.t("Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header."),
+                    L10n.t("Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit."),
                     SettingsIcons.INTERFACE);
+            patchToggle(ui, context, build, PatchFamily.PLAIN_POST_TEXT, Settings.PLAIN_POST_TEXT,
+                    L10n.t("Plain post text"),
+                    L10n.t("Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its "
+                        + "author picked. Links and code stay as they are."), SettingsIcons.INTERFACE);
             // Explore keeps its screen, so the two bar switches show after a restart. A blog reads its switch as it opens.
             patchToggle(ui, context, build, PatchFamily.DARK_SEARCH_BAR_AND_FOLLOW, Settings.DARK_SEARCH_BAR,
                     L10n.t("Dark search bar"), L10n.t("Turns the white search bar on Explore dark."),
@@ -1013,6 +1089,15 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     Settings.HIDE_NOTIFICATION_ASKS, L10n.t("Hide ask notifications"), activitySummary, SettingsIcons.BELL);
             patchToggle(notifications, context, build, PatchFamily.FILTER_ACTIVITY_NOTIFICATIONS,
                     Settings.HIDE_NOTIFICATION_BOOPS, L10n.t("Hide boop notifications"), activitySummary, SettingsIcons.BELL);
+            patchToggle(notifications, context, build, PatchFamily.FILTER_ACTIVITY_NOTIFICATIONS, Settings.ACTIVITY_FROM_MUTUALS,
+                    L10n.t("Activity only from mutuals"),
+                    L10n.t("Hides likes, reblogs, replies, follows, mentions, asks and boops from everyone else. Anonymous asks go "
+                        + "too, but they're still in your inbox. The button above the list says when this is on."), SettingsIcons.BELL);
+            patchToggle(notifications, context, build, PatchFamily.FILTER_ACTIVITY_NOTIFICATIONS, Settings.HIDE_MUTED_ACTIVITY,
+                    L10n.t("Hide activity on muted posts"),
+                    L10n.t("Hides likes, reblogs, replies and reactions on posts where you've picked Tumblr's Mute notifications, "
+                        + "and on your own posts you've muted locally. By itself, Tumblr's choice only stops push notifications."),
+                    SettingsIcons.BELL);
             patchToggle(notifications, context, build, PatchFamily.FIX_PUSH_NOTIFICATIONS, Settings.FIX_PUSH_NOTIFICATIONS,
                     L10n.t("Fix push notifications"),
                     L10n.t("Lets a patched Tumblr sign up for push notifications when Google would turn it away."), SettingsIcons.BELL);
@@ -1535,7 +1620,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
      * none showed.
      */
     @Nullable
-    private AlertDialog showChoices(Context context, CharSequence title, CharSequence[] labels, int marked, IntConsumer picked) {
+    AlertDialog showChoices(Context context, CharSequence title, CharSequence[] labels, int marked, IntConsumer picked) {
         return show(new AlertDialog.Builder(context)
                 .setTitle(title)
                 .setSingleChoiceItems(labels, marked, (dialog, which) -> {
@@ -1571,6 +1656,82 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             if (!saved[0]) rowResult(LONG_POST_SIZE_ROW, L10n.t("Couldn't save the length. Try again."));
         })) {
             rowResult(LONG_POST_SIZE_ROW, L10n.t("Couldn't start that. Try again in a moment."));
+        }
+    }
+
+    /** Empties the list Dim seen posts keeps, at once. Until another post is seen, the next tap brings it back. */
+    private static Preference clearSeenRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(CLEAR_SEEN_POSTS);
+        row.setTitle(L10n.t("Clear seen posts"));
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        showSeen(row);
+        row.setOnPreferenceClickListener(p -> {
+            SeenPosts.clearOrPutBack();
+            showSeen(row);
+            return true;
+        });
+        return row;
+    }
+
+    private static void showSeen(Preference row) {
+        int count = SeenPosts.remembered();
+        boolean back = SeenPosts.canPutBack();
+        row.setSummary(back ? L10n.t("Seen posts cleared. Tap again to put them back.") : count == 0 ? L10n.t("Nothing to clear yet.")
+                : L10n.f("Forgets the %1$s posts this phone has marked as seen.", NumberFormat.getIntegerInstance().format(count)));
+        row.setEnabled(back || count > 0);
+    }
+
+    /** The row that picks the tab Start on another tab opens. A tap lists them with the saved one marked. */
+    private Preference startTabRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(START_TAB_ROW);
+        row.setTitle(L10n.t("Start tab"));
+        row.setPersistent(false);
+        row.setSummary(startTabSummary(TextSettings.START_TAB_CHOICE.savedValue()));
+        row.setOnPreferenceClickListener(p -> {
+            showStartTabs(context);
+            return true;
+        });
+        return row;
+    }
+
+    private static String startTabSummary(String saved) {
+        return L10n.f("%1$s. Tap to change.", startTabShown(saved));
+    }
+
+    /** The tab [saved] names. One its row never offers reads as the default. */
+    static String startTabShown(String saved) {
+        return tabLabel(TextSettings.START_TABS.contains(saved) ? saved : TextSettings.START_TAB_CHOICE.defaultValue);
+    }
+
+    /** The tabs as a list, with the saved one marked. A pick saves it at once. */
+    @Nullable
+    AlertDialog showStartTabs(Context context) {
+        List<String> tabs = TextSettings.START_TABS;
+        CharSequence[] labels = new CharSequence[tabs.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = tabLabel(tabs.get(i));
+        int marked = choiceOf(tabs, TextSettings.START_TAB_CHOICE.savedValue(), TextSettings.START_TAB_CHOICE.defaultValue);
+        return showChoices(context, L10n.t("Start tab"), labels, marked, which -> saveStartTab(tabs.get(which)));
+    }
+
+    /** Saves [tab] as the start tab. The new summary shows once the save is done. */
+    private void saveStartTab(String tab) {
+        rowResult(START_TAB_ROW, null);
+        boolean[] saved = new boolean[1];
+        if (!submitEdit(() -> {
+            try {
+                synchronized (app.hushtumblr.extension.shared.settings.Setting.class) {
+                    saved[0] = SettingsBackup.saveText(TextSettings.START_TAB_CHOICE, tab);
+                }
+            } catch (SettingsBackup.Rejected | RuntimeException failure) {
+                Logger.printInfo(() -> "Could not save the start tab: " + failure.getClass().getSimpleName());
+            }
+        }, () -> {
+            if (!saved[0]) rowResult(START_TAB_ROW, L10n.t("Couldn't save the tab. Try again."));
+        })) {
+            rowResult(START_TAB_ROW, L10n.t("Couldn't start that. Try again in a moment."));
         }
     }
 
@@ -1825,11 +1986,13 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
 
     /**
      * The setting Reset to defaults puts back for [row], or null for one it leaves alone: a switch,
-     * or the Collapsed post length and Text size choices. Pause and the diagnostic switches stay.
+     * or the Start tab, Collapsed post length and Text size choices. Pause and the diagnostic switches stay.
      */
     @Nullable
     static Setting<?> resetSetting(Preference row) {
         if (LONG_POST_SIZE_ROW.equals(row.getKey())) return TextSettings.LONG_POST_SIZE;
+        if (START_TAB_ROW.equals(row.getKey())) return TextSettings.START_TAB_CHOICE;
+        if (SAVE_FOLDER_ROW.equals(row.getKey())) return TextSettings.SAVE_FOLDER;
         if (TEXT_SIZE_ROW.equals(row.getKey())) return TextSettings.TEXT_SIZE_PERCENT;
         if (!(row instanceof TwoStatePreference) || !row.hasKey()) return null;
         Setting<?> setting = Setting.getSettingFromPath(row.getKey());

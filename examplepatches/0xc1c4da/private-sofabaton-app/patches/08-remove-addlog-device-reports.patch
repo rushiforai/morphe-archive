@@ -1,0 +1,76 @@
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/rf/RfLearnFillDeviceMsgActivity.smali b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/rf/RfLearnFillDeviceMsgActivity.smali
+index eae33b6c..1261ec04 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/rf/RfLearnFillDeviceMsgActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/rf/RfLearnFillDeviceMsgActivity.smali
+@@ -241,6 +241,8 @@
+ 
+     .line 93
+     .line 94
++    # ADDLOG removed (privacy patch)
++    return-void
+     sget-object p3, Lwww/thl/mvp/base/Urls;->ADDLOG:Ljava/lang/String;
+ 
+     .line 95
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/HueSetDeviceMsgActivity.smali b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/HueSetDeviceMsgActivity.smali
+index 31ea801c..818b1e22 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/HueSetDeviceMsgActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/HueSetDeviceMsgActivity.smali
+@@ -983,6 +983,8 @@
+ 
+     .line 49
+     .line 50
++    # ADDLOG removed (privacy patch)
++    goto :skip_addlog
+     sget-object v5, Lwww/thl/mvp/base/Urls;->ADDLOG:Ljava/lang/String;
+ 
+     .line 51
+@@ -1144,6 +1146,7 @@
+     .line 129
+     .line 130
+     .line 131
++    :skip_addlog
+     iget-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/wifi/HueSetDeviceMsgActivity;->OooOO0O:Ljava/util/ArrayList;
+ 
+     .line 132
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/RokuSetDeviceMsgActivity.smali b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/RokuSetDeviceMsgActivity.smali
+index 36712de3..cb503663 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/RokuSetDeviceMsgActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/RokuSetDeviceMsgActivity.smali
+@@ -1577,6 +1577,8 @@
+ 
+     .line 55
+     .line 56
++    # ADDLOG removed (privacy patch)
++    goto :skip_addlog
+     sget-object v4, Lwww/thl/mvp/base/Urls;->ADDLOG:Ljava/lang/String;
+ 
+     .line 57
+@@ -1742,6 +1744,7 @@
+     .line 137
+     .line 138
+     .line 139
++    :skip_addlog
+     invoke-virtual {p0}, Lwww/thl/mvp/mvp/XActivity;->getP()Llj;
+ 
+     .line 140
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/SonosSetDeviceMsgActivity.smali b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/SonosSetDeviceMsgActivity.smali
+index 07e86ac5..b0e31e7b 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/SonosSetDeviceMsgActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/SonosSetDeviceMsgActivity.smali
+@@ -945,6 +945,8 @@
+ 
+     .line 46
+     .line 47
++    # ADDLOG removed (privacy patch)
++    goto :skip_addlog
+     sget-object v3, Lwww/thl/mvp/base/Urls;->ADDLOG:Ljava/lang/String;
+ 
+     .line 48
+@@ -1110,6 +1112,7 @@
+     .line 128
+     .line 129
+     .line 130
++    :skip_addlog
+     iget-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/wifi/SonosSetDeviceMsgActivity;->OooO0o:Ljava/lang/String;
+ 
+     .line 131

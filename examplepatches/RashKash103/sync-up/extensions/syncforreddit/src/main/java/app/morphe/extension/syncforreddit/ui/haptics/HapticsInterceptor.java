@@ -48,7 +48,9 @@ public class HapticsInterceptor extends PatchedditInterceptor {
 
         Integer pressed = pressed(path, request);
         if (pressed != null) {
-            Haptics.felt(pressed, triggerFor(path));
+            if (!(Haptics.VOTES.equals(triggerFor(path)) && Haptics.feltAhead())) {
+                Haptics.felt(pressed, triggerFor(path));
+            }
             return chain.proceed(request);
         }
 

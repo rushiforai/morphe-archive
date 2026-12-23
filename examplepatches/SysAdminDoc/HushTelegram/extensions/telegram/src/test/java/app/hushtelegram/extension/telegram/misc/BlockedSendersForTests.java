@@ -17,4 +17,14 @@ public final class BlockedSendersForTests {
     public static boolean ignoreListOn() {
         return IgnoredUsers.on();
     }
+
+    /** Whether an answer to either would be left out too. */
+    public static boolean repliesOn() {
+        return HiddenReplies.on();
+    }
+
+    /** Whether the blocked list would get its Unblock all button. */
+    public static boolean unblockAll() {
+        return UnblockAll.on();
+    }
 }

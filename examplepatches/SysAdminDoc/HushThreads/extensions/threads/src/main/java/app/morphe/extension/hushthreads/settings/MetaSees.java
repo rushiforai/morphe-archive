@@ -49,6 +49,10 @@ final class MetaSees {
             Settings.SPOOF_SIM_REGION,
             // Search no longer tells Meta's servers which results you open.
             Settings.DONT_SAVE_RECENT_SEARCHES,
+            // Chats no longer send Meta's servers the note that you started typing.
+            Settings.HIDE_TYPING,
+            // Chats no longer send Meta's servers how far you've read.
+            Settings.HIDE_SEEN,
             // Asks Meta's servers for larger photos than the screen would.
             Settings.MAX_IMAGE_QUALITY);
 

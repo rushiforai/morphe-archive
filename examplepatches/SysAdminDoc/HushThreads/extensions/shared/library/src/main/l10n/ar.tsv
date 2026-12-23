@@ -1,4 +1,31 @@
 # Arabic for HushThreads, contributed by hamedhani1998: the English key, a tab, the translation. One row per string.
+Saved posts	المنشورات المحفوظة
+Open saved videos and their comments.	افتح مقاطع الفيديو المحفوظة وتعليقاتها.
+Couldn't read saved videos.	تعذرت قراءة الفيديوهات المحفوظة.
+No saved videos yet. Use Save video on a post to add one here.	لا توجد فيديوهات محفوظة بعد. اختر حفظ الفيديو من قائمة المنشور لإضافته هنا.
+Saved post	منشور محفوظ
+Unknown author	كاتب غير معروف
+No post text was saved.	لم يتم حفظ نص المنشور.
+No comments were saved.	لم يتم حفظ أي تعليقات.
+Saved text is unavailable.	النص المحفوظ غير متاح.
+Video unavailable	الفيديو غير متاح
+Play	تشغيل
+Video position	موضع تشغيل الفيديو
+Saved reposts: %1$d	مرات إعادة النشر المحفوظة: %1$d
+Saved forwards: %1$d	مرات الإرسال المحفوظة: %1$d
+Saved comment	تعليق محفوظ
+No replies were saved.	لم تُحفظ أي ردود.
+Open saved comment	فتح التعليق المحفوظ
+Saved likes: %1$d	عدد الإعجابات المحفوظ: %1$d
+Collapse replies to %1$s	طي الردود على %1$s
+Expand replies to %1$s	عرض الردود على %1$s
+View %1$d reply	عرض %1$d رد
+View %1$d replies	عرض %1$d رد
+Save dates and counts with a video	حفظ التواريخ والأعداد مع الفيديو
+Saving a video also writes when each reply was posted and the likes, reposts and forwards Threads has loaded into a text file. They aren't updated later.	عند حفظ فيديو، يُكتب أيضًا في ملف نصي وقت نشر كل رد وأعداد الإعجابات وإعادة النشر والإرسال التي حمّلها Threads. لا يتم تحديثها لاحقًا.
+View %1$d replies|few	عرض %1$d ردود
+View %1$d replies|two	عرض الردين (%1$d)
+View %1$d replies|many	عرض %1$d ردًا
 # After editing, run python scripts/gen-l10n.py from the repository root.
 Build %1$s	البناء %1$s
 %1$d item in that file isn't a setting this version of HushThreads knows, so it'll be left out.	%1$d عنصر في ذلك الملف ليس إعدادًا تعرفه هذه النسخة من HushThreads، لذا سيُستبعد.
@@ -284,7 +311,7 @@ Saving a carousel	جارٍ حفظ الشرائح
 Saving a photo	جارٍ حفظ الصورة
 Saving a video	جارٍ حفظ الفيديو
 Saving...	جارٍ الحفظ...
-Saving... To cancel, open Downloads in HushThreads settings.	جارٍ الحفظ... للإلغاء، افتح التنزيلات في إعدادات HushThreads.
+Saving... You can cancel in HushThreads settings.	جارٍ الحفظ... يمكنك الإلغاء من إعدادات HushThreads.
 Smallest	الأصغر
 Video file name	اسم ملف الفيديو
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	تُسمى مقاطع الفيديو %1$s. تُسمى الصور دائمًا %2$s متبوعة بالتاريخ والوقت.
@@ -327,6 +354,12 @@ Threads sees your SIM and network as the region picked below. Meta can still go 
 # context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
 Don't save recent searches	عدم حفظ عمليات البحث الأخيرة
 Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	تبقى الحسابات والكلمات التي تبحث عنها خارج قائمة عمليات البحث الأخيرة، في البحث وفي الرسائل. تبقى عمليات البحث الموجودة فيها حتى تمسحها.
+# context: Hide that you're typing: the Privacy switch and its summary, about chats in Threads' messages
+Hide that you're typing	إخفاء أنك تكتب الآن
+The people you're chatting with don't see when you're typing. You still see when they type.	لا يرى الأشخاص الذين تدردش معهم أنك تكتب. وتظل ترى متى يكتبون.
+# context: "Seen" is the small line under a message in a chat that says the other person has read it. The switch keeps yours from being sent.
+Hide that you've seen messages	إخفاء أنك شاهدت الرسائل
+People don't see that you've seen their messages. You still see when they've seen yours. A chat you've read can show as unread again later.	لا يرى الأشخاص أنك شاهدت رسائلهم. وتظل ترى متى شاهدوا رسائلك. قد تظهر محادثة قرأتها على أنها غير مقروءة مرة أخرى لاحقًا.
 SIM region	منطقة SIM
 Full size photos	صور بالحجم الكامل
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	يتم تحميل الصور بأكبر حجم متوفر في Threads، وليس بحجم مختار لشاشاتك. تبدو أكثر وضوحًا وتستخدم بيانات أكثر.
@@ -411,6 +444,9 @@ Spam replies by words or links	الردود المزعجة بالكلمات أو
 Filter comments	تصفية التعليقات
 Replies matching the patterns below are left out of a post's replies, so a spam reply never shows. A reply and the replies shown under it are checked and left out as one. Normal replies keep their order.	يتم استبعاد الردود المطابقة للأنماط أدناه من ردود المنشور، لذلك لا يظهر الرد المزعج أبدًا. يتم فحص الرد والردود المعروضة تحته واستبعادها كوحدة واحدة. تحتفظ الردود العادية بترتيبها.
 Blocked words and domains	الكلمات والنطاقات المحظورة
+# context: Filter feed posts: the Comments page switch and its summary. It matches feed posts against the same list as Filter comments, the row titled Blocked words and domains. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Filter feed posts	تصفية منشورات الخلاصة
+Posts in For you and Following that match your blocked words and domains are left out before Threads shows them. The posts that stay keep their order.	تُزال المنشورات في «لك» و«المتابَعون» التي تطابق الكلمات والنطاقات المحظورة قبل أن يعرضها Threads. تبقى المنشورات الأخرى بترتيبها.
 One pattern a line, or separated by commas. A shop's domain such as shopee.vn takes out the replies linking to it.	نمط واحد في كل سطر، أو مفصول بفواصل. يزيل نطاق متجر مثل shopee.vn الردود التي تربط به.
 One pattern a line, or separated by commas. Matched whatever the letter case.	نمط واحد في كل سطر، أو مفصول بفواصل. تتم المطابقة بغض النظر عن حالة الأحرف.
 Hide comments with links	إخفاء التعليقات التي تحتوي على روابط
@@ -451,8 +487,29 @@ Font file removed.	تمت إزالة ملف الخط.
 Couldn't remove the font file. Try again.	تعذّرت إزالة ملف الخط. حاول مرة أخرى.
 Hide the Create group button	إخفاء زر «إنشاء مجموعة»
 Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	عند اختيار شخصين أو أكثر في قائمة المشاركة، يظهر «إرسال بشكل منفصل» فقط، بدون «إنشاء مجموعة». لا يزال بإمكانك بدء مجموعة من رسائلك.
+# context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
+Hide suggested people when sharing	إخفاء الأشخاص المقترحين عند المشاركة
+The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	تعرض قائمة المشاركة المحادثات الموجودة لديك فقط، بدون الأشخاص الذين يقترحهم Threads. ولا يزال البحث يجد أي شخص.
 Hide interest prompts	إخفاء أسئلة الاهتمام
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	يزيل البطاقات التي تسألك إن كنت مهتمًا بمنشور، أو إن كانت نتائج البحث ملائمة. لا تتم الإجابة نيابةً عنك.
+# context: Hide reposts: the Feed switch and its summary, then the row under it that lists accounts (its title, its dialog's message and its summary). A repost is a post someone shares to their followers unchanged with Threads' Repost button; a quote adds their own text and stays. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide reposts	إخفاء إعادة النشر
+Reposts come out of For you and Following, every one or only those by the accounts below. Original posts and quotes stay.	تُزال المنشورات المُعاد نشرها من «لك» و«المتابَعون»، كلها أو فقط تلك الخاصة بالحسابات أدناه. تبقى المنشورات الأصلية والاقتباسات.
+Only reposts by	إعادة النشر من هؤلاء فقط
+One username a line, or separated by commas. Leave it empty to hide every repost.	اسم مستخدم واحد في كل سطر، أو افصل بينها بفواصل. اتركه فارغًا لإخفاء كل إعادة نشر.
+Leave it empty to hide every repost, or list the usernames whose reposts you don't want.	اتركه فارغًا لإخفاء كل إعادة نشر، أو اكتب أسماء المستخدمين الذين لا تريد رؤية إعادة نشرهم.
+# context: Hide AI-labeled posts: the Feed switch and its summary. The label is the small "AI info" line Threads puts on a post made with AI, set by its author, by a tag in the file or by Meta. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide AI-labeled posts	إخفاء المنشورات التي تحمل تصنيف الذكاء الاصطناعي
+Posts with an AI label, and reposts of them, come out of For you and Following. One nobody labeled still shows.	تُزال المنشورات التي تحمل تصنيف الذكاء الاصطناعي، والمنشورات المُعاد نشرها منها، من «لك» و«المتابَعون». المنشور الذي لم يصنّفه أحد يظل ظاهرًا.
+# context: Hide Meta AI: the Feed switch and its summary. Ask Meta AI is Threads' own label for the button and the menu row that open a chat with Meta AI, Meta's assistant: use the label Threads shows in this language (the post menu's Ask Meta AI row). Meta AI is a name and stays as it is. An empty inbox is the Messages screen before you have any conversations.
+Hide Meta AI	إخفاء Meta AI
+Takes away Ask Meta AI in search, in an empty inbox, on a post's page and in a post's menu. Search, your messages and the post stay as they are.	يزيل «اسأل Meta AI» من البحث وصندوق الوارد الفارغ وصفحة المنشور وقائمة المنشور. يبقى البحث ورسائلك والمنشور كما هي.
+# context: "trends" are the topics Threads says people are talking about now (its string 0x7f14150f, "What's trending"). The ticker is the scrolling row of them at the top of For you, and the welcome card is the card Threads shows there to people new to it.
+Hide trends and promo cards	إخفاء الموضوعات الرائجة وبطاقات الترويج
+Takes the trends ticker and the welcome card off the top of For you, and trending topic cards out of your feed. Restart Threads to see the change.	يزيل شريط الموضوعات الرائجة وبطاقة الترحيب من أعلى «لك»، وبطاقات الموضوعات الرائجة من خلاصتك. أعد تشغيل Threads لرؤية التغيير.
+# context: "Activity" is the name of the tab with your likes, replies and follows, written the way the app shows it. The suggestions are accounts to follow and threads by people you don't follow, which Threads mixes into that list.
+Hide Activity suggestions	إخفاء اقتراحات النشاط
+Takes accounts to follow and suggested threads out of your Activity list. Likes, replies, follows and requests stay. Pull down in Activity to see the change.	يزيل الحسابات المقترحة للمتابعة والمحادثات المقترحة من قائمة النشاط. تبقى الإعجابات والردود والمتابعات والطلبات. اسحب لأسفل في النشاط لرؤية التغيير.
 Hide the Activity badge	إخفاء شارة النشاط
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	يزيل النقطة الحمراء أو الرقم من تبويب النشاط، فلا تظهر شارة للردود والإعجابات الجديدة. تحتفظ الرسائل بشارتها. أعد تشغيل Threads لرؤية التغيير.
 # context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
@@ -498,6 +555,8 @@ Threads' older way of signing up for notifications could crash on Android 12 and
 the notification setup fix	إصلاح إعداد الإشعارات
 # context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
 Interest prompts in your feed	أسئلة الاهتمام في خلاصتك
+Trends and promo cards in your feed	الموضوعات الرائجة وبطاقات الترويج في خلاصتك
+Suggestions in your Activity list	الاقتراحات في قائمة النشاط
 Full size photos in your feed	صور بالحجم الكامل في خلاصتك
 Swiping from your feed into Search	السحب من خلاصتك إلى البحث
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
@@ -506,3 +565,17 @@ Copy text and the buttons on posts	نسخ النص والأزرار على ال�
 Hide live chats	إخفاء الدردشات المباشرة
 Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	تُزال بطاقات الدردشات المباشرة من موجزك قبل أن يعرضها Threads، مع إبقاء المنشورات العادية كما هي.
 Live Chats cards in your feed	بطاقات الدردشات المباشرة في موجزك
+# context: the Feed heading's line on the main page when the build's only feed switches are Hide reposts or Hide Meta AI (Ask Meta AI is Threads' own button name).
+Reposts in your feed	إعادات النشر في خلاصتك
+AI-labeled posts in your feed	منشورات الذكاء الاصطناعي في خلاصتك
+Ask Meta AI in search and on posts	«اسأل Meta AI» في البحث وعلى المنشورات
+# context: the Comments heading's line on the main page when the build has Filter feed posts and not Filter comments: the list of blocked words and domains also filters feed posts.
+Feed posts by words or domains	منشورات الخلاصة حسب الكلمات أو النطاقات
+# context: a settings row that opens a box for one website address, for example example.com. Post links the person copies or shares outside Meta's apps then open on that website.
+Website for shared links	موقع الويب للروابط المشاركة
+Post links you copy or share keep Threads' address. Type a website to use instead.	تحتفظ روابط المنشورات التي تنسخها أو تشاركها بعنوان Threads. اكتب موقع ويب لاستخدامه بدلًا منه.
+# context: %1$s is the website the person typed, for example example.com
+Post links you copy or share open on %1$s instead of Threads.	تُفتح روابط المنشورات التي تنسخها أو تشاركها على %1$s بدلًا من Threads.
+Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	اكتب موقع ويب يمكنه عرض منشورات Threads، وستُفتح روابط المنشورات التي تنسخها أو تشاركها هناك. يرى ذلك الموقع كل منشور يُفتح من خلاله. أعد threads.com إلى الرابط للحصول على الأصل. تبقى الروابط في محادثات Threads وعلى Instagram وفي حالة WhatsApp على Threads. اتركه فارغًا للاحتفاظ بعنوان Threads في كل مكان.
+# context: a short message after typing something that isn't a website address
+That isn't a website address.	هذا ليس عنوان موقع ويب.

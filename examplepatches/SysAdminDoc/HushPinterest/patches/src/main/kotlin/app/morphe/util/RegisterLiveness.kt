@@ -222,7 +222,7 @@ class ControlFlow private constructor(
 }
 
 /** Whether [instruction] reads [register], counting the upper half of a wide operand. */
-private fun readsRegister(instruction: Instruction, register: Int): Boolean {
+internal fun readsRegister(instruction: Instruction, register: Int): Boolean {
     val opcode = instruction.opcode
     val name = opcode.name.lowercase()
     val wide = "wide" in name || "long" in name || "double" in name

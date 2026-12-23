@@ -102,6 +102,9 @@
     <string name="cap_size_tier_xl" formatted="false">"超大"</string>
     <string name="cap_size_tier_xs" formatted="false">"超小"</string>
     <string name="cap_style" formatted="false">"字幕样式"</string>
+    <string name="cap_follow_official" formatted="false">"跟随 Morphe 字幕外观"</string>
+    <string name="cap_follow_official_summary" formatted="false">"AI 字幕自动使用 Morphe 的字幕外观设置"</string>
+    <string name="cap_restore_follow_position" formatted="false">"恢复跟随位置"</string>
     <string name="cap_switch_failed" formatted="false">"切换失败，已恢复原来的模式"</string>
     <string name="cap_test_api" formatted="false">"测试 API"</string>
     <string name="cap_translation" formatted="false">"翻译"</string>
@@ -124,5 +127,9 @@
     <string name="cap_model_choices" formatted="false">"选择模型"</string>
     <string name="cap_close" formatted="false">"关闭"</string>
     <string name="cap_reset" formatted="false">"重置"</string>
-    <string name="cap_profile_default_name" formatted="false">"方案 %d"</string>
+    <string name="cap_profile_default_name" formatted="false">"方案 %s"</string>
+    <string name="cap_translation_config" formatted="false">"翻译配置"</string>
+    <string name="cap_position_restored" formatted="false">"已恢复字幕默认位置。"</string>
+    <string name="cap_follow_android" formatted="false">"Android 字幕样式"</string>
+    <string name="cap_follow_android_summary" formatted="false">"AI 字幕跟随 Android 系统字幕样式和字号缩放。"</string>
 </resources>

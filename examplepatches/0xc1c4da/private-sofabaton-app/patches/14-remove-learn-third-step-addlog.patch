@@ -1,0 +1,13 @@
+diff --git a/decoded/smali_classes4/www/romateck/com/u/ui/activity/add/learn/LearnThirdStepActivity.smali b/decoded/smali_classes4/www/romateck/com/u/ui/activity/add/learn/LearnThirdStepActivity.smali
+index 06525353..8a2f8746 100644
+--- a/decoded/smali_classes4/www/romateck/com/u/ui/activity/add/learn/LearnThirdStepActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/u/ui/activity/add/learn/LearnThirdStepActivity.smali
+@@ -267,6 +267,8 @@
+ 
+     .line 44
+     .line 45
++    # ADDLOG removed (privacy patch)
++    return-void
+     sget-object v0, Lwww/thl/mvp/base/Urls;->ADDLOG:Ljava/lang/String;
+ 
+     .line 46

@@ -1,6 +1,34 @@
 {
-  "version": "3.0.2",
+  "version": "4.0.0",
   "patches": [
+    {
+      "name": "App Name \u0026 ID",
+      "description": "Makes these patches work on their own: installs as \"Gboard Rambler\" next to Google\u0027s Gboard, with Rambler turned on. If you also use GboardWu, this does nothing and GboardWu\u0027s name and ID are kept, so you can leave it on.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a",
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": [
+        {
+          "key": "app_display_name",
+          "title": "Keyboard name",
+          "description": "The name shown on your phone. Not used together with GboardWu.",
+          "default": "Gboard Rambler",
+          "required": true
+        },
+        {
+          "key": "package_name",
+          "title": "App ID",
+          "description": "Leave this as it is, unless your keyboard already uses another ID. Android sees a different ID as a different app, which starts without your settings. Not used together with GboardWu.",
+          "default": "dev.jason.com.google.android.inputmethod.latin",
+          "required": true
+        }
+      ]
+    },
     {
       "name": "Rambler AI Write \u0026 Saved Prompts",
       "description": "Fixes Describe your edit, adds one-tap saved prompts to both AI Write panels, and lets you show or hide built-in styles on the AI Rewrite bar.",
@@ -57,7 +85,7 @@
     },
     {
       "name": "Rambler Custom Instructions",
-      "description": "Persistent default, per-app, and per-language (locale) custom style rules, searchable app picker, disabled apps, and per-app behavior overrides. Includes an opt-in native Indic script preference for online and on-device dictation.",
+      "description": "Persistent default, per-app, and per-language (locale) custom style rules, searchable app picker, disabled apps, and per-app behavior overrides.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -83,7 +111,7 @@
     },
     {
       "name": "Rambler Productivity Tools",
-      "description": "Long-press Spacebar trigger, opt-in Dictation Sounds (5 styles) \u0026 Haptics, Auto-Learn (Beta), Smart Search Bars, Toolbar button, Voice Send/Search, Snippets, Find \u0026 Replace, Stats \u0026 History (1-Tap Fix \u0026 Learn), Auto Retry, Longer Sessions \u0026 JSON Backup.",
+      "description": "Spacebar trigger \u0026 swipe gestures, AI post-processing (Translation \u0026 Custom Prompts), Dictation Sounds \u0026 Haptics, Auto-Learn, Smart Search Bars, Voice Send/Search, Snippets, Find \u0026 Replace, Stats \u0026 History, Auto Retry, Longer Sessions \u0026 Backup.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

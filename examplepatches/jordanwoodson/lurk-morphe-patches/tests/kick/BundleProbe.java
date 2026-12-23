@@ -75,7 +75,10 @@ public final class BundleProbe {
         for (int i = 0; i < entries.length(); i++) {
             if ("disable_analytics".equals(entries.getJSONObject(i).getString("key"))) selected = true;
         }
-        if (!selected) return; // Hermes-only combinations do not patch these jobs.
+        if (!selected) { // Hermes-only combinations do not patch these jobs.
+            System.out.println("SKIP: Disable analytics isn't in this APK");
+            return;
+        }
 
         // Isolate from the completed Hermes snapshot tests. Constructors and the original job
         // bodies must not run: either could initialize SDK work in this app_process test.
@@ -94,7 +97,7 @@ public final class BundleProbe {
                 Object result = type.getMethod(job[1], parameters).invoke(service, new Object[]{null});
                 check(Boolean.FALSE.equals(result), name + " did not complete synchronously");
             }
-            System.out.println("PASS: two actual Insider job guards complete synchronously without SDK dispatch");
+            System.out.println("PASS: Disable analytics: two actual Insider job guards complete synchronously without SDK dispatch");
             verifyPromises(unsafe, allocate);
         } finally {
             switches.remove("disable_analytics");
@@ -264,7 +267,10 @@ public final class BundleProbe {
     private static void verifyCounts(Class<?> settings) throws Exception {
         Method registryJson = settings.getDeclaredMethod("registryJson");
         registryJson.setAccessible(true);
-        if (!((String) registryJson.invoke(null)).contains("\"exact_counts\"")) return;
+        if (!((String) registryJson.invoke(null)).contains("\"exact_counts\"")) {
+            System.out.println("SKIP: Show exact counts isn't in this APK");
+            return;
+        }
         Class<?> formatter = Class.forName("expo.modules.kickintlformatter.KickIntlFormatterModule");
         Object module = formatter.getConstructor().newInstance();
         Method format = formatter.getMethod("formatNumber", double.class, String.class, Boolean.class);
@@ -288,7 +294,10 @@ public final class BundleProbe {
     private static void verifyFill(Class<?> settings) throws Exception {
         Method registryJson = settings.getDeclaredMethod("registryJson");
         registryJson.setAccessible(true);
-        if (!((String) registryJson.invoke(null)).contains("\"fill_screen\"")) return;
+        if (!((String) registryJson.invoke(null)).contains("\"fill_screen\"")) {
+            System.out.println("SKIP: Fill screen isn't in this APK");
+            return;
+        }
         if (Looper.getMainLooper() == null) Looper.prepareMainLooper();
         Object thread = Class.forName("android.app.ActivityThread").getMethod("systemMain").invoke(null);
         Context system = (Context) thread.getClass().getMethod("getSystemContext").invoke(thread);

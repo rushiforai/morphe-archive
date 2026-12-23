@@ -143,14 +143,14 @@ public final class SBrowserXGoogleTranslator {
                     try {
                         return translateBatchGemini(key, src, dst, items);
                     } catch (Throwable t) {
-                        Log.w(TAG, "Gemini Translator failed, falling back to Bing Translator", t);
+                        long now = System.currentTimeMillis();
+                        if (!key.equals(sGeminiCooldownKey) || sGeminiCooldownUntilMs <= now) {
+                            sGeminiCooldownKey = key;
+                            sGeminiCooldownUntilMs = now + 2 * 60_000L;
+                        }
+                        Log.w(TAG, "Gemini Translator failed, falling back to Google Chrome NMT", t);
                     }
                 }
-            }
-            try {
-                return translateBatchBing(src, dst, items);
-            } catch (Throwable bingErr) {
-                Log.w(TAG, "Bing fallback failed, falling back to Google Chrome NMT", bingErr);
             }
         } else if ("deepl".equalsIgnoreCase(engine)) {
             Context ctx = SBrowserXPrefs.getAppContext();
@@ -189,13 +189,13 @@ public final class SBrowserXGoogleTranslator {
 
     private static BatchResult translateBatchGoogleChrome(String sl, String tl, String[] items) throws Exception {
         try {
-            return translateBatchGoogleEndpoint("gtx", sl, tl, items);
+            return translateBatchGoogleEndpoint("dict-chrome-ex", sl, tl, items);
         } catch (Throwable t1) {
-            Log.w(TAG, "Google gtx failed, falling back to dict-chrome-ex", t1);
+            Log.w(TAG, "Google dict-chrome-ex failed, falling back to gtx", t1);
             try {
-                return translateBatchGoogleEndpoint("dict-chrome-ex", sl, tl, items);
+                return translateBatchGoogleEndpoint("gtx", sl, tl, items);
             } catch (Throwable t2) {
-                Log.w(TAG, "Google dict-chrome-ex failed, falling back to single", t2);
+                Log.w(TAG, "Google gtx failed, falling back to single", t2);
                 return translateBatchGoogleSingle(sl, tl, items);
             }
         }
@@ -273,7 +273,7 @@ public final class SBrowserXGoogleTranslator {
             }
             int code = conn.getResponseCode();
             if (code != 200) {
-                throw new IllegalStateException("Google dict-chrome-ex HTTP " + code);
+                throw new IllegalStateException("Google " + client + " HTTP " + code);
             }
             String resp = readUtf8(conn.getInputStream());
             JSONArray root = new JSONArray(resp);
@@ -584,8 +584,8 @@ public final class SBrowserXGoogleTranslator {
                 HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
-                conn.setConnectTimeout(12000);
-                conn.setReadTimeout(25000);
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(8000);
                 conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
                 conn.setRequestProperty("X-goog-api-key", apiKey);
                 try {
@@ -609,7 +609,7 @@ public final class SBrowserXGoogleTranslator {
                         sGeminiModelCooldowns.put(model, System.currentTimeMillis() + 10 * 60_000L);
                         break;
                     }
-                    if ((lastCode == 429 || lastCode == 503) && attempt == 0) {
+                    if (lastCode == 429 && attempt == 0) {
                         try { Thread.sleep(450L); } catch (InterruptedException ignored) {}
                         continue;
                     }
@@ -624,6 +624,9 @@ public final class SBrowserXGoogleTranslator {
             if (sawDailyQuota || lastCode == 429) {
                 sGeminiCooldownKey = apiKey;
                 sGeminiCooldownUntilMs = System.currentTimeMillis() + 10 * 60_000L;
+            } else if (lastCode == 503) {
+                sGeminiCooldownKey = apiKey;
+                sGeminiCooldownUntilMs = System.currentTimeMillis() + 2 * 60_000L;
             }
             throw new IllegalStateException("Gemini HTTP " + lastCode);
         }

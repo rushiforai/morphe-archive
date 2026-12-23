@@ -162,6 +162,23 @@ function Get-PatchTarget {
     return $selected[0]
 }
 
+function Get-UpdatePatchNames {
+    <#
+    .SYNOPSIS
+        Every patch the catalog lists that keeps the app's own ID, in catalog order.
+    .DESCRIPTION
+        A patch with an option keyed packageName installs the app as a copy under another ID, which
+        is how Morphe Manager tells a copy too. A build with everything in it is held to the
+        original's ID and goes on over it, so that patch stays out and is checked on its own.
+    #>
+    param([object]$PatchList)
+
+    return @($PatchList.patches | Where-Object {
+        $options = $_.PSObject.Properties['options']
+        $null -eq $options -or @(@($options.Value) | Where-Object { $_ -and $_.key -ceq 'packageName' }).Count -eq 0
+    } | ForEach-Object { [string]$_.name })
+}
+
 function Get-VendorFixtureName {
     param(
         [Parameter(Mandatory = $true)]$Target,

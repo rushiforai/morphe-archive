@@ -20,6 +20,7 @@ import app.template.extension.zalo.appearance.AccentColor;
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.shared.ZaloEnv;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /**
@@ -407,6 +408,11 @@ public final class ModernChat {
     }
 
     // ==================== runs: avatar and sender name ====================
+
+    /** Whether a message ends its run: Zalo's answer, or the next (newer) row cannot join a run (a system line). */
+    public static boolean runEnds(boolean stock, boolean nextCanJoin) {
+        return stock || !nextCanJoin && NezumiPrefs.modernUi(ZaloEnv.appContext(Patch.MODERN_UI));
+    }
 
     /**
      * Prologue of {@code ChatRow.y(h04, sy3)} (style 0 only): true when the avatar belongs on this row. The

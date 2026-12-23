@@ -3,7 +3,8 @@
 // automatic reminders take what is left. Nothing is ever cut short: a reminder is in whole or out
 // whole, and picks that cannot all go in stop the preview until the player decides.
 import type { Entry, RoomView } from '../store/view.ts';
-import { type Recalled, sameClaim, statement, type Why } from './recall.ts';
+import { sameClaim, statement } from './recall.ts';
+import type { Recalled, Why } from './recall.ts';
 
 /** The most a message's reminder text may take, in Unicode code points, excluding the block's framing. */
 export const ADDITION_BUDGET = 700;
@@ -43,7 +44,7 @@ export interface Chip {
 export interface Preview {
   draft: string;
   /** Manual picks first, in the order picked, then automatic reminders, best first. */
-  chips: readonly Chip[];
+  chips: ReadonlyArray<Chip>;
   /** What the reminders add after the draft, or '' when they add nothing. */
   addition: string;
   /** The draft with the addition: the draft itself, unchanged, when nothing is added. */
@@ -54,8 +55,14 @@ export interface Preview {
   problem: 'stale' | 'over' | null;
 }
 
+/** Why picks hold a message, for the player to read. */
+export const PROBLEMS = {
+  stale: '고른 기억이 바뀌었거나 이 채팅에서 빠졌습니다. 빼거나 다시 골라 주세요.',
+  over: '고른 기억이 한도를 넘습니다. 하나를 빼 주세요.',
+};
+
 /** The block the statements make after a draft: two line breaks, then one statement a line between the marks. */
-export const render = (statements: readonly string[]): string =>
+export const render = (statements: ReadonlyArray<string>): string =>
   statements.length ? `\n\n${OPEN}\n${statements.join('\n')}\n${CLOSE}` : '';
 
 const FRAME_SIZE = size(render(['']));
@@ -68,12 +75,12 @@ const FRAME_SIZE = size(render(['']));
 export function preview(
   view: RoomView,
   draft: string,
-  picks: readonly Pick[],
-  automatic: readonly Recalled[],
+  picks: ReadonlyArray<Pick>,
+  automatic: ReadonlyArray<Recalled>,
 ): Preview {
   const budget = Math.max(0, Math.min(ADDITION_BUDGET, MESSAGE_LIMIT - size(draft) - FRAME_SIZE));
   const held = new Map(view.entries.map((entry) => [entry.revision, entry]));
-  const included: Entry[] = [];
+  const included: Array<Entry> = [];
   const repeats = (entry: Entry) => included.some((other) => sameClaim(other, entry));
   const fits = (entry: Entry) => {
     const lines = [...included, entry].map(statement);
@@ -83,11 +90,13 @@ export function preview(
     );
   };
 
-  const chips: Chip[] = [];
+  const chips: Array<Chip> = [];
   for (const pick of picks) {
     const entry = held.get(pick.revision);
     const status = !entry ? 'stale' : repeats(entry) ? 'repeat' : fits(entry) ? 'in' : 'over';
-    if (entry && status === 'in') included.push(entry);
+    if (entry && status === 'in') {
+      included.push(entry);
+    }
     chips.push({ ...pick, origin: 'manual', statement: entry ? statement(entry) : '', status });
   }
   const problem = chips.some((chip) => chip.status === 'stale')
@@ -98,8 +107,10 @@ export function preview(
   if (!problem) {
     for (const { entry, why } of automatic) {
       const status = repeats(entry) ? 'repeat' : fits(entry) ? 'in' : 'over';
-      if (status === 'in') included.push(entry);
-      if (status !== 'repeat')
+      if (status === 'in') {
+        included.push(entry);
+      }
+      if (status !== 'repeat') {
         chips.push({
           nodeId: entry.nodeId,
           revision: entry.revision,
@@ -109,6 +120,7 @@ export function preview(
           statement: statement(entry),
           status,
         });
+      }
     }
   }
   const addition = problem ? '' : render(included.map(statement));

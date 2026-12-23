@@ -169,7 +169,32 @@ public final class CollapseAnimation {
             @Nullable List<?> folding,
             @Nullable TimeInterpolator ease
     ) {
-        return fold(view, folding, ease, false);
+        ObjectAnimator fade = fold(view, folding, ease, false);
+        LEAVING.put(view, Boolean.TRUE);
+        fade.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                LEAVING.remove(view);
+            }
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                LEAVING.remove(view);
+            }
+        });
+        return fade;
+    }
+
+    /** The rows being folded away right now, so what is drawn beside them can leave them out. */
+    private static final java.util.Map<View, Boolean> LEAVING = new java.util.WeakHashMap<>();
+
+    /**
+     * Whether a row is being folded away. A style deciding a comment's corners from the comment
+     * below it asks this, or the corners flip between round and square from frame to frame as the
+     * folding rows move past the rows rising to meet them.
+     */
+    public static boolean isLeaving(@Nullable View row) {
+        return row != null && LEAVING.containsKey(row);
     }
 
     /** The subtree being unfolded: grows out of the folded comment's bottom as the rows below go. */
@@ -367,7 +392,11 @@ public final class CollapseAnimation {
             pin[2] = bottom;
         } else {
             pin[1] = pinned ? Math.min(bottom, comesFrom) : bottom;
-            pin[2] = pinned ? goesTo : top;
+            // The row below keeps the room it had above it, a thread's gap above the next
+            // thread's first comment, so the block folds to that room's top rather than the
+            // row's. Folding to the row's own top squeezed the block by the gap on the first
+            // frame, and the replies dropped by it before folding at all.
+            pin[2] = pinned ? goesTo - Math.max(0f, comesFrom - bottom) : top;
         }
     }
 

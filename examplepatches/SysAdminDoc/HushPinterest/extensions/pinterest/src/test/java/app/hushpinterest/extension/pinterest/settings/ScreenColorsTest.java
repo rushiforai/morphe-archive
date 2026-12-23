@@ -711,8 +711,11 @@ public class ScreenColorsTest {
             assertNull(which + " draws its line icon with no badge behind it", icon.getBackground());
             assertTrue(which + " moves its icon past the edge of the line that clips it", frame.getLeft() >= 0);
             int iconTop = 0;
-            for (View at = icon; at != row; at = (View) at.getParent()) iconTop += at.getTop();
-            assertEquals(which + " centres its icon down a multiline card", row.getPaddingTop(), iconTop);
+            for (View at = icon; at != line; at = (View) at.getParent()) iconTop += at.getTop();
+            assertTrue(which + " is too short to say where its icon sits", line.getHeight() > 48 * dp);
+            assertEquals(which + " centers its icon down a multiline card",
+                    (line.getHeight() + line.getPaddingTop() - line.getPaddingBottom()) / 2f,
+                    iconTop + icon.getHeight() / 2f, 1.5f);
             int x = 0;
             for (View at = title; at != row; at = (View) at.getParent()) x += at.getLeft();
             int iconLeft = 0;

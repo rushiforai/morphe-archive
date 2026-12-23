@@ -14,8 +14,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
+import app.morphe.extension.hushthreads.comments.CommentFilter;
 import app.morphe.extension.hushthreads.settings.FamilyNames;
 import app.morphe.extension.hushthreads.settings.Settings;
 import app.morphe.extension.hushthreads.settings.SettingsStatus;
@@ -46,6 +48,24 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * ad kinds in {@link #AD_UNIT_TYPES} come out whatever they carry. Suggestion units (the NETEGO and
  * SUGGESTED kinds) and ordinary posts aren't ad kinds.
  *
+ * <p>An item is a repost when its post holds a reposted post, the shape Threads keeps every repost
+ * in: a post by the person who reposted, carrying the original, which Threads draws under a
+ * "reposted" line naming that person. With accounts listed in {@link RepostSettings#ACCOUNTS}, only
+ * a repost by one of them counts. A quote holds a quoted post instead, and stays.
+ *
+ * <p>An item is AI-labeled when its post, or the post it reposts, carries an AI label the server says
+ * to show, or was found to be made with AI in one of the ways in {@link #MADE_WITH_AI}. Threads sends
+ * both with the post, so nothing is guessed from what a post says or looks like.
+ *
+ * <p>A post matches Filter feed posts when its text, its caption or the address of a link preview
+ * it carries holds one of the patterns Filter comments saves ({@link CommentFilter#matchesSaved}),
+ * and a repost when the post it reposts does. That rule reads only the items the others keep, so an ad or a repost is counted under its own
+ * rule alone.
+ *
+ * <p>Trending topic cards are feed items of the kinds in {@link #TREND_UNIT_TYPES}, which Hide trends
+ * and promo cards drops by their type's name. The ticker and the welcome card above the feed don't
+ * come with its pages ({@link FeedTrends}).
+ *
  * <p>An opened post fetches its own ads to show among its replies, apart from the feed. Those come
  * through {@link #permalinkAds}, where every item is an ad.
  *
@@ -75,6 +95,27 @@ public final class FeedAds {
             @Override boolean selected() { return SettingsStatus.hideLiveChats(); }
             @Override boolean enabled() { return Settings.HIDE_LIVE_CHATS.get(); }
             @Override boolean matches(Object item) { return isLiveChatItem(item); }
+        },
+        REPOSTS(FamilyNames.HIDE_REPOSTS, "reposts taken out") {
+            @Override boolean selected() { return SettingsStatus.hideReposts(); }
+            @Override boolean enabled() { return Settings.HIDE_REPOSTS.get(); }
+            @Override boolean matches(Object item) { return isHiddenRepost(item, RepostSettings.accounts()); }
+        },
+        AI_LABELED(FamilyNames.HIDE_AI_LABELED_POSTS, "AI-labeled posts taken out") {
+            @Override boolean selected() { return SettingsStatus.hideAiLabeledPosts(); }
+            @Override boolean enabled() { return Settings.HIDE_AI_LABELED_POSTS.get(); }
+            @Override boolean matches(Object item) { return isAiLabeledItem(item); }
+        },
+        TRENDS(FamilyNames.HIDE_TRENDS, "trending topic cards taken out") {
+            @Override boolean selected() { return SettingsStatus.hideTrends(); }
+            @Override boolean enabled() { return Settings.HIDE_TRENDS.get(); }
+            @Override boolean matches(Object item) { return isTrendItem(item); }
+        },
+        // Last, so a post's text is read only when every rule above keeps the post.
+        WORDS(FamilyNames.FILTER_FEED_POSTS, "matching posts taken out") {
+            @Override boolean selected() { return SettingsStatus.filterFeedPosts(); }
+            @Override boolean enabled() { return Settings.FILTER_FEED_POSTS.get() && CommentFilter.hasSavedPatterns(); }
+            @Override boolean matches(Object item) { return isMatchingPost(item); }
         };
 
         final String family;
@@ -153,13 +194,12 @@ public final class FeedAds {
             List<Object> kept = null;
             int index = 0;
             for (Object item : items) {
+                // The first rule that matches takes the item, so it's counted once.
                 boolean remove = false;
-                for (int r = 0; r < active.size(); r++) {
+                for (int r = 0; r < active.size() && !remove; r++) {
                     checking = active.get(r);
-                    if (checking.matches(item)) {
-                        removed[r]++;
-                        remove = true;
-                    }
+                    remove = checking.matches(item);
+                    if (remove) removed[r]++;
                 }
                 checking = null;
                 if (remove) {
@@ -276,6 +316,20 @@ public final class FeedAds {
         return unitType instanceof Enum && LIVE_CHAT_UNIT_TYPES.contains(((Enum<?>) unitType).name());
     }
 
+    /** The feed unit types of the trending topic cards Threads puts between posts. */
+    static final Set<String> TREND_UNIT_TYPES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "TRENDING_TOPICS", "TRENDING_TOPICS_INSPIRATION")));
+
+    /** Whether this feed item is a trending topic card, by its unit type alone. */
+    static boolean isTrendItem(Object item) {
+        return item != null && isTrendUnitType(itemUnitType(item));
+    }
+
+    /** Whether a feed item's unit type is a trending topic kind, matched whole. Anything but an enum constant isn't. */
+    static boolean isTrendUnitType(Object unitType) {
+        return unitType instanceof Enum && TREND_UNIT_TYPES.contains(((Enum<?>) unitType).name());
+    }
+
     /**
      * The feed item's unit type, an enum constant, or null for an item of another class or one whose
      * type isn't set. The patch writes the read of the item's field in.
@@ -304,5 +358,94 @@ public final class FeedAds {
      */
     static boolean isSuggestedUserItem(Object item) {
         return false;
+    }
+
+    /**
+     * Whether this feed item is a repost Hide reposts takes out: its post holds a reposted post, and
+     * [accounts] is empty or holds the post's own author, the person who reposted, by username in
+     * lower case. A repost whose author can't be read stays while accounts are listed.
+     */
+    static boolean isHiddenRepost(Object item, Set<String> accounts) {
+        if (item == null) return false;
+        Object media = itemMedia(item);
+        if (media == null || repostedPost(media) == null) return false;
+        if (accounts.isEmpty()) return true;
+        String author = postAuthor(media);
+        return author != null && accounts.contains(author.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * The post a post reposts, or null for a post that isn't a repost. The patch writes the reads
+     * of the post's Threads info, its share info and the share info's reposted post in.
+     */
+    static Object repostedPost(Object media) {
+        return null;
+    }
+
+    /** The username of the post's author, or null when it has none. The patch writes the reads in. */
+    static String postAuthor(Object media) {
+        return null;
+    }
+
+    /**
+     * The ways a post is found to be made with AI, by Threads' own names: its author said so, someone
+     * at Meta set the label, Meta's tools made it, or its file carries a C2PA or IPTC tag or Meta's
+     * invisible watermark. The names for a post only edited with AI, for a classifier's guess and for
+     * a label taken off aren't here, so those posts stay unless Threads shows a label on them.
+     */
+    static final Set<String> MADE_WITH_AI = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "SELF_DISCLOSURE_FLOW", "MANUAL_OVERRIDE_LABEL_ON", "AI_CREATED", "C2PA_METADATA", "IPTC_METADATA",
+            "META_INVISIBLE_WATERMARK")));
+
+    /** Whether the post this feed item carries is AI-labeled, or the post it reposts, which is the one the feed draws. */
+    static boolean isAiLabeledItem(Object item) {
+        if (item == null) return false;
+        Object media = itemMedia(item);
+        if (media == null) return false;
+        if (isAiLabeled(media)) return true;
+        Object reposted = repostedPost(media);
+        return reposted != null && isAiLabeled(reposted);
+    }
+
+    /** Whether a post carries an AI label that shows, or was found to be made with AI. */
+    private static boolean isAiLabeled(Object media) {
+        String label = aiLabelText(media);
+        if (label != null && !label.trim().isEmpty()) return true;
+        String method = aiDetectionMethod(media);
+        return method != null && MADE_WITH_AI.contains(method);
+    }
+
+    /**
+     * The text of a post's AI label, or null when it has none or the server says not to show it. The
+     * patch writes the reads in.
+     */
+    static String aiLabelText(Object media) {
+        return null;
+    }
+
+    /** Threads' name for how a post was found to be made with AI, or null when it wasn't. The patch writes the reads in. */
+    static String aiDetectionMethod(Object media) {
+        return null;
+    }
+
+    /**
+     * Whether the post this feed item carries holds one of the saved patterns, or the post it
+     * reposts, which is the one the feed draws. A repost has no text of its own.
+     */
+    static boolean isMatchingPost(Object item) {
+        if (item == null) return false;
+        Object media = itemMedia(item);
+        if (media == null) return false;
+        if (CommentFilter.matchesSaved(postText(media))) return true;
+        Object reposted = repostedPost(media);
+        return reposted != null && CommentFilter.matchesSaved(postText(reposted));
+    }
+
+    /**
+     * What a post says, a line each for its text, caption and link preview address. Filter feed
+     * posts writes the reads into {@link CommentFilter}, as Filter comments does.
+     */
+    static String postText(Object media) {
+        return CommentFilter.postText(media);
     }
 }

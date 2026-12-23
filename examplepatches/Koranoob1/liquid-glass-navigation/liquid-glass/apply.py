@@ -53,6 +53,8 @@ EDITS = [
             long now=android.os.SystemClock.uptimeMillis();
             if(now-liquidLastTabChange<220L) liquidRapidUntil=now+350L;
             liquidLastTabChange=now;
+            view.removeCallbacks(liquidHoldEnd);
+            liquidHoldCenter=Float.NaN;
             liquidBeginMotion(now);
             invalidateSelf();
             return;
@@ -71,6 +73,7 @@ EDITS = [
                 GlassCapsuleDrawable old=currentDrawable.get();
                 if (old!=null && v.getBackground()==old) old.resetLiquidMotion();
                 clearLiquidGesture(v);
+                if (v == currentPivotBar.get()) liquidResetHidden();
             }
         });"""),
     (YT, "            if (layoutChanged && skippedFrames[0] < 2) {", """            // Clip the entire PivotBar render node: background, children, foreground,
@@ -115,6 +118,7 @@ EDITS = [
             addLiquidGlassPreference();"""),
     (SETTINGS, "    public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY =", """    public enum LiquidGlassPreset { BALANCED, CLEAR, TINTED, CUSTOM }
     public static final BooleanSetting LIQUID_GLASS_HAPTIC = new BooleanSetting("morphe_liquid_glass_haptic", FALSE, true, parent(NAVIGATION_BAR_GLASS));
+    public static final BooleanSetting LIQUID_GLASS_MINIMIZE = new BooleanSetting("morphe_liquid_glass_minimize", TRUE, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_SHORTS_VIDEO = new BooleanSetting("morphe_liquid_glass_shorts_video", TRUE, true);
     public enum LiquidGlassQuality { ECONOMY, BALANCED, HIGH }
     public static final EnumSetting<LiquidGlassQuality> LIQUID_GLASS_QUALITY = new EnumSetting<>("morphe_liquid_glass_quality", LiquidGlassQuality.BALANCED, true, parent(NAVIGATION_BAR_GLASS));
@@ -149,6 +153,7 @@ EDITS = [
                     Settings.LIQUID_GLASS_POWER_SAVER.get(), Settings.LIQUID_GLASS_TOUCH.get(), Settings.LIQUID_GLASS_QUALITY.get().ordinal());
             glass.setLiquidGlassEnabled(true);
         }
+        liquidResetHidden();
         currentDrawable = new WeakReference<>(glass);"""),
     (GLASS, "    private final Host host;", """    private final Host host;
     private boolean liquidGlassEnabled;
@@ -266,8 +271,32 @@ EDITS = [
     private final Paint liquidGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float liquidGlowX = -1f, liquidGlowMatrixX = Float.NaN, liquidGlowMatrixY, liquidGlowMatrixR;
 
+    // V12.24: a press on another tab moves the one pill there, instead of lighting up both tabs.
+    // It stays there after the finger is up until the app selects the tab, or goes back.
+    private static final long LIQUID_HOLD_AFTER_UP = 600L;
+    private float liquidHoldCenter = Float.NaN;
+    private final Runnable liquidHoldEnd = () -> liquidHold(Float.NaN);
+
+    /** @param center The center of the pressed tab in the bar, or NaN for the selected tab. */
+    public void liquidHold(float center) {
+        view.removeCallbacks(liquidHoldEnd);
+        if (!liquidGlassEnabled || !liquidTouch || Float.compare(center, liquidHoldCenter) == 0) return;
+        liquidHoldCenter = center;
+        liquidBeginMotion(android.os.SystemClock.uptimeMillis());
+        invalidateSelf();
+    }
+
     public void liquidTouchPosition(int action,float x) {
         if (!liquidGlassEnabled || !liquidTouch) return;
+        if (action == android.view.MotionEvent.ACTION_UP) {
+            if (!Float.isNaN(liquidHoldCenter)) {
+                view.removeCallbacks(liquidHoldEnd);
+                view.postDelayed(liquidHoldEnd, LIQUID_HOLD_AFTER_UP);
+            }
+        } else if (action == android.view.MotionEvent.ACTION_CANCEL
+                || action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+            liquidHold(Float.NaN);
+        }
         if (action == android.view.MotionEvent.ACTION_DOWN) {
             liquidTracking=false;
             liquidGlowX=x;
@@ -288,6 +317,8 @@ EDITS = [
 
     public void resetLiquidMotion() {
         liquidTracking=false;
+        view.removeCallbacks(liquidHoldEnd);
+        liquidHoldCenter=Float.NaN;
         liquidPress=0f;
         liquidMotion.reset();
         liquidCancelRestore();
@@ -313,6 +344,26 @@ EDITS = [
         }
     }
 
+    private float liquidVisualScale = 1f, liquidVisualPivotX, liquidVisualPivotY;
+
+    /** V12.25: the bar is shown at this scale by a draw-only matrix. V12.25.1: without drawing the bar again. */
+    public void liquidVisualScale(float scale, float pivotX, float pivotY) {
+        liquidVisualScale = scale;
+        liquidVisualPivotX = pivotX;
+        liquidVisualPivotY = pivotY;
+        if (android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null) {
+            ((LiquidGlassRenderer) liquidGlassRenderer).setVisualScale(scale, pivotX, pivotY);
+        }
+    }
+
+    /** Draws the bar once with the page that is behind it now. */
+    public void liquidRefresh() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null) {
+            ((LiquidGlassRenderer) liquidGlassRenderer).refreshBackdrop();
+        }
+        invalidateSelf();
+    }
+
     /** V10.5: one redraw after a frame drawn while the bar was off-screen. Called from pre-draw. */
     public void liquidRedrawIfStale() {
         if (liquidGlassEnabled && !liquidGlassFailed && android.os.Build.VERSION.SDK_INT >= 33
@@ -336,6 +387,7 @@ EDITS = [
                 || !canvas.isHardwareAccelerated() || getBounds().isEmpty() || liquidPowerSaving()) return false;
         try {
             if (liquidGlassRenderer == null) liquidGlassRenderer = new LiquidGlassRenderer(liquidBlur, liquidRefraction, liquidHighlight, liquidOpacity, liquidQuality);
+            ((LiquidGlassRenderer) liquidGlassRenderer).setVisualScale(liquidVisualScale, liquidVisualPivotX, liquidVisualPivotY);
             return ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, view, getBounds(), capsule, radius, liquidDark(), liquidTouch && (liquidTracking || liquidMotionFast),
                     liquidTouch && android.os.SystemClock.uptimeMillis()<liquidRapidUntil);
         } catch (RuntimeException | LinkageError error) {
@@ -370,7 +422,9 @@ EDITS = [
     private void drawLiquidOptics(Canvas canvas, RectF rect, float radius, boolean selected) {
         if (!liquidGlassEnabled || liquidHighlight <= 0f || rect.width() <= 0 || rect.height() <= 0) return;
         // V12.13: the selected pill's rim stays soft at rest and brightens while held.
-        final float progress = selected ? (0.55f + 0.45f*liquidProgress()) : 1f;
+        // V12.23: dark theme follows the reference photos: no rim on the resting pill, a faint one on the bar.
+        final boolean flat = liquidDark() && style != STYLE_DARK_PLAYER;
+        final float progress = selected ? (flat ? 0.5f*liquidProgress() : 0.55f + 0.45f*liquidProgress()) : (flat ? 0.5f : 1f);
         if (progress <= 0.005f) return;
         final float density = view.getResources().getDisplayMetrics().density;
         final float edge = Math.max(0.6f, (selected ? 0.85f : 0.5f) * density);
@@ -409,7 +463,9 @@ EDITS = [
         // Read the spring directly: the pill updates liquidPress later in the same frame.
         final float progress = liquidMotion.pressValue();
         if (progress <= 0.01f || capsule.width() <= 0 || capsule.height() <= 0) return;
-        final float strength = progress * Math.min(1.25f, liquidHighlight);
+        // V12.23.1: softer in the dark theme, so the white icon stays readable over bright content.
+        final float strength = progress * Math.min(1.25f, liquidHighlight)
+                * (liquidDark() && style != STYLE_DARK_PLAYER ? 0.6f : 1f);
         final float r = capsule.height() * 1.5f;
         final float x = Math.max(capsule.left, Math.min(capsule.right,
                 liquidGlowX >= 0f ? liquidGlowX : capsule.centerX()));
@@ -479,6 +535,81 @@ EDITS = [
         canvas.drawRoundRect(capsule,radius,radius,liquidOpticsPaint);
         liquidOpticsPaint.setShader(null);
     }"""),
+    # V12.25.1: the bar keeps its place in the layout while it is shrunk away, so the page is not laid
+    # out again in the middle of a scroll. The page is already behind the glass bar.
+    (NAV, """                if (cancelled) return;
+                if (hide) {
+                    container.setVisibility(View.GONE);""", """                if (cancelled) return;
+                if (hide) {
+                    container.setVisibility(liquidShrink ? View.INVISIBLE : View.GONE);"""),
+    (NAV, "        animator.addUpdateListener(animation -> drawNavigationBarBlurAgain());", """        // Shrinking does not move the bar over the page, so its blur is drawn again only at the end.
+        animator.addUpdateListener(animation -> {
+            if (!liquidShrink || (!hide && animation.getAnimatedFraction() >= 1f)) drawNavigationBarBlurAgain();
+        });"""),
+    (YT, """        pivotBar.getViewTreeObserver().addOnPreDrawListener(() -> {
+            boolean layoutChanged = false;""", """        pivotBar.getViewTreeObserver().addOnPreDrawListener(() -> {
+            liquidDiagFrame(pivotBar);
+            // V12.25.1: nothing to keep up to date while the bar is shrunk away.
+            if (liquidHidden >= 1f) return true;
+            boolean layoutChanged = false;"""),
+    (YT, "import app.morphe.extension.youtube.shared.ShortsPlayerState;\n",
+     "import app.morphe.extension.youtube.shared.PlayerType;\nimport app.morphe.extension.youtube.shared.ShortsPlayerState;\n"),
+    # V12.25.3: a slightly moving finger hid and showed the bar again and again.
+    (NAV, "            if (Math.abs(listScrollDistance) < listScrollTouchSlop) return;",
+     "            if (Math.abs(listScrollDistance) < YouTubeGlassNavigationBar.liquidScrollDistance(list, listScrollTouchSlop)) return;"),
+    # V12.25.2: the buttons were measured on every frame drawn in the window, while their size only
+    # changes with a layout.
+    (YT, "        int[] skippedFrames = {0};\n", """        int[] skippedFrames = {0};
+        final LiquidMeasure liquidMeasure = new LiquidMeasure();
+        liquidWatchPlayer();
+        pivotBar.getViewTreeObserver().addOnGlobalLayoutListener(() -> liquidMeasure.laidOut = true);
+"""),
+    (YT, """                            && bar.getChildAt(0) instanceof ViewGroup tabs) {
+""", """                            && bar.getChildAt(0) instanceof ViewGroup tabs && liquidMeasure.isDue(glass)) {
+"""),
+    (YT, """                        if (buttons.isValid()) {
+""", """                        if (buttons.isValid()) {
+                            liquidMeasure.done(glass, buttons.views);
+"""),
+    # V12.25: the upstream hide on scroll keeps its layout, miniplayer and touch handling; only the
+    # slide is replaced.
+    (NAV, """            if (container.getVisibility() == View.GONE) {
+                container.setTranslationY(container.getHeight());
+            }
+            container.setVisibility(View.VISIBLE);
+        }
+        ObjectAnimator animator = ObjectAnimator.ofFloat(container, View.TRANSLATION_Y,
+                hide ? container.getHeight() : 0);
+        animator.setDuration(NAVIGATION_BAR_SCROLL_ANIMATION_MILLISECONDS);
+""", """            if (container.getVisibility() == View.GONE && !liquidShrink) {
+                container.setTranslationY(container.getHeight());
+            }
+            container.setVisibility(View.VISIBLE);
+        }
+        ObjectAnimator animator = liquidShrink
+                ? ObjectAnimator.ofFloat(container, YouTubeGlassNavigationBar.LIQUID_HIDDEN, hide ? 1f : 0f)
+                : ObjectAnimator.ofFloat(container, View.TRANSLATION_Y,
+                hide ? container.getHeight() : 0);
+        animator.setDuration(NAVIGATION_BAR_SCROLL_ANIMATION_MILLISECONDS);
+        if (liquidShrink) animator.setInterpolator(YouTubeGlassNavigationBar.LIQUID_HIDE_INTERPOLATOR);
+"""),
+    (NAV, """        setBottomUiNavigationBarHeight();
+
+        if (hide) {
+            removePageRoom(list, container);""", """        setBottomUiNavigationBarHeight();
+        final boolean liquidShrink = YouTubeGlassNavigationBar.liquidShrinksAway(container, hide);
+
+        if (hide) {
+            removePageRoom(list, container);"""),
+    (NAV, """                container.setTranslationY(0);
+                container.setVisibility(View.VISIBLE);
+""", """                container.setTranslationY(0);
+                YouTubeGlassNavigationBar.liquidResetHidden();
+                container.setVisibility(View.VISIBLE);
+"""),
+    (YT, "                    glass.setAppBackground(null);\n                    pivotBar.setBackground(appBackground[0]);", """                    liquidResetHidden();
+                    glass.setAppBackground(null);
+                    pivotBar.setBackground(appBackground[0]);"""),
     (NAV, "    public static MotionEvent navigationBarTouched(MotionEvent event) {", """    public static MotionEvent navigationBarTouched(MotionEvent event) {
         MotionEvent liquidEvent=YouTubeGlassNavigationBar.liquidGlassTouch(event,tabLongPressed);
         if(liquidEvent!=event){
@@ -499,7 +630,38 @@ EDITS = [
                     glass.liquidRedrawIfStale();
 
                     // Without system navigation buttons"""),
-    (YT, "    private YouTubeGlassNavigationBar() {", """    private static boolean liquidGlassActive() {
+    (YT, "    private YouTubeGlassNavigationBar() {", """    /**
+     * V12.25.2: tells when the buttons of the bar are to be measured again: after a layout of the window,
+     * when another button is selected, the theme changes or the app replaces the background of a button,
+     * and otherwise a few times a second.
+     */
+    private static final class LiquidMeasure {
+        private static final long MAX_AGE_MILLISECONDS = 250;
+        boolean laidOut = true;
+        private long measured;
+        private boolean dark;
+        private View selected;
+        private List<View> buttons = java.util.Collections.emptyList();
+
+        boolean isDue(GlassCapsuleDrawable glass) {
+            if (laidOut || !liquidGlassActive() || dark != glass.isDark() || selected != getSelectedTabView()
+                    || android.os.SystemClock.uptimeMillis() - measured >= MAX_AGE_MILLISECONDS) return true;
+            for (int i = 0, count = buttons.size(); i < count; i++) {
+                if (!(buttons.get(i).getBackground() instanceof GlassCapsuleDrawable.ButtonRipple)) return true;
+            }
+            return false;
+        }
+
+        void done(GlassCapsuleDrawable glass, List<View> measuredButtons) {
+            laidOut = false;
+            measured = android.os.SystemClock.uptimeMillis();
+            dark = glass.isDark();
+            selected = getSelectedTabView();
+            buttons = measuredButtons;
+        }
+    }
+
+    private static boolean liquidGlassActive() {
         return isPatchIncluded() && Settings.LIQUID_GLASS_ENABLED.get();
     }
 
@@ -516,18 +678,191 @@ EDITS = [
         };
     }
 
+    // V12.25: when the upstream patch hides the bar on scroll, the bar shrinks and fades away
+    // instead of sliding out, and grows back when it is shown. Only the drawing is changed: the app
+    // finds the touched tab from unscaled tab sizes and screen locations, so View.setScaleX()
+    // would make touches select the wrong tab.
+    private static final float LIQUID_HIDDEN_SCALE = 0.6f;
+    private static final android.graphics.Matrix liquidHideMatrix = new android.graphics.Matrix();
+    static final android.view.animation.Interpolator LIQUID_HIDE_INTERPOLATOR =
+            new android.view.animation.PathInterpolator(0.3f, 0f, 0.2f, 1f);
+    /** 0 is shown at full size, 1 is gone. */
+    private static float liquidHidden;
+    private static WeakReference<View> liquidHiddenContainer = new WeakReference<>(null);
+
+    static final android.util.Property<View, Float> LIQUID_HIDDEN =
+            new android.util.Property<View, Float>(Float.class, "liquidHidden") {
+        @Override public Float get(View container) {
+            return liquidHidden;
+        }
+        @Override public void set(View container, Float hidden) {
+            liquidShowHidden(container, hidden);
+        }
+    };
+
+    /**
+     * @return If the bar shrinks away or grows back, instead of sliding. A bar that was hidden one way
+     *         is always shown again the same way.
+     */
+    static boolean liquidShrinksAway(View container, boolean hide) {
+        if (!hide) {
+            if (liquidHidden <= 0f) return false;
+            GlassCapsuleDrawable shown = currentDrawable.get();
+            if (shown != null) shown.liquidRefresh();
+            return true;
+        }
+        if (!ENABLED || android.os.Build.VERSION.SDK_INT < 29 || !liquidGlassActive()
+                || !Settings.LIQUID_GLASS_MINIMIZE.get() || container.getTranslationY() != 0f) return false;
+        View bar = currentPivotBar.get();
+        GlassCapsuleDrawable glass = currentDrawable.get();
+        return bar != null && glass != null && bar.getBackground() == glass && belongsTo(bar, container);
+    }
+
+    private static void liquidShowHidden(View container, float hidden) {
+        if (android.os.Build.VERSION.SDK_INT < 29) return;
+        final boolean growing = hidden > 0f && hidden < liquidHidden;
+        liquidHidden = hidden;
+        liquidHiddenContainer = new WeakReference<>(container);
+        // Shrinks a little before it fades, so the shrinking is seen.
+        container.setTransitionAlpha(hidden <= 0.2f ? 1f : Math.max(0f, 1f - (hidden - 0.2f) / 0.8f));
+        View bar = currentPivotBar.get();
+        if (bar == null) return;
+        final float scale = 1f - (1f - LIQUID_HIDDEN_SCALE) * hidden;
+        final float pivotX = bar.getWidth() / 2f;
+        final float pivotY = bar.getHeight() - bar.getPaddingBottom();
+        if (hidden == 0f) {
+            bar.setAnimationMatrix(null);
+        } else {
+            liquidHideMatrix.setScale(scale, scale, pivotX, pivotY);
+            bar.setAnimationMatrix(liquidHideMatrix);
+        }
+        GlassCapsuleDrawable glass = currentDrawable.get();
+        if (glass != null) {
+            glass.liquidVisualScale(scale, pivotX, pivotY);
+            // V12.25.3: the page and the miniplayer move while the bar grows back, so the backdrop of the
+            // first frame would stay dark where the miniplayer was. A few redraws, not one per frame.
+            final long now = android.os.SystemClock.uptimeMillis();
+            if (hidden == 0f || (growing && now - liquidGrowDrawn >= 80L)) {
+                liquidGrowDrawn = now;
+                glass.liquidRefresh();
+            }
+        }
+    }
+
+    private static long liquidGrowDrawn;
+
+    /** How far a list scrolls one way before the bar is hidden or shown. */
+    static int liquidScrollDistance(View list, int touchSlop) {
+        if (!liquidGlassActive() || !Settings.LIQUID_GLASS_MINIMIZE.get()) return touchSlop;
+        return Math.max(touchSlop, Math.round(32f * list.getResources().getDisplayMetrics().density));
+    }
+
+    // V12.25.3: the page behind the bar is hidden, moved and shown again while the player opens, is
+    // minimized or closed, and nothing draws the bar again afterwards. Three redraws after the last change.
+    private static final long[] LIQUID_SETTLE_DELAYS = {120L, 250L, 400L};
+    private static final android.os.Handler liquidSettleHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private static boolean liquidPlayerWatched;
+    private static PlayerType liquidPlayerType = PlayerType.NONE;
+    private static int liquidSettleStep;
+    private static final Runnable LIQUID_SETTLE = YouTubeGlassNavigationBar::liquidSettle;
+
+    private static void liquidSettle() {
+        View bar = currentPivotBar.get();
+        GlassCapsuleDrawable glass = currentDrawable.get();
+        if (bar != null && glass != null && bar.isShown() && liquidHidden == 0f && liquidGlassActive()) {
+            glass.liquidRefresh();
+        }
+        if (++liquidSettleStep < LIQUID_SETTLE_DELAYS.length) {
+            liquidSettleHandler.postDelayed(LIQUID_SETTLE, LIQUID_SETTLE_DELAYS[liquidSettleStep]);
+        }
+    }
+
+    // V12.25.3 TEMPORARY diagnostics: where the bar is reported and what moves it while the miniplayer
+    // closes. Existing frames only, 1.2 s after a player change, changed lines only, at most 120 lines.
+    private static final int LIQUID_DIAG_LINES = 120;
+    private static int liquidDiagCount;
+    private static long liquidDiagStart = -10000L;
+    private static String liquidDiagLast = "";
+
+    private static void liquidDiagPlayer(PlayerType old, PlayerType type) {
+        if (type == PlayerType.INLINE_MINIMAL || old == PlayerType.INLINE_MINIMAL
+                || liquidDiagCount >= LIQUID_DIAG_LINES) return;
+        liquidDiagCount++;
+        liquidDiagStart = android.os.SystemClock.uptimeMillis();
+        liquidDiagLast = "";
+        android.util.Log.i("LiquidGlassNavigation", "BAR_DIAG player " + old + " -> " + type);
+        View bar = currentPivotBar.get();
+        if (bar != null) liquidDiagFrame(bar);
+    }
+
+    private static void liquidDiagFrame(View bar) {
+        final long age = android.os.SystemClock.uptimeMillis() - liquidDiagStart;
+        if (age > 1200L || liquidDiagCount >= LIQUID_DIAG_LINES) return;
+        try {
+            int[] at = new int[2];
+            bar.getLocationInWindow(at);
+            StringBuilder line = new StringBuilder("y=").append(at[1]).append(" win=")
+                    .append(bar.getRootView().getHeight()).append(" shown=").append(bar.isShown())
+                    .append(" hidden=").append(liquidHidden);
+            View v = bar;
+            for (int level = 0; level < 6 && v != null; level++) {
+                line.append(" | ").append(v.getClass().getSimpleName()).append(" top=").append(v.getTop())
+                        .append(" h=").append(v.getHeight()).append(" ty=").append(Math.round(v.getTranslationY()))
+                        .append(" vis=").append(v.getVisibility()).append(" a=").append(Math.round(v.getAlpha() * 100f));
+                android.view.animation.Animation animation = v.getAnimation();
+                if (animation != null) line.append(" anim=").append(animation.getClass().getSimpleName())
+                        .append(animation.hasEnded() ? "/ended" : "/on").append(animation.getFillAfter() ? "/fill" : "");
+                if (android.os.Build.VERSION.SDK_INT >= 29 && v.getAnimationMatrix() != null) {
+                    line.append(" matrix=").append(v.getAnimationMatrix().toShortString());
+                }
+                v = v.getParent() instanceof View parent ? parent : null;
+            }
+            String text = line.toString();
+            if (text.equals(liquidDiagLast)) return;
+            liquidDiagLast = text;
+            liquidDiagCount++;
+            android.util.Log.i("LiquidGlassNavigation", "BAR_DIAG +" + age + " " + text);
+        } catch (RuntimeException ex) {
+            liquidDiagCount = LIQUID_DIAG_LINES;
+        }
+    }
+
+    private static void liquidWatchPlayer() {
+        if (liquidPlayerWatched || !liquidGlassActive()) return;
+        liquidPlayerWatched = true;
+        PlayerType.getOnChange().addObserver(type -> liquidSettleHandler.post(() -> {
+            final PlayerType old = liquidPlayerType;
+            liquidPlayerType = type;
+            liquidDiagPlayer(old, type);
+            // The videos that play in the feed do not move the page.
+            if (type == PlayerType.INLINE_MINIMAL || old == PlayerType.INLINE_MINIMAL) return;
+            liquidSettleHandler.removeCallbacks(LIQUID_SETTLE);
+            liquidSettleStep = 0;
+            liquidSettleHandler.postDelayed(LIQUID_SETTLE, LIQUID_SETTLE_DELAYS[0]);
+        }));
+    }
+
+    /** Full size at once. */
+    static void liquidResetHidden() {
+        if (liquidHidden == 0f) return;
+        View container = liquidHiddenContainer.get();
+        if (container != null) liquidShowHidden(container, 0f);
+        liquidHidden = 0f;
+    }
+
     private static final int[] liquidTouchLocation = new int[2];
     private static final int[] liquidTabLocation = new int[2];
     private static WeakReference<View> liquidGestureBar=new WeakReference<>(null);
     private static WeakReference<View> liquidHoverTab=new WeakReference<>(null);
     private static float liquidStartX,liquidStartY,liquidGrabOffset;
     private static long liquidStartTime;
-    private static boolean liquidCandidate,liquidDragging,liquidSynthetic;
+    private static boolean liquidCandidate,liquidHolding,liquidDragging,liquidSynthetic;
     private static int liquidGestureGeneration;
 
     private static void clearLiquidGesture(View bar) {
         if(liquidGestureBar.get()!=bar)return;
-        liquidCandidate=false;liquidDragging=false;
+        liquidCandidate=false;liquidDragging=false;liquidHolding=false;
         liquidHoverTab.clear();liquidGestureBar.clear();
         liquidGestureGeneration++;
     }
@@ -541,14 +876,26 @@ EDITS = [
         return false;
     }
 
+    /** Only regular navigation destinations, not action buttons. */
+    private static boolean liquidIsDestination(NavigationButton button) {
+        return button==NavigationButton.HOME || button==NavigationButton.SHORTS
+                || button==NavigationButton.SUBSCRIPTIONS || button==NavigationButton.LIBRARY
+                || button==NavigationButton.NOTIFICATIONS;
+    }
+
+    private static boolean liquidIsTab(View view) {
+        synchronized(tabViews){
+            for(java.util.Map.Entry<NavigationButton,WeakReference<View>> entry:tabViews.entrySet()){
+                if(entry.getValue().get()==view)return liquidIsDestination(entry.getKey());
+            }
+        }
+        return false;
+    }
+
     private static View liquidTabAt(View bar,float rawX,float rawY) {
         synchronized(tabViews){
             for(java.util.Map.Entry<NavigationButton,WeakReference<View>> entry:tabViews.entrySet()){
-                NavigationButton button=entry.getKey();
-                // Only regular navigation destinations, not action buttons.
-                if(button!=NavigationButton.HOME && button!=NavigationButton.SHORTS
-                        && button!=NavigationButton.SUBSCRIPTIONS && button!=NavigationButton.LIBRARY
-                        && button!=NavigationButton.NOTIFICATIONS)continue;
+                if(!liquidIsDestination(entry.getKey()))continue;
                 View tab=entry.getValue().get();
                 if(tab==null||!tab.isShown()||!tab.isEnabled()||!belongsTo(tab,bar))continue;
                 tab.getLocationOnScreen(liquidTabLocation);
@@ -584,13 +931,24 @@ EDITS = [
                 tab.getLocationOnScreen(liquidTabLocation);
                 liquidGrabOffset=liquidTabLocation[0]+tab.getWidth()/2f-x;
             }
-            drawable.liquidTouchPosition(action,x-liquidTouchLocation[0]);
+            // V12.24: only the pressed tab reacts. Create, Search and Settings keep their own feedback.
+            liquidHolding=tab!=null&&!liquidCandidate&&getSelectedTabView()!=null;
+            if(liquidHolding){
+                tab.getLocationOnScreen(liquidTabLocation);
+                drawable.liquidHold(liquidTabLocation[0]+tab.getWidth()/2f-liquidTouchLocation[0]);
+            }else drawable.liquidHold(Float.NaN);
+            if(tab!=null)drawable.liquidTouchPosition(action,x-liquidTouchLocation[0]);
             return event;
         }
         if(liquidGestureBar.get()!=bar)return event;
         if(action==android.view.MotionEvent.ACTION_MOVE){
             float dx=Math.abs(x-liquidStartX),dy=Math.abs(y-liquidStartY);
             int slop=android.view.ViewConfiguration.get(bar.getContext()).getScaledTouchSlop();
+            if(liquidHolding&&(dx>slop||dy>slop)){
+                // No longer a tap: the pill goes back to the selected tab.
+                liquidHolding=false;
+                drawable.liquidTouchPosition(android.view.MotionEvent.ACTION_CANCEL,x-liquidTouchLocation[0]);
+            }
             if(!liquidDragging&&liquidCandidate){
                 if(longPressed||event.getEventTime()-liquidStartTime>=android.view.ViewConfiguration.getLongPressTimeout()
                         ||dy>slop&&dy>dx)liquidCandidate=false;
@@ -613,6 +971,8 @@ EDITS = [
             boolean dragged=liquidDragging;
             View destination=dragged&&action==android.view.MotionEvent.ACTION_UP&&!longPressed
                     ?liquidTabAt(bar,x,y):null;
+            // A long press opens something else and does not select the tab.
+            if(longPressed)drawable.liquidHold(Float.NaN);
             drawable.liquidTouchPosition(action,x-liquidTouchLocation[0]);
             clearLiquidGesture(bar);
             if(dragged){
@@ -675,12 +1035,52 @@ EDITS = [
                 }
                 canvas.drawRoundRect(capsule, radius, radius, sheenPaint);
             }"""),
+    # V12.23.1: the pressed selected tab already has the swelling pill; the app-side ripple in the
+    # resting indicator shape showed as a second, smaller pill on top of it.
+    (GLASS, """            radius = source.getButtonIndicator(button, indicator);
+        }
+""", """            radius = source.getButtonIndicator(button, indicator);
+        }
+
+        private GlassCapsuleDrawable liquidOwner;
+        private boolean liquidTab;
+
+        /** @param tab If a press on the button moves the pill to it. */
+        public ButtonRipple liquidOwner(GlassCapsuleDrawable owner, boolean tab) {
+            liquidOwner = owner;
+            liquidTab = tab;
+            return this;
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            if (liquidOwner != null && liquidOwner.liquidOwnsPress(mask.button, liquidTab)) return;
+            super.draw(canvas);
+        }
+"""),
+    (GLASS, """    /**
+     * Where the touch feedback of a button is drawn.
+     */
+""", """    /** V12.24: the liquid pill is the touch feedback of the tabs. Other buttons keep the ripple. */
+    private boolean liquidOwnsPress(View button, boolean tab) {
+        if (!liquidGlassEnabled || !liquidTouch) return false;
+        View selected = host.getSelectedTabView();
+        return selected != null && (tab || button == selected);
+    }
+
+    /**
+     * Where the touch feedback of a button is drawn.
+     */
+"""),
+    (YT, "button.setBackground(new GlassCapsuleDrawable.ButtonRipple(button, glass::getButtonIndicator, dark));",
+     "button.setBackground(new GlassCapsuleDrawable.ButtonRipple(button, glass::getButtonIndicator, dark).liquidOwner(glass, liquidIsTab(button)));"),
     (GLASS, "            if (rimScale <= 0) return;", """            if (liquidGlassEnabled || rimScale <= 0) return;"""),
     (GLASS, "        canvas.drawRoundRect(scratch, radius, radius, indicatorPaint);", """        if (liquidGlassEnabled) {
             liquidSelectedBounds.set(scratch);
             if(liquidTouch){
                 float density=view.getResources().getDisplayMetrics().density;
-                float desired=liquidTracking?liquidDragCenter:scratch.centerX();
+                float desired=liquidTracking?liquidDragCenter
+                        :Float.isNaN(liquidHoldCenter)?scratch.centerX():liquidHoldCenter;
                 float half=scratch.width()/2f;
                 desired=Math.max(capsule.left+INDICATOR_INSET+half,
                         Math.min(capsule.right-INDICATOR_INSET-half,desired));
@@ -713,7 +1113,8 @@ EDITS = [
                 liquidOpticsPaint.setShader(null);
                 liquidOpticsPaint.setStyle(Paint.Style.FILL);
                 liquidOpticsPaint.setColor(liquidDark() ? Color.WHITE : Color.BLACK);
-                liquidOpticsPaint.setAlpha(Math.round(liquidMotionFast ? (liquidDark()? 27f:19f)+8f*progress : (refracted ? 20 : 35)*(1f-progress)+(refracted ? 6 : 12)*progress));
+                // V12.23: dark theme: one flat 19% white film, at rest and in motion (measured from the reference).
+                liquidOpticsPaint.setAlpha(Math.round(liquidDark() && style != STYLE_DARK_PLAYER ? 48f+10f*progress : liquidMotionFast ? (liquidDark()? 27f:19f)+8f*progress : (refracted ? 20 : 35)*(1f-progress)+(refracted ? 6 : 12)*progress));
                 canvas.drawRoundRect(liquidSelectedBounds,lensRadius,lensRadius,liquidOpticsPaint);
                 drawLiquidOptics(canvas,liquidSelectedBounds,lensRadius,true);
             } finally {

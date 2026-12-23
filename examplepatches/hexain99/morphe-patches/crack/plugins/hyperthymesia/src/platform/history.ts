@@ -2,10 +2,8 @@
 // /v3/chats/<chatId>/messages, newest first, with the fields that tell turns and reroll variants
 // apart. Reading stops early at a message the caller already holds.
 import type { StoredMessage } from '../learn/history.ts';
-import {
-  type CrackRequest,
-  nativeCrackRequest,
-} from '../../../lore-injector/src/platform/crack.ts';
+import { nativeCrackRequest } from '../../../lib/crack-chat.ts';
+import type { CrackRequest } from '../../../lib/crack-chat.ts';
 import { cursorTrail, isRecord, sleep } from '../../../lib/util.ts';
 
 export interface HistoryReader {
@@ -17,7 +15,7 @@ export interface HistoryReader {
   read(
     chatId: string,
     known?: (id: string) => boolean,
-  ): Promise<{ messages: StoredMessage[]; whole: boolean }>;
+  ): Promise<{ messages: Array<StoredMessage>; whole: boolean }>;
 }
 
 const PAGE_SIZE = 20;
@@ -25,9 +23,13 @@ const text = (value: unknown): string =>
   typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '';
 
 function toStored(raw: unknown, chatId: string): StoredMessage | null {
-  if (!isRecord(raw)) return null;
+  if (!isRecord(raw)) {
+    return null;
+  }
   const id = text(raw._id);
-  if (!id || typeof raw.content !== 'string') return null;
+  if (!id || typeof raw.content !== 'string') {
+    return null;
+  }
   return {
     id,
     role: text(raw.role),
@@ -40,11 +42,12 @@ function toStored(raw: unknown, chatId: string): StoredMessage | null {
   };
 }
 
-function pageOf(body: unknown): { messages: unknown[]; nextCursor: unknown } | null {
+function pageOf(body: unknown): { messages: Array<unknown>; nextCursor: unknown } | null {
   let value = body;
   for (let depth = 0; depth < 3 && isRecord(value); depth++) {
-    if (Array.isArray(value.messages))
+    if (Array.isArray(value.messages)) {
       return { messages: value.messages, nextCursor: value.nextCursor };
+    }
     value = value.data;
   }
   return null;
@@ -56,25 +59,34 @@ export function createHistoryReader(
 ): HistoryReader {
   return {
     async read(chatId, known) {
-      const newestFirst: StoredMessage[] = [];
+      const newestFirst: Array<StoredMessage> = [];
       const follow = cursorTrail();
       let cursor: unknown;
       for (;;) {
         const params: Record<string, unknown> = { limit: PAGE_SIZE, sortOrder: 'desc' };
-        if (cursor !== undefined) params.cursor = cursor;
+        if (cursor !== undefined) {
+          params.cursor = cursor;
+        }
         const page = pageOf(
           await request('CrackGen', 'get', `/v3/chats/${chatId}/messages`, params),
         );
-        if (!page)
+        if (!page) {
           throw new Error('Crack answered a page of messages in a shape this plugin does not read');
+        }
         for (const raw of page.messages) {
           const message = toStored(raw, chatId);
-          if (!message) throw new Error('Crack listed a message this plugin cannot read');
+          if (!message) {
+            throw new Error('Crack listed a message this plugin cannot read');
+          }
           newestFirst.push(message);
-          if (known?.(message.id)) return { messages: newestFirst.reverse(), whole: false };
+          if (known?.(message.id)) {
+            return { messages: newestFirst.reverse(), whole: false };
+          }
         }
         const next = text(page.nextCursor);
-        if (!next) return { messages: newestFirst.reverse(), whole: true };
+        if (!next) {
+          return { messages: newestFirst.reverse(), whole: true };
+        }
         follow(next);
         cursor = page.nextCursor;
         await wait(20);

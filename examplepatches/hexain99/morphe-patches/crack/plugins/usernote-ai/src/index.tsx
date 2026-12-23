@@ -9,22 +9,19 @@
 // folds open right under that text area. The note is the prompt it compresses, and results go back
 // through the same `onChangeText` that typing calls, so Crack's own save button saves them. The
 // section itself is in panel.tsx.
-import { useAi } from '../../ai/src/api.ts';
+import { getAi } from '../../ai/src/api.ts';
 import { findDesignSystem as findKitDesignSystem } from '../../lib/crack.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
 import { migrations } from './migrations.ts';
-import {
-  cloneElement,
-  type ElementOf,
-  h,
-  isElement,
-  type Node,
-  withChildren,
-} from '../../lib/react.ts';
+import { cloneElement, h, isElement, isFunctionComponent, withChildren } from '../../lib/react.ts';
+import type { ReactElement } from 'react';
+import type { Component, Node } from '../../lib/react.ts';
 import { errorMessage } from '../../lib/util.ts';
-import { featuresOf, PLUGIN, readSettings, type Settings } from './ai.ts';
+import { featuresOf, PLUGIN, readSettings } from './ai.ts';
+import type { Settings } from './ai.ts';
 import { findDesignSystem } from './crack.ts';
-import { type NoteField, UserNoteAiPanel } from './panel.tsx';
+import { UserNoteAiPanel } from './panel.tsx';
+import type { NoteField } from './panel.tsx';
 
 interface NoteProps {
   value: string;
@@ -32,7 +29,7 @@ interface NoteProps {
   maxLength?: number;
 }
 
-function isNoteArea(node: unknown): node is ElementOf<NoteProps> {
+function isNoteArea(node: unknown): node is ReactElement<NoteProps> {
   return (
     isElement(node) &&
     typeof node.props.value === 'string' &&
@@ -52,23 +49,28 @@ function withAfterNote(
   node: Node,
   after: (area: NoteProps) => Node,
 ): { node: Node; area?: NoteProps } {
-  if (!isElement(node)) return { node };
+  if (!isElement(node)) {
+    return { node };
+  }
   const children = node.props.children;
-  const list: readonly Node[] = Array.isArray(children)
-    ? (children as readonly Node[])
+  const list: ReadonlyArray<Node> = Array.isArray(children)
+    ? (children as ReadonlyArray<Node>)
     : [children];
   for (let i = 0; i < list.length; i++) {
     const child = list[i];
     const before = list.slice(0, i);
     const rest = list.slice(i + 1);
     // The section goes in as a sibling of the text area, not in a list with it, which React would want keys for.
-    if (isNoteArea(child))
+    if (isNoteArea(child)) {
       return {
         node: withChildren(node, ...before, child, after(child.props), ...rest),
         area: child.props,
       };
+    }
     const found = withAfterNote(child, after);
-    if (!found.area) continue;
+    if (!found.area) {
+      continue;
+    }
     const scrolls = node.props.contentContainerStyle !== undefined;
     return {
       node: cloneElement(
@@ -90,14 +92,16 @@ palace.plugin({
 
   init({ db, logger, onCleanup }) {
     // The model providers' credentials, shared with the other plugins, and the requester.
-    const ai = useAi();
+    const ai = getAi();
     const documents = pluginDocuments(db, migrations);
     let settings: Settings = readSettings({});
     let writing: Promise<unknown> = Promise.resolve();
 
     void Promise.all([ai.ready, documents.read('settings')])
       .then(([, text]) => {
-        if (text != null) settings = readSettings(JSON.parse(text));
+        if (text != null) {
+          settings = readSettings(JSON.parse(text));
+        }
       })
       .catch((error: unknown) => logger.error(`Cannot read the settings: ${errorMessage(error)}`));
 
@@ -113,15 +117,18 @@ palace.plugin({
         );
     }
 
-    return palace.react.wrapComponent<unknown>('UserNoteSettingScreen', (Screen) => {
-      if (typeof Screen !== 'function') return Screen;
-      const render = Screen as (props: object) => Node;
+    return palace.react.wrapComponent<Component<object>>('UserNoteSettingScreen', (Screen) => {
+      if (!isFunctionComponent(Screen)) {
+        return Screen;
+      }
       return function UserNoteAiScreen(props: object) {
         // Crack's screen renders as part of this component, hooks and all, so that the section can
         // go under its text area and reach the note's current value.
-        const screen = render(props);
+        const screen = Screen(props);
         // The panel's own components, and those the ai plugin's picker and the shared rows draw with.
-        if (!findDesignSystem() || !findKitDesignSystem()) return screen;
+        if (!findDesignSystem() || !findKitDesignSystem()) {
+          return screen;
+        }
         const { node } = withAfterNote(screen, (area) => {
           const note: NoteField = {
             value: area.value,

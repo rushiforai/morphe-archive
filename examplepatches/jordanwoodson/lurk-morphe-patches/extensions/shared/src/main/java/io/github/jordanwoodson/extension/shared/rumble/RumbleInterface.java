@@ -10,6 +10,7 @@ import java.util.Locale;
 
 import io.github.jordanwoodson.extension.shared.ChatFilter;
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.StreamFilter;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /** Interface settings for Rumble. With a setting off, each hook returns Rumble's own value. */
@@ -86,7 +87,7 @@ public final class RumbleInterface {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Video lists (Block ads, Hide premium-only videos, Hide related videos)
+    // Video lists (Block ads, Hide premium-only videos, Hide related videos, Hide streams)
 
     /** RumbleInterface.videos list kinds, as the patch passes them. */
     static final int LIST = 0;
@@ -104,20 +105,39 @@ public final class RumbleInterface {
     /**
      * Injection point: a list of videos from Rumble's server (Home sections, related videos, search, categories),
      * with its kind. Leaves out Boosted videos (Block ads), premium-only videos you have no access to (Hide
-     * premium-only videos), and every related video (Hide related videos). Rumble's own list while none applies.
+     * premium-only videos), every related video (Hide related videos) and what Hide streams hides. Rumble's own list
+     * while none applies.
      */
     public static List<?> videos(List<?> videos, int kind) {
-        if (videos == null || videos.isEmpty()) return videos;
-        if (kind == RELATED && on("hide_related_videos")) return Collections.emptyList();
-        boolean boosted = on("block_ads");
-        boolean premiumOnly = on("hide_premium_only");
-        if (!boosted && !premiumOnly) return videos;
+        if (kind == RELATED && videos != null && on("hide_related_videos")) return Collections.emptyList();
+        return without(videos, on("block_ads"), on("hide_premium_only"), hidesStreams());
+    }
+
+    /** Injection point: the items of a Home section that loads after the page, of any kind. */
+    public static List<?> videos(List<?> items) {
+        return videos(items, LIST);
+    }
+
+    /**
+     * Injection point: a page of My Feed or of Browse's live streams, with videos and reposts, or a list of
+     * categories, for Hide streams.
+     */
+    public static List<?> feedVideos(List<?> items) {
+        return without(items, false, false, hidesStreams());
+    }
+
+    private static boolean hidesStreams() {
+        return on(StreamFilter.KEY) && StreamFilter.active();
+    }
+
+    private static List<?> without(List<?> videos, boolean boosted, boolean premiumOnly, boolean streams) {
+        if (videos == null || videos.isEmpty() || (!boosted && !premiumOnly && !streams)) return videos;
         try {
             List<Object> kept = null;
             for (int i = 0; i < videos.size(); i++) {
                 Object video = videos.get(i);
                 boolean drop = video != null && ((boosted && RumbleChat.read(video, "boosted") != null)
-                        || (premiumOnly && premiumOnly(video)));
+                        || (premiumOnly && premiumOnly(video)) || (streams && hiddenStream(video)));
                 if (drop && kept == null) {
                     kept = new ArrayList<>(videos.size());
                     for (int j = 0; j < i; j++) kept.add(videos.get(j));
@@ -125,10 +145,42 @@ public final class RumbleInterface {
                     kept.add(video);
                 }
             }
-            return kept == null ? videos : kept;
+            if (kept == null) return videos;
+            Logger.d("lists: left out " + (videos.size() - kept.size()) + " of " + videos.size());
+            return kept;
         } catch (ReflectiveOperationException | RuntimeException e) {
             return videos;
         }
+    }
+
+    private static final String VIDEO = "com.rumble.network.dto.video.Video";
+    private static final String REPOST = "com.rumble.network.dto.repost.Repost";
+    private static final String CATEGORY = "com.rumble.network.dto.discover.Category";
+
+    /** Whether Hide streams leaves out this item: a Video DTO, the repost of one, or a Category DTO. */
+    private static boolean hiddenStream(Object item) throws ReflectiveOperationException {
+        if (CATEGORY.equals(item.getClass().getName())) {
+            return StreamFilter.hides(null, null, text(item, "title"), null, null);
+        }
+        Object video = REPOST.equals(item.getClass().getName()) ? RumbleChat.read(item, "video") : item;
+        if (video == null || !VIDEO.equals(video.getClass().getName())) return false;
+        Object channel = RumbleChat.read(video, "videoSource");
+        Object categories = RumbleChat.read(video, "categories");
+        Object tags = RumbleChat.read(video, "tags");
+        List<String> words = new ArrayList<>();
+        if (tags instanceof List) for (Object tag : (List<?>) tags) if (tag instanceof String) words.add((String) tag);
+        return StreamFilter.hides(text(channel, "name"), text(channel, "title"), category(categories, "primary"),
+                text(video, "title"), words)
+                || StreamFilter.hides(null, null, category(categories, "secondary"), null, null);
+    }
+
+    private static String category(Object categories, String which) throws ReflectiveOperationException {
+        return categories == null ? null : text(RumbleChat.read(categories, which), "title");
+    }
+
+    private static String text(Object dto, String field) throws ReflectiveOperationException {
+        Object value = dto == null ? null : RumbleChat.read(dto, field);
+        return value instanceof String ? (String) value : null;
     }
 
     /** Whether a Video DTO is premium-only (availability "premium", as Rumble's mapper reads it) and locked. */
@@ -201,6 +253,33 @@ public final class RumbleInterface {
             return kind;
         }
         return kind;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // My Feed list view
+
+    static final String MY_FEED_LIST = "my_feed_list";
+    private static Boolean myFeedList;
+
+    /**
+     * Injection point: where My Feed draws a video, and where it notes the video in view to start its preview.
+     * Whether it is a list. Read once: cards on screen aren't drawn again when the switch changes.
+     */
+    public static boolean myFeedList() {
+        if (myFeedList == null) myFeedList = on(MY_FEED_LIST);
+        return myFeedList;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Black video bars
+
+    static final String BLACK_BARS = "black_video_bars";
+    /** Black as Compose keeps an sRGB color in a long: the ARGB value in the upper half. */
+    private static final long COMPOSE_BLACK = 0xFF000000L << 32;
+
+    /** Injection point: the color Rumble paints behind a video, as a Compose color, where it is about to paint it. */
+    public static long videoBars(long color) {
+        return on(BLACK_BARS) ? COMPOSE_BLACK : color;
     }
 
     // ---------------------------------------------------------------------------------------------

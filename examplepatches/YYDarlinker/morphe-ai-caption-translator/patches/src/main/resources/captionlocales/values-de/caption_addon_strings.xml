@@ -102,6 +102,9 @@
     <string name="cap_size_tier_xl" formatted="false">"Riesig"</string>
     <string name="cap_size_tier_xs" formatted="false">"Winzig"</string>
     <string name="cap_style" formatted="false">"Untertitelstil"</string>
+    <string name="cap_follow_official" formatted="false">"Morphe-Untertitelstil übernehmen"</string>
+    <string name="cap_follow_official_summary" formatted="false">"KI-Untertitel verwenden automatisch die Stileinstellungen von Morphe"</string>
+    <string name="cap_restore_follow_position" formatted="false">"Morphe-Untertitelposition wiederherstellen"</string>
     <string name="cap_switch_failed" formatted="false">"Wechsel fehlgeschlagen; vorheriger Modus wiederhergestellt"</string>
     <string name="cap_test_api" formatted="false">"API testen"</string>
     <string name="cap_translation" formatted="false">"Übersetzung"</string>
@@ -124,5 +127,9 @@
     <string name="cap_model_choices" formatted="false">"Modell auswählen"</string>
     <string name="cap_close" formatted="false">"Schließen"</string>
     <string name="cap_reset" formatted="false">"Zurücksetzen"</string>
-    <string name="cap_profile_default_name" formatted="false">"Profil %d"</string>
+    <string name="cap_profile_default_name" formatted="false">"Profil %s"</string>
+    <string name="cap_translation_config" formatted="false">"Übersetzungseinstellungen"</string>
+    <string name="cap_position_restored" formatted="false">"Standardposition der Untertitel wiederhergestellt."</string>
+    <string name="cap_follow_android" formatted="false">"Android-Untertitelstil"</string>
+    <string name="cap_follow_android_summary" formatted="false">"KI-Untertitel übernehmen Stil und Schriftskalierung aus Android."</string>
 </resources>

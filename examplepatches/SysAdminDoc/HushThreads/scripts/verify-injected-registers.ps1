@@ -11,7 +11,7 @@
 
     Two checks, either of which catches that:
 
-    Static. scripts/DexDiff.java lists every method the patched APK does not share with the
+    Static. The checker in scripts/dexdiff lists every method the patched APK does not share with the
     clean build it came from, and holds each line that was not in the clean body, and every
     line of every added method (the extension's and the helpers patches add to the app's own
     classes), to that method's register count. Every changed and added method is also checked
@@ -29,7 +29,12 @@
     and its media bridges.
     Disable video looping holds its question at the top of the video player's setLooping.
     Fix notification setup crash holds the push sign-up's stand-in for getBroadcast.
-    Don't save recent searches holds its question at the top of all three places a search is saved.
+    Don't save recent searches holds its question at the top of all three places a search is saved,
+    and another at the top of the job that sends the phone's searches and takes the servers' list.
+    Hide that you're typing holds its question at the top of the method that tells a chat you're typing.
+    Hide that you've seen messages holds its question at the top of the method that sends a chat's seen receipt.
+    Hide Activity suggestions holds its filter right after each list Activity reads off the server's answer.
+    Hide suggested people when sharing holds its filter right before the share sheet's merged list is copied and returned.
     Strip photo location and camera data holds its hooks in both uploaders and both photo readers.
     Hold to repost holds its question at the top of the repost button's hold, and the stubs it fills.
     Hide notification prompts holds its questions at Activity's branch on the prompt pacer's answer
@@ -140,6 +145,8 @@ function Get-SignerDigests {
 # wouldn't, and this would read the exit code apksigner left, so the code starts at -1. The run
 # waits for a slot of the machine's build queue when there is one (Invoke-HeavyJob), or runs at once
 # inside the slot verify-all-patches.ps1 already holds, and its lines come back in a table.
+# The checker is a package of a few dozen files, so it's compiled into the work folder first. A
+# compile that fails fails the check, with the compiler's lines and exit code in place of the checker's.
 function Invoke-DexDiff {
     $ErrorActionPreference = 'Continue'
     $selectionArguments = @()
@@ -158,13 +165,22 @@ function Invoke-DexDiff {
             'Pure black dark mode' = 'pureBlack'
             'Save photos and videos' = 'saveMedia'
             'Filter comments' = 'filterComments'
+            'Filter feed posts' = 'filterFeedPosts'
             'HushThreads settings' = 'settingsRow'
             'Disable video looping' = 'disableVideoLooping'
             'Fix notification setup crash' = 'fixPushRegistration'
             "Don't save recent searches" = 'dontSaveRecentSearches'
+            "Hide that you're typing" = 'hideTyping'
+            "Hide that you've seen messages" = 'hideSeen'
             'Strip photo location and camera data' = 'stripPhotoMetadata'
             'Hold to repost' = 'holdToRepost'
             'Hide notification prompts' = 'hideNotificationPrompts'
+            'Hide reposts' = 'hideReposts'
+            'Hide AI-labeled posts' = 'hideAiLabeledPosts'
+            'Hide Meta AI' = 'hideMetaAi'
+            'Hide trends and promo cards' = 'hideTrends'
+            'Hide Activity suggestions' = 'hideActivitySuggestions'
+            'Hide suggested people when sharing' = 'hideShareSuggestions'
         }
         foreach ($name in $SelectedPatches) {
             if ($name -cnotin @($catalog.patches | ForEach-Object { $_.name })) { throw "Unknown selected patch: $name" }
@@ -182,10 +198,20 @@ function Invoke-DexDiff {
         $selectionArguments += $(if ($selected) { $selected } else { 'none' })
     }
     $diffRun = @{ Output = @() }
+    $classes = Join-Path $work 'dexdiff-classes'
+    $sources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'dexdiff') -Filter '*.java' -File | ForEach-Object { $_.FullName })
+    New-Item -ItemType Directory -Force -Path $classes | Out-Null
+    if ($sources.Count -eq 0) { throw "No checker sources in $(Join-Path $PSScriptRoot 'dexdiff')." }
     Invoke-HeavyJob -Label 'register check' -ScriptBlock {
         $ErrorActionPreference = 'Continue'
         $global:LASTEXITCODE = -1
-        $diffRun.Output = @(& $Java '-Xmx8g' '-cp' $DesktopJar (Join-Path $PSScriptRoot 'DexDiff.java') $CleanMerged $PatchedApk $ReportPath (Join-Path $PSScriptRoot 'injected-register-removal-allowlist.txt') (Join-Path $PSScriptRoot 'injected-mutation-contracts.txt') $cleanBase @selectionArguments 2>&1 | ForEach-Object { "$_" })
+        $compiled = @(& $Java '-Xmx1g' '-m' 'jdk.compiler/com.sun.tools.javac.Main' '-nowarn' '-encoding' 'UTF-8' '-cp' $DesktopJar '-d' $classes @sources 2>&1 | ForEach-Object { "$_" })
+        if ($LASTEXITCODE -ne 0) {
+            $diffRun.Output = @('The checker in scripts/dexdiff did not compile:') + $compiled
+            return
+        }
+        $global:LASTEXITCODE = -1
+        $diffRun.Output = @(& $Java '-Xmx8g' '-cp' ($DesktopJar + [IO.Path]::PathSeparator + $classes) 'dexdiff.DexDiff' $CleanMerged $PatchedApk $ReportPath (Join-Path $PSScriptRoot 'injected-register-removal-allowlist.txt') (Join-Path $PSScriptRoot 'injected-mutation-contracts.txt') $cleanBase @selectionArguments 2>&1 | ForEach-Object { "$_" })
     }
     [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $diffRun.Output }
 }

@@ -186,3 +186,14 @@
 
 ## V12.22 reference-matched bar (darkened clear glass)
 - Compare side by side with the reference photos: over white (logos) the bar is mid grey with blurred but readable shapes; over a face/photo it is the same image darker, colours kept; selected pill a brighter clear lens; dark ~2dp outline; no grey haze. Light theme still readable.
+
+## V12.25 shrink away on scroll
+- Device: scroll Home/Subscriptions/You down (bar shrinks toward its bottom center, fades and is gone; touches there reach the page) and up (grows back; no jump, backdrop aligned at the end); reverse direction mid-animation; open a video, Shorts and another tab while hidden (bar is back at full size and opacity); miniplayer shown while hiding; rotation while hidden.
+- "Shrink away on scroll" off: upstream slide. Upstream "Disable auto hide" on: the bar never hides. Android 9 and lower: upstream slide.
+- Press another tab: one pill slides to it and stays when it opens; slide the finger off or long press "You": the pill goes back; Create/Search/Settings show only their own ripple; touch animation off shows the upstream ripple.
+- V12.25.1: while hidden no empty band is left at the bottom, in every tab; the page, snackbars and miniplayer use the room of the bar; backdrop inside the bar aligned while it grows back.
+- V12.25.3: minimize a video over a page with sharp shapes, wait, close the miniplayer: the content in the bar stays bent at the edge and blurred, without scrolling. No endless redraws at rest.
+- V12.25.3: small scrolls back and forth do not toggle the bar; a clear scroll of 32dp does.
+- V12.25.2 Shorts: pause, wait 2 s, resume: the glass follows the video again at once; seek while paused, swipe from a paused Short, return from comments or another app: no old picture in the circles.
+- V12.25.2 bar: tab press shows one pill, theme change, font size, rotation, Shorts and back, hidden or added tabs: capsule and buttons laid out right with no visible jump.
+- Performance: 120 Hz scroll with the animation running; no frames requested while hidden. Compare `dumpsys gfxinfo` with "Shrink away on scroll" on and off.

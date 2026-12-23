@@ -1,9 +1,12 @@
 package io.github.jordanwoodson.patches.rumble.player
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import io.github.jordanwoodson.patches.shared.compose.calls
 
 internal const val PLAYER_SERVICE = "Lcom/rumble/videoplayer/player/RumblePlayerService;"
@@ -50,7 +53,6 @@ internal object FormatLogFingerprint : Fingerprint(
     strings = listOf("id=", ", mimeType=", ", bitrate=", ", codecs=", ", res=", ", fps="),
 )
 
-// Rumble's TV player controls answer the remote in a static (player, focused control, KeyEvent, ...) handler:
 // Compose Material's ModalBottomSheetState, by the one message its constructor throws with. Rumble's menus (the
 // player's, a video's More) are such sheets, drawn in the activity's window.
 internal object SheetStateInitFingerprint : Fingerprint(
@@ -59,6 +61,7 @@ internal object SheetStateInitFingerprint : Fingerprint(
     strings = listOf("The initial value must not be set to HalfExpanded if skipHalfExpanded is set to true."),
 )
 
+// Rumble's TV player controls answer the remote in a static (player, focused control, KeyEvent, ...) handler:
 // MEDIA_PLAY (126) plays, MEDIA_PAUSE (127) pauses, MEDIA_PLAY_PAUSE (85) asks whether it plays, FAST_FORWARD (90)
 // and REWIND (89) skip 10000 ms where the video can seek. The phone app never shows that player, but the handler
 // names the player's methods.
@@ -77,4 +80,24 @@ internal object TvRemoteKeysFingerprint : Fingerprint(
         AccessFlags.STATIC.isSet(method.accessFlags) &&
             "Landroid/view/KeyEvent;" in method.parameterTypes.map(CharSequence::toString)
     },
+)
+
+/** Rumble's navy behind a video that doesn't fill the player, as the ARGB value it passes to Compose's Color(Long). */
+internal const val VIDEO_NAVY = 0xFF020D16L
+
+// The palette of named colors builds the navy in its static initializer and keeps it in a static field.
+internal object VideoNavyFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        literal(VIDEO_NAVY, listOf(Opcode.CONST_WIDE)),
+        methodCall(
+            parameters = listOf("J"),
+            returnType = "J",
+            opcodes = listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE),
+            location = InstructionLocation.MatchAfterWithin(2),
+        ),
+        opcode(Opcode.SPUT_WIDE, InstructionLocation.MatchAfterWithin(2)),
+    ),
 )

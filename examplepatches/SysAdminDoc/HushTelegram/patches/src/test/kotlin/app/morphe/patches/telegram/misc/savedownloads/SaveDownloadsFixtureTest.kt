@@ -48,15 +48,16 @@ private val downloadExtras = HashMap<String, Set<String>>()
  * The classes the save-downloads resolvers read on [build] besides the named hosts: FileLoader's
  * operation callback, where the build inlines the delegate's call; the delegate, an anonymous class
  * ImageLoader names where it hands FileLoader its delegate; and the classes MediaController creates,
- * where the build moves Save to Gallery's lambdas; and the file cells whose icons the patch hooks.
+ * where the build moves Save to Gallery's lambdas; the list of saved files; and the file cells whose
+ * icons the patch hooks; and Shared media with its lists, for the types on the Files tab.
  */
 internal fun downloadHosts(build: File): Set<String> = synchronized(downloadExtras) {
     downloadExtras.getOrPut(build.path) {
         val named = FixtureDex.classes(build, setOf(IMAGE_LOADER, GALLERY_MEDIA_CONTROLLER))
         FixtureDex.namedBy(build) {
-            setOf(FILE_LOADER_OPERATIONS) + named.getValue(IMAGE_LOADER).delegateCandidates { FixtureDex.classes(build, setOf(it))[it] } +
+            setOf(FILE_LOADER_OPERATIONS) + SAME_NAME_TYPES + named.getValue(IMAGE_LOADER).delegateCandidates { FixtureDex.classes(build, setOf(it))[it] } +
                 named.getValue(GALLERY_MEDIA_CONTROLLER).createdTypes()
-        } + fileIconHosts(build)
+        } + fileIconHosts(build) + fileTypeHosts(build)
     }
 }
 

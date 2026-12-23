@@ -1,0 +1,40 @@
+[
+  {
+    "filename": "gx.apk",
+    "sha256": "5281ce9ce695e1ae35faaf71e6e5db7d4eb2590c45dc52aa04a39c61c7b8abff",
+    "dex_count": 3,
+    "exact_string_pool_hits": {
+      "SELECT * FROM partner_data": 0,
+      "SELECT * FROM partner_tree LIMIT 1": 0,
+      "SELECT * FROM domain_data": 0,
+      "com.opera.android.ads.liftoff.LiftoffAdsModuleImpl": 0,
+      "com.opera.android.ads.mintegral.MintegralAdsModuleImpl": 0,
+      "com.opera.android.ads.pangle.PangleAdsModuleImpl": 0,
+      "Lcom/opera/android/downloads/DownloadItem;": 0,
+      "Lcom/opera/android/downloads/DownloadManagerObserver;": 0
+    },
+    "tracker_string_pool_hits": {
+      "app-measurement.com": 3,
+      "googleadservices.com": 1,
+      "doubleclick.net": 0,
+      "google-analytics.com": 1,
+      "api.leanplum.com": 0,
+      "pangle.io": 0,
+      "ads.vungle.com": 0,
+      "appsflyersdk.com": 0,
+      "crashlytics.com": 2
+    },
+    "abp_assets": 0,
+    "pure_allow_candidates": 0,
+    "gx_top_sites_files": 24,
+    "gx_top_sites_entries": 115,
+    "gx_sponsored_candidates": 77,
+    "resource_errors": [],
+    "native_abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ]
+  }
+]

@@ -8,7 +8,7 @@
 package app.morphe.patches.threads.misc.settings
 
 import app.morphe.ExtensionDex
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.threads.misc.extension.THREADS_APPLICATION
 import app.morphe.patches.threads.misc.extension.noteSmali
@@ -55,7 +55,7 @@ internal object SettingsPatchHosts {
     /** A method whose body is [code], in smali. */
     fun smali(type: String, name: String, parameters: List<String>, returns: String, flags: Int, registers: Int, code: String): Method =
         ImmutableMethod(type, name, parameters(*parameters.toTypedArray()), returns, flags, null, null, MutableMethodImplementation(registers))
-            .toMutable().apply { addInstructionsWithLabels(0, code) }
+            .toMutable().apply { addInstructions(0, code) }
 
     /**
      * Threads' settings screen as the settings row patch reads it on 449 and 448, cut down to two

@@ -6,7 +6,10 @@
 package app.morphe.patches.threads.misc.analytics
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.settings.settingsPatch
 import app.morphe.patches.threads.misc.extension.enableStatus
@@ -17,7 +20,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 
 @Suppress("unused")
-val skipBatchAlarmPatch = bytecodePatch(
+val skipBatchAlarmPatch = patch(
     name = "Skip analytics batch alarm",
     description = "Skip new analytics batch alarms while Disable analytics is on. Existing alarms may still run. " +
         "This experimental patch isn't selected by default.",

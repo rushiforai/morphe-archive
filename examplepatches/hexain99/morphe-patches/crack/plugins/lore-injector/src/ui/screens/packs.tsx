@@ -3,7 +3,8 @@ import { exportPack, listPacks, packFileName, removePack, renamePack } from '../
 import { buildEmbeddingOpts, cleanupStaleEmbeddings } from '../../providers/embed.ts';
 import { apiMissingReason } from '../../providers/generate.ts';
 import type { UserFiles } from '../../../../lib/user-files.ts';
-import { chatKeyOf, type Pack } from '../../types.ts';
+import { chatKeyOf } from '../../types.ts';
+import type { Pack } from '../../types.ts';
 import { errorMessage } from '../../../../lib/util.ts';
 import { crack } from '../../../../lib/crack.ts';
 import { ButtonRow, LinkRow, Note, Section, TextRow } from '../../../../lib/kit.tsx';
@@ -27,7 +28,9 @@ function PackCard(props: { ui: Ui; pack: Pack; onChanged(): void }) {
       ui.alert(missing);
       return;
     }
-    if (!(await ui.confirm(`[${pack.name}] 의미 검색 준비를 시작할까요?`))) return;
+    if (!(await ui.confirm(`[${pack.name}] 의미 검색 준비를 시작할까요?`))) {
+      return;
+    }
     setProgress('...');
     try {
       const opts = buildEmbeddingOpts(
@@ -142,8 +145,9 @@ function PackCard(props: { ui: Ui; pack: Pack; onChanged(): void }) {
                 `[${pack.name}] 삭제? 이 팩의 로어, 검색 준비, 되돌리기 기록도 함께 삭제됩니다.`,
                 '삭제',
               ))
-            )
+            ) {
               return;
+            }
             removePack(store, pack.name);
             props.onChanged();
           }}

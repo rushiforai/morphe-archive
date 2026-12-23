@@ -50,9 +50,9 @@ function twitchRn(clock) {
         row: {ChatMessageRow: () => null}, body: {MessageBody: () => null},
         time: {formatTimestamp: stock, TimestampPart: () => null},
         store: {useChatStore: () => null, useChatSelector: () => null}, metrics: {}, badges: {badgeKey: () => ''},
-        stage: {useClassicStagePresentation: () => ({})}, column: {useColumnTrackWidth: () => 0},
+        stage: {useClassicStagePresentation: () => ({})}, split: {resolveColumnSplit: () => ({})}, info: {ChannelMetadata: () => null},
         overlayHost: {OneChatOverlayHost: () => null}, theatreStore: {useTheatreChatStore: () => null},
-        classicColumn: {ClassicChatColumn: () => null}, chatArea: {ChatArea: () => null},
+        classicColumn: {ClassicChatColumn: () => null}, columnHeader: {ChatColumnHeader: () => null}, chatArea: {ChatArea: () => null},
         chatData: {useChatData: () => null}, completion: {createEmoteProvider: () => null},
     };
     const global = {console: {log() {}}, Date, Map, Set, WeakMap, WeakSet, setTimeout, clearTimeout,

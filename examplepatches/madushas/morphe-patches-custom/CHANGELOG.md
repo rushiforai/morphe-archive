@@ -2,6 +2,20 @@
 
 All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Runna and other supported apps). The Manager reads this file to show per-app update hints and the in-app changelog.
 
+## [1.4.0](https://github.com/madushas/morphe-patches-custom/compare/v1.3.3...v1.4.0) (2026-12-22)
+
+### ✨ New Features
+
+* **Ninja VPN:** Add new app support for `app.ninjavpn.android` 1.4.8 (versionCode 45, arm64-v8a) with `Remove ads`, `Disable trackers`, `Debloat manifest`, `Disable prompts`, a native `Morphe settings` entry row at the top of the app's own settings sheet plus launcher long-press shortcut, `Server favourites & hidden` native star/hide row controls with ordered favourites and hidden-server management, `Hide Pro servers` display filter with Morphe switch, and the cosmetic `Subscription UI only (cosmetic)` patch.
+* **Ninja VPN:** `Subscription UI only (cosmetic)` (default on) shows the local Subscription/Active UI state only; it does not unlock a paid subscription or paid datacenters, and Play Billing tokens, paid server flags and Play Integrity stay server-side.
+* **Shima+ Dynamic Island:** Support 0.7.0 (versionCode 18) alongside 0.5.1 with re-anchored local `Unlock Pro`, updated PairIP/tracker/ad patches, and a new `Debloat` patch that removes obsolete storage/Bluetooth permissions, disables DataTransport and the exported profile receiver.
+* **Apneo:** Add `Morphe settings` with the shared settings screen, launcher long-press shortcut and bottom-right `M` FAB fallback for the Capacitor WebView host.
+* **Stamina:** Add `Morphe settings` with the shared settings screen, launcher long-press shortcut and bottom-right `M` FAB fallback for the React Native host.
+
+### 🐛 Bug Fixes
+
+* **Ninja VPN:** Fix native server-row star/hide controls not rendering by injecting the row hook before `dt0.b` reuses `p0` for its listener, and keep the WebView/React Native Morphe FAB persistent across host content-view changes so the Stamina entry stays visible.
+
 ## [1.3.3](https://github.com/madushas/morphe-patches-custom/compare/v1.3.2...v1.3.3) (2026-12-22)
 
 ### ✨ New Features

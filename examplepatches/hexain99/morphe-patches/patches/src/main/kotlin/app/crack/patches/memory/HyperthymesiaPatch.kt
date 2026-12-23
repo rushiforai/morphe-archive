@@ -1,6 +1,7 @@
 package app.crack.patches.memory
 
 import app.crack.patches.palace.AI_PLUGIN
+import app.crack.patches.palace.CHAT_PLUGIN
 import app.crack.patches.palace.embedEncoderLibrary
 import app.crack.patches.palace.embedPalacePlugin
 import app.crack.patches.palace.palacePatch
@@ -39,6 +40,7 @@ val hyperthymesiaPatch = patch(
     execute {
         embedPalacePlugin("hyperthymesia", encoderPacksUrl.takeUnless { it.isNullOrEmpty() }?.let { mapOf("encoderPacksUrl" to it) } ?: emptyMap())
         embedPalacePlugin(AI_PLUGIN)
+        embedPalacePlugin(CHAT_PLUGIN)
         // The on-device text encoders the plugin runs semantic search with, once the player downloads a model.
         embedEncoderLibrary()
     }

@@ -3,6 +3,7 @@ package io.github.jordanwoodson.extension.shared;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.os.Build;
+import android.os.LocaleList;
 
 import org.json.JSONObject;
 
@@ -10,11 +11,14 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IllegalFormatException;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -41,6 +45,9 @@ public final class Strings {
     public static final String KEY = "language";
     public static final String SYSTEM = "system";
     private static final String ENGLISH = "en";
+    private static final String CHINESE = "zh";
+    /** Where Chinese without a named script is written in Traditional characters. */
+    private static final List<String> TRADITIONAL_REGIONS = Arrays.asList("TW", "HK", "MO");
     private static final int MAX_BYTES = 1024 * 1024;
     private static final Table NONE = new Table(Locale.ENGLISH, Collections.emptyMap());
 
@@ -131,6 +138,28 @@ public final class Strings {
         return out.toString();
     }
 
+    /**
+     * What someone typed into a search as the words to look for, folded: split at spaces, and where Chinese
+     * characters meet letters or digits, since "7TV表情" is typed without the space "7TV 表情" is shown with.
+     */
+    public static List<String> words(String typed) {
+        List<String> words = new ArrayList<>();
+        String text = fold(typed);
+        int start = 0;
+        for (int i = 0; i <= text.length(); i++) {
+            boolean end = i == text.length() || Character.isWhitespace(text.charAt(i));
+            if (!end && (i == start || !scriptChanges(text.charAt(i - 1), text.charAt(i)))) continue;
+            if (i > start) words.add(text.substring(start, i));
+            start = end ? i + 1 : i;
+        }
+        return words;
+    }
+
+    private static boolean scriptChanges(char before, char after) {
+        return Character.isLetterOrDigit(before) && Character.isLetterOrDigit(after)
+                && Character.isIdeographic(before) != Character.isIdeographic(after);
+    }
+
     /** A screen of the app is in front: its language is the one to follow. */
     public static void follow(Context screen) {
         if (screen == null) return;
@@ -191,17 +220,28 @@ public final class Strings {
         return Locale.getDefault();
     }
 
+    /**
+     * The language of a screen with this configuration: its first locale, or the one asked for (Android's list, or the
+     * per-app language) when Lurk is translated into it and the app isn't. Rumble has no Chinese resources, so
+     * Android puts the next language of the list, or English, first in the configuration's copy of it.
+     */
     private static Locale locale(Configuration configuration) {
         if (configuration == null) return null;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            return configuration.getLocales().isEmpty() ? null : configuration.getLocales().get(0);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return configuration.locale;
+        LocaleList given = configuration.getLocales();
+        if (given.isEmpty()) return null;
+        LocaleList asked = LocaleList.getDefault();
+        // The same list in another order. One of another length has a language the app set for itself, which stays.
+        if (asked.size() == given.size() && given.indexOf(asked.get(0)) > 0) {
+            Table table = load(asked.get(0));
+            if (table != null && !table.texts.isEmpty()) return asked.get(0);
         }
-        return configuration.locale;
+        return given.get(0);
     }
 
     /**
-     * The table for {@code locale}: the file for its language and region if there is one, else the one for its
-     * language, else none (English). Null when there is no context to read assets with yet.
+     * The table for {@code locale}: the first of its {@link #names files} that is there, else none (English).
+     * Null when there is no context to read assets with yet.
      */
     private static Table load(Locale locale) {
         String language = locale.getLanguage();
@@ -211,12 +251,8 @@ public final class Strings {
         if (known != null) return known;
         Context context = Settings.appContext();
         if (context == null) return null;
-        Set<String> names = new LinkedHashSet<>();
-        names.add(tag);
-        if (!locale.getCountry().isEmpty()) names.add(language + "-" + locale.getCountry());
-        names.add(language);
         Table table = NONE;
-        for (String name : names) {
+        for (String name : names(locale)) {
             Map<String, String> texts = read(context, name);
             if (texts != null) {
                 table = new Table(locale, texts);
@@ -225,6 +261,26 @@ public final class Strings {
         }
         TABLES.put(tag, table);
         return table;
+    }
+
+    /**
+     * The files that can have {@code locale}'s texts, the closest first: its whole tag, its language and region, its
+     * language. Chinese goes by script instead, because someone who reads Traditional is better served by English
+     * than by Simplified: {@code zh-Hans} serves zh-CN, zh-SG and plain zh, and zh-TW, zh-HK and zh-MO only
+     * get a {@code zh-Hant} file. A script the locale names wins over what its region writes.
+     */
+    private static Set<String> names(Locale locale) {
+        String base = locale.getLanguage(), country = locale.getCountry();
+        Set<String> names = new LinkedHashSet<>();
+        names.add(locale.toLanguageTag());
+        if (CHINESE.equals(base)) {
+            String script = locale.getScript();
+            if (script.isEmpty()) script = TRADITIONAL_REGIONS.contains(country) ? "Hant" : "Hans";
+            base += "-" + script;
+        }
+        if (!country.isEmpty()) names.add(base + "-" + country);
+        names.add(base);
+        return names;
     }
 
     /** The texts in {@code assets/lurk/strings-<name>.json}, or null when the app has no such file. */

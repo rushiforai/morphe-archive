@@ -8,9 +8,10 @@ package app.morphe.patches.threads.profile
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.enableStatus
@@ -69,7 +70,7 @@ internal class ButtonRow(val method: Method, val parameter: Int, val guard: Int,
  * written over before the check reads it.
  */
 @Suppress("unused")
-val hideInstagramButtonPatch = bytecodePatch(
+val hideInstagramButtonPatch = patch(
     name = PATCH,
     description = "Takes the Instagram button off the top of profiles, yours and other people's. The other " +
         "buttons stay. Good for a tidier profile. Starts off. Turn it on in HushThreads settings > Appearance.",
@@ -101,7 +102,7 @@ internal fun Instruction.isInstagramButtonTag(): Boolean =
     opcode == Opcode.CONST_STRING && getReference<StringReference>()?.string == INSTAGRAM_BUTTON_TAG
 
 /** Threads' profile header button row: the one place outside the extension that sets [INSTAGRAM_BUTTON_TAG]. */
-internal fun BytecodePatchContext.buttonRow(): ButtonRow {
+internal fun buttonRow(): ButtonRow {
     val tags = classDefByStrings(INSTAGRAM_BUTTON_TAG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
         .flatMap { it.methods }

@@ -9,6 +9,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.hostsOf
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.util.names.origRef
 import app.morphe.util.names.addInstructions
@@ -45,7 +46,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import app.morphe.util.names.origDefiningClass
 import app.morphe.util.names.origName
 import app.morphe.util.names.origType
@@ -442,8 +442,8 @@ class SearchOnlyMyChatsFixtureTest {
     }
 }
 
-private val HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
-private val OWNERS = ConcurrentHashMap<String, List<ClassDef>>()
+private val HOSTS = KeptClasses<String, ClassDef>()
+private val OWNERS = KeptClasses<String, ClassDef>()
 
 /** Hide popular apps' own loader and Apps tab. */
 internal fun popularAppsOwners(build: File): List<ClassDef> = OWNERS.hostsOf(build.path) {

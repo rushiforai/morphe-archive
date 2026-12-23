@@ -25,11 +25,12 @@ import org.junit.Test
 class PatchCategoriesTest {
     /**
      * One name per group, the Hush family's names where one fits. Save photos and videos sits in
-     * Downloads, the page its switch is on in HushThreads settings, rather than in Feed. Updates
-     * holds what changes how Threads is updated, as in HushGram.
+     * Downloads, the page its switch is on in HushThreads settings, rather than in Feed. Posts
+     * holds what changes a post or its replies wherever they show, as the Posts and Comments pages
+     * do. Updates holds what changes how Threads is updated, as in HushGram.
      */
     private val taxonomy = setOf(
-        "Ads", "Downloads", "Feed", "Interface", "Privacy", "Updates", "Fixes", "Settings",
+        "Ads", "Downloads", "Feed", "Posts", "Interface", "Privacy", "Updates", "Fixes", "Settings",
     )
 
     /**

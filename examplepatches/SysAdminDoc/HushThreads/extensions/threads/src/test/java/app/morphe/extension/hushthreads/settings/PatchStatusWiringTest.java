@@ -46,7 +46,7 @@ public class PatchStatusWiringTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
     /** A patch declaration's opening, up to the bracket its arguments start at. */
-    private static final Pattern DECLARATION = Pattern.compile("\\b(?:bytecodePatch|resourcePatch|rawResourcePatch)\\s*\\(");
+    private static final Pattern DECLARATION = Pattern.compile("=\\s*patch\\s*\\(");
     /** The name argument, as a literal or as a constant of the same file. */
     private static final Pattern NAME = Pattern.compile("\\bname\\s*=\\s*(?:\"([^\"]+)\"|([A-Za-z_][A-Za-z0-9_]*))");
     private static final Pattern STATUS = Pattern.compile("enableStatus\\(\"([^\"]+)\"\\)");

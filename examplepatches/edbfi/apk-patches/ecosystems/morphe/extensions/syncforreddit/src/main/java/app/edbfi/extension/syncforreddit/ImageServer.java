@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.syncforreddit;
 
+import app.edbfi.runtime.syncforreddit.network.ImgurCovers;
 import app.edbfi.runtime.syncforreddit.tenor.TenorImages;
 import okhttp3.OkHttpClient;
 
@@ -12,18 +13,15 @@ import okhttp3.OkHttpClient;
  * sends the links people scroll past to that server.
  */
 public final class ImageServer {
-    // Imgur.ALBUM_PREVIEW, which ImgurAlbumPreviews answers, starts with this.
-    static final String PREFIX = app.edbfi.runtime.syncforreddit.imageserver.ImageServer.PREFIX;
-
     private ImageServer() {}
 
     /**
-     * Replaces the app's {@code build()} of its image client: adds the parts of the fixes that are on (Morphe's own
-     * Imgur album previews, then Tenor and website previews in Reseam's order), then the runtime's {@code ImageServer},
+     * Replaces the app's {@code build()} of its image client: adds the parts of the fixes that are on, in Reseam's
+     * order, then the runtime's {@code ImageServer},
      * which fails the image server links none of them answered.
      */
     public static OkHttpClient build(OkHttpClient.Builder builder) {
-        if (Imgur.isEnabled()) builder.addInterceptor(new ImgurAlbumPreviews(Imgur.COVERS));
+        if (Imgur.isEnabled()) ImgurCovers.addTo(builder, Imgur.clientId());
         if (Tenor.isEnabled()) TenorImages.addTo(builder);
         if (WebsitePreviews.isEnabled()) app.edbfi.runtime.syncforreddit.websitepreviews.WebsitePreviews.addTo(builder);
         app.edbfi.runtime.syncforreddit.imageserver.ImageServer.addTo(builder);

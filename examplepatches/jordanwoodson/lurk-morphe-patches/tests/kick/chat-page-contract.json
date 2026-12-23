@@ -1,22 +1,26 @@
 {
  "page": "https://chat.mobile.kick.com/",
- "captured": "2026-10-22",
+ "captured": "2026-12-22",
  "scripts": [
-  "/assets/index-C_aD-CUl.js"
+  "/assets/index-BUMHVsXx.js"
  ],
- "scriptSha256": "e6d38799969b5318eb4d86ab258329ba46637f7173ceaebe8e69f6763b13b639",
+ "scriptSha256": "ef9f7cce30e4cdca96687e5a83b1c9d9a4f297a7b9593a26edcc2f20b8734db3",
  "required": {
   "class:message-container": {
    "present": true,
-   "for": "7TV emotes, Chat keywords, Chat search, Chat timestamps (each chat line)"
+   "for": "7TV emotes, Chat filters, Chat search, Chat timestamps (each chat line)"
   },
   "class:message-content": {
    "present": true,
-   "for": "7TV emotes, Chat keywords, Chat search (a line's text)"
+   "for": "7TV emotes, Chat filters, Chat search (a line's text)"
   },
   "class:username": {
    "present": true,
-   "for": "Chat keywords, Chat search (a line's sender)"
+   "for": "Chat filters, Chat search (a line's sender)"
+  },
+  "class:user-wrapper": {
+   "present": true,
+   "for": "7TV emotes (the name's badges, where 7TV's badge goes)"
   },
   "class:emote": {
    "present": true,
@@ -62,9 +66,25 @@
    "present": true,
    "for": "Ignore chat clears (a clear empties the list through innerHTML)"
   },
+  "code:message-id-attribute": {
+   "present": true,
+   "for": "Chat filters (which line to hide or mark, by its message ID)"
+  },
   "code:sender-id-attribute": {
    "present": true,
-   "for": "Chat keywords (blocked users, by sender ID)"
+   "for": "7TV emotes (7TV badges, by sender ID)"
+  },
+  "code:sender-name-attribute": {
+   "present": true,
+   "for": "Chat filters, Chat search (a line's sender)"
+  },
+  "code:sender-slug-attribute": {
+   "present": true,
+   "for": "Chat filters (a line's sender, by the name in links)"
+  },
+  "code:original-content-attribute": {
+   "present": true,
+   "for": "Chat filters, Chat search, 7TV emotes (a line's text as it was sent)"
   },
   "css:timestamps-display": {
    "present": true,

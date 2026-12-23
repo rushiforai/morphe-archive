@@ -99,6 +99,7 @@ val adsPatch = adsPatch(
     executeBlock = {
         addLithoFilter(ADS_FILTER_CLASS_DESCRIPTOR)
         hookElement("$ADS_FILTER_CLASS_DESCRIPTOR->hidePremiumPromotionCard([B)[B")
+        hookElement("$ADS_FILTER_CLASS_DESCRIPTOR->detachHiddenShoppingShelf([B)[B")
         addEngagementPanelIdHook("$ADS_CLASS_DESCRIPTOR->hidePlayerPopupAds(Ljava/lang/String;)Z")
 
         // Only the triggers that expire the ad slots are handled, so no ad slot is entered.

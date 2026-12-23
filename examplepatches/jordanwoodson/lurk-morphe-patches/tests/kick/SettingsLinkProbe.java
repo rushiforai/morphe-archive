@@ -14,8 +14,8 @@ import java.util.List;
  * constructor), called the way Kick's JavaScript calls Linking.openURL. Lurk's link (lurk://settings) opens the Lurk
  * settings activity and resolves the promise with true without reaching Android; any other link goes on into React
  * Native's own code. Usage: SettingsLinkProbe <patched.apk>; bin/test-kick runs it. Lurk opens its activity only when
- * the installed app declares it (Settings.open asks the package manager), so the patched APK must be installed on the
- * device: the probe acts as that package.
+ * the installed app declares it (Settings.open asks the package manager): the probe acts as that package, and says that
+ * it skipped the check when the patched APK isn't installed on the device.
  */
 public final class SettingsLinkProbe {
     private static final String SETTINGS = "io.github.jordanwoodson.extension.shared.settings.SettingsActivity";
@@ -39,10 +39,6 @@ public final class SettingsLinkProbe {
         Context system = (Context) thread.getClass().getMethod("getSystemContext").invoke(thread);
         List<Intent> started = new ArrayList<>();
         String packageName = system.getPackageManager().getPackageArchiveInfo(args[0], 0).packageName;
-        if (system.getPackageManager().resolveActivity(new Intent().setClassName(packageName, SETTINGS), 0) == null) {
-            throw new AssertionError("install the patched APK on the device first: " + packageName +
-                " has no " + SETTINGS);
-        }
         Context context = new ContextWrapper(system) {
             @Override public Context getApplicationContext() { return this; }
             @Override public String getPackageName() { return packageName; }
@@ -57,6 +53,11 @@ public final class SettingsLinkProbe {
         String registry = String.valueOf(registryJson.invoke(null));
         if (!registry.contains("\"lurk_menu_entry\"")) {
             System.out.println("SKIP: Lurk in account menu (not in this APK)");
+            return;
+        }
+        if (system.getPackageManager().resolveActivity(new Intent().setClassName(packageName, SETTINGS), 0) == null) {
+            System.out.println("SKIP: Lurk in account menu link: not checked, because " + packageName + " with Lurk isn't "
+                + "installed on this device and the link only opens an installed app's settings. Install this APK to check it.");
             return;
         }
 

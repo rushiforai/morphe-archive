@@ -6,7 +6,6 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -46,6 +45,7 @@ public final class RamblerCloseButton extends View implements ViewTreeObserver.O
         setVisibility(INVISIBLE);
         setOnClickListener(view -> {
             clear(root);
+            RamblerPauseResumeRuntime.cancelAndDiscard();
             cancel.run();
         });
     }
@@ -55,6 +55,7 @@ public final class RamblerCloseButton extends View implements ViewTreeObserver.O
         if (!(root instanceof FrameLayout frame)) {
             return;
         }
+        RamblerPostDictationUndoChip.rememberFallbackHost(frame);
         try {
             if (!RamblerFlagRuntime.isMinimizeKeyboardButtonEnabled() || !canCancel(state)
                     || cancel == null) {
@@ -73,7 +74,7 @@ public final class RamblerCloseButton extends View implements ViewTreeObserver.O
                         button.touchSize, button.touchSize, Gravity.TOP | Gravity.LEFT));
             }
         } catch (RuntimeException exception) {
-            Log.w("RamblerCloseButton", "Unable to update cancel dictation button", exception);
+            RamblerLog.w("RamblerCloseButton", "Unable to update cancel dictation button", exception);
         }
     }
 
@@ -92,6 +93,11 @@ public final class RamblerCloseButton extends View implements ViewTreeObserver.O
         if (button != null) {
             root.removeView(button);
         }
+    }
+
+    static Integer getRenderedIconColor(ViewGroup root) {
+        RamblerCloseButton button = find(root);
+        return button != null ? Integer.valueOf(button.icon.getColor()) : null;
     }
 
     private static RamblerCloseButton find(ViewGroup root) {
@@ -160,9 +166,12 @@ public final class RamblerCloseButton extends View implements ViewTreeObserver.O
     }
 
     public static boolean dispatchTouchEvent(ViewGroup root, MotionEvent event) {
+        if (RamblerPauseButton.dispatchActiveBarTouchEvent(root, event)) {
+            return true;
+        }
         RamblerCloseButton button = find(root);
         if (button == null) {
-            return false;
+            return RamblerPauseButton.dispatchTouchEvent(root, event);
         }
         float x = button.getX() - root.getScrollX();
         float y = button.getY() - root.getScrollY();
@@ -173,7 +182,7 @@ public final class RamblerCloseButton extends View implements ViewTreeObserver.O
                     && event.getY() >= y && event.getY() < y + button.getHeight();
         }
         if (!button.handlesTouch) {
-            return false;
+            return RamblerPauseButton.dispatchTouchEvent(root, event);
         }
         button.handlesTouch = action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL;
         MotionEvent localEvent = MotionEvent.obtain(event);

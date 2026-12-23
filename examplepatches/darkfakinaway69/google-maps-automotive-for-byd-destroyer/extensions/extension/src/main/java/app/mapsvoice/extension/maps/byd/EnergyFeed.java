@@ -45,7 +45,7 @@ public final class EnergyFeed {
     /** This app's authority and model URI, set at {@link #decide}. */
     private static volatile String authority = AUTHORITY_SUFFIX;
     private static volatile Uri modelUri = Uri.EMPTY;
-    private static final Uri SERVICES = Uri.parse("content://com.overlay.byd.destroyer.services.car");
+    private static final Uri SERVICES = Uri.parse("content://com.gil.byd.destroyer.services.car");
     /** Maps' name for the Type 2 (AC) plug. */
     private static final String TYPE_2 = "MENNEKES";
     private static final long FIRST_READ_MS = 1_000, READ_EVERY_MS = 10_000, FRESH_MS = 30_000;

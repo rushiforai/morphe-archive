@@ -18,7 +18,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 internal const val EXTENSION_SHORTCUTS_CLASS = "Lapp/keyboardspeed/extension/KeyboardShortcutsPatch;"
 internal const val EXTENSION_SPEED_CLASS = "Lapp/keyboardspeed/extension/KeyboardSpeedPatch;"
 internal const val EXTENSION_COMMENTS_CLASS = "Lapp/keyboardspeed/extension/KeyboardCommentsPatch;"
-internal const val EXTENSION_FULLSCREEN_CLASS = "Lapp/keyboardspeed/extension/KeyboardFullscreenPatch;"
 internal const val EXTENSION_MINIMIZE_CLASS = "Lapp/keyboardspeed/extension/KeyboardMinimizePatch;"
 internal const val EXTENSION_FRAME_STEP_CLASS = "Lapp/keyboardspeed/extension/KeyboardFrameStepPatch;"
 internal const val EXTENSION_SPONSORBLOCK_SKIP_CLASS = "Lapp/keyboardspeed/extension/KeyboardSponsorBlockSkipPatch;"

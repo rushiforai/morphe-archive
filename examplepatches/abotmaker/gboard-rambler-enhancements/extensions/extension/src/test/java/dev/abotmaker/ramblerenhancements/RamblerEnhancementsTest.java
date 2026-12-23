@@ -928,6 +928,32 @@ public final class RamblerEnhancementsTest {
     }
 
     @Test
+    public void historySkipsPasswordAndIncognitoFields() {
+        Context context = RuntimeEnvironment.getApplication();
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
+        RamblerEnhancementsSettings.writeHistoryEnabled(context, true);
+        int before = RamblerTextPipeline.readHistory(context).size();
+
+        android.view.inputmethod.EditorInfo password = new android.view.inputmethod.EditorInfo();
+        password.packageName = "com.example.bank";
+        password.inputType = android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;
+        RamblerTextPipeline.processCommitText(new FakePcn(password), "hunter two");
+
+        android.view.inputmethod.EditorInfo incognito = new android.view.inputmethod.EditorInfo();
+        incognito.packageName = "com.android.chrome";
+        incognito.imeOptions =
+                android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
+        RamblerTextPipeline.processCommitText(new FakePcn(incognito), "private search");
+        assertEquals(before, RamblerTextPipeline.readHistory(context).size());
+
+        android.view.inputmethod.EditorInfo chat = new android.view.inputmethod.EditorInfo();
+        chat.packageName = "com.whatsapp";
+        RamblerTextPipeline.processCommitText(new FakePcn(chat), "see you soon");
+        assertEquals(before + 1, RamblerTextPipeline.readHistory(context).size());
+    }
+
+    @Test
     public void handsFreeVoiceSendSearchSnippetsFindReplaceStripPeriodAndHistoryWork() {
         Context context = RuntimeEnvironment.getApplication();
         SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
@@ -1173,107 +1199,6 @@ public final class RamblerEnhancementsTest {
     }
 
     @Test
-    public void scriptPreferenceChangesOnlyRecognizedStockPrompts() {
-        Context context = RuntimeEnvironment.getApplication();
-        RamblerFlagRuntime.seedApplicationContext(context);
-        String dictation = "<language_requirements>Existing rules.{HINGLISH_OVERRIDE_RULE}"
-                + "</language_requirements>{CURRENT_TEXT}";
-        String cleanup = "<system_role>\nYou are an AI text cleanup engine for Google Gboard.\n"
-                + "1. SCRIPT GATE: Enforce active keyboard script (transliterate Indic scripts to "
-                + "ASCII Latin; preserve valid foreign scripts without translation; "
-                + "recover/delete hallucinations).\n"
-                + "Strictly adhere to alphabets and writing scripts associated with "
-                + "{ENABLED_LANGUAGES}.\n"
-                + "   * Mandatory Indic Romanization (Anti-Gravity Gate): Romanize Indic speech.\n"
-                + "     - If input text already contains all latin characters, "
-                + "then NEVER revert Romanized Indic words back into native scripts!\n"
-                + "   * Case 1 (Indic to ASCII): Use Romanized Hindi.\n"
-                + "   * Case 2 (Romaji to Native): Keep Japanese.\n"
-                + "2. DISFLUENCIES AND FILLERS (PRIORITY 2)\n"
-                + "Remove disfluencies. {PERSONAL_DICTIONARY_BULLETS}";
-        assertEquals(dictation, RamblerScriptOutput.applyPreference(dictation));
-        assertEquals(cleanup, RamblerScriptOutput.applyPreference(cleanup));
-
-        assertTrue(RamblerEnhancementsSettings.writePreferNativeIndicScript(context, true));
-        String preferredDictation = RamblerScriptOutput.applyPreference(dictation);
-        assertTrue(preferredDictation.contains("Keep spoken English and French in Latin"));
-        assertTrue(preferredDictation.contains("प्रणाम भाई"));
-        assertTrue(preferredDictation.endsWith("</language_requirements>{CURRENT_TEXT}"));
-        assertFalse(preferredDictation.contains("{HINGLISH_OVERRIDE_RULE}"));
-        String preferredCleanup = RamblerScriptOutput.applyPreference(cleanup);
-        assertTrue(preferredCleanup.contains("आप कैसे हैं? I'll call tomorrow."));
-        assertTrue(preferredCleanup.contains("Case 2 (Romaji to Native): Keep Japanese."));
-        assertTrue(preferredCleanup.endsWith("Remove disfluencies. {PERSONAL_DICTIONARY_BULLETS}"));
-        assertFalse(preferredCleanup.contains("Mandatory Indic Romanization"));
-        assertFalse(preferredCleanup.contains("transliterate Indic scripts to ASCII Latin"));
-        assertFalse(preferredCleanup.contains("NEVER revert Romanized Indic words"));
-        assertFalse(preferredCleanup.contains("Indic to ASCII"));
-        String unknownCleanup = cleanup.replace("Case 1 (Indic to ASCII)", "New example");
-        assertEquals(unknownCleanup, RamblerScriptOutput.applyPreference(unknownCleanup));
-
-        assertTrue(RamblerEnhancementsSettings.writePreferNativeIndicScript(context, false));
-        assertEquals(dictation, RamblerScriptOutput.applyPreference(dictation));
-        assertEquals(cleanup, RamblerScriptOutput.applyPreference(cleanup));
-    }
-
-    @Test
-    public void hindiKeyboardLocalesUseTheVoiceRecognitionTag() {
-        Locale hindiIndia = Locale.forLanguageTag("hi-IN");
-        assertEquals(hindiIndia, RamblerScriptOutput.nativeHindiSpeechLocale(
-                Locale.forLanguageTag("hi-Deva-IN")));
-        assertEquals(hindiIndia, RamblerScriptOutput.nativeHindiSpeechLocale(
-                Locale.forLanguageTag("hi-Latn-IN")));
-        assertEquals(hindiIndia, RamblerScriptOutput.nativeHindiSpeechLocale(hindiIndia));
-        assertNull(RamblerScriptOutput.nativeHindiSpeechLocale(Locale.ENGLISH));
-        assertNull(RamblerScriptOutput.nativeHindiSpeechLocale(Locale.FRENCH));
-        assertNull(RamblerScriptOutput.nativeHindiSpeechLocale(Locale.forLanguageTag("mr-Deva-IN")));
-        assertNull(RamblerScriptOutput.nativeHindiSpeechLocale(null));
-    }
-
-    @Test
-    public void scriptPreferenceReachesSessionBundleAndRespectsDisabledApps() {
-        Context context = RuntimeEnvironment.getApplication();
-        RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS = true;
-        RamblerDynamicConfig.FEATURE_SCRIPT_OUTPUT = true;
-        RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD = "ctx";
-        RamblerDynamicConfig.AGENTIC_EDITOR_INFO_FIELD = "editor";
-        android.view.inputmethod.EditorInfo editor = new android.view.inputmethod.EditorInfo();
-        editor.packageName = "com.example.chat";
-        FakeAgenticExtension extension = new FakeAgenticExtension(context, editor);
-        String key = RamblerCustomInstructionRules.BUNDLE_USER_PREFERENCES_KEY;
-        String appContext = "<app_context>Chat</app_context>";
-        String custom = RamblerCustomInstructionRules.wrapCustomInstruction("Use casual wording.");
-        android.os.Bundle bundle = new android.os.Bundle();
-        bundle.putStringArrayList(key, new java.util.ArrayList<>(Arrays.asList(appContext, custom)));
-
-        assertTrue(RamblerEnhancementsSettings.writePreferNativeIndicScript(context, false));
-        RamblerCustomInstructionRules.captureSessionContext(extension);
-        RamblerCustomInstructionRules.applyPerAppCustomInstruction(bundle);
-        assertEquals(Arrays.asList(appContext, custom), bundle.getStringArrayList(key));
-
-        assertTrue(RamblerEnhancementsSettings.writePreferNativeIndicScript(context, true));
-        RamblerCustomInstructionRules.captureSessionContext(extension);
-        RamblerCustomInstructionRules.applyPerAppCustomInstruction(bundle);
-        List<String> preferences = bundle.getStringArrayList(key);
-        assertEquals(2, preferences.size());
-        assertEquals(appContext, preferences.get(0));
-        assertEquals(RamblerCustomInstructionRules.wrapCustomInstruction(
-                "Use casual wording.\n" + RamblerScriptOutput.NATIVE_INDIC_GUIDANCE), preferences.get(1));
-
-        android.os.Bundle emptyBundle = new android.os.Bundle();
-        RamblerCustomInstructionRules.captureSessionContext(extension);
-        RamblerCustomInstructionRules.applyPerAppCustomInstruction(emptyBundle);
-        assertEquals(Collections.singletonList(RamblerCustomInstructionRules.wrapCustomInstruction(
-                RamblerScriptOutput.NATIVE_INDIC_GUIDANCE)), emptyBundle.getStringArrayList(key));
-
-        assertTrue(RamblerCustomInstructionRules.writeDisabledApps(
-                context, Collections.singletonList(editor.packageName)));
-        RamblerCustomInstructionRules.captureSessionContext(extension);
-        RamblerCustomInstructionRules.applyPerAppCustomInstruction(bundle);
-        assertEquals(Collections.singletonList(appContext), bundle.getStringArrayList(key));
-    }
-
-    @Test
     public void backupManagerRoundTripsAllSettingsCleanly() {
         Context context = RuntimeEnvironment.getApplication();
         RamblerWaveformSettings.preferencesOrNull(context).edit().clear().commit();
@@ -1328,7 +1253,6 @@ public final class RamblerEnhancementsTest {
         RamblerEnhancementsSettings.writeAppendOnly(context, true);
         RamblerEnhancementsSettings.writeAutoParallelRetryEnabled(context, true);
         RamblerEnhancementsSettings.writeMaxSessionSeconds(context, 900);
-        RamblerEnhancementsSettings.writePreferNativeIndicScript(context, true);
         RamblerEnhancementsSettings.writeDictationHapticsEnabled(context, true);
         RamblerEnhancementsSettings.writeDictationSoundsEnabled(context, true);
         RamblerEnhancementsSettings.writeDictationSoundsStyle(
@@ -1372,7 +1296,6 @@ public final class RamblerEnhancementsTest {
         assertTrue(RamblerEnhancementsSettings.readAppendOnly(context));
         assertTrue(RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context));
         assertEquals(900, RamblerEnhancementsSettings.readMaxSessionSeconds(context));
-        assertTrue(RamblerEnhancementsSettings.readPreferNativeIndicScript(context));
         assertTrue(RamblerEnhancementsSettings.readDictationHapticsEnabled(context));
         assertTrue(RamblerEnhancementsSettings.readDictationSoundsEnabled(context));
         assertEquals(RamblerEnhancementsSettings.SOUND_STYLE_WOOD,
@@ -1404,16 +1327,16 @@ public final class RamblerEnhancementsTest {
 
         assertEquals("Rambler Enhancements",
                 RamblerEnhancementsActivity.titleForSection(null));
-        assertEquals("Instructions & app rules",
+        assertEquals("Writing style by app",
                 RamblerEnhancementsActivity.titleForSection(
                         RamblerEnhancementsActivity.SECTION_CUSTOM_INSTRUCTIONS));
-        assertEquals("Dictation & reliability",
+        assertEquals("Dictation",
                 RamblerEnhancementsActivity.titleForSection(
                         RamblerEnhancementsActivity.SECTION_BEHAVIOR));
         assertEquals("Voice dictionary & contacts",
                 RamblerEnhancementsActivity.titleForSection(
                         RamblerEnhancementsActivity.SECTION_CONTACTS));
-        assertEquals("Dictation stats & history",
+        assertEquals("Stats and history",
                 RamblerEnhancementsActivity.titleForSection(
                         RamblerEnhancementsActivity.SECTION_HISTORY));
         assertEquals(RamblerEnhancementsActivity.SECTION_HISTORY_LIST,
@@ -1580,6 +1503,24 @@ public final class RamblerEnhancementsTest {
         RamblerEnhancementsSettings.writeToolbarButtonEnabled(context, true);
         assertTrue(RamblerBackupManager.importJson(context, backup).success);
         assertFalse(RamblerEnhancementsSettings.readToolbarButtonEnabled(context));
+
+        // Quick Actions toolbar access point token & icon helpers.
+        List<String> withQuick = RamblerToolbarAccessPoint.appendToken(
+                Arrays.asList("clipboard", "translate"),
+                RamblerToolbarAccessPoint.QUICK_ACTIONS_TOKEN);
+        assertEquals(
+                Arrays.asList("clipboard", "translate", RamblerToolbarAccessPoint.QUICK_ACTIONS_TOKEN),
+                withQuick);
+        assertEquals(
+                withQuick,
+                RamblerToolbarAccessPoint.appendToken(
+                        withQuick, RamblerToolbarAccessPoint.QUICK_ACTIONS_TOKEN));
+        assertEquals(
+                Arrays.asList("clipboard", "translate"),
+                RamblerToolbarAccessPoint.removeToken(
+                        withQuick, RamblerToolbarAccessPoint.QUICK_ACTIONS_TOKEN));
+        org.junit.Assert.assertNotNull(
+                RamblerToolbarAccessPoint.createQuickActionsToolbarIcon(context));
     }
 
     @Test
@@ -1778,6 +1719,57 @@ public final class RamblerEnhancementsTest {
                 now[0] += 3000L;
                 RamblerSpacebarTrigger.onKeyboardTouchEvent(upEvent);
                 assertEquals(8, agentic.triggerCount);
+
+                // 6. Android takes the touch away mid-hold: listening must still stop, once.
+                android.view.MotionEvent cancelEvent = android.view.MotionEvent.obtain(
+                        0L, 100L, android.view.MotionEvent.ACTION_CANCEL, 10f, 10f, 0);
+                org.robolectric.shadows.ShadowLooper mainLooper =
+                        Shadows.shadowOf(android.os.Looper.getMainLooper());
+                RamblerEnhancementsSettings.writeSpacebarLongPressMode(
+                        context, RamblerEnhancementsSettings.SPACEBAR_MODE_HOLD);
+                agentic.c.state = FakeRamblerUiState.IDLING;
+                assertTrue(RamblerSpacebarTrigger.maybeHandleSpaceLongPress(langPicker, spaceEvent));
+                assertEquals(9, agentic.triggerCount);
+                agentic.c.state = FakeRamblerUiState.LISTENING;
+                now[0] += 100L;
+                RamblerSpacebarTrigger.onKeyboardTouchEvent(cancelEvent);
+                mainLooper.idleFor(java.time.Duration.ofSeconds(2));
+                assertEquals(10, agentic.triggerCount);
+                agentic.c.state = FakeRamblerUiState.PROCESSING;
+                RamblerSpacebarTrigger.onKeyboardTouchEvent(upEvent);
+                mainLooper.idleFor(java.time.Duration.ofSeconds(2));
+                assertEquals(10, agentic.triggerCount);
+
+                // 7. Dictation already ended by itself: an interrupted hold must not restart it.
+                agentic.c.state = FakeRamblerUiState.IDLING;
+                assertTrue(RamblerSpacebarTrigger.maybeHandleSpaceLongPress(langPicker, spaceEvent));
+                assertEquals(11, agentic.triggerCount);
+                agentic.c.state = FakeRamblerUiState.PROCESSING;
+                now[0] += 1500L;
+                RamblerSpacebarTrigger.onKeyboardTouchEvent(cancelEvent);
+                mainLooper.idleFor(java.time.Duration.ofSeconds(2));
+                assertEquals(11, agentic.triggerCount);
+
+                // 8. Both mode: a long hold stops, a quick one stays hands-free as on release.
+                RamblerEnhancementsSettings.writeSpacebarLongPressMode(
+                        context, RamblerEnhancementsSettings.SPACEBAR_MODE_HYBRID);
+                agentic.c.state = FakeRamblerUiState.IDLING;
+                assertTrue(RamblerSpacebarTrigger.maybeHandleSpaceLongPress(langPicker, spaceEvent));
+                assertEquals(12, agentic.triggerCount);
+                agentic.c.state = FakeRamblerUiState.LISTENING;
+                now[0] += 1500L;
+                RamblerSpacebarTrigger.onKeyboardTouchEvent(cancelEvent);
+                mainLooper.idleFor(java.time.Duration.ofSeconds(2));
+                assertEquals(13, agentic.triggerCount);
+                agentic.c.state = FakeRamblerUiState.IDLING;
+                assertTrue(RamblerSpacebarTrigger.maybeHandleSpaceLongPress(langPicker, spaceEvent));
+                assertEquals(14, agentic.triggerCount);
+                agentic.c.state = FakeRamblerUiState.LISTENING;
+                now[0] += 250L;
+                RamblerSpacebarTrigger.onKeyboardTouchEvent(cancelEvent);
+                mainLooper.idleFor(java.time.Duration.ofSeconds(2));
+                assertEquals(14, agentic.triggerCount);
+                cancelEvent.recycle();
             } finally {
                 upEvent.recycle();
             }
@@ -2207,6 +2199,86 @@ public final class RamblerEnhancementsTest {
         List<RamblerLearnedFixes.FixRecord> retired =
                 RamblerLearnedFixes.merge(records, keptHeard, 4000L, Collections.<String>emptySet());
         assertTrue(RamblerLearnedFixes.learned(retired).isEmpty());
+    }
+
+    /** Dictates {@code raw}, leaves {@code finalText} in the box, and returns what was typed. */
+    private static String dictateAndFix(Context context, String raw, String finalText) {
+        String typed = RamblerLearnedFixes.apply(RamblerLearnedFixes.readActiveFixes(context), raw);
+        lastLearnOutcome = RamblerLearnedFixes.recordEdit(
+                context, RamblerLearnedFixes.classifyEdit(raw, typed, finalText, false), 10L);
+        return typed;
+    }
+
+    private static RamblerLearnedFixes.RecordOutcome lastLearnOutcome;
+
+    private static Context learnedFixesContext(RamblerLearnedFixes.FixRecord... records) {
+        Context context = RuntimeEnvironment.getApplication();
+        RamblerEnhancementsSettings.preferencesOrNull(context).edit().clear().commit();
+        RamblerLearnedFixes.writeRecords(context, Arrays.asList(records));
+        return context;
+    }
+
+    @Test
+    public void learnedMisspellingGivesWayToTheRightSpelling() {
+        // "claud" was learned by mistake, so Rambler itself keeps typing it.
+        Context context = learnedFixesContext(
+                new RamblerLearnedFixes.FixRecord("cloud", "claud", 2, 0, 1L),
+                new RamblerLearnedFixes.FixRecord("claud", "claude", 1, 0, 2L));
+        assertEquals("ask claud now", dictateAndFix(context, "ask cloud now", "ask claude now"));
+        dictateAndFix(context, "ask cloud now", "ask claude now");
+        assertEquals(Collections.singletonList("claud"), lastLearnOutcome.replacedSpellings);
+        assertEquals("ask claude now", dictateAndFix(context, "ask cloud now", "ask claude now"));
+
+        // The same when Google already writes the misspelling.
+        context = learnedFixesContext(
+                new RamblerLearnedFixes.FixRecord("cloud", "claud", 2, 0, 1L),
+                new RamblerLearnedFixes.FixRecord("claud", "claude", 1, 0, 2L));
+        dictateAndFix(context, "ask claud now", "ask claude now");
+        assertEquals(Collections.singletonList("claud"), lastLearnOutcome.replacedSpellings);
+        assertEquals("ask claude now", dictateAndFix(context, "ask claud now", "ask claude now"));
+        assertEquals("ask cloud now", dictateAndFix(context, "ask cloud now", "ask cloud now"));
+    }
+
+    @Test
+    public void leavingAWordOnceDoesNotBlockItsFixForGood() {
+        Context context = learnedFixesContext();
+        dictateAndFix(context, "ask claud now", "ask claude now");
+        dictateAndFix(context, "ask claud now", "ask claud now");
+        dictateAndFix(context, "ask claud now", "ask claude now");
+        assertTrue(RamblerLearnedFixes.readActiveFixes(context).isEmpty());
+        dictateAndFix(context, "ask claud now", "ask claude now");
+        assertEquals(1, RamblerLearnedFixes.readActiveFixes(context).size());
+        assertTrue(lastLearnOutcome.replacedSpellings.isEmpty());
+
+        // Stuck since an older version: many fixes, left once.
+        context = learnedFixesContext(new RamblerLearnedFixes.FixRecord("claud", "claude", 6, 1, 1L));
+        dictateAndFix(context, "ask claud now", "ask claude now");
+        assertEquals(1, RamblerLearnedFixes.readActiveFixes(context).size());
+
+        // A word that is nearly always right stays as it is.
+        context = learnedFixesContext(new RamblerLearnedFixes.FixRecord("to", "too", 1, 192, 1L));
+        for (int i = 0; i < 5; i++) {
+            assertEquals("go to town", dictateAndFix(context, "go to town", "go too town"));
+        }
+    }
+
+    @Test
+    public void undoingAnAppliedFixTakesMoreThanTwoFixesToRelearn() {
+        Context context = learnedFixesContext();
+        dictateAndFix(context, "in their house", "in there house");
+        dictateAndFix(context, "in their house", "in there house");
+        assertEquals("in there house", dictateAndFix(context, "in their house", "in their house"));
+        for (int i = 0; i < 3; i++) {
+            assertEquals("in their house", dictateAndFix(context, "in their house", "in there house"));
+        }
+        assertTrue(RamblerLearnedFixes.readActiveFixes(context).isEmpty());
+
+        // Two real words for the same sound stay undecided.
+        context = learnedFixesContext(
+                new RamblerLearnedFixes.FixRecord("their", "there", 2, 0, 1L));
+        dictateAndFix(context, "their is time", "they're is time");
+        dictateAndFix(context, "their is time", "they're is time");
+        assertTrue(lastLearnOutcome.replacedSpellings.isEmpty());
     }
 
     @Test
@@ -3106,7 +3178,49 @@ public final class RamblerEnhancementsTest {
     }
 
     @SuppressWarnings("unused")
-    private static final class FakeOkiFlag {
+    @Test
+    public void stoppingBeforeSpeechIsHeardKeepsTheRecording() {
+        FakeOkiFlag flag = new FakeOkiFlag(RamblerFlagRuntime.KEEP_EARLY_STOP_FLAG, Boolean.FALSE);
+        boolean before = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
+        try {
+            RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
+            flag.recompute();
+            assertEquals(Boolean.TRUE, flag.resolved);
+            RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = false;
+            flag.recompute();
+            assertEquals(Boolean.FALSE, flag.resolved);
+        } finally {
+            RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = before;
+        }
+    }
+
+    @Test
+    public void flagCheckReadsTheValueInUseAndNotTheDefault() {
+        String before = RamblerDynamicConfig.FLAG_VALUE_METHOD;
+        String name = RamblerBaseFeatures.AGENTIC_DICTATION_FLAG;
+        FakeOkiFlag flag = new FakeOkiFlag(name, Boolean.FALSE);
+        try {
+            flag.recompute();
+            flag.resolved = Boolean.TRUE; // GboardWu turned it on
+            RamblerDynamicConfig.FLAG_VALUE_METHOD = "valueInUse";
+            assertEquals(Boolean.TRUE, RamblerFlagRuntime.readBooleanFlag(name));
+            RamblerDynamicConfig.FLAG_VALUE_METHOD = "";
+            assertNull(RamblerFlagRuntime.readBooleanFlag(name));
+        } finally {
+            RamblerDynamicConfig.FLAG_VALUE_METHOD = before;
+        }
+    }
+
+    /** Same shape as Gboard's own flag interface: three getters that look alike. */
+    public interface FakeFlagGetters {
+        Object defaultValue();
+
+        Object overrideValue();
+
+        Object valueInUse();
+    }
+
+    private static final class FakeOkiFlag implements FakeFlagGetters {
         final String flagName;
         final Object rawValue;
         Object resolved;
@@ -3127,6 +3241,21 @@ public final class RamblerEnhancementsTest {
 
         void notifyListeners() {
             notifyCount++;
+        }
+
+        @Override
+        public Object defaultValue() {
+            return rawValue;
+        }
+
+        @Override
+        public Object overrideValue() {
+            return null;
+        }
+
+        @Override
+        public Object valueInUse() {
+            return resolved;
         }
     }
 
@@ -3394,7 +3523,7 @@ public final class RamblerEnhancementsTest {
         assertTrue(previewBefore == content.findViewWithTag("waveform_live_preview"));
         assertEquals(HexDotScopeSimulation.Stage.PROCESSING, previewBefore.getPreviewStage());
 
-        findViewWithText(segmentBar, "Commit").performClick();
+        findViewWithText(segmentBar, "Done").performClick();
         assertTrue(previewBefore == content.findViewWithTag("waveform_live_preview"));
         assertEquals(HexDotScopeSimulation.Stage.DONE, previewBefore.getPreviewStage());
 
@@ -3462,7 +3591,7 @@ public final class RamblerEnhancementsTest {
         searchInput.setText("spacebar");
         assertEquals(android.view.View.GONE, hubBody.getVisibility());
         assertEquals(android.view.View.VISIBLE, searchResults.getVisibility());
-        assertTrue(findViewWithText(searchResults, "Spacebar trigger mode") != null);
+        assertTrue(findViewWithText(searchResults, "Space bar mode") != null);
 
         // Clearing search returns cleanly to Hub body
         searchInput.setText("");
@@ -3572,7 +3701,7 @@ public final class RamblerEnhancementsTest {
         ctrl.pause().stop().destroy();
     }
 
-    private static void setAllFeatureFlagsForUiTest(boolean enabled) {
+    static void setAllFeatureFlagsForUiTest(boolean enabled) {
         RamblerDynamicConfig.FEATURE_WAVEFORM = enabled;
         RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS = enabled;
         RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY = enabled;
@@ -3957,7 +4086,17 @@ public final class RamblerEnhancementsTest {
         assertEquals(RamblerEnhancementsActivity.HUB_SUBTITLE, subtitleView.getText().toString());
 
         android.widget.LinearLayout content = hub.getContentContainerForTesting();
-        assertTrue(findViewWithText(content, "Community & support") != null);
+        android.view.ViewGroup hubBody = content.findViewWithTag("hub_body_container");
+        assertEquals("Stats stay at the top of the main screen",
+                "hub_stats_card", hubBody.getChildAt(0).getTag());
+        android.view.ViewGroup statsCard = (android.view.ViewGroup) hubBody.getChildAt(0);
+        android.view.View historyRow = statsCard.getChildAt(statsCard.getChildCount() - 1);
+        assertEquals("stats_card_history_row", historyRow.getTag());
+        historyRow.performClick();
+        assertEquals(RamblerEnhancementsActivity.SECTION_HISTORY_LIST,
+                Shadows.shadowOf(hub).getNextStartedActivity()
+                        .getStringExtra(RamblerEnhancementsActivity.EXTRA_SECTION));
+        assertTrue(findViewWithText(content, "Help") != null);
         android.view.View githubRow = content.findViewWithTag("hub_github_issues_row");
         android.view.View xRow = content.findViewWithTag("hub_x_follow_row");
         assertTrue(githubRow != null && xRow != null);

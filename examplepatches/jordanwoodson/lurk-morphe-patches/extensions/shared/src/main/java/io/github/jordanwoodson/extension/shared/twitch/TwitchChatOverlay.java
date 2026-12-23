@@ -10,7 +10,6 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.MotionEvent;
@@ -27,9 +26,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -46,11 +45,8 @@ public final class TwitchChatOverlay {
     static final String KEY_SPEED = "chat_overlay_speed";
     static final String KEY_LINES = "chat_overlay_lines";
 
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Handler MAIN = Guarded.handler("chat overlay");
     private static final int MAX_TEXT = 120;
-    /** Token class -> its text field, or NO_FIELD when it has none (cheers). */
-    private static final ConcurrentHashMap<Class<?>, Field> TEXT_FIELDS = new ConcurrentHashMap<>();
-    private static final Field NO_FIELD;
     private static volatile Field nameField;
     private static volatile Class<?> nameClass;
     /** The attached overlay. Written on the main thread only; chat threads read whether there is one. */
@@ -64,16 +60,6 @@ public final class TwitchChatOverlay {
         boolean authoritative, retired;
     }
     private static boolean loggedFailure;
-
-    static {
-        Field none = null;
-        try {
-            none = TwitchChatOverlay.class.getDeclaredField("loggedFailure");
-        } catch (NoSuchFieldException ignored) {
-            // Never: the field above exists.
-        }
-        NO_FIELD = none;
-    }
 
     private TwitchChatOverlay() {
     }
@@ -245,14 +231,14 @@ public final class TwitchChatOverlay {
         if (sender == null) return "";
         Field field = nameField;
         if (field == null || nameClass != sender.getClass()) {
-            boolean[] ambiguous = new boolean[1];
-            field = labelled(sender, "displayName=", ambiguous);
-            if (field == null) field = labelled(sender, "username=", ambiguous);
-            if (field == null) return "";
+            Field[] found = TwitchChatKeywords.labelled(sender, "displayName=");
+            if (found == null) found = TwitchChatKeywords.labelled(sender, "username=");
+            if (found == null) return "";
+            field = found[0];
             // A sender whose display name is spelled like the login prints the same text after both labels,
             // and the login's field comes first: use it for this line (the text is the same), but don't keep
             // it, or everyone would be shown by login from then on.
-            if (!ambiguous[0]) {
+            if (found.length == 1) {
                 nameClass = sender.getClass();
                 nameField = field;
             }
@@ -262,52 +248,10 @@ public final class TwitchChatOverlay {
     }
 
     /** The message as plain text: text, mentions, links and emote codes, in order. */
-    static String text(List tokens) throws ReflectiveOperationException {
-        StringBuilder out = new StringBuilder();
-        for (Object token : tokens) {
-            if (token == null) continue;
-            Field field = TEXT_FIELDS.get(token.getClass());
-            if (field == null) {
-                field = labelled(token, "text=", null);
-                if (field == null) field = labelled(token, "url=", null);
-                TEXT_FIELDS.put(token.getClass(), field == null ? NO_FIELD : field);
-            }
-            if (field == NO_FIELD) continue;
-            Object text = field.get(token);
-            if (text instanceof String) out.append((String) text);
-            if (out.length() > MAX_TEXT) break;
-        }
-        String text = out.toString().replace('\n', ' ').trim();
+    static String text(List<?> tokens) throws ReflectiveOperationException {
+        String text = TwitchChatKeywords.text(tokens).replace('\n', ' ').trim();
         return text.codePointCount(0, text.length()) > MAX_TEXT
                 ? text.substring(0, text.offsetByCodePoints(0, MAX_TEXT)) + "…" : text;
-    }
-
-    /**
-     * The first String field of {@code model} whose value its toString prints after {@code label}. When
-     * {@code ambiguous} is given, its first element is set if another field prints the same way, so which
-     * field the label names can't be told from this object.
-     */
-    private static Field labelled(Object model, String label, boolean[] ambiguous) throws ReflectiveOperationException {
-        String described = model.toString();
-        Field found = null;
-        for (Class<?> type = model.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
-            for (Field field : type.getDeclaredFields()) {
-                if (field.getType() != String.class || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
-                field.setAccessible(true);
-                Object value = field.get(model);
-                if (!(value instanceof String)) continue;
-                String after = label + value;
-                int at = described.indexOf(after);
-                if (at < 0) continue;
-                int end = at + after.length();
-                if (end == described.length() || described.charAt(end) == ',' || described.charAt(end) == ')') {
-                    if (found == null) found = field;
-                    else if (ambiguous != null) ambiguous[0] = true;
-                    if (ambiguous == null) return found;
-                }
-            }
-        }
-        return found;
     }
 
     // ---------------------------------------------------------------------------------------------

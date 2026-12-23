@@ -585,12 +585,14 @@ function Get-AppliedRecordVerifierFiles {
         The files under scripts/ whose content decides whether a fixture apply passes.
     .DESCRIPTION
         The scripts that patch and check (verify-all-patches.ps1 and everything it dot-sources or
-        runs), the Java checks they start, DexDiff.java among them, and the contract and allowlist
+        runs), the Java checks they start, DexDiff.java and its package among them, and the contract and allowlist
         files those read. An applied record's key hashes every one, so an edit to any of them
         makes a kept result useless and the next run patches again. Keep this list in step with
         what verify-all-patches.ps1 and verify-injected-registers.ps1 actually load.
     #>
-    return @(
+    $dexDiff = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'dexdiff') -Filter '*.java' -File |
+        Sort-Object Name | ForEach-Object { "dexdiff/$($_.Name)" })
+    return $dexDiff + @(
         'verify-all-patches.ps1', 'verify-injected-registers.ps1', 'injected-register-contracts.ps1',
         'injected-register-device.ps1', 'device-lease.ps1', 'release-receipt.ps1', 'patch-report.ps1',
         'patch-target.ps1', 'common.ps1', 'Resolve-Java.ps1',

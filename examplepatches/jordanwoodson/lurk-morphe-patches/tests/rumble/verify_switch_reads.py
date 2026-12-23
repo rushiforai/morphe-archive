@@ -4,7 +4,8 @@
 A switch whose key no code loads does nothing: a key typed differently in the patch and the extension, or
 a hook that never made it into the dex. For each setting in the APK's registry this lists the classes that
 load its key with const-string, app code (the patches' inline Settings.isEnabled calls, such as Disable
-autoplay's DataStore defaults) or the extension, and fails for a key nobody loads.
+autoplay's DataStore defaults) or the extension, and fails for a key nobody loads. The extension's classes for
+the other apps don't count: they are in every APK, and share many keys with Rumble's.
 
 Usage: python3 -I tests/rumble/verify_switch_reads.py <patched.apk>
 Needs dexdump from the Android build-tools (ANDROID_HOME). bin/test-rumble runs it.
@@ -19,6 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 EXTENSION = 'Lio/github/jordanwoodson/extension/'
+OTHER_APPS = (EXTENSION + 'shared/kick/', EXTENSION + 'shared/twitch/')
 
 
 def load(name):
@@ -55,7 +57,7 @@ def main():
                     current = m.group(1)
                     continue
                 m = re.search(r'const-string(?:/jumbo)? v\d+, "([^"]*)"', line)
-                if m and current and m.group(1) in loaders:
+                if m and current and m.group(1) in loaders and not current.startswith(OTHER_APPS):
                     loaders[m.group(1)].add(current)
     missing = []
     for key in keys:

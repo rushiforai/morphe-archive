@@ -2,8 +2,9 @@
 """Independently verify an emitted Twitch Hermes bundle and its runtime edit manifest.
 
 Usage (with hermes-dec installed in this Python environment):
-    python tests/twitch/test_hermes.py stock.bundle patched.apk
-    python tests/twitch/test_hermes.py stock.bundle patched.bundle manifest.json
+    python tests/twitch/test_privacy_hermes.py stock.bundle patched.apk
+    python tests/twitch/test_privacy_hermes.py stock.bundle patched.bundle manifest.json
+bin/test-twitch-structure runs it.
 
 This reads artifacts only. It validates bytecode structure and reversible toggles;
 it does not execute React Native or replace device playback tests.
@@ -15,7 +16,10 @@ import json
 from pathlib import Path
 import re
 import struct
+import sys
 from zipfile import is_zipfile, ZipFile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from hermes_dec.parsers.hbc_bytecode_parser import parse_hbc_bytecode
 from hermes_dec.parsers.hbc_file_parser import HBCReader
@@ -44,9 +48,16 @@ def decoded(reader, header, data):
     return instructions
 
 
+def written(edit, value):
+    """The bytes the loader writes for a setting value: "true"/"false" for a switch, the number for a choice."""
+    if "values" in edit:
+        return bytes.fromhex(edit["values"].get(value, edit["original"]))
+    return bytes.fromhex(edit["replacement"] if value == "true" else edit["original"])
+
+
 def verify(stock, embedded, manifest):
     assert sha256(stock).hexdigest() == STOCK_SHA256, "Unexpected stock asset"
-    assert manifest["format"] == 1 and manifest["version"] == 99, "Unexpected manifest format"
+    assert manifest["format"] == 2 and manifest["version"] == 99, "Unexpected manifest format"
     assert manifest["sourceSha256"] == STOCK_SHA256, "Manifest source differs"
     assert sha256(embedded).hexdigest() == manifest["embeddedSha256"], "Embedded hash differs"
     append = manifest.get("append")
@@ -62,17 +73,20 @@ def verify(stock, embedded, manifest):
     previous_end = 0
     for edit in edits:
         assert re.fullmatch(r"[a-z][a-z0-9_]*", edit["key"]), "Invalid setting key"
-        for field in ("original", "replacement"):
-            assert re.fullmatch(r"(?:[0-9a-f]{2})+", edit[field]), "Invalid lowercase byte encoding"
-        original, replacement = bytes.fromhex(edit["original"]), bytes.fromhex(edit["replacement"])
+        candidates = [edit["original"]] + (list(edit["values"].values()) if "values" in edit else [edit["replacement"]])
+        assert all(re.fullmatch(r"(?:[0-9a-f]{2})+", text) for text in candidates), "Invalid lowercase byte encoding"
+        original = bytes.fromhex(edit["original"])
         offset = edit["offset"]
-        assert len(original) == len(replacement), "Relocating edit"
+        assert len({len(text) for text in candidates}) == 1, "Relocating edit"
         assert previous_end <= offset and offset + len(original) <= len(stock) - 20, "Overlapping or unbounded edits"
         previous_end = offset + len(original)
         assert stock[offset:previous_end] == original, "Original bytes differ"
-        assert type(edit["default"]) is bool, "Default is not a boolean"
-        if edit["default"]:
-            expected[offset:previous_end] = replacement
+        if "values" in edit:
+            assert all(re.fullmatch(r"-?[0-9]+", value) for value in [*edit["values"], edit["default"]]), "Choice is not a number"
+            expected[offset:previous_end] = written(edit, edit["default"])
+        else:
+            assert type(edit["default"]) is bool, "Default is not a boolean"
+            expected[offset:previous_end] = written(edit, "true" if edit["default"] else "false")
     if append:
         expected = expected[:-20] + bytes.fromhex(append["tail"]) + bytes(20)
         expected[append["headerOffset"]:append["headerOffset"]+12] = bytes.fromhex(append["replacementHeader"])
@@ -93,12 +107,16 @@ def verify(stock, embedded, manifest):
     keys = sorted({edit["key"] for edit in edits})
     if append and append["key"] not in keys:
         keys.append(append["key"])
-    # All off, all on, and each toggle alone must remain valid independently.
-    states = [set(), set(keys)] + [{key} for key in keys]
+    # All off, all on (with each value of the choices), and each setting alone must remain valid independently.
+    choices = {edit["key"]: sorted(edit["values"]) for edit in edits if "values" in edit}
+    values = {key: choices.get(key, ["true"]) for key in keys}
+    states = [{}] + [{key: values[key][min(turn, len(values[key]) - 1)] for key in keys}
+                     for turn in range(max(map(len, values.values())))]
+    states += [{key: value} for key in keys for value in values[key]]
     for enabled in states:
         selected = bytearray(embedded)
         for edit in edits:
-            value = bytes.fromhex(edit["replacement"] if edit["key"] in enabled else edit["original"])
+            value = written(edit, enabled.get(edit["key"]))
             selected[edit["offset"]:edit["offset"] + len(value)] = value
         if append and append["key"] not in enabled:
             selected = selected[:append["originalLength"]]

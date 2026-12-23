@@ -71,8 +71,16 @@ jobs:
             *)       echo 'flavors=["release","debug"]' >> "$GITHUB_OUTPUT" ;;
           esac
 
+  architecture:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Architecture guard
+        shell: pwsh
+        run: ./scripts/architecture-check.ps1
+
   build:
-    needs: prepare
+    needs: [prepare, architecture]
     strategy:
       fail-fast: false
       # Serialize flavors: parallel cold-cache runners burst-download the same plugin

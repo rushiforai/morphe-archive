@@ -6,6 +6,8 @@ package app.morphe.extension.facebook.navigation;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
@@ -238,6 +240,33 @@ public final class TabBarScrollAway {
         return main != null && front != null && front != main && !front.isFinishing() && !front.isDestroyed();
     }
 
+    /** The screen the Reels list being made on this thread belongs to, from its start to its row's height. */
+    private static final ThreadLocal<WeakReference<Activity>> listScreen = new ThreadLocal<>();
+
+    /**
+     * The hook at the start of the Reels list's maker, with the context it makes the list for. Facebook
+     * makes the Reels tab's list again while another screen covers the main one, as it does a while
+     * after a Page's link opens, and the screen in front alone made that list's rows look like the
+     * other screen's (#575, #715). Never throws.
+     */
+    public static void reelListFor(@Nullable Context context) {
+        try {
+            Context at = context;
+            while (at instanceof ContextWrapper && !(at instanceof Activity)) at = ((ContextWrapper) at).getBaseContext();
+            if (at instanceof Activity) listScreen.set(new WeakReference<>((Activity) at));
+            else listScreen.remove();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
+        }
+    }
+
+    /** Whether the Reels list being made on this thread is known to be the main screen's own. */
+    private static boolean madeForMainScreen() {
+        WeakReference<Activity> made = listScreen.get();
+        Activity screen = made == null ? null : made.get();
+        return screen != null && screen == mainScreen.get();
+    }
+
     /**
      * The hook at the start of Facebook's deactivate of scroll-away: the main screen is leaving the
      * bars' surface and is about to hide them. Never throws.
@@ -334,7 +363,8 @@ public final class TabBarScrollAway {
      * under the bars once it shows, with the tabs at the top, the padding Facebook handed the list
      * for the tab bar ({@link #tabPadding}), or on the Reels tab, the padding {@link #pagesTop}
      * dropped. Anywhere else, in a picture in picture window, for a screen over the main one such as
-     * a saved video opened from the Reels tab's library ({@link #behindAnotherScreen}), paused,
+     * a saved video opened from the Reels tab's library ({@link #behindAnotherScreen}, unless the
+     * list is known to be the main screen's own, {@link #reelListFor}), paused,
      * before the settings are ready or on a failure, it's Facebook's own height, but for a screen
      * over the main one whose list runs down to three-button navigation ({@link #aboveButtons}).
      *
@@ -367,6 +397,8 @@ public final class TabBarScrollAway {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
             return height;
+        } finally {
+            listScreen.remove();
         }
     }
 
@@ -387,7 +419,7 @@ public final class TabBarScrollAway {
                     + " in a picture in picture window, left as Facebook made it");
             return height;
         }
-        if (behindAnotherScreen()) {
+        if (behindAnotherScreen() && !madeForMainScreen()) {
             int fit = aboveButtons(height);
             if (fit > height) {
                 Logger.printDebug(() -> "Top bars: a Reels row of " + height
@@ -937,6 +969,8 @@ public final class TabBarScrollAway {
      * above it, and a row that filled it put the name, sound line and caption on the gesture bar, so
      * the list counts only down to the bar's top there ({@link #pastNavigationBar}; S22: 2241 from
      * 75 in a 2316 window, 2199 as on 588).
+     * A list whose page still stops at the tab bar, or waits for its layout under it, gets the room
+     * that's coming as well ({@link #roomUnderTabBar}).
      * Facebook makes rows off the main thread too and reads the list there itself, so a search that
      * meets the view tree mid-change answers 0 for that row.
      */
@@ -951,7 +985,27 @@ public final class TabBarScrollAway {
         int height = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
         if (height <= 0) return 0;
         if (tabsOnTop() && !Settings.BOTTOM_TAB_BAR.get()) return Math.max(0, height - pastNavigationBar(list));
-        return height + ReelsStatusBar.roomAbove(list);
+        return height + ReelsStatusBar.roomAbove(list) + roomUnderTabBar(list);
+    }
+
+    /**
+     * How much taller [list] gets once See-through bars or Rounded tab bar have its page under a tab
+     * bar along the bottom, or 0 once it's laid out there and wherever pages stop at the bar. They
+     * stretch a page as it first draws, and Facebook makes the Reels tab's first rows around that
+     * same frame, off the main thread. Read before the stretch was laid out, the list was as tall as
+     * Facebook's own row (S22, 589: 2041 two milliseconds after the 200 px went), so the 2241 kept
+     * for it was dropped and those rows stayed 200 px short of their list: the next reel showed
+     * under the bar, and the last one loaded sat 200 px low, with the reel before it above.
+     */
+    private static int roomUnderTabBar(View list) {
+        if (!TranslucentBars.stretchesPages() || ReelsTabBarHidden.on()) return 0;
+        View bar = tabBar.get();
+        if (bar == null || !bar.isAttachedToWindow() || bar.getHeight() <= 0 || !GroupTabBar.atBottom(bar)) return 0;
+        try {
+            return TranslucentBars.roomToCome(list, TranslucentBars.laidOutTop(bar));
+        } catch (RuntimeException midChange) {
+            return 0;
+        }
     }
 
     /** The Reels list's window insets for tests, or null to read its window's. */

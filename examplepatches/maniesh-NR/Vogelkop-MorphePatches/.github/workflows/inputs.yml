@@ -1,0 +1,39 @@
+name: Verify Android dependency availability
+on:
+  push:
+    branches: [fix/android16-and-downloads]
+    paths: [.github/workflows/inputs.yml]
+permissions:
+  contents: read
+jobs:
+  inputs:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set -eu
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* |sort -V |tail -1)
+          probe(){
+            local f="$1" url="$2"
+            mkdir -p "$f"
+            if curl -fsSL --proto '=https' --max-time 80 "$url" -o "$f/input"; then
+              file "$f/input"
+              if unzip -Z1 "$f/input" 2>/dev/null |grep -q '^AndroidManifest.xml$'; then
+                cp "$f/input" "$f/base.apk"
+              else
+                unzip -joq "$f/input" '*.apk' -d "$f" || true
+              fi
+              for p in "$f"/*.apk; do
+                [ -f "$p" ] || continue
+                "$bt/apksigner" verify --print-certs "$p" 2>/dev/null |grep 'certificate SHA-256 digest:'|head -1
+                "$bt/aapt" dump badging "$p" 2>/dev/null |head -1
+                break
+              done
+              sha256sum "$f/input"
+            else echo "Failed $f"; fi
+          }
+          for pkg in com.dv.adm idm.internet.download.manager;do
+            for typ in APK XAPK; do probe "$pkg-$typ" "https://d.apkpure.com/b/$typ/$pkg?version=latest" & done
+          done
+          probe opera105 "https://get.opera.com/ftp/pub/opera/android/10500/Opera_105_1_5290_92006_Generic_Opera_arm8_LZMA.apk" &
+          probe latest "https://download.opera.com/download/get/?arch=arm8&download_url=&nothanks=yes&partner=www&product=Android" &
+          wait

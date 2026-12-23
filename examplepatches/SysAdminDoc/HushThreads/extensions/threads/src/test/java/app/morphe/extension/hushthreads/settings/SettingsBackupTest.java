@@ -71,10 +71,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
+import app.morphe.extension.hushthreads.ads.RepostSettings;
 import app.morphe.extension.hushthreads.comments.CommentSettings;
 import app.morphe.extension.hushthreads.comments.LoadedReplies;
 import app.morphe.extension.hushthreads.download.DownloadQuality;
 import app.morphe.extension.hushthreads.download.SaveSettings;
+import app.morphe.extension.hushthreads.misc.ShareDomain;
 import app.morphe.extension.hushthreads.misc.SimRegions;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -190,21 +192,25 @@ public class SettingsBackupTest {
         assertEquals("a setting in Settings isn't a switch, and a settings file has no format for it",
                 Collections.emptyList(), notSwitches);
         assertEquals(Arrays.asList(Settings.HIDE_ADS, Settings.HIDE_SUGGESTED_USERS, Settings.HIDE_SEARCH_SUGGESTIONS,
-                Settings.HIDE_SUGGESTED_THREADS, Settings.HIDE_INTEREST_PROMPTS, Settings.HIDE_LIVE_CHATS, Settings.BLOCK_RETURN_REFRESH,
+                Settings.HIDE_SUGGESTED_THREADS, Settings.HIDE_INTEREST_PROMPTS, Settings.HIDE_LIVE_CHATS, Settings.HIDE_REPOSTS, Settings.HIDE_AI_LABELED_POSTS, Settings.HIDE_META_AI, Settings.HIDE_TRENDS,
+                Settings.HIDE_ACTIVITY_SUGGESTIONS,
+                Settings.BLOCK_RETURN_REFRESH,
                 Settings.RETURN_REFRESH_NO_LIMIT, Settings.DISABLE_VIDEO_AUTOPLAY, Settings.DISABLE_VIDEO_LOOPING,
                 Settings.MAX_IMAGE_QUALITY, Settings.DISABLE_SWIPE_TO_SEARCH,
                 Settings.SANITIZE_SHARING_LINKS, Settings.OPEN_LINKS_EXTERNALLY,
                 Settings.DISABLE_ANALYTICS, Settings.DISABLE_SCREENSHOT_DETECTION, Settings.STRIP_PHOTO_METADATA,
-                Settings.SPOOF_SIM_REGION, Settings.DONT_SAVE_RECENT_SEARCHES,
+                Settings.SPOOF_SIM_REGION, Settings.DONT_SAVE_RECENT_SEARCHES, Settings.HIDE_TYPING, Settings.HIDE_SEEN,
                 Settings.PURE_BLACK, Settings.HEADER_LOGO, Settings.CUSTOM_FONT,
-                Settings.HIDE_INSTAGRAM_BUTTON, Settings.HIDE_CREATE_GROUP_BUTTON, Settings.HIDE_ACTIVITY_BADGE,
+                Settings.HIDE_INSTAGRAM_BUTTON, Settings.HIDE_CREATE_GROUP_BUTTON, Settings.HIDE_SHARE_SUGGESTIONS,
+                Settings.HIDE_ACTIVITY_BADGE,
                 Settings.HIDE_NOTIFICATION_PROMPTS, Settings.FLOATING_TAB_BAR, Settings.HIDE_GHOST_POST_BUBBLES,
                 Settings.FULL_SIZE_PROFILE_PICTURES,
                 Settings.EXACT_POST_TIMES, Settings.EXACT_POST_TIMES_KEEP_SHORT,
                 Settings.HIDE_LIKE_BUTTON, Settings.HIDE_REPLY_BUTTON, Settings.HIDE_REPOST_BUTTON,
                 Settings.HIDE_SHARE_BUTTON, Settings.HIDE_SAVE_BUTTON, Settings.HOLD_TO_REPOST,
-                Settings.FILTER_COMMENTS, Settings.HIDE_COMMENT_LINKS, Settings.SAVE_MEDIA, Settings.DOWNLOAD_COMPATIBLE,
-                Settings.SAVE_POST_AUTHOR, Settings.SAVE_POST_TEXT, Settings.SAVE_POST_REPLIES,
+                Settings.FILTER_COMMENTS, Settings.HIDE_COMMENT_LINKS, Settings.FILTER_FEED_POSTS, Settings.SAVE_MEDIA,
+                Settings.DOWNLOAD_COMPATIBLE, Settings.SAVE_POST_AUTHOR, Settings.SAVE_POST_TEXT,
+                Settings.SAVE_POST_LIKES, Settings.SAVE_POST_REPLIES,
                 Settings.COPY_TEXT),
                 SettingsBackup.ALLOWLIST);
     }
@@ -258,8 +264,9 @@ public class SettingsBackupTest {
             if (SettingsBackup.ALLOWLIST.contains(setting) || SettingsBackup.VALUE_ALLOWLIST.contains(setting)) continue;
             assertFalse(setting.key + " is in the file", text.contains(setting.key));
         }
+        // The log filter as the file would write it, quoted, since a switch's key can hold the word.
         for (String leak : new String[]{"sentinel", "sessionid", "ds_user_id", "100012345678901", "secret-session",
-                app.getPackageName(), FamilyNames.HIDE_ADS, "feed"}) {
+                app.getPackageName(), FamilyNames.HIDE_ADS, "\"feed\""}) {
             assertFalse("the file carries " + leak + ":\n" + text, text.contains(leak));
         }
     }
@@ -1739,48 +1746,54 @@ public class SettingsBackupTest {
     @Test
     public void schema2RoundTripsAllNonBooleanUserPreferencesAndSupportsSchema1() throws Exception {
         CommentSettings.FILTER_COMMENT_PATTERNS.save("shopee.vn\nspamword");
+        RepostSettings.ACCOUNTS.save("alice\n@bob");
         SaveSettings.DOWNLOAD_QUALITY.save(DownloadQuality.P720);
         SaveSettings.SAVE_FOLDER.save("Clips");
         SaveSettings.FILENAME_TEMPLATE.save("{owner}_{video_id}");
         SaveSettings.REPLY_LIMIT.save(42);
         SaveSettings.REPLY_DEPTH.save(3);
         SimRegions.REGION.save("jp");
+        ShareDomain.DOMAIN.save("example.com");
 
         String exported = SettingsBackup.create();
         JSONObject json = new JSONObject(exported);
         assertEquals(2, json.getInt("schema"));
         JSONObject vals = json.getJSONObject("settings");
         assertEquals("shopee.vn\nspamword", vals.getString(CommentSettings.FILTER_COMMENT_PATTERNS.key));
+        assertEquals("alice\n@bob", vals.getString(RepostSettings.ACCOUNTS.key));
         assertEquals("720p", vals.getString(SaveSettings.DOWNLOAD_QUALITY.key));
         assertEquals("Clips", vals.getString(SaveSettings.SAVE_FOLDER.key));
         assertEquals("{owner}_{video_id}", vals.getString(SaveSettings.FILENAME_TEMPLATE.key));
         assertEquals(42, vals.getInt(SaveSettings.REPLY_LIMIT.key));
         assertEquals(3, vals.getInt(SaveSettings.REPLY_DEPTH.key));
         assertEquals("jp", vals.getString(SimRegions.REGION.key));
+        assertEquals("example.com", vals.getString(ShareDomain.DOMAIN.key));
 
         for (Setting<?> setting : SettingsBackup.VALUE_ALLOWLIST) setting.resetToDefault();
         SettingsBackup.Snapshot snapshot = SettingsBackup.parse(exported);
         assertEquals(0, snapshot.unknown);
-        assertEquals(7, snapshot.changes().size());
+        assertEquals(9, snapshot.changes().size());
         // Survives bundle round-trip with tamper filtering.
         Bundle state = snapshot.toBundle();
         state.getBundle("preferences").putString(SimRegions.REGION.key, "xx");
         SettingsBackup.Snapshot filtered = SettingsBackup.Snapshot.fromBundle(state);
         assertNotNull(filtered);
         assertFalse(filtered.values.containsKey(SimRegions.REGION));
-        assertEquals(6, filtered.changes().size());
+        assertEquals(8, filtered.changes().size());
         SettingsBackup.Snapshot restored = SettingsBackup.Snapshot.fromBundle(snapshot.toBundle());
         assertNotNull(restored);
         assertEquals(snapshot.values, restored.values);
 
-        assertEquals(7, SettingsBackup.apply(restored));
+        assertEquals(9, SettingsBackup.apply(restored));
         assertEquals("shopee.vn\nspamword", CommentSettings.FILTER_COMMENT_PATTERNS.savedValue());
+        assertEquals("alice\n@bob", RepostSettings.ACCOUNTS.savedValue());
         assertEquals(DownloadQuality.P720, SaveSettings.DOWNLOAD_QUALITY.savedValue());
         assertEquals("Clips", SaveSettings.SAVE_FOLDER.savedValue());
         assertEquals("{owner}_{video_id}", SaveSettings.FILENAME_TEMPLATE.savedValue());
         assertEquals(Integer.valueOf(42), SaveSettings.REPLY_LIMIT.savedValue());
         assertEquals(Integer.valueOf(3), SaveSettings.REPLY_DEPTH.savedValue());
         assertEquals("jp", SimRegions.REGION.savedValue());
+        assertEquals("example.com", ShareDomain.DOMAIN.savedValue());
         assertEquals(exported, SettingsBackup.create());
 
         // Schema 1 files continue to import switches cleanly while counting non-boolean keys as unknown.
@@ -1806,6 +1819,9 @@ public class SettingsBackupTest {
                 {CommentSettings.FILTER_COMMENT_PATTERNS.key, repeat('a', SettingsBackup.MAX_PATTERNS_BYTES + 1)},
                 // Multi-byte UTF-8: 5,462 3-byte Vietnamese chars = 16,386 bytes > 16 KB cap.
                 {CommentSettings.FILTER_COMMENT_PATTERNS.key, repeat('\u1EC7', (SettingsBackup.MAX_PATTERNS_BYTES / 3) + 1)},
+                {RepostSettings.ACCOUNTS.key, 123},
+                {RepostSettings.ACCOUNTS.key, "alice" + (char) 0 + "bob"},
+                {RepostSettings.ACCOUNTS.key, repeat('a', SettingsBackup.MAX_PATTERNS_BYTES + 1)},
                 {SaveSettings.DOWNLOAD_QUALITY.key, "BEST"},
                 {SaveSettings.DOWNLOAD_QUALITY.key, "4k"},
                 {SaveSettings.DOWNLOAD_QUALITY.key, 720},
@@ -1828,6 +1844,10 @@ public class SettingsBackupTest {
                 {SimRegions.REGION.key, "xx"},
                 {SimRegions.REGION.key, ""},
                 {SimRegions.REGION.key, 1},
+                {ShareDomain.DOMAIN.key, 1},
+                {ShareDomain.DOMAIN.key, "https://example.com/"},
+                {ShareDomain.DOMAIN.key, "Example.com"},
+                {ShareDomain.DOMAIN.key, "example"},
         };
         for (Object[] test : badValues) {
             JSONObject file = new JSONObject(base);
@@ -1858,23 +1878,27 @@ public class SettingsBackupTest {
         // Start from non-default values so post-landing rollback writes real entries back.
         Settings.HIDE_ADS.save(false);
         CommentSettings.FILTER_COMMENT_PATTERNS.save("old.example");
+        RepostSettings.ACCOUNTS.save("alice");
         SaveSettings.DOWNLOAD_QUALITY.save(DownloadQuality.P720);
         SaveSettings.SAVE_FOLDER.save("OldFolder");
         SaveSettings.FILENAME_TEMPLATE.save("{owner}_{date}");
         SaveSettings.REPLY_LIMIT.save(60);
         SaveSettings.REPLY_DEPTH.save(2);
         SimRegions.REGION.save("jp");
+        ShareDomain.DOMAIN.save("old.example");
 
         JSONObject file = new JSONObject(SettingsBackup.create());
         file.getJSONObject("settings")
                 .put(Settings.HIDE_ADS.key, true)
                 .put(CommentSettings.FILTER_COMMENT_PATTERNS.key, "new.example")
+                .put(RepostSettings.ACCOUNTS.key, "bob")
                 .put(SaveSettings.DOWNLOAD_QUALITY.key, "480p")
                 .put(SaveSettings.SAVE_FOLDER.key, "NewFolder")
                 .put(SaveSettings.FILENAME_TEMPLATE.key, "{video_id}_{date}")
                 .put(SaveSettings.REPLY_LIMIT.key, 25)
                 .put(SaveSettings.REPLY_DEPTH.key, 4)
-                .put(SimRegions.REGION.key, "de");
+                .put(SimRegions.REGION.key, "de")
+                .put(ShareDomain.DOMAIN.key, "new.example");
         Map<String, ?> before = store();
 
         SettingsBackup.ApplyFailed failure = failedApply(file.toString(),
@@ -1883,20 +1907,24 @@ public class SettingsBackupTest {
         assertEquals(before, store());
         assertFalse(Settings.HIDE_ADS.savedValue());
         assertEquals("old.example", CommentSettings.FILTER_COMMENT_PATTERNS.savedValue());
+        assertEquals("alice", RepostSettings.ACCOUNTS.savedValue());
         assertEquals(DownloadQuality.P720, SaveSettings.DOWNLOAD_QUALITY.savedValue());
         assertEquals("OldFolder", SaveSettings.SAVE_FOLDER.savedValue());
         assertEquals("{owner}_{date}", SaveSettings.FILENAME_TEMPLATE.savedValue());
         assertEquals(Integer.valueOf(60), SaveSettings.REPLY_LIMIT.savedValue());
         assertEquals(Integer.valueOf(2), SaveSettings.REPLY_DEPTH.savedValue());
         assertEquals("jp", SimRegions.REGION.savedValue());
+        assertEquals("old.example", ShareDomain.DOMAIN.savedValue());
 
         // When rollback itself fails after landing, ApplyFailed reports rolledBack=false and syncs live state.
         SettingsBackup.ApplyFailed lost = failedApply(file.toString(),
                 FailingStore.Fault.COMMIT_FALSE, FailingStore.Fault.LOST);
         assertFalse(lost.rolledBack);
         assertEquals("new.example", CommentSettings.FILTER_COMMENT_PATTERNS.savedValue());
+        assertEquals("bob", RepostSettings.ACCOUNTS.savedValue());
         assertEquals(DownloadQuality.P480, SaveSettings.DOWNLOAD_QUALITY.savedValue());
         assertEquals("de", SimRegions.REGION.savedValue());
+        assertEquals("new.example", ShareDomain.DOMAIN.savedValue());
     }
 
     /** A file naming only these switches, as [setting, value] pairs. */

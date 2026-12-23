@@ -1,0 +1,40 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :patches:dependencies --write-locks
+antlr:antlr:2.7.7=runtimeClasspath,testRuntimeClasspath
+com.android.tools.build:apksig:9.1.1=runtimeClasspath,testRuntimeClasspath
+com.android.tools.build:apkzlib:9.1.1=runtimeClasspath,testRuntimeClasspath
+com.github.MorpheApp.smali:smali-dexlib2:a68ae1212f=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.github.MorpheApp.smali:smali-util:a68ae1212f=runtimeClasspath,testRuntimeClasspath
+com.github.MorpheApp.smali:smali:a68ae1212f=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.github.MorpheApp:ARSCLib:e016e76dcc=runtimeClasspath,testRuntimeClasspath
+com.google.code.findbugs:jsr305:3.0.2=runtimeClasspath,testRuntimeClasspath
+com.google.code.gson:gson:2.13.2=compileClasspath,testCompileClasspath
+com.google.code.gson:gson:2.15.0=runtimeClasspath,testRuntimeClasspath
+com.google.errorprone:error_prone_annotations:2.41.0=compileClasspath,testCompileClasspath
+com.google.errorprone:error_prone_annotations:2.50.0=runtimeClasspath,testRuntimeClasspath
+com.google.guava:failureaccess:1.0.3=runtimeClasspath,testRuntimeClasspath
+com.google.guava:guava:33.5.0-jre=runtimeClasspath,testRuntimeClasspath
+com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava=runtimeClasspath,testRuntimeClasspath
+com.google.j2objc:j2objc-annotations:3.1=runtimeClasspath,testRuntimeClasspath
+io.github.morpheapp:morphe-patcher:2.9.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.github.morpheapp:morphe-patches-library:2.5.0-dev.2=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+junit:junit:4.13.2=testCompileClasspath,testRuntimeClasspath
+org.antlr:ST4:4.0.8=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+org.antlr:antlr-runtime:3.5.2=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+org.antlr:antlr:3.5.2=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+org.antlr:stringtemplate:3.2.1=runtimeClasspath,testRuntimeClasspath
+org.bouncycastle:bcpkix-jdk18on:1.79=runtimeClasspath,testRuntimeClasspath
+org.bouncycastle:bcprov-jdk18on:1.79=runtimeClasspath,testRuntimeClasspath
+org.bouncycastle:bcutil-jdk18on:1.79=runtimeClasspath,testRuntimeClasspath
+org.hamcrest:hamcrest-core:1.3=testCompileClasspath,testRuntimeClasspath
+org.jcommander:jcommander:1.85=runtimeClasspath,testRuntimeClasspath
+org.jetbrains.kotlin:kotlin-stdlib:2.4.21=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.10.2=runtimeClasspath,testRuntimeClasspath
+org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2=runtimeClasspath,testRuntimeClasspath
+org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2=runtimeClasspath,testRuntimeClasspath
+org.jetbrains:annotations:13.0=compileClasspath,testCompileClasspath
+org.jetbrains:annotations:23.0.0=runtimeClasspath,testRuntimeClasspath
+org.jspecify:jspecify:1.0.0=runtimeClasspath,testRuntimeClasspath
+empty=

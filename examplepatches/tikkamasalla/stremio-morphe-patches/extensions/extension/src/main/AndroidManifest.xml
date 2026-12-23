@@ -1,1 +1,7 @@
-<manifest/>
+<manifest xmlns:tools="http://schemas.android.com/tools">
+    <!-- ORT declares minSdk 24; its Android path (verified in the 1.22.0 javap: init/load
+         branch on isAndroid straight to System.loadLibrary, never touching java.nio.file,
+         Optional, or the resource extractor) uses no 24+ framework API, so keep the
+         extension floor at 23 and force the merge. -->
+    <uses-sdk tools:overrideLibrary="ai.onnxruntime" />
+</manifest>

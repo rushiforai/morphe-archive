@@ -19,12 +19,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.preference.Preference;
 import android.preference.TwoStatePreference;
-import android.text.Layout;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.style.DynamicDrawableSpan;
-import android.text.style.ImageSpan;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
@@ -35,7 +30,7 @@ import androidx.annotation.Nullable;
 import app.hushpinterest.extension.shared.L10n;
 
 /**
- * A switch's description, behind a small "?" at the end of its title so the page stays short. A tap
+ * A switch's description, behind a small "?" at the end of its line so the page stays short. A tap
  * on the ? opens the {@link HelpSheet} with the description and, for a switch or a choice that
  * changes how Pinterest looks, a picture of the change. A screen reader keeps the description under
  * the title, and the row offers "Show description" as an action too. A choice keeps its summary,
@@ -70,22 +65,28 @@ final class DescriptionInfo {
     }
 
     /**
-     * Puts the ? at the end of a bound [view]'s title, opening [row]'s sheet, and hides the
-     * description under it unless a screen reader is on or the row is greyed out, where the
-     * description says what to turn on first.
+     * Puts the ? at the end of a bound [view]'s title line, beside the switch, opening [row]'s
+     * sheet, and hides the description under it unless a screen reader is on or the row is greyed
+     * out, where the description says what to turn on first.
      */
     static void bind(View view, Preference row, ScreenColors colors) {
         TextView title = view.findViewById(android.R.id.title);
         if (title == null || TextUtils.isEmpty(row.getTitle())) return;
-        int size = Math.round(title.getTextSize());
+        // As tall as the title's letters, so it grows with the text size.
+        int size = Math.max(dp(title, 16), Math.round(title.getTextSize()));
         Mark mark = new Mark(colors, size);
         mark.setBounds(0, 0, size, size);
-        SpannableStringBuilder text = new SpannableStringBuilder(row.getTitle()).append("  ");
-        text.setSpan(new ImageSpan(mark, DynamicDrawableSpan.ALIGN_BASELINE), text.length() - 1, text.length(),
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        title.setText(text);
-        title.setContentDescription(row.getTitle());
-        int reach = Math.max(size, Math.round(48 * view.getResources().getDisplayMetrics().density));
+        title.setCompoundDrawablesRelative(null, null, mark, null);
+        title.setCompoundDrawablePadding(dp(title, 6));
+        TextView summary = view.findViewById(android.R.id.summary);
+        if (summary != null && row instanceof TwoStatePreference && row.isEnabled()
+                && !descriptionsShown(view.getContext())) {
+            summary.setVisibility(View.GONE);
+        }
+        // Alone on its row, the title takes the switch's height, and the ? with it.
+        boolean alone = (summary == null || summary.getVisibility() == View.GONE) && !PinterestSees.marked(row);
+        title.setMinHeight(alone ? dp(title, 48) : 0);
+        if (!title.isEnabled()) keepTappable(title);
         title.setOnTouchListener(new View.OnTouchListener() {
             private boolean down;
 
@@ -93,7 +94,7 @@ final class DescriptionInfo {
             public boolean onTouch(View touched, MotionEvent event) {
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
-                        down = onMark(title, event.getX(), event.getY(), size, reach);
+                        down = onMark(title, event.getX());
                         return down;
                     case MotionEvent.ACTION_UP:
                         if (down) open(touched.getContext(), row);
@@ -109,11 +110,16 @@ final class DescriptionInfo {
                 }
             }
         });
-        TextView summary = view.findViewById(android.R.id.summary);
-        if (summary != null && row instanceof TwoStatePreference && row.isEnabled()
-                && !descriptionsShown(view.getContext())) {
-            summary.setVisibility(View.GONE);
-        }
+    }
+
+    /**
+     * A disabled view never hears its touch listener, and a greyed-out row disables its title with
+     * it, so its ? opened nothing. The title alone takes touches again in the greyed color it has,
+     * and a touch off the ? still does nothing.
+     */
+    private static void keepTappable(TextView title) {
+        title.setTextColor(title.getCurrentTextColor());
+        title.setEnabled(true);
     }
 
     /** The label of the action a screen reader offers on the row. */
@@ -121,19 +127,17 @@ final class DescriptionInfo {
         return L10n.t("Show description");
     }
 
-    /** Whether a touch at [x], [y] on [title] lands within [reach] of the ? at its end. */
-    static boolean onMark(TextView title, float x, float y, int size, int reach) {
-        Layout layout = title.getLayout();
-        CharSequence text = title.getText();
-        if (layout == null || text.length() == 0) return false;
-        int last = text.length() - 1;
-        int line = layout.getLineForOffset(last);
-        float edge = layout.getPrimaryHorizontal(last) + title.getTotalPaddingLeft() - title.getScrollX();
-        float centre = layout.isRtlCharAt(last) ? edge - size / 2f : edge + size / 2f;
-        float top = layout.getLineTop(line) + title.getTotalPaddingTop() - title.getScrollY();
-        float bottom = layout.getLineBottom(line) + title.getTotalPaddingTop() - title.getScrollY();
-        float slack = Math.max(0, (reach - (bottom - top)) / 2f);
-        return Math.abs(x - centre) <= reach / 2f && y >= top - slack && y <= bottom + slack;
+    /** Whether [x] in [title] falls on the ? at its end, with a finger's width of give before it. */
+    static boolean onMark(TextView title, float x) {
+        Drawable mark = title.getCompoundDrawablesRelative()[2];
+        if (mark == null) return false;
+        int reach = mark.getBounds().width() + title.getCompoundDrawablePadding() + dp(title, 12);
+        return title.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? x <= title.getPaddingLeft() + reach
+                : x >= title.getWidth() - title.getPaddingRight() - reach;
+    }
+
+    private static int dp(View view, int value) {
+        return Math.round(value * view.getResources().getDisplayMetrics().density);
     }
 
     /** A "?" on a soft disc in the heading color. */

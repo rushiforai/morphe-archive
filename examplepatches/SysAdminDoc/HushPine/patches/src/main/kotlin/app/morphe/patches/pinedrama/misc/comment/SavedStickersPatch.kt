@@ -89,8 +89,9 @@ internal fun MutableMethod.raiseSavedStickersFirstRead() {
 val loadAllSavedStickersPatch = bytecodePatch(
     name = "Load all saved stickers",
     description = "Loads every sticker you saved when you open the sticker panel. PineDrama " +
-        "otherwise shows only the first 100 and never loads the rest. Works as soon as you patch " +
-        "it in, with no switch.",
+        "otherwise shows only the first 100 and never loads the rest. Needs a PineDrama from Google " +
+        "Play, since the APKMirror bundle comes without the sticker panel. " +
+        "Works as soon as you patch it in, with no switch.",
     default = true,
 ) {
     category("Comments")

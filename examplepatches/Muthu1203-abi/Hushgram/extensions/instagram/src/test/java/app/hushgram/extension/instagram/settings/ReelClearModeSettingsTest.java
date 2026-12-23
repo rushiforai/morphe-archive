@@ -198,16 +198,16 @@ public class ReelClearModeSettingsTest {
     }
     /**
      * Hide the exit button in clear mode (#744) sits right under Pinch for clear mode, starts off, needs
-     * no restart, waits for Pinch for clear mode, and is kept in a backup.
+     * no restart, works with or without Pinch for clear mode, and is kept in a backup.
      */
-    @Test public void hideTheExitButtonSitsUnderPinchAndNeedsIt() throws Exception {
+    @Test public void hideTheExitButtonSitsUnderPinchAndWorksWithoutIt() throws Exception {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
         Preference row = page.getPreferenceScreen().findPreference(Settings.HIDE_CLEAR_MODE_EXIT_BUTTON.key);
         assertNotNull(row);
         assertTrue(row instanceof SwitchPreference);
         assertEquals("Hide the exit button in clear mode", row.getTitle().toString());
-        assertEquals("Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. "
-                + "The button stays while Pinch to zoom is on.", row.getSummary().toString());
+        assertEquals("Takes away the round button a reel shows in clear mode. Leave clear mode from the reel's "
+                + "menu, or with a pinch when Pinch for clear mode is on.", row.getSummary().toString());
         PreferenceGroup reels = (PreferenceGroup) row.getParent();
         int pinch = -1;
         int hide = -1;
@@ -220,9 +220,8 @@ public class ReelClearModeSettingsTest {
         assertFalse(((SwitchPreference) row).isChecked());
         assertEquals(Boolean.FALSE, Settings.HIDE_CLEAR_MODE_EXIT_BUTTON.defaultValue);
         assertFalse("decided as the button draws, so no restart", Settings.HIDE_CLEAR_MODE_EXIT_BUTTON.rebootApp);
-        assertFalse("waits for Pinch for clear mode", Settings.HIDE_CLEAR_MODE_EXIT_BUTTON.isAvailable());
-        Settings.PINCH_CLEAR_MODE.save(true);
-        assertTrue(Settings.HIDE_CLEAR_MODE_EXIT_BUTTON.isAvailable());
+        assertFalse(Settings.PINCH_CLEAR_MODE.get());
+        assertTrue("doesn't wait for Pinch for clear mode", Settings.HIDE_CLEAR_MODE_EXIT_BUTTON.isAvailable());
         assertTrue(PatchFamily.REEL_DECLUTTER.switches.contains(Settings.HIDE_CLEAR_MODE_EXIT_BUTTON));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_CLEAR_MODE_EXIT_BUTTON.key));
     }

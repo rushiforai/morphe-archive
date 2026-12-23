@@ -45,7 +45,7 @@ val videoStatsPatch = bytecodePatch(
     description = "Shows bitrate, buffering, dropped frames, resolution and live delay over the video.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, playerControlsPatch)
 
     execute {
         // Media3's Player interface (which ExoPlayer extends), its implementation and that one's base class.

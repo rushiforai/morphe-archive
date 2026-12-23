@@ -92,6 +92,38 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
     private int mDragDropFolderIdx = -1;
     private Runnable mFolderHoverOpenRunnable = null;
     private int mDragCols = 4;
+    public static final String KEY_TILE_FILL_STYLE = "start_page_tile_fill_style";
+    public static int getTileFillStyle(Context ctx) {
+        if (ctx == null) return 1;
+        try {
+            int v = ctx.getSharedPreferences(SBrowserXPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+                    .getInt(KEY_TILE_FILL_STYLE, 1);
+            return (v == 0) ? 0 : 1;
+        } catch (Throwable ignored) {
+            return 1;
+        }
+    }
+    public static void setTileFillStyle(Context ctx, int style) {
+        if (ctx == null) return;
+        try {
+            ctx.getSharedPreferences(SBrowserXPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit().putInt(KEY_TILE_FILL_STYLE, style).apply();
+        } catch (Throwable ignored) {}
+    }
+    private static final class HybridTileEntry {
+        final boolean multiColor;
+        final int dominantColor;
+        final boolean lowContrast;
+        final Bitmap blurredBg;
+        HybridTileEntry(boolean multiColor, int dominantColor, boolean lowContrast, Bitmap blurredBg) {
+            this.multiColor = multiColor;
+            this.dominantColor = dominantColor;
+            this.lowContrast = lowContrast;
+            this.blurredBg = blurredBg;
+        }
+    }
+    private static final android.util.LruCache<String, HybridTileEntry> sHybridTileCache =
+            new android.util.LruCache<>(64);
     private boolean mDragTileFill = false;
     private boolean mDragHideLabels = false;
     private int mDragTileSize = 54;
@@ -704,7 +736,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
             applyVisualStyle(ctx, topOffset, glassOpacity, wxStyle, hideFabs);
         }
 
-        String stateSig = rawShortcuts + "|" + cols + "|" + tileFill + "|" + hideLabels + "|" + tileSize + "|" + glassOpacity;
+        String stateSig = rawShortcuts + "|" + cols + "|" + tileFill + "|" + hideLabels + "|" + tileSize + "|" + glassOpacity + "|" + getTileFillStyle(ctx) + "|" + isNightUi(ctx);
         if (force || !stateSig.equals(mLastRenderedStateSig)) {
             mLastRenderedStateSig = stateSig;
             try {
@@ -814,6 +846,224 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         return flags;
     }
 
+    private static boolean isMultiColorIcon(Bitmap bmp) {
+        if (bmp == null || bmp.isRecycled()) return false;
+        try {
+            Bitmap s = Bitmap.createScaledBitmap(bmp, 24, 24, true);
+            int sw = s.getWidth(), sh = s.getHeight();
+            int[] buckets = new int[6];
+            int satTotal = 0;
+            float[] hsv = new float[3];
+            for (int y = 0; y < sh; y++) {
+                for (int x = 0; x < sw; x++) {
+                    int px = s.getPixel(x, y);
+                    if (Color.alpha(px) < 180) continue;
+                    Color.colorToHSV(px, hsv);
+                    if (hsv[1] >= 0.42f && hsv[2] >= 0.28f) {
+                        int b = Math.min(5, Math.max(0, (int) (hsv[0] / 60f)));
+                        buckets[b]++;
+                        satTotal++;
+                    }
+                }
+            }
+            if (s != bmp) s.recycle();
+            if (satTotal < 16) return false;
+            int distinct = 0;
+            int minBucket = Math.max(4, Math.round(satTotal * 0.10f));
+            for (int c : buckets) {
+                if (c >= minBucket) distinct++;
+            }
+            return distinct >= 3;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static int extractSmartTileColor(Bitmap bmp) {
+        if (bmp == null || bmp.isRecycled()) return 0;
+        int w = bmp.getWidth();
+        int h = bmp.getHeight();
+        if (w <= 0 || h <= 0) return 0;
+        try {
+            // Downsample for fast pixel analysis
+            Bitmap s = Bitmap.createScaledBitmap(bmp, 24, 24, true);
+            int sw = s.getWidth();
+            int sh = s.getHeight();
+            long rSum = 0, gSum = 0, bSum = 0, cnt = 0;
+            // First try vibrant/opaque pixels across the icon
+            long vrSum = 0, vgSum = 0, vbSum = 0, vcnt = 0;
+            for (int y = 0; y < sh; y++) {
+                for (int x = 0; x < sw; x++) {
+                    int px = s.getPixel(x, y);
+                    int a = Color.alpha(px);
+                    if (a < 180) continue;
+                    int r = Color.red(px);
+                    int g = Color.green(px);
+                    int b = Color.blue(px);
+                    rSum += r; gSum += g; bSum += b; cnt++;
+                    int maxC = Math.max(r, Math.max(g, b));
+                    int minC = Math.min(r, Math.min(g, b));
+                    if (maxC - minC >= 36) {
+                        vrSum += r; vgSum += g; vbSum += b; vcnt++;
+                    }
+                }
+            }
+            if (s != bmp) s.recycle();
+            if (vcnt >= 8) {
+                return Color.rgb((int) (vrSum / vcnt), (int) (vgSum / vcnt), (int) (vbSum / vcnt));
+            }
+            if (cnt >= 16) {
+                int r = (int) (rSum / cnt);
+                int g = (int) (gSum / cnt);
+                int b = (int) (bSum / cnt);
+                // If nearly pure white/gray neutral, let theme surface handle it cleanly
+                int lum = (int) (0.299f * r + 0.587f * g + 0.114f * b);
+                if (lum > 225) return 0;
+                return Color.rgb(r, g, b);
+            }
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    private static int dimIfTooBright(int color) {
+        int r = Color.red(color);
+        int g = Color.green(color);
+        int b = Color.blue(color);
+        float lum = (0.299f * r + 0.587f * g + 0.114f * b) / 255f;
+        if (lum > 0.72f) {
+            return adjustRgbBrightness(color, 0.52f);
+        }
+        if (lum > 0.55f) {
+            return adjustRgbBrightness(color, 0.72f);
+        }
+        return color;
+    }
+
+    private static int adjustRgbBrightness(int color, float factor) {
+        int r = Math.max(0, Math.min(255, Math.round(Color.red(color) * factor)));
+        int g = Math.max(0, Math.min(255, Math.round(Color.green(color) * factor)));
+        int b = Math.max(0, Math.min(255, Math.round(Color.blue(color) * factor)));
+        return Color.rgb(r, g, b);
+    }
+
+    private static boolean hasLowContrastAgainst(Bitmap bmp, int bgColor) {
+        if (bmp == null || bmp.isRecycled()) return false;
+        try {
+            Bitmap s = Bitmap.createScaledBitmap(bmp, 20, 20, true);
+            int sw = s.getWidth(), sh = s.getHeight();
+            int bgR = Color.red(bgColor), bgG = Color.green(bgColor), bgB = Color.blue(bgColor);
+            int total = 0, close = 0;
+            for (int y = 0; y < sh; y++) {
+                for (int x = 0; x < sw; x++) {
+                    int px = s.getPixel(x, y);
+                    if (Color.alpha(px) < 160) continue;
+                    total++;
+                    int dr = Color.red(px) - bgR;
+                    int dg = Color.green(px) - bgG;
+                    int db = Color.blue(px) - bgB;
+                    if (dr * dr + dg * dg + db * db < 68 * 68) {
+                        close++;
+                    }
+                }
+            }
+            if (s != bmp) s.recycle();
+            return total >= 8 && ((float) close / total) > 0.60f;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private LayerDrawable buildAmbientBlurSquircleBg(Context ctx, Bitmap bmp, int boxSize, boolean night) {
+        int radius = Math.round(boxSize * 0.31f);
+        int fallbackTop = night ? 0xFF282E3A : 0xFFF4F5F8;
+        int fallbackBot = night ? 0xFF191D26 : 0xFFE8ECF2;
+        if (bmp == null || bmp.isRecycled()) {
+            return buildElevatedSquircleBg(boxSize, fallbackTop, fallbackBot,
+                    night ? Color.argb(46, 0xFF, 0xFF, 0xFF) : Color.argb(26, 0x00, 0x00, 0x00));
+        }
+        try {
+            // Render icon onto tiny square canvas filled with theme surface, then 2-pass box blur
+            int sz = 24;
+            Bitmap small = Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c = new android.graphics.Canvas(small);
+            c.drawColor(night ? 0xFF1D212B : 0xFFECEFF4);
+            android.graphics.Rect dst = new android.graphics.Rect(-2, -2, sz + 2, sz + 2);
+            android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+            c.drawBitmap(bmp, null, dst, p);
+
+            int[] pix = new int[sz * sz];
+            int[] tmp = new int[sz * sz];
+            small.getPixels(pix, 0, sz, 0, 0, sz, sz);
+            int rad = 3;
+            for (int pass = 0; pass < 2; pass++) {
+                // Horizontal pass
+                for (int y = 0; y < sz; y++) {
+                    for (int x = 0; x < sz; x++) {
+                        int rs = 0, gs = 0, bs = 0, cnt = 0;
+                        for (int k = -rad; k <= rad; k++) {
+                            int xx = Math.max(0, Math.min(sz - 1, x + k));
+                            int col = pix[y * sz + xx];
+                            rs += Color.red(col); gs += Color.green(col); bs += Color.blue(col); cnt++;
+                        }
+                        tmp[y * sz + x] = Color.rgb(rs / cnt, gs / cnt, bs / cnt);
+                    }
+                }
+                // Vertical pass
+                for (int y = 0; y < sz; y++) {
+                    for (int x = 0; x < sz; x++) {
+                        int rs = 0, gs = 0, bs = 0, cnt = 0;
+                        for (int k = -rad; k <= rad; k++) {
+                            int yy = Math.max(0, Math.min(sz - 1, y + k));
+                            int col = tmp[yy * sz + x];
+                            rs += Color.red(col); gs += Color.green(col); bs += Color.blue(col); cnt++;
+                        }
+                        pix[y * sz + x] = Color.rgb(rs / cnt, gs / cnt, bs / cnt);
+                    }
+                }
+            }
+            small.setPixels(pix, 0, sz, 0, 0, sz, sz);
+            Bitmap blurred = Bitmap.createScaledBitmap(small, Math.max(48, boxSize), Math.max(48, boxSize), true);
+            if (blurred != small) small.recycle();
+
+            // Clip blurred bitmap to squircle corners directly AND restore Classic convex sheen + rim
+            int outSz = Math.max(48, boxSize);
+            Bitmap rounded = Bitmap.createBitmap(outSz, outSz, Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas rc = new android.graphics.Canvas(rounded);
+            android.graphics.Paint rp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+            android.graphics.RectF rect = new android.graphics.RectF(0, 0, outSz, outSz);
+            rc.drawRoundRect(rect, radius, radius, rp);
+            rp.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN));
+            rc.drawBitmap(blurred, null, new android.graphics.Rect(0, 0, outSz, outSz), rp);
+            if (blurred != rounded) blurred.recycle();
+
+            GradientDrawable outlineBase = new GradientDrawable();
+            outlineBase.setColor(night ? 0xFF1A1E26 : 0xFFECEFF4);
+            outlineBase.setCornerRadius(radius);
+
+            android.graphics.drawable.BitmapDrawable bd = new android.graphics.drawable.BitmapDrawable(ctx.getResources(), rounded);
+            bd.setFilterBitmap(true);
+
+            GradientDrawable scrim = new GradientDrawable();
+            scrim.setColor(night ? Color.argb(88, 0x10, 0x12, 0x18) : Color.argb(0, 0xFF, 0xFF, 0xFF));
+            scrim.setCornerRadius(radius);
+
+            GradientDrawable sheen = new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{Color.argb(32, 0xFF, 0xFF, 0xFF), Color.argb(0, 0xFF, 0xFF, 0xFF), Color.argb(20, 0x00, 0x00, 0x00)});
+            sheen.setCornerRadius(radius);
+
+            GradientDrawable rim = new GradientDrawable();
+            rim.setColor(Color.TRANSPARENT);
+            rim.setCornerRadius(radius);
+            rim.setStroke(Math.max(1, dp(1)), night ? Color.argb(46, 0xFF, 0xFF, 0xFF) : Color.argb(30, 0x00, 0x00, 0x00));
+
+            return new LayerDrawable(new android.graphics.drawable.Drawable[]{outlineBase, bd, scrim, sheen, rim});
+        } catch (Throwable ignored) {
+            return buildElevatedSquircleBg(boxSize, fallbackTop, fallbackBot,
+                    night ? Color.argb(46, 0xFF, 0xFF, 0xFF) : Color.argb(26, 0x00, 0x00, 0x00));
+        }
+    }
+
     private LayerDrawable buildElevatedSquircleBg(int boxSize, int topColor, int botColor, int strokeColor) {
         int radius = Math.round(boxSize * 0.31f);
         GradientDrawable base = new GradientDrawable(
@@ -851,40 +1101,297 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         return new LayerDrawable(new android.graphics.drawable.Drawable[]{gloss, edge});
     }
 
+    private static int clampRgbChannel(int v) {
+        return v < 0 ? 0 : (Math.min(v, 255));
+    }
+
+    private static int scaleRgbBrightness(int color, float factor) {
+        return Color.rgb(
+                clampRgbChannel(Math.round(Color.red(color) * factor)),
+                clampRgbChannel(Math.round(Color.green(color) * factor)),
+                clampRgbChannel(Math.round(Color.blue(color) * factor)));
+    }
+
+    private static int clampBrightForDark(int color) {
+        float lum = (0.299f * Color.red(color) + 0.587f * Color.green(color) + 0.114f * Color.blue(color)) / 255f;
+        if (lum > 0.72f) return scaleRgbBrightness(color, 0.52f);
+        if (lum > 0.55f) return scaleRgbBrightness(color, 0.72f);
+        return color;
+    }
+
+    private static Bitmap buildRoundedAmbientBlur(Bitmap src, int boxSize, boolean night) {
+        int outSz = Math.max(48, boxSize);
+        int radius = Math.round(outSz * 0.31f);
+        int sz = 24;
+        Bitmap small = Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(small);
+        c.drawColor(night ? 0xFF1A1E28 : 0xFFEFF2F7);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+        c.drawBitmap(src, null, new android.graphics.Rect(-2, -2, sz + 2, sz + 2), p);
+
+        int[] pix = new int[sz * sz];
+        int[] tmp = new int[sz * sz];
+        small.getPixels(pix, 0, sz, 0, 0, sz, sz);
+        int rad = 3;
+        for (int pass = 0; pass < 2; pass++) {
+            for (int y = 0; y < sz; y++) {
+                int row = y * sz;
+                for (int x = 0; x < sz; x++) {
+                    int rs = 0, gs = 0, bs = 0, cnt = 0;
+                    for (int k = -rad; k <= rad; k++) {
+                        int xx = x + k;
+                        if (xx < 0) xx = 0;
+                        else if (xx >= sz) xx = sz - 1;
+                        int col = pix[row + xx];
+                        rs += (col >>> 16) & 0xFF;
+                        gs += (col >>> 8) & 0xFF;
+                        bs += col & 0xFF;
+                        cnt++;
+                    }
+                    tmp[row + x] = Color.rgb(rs / cnt, gs / cnt, bs / cnt);
+                }
+            }
+            for (int y = 0; y < sz; y++) {
+                for (int x = 0; x < sz; x++) {
+                    int rs = 0, gs = 0, bs = 0, cnt = 0;
+                    for (int k = -rad; k <= rad; k++) {
+                        int yy = y + k;
+                        if (yy < 0) yy = 0;
+                        else if (yy >= sz) yy = sz - 1;
+                        int col = tmp[yy * sz + x];
+                        rs += (col >>> 16) & 0xFF;
+                        gs += (col >>> 8) & 0xFF;
+                        bs += col & 0xFF;
+                        cnt++;
+                    }
+                    pix[y * sz + x] = Color.rgb(rs / cnt, gs / cnt, bs / cnt);
+                }
+            }
+        }
+        small.setPixels(pix, 0, sz, 0, 0, sz, sz);
+
+        Bitmap blurred = Bitmap.createScaledBitmap(small, outSz, outSz, true);
+        if (blurred != small) small.recycle();
+
+        Bitmap rounded = Bitmap.createBitmap(outSz, outSz, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas rc = new android.graphics.Canvas(rounded);
+        android.graphics.Paint rp = new android.graphics.Paint(
+                android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+        rc.drawRoundRect(new android.graphics.RectF(0, 0, outSz, outSz), radius, radius, rp);
+        rp.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN));
+        rc.drawBitmap(blurred, null, new android.graphics.Rect(0, 0, outSz, outSz), rp);
+        if (blurred != rounded) blurred.recycle();
+        return rounded;
+    }
+
+    private static HybridTileEntry getOrBuildHybridTileEntry(Bitmap bmp, int boxSize, boolean night) {
+        if (bmp == null || bmp.isRecycled()) return null;
+        String key = bmp.getGenerationId() + ":" + bmp.getWidth() + "x" + bmp.getHeight() + ":" + boxSize + ":" + (night ? 1 : 0);
+        HybridTileEntry cached = sHybridTileCache.get(key);
+        if (cached != null) return cached;
+
+        try {
+            // Single 24x24 downsample + single bulk getPixels() pass
+            final int sz = 24;
+            Bitmap s = Bitmap.createScaledBitmap(bmp, sz, sz, true);
+            int[] pxArr = new int[sz * sz];
+            s.getPixels(pxArr, 0, sz, 0, 0, sz, sz);
+            if (s != bmp) s.recycle();
+
+            int[] hueBuckets = new int[6];
+            int satTotal = 0;
+            float[] hsv = new float[3];
+            long rSum = 0, gSum = 0, bSum = 0, opaqueCnt = 0;
+            long vrSum = 0, vgSum = 0, vbSum = 0, vibrantCnt = 0;
+
+            for (int px : pxArr) {
+                int a = (px >>> 24) & 0xFF;
+                if (a < 180) continue;
+                int r = (px >>> 16) & 0xFF;
+                int g = (px >>> 8) & 0xFF;
+                int b = px & 0xFF;
+                rSum += r; gSum += g; bSum += b; opaqueCnt++;
+
+                int maxC = Math.max(r, Math.max(g, b));
+                int minC = Math.min(r, Math.min(g, b));
+                if (maxC - minC >= 36) {
+                    vrSum += r; vgSum += g; vbSum += b; vibrantCnt++;
+                }
+
+                Color.RGBToHSV(r, g, b, hsv);
+                if (hsv[1] >= 0.42f && hsv[2] >= 0.28f) {
+                    int bucket = Math.min(5, Math.max(0, (int) (hsv[0] / 60f)));
+                    hueBuckets[bucket]++;
+                    satTotal++;
+                }
+            }
+
+            boolean multiColor = false;
+            if (satTotal >= 16) {
+                int distinct = 0;
+                int minBucket = Math.max(4, Math.round(satTotal * 0.10f));
+                for (int c : hueBuckets) {
+                    if (c >= minBucket) distinct++;
+                }
+                multiColor = (distinct >= 3);
+            }
+
+            int dom = 0;
+            if (vibrantCnt >= 8) {
+                dom = Color.rgb((int) (vrSum / vibrantCnt), (int) (vgSum / vibrantCnt), (int) (vbSum / vibrantCnt));
+            } else if (opaqueCnt >= 16) {
+                int r = (int) (rSum / opaqueCnt);
+                int g = (int) (gSum / opaqueCnt);
+                int b = (int) (bSum / opaqueCnt);
+                int lum = (r * 299 + g * 587 + b * 114) / 1000;
+                if (lum <= 225) dom = Color.rgb(r, g, b);
+            }
+
+            boolean lowContrast = false;
+            if (dom != 0) {
+                int bgR = Color.red(dom), bgG = Color.green(dom), bgB = Color.blue(dom);
+                int total = 0, close = 0;
+                for (int px : pxArr) {
+                    if (((px >>> 24) & 0xFF) < 160) continue;
+                    total++;
+                    int dr = ((px >>> 16) & 0xFF) - bgR;
+                    int dg = ((px >>> 8) & 0xFF) - bgG;
+                    int db = (px & 0xFF) - bgB;
+                    if (dr * dr + dg * dg + db * db < 68 * 68) close++;
+                }
+                lowContrast = (total >= 8 && ((float) close / total) > 0.60f);
+            }
+
+            Bitmap blurredBg = multiColor ? buildRoundedAmbientBlur(bmp, boxSize, night) : null;
+            HybridTileEntry entry = new HybridTileEntry(multiColor, dom, lowContrast, blurredBg);
+            sHybridTileCache.put(key, entry);
+            return entry;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private LayerDrawable buildAmbientBlurDrawable(Context ctx, Bitmap roundedBlur, int boxSize, boolean night) {
+        int radius = Math.round(boxSize * 0.31f);
+        GradientDrawable base = new GradientDrawable();
+        base.setColor(night ? 0xFF1A1E28 : 0xFFEFF2F7);
+        base.setCornerRadius(radius);
+
+        android.graphics.drawable.BitmapDrawable bd = new android.graphics.drawable.BitmapDrawable(ctx.getResources(), roundedBlur);
+        bd.setFilterBitmap(true);
+
+        GradientDrawable scrim = new GradientDrawable();
+        scrim.setColor(night ? Color.argb(96, 0x10, 0x14, 0x1C) : Color.argb(38, 0xFF, 0xFF, 0xFF));
+        scrim.setCornerRadius(radius);
+
+        GradientDrawable sheen = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.argb(night ? 32 : 44, 0xFF, 0xFF, 0xFF), Color.argb(0, 0xFF, 0xFF, 0xFF), Color.argb(night ? 22 : 12, 0x00, 0x00, 0x00)});
+        sheen.setCornerRadius(radius);
+
+        GradientDrawable rim = new GradientDrawable();
+        rim.setColor(Color.TRANSPARENT);
+        rim.setCornerRadius(radius);
+        rim.setStroke(Math.max(1, dp(1)), night ? Color.argb(44, 0xFF, 0xFF, 0xFF) : Color.argb(28, 0x00, 0x00, 0x00));
+
+        return new LayerDrawable(new android.graphics.drawable.Drawable[]{base, bd, scrim, sheen, rim});
+    }
+
+    private void applyClassicSquircleBg(FrameLayout iconBox, int boxSize, boolean tileFill, int glassOpacity) {
+        // Exact pre-1.6.3 translucent dark squircle (no white plate).
+        GradientDrawable boxBg = new GradientDrawable();
+        boxBg.setCornerRadius(Math.round(boxSize * 0.31f));
+        int alphaFull = Math.max(0, Math.min(230, Math.round(glassOpacity * 2.55f)));
+        int strokeAlpha = glassOpacity <= 5 ? 0 : Math.min(48, Math.max(18, Math.round(glassOpacity * 0.55f)));
+        if (tileFill) {
+            boxBg.setColor(Color.argb(alphaFull / 2, 0x14, 0x16, 0x1E));
+        } else {
+            boxBg.setColor(Color.argb(alphaFull, 0x14, 0x16, 0x1E));
+            if (strokeAlpha > 0) boxBg.setStroke(dp(1), Color.argb(strokeAlpha, 0xFF, 0xFF, 0xFF));
+        }
+        iconBox.setBackground(boxBg);
+        iconBox.setForeground(null);
+        iconBox.setElevation(0f);
+    }
+
     private void applyTileIconPresentation(FrameLayout iconBox, ImageView iconIv, Bitmap bmp,
                                            int origMaxDim, int boxSize, boolean tileFill, int glassOpacity) {
         int flags = inspectFaviconFlags(bmp);
         boolean isTransparent = (flags & FAV_FLAG_TRANSPARENT) != 0;
         boolean isLightOnly = (flags & FAV_FLAG_LIGHT_ONLY) != 0;
         boolean isLowRes = origMaxDim > 0 && origMaxDim <= 48;
+        int fillStyle = getTileFillStyle(iconBox.getContext());
 
+        if (fillStyle == 0) {
+            // Classic (pre-1.6.3)
+            applyClassicSquircleBg(iconBox, boxSize, tileFill, glassOpacity);
+            if (tileFill && !isTransparent && !isLowRes) {
+                iconIv.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+                iconIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                iconIv.setOutlineProvider(null);
+                iconIv.setClipToOutline(false);
+            } else {
+                float frac = tileFill ? (isLowRes ? 0.56f : 0.72f) : 0.58f;
+                int inner = Math.max(dp(24), Math.round(boxSize * frac));
+                iconIv.setLayoutParams(new LayoutParams(inner, inner, Gravity.CENTER));
+                iconIv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                if (!isTransparent) {
+                    applyRoundedFaviconOutline(iconIv, tileFill ? 0.24f : 0.26f);
+                } else {
+                    iconIv.setOutlineProvider(null);
+                    iconIv.setClipToOutline(false);
+                }
+            }
+            iconBox.setClipToOutline(true);
+            return;
+        }
+
+        // Hybrid (One UI Adaptive, single-pass analyzed & cached)
+        boolean nightUi = isNightUi(iconBox.getContext());
         int alphaFull = Math.max(0, Math.min(230, Math.round(glassOpacity * 2.55f)));
         int strokeAlpha = glassOpacity <= 5 ? 0 : Math.min(54, Math.max(20, Math.round(glassOpacity * 0.58f)));
 
         if (tileFill) {
             if (!isTransparent && !isLowRes) {
-                // Full-bleed crisp square icon fills the entire squircle edge-to-edge.
                 iconBox.setBackground(buildElevatedSquircleBg(
                         boxSize,
                         Color.argb(alphaFull, 0x1E, 0x22, 0x2B),
                         Color.argb(alphaFull, 0x10, 0x12, 0x18),
                         Color.argb(22, 0xFF, 0xFF, 0xFF)));
-                LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
-                iconIv.setLayoutParams(lp);
+                iconBox.setForeground(buildConvexForeground(boxSize));
+                iconBox.setElevation(dp(3));
+                iconIv.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
                 iconIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 iconIv.setOutlineProvider(null);
                 iconIv.setClipToOutline(false);
             } else {
-                // Transparent/shaped or tiny low-res icon gets a clean unified One UI squircle plate.
-                int topCol = isLightOnly ? 0xFF282E3A : 0xFFFFFFFF;
-                int botCol = isLightOnly ? 0xFF191D26 : 0xFFEEF1F6;
-                int rimCol = isLightOnly ? Color.argb(46, 0xFF, 0xFF, 0xFF) : Color.argb(26, 0x00, 0x00, 0x00);
-                iconBox.setBackground(buildElevatedSquircleBg(boxSize, topCol, botCol, rimCol));
+                HybridTileEntry entry = getOrBuildHybridTileEntry(bmp, boxSize, nightUi);
+                if (isLightOnly) {
+                    // Always protect light-only glyphs with a sleek dark One UI squircle plate.
+                    iconBox.setBackground(buildElevatedSquircleBg(
+                            boxSize, 0xFF282E3A, 0xFF191D26, Color.argb(46, 0xFF, 0xFF, 0xFF)));
+                } else if (entry != null && entry.multiColor && entry.blurredBg != null && !entry.blurredBg.isRecycled()) {
+                    iconBox.setBackground(buildAmbientBlurDrawable(iconBox.getContext(), entry.blurredBg, boxSize, nightUi));
+                } else if (entry != null && entry.dominantColor != 0) {
+                    int adj = entry.lowContrast
+                            ? (nightUi ? 0xFF20252F : 0xFFE8ECF2)
+                            : (nightUi ? clampBrightForDark(entry.dominantColor) : entry.dominantColor);
+                    int topCol = scaleRgbBrightness(adj, nightUi ? 1.09f : 1.06f);
+                    int botCol = scaleRgbBrightness(adj, nightUi ? 0.84f : 0.90f);
+                    int rimCol = nightUi ? Color.argb(44, 0xFF, 0xFF, 0xFF) : Color.argb(26, 0x00, 0x00, 0x00);
+                    iconBox.setBackground(buildElevatedSquircleBg(boxSize, topCol, botCol, rimCol));
+                } else {
+                    int topCol = nightUi ? 0xFF282E3A : 0xFFFFFFFF;
+                    int botCol = nightUi ? 0xFF191D26 : 0xFFEEF1F6;
+                    int rimCol = nightUi ? Color.argb(46, 0xFF, 0xFF, 0xFF) : Color.argb(26, 0x00, 0x00, 0x00);
+                    iconBox.setBackground(buildElevatedSquircleBg(boxSize, topCol, botCol, rimCol));
+                }
+                iconBox.setForeground(null);
+                iconBox.setElevation(dp(3));
 
-                float frac = isLowRes ? 0.56f : 0.72f;
+                float frac = isLowRes ? 0.56f : 0.70f;
                 int inner = Math.max(dp(24), Math.round(boxSize * frac));
-                LayoutParams lp = new LayoutParams(inner, inner, Gravity.CENTER);
-                iconIv.setLayoutParams(lp);
+                iconIv.setLayoutParams(new LayoutParams(inner, inner, Gravity.CENTER));
                 iconIv.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 if (!isTransparent) {
                     applyRoundedFaviconOutline(iconIv, 0.24f);
@@ -894,16 +1401,16 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                 }
             }
         } else {
-            // Glass mode with convex sheen and crisp rim.
             int topAlpha = Math.min(240, alphaFull + (alphaFull > 0 ? 12 : 0));
             iconBox.setBackground(buildElevatedSquircleBg(
                     boxSize,
                     Color.argb(topAlpha, 0x20, 0x24, 0x2F),
                     Color.argb(alphaFull, 0x11, 0x13, 0x1A),
                     Color.argb(strokeAlpha, 0xFF, 0xFF, 0xFF)));
+            iconBox.setForeground(buildConvexForeground(boxSize));
+            iconBox.setElevation(dp(3));
             int inner = Math.max(dp(24), Math.round(boxSize * 0.58f));
-            LayoutParams lp = new LayoutParams(inner, inner, Gravity.CENTER);
-            iconIv.setLayoutParams(lp);
+            iconIv.setLayoutParams(new LayoutParams(inner, inner, Gravity.CENTER));
             iconIv.setScaleType(ImageView.ScaleType.FIT_CENTER);
             if (!isTransparent) {
                 applyRoundedFaviconOutline(iconIv, 0.26f);

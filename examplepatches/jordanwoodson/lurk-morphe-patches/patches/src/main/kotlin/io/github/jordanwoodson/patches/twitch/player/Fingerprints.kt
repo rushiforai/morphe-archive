@@ -112,6 +112,48 @@ internal object VodSeekViewFingerprint : Fingerprint(
     ),
 )
 
+// The classic presenter for videos: its constructor gives its gesture handler two of its members by name.
+internal object VodGesturesFingerprint : Fingerprint(
+    name = "<init>", returnType = "V", strings = listOf("areVodGesturesEnabled", "seekToPositionForDoubleTap"),
+)
+
+// The classic video presenter's event handlers, one method by R8. The one for the configuration's speed first ends a
+// hold for 2x (a call that returns whether there was one) and then sets the player's speed.
+internal object VodSpeedFingerprint : Fingerprint(
+    name = "invoke", returnType = "Ljava/lang/Object;", parameters = listOf("Ljava/lang/Object;"),
+    strings = listOf("chat_visibility_status", "content_classification_label_set"),
+    filters = listOf(
+        methodCall(parameters = emptyList(), returnType = "Z", opcode = Opcode.INVOKE_VIRTUAL),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
+        methodCall(parameters = listOf("Ljava/lang/Float;"), returnType = "V", opcode = Opcode.INVOKE_INTERFACE, location = MatchAfterImmediately()),
+    ),
+)
+
+// What a classic theatre's player is set to; the player's options write it.
+internal object TheatreConfigurationFingerprint : Fingerprint(
+    name = "toString", returnType = "Ljava/lang/String;", parameters = emptyList(),
+    strings = listOf("PlayerConfiguration(quality=", ", playbackRate=", ", isCcEnabled="),
+)
+
+// What holds the audio focus for every native player: its one request is made in its constructor.
+internal object NativeAudioFocusFingerprint : Fingerprint(
+    name = "<init>", returnType = "V", parameters = listOf("Landroid/media/AudioManager;"),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/media/AudioFocusRequest\$Builder;", name = "setWillPauseWhenDucked"),
+        methodCall(definingClass = "Landroid/media/AudioFocusRequest\$Builder;", name = "setOnAudioFocusChangeListener"),
+    ),
+)
+
+// The React Native player's audio focus listener (the class keeps its name).
+internal object ReactAudioFocusFingerprint : Fingerprint(
+    definingClass = "Lcom/twitchrn/player/audiofocus/AudioFocusChangeListener;", name = "onAudioFocusChange",
+    returnType = "V", parameters = listOf("I"),
+)
+
+internal object AudioFocusRequestFingerprint : Fingerprint(
+    filters = listOf(methodCall(definingClass = "Landroid/media/AudioManager;", name = "requestAudioFocus")),
+)
+
 // The vertical VOD theatre's Compose skip buttons: 10 and 30 seconds with their talkback and icon.
 internal object VerticalVodSeekFingerprint : Fingerprint(
     returnType = "V",
@@ -132,6 +174,14 @@ internal object MediaSeekBackFingerprint : Fingerprint(
 
 internal object MediaSeekForwardFingerprint : Fingerprint(
     filters = listOf(literal(30000), fieldAccess(name = "FORWARD_BUTTON", opcode = Opcode.SGET_OBJECT, location = MatchAfterImmediately())),
+)
+
+// Every use of the talkback of the 10 and 30 second buttons: Compose, the media session and both notifications.
+internal object SeekLabelFingerprint : Fingerprint(
+    filters = listOf(anyInstruction(
+        resourceLiteral(ResourceType.STRING, "rewind_10_vod_talkback"),
+        resourceLiteral(ResourceType.STRING, "forward_30_vod_talkback"),
+    )),
 )
 
 // Every use of an icon that draws Twitch's 10 or 30: the overlay, Compose and notification buttons.

@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 internal const val PAID_PACKAGE = "com.andrewshu.android.redditdonation"
 
 private const val SHARED_PREFERENCES = "Landroid/content/SharedPreferences;"
+private const val ALBUM_ADS = "Lcom/andrewshu/android/reddit/ads/ImageAlbumAdViewHelper;"
 
 /** Every method that holds [literal]. */
 private class HoldsStringFingerprint(literal: String) : Fingerprint(strings = listOf(literal))
@@ -156,9 +157,19 @@ internal fun builtWithAdsChecks(): List<Pair<MutableMethod, Int>> = BuiltWithAds
         method to read + 1
     }
 
+/** Wraps an album's adapter in one that slots ads between the images. */
+internal object AlbumAdapterFingerprint : Fingerprint(
+    definingClass = ALBUM_ADS,
+    name = "newRecyclerAdapter",
+    custom = { method, _ ->
+        val parameters = method.parameterTypes
+        method.hasFlags(AccessFlags.PUBLIC) && parameters.size == 2 && parameters[0] == "Landroid/app/Activity;" && method.returnType == parameters[1]
+    },
+)
+
 /** Whether the album ad helper may show ads: ads on, and not hidden for a Reddit Premium account. R8 kept its name. */
 internal object AlbumAdsEnabledFingerprint : Fingerprint(
-    definingClass = "Lcom/andrewshu/android/reddit/ads/ImageAlbumAdViewHelper;",
+    definingClass = ALBUM_ADS,
     name = "isAdsEnabledAndUnblocked",
     returnType = "Z",
     parameters = listOf(),

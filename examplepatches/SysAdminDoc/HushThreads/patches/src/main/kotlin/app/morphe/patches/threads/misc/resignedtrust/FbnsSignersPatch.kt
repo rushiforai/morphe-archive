@@ -10,7 +10,7 @@ package app.morphe.patches.threads.misc.resignedtrust
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -32,7 +32,7 @@ private const val FBNS_SIGNERS = "Lapp/morphe/extension/hushthreads/misc/Threads
  * Its own file, so the settings patch can name it without a cycle between top-level values: the
  * re-signed screens patch depends on the settings patch, and a cycle would hand one of them null.
  */
-internal val fbnsSignersPatch = bytecodePatch {
+internal val fbnsSignersPatch = patch {
     dependsOn(threadsExtensionPatch)
 
     execute {

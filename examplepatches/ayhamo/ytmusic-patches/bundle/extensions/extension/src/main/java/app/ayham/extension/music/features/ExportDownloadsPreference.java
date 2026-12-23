@@ -168,8 +168,8 @@ public class ExportDownloadsPreference extends Preference {
                     continue;
                 }
                 // the lyrics are extra: a failure here leaves the song exported
-                File lrc = OfflineIndex.lyricsFile(c, s.id);
-                if (lrc != null && !there.contains(base + ".lrc")) {
+                File lrc = MorpheLyrics.file(s.id);
+                if (lrc != null && lrc.length() > 0 && !there.contains(base + ".lrc")) {
                     try {
                         copy(r, parent, base + ".lrc", lrc);
                         there.add(base + ".lrc");

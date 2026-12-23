@@ -96,7 +96,7 @@ public final class MirroredToolbar {
     private static final int FRAMES_TO_WAIT = 90;
 
     /** The text size each bar's name was given before we made it larger. */
-    private static final WeakHashMap<TextView, Float> WAS_SIZED = new WeakHashMap<>();
+    private static final WeakHashMap<TextView, Float> WAS_SIZED = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private MirroredToolbar() {}
 

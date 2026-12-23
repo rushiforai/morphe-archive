@@ -18,12 +18,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 @Suppress("unused")
 val premiumPatch = patch(
     name = "Enable premium",
-    description = "Unlocks premium features and removes the premium entry points.",
+    description = "Unlocks premium features.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_BATTERY_GURU)
@@ -35,11 +36,14 @@ val premiumPatch = patch(
         if (classMatches.size != 1) {
             throw PatchException("Expected exactly one Battery Guru premium class, found ${classMatches.size}.")
         }
-        val premiumClassType = classMatches.single().classDef.type
+        val premiumClassMatch = classMatches.single()
+        val premiumClassType = premiumClassMatch.classDef.type
+        val premiumClassDef = classDefByOrNull(premiumClassType)
+            ?: throw PatchException("The premium class $premiumClassType is not present.")
 
         // --- Premium state writer: derive the flow field and post method -----
         val setterMatches = PremiumSetterFingerprint.matchAllOrNull()
-            ?: throw PatchException("Could not find the Battery Guru premium state writer (t(Boolean)).")
+            ?: throw PatchException("Could not find the Battery Guru premium state writer ((Boolean)V).")
         if (setterMatches.size != 1) {
             throw PatchException("Expected exactly one premium state writer, found ${setterMatches.size}.")
         }
@@ -51,7 +55,7 @@ val premiumPatch = patch(
             .filterIsInstance<ReferenceInstruction>()
             .mapNotNull { it.reference as? FieldReference }
             .firstOrNull { it.definingClass == premiumClassType }
-            ?: throw PatchException("Could not resolve the premium flow field in t(Boolean).")
+            ?: throw PatchException("Could not resolve the premium flow field in the premium state writer.")
         val flowType = flowField.type
 
         val postMethod = setterInstructions
@@ -62,7 +66,7 @@ val premiumPatch = patch(
                     it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/Object;") &&
                     it.returnType.toString() == "V"
             }
-            ?: throw PatchException("Could not resolve the premium flow post method in t(Boolean).")
+            ?: throw PatchException("Could not resolve the premium flow post method in the premium state writer.")
 
         if (setter.implementation?.registerCount != 2) {
             throw PatchException(
@@ -81,12 +85,8 @@ val premiumPatch = patch(
         )
 
         // --- Constructor seed: TRUE before <flow>-><init>(Object)V -----------
-        val ctorMatches = PremiumCtorFingerprint.matchAllOrNull()
-            ?: throw PatchException("Could not find the Battery Guru premium constructor.")
-        if (ctorMatches.size != 1) {
-            throw PatchException("Expected exactly one premium constructor, found ${ctorMatches.size}.")
-        }
-        val ctor = ctorMatches.single().method
+        // The SKU constructor is the PremiumClassFingerprint match itself.
+        val ctor = premiumClassMatch.method
         val ctorInstructions = ctor.implementation?.instructions?.toList()
             ?: throw PatchException("The premium constructor has no body.")
 
@@ -113,18 +113,38 @@ val premiumPatch = patch(
             "sget-object v$argumentRegister, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;"
         )
 
-        // --- Optional parity: billing getter returns the premium flow --------
-        val getterMatches = BillingGetterFingerprint.matchAllOrNull()
-            ?: throw PatchException("Could not find the Battery Guru billing getter (q()).")
+        // --- Billing getter: repoint the billing flow to the premium flow ----
+        // Resolved by shape, not by name: a zero-arg getter returning the flow type whose whole
+        // body reads another field of the premium class and returns it (2.5.1.5 Play q() reads
+        // `n`, Community m() reads `l`). The premium getter (s()/o()) reads the flow field itself
+        // and is excluded by the field-name check.
+        val getterMatches = premiumClassDef.methods.filter { method ->
+            method.parameterTypes.isEmpty() &&
+                method.returnType.toString() == flowType &&
+                method.implementation?.registerCount == 1 &&
+                method.implementation?.instructions?.toList()?.let { instructions ->
+                    val readField =
+                        (instructions.getOrNull(0) as? ReferenceInstruction)?.reference as? FieldReference
+                    instructions.size == 2 &&
+                        instructions[0].opcode == Opcode.IGET_OBJECT &&
+                        instructions[1].opcode == Opcode.RETURN_OBJECT &&
+                        readField != null &&
+                        readField.definingClass == premiumClassType &&
+                        readField.type == flowType &&
+                        readField.name != flowField.name
+                } ?: false
+        }
         if (getterMatches.size != 1) {
-            throw PatchException("Expected exactly one billing getter, found ${getterMatches.size}.")
+            throw PatchException("Expected exactly one Battery Guru billing getter, found ${getterMatches.size}.")
         }
-        val getter = getterMatches.single().method
-        if (getter.implementation?.registerCount != 1) {
-            throw PatchException(
-                "Unexpected billing getter register count ${getter.implementation?.registerCount}; expected 1 (.locals 0)."
-            )
-        }
+        val getterSignature = getterMatches.single()
+        val getter = premiumClassMatch.classDef.methods.firstOrNull { method ->
+            method.name == getterSignature.name &&
+                method.parameterTypes.isEmpty() &&
+                method.returnType.toString() == flowType
+        } ?: throw PatchException(
+            "Could not resolve the billing getter ${getterSignature.definingClass}->${getterSignature.name}() for editing."
+        )
         getter.addInstructions(
             0,
             """
@@ -134,73 +154,57 @@ val premiumPatch = patch(
         )
 
         // ====================================================================
-        // Premium entry points
+        // Premium navigation
         // ====================================================================
 
         // ----------------------------------------------------------------------
-        // 1. Resolve the premium route object (no hardcoded class names).
-        //    The click bundle is the only `invoke()` lambda with .locals 3
-        //    (registerCount 4), a packed-switch, and a navigation pair.
-        //    Version-locked case index (748) locates the premium navigation,
-        //    whose route is then validated structurally.
+        // 1. Resolve the premium route singleton (no hardcoded class names).
+        //    The class holding the PremiumRoute serial name builds the route's
+        //    `@Serializable` annotation; the case for PremiumRoute loads
+        //    `<route>->INSTANCE` right before the serial-name literal.
         // ----------------------------------------------------------------------
-        val clickBundleFingerprint = Fingerprint(
-            name = "invoke",
-            returnType = "Ljava/lang/Object;",
-            parameters = emptyList(),
-            interfaces = listOf("Lie3;"),
-            custom = { method, _ ->
-                val implementation = method.implementation
-                implementation != null &&
-                    implementation.registerCount == 4 &&
-                    implementation.instructions.toList().let { instructions ->
-                        // Any navigation pair (route resolved below from the version-locked case).
-                        instructions.indices.any { isNavCallPair(instructions, it, null, "b") }
+        val serializerFactoryTypes = classDefByStrings(PREMIUM_ROUTE_SERIAL_NAME)
+            .map { it.type }
+            .toSet()
+        if (serializerFactoryTypes.isEmpty()) {
+            throw PatchException(
+                "Could not find the class holding the serial name \"$PREMIUM_ROUTE_SERIAL_NAME\"."
+            )
+        }
+        val routeTypes = mutableSetOf<String>()
+        for (factoryType in serializerFactoryTypes) {
+            val factoryClass = classDefByOrNull(factoryType) ?: continue
+            for (method in factoryClass.methods) {
+                val instructions = method.implementation?.instructions?.toList() ?: continue
+                val labelIndex = instructions.indexOfFirst { instruction ->
+                    val isConstString =
+                        instruction.opcode == Opcode.CONST_STRING ||
+                            instruction.opcode == Opcode.CONST_STRING_JUMBO
+                    if (!isConstString) return@indexOfFirst false
+                    ((instruction as? ReferenceInstruction)?.reference as? StringReference)
+                        ?.string == PREMIUM_ROUTE_SERIAL_NAME
+                }
+                if (labelIndex < 0) continue
+                for (index in (labelIndex - 1) downTo maxOf(0, labelIndex - 8)) {
+                    val load = instructions[index]
+                    if (load.opcode != Opcode.SGET_OBJECT) continue
+                    val field = (load as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                    if (field.name == "INSTANCE" && field.type == field.definingClass) {
+                        routeTypes += field.definingClass
+                        break
                     }
-            },
-        )
-
-        val clickBundles = clickBundleFingerprint.matchAllOrNull()
-            ?: throw PatchException("Could not find the Battery Guru premium click bundle.")
-        if (clickBundles.size != 1) {
+                }
+            }
+        }
+        if (routeTypes.size != 1) {
             throw PatchException(
-                "Expected exactly one premium click bundle, found ${clickBundles.size}: " +
-                    clickBundles.joinToString { it.method.definingClass }
+                "Expected exactly one Battery Guru premium route, found ${routeTypes.size}: " +
+                    routeTypes.joinToString()
             )
         }
-        val referenceMethod = clickBundles.single().method
-        val referenceInstructions = instructionsOf(referenceMethod)
-            ?: throw PatchException("${referenceMethod.definingClass}->invoke() has no body.")
-        if (referenceInstructions.size <= PREMIUM_NAV_INVOKE_INDEX) {
-            throw PatchException(
-                "${referenceMethod.definingClass}->invoke(): too few instructions for the " +
-                    "version-locked premium nav index $PREMIUM_NAV_INVOKE_INDEX."
-            )
-        }
-
-        // Identify the premium route type from the version-locked premium case (748: index 40).
-        val routeLoad = referenceInstructions[PREMIUM_NAV_INVOKE_INDEX - 1] as? ReferenceInstruction
-            ?: throw PatchException(
-                "No route load at invoke() index ${PREMIUM_NAV_INVOKE_INDEX - 1}."
-            )
-        val routeField = routeLoad.reference as? FieldReference
-            ?: throw PatchException(
-                "Invoke() index ${PREMIUM_NAV_INVOKE_INDEX - 1} does not load a route object."
-            )
-        if (routeLoad.opcode != Opcode.SGET_OBJECT || routeField.name != "INSTANCE") {
-            throw PatchException(
-                "Unexpected route load at invoke() index ${PREMIUM_NAV_INVOKE_INDEX - 1}; " +
-                    "expected sget-object ..., <route>->INSTANCE."
-            )
-        }
-        val premiumRouteType = routeField.definingClass
-
-        // Validate the resolved route is the serialized premium route.
+        val premiumRouteType = routeTypes.single()
         val routeClass = classDefByOrNull(premiumRouteType)
             ?: throw PatchException("The premium route object $premiumRouteType is not present.")
-        if (!routeClass.interfaces.contains("Lwb5;")) {
-            throw PatchException("The premium route ${routeClass.type} does not implement Lwb5.")
-        }
         if (routeClass.fields.none { it.name == "INSTANCE" && it.type == premiumRouteType }) {
             throw PatchException("The premium route ${routeClass.type} has no INSTANCE field.")
         }
@@ -210,14 +214,6 @@ val premiumPatch = patch(
             }
         ) {
             throw PatchException("The premium route ${routeClass.type} has no serializer().")
-        }
-        val serializerFactoryTypes = classDefByStrings(PREMIUM_ROUTE_SERIAL_NAME)
-            .map { it.type }
-            .toSet()
-        if (serializerFactoryTypes.isEmpty()) {
-            throw PatchException(
-                "Could not find the class holding the serial name \"$PREMIUM_ROUTE_SERIAL_NAME\"."
-            )
         }
         val routeBuildsFactory = routeClass.methods
             .firstOrNull { it.name == "<clinit>" }
@@ -235,79 +231,47 @@ val premiumPatch = patch(
                     "factory (${serializerFactoryTypes.joinToString()})."
             )
         }
+        val routeInterface = routeClass.interfaces.singleOrNull()
+            ?: throw PatchException(
+                "The premium route ${routeClass.type} does not implement exactly one route interface."
+            )
 
         // ----------------------------------------------------------------------
-        // 2. Neutralise every premium click case in the `Lie3` click bundles
-        //    (aj0, qb7).
+        // 2. Neutralise every premium navigation call.
+        //    Any method that loads `<premium route>->INSTANCE` and calls
+        //    `invoke-virtual(..., <route interface>)V` navigates to the premium
+        //    screen (click handlers and the event dispatch). Replacing the
+        //    `invoke-virtual` with a label-free `nop` keeps the switch labels
+        //    and the following return/goto intact while skipping the navigation.
         // ----------------------------------------------------------------------
-        val clickLambdaFingerprint = Fingerprint(
-            name = "invoke",
-            returnType = "Ljava/lang/Object;",
-            parameters = emptyList(),
-            interfaces = listOf("Lie3;"),
+        val navFingerprint = Fingerprint(
             custom = { method, _ ->
-                method.implementation?.instructions?.toList()?.let { instructions ->
-                    instructions.indices.any { isNavCallPair(instructions, it, premiumRouteType, "b") }
-                } ?: false
+                premiumNavInvokeIndices(
+                    method.implementation?.instructions?.toList(),
+                    premiumRouteType,
+                    routeInterface
+                ).isNotEmpty()
             },
         )
-        val clickLambdas = clickLambdaFingerprint.matchAllOrNull()
-            ?: throw PatchException("Could not find the premium click bundles.")
-        if (clickLambdas.isEmpty()) {
-            throw PatchException("No premium click bundle (Lie3) contains a premium navigation.")
+        val navSites = navFingerprint.matchAllOrNull()
+            ?: throw PatchException("Could not find any Battery Guru premium navigation call.")
+        var neutralised = 0
+        navSites.forEach { match ->
+            val method = match.method
+            val instructions = method.implementation?.instructions?.toList()
+            premiumNavInvokeIndices(instructions, premiumRouteType, routeInterface).forEach { index ->
+                method.replaceInstruction(index, "nop")
+                neutralised++
+            }
         }
-
-        var clickCases = 0
-        clickLambdas.forEach { match ->
-            clickCases += neutraliseClickCase(match.method, premiumRouteType)
-        }
-        if (clickCases == 0) {
-            throw PatchException("No premium click case was neutralised; aborting.")
-        }
-
-        // ----------------------------------------------------------------------
-        // 3. Neutralise the premium event dispatch in the `Lke3` bundle (bj0).
-        //    Required for 748: the event path also navigates to the premium route.
-        // ----------------------------------------------------------------------
-        val eventLambdaFingerprint = Fingerprint(
-            name = "invoke",
-            returnType = "Ljava/lang/Object;",
-            parameters = listOf("Ljava/lang/Object;"),
-            interfaces = listOf("Lke3;"),
-            custom = { method, _ ->
-                method.implementation?.instructions?.toList()?.let { instructions ->
-                    instructions.indices.any { isNavCallPair(instructions, it, premiumRouteType, "c") }
-                } ?: false
-            },
-        )
-        val eventLambdas = eventLambdaFingerprint.matchAllOrNull().orEmpty()
-        if (eventLambdas.size > 1) {
+        if (neutralised !in 14..15) {
             throw PatchException(
-                "Expected at most one premium event bundle, found ${eventLambdas.size}: " +
-                    eventLambdas.joinToString { it.method.definingClass }
-            )
-        }
-        var eventCases = 0
-        eventLambdas.forEach { match ->
-            eventCases += neutraliseEventCase(match.method, premiumRouteType)
-        }
-
-        // Version-locked sanity: 748 has 6 (aj0) + 7 (qb7) = 13 click cases and 1 event case.
-        if (clickCases != EXPECTED_CLICK_CASES) {
-            throw PatchException(
-                "Neutralised $clickCases premium click cases; expected $EXPECTED_CLICK_CASES for " +
-                    "2.5.1.3 (748). The bundle layout changed; review before shipping."
-            )
-        }
-        if (eventCases != EXPECTED_EVENT_CASES) {
-            throw PatchException(
-                "Neutralised $eventCases premium event cases; expected $EXPECTED_EVENT_CASES for " +
-                    "2.5.1.3 (748). The event bundle layout changed; review before shipping."
+                "Neutralised $neutralised premium navigation calls; expected 14 (Play) or 15 (Community)."
             )
         }
 
         // ----------------------------------------------------------------------
-        // 4. Remove the premium diamond glyph from the top bar.
+        // 3. Remove the premium diamond glyph from the top bar.
         //    Path-based and id-independent. The <vector> wrapper is kept so the
         //    id still resolves.
         // ----------------------------------------------------------------------
@@ -318,136 +282,45 @@ val premiumPatch = patch(
 }
 
 /**
- * Serialization name of the premium route; the premium route factory holds this literal.
- * (748: `uj5` case `0xe`, referenced from `w86.<clinit>`.)
+ * Serialization name of the premium route. The class holding this literal builds the route's
+ * `@Serializable` annotation, so the literal anchors the route object without hardcoded names.
  */
 private const val PREMIUM_ROUTE_SERIAL_NAME =
     "com.paget96.batteryguru.ui.screens.premium.PremiumRoute"
 
 /**
- * The diamond / premium entry points all end in a navigation call to the premium route object.
- * There are exactly three navigation bundles that reference the premium route `INSTANCE`:
- *
- * - `aj0` (implements `Lie3`, no-arg click)         -> 6 `tc5.b(premiumRoute)` cases
- * - `qb7` (implements `Lie3`, no-arg click)         -> 7 `tc5.b(premiumRoute)` cases
- * - `bj0` (implements `Lke3`, event dispatch)       -> 1 `tc5.c(premiumRoute)` case
- *
- * The previous version of this patch only replaced a single `aj0` selector case (`0xe`, the
- * premium-panel CTA). The home/top-bar diamond is a *different* selector of the same bundles, so
- * this patch neutralises every premium-route navigation in all three bundles. Back navigation
- * (`tc5.a()`) and every other route are left untouched; the shared dispatcher `tc5` and the route
- * object itself are never edited.
+ * Indices of every premium navigation call inside a method: an `invoke-virtual` with the route
+ * interface parameter and `V` return that follows `sget-object <route>->INSTANCE` within four
+ * instructions and passes the register the route object was loaded into. The dispatcher methods
+ * (`b(Route)` / `c(Route)`) are not matched because their `sget-object` is followed by an
+ * identity comparison instead of a navigation call.
  */
-
-/**
- * Shape of a premium navigation pair: `sget-object <reg>, <routeType>->INSTANCE` immediately
- * followed by `invoke-virtual {p0, <reg>}, <dispatcher>-><methodName>(Lwb5;)V`.
- * `methodName` is `b` in the click bundles (`aj0`, `qb7`) and `c` in the event bundle (`bj0`).
- */
-private fun isNavCallPair(
-    instructions: List<Instruction>,
-    index: Int,
-    routeType: String?,
-    methodName: String,
-): Boolean {
-    val load = instructions.getOrNull(index) as? ReferenceInstruction ?: return false
-    if (load.opcode != Opcode.SGET_OBJECT) return false
-    val routeField = load.reference as? FieldReference ?: return false
-    if (routeField.name != "INSTANCE") return false
-    if (routeType != null && routeField.definingClass != routeType) return false
-
-    val call = instructions.getOrNull(index + 1) as? ReferenceInstruction ?: return false
-    if (call.opcode != Opcode.INVOKE_VIRTUAL) return false
-    val target = call.reference as? MethodReference ?: return false
-
-    return target.name == methodName &&
-        target.returnType.toString() == "V" &&
-        target.parameterTypes.map { it.toString() } == listOf("Lwb5;")
-}
-
-private fun instructionsOf(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod): List<Instruction>? =
-    method.implementation?.instructions?.toList()
-
-/**
- * Neutralise every premium click (`tc5.b`) inside the resolved click bundle. Each premium case is
- * `sget premium; invoke b; return-object <unit>`; replacing the `invoke` with
- * `return-object <unit>` makes the case a no-op while keeping the `sget` (dead) and the switch
- * case label intact. The Unit register is read from the existing trailing `return-object`, so no
- * register/`.locals` change is required.
- */
-private fun neutraliseClickCase(
-    method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod,
-    routeType: String,
-): Int {
-    val implementation = method.implementation
-        ?: throw PatchException("${method.definingClass}->invoke() has no body.")
-    val instructions = implementation.instructions.toList()
-    val registerCount = implementation.registerCount
-
-    var count = 0
-    var index = 0
-    while (index <= instructions.size - 2) {
-        if (isNavCallPair(instructions, index, routeType, "b")) {
-            val routeLoad = instructions[index] as OneRegisterInstruction
-            val navCall = instructions[index + 1]
-            val operands = navCall.registersUsed
-            if (operands.size != 2 || operands[0] != registerCount - 1 || operands[1] != routeLoad.registerA) {
-                throw PatchException(
-                    "${method.definingClass}->invoke(): unexpected operands at premium nav " +
-                        "${operands.joinToString(prefix = "{", postfix = "}")}; aborting."
-                )
-            }
-            val following = instructions.getOrNull(index + 2)
-            val unit = following as? OneRegisterInstruction
-            if (following == null ||
-                following.opcode != Opcode.RETURN_OBJECT ||
-                unit == null
+private fun premiumNavInvokeIndices(
+    instructions: List<Instruction>?,
+    premiumRouteType: String,
+    routeInterface: String
+): List<Int> {
+    if (instructions == null) return emptyList()
+    val indices = mutableListOf<Int>()
+    for (index in instructions.indices) {
+        val load = instructions[index]
+        if (load.opcode != Opcode.SGET_OBJECT) continue
+        val field = (load as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+        if (field.definingClass != premiumRouteType || field.name != "INSTANCE") continue
+        val loadedRegister = (load as? OneRegisterInstruction)?.registerA ?: continue
+        val limit = minOf(index + 5, instructions.size)
+        for (nextIndex in (index + 1) until limit) {
+            val call = instructions[nextIndex] as? ReferenceInstruction ?: continue
+            val target = call.reference as? MethodReference ?: continue
+            if (call.opcode == Opcode.INVOKE_VIRTUAL &&
+                target.returnType.toString() == "V" &&
+                target.parameterTypes.map { it.toString() } == listOf(routeInterface) &&
+                call.registersUsed.contains(loadedRegister)
             ) {
-                throw PatchException(
-                    "${method.definingClass}->invoke(): premium nav is not followed by a " +
-                        "return-object; cannot derive the Unit register. Aborting."
-                )
+                indices.add(nextIndex)
+                break
             }
-            method.replaceInstruction(index + 1, "return-object v${unit.registerA}")
-            count++
         }
-        index++
     }
-    return count
+    return indices
 }
-
-/** Neutralise the single premium event dispatch (`tc5.c`) inside the event bundle (`bj0`). */
-private fun neutraliseEventCase(
-    method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod,
-    routeType: String,
-): Int {
-    val instructions = method.implementation?.instructions?.toList()
-        ?: throw PatchException("${method.definingClass}->invoke() has no body.")
-
-    var count = 0
-    var index = 0
-    while (index <= instructions.size - 2) {
-        if (isNavCallPair(instructions, index, routeType, "c")) {
-            // `sget premium; invoke c; goto <epilogue>`. A label-free `nop` lets execution fall
-            // through to the existing goto and skip the premium navigation.
-            method.replaceInstruction(index + 1, "nop")
-            count++
-        }
-        index++
-    }
-    return count
-}
-
-/**
- * Version-locked (2.5.1.3 / 748) 0-based opcode index of the premium navigation `invoke-virtual`
- * inside the click bundle (`aj0.invoke`, line 218): `sget-object w86->INSTANCE` (index 39) +
- * `invoke-virtual {p0, v0}, Ltc5;->b(Lwb5;)V` (index 40). Re-validated by the surrounding shape
- * assertions; a shifted layout throws instead of editing the wrong instruction.
- */
-private const val PREMIUM_NAV_INVOKE_INDEX = 40
-
-/** 748: `aj0` has 6 premium `tc5.b(w86)` cases, `qb7` has 7. */
-private const val EXPECTED_CLICK_CASES = 13
-
-/** 748: `bj0` has 1 premium `tc5.c(w86)` case. */
-private const val EXPECTED_EVENT_CASES = 1

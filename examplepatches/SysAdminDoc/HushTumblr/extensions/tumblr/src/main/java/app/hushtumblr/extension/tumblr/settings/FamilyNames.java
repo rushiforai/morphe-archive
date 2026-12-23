@@ -33,6 +33,8 @@ public final class FamilyNames {
     public static final String MUTE_ROOT_POSTS = "Mute posts locally";
     public static final String VISIBLE_ALT_TEXT = "Visible image descriptions";
     public static final String SHARE_VIDEO_LINKS = "Share video links";
+    public static final String SAVE_ALL_PHOTOS = "Download all photos";
+    public static final String QUICK_TAGS = "Quick tags";
     public static final String FIT_FULL_SCREEN_VIDEOS = "Fit full-screen videos";
     public static final String FULL_SCREEN_STAYS_ON_BLOG = "Full screen stays on the blog";
     public static final String TAP_TO_PLAY_FEED_VIDEOS = "Tap to play feed videos";
@@ -55,6 +57,7 @@ public final class FamilyNames {
     public static final String HIDE_BLOG_NOTIFICATION_REMINDERS = "Hide blog notification reminders";
     public static final String HIDE_GIFT_MESSAGE_POPUPS = "Hide gift purchase popups";
     public static final String LINE_BETWEEN_POSTS = "Line between posts";
+    public static final String PAUSE_ANIMATED_AVATARS = "Pause animated avatars";
     public static final String APP_FONT = "App font";
     public static final String TURN_OFF_SCREENSHOT_SHARING = "Turn off screenshot sharing";
     public static final String DISABLE_UPDATE_PROMPTS = "Disable update prompts";
@@ -67,6 +70,7 @@ public final class FamilyNames {
     public static final String TEXT_SIZE = "Text size";
     public static final String MORE_IMAGES_PER_POST = "More images per post";
     public static final String FIX_HARD_TO_READ_TEXT = "Fix hard-to-read text";
+    public static final String PLAIN_POST_TEXT = "Plain post text";
     public static final String DARK_SEARCH_BAR_AND_FOLLOW = "Dark search bar and Follow button";
     public static final String HIDE_FEATURED_POSTS = "Hide Featured posts";
     public static final String HIDE_HASHTAGS = "Hide hashtags";
@@ -83,6 +87,8 @@ public final class FamilyNames {
     public static final String HIDE_REBLOGS = "Hide reblogs";
     public static final String HIDE_OWN_REBLOGS = "Hide your own reblogs";
     public static final String HIDE_REBLOGS_OF_YOURS = "Hide reblogs of your posts";
+    public static final String HIDE_REPEATED_REBLOGS = "Hide repeated reblogs";
+    public static final String DIM_SEEN_POSTS = "Dim seen posts";
     public static final String HIDE_LIKED_POSTS = "Hide liked posts";
     public static final String HIDE_FOLLOWED_IN_FOR_YOU = "Hide followed blogs in For you";
     public static final String HIDE_VIDEO_POSTS = "Hide video posts";
@@ -97,6 +103,7 @@ public final class FamilyNames {
     public static final String HIDE_DASHBOARD_TAB_ROW = "Hide the dashboard tab row";
     public static final String HIDE_SIDE_MENU = "Hide the side menu";
     public static final String REORDER_TABS = "Reorder the bottom bar";
+    public static final String START_TAB = "Start on another tab";
     public static final String FIX_PUSH_NOTIFICATIONS = "Fix push notifications";
     public static final String FILTER_ACTIVITY_NOTIFICATIONS = "Filter activity notifications";
 

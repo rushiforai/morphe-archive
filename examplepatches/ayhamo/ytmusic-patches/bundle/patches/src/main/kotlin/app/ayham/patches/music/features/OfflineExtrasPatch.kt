@@ -17,9 +17,11 @@ import java.util.logging.Logger
 
 private const val OFFLINE_SAVE = "Lapp/ayham/extension/music/features/OfflineSave;"
 private const val DOWNLOAD_CHOICE = "Lapp/ayham/extension/music/features/DownloadChoice;"
+private const val MORPHE_LYRICS = "Lapp/ayham/extension/music/features/MorpheLyrics;"
 private const val OFFLINE_INDEX = "Lapp/ayham/extension/music/features/OfflineIndex;"
 private const val MORPHE_IN_APP_DOWNLOADS = "Lapp/morphe/extension/shared/patches/BaseInAppDownloadsPatch;"
 private const val MORPHE_DOWNLOADS = "Lapp/morphe/extension/music/patches/DownloadsPatch;"
+private const val MORPHE_LYRICS_SYNC = "Lapp/morphe/extension/music/patches/lyrics/DownloadLyricsSync;"
 private const val MORPHE_SPONSORBLOCK = "Lapp/morphe/extension/music/sponsorblock/MusicSponsorBlockConfig;"
 
 /** YT's command resolver (Morphe's ResolveCommandFingerprint): resolves a command with its first mapping. */
@@ -93,6 +95,34 @@ val offlineExtrasPatch = patch(
                 log.info("OfflineExtras: download popup hooked in the resolver")
             }
         } ?: log.warning("OfflineExtras: the command resolver was not found, no download popup")
+
+        // Morphe (2.7.0) saves the lyrics of every download itself: not when the popup was answered
+        // without them, and deletes them with the song: only once it has left every downloaded playlist.
+        // v0 is free at the start, as long as it is not the parameter.
+        mapOf(
+            "onVideoDownloaded" to "$DOWNLOAD_CHOICE->lyricsFor",
+            "onPlaylistDownloaded" to "$DOWNLOAD_CHOICE->lyricsFor",
+            "onVideoRemoved" to "$MORPHE_LYRICS->removes",
+        ).forEach { (name, ask) ->
+            mutableClassDefByOrNull(MORPHE_LYRICS_SYNC)?.methods?.firstOrNull {
+                it.name == name && it.returnType == "V" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") &&
+                    (it.implementation?.registerCount ?: 0) > 1
+            }?.let { method ->
+                method.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static/range { p0 .. p0 }, $ask(Ljava/lang/String;)Z
+                        move-result v0
+                        if-nez v0, :ayham_lyrics
+                        return-void
+                        :ayham_lyrics
+                        nop
+                    """
+                )
+                log.info("OfflineExtras: hooked Morphe's lyrics $name")
+            } ?: log.warning("OfflineExtras: Morphe's lyrics $name not found; it saves or deletes them unasked")
+        }
 
         // A song removed from YT's downloads (Morphe's SponsorBlock hook of the removal): its things go too.
         mutableClassDefByOrNull(MORPHE_SPONSORBLOCK)?.methods?.firstOrNull {

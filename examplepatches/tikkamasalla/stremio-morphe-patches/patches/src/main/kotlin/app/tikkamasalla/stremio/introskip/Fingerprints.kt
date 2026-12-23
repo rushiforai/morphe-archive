@@ -58,8 +58,6 @@ fun playerAssignedIndex(method: app.morphe.patcher.util.proxy.mutableTypes.Mutab
             return index + 1
         }
     }
-    // Callers wrap this in catch (Exception) for builds without startStreamPlayback; the log line keeps a moved hook visible.
     val message = "startStreamPlayback no longer stores PlayerFragment.player: the player hook moved in this Stremio build."
-    java.util.logging.Logger.getLogger("Fingerprints").severe(message)
     throw PatchException(message)
 }

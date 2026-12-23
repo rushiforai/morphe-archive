@@ -102,15 +102,14 @@ internal fun prepareCaptionQuickToggle(): () -> Unit {
     // open. The path parameter is the one before the byte array.
     val detector = filter.methods.filter { it.name == "isFiltered" }.unique("menu component filter")
     val parameters = detector.parameterNames()
-    val pathType = parameters.getOrNull(parameters.indexOf("[B") - 1)
     val expected = listOf(
-        "Lapp/morphe/extension/shared/patches/components/ContextInterface;", STRING, STRING, pathType, "[B",
+        "Lapp/morphe/extension/shared/patches/components/ContextInterface;", STRING, STRING, "Ljava/lang/CharSequence;", "[B",
         "Lapp/morphe/extension/shared/patches/components/BufferAsciiStrings;",
         "Lapp/morphe/extension/shared/patches/components/StringFilterGroup;",
         "Lapp/morphe/extension/shared/patches/components/Filter\$FilterContentType;", "I",
     )
     if (detector.returnType != "Z" || detector.isStatic() || detector.implementation == null ||
-        pathType !in listOf(STRING, "Ljava/lang/CharSequence;") || parameters != expected
+        parameters != expected
     ) {
         throw PatchException("AI captions: unsupported menu filter signature: ${detector.name}$parameters")
     }

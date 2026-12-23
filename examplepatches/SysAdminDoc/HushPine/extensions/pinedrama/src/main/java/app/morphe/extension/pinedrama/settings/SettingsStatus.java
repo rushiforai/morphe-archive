@@ -120,6 +120,10 @@ public class SettingsStatus {
     public static boolean launcherShortcutsEnabled = false;
     public static boolean firstLaunchSetupEnabled = false;
     public static boolean openOnHomeEnabled = false;
+    public static boolean feedTabsEnabled = false;
+    public static boolean keepFeedInPlaceEnabled = false;
+    public static boolean feedButtonsEnabled = false;
+    public static boolean screenTimeEnabled = false;
     public static boolean amoledDarkModeEnabled = false;
     public static boolean duetStitchEnabled = false;
     public static boolean notificationControlsEnabled = false;
@@ -463,6 +467,22 @@ public class SettingsStatus {
         firstLaunchSetupEnabled = true;
     }
 
+    public static void enableFeedTabs() {
+        feedTabsEnabled = true;
+    }
+
+    public static void enableKeepFeedInPlace() {
+        keepFeedInPlaceEnabled = true;
+    }
+
+    public static void enableFeedButtons() {
+        feedButtonsEnabled = true;
+    }
+
+    public static void enableScreenTime() {
+        screenTimeEnabled = true;
+    }
+
     public static void enableOpenOnHome() {
         openOnHomeEnabled = true;
     }
@@ -633,6 +653,13 @@ public class SettingsStatus {
 
     public static void enableRiskControlCaptcha() {
         riskControlCaptchaEnabled = true;
+    }
+
+    /** Keep unsent messages put its switch in front of the recall handling in PineDrama's DM code. */
+    public static boolean keepUnsentEnabled = false;
+
+    public static void enableKeepUnsent() {
+        keepUnsentEnabled = true;
     }
 
     /** Enable voice comments put its switch in front of PineDrama's voice comment gate. */

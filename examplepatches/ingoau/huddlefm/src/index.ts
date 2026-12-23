@@ -1476,6 +1476,18 @@ async function joinHuddle(
       callId && inviteFreeWilly && !reattach && !forcedCompanion
         ? slackHuddle.prefetchInvitedRoom(callId)
         : undefined;
+    // The channel access check and the huddle join fetch independent data
+    // from Slack.  Run them concurrently for invited joins: companion
+    // setup does not affect the meeting details, and when the companion
+    // channel is used, joinInvited fetches a fresh participant list either
+    // way.  For non-invited joins (rooms.join by channel), the join itself
+    // may create the huddle and must wait for the access check.
+    const joiningInvited = callId && inviteFreeWilly;
+    const joinPromise =
+      joiningInvited && !reattach
+        ? slackHuddle.joinInvited(channelId, callId, inviteFreeWilly)
+        : undefined;
+    if (joinPromise) void joinPromise.catch(() => {});
     try {
       companionChannelId = await companions.prepare(
         channelId,
@@ -1484,7 +1496,7 @@ async function joinHuddle(
       );
     } catch (error) {
       // Only an invitation has anything to decline.
-      if (callId && inviteFreeWilly)
+      if (joiningInvited)
         await slackHuddle.decline(channelId, callId).catch(() => {});
       // A restore is tried again, and says so itself if it gives up.
       if (!restored)
@@ -1513,6 +1525,7 @@ async function joinHuddle(
     }
     const reattached = restored ? reattach?.runtime : undefined;
     let joined: JoinedHuddle;
+    let activating: Promise<void> | undefined;
     if (reattached && restored && reattach) {
       runtime = reattached;
       runtimes.set(runtime.bootstrap.sessionId, runtime);
@@ -1527,7 +1540,11 @@ async function joinHuddle(
         if (userId !== botUserId && !config.excludedUserIds.has(userId))
           inFlight.userIds.add(userId);
       if (companionChannelId) {
-        await companions.activate(companionChannelId, preparedParticipantIds);
+        activating = companions.activate(
+          companionChannelId,
+          preparedParticipantIds,
+        );
+        void activating.catch(() => {});
         joined.uiChannelId = companionChannelId;
         joined.uiThreadTs = "";
         joined.companionChannelId = companionChannelId;
@@ -1541,15 +1558,14 @@ async function joinHuddle(
         "Attached to media that played on through the restart",
       );
     } else {
-      joined =
-        callId && inviteFreeWilly
+      joined = joinPromise
+        ? await joinPromise
+        : joiningInvited
           ? await slackHuddle.joinInvited(
               channelId,
-              callId,
-              inviteFreeWilly,
-              // Adding people to private controls needs a fresh participant
-              // list after the channel has been set up.
-              companionChannelId ? undefined : invitedRoom,
+              callId!,
+              inviteFreeWilly!,
+              invitedRoom,
             )
           : await slackHuddle.join(channelId);
       // Joining by channel takes whatever huddle is there now, which may not
@@ -1564,8 +1580,13 @@ async function joinHuddle(
       for (const userId of joined.participantIds)
         if (userId !== botUserId && !config.excludedUserIds.has(userId))
           inFlight.userIds.add(userId);
+      // Invite participants to the companion channel while Chime connects.
       if (companionChannelId) {
-        await companions.activate(companionChannelId, preparedParticipantIds);
+        activating = companions.activate(
+          companionChannelId,
+          preparedParticipantIds,
+        );
+        void activating.catch(() => {});
         joined.uiChannelId = companionChannelId;
         joined.uiThreadTs = "";
         joined.companionChannelId = companionChannelId;
@@ -1660,11 +1681,13 @@ async function joinHuddle(
       );
     if (!reattached) {
       try {
-        // Only post after channel checks and Chime admission. Keep the
+        // Post the player in Slack while the media transport connects, so
+        // the controls are visible before Chime is ready.  Keep the
         // coordinator out of the active session list until media is ready.
-        if (!restored && !companionChannelId && !mediaHost) {
+        if (!restored && !mediaHost) {
           earlyPlayer = createCoordinator();
           earlyPlayer.autoJoined = autoJoined;
+          earlyPlayer.postInitialPlayer();
           runtime.joiningPlayer = earlyPlayer;
           startingPlayers.set(earlyPlayer.id, playerReady.promise);
         }
@@ -1686,6 +1709,12 @@ async function joinHuddle(
         runtime.joiningPlayer = undefined;
       }
     }
+    // Companion member invites started before joinMedia; finish them now.
+    if (activating) await activating;
+    // Media that died while companion activation was pending has nothing
+    // for the coordinator to work with.
+    if (!runtime.media.connected)
+      throw new Error("Media ended while companion activation was pending");
     const coordinator = (runtime.coordinator =
       earlyPlayer ?? createCoordinator());
     inFlightJoins.delete(inFlight);
@@ -2900,6 +2929,36 @@ const server = Bun.serve({
           "Local control requested a data message",
         );
         return Response.json({ ok: sent });
+      },
+    },
+    "/play": {
+      POST: async (request: Request) => {
+        const denied = controlDenied(request, config.localControlToken);
+        if (denied) return denied;
+        const runtime = selectedRuntime(request);
+        if (runtime instanceof Response) return runtime;
+        const coordinator = runtime?.coordinator;
+        if (!coordinator)
+          return Response.json({ error: "No active session" }, { status: 400 });
+        const { url, userId } = (await request.json()) as {
+          url?: string;
+          userId?: string;
+        };
+        if (!url)
+          return Response.json({ error: "Missing url" }, { status: 400 });
+        const actor = userId ?? botUserId;
+        const startedAt = Date.now();
+        const result = await coordinator.agentAdd(actor, url);
+        const durationMs = Date.now() - startedAt;
+        log.info(
+          {
+            event: "local_play_requested",
+            ok: result.ok,
+            durationMs,
+          },
+          "Local control requested track play",
+        );
+        return Response.json({ ...result, durationMs });
       },
     },
     "/leave": {

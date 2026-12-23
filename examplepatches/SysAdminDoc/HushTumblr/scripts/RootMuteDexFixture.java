@@ -31,7 +31,7 @@ public final class RootMuteDexFixture {
     private static final String POST_STATE = "Lcom/tumblr/rumblr/model/post/PostState;";
     private static final String POST_REPLY_PREVIEW = "Lcom/tumblr/rumblr/model/post/PostReplyPreview;";
     private static final String BLOG_BRIDGE = BASE + "rootmute/HushBlogRulePost;";
-    private static final String FACTS_OWNER = BASE + "timeline/DashboardPosts;", FACTS_FACE = BASE + "timeline/HushPostFacts;";
+    private static final String FACTS_OWNER = BASE + "timeline/DashboardPosts;", FACTS_FACE = BASE + "timeline/HushPostFacts;", NOTE = BASE + "timeline/PostNote;";
     private static final String LOCAL_BRIDGE = BASE + "rootmute/HushLocalTimeline;", LOCAL = "Lcom/tumblr/ui/fragment/TimelineFragment;";
     private static final String MENU_HOST = BASE + "rootmute/HushRootMenuHost;", MENU_OWNER = "Lcom/tumblr/ui/fragment/TimelineFragment$a;";
     private static final String HEADER = "Lcom/tumblr/ui/widget/PostCardHeader;";
@@ -148,21 +148,21 @@ public final class RootMuteDexFixture {
                     field(Opcode.IPUT_OBJECT, 0, fault.equals("wrapper-wrong-receiver") ? 8 : 7, "Lof1;", "hushCanonicalRoot", STRING),
                     new ImmutableInstruction3rc(Opcode.INVOKE_INTERFACE_RANGE, 8, 1, AccountDexFixture.ref(BLOG_BRIDGE, "hushBlogRule", STRING)), result(0),
                     field(Opcode.IPUT_OBJECT, 0, 7, "Lof1;", "hushBlogRule", STRING),
-                    // The dashboard page's liked and own-reblog facts, captured after the mute's.
-                    call(Opcode.INVOKE_STATIC, FACTS_OWNER, "facts", "I", new int[]{8}, OBJECT), AccountDexFixture.result(0, false),
-                    field(Opcode.IPUT, 0, fault.equals("wrong-facts-receiver") ? 8 : 7, "Lof1;", "hushPostFacts", "I")));
+                    // The note the dashboard page's rules read, taken after the mute's captures.
+                    call(Opcode.INVOKE_STATIC, FACTS_OWNER, "note", NOTE, new int[]{8}, OBJECT), result(0),
+                    field(Opcode.IPUT_OBJECT, 0, fault.equals("wrong-facts-receiver") ? 8 : 7, "Lof1;", "hushPostFacts", NOTE)));
             wrapped.add(method("Lof1;", "hushRootId", STRING, PUBLIC, 2,
                     code(field(Opcode.IGET_OBJECT, 0, 1, "Lof1;", "hushCanonicalRoot", STRING), returns(0))));
             wrapped.add(method("Lof1;", "hushBlogRule", STRING, PUBLIC, 2,
                     code(field(Opcode.IGET_OBJECT, 0, 1, "Lof1;", "hushBlogRule", STRING), returns(0))));
-            wrapped.add(method("Lof1;", "hushPostFacts", "I", PUBLIC, 2,
-                    code(field(Opcode.IGET, 0, 1, "Lof1;", "hushPostFacts", "I"), AccountDexFixture.returns(0, false))));
+            wrapped.add(method("Lof1;", "hushPostFacts", NOTE, PUBLIC, 2,
+                    code(field(Opcode.IGET_OBJECT, 0, 1, "Lof1;", "hushPostFacts", NOTE), returns(0))));
         }
         wrapped.add(method("Lof1;", "<init>", "V", PUBLIC | AccessFlags.CONSTRUCTOR.getValue(), 9, constructor, POST));
         int captured = AccessFlags.PRIVATE.getValue() | AccessFlags.FINAL.getValue();
         classes.put("Lof1;", clazz("Lof1;", patched ? List.of(TIMELINEABLE, ROOT_BRIDGE, BLOG_BRIDGE, FACTS_FACE) : List.of(TIMELINEABLE), patched
                 ? List.of(member("Lof1;", "hushCanonicalRoot", STRING, captured), member("Lof1;", "hushBlogRule", STRING, captured),
-                        member("Lof1;", "hushPostFacts", "I", captured)) : List.of(), wrapped));
+                        member("Lof1;", "hushPostFacts", NOTE, captured)) : List.of(), wrapped));
         classes.put(ITEM, clazz(ITEM, List.of(), List.of(), List.of(method(ITEM, "getData", TIMELINEABLE, PUBLIC, 2,
                 code(integer(0, 0), returns(0))), method(ITEM, "getName", STRING, PUBLIC, 2, code(integer(0, 0), returns(0))))));
         classes.put("Lwjk;", clazz("Lwjk;", List.of(), List.of(), List.of(method("Lwjk;", "l", TIMELINEABLE, PUBLIC, 2,
@@ -329,22 +329,22 @@ public final class RootMuteDexFixture {
         classes.put(ROOT_BRIDGE, contract(ROOT_BRIDGE, new String[]{"hushRootId"}, new String[]{STRING}, new String[][]{new String[0]}));
         classes.put(STATE_BRIDGE, contract(STATE_BRIDGE, new String[]{"hushState", "hushReplyPreview"}, new String[]{OBJECT, OBJECT}, new String[][]{new String[0], new String[0]}));
         classes.put(BLOG_BRIDGE, contract(BLOG_BRIDGE, new String[]{"hushBlogRule"}, new String[]{STRING}, new String[][]{new String[0]}));
-        classes.put(FACTS_FACE, contract(FACTS_FACE, new String[]{"hushPostFacts"}, new String[]{"I"}, new String[][]{new String[0]}));
+        classes.put(FACTS_FACE, contract(FACTS_FACE, new String[]{"hushPostFacts"}, new String[]{NOTE}, new String[][]{new String[0]}));
         classes.put(FACTS_OWNER, clazz(FACTS_OWNER, List.of(), List.of(), List.of(
-                method(FACTS_OWNER, "facts", "I", PUBLIC | STATIC, 2, code(integer(0, 0), AccountDexFixture.returns(0, false)), OBJECT))));
+                method(FACTS_OWNER, "note", NOTE, PUBLIC | STATIC, 2, code(integer(0, 0), returns(0)), OBJECT))));
         classes.put(LOCAL_BRIDGE, contract(LOCAL_BRIDGE, new String[]{"hushTimelineItems", "hushApplyTimelineItems"}, new String[]{LIST, "V"},
                 new String[][]{new String[0], new String[]{LIST}}));
         ClassDef root = classes.get(ROOT); List<Method> hooks = new ArrayList<>(); root.getMethods().forEach(hooks::add);
         hooks.add(method(ROOT, "canonicalRoot", STRING, PUBLIC | STATIC, 6, code(integer(0, 0), returns(0)), STRING, STRING, STRING, LIST, "Z"));
         hooks.add(method(ROOT, "blogRule", STRING, PUBLIC | STATIC, 6, code(integer(0, 0), returns(0)), STRING, STRING, STRING, LIST, "Z"));
         // A feature hook reads a family control, here settings readiness, and hands the page back.
-        hooks.add(method(ROOT, "dashboardPage", LIST, PUBLIC | STATIC, 3, code(call(Opcode.INVOKE_STATIC, UTILS, "settingsReady", "Z", new int[0]),
-                AccountDexFixture.result(0, false), returns(2)), OBJECT, LIST));
+        hooks.add(method(ROOT, "dashboardPage", LIST, PUBLIC | STATIC, 4, code(call(Opcode.INVOKE_STATIC, UTILS, "settingsReady", "Z", new int[0]),
+                AccountDexFixture.result(0, false), returns(3)), OBJECT, OBJECT, LIST));
         classes.put(ROOT, clazz(ROOT, List.of(), List.of(), hooks));
         // Blog rules filter a dashboard page at the head of its delivery, before Tumblr or the paging question reads it.
         int self = fault.equals("wrong-dashboard-receiver") ? 4 : 3, at = fault.equals("late-dashboard-page") ? 2 : 0;
         if (!fault.equals("missing-dashboard-page")) edit(classes, LOCAL, "n4", body -> {
-            body.addAll(at, List.of(call(Opcode.INVOKE_STATIC, ROOT, "dashboardPage", LIST, new int[]{self, 5}, OBJECT, LIST), result(5)));
+            body.addAll(at, List.of(call(Opcode.INVOKE_STATIC, ROOT, "dashboardPage", LIST, new int[]{self, 4, 5}, OBJECT, OBJECT, LIST), result(5)));
             return body;
         });
         if (fault.equals("wrong-account-uuid")) edit(classes, AccountDexFixture.USER, "hushAccountId", body -> {

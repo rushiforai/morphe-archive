@@ -348,16 +348,38 @@ public final class L10n {
             // A second region of a language already listed still counts: with Portugal's
             // Portuguese first and Brazil's second, the Brazilian table is the one that answers.
             String country = locale.getCountry();
+            Boolean simplified = language.equals("zh") ? simplified(locale) : null;
             if (country != null && !country.isEmpty()) {
                 String regional = language + "-r" + country.toLowerCase(Locale.ROOT);
-                if (!tags.contains(regional)) tags.add(regional);
+                // China's table is Simplified, so a phone set to Traditional Chinese there skips it.
+                boolean skipped = regional.equals(CHINA) && Boolean.FALSE.equals(simplified);
+                if (!skipped && !tags.contains(regional)) tags.add(regional);
             }
+            // Singapore's and Malaysia's Chinese is Simplified too, and Android reads zh-rCN for both.
+            if (Boolean.TRUE.equals(simplified) && !tags.contains(CHINA)) tags.add(CHINA);
             if (!tags.contains(language)) tags.add(language);
         }
         if (tags.isEmpty()) {
             tags.add(Locale.getDefault().getLanguage().toLowerCase(Locale.ROOT));
         }
         return tags;
+    }
+
+    /** The tag of the Simplified Chinese table. */
+    private static final String CHINA = "zh-rcn";
+
+    /** Whether a Chinese [locale] is written in Simplified characters: by its script, or by its region when it names none. */
+    private static boolean simplified(Locale locale) {
+        String script = locale.getScript();
+        if (script == null || script.isEmpty()) {
+            try {
+                script = android.icu.util.ULocale.addLikelySubtags(android.icu.util.ULocale.forLocale(locale)).getScript();
+            } catch (Throwable ignored) {
+                // ICU knows nothing about the region: only China's own is certain.
+                return "CN".equalsIgnoreCase(locale.getCountry());
+            }
+        }
+        return "Hans".equalsIgnoreCase(script);
     }
 
     /**

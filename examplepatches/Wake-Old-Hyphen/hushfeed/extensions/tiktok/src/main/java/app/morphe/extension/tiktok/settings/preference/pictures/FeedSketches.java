@@ -70,6 +70,8 @@ final class FeedSketches {
     static final int MORE_TABS = 1 << 21;
     /** The tab bar with only Home, Inbox and Profile, as a bottom-tab filter leaves it. */
     static final int FILTERED_TABS = 1 << 22;
+    /** The tag above the creator's name that says what a video is about. */
+    static final int TAG = 1 << 23;
 
     /** What the feed shows when nothing's changed. */
     static final int USUAL = NAMES | SEARCH | FOLLOW | SAVE | CONTROLS;
@@ -197,6 +199,10 @@ final class FeedSketches {
                 p.circle(8.5f, name - 8, 1.8f, marks);
                 p.text(12.5f, name - 8, 30, marks);
             }
+            if ((shown & TAG) != 0) {
+                p.rect(4, name - 10, 38, name - 4, 1.6f, color(p, changed, TAG, p.bar));
+                p.text(12, name - 7, 22, (changed & TAG) != 0 ? p.screen : p.line);
+            }
             if ((shown & SAVING) != 0) {
                 float top = name - 26;
                 p.rect(18, top, 66, top + 9, 4.5f, p.bar);
@@ -291,12 +297,49 @@ final class FeedSketches {
         dated(p, on ? 8 : 14, 14, 0, true, false);
     }
 
+    /** Where the mark in front of a tag's words sits. */
+    private static final float TAG_MARK_X = 8;
+    private static final float TAG_MARK_Y = TABS - 6 - 12 - 7;
+
+    /** The tag naming a place, with a dot for its pin, then none. */
+    static void hidePlaceTag(Phone p, boolean on) {
+        hides(p, on, TAG);
+        if (!on) p.circle(TAG_MARK_X, TAG_MARK_Y, 1.7f, p.screen);
+    }
+
+    /** The tag offering an effect, with a plus in front, then none. */
+    static void hideEffectTag(Phone p, boolean on) {
+        hides(p, on, TAG);
+        if (!on) p.plus(TAG_MARK_X, TAG_MARK_Y, 3.6f, p.screen);
+    }
+
+    /** The tag naming a film or a game, with a play mark in front, then none. */
+    static void hideTitleTag(Phone p, boolean on) {
+        hides(p, on, TAG);
+        if (!on) p.play(TAG_MARK_X, TAG_MARK_Y, 3.4f, p.screen);
+    }
+
     static void hideSearchButton(Phone p, boolean on) {
         hides(p, on, SEARCH);
     }
 
     static void hideBottomSearchBar(Phone p, boolean on) {
         hides(p, on, SEARCH_BAR);
+    }
+
+    /** The search bar on its band, then its words alone over the video. */
+    static void seeThroughSearchBar(Phone p, boolean on) {
+        feed(p, USUAL | SEARCH_BAR, on ? 0 : SEARCH_BAR);
+        if (!on) return;
+        p.video(TABS - 8, TABS);
+        p.magnifier(6, TABS - 4, 0.8f, p.accent);
+        p.text(11, TABS - 4, 26, p.accent);
+    }
+
+    /** The line growing from the middle of the video's bottom edge, then none. */
+    static void hideLoadingLine(Phone p, boolean on) {
+        feed(p, USUAL, 0);
+        if (!on) p.rect(WIDTH / 2f - 24, TABS - 1.4f, WIDTH / 2f + 24, TABS, 0, p.accent);
     }
 
     static void hidePlaylistBar(Phone p, boolean on) {
@@ -488,6 +531,45 @@ final class FeedSketches {
         p.navigationBar();
     }
 
+    /** A landscape video in the middle of its black bars, then lower than where it was. */
+    static void shiftWideVideos(Phone p, boolean on) {
+        wideVideo(p, on ? 65 : 57);
+        if (on) p.outline(0, 57, WIDTH, 87, 0, 1, p.accent);
+    }
+
+    /** The same video over black bars, then over a dim copy of itself. */
+    static void wideVideoBackdrop(Phone p, boolean on) {
+        wideVideo(p, 57);
+        if (on) {
+            p.tint(0, 57);
+            p.tint(87, TABS);
+        }
+    }
+
+    private static void wideVideo(Phone p, float top) {
+        p.rect(0, 0, WIDTH, TABS, 0, p.screen);
+        p.rect(0, top, WIDTH, top + 30, 0, p.soft);
+        p.play(WIDTH / 2f, top + 15, 7, p.line);
+        p.statusBar(p.line);
+        p.text(22, STATUS + 6, 16, p.line);
+        p.text(42, STATUS + 6, 14, p.line);
+        p.circle(72, 110, 2.6f, p.line);
+        p.circle(72, 119, 2.6f, p.line);
+        p.text(4, 132, 52, p.line);
+        p.tabBar();
+        p.navigationBar();
+    }
+
+    /** The four buttons down the right, solid, then as rings with the video showing through. */
+    static void outlineButtons(Phone p, boolean on) {
+        feed(p, USUAL, 0);
+        for (int button = 0; button < 4; button++) {
+            float middle = TABS - 44 + button * 9;
+            p.circle(72, middle, 3.2f, on ? p.block : p.accent);
+            if (on) p.ring(72, middle, 3.2f, 1, p.accent);
+        }
+    }
+
     static void fillVideo(Phone p, boolean on) {
         if (on) {
             feed(p, USUAL, 0);
@@ -527,5 +609,22 @@ final class FeedSketches {
         p.text(6, 142, 40, p.line);
         p.text(6, 150, 30, p.line);
         p.navigationBar();
+    }
+
+    static void pausedFindSong(Phone p, boolean on) {
+        paused(p, on, WIDTH / 2f - 21);
+    }
+
+    static void pausedTranslate(Phone p, boolean on) {
+        paused(p, on, WIDTH / 2f + 21);
+    }
+
+    /** A paused video's play icon, with a button and its name [on] one side of it. */
+    private static void paused(Phone p, boolean on, float center) {
+        feed(p, USUAL, 0);
+        p.play(WIDTH / 2f, 76, 14, p.line);
+        if (!on) return;
+        p.circle(center, 76, 6, p.accent);
+        p.text(center - 6, 86, 12, p.accent);
     }
 }

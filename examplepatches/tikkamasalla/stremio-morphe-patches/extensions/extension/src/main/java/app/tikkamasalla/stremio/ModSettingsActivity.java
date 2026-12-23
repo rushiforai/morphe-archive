@@ -28,8 +28,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import app.tikkamasalla.stremio.introskip.HookStatus;
 import app.tikkamasalla.stremio.introskip.IntroSkipPrefs;
 import app.tikkamasalla.stremio.introskip.IntroSkipSettings;
+import app.tikkamasalla.stremio.introskip.PortHooks;
+import app.tikkamasalla.stremio.introskip.TestSources;
+import app.tikkamasalla.stremio.oneahead.Tt27Forget;
 import app.tikkamasalla.stremio.subs.SdhPrefs;
 
 public class ModSettingsActivity extends Activity {
@@ -46,6 +50,7 @@ public class ModSettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        handleForgetExtra(getIntent());
         try {
             boolean isTv = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION;
             int hPad = dip(isTv ? 64 : 16);
@@ -219,6 +224,49 @@ public class ModSettingsActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        try {
+            setIntent(intent);
+        } catch (Throwable ignored) {
+        }
+        handleForgetExtra(intent);
+    }
+
+    /**
+     * TT-27 test-only "forget this show" (adb: am start -S -n .../ModSettingsActivity
+     * --es forgetShow tt0773262 [--ez keepResults true]). Deletes everything the box stores
+     * for that show only, and only when the "Test: skip sources = No chapters, no databases"
+     * switch is on; otherwise the extra is ignored and the refusal is logged. Runs
+     * synchronously here: am start -S force-stops the app first, so the :oneahead worker is
+     * idle, and this screen never starts a job. Never throws.
+     */
+    private void handleForgetExtra(Intent intent) {
+        try {
+            if (intent == null || !intent.hasExtra(Tt27Forget.EXTRA)) return;
+            String imdb = intent.getStringExtra(Tt27Forget.EXTRA);
+            boolean keep = intent.getBooleanExtra(Tt27Forget.EXTRA_KEEP, false);
+            Context app = getApplicationContext();
+            String mode = IntroSkipPrefs.testSources(app);
+            java.io.File storeDir = new java.io.File(app.getFilesDir(), "oneahead");
+            Tt27Forget.Result r = Tt27Forget.forget(storeDir, imdb, mode, keep);
+            if (r.refused) {
+                Log.w(TAG, Tt27Forget.refuseLine(mode, imdb));
+                return;
+            }
+            String line = Tt27Forget.logLine(r);
+            Log.i(TAG, line);
+            try {
+                Toast.makeText(this, line, Toast.LENGTH_LONG).show();
+            } catch (Throwable ignored) {
+                // A toast is optional.
+            }
+        } catch (Throwable ignored) {
+            // The settings screen must never break on a test extra.
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         for (Runnable r : refreshers) r.run();
@@ -253,6 +301,14 @@ public class ModSettingsActivity extends Activity {
         } catch (Throwable t) {
             Log.w(TAG, "Fail open", t);
         }
+    }
+
+    /** TV MainActivity.onKeyLongPress (called from the patch): holding Back opens this screen, except during playback. */
+    public static boolean onLongPress(Activity activity, int keyCode) {
+        if (keyCode != KeyEvent.KEYCODE_BACK || PortHooks.isLoaded()) return false;
+        Log.i(TAG, "hold Back: mod settings");
+        open(activity);
+        return true;
     }
 
     public static View wrapSettingsScreen(View view) {
@@ -477,9 +533,9 @@ public class ModSettingsActivity extends Activity {
                 new String[]{"Auto", "Button", "Off"},
                 new String[]{IntroSkipSettings.S_CREDITS_AUTO, IntroSkipSettings.S_CREDITS_BUTTON,
                         IntroSkipSettings.S_CREDITS_OFF},
-                IntroSkipPrefs.CREDITS_BUTTON));
+                app.tikkamasalla.stremio.introskip.SkipDefaults.CREDITS));
         rows.add(Row.sw(intro, IntroSkipPrefs.KEY_PREVIEWS, IntroSkipSettings.T_PREVIEWS,
-                IntroSkipSettings.S_PREVIEWS, false));
+                IntroSkipSettings.S_PREVIEWS, app.tikkamasalla.stremio.introskip.SkipDefaults.PREVIEWS));
         rows.add(Row.sw(intro, IntroSkipPrefs.KEY_SEEKMARKS, IntroSkipSettings.T_SEEKMARKS,
                 IntroSkipSettings.S_SEEKMARKS, true));
         rows.add(Row.info("Debug log", "A patch option (Enable debug mode), fixed when the patch is applied"));
@@ -488,18 +544,25 @@ public class ModSettingsActivity extends Activity {
                 IntroSkipSettings.S_AUTOPICK, true));
         rows.add(Row.sw(intro, IntroSkipPrefs.KEY_SHOWLIST, IntroSkipSettings.T_SHOWLIST,
                 IntroSkipSettings.S_SHOWLIST, false));
+        rows.add(Row.sw(intro, IntroSkipPrefs.KEY_ONLY_CACHED, IntroSkipSettings.T_ONLY_CACHED,
+                IntroSkipSettings.S_ONLY_CACHED, IntroSkipPrefs.ONLY_CACHED_DEFAULT));
         rows.add(Row.sw(intro, IntroSkipPrefs.KEY_PREPARE_NEXT, IntroSkipSettings.T_PREPARE,
                 IntroSkipSettings.S_PREPARE, true));
         rows.add(Row.sw(intro, IntroSkipPrefs.KEY_ONEAHEAD, IntroSkipSettings.T_ONEAHEAD,
-                IntroSkipSettings.S_ONEAHEAD, false));
+                IntroSkipSettings.S_ONEAHEAD, true));
         rows.add(Row.sw(intro, IntroSkipPrefs.KEY_BORROW, IntroSkipSettings.T_BORROW,
                 IntroSkipSettings.S_BORROW, IntroSkipPrefs.BORROW_DEFAULT));
+        rows.add(Row.sw(intro, IntroSkipPrefs.KEY_CREDITS_TEXT, IntroSkipSettings.T_CREDITS_TEXT,
+                IntroSkipSettings.S_CREDITS_TEXT, true));
+        rows.add(Row.choice(intro, IntroSkipPrefs.KEY_TEST_SOURCES, IntroSkipSettings.T_TEST_SOURCES,
+                IntroSkipSettings.TEST_SOURCES_VALUES, IntroSkipSettings.TEST_SOURCES_LABELS,
+                IntroSkipSettings.TEST_SOURCES_SUMMARIES, TestSources.ALL));
         rows.add(Row.header("Tracks and subtitles"));
         rows.add(Row.sw(intro, IntroSkipPrefs.KEY_TRACKMEM, IntroSkipSettings.T_TRACKMEM,
                 IntroSkipSettings.S_TRACKMEM, true));
         rows.add(Row.sw(sdh, SdhPrefs.KEY_AVOID, "Avoid SDH/CC subtitles",
                 "Pick full dialogue subtitles instead of hearing-impaired tracks", true));
-        rows.add(Row.sw(sdh, SdhPrefs.KEY_CLEAN, "Clean SDH text when no other subtitles",
+        rows.add(Row.sw(sdh, SdhPrefs.KEY_CLEAN, "Clean SDH text: sound descriptions and speaker names",
                 "Strip sound notes and speaker labels from the shown cues", true));
         rows.add(Row.header("Library"));
         rows.add(Row.sw(null, SPOILER_KEY, "Hide unwatched spoilers",
@@ -526,6 +589,8 @@ public class ModSettingsActivity extends Activity {
                 IntroSkipSettings.S_BINGE, true));
         rows.add(Row.action(ACTION_FORGET_PLAYER, IntroSkipSettings.T_FORGET, IntroSkipSettings.S_FORGET));
         rows.add(Row.header("Diagnostics"));
+        String inactive = HookStatus.inactive();
+        if (!inactive.isEmpty()) rows.add(Row.info("Not available on this Stremio version", inactive));
         rows.add(Row.sw(intro, IntroSkipPrefs.KEY_DIARY, IntroSkipSettings.T_DIARY, IntroSkipSettings.S_DIARY, true));
         rows.add(Row.info("Progress sync", "Watch position from the external player is sent back to Stremio; always on"));
         return rows;
@@ -557,8 +622,19 @@ public class ModSettingsActivity extends Activity {
     static void setBool(Context context, Row row, boolean value) {
         try {
             prefsFor(context, row).edit().putBoolean(row.key, value).apply();
+            if (SPOILER_KEY.equals(row.key)) notifySpoilerChanged(value);
         } catch (Throwable ignored) {
             // The row keeps showing the stored value.
+        }
+    }
+
+    private static void notifySpoilerChanged(boolean value) {
+        try {
+            Class.forName("app.tikkamasalla.stremio.introskip.SpoilerHide")
+                    .getMethod("onSettingChanged", boolean.class)
+                    .invoke(null, Boolean.valueOf(value));
+        } catch (Throwable ignored) {
+            // Spoiler patch optional.
         }
     }
 

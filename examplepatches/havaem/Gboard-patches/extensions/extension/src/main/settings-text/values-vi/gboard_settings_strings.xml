@@ -1170,7 +1170,6 @@
     <string name="gboard_patches_vietnamese_tone_title">Kiểu bỏ dấu tiếng Việt</string>
     <string name="gboard_patches_vietnamese_tone_summary">Chọn vị trí dấu thanh trong oa, oe, uy: hòa hay hoà, thủy hay thuỷ.</string>
     <string name="gboard_patches_vietnamese_tone_style_title">Vị trí dấu thanh</string>
-    <string name="gboard_patches_vietnamese_tone_style_summary">Những từ như hoàn thì hai kiểu giống nhau.</string>
     <string name="gboard_patches_vietnamese_tone_off">Giữ như Gboard gõ</string>
     <string name="gboard_patches_vietnamese_tone_old">Kiểu cũ: hòa, thủy</string>
     <string name="gboard_patches_vietnamese_tone_new">Kiểu mới: hoà, thuỷ</string>
@@ -1181,6 +1180,7 @@
     <string name="gboard_patches_text_expander_invalid_shortcut">Từ tắt là một từ tối đa 32 ký tự, không có dấu cách.</string>
     <string name="gboard_patches_text_expander_edit">Sửa</string>
     <string name="gboard_patches_text_expander_delete">Xóa</string>
+    <string name="gboard_patches_text_expander_delete_confirm">Xóa %1$s?</string>
     <string name="gboard_patches_text_expander_save_failed">Không lưu được danh sách từ tắt.</string>
     <string name="gboard_patches_text_expander_save">Lưu</string>
     <string name="gboard_patches_text_expander_exists">Từ tắt này đã có.</string>
@@ -1222,7 +1222,6 @@
     <string name="gboard_patches_custom_stickers_create">Tạo gói sticker</string>
     <string name="gboard_patches_custom_stickers_name_hint">Tên gói</string>
     <string name="gboard_patches_custom_stickers_section_stickers">Sticker</string>
-    <string name="gboard_patches_custom_stickers_empty_summary">Tạo một gói rồi thêm ảnh vào.</string>
     <string name="gboard_patches_custom_stickers_pack_empty_summary">Trống, chưa hiện trên bàn phím</string>
     <string name="gboard_patches_custom_stickers_hidden">Không hiện trên bàn phím</string>
     <string name="gboard_patches_custom_stickers_no_stickers">Chưa có sticker</string>
@@ -1230,7 +1229,7 @@
     <string name="gboard_patches_custom_stickers_section_pack">Gói</string>
     <string name="gboard_patches_custom_stickers_show_in_keyboard">Hiện trên bàn phím</string>
     <string name="gboard_patches_custom_stickers_add">Thêm sticker</string>
-    <string name="gboard_patches_custom_stickers_add_summary">PNG, WebP, JPEG hoặc GIF, tối đa 8 MB mỗi ảnh. GIF và WebP động tối đa 512 px, 1 MB giữ nguyên chuyển động.</string>
+    <string name="gboard_patches_custom_stickers_add_summary">PNG, WebP, JPEG hoặc GIF, tối đa 8 MB. Ảnh động: tối đa 512 px và 1 MB.</string>
     <string name="gboard_patches_custom_stickers_rename">Đổi tên gói</string>
     <string name="gboard_patches_custom_stickers_delete_pack">Xóa gói</string>
     <string name="gboard_patches_custom_stickers_delete_pack_confirm">Xóa gói này và mọi sticker bên trong?</string>
@@ -1260,8 +1259,7 @@
     <string name="gboard_patches_custom_stickers_tags_none">Chưa có thẻ</string>
     <string name="gboard_patches_custom_stickers_tag_stickers">Gắn thẻ sticker</string>
     <string name="gboard_patches_custom_stickers_tagged_count">%1$d/%2$d sticker đã có thẻ</string>
-    <string name="gboard_patches_custom_stickers_tag_list_hint">Chạm vào sticker để thêm các từ sẽ gợi ý nó khi gõ.</string>
-    <string name="gboard_patches_custom_stickers_tags_add_row">Chưa có thẻ, chạm để thêm</string>
+    <string name="gboard_patches_custom_stickers_tag_list_hint">Gõ một thẻ sẽ gợi ý sticker đó.</string>
     <string name="gboard_patches_custom_stickers_suggestion_unsupported">Ứng dụng này không nhận sticker ở đây.</string>
     <string name="gboard_patches_typing_suggestions_hide">Ẩn gợi ý cho từ này</string>
     <string name="gboard_patches_custom_stickers_save_partial">Đã lưu %1$d, %2$d sticker không lưu được.</string>
@@ -1448,19 +1446,19 @@
     <string name="gboard_patches_app_language_title">Ngôn ngữ theo app</string>
     <string name="gboard_patches_app_language_summary">Tự chuyển về ngôn ngữ bàn phím bạn dùng lần cuối trong từng app.</string>
     <string name="gboard_patches_app_language_section_apps">App đã nhớ</string>
-    <string name="gboard_patches_app_language_row">%1$s · chạm để quên</string>
+    <string name="gboard_patches_app_language_forget_confirm">Quên ngôn ngữ đã nhớ của app này?</string>
     <string name="gboard_patches_app_language_forget_all">Quên tất cả app</string>
+    <string name="gboard_patches_app_language_forget">Quên</string>
     <string name="gboard_patches_app_language_forget_all_confirm">Quên ngôn ngữ đã nhớ của mọi app?</string>
     <string name="gboard_patches_app_language_empty">Đổi ngôn ngữ khi đang gõ trong một app để ghi nhớ.</string>
     <string name="gboard_patches_app_suggestions_title">Tắt gợi ý theo app</string>
     <string name="gboard_patches_app_suggestions_summary">Tắt thanh gợi ý và tự sửa trong các app bạn chọn.</string>
     <string name="gboard_patches_app_suggestions_apps_title">App không có gợi ý</string>
-    <string name="gboard_patches_app_suggestions_apps_off">Chưa có. Chạm để chọn app.</string>
+    <string name="gboard_patches_app_suggestions_apps_off">Chưa chọn</string>
     <string name="gboard_patches_suggestion_slots_title">Số ô gợi ý</string>
     <string name="gboard_patches_suggestion_slots_summary">Hiện tối đa 5 từ phía trên bàn phím thay vì 3.</string>
-    <string name="gboard_patches_suggestion_slots_count_title">Số từ trên thanh gợi ý</string>
-    <string name="gboard_patches_suggestion_slots_count_summary">Có hiệu lực sau khi bàn phím tải lại, ví dụ khi chuyển app.</string>
-    <string name="gboard_patches_suggestion_slots_reset">Đặt lại về 3</string>
+    <string name="gboard_patches_suggestion_slots_five_title">Hiện 5 từ</string>
+    <string name="gboard_patches_suggestion_slots_count_summary">Có hiệu lực sau khi bàn phím tải lại.</string>
     <string name="gboard_patches_space_swipe_language_title">Vuốt phím cách để đổi ngôn ngữ</string>
     <string name="gboard_patches_space_swipe_language_summary">Vuốt phải sang ngôn ngữ kế tiếp, vuốt trái về ngôn ngữ trước, thay vì di chuyển con trỏ.</string>
     <string name="gboard_patches_app_suggestions_apps_empty">Mở bàn phím một lần trong app bạn muốn, app đó sẽ hiện ở đây.</string>

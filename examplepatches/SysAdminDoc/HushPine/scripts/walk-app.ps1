@@ -451,8 +451,7 @@ function Open-WalkHushPine([string]$HubLabel, [int]$Width, [int]$Height) {
 # The home page's rows in its order (PineDramaPreferenceFragment's Group enum). Each opens its own
 # page, except About HushPine, which folds open under its row.
 $hushpinePages = @('Privacy', 'Region', 'Feed filter', 'Feed tabs', 'Comments', 'Inbox', 'Share sheet', 'Playback',
-    'Downloads', 'Feed screen', 'App', 'Screen time', 'Pause and diagnostics', 'Backup and restore', 'About HushPine') |
-    Where-Object { $_ -notin $appProfile.HiddenPages }
+    'Downloads', 'Feed screen', 'App', 'Screen time', 'Pause and diagnostics', 'Backup and restore', 'About HushPine')
 foreach ($screen in Get-WalkPlannedScreens -AppProfile $appProfile -HushPinePages $hushpinePages) { $planned.Add($screen) }
 
 $started = [DateTimeOffset]::UtcNow

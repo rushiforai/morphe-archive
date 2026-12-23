@@ -15,14 +15,19 @@ plugins {
     id("software.morphe.patches") version "2.3.1"
 }
 
-gradle.allprojects {
-    val redirectCentral = Action<ArtifactRepository> {
-        if (this is MavenArtifactRepository &&
-            url.toString().startsWith("https://repo.maven.apache.org/maven2")
-        ) {
-            setUrl("https://maven-central.storage-download.googleapis.com/maven2")
-        }
+val redirectCentral = Action<ArtifactRepository> {
+    if (this is MavenArtifactRepository &&
+        url.host.equals("repo.maven.apache.org", ignoreCase = true)
+    ) {
+        setUrl("https://maven-central.storage-download.googleapis.com/maven2")
     }
+}
+
+gradle.settingsEvaluated {
+    dependencyResolutionManagement.repositories.all(redirectCentral)
+}
+
+gradle.allprojects {
     repositories.all(redirectCentral)
     buildscript.repositories.all(redirectCentral)
 }

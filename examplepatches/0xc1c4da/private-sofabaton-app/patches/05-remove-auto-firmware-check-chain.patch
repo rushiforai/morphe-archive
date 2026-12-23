@@ -1,0 +1,32 @@
+diff --git a/decoded/smali_classes4/io.smali b/decoded/smali_classes4/io.smali
+index dfcbacbb..f1f5454d 100644
+--- a/decoded/smali_classes4/io.smali
++++ b/decoded/smali_classes4/io.smali
+@@ -517,11 +517,8 @@
+     .line 229
+     .line 230
+     .line 231
+-    iget-object p0, p0, Ll20;->OooO0O0:Lwww/romateck/com/x/utils/upgrade2/CheckUpgradeX2Utils;
+-
+-    .line 232
+-    .line 233
+-    invoke-virtual {p0, v2}, Lwww/romateck/com/x/utils/upgrade2/CheckUpgradeX2Utils;->check(Landroid/app/Activity;)V
++    # Automatic firmware check chain removed; call listener.ok() directly (privacy patch)
++    invoke-virtual {v1}, Lj20;->ok()V
+ 
+     .line 234
+     .line 235
+@@ -557,11 +554,9 @@
+     .line 250
+     .line 251
+     .line 252
+-    iget-object p0, p0, Ll20;->OooO00o:Lwww/romateck/com/x/utils/upgrade/CheckUpgradeXUtils;
+-
+     .line 253
+-    .line 254
+-    invoke-virtual {p0, v2}, Lwww/romateck/com/x/utils/upgrade/CheckUpgradeXUtils;->check(Landroid/app/Activity;)V
++    # Automatic firmware check chain removed; call listener.ok() directly (privacy patch)
++    invoke-virtual {v1}, Lk20;->ok()V
+ 
+     .line 255
+     .line 256

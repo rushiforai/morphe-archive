@@ -115,4 +115,14 @@ public abstract class d {
     public String V0() {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** Whether the reader has upvoted it. */
+    public boolean Z() {
+        throw new UnsupportedOperationException("stub");
+    }
+
+    /** Whether the reader has downvoted it. */
+    public boolean W() {
+        throw new UnsupportedOperationException("stub");
+    }
 }

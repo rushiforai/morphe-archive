@@ -23,6 +23,61 @@ public class ClearUrlsTest {
         assertEquals(ClearUrlsData.PROVIDERS, rules.providers.size());
         assertEquals("the list the NOTICE and ledger name", "7c30a16c37c13526bd43eead3135459e79975585", ClearUrlsData.COMMIT);
         assertTrue(rules.providers.stream().anyMatch(provider -> provider.name.equals("globalRules")));
+        assertTrue("LinkSheet's Instagram rules", rules.providers.stream().anyMatch(provider -> provider.name.equals("instagram (LinkSheet)")));
+        assertEquals("the LinkSheet commit they name", "771adb4d48491726488c80c2a8c50b71bb95b9cf", ClearUrlsData.LINKSHEET_COMMIT);
+    }
+
+    /** Instagram's share tag under every name it has had, LinkSheet's rules for the newest two (#142). */
+    @Test public void anInstagramLinkLosesItsShareTagWhateverItsName() {
+        String reel = "https://www.instagram.com/reel/DRk3vQ_jXyz/";
+        String post = "https://www.instagram.com/p/C9aBcDeFgHi/";
+        String[][] shared = {
+                {reel + "?igsh=MzRlODBiNWFlZA==", reel},
+                {reel + "?igshid=NTc4MTIwNjQ2YQ%3D%3D", reel},
+                {reel + "?igsi=MWQ1ZGUxMzBkMA==", reel},
+                // The newest ones take a new four-letter name each time, so only the value gives them away.
+                {reel + "?wqzk=MXR4dTI4ZHBjMXg3cQ==", reel},
+                {post + "?hbfu=MzRlODBiNWFlZA%3D%3D", post},
+                {post + "?hbfu=MzRlODBiNWFlZDk", null},
+                {post + "?hbfu=MzRlODBiNWFlZDkx", post},
+                {post + "?hbfu=MzRlODBiNWFlZDkxMjM", post},
+                {post + "?hbfu=MzRlODBiNWFlZDkxMjM=", post},
+                // The photo it opens at stays, on either side of the tag.
+                {post + "?img_index=3&hbfu=MzRlODBiNWFlZA==", post + "?img_index=3"},
+                {post + "?hbfu=MzRlODBiNWFlZA==&img_index=3", post + "?img_index=3"},
+                {post + "?hbfu=MzRlODBiNWFlZA==&img_index=3&wqzk=MXR4dTI4ZHBjMXg3cQ==#c", post + "?img_index=3#c"},
+                {post + "?hbfu=MzRlODBiNWFlZA==&wqzk=MXR4dTI4ZHBjMXg3cQ==", post},
+                {post + "?hbfu=MzRlODBiNWFlZA==&wqzk=MXR4dTI4ZHBjMXg3cQ==&img_index=3", post + "?img_index=3"},
+                {"https://www.instagram.com/stories/natgeo/3512345678901234567/?utm_source=ig_story_item_share&igsh=MzRlODBiNWFlZA==",
+                        "https://www.instagram.com/stories/natgeo/3512345678901234567/"},
+                {"https://www.instagram.com/stories/natgeo/3512345678901234567/?utm_source=ig_story_item_share&kjdw=MzRlODBiNWFlZA==",
+                        "https://www.instagram.com/stories/natgeo/3512345678901234567/"},
+                {"https://www.instagram.com/natgeo?igsh=MWQ1ZGUxMzBkMA==&utm_source=qr", "https://www.instagram.com/natgeo"},
+                {"https://instagram.com/natgeo?tfmp=MWQ1ZGUxMzBkMA==", "https://instagram.com/natgeo"},
+        };
+        for (String[] link : shared) assertEquals(link[0], link[1], ClearUrls.clean(link[0]));
+    }
+
+    @Test public void anInstagramLinksOwnTagsAndOtherSitesStay() {
+        String[] kept = {
+                "https://www.instagram.com/p/C9aBcDeFgHi/?img_index=3",
+                "https://www.instagram.com/p/C9aBcDeFgHi/media/?size=l",
+                // Not a share tag's shape: too long, too short, a longer name, capitals, or an address.
+                "https://www.instagram.com/p/C9aBcDeFgHi/?code=AQBx7Zk2f9QmL1p0sVt3Yw8uEr6Hj4Nc",
+                "https://www.instagram.com/p/C9aBcDeFgHi/?hbfu=MzRlODBi",
+                "https://www.instagram.com/stories/highlights/1790/?story_media_id=3512345678901234",
+                "https://www.instagram.com/p/C9aBcDeFgHi/?HBFU=MzRlODBiNWFlZA==",
+                "https://www.instagram.com/accounts/login/?next=%2Fp%2FC9aBcDeFgHi%2F",
+                "https://example.com/p/C9aBcDeFgHi/?hbfu=MzRlODBiNWFlZA==",
+        };
+        for (String link : kept) assertNull(link, ClearUrls.clean(link));
+    }
+
+    @Test public void anInstagramRedirectLeadsToItsAddress() {
+        assertEquals("https://example.com/shop?id=4&utm_source=ig",
+                ClearUrls.target("https://l.instagram.com/?u=https%3A%2F%2Fexample.com%2Fshop%3Fid%3D4%26utm_source%3Dig&e=AT1hZk3XyQ"));
+        assertEquals("https://example.com/shop?id=4", ClearUrls.clean("https://example.com/shop?id=4&utm_source=ig"));
+        assertNull("a reel only opens itself", ClearUrls.target("https://www.instagram.com/reel/DRk3vQ_jXyz/?wqzk=MXR4dTI4ZHBjMXg3cQ=="));
     }
 
     @Test public void searchAndSocialRedirectsLeadToTheirAddress() {

@@ -6,8 +6,8 @@ import app.template.patches.opera.OPERA_BETA_COMPATIBILITY
 import app.template.patches.opera.OPERA_COMPATIBILITY
 import app.template.patches.opera.OPERA_DIRECT_COMPATIBILITY
 import app.template.patches.opera.OPERA_GX_COMPATIBILITY
-import org.w3c.dom.Element
-import org.w3c.dom.Node
+import app.template.patches.opera.OPERA_GX_DIRECT_COMPATIBILITY
+import app.template.patches.opera.MINI_PERMISSIONS_AND_MEASUREMENT
 
 /**
  * Strips ad-profiling and tracking permissions from AndroidManifest.xml, in
@@ -35,13 +35,11 @@ import org.w3c.dom.Node
  *
  * Additionally the `android.adservices.AD_SERVICES_CONFIG` manifest
  * <property> (an enrollment-IDs file for the Privacy Sandbox APIs) is
- * removed when present — none of the current targets declare it, so this
- * only guards future builds.
+ * removed when present. The Mini pilot is limited to ad-related declarations:
+ * preserve carrier/phone-state and vendor-store permissions until validated.
  *
- * Every normal permission can be denied at runtime anyway, so the browser's
- * permission-handling code paths are all required to tolerate absence; the
- * patch therefore uses remove-if-present semantics and only fails when
- * NOTHING at all was removed (unsupported package/version).
+ * Runtime tolerance of removed declarations must be tested per variant. The
+ * patch uses remove-if-present semantics and fails when nothing was removed.
  *
  * Note the tag variants: permissions may be declared as `<uses-permission>`
  * or `<uses-permission-sdk-23>`, and attribute names may surface with or
@@ -53,7 +51,7 @@ val operaRemoveAdTrackingPermissionsPatch = resourcePatch(
     name = "Remove ad & tracking permissions",
     description = "Drops ad-profiling and tracking permissions from the manifest: " +
         "Privacy Sandbox (ACCESS_ADSERVICES_*), Google Advertising ID, Play " +
-        "install-referrer attribution, basic phone state and Huawei store junk.",
+        "install-referrer attribution, basic phone state and Huawei store junk (except the Opera Mini privacy pilot).",
     default = true,
 ) {
     compatibleWith(
@@ -61,59 +59,19 @@ val operaRemoveAdTrackingPermissionsPatch = resourcePatch(
         OPERA_DIRECT_COMPATIBILITY,
         OPERA_BETA_COMPATIBILITY,
         OPERA_GX_COMPATIBILITY,
+        OPERA_GX_DIRECT_COMPATIBILITY,
+        MINI_PERMISSIONS_AND_MEASUREMENT,
     )
 
     execute {
-        val permissionNames = setOf(
-            // Android 14 Privacy Sandbox (Topics / ad-ID / attribution)
-            "android.permission.ACCESS_ADSERVICES_AD_ID",
-            "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
-            "android.permission.ACCESS_ADSERVICES_TOPICS",
-            // Google Advertising ID handed to ad SDKs
-            "com.google.android.gms.permission.AD_ID",
-            // Play Store install/campaign attribution
-            "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
-            // SIM / carrier state
-            "android.permission.READ_BASIC_PHONE_STATE",
-            // Huawei AppGallery telemetry shim
-            "com.huawei.appmarket.service.commondata.permission.GET_COMMON_DATA",
-        )
-        val propertyNames = setOf(
-            "android.adservices.AD_SERVICES_CONFIG",
-        )
-
         document("AndroidManifest.xml").use { document ->
-            val manifest = document.documentElement
-
-            val permissionTags = setOf("uses-permission", "uses-permission-sdk-23")
-            val toRemove = mutableListOf<Node>()
-            val removedNames = mutableListOf<String>()
-
-            val children = manifest.childNodes
-            for (i in 0 until children.length) {
-                val node = children.item(i) as? Element ?: continue
-                val name = node.getAttribute("android:name")
-                    .ifBlank { node.getAttributeNS(ANDROID_XML_NAMESPACE, "name") }
-                when {
-                    node.tagName in permissionTags && name in permissionNames -> {
-                        toRemove += node
-                        removedNames += name
-                    }
-                    node.tagName == "property" && name in propertyNames -> {
-                        toRemove += node
-                        removedNames += name
-                    }
-                }
-            }
-
+            val removedNames = removeTrackingManifestEntries(document)
             if (removedNames.isEmpty()) {
                 throw PatchException(
                     "No ad/tracking permissions found in AndroidManifest.xml. " +
                         "Is this an unsupported Opera variant?",
                 )
             }
-
-            toRemove.forEach(manifest::removeChild)
             println(
                 "Opera permissions: removed ${removedNames.size} manifest entr(ies): " +
                     removedNames.joinToString(", "),
@@ -121,5 +79,3 @@ val operaRemoveAdTrackingPermissionsPatch = resourcePatch(
         }
     }
 }
-
-private const val ANDROID_XML_NAMESPACE = "http://schemas.android.com/apk/res/android"

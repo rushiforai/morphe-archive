@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+  "entry": [
+    // build.mjs finds each plugin by this path, and migrations.mjs each database schema.
+    "*/src/index.{ts,tsx}",
+    "*/src/schema.ts",
+    // What the ai plugin offers other plugins, whether or not one uses all of it yet.
+    "ai/src/api.ts",
+    // build.mjs puts these in place of Node.js's modules.
+    "lib/node/*.ts",
+    // Run by hand.
+    "probe/*.js",
+    "*/scripts/**/*.mjs",
+  ],
+  "project": ["**/*.{ts,tsx,js,mjs}"],
+  // A type may be exported to name part of another export, even when only its own file uses it.
+  "ignoreExportsUsedInFile": { "interface": true, "type": true },
+  "ignoreDependencies": [
+    // build.mjs and migrations.mjs read these by their path in node_modules.
+    "@oxc-project/runtime",
+    "drizzle-kit",
+    "hermes-compiler",
+    // The module palace:notices, which build.mjs makes.
+    "palace",
+    // http-cache-semantics names its JavaScript file as its types, so knip takes it to have its own.
+    "@types/http-cache-semantics",
+  ],
+}

@@ -166,6 +166,7 @@ public class BlurredPinsTest {
         BlockedPeople.clearForTests();
         ModelFields.clearForTests();
         ModuleItems.clearForTests();
+        FeedFilter.clearForTests();
         HookStatus.clear();
     }
 
@@ -344,6 +345,245 @@ public class BlurredPinsTest {
         Pin noId = labeled(null);
         Module module = new Module(labeled("inside"), plain);
         assertEquals("[ideas[plain], labeled]", FeedFilter.filter(page(module, noId, labeled)).toString());
+    }
+
+    /** A newer screen's own object around a pin, which it draws itself. */
+    static final class ScreenItem {
+        final Object pin;
+
+        ScreenItem(Object pin) {
+            this.pin = pin;
+        }
+
+        @Override public String toString() {
+            return "item " + pin;
+        }
+    }
+
+    /**
+     * Visual search draws its pins itself, in no grid cell, so a pin Blur would keep goes there. One a
+     * grid list already kept to blur stays in the page made from that list, whose screen draws it in
+     * a grid cell, and is counted once.
+     */
+    @Test
+    public void aPinOnANewerScreenGoesUnlessAGridListAlreadyKeptIt() {
+        Settings.HIDE_AI_PINS.save(true);
+        Settings.BLUR_AI_PINS.save(true);
+        assertEquals("[item plain]", FeedFilter.filterPage(page(new ScreenItem(labeled), new ScreenItem(plain))).toString());
+        String ai = line(FamilyNames.HIDE_AI_PINS);
+        assertTrue(ai, ai.contains("AI-labeled pin removed 1"));
+        assertFalse(ai, ai.contains("blurred"));
+
+        Pin kept = labeled("kept");
+        FeedFilter.filter(page(kept));
+        List<Object> screen = page(new ScreenItem(kept));
+        assertSame(screen, FeedFilter.filterPage(screen));
+        ai = line(FamilyNames.HIDE_AI_PINS);
+        assertTrue(ai, ai.contains("AI-labeled pin blurred 1"));
+        assertTrue(ai, ai.contains("AI-labeled pin removed 1"));
+    }
+
+    /** Every other switch that takes a pin out of a grid takes it off a newer page too. */
+    @Test
+    public void everySwitchTakesItsPinOffANewerScreen() {
+        Pin video = new Pin("video");
+        video.isVideo = true;
+        Settings.HIDE_AI_SELF_DESCRIBED.save(true);
+        Settings.HIDE_VIDEO_PINS.save(true);
+        Settings.MUTED_WORDS.save("cake");
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        assertEquals("[item plain, item labeled]", FeedFilter.filterPage(page(new ScreenItem(says), new ScreenItem(video),
+                new ScreenItem(plain), new ScreenItem(cake), new ScreenItem(theirs), new ScreenItem(labeled))).toString());
+        String feed = line(FamilyNames.FILTER_FEED);
+        assertTrue(feed, feed.contains("muted word pin removed 1"));
+        assertTrue(feed, feed.contains("blocked account pin removed 1"));
+    }
+
+    /** Whose page it is gets read off every pin on it, the ones another list already kept included. */
+    @Test
+    public void aBlockedPersonsPinGoesWhenTheRestOfThePageWasKeptBefore() {
+        // On too, so a page of one person's pins still goes through the filter.
+        Settings.HIDE_AI_PINS.save(true);
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        plain.pinner = new User("5", "someone_else");
+        FeedFilter.filter(page(plain));
+        assertEquals("[item plain]", FeedFilter.filterPage(page(new ScreenItem(plain), new ScreenItem(theirs))).toString());
+        // A page of nothing but theirs is their own, opened on purpose. The same pin on a mixed page goes.
+        List<Object> own = page(new ScreenItem(theirs));
+        assertSame(own, FeedFilter.filterPage(own));
+        assertEquals("[item plain]", FeedFilter.filterPage(page(new ScreenItem(plain), new ScreenItem(theirs))).toString());
+    }
+
+    /** Someone blocked after their pin was kept is gone from the next newer page, and so is a word muted since. */
+    @Test
+    public void aKeptPinIsJudgedAgainOnceItsPersonIsBlockedOrItsWordIsMuted() {
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        BlockedPeople.changed(new User("78", "someone_else"), "78", 1);
+        plain.pinner = new User("5", "a_friend");
+        FeedFilter.filter(page(theirs, cake, plain));
+        List<Object> before = page(new ScreenItem(theirs), new ScreenItem(cake), new ScreenItem(plain));
+        assertSame(before, FeedFilter.filterPage(before));
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        assertEquals("[item cake, item plain]", FeedFilter.filterPage(before).toString());
+        Settings.MUTED_WORDS.save("cake");
+        assertEquals("[item plain]", FeedFilter.filterPage(before).toString());
+    }
+
+    /**
+     * One person's own page leaves out who its pins are from, and a list from anywhere else can load
+     * between it and the newer page made from it. What it kept to blur stays either way, but only on
+     * their own page.
+     */
+    @Test
+    public void aPinBlurredOnItsPersonsPageStaysThereWhateverElseLoads() {
+        Settings.HIDE_AI_PINS.save(true);
+        Settings.BLUR_AI_PINS.save(true);
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        labeled.pinner = blocked;
+        plain.pinner = new User("5", "a_friend");
+        FeedFilter.filter(page(labeled, theirs));
+        FeedFilter.filter(page(plain, new Pin("other")));
+        List<Object> own = page(new ScreenItem(labeled), new ScreenItem(theirs));
+        assertSame(own, FeedFilter.filterPage(own));
+        String ai = line(FamilyNames.HIDE_AI_PINS);
+        assertTrue(ai, ai.contains("AI-labeled pin blurred 1"));
+        assertFalse(ai, ai.contains("AI-labeled pin removed"));
+        assertEquals("[item plain]", FeedFilter.filterPage(page(new ScreenItem(plain), new ScreenItem(labeled),
+                new ScreenItem(theirs))).toString());
+    }
+
+    /** What's left of a mixed list can be one person's pins. The ones it kept to blur stay in the page made from it. */
+    @Test
+    public void aMixedListLeftWithOnePersonsPinsKeepsTheirBlurredOnes() {
+        Settings.HIDE_AI_PINS.save(true);
+        Settings.BLUR_AI_PINS.save(true);
+        Settings.HIDE_VIDEO_PINS.save(true);
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        Settings.BLUR_BLOCKED_PINS.save(true);
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        labeled.pinner = blocked;
+        Pin video = new Pin("video");
+        video.isVideo = true;
+        video.pinner = new User("5", "a_friend");
+        assertEquals("[labeled, theirs]", FeedFilter.filter(page(video, labeled, theirs)).toString());
+        List<Object> left = page(new ScreenItem(labeled), new ScreenItem(theirs));
+        assertSame(left, FeedFilter.filterPage(left));
+    }
+
+    /** A row from a person's own page says nothing about whose it is once it's the only thing on a page. It's still theirs. */
+    @Test
+    public void aRowFromAPersonsPageStaysWholeOnAPageOfItsOwn() {
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        Pin more = new Pin("more");
+        more.pinner = blocked;
+        Module row = new Module(more);
+        FeedFilter.filter(page(theirs, row));
+        List<Object> alone = page(new ScreenItem(row));
+        assertSame(alone, FeedFilter.filterPage(alone));
+        assertEquals("[more]", row.objects.toString());
+        // Beside someone else's pin it's judged like anything else there.
+        plain.pinner = new User("5", "a_friend");
+        assertEquals("[item plain]", FeedFilter.filterPage(page(new ScreenItem(plain), new ScreenItem(row))).toString());
+    }
+
+    /** A list that was still loading when someone was blocked doesn't make a newer list's blurred pins forgotten. */
+    @Test
+    public void aListThatBeganBeforeABlockForgetsNothingFromALaterOne() {
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        Settings.BLUR_BLOCKED_PINS.save(true);
+        BlockedPeople.changed(new User("78", "someone_else"), "78", 1);
+        plain.pinner = new User("5", "a_friend");
+        boolean[] blockedSince = {false};
+        List<Object> slow = new ArrayList<Object>(page(cake, plain)) {
+            @Override public Object get(int index) {
+                if (!blockedSince[0]) {
+                    blockedSince[0] = true;
+                    BlockedPeople.changed(blocked, blocked.id, 1);
+                    FeedFilter.filter(page(theirs, plain));
+                }
+                return super.get(index);
+            }
+        };
+        assertSame(slow, FeedFilter.filter(slow));
+        assertTrue(blockedSince[0]);
+        List<Object> items = page(new ScreenItem(theirs), new ScreenItem(plain));
+        assertSame(items, FeedFilter.filterPage(items));
+    }
+
+    /** The same with a switch turned off and on again while the slow list loads. */
+    @Test
+    public void aListThatBeganWhileASwitchWasOffForgetsNothingFromALaterOne() {
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        Settings.BLUR_BLOCKED_PINS.save(true);
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        plain.pinner = new User("5", "a_friend");
+        FeedFilter.filter(page(theirs, plain));
+        Settings.BLUR_BLOCKED_PINS.save(false);
+        boolean[] onAgain = {false};
+        List<Object> slow = new ArrayList<Object>(page(cake, plain)) {
+            @Override public Object get(int index) {
+                if (!onAgain[0]) {
+                    onAgain[0] = true;
+                    Settings.BLUR_BLOCKED_PINS.save(true);
+                    FeedFilter.filter(page(theirs, plain));
+                }
+                return super.get(index);
+            }
+        };
+        assertSame(slow, FeedFilter.filter(slow));
+        assertTrue(onAgain[0]);
+        List<Object> items = page(new ScreenItem(theirs), new ScreenItem(plain));
+        assertSame(items, FeedFilter.filterPage(items));
+    }
+
+    /** Someone's own page, opened on purpose, shows their pins clear with no other filter on too. */
+    @Test
+    public void aBlockedPersonsOwnPageShowsTheirPinsClear() {
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        Settings.BLUR_BLOCKED_PINS.save(true);
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        plain.pinner = new User("5", "a_friend");
+        FeedFilter.filter(page(theirs, plain));
+        View cell = cell(theirs);
+        assertEquals(BlurredPins.SOLID, draw(cell));
+        List<Object> own = page(theirs);
+        assertSame(own, FeedFilter.filter(own));
+        assertEquals(0xFFFF0000, draw(cell));
+    }
+
+    /** Pinterest's Blocked accounts list moves people around in the store. The same people are still the same. */
+    @Test
+    public void aBlurredPinStaysWhenTheSamePeopleAreOnlyReordered() {
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        Settings.BLUR_BLOCKED_PINS.save(true);
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        BlockedPeople.changed(new User("78", "someone_else"), "78", 1);
+        plain.pinner = new User("5", "a_friend");
+        FeedFilter.filter(page(theirs, plain));
+        BlockedPeople.add(Collections.singletonList(BlockedPeople.person(blocked.id, blocked.username)));
+        List<Object> items = page(new ScreenItem(theirs), new ScreenItem(plain));
+        assertSame(items, FeedFilter.filterPage(items));
+    }
+
+    /** A newer page never takes the blur off a pin a grid still shows. */
+    @Test
+    public void aNewerPageLeavesAGridsBlurAlone() {
+        // On too, so a page of one person's pins still goes through the filter.
+        Settings.HIDE_AI_PINS.save(true);
+        Settings.HIDE_BLOCKED_PEOPLE.save(true);
+        Settings.BLUR_BLOCKED_PINS.save(true);
+        BlockedPeople.changed(blocked, blocked.id, 1);
+        plain.pinner = new User("5", "a_friend");
+        FeedFilter.filter(page(theirs, plain));
+        View cell = cell(theirs);
+        assertEquals(BlurredPins.SOLID, draw(cell));
+        List<Object> own = page(new ScreenItem(theirs));
+        assertSame(own, FeedFilter.filterPage(own));
+        assertEquals(BlurredPins.SOLID, draw(cell));
     }
 
     /**

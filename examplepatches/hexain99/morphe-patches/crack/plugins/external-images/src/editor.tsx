@@ -7,32 +7,30 @@ import { crack, showToast } from '../../lib/crack.ts';
 import { errorMessage } from '../../lib/util.ts';
 import { ButtonRow, LinkRow, Note, Section, SelectRow, TextRow } from '../../lib/kit.tsx';
 import { h, useEffect, useState } from '../../lib/react.ts';
-import { type Navigation, ScreenPage, useVisits } from '../../lib/screen.tsx';
+import { ScreenPage, useVisits } from '../../lib/screen.tsx';
+import type { Navigation } from '../../lib/screen.tsx';
 import type { Store } from './store.ts';
 import {
   addParam,
   expand,
   importSiranLink,
-  type Param,
-  type ParamRole,
-  type ParamType,
   renameParam,
   renameProblem,
-  type Setup,
   withTemplate,
 } from './template.ts';
+import type { Param, ParamRole, ParamType, Setup } from './template.ts';
 
 export const TITLE = '외부 이미지';
 export const AI_TITLE = 'AI로 템플릿 만들기';
 const SPOILERS = '스포일러 방지';
 
 const EMPTY: Setup = { template: '', params: [] };
-const TYPES: [string, ParamType][] = [
+const TYPES: Array<[string, ParamType]> = [
   ['목록', 'list'],
   ['범위', 'range'],
   ['고정값', 'fixed'],
 ];
-const ROLES: [string, ParamRole][] = [
+const ROLES: Array<[string, ParamRole]> = [
   ['그룹으로 나누기', 'group'],
   ['그룹 안의 이미지', 'image'],
 ];
@@ -60,7 +58,7 @@ function ParamCard(props: {
         label="값 형식"
         value={param.type}
         options={TYPES}
-        onChange={(type) => props.onChange({ type: type as ParamType })}
+        onChange={(type) => props.onChange({ type })}
       />
       <TextRow
         label="값"
@@ -74,7 +72,7 @@ function ParamCard(props: {
           label="갤러리에서"
           value={param.role}
           options={ROLES}
-          onChange={(role) => props.onChange({ role: role as ParamRole })}
+          onChange={(role) => props.onChange({ role })}
         />
       )}
     </View>
@@ -92,7 +90,7 @@ export function EditorScreen(props: {
   const { chat, store } = props;
   /** The setup being edited, or null until the room's saved one has been read. */
   const [setup, setSetup] = useState<Setup | null>(null);
-  const [fromAi, setFromAi] = useState(false);
+  const [drafted, setDrafted] = useState(false);
   /** Why the room's saved setup could not be read. Nothing is edited then, so it is not replaced. */
   const [unread, setUnread] = useState<string | null>(null);
   const [reads, setReads] = useState(0);
@@ -116,13 +114,15 @@ export function EditorScreen(props: {
   // Back from the AI screen with a draft: it replaces what is being edited, and is not saved yet.
   useEffect(() => {
     const draft = store.takeDraft(chat);
-    if (!draft) return;
+    if (!draft) {
+      return;
+    }
     setSetup(draft);
     setBadNames({});
-    setFromAi(true);
+    setDrafted(true);
   }, [visits]);
 
-  if (!setup)
+  if (!setup) {
     return (
       <ScreenPage title={TITLE} navigation={props.navigation}>
         <Section>
@@ -140,6 +140,7 @@ export function EditorScreen(props: {
         </Section>
       </ScreenPage>
     );
+  }
 
   const expansion = expand(setup);
   const problems = expansion.ok ? [] : expansion.problems;
@@ -157,7 +158,9 @@ export function EditorScreen(props: {
       );
       return problem ? { ...others, [at]: problem } : others;
     });
-    if (!problem) edit(renameParam(setup, from, name));
+    if (!problem) {
+      edit(renameParam(setup, from, name));
+    }
   };
   const namesOk = setup.params.every((_, at) => !badNames[at]);
   const storyId = chat.kind === 'episode' ? chat.storyId : undefined;
@@ -170,13 +173,13 @@ export function EditorScreen(props: {
         {storyId ? (
           <LinkRow
             label={AI_TITLE}
-            desc="제작자가 고정 댓글(없으면 좋아요 많은 댓글)에 단 답글과 스토리 정보에서 이미지 주소 규칙을 찾습니다."
+            desc="제작자의 고정 댓글(없으면 좋아요 많은 댓글)과 그 답글, 스토리 정보에서 이미지 주소 규칙을 찾습니다."
             onPress={() => props.openDraft(storyId)}
           />
         ) : null}
         <TextRow
           label="템플릿 URL"
-          desc="값이 바뀌는 자리를 {이름}으로 적습니다. 시란 미리보기 링크를 붙여넣으면 변수로 바뀝니다."
+          desc="값이 바뀌는 자리를 {이름}으로 적습니다."
           value={setup.template}
           placeholder="https://…/{캐릭터}_{컷}.webp"
           onChange={(text) => edit(importSiranLink(text) ?? withTemplate(setup, text))}
@@ -192,7 +195,7 @@ export function EditorScreen(props: {
       </Section>
       {setup.params.length ? (
         <Section title="변수">
-          {fromAi ? <Note text="AI가 만든 초안입니다. 아직 저장되지 않았습니다." /> : null}
+          {drafted ? <Note text="초안입니다. 아직 저장되지 않았습니다." /> : null}
           {setup.params.map((param, at) => (
             // By position, so a card keeps its text boxes while its parameter is renamed.
             <ParamCard
@@ -249,12 +252,14 @@ export function EditorScreen(props: {
                 primaryLabel: '초기화',
                 secondaryLabel: '취소',
               }).then((answer) => {
-                if (answer !== 'primary') return;
+                if (answer !== 'primary') {
+                  return;
+                }
                 return store.clear(chat).then(
                   () => {
                     setSetup(EMPTY);
                     setBadNames({});
-                    setFromAi(false);
+                    setDrafted(false);
                     showToast(`이 ${scope}의 외부 이미지 설정을 지웠습니다`, 'ok');
                   },
                   (error: unknown) =>
@@ -270,13 +275,15 @@ export function EditorScreen(props: {
             disabled={!expansion.ok || !namesOk}
             loading={busy}
             onPress={() => {
-              if (busy) return;
+              if (busy) {
+                return;
+              }
               setBusy(true);
               store
                 .save(chat, { ...setup, template: setup.template.trim() })
                 .then(
                   () => {
-                    setFromAi(false);
+                    setDrafted(false);
                     props.openGallery();
                   },
                   (error: unknown) =>

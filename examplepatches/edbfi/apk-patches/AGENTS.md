@@ -22,13 +22,18 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
 ## Test device
 
 - Use `just device-guest` (`ANDROID_SERIAL=127.0.0.1:5601`) for fresh installs, comparisons and all checks except
-  logged-in owner checks. It reuses a running guest. `just device-guest-remove` deletes only the guest and its data.
+  those that need the shared device's own login. It reuses a running guest. `just device-guest-remove` deletes only
+  the guest and its data.
 - `just device` (`ANDROID_SERIAL=127.0.0.1:5600`) is shared and persistent. Take turns. **Never uninstall, clear
   or log out of the owner's apps, or change anything on their accounts:** no posts, edits, votes, messages,
-  subscriptions or settings. Enter credentials only when the owner supplies them through a private prompt, and
-  keep them out of commands, logs and evidence. Only run `just device-reset` at the owner's explicit request.
+  subscriptions or settings. Only run `just device-reset` at the owner's explicit request.
   On a shared device, verify the Android guest user's ID with `adb shell pm list users`. Clear only that user's data with
   `adb shell pm clear --user <guest-id> <package>`.
+- Log in to the test Reddit account without asking, new logins on the guest. Change nothing on it either. Its
+  `username` and `password` files are in `${XDG_DATA_HOME:-~/.local/share}/apk-patches/accounts/reddit-test/`, outside
+  Git. If they are missing, ask through a private prompt and store them there, the directory with mode 700 and the
+  files with 600. Enter any other credentials only when the owner supplies them through a private prompt. Pass all
+  credentials through standard input and keep them out of commands, logs and evidence.
 - The owner can also log in through scrcpy. Preserve **Spoof client** options and verify the APK signing certificate
   matches the installed app before `adb install -r`. Both editions use `just test-keystore`. Back up the file it
   prints privately and restore it before patching on a replacement host.
@@ -59,8 +64,9 @@ copies in the same PR. Both toolchains must run the tests.
   `javax.xml.parsers`.
 - Runtime may use Android, compile-only OkHttp and app classes from `runtime/stubs/<app>/`, one stub set per app.
   It gets options and app callbacks as parameters or small interfaces.
-- Neither uses `app.morphe` or `app.reseam`, `@Export`, Kotlin or patch options. Two hooks reject `app.morphe.`,
-  `app.reseam.` and `@Export` in their Java, and any Kotlin file. Keep hooks, switches and facades in the editions.
+- Neither uses `app.morphe` or `app.reseam`, `@Export`, Kotlin or patch options. Hooks reject `app.morphe.`,
+  `app.reseam.` and `@Export` in their Java, any Kotlin file, and other imports in `behaviour/`.
+  Keep hooks, switches and facades in the editions.
 - Patched apps support Android 7.0 (API 24) or later in both editions: Reseam compiles its extensions for API 24, and
   Morphe signs only for it. Morphe still builds and lints against each app's own minimum (21 for rif, 23 for Sync), so
   shared app code must keep to API 21. Wire its sources as described under each edition.
@@ -107,10 +113,13 @@ Paths in the Morphe and Reseam sections are relative to each edition unless stat
 - Define public top-level patch `val`s in `apps/<app>/patch/`. The Kotlin package and property form the manifest ID.
   Keep both stable. Use unnamed patches for dependencies, English resources in `src/main/strings/values/strings.xml`
   and `compatibleWith` for package and version. Prefer SDK targets, points and typed code blocks.
-- Call app extensions through generated bindings. Compile each app behaviour leaf once in
-  `shared/behaviour-<domain>-<area>/` and each runtime leaf in `shared/runtime-<domain>-<area>/`. Add it once per
-  consuming patch module via `reseamExtensions`. Extensions use `compileOnly` and wrap it with `@Export`.
-  Point an extension's `stubs` source set, which is never dexed, at `runtime/stubs/<app>/`.
+- Call app extensions through generated bindings. Reseam adds an extension module to the app as one DEX file once a
+  patch uses it, so there are three: `shared/common/` for what both apps use and `apps/<app>/extensions/app/` for the
+  rest. Add an app behaviour or runtime leaf to the list in one module's build file. Keep a leaf only one app uses out
+  of `shared/common/`: a change there changes the update fingerprints of both apps' patches. App extensions take
+  `shared:common` as `compileOnly` and wrap shared code with `@Export`. Their `stubs` source set, which is never dexed,
+  points at `runtime/stubs/<app>/`. A patch module adds `shared:common` to `reseamExtensions` only to call an export
+  of its own.
 - Set `JAVA_HOME` to a native JDK 17 for Gradle. On arm64 Linux the CLI needs QEMU and an x64 JVM, or supply
   a compatible executable via `RESEAM_BIN`. For direct calls from the repository root on arm64 Linux, run
 

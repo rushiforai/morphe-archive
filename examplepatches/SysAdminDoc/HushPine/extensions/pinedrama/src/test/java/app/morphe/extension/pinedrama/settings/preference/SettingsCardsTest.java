@@ -695,6 +695,12 @@ public class SettingsCardsTest {
         assertSame("Screen time keeps its clock", SettingsIcons.UPDATES,
                 SettingsIcons.forKey("screen_time_budget", fallback));
         assertSame(fallback, SettingsIcons.forKey("start_today_over", fallback));
+        for (String key : new String[]{"automatic_clear_display", "automatic_clear_display_delay",
+                "remember_clear_display_on_scroll"}) {
+            assertSame("Clear display deletes nothing: " + key, SettingsIcons.HIDDEN, SettingsIcons.forKey(key, fallback));
+        }
+        assertSame("clearing something else keeps the bin", SettingsIcons.DELETE,
+                SettingsIcons.forKey("action_clear_history", fallback));
         assertSame(fallback, SettingsIcons.forKey(null, fallback));
     }
 

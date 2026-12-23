@@ -14,8 +14,11 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.EnumSet;
@@ -27,6 +30,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
 
 import app.hushtumblr.extension.shared.SettingsContextRule;
 import app.hushtumblr.extension.shared.Utils;
@@ -200,6 +204,91 @@ public class ReadableTextTest {
         Settings.FIX_HARD_TO_READ_TEXT.save(true);
         assertNull("a count drawn while the switch was off isn't remembered",
                 ReadableText.countAutoSize(drawnWhileOff, new Sizes(), FOURTEEN_SP));
+    }
+
+    /** A row of tabs [height] tall in a header with [around] for its height, with one name [text] pixels tall in it. */
+    private static LinearLayout tabs(Context context, int height, int around, int text) {
+        LinearLayout header = new LinearLayout(context);
+        new FrameLayout(context).addView(header, new FrameLayout.LayoutParams(400, around));
+        LinearLayout row = new LinearLayout(context);
+        TextView name = new TextView(context);
+        name.setText("Following");
+        name.setTextSize(TypedValue.COMPLEX_UNIT_PX, text);
+        row.addView(name, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        header.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height));
+        return row;
+    }
+
+    /** Lays [row]'s header out as its screen would, and again after what the row asked for in between. */
+    private static void lay(View row) {
+        View around = (View) row.getParent().getParent();
+        for (int pass = 0; pass < 3; pass++) {
+            around.forceLayout();
+            ((View) row.getParent()).forceLayout();
+            row.forceLayout();
+            around.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(2000, View.MeasureSpec.EXACTLY));
+            around.layout(0, 0, 400, 2000);
+            ShadowLooper.idleMainLooper();
+        }
+    }
+
+    /** Whether a row of tabs too short for its names grows. Also what PausedHooksTest asks. */
+    public static boolean tabRowGrows(Context context) {
+        LinearLayout row = tabs(context, 20, ViewGroup.LayoutParams.WRAP_CONTENT, 40);
+        ReadableText.tabRow(row);
+        lay(row);
+        return row.getHeight() > 20;
+    }
+
+    @Test
+    public void aRowOfTabsGrowsUntilItsNamesFit() {
+        LinearLayout row = tabs(context, 20, ViewGroup.LayoutParams.WRAP_CONTENT, 40);
+        row.setPadding(0, 3, 0, 4);
+        ReadableText.tabRow(row);
+        lay(row);
+        TextView name = (TextView) row.getChildAt(0);
+        assertEquals("the whole name shows", name.getLayout().getHeight(), name.getHeight());
+        assertEquals("and the row is no taller than that", name.getHeight() + 7, row.getHeight());
+        int settled = row.getHeight();
+        lay(row);
+        assertEquals("it stays that tall", settled, row.getHeight());
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(ReadableText.TABS_FITTED + " 1"));
+    }
+
+    @Test
+    public void aRowOfTabsWithRoomForItsNamesKeepsTumblrsHeight() {
+        LinearLayout row = tabs(context, 200, ViewGroup.LayoutParams.WRAP_CONTENT, 20);
+        ReadableText.tabRow(row);
+        lay(row);
+        assertEquals(200, row.getHeight());
+    }
+
+    @Test
+    public void aRowOfTabsInAHeaderOfAFixedHeightKeepsTumblrsHeight() {
+        LinearLayout row = tabs(context, 20, 60, 40);
+        ReadableText.tabRow(row);
+        lay(row);
+        assertEquals("a taller row would cover what's under the header", 20, row.getHeight());
+    }
+
+    @Test
+    public void aRowOfTabsNeverGrowsPastThreeTimesItsHeight() {
+        LinearLayout row = tabs(context, 20, ViewGroup.LayoutParams.WRAP_CONTENT, 40);
+        ((TextView) row.getChildAt(0)).setText("Following\nFor you\nYour tags\nWhat's hot");
+        ReadableText.tabRow(row);
+        lay(row);
+        assertEquals(60, row.getHeight());
+    }
+
+    @Test
+    public void withTheSwitchOffARowOfTabsKeepsTumblrsHeight() throws Exception {
+        Settings.FIX_HARD_TO_READ_TEXT.save(false);
+        assertFalse(tabRowGrows(context));
+        ReadableText.tabRow(null);
+        Settings.FIX_HARD_TO_READ_TEXT.save(true);
+        assertTrue(tabRowGrows(context));
     }
 
     @Test

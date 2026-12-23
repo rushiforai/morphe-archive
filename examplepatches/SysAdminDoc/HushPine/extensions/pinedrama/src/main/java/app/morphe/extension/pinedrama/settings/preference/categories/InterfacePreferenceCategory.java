@@ -454,8 +454,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
     }
 
     private void addCaptions(Context context) {
-        // Subtitle tools' caption style. Keeping the line in Clear display isn't offered: it
-        // needs the playing video's id, and nothing reports that on PineDrama.
+        // Subtitle tools: how captions look, and whether the line stays in Clear display.
         if (SettingsStatus.subtitleToolsEnabled) {
             addPreference(new SectionHeadingPreference(context, "Captions"));
             NumberInputPreference captionSize = new NumberInputPreference(context, "Caption text size",
@@ -478,6 +477,12 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             addPreference(new ChoicePreference(context, "Caption background", Settings.CAPTION_BACKGROUND,
                     new String[]{"PineDrama default", "Transparent", "Dark", "Black"},
                     new String[]{"default", "transparent", "dark", "black"}));
+            addPreference(new TogglePreference(context, "Keep captions in Clear display",
+                    "Show the current spoken caption while the other controls are hidden.",
+                    Settings.KEEP_CAPTIONS_CLEAR_DISPLAY));
+            addPreference(captionHeight(context, "Caption height in Clear display",
+                    "Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.",
+                    Settings.CAPTION_CLEAR_DISPLAY_OFFSET));
         }
     }
 

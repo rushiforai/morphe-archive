@@ -11,9 +11,11 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.ContextWrapper;
 import android.content.pm.ActivityInfo;
 import android.graphics.Insets;
 import android.os.Looper;
+import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -21,7 +23,10 @@ import android.widget.FrameLayout;
 
 import java.lang.ref.WeakReference;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 
 import org.junit.After;
 import org.junit.Before;
@@ -970,6 +975,133 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
+    public void aReelsRowMadeWhileTheStretchedPageIsLaidOutGetsTheWholeList() throws Exception {
+        // S22, 591 and 590: the row worked out 14 ms after the stretch came between the page's new
+        // height and its list's. The page ran under the bar already, the list still ended at it, so
+        // the 2241 kept was dropped and the first reel was 2041 tall until the next row.
+        ActivityController<FbMainTabActivity> main = Robolectric.buildActivity(FbMainTabActivity.class).create();
+        try {
+            screen = main.get();
+            FrameLayout root = new FrameLayout(screen);
+            FrameLayout holder = new FrameLayout(screen);
+            holder.setPadding(0, 0, 0, 60);
+            View list = new View(screen);
+            List<Integer> rows = new ArrayList<>();
+            int[] row = new int[1];
+            // Facebook's own page hands its list the new height only after it made the rows for it.
+            FrameLayout page = new FrameLayout(screen) {
+                @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+                    if (row[0] > 0) rows.add(TabBarScrollAway.rowFor(row[0], -1, TabBarScrollAway.reelsListHeight()));
+                    super.onLayout(changed, left, top, right, bottom);
+                }
+            };
+            page.addView(list);
+            holder.addView(page);
+            root.addView(holder);
+            root.addView(new TabBarContainerLayout(screen), new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, 60, Gravity.BOTTOM));
+            screen.setContentView(root);
+            main.start().resume().visible();
+            shadowOf(Looper.getMainLooper()).idle();
+            screen.currentTab = new WatchTab();
+            TabBarScrollAway.mainScreenCreated(screen);
+            StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab(), new NotificationsTab()), null);
+            ShimmerTitleTest.appVisible(list, true);
+            TabBarScrollAway.reelsList = new WeakReference<>(list);
+            TabBarScrollAway.topBarsLetGo();
+            int whole = holder.getHeight();
+            row[0] = whole - 60;
+            assertEquals("the page stops at the tab bar", row[0], list.getHeight());
+            Settings.TRANSLUCENT_BARS.save(true);
+            assertEquals("a stretched list was seen before", whole, TabBarScrollAway.rowFor(row[0], -1, whole));
+
+            TranslucentBars.Stretch stretch = new TranslucentBars.Stretch();
+            stretch.take(page, 0);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("laid out under the bar", whole, list.getHeight());
+            assertFalse("a row was made in the layout", rows.isEmpty());
+            assertEquals("rows made in the layout: " + rows, Set.of(whole), Set.copyOf(rows));
+            String line = statusLine();
+            assertFalse(line, line != null && line.contains(TabBarScrollAway.REEL_ROW_REFIT));
+            assertEquals("no more room is coming", whole, TabBarScrollAway.reelsListHeight());
+
+            // Once Facebook has its gap back the page stops at the bar again, and nothing is to come.
+            row[0] = 0;
+            stretch.giveBack(page);
+            TranslucentBars.LEFT_ALONE.add(page);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("the gap's back", whole - 60, TabBarScrollAway.reelsListHeight());
+        } finally {
+            TranslucentBars.LEFT_ALONE.clear();
+            main.pause().stop().destroy();
+        }
+    }
+
+    @Test
+    public void aReelsRowMadeAsItsPageIsStretchedUnderTheTabBarGetsTheWholeList() throws Exception {
+        // S22, 589, See-through bars on and the tabs along the bottom: the Reels tab opened, its page
+        // was stretched 200 px under the bar, and 2 ms later, before that was laid out, a row was
+        // worked out from a list of 2041. That's Facebook's own row, so the 2241 kept was dropped
+        // as another tab's (#620) and the rows stayed 200 px short of the list.
+        ActivityController<FbMainTabActivity> main = Robolectric.buildActivity(FbMainTabActivity.class).create();
+        try {
+            screen = main.get();
+            FrameLayout root = new FrameLayout(screen);
+            FrameLayout holder = new FrameLayout(screen);
+            holder.setPadding(0, 0, 0, 60);
+            FrameLayout page = new FrameLayout(screen);
+            View list = new View(screen);
+            page.addView(list);
+            holder.addView(page);
+            root.addView(holder);
+            root.addView(new TabBarContainerLayout(screen), new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, 60, Gravity.BOTTOM));
+            screen.setContentView(root);
+            main.start().resume().visible();
+            shadowOf(Looper.getMainLooper()).idle();
+            screen.currentTab = new WatchTab();
+            TabBarScrollAway.mainScreenCreated(screen);
+            StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab(), new NotificationsTab()), null);
+            ShimmerTitleTest.appVisible(list, true);
+            TabBarScrollAway.reelsList = new WeakReference<>(list);
+            TabBarScrollAway.topBarsLetGo();
+            int whole = holder.getHeight();
+            int row = whole - 60;
+            assertEquals("the page stops at the tab bar", row, list.getHeight());
+            assertEquals("solid bars: the list is as tall as it's laid out", row, TabBarScrollAway.reelsListHeight());
+
+            Settings.TRANSLUCENT_BARS.save(true);
+            assertEquals("a stretched list was seen before", whole, TabBarScrollAway.rowFor(row, -1, whole));
+            assertEquals("the page about to be stretched", whole, TabBarScrollAway.rowFor(row, -1, TabBarScrollAway.reelsListHeight()));
+
+            holder.setPadding(0, 0, 0, 0);
+            assertEquals("the gap is gone, the list not laid out again yet", row, list.getHeight());
+            assertEquals("the row for the list that's coming", whole, TabBarScrollAway.rowFor(row, -1, TabBarScrollAway.reelsListHeight()));
+            String line = statusLine();
+            assertFalse(line, line != null && line.contains(TabBarScrollAway.REEL_ROW_REFIT));
+
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("laid out under the bar", whole, list.getHeight());
+            assertEquals("no more room is coming", whole, TabBarScrollAway.reelsListHeight());
+
+            // A page Facebook keeps its gap on stops at the bar for good, and so do its rows.
+            holder.setPadding(0, 0, 0, 60);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("the gap's back", row, list.getHeight());
+            TranslucentBars.LEFT_ALONE.add(page);
+            assertEquals("a page left alone", row, TabBarScrollAway.reelsListHeight());
+            assertEquals("its rows end at the bar", row, TabBarScrollAway.rowFor(row, -1, TabBarScrollAway.reelsListHeight()));
+            TranslucentBars.LEFT_ALONE.clear();
+
+            Settings.HIDE_REELS_TAB_BAR.save(true);
+            assertEquals("the Reels tab bar hidden, no page is stretched", row, TabBarScrollAway.reelsListHeight());
+        } finally {
+            TranslucentBars.LEFT_ALONE.clear();
+            main.pause().stop().destroy();
+        }
+    }
+
+    @Test
     @Config(sdk = 35)
     public void theFirstStartAfterABarSwitchChangesFillsTheWindowBeforeTheListIsLaidOut() {
         // #503 on the S22 (Android 16, 2026-11-26): the first start after See-through bars went on,
@@ -1887,6 +2019,39 @@ public class TabBarScrollAwayTest {
         main.resume();
         viewer.stop().destroy();
         assertEquals("back on the main screen", 2231, TabBarScrollAway.rowFor(2105, -1, 0));
+    }
+
+    /**
+     * #575 and #715, S22 590: a Page opened from a link covered the main screen, Facebook made the Reels
+     * tab's list again behind it, and those rows were taken for the Page's and left at 2041 in a list
+     * of 2241. Back on the tab, the reel stopped short of the screen's bottom.
+     */
+    @Test
+    public void theReelsTabsOwnRowMadeBehindAnotherScreenStillFillsTheTab() {
+        Settings.TOP_TAB_BAR.save(true);
+        TabBarScrollAway.topBarsLetGo();
+        ActivityController<FbMainTabActivity> main = Robolectric.buildActivity(FbMainTabActivity.class).setup();
+        screen = main.get();
+        screen.currentTab = new WatchTab();
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new FeedTab(), new WatchTab()), null);
+        assertEquals(0, TabBarScrollAway.pagesTop(126));
+        int shown = TabBarScrollAway.reelRow(2105, null);
+        assertEquals("on the Reels tab the row gets the dropped padding back", 2231, shown);
+
+        main.pause();
+        ActivityController<Activity> page = Robolectric.buildActivity(Activity.class).setup();
+        TabBarScrollAway.reelListFor(new ContextThemeWrapper(new ContextWrapper(screen), 0));
+        assertEquals("the tab's own row, made behind a Page", shown, TabBarScrollAway.reelRow(2105, null));
+        assertEquals("the screen a list was made for goes with its row", 2105, TabBarScrollAway.reelRow(2105, null));
+        TabBarScrollAway.reelListFor(page.get());
+        assertEquals("the covering screen's own row", 2105, TabBarScrollAway.reelRow(2105, null));
+        TabBarScrollAway.reelListFor(screen);
+        TabBarScrollAway.reelListFor(screen.getApplicationContext());
+        assertEquals("a list made for no screen", 2105, TabBarScrollAway.reelRow(2105, null));
+        TabBarScrollAway.reelListFor(null);
+        assertEquals("a list made with no context", 2105, TabBarScrollAway.reelRow(2105, null));
+        assertTrue(HookStatus.report().toString().contains(TabBarScrollAway.REEL_ROW_FILLED));
     }
 
     /**

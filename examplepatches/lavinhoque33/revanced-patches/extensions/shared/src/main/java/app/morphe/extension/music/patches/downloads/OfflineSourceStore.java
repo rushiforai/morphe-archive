@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-18.
  * Modified by lavinhoque33, 2026-11-17.
@@ -284,13 +285,14 @@ final class OfflineSourceStore {
     }
 
     /** Drops orphaned lists but keeps interrupted downloads and authoritative empty saved revisions. */
-    synchronized void retainWithCopies(Set<String> copyIds, Set<String> pending) throws IOException, JSONException {
+    synchronized boolean retainWithCopies(Set<String> copyIds, Set<String> pending) throws IOException, JSONException {
         ensureLoaded();
         Map<String, Source> next = new HashMap<>(sources);
         boolean changed = next.values().removeIf(source -> !pending.contains(source.id())
                 && !(source.browsePage() != null && source.videoIds().stream().noneMatch(PlaylistPage::isAvailable))
                 && Collections.disjoint(source.videoIds(), copyIds));
         if (changed) publish(next);
+        return changed;
     }
 
     synchronized void clear() throws IOException {

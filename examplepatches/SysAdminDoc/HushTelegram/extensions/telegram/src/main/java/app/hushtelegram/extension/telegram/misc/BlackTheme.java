@@ -83,6 +83,14 @@ public final class BlackTheme {
     /** Telegram's ids for {@link #SURFACES}, looked up once. Package-visible so a test can set them. */
     static volatile int[] ids;
 
+    /** The up to four colors a chat background is blended from, as Telegram names them. */
+    static final String[] BACKGROUND = {
+            "chat_wallpaper", "chat_wallpaper_gradient_to", "key_chat_wallpaper_gradient_to2", "key_chat_wallpaper_gradient_to3",
+    };
+
+    /** Telegram's ids for {@link #BACKGROUND}, looked up once. Package-visible so a test can set them. */
+    static volatile int[] backgroundIds;
+
     /**
      * Called with each color set Telegram reads from a theme file, before Telegram uses it.
      *
@@ -104,7 +112,8 @@ public final class BlackTheme {
      * Called before Telegram draws the chat background, with the pattern's strength. Telegram draws a
      * built-in theme's pattern on the accent's colors, and a dark cloud wallpaper's pattern over black
      * with the colors showing through it, which it asks for with a negative strength. With the switch
-     * on, the theme's own pattern on a theme this switch turned black is drawn the second way.
+     * on, the theme's own pattern on a theme this switch turned black is drawn the second way, as strong
+     * as it takes to stand out the way it does without the switch: see {@link #overBlack}.
      *
      * @param colors the colors in use, with the accent applied
      * @param picked a wallpaper picked for the theme, which keeps Telegram's drawing, or null
@@ -116,8 +125,9 @@ public final class BlackTheme {
         if (picked != null || colors == null || intensity <= 0) return intensity;
         try {
             if (!Utils.settingsReady() || !Settings.AMOLED_BLACK.get() || !black(colors, ids())) return intensity;
+            int strength = overBlack(colors, backgroundIds(), intensity);
             HookStatus.counted(FamilyNames.AMOLED_BLACK, "pattern drawn over black");
-            return -intensity;
+            return -strength;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.AMOLED_BLACK, "black pattern", failure);
             return intensity;
@@ -167,6 +177,69 @@ public final class BlackTheme {
         return (Resources.getSystem().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    /**
+     * The strength, up to 100, that makes a pattern stand out from black about as much as it stands out
+     * from its own background at {@code intensity}. Telegram lightens a dark background under the
+     * pattern, but over black it shows the background's own color scaled down by the strength, so the
+     * same number comes out about a third as visible there. It never goes below {@code intensity}.
+     */
+    static int overBlack(SparseIntArray colors, int[] background, int intensity) {
+        int[] used = new int[background.length];
+        int count = 0;
+        for (int id : background) {
+            int color = id < 0 ? 0 : colors.get(id);
+            if (color != 0) used[count++] = color;
+        }
+        if (count == 0) return intensity;
+        boolean lightens = lightens(used, count);
+        double wanted = 0;
+        for (int i = 0; i < count; i++) wanted += Math.abs(lightness(used[i], intensity, lightens) - lightness(used[i], 100));
+        for (int strength = intensity; strength < 100; strength++) {
+            double shown = 0;
+            for (int i = 0; i < count; i++) shown += lightness(used[i], strength);
+            if (shown >= wanted) return strength;
+        }
+        return Math.max(intensity, 100);
+    }
+
+    /** Whether Telegram draws the pattern in white, which it does when the colors' average is dark. */
+    private static boolean lightens(int[] colors, int count) {
+        double brightest = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            double average = (colors[0] >> shift) & 0xFF;
+            for (int i = 1; i < count; i++) average = (average + ((colors[i] >> shift) & 0xFF)) / 2;
+            brightest = Math.max(brightest, average / 255);
+        }
+        return brightest < 0.3;
+    }
+
+    /** How light the eye sees {@code color} at {@code strength} percent over black, from 0 to 100. */
+    private static double lightness(int color, int strength) {
+        double part = strength / 100.0 / 255;
+        return lightness(((color >> 16) & 0xFF) * part, ((color >> 8) & 0xFF) * part, (color & 0xFF) * part);
+    }
+
+    /** How light the eye sees {@code color} under a white or black pattern, blended the way Telegram does. */
+    private static double lightness(int color, int intensity, boolean white) {
+        double[] rgb = new double[3];
+        for (int i = 0; i < 3; i++) {
+            double under = ((color >> (16 - 8 * i)) & 0xFF) / 255.0;
+            double full = !white ? under * under : under <= 0.25 ? ((16 * under - 12) * under + 4) * under : Math.sqrt(under);
+            rgb[i] = under + (full - under) * intensity / 100;
+        }
+        return lightness(rgb[0], rgb[1], rgb[2]);
+    }
+
+    /** CIE L* of an sRGB color with channels from 0 to 1. */
+    private static double lightness(double red, double green, double blue) {
+        double luminance = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+        return luminance <= 0.008856 ? 903.3 * luminance : 116 * Math.cbrt(luminance) - 16;
+    }
+
+    private static double linear(double channel) {
+        return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+    }
+
     /** Whether the set's screens are the black this switch puts there. */
     static boolean black(SparseIntArray colors, int[] surfaces) {
         int window = surfaces[0] < 0 ? -1 : colors.indexOfKey(surfaces[0]);
@@ -196,13 +269,22 @@ public final class BlackTheme {
 
     private static int[] ids() {
         int[] known = ids;
-        if (known != null) return known;
-        int[] found = new int[SURFACES.length];
-        for (int i = 0; i < SURFACES.length; i++) {
-            found[i] = keyId(SURFACES[i]);
-            if (found[i] < 0) HookStatus.missingMember(FamilyNames.AMOLED_BLACK, "theme key", "Theme", SURFACES[i]);
+        if (known == null) ids = known = lookUp(SURFACES);
+        return known;
+    }
+
+    private static int[] backgroundIds() {
+        int[] known = backgroundIds;
+        if (known == null) backgroundIds = known = lookUp(BACKGROUND);
+        return known;
+    }
+
+    private static int[] lookUp(String[] keys) {
+        int[] found = new int[keys.length];
+        for (int i = 0; i < keys.length; i++) {
+            found[i] = keyId(keys[i]);
+            if (found[i] < 0) HookStatus.missingMember(FamilyNames.AMOLED_BLACK, "theme key", "Theme", keys[i]);
         }
-        ids = found;
         return found;
     }
 

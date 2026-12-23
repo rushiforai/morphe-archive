@@ -36,7 +36,7 @@ private object KeyDrawableFactory : Fingerprint(strings = listOf("area", "styleI
  * background really draws and can draw between its layers. Used by the ripple and the watermark.
  */
 internal val keyDrawHookPatch = bytecodePatch(
-    description = "Перехватывает отрисовку каждой клавиши клавиатуры.",
+    description = "Hooks the drawing of every keyboard key.",
 ) {
     compatibleWith(swiftKeyCompatibility)
     dependsOn(modsToolbarPatch)

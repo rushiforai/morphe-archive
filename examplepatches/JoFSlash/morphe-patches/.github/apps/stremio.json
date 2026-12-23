@@ -1,0 +1,75 @@
+{
+  "name": "Stremio",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/stremio",
+  "docs": "docs/stremio/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Privacy"
+    ],
+    "intro": {
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.stremio.one",
+  "package": "com.stremio.one",
+  "summary": "Turn off trackers and remove the advertising ID.",
+  "owners": [
+    "Smart Code"
+  ],
+  "apk": {
+    "release": "stremio",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "stremio.apks"
+  },
+  "android": {
+    "note": "Stremio 1.6.13 needs Android 5 (minSdk 21). The tested file has ARM code, which the emulator translates.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "automatic anonymous error reports"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py stremio \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "1.6.13",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "7e6a979c968f771e3fbcf2c2e8718ce61e708d87caf91fc13e2d4c19a8022c6b",
+    "signer": "Smart Code",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try the board, the addons and a video on a phone: the emulator test only starts the app."
+  }
+}

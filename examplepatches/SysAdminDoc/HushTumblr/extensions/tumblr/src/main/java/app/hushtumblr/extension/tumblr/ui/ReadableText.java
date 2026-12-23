@@ -7,6 +7,7 @@ package app.hushtumblr.extension.tumblr.ui;
 
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.text.Layout;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -20,7 +21,7 @@ import app.hushtumblr.extension.tumblr.settings.PatchFamily;
 import app.hushtumblr.extension.tumblr.settings.Settings;
 
 /**
- * Fix hard-to-read text. Two places where Tumblr's own layout leaves text you can't read.
+ * Fix hard-to-read text. Four places where Tumblr's own layout leaves text you can't read.
  *
  * <p><b>Related tags under a trending topic.</b> Explore lists each trending topic with a row of
  * related tags. Tumblr gives every tag in that row a fixed height (23.5 dp) while the tag's text
@@ -41,6 +42,12 @@ import app.hushtumblr.extension.tumblr.settings.Settings;
  * stays on one line and steps down from its own size, no further than a third of it, until it fits.
  * Its digits are never cut off unless even a third of its size can't fit.
  *
+ * <p><b>The tabs across the top.</b> The dashboard, Explore and a community each have a row of tabs
+ * as tall as an action bar, padding included, while the names in it grow with the font size, so at
+ * the biggest sizes they're cut off top and bottom. {@link #tabRow} watches the row as it's laid
+ * out and makes it as much taller as its tallest name needs. All three sit in a header that wraps
+ * what's in it, so the header grows along.
+ *
  * <p>Tumblr's own values stand while the switch is off, HushTumblr is paused, the settings aren't
  * ready or anything throws.
  */
@@ -49,11 +56,16 @@ public final class ReadableText {
     static final String TAG_STEP = "related tag height";
     static final String BOX_STEP = "blog search box";
     static final String COUNT_STEP = "footer count";
+    static final String TABS_STEP = "tab row height";
 
     /** What the diagnostic report counts. Fixed text only. */
     static final String TAG_FITTED = "related tag fitted";
     static final String BOX_SHADED = "blog search box shaded";
     static final String COUNT_FITTED = "footer count kept on one line";
+    static final String TABS_FITTED = "tab row made taller";
+
+    /** The most times its own height a row of tabs grows to. Android's biggest text needs less than twice. */
+    static final int TALLEST_ROW = 3;
 
     /** Black and white at 60%, enough behind text of the other shade over any photo. */
     static final int DARK_BOX = 0x99000000;
@@ -233,6 +245,64 @@ public final class ReadableText {
         int green = (color >> 8) & 0xFF;
         int blue = color & 0xFF;
         return red * 299 + green * 587 + blue * 114 >= 128 * 1000;
+    }
+
+    /**
+     * Injected where a screen with tabs across the top gets its row of tabs, before it's laid out.
+     * With the switch on, every layout of the row checks its names. Never throws.
+     */
+    public static void tabRow(@Nullable View tabs) {
+        try {
+            if (!(tabs instanceof ViewGroup) || !on(PatchFamily.Capability.READABLE_TABS)) return;
+            ViewGroup.LayoutParams params = tabs.getLayoutParams();
+            if (params == null || params.height <= 0) return;
+            int most = params.height * TALLEST_ROW;
+            tabs.addOnLayoutChangeListener((row, left, top, right, bottom, wasLeft, wasTop, wasRight, wasBottom) ->
+                    growRow(row, most));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FIX_HARD_TO_READ_TEXT, TABS_STEP, failure);
+        }
+    }
+
+    /**
+     * Makes {@code row} taller by what its tallest name lacks, up to {@code most}. Only while it's as
+     * tall as it asked to be, so a row that isn't given the room doesn't ask for more each time, and
+     * only inside a parent that wraps it, so nothing under it is covered.
+     */
+    private static void growRow(View row, int most) {
+        try {
+            ViewGroup.LayoutParams params = row.getLayoutParams();
+            if (params == null || params.height != row.getHeight() || params.height >= most
+                    || !(row.getParent() instanceof View)) return;
+            ViewGroup.LayoutParams around = ((View) row.getParent()).getLayoutParams();
+            if (around == null || around.height != ViewGroup.LayoutParams.WRAP_CONTENT) return;
+            int lacking = lacking(row);
+            if (lacking <= 0) return;
+            params.height = Math.min(params.height + lacking, most);
+            // A request made during a layout is dropped, so it waits for this one to end.
+            row.post(row::requestLayout);
+            HookStatus.counted(FamilyNames.FIX_HARD_TO_READ_TEXT, TABS_FITTED);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FIX_HARD_TO_READ_TEXT, TABS_STEP, failure);
+        }
+    }
+
+    /** How many pixels taller the most cut off text in {@code view} would have to be, 0 or less when none is. */
+    private static int lacking(View view) {
+        if (view.getVisibility() != View.VISIBLE) return 0;
+        if (view instanceof TextView) {
+            TextView label = (TextView) view;
+            Layout text = label.getLayout();
+            if (text == null || label.length() == 0) return 0;
+            int lines = Math.min(text.getLineCount(), Math.max(1, label.getMaxLines()));
+            return text.getLineTop(lines) + label.getCompoundPaddingTop() + label.getCompoundPaddingBottom() - label.getHeight();
+        }
+        int most = 0;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int child = 0; child < group.getChildCount(); child++) most = Math.max(most, lacking(group.getChildAt(child)));
+        }
+        return most;
     }
 
     private static boolean on(PatchFamily.Capability capability) {

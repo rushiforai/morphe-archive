@@ -65,6 +65,7 @@ import app.hushtumblr.extension.tumblr.flags.FeatureSwitches;
 import app.hushtumblr.extension.tumblr.flags.FeatureSwitchesTest;
 import app.hushtumblr.extension.tumblr.notifications.PushNotificationsTest;
 import app.hushtumblr.extension.tumblr.notifications.ActivityNotifications;
+import app.hushtumblr.extension.tumblr.notifications.ActivityNotificationsTest;
 import app.hushtumblr.extension.tumblr.notifications.HushActivityNotification;
 import app.hushtumblr.extension.tumblr.mature.AllowedMatureContent;
 import app.hushtumblr.extension.tumblr.mature.HushAgeVerification;
@@ -104,6 +105,8 @@ import app.hushtumblr.extension.tumblr.ui.HushTagBlog;
 import app.hushtumblr.extension.tumblr.ui.BottomBarForTests;
 import app.hushtumblr.extension.tumblr.ui.BottomBarTabsForTests;
 import app.hushtumblr.extension.tumblr.ui.DarkBackgroundForTests;
+import app.hushtumblr.extension.tumblr.ui.PhotoPressForTests;
+import app.hushtumblr.extension.tumblr.ui.PlainPostText;
 import app.hushtumblr.extension.tumblr.ui.PostFooter;
 import app.hushtumblr.extension.tumblr.ui.PostFooterForTests;
 import app.hushtumblr.extension.tumblr.ui.PostParts;
@@ -118,8 +121,11 @@ import app.hushtumblr.extension.tumblr.ui.MoreImages;
 import app.hushtumblr.extension.tumblr.ui.DarkControls;
 import app.hushtumblr.extension.tumblr.ui.DashboardTabRow;
 import app.hushtumblr.extension.tumblr.ui.DashboardTabs;
+import app.hushtumblr.extension.tumblr.ui.QuickTagsForTests;
 import app.hushtumblr.extension.tumblr.ui.ReadableText;
+import app.hushtumblr.extension.tumblr.ui.ReadableTextTest;
 import app.hushtumblr.extension.tumblr.ui.ReplyKeyboard;
+import app.hushtumblr.extension.tumblr.ui.TagPress;
 import app.hushtumblr.extension.tumblr.ui.TextSizeForTests;
 import app.hushtumblr.extension.tumblr.ui.VideoFit;
 import app.hushtumblr.extension.tumblr.ui.FeedVideoTap;
@@ -281,6 +287,8 @@ public class PausedHooksTest {
         probes.put(Settings.HIDE_GIFT_MESSAGE_POPUPS, Collections.singletonList(
                 () -> OptionalNudges.hideGiftMessage("key_has_seen_ad_free_browsing_gift_popup")));
         probes.put(Settings.LINE_BETWEEN_POSTS, Collections.singletonList(() -> PostLines.paintsGaps(0) == 1));
+        probes.put(Settings.PAUSE_ANIMATED_AVATARS, Collections.singletonList(
+                () -> !FeatureSwitches.isEnabled(FeatureSwitchesTest.flag("ANIMATED_AVATARS"), true)));
         probes.put(Settings.APP_FONT, Collections.singletonList(AppFontForTests::swapsAFont));
         // Tumblr's screenshot watcher answers off.
         probes.put(Settings.TURN_OFF_SCREENSHOT_SHARING, Collections.singletonList(
@@ -362,6 +370,10 @@ public class PausedHooksTest {
         probes.put(Settings.HIDE_OWN_POSTS, Collections.singletonList(TimelineItems::aPageLosesYourOwnOriginalPost));
         // A dashboard page with a mutual's reblog of your post comes back without it.
         probes.put(Settings.HIDE_REBLOGS_OF_YOURS, Collections.singletonList(TimelineItems::aPageLosesAReblogOfYourPost));
+        probes.put(Settings.HIDE_REPEATED_REBLOGS, Collections.singletonList(TimelineItems::aDashboardLosesARepeatedReblog));
+        probes.put(Settings.HIDE_REPEATS_WITH_COMMENTS, Collections.singletonList(TimelineItems::aDashboardLosesARepeatWithAComment));
+        probes.put(Settings.DIM_SEEN_POSTS, Collections.singletonList(TimelineItems::aDashboardRowIsDimmed));
+        probes.put(Settings.HIDE_SEEN_POSTS, Collections.singletonList(TimelineItems::aDashboardLosesASeenPost));
         // A dashboard page with a post you'd already liked comes back without it.
         probes.put(Settings.HIDE_LIKED_POSTS, Collections.singletonList(TimelineItems::aPageLosesItsLikedPost));
         // A For you page with a post from a blog you follow comes back without it.
@@ -382,6 +394,14 @@ public class PausedHooksTest {
         TextSettings.HIDDEN_WORDS.save(TimelineItems.PROBE_WORD);
         probes.put(Settings.HIDE_POSTS_WITH_WORDS, Collections.singletonList(() -> withSwitch(
                 Settings.WORDS_CURRENT_TEXT, TimelineItems::aPageLosesItsPostWithAHiddenWord)));
+        // A tag's chip takes a long press.
+        probes.put(Settings.TAG_PRESS_TO_HIDE, Collections.singletonList(() -> withSwitch(Settings.HIDE_POSTS_WITH_WORDS,
+                () -> withSwitch(Settings.WORDS_TAGS, () -> {
+                    android.widget.TextView chip = new android.widget.TextView(context);
+                    chip.setText("#cats");
+                    TagPress.bind(chip, "cats");
+                    return chip.isLongClickable();
+                }))));
         // A page with a post Tumblr covers for a filtered tag comes back without it.
         probes.put(Settings.HIDE_FILTERED_POSTS, Collections.singletonList(TimelineItems::aPageLosesItsFilteredPost));
         // A theme on the Dark palette gets the patch's background style, and the design system's
@@ -401,6 +421,7 @@ public class PausedHooksTest {
         // paused, it answers empty and Tumblr's order stays.
         TextSettings.TAB_ORDER.save(BottomBarTabsForTests.PROBE_ORDER);
         probes.put(Settings.REORDER_TABS, Collections.singletonList(BottomBarTabsForTests::reordersTheTabs));
+        probes.put(Settings.START_TAB, Collections.singletonList(BottomBarTabsForTests::startsOnTheChosenTab));
         // Firebase's sign-up for push notifications names Tumblr's own certificate.
         probes.put(Settings.FIX_PUSH_NOTIFICATIONS, Collections.singletonList(PushNotificationsTest::fixesACertificate));
         BooleanSetting[] notifications = {Settings.HIDE_NOTIFICATION_LIKES, Settings.HIDE_NOTIFICATION_REBLOGS,
@@ -412,10 +433,16 @@ public class PausedHooksTest {
             probes.put(notifications[i], Collections.singletonList(() -> ActivityNotifications.filter(
                     Collections.singletonList((HushActivityNotification) () -> type)).isEmpty()));
         }
+        probes.put(Settings.ACTIVITY_FROM_MUTUALS, Arrays.asList(ActivityNotificationsTest::hidesAStranger,
+                ActivityNotificationsTest::asksForSingleItems, () -> !ActivityNotifications.label("All Activity").equals("All Activity")));
+        probes.put(Settings.HIDE_MUTED_ACTIVITY, Collections.singletonList(ActivityNotificationsTest::hidesAMutedPost));
         probes.put(Settings.SHOW_POST_TIMESTAMPS, Collections.singletonList(() -> PostTimestamps.show(false)));
         probes.put(Settings.SHOW_IMAGE_DESCRIPTIONS, Arrays.asList(() -> caption(context, false), () -> caption(context, true)));
         // A long press on a video's controls opens the link menu instead of reaching Tumblr's listener.
         probes.put(Settings.SHARE_VIDEO_LINKS, Collections.singletonList(() -> videoLinkMenu(context)));
+        probes.put(Settings.SAVE_ALL_PHOTOS, Collections.singletonList(PhotoPressForTests::theMenuOffersThemAll));
+        probes.put(Settings.SAVE_NAMES_BY_POST, Collections.singletonList(PhotoPressForTests::namesPhotosAfterThePost));
+        probes.put(Settings.QUICK_TAGS, Collections.singletonList(QuickTagsForTests::theSetsAreOffered));
         // A tall video opened full screen is fitted whole instead of filling the screen's height.
         probes.put(Settings.FIT_FULL_SCREEN_VIDEOS, Collections.singletonList(() -> !VideoFit.fillsHeight(true)));
         // A post opened full screen from a blog's posts goes on into that blog's page.
@@ -444,12 +471,16 @@ public class PausedHooksTest {
             return tabs.getVisibility() == View.GONE;
         }));
         // A related tag grows to fit its text, a blog's search box gets a shade behind what's typed,
-        // and a count under a post gets an auto size that keeps it on one line.
+        // a count under a post gets an auto size that keeps it on one line, and a row of tabs whose
+        // names don't fit gets taller.
         probes.put(Settings.FIX_HARD_TO_READ_TEXT, Arrays.asList(
                 () -> ReadableText.relatedTagHeight(new android.widget.TextView(context), 47) != 47,
                 () -> ReadableText.blogSearchBox(new android.graphics.drawable.GradientDrawable(), 0xFFFFFFFF, 0x33FFFFFF)
                         != 0x33FFFFFF,
-                PausedHooksTest::countFitted));
+                PausedHooksTest::countFitted,
+                () -> ReadableTextTest.tabRowGrows(context)));
+        // A paragraph in a font its author picked is drawn in Tumblr's own.
+        probes.put(Settings.PLAIN_POST_TEXT, Collections.singletonList(PausedHooksTest::postTextIsPlain));
         // Explore's search bar turns dark and loses its label, and a blog's Follow button turns dark.
         probes.put(Settings.DARK_SEARCH_BAR, Collections.singletonList(() -> searchBar(context, false)));
         probes.put(Settings.HIDE_SEARCH_BAR_LABEL, Collections.singletonList(() -> searchBar(context, true)));
@@ -537,6 +568,12 @@ public class PausedHooksTest {
             }
         };
         return ReadableText.countAutoSize(count, sizes, (1L << 32) | Float.floatToRawIntBits(14f)) != null;
+    }
+
+    private enum PostFont { FAIRWATER, FAVORIT }
+
+    private static boolean postTextIsPlain() {
+        return PlainPostText.font(PostFont.FAIRWATER, PostFont.FAIRWATER) == PostFont.FAVORIT;
     }
 
     private static boolean sharperPick() {
@@ -887,6 +924,7 @@ public class PausedHooksTest {
             return option == Settings.KEEP_TAGGED_REBLOGS || option == Settings.KEEP_REBLOGS_WITH_CONTENT
                     || option == Settings.KEEP_COMMUNITY_REBLOGS ? "100" : null;
         }
+        @Override public String hushBlogName() { return null; }
     }
 
     /**

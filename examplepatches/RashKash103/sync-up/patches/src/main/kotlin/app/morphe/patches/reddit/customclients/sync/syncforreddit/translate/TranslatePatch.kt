@@ -285,7 +285,7 @@ val translatePatch = bytecodePatch(
             "or Google Cloud.",
     default = true
 ) {
-    category("6. Text")
+    category("7. Text")
 
     dependsOn(
         sharedExtensionPatch,

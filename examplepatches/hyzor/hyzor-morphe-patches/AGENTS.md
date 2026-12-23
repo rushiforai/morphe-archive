@@ -736,8 +736,7 @@ checking by hand.
 - **PRs into `dev` are merged with a merge commit** — don't squash or rebase; every
   conventional commit stays in history and feeds semantic-release's changelog. Squash and
   rebase merging are disabled in the repository settings. Don't push directly to `dev`,
-  because CodeRabbit skips the automated `dev` → `main` PR on the assumption every dev commit
-  was reviewed in its PR.
+  because the automated `dev` → `main` PR isn't reviewed: every dev commit goes through its own PR first.
 - **Fetch before you branch and again before you open a PR.** `git status` compares against
   the cached `origin/dev` ref, not the server, so a clean tree can still be hours behind.
   Run `git fetch origin` and check `git log --oneline HEAD..origin/dev` first; a stale base is
@@ -777,8 +776,20 @@ checking by hand.
   `gh api -X PATCH repos/<owner>/<repo>/releases/<id> -F make_latest=true`.
 - Repository setting required: *Allow GitHub Actions to create and approve pull requests*
   (Settings → Actions → General → Workflow permissions), or the `dev` → `main` PR job fails.
+- **CodeRabbit reviews are scarce: spend them where a bug could hide.** The paid trial has expired. The
+  free plan gives 3 local reviews per rolling hour and, separately, a few on GitHub (its number rises with
+  the stars). Per PR into `dev`:
+  - **None** for docs and tool configuration, and for a version bump that changes no patch or extension code.
+  - **One local review** for small code changes, such as a fixed fingerprint.
+  - **One local review and one on GitHub** for big or risky changes: a new app or patch set, extension logic,
+    signature or authentication handling, shared utilities, build or release CI.
+  - GitHub reviews run on request only: automatic ones are turned off in `.coderabbit.yaml`, so small PRs don't
+    use up the allowance. Request one when the branch is complete (see "Requesting a review" below).
+  - Another round only when fixing a Major or Critical finding changed a lot of code.
+  - Say in the PR which reviews ran.
 <!-- BEGIN SHARED: local-review source=DevNotes/_shared/agent-workflow/local-review.md base=dev -->
-- **Local CodeRabbit review before the first push.** Before the first push of a PR branch, run
+- **Local CodeRabbit review before the first push.** Before the first push of a PR branch (unless the
+  repository's own rules exempt the change), run
   `coderabbit review --base dev --deep --agent -c AGENTS.md` in the background (it takes a
   few minutes; `git add` new files first because it skips untracked ones), then fix or answer its
   findings. Fix pushes skip this local review. If the CLI is unavailable, say so in the PR;
@@ -816,7 +827,8 @@ checking by hand.
   wait for its "Listening for events." line (printed again after each reconnect), and only then read
   `gh pr checks <n>` and the reviews. Repeat until every check other than a superseded stuck
   `CodeRabbit` run (below) has finished and the round is handled —
-  the latest review on the current head read, or a completed clean pass (defined under Reading reviews).
+  the latest review on the current head read, or a completed clean pass (defined under Reading reviews);
+  where no review was requested, a skipped `CodeRabbit` check ends the round too (see Requesting a review).
   Needs a `gh` with `event listen` (2.106+; if it
   reports `unknown command "event"`, upgrade). Without it, poll `gh pr view <n> --json reviews,state`,
   `gh pr checks <n>`, and issue comments (`gh api --paginate repos/<owner>/<repo>/issues/<n>/comments`)
@@ -840,14 +852,26 @@ checking by hand.
   Always pass `--paginate`: a first page can silently hide comments, and some comments exist only in a
   review body. If another event arrived before you finished, re-run the listener: stop only when the
   latest review on the current head has been read and the round handled, or the clean-pass condition
-  above is met (or the PR is merged/closed).
-- **Paused reviews:** after enough reviewed commits CodeRabbit pauses automatic reviews, saying "Reviews
+  above is met, or no review was requested and every other check has finished (or the PR is merged/closed).
+- **Requesting a review:** CodeRabbit's free plan doesn't review small public repositories automatically (fewer
+  than 10 stars): its check concludes `SKIPPED` ("manual review required"), and its PR comment says the
+  repository "does not receive automatic reviews". A repository can also turn them off in `.coderabbit.yaml`
+  (`auto_review.enabled: false`). PR reviews are few (open-source plan: 1 to 10 per
+  rolling hour, rising with the stars), so request one only where the repository's own rules call for it; without a request, the round is done once CI is green.
+  To request one, batch everything first, then, with the listener running, comment `@coderabbitai review` on
+  the PR: the check goes to "in progress" and the round continues as usual. Re-arm the listener with
+  `--timeout 15m`, since it doesn't fire on comments: if neither a review nor a completed check has arrived by
+  then, read CodeRabbit's reply on the PR. If it is out of reviews, wait for the window rather than asking
+  again, and tell the user. The CLI has its own allowance (3 per rolling hour on the free plans):
+  `coderabbit usage` shows it, `@coderabbitai reviews remaining?` on the PR asks for the PR one.
+- **Paused reviews** (where reviews are automatic): after enough reviewed commits CodeRabbit pauses automatic reviews, saying "Reviews
   paused" in a PR comment (not a usage limit). The listener doesn't fire on comments, so after every push
   and every listener timeout check with
   `gh api --paginate repos/<owner>/<repo>/issues/<n>/comments --jq '.[].body' | grep -q "Reviews paused"`
   (PowerShell: `| Select-String -Quiet 'Reviews paused'`; a `--jq` filter with embedded double quotes
   breaks in Windows PowerShell 5.1's argument passing). If paused, keep the pause and comment
-  `@coderabbitai review` for one review of the new commits; never leave fix commits unreviewed.
+  `@coderabbitai review` for one review of the new commits, unless the repository's own rules
+  call for no further round.
 - **Stuck CodeRabbit check:** if posting its review times out, the `CodeRabbit` check stays "in progress"
   forever and CodeRabbit leaves a comment "Review comment publication is unconfirmed" with the review.
   Once `CodeRabbit` is the last pending check, restart the listener with `--timeout 15m`; when that

@@ -122,7 +122,8 @@ final class RebuildWorkSet {
     }
 
     boolean eligible(int index, long now) {
-        return !filteredBlocks.contains(index) && now >= providerRetry && now >= slots[index].retryAt;
+        return slots[index].state != RebuildController.FAILED
+                && !filteredBlocks.contains(index) && now >= providerRetry && now >= slots[index].retryAt;
     }
 
     int dispatched(boolean focus) {
@@ -321,6 +322,7 @@ final class RebuildWorkSet {
 
     boolean reservePage(int index, String key, int from, int to, long now) {
         Slot slot = slots[index];
+        if (slot.state == RebuildController.FAILED) return false;
         if (slot.provisional != null || slot.attempt != null || pageRepairs.contains(key)
                 || queuedPages.contains(key) || slot.pageRepairCount >= RebuildController.MAX_PAGE_REPAIRS_PER_BLOCK)
             return false;

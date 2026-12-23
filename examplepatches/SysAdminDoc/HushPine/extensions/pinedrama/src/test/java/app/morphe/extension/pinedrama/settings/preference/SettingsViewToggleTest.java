@@ -92,6 +92,7 @@ public class SettingsViewToggleTest {
         }
         owedBefore.addAll(AbstractPreferenceFragment.restartPending);
         Settings.SETTINGS_AS_LIST.resetToDefault();
+        Settings.SETTINGS_CATEGORY_GRID.resetToDefault();
     }
 
     @After public void restore() throws Exception {
@@ -100,6 +101,7 @@ public class SettingsViewToggleTest {
         reset.setAccessible(true);
         reset.invoke(null);
         Settings.SETTINGS_AS_LIST.resetToDefault();
+        Settings.SETTINGS_CATEGORY_GRID.resetToDefault();
         AbstractPreferenceFragment.restartPending.clear();
         AbstractPreferenceFragment.restartPending.addAll(owedBefore);
         for (var entry : statuses.entrySet()) entry.getKey().setBoolean(null, entry.getValue());
@@ -242,6 +244,81 @@ public class SettingsViewToggleTest {
         inset.setBounds(0, 0, row.getWidth(), row.getHeight());
         assertEquals("the toggle isn't a card on the cards' side margin", dp(ScreenColors.CARD_SIDE_DP),
                 inset.getDrawable().getBounds().left);
+
+        // The grid switch shares its card, right under it (S22, 12-12: only one switch showed).
+        Preference grid = keyed(SettingsViewTogglePreference.GRID_KEY);
+        assertEquals("the grid switch isn't right under the list switch", position(toggle) + 1, position(grid));
+        assertEquals("Show categories as a grid", String.valueOf(grid.getTitle()));
+        assertNotNull("the grid switch has no icon", grid.getIcon());
+        assertNull("the grid switch promises a page with a chevron", chevron(render(grid)));
+    }
+
+    /**
+     * The grid shows a tile per category in place of their rows and group names, a tile opens its
+     * page, and the choice is saved. The list view has no grid switch, since it has no categories.
+     */
+    @Test public void theGridShowsATilePerCategoryAndATileOpensItsPage() {
+        openHome();
+        int categories = pages().size();
+        tap(keyed(SettingsViewTogglePreference.GRID_KEY));
+        assertTrue("the grid wasn't saved", Settings.SETTINGS_CATEGORY_GRID.get());
+        assertEquals("Show categories as rows", String.valueOf(keyed(SettingsViewTogglePreference.GRID_KEY).getTitle()));
+        assertEquals("the categories' rows stayed beside the grid", -1, position(keyed("section_playback")));
+        View grid = render(keyed(CategoryGrid.KEY));
+        List<View> tiles = new ArrayList<>();
+        collectTiles(grid, tiles);
+        assertEquals("not a tile per category", categories, tiles.size());
+        View playback = null;
+        for (View tile : tiles) {
+            TextView name = tile.findViewById(android.R.id.title);
+            if ("Playback".equals(String.valueOf(name.getText()))) playback = tile;
+            assertTrue(name.getText() + "'s tile is under 48 dp", tile.getHeight() >= dp(48));
+        }
+        assertNotNull("there's no Playback tile", playback);
+        assertTrue(playback.performClick());
+        layoutPage();
+        assertTrue("the tile didn't open Playback", position(keyed(Settings.AUTO_ADVANCE.key)) >= 0);
+        assertEquals("the grid stayed on the page", -1, position(keyed(CategoryGrid.KEY)));
+
+        owner.close();
+        openHome();
+        assertTrue("the grid didn't come back on the next open", position(keyed(CategoryGrid.KEY)) >= 0);
+        tap(keyed(SettingsViewTogglePreference.KEY));
+        assertTrue(Settings.SETTINGS_AS_LIST.get());
+        assertNull("the list view kept the grid switch",
+                page.getPreferenceScreen().findPreference(SettingsViewTogglePreference.GRID_KEY));
+        assertEquals("the list view shows the grid", -1, position(keyed(CategoryGrid.KEY)));
+    }
+
+    private static void collectTiles(View view, List<View> tiles) {
+        if (CategoryGrid.TILE_TAG.equals(view.getTag())) tiles.add(view);
+        if (view instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) collectTiles(((ViewGroup) view).getChildAt(i), tiles);
+        }
+    }
+
+    /** The status card sits on the cards' 18 dp side line, as wide as the cards around it. */
+    @Test public void theStatusCardIsAsWideAsTheOtherCards() {
+        openHome();
+        View holder = render(keyed(SettingsStatusPreference.KEY));
+        assertEquals("the status card is wider than the cards", dp(ScreenColors.CARD_SIDE_DP), holder.getPaddingStart());
+        assertEquals(dp(ScreenColors.CARD_SIDE_DP), holder.getPaddingEnd());
+    }
+
+    /** A category's 30 dp tile shows whole: its frame was fixed at 24 dp and cut its round corners off. */
+    @Test public void aCategorysTileIsNotCutOffByItsFrame() {
+        openHome();
+        for (SettingsMenuPreference menu : pages()) {
+            View row = render(menu);
+            View icon = row.findViewById(android.R.id.icon);
+            assertNotNull(menu.getTitle() + " has no tile", icon);
+            View frame = (View) icon.getParent();
+            assertEquals(menu.getTitle() + "'s tile", dp(30), icon.getHeight());
+            assertEquals(menu.getTitle() + "'s tile", dp(30), icon.getWidth());
+            assertTrue(menu.getTitle() + "'s tile starts above its frame", icon.getTop() >= 0);
+            assertTrue(menu.getTitle() + "'s frame cuts its tile: " + frame.getHeight(),
+                    icon.getBottom() <= frame.getHeight());
+        }
     }
 
     @Test public void aTapShowsEveryPageOpenAndATapBackFoldsThem() {
@@ -250,7 +327,7 @@ public class SettingsViewToggleTest {
 
         tap(keyed(SettingsViewTogglePreference.KEY));
         assertTrue("the list view wasn't saved", Settings.SETTINGS_AS_LIST.get());
-        assertEquals("Show categories as a grid",
+        assertEquals("Show settings by category",
                 String.valueOf(keyed(SettingsViewTogglePreference.KEY).getTitle()));
         assertEquals("the way back to the categories isn't right under the search",
                 position(keyed("action_search_settings")) + 1,
@@ -270,7 +347,7 @@ public class SettingsViewToggleTest {
         pause.setAccessible(true);
         pause.invoke(null, HushPinePause.Reason.SWITCH);
         openHome();
-        assertEquals("Show categories as a grid",
+        assertEquals("Show settings by category",
                 String.valueOf(keyed(SettingsViewTogglePreference.KEY).getTitle()));
         assertEveryPageOpenInPlace();
     }
@@ -358,6 +435,103 @@ public class SettingsViewToggleTest {
         assertEquals("the search field's start edge is off the line", dp(18), frame.getLeft());
         assertEquals("the search field's end edge is off the line", WIDTH - dp(18), frame.getRight());
         assertTrue(frame.getLayoutParams() instanceof ViewGroup.MarginLayoutParams);
+    }
+
+    /**
+     * A page another one opened over (a section, the Lab) waits on the back stack with no view.
+     * It held its old view tree there through the bar, chip and restart slots and the bar's title,
+     * and builds all of them again when it comes back.
+     */
+    @Test public void aPageUnderAnotherLetsGoOfItsOldViewsAndBuildsThemAgain() throws Exception {
+        openHome();
+        View before = page.getView();
+        Object header = read(page, "masterHeader");
+        assertNotNull("the bar has no title to begin with", read(header, "titleView"));
+        Activity activity = owner.get();
+        activity.getFragmentManager().beginTransaction()
+                .replace(android.R.id.content, new android.app.Fragment())
+                .addToBackStack(null)
+                .commit();
+        activity.getFragmentManager().executePendingTransactions();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertNull(page.getView());
+        for (String slot : new String[] {"barSlot", "chipSlot"}) {
+            assertNull(slot + " still holds the page's old views", read(page, slot));
+        }
+        Object restartBar = read(page, "restartBar");
+        for (String view : new String[] {"restartSlot", "restartButton"}) {
+            assertNull(view + " still holds the page's old views", read(restartBar, view));
+        }
+        assertNull("the bar's title still holds the page's old views", read(header, "titleView"));
+
+        assertTrue(activity.getFragmentManager().popBackStackImmediate());
+        layoutPage();
+        assertNotSame(before, page.getView());
+        assertNotNull("no restart button after coming back",
+                page.getView().findViewWithTag(RestartPendingPreference.ROW_TAG));
+        assertNotNull("no pinned chips slot after coming back",
+                page.getView().findViewWithTag(PineDramaPreferenceFragment.PINNED_CHIPS_TAG));
+        assertNotNull("the bar came back without its title", read(header, "titleView"));
+    }
+
+    /**
+     * A row a search result or a restart comes back to sits under the category chips pinned over
+     * the list's top. It landed behind them, so the row asked for was the one out of sight (S25,
+     * 48.3.3, 2026-12-22).
+     */
+    @Test public void aRowJumpedToSitsUnderThePinnedChips() throws Exception {
+        openHome();
+        String key = Settings.CAPTION_LANGUAGES.key;
+        Object feed = null;
+        Class<?> sections = Class.forName(PineDramaPreferenceFragment.class.getName() + "$Section");
+        for (Object section : sections.getEnumConstants()) {
+            if (section.toString().equals("FEED_FILTER")) feed = section;
+        }
+        assertNotNull("no Feed filters page", feed);
+        Method open = PineDramaPreferenceFragment.class.getDeclaredMethod("openSection", sections, String.class);
+        open.setAccessible(true);
+        open.invoke(page, feed, key);
+        for (int pass = 0; pass < 4; pass++) layoutPage();
+        assertUnderThePinnedChips("a search result", key);
+
+        String marker = page.returnMarker();
+        page = PineDramaPreferenceFragment.home("section:FEED_FILTER#" + key);
+        assertTrue("a restart from here comes back to another row: " + marker, marker.endsWith("#" + key));
+        owner.get().getFragmentManager().beginTransaction().replace(android.R.id.content, page).commit();
+        owner.get().getFragmentManager().executePendingTransactions();
+        for (int pass = 0; pass < 4; pass++) layoutPage();
+        assertUnderThePinnedChips("a restart's row", key);
+
+        // Scrolled by hand a row can stop right behind the chips, whole but out of sight. A restart
+        // comes back to one that can be seen.
+        list().setSelectionFromTop(position(keyed(key)), dp(8));
+        layoutPage();
+        ViewGroup slot = page.getView().findViewWithTag(PineDramaPreferenceFragment.PINNED_CHIPS_TAG);
+        View behind = list().getChildAt(position(keyed(key)) - list().getFirstVisiblePosition());
+        assertTrue("the row isn't behind the chips, so this proves nothing",
+                behind.getTop() >= 0 && behind.getTop() < slot.getChildAt(0).getHeight());
+        String below = page.returnMarker();
+        assertFalse("a restart comes back to the row behind the chips: " + below, below.endsWith("#" + key));
+        assertTrue("a restart comes back to no row: " + below, below.indexOf('#') > 0);
+    }
+
+    private void assertUnderThePinnedChips(String what, String key) {
+        ViewGroup slot = page.getView().findViewWithTag(PineDramaPreferenceFragment.PINNED_CHIPS_TAG);
+        assertEquals(what + ": the chips aren't pinned, so this proves nothing", 1, slot.getChildCount());
+        int chips = slot.getChildAt(0).getHeight();
+        assertTrue(what + ": the pinned chips have no height", chips > 0);
+        int at = position(keyed(key));
+        View row = list().getChildAt(at - list().getFirstVisiblePosition());
+        assertNotNull(what + " isn't on screen", row);
+        int top = row.getTop() + list().getTop();
+        assertTrue(what + " starts at " + top + ", behind the chips' " + chips, top >= chips);
+        assertTrue(what + " starts at " + top + ", far below the chips' " + chips, top <= chips + dp(48));
+    }
+
+    private static Object read(Object owner, String name) throws Exception {
+        Field field = owner.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(owner);
     }
 
     private static void assertNear(String message, int expected, int actual) {

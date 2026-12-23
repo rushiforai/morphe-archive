@@ -30,11 +30,29 @@ public final class TextSettings {
     public static final StringSetting ALLOWED_WORDS = new StringSetting("hushtumblr_allowed_words", "");
 
     /**
+     * Blog names whose reblogs stay visible when {@link Settings#HIDE_REBLOGS} is on, one a line
+     * ({@link app.hushtumblr.extension.tumblr.timeline.PostRules}). Read as each page loads.
+     */
+    public static final StringSetting REBLOG_ALLOWED_BLOGS = new StringSetting("hushtumblr_reblog_allowed_blogs", "");
+
+    /** The sets {@link Settings#QUICK_TAGS} offers, one a line ({@link TagSets}). Read as the tag screen opens. */
+    public static final StringSetting TAG_SETS = new StringSetting("hushtumblr_tag_sets", "");
+
+    /**
      * The bottom bar's tabs by their names in Tumblr's tab enum, comma separated, first tab first
      * ({@link app.hushtumblr.extension.tumblr.ui.BottomBarTabs}). Empty keeps Tumblr's order. Read
      * once a run, when Tumblr builds its tab list.
      */
     public static final StringSetting TAB_ORDER = new StringSetting("hushtumblr_tab_order", "", true);
+
+    /**
+     * The tab {@link Settings#START_TAB} opens Tumblr on, by its name in Tumblr's tab enum: one of
+     * {@link #START_TABS}. Read as the launcher starts Tumblr.
+     */
+    public static final StringSetting START_TAB_CHOICE = new StringSetting("hushtumblr_start_tab_choice", "Search");
+    /** The tabs its row offers, in Tumblr's order. The dashboard is the switch off. */
+    public static final List<String> START_TABS = Collections.unmodifiableList(Arrays.asList(
+            "Search", "TumblrTV", "Communities", "Notifications", "Account"));
 
     /**
      * How much of a long post {@link Settings#COLLAPSE_LONG_POSTS} keeps, in lines of post text as
@@ -55,6 +73,13 @@ public final class TextSettings {
      * itself can't travel in one, and an imported switch on the next phone means the phone's font.
      */
     public static final StringSetting APP_FONT_FILE = new StringSetting("hushtumblr_app_font_file", "", true);
+
+    /**
+     * The folder saved photos and videos go to, as {@link app.hushtumblr.extension.tumblr.ui.SaveFolder#saved}
+     * writes it. Empty means Downloads. It stays out of a settings file, since Android opens a folder
+     * to an app on one phone only.
+     */
+    public static final StringSetting SAVE_FOLDER = new StringSetting("hushtumblr_save_folder", "");
 
     /**
      * How big {@link Settings#TEXT_SIZE} makes Tumblr's text, as a percentage of the phone's font size:

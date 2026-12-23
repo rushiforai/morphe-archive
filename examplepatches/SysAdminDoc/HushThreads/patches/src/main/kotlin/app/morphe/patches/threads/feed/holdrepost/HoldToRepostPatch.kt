@@ -7,11 +7,14 @@
 package app.morphe.patches.threads.feed.holdrepost
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.feed.reaching
@@ -24,6 +27,7 @@ import app.morphe.patches.threads.misc.extension.requireStatusMethod
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
 import app.morphe.patches.threads.misc.extension.writeStub
 import app.morphe.patches.threads.misc.settings.EXTENSION_ROOT
+import app.morphe.patches.threads.misc.settings.enumConstant
 import app.morphe.patches.threads.misc.settings.settingsPatch
 import app.morphe.util.ControlFlow
 import app.morphe.util.argumentRegister
@@ -65,12 +69,13 @@ internal const val REPOST_MENU_ROW = "repost_menu_repost_button"
 internal const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 internal const val POST_REPOSITORY = "Lcom/instagram/barcelona/feed/post/data/PostRepository;"
 private const val STRING = "Ljava/lang/String;"
-private const val LIST = "Ljava/util/List;"
 private const val ENUM = "Ljava/lang/Enum;"
+private const val BOOLEAN_VALUE = "Ljava/lang/Boolean;->booleanValue()Z"
 
-/** The names Threads gives the repost menu's Repost row and its Remove row, for a post you've reposted. */
+/** The names Threads gives the repost menu's Repost row, its Remove row, for a post you've reposted, and its greyed Repost. */
 internal const val REPOST_ROW = "REPOST"
 internal const val REMOVE_ROW = "REMOVE"
+internal const val REPOST_OFF_ROW = "REPOST_DISABLED"
 
 /**
  * Holding the repost button reposts the post instead of starting a quote (#39).
@@ -94,13 +99,13 @@ internal const val REMOVE_ROW = "REMOVE"
  * one of its kind, or the patch refuses before anything changes.
  */
 @Suppress("unused")
-val holdToRepostPatch = bytecodePatch(
+val holdToRepostPatch = patch(
     name = PATCH,
     description = "Holding the repost button under a post reposts it right away, the way Repost in the repost " +
         "menu does, instead of starting a quote. A tap still opens the menu, and so does a hold on a post you've " +
         "already reposted. Starts off. Turn it on in HushThreads settings > Posts.",
 ) {
-    category("Feed")
+    category("Posts")
     dependsOn(settingsPatch)
     dependsOn(threadsExtensionPatch)
     compatibleWith(*AppCompatibilities.threads())
@@ -112,7 +117,7 @@ val holdToRepostPatch = bytecodePatch(
         hold.requireLocals(PATCH, 5)
         writeHoldToRepostStubs(targets)
         // this, the kind, the post's id, whether Threads quotes, and the permalink flag.
-        hold.addInstructionsWithLabels(
+        hold.addInstructions(
             0,
             """
                 move-object/from16 v0, p0
@@ -137,7 +142,7 @@ val holdToRepostPatch = bytecodePatch(
  * from the handler's [handlerSession] and [handlerModule], through the constructor's parameters
  * where [factoryStores] says it keeps them, and asked by [create] for a [model], which
  * holds the post in [modelPost] and the ask-first flag in [modelAsksFirst] and reposts by [repost].
- * The menu's repost row is the one [rows] adds to a list, handed the value [rowsValue] builds from the post.
+ * [row] picks the menu's repost row from the post.
  */
 internal class HoldToRepostTargets(
     val tap: Method,
@@ -155,14 +160,16 @@ internal class HoldToRepostTargets(
     val modelPost: FieldReference,
     val modelAsksFirst: FieldReference,
     val repost: MethodReference,
-    val rows: MethodReference,
-    val rowsValue: Rebuilt,
+    val row: RowChoice,
 )
 
-/** Smali that builds a value again from the post in p0 alone: [lines], leaving it in [result], with [locals] registers of its own. */
-internal class Rebuilt(val lines: List<String>, val result: String, val locals: Int)
+/**
+ * Smali that answers the menu's repost row for the post in p0, or null where the menu offers none:
+ * [lines], with [locals] registers of its own.
+ */
+internal class RowChoice(val lines: List<String>, val locals: Int)
 
-internal fun BytecodePatchContext.holdToRepostTargets(): HoldToRepostTargets {
+internal fun holdToRepostTargets(): HoldToRepostTargets {
     val tap = methodsLoading(REPOST_BUTTON_TAP)
         .singleOrPatchException("$PATCH: the repost button's handler, the method logging \"$REPOST_BUTTON_TAP\"")
     val tapTypes = tap.parameterTypes.map { it.toString() }
@@ -237,10 +244,9 @@ internal fun BytecodePatchContext.holdToRepostTargets(): HoldToRepostTargets {
     val repost = classDefBy(model).methods.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
             method.parameterTypes.map { it.toString() } == listOf(model) &&
-            method.implementation?.instructions?.any { it.getReference<MethodReference>()?.definingClass == POST_REPOSITORY } == true
-    }.singleOrPatchException("$PATCH: the repost $model runs, its static taking the model alone that calls the post repository")
+            method.implementation?.instructions?.any { it.usesPostRepository() } == true
+    }.singleOrPatchException("$PATCH: the repost $model runs, its static taking the model alone that uses the post repository")
 
-    val (rows, rowsValue) = repostRowChoice(create, code, postAt, model)
     return HoldToRepostTargets(
         tap = tap,
         hold = hold,
@@ -257,8 +263,7 @@ internal fun BytecodePatchContext.holdToRepostTargets(): HoldToRepostTargets {
         modelPost = modelPost,
         modelAsksFirst = modelAsksFirst,
         repost = repost,
-        rows = rows,
-        rowsValue = rowsValue,
+        row = repostRowChoice(create, code, postAt),
     )
 }
 
@@ -266,7 +271,7 @@ internal fun BytecodePatchContext.holdToRepostTargets(): HoldToRepostTargets {
  * The handler's analytics module: the field of its own the tap reads the module's name from, and the
  * module's type, which declares getModuleName.
  */
-private fun BytecodePatchContext.moduleRead(tap: Method): Pair<FieldReference, String> {
+private fun moduleRead(tap: Method): Pair<FieldReference, String> {
     val code = tap.code()
     return code.indices.mapNotNull { at ->
         val call = code[at].getReference<MethodReference>()
@@ -286,7 +291,7 @@ private fun BytecodePatchContext.moduleRead(tap: Method): Pair<FieldReference, S
  * one no-argument method makes a [model]. The constructor is the first one called on the new object
  * or a copy of it, and 459's sheet copies it into a range first.
  */
-private fun BytecodePatchContext.factoryOf(model: String): Triple<String, MethodReference, Method> =
+private fun factoryOf(model: String): Triple<String, MethodReference, Method> =
     methodsLoading(REPOST_MENU_ROW).flatMap { sheet ->
         val code = sheet.code()
         code.indices.filter { code[it].opcode == Opcode.NEW_INSTANCE }.mapNotNull { at ->
@@ -303,11 +308,7 @@ private fun BytecodePatchContext.factoryOf(model: String): Triple<String, Method
  * The constructor called on the object [at] makes in [built], read straight down from there: the
  * first `<init>` handed that register or a copy of it still holding the object.
  */
-private fun List<Instruction>.constructorOf(at: Int, built: Int): MethodReference? =
-    constructorCallAt(at, built)?.let { this[it].getReference<MethodReference>() }
-
-/** Where [constructorOf] finds the constructor call, or null. */
-private fun List<Instruction>.constructorCallAt(at: Int, built: Int): Int? {
+private fun List<Instruction>.constructorOf(at: Int, built: Int): MethodReference? {
     val holders = mutableSetOf(built)
     for (next in at + 1 until size) {
         val instruction = this[next]
@@ -315,7 +316,7 @@ private fun List<Instruction>.constructorCallAt(at: Int, built: Int): Int? {
         if ((instruction.opcode == Opcode.INVOKE_DIRECT || instruction.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
             called?.name == "<init>" && instruction.argumentRegister(0) in holders
         ) {
-            return next
+            return called
         }
         if (instruction.opcode in OBJECT_MOVES && (instruction as TwoRegisterInstruction).registerB in holders) {
             holders += instruction.registerA
@@ -331,7 +332,7 @@ private fun List<Instruction>.constructorCallAt(at: Int, built: Int): Int? {
  * straight from the parameter's own register, or null for one it doesn't keep. Empty for a
  * constructor that isn't the factory's own, as Redex leaves `Object`'s for a trivial one.
  */
-private fun BytecodePatchContext.constructorStores(factory: String, init: MethodReference): List<FieldReference?> {
+private fun constructorStores(factory: String, init: MethodReference): List<FieldReference?> {
     if (init.definingClass != factory) return emptyList()
     val constructor = classDefBy(factory).methods.singleOrNull { it.same(init) }
         ?: throw PatchException("$PATCH: ${init.descriptor()} isn't in $factory")
@@ -383,99 +384,149 @@ private fun List<Instruction>.storesResultIn(at: Int, owner: String, store: Opco
 }
 
 /**
- * How the factory picks the menu's repost row: the one static of the model's it hands a value and a
- * list, which adds rows of an enum naming [REPOST_ROW] and [REMOVE_ROW] (Remove for a post you've
- * reposted), and that value built again from the post the lookup at [postAt] answered.
+ * How the factory picks the menu's repost row, written again from the post the lookup at [postAt]
+ * answered. The factory reads a Boolean off the post's repost data and adds no repost row when
+ * anything on the way is null. True adds [REMOVE_ROW], for a post you've reposted. False asks one
+ * static about the post, which picks [REPOST_OFF_ROW] or [REPOST_ROW]. Through 459 a static of the
+ * model's did this. 460 has it in the factory, once for each place the row can take in the menu,
+ * and both have to read the same.
  *
- * Through 459's first retarget the patch read a Boolean the factory reads off the post's repost data
- * instead (#39). That one picks whether the menu offers Markup, is true on posts nobody reposted,
- * and made every hold open the menu.
+ * The Boolean is known by the rows its answer picks. Through 459's first retarget the patch took
+ * another one off the same post (#39), which picks whether the menu offers Markup, is true on posts
+ * nobody reposted, and made every hold open the menu.
  */
-private fun BytecodePatchContext.repostRowChoice(
-    create: Method,
-    code: List<Instruction>,
-    postAt: Int,
-    model: String,
-): Pair<MethodReference, Rebuilt> {
-    val calls = code.indices.filter { at ->
-        val call = code[at].getReference<MethodReference>()
-        code[at].opcode == Opcode.INVOKE_STATIC && call != null && call.definingClass == model && call.returnType == "V" &&
-            call.parameterTypes.map { it.toString() }.let { it.size == 2 && it[0].startsWith("L") && it[1] == LIST }
-    }
-    val rows = calls.map { code[it].getReference<MethodReference>()!! }.distinctBy { it.descriptor() }
-        .singleOrPatchException("$PATCH: the static ${create.descriptor()} hands a value and a list for the repost row")
-    val rowsBody = classDefBy(model).methods.singleOrNull { it.same(rows) }?.code()
-        ?: throw PatchException("$PATCH: ${rows.descriptor()} isn't in $model")
+private fun repostRowChoice(create: Method, code: List<Instruction>, postAt: Int): RowChoice {
     // An enum's rows are its own static fields of its own type.
-    val rowTypes = rowsBody.mapNotNull { instruction ->
+    val (remove, off, repost) = code.mapNotNull { instruction ->
         instruction.takeIf { it.opcode == Opcode.SGET_OBJECT }?.getReference<FieldReference>()?.takeIf { it.definingClass == it.type }?.type
-    }.distinct()
-    val rowType = rowTypes.singleOrNull()?.let { classDefByOrNull(it) }
-    if (rowType?.superclass != ENUM || listOf(REPOST_ROW, REMOVE_ROW).any { name -> rowType.methods.none { it.name == "<clinit>" && it.loads(name) } }) {
-        throw PatchException("$PATCH: ${rows.descriptor()} doesn't add rows of one enum naming $REPOST_ROW and $REMOVE_ROW")
+    }.distinct().mapNotNull { classDefByOrNull(it) }.filter { it.superclass == ENUM }.mapNotNull { rows ->
+        val names = rows.methods.singleOrNull { it.name == "<clinit>" } ?: return@mapNotNull null
+        listOf(REMOVE_ROW, REPOST_OFF_ROW, REPOST_ROW).map { enumConstant(names, it) ?: return@mapNotNull null }
+    }.singleOrPatchException("$PATCH: the enum ${create.descriptor()} picks $REMOVE_ROW, $REPOST_OFF_ROW and $REPOST_ROW from")
+
+    val flow = ControlFlow.of(create)
+    fun pastGotos(from: Int): Int {
+        var at = from
+        val seen = mutableSetOf<Int>()
+        while (code[at].opcode in GOTOS && seen.add(at)) at = flow.normal[at].single()
+        return at
     }
-    val at = calls.first()
-    return rows to rebuild(create, code, postAt, at, code[at].argumentRegister(0)!!)
+    /** Where the code goes on a yes and on a no from the call at [call], or null when it doesn't test the answer right away. */
+    fun answers(call: Int): Pair<Int, Int>? {
+        val result = code.getOrNull(call + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } ?: return null
+        val test = code.getOrNull(call + 2)?.takeIf { it.opcode == Opcode.IF_EQZ || it.opcode == Opcode.IF_NEZ } ?: return null
+        if ((test as OneRegisterInstruction).registerA != (result as OneRegisterInstruction).registerA) return null
+        val jump = flow.normal[call + 2].singleOrNull { it != call + 3 } ?: return null
+        return if (test.opcode == Opcode.IF_NEZ) pastGotos(jump) to pastGotos(call + 3) else pastGotos(call + 3) to pastGotos(jump)
+    }
+    fun picks(at: Int, row: FieldReference) =
+        code[at].opcode == Opcode.SGET_OBJECT && code[at].getReference<FieldReference>()?.text() == row.text()
+
+    return code.indices.mapNotNull { at ->
+        if (code[at].opcode != Opcode.INVOKE_VIRTUAL || code[at].getReference<MethodReference>()?.descriptor() != BOOLEAN_VALUE) return@mapNotNull null
+        val (reposted, notReposted) = answers(at) ?: return@mapNotNull null
+        if (!picks(reposted, remove)) return@mapNotNull null
+        val ask = (notReposted until code.size).first { code[it].opcode !in CONSTANTS }
+        if (code[ask].opcode != Opcode.INVOKE_STATIC || code[ask].getReference<MethodReference>()?.returnType != "Z") return@mapNotNull null
+        val (turnedOff, open) = answers(ask) ?: return@mapNotNull null
+        if (!picks(turnedOff, off) || !picks(open, repost)) return@mapNotNull null
+        rowChoice(PostValues(create, code, postAt), at, ask, remove, off, repost)
+    }.distinctBy { it.lines }
+        .singleOrPatchException("$PATCH: how ${create.descriptor()} picks between $REMOVE_ROW, $REPOST_OFF_ROW and $REPOST_ROW")
+}
+
+/** The row picked by the Boolean the call at [reposted] unboxes and the static the call at [ask] asks. */
+private fun rowChoice(
+    values: PostValues,
+    reposted: Int,
+    ask: Int,
+    remove: FieldReference,
+    off: FieldReference,
+    repost: FieldReference,
+): RowChoice {
+    val lines = values.lines
+    val answer = values.arguments(reposted).single()
+    lines += "invoke-virtual { $answer }, $BOOLEAN_VALUE"
+    lines += "move-result v0"
+    lines += "if-nez v0, :reposted"
+    lines += values.call(ask, values.arguments(ask))
+    lines += "move-result v0"
+    lines += "if-nez v0, :off"
+    for ((label, row) in listOf(null to repost, ":off" to off, ":reposted" to remove)) {
+        if (label != null) lines += label
+        lines += "sget-object v0, ${row.text()}"
+        lines += "return-object v0"
+    }
+    lines += ":none"
+    lines += "const/4 v0, 0x0"
+    lines += "return-object v0"
+    // p0 comes after the locals, and every call stays a non-range one.
+    if (values.locals + 1 > 16) values.refuse("needs more registers than the stub's calls reach")
+    return RowChoice(lines, values.locals)
 }
 
 /**
- * The value [register] holds at [at] in [create], built again from the post alone as smali: each step
- * a constant, a string, a call answering it, or a new object with its constructor, each argument
- * built the same way, down to the post the lookup at [postAt] answered, which the stub has in p0.
+ * Values the factory [create] reads off the post, built again as smali in [lines] from the post
+ * alone: each a constant, a string or a call's answer, with its arguments built the same way, down
+ * to the post the lookup at [postAt] answered, which the stub has in p0. Each is built once, and a
+ * null answer goes to `:none`. v0 is left free.
  */
-private fun rebuild(create: Method, code: List<Instruction>, postAt: Int, at: Int, register: Int): Rebuilt {
+private class PostValues(private val create: Method, private val code: List<Instruction>, private val postAt: Int) {
     val lines = mutableListOf<String>()
-    var locals = 0
+    var locals = 1
+        private set
+    private val built = mutableMapOf<Int, String>()
+
     fun refuse(why: String): Nothing =
         throw PatchException("$PATCH: ${create.descriptor()} $why, so the repost row can't be picked again from the post")
-    fun fresh() = "v${locals++}"
-    fun value(at: Int, register: Int, depth: Int): String {
-        if (depth > 6) refuse("builds the repost row's value in more steps than the stub repeats")
+
+    /** The registers the arguments of the call at [at] end up in, `this` first. */
+    fun arguments(at: Int, depth: Int = 0): List<String> {
+        val method = code[at].getReference<MethodReference>()!!
+        if (method.parameterTypes.any { it.slots() == 2 }) refuse("hands ${method.descriptor()} a wide argument at $at")
+        val count = method.parameterTypes.size + if (code[at].opcode == Opcode.INVOKE_STATIC) 0 else 1
+        return (0 until count).map { value(at, code[at].argumentRegister(it)!!, depth + 1) }
+    }
+
+    /** The call at [at], made on [arguments]. */
+    fun call(at: Int, arguments: List<String>): String {
+        val method = code[at].getReference<MethodReference>()
+        val invoke = INVOKES[code[at].opcode]
+        if (method == null || invoke == null) refuse("makes a call at $at the stub won't repeat")
+        return "$invoke { ${arguments.joinToString()} }, ${method.descriptor()}"
+    }
+
+    private fun fresh() = "v${locals++}"
+
+    private fun value(at: Int, register: Int, depth: Int): String {
+        if (depth > 8) refuse("reads the repost row's value in more steps than the stub repeats")
         val write = create.soleWrite(at, register) ?: refuse("doesn't set v$register for instruction $at in one place")
         if (write == postAt + 1) return "p0"
+        built[write]?.let { return it }
         val instruction = code[write]
         return when (instruction.opcode) {
             in OBJECT_MOVES -> value(write, (instruction as TwoRegisterInstruction).registerB, depth + 1)
-            Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16 ->
-                fresh().also { lines += "const $it, ${(instruction as NarrowLiteralInstruction).narrowLiteral}" }
+            in CONSTANTS -> fresh().also { lines += "const $it, ${(instruction as NarrowLiteralInstruction).narrowLiteral}" }
             Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO -> {
                 val text = instruction.getReference<StringReference>()!!.string
                 if (text.any { it < ' ' || it > '~' || it == '"' || it == '\\' }) refuse("loads a string at $write the stub won't copy")
                 fresh().also { lines += "const-string $it, \"$text\"" }
             }
             Opcode.MOVE_RESULT_OBJECT -> {
-                val call = code[write - 1]
-                val method = call.getReference<MethodReference>()
-                val invoke = INVOKES[call.opcode]
-                if (method == null || invoke == null || method.name == "<init>" || method.parameterTypes.any { it.slots() == 2 }) {
-                    refuse("answers v$register at $write by a call the stub won't repeat")
-                }
-                val count = method.parameterTypes.size + if (call.opcode == Opcode.INVOKE_STATIC) 0 else 1
-                val arguments = (0 until count).map { value(write - 1, call.argumentRegister(it)!!, depth + 1) }
+                val made = call(write - 1, arguments(write - 1, depth))
                 fresh().also {
-                    lines += "$invoke { ${arguments.joinToString()} }, ${method.descriptor()}"
+                    lines += made
                     lines += "move-result-object $it"
-                }
-            }
-            Opcode.NEW_INSTANCE -> {
-                val initAt = code.constructorCallAt(write, (instruction as OneRegisterInstruction).registerA)
-                    ?.takeIf { code[it].opcode == Opcode.INVOKE_DIRECT } ?: refuse("makes v$register at $write without a constructor call to repeat")
-                val init = code[initAt].getReference<MethodReference>()!!
-                if (init.parameterTypes.any { it.slots() == 2 }) refuse("builds v$register at $write with a wide argument")
-                val arguments = init.parameterTypes.indices.map { value(initAt, code[initAt].argumentRegister(it + 1)!!, depth + 1) }
-                fresh().also {
-                    lines += "new-instance $it, ${instruction.getReference<TypeReference>()!!.type}"
-                    lines += "invoke-direct { ${(listOf(it) + arguments).joinToString()} }, ${init.descriptor()}"
+                    lines += "if-eqz $it, :none"
                 }
             }
             else -> refuse("sets v$register at $write in a way the stub won't repeat")
-        }
+        }.also { built[write] = it }
     }
-    val result = value(at, register, 0)
-    // The list and p0 come after the locals, and every call stays a non-range one.
-    if (locals + 2 > 16) refuse("needs more registers than the stub's calls reach")
-    return Rebuilt(lines, result, locals)
 }
+
+private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
 
 private val INVOKES = mapOf(
     Opcode.INVOKE_STATIC to "invoke-static",
@@ -531,7 +582,7 @@ private fun repostMenuModelSmali(targets: HoldToRepostTargets): String {
 }
 
 /** Writes the extension's stubs: the model built and read, its repost, and the handler's tap. */
-internal fun BytecodePatchContext.writeHoldToRepostStubs(targets: HoldToRepostTargets) {
+internal fun writeHoldToRepostStubs(targets: HoldToRepostTargets) {
     val handler = targets.tap.definingClass
     writeStub(HOLD_TO_REPOST, "repostMenuModel", 3 + targets.factoryInit.parameterTypes.sumOf { it.slots() } + 2,
         repostMenuModelSmali(targets))
@@ -545,16 +596,10 @@ internal fun BytecodePatchContext.writeHoldToRepostStubs(targets: HoldToRepostTa
         iget-boolean v0, p0, ${targets.modelAsksFirst.text()}
         return v0
     """)
-    // The rows the factory's own choice adds for the post: its value built again, a new list, the call.
-    val rowsValue = targets.rowsValue
-    val list = "v${rowsValue.locals}"
-    writeStub(HOLD_TO_REPOST, "repostRows", rowsValue.locals + 2, """
+    // The repost row the factory would pick for the post, picked again the same way.
+    writeStub(HOLD_TO_REPOST, "offeredRow", targets.row.locals + 1, """
         check-cast p0, ${targets.modelPost.type}
-        ${rowsValue.lines.joinToString("\n")}
-        new-instance $list, Ljava/util/ArrayList;
-        invoke-direct { $list }, Ljava/util/ArrayList;-><init>()V
-        invoke-static { ${rowsValue.result}, $list }, ${targets.rows.descriptor()}
-        return-object $list
+        ${targets.row.lines.joinToString("\n")}
     """)
     writeStub(HOLD_TO_REPOST, "repostWith", 1, """
         check-cast p0, ${targets.model}
@@ -639,7 +684,7 @@ private fun Instruction.objectsReadByFormat(): Set<Int> = when (this) {
 }
 
 /** Methods outside the extension that load [value], each once. */
-private fun BytecodePatchContext.methodsLoading(value: String): List<Method> =
+private fun methodsLoading(value: String): List<Method> =
     classDefByStrings(value, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
         .flatMap { it.methods }
@@ -662,6 +707,10 @@ private fun Method.code(): List<Instruction> =
 private fun MethodReference.descriptor() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
 private fun MethodReference.same(other: MethodReference) = descriptor() == other.descriptor()
+
+/** Whether this calls the post repository or, since 460 inlined the repost's call, reads its session. */
+private fun Instruction.usesPostRepository(): Boolean =
+    (getReference<MethodReference>()?.definingClass ?: getReference<FieldReference>()?.definingClass) == POST_REPOSITORY
 
 private fun FieldReference.text() = "$definingClass->$name:$type"
 

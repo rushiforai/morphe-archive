@@ -51,6 +51,8 @@ public final class CaptionLinePlan {
                         : canonical.substring(from, to);
     }
 
+    public String displayText() { return displayText; }
+
     float fill(int width) {
         return Math.max(line1Px, line2Px) / Math.max(1, width);
     }

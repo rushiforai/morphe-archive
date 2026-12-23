@@ -9,6 +9,7 @@ import io.github.jordanwoodson.patches.twitch.settings.twitchSettings
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettingsPatch
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
+import io.github.jordanwoodson.patches.twitch.emotes.hookFollowerEmotes
 import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 
@@ -39,6 +40,8 @@ val useNativePlayerPatch = bytecodePatch(
                 move-result p0
             """)
         }
+        // The native theatre's emote picker keeps follower emotes locked for some followers; the other player's doesn't.
+        hookFollowerEmotes()
         twitchSettings.add(SwitchSetting("native_player", "Use native player",
             "Open live channels in the native player, which most Lurk patches act on.", Section.PLAYBACK))
     }

@@ -142,8 +142,8 @@ public class InboxQueryOwnersTest {
     @Test public void observedVmSharingAcrossWindowsRefusesIsolationWithoutInitializingDormantWidgets() {
         Surface main = surface(false), second = surface(true);
         Object sharedVm = new Object();
-        NativeWidget firstWidget = new NativeWidget(main.fragment.LJLLILLLL);
-        NativeWidget secondWidget = new NativeWidget(second.fragment.LJLLILLLL);
+        NativeWidget firstWidget = new NativeWidget(main.fragment.LLIIZ);
+        NativeWidget secondWidget = new NativeWidget(second.fragment.LLIIZ);
         firstWidget.cachedVm = sharedVm;
         secondWidget.cachedVm = sharedVm;
         // A native getter can return before either window binds its first notification.
@@ -161,7 +161,7 @@ public class InboxQueryOwnersTest {
         assertTrue(secondOwner.pagingIsolated());
         assertEquals(0, firstWidget.lazyReads);
         assertEquals(0, secondWidget.lazyReads);
-        secondWidget.parent = main.fragment.LJLLILLLL;
+        secondWidget.parent = main.fragment.LLIIZ;
         assertFalse("a reparented widget must lose its former owner's mapping", secondOwner.pagingIsolated());
     }
 
@@ -222,15 +222,15 @@ public class InboxQueryOwnersTest {
     public static final class NativeFragment {
         final View root;
         final NativeList list;
-        public Object LJLLILLLL = new Object();
+        public Object LLIIZ = new Object();
         NativeFragment(View root, NativeList list) { this.root = root; this.list = list; }
         public View getView() { return root; }
-        public NativeList IP() { return list; }
+        public NativeList GG() { return list; }
     }
     public static final class NativeStub {
         Object state;
-        public Object LJLJLLL;
-        NativeStub(NativeList list) { state = list.state; LJLJLLL = list.adapter; }
+        public Object LL;
+        NativeStub(NativeList list) { state = list.state; LL = list.adapter; }
         public Object LJIILLIIL() { return state; }
     }
     public static final class NativeHolder {

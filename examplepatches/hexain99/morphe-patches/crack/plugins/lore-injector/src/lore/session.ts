@@ -20,27 +20,31 @@ export interface SessionRow {
   eventTurn: number;
   /** Turns since that event, or null without one. */
   gap: number | null;
-  entities: string[];
+  entities: Array<string>;
 }
 
 /**
  * The entries in use in the chat that have a cooldown, a score, or turns behind them, the one that
  * most needs injecting again first.
  */
-export function sessionRows(store: Store, state: ChatState, chatKey: string): SessionRow[] {
+export function sessionRows(store: Store, state: ChatState, chatKey: string): Array<SessionRow> {
   const config = store.settings.config;
   const turn = state.turn(chatKey);
   const cooldowns = state.cooldownMap(chatKey);
   const mentions = state.lastMentions(chatKey);
-  const rows: SessionRow[] = [];
+  const rows: Array<SessionRow> = [];
   store.db.entries.all().forEach((entry) => {
-    if (!state.isEntryEnabled(chatKey, entry)) return;
+    if (!state.isEntryEnabled(chatKey, entry)) {
+      return;
+    }
     const lastInjected = cooldowns[entry.id];
     const cooldownLeft =
       lastInjected === undefined ? 0 : Math.max(0, config.cooldownTurns - (turn - lastInjected));
     const turnsSince = turn - (mentions[entry.id] || 0);
     const score = config.decayEnabled ? calcReinjectionScore(turnsSince, entry.type, config) : 0;
-    if (cooldownLeft <= 0 && score <= 0.1 && turnsSince <= 0) return;
+    if (cooldownLeft <= 0 && score <= 0.1 && turnsSince <= 0) {
+      return;
+    }
     const eventTurn = entry.eventTurn || entry.timeline?.eventTurn || entry.createdTurn || 0;
     rows.push({
       id: entry.id,

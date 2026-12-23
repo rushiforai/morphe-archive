@@ -10,9 +10,10 @@ package app.morphe.patches.threads.share
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.enableStatus
@@ -70,7 +71,7 @@ internal class ShareSheetBar(val method: Method, val parameter: Int, val guard: 
  * check, or when the parameter is written over before the check reads it.
  */
 @Suppress("unused")
-val hideCreateGroupButtonPatch = bytecodePatch(
+val hideCreateGroupButtonPatch = patch(
     name = PATCH,
     description = "Takes the Create group button off the share sheet, so picking two people or more only " +
         "offers Send separately. You can still start a group from your messages. Starts off. Turn it on in " +
@@ -107,7 +108,7 @@ private fun Instruction.callsStatic(): MethodReference? =
     if (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE) getReference<MethodReference>() else null
 
 /** The share sheet's send button: the one method outside the extension that sets [SEND_BUTTON_TAG]. */
-internal fun BytecodePatchContext.sendButton(): Method =
+internal fun sendButton(): Method =
     classDefByStrings(SEND_BUTTON_TAG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
         .flatMap { it.methods }
@@ -116,7 +117,7 @@ internal fun BytecodePatchContext.sendButton(): Method =
         .singleOrPatchException("$PATCH: the share sheet's \"$SEND_BUTTON_TAG\" tag")
 
 /** The share sheet's bottom bar, read through the mutable copy so what's checked is what the hook goes into. */
-internal fun BytecodePatchContext.shareSheetBar(): ShareSheetBar {
+internal fun shareSheetBar(): ShareSheetBar {
     val send = sendButton()
     val owner = mutableClassDefBy(send.definingClass)
     val sites = owner.methods.filter { it.implementation != null }.flatMap { method ->

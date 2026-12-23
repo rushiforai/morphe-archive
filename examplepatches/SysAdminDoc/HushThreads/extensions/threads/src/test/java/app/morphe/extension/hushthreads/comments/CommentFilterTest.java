@@ -58,6 +58,26 @@ public class CommentFilterTest {
         assertTrue(CommentFilter.patterns(" ,\n, ").isEmpty());
     }
 
+    /** The commas Chinese, Japanese and Arabic keyboards type part entries too. */
+    @Test public void patternsSplitOnTheCommasOtherKeyboardsType() {
+        for (int comma : new int[] {0xFF0C, 0x3001, 0xFF64, 0x060C}) {
+            assertEquals(Integer.toHexString(comma), Arrays.asList("spam", "buy followers"),
+                    CommentFilter.patterns("Spam" + (char) comma + (char) 0x3000 + "buy followers" + (char) comma));
+        }
+    }
+
+    /** A pasted entry can carry marks nobody sees at its ends, and they'd keep it from matching anything. */
+    @Test public void patternsDropWideSpacesAndHiddenMarksAtTheirEnds() {
+        for (int hidden : new int[] {0x3000, 0x00A0, 0x200B, 0x200E, 0x200F, 0x202A, 0x202C, 0x2068, 0x2069, 0xFEFF}) {
+            String mark = String.valueOf((char) hidden);
+            assertEquals(Integer.toHexString(hidden), Collections.singletonList("spam"),
+                    CommentFilter.patterns(mark + " spam " + mark));
+            assertTrue(Integer.toHexString(hidden), CommentFilter.patterns(mark + "," + mark).isEmpty());
+        }
+        String joined = "a" + (char) 0x200D + "b";
+        assertEquals(Collections.singletonList(joined), CommentFilter.patterns(joined));
+    }
+
     @Test public void aLinkIsAnAddressNotAnyDot() {
         List<String> none = Collections.emptyList();
         assertTrue(CommentFilter.matches("see https://example.com", none, true));
@@ -126,6 +146,32 @@ public class CommentFilterTest {
         }));
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, report.contains("'reply list' hook (it threw java.lang.IllegalStateException)"));
+    }
+
+    /**
+     * Filter feed posts matches against the saved list as it stands, whatever the letter case and
+     * whatever Filter comments' own switches say. A web link alone isn't a match there.
+     */
+    @Test public void feedPostsMatchTheSavedListAsItChanges() {
+        assertFalse(CommentFilter.hasSavedPatterns());
+        assertFalse(CommentFilter.matchesSaved("Cheap shoes at shopee.vn/abc"));
+        CommentSettings.FILTER_COMMENT_PATTERNS.save("Shopee.VN");
+        assertTrue(CommentFilter.hasSavedPatterns());
+        assertTrue(CommentFilter.matchesSaved("Cheap shoes at SHOPEE.vn/abc"));
+        Settings.HIDE_COMMENT_LINKS.save(true);
+        assertFalse(CommentFilter.matchesSaved("read more on https://example.com/x"));
+        CommentSettings.FILTER_COMMENT_PATTERNS.save("example.com");
+        assertFalse(CommentFilter.matchesSaved("Cheap shoes at shopee.vn/abc"));
+        assertTrue(CommentFilter.matchesSaved("read more on https://example.com/x"));
+        assertFalse(CommentFilter.matchesSaved(null));
+        CommentSettings.FILTER_COMMENT_PATTERNS.save(" ,\n");
+        assertFalse(CommentFilter.hasSavedPatterns());
+    }
+
+    /** Unpatched, a post's reads answer nothing, so it says nothing a pattern could match. */
+    @Test public void unpatchedAPostSaysNothing() {
+        assertEquals("", CommentFilter.postText(new Object()));
+        assertEquals("", CommentFilter.postText(null));
     }
 
     /** Unpatched, the stubs read nothing, so every reply stays even with every switch on. */

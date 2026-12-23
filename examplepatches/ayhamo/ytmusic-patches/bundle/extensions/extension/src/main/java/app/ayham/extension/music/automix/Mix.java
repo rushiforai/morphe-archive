@@ -160,6 +160,7 @@ public final class Mix {
          * one line, and its seconds from cueV[k] (up to cueV[k + 1]) are the song's from cueS[k],
          * repeating cueL[k] s when that is over 0. Past the last cue the deck's seconds are the song's
          * own (+ cueShift, which keeps the deck's line above 0). null: the deck's seconds are the song's.
+         * A's deck the same (Mix.outCues), its seconds the song's own up to its first jump.
          */
         public double[] cueV, cueS, cueL;
         public double cueShift;
@@ -467,6 +468,7 @@ public final class Mix {
         }
         ok.add(new double[]{m.t0 + m.D + 1, mixOut + (m.D + 1) * R});
         m.out.knots(ok);
+        outCues(m.out, p, mixOut, R);
         m.out.stopAt = m.t0 + m.D + 0.2;
         m.out.needFrom = m.takeoverSong - 1;
         m.out.needTo = mixOut + (m.D + 1) * R + 1;
@@ -560,6 +562,31 @@ public final class Mix {
         return v[0];
     }
 
+    /**
+     * A's cue jumps (mix-file.md rule 2, plan cuesOut; crossfade.js outJumps) on the outgoing deck [d]:
+     * its own seconds up to the first jump, then each jump's stretch at the plan's rate. A Looping lane
+     * plays before the first jump (as a jump of its own at the mix-out), and is over from it on.
+     */
+    static void outCues(Deck d, Planner.Plan p, double mixOut, double rate) {
+        double[][] c = p.cuesOut;
+        if (c == null || c.length == 0) return;
+        List<double[]> jumps = new ArrayList<>();
+        if (p.loopSec > 0 && c[0][0] > 0) jumps.add(new double[]{0, mixOut, p.loopSec});
+        jumps.addAll(java.util.Arrays.asList(c));
+        int n = jumps.size() + 1;
+        double[] v = new double[n], s = new double[n], l = new double[n];
+        v[0] = s[0] = mixOut;
+        for (int k = 1; k < n; k++) {
+            double[] q = jumps.get(k - 1);
+            v[k] = mixOut + q[0] * rate;
+            s[k] = q[1];
+            l[k] = q.length > 2 ? q[2] : 0;
+        }
+        d.cueV = v;
+        d.cueS = s;
+        d.cueL = l;
+    }
+
     /** The blend's gains, EQ and filters, and its names (scheduleDeckBlend, blendShape). */
     private static void shape(Mix m, Planner.Plan p, double rate) {
         if (p.preset != null && p.curves != null) {
@@ -567,7 +594,7 @@ public final class Mix {
         } else {
             planned(m, p);
         }
-        String name = p.v3 ? "Automix v2" : m.v2 ? "Automix Classic" : "Automix";
+        String name = p.v3 || m.v2 ? "Automix v2" : "Automix";
         String kind = "dropin".equals(p.shape) ? " · drop-in" : "muffle".equals(p.shape) ? " · muffle" : "echo".equals(p.shape) ? " · echo out"
                 : p.glide != null ? " · glide" : "";
         m.title = p.style.equals("blend") ? name + kind : p.style.equals("filter") ? name + " · filter mix"
@@ -681,8 +708,9 @@ public final class Mix {
             m.in.needTo = Math.max(m.in.needTo, m.in.deckAt(m.elementAt) + 30);
         }
         // the Looping lane (editor.md §13): from the mix-out A plays its first loopSec seconds again
-        // and again until it ends; a glide plays no loop (its rate steps every beat)
-        if (p.loopSec > 0 && p.glide == null && !Double.isNaN(p.mixOutTrackTime)) {
+        // and again until it ends; a glide plays no loop (its rate steps every beat), and with cue jumps
+        // the loop is one of them (outCues)
+        if (p.loopSec > 0 && m.out.cueV == null && p.glide == null && !Double.isNaN(p.mixOutTrackTime)) {
             m.out.loopA = p.mixOutTrackTime;
             m.out.loopB = p.mixOutTrackTime + p.loopSec;
             m.out.release = 1e18;

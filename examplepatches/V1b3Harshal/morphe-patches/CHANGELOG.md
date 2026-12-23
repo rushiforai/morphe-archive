@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.9
+
+Add **Google Sign-In support** for Imou Life 10.10.0. The patch routes Google Play Services actions, permissions, authorities and URIs to MicroG RE (`app.revanced.android.gms`), injects package visibility and account permissions, and declares Imou's original package name and signing cert SHA-1 (`109a1c07668d09687eb6cbae693d811cae4bd03b`) for MicroG signature spoofing, so classic Google Sign-In works after Morphe re-signs the APK. GMS availability checks return success and Firebase Installations reports the original cert hash after re-signing. Requires MicroG RE installed; Google-side app/audience checks still apply.
+
+Add **Spoof signature verification** and **Spoof installer source** patches for Imou Life 10.10.0. The signature patch returns Imou's original certificate SHA-1 to the startup Splash check, preventing the "Please download the official version of the Imou Life App" toast and delayed `System.exit(0)` on re-signed standalone APKs. The installer patch mirrors Morphe's `ChangePackageInstallerPatch`, reporting `com.android.vending` (source 2) from installer-source lookups. Signature and installer spoof behavior adapted from Morphe's `SpoofSignaturePatch` and `ChangePackageInstallerPatch` (`MorpheApp/morphe-patches-library`, PR #61); Google Sign-In targets MicroG RE (`app.revanced.android.gms`). Other Imou and VPN Gate patches unchanged.
+
 ## 1.0.8
 
 Add Imou Life 10.10.0 (500601) patch support. Six patches: Enable Imou premium (VAS rights), Lock main stream and UHD quality, Disable trackers (SensorsData/Facebook), Block telemetry and promo pushes (FCM alarm/ring/SOS preserved), Disable tracker providers and register evidence receiver, and Capture raw .dav evidence (pre-combine hook and DUMP-protected trigger). Bundle ships extensions/imou-evidence.mpe. VPN Gate patches unchanged.

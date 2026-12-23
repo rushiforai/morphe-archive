@@ -23,6 +23,14 @@ import java.nio.channels.DatagramChannel;
 @SuppressWarnings("unused")
 public final class WarpVpnService extends VpnService {
     private static final int MTU = 1280; // WARP's MTU (wgcf, the 1.1.1.1 app)
+    /**
+     * Not WARP's address: YouTube refuses about a third of WARP's IPv6 exits (docs/measurements.md),
+     * so only IPv4 goes through. With a unique local source address the system resolver puts IPv4
+     * first (RFC 6724, labels), and {@link StrayFlows} refuses whatever still tries IPv6. Without
+     * any IPv6 on the interface Android would block it silently, and connections opened before the
+     * VPN came up would hang until their timeout.
+     */
+    private static final String REFUSED_V6 = "fd74:7212::2";
 
     private static volatile WarpVpnService instance;
     /** Times Android took the VPN away (the user, or another VPN app). */
@@ -123,15 +131,14 @@ public final class WarpVpnService extends VpnService {
                     .addRoute("0.0.0.0", 0)
                     .addDnsServer("1.1.1.1")
                     .addDnsServer("1.0.0.1")
+                    .addAddress(REFUSED_V6, 128)
+                    .addRoute("::", 0)
                     .addAllowedApplication(getPackageName());
-            if (account.v6 != null) {
-                b.addAddress(account.v6, 128).addRoute("::", 0).addDnsServer("2606:4700:4700::1111");
-            }
             // VPNs count as metered by default from Android 10; the app would treat Wi-Fi as metered.
             if (Build.VERSION.SDK_INT >= 29) b.setMetered(false);
             ConnectivityManager cm = getSystemService(ConnectivityManager.class);
             Network initial = cm.getActiveNetwork();
-            Tun device = new Tun(new StrayFlows(account.v4, account.v6));
+            Tun device = new Tun(new StrayFlows(account.v4));
             WireGuard client;
             synchronized (this) {
                 if (stopped) return;
@@ -223,8 +230,8 @@ public final class WarpVpnService extends VpnService {
     }
 
     /**
-     * The VPN interface; non-blocking (establish() default), polled while idle. Packets from
-     * connections opened before the tunnel came up go to {@link StrayFlows} first.
+     * The VPN interface; non-blocking (establish() default), polled while idle. IPv6 and packets
+     * from connections opened before the tunnel came up go to {@link StrayFlows} first.
      */
     private static final class Tun implements WireGuard.Tun {
         private volatile FileDescriptor fd;

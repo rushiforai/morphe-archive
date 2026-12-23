@@ -18,6 +18,7 @@ import android.preference.SwitchPreference;
 import app.morphe.extension.hushthreads.misc.Analytics;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.HushThreadsPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
@@ -62,9 +63,13 @@ public class AnalyticsCoverageTest {
         for (int mask = 0; mask < 7; mask++) {
             Status.mask = mask;
             assertFalse(Analytics.skipBatchAlarm(false));
+            Status.mask = mask | 8;
+            assertFalse("only the three addresses count", Analytics.skipBatchAlarm(false));
         }
-        Status.mask = 7;
-        assertTrue(Analytics.skipBatchAlarm(false));
+        for (int mask : new int[]{7, 15}) {
+            Status.mask = mask;
+            assertTrue(Analytics.skipBatchAlarm(false));
+        }
         SettingsContextRule.withoutContext(() -> assertFalse(Analytics.skipBatchAlarm(false)));
         SettingsContextRule.beforeThePauseIsDecided(() -> assertFalse(Analytics.skipBatchAlarm(false)));
         Settings.DISABLE_ANALYTICS.save(false);
@@ -80,6 +85,31 @@ public class AnalyticsCoverageTest {
         }
     }
 
+    /** An alarm left to Threads says why in the report, so one after an app update can be explained. */
+    @Test
+    public void anAlarmLeftToThreadsSaysWhy() {
+        HookStatus.clear();
+        Status.included = true;
+        Status.mask = 7;
+        Settings.DISABLE_ANALYTICS.save(true);
+        SettingsContextRule.beforeThePauseIsDecided(() -> Analytics.skipBatchAlarm(false));
+        Status.mask = 5;
+        Analytics.skipBatchAlarm(false);
+        Status.mask = 7;
+        PauseForTests.pause(HushThreadsPause.Reason.SWITCH);
+        Analytics.skipBatchAlarm(false);
+        PauseForTests.resume();
+        Settings.DISABLE_ANALYTICS.save(false);
+        Analytics.skipBatchAlarm(false);
+        Analytics.skipBatchAlarm(true);
+
+        String report = String.join("\n", HookStatus.report());
+        for (String why : new String[] { "settings not ready 1", "an upload address isn't covered 1",
+                "HushThreads paused 1", "switch off 1" }) {
+            assertTrue(report, report.contains("left the batch alarm to Threads: " + why));
+        }
+    }
+
     @After
     public void restore() {
         Status.included = false;
@@ -92,11 +122,11 @@ public class AnalyticsCoverageTest {
     @Test
     public void allPartialSelectionsAndCompleteCoverageReachSettingsAndExport() {
         Status.included = true;
-        for (int mask = 1; mask <= 7; mask++) {
+        for (int mask = 1; mask <= 15; mask++) {
             Status.mask = mask;
             List<String> matched = new ArrayList<>();
             List<String> missing = new ArrayList<>();
-            String[] kinds = {"PIGEON", "DEFAULT", "MQTT"};
+            String[] kinds = {"PIGEON", "DEFAULT", "MQTT", "NATIVE"};
             for (int i = 0; i < kinds.length; i++) {
                 ((mask & (1 << i)) != 0 ? matched : missing).add(kinds[i]);
             }
@@ -138,7 +168,7 @@ public class AnalyticsCoverageTest {
         assertEquals(original, Analytics.endpoint(original));
         List<String> paused = PatchFamily.reportLines(PatchFamily.inThisBuild(), true);
         assertTrue(paused.get(0).contains("disabled while paused"));
-        assertTrue(paused.contains("analytics addresses: matched=PIGEON, DEFAULT; missing=MQTT"));
+        assertTrue(paused.contains("analytics addresses: matched=PIGEON, DEFAULT; missing=MQTT, NATIVE"));
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             assertNotNull(titled(open(controller.get()), L10n.t("Analytics address coverage")));
         }
@@ -167,7 +197,7 @@ public class AnalyticsCoverageTest {
     @Test
     public void anUnrecordedOrUnknownMaskDoesNotClaimCompleteCoverage() {
         Status.included = true;
-        for (int mask : new int[]{0, 8}) {
+        for (int mask : new int[]{0, 16}) {
             Status.mask = mask;
             try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
                 Preference row = titled(open(controller.get()), L10n.t("Analytics address coverage"));

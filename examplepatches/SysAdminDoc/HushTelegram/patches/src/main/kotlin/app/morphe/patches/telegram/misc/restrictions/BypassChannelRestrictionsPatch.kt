@@ -67,7 +67,7 @@ val bypassChannelRestrictionsPatch = bytecodePatch(
         "switch, Open restricted channels, opens channels, groups and messages Telegram marks unavailable for " +
         "copyright or local law, as long as Telegram still sends them, and offers a channel that banned you on " +
         "the web. Both start off. Turn them on in " +
-        "HushTelegram settings > Privacy.",
+        "HushTelegram settings > Privacy. Telegram can see both.",
     default = true,
 ) {
     category("Privacy")

@@ -109,6 +109,14 @@ val stickerSizePatch = bytecodePatch(
         } catch (failed: Exception) {
             "the recent stickers' hooks don't build (${failed.javaClass.simpleName}: ${failed.message})"
         }
+        // And Cache size limit, which leaves only its row out when the cache cleanup or Storage Usage changed shape.
+        val limit = resolveCacheLimit()
+        val unlimited = limit.missing ?: try {
+            limit.rehearse()
+            null
+        } catch (failed: Exception) {
+            "the cache size limit's hooks don't build (${failed.javaClass.simpleName}: ${failed.message})"
+        }
         insertStickerSize(plan.method, plan)
         enableStatus("stickerSize")
         if (uncached == null) {
@@ -128,6 +136,13 @@ val stickerSizePatch = bytecodePatch(
             enableCapability("recentStickers")
         } else {
             patchLog.warning("Change sticker size: $unrecent. The patch goes on without Recent stickers to keep.")
+        }
+        // Last: Keep downloaded stickers only swaps instructions in the cleanup, so the indices read for this still hold.
+        if (unlimited == null) {
+            limit.apply()
+            enableCapability("cacheSizeLimit")
+        } else {
+            patchLog.warning("Change sticker size: $unlimited. The patch goes on without Cache size limit.")
         }
     }
 }

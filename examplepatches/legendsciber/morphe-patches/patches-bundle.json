@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T20:29:52",
-  "description": "## [1.61.1](https://github.com/legendsciber/morphe-patches/compare/v1.61.0...v1.61.1) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **subwaysurf:** update patches for 3.73.0 ([78619cd](https://github.com/legendsciber/morphe-patches/commit/78619cd68bf5bc1a87230df4a8387f706a74ae1e))",
-  "download_url": "https://github.com/legendsciber/morphe-patches/releases/download/v1.61.1/patches-1.61.1.mpp",
+  "created_at": "2026-12-22T22:15:10",
+  "description": "## [1.63.0](https://github.com/legendsciber/morphe-patches/compare/v1.62.0...v1.63.0) (2026-12-22)\n\n### ✨ New Features\n\n* **subwaysurf:** support 3.73.1 ([b467151](https://github.com/legendsciber/morphe-patches/commit/b46715112ba4bcc6f795b1f7117c26acf73f348b))",
+  "download_url": "https://github.com/legendsciber/morphe-patches/releases/download/v1.63.0/patches-1.63.0.mpp",
   "signature_download_url": "",
-  "version": "1.61.1"
+  "version": "1.63.0"
 }

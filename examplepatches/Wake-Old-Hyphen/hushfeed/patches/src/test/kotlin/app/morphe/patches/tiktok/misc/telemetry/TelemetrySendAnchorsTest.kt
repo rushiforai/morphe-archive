@@ -108,7 +108,8 @@ class TelemetrySendAnchorsTest {
         onEachDeclared {
             assertEquals(
                 "the guarded sends",
-                setOf(AppLogSendPackFingerprint, AppLogForwardSendFingerprint, InstallActiveCheckFingerprint, AppLogPrioritySendFingerprint),
+                setOf(AppLogSendPackFingerprint, AppLogForwardSendFingerprint, InstallActiveCheckFingerprint, AppLogPrioritySendFingerprint,
+                    MonitoringBatchSendFingerprint, MonitoringErrorSendFingerprint, MonitoringSelfReportFingerprint),
                 TELEMETRY_SEND_GUARDS.map { it.fingerprint }.toSet(),
             )
             fun answer(fingerprint: Any) = TELEMETRY_SEND_GUARDS.single { it.fingerprint == fingerprint }.answer(7)
@@ -236,6 +237,49 @@ class TelemetrySendAnchorsTest {
             assertEquals("the active job takes nothing", emptyList<String>(), job.parameters)
             for (key in listOf("google_aid", "carrier", "sim_region", "timezone")) {
                 assertTrue("the active job does not put $key in the query: $jobStrings", key in jobStrings)
+            }
+        }
+    }
+
+    /**
+     * The monitoring SDK has the number of batch uploads the guard expects, each posts through its
+     * HTTP service, and every caller that keeps the answer branches on it, so true ends the batch
+     * there. Nothing else posts what it was handed to that service but the SDK's two reports about
+     * its own errors, which answer nothing.
+     */
+    @Test
+    fun `each declared build uploads monitoring batches through the guarded sends alone`() {
+        onEachDeclared {
+            val guards = TELEMETRY_SEND_GUARDS.associateBy { it.fingerprint }
+            assertEquals(
+                listOf("const/16 v7, $MONITORING_BATCH_DELIVERED", "return v7"),
+                guards.getValue(MonitoringBatchSendFingerprint).answer(7).lines().map(String::trim).filter(String::isNotEmpty),
+            )
+            assertEquals("return-void", guards.getValue(MonitoringErrorSendFingerprint).answer(7))
+            assertEquals("return-void", guards.getValue(MonitoringSelfReportFingerprint).answer(7))
+
+            // The bytes, or the SDK's own holder of them.
+            val posters = methods().filter { method ->
+                method.parameterTypes.size == 2 && method.parameterTypes[0].toString() == "Ljava/lang/String;" &&
+                    method.parameterTypes[1].toString().let { it == "[B" || it.startsWith("LX/") } &&
+                    method.calls().any { it.definingClass == MONITORING_HTTP && it.name == "doPost" }
+            }.map { it.signature() to it.strings() }.toList()
+            val batches = posters.filter { (send, strings) ->
+                send.returnType == "Z" && strings.containsAll(listOf("dict_interval", "force_zstd_timestamp"))
+            }.map { it.first }
+            assertEquals("batch uploads: $batches", guards.getValue(MonitoringBatchSendFingerprint).sends, batches.size)
+            val rest = posters.filter { it.first !in batches }
+            assertEquals("other posts of what they were handed: ${rest.map { it.first }}", 2, rest.size)
+            assertTrue(rest.all { it.first.returnType == "V" })
+            assertEquals(1, rest.count { it.second.containsAll(listOf("APM-CustomException", "http request:url:")) })
+            assertEquals(1, rest.count { "44444" in it.second && it.first.parameters.last() == "[B" })
+
+            for (send in batches) {
+                val callers = methods().filter { method -> method.signature() != send && method.calls().any { it.matches(send) } }.toList()
+                assertTrue("nothing calls $send", callers.isNotEmpty())
+                for (caller in callers) {
+                    assertTrue("${caller.signature()} doesn't branch on what $send answers", caller.branchesOnResultOf(send))
+                }
             }
         }
     }
@@ -408,6 +452,7 @@ class TelemetrySendAnchorsTest {
     private companion object {
         val ENDS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.THROW)
         const val PRIORITY_RESPONSE = "Lcom/bytedance/applog/priority/PriorityHttpResponse;"
+        const val MONITORING_HTTP = "Lcom/bytedance/services/apm/api/IHttpService;"
         const val FORWARD_LINE = "trySendForward start requestId={}, url={}"
         const val ACTIVE_TAG = "Register#active http error = "
         const val REGISTER_TAG = "Register#doRegister http error = "

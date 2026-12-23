@@ -222,13 +222,20 @@ function pillUnder(p) {
   side.querySelectorAll(":scope > ." + cls).forEach(n => n.remove());
   const m = document.createElement("div"); m.className = "t7u " + cls; m.innerHTML = p.innerHTML; p._under = m; p.style.visibility = "hidden"; side.appendChild(m);
   const g = side.closest(".duo7.gen");
+  // New pills and edits are matched by the canvas observer. The occasional geometry
+  // check also catches a late resize, without building hidden probes every eight frames.
+  const room = () => [side.clientWidth, dev.clientWidth, dev.className, g.style.getPropertyValue("--dsc"), fontRound].join("|");
+  let frames = 0, lastRoom = room();
   const tick = () => {
     if (!p.isConnected || !m.isConnected || p.closest(".dev") !== dev) { m.remove(); p._under = null; pillsMatch(g); return; }
-    // (matched again now and then: the pair's other pill can arrive, or the phones settle in their layout, later)
-    if (m.innerHTML !== p.innerHTML) { m.innerHTML = p.innerHTML; pillsMatch(g); } else if (++frames % 8 === 0) pillsMatch(g);
+    if (m.innerHTML !== p.innerHTML) m.innerHTML = p.innerHTML;
+    else if (++frames % 8 === 0) {
+      const now = room();
+      if (now !== lastRoom) { lastRoom = now; pillsMatch(g); }
+    }
     m.style.opacity = getComputedStyle(p).opacity; if (fadeKept) pfPlace(m, dev); requestAnimationFrame(tick);
   };
-  let frames = 0; pillsMatch(g); tick();
+  tick();
 }
 // A pill kept in the empty faded bottom sits midway between the lowest thing the pair draws (PLAN_FADE_LOW, phone px)
 // and the end of what is shown, the same height on both phones (Widen playlist drag handles: "in between
@@ -261,7 +268,7 @@ function pillProbe(m, t, w) {
   m.parentElement.appendChild(c); const r = w ? c.offsetHeight : c.offsetWidth; c.remove(); return r;
 }
 function pillsMatch(g) {
-  if (!g) return;
+  if (!g || !g.isConnected || !g.querySelector(".side > .t7u:not([data-probe])")) return;
   const k = (g.querySelector(".dev[data-pills]") || {}).dataset?.pills, on = piled(k) || ENGINE.pillsAll;
   // as large as the phone's video title where there is room ("there's plenty of space and text is a bit
   // too small. make it the same size as the title of the video"): the largest bold words in the phones, leaving out the
@@ -421,8 +428,10 @@ function measurePair(gen) {
   // (a phone's classes too: a cropped phone, crop7, is shorter; a story after one with the same labels took
   // its size and cut its phones, found by the animation check in CI, Nov 30)
   // and its cut: the same classes with a deeper cut are shorter again (engine sheet, Dec 2)
+  // While turnInPair rotates the old drawing, its slot already occupies the destination size.
+  const slots = [...gen.querySelectorAll(".side")].map(s => [s.style.width, s.style.height, s.style.paddingBottom].join("/"));
   const key = [devs.map(d => d.style.width + "x" + d.style.height + " " + d.className + " " + (d.dataset.cut || "")).join(), [...gen.querySelectorAll(":scope > .dl7 > span")].map(cap).join("|"),
-    [...gen.querySelectorAll(":scope > .dl7 > .sf7")].map(cap).join("|"), gen.style.getPropertyValue("--dsc"), gen.querySelectorAll(".ask7").length, gen.parentElement.clientWidth, [...gen.querySelectorAll(".side")].map(s => s.style.paddingBottom).join(), fontRound].join("#");
+    [...gen.querySelectorAll(":scope > .dl7 > .sf7")].map(cap).join("|"), gen.style.getPropertyValue("--dsc"), gen.querySelectorAll(".ask7").length, gen.parentElement.clientWidth, slots.join(), fontRound].join("#");
   if (gen._measured && gen._measured.key === key) return gen._measured.m;
   const memo = PAIR_MEMO.get(key); if (memo) { gen._measured = { key, m: memo }; return memo; }
   const base = gen.cloneNode(true);
@@ -479,7 +488,7 @@ function finalCapPlaces(gen) {
 function glideCap(gen, cap, from, to) {
   if (cap._gliding) { cap._gliding.remove(); }
   const g = cap.cloneNode(true); g.className = "sf7 glide7"; cap._gliding = g; g._to = to;
-  const px = v => parseFloat(v) || 0, t0 = performance.now();
+  const px = v => parseFloat(v) || 0, t0 = performance.now(), duration = pairMs;
   g.style.cssText = `position:absolute;margin:0;min-width:0;pointer-events:none;z-index:2;text-align:center;left:calc(50% + ${from.x}px);top:${from.y}px;width:${from.w}px;font-size:${from.fs};line-height:${from.lh}`;
   gen.appendChild(g); cap.style.opacity = "0";
   const lerp = (a, b, e) => a + (b - a) * e;
@@ -488,8 +497,8 @@ function glideCap(gen, cap, from, to) {
     // clearing it here showed the real caption under the new copy (two lines drawn over each other)
     if (cap._gliding !== g) { g.remove(); return; }
     if (!g.isConnected || !cap.isConnected) { g.remove(); cap.style.opacity = ""; cap._gliding = null; return; }
-    const t = Math.max(0, Math.min(1, (now - t0) / pairMs)), e = moveEase(t), to = g._to;
-    g.textContent = cap.textContent;
+    const t = duration > 0 ? Math.max(0, Math.min(1, (now - t0) / duration)) : 1, e = moveEase(t), to = g._to;
+    if (g.textContent !== cap.textContent) g.textContent = cap.textContent;
     // measured from the pair's centre, which the pair's own resize keeps in place
     g.style.left = `calc(50% + ${lerp(from.x, to.x, e)}px)`; g.style.top = lerp(from.y, to.y, e) + "px";
     g.style.width = lerp(from.w, to.w, e) + "px";
@@ -500,7 +509,7 @@ function glideCap(gen, cap, from, to) {
     if (t < 1) requestAnimationFrame(step);
     else { g.remove(); cap.style.opacity = ""; cap._gliding = null; cap._pos = inPair(gen, cap); }
   };
-  step(t0); // (which asks for its own next frame)
+  step(t0); // step queues its own next frame
 }
 // The labels and phone slots of a pair, and where each one's centre is drawn right now, in the pair's
 // own (unscaled) pixels measured from its top centre, whatever its scale or a running glide.

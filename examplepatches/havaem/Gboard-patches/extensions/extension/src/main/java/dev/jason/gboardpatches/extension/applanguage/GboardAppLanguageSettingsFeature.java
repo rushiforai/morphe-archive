@@ -1,5 +1,6 @@
 package dev.jason.gboardpatches.extension.applanguage;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -56,22 +57,24 @@ public final class GboardAppLanguageSettingsFeature
         List<GboardPatchesSettingsContract.Row> rows = new ArrayList<>();
         for (Map.Entry<String, GboardAppLanguageSettings.Entry> app : apps.entrySet()) {
             rows.add(new GboardPatchesSettingsContract.ActionRow(app.getValue().appLabel,
-                    String.format(text(R.string.gboard_patches_app_language_row),
-                            app.getValue().languageLabel),
-                    writable, () -> {
+                    app.getValue().languageLabel, writable,
+                    () -> confirmForget(host, app.getValue().appLabel, () -> {
                         Map<String, GboardAppLanguageSettings.Entry> updated =
                                 new LinkedHashMap<>(apps);
                         updated.remove(app.getKey());
                         save(host, preferences, updated);
-                    }));
+                    })));
         }
-        rows.add(new GboardPatchesSettingsContract.DangerRow(
-                text(R.string.gboard_patches_app_language_forget_all),
-                apps.isEmpty() ? text(R.string.gboard_patches_app_language_empty) : "",
-                writable && !apps.isEmpty(),
-                () -> save(host, preferences, new LinkedHashMap<>()),
-                text(R.string.gboard_patches_app_language_forget_all),
-                text(R.string.gboard_patches_app_language_forget_all_confirm)));
+        if (apps.isEmpty()) {
+            rows.add(new GboardPatchesSettingsContract.InfoRow(
+                    text(R.string.gboard_patches_app_language_empty), "", true));
+        } else {
+            rows.add(new GboardPatchesSettingsContract.DangerRow(
+                    text(R.string.gboard_patches_app_language_forget_all), "", writable,
+                    () -> save(host, preferences, new LinkedHashMap<>()),
+                    text(R.string.gboard_patches_app_language_forget_all),
+                    text(R.string.gboard_patches_app_language_forget_all_confirm)));
+        }
 
         return new GboardPatchesSettingsContract.Screen(
                 getEntryTitle(), text(R.string.gboard_patches_header_badge), getEntryTitle(),
@@ -83,6 +86,22 @@ public final class GboardAppLanguageSettingsFeature
                                 text(R.string.gboard_patches_app_language_section_apps), rows)),
                 GboardPatchesSettingsContract.RefreshPolicy.none(),
                 GboardPatchesSettingsContract.PanelStyle.FLAT);
+    }
+
+    private void confirmForget(GboardPatchesSettingsContract.FeatureHost host, String appLabel,
+            Runnable forget) {
+        GboardPatchesSettingsContract.showManagedDialog(host, onDismiss -> {
+            AlertDialog dialog = new AlertDialog.Builder(host.getContext())
+                    .setTitle(appLabel)
+                    .setMessage(text(R.string.gboard_patches_app_language_forget_confirm))
+                    .setPositiveButton(text(R.string.gboard_patches_app_language_forget),
+                            (button, which) -> forget.run())
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .create();
+            dialog.setOnDismissListener(ignored -> onDismiss.run());
+            dialog.show();
+            return true;
+        });
     }
 
     private void save(GboardPatchesSettingsContract.FeatureHost host,

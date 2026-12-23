@@ -1,0 +1,7 @@
+<resources>
+    <string name="x2_generic_ir_name">Appareil IR</string>
+    <string name="x2_databases">Bases de données en ligne</string>
+    <string name="x2_databases_info">Recherchez des appareils en ligne et téléchargez des codes. L’apprentissage des commandes IR reste possible hors ligne.</string>
+    <string name="x2_ir_database">Base de données infrarouge (IR)</string>
+    <string name="x2_bt_database">Base de données Bluetooth</string>
+</resources>

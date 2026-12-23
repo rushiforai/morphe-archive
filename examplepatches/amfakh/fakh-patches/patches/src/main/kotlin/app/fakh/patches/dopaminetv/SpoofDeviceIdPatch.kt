@@ -6,17 +6,13 @@
 package app.fakh.patches.dopaminetv
 
 import app.fakh.patches.dopaminetv.shared.Constants.COMPATIBILITY_DOPAMINETV
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.fakh.patches.shared.spoofBuildReads
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
@@ -72,39 +68,8 @@ val spoofDeviceIdPatch = patch(
             """.trimIndent(),
         )
 
-        var modelReadsPatched = 0
         val targets = (classDefByStrings(DEVICE_MODEL_HEADER) + classDefByStrings(DEVICE_INFO_LABEL)).distinctBy { it.type }
-        for (clientClassDef in targets) {
-            val clientClass = mutableClassDefBy(clientClassDef)
-            for (method in clientClass.methods) {
-                val insns = method.implementation?.instructions?.toList() ?: continue
-                val edits = insns.mapIndexedNotNull { idx, inst ->
-                    val ref = (inst as? ReferenceInstruction)?.reference as? FieldReference ?: return@mapIndexedNotNull null
-                    val call = when {
-                        inst.opcode == Opcode.SGET_OBJECT && ref.definingClass == "Landroid/os/Build;" -> when (ref.name) {
-                            "MANUFACTURER" -> Pair("manufacturer()Ljava/lang/String;", "move-result-object")
-                            "MODEL" -> Pair("model()Ljava/lang/String;", "move-result-object")
-                            "HARDWARE" -> Pair("hardware()Ljava/lang/String;", "move-result-object")
-                            "BOARD" -> Pair("board()Ljava/lang/String;", "move-result-object")
-                            else -> null
-                        }
-                        inst.opcode == Opcode.SGET_OBJECT && ref.definingClass == "Landroid/os/Build\$VERSION;" && ref.name == "RELEASE" ->
-                            Pair("release()Ljava/lang/String;", "move-result-object")
-                        inst.opcode == Opcode.SGET && ref.definingClass == "Landroid/os/Build\$VERSION;" && ref.name == "SDK_INT" ->
-                            Pair("sdkInt()I", "move-result")
-                        else -> null
-                    } ?: return@mapIndexedNotNull null
-                    val reg = (inst as OneRegisterInstruction).registerA
-                    Triple(idx, reg, call)
-                }
-                for ((idx, reg, call) in edits.sortedByDescending { it.first }) {
-                    val (sig, moveOp) = call
-                    method.replaceInstruction(idx, "invoke-static {}, $DEVICE_ID_CLASS->$sig")
-                    method.addInstruction(idx + 1, "$moveOp v$reg")
-                    modelReadsPatched++
-                }
-            }
-        }
+        val modelReadsPatched = targets.sumOf { mutableClassDefBy(it).spoofBuildReads() }
         if (modelReadsPatched == 0) {
             throw PatchException("DopamineTV: no Build.MANUFACTURER/MODEL reads found in X-Device-Model clients.")
         }

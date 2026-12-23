@@ -8,6 +8,7 @@
 # 2.9.0 is the patcher embedded in Morphe Desktop v2.7.0 (the build used for verification).
 morphe-patcher = "2.9.0"
 morphe-patches-library = "2.4.1"
+recyclerview = "1.3.2"
 #noinspection GradleDependency
 smali = "a68ae1212f"
 
@@ -15,3 +16,4 @@ smali = "a68ae1212f"
 morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
 morphe-patches-library = { module = "io.github.morpheapp:morphe-patches-library", version.ref = "morphe-patches-library" }
 morphe-extensions-library = { module = "io.github.morpheapp:morphe-extensions-library", version.ref = "morphe-patches-library" }
+recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "recyclerview" }

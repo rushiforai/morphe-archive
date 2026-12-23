@@ -31,7 +31,7 @@ private const val LIST = "Ljava/util/List;"
 /** The [HOOK_TARGETS] stub that records each list holder this run looked for. */
 internal const val FEED_LIST_TARGETS = "feedLists"
 
-/** How many of the three list holders the last run hooked. The family patches read it after this one runs. */
+/** How many of the list holders the last run hooked. The family patches read it after this one runs. */
 internal var feedListHoldersHooked = 0
     private set
 
@@ -44,15 +44,24 @@ internal var feedListTargets: List<HookTarget> = emptyList()
 
 /**
  * One list holder: the fingerprint that finds it, its name in messages, the id the extension
- * knows it by, and how many constructors taking one list it has in 14.39.0.
+ * knows it by, how many constructors taking one list it has in [since], the version it was mapped on,
+ * and the `FeedFilter` method its list goes through.
  */
-private class ListHolder(val fingerprint: Fingerprint, val what: String, val id: String, val constructors: Int)
+private class ListHolder(
+    val fingerprint: Fingerprint,
+    val what: String,
+    val id: String,
+    val constructors: Int,
+    val since: String = "14.39.0",
+    val filter: String = "filter",
+)
 
 /**
  * Passes the items each list holder is built with through `FeedFilter.filter`, first thing in its
- * constructor, so what a family drops never reaches Pinterest's adapters. A holder whose class
- * isn't in a build is warned about and skipped; a build with none of the three stops the patch.
- * A holder with fewer list constructors than 14.39.0 has is hooked where it can be and warned
+ * constructor, so what a family drops never reaches Pinterest's adapters. The page of the newer lists
+ * goes through `filterPage`, which reads the model inside each item. A holder whose class isn't in a
+ * build is warned about and skipped; a build with none of them stops the patch.
+ * A holder with fewer list constructors than it was mapped with is hooked where it can be and warned
  * about too, and each holder's result is recorded for the settings screen and the report.
  */
 internal val feedListHookPatch = patch {
@@ -67,13 +76,14 @@ internal val feedListHookPatch = patch {
             ListHolder(FeedToStringFingerprint, "feed", "feedList", 2),
             ListHolder(PagedResponseToStringFingerprint, "paged response", "pagedResponse", 1),
             ListHolder(ModelListToStringFingerprint, "model list with bookmark", "modelList", 1),
+            ListHolder(SectionPageToStringFingerprint, "section page", "sectionPage", 1, "14.47.0", "filterPage"),
         )
         val recorded = mutableListOf<HookTarget>()
         feedListHoldersHooked = handleTargets(PATCH, "list holders", holders) { holder ->
             val toString = holder.fingerprint.methodOrNull
             if (toString == null) {
                 recorded += HookTarget(holder.id, 0, holder.constructors)
-                return@handleTargets "no ${holder.what} class describes itself the way 14.39.0 does"
+                return@handleTargets "no ${holder.what} class describes itself the way ${holder.since} does"
             }
             val constructors = mutableClassDefBy(toString.definingClass).methods.filter { method ->
                 method.name == "<init>" && method.implementation != null &&
@@ -90,7 +100,7 @@ internal val feedListHookPatch = patch {
                 constructor.addInstructions(
                     0,
                     """
-                        invoke-static/range { $items .. $items }, $FEED_FILTER->filter($LIST)$LIST
+                        invoke-static/range { $items .. $items }, $FEED_FILTER->${holder.filter}($LIST)$LIST
                         move-result-object $items
                     """,
                 )
@@ -98,7 +108,7 @@ internal val feedListHookPatch = patch {
             if (constructors.size < holder.constructors) {
                 patchLog.warning(
                     "$PATCH: the ${holder.what} class ${toString.definingClass} has ${constructors.size} of the " +
-                        "${holder.constructors} constructors taking one list that 14.39.0 has, so a list built " +
+                        "${holder.constructors} constructors taking one list that ${holder.since} has, so a list built " +
                         "another way isn't filtered",
                 )
             }

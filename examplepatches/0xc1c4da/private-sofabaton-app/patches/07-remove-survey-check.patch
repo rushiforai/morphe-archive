@@ -1,0 +1,13 @@
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/fragment/PersonalCenterFragment.smali b/decoded/smali_classes4/www/romateck/com/x/ui/fragment/PersonalCenterFragment.smali
+index 087f32fb..abd4b5da 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/fragment/PersonalCenterFragment.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/fragment/PersonalCenterFragment.smali
+@@ -649,6 +649,8 @@
+     .locals 5
+ 
+     .line 1
++    # ISSURVEY check removed (privacy patch)
++    return-void
+     sget-object v0, Lwww/thl/mvp/base/Urls;->ISSURVEY:Ljava/lang/String;
+ 
+     .line 2

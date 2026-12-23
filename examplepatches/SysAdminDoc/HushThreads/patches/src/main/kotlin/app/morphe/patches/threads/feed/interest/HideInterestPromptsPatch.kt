@@ -6,11 +6,11 @@
  */
 package app.morphe.patches.threads.feed.interest
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -48,7 +48,7 @@ internal const val SEE_MORE_SEE_LESS_ROW = "com.instagram.barcelona.feed.post.ui
  * patch refuses rather than cutting into the wrong code.
  */
 @Suppress("unused")
-val hideInterestPromptsPatch = bytecodePatch(
+val hideInterestPromptsPatch = patch(
     name = PATCH,
     description = "Takes away the \"Interested in this post?\" card under posts, and \"Is this relevant to your " +
         "search?\" in search. Nothing is answered for you. On by default. Turn it off in HushThreads settings > Feed.",
@@ -61,7 +61,7 @@ val hideInterestPromptsPatch = bytecodePatch(
     execute {
         requireStatusMethod("hideInterestPrompts")
         val method = interestPromptFunction()
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static {}, $INTEREST_PROMPTS->show()Z
@@ -76,7 +76,7 @@ val hideInterestPromptsPatch = bytecodePatch(
 }
 
 /** The one Compose function holding the card's note, checked so an early return can go in first thing. */
-internal fun BytecodePatchContext.interestPromptFunction(): MutableMethod {
+internal fun interestPromptFunction(): MutableMethod {
     val method = classesNoted(SEE_MORE_SEE_LESS_ROW)
         .flatMap { it.methods }
         .filter { it.holdsNote(SEE_MORE_SEE_LESS_ROW) }

@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.stories
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -34,7 +35,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-private val STORY_ROW_HOST_CACHE = mutableMapOf<String, List<ClassDef>>()
+private val STORY_ROW_HOST_CACHE = KeptClasses<String, ClassDef>()
 
 /** The classes of [build] that log either of the story row's anchors: StoriesController in each build. */
 internal fun storyRowHosts(build: File): List<ClassDef> = STORY_ROW_HOST_CACHE.hostsOf(build.path) {

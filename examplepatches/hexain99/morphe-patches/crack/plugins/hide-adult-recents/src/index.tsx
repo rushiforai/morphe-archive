@@ -21,16 +21,15 @@
 // the watch this plugin exposes (api.ts) in those screens, so they are blanked as the chat is.
 import {
   childrenOf,
-  type Component,
-  type Element,
   Fragment,
   h,
   isElement,
-  type Node,
+  isFunctionComponent,
   useEffect,
   useSyncExternalStore,
   withChildren,
 } from '../../lib/react.ts';
+import type { Component, Element, Node } from '../../lib/react.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
 import type { HideAdultRecents } from './api.ts';
 import { migrations } from './migrations.ts';
@@ -49,22 +48,25 @@ interface ChatHooks {
 }
 
 /** The export `name` of a module Crack has loaded, or undefined. Never loads a module. */
-function loaded(name: string): unknown {
-  const [exports] = palace.modules.lookupModule(palace.modules.withProps(name));
-  return isRecord(exports) ? exports[name] : undefined;
+function loaded<Export>(name: string): Export | undefined {
+  const [exports] = palace.modules.lookupModule(
+    palace.modules.withProps<Record<string, Export>>(name),
+  );
+  return exports?.[name];
 }
 
 function chatHooks(): ChatHooks | undefined {
-  const useRootRoute = loaded('useRootRoute');
-  const useGetEpisodeChat = loaded('useGetEpisodeChat');
-  const useIsFocused = loaded('useIsFocused');
+  const useRootRoute = loaded<ChatHooks['useRootRoute']>('useRootRoute');
+  const useGetEpisodeChat = loaded<ChatHooks['useGetEpisodeChat']>('useGetEpisodeChat');
+  const useIsFocused = loaded<ChatHooks['useIsFocused']>('useIsFocused');
   if (
     typeof useRootRoute !== 'function' ||
     typeof useGetEpisodeChat !== 'function' ||
     typeof useIsFocused !== 'function'
-  )
+  ) {
     return undefined;
-  return { useRootRoute, useGetEpisodeChat, useIsFocused } as ChatHooks;
+  }
+  return { useRootRoute, useGetEpisodeChat, useIsFocused };
 }
 
 // The settings screen's rows.
@@ -74,14 +76,18 @@ function chatHooks(): ChatHooks | undefined {
  * Undefined for a screen without such a group.
  */
 function withRowAtEnd(node: Node, Row: unknown, added: Node): Element | undefined {
-  if (!isElement(node)) return undefined;
+  if (!isElement(node)) {
+    return undefined;
+  }
   const children = childrenOf(node);
-  if (children.some((child) => isElement(child) && child.type === Row))
+  if (children.some((child) => isElement(child) && child.type === Row)) {
     return withChildren(node, ...children, added);
+  }
   for (let at = children.length - 1; at >= 0; at--) {
     const changed = withRowAtEnd(children[at], Row, added);
-    if (changed)
+    if (changed) {
       return withChildren(node, ...children.slice(0, at), changed, ...children.slice(at + 1));
+    }
   }
   return undefined;
 }
@@ -101,7 +107,9 @@ palace.plugin({
     /** Tells Java whether to blank the app in Recents, when that changed. */
     function apply() {
       const hide = enabled && adultChats > 0;
-      if (hide === hidden) return;
+      if (hide === hidden) {
+        return;
+      }
       try {
         palace.native.hideRecents(hide);
         hidden = hide;
@@ -126,7 +134,9 @@ palace.plugin({
     void documents
       .read('settings')
       .then((text) => {
-        if (text == null) return;
+        if (text == null) {
+          return;
+        }
         const settings: unknown = JSON.parse(text);
         setEnabled(isRecord(settings) && settings.enabled === true);
       })
@@ -157,7 +167,9 @@ palace.plugin({
       const isAdult = props.hooks.useGetEpisodeChat(chatId)?.chat?.story?.isAdult === true;
       const shouldHide = props.hooks.useIsFocused() && isAdult;
       useEffect(() => {
-        if (!shouldHide) return;
+        if (!shouldHide) {
+          return;
+        }
         adultChats++;
         apply();
         return () => {
@@ -180,20 +192,23 @@ palace.plugin({
       apply();
     });
     onCleanup(
-      palace.react.wrapComponent<unknown>('ChatDefaultSettingScreen', (Screen) => {
-        if (typeof Screen !== 'function') return Screen;
-        const render = Screen as (props: object) => Node;
+      palace.react.wrapComponent<Component<object>>('ChatDefaultSettingScreen', (Screen) => {
+        if (!isFunctionComponent(Screen)) {
+          return Screen;
+        }
         return function HideAdultRecentsSettingScreen(props: object) {
           // Crack's screen renders as part of this component, hooks and all, so the row can go among its rows.
-          const screen = render(props);
-          const Row = loaded('ChatRoomSettingItemMenu');
-          if (!Row) return screen;
-          return withRowAtEnd(screen, Row, <ToggleRow Row={Row as Row} />) ?? screen;
+          const screen = Screen(props);
+          const Row = loaded<Row>('ChatRoomSettingItemMenu');
+          if (!Row) {
+            return screen;
+          }
+          return withRowAtEnd(screen, Row, <ToggleRow Row={Row} />) ?? screen;
         };
       }),
     );
     onCleanup(
-      palace.react.wrapComponent<unknown>('EpisodeChat', (Chat) => {
+      palace.react.wrapComponent<Component<object>>('EpisodeChat', (Chat) => {
         return function HideAdultRecentsChat(props: object) {
           const hooks = chatHooks();
           return (

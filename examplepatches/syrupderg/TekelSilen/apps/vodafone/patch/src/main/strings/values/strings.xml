@@ -29,7 +29,9 @@
     <string name="block_trackers">Block trackers</string>
     <string name="block_trackers_description">Blocks Tealium, Adobe, Smartlook, Adjust, Firebase Analytics, Crashlytics and Firebase Performance, in the app and on the Vodafone Happy pages. Netmera and Firebase Messaging are kept, as notifications need them.</string>
     <string name="usage_widget">Usage widget</string>
-    <string name="usage_widget_description">Adds home screen widgets in four sizes (1×1, 2×2, 4×2 and 4×4) with what is left of the tariff and the add-on packages, as the app loaded them last. The settings choose what they show.</string>
+    <string name="usage_widget_description">Adds home screen widgets in four sizes (1×1, 2×2, 4×2 and 4×4) with what is left of the tariff and the add-on packages, as the app loaded them last. The settings choose what they show, and whether widgets one row high show rings or fill up.</string>
+    <string name="bill_widget">Bill widget</string>
+    <string name="bill_widget_description">Adds a home screen widget with the amount, status and due date of the last bill, as the app last loaded it. Only for postpaid lines.</string>
     <string name="dark_mode">Dark mode</string>
     <string name="dark_mode_description">Darkens the app while the dark theme of the phone is on, or as chosen in the settings. Needs Android 10 or newer.</string>
     <string name="usage_on_home">Remaining usage on home screen</string>

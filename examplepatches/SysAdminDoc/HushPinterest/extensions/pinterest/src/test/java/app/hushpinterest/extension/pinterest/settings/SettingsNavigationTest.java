@@ -88,6 +88,7 @@ public class SettingsNavigationTest {
         Settings.HIDE_ADS.resetToDefault();
         Settings.HIDE_AI_PINS.resetToDefault();
         BaseSettings.PAUSED.resetToDefault();
+        BaseSettings.DEBUG.resetToDefault();
         BaseSettings.HUSH_LANGUAGE.resetToDefault();
         BaseSettings.RISK_NOTICE_DISMISSED.resetToDefault();
         org.robolectric.RuntimeEnvironment.getApplication()
@@ -523,6 +524,10 @@ public class SettingsNavigationTest {
         assertTrue(dialog.undoShown());
         View bar = dialog.getView().findViewWithTag(SettingsDialog.UNDO_BAR);
         assertTrue(allText(bar).contains("This page is back to its defaults."));
+        TextView said = dialog.getView().findViewWithTag(SettingsDialog.UNDO_STATUS);
+        assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, said.getAccessibilityLiveRegion());
+        untilSaid();
+        assertEquals("This page is back to its defaults. Undo", said.getText().toString());
         TextView undo = bar.findViewWithTag(SettingsDialog.UNDO_ACTION);
         assertEquals("Undo", undo.getText().toString());
         assertEquals(android.widget.Button.class.getName(), String.valueOf(undo.createAccessibilityNodeInfo().getClassName()));
@@ -833,19 +838,20 @@ public class SettingsNavigationTest {
         assertTrue(contains(Settings.HIDE_AI_PINS.key));
     }
 
-    /** The Feed row names only what its page holds in this build, down to the hooks inserted. */
-    @Test public void homeLinesNameOnlyWhatThisBuildPutOnTheirPages() {
-        assertEquals("Promoted and AI-labeled pins", homeLine("Feed"));
+    /**
+     * A category's row is its name alone, in the full build and in one with a single patch, and a
+     * category whose patches aren't in the build has no row.
+     */
+    @Test public void aCategoryRowIsItsNameAloneAndOnlyWhenThisBuildHasItsPage() {
+        assertNoCategoryHasALine(10);
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
         recreate();
-        assertEquals("Promoted pins", homeLine("Feed"));
-        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_AI_PINS);
-        recreate();
-        assertEquals("AI-labeled pins", homeLine("Feed"));
-        // Without either family there is no Feed page at all.
+        assertTrue(contains("section_Feed"));
+        assertNoCategoryHasALine(6);
+        // With no patch in the build there is no Feed page at all.
         PatchFamily.inBuildForTests = EnumSet.noneOf(PatchFamily.class);
         recreate();
-        assertFalse(hasHomeRow("Feed"));
+        assertFalse(contains("section_Feed"));
         // The five pages every build has under their two groups (Content over Links; App over
         // Pinterest's own settings, Updates, Pause, backup and diagnostics and About), then the
         // seven bottom rows. A group with no page in this build has no name on the page.
@@ -856,23 +862,124 @@ public class SettingsNavigationTest {
         for (String empty : new String[] {"Privacy", "Media and storage", "Look"}) {
             assertFalse("an empty " + empty + " group", titles().contains(empty));
         }
-        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
-        PatchFamily.capabilitiesForTests = EnumSet.of(PatchFamily.Capability.FEED_ADS, PatchFamily.Capability.AD_VIEWS);
-        recreate();
-        assertEquals("Promoted pins", homeLine("Feed"));
-        // Ad-only views are not a list: a build with only them names nothing on the home row.
-        PatchFamily.capabilitiesForTests = EnumSet.of(PatchFamily.Capability.AD_VIEWS);
-        recreate();
-        assertNull(homeLine("Feed"));
-        PatchFamily.capabilitiesForTests = EnumSet.of(PatchFamily.Capability.FEED_AI_PINS);
-        recreate();
-        assertEquals("AI-labeled pins", homeLine("Feed"));
-        PatchFamily.capabilitiesForTests = EnumSet.of(PatchFamily.Capability.FEED_ADS, PatchFamily.Capability.FEED_AI_PINS);
-        recreate();
-        assertEquals("Promoted and AI-labeled pins", homeLine("Feed"));
-        PatchFamily.capabilitiesForTests = EnumSet.noneOf(PatchFamily.Capability.class);
-        recreate();
-        assertNull(homeLine("Feed"));
+    }
+
+    /**
+     * Rows line up down their card: an icon sits halfway down its row, one line of text or five,
+     * and the name is in the medium weight.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void everyIconSitsHalfwayDownItsRowBesideAMediumName() {
+        int tall = 0;
+        for (String route : new String[] {"", "Interface", "Pause, backup and diagnostics"}) {
+            page.navigation.navigate(route);
+            int icons = 0;
+            for (int i = 0; i < list().getCount(); i++) {
+                Preference item = (Preference) list().getItemAtPosition(i);
+                View row = drawn(i);
+                View icon = row.findViewById(android.R.id.icon);
+                android.widget.TextView name = row.findViewById(android.R.id.title);
+                if (item.getIcon() == null || icon == null || name == null) continue;
+                icons++;
+                String which = route + ": " + item.getTitle();
+                assertEquals(which + "'s icon isn't halfway down",
+                        (row.getHeight() + row.getPaddingTop() - row.getPaddingBottom()) / 2f,
+                        topIn(icon, row) + icon.getHeight() / 2f, 3f);
+                assertEquals(which + "'s name isn't medium", 500, name.getTypeface().getWeight());
+                if (row.getHeight() > 2 * 80) tall++;
+            }
+            assertTrue(route + " has " + icons + " icons", icons >= 5);
+        }
+        assertTrue("no row takes more than two lines, so this proves nothing", tall > 0);
+    }
+
+    /** A group's name takes a line and a little room, not a whole row's height. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aGroupsNameStaysCloseToItsCard() {
+        int names = 0;
+        for (int i = 0; i < list().getCount(); i++) {
+            if (!(list().getItemAtPosition(i) instanceof SettingsNavigation.GroupLabel)) continue;
+            names++;
+            View row = drawn(i);
+            assertTrue(list().getItemAtPosition(i) + " is " + row.getHeight() / 2 + " dp tall", row.getHeight() <= 2 * 48);
+        }
+        assertEquals(5, names);
+    }
+
+    /** Reset to defaults is a button: its name in the middle of the row, in the heading blue, with no icon. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void resetToDefaultsReadsAsAButton() {
+        page.navigation.navigate("Interface");
+        View row = drawn(position(SettingsNavigation.RESET));
+        android.widget.TextView name = row.findViewById(android.R.id.title);
+        assertEquals(ScreenColors.DEFAULT.heading, name.getCurrentTextColor());
+        android.text.Layout text = name.getLayout();
+        float middle = name.getTotalPaddingLeft() + (text.getLineLeft(0) + text.getLineRight(0)) / 2;
+        for (View at = name; at != row; at = (View) at.getParent()) middle += at.getLeft();
+        assertEquals("the name isn't in the middle", row.getWidth() / 2f, middle, 4f);
+        assertNull(((Preference) list().getItemAtPosition(position(SettingsNavigation.RESET))).getIcon());
+    }
+
+    /** The page shows through a closed chip's outline, and the open one is filled in the accent. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void onlyTheOpenChipIsFilled() {
+        page.navigation.navigate("Privacy");
+        layout(dialog.getView());
+        ScreenColors colors = ScreenColors.DEFAULT;
+        assertEquals("the open chip's edge", colors.accent, chipPixel("Privacy", true));
+        assertEquals("the open chip's fill", CategoryStrip.blend(colors.accent, colors.background, 0.15f),
+                chipPixel("Privacy", false));
+        assertEquals("a closed chip's edge", colors.outline, chipPixel("Links", true));
+        assertEquals("a closed chip is filled", colors.background, chipPixel("Links", false));
+    }
+
+    /** The color of [id]'s chip at the middle of its top edge, or between that edge and its name. */
+    private int chipPixel(String id, boolean edge) {
+        View chip = dialog.getView().findViewWithTag(CategoryStrip.CHIP + id);
+        android.graphics.Bitmap pixels = android.graphics.Bitmap.createBitmap(chip.getWidth(), chip.getHeight(),
+                android.graphics.Bitmap.Config.ARGB_8888);
+        chip.draw(new android.graphics.Canvas(pixels));
+        int color = pixels.getPixel(chip.getWidth() / 2, edge ? 0 : 10);
+        pixels.recycle();
+        return color;
+    }
+
+    /** Every category's name fits on one line of its page's header at the usual text size. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aPagesNameTakesOneLineInItsHeader() {
+        for (String id : PAGES) {
+            page.navigation.navigate(id);
+            View header = drawn(0);
+            android.widget.TextView name = header.findViewWithTag(PageHero.NAME);
+            assertEquals(id, name.getText().toString());
+            assertEquals(id + " wraps in its header", 1, name.getLineCount());
+        }
+    }
+
+    /** Row [position] of the list, laid out at the screen's width. */
+    private View drawn(int position) {
+        View row = list().getAdapter().getView(position, null, list());
+        row.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        row.layout(0, 0, 780, row.getMeasuredHeight());
+        return row;
+    }
+
+    private static int topIn(View view, View row) {
+        int y = 0;
+        for (View at = view; at != row; at = (View) at.getParent()) y += at.getTop();
+        return y;
+    }
+
+    private void assertNoCategoryHasALine(int categories) {
+        int found = 0;
+        for (int i = 0; i < list().getCount(); i++) {
+            Preference row = (Preference) list().getItemAtPosition(i);
+            if (row.getKey() == null || !row.getKey().startsWith("section_")) continue;
+            found++;
+            assertNull(row.getTitle() + " has a line under its name", row.getSummary());
+        }
+        assertEquals(categories, found);
     }
 
     /**
@@ -1149,9 +1256,15 @@ public class SettingsNavigationTest {
     }
 
     private TextView restartStatus() {
+        untilSaid();
         TextView status = dialog.getView().findViewWithTag(SettingsDialog.RESTART_STATUS);
         assertNotNull("no restart status for a screen reader", status);
         return status;
+    }
+
+    /** Past the wait before a live line's words are read. */
+    private static void untilSaid() {
+        ShadowLooper.idleMainLooper(SettingsDialog.SAID_AFTER_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
     /** Shows the screen again the way Pinterest does after the restart, from the marker it left. */
@@ -1250,6 +1363,20 @@ public class SettingsNavigationTest {
         } finally {
             org.robolectric.RuntimeEnvironment.setFontScale(1f);
         }
+    }
+
+    /** Beside the button on the smallest screen, the card's words had room for a few letters a line. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w262dp-h567dp-night-440dpi")
+    public void onANarrowScreenResumeSitsUnderAPausedPagesLine() {
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        recreate();
+        page.navigation.navigate("Feed");
+        layout(dialog.getView(), 720, 1345);
+        TextView summary = list().getChildAt(1).findViewById(android.R.id.summary);
+        assertTrue("Resume still takes the words' room", pageAction().getTop() >= summary.getBottom()
+                && pageAction().getParent() == summary.getParent());
     }
 
     /** The button on the status line in view, under a page's name or atop search results. */
@@ -1462,6 +1589,8 @@ public class SettingsNavigationTest {
             assertTrue(checkNow.getOnPreferenceClickListener().onPreferenceClick(checkNow));
             ReleaseCheckForTests.settle();
             result = ReleaseCheck.checkNowSummary();
+            assertEquals("read while the list was still drawing again", java.util.Collections.emptyList(), read);
+            untilSaid();
             assertEquals(java.util.Collections.singletonList(result), read);
             assertEquals(result, String.valueOf(checkNow.getSummary()));
             // The next automatic ending is quiet again.
@@ -1496,26 +1625,26 @@ public class SettingsNavigationTest {
         String one = "Restart Pinterest to apply this change";
         try {
             share.setChecked(true);
-            ShadowLooper.idleMainLooper();
+            untilSaid();
             assertEquals(java.util.Collections.singletonList(one), read);
             assertEquals(View.VISIBLE, restartBar().getVisibility());
 
             // A switch that needs no restart, and the list drawn again: the count is the same, so nothing more is read.
             ((SwitchPreference) page.findPreference(Settings.HIDE_TOPIC_SUGGESTIONS.key)).setChecked(true);
             page.navigation.restartChanged();
-            ShadowLooper.idleMainLooper();
+            untilSaid();
             assertEquals(1, read.size());
 
             analytics.setChecked(!Settings.DISABLE_ANALYTICS.defaultValue);
-            ShadowLooper.idleMainLooper();
+            untilSaid();
             assertEquals(Arrays.asList(one, "Restart Pinterest to apply 2 changes"), read);
 
             // One put back: the count that's left is read. The other put back: the bar goes, and an empty line says nothing.
             analytics.setChecked(Settings.DISABLE_ANALYTICS.defaultValue);
-            ShadowLooper.idleMainLooper();
+            untilSaid();
             assertEquals(Arrays.asList(one, "Restart Pinterest to apply 2 changes", one), read);
             share.setChecked(false);
-            ShadowLooper.idleMainLooper();
+            untilSaid();
             assertEquals(3, read.size());
             assertEquals("", status.getText().toString());
             assertEquals(View.GONE, restartBar().getVisibility());
@@ -1577,6 +1706,7 @@ public class SettingsNavigationTest {
         summaryContains(Settings.SEARCH_TAB_KEYBOARD.key, "pressing Search in the bottom bar again", "opens the keyboard");
         summaryContains(Settings.HIDE_NAV_BADGE.key, "red dot on Notifications", "top of Home",
                 "notifications still come in", "next time the dot updates");
+        summaryContains(Settings.MESSAGES_TAB.key, "end of the bottom bar", "unread messages", "next time the bar updates");
         summaryContains(Settings.BLANK_SEARCH_PAGE.key, "only the search bar", "Searching works as usual", "next time the page updates");
         summaryContains(Settings.HIDE_SEARCH_SUGGESTIONS.key, "colored searches under the search bar", "filter button stays", "next time you search");
         summaryContains(Settings.HIDE_HOME_TABS.key, "row of tabs", "top of Home", "next time Home updates");
@@ -1625,6 +1755,8 @@ public class SettingsNavigationTest {
                 "Swipe sideways for the next pin");
         summaryContains(Settings.VIEWER_ARROWS.key, "arrow buttons", "pins before and after it in the grid", "Swiping sideways works either way");
         summaryContains(Settings.LONG_PRESS_COPY.key, "Copy to a grid pin's long-press menu", "full-size picture on the clipboard", "Videos don't get it");
+        summaryContains(Settings.LONG_PRESS_DELETE.key, "Delete to the long-press menu on pins you made", "Unsave Pin on pins you saved",
+                "Pinterest asks before it removes one", "Other people's pins don't get it");
         summaryContains(Settings.LONG_PRESS_STAYS.key, "without choosing leaves it open", "so you can tap a button", "Tap outside it or press Back");
         summaryContains(Settings.HIDE_COMMENTS.key, "comments and comment previews under pins", "next time the screen updates", "doesn't change who can comment");
         summaryContains(Settings.HIDE_SUGGESTED_REPLIES.key, "suggested replies next to the comment box", "write and post your own comment", "next time you open comments");
@@ -1898,6 +2030,341 @@ public class SettingsNavigationTest {
         assertFalse(controller.get().isFinishing());
     }
 
+    /**
+     * A screen reader's scroll while the logo and the search show takes them up first. The list is
+     * as tall as the screen below the bar, so its own scroll went by the rows past the bottom edge.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w390dp-h400dp-night-xhdpi")
+    public void aReadersScrollTakesTheTopUpBeforeTheRows() {
+        android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
+        org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
+        HeaderColumn column = SettingsL10nTest.columnOf(dialog);
+        // Tall enough that one page takes the whole top up.
+        layout(dialog.getView(), 1200);
+        assertTrue("nothing of the list is past the bottom", column.hiddenBelow() > 0);
+        assertEquals(0, column.getScrollY());
+        int sent = org.robolectric.Shadows.shadowOf(a11y).getSentAccessibilityEvents().size();
+
+        assertTrue(list().performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+        ShadowLooper.idleMainLooper();
+        assertEquals("rows are still past the bottom", 0, column.hiddenBelow());
+        assertEquals("the rows went by with the top", 0, list().getFirstVisiblePosition());
+        assertEquals(0, list().getChildAt(0).getTop());
+        boolean told = false;
+        List<android.view.accessibility.AccessibilityEvent> events = org.robolectric.Shadows.shadowOf(a11y).getSentAccessibilityEvents();
+        for (android.view.accessibility.AccessibilityEvent event : events.subList(sent, events.size())) {
+            told |= event.getEventType() == android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SCROLLED
+                    && android.widget.ListView.class.getName().contentEquals(event.getClassName());
+        }
+        assertTrue("the reader isn't told that the list it asked moved", told);
+
+        // From the first row the way back brings the top down again.
+        assertTrue(canScroll(list(), android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD));
+        assertTrue(list().performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null));
+        assertEquals(0, column.getScrollY());
+        assertFalse(canScroll(list(), android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD));
+
+        // The column itself goes the same way: up, and back only while the list is at its first row.
+        assertTrue(column.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+        assertTrue(canScroll(column, android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD));
+        list().scrollListBy(100);
+        assertFalse(canScroll(column, android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD));
+        list().scrollListBy(-100);
+        assertTrue(column.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null));
+        assertEquals(0, column.getScrollY());
+    }
+
+    /**
+     * A search typed on a hardware keyboard leaves touch mode, so the list keeps its first switch in
+     * view and can end a little off its top, with the header pulled halfway down to show the box.
+     * The first touch then took the rest of the header up before it landed, and hit another row.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w262dp-h567dp-night-440dpi")
+    public void aTouchAfterTypingLeavesThePageWhereItWas() {
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        recreate();
+        HeaderColumn column = SettingsL10nTest.columnOf(dialog);
+        EditText search = findSearch(dialog.getView());
+        touchMode(true);
+        search.requestFocus();
+        touchMode(false);
+        // The keyboard takes the lower part of the screen, then goes again.
+        layout(dialog.getView(), 720, 790);
+        search.setText("Pause HushPinterest");
+        search.setSelection(search.length());
+        layout(dialog.getView(), 720, 790);
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        // The window's own layout shows every row. The screen under test is 9 px too short for them.
+        assertEquals("the results don't fit the window", list().getCount(), list().getChildCount());
+        int rows = list().getChildAt(list().getChildCount() - 1).getBottom() - list().getChildAt(0).getTop();
+        layout(dialog.getView(), 720, 790);
+        int screen = 790 - list().getHeight() + rows - 9;
+        layout(dialog.getView(), 720, screen);
+        search.setSelection(0);
+        search.setSelection(search.length());
+        layout(dialog.getView(), 720, screen);
+        assertFalse("the list is at its top, so nothing is left to test", HeaderColumn.atTop(list()));
+        assertTrue("the search box left the screen while typing", shows(search));
+        int was = column.getScrollY();
+        assertTrue("the header is out of the way already", was > 0 && column.hiddenBelow() > 0);
+
+        // The tap goes to whatever is under the finger right after this.
+        touchMode(true);
+        assertEquals("the page moved under the finger", was, column.getScrollY());
+        layout(dialog.getView(), 720, screen);
+        assertTrue(search.isFocused());
+        assertEquals("the page moved after the touch", was, column.getScrollY());
+
+        // Flinging through the results still takes the header out of the way.
+        search.setText("Hide");
+        layout(dialog.getView(), 720, screen);
+        assertTrue("the header is out of the way already", column.hiddenBelow() > 0);
+        list().fling(4000);
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals("the header stayed halfway over a fling", 0, column.hiddenBelow());
+    }
+
+    /** Switches between a touch and a hardware keyboard, as Android does on the first of either. */
+    private void touchMode(boolean on) {
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(org.robolectric.util.ReflectionHelpers.callInstanceMethod(
+                dialog.getDialog().getWindow().getDecorView(), "getViewRootImpl"), "ensureTouchMode",
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(boolean.class, on));
+    }
+
+    /** Whether the middle of [view], where a field has its text, shows below the bar. */
+    private boolean shows(View view) {
+        HeaderColumn column = SettingsL10nTest.columnOf(dialog);
+        android.graphics.Rect at = new android.graphics.Rect(0, 0, view.getWidth(), view.getHeight());
+        column.offsetDescendantRectToMyCoords(view, at);
+        return at.centerY() > column.getScrollY() + column.pinnedBottom() && at.centerY() < column.getScrollY() + column.getHeight();
+    }
+
+    /** A page that fits the list, with rows past the bottom while the top shows, says it scrolls. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aShortPagesHiddenRowsCanBeReachedByAReader() {
+        page.navigation.navigate("Updates");
+        HeaderColumn column = SettingsL10nTest.columnOf(dialog);
+        int height = 400;
+        do layout(dialog.getView(), height += 20);
+        while (height < 3000 && list().canScrollVertically(1));
+        assertFalse("the page never fit its list", list().canScrollVertically(1));
+        assertTrue("nothing of the list is past the bottom", column.hiddenBelow() > 0);
+        assertTrue(canScroll(list(), android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD));
+        assertTrue(list().performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+        assertEquals(0, column.hiddenBelow());
+        assertFalse("there's nothing more to show", canScroll(list(), android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD));
+    }
+
+    /**
+     * With a keyboard the list keeps a selected row and goes back to it whenever it lays out again.
+     * The row a screen reader is on becomes that row, so a change on the page leaves the list, and
+     * the reader's focus, where they are.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w390dp-h400dp-night-xhdpi")
+    public void theListStaysWithTheReaderWhenItLaysOutAgain() {
+        android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
+        org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
+        page.navigation.navigate("Interface");
+        layout(dialog.getView(), 800);
+        // What the first key pressed does.
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(org.robolectric.util.ReflectionHelpers.callInstanceMethod(
+                dialog.getDialog().getWindow().getDecorView(), "getViewRootImpl"), "ensureTouchMode",
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(boolean.class, false));
+        assertFalse(list().isInTouchMode());
+        list().requestFocus();
+        list().setSelection(1);
+        layout(dialog.getView(), 800);
+        assertEquals(1, list().getSelectedItemPosition());
+        for (int i = 0; i < 4; i++) list().scrollListBy(300);
+        int first = list().getFirstVisiblePosition();
+        assertTrue("the page didn't scroll past its selected row", first > 1);
+        int top = list().getChildAt(0).getTop();
+
+        View row = list().getChildAt(1);
+        int read = list().getPositionForView(row);
+        row.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
+        ShadowLooper.idleMainLooper();
+        layout(dialog.getView(), 800);
+        page.navigation.restartChanged();
+        layout(dialog.getView(), 800);
+        assertEquals("the list jumped", first, list().getFirstVisiblePosition());
+        assertEquals(top, list().getChildAt(0).getTop());
+        assertEquals(read, list().getSelectedItemPosition());
+        // That's for the list alone. Said in front of every row, "selected" tells nobody anything.
+        View selected = list().getChildAt(read - first);
+        assertTrue("the list doesn't mark its row", selected.isSelected());
+        assertFalse("the reader says selected before the row", selected.createAccessibilityNodeInfo().isSelected());
+    }
+
+    /**
+     * TalkBack moves its focus to the row a list says is selected. After Back the list said so for
+     * the row it was put at and again for each row TalkBack went to, so with a keyboard two rows of
+     * the main page took the focus from each other without end. Only a key moves the reader now.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w390dp-h400dp-night-xhdpi")
+    public void onlyAKeyTellsTheReaderThatTheSelectionMoved() {
+        android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
+        org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(org.robolectric.util.ReflectionHelpers.callInstanceMethod(
+                dialog.getDialog().getWindow().getDecorView(), "getViewRootImpl"), "ensureTouchMode",
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(boolean.class, false));
+        assertFalse(list().isInTouchMode());
+        list().requestFocus();
+        layout(dialog.getView(), 800);
+        ShadowLooper.idleMainLooper();
+
+        int sent = selectedEvents(a11y);
+        page.navigation.navigate("Privacy");
+        layout(dialog.getView(), 800);
+        ShadowLooper.idleMainLooper();
+        page.navigation.back();
+        layout(dialog.getView(), 800);
+        ShadowLooper.idleMainLooper();
+        assertTrue("the list has no selection to speak of", list().getSelectedItemPosition() >= 0);
+        assertEquals("the reader was sent to the row the page was put at", sent, selectedEvents(a11y));
+
+        // The reader goes to another row, as it does on its own or under a finger.
+        int before = list().getSelectedItemPosition();
+        View row = null;
+        for (int i = list().getChildCount() - 1; i >= 0 && row == null; i--) {
+            int position = list().getFirstVisiblePosition() + i;
+            if (position != before && list().getAdapter().isEnabled(position)) row = list().getChildAt(i);
+        }
+        assertNotNull(row);
+        int read = list().getPositionForView(row);
+        row.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
+        ShadowLooper.idleMainLooper();
+        layout(dialog.getView(), 800);
+        ShadowLooper.idleMainLooper();
+        assertEquals("the list didn't follow the reader", read, list().getSelectedItemPosition());
+        assertEquals("the reader was sent to the row it was on", sent, selectedEvents(a11y));
+
+        // An arrow key moves it, there and back.
+        for (int key : new int[]{android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN}) {
+            int from = list().getSelectedItemPosition();
+            sent = selectedEvents(a11y);
+            list().dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, key));
+            list().dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, key));
+            ShadowLooper.idleMainLooper();
+            assertTrue("the key didn't move the selection", from != list().getSelectedItemPosition());
+            assertEquals("the reader isn't told that a key moved the selection", sent + 1, selectedEvents(a11y));
+        }
+    }
+
+    /**
+     * The card that says HushPinterest is paused comes in over the Pause switch, and goes again. A
+     * list gives a reader's focus back by position, so it went to the heading above the switch, then
+     * to the row below it, and the switch's new state was never read.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w390dp-h400dp-night-xhdpi")
+    public void theReaderStaysOnPauseWhenItsCardComesAndGoes() {
+        android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
+        org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
+        org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(true);
+        findSearch(dialog.getView()).setText("Pause HushPinterest");
+        layout(dialog.getView(), 800);
+        ShadowLooper.idleMainLooper();
+        layout(dialog.getView(), 800);
+        String pause = String.valueOf(page.findPreference(BaseSettings.PAUSED.key).getTitle());
+        for (int press = 0; press < 2; press++) {
+            int at = position(BaseSettings.PAUSED.key);
+            View row = list().getChildAt(at - list().getFirstVisiblePosition());
+            // The event alone: Robolectric's window takes the focus itself away on its next traversal.
+            row.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
+            ShadowLooper.idleMainLooper();
+            assertEquals(pause, focusedTitle(a11y));
+            int read = focusEvents(a11y);
+
+            tap(BaseSettings.PAUSED.key);
+            layout(dialog.getView(), 800);
+            ShadowLooper.idleMainLooper();
+            assertTrue("the card didn't come or go", at != position(BaseSettings.PAUSED.key));
+            assertTrue("the reader isn't put back on the switch", focusEvents(a11y) > read);
+            assertEquals(pause, focusedTitle(a11y));
+        }
+    }
+
+    /** How often a row took accessibility focus. */
+    private static int focusEvents(android.view.accessibility.AccessibilityManager a11y) {
+        int count = 0;
+        for (android.view.accessibility.AccessibilityEvent event : org.robolectric.Shadows.shadowOf(a11y).getSentAccessibilityEvents()) {
+            if (event.getEventType() == android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) count++;
+        }
+        return count;
+    }
+
+    /**
+     * Undo comes up under the page and takes its height from the list. Reset to defaults is the last
+     * row, so it slid past the end and the list put the reader on the switch above it, which talked
+     * over the offer. The row stays in view under the reader, and Undo stays long enough to reach.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w390dp-h400dp-night-xhdpi")
+    public void theReaderStaysOnResetWhenUndoComesUp() {
+        android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
+        org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
+        org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(true);
+        page.navigation.navigate("Feed");
+        tap(Settings.HIDE_ADS.key);
+        layout(dialog.getView(), 800);
+        SettingsL10nTest.columnOf(dialog).collapse();
+        for (int i = 0; i < 40 && list().canScrollVertically(1); i++) list().scrollListBy(300);
+        layout(dialog.getView(), 800);
+        int reset = position(SettingsNavigation.RESET);
+        View row = list().getChildAt(reset - list().getFirstVisiblePosition());
+        assertNotNull("Reset to defaults isn't on the screen", row);
+        // The event alone: Robolectric's window takes the focus itself away on its next traversal.
+        row.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
+        ShadowLooper.idleMainLooper();
+        assertEquals("Reset to defaults", focusedTitle(a11y));
+        int tall = list().getHeight();
+
+        page.navigation.resetPage();
+        layout(dialog.getView(), 800);
+        ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
+        layout(dialog.getView(), 800);
+        assertTrue(dialog.undoShown());
+        assertTrue("Undo took no height from the list", list().getHeight() < tall);
+        row = list().getChildAt(reset - list().getFirstVisiblePosition());
+        assertNotNull("the row under the reader slid past the end", row);
+        assertTrue(row.getBottom() <= list().getHeight());
+        assertEquals("Reset to defaults", focusedTitle(a11y));
+
+        // It outlasts its usual time, and a reader on it keeps it.
+        ShadowLooper.idleMainLooper(SettingsDialog.UNDO_SHOWN_MS + 1000, java.util.concurrent.TimeUnit.MILLISECONDS);
+        assertTrue("Undo left before a reader could get to it", dialog.undoShown());
+        View undo = dialog.getView().findViewWithTag(SettingsDialog.UNDO_ACTION);
+        assertTrue(undo.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        assertTrue(undo.isAccessibilityFocused());
+        assertTrue(undo.performClick());
+        ShadowLooper.idleMainLooper();
+        layout(dialog.getView(), 800);
+        assertFalse(dialog.undoShown());
+        assertFalse(Settings.HIDE_ADS.savedValue());
+        assertEquals("the reader was left nowhere", "Reset to defaults", focusedTitle(a11y));
+    }
+
+    /** How often the settings list said that its selection moved. */
+    private static int selectedEvents(android.view.accessibility.AccessibilityManager a11y) {
+        int count = 0;
+        for (android.view.accessibility.AccessibilityEvent event : org.robolectric.Shadows.shadowOf(a11y).getSentAccessibilityEvents()) {
+            if (event.getEventType() == android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SELECTED
+                    && android.widget.ListView.class.getName().contentEquals(event.getClassName())) count++;
+        }
+        return count;
+    }
+
+    private static boolean canScroll(View view, android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction way) {
+        android.view.accessibility.AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
+        return info.isScrollable() && info.getActionList().contains(way);
+    }
+
     // A window as short as the layouts below, 400 px, so the window's own layout leaves both the
     // overview and the page opened from it taller than the list and neither snaps back to the top.
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -2146,8 +2613,12 @@ public class SettingsNavigationTest {
         assertEquals(turkish.get("Pause HushPinterest"), titleOf(BaseSettings.PAUSED.key));
         assertEquals(turkish.get("HushPinterest language"), titleOf(HushPinterestPreferenceFragment.LANGUAGE));
         assertEquals(turkish.get("Same as Pinterest"), summaryOf(HushPinterestPreferenceFragment.LANGUAGE));
+        View chip = dialog.getView().findViewWithTag(CategoryStrip.CHIP + "Links");
+        assertTrue(allText(chip), allText(chip).contains(turkish.get("Links")));
 
         pickLanguage(1);
+        chip = dialog.getView().findViewWithTag(CategoryStrip.CHIP + "Links");
+        assertTrue("the page's chips stayed Turkish: " + allText(chip), allText(chip).contains("Links"));
         assertSame("the activity was recreated", activity, controller.get());
         assertFalse(activity.isFinishing());
         assertTrue(dialog.getDialog().isShowing());
@@ -2260,6 +2731,8 @@ public class SettingsNavigationTest {
         AlertDialog choices = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
         ShadowLooper.idleMainLooper();
         assertEquals(View.LAYOUT_DIRECTION_LTR, choices.getListView().getLayoutDirection());
+        assertEquals("Cancel's strip still reads right to left", View.LAYOUT_DIRECTION_LTR,
+                ((View) choices.getButton(AlertDialog.BUTTON_NEGATIVE).getParent()).getLayoutDirection());
         assertEquals("Android's own window direction was changed", View.LAYOUT_DIRECTION_RTL,
                 choices.getWindow().getDecorView().getLayoutDirection());
         choices.dismiss();
@@ -2289,6 +2762,10 @@ public class SettingsNavigationTest {
                 Character.getDirectionality(title.codePointAt(0)));
         assertEquals(View.LAYOUT_DIRECTION_RTL, dialog.getView().getLayoutDirection());
         assertEquals(View.LAYOUT_DIRECTION_RTL, list().getLayoutDirection());
+        View row = list().getChildAt(position(BaseSettings.PAUSED.key) - list().getFirstVisiblePosition());
+        View control = row.findViewById(android.R.id.widget_frame);
+        assertTrue("the switch isn't on the left", control.getWidth() > 0
+                && offsetIn(control, row).right < offsetIn(row.findViewById(android.R.id.title), row).right);
         assertEquals(View.LAYOUT_DIRECTION_RTL, SettingsL10nTest.backOf(dialog).getDrawable().getLayoutDirection());
         assertTrue("the way back isn't on the right", SettingsL10nTest.backOf(dialog).getLeft()
                 > ((View) SettingsL10nTest.backOf(dialog).getParent()).getWidth() / 2);
@@ -2296,6 +2773,8 @@ public class SettingsNavigationTest {
         AlertDialog choices = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
         ShadowLooper.idleMainLooper();
         assertEquals(View.LAYOUT_DIRECTION_RTL, choices.getListView().getLayoutDirection());
+        assertEquals("Cancel's strip still reads left to right", View.LAYOUT_DIRECTION_RTL,
+                ((View) choices.getButton(AlertDialog.BUTTON_NEGATIVE).getParent()).getLayoutDirection());
         choices.dismiss();
         assertEquals("Pinterest's direction changed", View.LAYOUT_DIRECTION_LTR,
                 controller.get().getResources().getConfiguration().getLayoutDirection());
@@ -2305,6 +2784,25 @@ public class SettingsNavigationTest {
         assertEquals(View.LAYOUT_DIRECTION_LTR, SettingsL10nTest.backOf(dialog).getDrawable().getLayoutDirection());
         assertEquals(View.LAYOUT_DIRECTION_LTR, list().getLayoutDirection());
         app.hushpinterest.extension.shared.Utils.awaitBackgroundTasksForTests();
+    }
+
+    /**
+     * Pinterest's own style for lists is fixed to left to right, and the page's list is built with
+     * it, so an Arabic page kept its icons on the left and its switches on the right.
+     */
+    @Test public void pinterestsListStyleDoesNotDecideWhichWayTheRowsRead() {
+        android.widget.ListView styled = new android.widget.ListView(controller.get());
+        styled.setId(android.R.id.list);
+        styled.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        android.widget.FrameLayout parent = new android.widget.FrameLayout(controller.get());
+        parent.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        parent.addView(styled);
+        controller.get().setContentView(parent);
+        assertEquals("the control: the style's own direction", View.LAYOUT_DIRECTION_LTR, styled.getLayoutDirection());
+
+        page.onViewCreated(parent, null);
+        layout(parent);
+        assertEquals(View.LAYOUT_DIRECTION_RTL, styled.getLayoutDirection());
     }
 
     /** Taps the language row, then the choice at [which] in its list. The page is a new one afterwards. */
@@ -2391,13 +2889,17 @@ public class SettingsNavigationTest {
     }
 
     private static void layout(View root, int height) {
-        root.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+        layout(root, 780, height);
+    }
+
+    private static void layout(View root, int width, int height) {
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
-        root.layout(0, 0, 780, height);
+        root.layout(0, 0, width, height);
         ShadowLooper.idleMainLooper();
-        root.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
-        root.layout(0, 0, 780, height);
+        root.layout(0, 0, width, height);
     }
 
     private void recreate() {
@@ -2414,28 +2916,15 @@ public class SettingsNavigationTest {
 
     private ListView list() { return dialog.getView().findViewById(android.R.id.list); }
 
-    /** The line under a home row, or null when it has none. */
-    private String homeLine(String id) {
-        for (int i = 0; i < list().getCount(); i++) {
-            Object item = list().getItemAtPosition(i);
-            if (item instanceof Preference && ("section_" + id).equals(((Preference) item).getKey())) {
-                CharSequence summary = ((Preference) item).getSummary();
-                return summary == null ? null : summary.toString();
-            }
-        }
-        throw new AssertionError("no home row for " + id);
-    }
-
-    private boolean hasHomeRow(String id) {
-        for (int i = 0; i < list().getCount(); i++) {
-            Object item = list().getItemAtPosition(i);
-            if (item instanceof Preference && ("section_" + id).equals(((Preference) item).getKey())) return true;
-        }
-        return false;
-    }
-
     private boolean contains(String key) {
         return position(key) >= 0;
+    }
+
+    /** Where [view] is in [row], one of its parents. */
+    private static android.graphics.Rect offsetIn(View view, View row) {
+        android.graphics.Rect bounds = new android.graphics.Rect(0, 0, view.getWidth(), view.getHeight());
+        ((android.view.ViewGroup) row).offsetDescendantRectToMyCoords(view, bounds);
+        return bounds;
     }
 
     private int position(String key) {

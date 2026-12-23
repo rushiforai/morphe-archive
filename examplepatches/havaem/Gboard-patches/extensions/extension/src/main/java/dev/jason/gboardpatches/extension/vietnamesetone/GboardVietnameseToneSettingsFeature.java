@@ -46,7 +46,7 @@ public final class GboardVietnameseToneSettingsFeature
         GboardPatchesSettingsContract.SelectorRow selector =
                 new GboardPatchesSettingsContract.SelectorRow(
                         text(R.string.gboard_patches_vietnamese_tone_style_title),
-                        text(R.string.gboard_patches_vietnamese_tone_style_summary), label,
+                        "", label,
                         preferences != null,
                         () -> GboardPatchesSettingsContract.showChoiceDialog(host,
                                 text(R.string.gboard_patches_vietnamese_tone_style_title),

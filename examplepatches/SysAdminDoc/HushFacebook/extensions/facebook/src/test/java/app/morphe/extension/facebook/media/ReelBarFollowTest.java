@@ -38,6 +38,7 @@ import java.time.Duration;
 
 import app.morphe.extension.facebook.navigation.ReelDetailsLift;
 import app.morphe.extension.facebook.navigation.ReelsTabForTests;
+import app.morphe.extension.facebook.navigation.ViewLift;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -215,6 +216,48 @@ public class ReelBarFollowTest {
         assertFalse(HookStatus.report().toString().contains("swiped away from"));
     }
 
+    /**
+     * Not interested, or a refresh, puts the next reel where the last one sat. Facebook hands the
+     * scrubber over while the old page is still there, so that page took it, and the new reel's own
+     * bar went away a moment later (S22, 2026-12-22).
+     */
+    @Test
+    public void aReelPutInPlaceOfAnotherKeepsTheBarFacebookHandedItJustBefore() {
+        ReelBarFollow.updated(label);
+        frame();
+        ReelBarFollow.handedOver(label, false);
+        frame();
+        replaceInPlace();
+        idle(3000);
+        frame();
+        assertEquals("the bar of the reel that came in went away", View.VISIBLE, line.getVisibility());
+        assertFalse(HookStatus.report().toString().contains("swiped away from"));
+    }
+
+    @Test
+    public void aReelPutInPlaceOfAnotherWithNoHandOverHidesTheOldOnesBar() {
+        ReelBarFollow.updated(label);
+        frame();
+        ReelBarFollow.handedOver(label, false);
+        idle(2000);
+        frame();
+        replaceInPlace();
+        idle(1600);
+        assertEquals(View.INVISIBLE, line.getVisibility());
+    }
+
+    /** #738 again, with the hand-over of the first reel only a moment before the swipe. */
+    @Test
+    public void aHandOverForTheReelSwipedAwayFromIsNotTakenForTheNextOnes() {
+        ReelBarFollow.updated(label);
+        frame();
+        ReelBarFollow.handedOver(label, false);
+        frame();
+        drag(-PAGE_HEIGHT);
+        idle(1600);
+        assertEquals(View.INVISIBLE, line.getVisibility());
+    }
+
     @Test
     public void aLoadAfterTheBarWasHiddenShowsItAgain() {
         ReelBarFollow.updated(label);
@@ -251,6 +294,24 @@ public class ReelBarFollowTest {
         assertEquals(-466f, host.getTranslationY(), 0f);
         drag(416);
         assertEquals(-50f, host.getTranslationY(), 0f);
+    }
+
+    /** The see-through bars lift the same host, so the line is measured with their lift on it whoever comes first. */
+    @Test
+    public void aHostAnotherLiftAlreadyClearsIsNotLiftedAgainAfterLithoPutsItBack() {
+        addTabBar(1980);
+        Object bars = new Object();
+        ViewLift.shift(host, bars, 0f, -86f);
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(-86f, host.getTranslationY(), 0f);
+
+        host.setTranslationY(0f);
+        frame();
+        assertEquals("their lift is back on and no second one joins it", -86f, host.getTranslationY(), 0f);
+        ViewLift.shift(host, bars, 0f, 0f);
+        frame();
+        assertEquals("without theirs the bar needs its own", -liftOver(1980), host.getTranslationY(), 0f);
     }
 
     @Test
@@ -525,6 +586,37 @@ public class ReelBarFollowTest {
         frame();
         assertEquals("and stays there", -lift, newHost.getTranslationY(), 0f);
         assertTrue(HookStatus.report().toString().contains(ReelBarFollow.REHOSTED + " 1"));
+    }
+
+    /** 591 puts the scrubber in a Litho host, and Litho sets that host's own translation again for each reel. */
+    @Test
+    public void aHostLithoPutsBackOnEveryReelIsLiftedByTheSameAmountAndGetsItsPlaceBack() {
+        addTabBar(1980);
+        ReelBarFollow.updated(label);
+        frame();
+        float lift = liftOver(1980);
+        for (int reel = 1; reel <= 5; reel++) {
+            host.setTranslationY(0f);
+            frame();
+            assertEquals("reel " + reel, -lift, host.getTranslationY(), 0f);
+        }
+
+        tabBar.setVisibility(View.GONE);
+        frame();
+        assertEquals("nothing is owed for the lifts Litho took off itself", 0f, host.getTranslationY(), 0f);
+
+        tabBar.setVisibility(View.VISIBLE);
+        frame();
+        host.setTranslationY(0f);
+        host.removeView(plugin);
+        FrameLayout newHost = new FrameLayout(activity);
+        place(viewer, newHost, 0, 986, 1080, 2066);
+        place(newHost, plugin, 0, 0, 1080, 1080);
+        layOut();
+        frame();
+        assertEquals("the old host, another part of a reel by now, stays where Litho put it", 0f, host.getTranslationY(), 0f);
+        frame();
+        assertEquals("and the new one is lifted", -lift, newHost.getTranslationY(), 0f);
     }
 
     /**
@@ -1104,6 +1196,15 @@ public class ReelBarFollowTest {
         tabBar = new TabBarContainerLayout(activity);
         place(screen, tabBar, 0, top, 1080, top + 200);
         layOut();
+    }
+
+    /** The next reel lands where [leaving] sat, which never moved. */
+    private void replaceInPlace() {
+        pager.removeView(leaving);
+        ((FrameLayout.LayoutParams) coming.getLayoutParams()).topMargin = 0;
+        layOut();
+        frame();
+        assertEquals(0, coming.getTop());
     }
 
     private void drag(int by) {

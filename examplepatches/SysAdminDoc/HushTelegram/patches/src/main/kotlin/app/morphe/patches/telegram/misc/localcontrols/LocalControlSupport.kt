@@ -143,6 +143,24 @@ internal fun BytecodePatchContext.controlMembers(type: String, vararg wanted: St
     }
 }
 
+/**
+ * Throws unless [member] of [owner] is public, written as for [controlMembers]. R8 makes a method that
+ * never reads its own object static, and drops an answer nobody in the app reads. A call by reflection
+ * doesn't mind either, so only a member that has to be static says so, and only one whose answer the
+ * extension uses names its return type.
+ */
+internal fun BytecodePatchContext.requireCallable(owner: String, member: String) {
+    val name = member.removePrefix("static ")
+    val type = tgClassDefByOrNull(owner)
+    val reachable = type != null && AccessFlags.PUBLIC.isSet(type.accessFlags) && if ('(' in name) type.methods.any {
+        "${it.origName}${it.origDescriptor}".let { full -> if (name.endsWith(')')) full.startsWith(name) else full == name } &&
+            AccessFlags.PUBLIC.isSet(it.accessFlags) && (name == member || AccessFlags.STATIC.isSet(it.accessFlags))
+    } else type.fields.any {
+        "${it.origName}:${it.origType}" == name && AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
+    }
+    controlShape(reachable, "$owner no longer has $name")
+}
+
 /** Proves that a receiver copied at entry still names this instance on every path to its use. */
 internal fun Method.controlReceiverAlias(register: Int, use: Int) {
     val flow = ControlFlow.of(this)

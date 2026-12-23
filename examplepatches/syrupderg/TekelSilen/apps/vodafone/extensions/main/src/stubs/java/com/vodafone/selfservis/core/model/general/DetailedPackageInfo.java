@@ -11,7 +11,9 @@ public final class DetailedPackageInfo {
     public String getDescription() { throw new RuntimeException(); }
     public String getEndDate() { throw new RuntimeException(); }
     public String getPackageType() { throw new RuntimeException(); }
+    public String getProductId() { throw new RuntimeException(); }
     public String getTrafficType() { throw new RuntimeException(); }
+    public String getTrafficDirectionCode() { throw new RuntimeException(); }
     public String getTrafficDirection() { throw new RuntimeException(); }
     public boolean isUnlimited() { throw new RuntimeException(); }
 }

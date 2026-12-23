@@ -12,6 +12,10 @@ public final class TrackInfo {
     public String name = "";
     public int channels = 2;
     public int sampleRate = 48000;
+    /** Container sample bit depth (0 when unknown or not PCM). */
+    public int bitDepth;
+    /** Raw PCM encoding ({@link PcmAudioDecoder#ENCODING_PCM_16BIT} etc.); 0 when not raw PCM. */
+    public int pcmEncoding;
     public long defaultDurationNs;
     public boolean isDefault = true;
     public boolean commentary;
@@ -22,9 +26,29 @@ public final class TrackInfo {
     public boolean unreadable;
     public long codecDelayNs;
     public long seekPreRollNs;
+    /** Video only: NAL length size from avcC/hvcC (1/2/4); 0 when Annex-B or not AVC/HEVC. */
+    public int nalLengthSize;
+    /** Video only: pixel dimensions from the container (0 when unknown). */
+    public int videoWidth;
+    public int videoHeight;
 
     /** Maps a Matroska CodecID to its Android MIME type. */
     static String mimeOfMatroska(String codecId) {
+        if (codecId == null) {
+            return null;
+        }
+        if (codecId.startsWith("V_MPEG4/ISO/AVC")) {
+            return "video/avc";
+        }
+        if (codecId.startsWith("V_MPEGH/ISO/HEVC")) {
+            return "video/hevc";
+        }
+        if (codecId.startsWith("V_VP9")) {
+            return "video/vp9";
+        }
+        if (codecId.startsWith("V_AV1")) {
+            return "video/av01";
+        }
         if (codecId.startsWith("A_AAC")) return "audio/mp4a-latm";
         if (codecId.startsWith("A_OPUS")) return "audio/opus";
         if (codecId.startsWith("A_VORBIS")) return "audio/vorbis";

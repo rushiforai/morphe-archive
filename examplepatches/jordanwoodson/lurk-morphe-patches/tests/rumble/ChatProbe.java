@@ -25,8 +25,7 @@ public final class ChatProbe {
         Class<?> dataType = Class.forName(DTO + "LiveChatMessageData");
         Object data = ProbeSupport.allocate(dataType);
         ProbeSupport.set(data, "messages", messages);
-        Method getter = ProbeSupport.method("rumble.chat.messages_getter",
-                "Lcom/rumble/network/dto/livechat/LiveChatMessageData;->b()Ljava/util/List;");
+        Method getter = ProbeSupport.method("rumble.chat.messages_getter");
 
         ProbeSupport.check(getter.invoke(data) == messages, "switches off: the same list");
         ProbeSupport.setting("chat_hide_raid_notices", "true");
@@ -40,8 +39,7 @@ public final class ChatProbe {
         Class<?> initType = Class.forName(DTO + "LiveChatInitData");
         Object init = ProbeSupport.allocate(initType);
         ProbeSupport.set(init, "messages", messages);
-        Method history = ProbeSupport.method("rumble.chat.history_getter",
-                "Lcom/rumble/network/dto/livechat/LiveChatInitData;->f()Ljava/util/List;");
+        Method history = ProbeSupport.method("rumble.chat.history_getter");
         ProbeSupport.check(((List<?>) history.invoke(init)).equals(List.of(plain)), "history filtered");
 
         // A switch whose patch isn't included counts as off in the shared hook.
@@ -66,11 +64,10 @@ public final class ChatProbe {
         ProbeSupport.check(Boolean.TRUE.equals(chatDisabled.invoke(video)), "chat disabled while on");
 
         // The message entity and its message and timeReceived fields, as the chat patches found them.
-        Object entity = ProbeSupport.allocate(ProbeSupport.type("rumble.chat.entity", "LKe/l;"));
-        ProbeSupport.set(entity, ProbeSupport.fieldName("rumble.chat.entity_message", "LKe/l;->f:Ljava/lang/String;"),
+        Object entity = ProbeSupport.allocate(ProbeSupport.type("rumble.chat.entity"));
+        ProbeSupport.set(entity, ProbeSupport.fieldName("rumble.chat.entity_message"),
                 "original text");
-        ProbeSupport.set(entity, ProbeSupport.fieldName("rumble.chat.entity_time_received",
-                "LKe/l;->k:Ljava/time/LocalDateTime;"), LocalDateTime.of(2026, 10, 16, 13, 5));
+        ProbeSupport.set(entity, ProbeSupport.fieldName("rumble.chat.entity_time_received"), LocalDateTime.of(2026, 10, 16, 13, 5));
         Method deletedLabel = Class.forName(CHAT).getMethod("deletedLabel", String.class, Object.class);
         Method nameWithTime = Class.forName(CHAT).getMethod("nameWithTime", String.class, Object.class);
         String label = "Message was removed by moderator";

@@ -69,7 +69,7 @@ public final class NetworkRequests implements LogBufferManager.ReportSection {
                 bound = true;
                 HookStatus.bound("api requests", "SsHttpCall chain");
             }
-            if (BaseSettings.DEBUG.get() && isLogHost(host)) notePath(request, bucket(host));
+            if (BaseSettings.DEBUG.get() && isTelemetryHost(host)) notePath(request, bucket(host));
         } catch (Throwable failure) {
             if (!warned) {
                 warned = true;
@@ -97,7 +97,7 @@ public final class NetworkRequests implements LogBufferManager.ReportSection {
     }
 
     /**
-     * With debug on, the path of a request to a log host, in the log: which SDK sends to those
+     * With debug on, the path of a request to a log or monitoring host, in the log: which SDK sends to those
      * hosts is what a reader of the report wants to know, and the path names it where the count
      * cannot. The path only, never the query, and the host only as its domain and kind. Read on
      * its own so a build whose request has no path getter still counts the request.
@@ -108,16 +108,17 @@ public final class NetworkRequests implements LogBufferManager.ReportSection {
             if (path == null) return;
             int query = path.indexOf('?');
             String shown = query >= 0 ? path.substring(0, query) : path;
-            Logger.printDebug(() -> "[Morphe NetworkRequests] log host path: " + bucket + " " + shown);
+            Logger.printDebug(() -> "[Morphe NetworkRequests] telemetry host path: " + bucket + " " + shown);
         } catch (Throwable ignored) {
             // A path getter that is missing or fails leaves the count as it is.
         }
     }
 
-    /** Whether the host's first label says log: the kind the telemetry patches are about. */
-    static boolean isLogHost(String host) {
+    /** Whether the host's first label says log or monitoring: the kinds Disable telemetry is about. */
+    static boolean isTelemetryHost(String host) {
         if (host == null || host.trim().isEmpty()) return false;
-        return "log".equals(kind(host.trim().toLowerCase(Locale.ROOT).split("\\.")));
+        String kind = kind(host.trim().toLowerCase(Locale.ROOT).split("\\."));
+        return "log".equals(kind) || "monitoring".equals(kind);
     }
 
     /** "tiktokv.com api": the registrable domain and the kind the first label names. */

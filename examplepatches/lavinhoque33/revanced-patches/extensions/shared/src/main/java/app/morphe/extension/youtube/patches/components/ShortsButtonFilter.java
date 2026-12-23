@@ -6,6 +6,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  */
 
@@ -37,6 +38,7 @@ import app.morphe.extension.shared.patches.components.LazyBufferFilter;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
 import app.morphe.extension.shared.patches.components.StringFilterGroupList;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.ShortsPlayerState;
 
 @SuppressWarnings({"deprecation", "unused"})
 public final class ShortsButtonFilter extends LazyBufferFilter {
@@ -409,8 +411,7 @@ public final class ShortsButtonFilter extends LazyBufferFilter {
         suggestedActionsGroupList.addAll(
                 new ByteArrayFilterGroup(
                         Settings.HIDE_SHORTS_TAGGED_PRODUCTS,
-                        // Product buttons show pictures of the products, and does not have any unique icons to identify.
-                        // Instead, use a unique identifier found in the buffer.
+                        // This panel command is shared with regular video product cards.
                         "PAproduct_listZ"
                 ),
                 new ByteArrayFilterGroup(
@@ -467,6 +468,16 @@ public final class ShortsButtonFilter extends LazyBufferFilter {
                 ),
                 useThisSoundButton
         );
+    }
+
+    private boolean hideSuggestedAction(String path, Buffer buffer) {
+        // A reel can be built before its player attaches. Standalone suggested actions, however,
+        // also appear under regular videos and are only Shorts controls while that player is open.
+        if (ShortsPlayerState.getCurrent().isClosed()
+                && !StringUtils.startsWithAny(path, "reel_", "shorts_", REEL_LIVE_HEADER_PATH)) {
+            return false;
+        }
+        return isEverySuggestedActionFilterEnabled() || suggestedActionsGroupList.check(buffer.get()).isFiltered();
     }
 
     private boolean isEverySuggestedActionFilterEnabled() {
@@ -551,11 +562,7 @@ public final class ShortsButtonFilter extends LazyBufferFilter {
         }
 
         if (matchedGroup == suggestedAction) {
-            if (isEverySuggestedActionFilterEnabled()) {
-                return true;
-            }
-            // Suggested actions can be at the start or in the middle of a path.
-            return suggestedActionsGroupList.check(buffer.get()).isFiltered();
+            return hideSuggestedAction(path, buffer);
         }
 
         if (matchedGroup == lensPausedState) {
@@ -594,11 +601,7 @@ public final class ShortsButtonFilter extends LazyBufferFilter {
         }
 
         if (matchedGroup == suggestedAction) {
-            if (isEverySuggestedActionFilterEnabled()) {
-                return true;
-            }
-            // Suggested actions can be at the start or in the middle of a path.
-            return suggestedActionsGroupList.check(buffer.get()).isFiltered();
+            return hideSuggestedAction(path, buffer);
         }
 
         if (matchedGroup == lensPausedState) {

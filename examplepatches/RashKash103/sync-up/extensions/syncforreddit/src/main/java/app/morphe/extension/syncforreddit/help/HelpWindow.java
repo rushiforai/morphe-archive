@@ -114,9 +114,37 @@ final class HelpWindow {
             window.setBackgroundDrawable(new ColorDrawable(background));
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT);
+            barsInThePage(window);
         }
         dialog.show();
         app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.shown(dialog);
+    }
+
+    /**
+     * The status bar and the navigation bar in the page's own color, with icons that read on it.
+     * The window's theme left them gray and black, which read as bands across the top and the
+     * foot of a light page.
+     */
+    @SuppressWarnings("deprecation")
+    private void barsInThePage(Window window) {
+        try {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            window.setStatusBarColor(background);
+            window.setNavigationBarColor(background);
+            View decor = window.getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                    | (android.os.Build.VERSION.SDK_INT >= 26
+                            ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+            decor.setSystemUiVisibility(dark ? flags & ~light : flags | light);
+            if (android.os.Build.VERSION.SDK_INT >= 30 && window.getInsetsController() != null) {
+                int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                window.getInsetsController().setSystemBarsAppearance(dark ? 0 : mask, mask);
+            }
+        } catch (Throwable ex) {
+            app.morphe.extension.shared.Logger.printInfo(() -> "help: could not color the bars: " + ex);
+        }
     }
 
     // region The frame

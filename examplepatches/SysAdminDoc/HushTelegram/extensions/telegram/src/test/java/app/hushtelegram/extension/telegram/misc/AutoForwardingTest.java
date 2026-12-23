@@ -63,6 +63,11 @@ public class AutoForwardingTest {
         AutoForwarding.onNewMessages(new ArrayList<>(Arrays.asList(messages)), 0);
     }
 
+    /** One chat's new messages, read or not, as Telegram hands them to the chat. */
+    private static void handed(int mode, Object... messages) {
+        AutoForwarding.onChatMessages(new ArrayList<>(Arrays.asList(messages)), mode);
+    }
+
     private static String report() {
         return String.join("\n", HookStatus.report());
     }
@@ -77,6 +82,49 @@ public class AutoForwardingTest {
         // The same message handed over again, as Telegram does on a reconnect, isn't sent twice.
         arrive(first);
         assertEquals(1, telegram.sent.size());
+    }
+
+    @Test public void aMessageReadOnAnotherDeviceGoesOnce() {
+        Settings.AUTO_FORWARDING.save(true);
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, A, B, false)));
+        // Read on another device before this one connected, so it never reaches the notifications.
+        AutoForwardingForTests.Message read = message(A, 7);
+        handed(0, read);
+        assertEquals(Collections.singletonList("0: [11/7] to 12"), telegram.sent);
+        handed(0, read);
+        assertEquals("handed over again", 1, telegram.sent.size());
+        // Still unread: the notifications and the chat both get it, in either order.
+        AutoForwardingForTests.Message unread = message(A, 8);
+        arrive(unread);
+        handed(0, read, null, unread);
+        AutoForwardingForTests.Message next = message(A, 9);
+        handed(0, next);
+        arrive(next);
+        assertEquals(Arrays.asList("0: [11/7] to 12", "0: [11/8] to 12", "0: [11/9] to 12"), telegram.sent);
+    }
+
+    @Test public void aChatsOtherMessagesStay() {
+        Settings.AUTO_FORWARDING.save(true);
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, A, B, false)));
+        handed(1, message(A, 1));
+        handed(5, message(A, 2));
+        handed(0, message(C, 3));
+        AutoForwardingForTests.Message mine = message(A, 4);
+        mine.out = true;
+        handed(0, mine);
+        // A chat you left still gets its new messages while you look at it.
+        telegram.left.add(A);
+        handed(0, message(A, 5));
+        handed(0);
+        AutoForwarding.onChatMessages(null, 0);
+        assertEquals("scheduled, quick replies, another chat, your own, a chat you left", Collections.emptyList(), telegram.sent);
+        telegram.left.clear();
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        handed(0, message(A, 6));
+        PauseForTests.resume();
+        Settings.AUTO_FORWARDING.save(false);
+        handed(0, message(A, 7));
+        assertEquals("paused or off", Collections.emptyList(), telegram.sent);
     }
 
     @Test public void offOrPausedNothingGoes() {
@@ -659,6 +707,38 @@ public class AutoForwardingTest {
         // Saved Messages can take forwards but never hands any over; Bob's chat can't be posted in.
         assertEquals(Arrays.asList("11 Alice", "12 Bob", "13 13"), ids(shown.sources()));
         assertEquals(Arrays.asList("1000 Saved Messages", "13 13"), ids(shown.destinations(A)));
+    }
+
+    /**
+     * A rule outlives its chat's place on the list. A chat you hid or left keeps its name there, and
+     * a hidden one behind the hidden chats' passcode isn't named or numbered.
+     */
+    @Test public void aRuleNamesAChatThatIsNoLongerListed() {
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, A, B, false)));
+        assertTrue(AutoForwarding.add(new AutoForwarding.Rule(1000, B, C, false)));
+        telegram.chats(0, 0, B);
+        telegram.names.put(A, "Alice");
+        telegram.names.put(B, "Bob");
+        android.content.SharedPreferences hidden = app.hushtelegram.extension.shared.Utils.getContext().getSharedPreferences(HiddenChats.PREFS, 0);
+        try {
+            assertTrue(hidden.edit().putStringSet("1000", Collections.singleton(String.valueOf(A))).commit());
+            AutoForwarding.Shown shown = AutoForwarding.shown();
+            assertEquals("Alice", shown.name(A));
+            assertEquals("Telegram has no name for this one", "13", shown.name(C));
+            assertEquals("a chat off the list still can't be picked", Collections.singletonList("12 Bob"), ids(shown.chats));
+
+            assertTrue(Settings.HIDDEN_CHATS_PASSCODE.save(true));
+            assertEquals("no passcode is set, so nothing is locked", "Alice", AutoForwarding.shown().name(A));
+            AppPasscodeForTests.use("2468");
+            shown = AutoForwarding.shown();
+            assertEquals("A hidden chat", shown.name(A));
+            assertEquals("Bob", shown.name(B));
+            assertEquals("13", shown.name(C));
+        } finally {
+            AppPasscodeForTests.restore();
+            Settings.HIDDEN_CHATS_PASSCODE.resetToDefault();
+            hidden.edit().clear().commit();
+        }
     }
 
     private static List<String> ids(List<AutoForwarding.Chat> chats) {

@@ -358,10 +358,12 @@ function lensCopyOf(box) {
   if (own(box)) c._tint.push([box, c]);
   return c;
 }
-let lensOn = new Set(), lensRaf = 0;
+let lensOn = new Set(), lensRaf = 0, lensWaiting = null;
 function lensClear(e) { e.style.backdropFilter = ""; e.style.webkitBackdropFilter = ""; e.style.removeProperty("--lens7"); }
 function liquidSync(t, menuToo) {
-  lensRaf = 0;
+  // A synchronous full deal before growth replaces either frame of a queued deal.
+  // The Back swipe deals the menu alone and must not consume a pending screen update.
+  if (!menuToo) { cancelAnimationFrame(lensRaf); lensRaf = 0; lensWaiting = null; }
   const ph = $("phone"), tier = theme === "glass" ? +(ph.dataset.gt || 0) : 0;
   if (!tier) { lensOn.forEach(lensClear); lensOn = new Set(); return; }
   const want = [], seen = new Set(), keep = new Set(), barAway = $("app").classList.contains("barhidden");
@@ -377,6 +379,9 @@ function liquidSync(t, menuToo) {
   // last thumbs lost their lenses to LENS_CAP as its layer was made, and the chips of its bottom card were
   // drawn blank for a frame or two at the start of every Back swipe (the phone, same evening).
   const handing = !menuToo && document.documentElement.matches(".peekback, .peekreset, .cardgrow"), menu = $("picker");
+  // Don't remove and rebuild lenses on the editor behind the menu or on the fading
+  // old tab. The destination gets its normal deal as soon as it takes over.
+  const outgoing = document.documentElement.matches(".inapp.menupage") ? ph.querySelector(".editor") : ph.querySelector("#list.swap-out");
   // Which parts wear a lens never depends on where they are scrolled or slid to (text and
   // controls flashed while scrolling the main menu, search results and other pages). It used to: parts were
   // dealt by whether they were in view, again 120 ms after every scroll and with each bar hide or show, and on
@@ -392,7 +397,7 @@ function liquidSync(t, menuToo) {
       // (the bar's parts keep their glass while the bar slides away and back: dealt as it came back, still
       // faded, they lost it and got it again 420 ms later, a flash of the bar's icons after each scroll up)
       if (lensOn.has(e) && e.closest(".appbar") && (barAway || e.checkVisibility && !e.checkVisibility({ checkOpacity: true, opacityProperty: true }))) { keep.add(e); return; }
-      if (menuToo ? !menu.contains(e) : handing && menu.contains(e)) { if (lensOn.has(e)) keep.add(e); return; }
+      if (menuToo ? !menu.contains(e) : (handing && menu.contains(e)) || outgoing?.contains(e)) { if (lensOn.has(e)) keep.add(e); return; }
       const b = e.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return;
       if (e.checkVisibility && !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true, opacityProperty: true, visibilityProperty: true })) return; // a closed menu or dialog
       n++;
@@ -402,7 +407,7 @@ function liquidSync(t, menuToo) {
     });
   }
   const next = new Set(keep); lensDealt.clear();
-  want.forEach(([e, w, h, r, L, prop]) => { const v = `url(#${lensFilter(w, h, r, L)})`; if (prop) { if (e.style.getPropertyValue(prop) !== v) e.style.setProperty(prop, v); } else if (e.style.backdropFilter !== v) { e.style.backdropFilter = v; e.style.webkitBackdropFilter = v; } next.add(e); });
+  want.forEach(([e, w, h, r, L, prop]) => { const v = `url(#${lensFilter(w, h, r, L)})`; if (prop) { if (e.style.getPropertyValue(prop) !== v) e.style.setProperty(prop, v); } else if (e.style.backdropFilter !== v) { glassStyled.add(e); e.style.backdropFilter = v; e.style.webkitBackdropFilter = v; } next.add(e); });
   lensOn.difference(next).forEach(e => lensClear(e)); lensOn = next;
 }
 // Never while a screen grows out of its card (card opens hitch, most of all App on its Snackbar tab):
@@ -410,10 +415,19 @@ function liquidSync(t, menuToo) {
 // layout reads and lens maps on the main thread (headless, CPU / 4). The growth deals the new screen once
 // before it plays (app-post.js cardGrow); anything asked meanwhile waits for its end.
 function liquidSoon() {
-  if (lensRaf || theme !== "glass") return;
+  if (lensRaf || lensWaiting || theme !== "glass") return;
   const g = document.querySelector(".editor")?._grow;
-  if (g && g.playState !== "finished") { lensRaf = -1; const go = () => { lensRaf = 0; liquidSoon(); }; g.finished.then(go, go); return; }
-  lensRaf = requestAnimationFrame(() => requestAnimationFrame(liquidSync));
+  if (g && g.playState !== "finished") {
+    lensWaiting = g;
+    const go = () => { if (lensWaiting === g) { lensWaiting = null; liquidSoon(); } };
+    g.finished.then(go, go); return;
+  }
+  lensRaf = requestAnimationFrame(() => {
+    lensRaf = requestAnimationFrame(t => {
+      lensRaf = 0;
+      if (document.querySelector(".editor")?._grow) liquidSoon(); else liquidSync(t);
+    });
+  });
 }
 // what can change which glass is on screen asks for one sync on the next frames: choices and redraws in the
 // list and the tabs, the top bar, and dialogs, the menu and the snackbar opening. The live preview is left
@@ -424,7 +438,11 @@ function liquidSoon() {
   const bar = document.querySelector(".appbar"); if (bar) mo.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: A });
   // again once it has faded in or out; only for a class that really changed (the top bar's code wrote the
   // same classes on #app at every frame of a scroll in search, and each write dealt the glass again)
-  const mc = new MutationObserver(l => { if (!l.some(m => m.oldValue !== m.target.getAttribute("class"))) return; liquidSoon(); setTimeout(liquidSoon, 420); });
+  let settle;
+  const mc = new MutationObserver(l => {
+    if (!l.some(m => m.oldValue !== m.target.getAttribute("class"))) return;
+    liquidSoon(); clearTimeout(settle); settle = setTimeout(liquidSoon, 420);
+  });
   ["dlg", "picker", "snack", "app"].forEach(id => { const e = $(id); if (e) mc.observe(e, { attributes: true, attributeFilter: ["class"], attributeOldValue: true }); });
   mo.observe($("phone"), { attributes: true, attributeFilter: ["data-gt", "class"] });
   addEventListener("resize", liquidSoon);
@@ -662,13 +680,13 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   glassStyled: () => glassStyled, glassLookProp: () => glassLookProp, glassNode: () => glassNode,
   glassStyleMap: () => glassStyleMap, glassOwns: () => glassOwns, glassPlain: () => glassPlain,
   motionLensOK: () => motionLensOK, lensCopyOf: () => lensCopyOf, lensOn: () => lensOn, lensRaf: () => lensRaf,
-  lensClear: () => lensClear, liquidSync: () => liquidSync, liquidSoon: () => liquidSoon,
-  GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF, GLASS_SLOW_MS: () => GLASS_SLOW_MS,
-  GLASS_CRAWL: () => GLASS_CRAWL, GLASS_FAST_OF: () => GLASS_FAST_OF, GLASS_FLAG_WIN: () => GLASS_FLAG_WIN,
-  GLASS_FLAG_OF: () => GLASS_FLAG_OF, GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS, glassWatch: () => glassWatch,
-  glassVisit: () => glassVisit, glassBusyPhone: () => glassBusyPhone, glassSample: () => glassSample,
-  glassJudge: () => glassJudge, setGlassForce: () => setGlassForce, YT_THEME_KEY: () => YT_THEME_KEY,
-  ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
+  lensWaiting: () => lensWaiting, lensClear: () => lensClear, liquidSync: () => liquidSync,
+  liquidSoon: () => liquidSoon, GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF,
+  GLASS_SLOW_MS: () => GLASS_SLOW_MS, GLASS_CRAWL: () => GLASS_CRAWL, GLASS_FAST_OF: () => GLASS_FAST_OF,
+  GLASS_FLAG_WIN: () => GLASS_FLAG_WIN, GLASS_FLAG_OF: () => GLASS_FLAG_OF, GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS,
+  glassWatch: () => glassWatch, glassVisit: () => glassVisit, glassBusyPhone: () => glassBusyPhone,
+  glassSample: () => glassSample, glassJudge: () => glassJudge, setGlassForce: () => setGlassForce,
+  YT_THEME_KEY: () => YT_THEME_KEY, ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
   ytThemeChanged: () => ytThemeChanged, renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift,
   sink: () => sink, mixHex: () => mixHex, GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS,
   youAccent: () => youAccent, applyAppColors: () => applyAppColors, appVars: () => appVars,
@@ -685,12 +703,12 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   lensSplit: v => (lensSplit = v), lensInstN: v => (lensInstN = v), lensInstance: v => (lensInstance = v),
   glassStyleMap: v => (glassStyleMap = v), glassOwns: v => (glassOwns = v), glassPlain: v => (glassPlain = v),
   lensCopyOf: v => (lensCopyOf = v), lensOn: v => (lensOn = v), lensRaf: v => (lensRaf = v),
-  lensClear: v => (lensClear = v), liquidSync: v => (liquidSync = v), liquidSoon: v => (liquidSoon = v),
-  glassWatch: v => (glassWatch = v), glassVisit: v => (glassVisit = v), glassBusyPhone: v => (glassBusyPhone = v),
-  glassSample: v => (glassSample = v), glassJudge: v => (glassJudge = v), setGlassForce: v => (setGlassForce = v),
-  ytDark: v => (ytDark = v), setYtTheme: v => (setYtTheme = v), ytThemeChanged: v => (ytThemeChanged = v),
-  renderAgain: v => (renderAgain = v), appBg: v => (appBg = v), lift: v => (lift = v), sink: v => (sink = v),
-  mixHex: v => (mixHex = v), youAccent: v => (youAccent = v), applyAppColors: v => (applyAppColors = v),
-  appVars: v => (appVars = v), applyLayout: v => (applyLayout = v), fitSig: v => (fitSig = v),
-  device_: v => (device_ = v), uiScale: v => (uiScale = v), setDevice_: v => (setDevice_ = v),
-  applyDevice: v => (applyDevice = v) });
+  lensWaiting: v => (lensWaiting = v), lensClear: v => (lensClear = v), liquidSync: v => (liquidSync = v),
+  liquidSoon: v => (liquidSoon = v), glassWatch: v => (glassWatch = v), glassVisit: v => (glassVisit = v),
+  glassBusyPhone: v => (glassBusyPhone = v), glassSample: v => (glassSample = v), glassJudge: v => (glassJudge = v),
+  setGlassForce: v => (setGlassForce = v), ytDark: v => (ytDark = v), setYtTheme: v => (setYtTheme = v),
+  ytThemeChanged: v => (ytThemeChanged = v), renderAgain: v => (renderAgain = v), appBg: v => (appBg = v),
+  lift: v => (lift = v), sink: v => (sink = v), mixHex: v => (mixHex = v), youAccent: v => (youAccent = v),
+  applyAppColors: v => (applyAppColors = v), appVars: v => (appVars = v), applyLayout: v => (applyLayout = v),
+  fitSig: v => (fitSig = v), device_: v => (device_ = v), uiScale: v => (uiScale = v),
+  setDevice_: v => (setDevice_ = v), applyDevice: v => (applyDevice = v) });

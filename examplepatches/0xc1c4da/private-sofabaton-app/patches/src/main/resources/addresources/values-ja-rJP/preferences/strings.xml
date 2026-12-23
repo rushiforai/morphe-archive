@@ -1,0 +1,10 @@
+<resources>
+    <string name="x2_preferences_title">プライバシー設定</string>
+    <string name="x2_back">戻る</string>
+    <string name="x2_feature_disabled">この機能は「プライバシー設定」でオフになっています。続けるには、そこで機能をオンにしてください。</string>
+    <string name="x2_always_off">常にオフ</string>
+    <string name="x2_always_off_info">このバージョンでは、テレメトリ、サポートチャット、プッシュ通知、アンケートは無効です。</string>
+    <string name="x2_reset_preferences">プライバシー設定をリセット</string>
+    <string name="x2_reset_info">この画面の設定を初期値に戻しますか？ハブの設定とバックアップファイルは変更されません。</string>
+    <string name="x2_reset">リセット</string>
+</resources>

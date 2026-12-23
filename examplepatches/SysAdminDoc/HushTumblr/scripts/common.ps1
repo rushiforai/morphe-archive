@@ -112,7 +112,8 @@ function Get-SourcesNewerThanBundle {
         the patches module and its submodules (patches/src/main, patches/<submodule>/src/main,
         the compile-only stubs among them, whose constants can be inlined into patch code), the
         sources of every extension module (extensions/<module>/src/main and
-        extensions/<module>/<submodule>/src/main), the Gradle files that shape them, the R8
+        extensions/<module>/<submodule>/src/main), the Gradle files that shape them (the scripts
+        in patches/gradle that patches/build.gradle.kts applies among them), the R8
         rules (*.pro at extensions/ and in each module, extensions/proguard-rules.pro being the
         one every extension's R8 step reads), and NOTICE, which :extensions:tumblr compiles
         into the payload for its Licenses row. Build output is never under src/main, so it is not
@@ -144,7 +145,8 @@ function Get-SourcesNewerThanBundle {
     }
     foreach ($dir in $moduleDirs) {
         $sourceRoots += Join-Path $dir.FullName 'src/main'
-        $gradleFiles += Join-Path $dir.FullName 'build.gradle.kts'
+        $gradleFiles += @(Get-ChildItem -LiteralPath $dir.FullName -File -Filter '*.gradle.kts' |
+            ForEach-Object FullName)
         $ruleDirs += $dir.FullName
     }
     foreach ($dir in $ruleDirs) {
@@ -2087,10 +2089,7 @@ function Assert-UrlReachable {
         A HEAD request that has to answer 200, or a throw naming the address and what it said.
     .DESCRIPTION
         validate-release-facts.ps1 fetches the indexed bundle and the Morphe add-source page
-        with this on every run. It lives here so the contract tests can call it on its own:
-        through the release check, an address has to pass the shape, scheme and host checks
-        before it is fetched, and the one case that meant to try a dead link tripped the shape
-        check first and never reached the fetch.
+        with this on every run, after an address has passed the shape, scheme and host checks.
     #>
     param(
         [Uri]$Uri,
@@ -2150,8 +2149,7 @@ function Find-MachineNames {
     param(
         [Parameter(Mandatory = $true)][string]$Root,
         [string[]]$Commit,
-        # A hundred commits to a git grep keeps its command line inside what Windows allows. The
-        # contract tests pass a smaller one, to reach every batch with a handful of commits.
+        # A hundred commits to a git grep keeps its command line inside what Windows allows.
         [int]$BatchSize = 100
     )
 
@@ -2244,8 +2242,8 @@ function Get-AppliedRecordVerifierFiles {
         The scripts that patch and check (verify-all-patches.ps1 and everything it dot-sources or
         runs), the Java checks they start, DexDiff.java among them, and the contract and allowlist
         files those read. An applied record's key hashes every one, so an edit to any of them
-        makes a kept result useless and the next run patches again. The contract tests hold this
-        list to what verify-all-patches.ps1 and verify-injected-registers.ps1 actually load.
+        makes a kept result useless and the next run patches again. Keep this
+        list the same as what verify-all-patches.ps1 and verify-injected-registers.ps1 load.
     #>
     return @(
         'verify-all-patches.ps1', 'verify-injected-registers.ps1', 'injected-register-contracts.ps1',
@@ -2614,7 +2612,7 @@ function Get-BundleSignature {
         The MorpheSig1 signature in a bundle's zip comment, or $null when it has none.
     .DESCRIPTION
         The comment is "MorpheSig1 <public key> <signature>", both Base64, written by the build
-        (patches/build.gradle.kts signBundle, the same bytes PatchBundleSignature.sign writes).
+        (patches/gradle/release-bundle.gradle.kts signBundle, the same bytes PatchBundleSignature.sign writes).
         This reads the shape only. The build verifies its own signature before it keeps it, and
         Morphe's patcher verifies it again when a Manager loads the bundle.
     #>

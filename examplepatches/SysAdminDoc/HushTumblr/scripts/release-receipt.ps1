@@ -288,7 +288,7 @@ function Get-BundleManifestFacts {
     .SYNOPSIS
         Version, timestamp and patcher stamp out of a bundle's META-INF/MANIFEST.MF.
     .DESCRIPTION
-        patches/build.gradle.kts pins the timestamp to the time of the commit it builds, in
+        patches/gradle/release-bundle.gradle.kts pins the timestamp to the time of the commit it builds, in
         milliseconds, and to 0 when the tree had uncommitted changes as the build started. That's
         what makes a published hash reproducible from a tag. Read back here so a receipt cannot
         describe a bundle that was built from something other than the commit it names.
@@ -1424,7 +1424,7 @@ function Test-ReleaseReceipt {
             return Fail ("The receipt says the bundle is stamped $($Receipt.bundle.timestamp); " +
                 "$BundlePath is stamped $($manifest.timestamp).")
         }
-        # The one fact that makes a published hash reproducible from a tag. patches/build.gradle.kts
+        # The one fact that makes a published hash reproducible from a tag. patches/gradle/release-bundle.gradle.kts
         # pins this to the time of the commit it builds, and to 0 when the tree had uncommitted
         # changes as the build started, so anything else means the bundle was built from a
         # different commit, or from a tree with uncommitted changes in it, and nobody can rebuild

@@ -390,6 +390,21 @@ val removeTelemetryAndPromotionsPatch = bytecodePatch(
             """.trimIndent(),
         )
 
+        // 18b. Disable Samsung Cloud "Store your data in the cloud" / "Sign in to Samsung account" banner in Settings app bar
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/settings/utils/SettingsUtils;",
+            methodName = "shouldShowSamsungCloudAppBarInfo",
+            parameterTypes = listOf("Landroid/app/Activity;"),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/common/suggestion_appbar/SuggestionAppBarTurnOnSyncInfo;",
+            methodName = "shouldShowCloudSyncSuggestion",
+            parameterTypes = listOf("Landroid/content/Context;"),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+
         // 19. Kill residual SILogClient network uploads (sia.internet.apps.samsung.com) & SILoggingScheduler
         val siLogClientClass = "Lcom/sec/android/app/sbrowser/si_log/model/client/SILogClient;"
         val siLogSendMethod = findMethodOrThrow(

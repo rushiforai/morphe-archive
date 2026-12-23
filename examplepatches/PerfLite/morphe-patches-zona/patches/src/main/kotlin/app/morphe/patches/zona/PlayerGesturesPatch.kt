@@ -143,6 +143,7 @@ val playerGesturesPatch = bytecodePatch(
         val publicStatic = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
 
         mainActivityClass.addPrivateStaticField("morpheActivePlayer", "Ljava/lang/Object;")
+        mainActivityClass.addPrivateStaticField("morpheActiveView", "Ljava/lang/ref/WeakReference;")
         mainActivityClass.addPrivateStaticField("morpheGestureMode", "I")
         mainActivityClass.addPrivateStaticField("morpheStartX", "F")
         mainActivityClass.addPrivateStaticField("morpheStartY", "F")
@@ -156,11 +157,20 @@ val playerGesturesPatch = bytecodePatch(
         mainActivityClass.addMethodHelper(
             name = "morpheSetPlayer",
             accessFlags = publicStatic,
-            paramTypes = listOf("Ljava/lang/Object;"),
+            paramTypes = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
             returnType = "V",
-            registerCount = 2,
+            registerCount = 4,
             smali = """
                 sput-object p0, $MAIN_ACTIVITY_CLASS->morpheActivePlayer:Ljava/lang/Object;
+                if-eqz p1, :cond_clear_view
+                new-instance v0, Ljava/lang/ref/WeakReference;
+                invoke-direct {v0, p1}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
+                sput-object v0, $MAIN_ACTIVITY_CLASS->morpheActiveView:Ljava/lang/ref/WeakReference;
+                goto :cond_check_player
+                :cond_clear_view
+                const/4 v0, 0x0
+                sput-object v0, $MAIN_ACTIVITY_CLASS->morpheActiveView:Ljava/lang/ref/WeakReference;
+                :cond_check_player
                 if-nez p0, :cond_done
                 invoke-static {}, $MAIN_ACTIVITY_CLASS->morpheDismissHud()V
                 const/4 v0, 0x0
@@ -177,14 +187,47 @@ val playerGesturesPatch = bytecodePatch(
             accessFlags = publicStatic,
             paramTypes = listOf("Ljava/lang/Object;"),
             returnType = "V",
-            registerCount = 2,
+            registerCount = 3,
             smali = """
                 sget-object v0, $MAIN_ACTIVITY_CLASS->morpheActivePlayer:Ljava/lang/Object;
                 if-ne v0, p0, :cond_done
                 const/4 v0, 0x0
-                invoke-static {v0}, $MAIN_ACTIVITY_CLASS->morpheSetPlayer(Ljava/lang/Object;)V
+                invoke-static {v0, v0}, $MAIN_ACTIVITY_CLASS->morpheSetPlayer(Ljava/lang/Object;Ljava/lang/Object;)V
                 :cond_done
                 return-void
+            """,
+        )
+
+        // Returns true only when the active player's PlayerView is attached and visible on screen.
+        mainActivityClass.addMethodHelper(
+            name = "morpheIsPlayerVisible",
+            accessFlags = privateStatic,
+            paramTypes = emptyList(),
+            returnType = "Z",
+            registerCount = 2,
+            smali = """
+                sget-object v0, $MAIN_ACTIVITY_CLASS->morpheActivePlayer:Ljava/lang/Object;
+                if-eqz v0, :cond_not_visible
+                sget-object v0, $MAIN_ACTIVITY_CLASS->morpheActiveView:Ljava/lang/ref/WeakReference;
+                if-eqz v0, :cond_not_visible
+                invoke-virtual {v0}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+                move-result-object v0
+                check-cast v0, Landroid/view/View;
+                if-eqz v0, :cond_not_visible
+                invoke-virtual {v0}, Landroid/view/View;->isAttachedToWindow()Z
+                move-result v1
+                if-eqz v1, :cond_not_visible
+                invoke-virtual {v0}, Landroid/view/View;->isShown()Z
+                move-result v0
+                if-eqz v0, :cond_not_visible
+                const/4 v0, 0x1
+                return v0
+                :cond_not_visible
+                const/4 v0, 0x0
+                sput v0, $MAIN_ACTIVITY_CLASS->morpheGestureMode:I
+                sput-boolean v0, $MAIN_ACTIVITY_CLASS->morpheSeekDone:Z
+                invoke-static {}, $MAIN_ACTIVITY_CLASS->morpheDismissHud()V
+                return v0
             """,
         )
 
@@ -532,7 +575,8 @@ val playerGesturesPatch = bytecodePatch(
             returnType = "Z",
             registerCount = 14,
             smali = """
-                sget-object v0, $MAIN_ACTIVITY_CLASS->morpheActivePlayer:Ljava/lang/Object;
+                invoke-static {}, $MAIN_ACTIVITY_CLASS->morpheIsPlayerVisible()Z
+                move-result v0
                 const/4 v1, 0x0
                 if-nez v0, :cond_has_player
                 return v1
@@ -748,7 +792,7 @@ val playerGesturesPatch = bytecodePatch(
             0,
             """
                 if-eqz p1, :cond_detach
-                invoke-static {p0}, $MAIN_ACTIVITY_CLASS->morpheSetPlayer(Ljava/lang/Object;)V
+                invoke-static {p0, p1}, $MAIN_ACTIVITY_CLASS->morpheSetPlayer(Ljava/lang/Object;Ljava/lang/Object;)V
                 goto :cond_done
                 :cond_detach
                 invoke-static {p0}, $MAIN_ACTIVITY_CLASS->morpheClearPlayer(Ljava/lang/Object;)V

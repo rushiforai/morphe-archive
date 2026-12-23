@@ -10,11 +10,11 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.threads.download.TreeModelFixtures
@@ -33,8 +33,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,9 +70,8 @@ class FilterCommentsFixtureTest {
             val classes = classes(build)
             assertTrue("$where: kept types", classes.keys.containsAll(TYPES))
 
-            // Read apart from the patch: the coordinator's one parse of an opened post's answer. A
-            // void method beside it takes the same answer and coordinator but answers no state.
-            val parses = classes.getValue(PERMALINK_SCREEN).methods.filter { it.isParse() }
+            // Read apart from the patch: the one parse of an opened post's answer, by what it logs as.
+            val parses = classes.values.flatMap { it.methods }.filter { it.parsesReplies() }
             assertEquals("$where: parses of the answer", 1, parses.size)
             val stock = parses.single()
             val stockBody = stock.body()
@@ -95,7 +96,7 @@ class FilterCommentsFixtureTest {
             fun parameter(type: String) = self +
                 types.take(types.indexOf(type)).sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
             val locals = stock.implementation!!.registerCount - words
-            val arguments = listOf(REPLIES_RESPONSE, PERMALINK_SCREEN).map { locals + parameter(it) }
+            val arguments = listOf(REPLIES_RESPONSE, FUNCTION0).map { locals + parameter(it) }
             // Nothing in the stock parse comes back to its first instruction, so the answer is read
             // once, before anything writes over its register.
             assertTrue("$where: a branch lands on the parse's first instruction", stockBody.indices.none { i ->
@@ -176,7 +177,7 @@ class FilterCommentsFixtureTest {
             assertEquals(where, arguments.map { copies[it] ?: it }, listOf(entry.registerC, entry.registerD))
             val version = where.substringAfterLast('-').substringBefore('.')
             BY_HAND_ANSWER[version]?.let { assertEquals(where, it, "p${parameter(REPLIES_RESPONSE)}") }
-            if (version == "512908289") assertEquals(where, listOf(47, 50), arguments)
+            if (version == "513008701") assertEquals(where, listOf(23, 24), arguments)
             val prefix = copies.size + 1
             assertEquals(where, stockBody.size + prefix + 2, patched.size)
             val filterSite = prefix + site + 2
@@ -234,6 +235,20 @@ class FilterCommentsFixtureTest {
                 listOf("$REPLIES_RESPONSE->${answerThread.name}()$THREAD", "$THREAD->getId()$STRING"),
                 context.stubCalls("repliesRootId"),
             )
+            // The loader an answer came to is the object the function the parse gets was made on. Kotlin
+            // keeps it on the class every function reference extends, the one marked NO_RECEIVER.
+            val reference = classes.values.single { it.marksNoReceiver() }
+            val receiver = reference.fields.single { it.name == "receiver" }
+            assertTrue("$where: ${reference.type} is public", AccessFlags.PUBLIC.isSet(reference.accessFlags))
+            assertTrue("$where: $receiver is public", AccessFlags.PUBLIC.isSet(receiver.accessFlags))
+            BY_HAND_REFERENCE[version]?.let { assertEquals(where, it, reference.type) }
+            assertEquals(where, listOf("${reference.type}->receiver:$OBJECT"), context.stubCalls("repliesLoader"))
+            assertEquals(
+                where,
+                listOf(Opcode.INSTANCE_OF to reference.type, Opcode.CHECK_CAST to reference.type, Opcode.INSTANCE_OF to PERMALINK_SCREEN),
+                context.mutableClassDefBy(COMMENTS).methods.single { it.name == "repliesLoader" }.body()
+                    .mapNotNull { at -> at.getReference<TypeReference>()?.let { at.opcode to it.type } },
+            )
             for ((stub, type) in listOf("threadId" to THREAD, "repliesRootId" to REPLIES_RESPONSE)) {
                 val first = context.mutableClassDefBy(COMMENTS).methods.single { it.name == stub }.body().first()
                 assertEquals("$where: $stub", Opcode.INSTANCE_OF, first.opcode)
@@ -252,7 +267,7 @@ class FilterCommentsFixtureTest {
             val context = context(build)
             val parse = context.mutable(stockParse(build))
             val returns = parse.body().indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
-            parse.addInstructionsWithLabels(returns, "goto/32 :start", ExternalLabel("start", parse.getInstruction(0)))
+            parse.addInstructions(returns, "goto/32 :start", ExternalLabel("start", parse.getInstruction(0)))
             val error = assertThrows(build.name, PatchException::class.java) { filterCommentsPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("lands on its first instruction"))
             assertUntouched(build.name, context, parse)
@@ -324,7 +339,7 @@ class FilterCommentsFixtureTest {
                     it.definingClass == REPLIES_RESPONSE && it.parameterTypes.isEmpty() && it.returnType == LIST
                 } == true && body.castsEntriesTo(i + 1) == THREAD
             }
-            parse.addInstructionsWithLabels(0, "goto/32 :after", ExternalLabel("after", parse.getInstruction(site + 2)))
+            parse.addInstructions(0, "goto/32 :after", ExternalLabel("after", parse.getInstruction(site + 2)))
             val error = assertThrows(build.name, PatchException::class.java) { filterCommentsPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("lands right after the reply list"))
             assertUntouched(build.name, context, parse)
@@ -400,11 +415,28 @@ class FilterCommentsFixtureTest {
         }
     }
 
+    @Test
+    fun `a second class for function references is refused before any stub is written`() {
+        for (build in Fixtures.declaredBuilds()) {
+            RepliesParseFingerprint.clearMatch()
+            val context = context(build)
+            val reference = classes(build).values.single { it.marksNoReceiver() }
+            val marker = reference.fields.single { it.name == "NO_RECEIVER" }
+            context.mutableClassDefBy(THREAD_ITEM).fields.add(
+                MutableField(ImmutableField(THREAD_ITEM, marker.name, marker.type, marker.accessFlags, null, null, null)),
+            )
+            val error = assertThrows(build.name, PatchException::class.java) { filterCommentsPatch.execute(context) }
+            assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("function reference") &&
+                error.message.orEmpty().contains("expected exactly one match, found 2"))
+            assertUntouched(build.name, context, context.mutable(stockParse(build)))
+        }
+    }
+
     /** Nothing changed: the switch's status is off, the parse calls no hook and every stub is still empty. */
     private fun assertUntouched(where: String, context: BytecodePatchContext, parse: Method) {
         assertEquals(where, 0, status(context))
         assertFalse(where, parse.body().any { it.getReference<MethodReference>()?.toString() in setOf(FILTER, CAPTURE) })
-        for (stub in listOf("threadItems", "itemMedia", "mediaText", "mediaCaption", "mediaLink", "threadId", "repliesRootId")) {
+        for (stub in listOf("threadItems", "itemMedia", "mediaText", "mediaCaption", "mediaLink", "threadId", "repliesRootId", "repliesLoader")) {
             assertEquals("$where: $stub", emptyList<String>(), context.stubCalls(stub))
         }
     }
@@ -448,19 +480,7 @@ class FilterCommentsFixtureTest {
         }
     }
 
-    private fun stockParse(build: File): Method = classes(build).getValue(PERMALINK_SCREEN).methods.single { it.isParse() }
-
-    /**
-     * A method taking the answer, the coordinator, two objects and two flags, and answering an
-     * object. Redex orders the parameters as it likes: 457 takes the answer and the coordinator
-     * first, 458 the two objects ahead of the coordinator.
-     */
-    private fun Method.isParse(): Boolean {
-        val types = parameterTypes.map { it.toString() }
-        return returnType.startsWith("L") && types.size == 6 && types.count { it == REPLIES_RESPONSE } == 1 &&
-            types.count { it == PERMALINK_SCREEN } == 1 && types.count { it == "Z" } == 2 &&
-            types.count { it.startsWith("L") } == 4
-    }
+    private fun stockParse(build: File): Method = classes(build).values.flatMap { it.methods }.single { it.parsesReplies() }
 
     private fun Method.body(): List<Instruction> = implementation!!.instructions.toList()
 
@@ -498,25 +518,28 @@ class FilterCommentsFixtureTest {
         const val CAPTURE = "$COMMENTS->captureResponse($OBJECT$OBJECT)V"
         val TYPES = FILTER_COMMENTS_TYPES
 
-        /** Read off 512908289's dex by hand: RepliesListLoader's parse A01 is static and takes the answer first. */
-        val BY_HAND_ANSWER = mapOf("512908289" to "p0")
+        /** Read off 513008701's dex by hand: the parse, LX/1Hq;->A01, is static and takes the answer first. */
+        val BY_HAND_ANSWER = mapOf("513008701" to "p0")
 
-        /** Read off 512908289's dex by hand: the answer's one getter answering a thread. */
-        val BY_HAND_THREAD = mapOf("512908289" to "B1Y")
+        /** Read off 513008701's dex by hand: the answer's one getter answering a thread. */
+        val BY_HAND_THREAD = mapOf("513008701" to "B57")
+
+        /** Read off each build's dex by hand: Kotlin's class for a function reference. */
+        val BY_HAND_REFERENCE = mapOf("513008701" to "LX/351;", "513008705" to "LX/0284;", "513008725" to "LX/0307;", "513008726" to "LX/351;")
 
         /**
-         * Read off 512908289's dex by hand: the post's text, its caption, the caption's text getter,
+         * Read off 513008701's dex by hand: the post's text, its caption, the caption's text getter,
          * the post's info and the preview getter on it. The model's readers answer "caption" with
-         * A2n and "text_post_app_info" with A2u, and of the caption's two Pando models only 2Xy
-         * reads "text", in Chp.
+         * A2n and "text_post_app_info" with A2u, and of the caption's Pando models only 2Ua reads
+         * "text", in ClU.
          */
         val BY_HAND = mapOf(
-            "512908289" to listOf(
-                "LX/AIn;->A2V:$TEXT_WITH_ENTITIES",
-                "LX/AIn;->A2n:LX/AA2;",
-                "Chp",
-                "LX/AIn;->A2u:LX/AIl;",
-                "Bjr",
+            "513008701" to listOf(
+                "LX/AA0;->A2V:$TEXT_WITH_ENTITIES",
+                "LX/AA0;->A2n:LX/A0F;",
+                "ClU",
+                "LX/AA0;->A2u:LX/A9n;",
+                "BnS",
             ),
         )
 
@@ -525,23 +548,41 @@ class FilterCommentsFixtureTest {
     }
 }
 
+/**
+ * Whether [this] is the parse of an opened post's answer, read apart from the patch: static, taking
+ * the answer and a function, answering an object, and logging as BarcelonaRepliesParser.
+ */
+internal fun Method.parsesReplies(): Boolean {
+    if (!AccessFlags.STATIC.isSet(accessFlags) || !returnType.startsWith("L") || parameterTypes.size != 2) return false
+    val types = parameterTypes.map { it.toString() }
+    return REPLIES_RESPONSE in types && FUNCTION0 in types && implementation?.instructions?.any {
+            it.getReference<StringReference>()?.string == "BarcelonaRepliesParser"
+        } == true
+}
+
+/** Whether [this] is the class Kotlin's function references extend, by the static it marks one without an object with. */
+internal fun ClassDef.marksNoReceiver(): Boolean = fields.any { it.name == "NO_RECEIVER" && AccessFlags.STATIC.isSet(it.accessFlags) }
+
 /** The classes Filter comments reads that keep their names. */
 internal val FILTER_COMMENTS_TYPES = setOf(PERMALINK_SCREEN, REPLIES_RESPONSE, THREAD, THREAD_ITEM, TEXT_WITH_ENTITIES)
 
 /**
  * [types] from [build], with the tree models and their data, the link preview's kept interface,
- * the caption's interface and every class implementing it (its Pando models among them), and the
- * post's info, which carries the preview.
+ * the caption's interface and every class implementing it (its Pando models among them), the
+ * post's info, which carries the preview, and two found by what they hold: the answer's parse and
+ * Kotlin's class for a function reference.
  */
 internal fun filterCommentsClasses(build: File, types: Set<String>): Map<String, ClassDef> {
     val models = TreeModelFixtures.of(build)
     val caption = models.field(models.post, CAPTION_FIELD).type
     val info = models.field(models.post, TEXT_POST_INFO_FIELD).type
-    val captionModels = mutableMapOf<String, ClassDef>()
+    val found = mutableMapOf<String, ClassDef>()
     FixtureDex.forEach(build) { dex ->
         for (classDef in dex.classes) {
-            if (caption in classDef.interfaces) captionModels[classDef.type] = ImmutableClassDef.of(classDef)
+            if (caption in classDef.interfaces || classDef.marksNoReceiver() || classDef.methods.any { it.parsesReplies() }) {
+                found[classDef.type] = ImmutableClassDef.of(classDef)
+            }
         }
     }
-    return FixtureDex.classes(build, types + setOf(LINK_PREVIEW, caption, info)) + models.classes + captionModels
+    return FixtureDex.classes(build, types + setOf(LINK_PREVIEW, caption, info)) + models.classes + found
 }

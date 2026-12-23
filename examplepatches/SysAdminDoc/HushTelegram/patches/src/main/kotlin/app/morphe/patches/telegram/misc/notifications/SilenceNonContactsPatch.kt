@@ -11,7 +11,9 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.telegram.misc.extension.enableCapability
 import app.morphe.patches.telegram.misc.extension.enableStatus
+import app.morphe.patches.telegram.misc.extension.patchLog
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
 import app.morphe.patches.telegram.misc.extension.writeStub
@@ -58,6 +60,8 @@ val silenceNonContactsPatch = bytecodePatch(
         val hook = resolveSilenceNonContacts()
         // Assembled on a copy first, so a refusal leaves the app untouched.
         hook.applyTo(MutableMethod(ImmutableMethod.of(hook.method)))
+        // Read notices (#168) are an extra on the same page. A build that refuses them keeps this patch.
+        val (readNotices, readNoticesMissing) = resolveReadNotices("Silence people outside your contacts")
         writeStub(NON_CONTACTS, "dialog", 3, """
             check-cast p0, $MESSAGE_OBJECT
             invoke-virtual {p0}, $MESSAGE_OBJECT->getDialogId()J
@@ -86,6 +90,12 @@ val silenceNonContactsPatch = bytecodePatch(
         }
         hook.applyTo(hook.method)
         enableStatus("silenceNonContacts")
+        if (readNotices != null) {
+            installReadNotices(readNotices)
+            enableCapability("readNotices")
+        } else {
+            patchLog.warning("Silence people outside your contacts: $readNoticesMissing. The patch goes on without notifications when your messages are read.")
+        }
     }
 }
 

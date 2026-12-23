@@ -17,15 +17,14 @@
 //   bundle that crashed at launch, which hot-updater rolled back, so a bad bundle is not tried twice.
 //
 // updateBundle downloads nothing but the pinned bundle, in case anything calls it directly.
-import { ownExport } from '../../lib/modules.ts';
+import type { HotUpdater } from '@hot-updater/react-native';
+import { defines } from '../../lib/modules.ts';
+import { isRecord } from '../../lib/util.ts';
 
 const METHODS = ['checkForUpdate', 'updateBundle', 'getBundleId', 'reload'];
 
-function isHotUpdater(value: unknown): value is Record<string, unknown> {
-  if (value == null || typeof value !== 'object') return false;
-  const object = value as Record<string, unknown>;
-  return METHODS.every((method) => typeof object[method] === 'function');
-}
+const isHotUpdater = (value: unknown) =>
+  isRecord(value) && METHODS.every((method) => typeof value[method] === 'function');
 
 palace.plugin({
   id: 'disable-hot-update',
@@ -38,20 +37,24 @@ palace.plugin({
     // What hot-updater's updateBundle takes. The pinned bundle may be older than the running one,
     // which hot-updater otherwise refuses.
     const pinned = bundleId
-      ? { bundleId, fileUrl, fileHash, status: 'UPDATE', shouldSkipCurrentBundleIdCheck: true }
+      ? {
+          bundleId,
+          fileUrl,
+          fileHash,
+          status: 'UPDATE' as const,
+          shouldSkipCurrentBundleIdCheck: true,
+        }
       : null;
 
     onCleanup(
       palace.modules.getModules(
-        (exports) => isHotUpdater(ownExport(exports, 'HotUpdater')),
-        (exports, id) => {
-          const client = ownExport(exports, 'HotUpdater') as {
-            getBundleId: () => string;
-            updateBundle: (update: unknown) => Promise<boolean>;
-          };
+        defines<{ HotUpdater: typeof HotUpdater }>({ HotUpdater: isHotUpdater }),
+        ({ HotUpdater: client }, id) => {
           onCleanup(
             instead(client, 'checkForUpdate', () => {
-              if (!pinned || client.getBundleId() === pinned.bundleId) return Promise.resolve(null);
+              if (!pinned || client.getBundleId() === pinned.bundleId) {
+                return Promise.resolve(null);
+              }
               // The answer of hot-updater's server, with the updateBundle its client adds.
               return Promise.resolve({
                 id: pinned.bundleId,

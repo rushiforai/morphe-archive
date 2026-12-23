@@ -45,6 +45,7 @@ public final class KickPlayer {
         WeakReference<Object> player;
         long at;
     }
+
     /** Media3's C.TRACK_TYPE_VIDEO. */
     private static final int TRACK_TYPE_VIDEO = 2;
     /** Media3's AspectRatioFrameLayout.RESIZE_MODE_FIT and RESIZE_MODE_ZOOM. */
@@ -156,29 +157,34 @@ public final class KickPlayer {
         tracksReadSeen = true;
     }
 
-    /** Whether this thread read [player]'s video tracks just now, and forgets that it did. */
-    private static boolean tracksJustRead(Object player) {
+    /** Whether this thread read [player]'s video tracks just now. */
+    static boolean tracksRead(Object player) {
         TracksRead read = TRACKS_READ.get();
         if (read == null || read.at == 0) return false;
         long age = SystemClock.uptimeMillis() - read.at;
-        read.at = 0;
         return read.player != null && read.player.get() == player && age >= 0 && age <= FROM_TRACKS_MS;
     }
 
+    static void forgetTracksRead() {
+        TracksRead read = TRACKS_READ.get();
+        if (read != null) read.at = 0;
+    }
+
     /**
-     * Injection point: the start of the player's setMaxResolution(VideoSize), the ceiling every stream load, Auto and
-     * quality pick goes through. On a metered network a starting ceiling (none, the tallest track no taller than Kick's
+     * KickQuality hands over the size at the start of the player's setMaxResolution(VideoSize), the ceiling every stream
+     * load, Auto and quality pick goes through. On a metered network a starting ceiling (none, the tallest track no taller than Kick's
      * 720, or the track the Default video quality reducer picks for its height, see [isStartingCeiling]) is capped; any
      * other size is a pick and passes through. So does a pick of the starting ceiling's own height, which is told
      * apart by Kick not having read the tracks for it ([onVideoTracksRead]).
      */
     public static Object maxResolution(Object player, Object size) {
         // Asked first, and forgotten whatever follows: reading the tracks below must not count for the next call.
-        boolean fromTracks = player != null && tracksJustRead(player);
-        int cap = Settings.isRegistered(QUALITY_METERED) ? Settings.getInt(QUALITY_METERED) : 0;
-        if (cap <= 0 || player == null) return size;
+        boolean fromTracks = player != null && tracksRead(player);
+        forgetTracksRead();
+        if (player == null) return size;
         try {
-            if (!Network.isMetered(playerContext(player))) return size;
+            int cap = meteredCap(player);
+            if (cap <= 0) return size;
             int width = size == null ? 0 : sizeWidth(size);
             int height = size == null ? 0 : sizeHeight(size);
             if (height > 0 && !isStartingCeiling(player, height)) return size;
@@ -195,9 +201,14 @@ public final class KickPlayer {
             Logger.d("quality on mobile data: " + e);
             return size;
         } finally {
-            TracksRead read = TRACKS_READ.get();
-            if (read != null) read.at = 0;
+            forgetTracksRead();
         }
+    }
+
+    /** The height Quality on mobile data starts [player] at: 0 on an unmetered network and at Same as on Wi-Fi. */
+    static int meteredCap(Object player) {
+        int cap = Settings.isRegistered(QUALITY_METERED) ? Settings.getInt(QUALITY_METERED) : 0;
+        return cap > 0 && Network.isMetered(playerContext(player)) ? cap : 0;
     }
 
     /**
@@ -316,17 +327,17 @@ public final class KickPlayer {
     }
 
     /** ((VideoSize) size).getWidth(). */
-    private static int sizeWidth(Object size) {
+    static int sizeWidth(Object size) {
         return 0;
     }
 
     /** ((VideoSize) size).getHeight(). */
-    private static int sizeHeight(Object size) {
+    static int sizeHeight(Object size) {
         return 0;
     }
 
     /** new VideoSize(width, height). */
-    private static Object videoSize(int width, int height) {
+    static Object videoSize(int width, int height) {
         return null;
     }
 

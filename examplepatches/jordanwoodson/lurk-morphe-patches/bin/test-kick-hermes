@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Kick's structural checks, no device needed: the Hermes edits of a patched APK decoded independently (hermes-dec),
-# executed where they matter (Interface patches, Stay on channel, Guest chat, Default video quality, Fix chat
-# replay), the literal-buffer edits, the JVM Hermes helper probe on the stock bundle, the emitted smali hooks, the
-# player and privacy helpers, Chat filters and timestamps against Twitch's, and the sources.
+# executed where they matter (Interface patches, Stay on channel, Force landscape, quality menu, Guest chat, Default
+# video quality, Fix chat replay), the literal-buffer edits, the JVM Hermes helper probe on the stock bundle, the
+# emitted smali hooks, the player and privacy helpers, Chat filters and timestamps against Twitch's, and the sources.
 # Usage: bin/test-kick-hermes <patched.apk> [stock index.android.bundle]
 # The stock bundle defaults to $MORPHE_WORK/kick/<version>/hermes/index.android.bundle (bin/decompile kick).
 # HERMES_PYTHON names a Python with hermes-dec; by default the mise-installed one (bin/bootstrap) is used.
@@ -21,7 +21,7 @@ out="$WORK/tests/kick-hermes"
 mkdir -p "$out" "$WORK/tmp"
 export MORPHE_WORK="$WORK" TMPDIR="$WORK/tmp" PYTHONDONTWRITEBYTECODE=1
 
-failed=0 ran=0
+failed=0 ran=0 skipped=0
 run() {
     note "Kick check: ${*##*/}"
     ran=$((ran + 1))
@@ -30,6 +30,10 @@ run() {
         failed=$((failed + 1))
     fi
 }
+skip() {
+    note "skipped $*"
+    skipped=$((skipped + 1))
+}
 # Settings whose Hermes edits this APK carries; a check for a patch that wasn't selected is skipped.
 keys=" $(unzip -p "$apk" assets/lurk-hermes.json | python3 -I -c \
     'import json, sys; print(" ".join(sorted({edit["key"] for edit in json.load(sys.stdin)["edits"]})))') "
@@ -37,30 +41,40 @@ keys=" $(unzip -p "$apk" assets/lurk-hermes.json | python3 -I -c \
 run python3 -I "$ROOT/tests/kick/verify_sources.py"
 run "$hermes_python" -I "$ROOT/tests/kick/test_hermes.py" "$stock" "$apk"
 run "$hermes_python" -I "$ROOT/tests/kick/verify_literals.py" "$stock" "$apk"
-if [[ "$keys" =~ \ (fix_back_button|hide_clips|hide_subscription_upsells|hide_kicks|hide_home_[a-z]+|block_update_prompts|amoled_black|hide_mature_warning|hide_leaderboard|lurk_menu_entry)\  ]]; then
+if [[ "$keys" =~ \ (fix_back_button|hide_[a-z_]+|block_update_prompts|amoled_black|disable_autoplay|bypass_vod_ad_sessions|no_feed_refresh|lurk_menu_entry)\  ]]; then
     run "$hermes_python" -I "$ROOT/tests/kick/verify_interface.py" "$stock" "$apk"
 else
-    note "skipped verify_interface.py: the APK has none of the Interface patches it executes"
+    skip "verify_interface.py: the APK has none of the Interface patches it executes"
 fi
 if [[ "$keys" == *" stay_on_host "* ]]; then
     run "$hermes_python" -I "$ROOT/tests/kick/verify_hosting.py" "$stock" "$apk"
 else
-    note "skipped verify_hosting.py: the APK has no Stop host redirects"
+    skip "verify_hosting.py: the APK has no Stop host redirects"
+fi
+if [[ "$keys" == *" force_landscape "* ]]; then
+    run "$hermes_python" -I "$ROOT/tests/kick/verify_orientation.py" "$stock" "$apk"
+else
+    note "skipped verify_orientation.py: the APK has no Force landscape"
+fi
+if [[ "$keys" == *" pin_quality "* ]]; then
+    run "$hermes_python" -I "$ROOT/tests/kick/verify_quality_menu.py" "$stock" "$apk"
+else
+    note "skipped verify_quality_menu.py: the APK has no Keep the chosen quality"
 fi
 if [[ "$keys" == *" chat_anonymous "* ]]; then
     run "$hermes_python" -I "$ROOT/tests/kick/verify_chat_config.py" "$stock" "$apk"
 else
-    note "skipped verify_chat_config.py: the APK has no Guest chat"
+    skip "verify_chat_config.py: the APK has no Guest chat"
 fi
 if [[ "$keys" == *" default_video_quality "* ]]; then
     run "$hermes_python" -I "$ROOT/tests/kick/verify_quality.py" "$stock" "$apk" --height "${KICK_QUALITY:-1080}"
 else
-    note "skipped verify_quality.py: the APK has no Default video quality (patch with -e \"Default video quality\")"
+    skip "verify_quality.py: the APK has no Default video quality (patch with -e \"Default video quality\")"
 fi
 if [[ "$keys" == *" fix_chat_replay "* ]]; then
     run "$hermes_python" -I "$ROOT/tests/kick/verify_chat_replay.py" "$stock" "$apk"
 else
-    note "skipped verify_chat_replay.py: the APK has no Fix chat replay"
+    skip "verify_chat_replay.py: the APK has no Fix chat replay"
 fi
 run python3 -I "$ROOT/tests/kick/kotlin_probe.py" "$out/hermes-probe" "$ROOT/tests/kick/HermesProbe.kt" \
     io.github.jordanwoodson.patches.kick.shared.HermesProbeKt "$stock" "$out/probe.bundle" "$out/probe-manifest.json"
@@ -76,12 +90,12 @@ java -jar "$APKTOOL_JAR" d -f -r -p "$WORK/apktool-framework" -o "$out/apktool" 
 if grep -qs 'KickPlayer;->onPlayWhenReady' "$out"/apktool/smali*/com/kick/mobile/playerv3/player/VideoPlayer\$*.smali; then
     run python3 -I "$ROOT/tests/kick/verify_sleep_timer.py" "$out/apktool"
 else
-    note "skipped verify_sleep_timer.py: the APK has no Sleep timer"
+    skip "verify_sleep_timer.py: the APK has no Sleep timer"
 fi
 if grep -rqs 'KickSystemBars;->navigationBar' "$out"/apktool/smali*/com/facebook/react/views; then
     run python3 -I "$ROOT/tests/kick/verify_system_bars.py" "$out/apktool"
 else
-    note "skipped verify_system_bars.py: the APK has no System navigation bar"
+    skip "verify_system_bars.py: the APK has no System navigation bar"
 fi
 # bin/decompile keeps the stock decode next to the stock bundle: kick/<version>/{hermes,apktool}.
 stock_decoded="$(dirname "$(dirname "$stock")")/apktool"
@@ -89,8 +103,30 @@ if [[ -d "$stock_decoded" ]] &&
     grep -qs 'disable_analytics' "$out"/apktool/smali*/com/useinsider/insider/SessionPayloadJobService.smali; then
     run python3 -I "$ROOT/tests/kick/verify_analytics_jobs.py" "$stock_decoded" "$out/apktool"
 else
-    note "skipped verify_analytics_jobs.py: needs Disable analytics and a stock decode (bin/decompile kick $version)"
+    skip "verify_analytics_jobs.py: needs Disable analytics and a stock decode (bin/decompile kick $version)"
+fi
+# The manifest and resources, which the decode above leaves out.
+java -jar "$APKTOOL_JAR" d -f -s -p "$WORK/apktool-framework" -o "$out/resources" "$apk" >/dev/null
+# Every setting the APK has, from its Lurk settings registry.
+settings=" $(python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1])
+from verify_extension_calls import registry_keys
+print(" ".join(sorted(registry_keys(sys.argv[2]))))' "$ROOT/tests" "$apk") "
+expect=(--embedded)
+[[ "$settings" != *" disable_analytics "* ]] || expect+=(--analytics)
+[[ "$settings" != *" app_icon "* ]] || expect+=(--icon)
+package=$(sed -n 's/.*<manifest [^>]*package="\([^"]*\)".*/\1/p' "$out/resources/AndroidManifest.xml")
+[[ "$package" == com.kick.mobile ]] || expect+=(--package "$package")
+if grep -q 'com.google.android.gms.permission.AD_ID' "$out/resources/AndroidManifest.xml"; then
+    skip "verify_resources.py's permissions: the APK has no Remove tracking permissions"
+else
+    expect+=(--privacy)
+fi
+run python3 -I "$ROOT/tests/kick/verify_resources.py" "$out/resources" "${expect[@]}"
+if [[ "$settings" == *" app_icon "* && -d "$stock_decoded" ]]; then
+    run python3 -I "$ROOT/tests/verify_launcher_entries.py" "$out/resources" "$stock_decoded"
+else
+    skip "verify_launcher_entries.py: needs Lurk icon and a stock decode (bin/decompile kick $version)"
 fi
 
-(( failed == 0 )) || die "$failed of $ran Kick checks failed"
-note "All $ran Kick checks passed"
+(( failed == 0 )) || die "$failed of $ran Kick checks failed ($skipped skipped)"
+note "All $ran Kick checks passed, $skipped skipped"

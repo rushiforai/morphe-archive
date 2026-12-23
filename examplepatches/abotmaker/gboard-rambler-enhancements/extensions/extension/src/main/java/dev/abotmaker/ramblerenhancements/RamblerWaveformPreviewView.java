@@ -11,7 +11,6 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.os.Build;
 import android.os.SystemClock;
-import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 
@@ -310,7 +309,7 @@ final class RamblerWaveformPreviewView extends View {
 
     private static void logWarningSafely(String message, Throwable throwable) {
         try {
-            Log.w(TAG, message, throwable);
+            RamblerLog.w(TAG, message, throwable);
         } catch (Throwable ignored) {
             // Fail closed.
         }

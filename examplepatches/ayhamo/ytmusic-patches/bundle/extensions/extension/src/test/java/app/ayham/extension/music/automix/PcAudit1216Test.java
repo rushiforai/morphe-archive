@@ -46,7 +46,7 @@ public class PcAudit1216Test {
     public void theMixInsRoomBeforeTheFirstCueIsAtBsRate() {
         String json = "{\"v\":1,\"preset\":\"custom\",\"bars\":8,\"lanes\":{\"volume\":\"overlap\",\"eq\":\"none\",\"effect\":\"none\"},"
                 + "\"window\":{\"out\":{\"sec\":102.6},\"in\":{\"sec\":148.9}},\"cues\":{\"in\":[[10.15,6.15]]}}";
-        Planner.Plan p = Planner.plan(new Planner.Settings(), "a", "b", song("a", 140, 204), song("b", 130, 159), 204, 20, 24.5, null, ov(json), 1, 1, false);
+        Planner.Plan p = Planner.plan(PlannerTest.original(), "a", "b", song("a", 140, 204), song("b", 130, 159), 204, 20, 24.5, null, ov(json), 1, 1, false);
         assertTrue(p.toString(), p.mixInTrackTime <= 159 - 0.3 - 10.15 * p.rate + 1e-6);
     }
 
@@ -66,9 +66,9 @@ public class PcAudit1216Test {
     public void aDrawingsBeatWithoutBeatMatch() {
         String json = "{\"v\":1,\"preset\":\"custom\",\"bars\":8,\"beatMatch\":\"off\",\"gridBpm\":120,"
                 + "\"lanes\":{\"volume\":\"overlap\",\"eq\":\"none\",\"effect\":\"none\"}}";
-        Planner.Plan p = Planner.plan(new Planner.Settings(), "a", "b", song("a", 140, 240), song("b", 140, 240), 240, 60, 60 + PlannerTest.EARLIEST_LEAD, null, ov(json), 1, 1, false);
+        Planner.Plan p = Planner.plan(PlannerTest.original(), "a", "b", song("a", 140, 240), song("b", 140, 240), 240, 60, 60 + PlannerTest.EARLIEST_LEAD, null, ov(json), 1, 1, false);
         assertEquals(p.toString(), 0.5, p.drawBeatSec, 1e-9);
-        Planner.Plan q = Planner.plan(new Planner.Settings(), "a", "b", song("a", 140, 240), song("b", 140, 240), 240, 60, 60 + PlannerTest.EARLIEST_LEAD, null, ov(json), 1.25, 1, false);
+        Planner.Plan q = Planner.plan(PlannerTest.original(), "a", "b", song("a", 140, 240), song("b", 140, 240), 240, 60, 60 + PlannerTest.EARLIEST_LEAD, null, ov(json), 1.25, 1, false);
         assertEquals(q.toString(), 0.4, q.drawBeatSec, 1e-9);
     }
 

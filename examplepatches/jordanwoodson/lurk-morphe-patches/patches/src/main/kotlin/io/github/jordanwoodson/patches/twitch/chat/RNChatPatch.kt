@@ -41,13 +41,15 @@ private val rnChatResources = rawResourcePatch {
             "metrics" to listOf("ChatTextMetricsContext", "ChatFontScaleContext"),
             "badges" to listOf("badgeKey", "buildBadgeRegistry"),
             "stage" to listOf("useClassicStagePresentation"),
-            "column" to listOf("useColumnTrackWidth", "COLUMN_TRANSITION_MS"),
+            "split" to listOf("resolveColumnSplit", "PHONE_WIDTHS"),
             "overlayHost" to listOf("OneChatOverlayHost"),
             "theatreStore" to listOf("useTheatreChatStore"),
             "classicColumn" to listOf("ClassicChatColumn"),
+            "columnHeader" to listOf("ChatColumnHeader"),
             "chatArea" to listOf("ChatArea"),
             "chatData" to listOf("useChatData"),
             "completion" to listOf("createEmoteProvider", "getEmoteMatches"),
+            "info" to listOf("ChannelMetadata"),
         )
         get("assets/lurk-twitch-chat-contract.json").writeText(signatures.entries.joinToString(",", "{", "}") {
             "\"${it.key}\":${twitchHermes.metroModule(it.value, direct = it.key != "native")}" })

@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.37.0",
+  "version": "1.37.1",
   "patches": [
     {
       "name": "Bypass PairIP checks",
-      "description": "Disables PairIP's native VM, signature check and Play licence verdicts so a re-signed build does not open the Play Store listing or crash, and restores the VM-relocated string literals captured from the genuine build. Experimental: three VM-virtualized receiver/background methods fall back to default return values.",
+      "description": "Disables PairIP's native VM, signature check and Play licence verdicts so a re-signed build does not open the Play Store listing or crash, restores the VM-relocated string literals captured from the genuine build, and restores the Capacitor local-notification receivers gutted by the VM bypass.",
       "default": false,
       "category": null,
       "compatiblePackages": [

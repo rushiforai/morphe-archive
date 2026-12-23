@@ -164,12 +164,13 @@ public class LiquidGlassSettingsTest {
         assertEquals("Side margin right before Tab bar height", Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, keys.get(height - 1));
         int reels = keys.indexOf(Settings.GLASS_TAB_BAR_REELS_BEHIND.key);
         assertEquals(Arrays.asList(Settings.GLASS_HOME_BUTTONS.key, Settings.GLASS_SCREEN_EDGES.key, Settings.GLASS_REEL_EDGES.key,
-                Settings.GLASS_STORY_EDGES.key, Settings.GLASS_SHEETS.key, Settings.GLASS_ACTIVITY_EDGES.key,
-                Settings.GLASS_MENUS.key), keys.subList(reels + 1, reels + 8));
+                Settings.GLASS_STORY_EDGES.key, Settings.GLASS_SHEETS.key, Settings.GLASS_SHEETS_CLEAR.key,
+                Settings.GLASS_ACTIVITY_EDGES.key, Settings.GLASS_MENUS.key), keys.subList(reels + 1, reels + 9));
 
         for (BooleanSetting setting : Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH,
                 Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_REEL_EDGES,
-                Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS)) {
+                Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_SHEETS_CLEAR, Settings.GLASS_ACTIVITY_EDGES,
+                Settings.GLASS_MENUS)) {
             SwitchPreference toggle = (SwitchPreference) row(setting.key);
             assertNotNull(setting.key, toggle);
             assertFalse(setting.key, toggle.isChecked());

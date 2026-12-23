@@ -331,11 +331,14 @@ function turnInPair(gen, dev, cur, orient, then, ms = MOVE_MS) {
   const slot = dev.parentElement, [w0, h0] = DEV_SIZE[cur], [w1, h1] = DEV_SIZE[orient];
   dev.querySelectorAll(".finger").forEach(f => f.classList.remove("show"));
   gen.querySelectorAll(":scope > .dl7 > .sf7").forEach(c => { if (!c._gliding) c._pos = inPair(gen, c); });
-  gen._was = pairSnap(gen); gen._turn = true; setPairMs(ms);
+  gen._was = pairSnap(gen); gen._turn = true;
   dev.getAnimations().filter(a => a.id === "turn").forEach(a => a.cancel());
   slot.style.width = w1 + "px"; slot.style.height = h1 + "px";
   Object.assign(dev.style, { position: "absolute", left: "50%", top: "50%", translate: "-50% -50%", scale: "", transform: "" });
-  fitDev(orient);
+  // Each glide captures the duration when laid out. Leaving the preview cancels later(),
+  // so the next comparison must already have its usual clock before this turn finishes.
+  setPairMs(ms);
+  try { fitDev(orient); } finally { setPairMs(MOVE_MS); }
   // turned a quarter, the old phone's width becomes the new height and its height the new width
   const R = orient === "land" ? -90 : 90, a = h1 / w0, b = w1 / h0;
   dev.animate([{ transform: "none" }, { transform: `rotate(${R}deg) scale(${a.toFixed(4)}, ${b.toFixed(4)})` }], { id: "turn", duration: ms, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
@@ -343,7 +346,7 @@ function turnInPair(gen, dev, cur, orient, then, ms = MOVE_MS) {
     dev.style.transition = "none";
     dev.getAnimations().filter(x => x.id === "turn").forEach(x => x.cancel());
     Object.assign(dev.style, { position: "", left: "", top: "", translate: "" }); slot.style.width = slot.style.height = "";
-    setOrient(dev, orient); void dev.offsetWidth; dev.style.transition = ""; setPairMs(MOVE_MS);
+    setOrient(dev, orient); void dev.offsetWidth; dev.style.transition = "";
     if (then) then();
   }, ms);
 }

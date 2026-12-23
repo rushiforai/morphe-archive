@@ -18,7 +18,7 @@ import app.morphe.patcher.patch.resourceXml
 //   CardModule).
 
 private const val CAR_INFO_CLASS = "Lapp/mapsvoice/extension/livecard/carinfo/CarInfo;"
-private const val SERVICES_PACKAGE = "com.overlay.byd.destroyer.services"
+private const val SERVICES_PACKAGE = "com.gil.byd.destroyer.services"
 private const val MODULE = "/livecards/livecards.bin"
 private const val MODULE_ASSET = "assets/mapsvoice/livecards.bin"
 

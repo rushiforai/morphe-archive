@@ -155,7 +155,6 @@ Your choices are saved. Tap Resume, then restart Pinterest.	Ваши настр�
 No HushPinterest release is out yet.	Выпусков HushPinterest пока нет.
 Accounts	Аккаунты
 Every switch here applies to all the accounts in this Pinterest app, not only the one you have open.	Каждый переключатель здесь распространяется на все аккаунты в этом приложении Pinterest, а не только на открытый сейчас.
-AI-labeled pins	Пины с пометкой ИИ
 AI-labeled pins in lists	Пины с пометкой ИИ в списках
 Android sends pinterest.com and pin.it links to a patched Pinterest only after you select those addresses for it. Selecting them sends their links here. Your other link settings stay as they are.	Android отправляет ссылки pinterest.com и pin.it в пропатченный Pinterest, только если выбрать для него эти адреса. После выбора их ссылки будут открываться здесь. Остальные настройки ссылок не меняются.
 Feed	Лента
@@ -183,8 +182,6 @@ Muted	Скрыто
 Blocked account	Заблокированный аккаунт
 # context: a short name for the two Blur ... instead switches under Muted words and Hide pins from people you've blocked, listed in the settings report among what this build covers.
 blurred muted and blocked pins	размытые скрытые и заблокированные пины
-Promoted and AI-labeled pins	Промо-пины и пины с пометкой ИИ
-Promoted pins	Промо-пины
 Removes promoted pins from your home feed, search, related pins and boards, and hides panels that only hold ads.	Убирает промо-пины из главной ленты, поиска, похожих пинов и досок, а также скрывает панели, где есть только реклама.
 ad-only views	блоки только с рекламой
 Google ad SDK start	запуск рекламного SDK Google
@@ -241,6 +238,8 @@ Hide navigation buttons	Скрыть кнопки навигации
 Hide Create button	Скрыть кнопку «Создать»
 Hide Notifications button	Скрыть кнопку «Уведомления»
 Hide Search button	Скрыть кнопку «Поиск»
+# context: an Interface switch from the Hide navigation buttons patch. It adds a tab named Messages at the end of Pinterest's bottom bar
+Messages tab	Вкладка «Сообщения»
 Hide header buttons	Скрыть кнопки в заголовке
 # context: an Interface switch right under Hide header buttons. It takes the Creator Hub button and the board suggestions card off your own profile. Use the Creator Hub name Pinterest shows in your language.
 Hide Creator Hub and board suggestions	Скрыть Центр для авторов и рекомендации досок
@@ -298,6 +297,7 @@ No tap sound when saving	Без звука нажатия при сохране�
 Turns off the soft tap you hear when you tap Save on a pin or pick a board to save it to. A sound you picked above still plays. The change shows on the next pins and boards that load.	Убирает тихий щелчок, который слышен, когда вы нажимаете «Сохранить» на пине или выбираете доску для него. Звук, выбранный выше, играет как прежде. Изменение действует на пины и доски, которые загрузятся после этого.
 Custom splash logo	Свой логотип заставки
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Показывает логотип, выбранный при патчинге, на экране запуска Pinterest вместо логотипа Pinterest. Android 13 и новее. Появится со следующего запуска.
+Shows the logo you picked when patching on the screen you see while Pinterest starts. It's part of this build, so it can show with this off too. To get Pinterest's logo back, patch again without picking one.	Показывает логотип, который вы выбрали при патчинге, на экране запуска Pinterest. Он встроен в эту сборку, поэтому может появляться и при выключенной настройке. Чтобы вернуть логотип Pinterest, пропатчите заново, не выбирая логотип.
 Disable update nag	Отключить напоминания об обновлении
 Download pin	Скачать пин
 Share pin	Поделиться пином
@@ -410,6 +410,8 @@ Hides your recent searches. It doesn't delete your account's search history. The
 Hides Create in the bottom bar and at the top of Home. The change shows the next time they update.	Скрывает «Создать» на нижней панели и вверху главной страницы. Изменение появится при их следующем обновлении.
 Hides Notifications in the bottom bar, and Notifications or Inbox at the top of Home. The change shows the next time they update.	Скрывает «Уведомления» на нижней панели, а также «Уведомления» или «Входящие» вверху главной страницы. Изменение появится при их следующем обновлении.
 Hides Search in the bottom bar. The change shows the next time the bar updates.	Скрывает «Поиск» на нижней панели. Изменение появится при следующем обновлении панели.
+# context: the summary of the Messages tab switch. Messages is the tab's name, use the word Pinterest uses for it in your language
+Adds Messages to the end of the bottom bar. It opens Pinterest's own list of conversations, with a red dot on it when you have unread messages. The change shows the next time the bar updates.	Добавляет «Сообщения» в конец нижней панели. Вкладка открывает список чатов самого Pinterest, а красная точка на ней показывает, что есть непрочитанные сообщения. Изменение появится при следующем обновлении панели.
 Hides the small icon buttons at the end of the top bar. Back, text buttons and account controls stay. The change shows the next time the bar updates.	Скрывает маленькие кнопки-значки в конце верхней панели. Кнопка «Назад», текстовые кнопки и управление аккаунтом остаются. Изменение появится при следующем обновлении панели.
 # context: the summary under Hide Creator Hub and board suggestions. The quoted title is the card's own title, so use the one Pinterest shows in your language.
 Takes the Creator Hub button and the "Keep track of what inspires you" board suggestions off your profile. Creator Hub is still in Pinterest's settings. The change shows the next time your profile loads.	Убирает из профиля кнопку Центра для авторов и рекомендации досок «Следите за тем, что вас вдохновляет». Центр для авторов остаётся в настройках Pinterest. Изменение появится при следующей загрузке профиля.
@@ -524,6 +526,10 @@ Next pin	Следующий пин
 Long-press copy	Копирование долгим нажатием
 Adds Copy to a grid pin's long-press menu. It puts the full-size picture on the clipboard, ready to paste into other apps. Videos don't get it.	Добавляет «Копировать» в меню долгого нажатия на пин в сетке. Картинка в полном размере попадает в буфер обмена, и её можно вставить в другие приложения. У видео этой кнопки нет.
 Copy in the long-press menu	«Копировать» в меню долгого нажатия
+# context: Long-press delete, the last button in the menu a held grid pin opens, only on the signed-in person's own pins, and its switch on the Pin actions page. The button uses Pinterest's own words, so keep them in the second line: Delete (Удалить) on a pin they made and Unsave Pin (Отменить сохранение пина) on one they saved. Pinterest's own question comes before anything is removed. The third line names this part of the patch in a coverage summary.
+Long-press delete	Удаление долгим нажатием
+Adds Delete to the long-press menu on pins you made, and Unsave Pin on pins you saved. Pinterest asks before it removes one. Other people's pins don't get it.	Добавляет «Удалить» в меню долгого нажатия на пины, которые вы создали, и «Отменить сохранение пина» на сохранённые. Pinterest спросит, прежде чем убрать пин. У чужих пинов этой кнопки нет.
+Delete in the long-press menu	«Удалить» в меню долгого нажатия
 # context: Keep the long-press menu open, a switch on the Pin actions page. With it on, lifting the finger off the round menu a held grid pin opens, without landing on a button, leaves the menu open so a button can be tapped. Back is the phone's Back button or gesture.
 Keep the long-press menu open	Не закрывать меню долгого нажатия
 Lifting your finger off a grid pin's long-press menu without choosing leaves it open, so you can tap a button. Tap outside it or press Back to close it.	Если отпустить палец с меню долгого нажатия на пин в сетке, ничего не выбрав, меню останется открытым и можно будет нажать кнопку. Чтобы закрыть его, нажмите за его пределами или «Назад».
@@ -533,6 +539,7 @@ Couldn't open the image. Check your connection and try again.	Не удалос�
 promoted pins in feed pages	промо-пины на страницах ленты
 promoted pins in paged results	промо-пины в постраничных результатах
 promoted pins in bookmarked lists	промо-пины в списках закладок
+promoted pins in visual search	промо-пины в визуальном поиске
 text ads	текстовая реклама
 ad buttons on pin closeups	рекламные кнопки на пинах крупным планом
 floating ad bars on pin closeups	плавающие рекламные панели на пинах крупным планом
@@ -1145,10 +1152,14 @@ Lets the page show through behind the gesture bar or navigation buttons at the b
 # context: Transparent status bar is a switch under Interface, part of AMOLED black, right under Transparent gesture bar. The status bar is Android's own strip at the very top of the screen with the clock and the battery and signal icons. Use the word Android uses for it in this language.
 Transparent status bar	Прозрачная строка состояния
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. An open pin scrolls up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Страница видна за строкой состояния вверху экрана, где находятся часы. Открытый пин прокручивается под ней. Часы и значки остаются читаемыми на светлых и тёмных страницах. Изменение применится при следующем запуске Pinterest.
+# context: the same Transparent status bar summary for a build where Home and Search scroll under the status bar too. Home and Search are the names of Pinterest's own tabs.
+Lets the page show through behind the status bar at the top of the screen, where the clock sits. Open pins, Home and Search scroll up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Страница видна за строкой состояния вверху экрана, где находятся часы. Открытые пины, главная лента и поиск прокручиваются под ней. Часы и значки остаются читаемыми на светлых и тёмных страницах. Изменение применится при следующем запуске Pinterest.
 # context: the same Transparent status bar summary for a build where an open pin doesn't scroll under the status bar.
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Страница видна за строкой состояния вверху экрана, где находятся часы. Часы и значки остаются читаемыми на светлых и тёмных страницах. Изменение применится при следующем запуске Pinterest.
 # context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: an open pin's page scrolls up under Android's status bar.
 Pins scroll under the status bar	Пины прокручиваются под строкой состояния
+# context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: the pins on Pinterest's Home and Search tabs scroll up under Android's status bar.
+Home and Search scroll under the status bar	Главная лента и поиск прокручиваются под строкой состояния
 # context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
 Black gesture strip	Чёрная полоса под панелью жестов
 In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	В тёмном режиме окрашивает полосу за панелью жестов или кнопками навигации в чистый чёрный цвет, когда исчезнет логотип запуска Pinterest. Одна только «Чёрная нижняя панель» оставляет эту полосу в цвете Pinterest. Светлый режим не меняется.

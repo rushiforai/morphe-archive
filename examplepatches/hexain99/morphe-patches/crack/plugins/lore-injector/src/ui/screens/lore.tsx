@@ -3,7 +3,8 @@
 import { embeddingState, entryEditText, removeEntry, saveEditedEntry } from '../../lore/library.ts';
 import { buildEmbeddingOpts } from '../../providers/embed.ts';
 import { apiMissingReason } from '../../providers/generate.ts';
-import { chatKeyOf, type LoreEntry } from '../../types.ts';
+import { chatKeyOf } from '../../types.ts';
+import type { LoreEntry } from '../../types.ts';
 import { errorMessage } from '../../../../lib/util.ts';
 import { crack } from '../../../../lib/crack.ts';
 import { ButtonRow, LinkRow, Note, Section, TextRow } from '../../../../lib/kit.tsx';
@@ -111,8 +112,9 @@ function entryScreen(entryId: number): Screen {
                   `[${entry.name}] 삭제? 이 로어의 검색 준비와 되돌리기 기록도 함께 삭제됩니다.`,
                   '삭제',
                 ))
-              )
+              ) {
                 return;
+              }
               removeEntry(store, entry);
               ui.back();
             }}
@@ -124,7 +126,7 @@ function entryScreen(entryId: number): Screen {
   return { title: '로어 수정', body: Entry };
 }
 
-function PackEntries(props: { ui: Ui; packName: string; entries: LoreEntry[] }) {
+function PackEntries(props: { ui: Ui; packName: string; entries: Array<LoreEntry> }) {
   const { ui, packName, entries } = props;
   const { app } = ui;
   const { Divider, Pressable, Switch, Typo, View } = crack();
@@ -189,9 +191,11 @@ function Lore(props: { ui: Ui }) {
   const { ui } = props;
   const { app } = ui;
   const active = app.state.activePacks(chatKeyOf(ui.chat.chatId));
-  const byPack = new Map<string, LoreEntry[]>();
+  const byPack = new Map<string, Array<LoreEntry>>();
   app.store.db.entries.all().forEach((entry) => {
-    if (!active.includes(entry.packName)) return;
+    if (!active.includes(entry.packName)) {
+      return;
+    }
     byPack.set(entry.packName, (byPack.get(entry.packName) || []).concat(entry));
   });
   const empty = !active.length

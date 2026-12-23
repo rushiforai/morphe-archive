@@ -115,7 +115,7 @@ val pinLockPatch = bytecodePatch(
             "fingerprint lock.",
     default = true
 ) {
-    category("7. Privacy")
+    category("8. Privacy")
 
     dependsOn(sharedExtensionPatch, privateSettingsPatch, pinLockSettingsPatch)
 

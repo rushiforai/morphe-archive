@@ -1,15 +1,9 @@
 // The injection pipeline: given the message the user is sending, find the lore that matters now
-// and return the message with a lore block added. Follows the userscript's inject (injecter-5.js)
+// and offer a lore block to go with it. Follows the userscript's inject (injecter-5.js)
 // step for step; each early return logs why nothing was injected.
 import type { Ai } from '../../../ai/src/api.ts';
-import {
-  buildInjectedMessage,
-  buildTemporalRecallBlock,
-  eventIdOf,
-  planInjectionBudget,
-  type InjectionPlan,
-  type TemporalRecallBlock,
-} from '../core/format.ts';
+import { buildTemporalRecallBlock, eventIdOf, planInjectionBudget } from '../core/format.ts';
+import type { InjectionPlan, TemporalRecallBlock } from '../core/format.ts';
 import {
   buildHonorificMatrix,
   deriveAiMemoryTurns,
@@ -21,34 +15,25 @@ import {
   isTimelineEvent,
   resolveTemporalRecall,
 } from '../core/memory.ts';
-import {
-  hybridSearch,
-  prepareTriggerScan,
-  smartRerank,
-  triggerScan,
-  type ScanMemo,
-  type Scored,
-  type SearchConfig,
-} from '../core/search.ts';
-import { CORE_DEFAULTS, MAX_INPUT_CHARS, type Config } from '../defaults.ts';
-import { buildEmbeddingOpts, type EmbeddingOpts, type EmbedTexts } from '../providers/embed.ts';
-import { buildGenerationOpts, featureModel, type Generate } from '../providers/generate.ts';
+import { hybridSearch, prepareTriggerScan, smartRerank, triggerScan } from '../core/search.ts';
+import type { ScanMemo, Scored, SearchConfig } from '../core/search.ts';
+import { CORE_DEFAULTS, MAX_INPUT_CHARS } from '../defaults.ts';
+import type { Config } from '../defaults.ts';
+import { buildEmbeddingOpts } from '../providers/embed.ts';
+import type { EmbeddingOpts, EmbedTexts } from '../providers/embed.ts';
+import { buildGenerationOpts, featureModel } from '../providers/generate.ts';
+import type { Generate } from '../providers/generate.ts';
 import { parseJsonLoose } from '../providers/json.ts';
 import type { Store } from '../store/store.ts';
-import {
-  chatKeyOf,
-  type ChatMessage,
-  type ChatRef,
-  type InjLogItem,
-  type LoreEntry,
-  type RawChatMessage,
-  type TemporalDecision,
-} from '../types.ts';
+import { chatKeyOf } from '../types.ts';
+import type { ChatMessage, ChatRef, InjLogItem, LoreEntry, TemporalDecision } from '../types.ts';
+import type { RawChatMessage } from '../../../lib/crack-chat.ts';
 import * as prompts from '../upstream/prompts.ts';
 import { charLen, cloneJson, fill } from '../util.ts';
 import { errorMessage, isRecord } from '../../../lib/util.ts';
 import type { ChatState } from './chat-state.ts';
-import { stripLoreContext, type Cleanup } from './cleanup.ts';
+import { stripLoreContext } from './cleanup.ts';
+import type { Cleanup } from './cleanup.ts';
 import type { ChatHistory } from './history.ts';
 
 export interface InjectorDeps {
@@ -68,14 +53,29 @@ export interface InjectorDeps {
   now?: () => number;
 }
 
+/** The lore block a send would add to its message. */
+export interface LoreBlock {
+  /** The block with its wrapper, as it goes next to the message. */
+  text: string;
+  /** The names of the entries in it. */
+  names: Array<string>;
+  /** The block went out: records its mentions and cooldowns and logs it, once. */
+  record(): void;
+}
+
 /**
- * Resolves to the message to send: the input with lore added, or the input unchanged.
- * `prevMessageId` is the newest message the send follows, when Crack names it.
+ * The best block for a send within `room` code points, or null when nothing is added, which is
+ * logged once with the reason. Chooses again for another `room` without searching again.
  */
-export type Inject = (chat: ChatRef, userInput: string, prevMessageId?: string) => Promise<string>;
+export type LoreFit = (room: number) => LoreBlock | null;
 
 export interface Injector {
-  inject: Inject;
+  /**
+   * Counts the send as a turn and searches the lore for it. `prevMessageId` is the newest message
+   * the send follows, when Crack names it. Resolves to what the search offers the
+   * message, for whoever puts the message together to ask with the room it has.
+   */
+  propose: (chat: ChatRef, userInput: string, prevMessageId?: string) => Promise<LoreFit>;
   /**
    * Works out in the background what the chat's next send would otherwise work out while the user
    * waits, from the log `history` read ahead for it. Call it after a refresh; resolves when done.
@@ -114,14 +114,16 @@ interface JudgeDecision extends TemporalDecision {
   reason?: string;
 }
 
-const JUDGE_MODES = ['none', 'compact_timeline', 'specific_event', 'unresolved_hook'];
+const JUDGE_MODES = new Set(['none', 'compact_timeline', 'specific_event', 'unresolved_hook']);
 
 /** The decision in a judge's reply, which is a model's text: every field is checked here, and nowhere after. */
 function readJudgeReply(reply: string, validIds: Set<string>): JudgeDecision {
   const parsed = parseJsonLoose(reply);
-  if (!isRecord(parsed)) return { error: 'invalid_json', fallback: true };
+  if (!isRecord(parsed)) {
+    return { error: 'invalid_json', fallback: true };
+  }
   const text = (value: unknown) => (typeof value === 'string' ? value : '');
-  const mode = JUDGE_MODES.includes(text(parsed.mode))
+  const mode = JUDGE_MODES.has(text(parsed.mode))
     ? text(parsed.mode)
     : parsed.recall
       ? 'compact_timeline'
@@ -144,7 +146,7 @@ function readJudgeReply(reply: string, validIds: Set<string>): JudgeDecision {
 
 /** The past events an injection reminds the model of, and where the choice came from. */
 interface TemporalPlan extends TemporalRecallBlock {
-  entryIds: string[];
+  entryIds: Array<string>;
   source: 'none' | 'judge' | 'deterministic';
 }
 
@@ -171,19 +173,19 @@ interface Send {
   prevMessageId?: string;
   startedAt: number;
   timings: Timings;
-  activePacks: string[];
+  activePacks: Array<string>;
   /**
    * Copies of the chat's enabled entries, taken before the first await: `db.entries.update` changes
    * live rows, so an edit or another send finishing meanwhile would otherwise change this one's lore.
    */
-  entries: LoreEntry[];
+  entries: Array<LoreEntry>;
 }
 
 /** The rows a send may inject, best first, and what ranking learned on the way. */
 interface Ranked {
-  recentMsgs: ChatMessage[];
-  scored: Scored[];
-  activeNames: string[];
+  recentMsgs: Array<ChatMessage>;
+  scored: Array<Scored>;
+  activeNames: Array<string>;
   judgeDecision: JudgeDecision | null;
 }
 
@@ -206,12 +208,21 @@ interface Selection {
  */
 type Outcome =
   /** Nothing to add: injection off, no lore, all of it on cooldown, no candidates, or no room. `why` is the log entry. */
-  | { kind: 'unchanged'; staleCooldowns: number[]; why: Partial<InjLogItem> }
+  | { kind: 'unchanged'; staleCooldowns: Array<number>; why: Partial<InjLogItem> }
   /** The budget cancelled the chosen lore. */
-  | { kind: 'cancelled'; staleCooldowns: number[]; selection: Selection; why: Partial<InjLogItem> }
-  | { kind: 'injected'; staleCooldowns: number[]; selection: Selection; plan: InjectionPlan };
+  | {
+      kind: 'cancelled';
+      staleCooldowns: Array<number>;
+      selection: Selection;
+      why: Partial<InjLogItem>;
+    }
+  | { kind: 'injected'; staleCooldowns: Array<number>; selection: Selection; plan: InjectionPlan };
 
-function searchConfigFor(config: Config, turn: number, recentMsgs: ChatMessage[]): SearchConfig {
+function searchConfigFor(
+  config: Config,
+  turn: number,
+  recentMsgs: Array<ChatMessage>,
+): SearchConfig {
   return {
     turnCounter: turn,
     scanRange: config.scanRange || 6,
@@ -242,7 +253,9 @@ function searchConfigFor(config: Config, turn: number, recentMsgs: ChatMessage[]
 
 function summaryOf(entry: LoreEntry): string {
   const summary = entry.summary;
-  if (typeof summary === 'object') return summary.compact || summary.full || summary.micro || '';
+  if (typeof summary === 'object') {
+    return summary.compact || summary.full || summary.micro || '';
+  }
   return summary || entry.inject?.compact || entry.name;
 }
 
@@ -251,7 +264,7 @@ function summaryOf(entry: LoreEntry): string {
  * removes them. That lore is not what the chat said, and searching it would bring the same entries
  * back every turn.
  */
-const searchable = (messages: RawChatMessage[]): ChatMessage[] =>
+const searchable = (messages: Array<RawChatMessage>): Array<ChatMessage> =>
   messages.map((message) => ({ role: message.role, message: stripLoreContext(message.content) }));
 
 export function createInjector(deps: InjectorDeps): Injector {
@@ -262,7 +275,7 @@ export function createInjector(deps: InjectorDeps): Injector {
   /** How many sends are waiting for a rerank. The status shows while any is. */
   let reranking = 0;
   /** Query embeddings by model and text, the newest last. */
-  const queryVectors = new Map<string, number[]>();
+  const queryVectors = new Map<string, Array<number>>();
   /** Fuzzy trigger scores in windows of recent messages, which `prepare` fills before a send needs them. */
   const scanMemo: ScanMemo = new Map();
 
@@ -283,12 +296,14 @@ export function createInjector(deps: InjectorDeps): Injector {
   /** Asks a model whether the user is recalling past events, and which. Null when off or nothing to judge. */
   async function judgeTemporalRecall(
     userInput: string,
-    recentMsgs: ChatMessage[],
-    scored: Scored[],
+    recentMsgs: Array<ChatMessage>,
+    scored: Array<Scored>,
     config: Config,
     chatKey: string,
   ): Promise<JudgeDecision | null> {
-    if (!config.temporalRecallJudgeEnabled) return null;
+    if (!config.temporalRecallJudgeEnabled) {
+      return null;
+    }
     const candidates = scored
       .filter((row) => isTimelineEvent(row.entry))
       .slice(0, Math.max(1, config.temporalRecallJudgeCandidateLimit || 6))
@@ -307,10 +322,14 @@ export function createInjector(deps: InjectorDeps): Injector {
           recall: row.temporalRecall?.score || row.components?.timelineRecall || 0,
         };
       });
-    if (!candidates.length) return null;
+    if (!candidates.length) {
+      return null;
+    }
     const template =
       config.temporalRecallJudgePrompt || prompts.DEFAULT_TEMPORAL_RECALL_JUDGE_PROMPT;
-    if (!template) return null;
+    if (!template) {
+      return null;
+    }
     const recentText = recentMsgs
       .slice(-4)
       .map((m) => `${m.role}: ${m.message.slice(0, 180)}`)
@@ -351,7 +370,9 @@ export function createInjector(deps: InjectorDeps): Injector {
         }
       });
       const result = await Promise.race([call, timeout]);
-      if (!result.text) return { error: result.error || 'empty_response', fallback: true };
+      if (!result.text) {
+        return { error: result.error || 'empty_response', fallback: true };
+      }
       return readJudgeReply(result.text, new Set(candidates.map((candidate) => candidate.id)));
     } catch (error) {
       warn(`Temporal recall judge failed, using the search order: ${errorMessage(error)}`);
@@ -361,14 +382,18 @@ export function createInjector(deps: InjectorDeps): Injector {
     }
   }
 
-  function applyJudge(scored: Scored[], decision: JudgeDecision): Scored[] {
+  function applyJudge(scored: Array<Scored>, decision: JudgeDecision): Array<Scored> {
     const selected = new Set(decision.eventIds);
     scored.forEach((row) => {
-      if (!isTimelineEvent(row.entry)) return;
+      if (!isTimelineEvent(row.entry)) {
+        return;
+      }
       const recalled = !!(row.components?.timelineRecall || row.temporalRecall);
       row.temporalJudge = decision;
       if (!decision.recall) {
-        if (recalled) row.score *= 0.55;
+        if (recalled) {
+          row.score *= 0.55;
+        }
       } else if (selected.has(eventIdOf(row.entry))) {
         row.score *=
           decision.mode === 'specific_event'
@@ -385,14 +410,18 @@ export function createInjector(deps: InjectorDeps): Injector {
 
   /** Chooses the past events to remind the model of, and formats them within their own budget. */
   function planTemporalInjection(
-    scored: Scored[],
+    scored: Array<Scored>,
     decision: JudgeDecision | null,
     config: Config,
     currentTurn: number,
   ): TemporalPlan {
-    if (!config.temporalInjectionEnabled) return NO_TEMPORAL_PLAN;
+    if (!config.temporalInjectionEnabled) {
+      return NO_TEMPORAL_PLAN;
+    }
     const rows = scored.filter((row) => isTimelineEvent(row.entry));
-    if (!rows.length) return NO_TEMPORAL_PLAN;
+    if (!rows.length) {
+      return NO_TEMPORAL_PLAN;
+    }
     const judged =
       decision && !decision.error && !decision.fallback && decision.recall ? decision : null;
     const selected = new Set(judged?.eventIds);
@@ -408,7 +437,9 @@ export function createInjector(deps: InjectorDeps): Injector {
         : rows
             .filter((row) => hasSignal(row) && (row.temporalRecall || recallScore(row) >= 0.12))
             .slice(0, naturalMax);
-    if (!picked.length) return NO_TEMPORAL_PLAN;
+    if (!picked.length) {
+      return NO_TEMPORAL_PLAN;
+    }
     const mode = judged?.mode || 'compact_timeline';
     const depth = judged?.wantedDepth || 'compact';
     const budget = judged
@@ -433,7 +464,9 @@ export function createInjector(deps: InjectorDeps): Injector {
         minCompressedChars: config.temporalCompressionMinChars || 40,
       },
     );
-    if (!block.text) return NO_TEMPORAL_PLAN;
+    if (!block.text) {
+      return NO_TEMPORAL_PLAN;
+    }
     return {
       ...block,
       entryIds: block.entries.map(eventIdOf),
@@ -464,12 +497,13 @@ export function createInjector(deps: InjectorDeps): Injector {
     const chatKey = chatKeyOf(ref.chatId);
     const config = settings.config;
     const turn = state.incrementTurn(chatKey);
-    cleanup.schedule(ref, 'turn-start', 2500);
+    cleanup.schedule(ref, 2500);
     const activePacks = state.activePacks(chatKey);
     // Extraction is checked before the injection switch, so the lorebook keeps growing with injection off.
     const extractHere = !config.autoOnlyWithPacks || activePacks.length > 0;
-    if (config.autoExtEnabled && extractHere && turn > 0 && turn % config.autoExtTurns === 0)
+    if (config.autoExtEnabled && extractHere && turn > 0 && turn % config.autoExtTurns === 0) {
       setTimeout(() => deps.runAutoExtract(ref), 100);
+    }
 
     const send: Send = {
       ref,
@@ -483,13 +517,15 @@ export function createInjector(deps: InjectorDeps): Injector {
       activePacks: [],
       entries: [],
     };
-    if (!config.enabled)
+    if (!config.enabled) {
       return { send, skip: { note: '자동 삽입 꺼짐', reason: 'injection_disabled' } };
+    }
     send.activePacks = activePacks;
-    if (!send.activePacks.length)
+    if (!send.activePacks.length) {
       return { send, skip: { note: '활성 로어팩 없음', reason: 'no_active_packs' } };
+    }
     send.entries = cloneJson(enabledEntries(chatKey, activePacks));
-    if (!send.entries.length)
+    if (!send.entries.length) {
       return {
         send,
         skip: {
@@ -498,11 +534,12 @@ export function createInjector(deps: InjectorDeps): Injector {
           activePacks: send.activePacks.slice(0, 8),
         },
       };
+    }
     return { send };
   }
 
   /** The live rows of the entries a chat injects from. */
-  function enabledEntries(chatKey: string, activePacks: string[]): LoreEntry[] {
+  function enabledEntries(chatKey: string, activePacks: Array<string>): Array<LoreEntry> {
     const disabled = new Set(state.disabledEntries(chatKey));
     return db.entries.filter(
       (entry) => activePacks.includes(entry.packName) && !disabled.has(entry.id),
@@ -515,14 +552,14 @@ export function createInjector(deps: InjectorDeps): Injector {
    */
   async function rank(send: Send): Promise<Ranked> {
     const { config } = send;
-    const recentMsgs: ChatMessage[] = await timed(send, 'history', () =>
+    const recentMsgs: Array<ChatMessage> = await timed(send, 'history', () =>
       history.read(send.ref.chatId, send.prevMessageId),
     ).then(
       ({ messages, cached }) => {
         send.timings.historyCached = cached;
         return searchable(messages);
       },
-      (error) => {
+      (error: unknown) => {
         warn(`Cannot read the chat log, searching the message alone: ${errorMessage(error)}`);
         return [];
       },
@@ -531,13 +568,16 @@ export function createInjector(deps: InjectorDeps): Injector {
 
     if (config.pendingPromiseBoost) {
       scored.forEach((row) => {
-        if (row.entry.type === 'promise' && row.entry.detail?.status === 'pending')
+        if (row.entry.type === 'promise' && row.entry.detail?.status === 'pending') {
           row.score = Math.max(row.score, 0.3);
+        }
       });
     }
     // An entry superseded by a newer arc of the same story line.
     scored.forEach((row) => {
-      if (row.entry.rootId && !row.entry.isCurrentArc) row.score *= 0.3;
+      if (row.entry.rootId && !row.entry.isCurrentArc) {
+        row.score *= 0.3;
+      }
     });
     scored.sort((a, b) => b.score - a.score);
 
@@ -554,7 +594,7 @@ export function createInjector(deps: InjectorDeps): Injector {
   /** Hybrid search, the second recall pass and the judge; trigger words alone when any of them fails. */
   async function search(
     send: Send,
-    recentMsgs: ChatMessage[],
+    recentMsgs: Array<ChatMessage>,
   ): Promise<Omit<Ranked, 'recentMsgs'>> {
     const { config, chatKey, turn, userInput, entries } = send;
     const searchConfig = searchConfigFor(config, turn, recentMsgs);
@@ -579,12 +619,14 @@ export function createInjector(deps: InjectorDeps): Injector {
         warn,
       });
       let scored = addTemporalRecall(send, recentMsgs, result.scored, result.activeNames);
-      if (config.temporalRecallJudgeEnabled)
+      if (config.temporalRecallJudgeEnabled) {
         judgeDecision = await timed(send, 'judge', () =>
           judgeTemporalRecall(userInput, recentMsgs, scored, config, chatKey),
         );
-      if (judgeDecision && !judgeDecision.fallback && !judgeDecision.error)
+      }
+      if (judgeDecision && !judgeDecision.fallback && !judgeDecision.error) {
         scored = applyJudge(scored, judgeDecision);
+      }
       return { scored, activeNames: result.activeNames, judgeDecision };
     } catch (error) {
       warn(`Lore search failed, falling back to trigger words: ${errorMessage(error)}`);
@@ -602,18 +644,21 @@ export function createInjector(deps: InjectorDeps): Injector {
    */
   function addTemporalRecall(
     send: Send,
-    recentMsgs: ChatMessage[],
-    scored: Scored[],
-    activeNames: string[],
-  ): Scored[] {
-    if (!send.config.timelineRetrievalEnabled) return scored;
+    recentMsgs: Array<ChatMessage>,
+    scored: Array<Scored>,
+    activeNames: Array<string>,
+  ): Array<Scored> {
+    if (!send.config.timelineRetrievalEnabled) {
+      return scored;
+    }
     const resolved = resolveTemporalRecall(send.userInput, recentMsgs, send.entries, {
       currentTurn: send.turn,
       activeNames,
       limit: 4,
     });
-    if (!resolved.candidates.length || !(send.config.periodicRecallEnabled || resolved.hasCue))
+    if (!resolved.candidates.length || !(send.config.periodicRecallEnabled || resolved.hasCue)) {
       return scored;
+    }
     const byId = new Map(scored.map((row) => [row.entry.id, row]));
     resolved.candidates.forEach((candidate) => {
       const existing = byId.get(candidate.entry.id);
@@ -632,7 +677,9 @@ export function createInjector(deps: InjectorDeps): Injector {
       } else if ((existing.components?.timelineRecall || 0) > 0) {
         // The search already counted this recall.
         existing.temporalRecall = existing.temporalRecall || candidate;
-        if (!existing.matchedTrigger && triggers) existing.matchedTrigger = triggers;
+        if (!existing.matchedTrigger && triggers) {
+          existing.matchedTrigger = triggers;
+        }
       } else {
         existing.score += candidate.score * (resolved.hasCue ? 0.75 : 0.35);
         existing.temporalRecall = candidate;
@@ -645,10 +692,12 @@ export function createInjector(deps: InjectorDeps): Injector {
    * The query's vector. The send is waiting, so the query is embedded now, once, and given up on
    * after a few seconds, when the search goes on with trigger words alone.
    */
-  async function embedQuery(send: Send, text: string, opts: EmbeddingOpts): Promise<number[]> {
+  async function embedQuery(send: Send, text: string, opts: EmbeddingOpts): Promise<Array<number>> {
     const key = `${opts.model}\n${text}`;
     const known = queryVectors.get(key);
-    if (known) return known;
+    if (known) {
+      return known;
+    }
     const [vector] = await timed(send, 'embedding', () =>
       embedTexts([text], {
         ...opts,
@@ -660,7 +709,9 @@ export function createInjector(deps: InjectorDeps): Injector {
     );
     queryVectors.set(key, vector);
     for (const oldest of queryVectors.keys()) {
-      if (queryVectors.size <= MAX_QUERY_VECTORS) break;
+      if (queryVectors.size <= MAX_QUERY_VECTORS) {
+        break;
+      }
       queryVectors.delete(oldest);
     }
     return vector;
@@ -669,9 +720,9 @@ export function createInjector(deps: InjectorDeps): Injector {
   /** Lets a model reorder the rows, keeping the order when it fails. The status shows while any send waits for one. */
   async function rerank(
     send: Send,
-    scored: Scored[],
-    recentMsgs: ChatMessage[],
-  ): Promise<Scored[]> {
+    scored: Array<Scored>,
+    recentMsgs: Array<ChatMessage>,
+  ): Promise<Array<Scored>> {
     reranking++;
     status('에리가 로어 재정렬 중');
     try {
@@ -702,21 +753,28 @@ export function createInjector(deps: InjectorDeps): Injector {
       return scored;
     } finally {
       // Another send may still be waiting for its own rerank.
-      if (--reranking === 0) status(null);
+      if (--reranking === 0) {
+        status(null);
+      }
     }
   }
 
-  /** Chooses what to add from the ranked rows. Changes nothing: `finish` applies what the outcome earned. */
-  function select(send: Send, ranked: Ranked): Outcome {
+  /**
+   * Chooses what to add from the ranked rows, as a block of at most `room` code points. Changes
+   * nothing: `finish` applies what the outcome earned.
+   */
+  function select(send: Send, ranked: Ranked, room: number): Outcome {
     const { config, chatKey, turn, userInput } = send;
     const activePacks = send.activePacks.slice(0, 8);
 
     // A cooldown from a later turn than this one predates a counter reset: the entry may go in, and the cooldown is forgotten.
     const cooldowns = config.cooldownEnabled ? state.cooldownMap(chatKey) : {};
-    const staleCooldowns: number[] = [];
+    const staleCooldowns: Array<number> = [];
     const rested = ranked.scored.filter((row) => {
       const last = cooldowns[row.entry.id];
-      if (last === undefined) return true;
+      if (last === undefined) {
+        return true;
+      }
       if (last > turn) {
         staleCooldowns.push(row.entry.id);
         return true;
@@ -751,7 +809,8 @@ export function createInjector(deps: InjectorDeps): Injector {
       };
     }
     const userChars = charLen(userInput);
-    if (userChars >= MAX_INPUT_CHARS - 20) {
+    // A message of its own takes all but 2 of the limit's code points, for the break before it.
+    if (room <= 18) {
       return {
         kind: 'unchanged',
         staleCooldowns,
@@ -767,7 +826,7 @@ export function createInjector(deps: InjectorDeps): Injector {
     const notes = sceneNotes(send, ranked);
     const plan = planInjectionBudget({
       userInput,
-      maxInputChars: MAX_INPUT_CHARS,
+      maxInputChars: userChars + 2 + room,
       entries: lore,
       activeNames: ranked.activeNames,
       sceneTag: notes.sceneTag,
@@ -818,30 +877,28 @@ export function createInjector(deps: InjectorDeps): Injector {
   }
 
   /**
-   * Records what the outcome earned, logs it, and returns the message to send. Before this, every
-   * send counted its turn and started cleanup and extraction. Here a send that reached selection
-   * forgets stale cooldowns, and only an injection records mentions and cooldowns, and queues the
-   * cleanup.
+   * Records what the outcome earned and logs it. Before this, every send counted its turn and
+   * started cleanup and extraction. Here a send that reached selection forgets stale cooldowns, and
+   * only an injection records mentions and cooldowns.
    */
-  function finish(send: Send, outcome: Outcome): string {
+  function finish(send: Send, outcome: Outcome): void {
     if (outcome.staleCooldowns.length) {
       const cooldowns = state.cooldownMap(send.chatKey);
       outcome.staleCooldowns.forEach((id) => delete cooldowns[id]);
       settings.save();
     }
     if (outcome.kind !== 'injected') {
-      log(send, outcome.why);
-      return send.userInput;
+      return log(send, outcome.why);
     }
-    return recordInjection(send, outcome.selection, outcome.plan);
+    recordInjection(send, outcome.selection, outcome.plan);
   }
 
   function recordInjection(
     send: Send,
     { ranked, notes, temporalPlan }: Selection,
     plan: InjectionPlan,
-  ): string {
-    const { ref, chatKey, config, turn, userInput } = send;
+  ): void {
+    const { chatKey, turn, userInput } = send;
     const included = Array.from(
       new Map(
         plan.included.concat(temporalPlan.entries).map((entry) => [entry.id, entry]),
@@ -890,30 +947,65 @@ export function createInjector(deps: InjectorDeps): Injector {
         lore: charLen(plan.text || ''),
       },
     });
+  }
 
-    const finalMessage = buildInjectedMessage(userInput, plan.injected, config.position);
-    cleanup.queue(ref, userInput, plan.injected, finalMessage, turn, config.position);
-    return finalMessage;
+  async function propose(
+    ref: ChatRef,
+    userInput: string,
+    prevMessageId?: string,
+  ): Promise<LoreFit> {
+    const { send, skip } = begin(ref, userInput, prevMessageId);
+    if (skip) {
+      finish(send, { kind: 'unchanged', staleCooldowns: [], why: skip });
+      return () => null;
+    }
+    const ranked = await rank(send);
+    let logged = false;
+    return (room) => {
+      const outcome = select(send, ranked, room);
+      if (outcome.kind !== 'injected') {
+        if (!logged) {
+          finish(send, outcome);
+        }
+        logged = true;
+        return null;
+      }
+      let recorded = false;
+      return {
+        text: outcome.plan.injected,
+        names: outcome.plan.included
+          .concat(outcome.selection.temporalPlan.entries)
+          .map((entry) => entry.name),
+        record() {
+          logged = true;
+          if (!recorded) {
+            finish(send, outcome);
+          }
+          recorded = true;
+        },
+      };
+    };
   }
 
   return {
-    async inject(ref, userInput, prevMessageId) {
-      const { send, skip } = begin(ref, userInput, prevMessageId);
-      if (skip) return finish(send, { kind: 'unchanged', staleCooldowns: [], why: skip });
-      const ranked = await rank(send);
-      return finish(send, select(send, ranked));
-    },
+    propose,
     async prepare(ref) {
       const messages = await history.peek(ref.chatId);
       const config = settings.config;
       const chatKey = chatKeyOf(ref.chatId);
       const activePacks = state.activePacks(chatKey);
-      if (!messages || !config.enabled || !config.similarityMatch || !activePacks.length) return;
+      if (!messages || !config.enabled || !config.similarityMatch || !activePacks.length) {
+        return;
+      }
       const recentMsgs = searchable(messages);
       const entries = enabledEntries(chatKey, activePacks);
       // The app's own work, such as showing the reply, goes on between slices.
       for (let start = 0; start < entries.length; start += PREPARE_SLICE) {
-        if (start) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        if (start) {
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, 0);
+          });
+        }
         prepareTriggerScan(
           recentMsgs,
           entries.slice(start, start + PREPARE_SLICE),

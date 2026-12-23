@@ -124,7 +124,7 @@ public class TabSelectionPreference extends Preference {
         }
 
         if (builder.length() == 0) {
-            setSummary(bottomTabs ? "Home" : "For You");
+            setSummary(bottomTabs ? "Home" : "None picked, so they all stay");
             return;
         }
         setSummary(builder.toString());
@@ -260,7 +260,6 @@ public class TabSelectionPreference extends Preference {
             }
         } else {
             Set<String> observed = NavigationTabOptions.parseObservedKeys(Settings.FEED_NAVIGATION_OBSERVED_TABS.savedValue());
-            observed.add(NavigationTabOptions.HOT);
             for (TabOption option : NavigationTabOptions.optionsForKeys(observed)) {
                 rows.add(new OptionRow(option.key, option.label));
             }
@@ -271,10 +270,11 @@ public class TabSelectionPreference extends Preference {
     /**
      * True until PineDrama has been seen loading its tabs.
      *
-     * <p>Read from the observed setting, not the row count. The setting starts as the one tab
-     * every install has (Home, or For You), and the observer writes the whole bar it saw, Home
-     * and Profile included, so a stored value with nothing beyond that first tab is one PineDrama
-     * has not been watched loading yet, and a bar seen to hold only Home and Profile is not.
+     * <p>Read from the observed setting, not the row count. The bottom one starts as the tab
+     * every install has (Home) and the top one starts empty, and the observer writes the whole
+     * bar it saw, Home and Profile included, so a stored value with nothing beyond that start is
+     * one PineDrama has not been watched loading yet, and a bar seen to hold only Home and Profile
+     * is not.
      * The bottom list used to be held to one row, which its two always-present rows never met,
      * so its "open the feed once" state could not show and the row said All loaded tabs before
      * anything had loaded.
@@ -283,7 +283,7 @@ public class TabSelectionPreference extends Preference {
         Set<String> observed = new LinkedHashSet<>(bottomTabs
                 ? BottomNavigationTabOptions.parseObservedKeys(Settings.BOTTOM_NAVIGATION_OBSERVED_TABS.savedValue())
                 : NavigationTabOptions.parseObservedKeys(Settings.FEED_NAVIGATION_OBSERVED_TABS.savedValue()));
-        observed.remove(bottomTabs ? BottomNavigationTabOptions.HOME : NavigationTabOptions.HOT);
+        if (bottomTabs) observed.remove(BottomNavigationTabOptions.HOME);
         return observed.isEmpty();
     }
 
@@ -418,9 +418,7 @@ public class TabSelectionPreference extends Preference {
     }
 
     private boolean isRequiredOption(String key) {
-        return bottomTabs
-                ? BottomNavigationTabOptions.isRequiredKey(key)
-                : NavigationTabOptions.HOT.equals(key);
+        return bottomTabs && BottomNavigationTabOptions.isRequiredKey(key);
     }
 
     private static final class OptionRow {

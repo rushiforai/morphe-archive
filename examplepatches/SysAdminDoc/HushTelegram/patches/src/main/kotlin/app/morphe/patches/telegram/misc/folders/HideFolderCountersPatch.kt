@@ -221,6 +221,7 @@ val hideFolderCountersPatch = bytecodePatch(
             }
             if (noMenu == null) {
                 menu!!.apply()
+                enableCapability("chatListMenu")
             } else {
                 patchLog.warning("Hide folder tab counters: $noMenu. Hidden chats go on without Hide from chat list in the long press menu.")
             }

@@ -317,20 +317,22 @@ public class HomeSuggestionsTest {
      */
     @Test
     public void debugLoggingSaysWhatAHomePageKeptWithoutItsText() {
+        // Lines other tests left in this process would be searched below too.
+        LogBufferManager.clearLogBuffer();
         Settings.HIDE_HOME_SUGGESTIONS.save(true);
         BaseSettings.DEBUG.save(true);
         try {
             Pin titled = new Pin("titled");
-            titled.gridTitle = "Grandma's lemon bars 7731";
+            titled.gridTitle = "Quillfeather lemon bars";
             Board board = new Board();
-            board.name = "Lakehouse attic 7731";
+            board.name = "Quillfeather attic";
             BoardIdeas card = new BoardIdeas();
-            card.header = "More ideas for Lakehouse 7731";
+            card.header = "More ideas for Quillfeather";
             String pinKind = HomeSuggestions.name(Pin.class);
             String boardKind = HomeSuggestions.name(Board.class);
             String storyKind = HomeSuggestions.name(Story.class);
             List<Object> page = new ArrayList<>(Arrays.asList(new Pin("a"), titled, card,
-                    new Story("interest", "homefeed_interest_based"), new Story("worded", "Fresh ideas 7731 to explore"),
+                    new Story("interest", "homefeed_interest_based"), new Story("worded", "Fresh Quillfeather ideas to explore"),
                     new TypedStory("typed", StoryKind.IDEAS_FOR_YOU), board, new Pin("c")));
             assertEquals("[a, titled, interest, worded, typed, board, c]", FeedFilter.filter(page).toString());
             FeedFilter.filter(new ArrayList<>(Arrays.asList(new Pin("again"))));
@@ -342,8 +344,8 @@ public class HomeSuggestionsTest {
             assertEquals("each kind once, in name order, and no module: a module's names come from its Module line",
                     shapes, section(export, "HOME ITEM SHAPES"));
             assertTrue("the module's own line names it too: " + export, export.contains("Module text"));
-            assertFalse("a pin's title, a board's name, the card's header and a story type that carries text stay out",
-                    export.contains("7731"));
+            assertFalse("a pin's title, a board's name, the card's header and a story type that carries text stay out: " + export,
+                    export.contains("Quillfeather"));
 
             LogBufferManager.clearLogBuffer();
             String cleared = LogBufferManager.buildExportText();

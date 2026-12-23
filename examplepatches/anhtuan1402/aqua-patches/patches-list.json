@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.22.1",
+  "version": "1.23.0",
   "patches": [
     {
       "name": "60s video recording",
@@ -219,6 +219,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -252,6 +259,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.12.01",
               "versionCodes": null,
@@ -459,6 +473,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -492,6 +513,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.12.01",
               "versionCodes": null,
@@ -607,6 +635,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -710,6 +745,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.12.01",
               "versionCodes": null,
@@ -816,6 +858,47 @@
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Ghi âm cuộc gọi",
+      "description": "Ghi âm cuộc gọi thoại và nhóm (thủ công hoặc tự động), chọn AAC/Opus và mức bitrate. Tìm kiếm, nghe lại, tải về máy và xóa bản ghi trong Cài đặt Aqua.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -1034,6 +1117,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -1067,6 +1157,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.12.01",
               "versionCodes": null,
@@ -1102,6 +1199,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -1135,6 +1239,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.12.01",
               "versionCodes": null,
@@ -1274,6 +1385,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -1341,6 +1459,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.12.01",
               "versionCodes": null,
@@ -1509,6 +1634,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -1647,6 +1779,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -1708,6 +1847,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -1768,6 +1914,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.12.01",
               "versionCodes": null,
@@ -1962,6 +2115,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -1974,6 +2134,40 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Blocks all ads across Block Blast!'s internal DirectAd/ADX/ReactNative engine, StartUp2Trace kill-switch, and all bundled ad SDKs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.block.juggle",
+          "name": "Block Blast!",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.2.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 25,
+              "description": "Android 7.1+ (XAPK)"
+            },
+            {
+              "version": "10.4.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 25,
+              "description": "Android 7.1+ (XAPK)"
             }
           ]
         }
@@ -2069,6 +2263,47 @@
       "options": []
     },
     {
+      "name": "Tin nhắn hai cột cho máy gập",
+      "description": "Hiển thị danh sách bên trái và nội dung chat bên phải trên máy gập/màn hình lớn. Hỗ trợ bật hai cột khi xoay ngang điện thoại và chỉnh tỉ lệ cột trong Cài đặt Aqua.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Locket Gold & Pro Features",
       "description": "Unlocks Locket Gold, Gold badge, 60s video config, all overlays, catch-up, all share destinations, and Year of the Horse icon (configurable in Aqua Settings).",
       "default": true,
@@ -2096,6 +2331,81 @@
       "options": []
     },
     {
+      "name": "Unlock VIP",
+      "description": "Grants permanent VIP (ad-free subscription) status on startup and blocks server VIP resets in Block Blast!.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.block.juggle",
+          "name": "Block Blast!",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.2.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 25,
+              "description": "Android 7.1+ (XAPK)"
+            },
+            {
+              "version": "10.4.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 25,
+              "description": "Android 7.1+ (XAPK)"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock ZCloud",
+      "description": "Unlock ZCloud features. Does not increase My Documents capacity (server side checks). Turning this on may hide Google Drive backup.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock original quality photos",
       "description": "Unlocks sending original-quality photos without requiring a zCloud subscription when enabled in Aqua Settings.",
       "default": true,
@@ -2110,6 +2420,54 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock zStyle",
+      "description": "Unlock ZStyle features. Does not unlock the profile customization feature exclusive to ZStyle (server side checks).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.12.01",
               "versionCodes": null,
@@ -2144,6 +2502,54 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Đổi biểu tượng Zalo",
+      "description": "Chọn biểu tượng gốc, Thiên nhiên, Glitch, Pixel hoặc ảnh cá nhân. Đồng bộ biểu tượng màn hình mở và thông báo theo lựa chọn.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.12.01",
               "versionCodes": null,

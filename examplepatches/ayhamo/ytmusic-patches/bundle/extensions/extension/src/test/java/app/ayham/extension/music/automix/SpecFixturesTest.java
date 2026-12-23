@@ -362,14 +362,16 @@ public class SpecFixturesTest {
         // Auto's tools (versions.md "Auto's tools" rule 9)
         if (p.preset != null) m.put("preset", p.preset);
         if (p.loopSec > 0) m.put("loopSec", p.loopSec);
-        if (p.cuesIn != null) {
+        for (int side = 0; side < 2; side++) {
+            double[][] cues = side == 0 ? p.cuesOut : p.cuesIn;
+            if (cues == null) continue;
             List<Object> cs = new ArrayList<>();
-            for (double[] c : p.cuesIn) {
+            for (double[] c : cues) {
                 List<Object> one = new ArrayList<>();
                 for (double v : c) one.add(v);
                 cs.add(one);
             }
-            m.put("cuesIn", cs);
+            m.put(side == 0 ? "cuesOut" : "cuesIn", cs);
         }
         if (p.tools != null) {
             Map<String, Object> t = new LinkedHashMap<>();
@@ -379,6 +381,7 @@ public class SpecFixturesTest {
             if (p.tools.fx != null) t.put("fx", p.tools.fx);
             if (p.tools.looping != null) t.put("looping", p.tools.looping);
             if (p.tools.cue) t.put("cue", true);
+            if (p.tools.build) t.put("build", true);
             m.put("tools", t);
         }
         return m;

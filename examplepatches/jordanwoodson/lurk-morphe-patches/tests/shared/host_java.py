@@ -35,6 +35,9 @@ STUBS = {
               if(next==null)break; tasks.remove(next);now=next.at;next.run.run();}
             now=end;}
         }''',
+    'android/os/PowerManager.java': '''package android.os; public class PowerManager {
+        public static final int PARTIAL_WAKE_LOCK=1; public WakeLock newWakeLock(int f,String t){return new WakeLock();}
+        public class WakeLock {public void setReferenceCounted(boolean b){} public void acquire(long m){} public void release(){} public boolean isHeld(){return false;}} }''',
     'android/content/Context.java': '''package android.content; public class Context {
         public static final int MODE_PRIVATE=0; public static final String ACCESSIBILITY_SERVICE="accessibility",AUDIO_SERVICE="audio";
         public Object getSystemService(String s){return null;} public <T>T getSystemService(Class<T> c){return null;}
@@ -53,6 +56,7 @@ STUBS = {
         public Configuration getConfiguration(){return new Configuration();}
         public static Resources getSystem(){return new Resources();} public int getInteger(int id){return 255;}
         public int getIdentifier(String n,String t,String p){return 0;} public String getResourcePackageName(int i){return "app";}
+        public String getString(int id){return "";} public String getResourceEntryName(int id){return "";}
         public android.util.DisplayMetrics getDisplayMetrics(){return new android.util.DisplayMetrics();} }''',
     'android/util/DisplayMetrics.java': 'package android.util; public class DisplayMetrics {public float density=1;}',
     'android/graphics/Color.java': 'package android.graphics; public class Color {public static final int WHITE=-1;}',
@@ -118,7 +122,9 @@ STUBS = {
         public static Toast makeText(android.content.Context c,String s,int i){return new Toast();} public void show(){} }''',
     'android/media/AudioManager.java': '''package android.media; public class AudioManager {
         public static final int STREAM_MUSIC=3,AUDIOFOCUS_LOSS_TRANSIENT=-2,AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK=-3,
-          MODE_IN_CALL=2,MODE_IN_COMMUNICATION=3,MODE_RINGTONE=1;
+          MODE_IN_CALL=2,MODE_IN_COMMUNICATION=3,MODE_RINGTONE=1,AUDIOFOCUS_LOSS=-1;
+        public interface OnAudioFocusChangeListener {void onAudioFocusChange(int change);}
+        public boolean isMusicActive(){return true;}
         public int getStreamVolume(int i){return 0;} public int getStreamMaxVolume(int i){return 15;}
         public void setStreamVolume(int s,int v,int f){} public int getMode(){return 0;}
         public void dispatchMediaKeyEvent(android.view.KeyEvent e){} }''',
@@ -134,12 +140,12 @@ STUBS = {
         public boolean isCleartextTrafficPermitted(String host){return cleartext;} }''',
     'android/os/Build.java': '''package android.os; public class Build {
         public static class VERSION {public static final int SDK_INT=36;}
-        public static class VERSION_CODES {public static final int S=31;} }''',
+        public static class VERSION_CODES {public static final int O=26,S=31;} }''',
     'android/os/VibrationEffect.java': '''package android.os; public class VibrationEffect {
         public static final int DEFAULT_AMPLITUDE=-1;
         public static VibrationEffect createOneShot(long d,int a){return new VibrationEffect();} }''',
     'android/os/Vibrator.java': '''package android.os; public class Vibrator {
-        public boolean hasVibrator(){return false;} public void vibrate(VibrationEffect e){} }''',
+        public boolean hasVibrator(){return false;} public void vibrate(VibrationEffect e){} public void vibrate(long d){} }''',
     'android/os/VibratorManager.java': '''package android.os; public class VibratorManager {
         public Vibrator getDefaultVibrator(){return null;} }''',
     'android/view/KeyEvent.java': '''package android.view; public class KeyEvent {
@@ -151,6 +157,12 @@ STUBS = {
         public static void d(String s){} public static void i(String s){} public static void w(String s){}
         public static void w(String s,Throwable t){} public static void blocked(String s){} public static void refresh(){}
         public static boolean debug(){return false;} }''',
+    # Lets failures through: a test is where they have to show. tests/twitch/test_guarded.py runs the production class.
+    PACKAGE + 'Guarded.java': '''package io.github.jordanwoodson.extension.shared; public class Guarded {
+        public static void run(String what,Runnable action){action.run();}
+        public static Runnable task(String what,Runnable action){return action;}
+        public static android.os.Handler handler(String what){return new android.os.Handler(android.os.Looper.getMainLooper());}
+        public static void failed(String what,Throwable failure){throw new AssertionError(what,failure);} }''',
     # English only: tests/shared/test_settings.py runs the production Strings with a translation.
     PACKAGE + 'Strings.java': '''package io.github.jordanwoodson.extension.shared; public class Strings {
         public static final String KEY="language",SYSTEM="system";

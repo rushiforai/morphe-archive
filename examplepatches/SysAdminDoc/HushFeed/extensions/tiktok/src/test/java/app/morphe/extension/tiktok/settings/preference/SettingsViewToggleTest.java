@@ -253,6 +253,17 @@ public class SettingsViewToggleTest {
         assertNull("the grid switch promises a page with a chevron", chevron(render(grid)));
     }
 
+    @Test public void aCategorysTileIsNotCutOffByItsFrame() {
+        openHome();
+        for (SettingsMenuPreference menu : pages()) {
+            View icon = render(menu).findViewById(android.R.id.icon);
+            View frame = (View) icon.getParent();
+            assertEquals(menu.getTitle() + "'s tile", dp(CategoryTiles.TILE_DP), icon.getHeight());
+            assertTrue(menu.getTitle() + "'s tile starts above its frame", icon.getTop() >= 0);
+            assertTrue(menu.getTitle() + "'s tile runs out of its frame", icon.getBottom() <= frame.getHeight());
+        }
+    }
+
     /**
      * The grid shows a tile per category in place of their rows and group names, a tile opens its
      * page, and the choice is saved. The list view has no grid switch, since it has no categories.
@@ -464,6 +475,38 @@ public class SettingsViewToggleTest {
         assertNotNull("no pinned chips slot after coming back",
                 page.getView().findViewWithTag(TikTokPreferenceFragment.PINNED_CHIPS_TAG));
         assertNotNull("the bar came back without its title", read(header, "titleView"));
+    }
+
+    /**
+     * The green button's restart opens the page already scrolled down to the row it was tapped
+     * from. The chips scrolled away with the page's top, so their pinned copy has to be there
+     * from the start, with the open page's own chip in view.
+     */
+    @Test public void aPageThatOpensScrolledDownAfterARestartHasItsPinnedChips() {
+        owner = Robolectric.buildActivity(Page.class).setup().visible();
+        Activity activity = owner.get();
+        Utils.setContext(activity);
+        page = TikTokPreferenceFragment.home("home:INTERFACE#" + Settings.TOUCH_TARGET_SCALE.key);
+        activity.getFragmentManager().beginTransaction().replace(android.R.id.content, page).commit();
+        activity.getFragmentManager().executePendingTransactions();
+        // The window lays the page out itself here, the way the phone does.
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertTrue("the page opened at its top", list().getFirstVisiblePosition() > 0);
+        View slot = page.getView().findViewWithTag(TikTokPreferenceFragment.PINNED_CHIPS_TAG);
+        View strip = slot.findViewWithTag(CategoryStrip.TAG);
+        assertNotNull("no pinned chips on a page that opened scrolled down", strip);
+        assertTrue("the pinned chips have no height", slot.getHeight() >= dp(48));
+        View current = null;
+        android.view.ViewGroup chips = (android.view.ViewGroup)
+                ((android.view.ViewGroup) ((android.view.ViewGroup) strip).getChildAt(0)).getChildAt(0);
+        for (int index = 0; index < chips.getChildCount(); index++) {
+            if (chips.getChildAt(index).isSelected()) current = chips.getChildAt(index);
+        }
+        assertNotNull("no chip is outlined", current);
+        android.graphics.Rect seen = new android.graphics.Rect();
+        assertTrue("the open page's chip is out of view", current.getGlobalVisibleRect(seen));
+        assertEquals("the open page's chip is cut off", current.getWidth(), seen.width());
     }
 
     private static Object read(Object owner, String name) throws Exception {

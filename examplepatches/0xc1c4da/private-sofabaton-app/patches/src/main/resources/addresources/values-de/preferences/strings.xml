@@ -1,0 +1,10 @@
+<resources>
+    <string name="x2_preferences_title">Datenschutzeinstellungen</string>
+    <string name="x2_back">Zurück</string>
+    <string name="x2_feature_disabled">Diese Funktion ist in den Datenschutzeinstellungen deaktiviert. Aktivieren Sie sie dort, um fortzufahren.</string>
+    <string name="x2_always_off">Immer deaktiviert</string>
+    <string name="x2_always_off_info">Telemetrie, Support-Chat, Push-Benachrichtigungen und Umfragen sind in dieser Version deaktiviert.</string>
+    <string name="x2_reset_preferences">Datenschutzeinstellungen zurücksetzen</string>
+    <string name="x2_reset_info">Die Einstellungen auf dieser Seite auf die Standardwerte zurücksetzen? Hub-Einstellungen und Sicherungsdateien bleiben unverändert.</string>
+    <string name="x2_reset">Zurücksetzen</string>
+</resources>

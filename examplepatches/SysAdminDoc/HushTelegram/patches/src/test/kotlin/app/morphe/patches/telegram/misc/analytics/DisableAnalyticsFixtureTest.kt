@@ -65,7 +65,7 @@ class DisableAnalyticsFixtureTest {
             }
             val context = PatchContexts.of(ExtensionDex.classes() + (appLogClasses + metricsClass + ghostModeHosts(build) + instantLockHosts(build) +
                 quietSignUpHosts(build) + deleteAccountHosts(build) + readsMenuHosts(build) + folderReadsHosts(build) +
-                duressWipeHosts(build)).distinctBy { it.type })
+                duressWipeHosts(build) + sentPhotosHosts(build) + decoyAccountsHosts(build)).distinctBy { it.type })
             val warnings = PatchLogCapture.warnings { disableAnalyticsPatch.execute(context) }
             assertEquals("$where: the patch log", emptyList<String>(), warnings)
 

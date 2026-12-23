@@ -402,9 +402,9 @@ All from `patcher/4_apis.md` unless noted.
 
 ## 8. Release / signing workflow (template)
 
-**This repo differs from the template** (Morphe 2.6.0, §9 item 21): Gradle plugin `software.morphe.patches`
+**This repo differs from the template** (Morphe 2.7.0, §9 items 21 and 22): Gradle plugin `software.morphe.patches`
 2.3.1 (`bundle/settings.gradle.kts`), `morphe-patcher` 2.9.0 (`bundle/gradle/libs.versions.toml`), Morphe
-Desktop 2.7.0 in the toolbox image (`docker/Dockerfile`). No semantic-release, no `dev` branch: everything goes on `main`, and releases
+Desktop 2.8.0 in the toolbox image (`docker/Dockerfile`). No semantic-release, no `dev` branch: everything goes on `main`, and releases
 are cut by hand with the root `.github/workflows/release.yml` (`workflow_dispatch` with a version and
 notes), which runs the tests and the spec check, builds with `./gradlew buildAndroid`, publishes the
 `.mpp` and commits `patches-bundle.json`. `patches-list.json` is not generated. The notes below are
@@ -493,3 +493,16 @@ the template's flow, kept for reference.
     Morphe's download hook is a plain `invoke-static` (was `/range`), YT Music 9.30.53 left the target
     list (we moved to 9.35.54), patcher 2.9.0 is `io.github.morpheapp:morphe-patcher`, and the Gradle
     plugin is `software.morphe.patches` 2.3.1 from the plugin portal.
+22. **Morphe 2.7.0 saves the lyrics of downloads itself** (checked 2026-12-22): `DownloadLyricsSync` hooks
+    YT's two save calls and keeps one file a song in `DownloadedLyricsStore`, never trimmed, when
+    `LYRICS_AUTO_FETCH_DOWNLOADS` is on (off by default; off, it does not read them either). Ours is gone:
+    the popup turns that switch on and holds back a save answered without lyrics (`DownloadChoice.lyricsFor`,
+    at the start of `onVideoDownloaded` / `onPlaylistDownloaded`), and lyrics saved before move over at start
+    (same file format). Its delete waits for our check of YT's database (`MorpheLyrics.removes`): a song
+    still in a downloaded playlist keeps its lyrics. Also in 2.7.0:
+    - A new **Apple Music player** patch moves the same cover as our player: `scripts/patch.ps1` passes
+      `-d "Apple Music player"` (its setting is off by default too). Our cover takes its size and fade, and
+      its way of drawing the pager's pages during a swipe (`SwipePages`).
+    - `SpotifyProvider.findCanvasUrl` needs a Spotify token, takes the first result of the right length
+      whatever its title, and retries rate limits (against canvas.md §4). Our own lookup stays, alone.
+    - `ClientType.VISIONOS_1_03` and the 1_06 ones are gone (`VISIONOS_1_02` stays).

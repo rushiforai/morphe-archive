@@ -10,7 +10,9 @@
 package app.morphe.patches.pinterest.misc.settings
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import java.io.File
 
 /** The drawable the settings page's header shows, by the name SettingsHeader in the extension reads. */
@@ -54,11 +56,11 @@ internal fun addSettingsPictures(res: File) {
 }
 
 /** Puts the settings header's logo into Pinterest's resources. */
-internal val settingsLogoPatch = resourcePatch {
+internal val settingsLogoPatch = patch {
     execute {
         // Patcher 2.0 decodes only what a patch asks for. HushPinterest's names are asked for so one
         // already in the APK shows up and is refused.
         decode("res/drawable*/hushpinterest_settings_*.png")
-        addSettingsPictures(get("res"))
+        addSettingsPictures(resourceFile("res"))
     }
 }

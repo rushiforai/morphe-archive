@@ -103,6 +103,7 @@ public final class CommentsSheet {
     public static void contentShown(Object screen, Object view) {
         try {
             HookStatus.invoked(FamilyNames.PURE_BLACK);
+            CommentsShown.made(view);
             if (!(view instanceof View)) return;
             View root = (View) view;
             if (!isNight(root)) return;

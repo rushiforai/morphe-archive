@@ -10,6 +10,9 @@ public final class LateSubsCues {
     /** Null: not drawing. */
     @SuppressWarnings("rawtypes")
     static volatile List drawing;
+    /** The drawn file's language and log name, set when its cues arrive. */
+    static volatile boolean drawingEnglish;
+    static volatile String drawingName = "late";
 
     private LateSubsCues() {
     }
@@ -17,6 +20,15 @@ public final class LateSubsCues {
     /** True while late subtitles are drawn, so sound notes in them follow the same cleanup setting. */
     public static boolean isDrawing() {
         return drawing != null;
+    }
+
+    /** Cleanup is for English only, like the player's own tracks. */
+    public static boolean isDrawingEnglish() {
+        return drawingEnglish;
+    }
+
+    public static String drawingName() {
+        return drawingName;
     }
 
     @SuppressWarnings("rawtypes")

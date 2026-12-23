@@ -5,8 +5,8 @@ import app.template.patches.shared.Constants.SHIMA_COMPATIBILITY
 import org.w3c.dom.Element
 
 /**
- * Ad-SDK auto-initialisation providers — the standard set. Shima+ 0.5.1 declares **none**
- * of these and bundles **no ad SDK at all** (verified: single dex, no
+ * Ad-SDK auto-initialisation providers — the standard set. Shima+ 0.5.1 and 0.7.0 declare
+ * **none** of these and bundle **no ad SDK at all** (verified: single dex, no
  * `com/google/android/gms/ads`, AppLovin, Unity, ironSource, Vungle, Pangle or ByteDance
  * classes, no AdMob application ID, no ad permissions). The list is kept so the patch also
  * neutralises any ad SDK that a future build might add.
@@ -21,13 +21,14 @@ private val AD_INIT_PROVIDERS = listOf(
 )
 
 /**
- * Advertising / attribution permissions. None is declared by Shima+ 0.5.1 — this is a
- * defensive strip so no advertising ID can ever be read.
+ * Advertising / attribution permissions. None is declared by Shima+ 0.5.1 or 0.7.0 — this
+ * is a defensive strip so no advertising ID can ever be read.
  */
 private val AD_PERMISSIONS = listOf(
     "com.google.android.gms.permission.AD_ID",
     "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
     "android.permission.ACCESS_ADSERVICES_AD_ID",
+    "android.permission.ACCESS_ADSERVICES_TOPICS",
     "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
 )
 

@@ -60,6 +60,7 @@ final class LinkPreviewRulesEditor {
                 .setNeutralButton(L10n.t("Default rules"), null)
                 .show();
         ScreenColors.dialog(dialog);
+        form.keepEdits(dialog);
         // The keyboard makes room rather than covering Save and Cancel.
         if (dialog.getWindow() != null) dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         // Fills the box only: Save still decides whether they're kept.

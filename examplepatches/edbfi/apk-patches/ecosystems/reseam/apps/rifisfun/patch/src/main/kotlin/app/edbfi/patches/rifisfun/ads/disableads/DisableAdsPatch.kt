@@ -10,6 +10,8 @@ import app.reseam.patch.Type
 import app.reseam.patch.alwaysReturn
 import app.reseam.patch.dex.AccessFlags
 import app.reseam.patch.dex.Opcode
+import app.reseam.patch.dex.buildInstructions
+import app.reseam.patch.dex.methodRef
 import app.reseam.patch.klass
 import app.reseam.patch.method
 import app.reseam.patch.patch
@@ -19,6 +21,7 @@ private const val THEMED_ACTIVITY = "com.andrewshu.android.reddit.theme.BaseThem
 private const val THEME_MANIFEST = "com.andrewshu.android.reddit.theme.manifest.ThemeManifest"
 private const val MOBILE_ADS_PROVIDER = "com.google.android.gms.ads.MobileAdsInitProvider"
 private const val APPLOVIN_PROVIDER = "com.applovin.sdk.AppLovinInitProvider"
+private const val IO_EXCEPTION = "Ljava/io/IOException;"
 private const val REVOKE_CONSENT = "REVOKE_ADS_GDPR_CONSENT"
 
 private val adHelpers = klass(MAIN_ACTIVITY).method("<clinit>") {
@@ -52,6 +55,18 @@ private val startConsentSdk = klass("com.andrewshu.android.reddit.ads.AdsGdprHel
         returns(Type.Void)
     }
 
+// Reads a feed ad row back from the thread list rif saved to files, whose rows it makes again by their class's name.
+private val savedAdRow = method("Read a saved ad row") {
+    inClass(klass("com.andrewshu.android.reddit.things.objects.NativeAdThreadThing"))
+    flags(AccessFlags.PUBLIC)
+    paramCount(1)
+    returns(Type.Void)
+    custom {
+        val input = parameterTypes.single()
+        instructions.any { insn -> insn.methodRef.let { it != null && it.definingClass == input && it.proto == "()I" } }
+    }
+}
+
 val disableAds = patch(RifPatchStrings.disableAds) {
     description(RifPatchStrings.disableAdsDescription)
     compatibleWith(rifIsFun)
@@ -63,6 +78,7 @@ val disableAds = patch(RifPatchStrings.disableAds) {
         allowBanner.method
         allowNativeThreadAds.method
         startConsentSdk.method
+        savedAdRow.method
         stockPreferenceScreen("security_privacy_preferences").use { privacy ->
             val revokeConsent = privacy.requirePreference(REVOKE_CONSENT, "Preference")
             manifest.edit {
@@ -80,5 +96,16 @@ val disableAds = patch(RifPatchStrings.disableAds) {
         // The listing loader inserts native ad rows independently of the activity's helper.
         allowNativeThreadAds.alwaysReturn(false)
         startConsentSdk.alwaysReturn()
+        // A list saved before an update that added this patch can hold an ad row, for which rif's list would crash asking
+        // the missing helper for its view. rif loads a list it can't read again.
+        savedAdRow.method.insertInstructions(
+            0,
+            buildInstructions {
+                // The method ends here, so any register is free.
+                newInstance(0, IO_EXCEPTION)
+                invokeDirect(IO_EXCEPTION, "<init>", "()V", 0)
+                throwValue(0)
+            },
+        )
     }
 }

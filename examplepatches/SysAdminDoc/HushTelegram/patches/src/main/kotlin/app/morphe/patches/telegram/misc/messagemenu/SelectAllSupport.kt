@@ -85,8 +85,7 @@ internal class SharedMediaSelectAllSites(
     private val closestTab: String = "",
     private val addItem: String = "",
     private val click: String = "",
-    private val getAdapter: String = "",
-    private val notify: String = "",
+    private val redraw: String = "",
 ) {
     /** The same edit on a copy, so a smali problem refuses before the app is touched. */
     fun rehearse() = edit(MutableMethod(ImmutableMethod.of(toggle!!)))
@@ -154,17 +153,7 @@ internal class SharedMediaSelectAllSites(
             iget-object v0, p0, $pagesField
             return-object v0
         """)
-        writeStub(SELECT_ALL, "notifyList", 2, """
-            instance-of v0, p0, $RECYCLER
-            if-eqz v0, :none
-            check-cast p0, $RECYCLER
-            invoke-virtual {p0}, $getAdapter
-            move-result-object v0
-            if-eqz v0, :none
-            invoke-virtual {v0}, $notify
-            :none
-            return-void
-        """)
+        writeStub(SELECT_ALL, "notifyList", 2, redraw)
         writeStub(SELECT_ALL, "messageId", 2, """
             check-cast p0, $MESSAGE
             invoke-virtual {p0}, $MESSAGE->getId()I
@@ -208,17 +197,9 @@ private fun BytecodePatchContext.sharedMediaSelectAll(): SharedMediaSelectAllSit
     controlHook(SELECT_ALL, "icon", listOf(), "I")
     controlMembers(DRAWABLES, "static abc_ic_menu_selectall_mtrl_alpha:I")
     controlMembers(MESSAGE, "getId()I")
-    fun Method.publicInstance() = AccessFlags.PUBLIC.isSet(accessFlags) && !AccessFlags.STATIC.isSet(accessFlags)
-
-    val found = mutableListOf<ClassDef>()
-    classDefForEach { classDef ->
-        if (classDef.origType.startsWith("Lapp/hushtelegram/extension/")) return@classDefForEach
-        if (listOf("getClosestTab", "getSelectedTab").all { name -> classDef.methods.any { it.origName == name && it.parameterTypes.isEmpty() && it.origReturnType == "I" } } &&
-            classDef.fields.any { it.origType == SPARSE_ARRAYS }) found += classDef
-    }
-    val layout = found.controlSingle("shared media").type
+    val lists = resolveSharedMediaLists()
+    val layout = lists.layout
     val layoutClass = tgMutableClassDefBy(layout)
-    controlShape(AccessFlags.PUBLIC.isSet(layoutClass.accessFlags), "shared media is inaccessible")
     fun field(ref: FieldReference?, what: String): String {
         controlShape(ref != null && ref.definingClass == layout, "$what isn't shared media's own")
         val held = layoutClass.fields.filter { it.name == ref!!.name && it.type == ref.type && !AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -267,12 +248,64 @@ private fun BytecodePatchContext.sharedMediaSelectAll(): SharedMediaSelectAllSit
     controlShape(click.controlBody().any { it.opcode == Opcode.IGET_OBJECT && it.controlField()?.toString() == selectedField },
         "shared media's row tap no longer records the selection")
 
+    for (method in listOf(factory, click)) requireReachable(method.toString(), false)
+    return SharedMediaSelectAllSites(null, toggle, layout, modeField, selectedField, lists.pagesField, lists.dataField, lists.messages,
+        lists.closestTab, factory.toString(), click.toString(), lists.redraw())
+}
+
+private fun Method.publicInstance() = AccessFlags.PUBLIC.isSet(accessFlags) && !AccessFlags.STATIC.isSet(accessFlags)
+
+/**
+ * Shared media as this build names it: the [layout], its two [pagesField], each tab's [dataField]
+ * with the getter of its [messages], its [closestTab] getter, and RecyclerView's [adapter] base with what
+ * redraws a list.
+ */
+internal class SharedMediaLists(
+    val layout: String,
+    val pagesField: String,
+    val dataField: String,
+    val messages: String,
+    val closestTab: String,
+    val adapter: String,
+    private val getAdapter: String,
+    private val notify: String,
+) {
+    /** A stub body in two registers that redraws the list in p0, if it is one. */
+    fun redraw() = """
+        instance-of v0, p0, $RECYCLER
+        if-eqz v0, :none
+        check-cast p0, $RECYCLER
+        invoke-virtual {p0}, $getAdapter
+        move-result-object v0
+        if-eqz v0, :none
+        invoke-virtual {v0}, $notify
+        :none
+        return-void
+    """
+}
+
+/** Finds [SharedMediaLists], for Select all and the types on the Files tab, or throws why it can't. */
+internal fun BytecodePatchContext.resolveSharedMediaLists(): SharedMediaLists {
+    val found = mutableListOf<ClassDef>()
+    classDefForEach { classDef ->
+        if (classDef.origType.startsWith("Lapp/hushtelegram/extension/")) return@classDefForEach
+        if (listOf("getClosestTab", "getSelectedTab").all { name -> classDef.methods.any { it.origName == name && it.parameterTypes.isEmpty() && it.origReturnType == "I" } } &&
+            classDef.fields.any { it.origType == SPARSE_ARRAYS }) found += classDef
+    }
+    val layoutClass = found.controlSingle("shared media")
+    val layout = layoutClass.type
+    controlShape(AccessFlags.PUBLIC.isSet(layoutClass.accessFlags), "shared media is inaccessible")
+
     // The pages, the first array getClosestTab reads.
     val closest = layoutClass.methods.single { it.origName == "getClosestTab" && it.parameterTypes.isEmpty() && it.origReturnType == "I" }
     controlShape(closest.publicInstance(), "shared media's tab getter is inaccessible")
     val pagesRead = closest.controlBody().firstOrNull { it.opcode == Opcode.IGET_OBJECT }?.controlField()
     controlShape(pagesRead != null && pagesRead.type.startsWith("[L"), "shared media's pages changed")
-    val pagesField = field(pagesRead, "shared media's pages")
+    controlShape(pagesRead!!.definingClass == layout, "shared media's pages isn't shared media's own")
+    val pagesHeld = layoutClass.fields.filter { it.name == pagesRead.name && it.type == pagesRead.type && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        .controlSingle("shared media's pages")
+    controlShape(AccessFlags.PUBLIC.isSet(pagesHeld.accessFlags), "shared media's pages is inaccessible")
+    val pagesField = "$layout->${pagesHeld.name}:${pagesHeld.type}"
 
     // Each tab's messages: the getter on the element class of one of the layout's arrays.
     val data = layoutClass.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type.startsWith("[L") }.mapNotNull { f ->
@@ -298,9 +331,8 @@ private fun BytecodePatchContext.sharedMediaSelectAll(): SharedMediaSelectAllSit
             b[0].controlField()?.definingClass == adapter.type && b[1].call()?.let { it.parameterTypes.isEmpty() && it.returnType == "V" } == true
     }.controlSingle("the adapter's notifyDataSetChanged")
 
-    for (method in listOf(factory, click, closest, dataGetter, getAdapter, notify)) requireReachable(method.toString(), false)
-    return SharedMediaSelectAllSites(null, toggle, layout, modeField, selectedField, pagesField, dataField, dataGetter.toString(),
-        closest.toString(), factory.toString(), click.toString(), getAdapter.toString(), notify.toString())
+    for (method in listOf(closest, dataGetter, getAdapter, notify)) requireReachable(method.toString(), false)
+    return SharedMediaLists(layout, pagesField, dataField, dataGetter.toString(), closest.toString(), adapter.type, getAdapter.toString(), notify.toString())
 }
 
 /** Whether this is a tab's message getter: the frozen list while it's frozen, otherwise the live one. */

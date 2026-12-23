@@ -161,7 +161,7 @@ public final class SelectBetween {
         if (plan.pick.isEmpty()) plan.outcome = Outcome.NOTHING;
     }
 
-    /** Asked as Telegram finishes the selection bar's buttons. Select all, Screenshot, Hide for me and kept timed-media actions go in here too. */
+    /** Asked as Telegram finishes the selection bar's buttons. Select all, Screenshot, Hide for me, Ask assistant, Combine into my message box and kept timed-media actions go in here too. */
     public static void addItem(Object chat) {
         HookStatus.invoked(FamilyNames.MESSAGE_MENU_REPEAT);
         try {
@@ -169,8 +169,10 @@ public final class SelectBetween {
             boolean all = SelectAll.inChats();
             boolean screenshot = SelectionScreenshot.on();
             boolean hide = HiddenMessages.inSelection();
+            boolean assistant = Assistant.on();
+            boolean combine = MessageCombine.on();
             boolean timed = KeepTimedMedia.on();
-            if (!between && !all && !screenshot && !hide && !timed) return;
+            if (!between && !all && !screenshot && !hide && !assistant && !combine && !timed) return;
             Object menu = menu(chat);
             if (menu == null) return;
             int width = Math.round(48 * Utils.getContext().getResources().getDisplayMetrics().density);
@@ -190,6 +192,14 @@ public final class SelectBetween {
                 addMenuItem(menu, HiddenMessages.SELECTION_ITEM, HiddenMessages.icon(), L10n.t("Hide for me"), width);
                 HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "selection hide offered");
             }
+            if (assistant) {
+                addMenuItem(menu, Assistant.SELECTION_ITEM, Assistant.icon(), L10n.t("Ask assistant"), width);
+                HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "selection assistant offered");
+            }
+            if (combine) {
+                addMenuItem(menu, MessageCombine.ITEM, MessageCombine.icon(), L10n.t("Combine into my message box"), width);
+                HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "message combine offered");
+            }
             if (timed) {
                 attachTimedItems(chat, menu, width);
                 syncTimedSelection(chat);
@@ -204,6 +214,8 @@ public final class SelectBetween {
         if (id == SelectionScreenshot.ITEM) return SelectionScreenshot.clicked(chat);
         if (id == SelectAll.ITEM) return all(chat);
         if (id == HiddenMessages.SELECTION_ITEM) return HiddenMessages.hideSelected(chat);
+        if (id == Assistant.SELECTION_ITEM) return Assistant.clicked(chat);
+        if (id == MessageCombine.ITEM) return MessageCombine.clicked(chat);
         if (id == TIMED_SAVE_ITEM) return saveTimed(chat);
         if (id == TIMED_OPENED_ITEM) return markTimedOpened(chat);
         if (id != ITEM) return id;

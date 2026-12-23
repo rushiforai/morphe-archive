@@ -10,8 +10,6 @@ import app.morphed.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -23,10 +21,13 @@ private const val IMPORT_ACTIVITY = "app.morphed.extension.twitch.settings.VpnIm
 private const val OPTIONS_ROW_CLASS = "Lapp/morphed/extension/twitch/settings/PlayerOptionsRow;"
 
 /** The resource IDs of the app's texts (public.xml's string entries), by name. */
-internal fun stringIds(items: NodeList): Map<String, Int> = buildMap {
+internal fun stringIds(items: NodeList): Map<String, Int> = resourceIds(items, "string")
+
+/** The resource IDs of a type (public.xml's entries), by name. */
+internal fun resourceIds(items: NodeList, type: String): Map<String, Int> = buildMap {
     for (i in 0 until items.length) {
         val attributes = items.item(i).attributes ?: continue
-        if (attributes.getNamedItem("type")?.nodeValue != "string") continue
+        if (attributes.getNamedItem("type")?.nodeValue != type) continue
         val id = attributes.getNamedItem("id")?.nodeValue ?: continue
         val name = attributes.getNamedItem("name")?.nodeValue ?: continue
         put(name, java.lang.Long.decode(id).toInt())
@@ -35,12 +36,28 @@ internal fun stringIds(items: NodeList): Map<String, Int> = buildMap {
 
 /**
  * Where the Patch settings group takes more rows (before its closing divider), and how a row is built there: for a
- * patch that adds a row of its own (each row id is a row of PatchSettingsRows; icon is an index into the account
- * group's own rows' icons).
+ * patch that adds a row of its own (each row id is a row of PatchSettingsRows; icon is a drawable's resource ID).
  */
 internal object PatchSettingsGroup {
     var insertAt = -1
     lateinit var row: (id: Int, icon: Int) -> String
+}
+
+/**
+ * The rows' icons, of the app's own drawables, by name: none is on another row of the Settings page. A shield for the
+ * VPN, a bug for Debug mode, a screen's layout for Interface, and a bolt for what goes by itself (Behaviour).
+ */
+internal object RowIcons {
+    val names = listOf("automod", "bug", "layout", "ic_flash_on")
+    var ids = emptyList<Int>()
+    val vpn get() = ids[0]
+    val debug get() = ids[1]
+    val interfaces get() = ids[2]
+    val behaviour get() = ids[3]
+
+    fun find(drawables: Map<String, Int>) {
+        ids = names.map { drawables[it] ?: error("The Settings rows' icon \"$it\" isn't in the app's resources") }
+    }
 }
 
 /** Finds the resource IDs of the older Options sheet's own texts, by name, to find its code by. */
@@ -55,10 +72,17 @@ private val optionsSheetLabelsPatch = resourcePatch {
     }
 }
 
-/** Finds the resource ID of the Settings account group's first row title, to tell that group from the others. */
+/**
+ * Finds the resource ID of the Settings account group's first row title, to tell that group from the others, and the
+ * rows' icons.
+ */
 private val settingsLabelsPatch = resourcePatch {
     execute {
-        val ids = document("res/values/public.xml").use { values -> stringIds(values.getElementsByTagName("public")) }
+        val ids = document("res/values/public.xml").use { values ->
+            val items = values.getElementsByTagName("public")
+            RowIcons.find(resourceIds(items, "drawable"))
+            stringIds(items)
+        }
         SettingsLabels.account = ids["account"] ?: 0
         check(SettingsLabels.account != 0) { "The Settings page's text \"account\" isn't in the app's resources" }
     }
@@ -130,20 +154,6 @@ val patchSettingsPatch = bytecodePatch(
             checkRegistersFree(this, dividerIndex, (first..first + 7).filter { it != composer }.toSet(), "the settings group")
             checkNoJumpTo(this, dividerIndex + 1, "the settings group")
 
-            // The rows' icons: the lock (Security & Privacy) for VPN servers, the sliders (Content Preferences)
-            // for Debug mode; each row's icon is the literal loaded into its fourth argument before the call.
-            val icons = calls.map { callIndex ->
-                val iconRegister = getInstruction<RegisterRangeInstruction>(callIndex).startRegister + 3
-                (callIndex - 1 downTo maxOf(0, callIndex - 12)).firstNotNullOfOrNull { index ->
-                    val instruction = instructions[index]
-                    if (instruction is OneRegisterInstruction && instruction is NarrowLiteralInstruction &&
-                        instruction.registerA == iconRegister && instruction.narrowLiteral != 0
-                    ) instruction.narrowLiteral else null
-                } ?: error("No icon found for settings row ${calls.indexOf(callIndex) + 1} in $definingClass->$name")
-            }
-            val vpnIcon = icons[5]
-            val debugIcon = icons[3]
-
             fun rowSmali(id: Int, icon: Int) = """
                 const/16 v${first + 3}, $id
                 invoke-static { v${first + 3} }, $ROWS_CLASS->click(I)Ljava/lang/Object;
@@ -162,15 +172,15 @@ val patchSettingsPatch = bytecodePatch(
 
             addInstructions(
                 dividerIndex + 1,
-                rowSmali(0, vpnIcon) + rowSmali(1, debugIcon) + """
+                rowSmali(0, RowIcons.vpn) + rowSmali(1, RowIcons.debug) + """
                     const/16 v$first, 0x0
                     invoke-static { v$composer, v$first }, $divider
                 """
             )
 
-            val rows = rowSmali(0, vpnIcon) + rowSmali(1, debugIcon)
+            val rows = rowSmali(0, RowIcons.vpn) + rowSmali(1, RowIcons.debug)
             PatchSettingsGroup.insertAt = dividerIndex + 1 + rows.lines().count { it.isNotBlank() }
-            PatchSettingsGroup.row = { id, icon -> rowSmali(id, icons[icon]) }
+            PatchSettingsGroup.row = ::rowSmali
 
             // The row handler becomes the app's click type, so the row composable takes it. That type must be a
             // Function0 (invoke() returning an Object), which the handler implements.

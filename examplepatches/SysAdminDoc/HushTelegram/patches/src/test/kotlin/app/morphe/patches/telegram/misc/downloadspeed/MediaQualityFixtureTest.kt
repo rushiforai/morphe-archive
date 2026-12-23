@@ -41,8 +41,9 @@ class MediaQualityFixtureTest {
         val queue = "Lorg/telegram/messenger/FileLoaderPriorityQueue;"
         val found = FixtureDex.classes(build, setOf(LOAD_OPERATION, DOWNLOAD_CONTROLLER, UPLOAD_OPERATION, "Lorg/telegram/messenger/FileLoader;", queue))
         assertEquals("${build.name}: the download classes", 5, found.size)
-        return PatchContexts.of(ExtensionDex.classes() + found.values.map(ImmutableClassDef::of) +
-            queueRunnables(build, found.getValue(queue)) + dataSaverClasses(build) + qualityClasses(build))
+        return PatchContexts.of((ExtensionDex.classes() + found.values.map(ImmutableClassDef::of) +
+            queueRunnables(build, found.getValue(queue)) + dataSaverClasses(build) + qualityClasses(build) + storyClasses(build) +
+            speedLimitClasses(build, found.getValue(LOAD_OPERATION))).distinctBy { it.type })
     }
 
     private fun BytecodePatchContext.flag(name: String) =

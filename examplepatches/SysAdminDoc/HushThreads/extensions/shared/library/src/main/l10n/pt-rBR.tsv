@@ -1,4 +1,28 @@
 # Brazilian Portuguese for HushThreads: the English key, a tab, the translation. One row per string.
+Saved posts	Publicações salvas
+Open saved videos and their comments.	Abra os vídeos salvos e seus comentários.
+Couldn't read saved videos.	Não foi possível ler os vídeos salvos.
+No saved videos yet. Use Save video on a post to add one here.	Nenhum vídeo salvo ainda. Use Salvar vídeo em uma publicação para adicioná-lo aqui.
+Saved post	Publicação salva
+Unknown author	Autor desconhecido
+No post text was saved.	O texto da publicação não foi salvo.
+No comments were saved.	Nenhum comentário foi salvo.
+Saved text is unavailable.	O texto salvo não está disponível.
+Video unavailable	Vídeo indisponível
+Play	Reproduzir
+Video position	Posição do vídeo
+Saved reposts: %1$d	Republicações salvas: %1$d
+Saved forwards: %1$d	Encaminhamentos salvos: %1$d
+Saved comment	Comentário salvo
+No replies were saved.	Nenhuma resposta foi salva.
+Open saved comment	Abrir comentário salvo
+Saved likes: %1$d	Curtidas salvas: %1$d
+Collapse replies to %1$s	Recolher respostas a %1$s
+Expand replies to %1$s	Expandir respostas a %1$s
+View %1$d reply	Ver %1$d resposta
+View %1$d replies	Ver %1$d respostas
+Save dates and counts with a video	Salvar datas e contagens com o vídeo
+Saving a video also writes when each reply was posted and the likes, reposts and forwards Threads has loaded into a text file. They aren't updated later.	Ao salvar um vídeo, a data de cada resposta e as curtidas, republicações e encaminhamentos que o Threads carregou também são gravados em um arquivo de texto. Eles não são atualizados depois.
 # After editing, run python scripts/gen-l10n.py from the repository root.
 Build %1$s	Compilação %1$s
 %1$d item in that file isn't a setting this version of HushThreads knows, so it'll be left out.	%1$d item desse arquivo não é uma configuração conhecida por esta versão do HushThreads e será ignorado.
@@ -194,6 +218,9 @@ Hide the Instagram button	Ocultar o botão do Instagram
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	Remove o botão do Instagram do topo dos perfis, o seu e os de outras pessoas. Reinicie o Threads para ver a mudança.
 Hide the Create group button	Ocultar o botão Criar grupo
 Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	Ao escolher duas ou mais pessoas no menu de compartilhamento, só aparece Enviar separadamente, sem Criar grupo. Você ainda pode criar um grupo nas suas mensagens.
+# context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
+Hide suggested people when sharing	Ocultar pessoas sugeridas ao compartilhar
+The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	O menu de compartilhamento mostra só as conversas que você já tem, sem as pessoas que o Threads sugere. A busca continua encontrando qualquer pessoa.
 Hide ghost post bubbles	Ocultar os balões de posts fantasma
 Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	Remove os balões de posts fantasma das fotos de perfil, nos perfis e na fileira no topo do seu feed. Reinicie o Threads para ver a mudança.
 Full size profile pictures	Fotos de perfil em tamanho real
@@ -263,7 +290,7 @@ Saving a carousel	Salvando um carrossel
 Saving a photo	Salvando uma foto
 Saving a video	Salvando um vídeo
 Saving...	Salvando...
-Saving... To cancel, open Downloads in HushThreads settings.	Salvando... Para cancelar, abra Downloads no HushThreads.
+Saving... You can cancel in HushThreads settings.	Salvando... Cancele em Downloads no HushThreads.
 Smallest	A menor
 Video file name	Nome do arquivo de vídeo
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	Os vídeos serão nomeados como %1$s. As fotos sempre recebem o nome %2$s seguido da data e da hora.
@@ -306,6 +333,12 @@ Threads sees your SIM and network as the region picked below. Meta can still go 
 # context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
 Don't save recent searches	Não salvar pesquisas recentes
 Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	As contas e palavras que você pesquisa ficam fora da sua lista de pesquisas recentes, na pesquisa e nas mensagens. As pesquisas que já estão lá continuam até você limpá-las.
+# context: Hide that you're typing: the Privacy switch and its summary, about chats in Threads' messages
+Hide that you're typing	Ocultar que você está digitando
+The people you're chatting with don't see when you're typing. You still see when they type.	As pessoas com quem você conversa não veem quando você está digitando. Você continua vendo quando elas digitam.
+# context: "Seen" is the small line under a message in a chat that says the other person has read it. The switch keeps yours from being sent.
+Hide that you've seen messages	Ocultar que você viu as mensagens
+People don't see that you've seen their messages. You still see when they've seen yours. A chat you've read can show as unread again later.	As pessoas não veem que você viu as mensagens delas. Você continua vendo quando elas viram as suas. Uma conversa que você já leu pode aparecer como não lida de novo mais tarde.
 SIM region	Região do chip
 Full size photos	Fotos em tamanho original
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	As fotos carregam no maior tamanho que o Threads tem, não em um escolhido para a sua tela. Ficam mais nítidas e usam mais dados.
@@ -390,6 +423,9 @@ Spam replies by words or links	Respostas de spam por palavras ou links
 Filter comments	Filtrar comentários
 Replies matching the patterns below are left out of a post's replies, so a spam reply never shows. A reply and the replies shown under it are checked and left out as one. Normal replies keep their order.	As respostas que correspondem aos padrões abaixo ficam de fora das respostas de uma publicação, então uma resposta de spam nunca aparece. Uma resposta e as respostas mostradas abaixo dela são verificadas e ficam de fora juntas. As respostas normais mantêm a ordem.
 Blocked words and domains	Palavras e domínios bloqueados
+# context: Filter feed posts: the Comments page switch and its summary. It matches feed posts against the same list as Filter comments, the row titled Blocked words and domains. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Filter feed posts	Filtrar publicações do feed
+Posts in For you and Following that match your blocked words and domains are left out before Threads shows them. The posts that stay keep their order.	As publicações em Para você e Seguindo que batem com suas palavras e domínios bloqueados saem antes que o Threads as mostre. As outras mantêm a ordem.
 One pattern a line, or separated by commas. A shop's domain such as shopee.vn takes out the replies linking to it.	Um padrão por linha, ou separados por vírgulas. O domínio de uma loja como shopee.vn remove as respostas que apontam para ele.
 One pattern a line, or separated by commas. Matched whatever the letter case.	Um padrão por linha, ou separados por vírgulas. Comparado sem diferenciar maiúsculas de minúsculas.
 Hide comments with links	Ocultar comentários com links
@@ -430,6 +466,24 @@ Font file removed.	Arquivo de fonte removido.
 Couldn't remove the font file. Try again.	Não foi possível remover o arquivo de fonte. Tente de novo.
 Hide interest prompts	Ocultar perguntas de interesse
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Remove os cards que perguntam se você tem interesse em um post ou se os resultados da pesquisa foram relevantes. Nada é respondido por você.
+# context: Hide reposts: the Feed switch and its summary, then the row under it that lists accounts (its title, its dialog's message and its summary). A repost is a post someone shares to their followers unchanged with Threads' Repost button; a quote adds their own text and stays. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide reposts	Ocultar reposts
+Reposts come out of For you and Following, every one or only those by the accounts below. Original posts and quotes stay.	Os reposts saem de Para você e Seguindo, todos ou só os das contas abaixo. Publicações originais e citações continuam.
+Only reposts by	Só reposts de
+One username a line, or separated by commas. Leave it empty to hide every repost.	Um nome de usuário por linha, ou separados por vírgulas. Deixe vazio para ocultar todos os reposts.
+Leave it empty to hide every repost, or list the usernames whose reposts you don't want.	Deixe vazio para ocultar todos os reposts, ou liste os nomes de usuário cujos reposts você não quer ver.
+# context: Hide AI-labeled posts: the Feed switch and its summary. The label is the small "AI info" line Threads puts on a post made with AI, set by its author, by a tag in the file or by Meta. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide AI-labeled posts	Ocultar publicações com rótulo de IA
+Posts with an AI label, and reposts of them, come out of For you and Following. One nobody labeled still shows.	As publicações com rótulo de IA e os reposts delas saem de Para você e Seguindo. Uma que ninguém rotulou continua aparecendo.
+# context: Hide Meta AI: the Feed switch and its summary. Ask Meta AI is Threads' own label for the button and the menu row that open a chat with Meta AI, Meta's assistant: use the label Threads shows in this language (the post menu's Ask Meta AI row). Meta AI is a name and stays as it is. An empty inbox is the Messages screen before you have any conversations.
+Hide Meta AI	Ocultar a Meta AI
+Takes away Ask Meta AI in search, in an empty inbox, on a post's page and in a post's menu. Search, your messages and the post stay as they are.	Tira o Pergunte à Meta AI da busca, da caixa de entrada vazia, da página de um post e do menu de um post. A busca, suas mensagens e o post ficam como estão.
+# context: "trends" are the topics Threads says people are talking about now (its string 0x7f14150f, "What's trending"). The ticker is the scrolling row of them at the top of For you, and the welcome card is the card Threads shows there to people new to it.
+Hide trends and promo cards	Ocultar tendências e cartões promocionais
+Takes the trends ticker and the welcome card off the top of For you, and trending topic cards out of your feed. Restart Threads to see the change.	Remove a faixa de tendências e o cartão de boas-vindas do topo de Para você, e os cartões de assuntos em alta do seu feed. Reinicie o Threads para ver a mudança.
+# context: "Activity" is the name of the tab with your likes, replies and follows, written the way the app shows it. The suggestions are accounts to follow and threads by people you don't follow, which Threads mixes into that list.
+Hide Activity suggestions	Ocultar sugestões em Atividade
+Takes accounts to follow and suggested threads out of your Activity list. Likes, replies, follows and requests stay. Pull down in Activity to see the change.	Remove contas para seguir e threads sugeridos da sua lista de Atividade. Curtidas, respostas, novos seguidores e solicitações continuam. Puxe para baixo em Atividade para ver a mudança.
 Hide the Activity badge	Ocultar o selo de Atividade
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Tira o ponto vermelho ou o número da aba Atividade, para que novas respostas e curtidas não mostrem um selo. As mensagens mantêm o delas. Reinicie o Threads para ver a mudança.
 # context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
@@ -475,6 +529,8 @@ Threads' older way of signing up for notifications could crash on Android 12 and
 the notification setup fix	a correção da configuração de notificações
 # context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
 Interest prompts in your feed	Perguntas de interesse no seu feed
+Trends and promo cards in your feed	Tendências e cartões promocionais no seu feed
+Suggestions in your Activity list	Sugestões na sua lista de Atividade
 Full size photos in your feed	Fotos em tamanho original no seu feed
 Swiping from your feed into Search	Deslizar do seu feed para a pesquisa
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
@@ -483,3 +539,17 @@ Copy text and the buttons on posts	Copiar texto e os botões das publicações
 Hide live chats	Ocultar chats ao vivo
 Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Os cartões de chats ao vivo são removidos do seu feed antes que o Threads os mostre, mantendo as publicações normais intactas.
 Live Chats cards in your feed	Cartões de chats ao vivo no seu feed
+# context: the Feed heading's line on the main page when the build's only feed switches are Hide reposts or Hide Meta AI (Ask Meta AI is Threads' own button name).
+Reposts in your feed	Reposts no seu feed
+AI-labeled posts in your feed	Publicações com rótulo de IA no seu feed
+Ask Meta AI in search and on posts	Pergunte à Meta AI na busca e nos posts
+# context: the Comments heading's line on the main page when the build has Filter feed posts and not Filter comments: the list of blocked words and domains also filters feed posts.
+Feed posts by words or domains	Publicações do feed por palavras ou domínios
+# context: a settings row that opens a box for one website address, for example example.com. Post links the person copies or shares outside Meta's apps then open on that website.
+Website for shared links	Site para links compartilhados
+Post links you copy or share keep Threads' address. Type a website to use instead.	Os links de publicações que você copia ou compartilha mantêm o endereço do Threads. Digite um site para usar no lugar.
+# context: %1$s is the website the person typed, for example example.com
+Post links you copy or share open on %1$s instead of Threads.	Os links de publicações que você copia ou compartilha abrem em %1$s em vez do Threads.
+Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Digite um site que possa mostrar publicações do Threads, e os links de publicações que você copiar ou compartilhar abrirão nele. Esse site vê cada publicação aberta por meio dele. Coloque threads.com de volta em um link para ter o original. Os links nas conversas do Threads, no Instagram e no seu status do WhatsApp continuam no Threads. Deixe vazio para manter o endereço do Threads em todos os lugares.
+# context: a short message after typing something that isn't a website address
+That isn't a website address.	Isso não é um endereço de site.

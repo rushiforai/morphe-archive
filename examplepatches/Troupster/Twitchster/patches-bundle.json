@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T18:37:20",
-  "description": "## [1.26.10](https://github.com/Troupster/Twitchster/compare/v1.26.9...v1.26.10) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Cards already on screen are no longer redrawn each time PurpleTV adds more to a list, which made thumbnails, titles and tags flash ([442660f](https://github.com/Troupster/Twitchster/commit/442660fb94037c6b6b7969512adcc0bce1d33d07))",
-  "download_url": "https://github.com/Troupster/Twitchster/releases/download/v1.26.10/patches-1.26.10.mpp",
+  "created_at": "2026-12-22T20:09:15",
+  "description": "## [1.26.11](https://github.com/Troupster/Twitchster/compare/v1.26.10...v1.26.11) (2026-12-22)\n\n### 🐛 Bug Fixes\n\n* The brightness set with a swipe comes back when the player fills the screen again ([300dfd9](https://github.com/Troupster/Twitchster/commit/300dfd98c9ec4ea7d0818a59e61373fa37441810))",
+  "download_url": "https://github.com/Troupster/Twitchster/releases/download/v1.26.11/patches-1.26.11.mpp",
   "signature_download_url": "",
-  "version": "1.26.10"
+  "version": "1.26.11"
 }

@@ -122,7 +122,7 @@ public class SettingsBackupPropertyTest {
                 for (int i = 0; i < 9; i++) deep = "{\"field\":" + deep + "}";
                 requireRejected(fileWithSettings("{\"" + setting.key + "\":false,\"future\":" + deep + "}"),
                         SettingsBackup.Reason.DAMAGED, stored, live);
-                requireRejected(fileWithSettings("{\"" + setting.key + "\":false,\"future\":\"" + "x".repeat(1025) + "\"}"),
+                requireRejected(fileWithSettings("{\"" + setting.key + "\":false,\"future\":\"" + "x".repeat(SettingsBackup.MAX_TEXT_CHARS + 1) + "\"}"),
                         SettingsBackup.Reason.DAMAGED, stored, live);
                 requireRejected(fileWithSettings("{\"" + setting.key + "\":false,\"future\":[" + "0,".repeat(256) + "0]}"),
                         SettingsBackup.Reason.DAMAGED, stored, live);

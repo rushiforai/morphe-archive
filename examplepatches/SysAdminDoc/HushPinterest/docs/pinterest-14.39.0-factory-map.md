@@ -103,7 +103,7 @@ The bottom-navigation enum declares five tab types: Create, Home, Notifications,
 
 | Surface | 14.39.0 evidence | Why it is useful |
 |---|---|---|
-| Feed item lists | `t52.d`, `tu1.h0`, and `zm2.b` (`e52.d`, `gu1.l0`, `bm2.c`); fingerprinted by the `toString()` text `", _items count:"`, `"PagedResponse(bookmark="`, and `"ModelListWithBookmark(models="` | Shared list ingress for feed filtering. The first holder has two list constructors, as it did in 14.38.0. |
+| Feed item lists | `t52.d`, `tu1.h0`, and `zm2.b` (`e52.d`, `gu1.l0`, `bm2.c`); fingerprinted by the `toString()` text `", _items count:"`, `"PagedResponse(bookmark="`, and `"ModelListWithBookmark(models="` | Shared list ingress for feed filtering. The first holder has two list constructors, as it did in 14.38.0. The newer screens' section page, `"PagedResponse(items="` (`tqv` on 14.47.0), is a fourth. |
 | Pin model | `com.pinterest.api.model.oe` (`pe`) | Read serialized model fields through their JSON annotation names. Obfuscated Java field letters are build-specific. |
 | AI disclosures | Pin field `ai_disclosures`, experiment `scm_gen_ai_label`; enum `fs2.c` (`ul2.c`), with `AI_MODIFIED` and `SYNTHETIC_PERFORMER`, uses `1` for AI-modified and `2` for synthetic performer | The labels are typed model data, not a reliable text match. |
 | Image model | `tv2/d1` (`vu2/d1`) | `toString()` identifies the image holder; its size choice is a better semantic anchor than an obfuscated field name. |

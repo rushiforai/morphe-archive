@@ -26,20 +26,16 @@ import {
   room,
   span,
 } from '../schema.ts';
-import { type AgeBinary, decrypt, encrypt, isAgeArmor } from '../../../lib/age.ts';
-import { newId } from './graph.ts';
+import { decrypt, encrypt, isAgeArmor } from '../../../lib/age.ts';
+import type { AgeBinary } from '../../../lib/age.ts';
+import { chunks, newId } from './graph.ts';
 import type { Orm } from '../../../lib/database.ts';
 import { isRecord } from '../../../lib/util.ts';
-import { fromBytes, toBytes, type Binary } from '../../../lib/binary.ts';
+import { fromBytes, toBytes } from '../../../lib/binary.ts';
+import type { Binary } from '../../../lib/binary.ts';
 
 export const MEMORY_FORMAT = 'hyperthymesia-memories';
 const MEMORY_VERSION = 1;
-
-/** In the order they are inserted, each after those its rows refer to. */
-const TABLES = { checkpoint, node, collection, revision, role, span, evidence, cue, pin, room };
-type Tables = typeof TABLES;
-/** The rows as the database gives them, which a file of this version must be able to hold. */
-type StoredTables = { [K in keyof Tables]: Tables[K]['$inferSelect'][] };
 
 /** A row ID. Above zero, so that an imported row's ID is past every one the device has used. */
 const id = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
@@ -128,20 +124,35 @@ export interface MemoryFile {
 /** What packing a file takes of the device's binary methods. */
 export type FileBinary = Pick<Binary, 'utf8Encode' | 'utf8Decode' | 'gzip' | 'gunzip'> & AgeBinary;
 
-/** SQLite takes at most 999 parameters a statement on older Android. */
-const PARAMETERS = 900;
-
 export async function exportMemories(orm: Orm): Promise<MemoryFile> {
-  const entries = await Promise.all(
-    Object.entries(TABLES).map(
-      async ([name, table]) => [name, await orm.select().from(table as SQLiteTable)] as const,
-    ),
-  );
+  const rows = await Promise.all([
+    orm.select().from(checkpoint),
+    orm.select().from(node),
+    orm.select().from(collection),
+    orm.select().from(revision),
+    orm.select().from(role),
+    orm.select().from(span),
+    orm.select().from(evidence),
+    orm.select().from(cue),
+    orm.select().from(pin),
+    orm.select().from(room),
+  ]);
   return {
     format: MEMORY_FORMAT,
     version: MEMORY_VERSION,
     exportedAt: Date.now(),
-    tables: Object.fromEntries(entries) as StoredTables,
+    tables: {
+      checkpoint: rows[0],
+      node: rows[1],
+      collection: rows[2],
+      revision: rows[3],
+      role: rows[4],
+      span: rows[5],
+      evidence: rows[6],
+      cue: rows[7],
+      pin: rows[8],
+      room: rows[9],
+    },
   };
 }
 
@@ -153,9 +164,11 @@ const wrong = (field: string) => new Error(`기억 파일의 ${field} 값이 잘
  */
 function checkReferences(t: MemoryTables): void {
   const need = (ok: boolean, field: string) => {
-    if (!ok) throw wrong(field);
+    if (!ok) {
+      throw wrong(field);
+    }
   };
-  const keyed = <T, K, V>(field: string, rows: readonly T[], entry: (row: T) => [K, V]) => {
+  const keyed = <T, K, V>(field: string, rows: ReadonlyArray<T>, entry: (row: T) => [K, V]) => {
     const map = new Map<K, V>();
     for (const row of rows) {
       const [key, value] = entry(row);
@@ -182,7 +195,9 @@ function checkReferences(t: MemoryTables): void {
     );
     need(row.rewoundFrom === null || checkpoints.has(row.rewoundFrom), 'checkpoint.rewoundFrom');
   }
-  for (const row of t.collection) need(releaseOf(row.head, row.id), 'collection.head');
+  for (const row of t.collection) {
+    need(releaseOf(row.head, row.id), 'collection.head');
+  }
   for (const row of t.revision) {
     need(checkpoints.has(row.checkpointId), 'revision.checkpointId');
     need(nodes.has(row.nodeId), 'revision.nodeId');
@@ -192,17 +207,23 @@ function checkReferences(t: MemoryTables): void {
     need(nodes.has(row.target), 'role.target');
     need(row.exactRev === null || revisions.get(row.exactRev) === row.target, 'role.exactRev');
   }
-  for (const row of t.span) need(checkpoints.has(row.checkpointId), 'span.checkpointId');
+  for (const row of t.span) {
+    need(checkpoints.has(row.checkpointId), 'span.checkpointId');
+  }
   for (const row of t.evidence) {
     need(revisions.has(row.rev), 'evidence.rev');
     need(spans.has(row.spanId), 'evidence.spanId');
   }
-  for (const row of t.cue) need(revisions.has(row.rev), 'cue.rev');
+  for (const row of t.cue) {
+    need(revisions.has(row.rev), 'cue.rev');
+  }
   for (const row of t.pin) {
     need(checkpoints.has(row.checkpointId), 'pin.checkpointId');
     need(row.release === null || releaseOf(row.release, row.collectionId), 'pin.release');
   }
-  for (const row of t.room) need(checkpoints.has(row.head), 'room.head');
+  for (const row of t.room) {
+    need(checkpoints.has(row.head), 'room.head');
+  }
 }
 
 /** The tables of a file's JSON. Throws, naming the table and column, when a value does not fit. */
@@ -222,9 +243,6 @@ function readTables(raw: unknown): MemoryTables {
   return result.output;
 }
 
-/** Whether the file's text is encrypted, and needs its password to be read. */
-export const isEncrypted = isAgeArmor;
-
 const passwordBytes = async (binary: FileBinary, password: string) =>
   toBytes(await binary.utf8Encode(password));
 
@@ -235,7 +253,9 @@ export async function writeMemoryFile(
   password = '',
 ): Promise<string> {
   const packed = await binary.gzip(await binary.utf8Encode(JSON.stringify(file)));
-  if (!password) return `${MEMORY_FORMAT}\n${packed}`;
+  if (!password) {
+    return `${MEMORY_FORMAT}\n${packed}`;
+  }
   return encrypt(binary, await passwordBytes(binary, password), toBytes(packed));
 }
 
@@ -247,11 +267,15 @@ export async function readMemoryFile(
 ): Promise<MemoryFile> {
   let packed: string;
   if (isAgeArmor(text)) {
-    if (!password) throw new Error('암호화된 파일임. 비밀번호를 입력하고 다시 가져와 주세요');
+    if (!password) {
+      throw new Error('암호화된 파일임. 비밀번호를 입력하고 다시 가져와 주세요');
+    }
     packed = fromBytes(await decrypt(binary, await passwordBytes(binary, password), text));
   } else {
     const [format, rest] = text.trim().split(/\r?\n/);
-    if (format !== MEMORY_FORMAT || !rest) throw new Error('Hyperthymesia 기억 파일이 아님');
+    if (format !== MEMORY_FORMAT || !rest) {
+      throw new Error('Hyperthymesia 기억 파일이 아님');
+    }
     packed = rest.trim();
   }
   let raw: unknown;
@@ -260,10 +284,12 @@ export async function readMemoryFile(
   } catch {
     throw new Error('기억 파일이 손상됨');
   }
-  if (!isRecord(raw) || raw.format !== MEMORY_FORMAT || !isRecord(raw.tables))
+  if (!isRecord(raw) || raw.format !== MEMORY_FORMAT || !isRecord(raw.tables)) {
     throw new Error('Hyperthymesia 기억 파일이 아님');
-  if (raw.version !== MEMORY_VERSION)
+  }
+  if (raw.version !== MEMORY_VERSION) {
     throw new Error(`이 버전에서 읽을 수 없는 기억 파일 (버전 ${String(raw.version)})`);
+  }
   return {
     format: MEMORY_FORMAT,
     version: MEMORY_VERSION,
@@ -272,14 +298,7 @@ export async function readMemoryFile(
   };
 }
 
-function chunks<T>(rows: readonly T[], columns: number): T[][] {
-  const size = Math.max(1, Math.floor(PARAMETERS / columns));
-  const out: T[][] = [];
-  for (let at = 0; at < rows.length; at += size) out.push(rows.slice(at, at + size));
-  return out;
-}
-
-const byId = <T extends { id: number }>(rows: readonly T[]) =>
+const byId = <T extends { id: number }>(rows: ReadonlyArray<T>) =>
   rows.slice().sort((a, b) => a.id - b.id);
 
 /**
@@ -289,7 +308,7 @@ const byId = <T extends { id: number }>(rows: readonly T[]) =>
  * collection in the file moves its head to the file's; a room's writers that read the old head fail.
  * Resolves to the rooms that changed.
  */
-export function importMemories(orm: Orm, file: MemoryFile): Promise<string[]> {
+export function importMemories(orm: Orm, file: MemoryFile): Promise<Array<string>> {
   // An older file may hold rows of who knew what, a kind the room no longer reads.
   const nodes = file.tables.node.flatMap((row) =>
     row.kind === 'knowledge' ? [] : [{ ...row, kind: row.kind }],
@@ -316,17 +335,19 @@ export function importMemories(orm: Orm, file: MemoryFile): Promise<string[]> {
     const [c, r, s] = [await top(checkpoint), await top(revision), await top(span)];
     const C = (id: number | null) => (id === null ? null : id + c);
     const R = (id: number | null) => (id === null ? null : id + r);
-    const fits = (rows: readonly { id: number }[], offset: number) =>
+    const fits = (rows: ReadonlyArray<{ id: number }>, offset: number) =>
       rows.every((row) => Number.isSafeInteger(row.id + offset));
-    if (!fits(t.checkpoint, c) || !fits(t.revision, r) || !fits(t.span, s))
+    if (!fits(t.checkpoint, c) || !fits(t.revision, r) || !fits(t.span, s)) {
       throw new Error('기억 파일의 ID가 너무 커서 가져올 수 없음');
+    }
     const insert = async <T extends Record<string, unknown>>(
       table: SQLiteTable,
-      rows: readonly T[],
-      write: (chunk: T[]) => Promise<unknown>,
+      rows: ReadonlyArray<T>,
+      write: (chunk: Array<T>) => Promise<unknown>,
     ) => {
-      for (const chunk of chunks(rows, Object.keys(getTableColumns(table)).length))
+      for (const chunk of chunks(rows, Object.keys(getTableColumns(table)).length)) {
         await write(chunk);
+      }
     };
 
     await insert(
@@ -405,11 +426,12 @@ export function importMemories(orm: Orm, file: MemoryFile): Promise<string[]> {
       sql`INSERT INTO vector_ref (space, rev, digest) SELECT DISTINCT f.space, n.id, f.digest FROM revision n JOIN revision o ON o.title = n.title AND o.body = n.body AND o.id <= ${r} JOIN vector_ref f ON f.rev = o.id WHERE n.id > ${r} ON CONFLICT DO NOTHING`,
     );
     const rooms = t.room.map((row) => row.chatId);
-    for (const chunk of chunks(rooms, 1))
+    for (const chunk of chunks(rooms, 1)) {
       await tx
         .update(extractionWork)
         .set({ ticket: null, batchKey: null })
         .where(inArray(extractionWork.chatId, chunk));
+    }
     return rooms;
   });
 }

@@ -101,7 +101,16 @@ public class CaptionApplicationConfigurationTest {
             failStyle=false;
         }
     }
+    void finishRefresh() throws Exception {
+        // Revocation is synchronous even when credential resolution is deliberately paused.
+        assertFalse(RebuildController.current(old));
+        assertFalse(guard.isValid());
+        ((ExecutorService)field(RebuildController.class,"CACHE_IO").get(null))
+                .submit(() -> {}).get(5,TimeUnit.SECONDS);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
     void assertNewUnreadyScope(String endpoint) throws Exception {
+        finishRefresh();
         RebuildController.Session replacement=current();assertNotNull(replacement);scopes.add(replacement);
         assertNotSame(old,replacement);assertTrue(RebuildController.current(replacement));
         assertEquals(endpoint,replacement.config.baseUrl);assertFalse(replacement.config.ready());
@@ -133,6 +142,7 @@ public class CaptionApplicationConfigurationTest {
         p.edit().putInt("model",7).apply();
         Map<String,Map<String,?>> before=fixture.c.snapshot();
         CaptionActions.refreshConfiguration(fixture.c);
+        finishRefresh();
         RebuildController.Session replacement=current();
         assertNotSame(old,replacement);
         assertTrue(old.cancelled);assertFalse(old.publication.isOpen());
@@ -178,6 +188,7 @@ public class CaptionApplicationConfigurationTest {
         try {
             try{ApiProfiles.select(fixture.c,fixture.b);fail();}catch(IllegalStateException expected){assertSame(problem,expected);}
             assertEquals(fixture.b,ApiProfiles.active(fixture.c));
+            finishRefresh();
             RebuildController.Session replacement=current();scopes.add(replacement);assertNotSame(old,replacement);
             assertEquals("https://beta.invalid/v1",replacement.config.baseUrl);
             assertEquals(ConfigCredentialFailureTest.B,replacement.config.apiKey);assertFalse(replacement.config.ready());

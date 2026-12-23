@@ -1,6 +1,7 @@
 package app.ra1nify.f4t.shared
 
 import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
 // Package name only: patched hosts are re-signed, so a signer hash would never match.
@@ -25,4 +26,14 @@ val OPLUS_KEYBOARD = Compatibility(
     packageName = "com.oplus.keyboard",
     apkFileType = ApkFileType.APK,
     appIconColor = 0x1D7A4D,
+)
+
+// The current X build; the Harpy timeline rewrite is fingerprinted against this target only.
+// The patched app requires Android 12+ (the patch raises the host manifest minSdk to 31).
+val TWITTER = Compatibility(
+    name = "X",
+    packageName = "com.twitter.android",
+    apkFileType = ApkFileType.APKM,
+    appIconColor = 0x000000,
+    targets = listOf(AppTarget(version = "12.53.0-prod.01", minSdk = 31)),
 )

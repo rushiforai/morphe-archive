@@ -5,7 +5,8 @@ import type { App } from '../app.ts';
 import type { ChatRef } from '../types.ts';
 import { crack } from '../../../lib/crack.ts';
 import { h, native, useEffect, useState } from '../../../lib/react.ts';
-import { defineScreen, ScreenPage, type ScreenProps, useVisits } from '../../../lib/screen.tsx';
+import { defineScreen, ScreenPage, useVisits } from '../../../lib/screen.tsx';
+import type { ScreenProps } from '../../../lib/screen.tsx';
 import { closeShownProposal } from './proposal.tsx';
 import { menuScreen } from './screens/menu.tsx';
 import type { Screen, Ui } from './ui.ts';
@@ -80,6 +81,6 @@ const settingsScreen = defineScreen<Params>('lore-injector/settings', SettingsSc
 export const registerSettings = (): (() => void) => settingsScreen.register();
 
 /** Opens the settings for the chat on its menu, or on each of `screens`, the menu first, when given. */
-export function openSettings(app: App, chat: ChatRef, screens: Screen[] = [menuScreen]): void {
+export function openSettings(app: App, chat: ChatRef, screens: Array<Screen> = [menuScreen]): void {
   screens.forEach((screen) => settingsScreen.open({ app, chat, screen }));
 }

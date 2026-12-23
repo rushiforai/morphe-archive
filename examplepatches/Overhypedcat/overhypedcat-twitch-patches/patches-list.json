@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "4.10.3",
+  "version": "4.11.0",
   "patches": [
     {
       "name": "Block ad servers",
@@ -168,7 +168,7 @@
     },
     {
       "name": "Interface",
-      "description": "Adds an Interface row to Patch settings with switches, all off until switched on, that hide the stories on Home, the banners above chat (top gifters, hype train, predictions, polls, the pinned message), the gift and subscribe buttons beside full screen chat, on-screen celebrations, and the message that names chat's layout when a double tap switches it, and that open the app on Home's Following tab.",
+      "description": "Adds an Interface row to Patch settings with switches, all off until switched on, that hide the stories on Home, the banners above chat (top gifters, hype train, predictions, polls, the pinned message), the gift and subscribe buttons beside full screen chat, on-screen celebrations, and the message that names chat's layout when a double tap switches it. Adds a Behaviour row with switches, off until switched on, that open the app on Home's Following tab and open streams in full screen. Home's lists no longer jump back up when scrolled right after the app starts.",
       "default": true,
       "category": null,
       "compatiblePackages": [

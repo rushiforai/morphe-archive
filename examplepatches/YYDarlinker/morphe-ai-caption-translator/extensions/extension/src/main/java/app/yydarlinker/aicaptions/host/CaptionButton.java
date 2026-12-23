@@ -71,7 +71,8 @@ final class CaptionButton {
         if (!AiCaptionHook.enabled() || CaptionSurface.isShorts()) return;
         View root = CaptionSurface.player();
         android.app.Activity activity = CaptionPlayer.activity();
-        if (root == null && activity != null) root = activity.getWindow().getDecorView();
+        if (root == null && activity != null && activity.getWindow() != null)
+            root = activity.getWindow().peekDecorView();
         if (root == null) return;
         ArrayDeque<View> pending = new ArrayDeque<>();
         pending.add(root);
@@ -139,7 +140,8 @@ final class CaptionButton {
     private static boolean current(View button) {
         android.app.Activity activity = CaptionPlayer.activity();
         return button != null && activity != null && !activity.isFinishing()
-                && button.isAttachedToWindow() && button.getRootView() == activity.getWindow().getDecorView()
+                && button.isAttachedToWindow() && activity.getWindow() != null
+                && button.getRootView() == activity.getWindow().peekDecorView()
                 && !CaptionSurface.isShorts();
     }
 
@@ -162,8 +164,11 @@ final class CaptionButton {
             state = NativeCaptionBridge.OFF;
         }
         exactAfterMenu = confirmUnknown = false;
-        if (state == NativeCaptionBridge.OFF) menuOpenedOn = false;
-        if (state != NativeCaptionBridge.UNKNOWN) CaptionSession.onCcState(state);
+        if (state == NativeCaptionBridge.OFF) {
+            menuOpenedOn = false;
+            if (NativeCaptionBridge.ccState() != NativeCaptionBridge.USER_OFF)
+                CaptionSession.onCcState(NativeCaptionBridge.SUPPRESSED);
+        } else if (state == NativeCaptionBridge.ON) CaptionSession.onCcState(state);
     }
 
     private static int state(View view) {

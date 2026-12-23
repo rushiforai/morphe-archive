@@ -6,13 +6,13 @@
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { isRecord } from '../../lib/util.ts';
 import { isError, logged, missingConnection, post, refused, retrying, unreadable } from './call.ts';
-import type { Credential, Provider } from './credentials.ts';
+import type { Credential, CredentialOf, Provider } from './credentials.ts';
 import type { AiFeatureRef } from './features.ts';
 import type { Usage } from './generate.ts';
 import type { AiDecision, AiError, AiResult } from './result.ts';
 import type { Option, OptionGroup } from '../../lib/kit.tsx';
 
-export type DecisionProvider = 'openrouter' | 'openai' | 'gemini';
+export type DecisionProvider = 'openrouter' | 'openai-api' | 'openai' | 'gemini';
 
 /** OpenAI's Decisions API serves this model alone. */
 const OPENAI_DECISION_MODEL = 'gpt-6-luna';
@@ -23,7 +23,7 @@ const OPENROUTER_DECISION_MODEL = '~typesafe/jev-latest';
  * its family, by maker. OpenAI's, Microsoft's, and Cloudflare's have no alias, so they are listed
  * by their own IDs.
  */
-const OPENROUTER_DECISION_MODELS: OptionGroup[] = [
+const OPENROUTER_DECISION_MODELS: Array<OptionGroup> = [
   ['TypeSafe', [['Jev', OPENROUTER_DECISION_MODEL]]],
   ['OpenAI', [['GPT-6 Luna Decisions', 'openai/gpt-6-luna-decisions']]],
   ['Microsoft', [['Microsoft Decision 1.1', 'microsoft/microsoft-decision-1.1']]],
@@ -47,14 +47,21 @@ const OPENROUTER_DECISION_MODELS: OptionGroup[] = [
 
 /** The Decisions API a credential's provider has, or null when it has none. */
 export function decisionProviderOf(provider: Provider): DecisionProvider | null {
-  return provider === 'gemini' || provider === 'openai' || provider === 'openrouter'
+  return provider === 'gemini' ||
+    provider === 'openai-api' ||
+    provider === 'openai' ||
+    provider === 'openrouter'
     ? provider
     : null;
 }
 
+/** Whether a credential's provider has a Decisions API. */
+export const decides = (credential: Credential): credential is CredentialOf<DecisionProvider> =>
+  decisionProviderOf(credential.provider) !== null;
+
 /** The decision model a Decisions API is asked when the call names none. */
 export function defaultDecisionModel(provider: DecisionProvider): string {
-  return provider === 'openai'
+  return provider === 'openai-api' || provider === 'openai'
     ? OPENAI_DECISION_MODEL
     : provider === 'gemini'
       ? GEMINI_DECISION_MODELS[0]
@@ -62,8 +69,10 @@ export function defaultDecisionModel(provider: DecisionProvider): string {
 }
 
 /** The decision models a Decisions API offers, by maker. */
-export function decisionModels(provider: DecisionProvider): OptionGroup[] {
-  if (provider === 'openai') return [['OpenAI', [['GPT-6 Luna', OPENAI_DECISION_MODEL]]]];
+export function decisionModels(provider: DecisionProvider): Array<OptionGroup> {
+  if (provider === 'openai-api' || provider === 'openai') {
+    return [['OpenAI', [['GPT-6 Luna', OPENAI_DECISION_MODEL]]]];
+  }
   return provider === 'gemini'
     ? [['Google', GEMINI_DECISION_MODELS.map((id): Option => [id, id])]]
     : OPENROUTER_DECISION_MODELS;
@@ -75,18 +84,8 @@ export interface NoulQuestion {
   criteria: { true: string; false: string };
 }
 
-interface DecisionRequest {
-  provider: DecisionProvider;
-  key: string;
-  /** The OpenAI-compatible server's URL, as the credential has it. */
-  baseUrl?: string;
-  model: string;
-  /** What the questions are about. */
-  state: Record<string, unknown>;
-  questions: Record<string, NoulQuestion>;
-}
-
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/decisions';
+const OPENAI_URL = 'https://api.openai.com/v1/decisions';
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/decisions';
 
 /** The Decisions endpoint of an OpenAI-compatible server, from the URL its credential names for chat. */
@@ -95,11 +94,14 @@ function openAIDecisionsUrl(baseUrl: string): string {
     .trim()
     .replace(/\/+$/, '')
     .replace(/\/(chat\/completions|responses|messages)$/i, '');
-  if (/^https?:\/\/api\.openai\.com$/i.test(base)) base += '/v1';
+  if (/^https?:\/\/api\.openai\.com$/i.test(base)) {
+    base += '/v1';
+  }
   return `${base}/decisions`;
 }
 
 interface Wire {
+  model: string;
   url: string;
   headers: Record<string, string>;
   body: unknown;
@@ -112,13 +114,34 @@ interface Wire {
 const num = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 
-function wireOf({ provider, key, baseUrl, model, state, questions }: DecisionRequest): Wire {
+/** The request to the credential's Decisions API, or why it cannot be asked. */
+function wireOf(
+  credential: Credential,
+  named: string | undefined,
+  state: Record<string, unknown>,
+  questions: Record<string, NoulQuestion>,
+): Wire | AiError {
+  if (!decides(credential)) {
+    return {
+      code: 'unsupported-operation',
+      message: '판단 모델 API가 없는 연결',
+      retryable: false,
+    };
+  }
+  if (!credential.key) {
+    return { code: 'authentication', message: 'API 키 없음', retryable: false };
+  }
+  const model = named || defaultDecisionModel(credential.provider);
   const ids = Object.keys(questions);
   const json = { 'Content-Type': 'application/json' };
-  if (provider === 'openai') {
+  if (credential.provider === 'openai-api' || credential.provider === 'openai') {
     return {
-      url: openAIDecisionsUrl(baseUrl || 'https://api.openai.com'),
-      headers: { ...json, Authorization: `Bearer ${key}` },
+      model,
+      url:
+        credential.provider === 'openai' && credential.baseUrl
+          ? openAIDecisionsUrl(credential.baseUrl)
+          : OPENAI_URL,
+      headers: { ...json, Authorization: `Bearer ${credential.key}` },
       // A predicate has no criteria, so they go in its instructions.
       body: {
         model,
@@ -134,9 +157,13 @@ function wireOf({ provider, key, baseUrl, model, state, questions }: DecisionReq
         const out: Record<string, number> = {};
         for (const id of ids) {
           const answer = answers.find((item) => item.name === id);
-          if (answer?.type === 'refusal') return `"${id}" 답변 거부`;
+          if (answer?.type === 'refusal') {
+            return `"${id}" 답변 거부`;
+          }
           const probability = num(answer?.probability);
-          if (probability === undefined) return `"${id}" 답 없음`;
+          if (probability === undefined) {
+            return `"${id}" 답 없음`;
+          }
           out[id] = probability;
         }
         return out;
@@ -150,15 +177,18 @@ function wireOf({ provider, key, baseUrl, model, state, questions }: DecisionReq
     for (const id of ids) {
       const answer = answers[id];
       const noul = num(isRecord(answer) ? answer.noul : undefined);
-      if (noul === undefined) return `"${id}" 답 없음`;
+      if (noul === undefined) {
+        return `"${id}" 답 없음`;
+      }
       out[id] = noul;
     }
     return out;
   };
-  if (provider === 'gemini') {
+  if (credential.provider === 'gemini') {
     return {
+      model,
       url: GEMINI_URL,
-      headers: { ...json, 'x-goog-api-key': key },
+      headers: { ...json, 'x-goog-api-key': credential.key },
       body: {
         model,
         input: JSON.stringify(state, null, 2),
@@ -178,16 +208,18 @@ function wireOf({ provider, key, baseUrl, model, state, questions }: DecisionReq
       },
       read(body) {
         const feedback = isRecord(body.prompt_feedback) ? body.prompt_feedback : {};
-        if (typeof feedback.block_reason === 'string')
+        if (typeof feedback.block_reason === 'string') {
           return `입력 차단됨 (${feedback.block_reason})`;
+        }
         return readNouls(body);
       },
       tokens: (usage) => [num(usage.total_input_tokens), num(usage.total_output_tokens)],
     };
   }
   return {
+    model,
     url: OPENROUTER_URL,
-    headers: { ...json, Authorization: `Bearer ${key}` },
+    headers: { ...json, Authorization: `Bearer ${credential.key}` },
     body: {
       model,
       state,
@@ -233,7 +265,7 @@ export function createDecide(
   const { warn = () => {} } = options;
 
   return async (state, questions, { credential: id, model: named, timeoutMs, signal }) => {
-    const usage: Usage[] = [];
+    const usage: Array<Usage> = [];
     const failed = (error: AiError): AiResult<AiDecision> => ({
       ok: false,
       error,
@@ -241,36 +273,26 @@ export function createDecide(
       retries: 0,
     });
     const credential = credentialOf(id);
-    if (!credential) return failed(missingConnection());
-    const provider = decisionProviderOf(credential.provider);
-    if (!provider)
-      return failed({
-        code: 'unsupported-operation',
-        message: '판단 모델 API가 없는 연결',
-        retryable: false,
-      });
-    if (!credential.key)
-      return failed({ code: 'authentication', message: 'API 키 없음', retryable: false });
-
-    const model = named || defaultDecisionModel(provider);
-    const wire = wireOf({
-      provider,
-      key: credential.key,
-      baseUrl: credential.baseUrl,
-      model,
-      state,
-      questions,
-    });
+    if (!credential) {
+      return failed(missingConnection());
+    }
+    const wire = wireOf(credential, named, state, questions);
+    if (isError(wire)) {
+      return failed(wire);
+    }
+    const { model } = wire;
     const body = JSON.stringify(wire.body);
 
     const attempt = async (): Promise<{ value: AiDecision } | AiError> => {
       const response = await post(
         fetch,
         { url: wire.url, headers: wire.headers, body },
-        timeoutMs ?? 15000,
+        timeoutMs ?? 15_000,
         signal,
       );
-      if (isError(response)) return response;
+      if (isError(response)) {
+        return response;
+      }
       if (!response.ok) {
         warn(`The decision request was refused: HTTP ${response.status} ${logged(response.text)}`);
         return refused(response.status);
@@ -294,7 +316,7 @@ export function createDecide(
         tokens: counted ? 'reported' : 'estimated',
         cacheHitTok: 0,
         cacheMissTok: 0,
-        ...(cost !== undefined && cost >= 0 ? { cost } : {}),
+        ...(cost !== undefined && cost >= 0 ? { cost } : null),
       });
       const probabilities = wire.read(fields);
       return typeof probabilities === 'string'

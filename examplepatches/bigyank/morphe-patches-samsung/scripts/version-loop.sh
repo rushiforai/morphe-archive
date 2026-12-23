@@ -19,7 +19,7 @@
 #   [2a]  --rea         — decompile every drifted fingerprint via REA + jadx-headless-mcp
 #                         (scripts/rea_drift.py → .cache/apks/rea-drift-<version>.md)
 #   [4/4] --patch       — morphe-desktop CLI patches the APK, verify_patched.py confirms stubs
-#                         (requires .mpp bundle + read:packages token to build one — see below)
+#                         (resolves a .mpp bundle: local build or latest release)
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -112,7 +112,6 @@ echo "├─ [4/4] desktop patch + verify (experimental)"
 if ! grep -q "version = \"${VERSION}\"" "${REPO_ROOT}/patches/src/main/kotlin/app/bigyank/patches/shared/Constants.kt"; then
   echo "│ ${VERSION} is not in Constants.kt AppTargets — the patcher would skip every patch."
   echo "│ Add AppTarget(version = \"${VERSION}\"), rebuild the bundle, then rerun --patch:"
-  echo "│   export GITHUB_ACTOR=bigyank GITHUB_TOKEN=\"\$(gh auth token)\"   # token needs read:packages"
   echo "│   ./gradlew :patches:buildAndroid generatePatchesList"
   exit 1
 fi
@@ -131,8 +130,6 @@ if [[ -z "$MPP" ]]; then
 fi
 if [[ -z "$MPP" ]]; then
   echo "│ FATAL: no .mpp bundle. Build one locally:"
-  echo "│   export GITHUB_TOKEN=\"\$(gh auth token)\"   # token needs read:packages"
-  echo "│   gh auth refresh -h github.com -s read:packages   # if missing"
   echo "│   ./gradlew :patches:buildAndroid generatePatchesList"
   exit 1
 fi

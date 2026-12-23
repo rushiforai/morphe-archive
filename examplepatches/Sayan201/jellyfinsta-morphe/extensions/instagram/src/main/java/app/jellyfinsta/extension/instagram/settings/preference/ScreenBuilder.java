@@ -187,12 +187,29 @@ public final class ScreenBuilder {
         addPreference(null, helper.availableWhen(frostSlider, Pref::liquidGlassDock));
         addPreference(null, helper.availableWhen(rimSlider, Pref::liquidGlassDock));
 
+        boolean premiumSupported = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU;
+        SwitchPref premiumGlassToggle = (SwitchPref) helper.switchPreference(
+                str("jellyfinsta_liquid_glass_dock_premium"),
+                str(premiumSupported
+                        ? "jellyfinsta_liquid_glass_dock_premium_desc"
+                        : "jellyfinsta_liquid_glass_dock_premium_unavailable"),
+                Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS
+        );
+        if (!premiumSupported) {
+            premiumGlassToggle.setChecked(false);
+        }
+        addPreference(null, helper.availableWhen(
+                premiumGlassToggle,
+                () -> Pref.liquidGlassDock() && premiumSupported
+        ));
+
         Preference resetPref = new ButtonPref(context);
         resetPref.setKey("jellyfinsta_liquid_glass_dock_reset");
         resetPref.setTitle(str("jellyfinsta_liquid_glass_dock_reset"));
         resetPref.setPersistent(false);
         resetPref.setOnPreferenceClickListener(preference -> {
             boolean prevEdge = SharedPref.getBooleanPref(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE);
+            boolean prevPremium = SharedPref.getBooleanPref(Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS);
             String prevH = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_HEIGHT);
             String prevW = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_MAX_WIDTH);
             String prevS = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING);
@@ -202,6 +219,10 @@ public final class ScreenBuilder {
             SharedPref.setBooleanPref(
                     Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key,
                     Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.defaultValue
+            );
+            SharedPref.setBooleanPref(
+                    Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS.key,
+                    Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS.defaultValue
             );
             SharedPref.setStringPref(Settings.LIQUID_GLASS_DOCK_HEIGHT.key, Settings.LIQUID_GLASS_DOCK_HEIGHT.defaultValue);
             SharedPref.setStringPref(Settings.LIQUID_GLASS_DOCK_MAX_WIDTH.key, Settings.LIQUID_GLASS_DOCK_MAX_WIDTH.defaultValue);
@@ -214,6 +235,11 @@ public final class ScreenBuilder {
                     prevEdge,
                     Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.defaultValue
             );
+            SettingsRestart.markChanged(
+                    Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS.key,
+                    prevPremium,
+                    Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS.defaultValue
+            );
             SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_HEIGHT.key, prevH, Settings.LIQUID_GLASS_DOCK_HEIGHT.defaultValue);
             SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_MAX_WIDTH.key, prevW, Settings.LIQUID_GLASS_DOCK_MAX_WIDTH.defaultValue);
             SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING.key, prevS, Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING.defaultValue);
@@ -221,6 +247,7 @@ public final class ScreenBuilder {
             SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_RIM.key, prevR, Settings.LIQUID_GLASS_DOCK_RIM.defaultValue);
 
             edgeToEdgeToggle.setChecked(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.defaultValue);
+            premiumGlassToggle.setChecked(Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS.defaultValue);
             heightSlider.syncFromPrefs();
             maxWidthSlider.syncFromPrefs();
             spacingSlider.syncFromPrefs();

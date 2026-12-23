@@ -87,11 +87,6 @@ public final class FinishLastVideo {
         return true;
     }
 
-    /** The video being finished, or null when nothing is. */
-    static String finishingId() {
-        return pending() ? finishing : null;
-    }
-
     /** Called from {@code PlayerController.onPlayCompleted} with the video that finished. */
     public static void onPlayCompleted(String awemeId) {
         String id = finishing;
@@ -126,14 +121,9 @@ public final class FinishLastVideo {
         if (pager == null) return false;
         boolean waiting = finishing != null && pending();
         boolean locked = !waiting && FeedLock.isOn();
-        // A shared video opened alone, while it is the one playing, and only in the pager it
-        // came up in. Another top tab or the Friends tab is a pager of its own, and one that
-        // opens on something that isn't a video keeps its swipe.
-        boolean alone = !waiting && !locked && FeedLock.linkVideoAlone();
-        if (!waiting && !locked && !alone) return false;
+        if (!waiting && !locked) return false;
         Activity activity = activityOf(pager.getContext());
         if (activity == null || !MAIN_ACTIVITY.equals(activity.getClass().getName())) return false;
-        if (alone) return FeedLock.holdsAloneSwipe(pager);
         // The feed lock turns the same swipe down, on the recommendation feed only.
         return waiting ? FeedVisibility.isOnFeed(activity) : FeedLock.holdsSwipe(activity);
     }

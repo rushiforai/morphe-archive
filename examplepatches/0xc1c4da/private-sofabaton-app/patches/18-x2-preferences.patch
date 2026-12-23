@@ -1,0 +1,423 @@
+--- a/decoded/AndroidManifest.xml
++++ b/decoded/AndroidManifest.xml
+@@ -40,13 +40,8 @@
+         <meta-data android:name="android.max_aspect" android:value="2.4"/>
+         <meta-data android:name="design_width_in_dp" android:value="360"/>
+         <meta-data android:name="design_height_in_dp" android:value="640"/>
+-        <meta-data android:name="EASEMOB_APPKEY" android:value="1116230829172130#sofabaton"/>
+-        <receiver android:exported="true" android:name="www.romateck.com.u1.EasemobReceiver">
+-            <intent-filter>
+-                <action android:name="com.hyphenate.notification.intent.RECEIVE_MESSAGE"/>
+-                <category android:name="www.romateck.com.u1"/>
+-            </intent-filter>
+-        </receiver>
++        <activity android:name="org.local.x2.PreferencesActivity" android:exported="false" android:label="@string/x2_preferences_title"/>
++        <activity android:name="org.local.x2.BackupActivity" android:exported="false" android:label="@string/x2_local_backup"/>
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="true" android:launchMode="singleTop" android:name="www.romateck.com.u1.WelcomeActivity" android:noHistory="true" android:theme="@style/StartThemeNew">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN"/>
+--- a/decoded/res/layout/activity_choose_product.xml
++++ b/decoded/res/layout/activity_choose_product.xml
+@@ -6,6 +6,7 @@
+     </RelativeLayout>
+     <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="match_parent">
+         <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
++            <TextView android:tag="x2.preferences" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_margin="@dimen/common_margin_8" android:padding="@dimen/common_margin_8" android:gravity="center_vertical" android:background="@color/x_bg_item" android:foreground="?selectableItemBackground" android:text="@string/x2_preferences_title" android:textSize="@dimen/x_m_text_size" android:textColor="@color/text_color_title" android:drawableEnd="@mipmap/x_gray_in" android:focusable="true" />
+             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginLeft="@dimen/common_margin_8" android:layout_marginTop="@dimen/common_margin_8" android:layout_marginRight="@dimen/common_margin_8">
+                 <androidx.cardview.widget.CardView android:id="@id/iv_u1" android:background="?selectableItemBackground" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_marginRight="4.0dp" android:foreground="?selectableItemBackground" android:layout_weight="1.0" android:backgroundTint="@android:color/transparent" app:cardCornerRadius="@dimen/x_radius" app:cardElevation="0.0dp">
+                     <LinearLayout android:orientation="vertical" android:background="@color/x_bg_item" android:padding="@dimen/common_margin_8" android:layout_width="match_parent" android:layout_height="wrap_content">
+--- a/decoded/res/layout/x_activity_x2_setting.xml
++++ b/decoded/res/layout/x_activity_x2_setting.xml
+@@ -12,7 +12,9 @@
+                         <TextView android:gravity="center_vertical" android:layout_width="wrap_content" android:layout_height="@dimen/x_l_item_height" android:layout_marginLeft="3.0dp" android:layout_marginRight="@dimen/common_margin_8" android:drawableRight="@mipmap/x_gray_in" />
+                     </LinearLayout>
+                     <TextView android:background="@color/x_dividing_line" android:visibility="visible" android:layout_width="match_parent" android:layout_height="1.0px" android:layout_marginLeft="@dimen/common_margin_16" />
+-                    <TextView android:textSize="@dimen/x_m_text_size" android:textColor="@color/text_color_title" android:gravity="center_vertical" android:id="@id/tv_backup" android:background="?android:selectableItemBackground" android:paddingLeft="@dimen/common_margin_8" android:paddingRight="@dimen/common_margin_8" android:visibility="visible" android:layout_width="match_parent" android:layout_height="@dimen/x_l_item_height" android:text="@string/x_backup" android:drawableRight="@mipmap/x_gray_in" />
++                    <TextView android:tag="x2.preferences" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:padding="@dimen/common_margin_8" android:gravity="center_vertical" android:background="?android:selectableItemBackground" android:text="@string/x2_preferences_title" android:textSize="@dimen/x_m_text_size" android:textColor="@color/text_color_title" android:drawableEnd="@mipmap/x_gray_in" android:focusable="true" />
++                    <View android:background="@color/x_dividing_line" android:layout_width="match_parent" android:layout_height="1px" android:layout_marginStart="@dimen/common_margin_16" />
++                    <TextView android:textSize="@dimen/x_m_text_size" android:textColor="@color/text_color_title" android:gravity="center_vertical" android:id="@id/tv_backup" android:background="?android:selectableItemBackground" android:padding="@dimen/common_margin_8" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/x2_local_backup" android:drawableEnd="@mipmap/x_gray_in" android:focusable="true" />
+                 </LinearLayout>
+             </androidx.cardview.widget.CardView>
+             <TextView android:textSize="@dimen/x_s_text_size" android:textColor="@color/x_textcolor_subtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginLeft="@dimen/common_margin_16" android:layout_marginTop="32.0dp" android:layout_marginRight="@dimen/common_margin_16" android:text="@string/n_x2_remote" android:lineSpacingExtra="3.0dp" />
+--- /dev/null
++++ b/decoded/res/values-de/x2_preferences.xml
+@@ -0,0 +1,35 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_preferences_title">Datenschutzeinstellungen</string>
++    <string name="x2_back">Zurück</string>
++    <string name="x2_feature_disabled">Diese Funktion ist in den Datenschutzeinstellungen deaktiviert. Aktivieren Sie sie dort, um fortzufahren.</string>
++    <string name="x2_generic_ir_name">IR-Gerät</string>
++
++    <string name="x2_databases">Online-Datenbanken</string>
++    <string name="x2_databases_info">Online nach Geräten suchen und Codes herunterladen. IR-Befehle können Sie auch offline anlernen.</string>
++    <string name="x2_ir_database">Infrarot-Datenbank (IR)</string>
++    <string name="x2_bt_database">Bluetooth-Datenbank</string>
++
++    <string name="x2_updates">Suche nach Updates</string>
++    <string name="x2_updates_info">Die manuelle Suche startet nur auf Ihren Wunsch. Die App sucht nie automatisch nach Updates.</string>
++    <string name="x2_app_updates">App-Updates</string>
++    <string name="x2_firmware_updates">Firmware-Updates</string>
++    <string name="x2_manual">Manuell</string>
++    <string name="x2_off">Aus</string>
++
++    <string name="x2_lighting">Smarte Beleuchtung einrichten</string>
++    <string name="x2_lighting_info">Onlinezugriff bei der Einrichtung erlauben. Bereits eingerichtete Hub-Befehle funktionieren auch ohne diesen Zugriff.</string>
++    <string name="x2_hue">Philips Hue</string>
++    <string name="x2_govee">Govee</string>
++    <string name="x2_lifx">LIFX</string>
++
++    <string name="x2_files">Lokale Dateien</string>
++    <string name="x2_files_info">Verschlüsselte X2-Sicherungen auf diesem Gerät manuell exportieren oder wiederherstellen.</string>
++    <string name="x2_local_backup">Lokal sichern und wiederherstellen</string>
++    <string name="x2_always_off">Immer deaktiviert</string>
++    <string name="x2_always_off_info">Telemetrie, Support-Chat, Push-Benachrichtigungen und Umfragen sind in dieser Version deaktiviert.</string>
++
++    <string name="x2_reset_preferences">Datenschutzeinstellungen zurücksetzen</string>
++    <string name="x2_reset_info">Die Einstellungen auf dieser Seite auf die Standardwerte zurücksetzen? Hub-Einstellungen und Sicherungsdateien bleiben unverändert.</string>
++    <string name="x2_reset">Zurücksetzen</string>
++</resources>
+--- /dev/null
++++ b/decoded/res/values-en-rUS/x2_preferences.xml
+@@ -0,0 +1,35 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_preferences_title">Privacy Preferences</string>
++    <string name="x2_back">Back</string>
++    <string name="x2_feature_disabled">This feature is turned off in Privacy Preferences. Turn it on there to continue.</string>
++    <string name="x2_generic_ir_name">IR device</string>
++
++    <string name="x2_databases">Online databases</string>
++    <string name="x2_databases_info">Search online for devices and download codes. You can still learn IR commands offline.</string>
++    <string name="x2_ir_database">Infrared (IR) database</string>
++    <string name="x2_bt_database">Bluetooth database</string>
++
++    <string name="x2_updates">Update checks</string>
++    <string name="x2_updates_info">Manual checks run only when you request them. The app never checks automatically.</string>
++    <string name="x2_app_updates">App updates</string>
++    <string name="x2_firmware_updates">Firmware updates</string>
++    <string name="x2_manual">Manual</string>
++    <string name="x2_off">Off</string>
++
++    <string name="x2_lighting">Smart lighting setup</string>
++    <string name="x2_lighting_info">Allow online access during setup. Turning this off does not affect existing hub commands.</string>
++    <string name="x2_hue">Philips Hue</string>
++    <string name="x2_govee">Govee</string>
++    <string name="x2_lifx">LIFX</string>
++
++    <string name="x2_files">Local files</string>
++    <string name="x2_files_info">Manually export or restore encrypted X2 backups on this device.</string>
++    <string name="x2_local_backup">Local backup &amp; restore</string>
++    <string name="x2_always_off">Always off</string>
++    <string name="x2_always_off_info">Telemetry, support chat, push notifications and surveys are disabled in this build.</string>
++
++    <string name="x2_reset_preferences">Reset Privacy Preferences</string>
++    <string name="x2_reset_info">Restore the default settings on this screen? Hub settings and backup files will not change.</string>
++    <string name="x2_reset">Reset</string>
++</resources>
+--- /dev/null
++++ b/decoded/res/values-fr/x2_preferences.xml
+@@ -0,0 +1,35 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_preferences_title">Préférences de confidentialité</string>
++    <string name="x2_back">Retour</string>
++    <string name="x2_feature_disabled">Cette fonction est désactivée dans les préférences de confidentialité. Activez-la dans ces préférences pour continuer.</string>
++    <string name="x2_generic_ir_name">Appareil IR</string>
++
++    <string name="x2_databases">Bases de données en ligne</string>
++    <string name="x2_databases_info">Recherchez des appareils en ligne et téléchargez des codes. L’apprentissage des commandes IR reste possible hors ligne.</string>
++    <string name="x2_ir_database">Base de données infrarouge (IR)</string>
++    <string name="x2_bt_database">Base de données Bluetooth</string>
++
++    <string name="x2_updates">Recherche de mises à jour</string>
++    <string name="x2_updates_info">La recherche manuelle se lance uniquement à votre demande. L’application ne lance jamais de recherche automatique.</string>
++    <string name="x2_app_updates">Mises à jour de l’application</string>
++    <string name="x2_firmware_updates">Mises à jour du micrologiciel</string>
++    <string name="x2_manual">Manuelle</string>
++    <string name="x2_off">Désactivée</string>
++
++    <string name="x2_lighting">Configuration de l’éclairage connecté</string>
++    <string name="x2_lighting_info">Autorisez l’accès en ligne pendant la configuration. Sa désactivation ne modifie pas les commandes existantes du hub.</string>
++    <string name="x2_hue">Philips Hue</string>
++    <string name="x2_govee">Govee</string>
++    <string name="x2_lifx">LIFX</string>
++
++    <string name="x2_files">Fichiers locaux</string>
++    <string name="x2_files_info">Exportez ou restaurez manuellement des sauvegardes X2 chiffrées sur cet appareil.</string>
++    <string name="x2_local_backup">Sauvegarde et restauration locales</string>
++    <string name="x2_always_off">Toujours désactivés</string>
++    <string name="x2_always_off_info">La télémétrie, le chat d’assistance, les notifications push et les enquêtes sont désactivés dans cette version.</string>
++
++    <string name="x2_reset_preferences">Réinitialiser les préférences de confidentialité</string>
++    <string name="x2_reset_info">Rétablir les valeurs par défaut de cet écran ? Les paramètres du hub et les fichiers de sauvegarde resteront inchangés.</string>
++    <string name="x2_reset">Réinitialiser</string>
++</resources>
+--- /dev/null
++++ b/decoded/res/values-ja-rJP/x2_preferences.xml
+@@ -0,0 +1,35 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_preferences_title">プライバシー設定</string>
++    <string name="x2_back">戻る</string>
++    <string name="x2_feature_disabled">この機能は「プライバシー設定」でオフになっています。続けるには、そこで機能をオンにしてください。</string>
++    <string name="x2_generic_ir_name">赤外線機器</string>
++
++    <string name="x2_databases">オンラインデータベース</string>
++    <string name="x2_databases_info">オンラインで機器を検索し、コードをダウンロードします。赤外線コマンドの学習はオフラインでも可能です。</string>
++    <string name="x2_ir_database">赤外線 (IR) データベース</string>
++    <string name="x2_bt_database">Bluetooth データベース</string>
++
++    <string name="x2_updates">更新の確認</string>
++    <string name="x2_updates_info">「手動」では、操作したときだけ更新を確認します。自動で確認することはありません。</string>
++    <string name="x2_app_updates">アプリの更新</string>
++    <string name="x2_firmware_updates">ファームウェアの更新</string>
++    <string name="x2_manual">手動</string>
++    <string name="x2_off">オフ</string>
++
++    <string name="x2_lighting">スマート照明の設定</string>
++    <string name="x2_lighting_info">設定時のオンライン接続を許可します。オフにしても、ハブに登録済みのコマンドには影響しません。</string>
++    <string name="x2_hue">Philips Hue</string>
++    <string name="x2_govee">Govee</string>
++    <string name="x2_lifx">LIFX</string>
++
++    <string name="x2_files">ローカルファイル</string>
++    <string name="x2_files_info">この端末で、暗号化された X2 のバックアップを手動で書き出したり、復元したりできます。</string>
++    <string name="x2_local_backup">ローカルバックアップと復元</string>
++    <string name="x2_always_off">常にオフ</string>
++    <string name="x2_always_off_info">このバージョンでは、テレメトリ、サポートチャット、プッシュ通知、アンケートは無効です。</string>
++
++    <string name="x2_reset_preferences">プライバシー設定をリセット</string>
++    <string name="x2_reset_info">この画面の設定を初期値に戻しますか？ハブの設定とバックアップファイルは変更されません。</string>
++    <string name="x2_reset">リセット</string>
++</resources>
+--- /dev/null
++++ b/decoded/res/values-zh-rCN/x2_preferences.xml
+@@ -0,0 +1,35 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_preferences_title">隐私设置</string>
++    <string name="x2_back">返回</string>
++    <string name="x2_feature_disabled">此功能已在“隐私设置”中关闭。请前往该页面开启此功能后再继续。</string>
++    <string name="x2_generic_ir_name">红外设备</string>
++
++    <string name="x2_databases">在线数据库</string>
++    <string name="x2_databases_info">在线搜索设备并下载遥控码。离线时仍可学习红外指令。</string>
++    <string name="x2_ir_database">红外线 (IR) 数据库</string>
++    <string name="x2_bt_database">蓝牙数据库</string>
++
++    <string name="x2_updates">检查更新</string>
++    <string name="x2_updates_info">选择“手动”后，仅在您主动操作时检查更新。应用不会自动检查更新。</string>
++    <string name="x2_app_updates">应用更新</string>
++    <string name="x2_firmware_updates">固件更新</string>
++    <string name="x2_manual">手动</string>
++    <string name="x2_off">关闭</string>
++
++    <string name="x2_lighting">智能照明设置</string>
++    <string name="x2_lighting_info">允许在设置时联网。关闭此选项不会影响 Hub 上已有的指令。</string>
++    <string name="x2_hue">Philips Hue</string>
++    <string name="x2_govee">Govee</string>
++    <string name="x2_lifx">LIFX</string>
++
++    <string name="x2_files">本地文件</string>
++    <string name="x2_files_info">在此设备上手动导出或恢复加密的 X2 备份。</string>
++    <string name="x2_local_backup">本地备份与恢复</string>
++    <string name="x2_always_off">始终关闭</string>
++    <string name="x2_always_off_info">此版本已禁用遥测、客服聊天、推送通知和问卷调查。</string>
++
++    <string name="x2_reset_preferences">重置隐私设置</string>
++    <string name="x2_reset_info">要将此页面的设置恢复为默认值吗？Hub 设置和备份文件不会受到影响。</string>
++    <string name="x2_reset">重置</string>
++</resources>
+--- /dev/null
++++ b/decoded/res/values-zh-rTW/x2_preferences.xml
+@@ -0,0 +1,35 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_preferences_title">隱私設定</string>
++    <string name="x2_back">返回</string>
++    <string name="x2_feature_disabled">這項功能已在「隱私設定」中關閉。請前往該頁面開啟這項功能後再繼續。</string>
++    <string name="x2_generic_ir_name">紅外線裝置</string>
++
++    <string name="x2_databases">線上資料庫</string>
++    <string name="x2_databases_info">線上搜尋裝置並下載遙控碼。離線時仍可學習紅外線指令。</string>
++    <string name="x2_ir_database">紅外線 (IR) 資料庫</string>
++    <string name="x2_bt_database">藍牙資料庫</string>
++
++    <string name="x2_updates">檢查更新</string>
++    <string name="x2_updates_info">選擇「手動」後，只有在您主動操作時才會檢查更新。應用程式不會自動檢查更新。</string>
++    <string name="x2_app_updates">應用程式更新</string>
++    <string name="x2_firmware_updates">韌體更新</string>
++    <string name="x2_manual">手動</string>
++    <string name="x2_off">關閉</string>
++
++    <string name="x2_lighting">智慧照明設定</string>
++    <string name="x2_lighting_info">允許在設定時連線至網際網路。關閉此選項不會影響 Hub 上既有的指令。</string>
++    <string name="x2_hue">Philips Hue</string>
++    <string name="x2_govee">Govee</string>
++    <string name="x2_lifx">LIFX</string>
++
++    <string name="x2_files">本機檔案</string>
++    <string name="x2_files_info">在此裝置上手動匯出或還原加密的 X2 備份。</string>
++    <string name="x2_local_backup">本機備份與還原</string>
++    <string name="x2_always_off">一律關閉</string>
++    <string name="x2_always_off_info">此版本已停用遙測、客服聊天、推播通知和問卷調查。</string>
++
++    <string name="x2_reset_preferences">重設隱私設定</string>
++    <string name="x2_reset_info">要將此頁面的設定還原為預設值嗎？Hub 設定和備份檔案不會受到影響。</string>
++    <string name="x2_reset">重設</string>
++</resources>
+--- /dev/null
++++ b/decoded/res/values/x2_preferences.xml
+@@ -0,0 +1,35 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_preferences_title">Privacy Preferences</string>
++    <string name="x2_back">Back</string>
++    <string name="x2_feature_disabled">This feature is turned off in Privacy Preferences. Turn it on there to continue.</string>
++    <string name="x2_generic_ir_name">IR device</string>
++
++    <string name="x2_databases">Online databases</string>
++    <string name="x2_databases_info">Search online for devices and download codes. You can still learn IR commands offline.</string>
++    <string name="x2_ir_database">Infrared (IR) database</string>
++    <string name="x2_bt_database">Bluetooth database</string>
++
++    <string name="x2_updates">Update checks</string>
++    <string name="x2_updates_info">Manual checks run only when you request them. The app never checks automatically.</string>
++    <string name="x2_app_updates">App updates</string>
++    <string name="x2_firmware_updates">Firmware updates</string>
++    <string name="x2_manual">Manual</string>
++    <string name="x2_off">Off</string>
++
++    <string name="x2_lighting">Smart lighting setup</string>
++    <string name="x2_lighting_info">Allow online access during setup. Turning this off does not affect existing hub commands.</string>
++    <string name="x2_hue">Philips Hue</string>
++    <string name="x2_govee">Govee</string>
++    <string name="x2_lifx">LIFX</string>
++
++    <string name="x2_files">Local files</string>
++    <string name="x2_files_info">Manually export or restore encrypted X2 backups on this device.</string>
++    <string name="x2_local_backup">Local backup &amp; restore</string>
++    <string name="x2_always_off">Always off</string>
++    <string name="x2_always_off_info">Telemetry, support chat, push notifications and surveys are disabled in this build.</string>
++
++    <string name="x2_reset_preferences">Reset Privacy Preferences</string>
++    <string name="x2_reset_info">Restore the default settings on this screen? Hub settings and backup files will not change.</string>
++    <string name="x2_reset">Reset</string>
++</resources>
+--- a/decoded/smali_classes4/www/romateck/com/u1/ChooseProductActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/u1/ChooseProductActivity.smali
+@@ -1003,6 +1003,8 @@
+     .line 1
+     invoke-super {p0}, Lwww/thl/mvp/mvp/XActivity;->bindEvent()V
+ 
++    invoke-static {p0}, Lorg/local/x2/FeaturePolicy;->attach(Landroid/app/Activity;)V
++
+     .line 2
+     .line 3
+     .line 4
+@@ -1352,24 +1354,7 @@
+     .line 79
+     move-result-object v0
+ 
+-    .line 80
+-    invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
+-
+-    .line 81
+-    .line 82
+-    .line 83
+-    move-result-object v1
+-
+-    .line 84
+-    const-string v3, "E29D6228F008A9DB117591622A889B98"
+-
+-    .line 85
+-    .line 86
+-    invoke-static {v1, v3, v0}, Lcom/hzy/tvmao/KookongSDK;->init(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Z
+-
+-    .line 87
+-    .line 88
+-    .line 89
++    # Kookong logs in during init. Defer it to interactive IR matching.
+     sput-object v0, Lwww/thl/mvp/base/BConfig;->account:Ljava/lang/String;
+ 
+     .line 90
+--- a/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali
++++ b/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali
+@@ -157,6 +157,8 @@
+     .line 3
+     invoke-super {v0}, Landroid/app/Application;->onCreate()V
+ 
++    invoke-static {v0}, Lorg/local/x2/FeaturePolicy;->init(Landroid/content/Context;)V
++
+     .line 4
+     .line 5
+     .line 6
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/x2setting/X2SettingActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/x2setting/X2SettingActivity.smali
+@@ -45,6 +45,8 @@
+ .method public bindUI(Landroid/view/View;)V
+     .locals 0
+ 
++    invoke-static {p0}, Lorg/local/x2/FeaturePolicy;->attach(Landroid/app/Activity;)V
++
+     .line 1
+     sget p1, Lwww/romateck/com/x/R$id;->tv_hub_name:I
+ 
+@@ -608,6 +610,13 @@
+     .line 120
+     if-ne p1, v0, :cond_8
+ 
++    const-string v0, "app"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_app_check
++    return-void
++
++    :manual_app_check
+     .line 121
+     .line 122
+     sget-boolean p1, Lwww/thl/mvp/base/Urls;->isOtaTest:Z
+@@ -731,29 +740,7 @@
+     .line 180
+     if-ne p1, v0, :cond_9
+ 
+-    .line 181
+-    .line 182
+-    invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+-
+-    .line 183
+-    .line 184
+-    .line 185
+-    move-result-object p0
+-
+-    .line 186
+-    const-class p1, Lwww/romateck/com/x/backup/ui/BackupListActivity;
+-
+-    .line 187
+-    .line 188
+-    iput-object p1, p0, Ls00;->OooO0OO:Ljava/lang/Class;
+-
+-    .line 189
+-    .line 190
+-    invoke-virtual {p0}, Ls00;->OooO0O0()V
+-
+-    .line 191
+-    .line 192
+-    .line 193
++    invoke-static {p0}, Lorg/local/x2/BackupActivity;->open(Landroid/app/Activity;)V
+     return-void
+ 
+     .line 194
+@@ -1008,6 +995,11 @@
+     .line 323
+     if-ne p1, v0, :cond_d
+ 
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-eqz v0, :cond_d
++
+     .line 324
+     .line 325
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;

@@ -24,8 +24,8 @@ private val layoutEnum = Fingerprint(
 /** Two native variants share a label. The requested key arrangement is ARABIC_3_WESTERN. */
 @Suppress("unused")
 val restoreArabic123LegacyPatch = bytecodePatch(
-    name = "Старая раскладка арабских цифр 123",
-    description = "Возвращает старую арабскую раскладку 123: буква و третья в нижнем ряду, отдельной клавиши ؤ нет. Текущие раскладки и выбор по умолчанию сохранены. Восстановленную раскладку выберите в языках SwiftKey.",
+    name = "Legacy Arabic 123 layout",
+    description = "Restores the legacy Arabic 123 layout: the letter و is third in the bottom row, and there is no separate ؤ key. Current layouts and the default selection are preserved. Select the restored layout in SwiftKey languages.",
 ) {
     compatibleWith(swiftKeyCompatibility)
     execute {

@@ -7,9 +7,12 @@
 package app.morphe.patches.threads.tabs
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.classesNoted
@@ -47,11 +50,14 @@ internal const val BADGE_HOOK = "$ACTIVITY_BADGE->badge(Ljava/lang/Object;Ljava/
 /** The note Compose keeps for the function that draws one tab of the bottom bar, its badge included. */
 internal const val BDS_TAB_BAR_BUTTON = "com.instagram.barcelona.bds.components.navigation.tabbar.BdsTabBarButton (BdsTabBar.kt:96)"
 
-/** The Activity tab's id, the first of the names Threads gives each tab of the bottom bar. */
-internal const val ACTIVITY_TAB = "activity_feed_tab"
+/**
+ * The Activity tab's screen name, one of the names Threads gives each tab of the bottom bar. 460
+ * dropped the "activity_feed_tab" the patch went by up to 459, and gives each tab a route instead.
+ */
+internal const val ACTIVITY_TAB = "ig_text_newsfeed_you"
 
-/** The other tabs the same table names, so the table found is the bar's own. */
-internal val OTHER_TABS = listOf("home_tab", "inbox_tab", "my_profile_tab")
+/** The other tabs' screen names in the same table, so the table found is the bar's own. */
+internal val OTHER_TABS = listOf("ig_text_feed_timeline", "ig_text_feed_slide_inbox", "ig_text_feed_self_profile")
 
 private const val STRING = "Ljava/lang/String;"
 
@@ -80,8 +86,8 @@ internal class TabBadges(
  * tab item's badge getter, with the item, so every reader gets the same answer: Threads' own "no
  * badge" for the Activity tab while the switch is on, and the real badge for every other tab.
  *
- * The tab is told apart by its id, the first of four names Threads gives each tab in one table
- * ([ACTIVITY_TAB], "inbox_tab" and the rest). Opening Activity still loads what's new. Tapping the
+ * The tab is told apart by its id, which holds the screen name Threads gives each tab in one table
+ * ([ACTIVITY_TAB] and [OTHER_TABS]). Opening Activity still loads what's new. Tapping the
  * tab only reports a smaller badge count to Meta's tab-click logging.
  *
  * Everything is found by what it is: the table by its tab names, the id class by the table's
@@ -91,7 +97,7 @@ internal class TabBadges(
  * `this` intact where it returns, or the patch refuses before anything changes.
  */
 @Suppress("unused")
-val hideActivityBadgePatch = bytecodePatch(
+val hideActivityBadgePatch = patch(
     name = PATCH,
     description = "Takes the red dot or number off the Activity (heart) tab, so new replies and likes don't show a " +
         "badge every time you open Threads. Messages keep theirs. Starts off. Turn it on in HushThreads settings > " +
@@ -144,12 +150,14 @@ val hideActivityBadgePatch = bytecodePatch(
 }
 
 /** Finds and checks everything the hook needs, changing nothing. */
-internal fun BytecodePatchContext.tabBadges(): TabBadges {
+internal fun tabBadges(): TabBadges {
     val tables = mutableListOf<ClassDef>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
         val strings = classDef.methods.singleOrNull { it.name == "<clinit>" }?.strings() ?: return@classDefForEach
-        if (ACTIVITY_TAB in strings && OTHER_TABS.all { it in strings }) tables += classDef
+        // Threads also numbers its screens by the same names, in a map it hands each name to a
+        // helper for. Only the bar's table makes something of its own out of the name.
+        if (ACTIVITY_TAB in strings && OTHER_TABS.all { it in strings } && classDef.activityIdCall() != null) tables += classDef
     }
     val table = tables.map { it.type }
         .singleOrPatchException("$PATCH: the table of the bottom bar's tabs, the class naming \"$ACTIVITY_TAB\" and ${OTHER_TABS.joinToString()}")
@@ -218,37 +226,52 @@ internal fun BytecodePatchContext.tabBadges(): TabBadges {
 }
 
 /**
- * The Activity tab's id type and the field holding its first name: [table]'s static initializer
- * puts [ACTIVITY_TAB] in a register and passes it as the first argument of the next constructor it
- * calls, and that constructor stores its first argument in one String field.
+ * Where this table's static initializer loads [ACTIVITY_TAB] and the constructor call it hands the
+ * name to, or null when the first thing it calls after the load isn't a constructor.
  */
-private fun BytecodePatchContext.activityIdName(table: ClassDef): Pair<String, String> {
+private fun ClassDef.activityIdCall(): Pair<Int, Int>? {
+    val body = methods.singleOrNull { it.name == "<clinit>" }?.implementation?.instructions?.toList() ?: return null
+    val named = body.indices.singleOrNull {
+        body[it].opcode == Opcode.CONST_STRING && body[it].getReference<StringReference>()?.string == ACTIVITY_TAB
+    } ?: return null
+    val called = (named + 1 until body.size).firstOrNull { body[it].getReference<MethodReference>() != null } ?: return null
+    if (body[called].opcode != Opcode.INVOKE_DIRECT || body[called].getReference<MethodReference>()?.name != "<init>") return null
+    return named to called
+}
+
+/**
+ * The Activity tab's id type and the field holding its screen name: [table]'s static initializer
+ * puts [ACTIVITY_TAB] in a register and passes it to the next constructor it calls, and that
+ * constructor stores the argument in one String field.
+ */
+private fun activityIdName(table: ClassDef): Pair<String, String> {
     val init = table.methods.single { it.name == "<clinit>" }
     val body = init.implementation!!.instructions.toList()
-    val named = body.indices.filter {
-        body[it].opcode == Opcode.CONST_STRING && body[it].getReference<StringReference>()?.string == ACTIVITY_TAB
-    }.singleOrPatchException("$PATCH: the load of \"$ACTIVITY_TAB\" in ${table.type}")
+    val (named, made) = table.activityIdCall()
+        ?: throw PatchException("$PATCH: ${table.type} makes no tab id after loading \"$ACTIVITY_TAB\"")
     val register = (body[named] as OneRegisterInstruction).registerA
-    val made = (named + 1 until body.size).firstOrNull {
-        body[it].opcode == Opcode.INVOKE_DIRECT && body[it].getReference<MethodReference>()?.name == "<init>"
-    } ?: throw PatchException("$PATCH: ${table.type} makes no tab id after loading \"$ACTIVITY_TAB\"")
-    val call = body[made] as FiveRegisterInstruction
+    val call = body[made] as? FiveRegisterInstruction
+        ?: throw PatchException("$PATCH: ${table.type} hands a tab id more names than the patch knows")
     val constructor = body[made].getReference<MethodReference>()!!
     val written = (named + 1 until made).any { (body[it] as? OneRegisterInstruction)?.registerA == register && body[it].opcode.setsRegister() }
-    if (call.registerCount < 2 || call.registerD != register || written || constructor.parameterTypes.firstOrNull()?.toString() != STRING) {
-        throw PatchException("$PATCH: ${table.type} doesn't pass \"$ACTIVITY_TAB\" as the first name of a tab id")
+    // The new id itself comes first, then one register for each parameter, none of them wide.
+    val takes = constructor.parameterTypes.map { it.toString() }
+    val handed = listOf(call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount - 1)
+    val slot = handed.indexOf(register)
+    if (written || takes.any { it == "J" || it == "D" } || handed.size != takes.size || slot < 0 || takes[slot] != STRING) {
+        throw PatchException("$PATCH: ${table.type} doesn't pass \"$ACTIVITY_TAB\" as a name of a tab id")
     }
     val id = constructor.definingClass
     val init2 = classDefBy(id).methods.singleOrNull {
-        it.name == "<init>" && it.parameterTypes.map { type -> type.toString() } == constructor.parameterTypes.map { type -> type.toString() }
+        it.name == "<init>" && it.parameterTypes.map { type -> type.toString() } == takes
     } ?: throw PatchException("$PATCH: the tab id $id has no constructor ${constructor.parameterTypes}")
-    val first = init2.parameterRegisterNumber(0)
+    val name = init2.parameterRegisterNumber(slot)
     val stores = init2.implementation!!.instructions.withIndex().filter { (_, instruction) ->
-        instruction.opcode == Opcode.IPUT_OBJECT && (instruction as TwoRegisterInstruction).registerA == first &&
+        instruction.opcode == Opcode.IPUT_OBJECT && (instruction as TwoRegisterInstruction).registerA == name &&
             instruction.getReference<FieldReference>()?.let { it.definingClass == id && it.type == STRING } == true
     }
-    val store = stores.singleOrPatchException("$PATCH: the tab id's field for its first name")
-    init2.requireParameterIntact("$PATCH: the tab id's constructor", 0, listOf(store.index))
+    val store = stores.singleOrPatchException("$PATCH: the tab id's field for its screen name")
+    init2.requireParameterIntact("$PATCH: the tab id's constructor", slot, listOf(store.index))
     val field = store.value.getReference<FieldReference>()!!
     return id to "$id->${field.name}:${field.type}"
 }

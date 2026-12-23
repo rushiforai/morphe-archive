@@ -10,9 +10,10 @@ package app.morphe.patches.threads.misc.sim
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.enableStatus
@@ -103,7 +104,7 @@ internal fun simReads(method: Method): List<Pair<Int, SimRead>> {
 }
 
 /** Every method outside the extension that reads the SIM or the network. */
-internal fun BytecodePatchContext.simReaders(): List<Method> {
+internal fun simReaders(): List<Method> {
     val found = mutableListOf<Method>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -126,7 +127,7 @@ internal fun BytecodePatchContext.simReaders(): List<Method> {
  * when no read is left to change.
  */
 @Suppress("unused")
-val spoofSimRegionPatch = bytecodePatch(
+val spoofSimRegionPatch = patch(
     name = PATCH,
     description = "Threads sees a SIM and network from a country you pick, with one of that country's real " +
         "carriers, instead of your own. Meta can still go by your connection and your account. Starts off. " +

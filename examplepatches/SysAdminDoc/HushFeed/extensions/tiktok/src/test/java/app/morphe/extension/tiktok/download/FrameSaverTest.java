@@ -290,6 +290,71 @@ public class FrameSaverTest {
         assertSavedJpeg(new File(directory, DownloadFilenameFormatter.formatFrameName(post, 0)), 720, 1280);
     }
 
+    /** #756: the still behind a wide video, read at the few pixels asked for, saving nothing. */
+    @Test public void aStillIsReadSmallFromTheLayerThenFromTheSurface() throws Exception {
+        SurfaceView video = new SurfaceView(activity);
+        show(video);
+        FrameSaver.layerFinder = view -> new PlayerLayers.Layer(null, 1280, 720);
+        boolean[] layerHasFrame = {true};
+        FrameSaver.layerReader = (read, into, copied) -> {
+            into.eraseColor(FRAME_COLOR);
+            copied.copied(layerHasFrame[0]);
+        };
+        List<View> read = new ArrayList<>();
+        FrameSaver.surfaceReader = (view, into, copied) -> {
+            read.add(view);
+            copied.copied(true);
+        };
+        List<Bitmap> stills = new ArrayList<>();
+        FrameSaver.still(video, 64, 36, stills::add);
+        assertEquals(64, stills.get(0).getWidth());
+        assertEquals(36, stills.get(0).getHeight());
+        assertTrue("the layer had the frame", read.isEmpty());
+
+        layerHasFrame[0] = false;
+        FrameSaver.still(video, 64, 36, stills::add);
+        assertSame(video, read.get(0));
+        assertNotNull(stills.get(1));
+
+        // PixelCopy throws for a surface that's already gone, which is an answer of no frame.
+        FrameSaver.layerFinder = view -> null;
+        FrameSaver.surfaceReader = (view, into, copied) -> { throw new IllegalArgumentException("Surface isn't valid"); };
+        FrameSaver.still(video, 64, 36, stills::add);
+        assertNull(stills.get(2));
+        assertNothingSaved();
+    }
+
+    /** #765: Translate reads the frame on screen the way a save does, held to a size, and keeps no file. */
+    @Test public void theFrameOnScreenIsReadForTranslateWithoutASave() throws Exception {
+        Post post = new Post("7350000000000000765", 1440, 2560);
+        List<Bitmap> stills = new ArrayList<>();
+        FrameSaver.onScreen(activity, post, 1600, stills::add);
+        assertNull("no video is up", stills.get(0));
+
+        SurfaceView empty = new SurfaceView(activity);
+        content.addView(empty, new FrameLayout.LayoutParams(400, 780));
+        ShowingTexture video = new ShowingTexture(activity);
+        show(video);
+        List<View> read = new ArrayList<>();
+        FrameSaver.surfaceReader = (view, into, copied) -> {
+            read.add(view);
+            copied.copied(false);
+        };
+        FrameSaver.onScreen(activity, post, 1600, stills::add);
+        assertEquals("the larger, empty surface is tried once", List.of(empty), read);
+        assertEquals(1, video.asked.size());
+        assertArrayEquals(new int[]{900, 1600}, video.asked.get(0));
+        assertEquals(900, stills.get(1).getWidth());
+        assertEquals(1600, stills.get(1).getHeight());
+
+        // A frame already inside the limit keeps its size.
+        FrameSaver.onScreen(activity, new Post("7350000000000000766", 576, 1024), 1600, stills::add);
+        assertArrayEquals(new int[]{576, 1024}, video.asked.get(1));
+        assertEquals("each read is answered once", 3, stills.size());
+        assertNothingSaved();
+        assertNull("a read says nothing", ShadowToast.getTextOfLatestToast());
+    }
+
     @Test public void aSurfaceWithNoFrameHandsTheReadToTheNextViewDown() throws Exception {
         // A SurfaceView PixelCopy answers with no data, the largest view showing, passes the read
         // on to the next view down rather than giving up.

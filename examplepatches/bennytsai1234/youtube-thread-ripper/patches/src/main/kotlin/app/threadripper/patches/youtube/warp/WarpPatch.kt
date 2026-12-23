@@ -35,7 +35,7 @@ private val warpServicePatch = patch {
 val warpPatch = patch(
     name = "Cloudflare WARP while open",
     description = "Adds an option (off by default) to route YouTube, and only YouTube, through Cloudflare " +
-        "WARP while it is in the foreground, and back to the normal connection in the background.",
+        "WARP while it is in the foreground on Wi-Fi, and back to the normal connection otherwise.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE)

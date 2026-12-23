@@ -1,0 +1,8 @@
+<resources>
+    <string name="x2_updates">Suche nach Updates</string>
+    <string name="x2_updates_info">Die manuelle Suche startet nur auf Ihren Wunsch. Die App sucht nie automatisch nach Updates.</string>
+    <string name="x2_app_updates">App-Updates</string>
+    <string name="x2_firmware_updates">Firmware-Updates</string>
+    <string name="x2_manual">Manuell</string>
+    <string name="x2_off">Aus</string>
+</resources>

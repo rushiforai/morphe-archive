@@ -15,7 +15,6 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.isEnabled
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettings
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettingsPatch
-import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.invoke
 import io.github.jordanwoodson.patches.twitch.shared.freeRegister
 import io.github.jordanwoodson.patches.twitch.shared.localCount

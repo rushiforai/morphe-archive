@@ -1,3 +1,56 @@
+## [5.0.5-dev.1](https://github.com/havaem/Gboard-patches/compare/v5.0.4...v5.0.5-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* **Gboard:** same patches as 5.0.4, for the pre-release channel. A **Preview** button shows what these settings do before you turn them on: sticker suggestions while typing (**Custom Stickers**), **Text Expander**, **Suggestion Strip Slots**, **Swipe Space to Switch Language** and the clipboard **Search** button.
+
+## [5.0.4](https://github.com/havaem/Gboard-patches/compare/v5.0.3...v5.0.4) (2026-12-23)
+
+### ✨ New Features
+
+* **Gboard:** a **Preview** button now shows what these settings do before you turn them on: sticker suggestions while typing (**Custom Stickers**), **Text Expander**, **Suggestion Strip Slots**, **Swipe Space to Switch Language** and the clipboard **Search** button.
+
+### ♻️ Improvements
+
+* **Gboard:** shorter text on the settings pages and in the patch list, in English, Vietnamese and Traditional Chinese.
+* **Gboard / Suggestion Strip Slots:** a **Show 5 words** switch replaces the slider. Your current choice is kept.
+* **Gboard / Text Expander:** **Remove accents** and **Wrap selected text** have their own **Selected text** section, and **Add shortcut** is the bottom button. Deleting a shortcut asks first, and tapping outside the shortcut dialog no longer discards what you typed.
+* **Gboard / Custom Stickers:** while selecting stickers, the actions stay above the grid and **Edit selected** is the bottom button. An empty pack hides options that need stickers.
+* **Gboard / Per-App Language:** forgetting one app or all apps asks first.
+* **Gboard / Per-App Suggestions Off:** the app list shows package names only when two apps share a name.
+
+### 🐛 Bug Fixes
+
+* **Gboard / Backup & Restore:** the clipboard suggestion shows above the keyboard again after importing **Gboard settings** from a Gboard personal data backup. If it is already missing, import a backup again with **Gboard settings** selected, then tap **Restart Gboard**. (upstream)
+
+### ✨ Tính năng mới
+
+* **Gboard:** nút **Xem trước** cho thấy các cài đặt này làm gì trước khi bật: gợi ý sticker khi gõ (**Custom Stickers**), **Text Expander**, **Suggestion Strip Slots**, **Swipe Space to Switch Language** và nút **Tìm** trong clipboard.
+
+### ♻️ Cải thiện
+
+* **Gboard:** chữ trong trang cài đặt và danh sách patch ngắn gọn hơn, ở tiếng Anh, tiếng Việt và tiếng Trung phồn thể.
+* **Gboard / Suggestion Strip Slots:** công tắc hiện 5 từ thay cho thanh kéo. Lựa chọn hiện tại được giữ nguyên.
+* **Gboard / Text Expander:** bỏ dấu và bọc đoạn đang chọn nằm trong mục riêng, nút thêm từ viết tắt nằm ở dưới cùng. Xóa từ viết tắt sẽ hỏi trước, và chạm ra ngoài hộp thoại không còn làm mất nội dung đang gõ.
+* **Gboard / Custom Stickers:** khi chọn sticker, các thao tác luôn nằm trên lưới và nút sửa nằm ở dưới cùng. Gói trống ẩn các tùy chọn cần có sticker.
+* **Gboard / Per-App Language:** hỏi trước khi quên một app hoặc tất cả app.
+* **Gboard / Per-App Suggestions Off:** danh sách app chỉ hiện tên package khi hai app trùng tên.
+
+### 🐛 Sửa lỗi
+
+* **Gboard / Backup & Restore:** gợi ý clipboard hiện lại trên bàn phím sau khi nhập **cài đặt Gboard** từ bản sao lưu dữ liệu cá nhân. Nếu gợi ý đang bị mất, hãy nhập lại bản sao lưu có chọn cài đặt Gboard rồi khởi động lại Gboard. (upstream)
+
+## [5.0.4-dev.3](https://github.com/havaem/Gboard-patches/compare/v5.0.4-dev.2...v5.0.4-dev.3) (2026-12-22)
+
+### ♻️ Improvements
+
+* **Gboard / Custom Stickers:** while selecting stickers, the actions stay above the grid and **Edit selected** is the bottom button. An empty pack hides options that need stickers, and deleting a pack closes its page.
+* **Gboard / Text Expander:** **Add shortcut** is now the bottom button. Deleting a shortcut asks first, and tapping outside the shortcut dialog no longer discards what you typed. **Export shortcuts** shows once you have a shortcut.
+* **Gboard / Per-App Language:** tapping an app asks before forgetting its language.
+* **Gboard / Per-App Suggestions Off:** the app list shows package names only when two apps share a name.
+* **Gboard / Suggestion Strip Slots:** a **Show 5 words** switch replaces the slider. Your current choice is kept.
+* **Gboard:** shorter text on these pages and in **Vietnamese Tone Style**, in English, Vietnamese and Traditional Chinese.
+
 ## [5.0.4-dev.2](https://github.com/havaem/Gboard-patches/compare/v5.0.4-dev.1...v5.0.4-dev.2) (2026-12-22)
 
 ### ♻️ Improvements

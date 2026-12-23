@@ -84,7 +84,7 @@ public final class MirroredRows {
      * a reader something they are not allowed. Weak keys, so a view that has gone takes its
      * entry with it.
      */
-    private static final Map<View, Boolean> OURS = new WeakHashMap<>();
+    private static final Map<View, Boolean> OURS = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private MirroredRows() {}
 
@@ -470,7 +470,7 @@ public final class MirroredRows {
 
     /** What a chip's spacing was before ours took the end of the row from it. */
     private static final java.util.WeakHashMap<View, int[]> WAS_LAST =
-            new java.util.WeakHashMap<>();
+            new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Tells a chip whether it is the last of the row, and gives it that row's own spacing for

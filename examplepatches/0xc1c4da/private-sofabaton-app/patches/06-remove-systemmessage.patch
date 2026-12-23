@@ -1,0 +1,21 @@
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/activity/ScanActivity.smali b/decoded/smali_classes4/www/romateck/com/x/ui/activity/ScanActivity.smali
+index 84431575..93f68792 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/ScanActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/ScanActivity.smali
+@@ -2642,6 +2642,8 @@
+ 
+     .line 22
+     .line 23
++    # SYSTEMMESSAGE removed (privacy patch)
++    goto :skip_sysmsg
+     sget-object v1, Lwww/thl/mvp/base/Urls;->SYSTEMMESSAGE:Ljava/lang/String;
+ 
+     .line 24
+@@ -2707,6 +2709,7 @@
+     .line 54
+     .line 55
+     .line 56
++    :skip_sysmsg
+     invoke-virtual {p0}, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
+ 
+     .line 57

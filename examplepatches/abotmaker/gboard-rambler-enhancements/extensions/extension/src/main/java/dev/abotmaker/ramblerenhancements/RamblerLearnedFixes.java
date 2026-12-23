@@ -2,7 +2,6 @@ package dev.abotmaker.ramblerenhancements;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -40,6 +39,8 @@ public final class RamblerLearnedFixes {
     public static final int MAX_PAIR_WORDS = 3;
     public static final int MAX_RECORDS = 1000;
     public static final int MINIMUM_COUNT = 2;
+    /** Undoing a fix Rambler applied says more than leaving the heard words once. */
+    private static final int UNDONE_WEIGHT = 3;
     private static final int MAX_DIFF_CELLS = 250_000;
     private static final String JOINERS = "-_/\\@#&+=~*.";
     private static final Set<String> I_FORMS = Collections.unmodifiableSet(
@@ -143,7 +144,7 @@ public final class RamblerLearnedFixes {
         public FixRecord(String heard, String meant, int count, int contradictions, long lastAtMs) {
             this.heard = heard == null ? "" : heard.trim();
             this.meant = meant == null ? "" : meant.trim();
-            this.count = Math.max(1, count);
+            this.count = Math.max(0, count);
             this.contradictions = Math.max(0, contradictions);
             this.lastAtMs = Math.max(0L, lastAtMs);
         }
@@ -156,10 +157,16 @@ public final class RamblerLearnedFixes {
     public static final class RecordOutcome {
         public final List<FixRecord> mergedRecords;
         public final List<FixRecord> newlyLearned;
+        /** Spellings learned earlier that the newly learned fixes show to be wrong. */
+        public final List<String> replacedSpellings;
 
-        public RecordOutcome(List<FixRecord> mergedRecords, List<FixRecord> newlyLearned) {
+        public RecordOutcome(
+                List<FixRecord> mergedRecords,
+                List<FixRecord> newlyLearned,
+                List<String> replacedSpellings) {
             this.mergedRecords = Collections.unmodifiableList(mergedRecords);
             this.newlyLearned = Collections.unmodifiableList(newlyLearned);
+            this.replacedSpellings = Collections.unmodifiableList(replacedSpellings);
         }
     }
 
@@ -583,8 +590,16 @@ public final class RamblerLearnedFixes {
             }
             if (existingIdx >= 0) {
                 FixRecord old = out.get(existingIdx);
+                int count = old.count + 1;
+                // Fixing it again and again outweighs having left it once.
+                int contradictions = count >= MINIMUM_COUNT
+                        ? Math.max(0, old.contradictions - 1)
+                        : old.contradictions;
                 out.set(existingIdx, new FixRecord(
-                        old.heard, trimmedMeant, old.count + 1, old.contradictions, nowMs));
+                        old.heard, trimmedMeant, count, contradictions, nowMs));
+                if (count >= MINIMUM_COUNT && contradictions == 0) {
+                    retireMisspellings(out, out.get(existingIdx), disabled);
+                }
             } else {
                 out.add(new FixRecord(heardKey, trimmedMeant, 1, 0, nowMs));
             }
@@ -595,9 +610,10 @@ public final class RamblerLearnedFixes {
             if (disabled.contains(fix.id())) {
                 continue;
             }
-            if (contradicts(edit, fix)) {
+            int weight = contradictionWeight(edit, fix);
+            if (weight > 0) {
                 out.set(i, new FixRecord(
-                        fix.heard, fix.meant, fix.count, fix.contradictions + 1, fix.lastAtMs));
+                        fix.heard, fix.meant, 0, fix.contradictions + weight, fix.lastAtMs));
             }
         }
 
@@ -630,8 +646,42 @@ public final class RamblerLearnedFixes {
     }
 
     /**
+     * Drops older meanings of the same heard words that were only a misspelling of {@code fix}:
+     * cut short ("claud" for "claude"), or corrected to it before.
+     */
+    private static void retireMisspellings(
+            List<FixRecord> records, FixRecord fix, Set<String> disabledIds) {
+        String heardKey = phraseKey(fix.heard);
+        String meantKey = phraseKey(fix.meant);
+        for (int i = 0; i < records.size(); i++) {
+            FixRecord other = records.get(i);
+            String otherMeant = phraseKey(other.meant);
+            if (other.contradictions == 0
+                    && phraseKey(other.heard).equals(heardKey)
+                    && !otherMeant.equals(meantKey)
+                    && !disabledIds.contains(other.id())
+                    && (meantKey.startsWith(otherMeant)
+                            || wasCorrectedTo(records, otherMeant, meantKey))) {
+                records.set(i, new FixRecord(
+                        other.heard, other.meant, 0, UNDONE_WEIGHT, other.lastAtMs));
+            }
+        }
+    }
+
+    private static boolean wasCorrectedTo(List<FixRecord> records, String from, String to) {
+        for (FixRecord r : records) {
+            if (r.count > 0 && r.contradictions == 0
+                    && phraseKey(r.heard).equals(from) && phraseKey(r.meant).equals(to)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Returns fixes seen at least {@value #MINIMUM_COUNT} times, with zero contradictions,
-     * and only one unambiguous meaning for those heard words.
+     * and only one unambiguous meaning for those heard words. A fix whose result is itself always
+     * corrected to something else is left out.
      */
     public static List<FixRecord> learned(List<FixRecord> records) {
         if (records == null || records.isEmpty()) {
@@ -663,6 +713,10 @@ public final class RamblerLearnedFixes {
         }
         Map<String, Integer> meaningsPerHeard = new HashMap<String, Integer>();
         for (Group g : groups.values()) {
+            // A meaning that was given up must not block the right one.
+            if (g.contradictions > 0) {
+                continue;
+            }
             Integer prev = meaningsPerHeard.get(g.heard);
             meaningsPerHeard.put(g.heard, Integer.valueOf(prev == null ? 1 : prev.intValue() + 1));
         }
@@ -674,6 +728,19 @@ public final class RamblerLearnedFixes {
                     && meaningCount != null
                     && meaningCount.intValue() == 1) {
                 result.add(new FixRecord(g.heard, g.meant, g.count, 0, g.lastAtMs));
+            }
+        }
+        Set<String> correctedWords = new HashSet<String>();
+        for (FixRecord fix : result) {
+            if (!phraseKey(fix.heard).equals(phraseKey(fix.meant))) {
+                correctedWords.add(phraseKey(fix.heard));
+            }
+        }
+        for (int i = result.size() - 1; i >= 0; i--) {
+            FixRecord fix = result.get(i);
+            String meantKey = phraseKey(fix.meant);
+            if (!phraseKey(fix.heard).equals(meantKey) && correctedWords.contains(meantKey)) {
+                result.remove(i);
             }
         }
         return result;
@@ -875,7 +942,9 @@ public final class RamblerLearnedFixes {
     public static RecordOutcome recordEdit(Context context, DictationEdit edit, long nowMs) {
         if (context == null || edit == null) {
             return new RecordOutcome(
-                    Collections.<FixRecord>emptyList(), Collections.<FixRecord>emptyList());
+                    Collections.<FixRecord>emptyList(),
+                    Collections.<FixRecord>emptyList(),
+                    Collections.<String>emptyList());
         }
         synchronized (STORE_LOCK) {
             List<FixRecord> before = readRecords(context);
@@ -894,8 +963,37 @@ public final class RamblerLearnedFixes {
                     newlyLearned.add(f);
                 }
             }
-            return new RecordOutcome(merged, newlyLearned);
+            return new RecordOutcome(
+                    merged, newlyLearned, replacedSpellings(before, merged, newlyLearned));
         }
+    }
+
+    private static List<String> replacedSpellings(
+            List<FixRecord> before, List<FixRecord> merged, List<FixRecord> newlyLearned) {
+        Set<String> retired = new HashSet<String>();
+        for (FixRecord r : merged) {
+            if (r.contradictions > 0) {
+                retired.add(r.id());
+            }
+        }
+        List<String> out = new ArrayList<String>();
+        for (FixRecord fix : newlyLearned) {
+            String heardKey = phraseKey(fix.heard);
+            String meantKey = phraseKey(fix.meant);
+            for (FixRecord old : before) {
+                String oldMeant = phraseKey(old.meant);
+                // Only spellings auto-learn itself had learned; words added by hand stay.
+                boolean wasLearned = old.count >= MINIMUM_COUNT && old.contradictions == 0;
+                boolean sameWordRetired = phraseKey(old.heard).equals(heardKey)
+                        && retired.contains(old.id());
+                if (wasLearned && !oldMeant.equals(meantKey)
+                        && (oldMeant.equals(heardKey) || sameWordRetired)
+                        && !out.contains(old.meant)) {
+                    out.add(old.meant);
+                }
+            }
+        }
+        return out;
     }
 
     public static boolean setFixDisabled(Context context, String fixId, boolean disabledFlag) {
@@ -1018,12 +1116,13 @@ public final class RamblerLearnedFixes {
                 int count = obj.optInt("count", 0);
                 int contradictions = obj.optInt("contradictions", 0);
                 long lastAt = obj.optLong("lastAtMs", 0L);
-                if (!heard.isEmpty() && !meant.isEmpty() && count >= 1 && contradictions >= 0) {
+                if (!heard.isEmpty() && !meant.isEmpty()
+                        && contradictions >= 0 && (count >= 1 || contradictions > 0)) {
                     out.add(new FixRecord(heard, meant, count, contradictions, lastAt));
                 }
             }
         } catch (Throwable err) {
-            Log.w(TAG, "Failed to parse learned fixes JSON", err);
+            RamblerLog.w(TAG, "Failed to parse learned fixes JSON", err);
         }
         return out;
     }
@@ -1054,7 +1153,7 @@ public final class RamblerLearnedFixes {
                 }
             }
         } catch (Throwable err) {
-            Log.w(TAG, "Failed to parse disabled learned fix IDs JSON", err);
+            RamblerLog.w(TAG, "Failed to parse disabled learned fix IDs JSON", err);
         }
         return out;
     }
@@ -1164,14 +1263,15 @@ public final class RamblerLearnedFixes {
         }
     }
 
-    private static boolean contradicts(DictationEdit edit, FixRecord fix) {
+    /** 0 when the edit agrees with the fix, 1 when the heard words were left, more when it was undone. */
+    private static int contradictionWeight(DictationEdit edit, FixRecord fix) {
         String heardKey = phraseKey(fix.heard);
         String meantKey = phraseKey(fix.meant);
         List<String> heardRun = Arrays.asList(heardKey.split(" "));
         if (!heardKey.equals(meantKey)) {
             for (List<String> keptRun : edit.keptHeard) {
                 if (containsRun(keptRun, heardRun)) {
-                    return true;
+                    return 1;
                 }
             }
         }
@@ -1191,10 +1291,10 @@ public final class RamblerLearnedFixes {
                     && !pairMeant.equals(meantKey)
                     && (pairInserted.equals(meantKey) || pairHeard.equals(meantKey));
             if (changedFix || reversed) {
-                return true;
+                return UNDONE_WEIGHT;
             }
         }
-        return false;
+        return 0;
     }
 
     private static boolean containsRun(List<String> run, List<String> phrase) {

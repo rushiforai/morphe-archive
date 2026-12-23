@@ -18,7 +18,6 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.twitch.shared.addInstructionsIfEnabled
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettings
 import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
-import io.github.jordanwoodson.patches.twitch.shared.hex
 import io.github.jordanwoodson.patches.twitch.shared.twitchHermes
 import io.github.jordanwoodson.patches.twitch.shared.twitchHermesPatch
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
@@ -215,16 +214,7 @@ val disableAnalyticsPatch = bytecodePatch(
             it.name == storeKey.name && it.returnType == "V" && it.parameterTypes.map { type -> type.toString() } == stringPair
         }.addInstructionsIfEnabled(KEY, "return-void")
 
-        // Synchronous reporter methods return undefined; the reporter object and its page/session
-        // APIs stay available. Identify anonymous/shared names by unique actual instruction anchors.
-        // Each anchor stops before the environment slot its last instruction reads: the slot numbers move whenever
-        // the module gains a variable (10 to 11 and 33 to 36 between two releases), the rest doesn't.
-        val enqueue = twitchHermes.matchingFunction(hex("34 05 00 89 08 01 34 06 01 3b 09 06"))
-        if (enqueue.name != "enqueue") throw PatchException("Twitch: unexpected Spade enqueue function")
-        twitchHermes.returnUndefined(enqueue, KEY)
-        val flush = twitchHermes.matchingFunction(hex("34 03 00 93 00 93 0c 93 05 3b 01 03"))
-        if (flush.name != "flush") throw PatchException("Twitch: unexpected Spade flush function")
-        twitchHermes.returnUndefined(flush, KEY)
+        twitchHermes.stopSpadeReporter(KEY)
 
         // Nielsen audience measurement and Sprig surveys report outside Spade and the consent model.
         NielsenPingFingerprint.twitchMatch("Nielsen ping").method.addInstructionsIfEnabled(KEY, "return-void")

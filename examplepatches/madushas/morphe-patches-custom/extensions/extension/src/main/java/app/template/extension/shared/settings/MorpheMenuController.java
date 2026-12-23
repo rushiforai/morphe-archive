@@ -38,6 +38,7 @@ public final class MorpheMenuController implements Application.ActivityLifecycle
     private static Runnable markerTicker;
     private static int markerGeneration;
     private static long lastScan;
+    private static boolean markerAlwaysVisible;
 
     public static synchronized void install(Context context, String targetClass) {
         if (context == null) return;
@@ -91,6 +92,17 @@ public final class MorpheMenuController implements Application.ActivityLifecycle
         return name.contains("settings") || name.contains("preference");
     }
 
+    /**
+     * WebView/React-Native hosts that have no native settings layout to inject a
+     * row into. Their main activity gets the FAB fallback as a visible entry point;
+     * Ninja VPN is intentionally absent because its native settings sheet carries
+     * a real "Morphe settings" row instead.
+     */
+    public static boolean isFallbackHostActivity(String className) {
+        return "com.vmi.apneo.android.MainActivity".equals(className)
+                || "com.shuowang.stamina.MainActivity".equals(className);
+    }
+
     // Flutter renders the whole app into one FlutterView and only exposes its
     // semantics tree while an accessibility service is active, so the settings
     // route cannot be detected from the view/accessibility tree. Keep the FAB
@@ -118,24 +130,30 @@ public final class MorpheMenuController implements Application.ActivityLifecycle
             if (className.startsWith("app.template.extension.")) return;
             publishShortcutOnce(activity);
             final int accent = MorpheTheme.fromHostTheme(activity).accent;
+            if (isFallbackHostActivity(className)) {
+                attachMarkerFab(activity, accent, true);
+                return;
+            }
             if (isNativeSettingsActivity(activity) || isFlutterHost()) {
                 cleanupMarkerFab(activity);
                 FrameLayout fab = MorpheFab.attach(activity, accent, targetActivityClass);
                 return;
             }
-            attachMarkerFab(activity, accent);
+            attachMarkerFab(activity, accent, false);
         } catch (Throwable ignored) {
         }
     }
 
-    private static void attachMarkerFab(final Activity activity, final int accent) {
+    private static void attachMarkerFab(final Activity activity, final int accent,
+                                        final boolean alwaysVisible) {
         final Activity current = markerActivity == null ? null : markerActivity.get();
         if (markerTicker == null || markerFab == null || current != activity) {
             cleanupMarkerFab(null);
             final WeakReference<Activity> ref = new WeakReference<>(activity);
             markerActivity = ref;
             markerFab = MorpheFab.create(activity, accent, targetActivityClass);
-            markerFab.setVisibility(View.GONE);
+            markerAlwaysVisible = alwaysVisible;
+            markerFab.setVisibility(alwaysVisible ? View.VISIBLE : View.GONE);
             markerFab.setTag(MorpheFab.TAG + "_marker");
             markerRoot = null;
             final int generation = ++markerGeneration;
@@ -149,7 +167,11 @@ public final class MorpheMenuController implements Application.ActivityLifecycle
                         return;
                     }
                     reconcileMarkerFab(a);
-                    syncMarkerFab(a);
+                    if (!markerAlwaysVisible) {
+                        syncMarkerFab(a);
+                    } else if (markerFab != null) {
+                        markerFab.setVisibility(View.VISIBLE);
+                    }
                     try {
                         a.getWindow().getDecorView().postDelayed(this, 300);
                     } catch (Throwable ignored) {
@@ -158,8 +180,13 @@ public final class MorpheMenuController implements Application.ActivityLifecycle
             };
             activity.getWindow().getDecorView().post(markerTicker);
         }
+        if (alwaysVisible) markerAlwaysVisible = true;
         reconcileMarkerFab(activity);
-        syncMarkerFab(activity);
+        if (!markerAlwaysVisible) {
+            syncMarkerFab(activity);
+        } else if (markerFab != null) {
+            markerFab.setVisibility(View.VISIBLE);
+        }
     }
 
     private static void reconcileMarkerFab(final Activity activity) {
@@ -174,13 +201,17 @@ public final class MorpheMenuController implements Application.ActivityLifecycle
                 markerRoot = content;
                 content.addView(markerFab, MorpheFab.fabParams(activity));
                 MorpheFab.applyInsets(activity, markerFab);
-                markerFab.setVisibility(View.GONE);
+                markerFab.setVisibility(markerAlwaysVisible ? View.VISIBLE : View.GONE);
                 if (content.getViewTreeObserver() != null) {
                     content.getViewTreeObserver().addOnGlobalLayoutListener(
                             new ViewTreeObserver.OnGlobalLayoutListener() {
                                 @Override
                                 public void onGlobalLayout() {
-                                    syncMarkerFab(activity);
+                                    if (markerAlwaysVisible) {
+                                        if (markerFab != null) markerFab.setVisibility(View.VISIBLE);
+                                    } else {
+                                        syncMarkerFab(activity);
+                                    }
                                 }
                             });
                 }
@@ -232,6 +263,7 @@ public final class MorpheMenuController implements Application.ActivityLifecycle
             markerFab = null;
             markerRoot = null;
             markerActivity = null;
+            markerAlwaysVisible = false;
         }
     }
 

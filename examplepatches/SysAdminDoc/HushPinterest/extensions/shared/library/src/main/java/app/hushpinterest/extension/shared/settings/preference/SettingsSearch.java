@@ -12,8 +12,11 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * How the settings search matches a row: every word typed has to appear somewhere in the row's
@@ -52,6 +55,8 @@ public final class SettingsSearch {
         }
     }
 
+    private static final Pattern ACCENTS = Pattern.compile("\\p{M}+");
+
     /**
      * Text as the search compares it: accents taken off, lower case in no particular language. The
      * curly and letter apostrophes read as the straight one, since Ukrainian words carry one and
@@ -59,7 +64,7 @@ public final class SettingsSearch {
      */
     public static String normalized(@Nullable CharSequence value) {
         if (value == null) return "";
-        return Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT)
+        return ACCENTS.matcher(Normalizer.normalize(value, Normalizer.Form.NFD)).replaceAll("").toLowerCase(Locale.ROOT)
                 .replace((char) 0x2019, '\'').replace((char) 0x02BC, '\'').replace((char) 0x0142, 'l');
     }
 
@@ -77,20 +82,41 @@ public final class SettingsSearch {
 
     /** As {@link #matches}, for words already split by {@link #terms}, so a long list splits the query once. */
     public static boolean matchesTerms(List<String> terms, CharSequence... texts) {
-        if (terms.isEmpty()) return true;
-        String[] normalized = new String[texts == null ? 0 : texts.length];
-        for (int i = 0; i < normalized.length; i++) normalized[i] = normalized(texts[i]);
-        for (String term : terms) {
-            boolean found = false;
-            for (String text : normalized) {
-                if (text.contains(term)) {
-                    found = true;
-                    break;
+        return new Texts().match(terms, texts);
+    }
+
+    /**
+     * The texts one screen is searched through, each normalized once. Every letter typed looks
+     * through every row's words, and taking them apart again each time held the keyboard up.
+     */
+    public static final class Texts {
+        private final Map<String, String> known = new HashMap<>();
+
+        /** As {@link SettingsSearch#matchesTerms}. */
+        public boolean match(List<String> terms, CharSequence... texts) {
+            if (terms.isEmpty()) return true;
+            String[] normalized = new String[texts == null ? 0 : texts.length];
+            for (int i = 0; i < normalized.length; i++) normalized[i] = of(texts[i]);
+            for (String term : terms) {
+                boolean found = false;
+                for (String text : normalized) {
+                    if (text.contains(term)) {
+                        found = true;
+                        break;
+                    }
                 }
+                if (!found) return false;
             }
-            if (!found) return false;
+            return true;
         }
-        return true;
+
+        private String of(@Nullable CharSequence value) {
+            if (value == null) return "";
+            String text = value.toString();
+            String normalized = known.get(text);
+            if (normalized == null) known.put(text, normalized = normalized(text));
+            return normalized;
+        }
     }
 
     /** The entries [query] finds, in the order given. A blank query keeps them all. */

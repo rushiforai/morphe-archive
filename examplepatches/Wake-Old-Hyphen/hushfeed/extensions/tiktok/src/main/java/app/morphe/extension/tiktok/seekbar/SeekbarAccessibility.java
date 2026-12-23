@@ -90,7 +90,7 @@ final class SeekbarAccessibility extends View.AccessibilityDelegate {
         } else {
             return null;
         }
-        Object holder = Reflect.invoke(Reflect.invoke(component, "It"), "LJLJL");
+        Object holder = Reflect.invoke(Reflect.invoke(component, "Et"), "LJLJLJ");
         Object current = Reflect.invoke(holder, "getAweme");
         return matches(listener, cell ? "LLJZIJLIL" : "LLLFFI", current, aid) ? component : null;
     }
@@ -102,13 +102,13 @@ final class SeekbarAccessibility extends View.AccessibilityDelegate {
 
     @Nullable
     private static Object landscapePlayer(Object panel) {
-        Object scope = Reflect.invoke(panel, "r3");
+        Object scope = Reflect.invoke(panel, "t3");
         if (scope == null) return null;
         try {
             ClassLoader loader = panel.getClass().getClassLoader();
             Class<?> ability = loader.loadClass(
                     "com.ss.android.ugc.aweme.feed.landscape.component.ability.LandscapeFeedPlayerAbility");
-            return loader.loadClass("X.050A").getMethod("LIZ", loader.loadClass("X.03L0"), Class.class, String.class)
+            return loader.loadClass("X.050x").getMethod("LIZ", loader.loadClass("X.03Ll"), Class.class, String.class)
                     .invoke(null, scope, ability, null);
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
             Logger.printException(() -> "Could not find the current landscape player", unavailable);

@@ -59,7 +59,7 @@ val s3BackupPatch = bytecodePatch(
         "https://github.com/RashKash103/sync-up/blob/main/docs/help/s3-backups.md",
     default = true,
 ) {
-    category("8. Advanced")
+    category("9. Advanced")
 
     dependsOn(
         sharedExtensionPatch,

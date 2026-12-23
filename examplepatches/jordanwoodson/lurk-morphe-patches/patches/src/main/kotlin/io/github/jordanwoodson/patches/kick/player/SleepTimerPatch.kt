@@ -13,6 +13,7 @@ import io.github.jordanwoodson.patches.kick.settings.kickSettingsPatch
 import io.github.jordanwoodson.patches.kick.shared.Constants.COMPATIBILITY_KICK
 import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
@@ -20,6 +21,7 @@ import io.github.jordanwoodson.patches.shared.requireLowRegisters
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.requireLocals
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 @Suppress("unused")
 val sleepTimerPatch = bytecodePatch(
@@ -49,10 +51,12 @@ val sleepTimerPatch = bytecodePatch(
             val method = own.singleOrNull { it.parameterTypes.map(Any::toString) == listOf("Z", "I") }
                 ?: throw PatchException("Kick: the player's listener has an unexpected onPlayWhenReadyChanged")
             method.requireLocals(1)
-            method.requireLowRegisters("Kick's play/pause listener", method.parameterRegister(0), method.parameterRegister(1))
+            val self = method.thisRegister()
+            val playWhenReady = method.argumentRegister(0, "Z")
+            method.requireLowRegisters("Kick's play/pause listener", self, playWhenReady)
             method.addInstructions(0, """
-                iget-object v0, p0, $player
-                invoke-static { v0, p1 }, $call
+                iget-object v0, v$self, $player
+                ${invokeStatic(call, 0, playWhenReady)}
             """)
         } else {
             // v0, then this (v1), playWhenReady (v2) and the reason (v3).

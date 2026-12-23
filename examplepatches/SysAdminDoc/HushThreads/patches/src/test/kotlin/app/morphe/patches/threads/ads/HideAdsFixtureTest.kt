@@ -96,9 +96,10 @@ class HideAdsFixtureTest {
             // Since 459 the insert of one item at a position lives in the feed cache: no subclass of
             // For You's data source adds at a position itself, and the handler's override of the
             // insert hands the item and position on to the cache's one insert.
-            val ownInserts = FixtureDex.classesWhere(build, { true }) { it.isInsertAt() }.filter { it.superclass == FOR_YOU_LOCAL_SOURCE }
+            val answers = insertAnswers(build)
+            val ownInserts = FixtureDex.classesWhere(build, { true }) { it.isInsertAt(answers.type) }.filter { it.superclass == FOR_YOU_LOCAL_SOURCE }
             assertEquals("$where: subclasses of For You's data source with an insert at a position", emptyList<String>(), ownInserts.map { it.type })
-            val atPosition = cache.methods.filter { it.isInsertAt() }
+            val atPosition = cache.methods.filter { it.isInsertAt(answers.type) }
             assertEquals("$where: the feed cache's inserts at a position: ${atPosition.map { it.name }}", 1, atPosition.size)
             val insert = atPosition.single()
             val inserts = insertClasses(build)
@@ -128,13 +129,11 @@ class HideAdsFixtureTest {
             assertEquals("$where: nothing else changed in the merge", merge.instructions().size + 2, head.size)
 
             // For You's insert of one item at a position asks right before it checks for a page to
-            // put the item in, and an ad goes where having no page goes: the one Integer an if-eqz
-            // there jumps to that isn't the answer it reads once the item is in.
+            // put the item in, and an ad goes where having no page goes: the one answer an if-eqz
+            // there jumps to besides the one for an item that went in.
             val body = insert.instructions()
-            val added = body.indexOfFirst { it.addsAtPosition() }
-            val success = body.drop(added).firstNotNullOf { it.integerRead() }
-            val noPage = insert.integerReadsJumpedToByIfEqz() - success
-            assertEquals("$where: the insert's no-page answers: $noPage", 1, noPage.size)
+            val noPage = insert.answersJumpedToByIfEqz(answers.type) - answers.constantNamed("INSERTED")
+            assertEquals("$where: the insert's no-page answers", setOf(answers.constantNamed("FEED_CACHE_EMPTY")), noPage)
             assertEquals("$where: the insert takes the feed item first", getter.definingClass, insert.parameterTypes[0].toString())
             // `this` and one register per parameter, none of them wide; the item is p1.
             val held = insert.implementation!!.registerCount - insert.parameterTypes.size
@@ -156,7 +155,7 @@ class HideAdsFixtureTest {
             assertEquals("$where: the ask goes right before the page's check and its no-page jump",
                 listOf(Opcode.CHECK_CAST, Opcode.IF_EQZ), asked.subList(at + 3, at + 5).map { it.opcode })
             assertEquals("$where: an ad goes where having no page goes", asked.branchTarget(at + 4), asked.branchTarget(at + 2))
-            assertEquals("$where: that's the no-page answer", noPage.single(), asked[asked.branchTarget(at + 2)].integerRead())
+            assertEquals("$where: that's the no-page answer", noPage.single(), asked[asked.branchTarget(at + 2)].answerRead(answers.type))
             assertEquals("$where: nothing else changed in the insert",
                 body.code().map { it.opcode.kind() }, (asked.subList(0, at) + asked.subList(at + 3, asked.size)).code().map { it.opcode.kind() })
 
@@ -232,9 +231,7 @@ class HideAdsFixtureTest {
             // Read apart: the item's one "feedItemType" getter reads one field, whose enum names
             // every ad kind the extension drops and the ordinary kinds it keeps. 458 no longer has
             // the interests picker kind of the ads feedback prompt.
-            val typeGetters = item.methods.filter { method -> method.instructions().any { it.stringText() == FEED_ITEM_TYPE } }
-            assertEquals("$where: ${item.type}'s feedItemType getters", 1, typeGetters.size)
-            val typeField = typeGetters.single().instructions()
+            val typeField = itemTypeGetter(where, item).instructions()
                 .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }.single()
             val unitEnum = enumsOf(build, item).single { it.type == typeField.type }
             val names = unitEnum.methods.single { it.name == "<clinit>" }.instructions().mapNotNull { it.stringText() }.toSet()
@@ -428,8 +425,8 @@ class HideAdsFixtureTest {
     private fun Method.isItemWrite(item: String): Boolean = !AccessFlags.STATIC.isSet(accessFlags) &&
         returnType == "Ljava/lang/Object;" && implementation != null && parameterTypes.firstOrNull()?.toString() == item
 
-    /** An insert of one item at a position, read by hand: an Integer answer, the position last, a list add at it. */
-    private fun Method.isInsertAt(): Boolean = returnType == "Ljava/lang/Integer;" &&
+    /** An insert of one item at a position, read by hand: one of the [answers], the position last, a list add at it. */
+    private fun Method.isInsertAt(answers: String): Boolean = returnType == answers &&
         parameterTypes.lastOrNull()?.toString() == "I" && instructions().any { it.addsAtPosition() }
 
     private fun Instruction.addsAtPosition(): Boolean = ((this as? ReferenceInstruction)?.reference as? MethodReference)
@@ -471,10 +468,22 @@ class HideAdsFixtureTest {
         return bare.single()
     }
 
-    /** The Integer fields read by the instructions an `if-eqz` of the method jumps to. */
-    private fun Method.integerReadsJumpedToByIfEqz(): Set<String> {
+    /** The insert's answers: since 460 the build's one enum with a constant named FEED_CACHE_EMPTY, an Integer before. */
+    private fun insertAnswers(build: File): ClassDef =
+        FixtureDex.classesWhere(build, { true }) { method ->
+            method.name == "<clinit>" && method.instructions().any { it.stringText() == "FEED_CACHE_EMPTY" }
+        }.single { it.superclass == "Ljava/lang/Enum;" }
+
+    /** The enum's field its static initializer stores the constant it names [name] in: the first store after the name. */
+    private fun ClassDef.constantNamed(name: String): String {
+        val body = methods.single { it.name == "<clinit>" }.instructions()
+        return body.drop(body.indexOfFirst { it.stringText() == name }).first { it.opcode == Opcode.SPUT_OBJECT }.referenceText()
+    }
+
+    /** The fields of [answers] read by the instructions an `if-eqz` of the method jumps to. */
+    private fun Method.answersJumpedToByIfEqz(answers: String): Set<String> {
         val body = instructions()
-        return body.indices.filter { body[it].opcode == Opcode.IF_EQZ }.mapNotNull { body[body.branchTarget(it)].integerRead() }.toSet()
+        return body.indices.filter { body[it].opcode == Opcode.IF_EQZ }.mapNotNull { body[body.branchTarget(it)].answerRead(answers) }.toSet()
     }
 
     /** The index the branch at [index] lands on, counted in 16-bit code units. */
@@ -483,9 +492,9 @@ class HideAdsFixtureTest {
         return address.indexOf(address[index] + (this[index] as OffsetInstruction).codeOffset)
     }
 
-    private fun Instruction.integerRead(): String? =
+    private fun Instruction.answerRead(answers: String): String? =
         ((this as? ReferenceInstruction)?.reference as? FieldReference)
-            ?.takeIf { opcode == Opcode.SGET_OBJECT && it.type == "Ljava/lang/Integer;" }?.toString()
+            ?.takeIf { opcode == Opcode.SGET_OBJECT && it.type == answers }?.toString()
 
     private fun Instruction.mediaGetter(post: String): MethodReference? {
         if (opcode != Opcode.INVOKE_VIRTUAL) return null
@@ -535,4 +544,19 @@ class HideAdsFixtureTest {
 
     private fun Method.sameSignatureAs(other: Method) = name == other.name && returnType == other.returnType &&
         parameterTypes.map { it.toString() } == other.parameterTypes.map { it.toString() }
+}
+
+/**
+ * The feed item's getter for its unit type, read by hand: the item's one instance method that names
+ * "feedItemType", or calls the static of the item's that throws with that name, as it does since 460.
+ */
+internal fun itemTypeGetter(where: String, item: ClassDef): Method {
+    fun Method.references() = implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference }.orEmpty()
+    val named = item.methods.filter { method -> method.references().any { it is StringReference && it.string == FEED_ITEM_TYPE } }
+    val throwers = named.filter { AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.toString() }
+    val getters = item.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && (method in named || method.references().any { it.toString() in throwers })
+    }
+    assertEquals("$where: ${item.type}'s feedItemType getters", 1, getters.size)
+    return getters.single()
 }

@@ -37,6 +37,8 @@ public abstract class CaptionViewportFixture {
     FrameLayout host;
 
     @Before public void setup() {
+        org.robolectric.util.ReflectionHelpers.setStaticField(
+                app.yydarlinker.aicaptions.host.AiCaptionHook.class, "enabled", true);
         NativeCaptionBridge.setCc(NativeCaptionBridge.ON);
         CaptionUiGeometryFixture.shorts = false;
         CaptionUiGeometryFixture.bounds = new Rect(110, 30, 1010, 810);

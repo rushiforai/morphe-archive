@@ -70,7 +70,7 @@ private val AUDIO_LANG_VALUES = listOf(
  * - Skip anime openings (AniSkip) (CheckBoxPreference, default true)
  * - Skip mode (ListPreference: Auto / Manual, default Auto)
  * - Skip recaps (CheckBoxPreference, default true)
- * - Skip credits (ListPreference: Auto / Button / Off, default Button)
+ * - Skip credits (ListPreference: Auto / Button / Off, default Auto, as in Stremio)
  * - Skip previews (CheckBoxPreference, default false)
  * - Primary audio language (ListPreference: ISO-639-1, default English / "en")
  * - Anime audio language (ListPreference: ISO-639-1, default Japanese / "ja")
@@ -164,7 +164,7 @@ val vimuSettingsPatch = resourcePatch(
                         summary = "Auto skips immediately; Button shows a Skip button; Off disables",
                         entriesArray = CREDITS_ENTRIES_ARRAY,
                         valuesArray = CREDITS_VALUES_ARRAY,
-                        defaultValue = "button",
+                        defaultValue = "auto",
                     ),
                 )
             }
@@ -222,6 +222,16 @@ val vimuSettingsPatch = resourcePatch(
             }
 
             println("Vimu settings row: ensured Intro Skip preferences in $PREFS_XML.")
+        }
+
+        // VIMU-4: test switch for `adb shell am broadcast`. The sender must hold DUMP: the shell does, installed apps do not.
+        document("AndroidManifest.xml").use { doc ->
+            val application = doc.documentElement.getElementsByTagName("application").item(0) as Element
+            val receiver = doc.createElement("receiver")
+            receiver.setAttributeNS(ANDROID_NS, "android:name", "net.gtvbox.videoplayer.VimuSettingsReceiver")
+            receiver.setAttributeNS(ANDROID_NS, "android:exported", "true")
+            receiver.setAttributeNS(ANDROID_NS, "android:permission", "android.permission.DUMP")
+            application.appendChild(receiver)
         }
     }
 }

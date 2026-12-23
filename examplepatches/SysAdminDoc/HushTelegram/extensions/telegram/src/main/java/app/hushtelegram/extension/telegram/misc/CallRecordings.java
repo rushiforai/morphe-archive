@@ -34,6 +34,8 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
@@ -43,7 +45,8 @@ import app.hushtelegram.extension.telegram.settings.Settings;
 /**
  * Where a call recording is written while the call runs, what it's called, and how it's put in the
  * phone's shared storage once the call ends: Recordings/Telegram calls from Android 12, which is
- * the first with a Recordings folder, and Music/Telegram calls before that.
+ * the first with a Recordings folder, and Music/Telegram calls before that. One with video goes to
+ * Movies/Telegram calls (#131).
  */
 final class CallRecordings {
     private CallRecordings() {}
@@ -54,7 +57,9 @@ final class CallRecordings {
     /** How a recording is encoded (#72): AAC in an .m4a anywhere, or Opus in an .ogg from Android 10. */
     enum Format {
         AAC(MediaFormat.MIMETYPE_AUDIO_AAC, MIME, ".m4a"),
-        OPUS(MediaFormat.MIMETYPE_AUDIO_OPUS, "audio/ogg", ".ogg");
+        OPUS(MediaFormat.MIMETYPE_AUDIO_OPUS, "audio/ogg", ".ogg"),
+        /** A call filmed with its sound (#131), put together by {@link CallVideoFile}. */
+        VIDEO(MediaFormat.MIMETYPE_AUDIO_AAC, "video/mp4", ".mp4");
 
         final String codec;
         final String mime;
@@ -68,7 +73,7 @@ final class CallRecordings {
 
         /** The format a recording's file name says it's in. */
         static Format of(String name) {
-            return name.endsWith(OPUS.extension) ? OPUS : AAC;
+            return name.endsWith(OPUS.extension) ? OPUS : name.endsWith(VIDEO.extension) ? VIDEO : AAC;
         }
     }
     /** Telegram's cache folder for the recording in progress. Only one call records at a time. */
@@ -77,6 +82,12 @@ final class CallRecordings {
     /** The folder as a file manager shows it, from the top of the phone's storage. */
     static String folder() {
         return top() + "/" + FOLDER;
+    }
+
+    /** Where a recording in [format] goes. From Android 10 a video isn't let into the phone's folders for sound, so it goes in Movies. */
+    static String folder(Format format) {
+        return format == Format.VIDEO && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                ? Environment.DIRECTORY_MOVIES + "/" + FOLDER : folder();
     }
 
     /** The folder picked under Recordings folder (#72), or null for the usual one. */
@@ -167,10 +178,31 @@ final class CallRecordings {
         File[] left = folder.listFiles();
         if (left != null) {
             for (File old : left) {
+                if (held(old)) continue;
                 if (!old.delete() && old.exists()) throw new IOException("An old call recording is in the way");
             }
         }
-        return new File(folder, "call-" + began + ".m4a");
+        return new File(folder, scratchName(began) + ".m4a");
+    }
+
+    /** The recordings still being put together after their call, by when they began, whose files the next call leaves alone. */
+    private static final Set<Long> HELD = ConcurrentHashMap.newKeySet();
+
+    static void hold(long began) {
+        HELD.add(began);
+    }
+
+    static void letGo(long began) {
+        HELD.remove(began);
+    }
+
+    private static boolean held(File file) {
+        for (long began : HELD) if (file.getName().startsWith(scratchName(began))) return true;
+        return false;
+    }
+
+    private static String scratchName(long began) {
+        return "call-" + began;
     }
 
     /** Where a saved recording went: the folder for the toast, and its address for the notification. */
@@ -192,7 +224,8 @@ final class CallRecordings {
      * picked or the picked one won't take it, and answers where it went.
      */
     static Saved save(Context context, File file, String name) throws IOException {
-        String mime = Format.of(name).mime;
+        Format format = Format.of(name);
+        String mime = format.mime;
         Uri tree = chosen();
         if (tree != null) {
             try {
@@ -204,11 +237,11 @@ final class CallRecordings {
         }
         Uri uri = null;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            uri = insert(context, file, name, mime);
+            uri = insert(context, file, name, format);
         } else {
             legacy(context, file, name, mime);
         }
-        return new Saved(folder(), uri, mime);
+        return new Saved(folder(format), uri, mime);
     }
 
     /** Into the picked folder through the app that holds it, taken back if the copy doesn't finish. */
@@ -231,16 +264,16 @@ final class CallRecordings {
         return made;
     }
 
-    /** Into MediaStore's audio, hidden until it's whole, the way Save to Downloads copies. */
+    /** Into MediaStore's audio or video, hidden until it's whole, the way Save to Downloads copies. */
     @RequiresApi(Build.VERSION_CODES.Q)
-    private static Uri insert(Context context, File file, String name, String mime) throws IOException {
+    private static Uri insert(Context context, File file, String name, Format format) throws IOException {
         ContentResolver resolver = context.getContentResolver();
         ContentValues values = new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-        values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder() + "/");
-        values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder(format) + "/");
+        values.put(MediaStore.MediaColumns.MIME_TYPE, format.mime);
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
-        Uri pending = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
+        Uri pending = resolver.insert(collection(format), values);
         if (pending == null) throw new IOException("MediaStore didn't take the recording");
         try {
             try (InputStream in = new FileInputStream(file); OutputStream out = resolver.openOutputStream(pending, "w")) {
@@ -259,6 +292,11 @@ final class CallRecordings {
             throw failure;
         }
         return pending;
+    }
+
+    /** MediaStore's list for a recording in [format]. */
+    private static Uri collection(Format format) {
+        return format == Format.VIDEO ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
     }
 
     /**
@@ -284,12 +322,13 @@ final class CallRecordings {
     }
 
     /**
-     * Deletes the recordings in the usual folder, and in a picked one, saved before [before], wall
+     * Deletes the recordings in the usual folders, and in a picked one, saved before [before], wall
      * clock, and answers how many went (#72). Only names this gives are touched. One saved before
      * Telegram was reinstalled isn't Telegram's anymore, so MediaStore won't let go of it, and it stays.
      */
     static int clean(Context context, long before) {
-        int deleted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? cleanStore(context, before) : cleanFolder(before);
+        int deleted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                ? cleanStore(context, before, Format.AAC) + cleanStore(context, before, Format.VIDEO) : cleanFolder(before);
         Uri tree = chosen();
         return tree == null ? deleted : deleted + cleanTree(context, tree, before);
     }
@@ -324,24 +363,26 @@ final class CallRecordings {
         return deleted;
     }
 
+    /** The recordings kept where [format]'s go. */
     @RequiresApi(Build.VERSION_CODES.Q)
-    private static int cleanStore(Context context, long before) {
+    private static int cleanStore(Context context, long before, Format format) {
         ContentResolver resolver = context.getContentResolver();
-        String path = folder() + "/";
+        Uri collection = collection(format);
+        String path = folder(format) + "/";
         String[] columns = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
                 MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DATE_ADDED};
         String where = MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.DISPLAY_NAME
                 + " LIKE ? AND " + MediaStore.MediaColumns.DATE_ADDED + "<?";
         String[] values = {path, PREFIX + "%", String.valueOf(before / 1000)};
         List<Uri> old = new ArrayList<>();
-        try (Cursor rows = resolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, columns, where, values, null)) {
+        try (Cursor rows = resolver.query(collection, columns, where, values, null)) {
             if (rows == null) return 0;
             while (rows.moveToNext()) {
                 // Checked again here, so nothing but an old recording of ours goes whatever the query matched.
                 String name = rows.getString(1);
                 if (name == null || !name.startsWith(PREFIX) || !path.equals(rows.getString(2))
                         || rows.isNull(3) || rows.getLong(3) * 1000 >= before) continue;
-                old.add(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, rows.getLong(0)));
+                old.add(ContentUris.withAppendedId(collection, rows.getLong(0)));
             }
         }
         int deleted = 0;

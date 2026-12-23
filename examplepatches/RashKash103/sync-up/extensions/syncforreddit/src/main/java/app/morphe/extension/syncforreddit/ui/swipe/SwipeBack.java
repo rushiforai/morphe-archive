@@ -189,7 +189,7 @@ public final class SwipeBack {
 
     /** The backgrounds windows had before a drag over nothing was given black to slide over. */
     private static final java.util.Map<Activity, android.graphics.drawable.Drawable> BLACKENED =
-            new java.util.WeakHashMap<>();
+            new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Gives a window that is not see-through something to be dragged over. Sync clears the
@@ -231,7 +231,7 @@ public final class SwipeBack {
     }
 
     /** Which windows are see-through now, by what the system answered when asked. */
-    private static final java.util.Map<Activity, Boolean> SEE_THROUGH = new java.util.WeakHashMap<>();
+    private static final java.util.Map<Activity, Boolean> SEE_THROUGH = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * @return Whether this window is see-through now, so that what is behind it is drawn. Asked

@@ -565,7 +565,8 @@ final class SideMenuPanel extends FrameLayout {
      * is found, the status bar's look says light or dark.
      */
     static Colors colorsFor(Activity activity, View root) {
-        Integer found = root == null ? null : solidBackground(root, 0);
+        // A tablet shows the chat list beside the chat, so a wide view is one that fills the list's side.
+        Integer found = root == null ? null : solidBackground(root, root.getWidth(), 0);
         boolean light = found != null ? luminance(found) > 0.5f : lightBars(activity);
         int background = found != null ? found : light ? Color.WHITE : 0xFF1F1F1F;
         if (!light && amoled()) background = Color.BLACK;
@@ -580,18 +581,18 @@ final class SideMenuPanel extends FrameLayout {
         }
     }
 
-    /** The first opaque color background found going down from [view], skipping this menu. */
-    static Integer solidBackground(View view, int depth) {
+    /** The first opaque color background at least half of [whole] wide going down from [view], skipping this menu. */
+    private static Integer solidBackground(View view, int whole, int depth) {
         if (view instanceof SideMenuPanel || view.getVisibility() != VISIBLE || depth > 8) return null;
         Drawable background = view.getBackground();
         if (background instanceof ColorDrawable && Color.alpha(((ColorDrawable) background).getColor()) == 255
-                && view.getWidth() * 2 >= ((View) view.getRootView()).getWidth()) {
+                && view.getWidth() * 2 >= whole) {
             return ((ColorDrawable) background).getColor();
         }
         if (!(view instanceof ViewGroup)) return null;
         ViewGroup group = (ViewGroup) view;
         for (int i = 0; i < group.getChildCount(); i++) {
-            Integer inside = solidBackground(group.getChildAt(i), depth + 1);
+            Integer inside = solidBackground(group.getChildAt(i), whole, depth + 1);
             if (inside != null) return inside;
         }
         return null;

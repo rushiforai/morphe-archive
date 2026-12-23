@@ -53,15 +53,17 @@ class DisableChannelPullFixtureTest {
             val touch = ImmutableMethod.of(sites.touch)
             val opener = context.tgMutableClassDefBy(sites.transition.definingClass).methods.single { it.origName == sites.transition.origName }
             val beforeOpener = opener.state()
+            // Back from a pinned message changes this one, which its own test reads.
+            val back = context.resolvePinnedBack(sites.chat.definingClass).method
             val beforeOthers = hosts(build).flatMap { owner -> context.tgMutableClassDefBy(owner.type).methods }
-                .filter { it !== sites.scroll && it !== sites.touch }.associate { key(it) to it.state() }
+                .filter { it !== sites.scroll && it !== sites.touch && it !== back }.associate { key(it) to it.state() }
             assertEquals(emptyList<String>(), PatchLogCapture.warnings { disableChannelPullPatch.execute(context) })
             assertStock(build.name, scroll, sites.scroll, sites.scrollGate, GUARD)
             assertStock(build.name, touch, sites.touch, sites.releaseGate, GUARD)
             assertEquals("${build.name}: direct opening and its saved state aren't changed", beforeOpener, opener.state())
             assertEquals("${build.name}: all other host methods are untouched", beforeOthers,
                 hosts(build).flatMap { owner -> context.tgMutableClassDefBy(owner.type).methods }
-                    .filter { it !== sites.scroll && it !== sites.touch }.associate { key(it) to it.state() })
+                    .filter { it !== sites.scroll && it !== sites.touch && it !== back }.associate { key(it) to it.state() })
             val scrolling = sites.scroll.instructions()
             assertEquals(sites.topic, scrolling[sites.scrollGate].field())
             assertEquals(GUARD_OPCODES, scrolling.subList(sites.scrollGate, sites.scrollGate + GUARD).map { it.opcode.anyGoto() })
@@ -323,7 +325,7 @@ class DisableChannelPullFixtureTest {
         error("release hook never leaves")
     }
 
-    private fun hosts(build: File): List<ClassDef> = HOSTS[build.absolutePath]?.get() ?: run {
+    internal fun hosts(build: File): List<ClassDef> = HOSTS[build.absolutePath]?.get() ?: run {
         val layouts = FixtureDex.classesWhere(build, { true }) { it.isChannelPullScroll() }
         assertEquals("${build.name}: one bottom-pull layout manager", 1, layouts.size)
         val scroll = layouts.single().methods.single { it.isChannelPullScroll() }.instructions()
@@ -346,7 +348,9 @@ class DisableChannelPullFixtureTest {
     }
 
     private fun contextFor(build: File, runtime: Boolean = true, topicRuntime: Boolean = true) = PatchContexts.of(
-        ExtensionDex.classes().filter { (runtime || it.origType != CHANNEL_PULL) && (topicRuntime || it.origType != FORUM_TOPIC_PULL) } + hosts(build))
+        ExtensionDex.classes().filter { (runtime || it.origType != CHANNEL_PULL) && (topicRuntime || it.origType != FORUM_TOPIC_PULL) } +
+            // What Back from a pinned message needs too, or the patch goes on without it and logs it.
+            (hosts(build) + PinnedReturnHosts.of(build)).distinctBy { it.type })
     private fun assertFlag(context: BytecodePatchContext, expected: Boolean) {
         val body = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "disableChannelPull" }.instructions()
         assertEquals(if (expected) 1 else 0, (body[0] as NarrowLiteralInstruction).narrowLiteral)

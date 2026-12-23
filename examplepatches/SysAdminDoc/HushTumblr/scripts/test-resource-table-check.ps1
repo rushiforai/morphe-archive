@@ -375,7 +375,7 @@ $intruders = New-Object System.Collections.Generic.List[System.Diagnostics.Proce
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 # The merges below are of fixture-sized bundles, so they run straight away rather than waiting in
-# the machine's build queue behind real builds. The queue itself is held by test-script-contracts.ps1.
+# the machine's build queue behind real builds.
 $savedQueueScript = $env:BUILD_QUEUE_SCRIPT
 $env:BUILD_QUEUE_SCRIPT = $null
 try {

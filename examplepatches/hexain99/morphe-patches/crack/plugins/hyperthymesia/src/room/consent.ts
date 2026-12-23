@@ -37,17 +37,18 @@ export interface OwnSwitch extends Switch {
 
 /** Stores settings by name, replacing what they held. */
 export async function storeSettings(orm: Orm, values: Record<string, string>): Promise<void> {
-  for (const [name, value] of Object.entries(values))
+  for (const [name, value] of Object.entries(values)) {
     await orm
       .insert(setting)
       .values({ name, value })
       .onConflictDoUpdate({ target: setting.name, set: { value } });
+  }
 }
 
 /** Reads settings by name. */
 export async function readSettings(
   orm: Orm,
-  names: readonly string[],
+  names: ReadonlyArray<string>,
 ): Promise<Map<string, string>> {
   const rows = await orm
     .select()
@@ -90,9 +91,11 @@ export function createSwitch(
     .then(
       ([settings, rows]) => {
         common = settings.get(name) === '1';
-        for (const row of rows) own.set(row.chatId, row.on);
+        for (const row of rows) {
+          own.set(row.chatId, row.on);
+        }
       },
-      (error) => {
+      (error: unknown) => {
         warn(`Cannot read the switch ${name}, so it is off: ${errorMessage(error)}`);
         common = false;
       },
@@ -106,23 +109,32 @@ export function createSwitch(
     own: (chatId) => own.get(chatId),
     async setCommon(on) {
       await loaded;
-      if (common === on) return;
+      if (common === on) {
+        return;
+      }
       await storeSettings(orm, { [name]: on ? '1' : '0' });
       common = on;
       notify(null);
     },
     async setOwn(chatId, on) {
       await loaded;
-      if ((own.get(chatId) ?? null) === on) return;
+      if ((own.get(chatId) ?? null) === on) {
+        return;
+      }
       const where = and(eq(chatOverride.chatId, chatId), eq(chatOverride.name, name));
-      if (on === null) await orm.delete(chatOverride).where(where);
-      else
+      if (on === null) {
+        await orm.delete(chatOverride).where(where);
+      } else {
         await orm
           .insert(chatOverride)
           .values({ chatId, name, on })
           .onConflictDoUpdate({ target: [chatOverride.chatId, chatOverride.name], set: { on } });
-      if (on === null) own.delete(chatId);
-      else own.set(chatId, on);
+      }
+      if (on === null) {
+        own.delete(chatId);
+      } else {
+        own.set(chatId, on);
+      }
       notify(chatId);
     },
     onChange(listener) {

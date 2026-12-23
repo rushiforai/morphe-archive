@@ -2,17 +2,16 @@
 
 **App:** Instagram (`com.instagram.android`)  
 **Version:** 458.0.0.58.163  
-**Patches:** 218
+**Patches:** 220
 
 ## Muthu's changes from upstream HushGram
 
 This is a modified HushGram build, updated by Muthu on 14 December 2026. The upstream HushGram code and notices remain under GPL-3.0; this repository keeps the same license.
 
 - **Glass tab bar from HushGram:** the floating Liquid glass pill, glass chat top bars and the rest of HushGram's Liquid glass page, in place of the earlier southstar21 Liquid Glass bar.
-- **Clear Mode Share touch:** tapping the hidden Share-button area opens Share without the tap pausing the Reel.
 - **Double tap the top of a reel to share:** a double tap near the top of a reel opens its share sheet instead of liking it, in clear mode too, with a slider for how much of the reel counts. It replaces Hide the Share button, which is removed.
 - **Open developer options:** adds an opt-in shortcut from the Home tab.
-- **Intentionally omitted upstream patches:** Install next to Instagram, Upload Instant from gallery, Hide hidden chats from search and Media quality indicator.
+- **Intentionally omitted upstream patches:** Install next to Instagram, Hide hidden chats from search and Media quality indicator.
 
 | Patch | Use |
 |---|---|
@@ -62,6 +61,7 @@ This is a modified HushGram build, updated by Muthu on 14 December 2026. The ups
 | Font | Lets you pick the font Instagram's text uses: Instagram's own, your phone's, or a .ttf or .otf file. Restart Instagram to see a change. Starts on Instagram's font. Pick one in HushGram settings > Layout. |
 | Full resolution photos | Loads photos in the largest size Instagram sends instead of one picked for your screen. A second switch asks for a larger size on screens under 1440 pixels wide, and a third gets reel covers and grid pictures at full size. Uses more data. Starts off. Turn it on in HushGram settings > Feed. |
 | Full screen Reels and Home | Hides the status bar and the navigation bar while Reels shows, and optionally while Home or your messages do. Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual. It can also show stories over the whole screen on tall phones. Starts off. Turn it on in HushGram settings > Reels (Full screen Reels), Feed (Full screen Home), Messages (Full screen Messages) and Stories (Stories fill the screen). |
+| Gallery photos in Instants | Adds a gallery button to the Instants camera. Pick a photo, frame it with a pinch and a drag, and the shutter sends it as your Instant. Photos only, not videos. Starts off. Turn it on in HushGram settings > Messages. |
 | Glass in chats | Gives a chat's top bar and message bar frosted glass that blurs the messages under them (Android 12 and newer) and puts the back, call and video buttons on round glass circles. `Glass top bar in chats` under it leaves the top bar plain while the buttons and message bar keep their glass. Another switch gives the reply box on other people's stories the same glass. Starts off. Turn them on in HushGram settings > Messages and Stories. |
 | Glass tab bar | Draws the tab bar as a floating, rounded pill of frosted glass that blurs what's behind it (Android 12 and newer), with a highlight on the tab you're on. Content can optionally run down behind it. `Tint color` makes the glass light, dark, AMOLED black, your wallpaper's accent or a color you type. With the liquid look on, `Keep Search in the pill` keeps Search with the other tabs. With it off, `Shrink the pill as you scroll` makes the pill smaller while you scroll down, and `Material look` makes it a solid pill in your phone's colors. Starts off. Turn it on in HushGram settings > Tab bar, then restart Instagram. |
 | Group Instagram's notifications | Puts Instagram's notifications in one group, or in a group for each type, so they don't fill your notification shade. Tapping one still opens it. You can also mute the types you pick, like promo pushes. Starts off. Turn it on in HushGram settings > Notifications. |
@@ -161,6 +161,7 @@ This is a modified HushGram build, updated by Muthu on 14 December 2026. The ups
 | Sanitize sharing links | Removes tracking tags from the links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel, story or profile. On by default. Turn it off in HushGram settings > Ads and privacy. |
 | Save comment photo | Adds Save to the menu you get by pressing and holding a comment that has its own photo, GIF or sticker, saving the largest size Instagram sent. A GIF or sticker is saved as a .gif in Pictures/Instagram, taken from Instagram's own copy, not Giphy. If Instagram lists only an animated WebP or an MP4 for it, you get that file instead, and an MP4 goes in Movies/Instagram like a video. It can also add a GIF reply to a comment with a GIF, sending that same GIF back as your reply, or show a comment GIF's or sticker's name in that menu. A GIF it saved, picked again from your gallery in a comment, goes up animated instead of as a still. Starts off. Turn it on in HushGram settings > Comments. |
 | Save in the post menu | Adds Save to the menu behind the three dots on posts in your feed, and switches that take the Save button, the Like button, the counts or the "Liked by" line off them. Starts off. Turn them on in HushGram settings > Feed. |
+| Save Instants | Lists the Instants your friends send, so you can save one to your phone. An Instant stays on the list for up to a week, or until Instagram's link to it runs out. The list stays on your phone. Starts off. Turn it on in HushGram settings > Messages. |
 | Save profile picture | Adds Save profile picture, View profile picture, Copy username and Copy bio to the menu on someone's profile. View opens the picture full screen and lets you zoom. Starts off. Turn it on in HushGram settings > Downloads. |
 | Saved on your profile | Adds a bookmark to the tabs on your own profile, beside posts, reels and tagged, that opens Saved on All, a handle to drag through Saved and your collections, and switches that hide the + for a new collection, Saved's Reels tab and the Saved bookmark on the Search tab. All start off. Turn them on in HushGram settings > Profiles. The bookmarks need an Instagram restart. |
 | Search blocked accounts | Adds a search box above your blocked accounts that finds them by username or name. While you type, the rest of your list loads page by page, and a line under the box says how many matched out of how many loaded. Starts off. Turn it on in HushGram settings > Ads and privacy. |

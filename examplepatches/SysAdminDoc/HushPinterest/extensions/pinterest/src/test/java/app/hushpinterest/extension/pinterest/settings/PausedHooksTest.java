@@ -108,6 +108,7 @@ import app.hushpinterest.extension.pinterest.ui.CloseupButtons;
 import app.hushpinterest.extension.pinterest.ui.CustomFontForTests;
 import app.hushpinterest.extension.pinterest.ui.InterfaceControls;
 import app.hushpinterest.extension.pinterest.ui.Experiments;
+import app.hushpinterest.extension.pinterest.ui.MessagesBar;
 import app.hushpinterest.extension.pinterest.ui.PostedDate;
 import app.hushpinterest.extension.pinterest.ui.SaveToBoard;
 import app.hushpinterest.extension.pinterest.ui.SaveToBoardTest;
@@ -596,6 +597,7 @@ public class PausedHooksTest {
         probes.put(Settings.LONG_PRESS_VIEW, Collections.singletonList(LongPressDownloadForTests::addsViewButton));
         probes.put(Settings.VIEWER_ARROWS, Collections.singletonList(LongPressDownloadForTests::viewerHasArrows));
         probes.put(Settings.LONG_PRESS_COPY, Collections.singletonList(LongPressDownloadForTests::addsCopyButton));
+        probes.put(Settings.LONG_PRESS_DELETE, Collections.singletonList(LongPressDownloadForTests::addsDeleteButton));
         probes.put(Settings.LONG_PRESS_STAYS, Collections.singletonList(() -> withActivity(LongPressDownloadForTests::keepsMenuOpen)));
         probes.put(Settings.LONG_PRESS_HIDE_SAVE, Collections.singletonList(() -> LongPressDownloadForTests.hidesButton(LongPressDownloadForTests.SAVE)));
         probes.put(Settings.LONG_PRESS_HIDE_SEND, Collections.singletonList(() -> LongPressDownloadForTests.hidesButton(LongPressDownloadForTests.SEND)));
@@ -648,6 +650,7 @@ public class PausedHooksTest {
                 () -> InterfaceControls.searchBarBelow(1) == 0));
         // The dot on the bell at the top of Home is hidden as Pinterest's indicator shows it (#48).
         probes.put(Settings.HIDE_NAV_BADGE, Collections.singletonList(PausedHooksTest::hidesNotificationsDot));
+        probes.put(Settings.MESSAGES_TAB, Collections.singletonList(MessagesBar::addsMessages));
         probes.put(Settings.SEARCH_TAB_KEYBOARD, Collections.singletonList(() -> {
             UiHooksForTests.SearchWindow window = new UiHooksForTests.SearchWindow();
             return window.press(window.searchTab, UiHooksForTests.Screen.SEARCH_LANDING) != 0;
@@ -751,9 +754,9 @@ public class PausedHooksTest {
                 () -> Experiments.group("android_video_remove_track_selector_max_video_size") != null));
         probes.put(Settings.TRANSPARENT_GESTURE_BAR, Collections.singletonList(
                 () -> Experiments.group("hfp_global_nav_transparent_navbar_android") != null));
-        // #56: the band under the clock clears, and a pin scrolls under it, only while running.
+        // #56: the band under the clock clears, and a pin, Home and Search scroll under it, only while running.
         probes.put(Settings.TRANSPARENT_STATUS_BAR, Arrays.asList(UiHooksForTests::clearsStatusBar,
-                UiHooksForTests::pinScrollsUnderTheClock));
+                UiHooksForTests::pinScrollsUnderTheClock, UiHooksForTests::listScrollsUnderTheClock));
         probes.put(Settings.HIDE_HIGHLIGHT_RING, Collections.singletonList(UiHooks::hideHighlightRing));
         probes.put(Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Collections.singletonList(PausedHooksTest::withholdsVisualSearchCrops));
         probes.put(Settings.FOLD_RELATED_PINS, Collections.singletonList(UiHooksForTests::foldSwitchedOn));

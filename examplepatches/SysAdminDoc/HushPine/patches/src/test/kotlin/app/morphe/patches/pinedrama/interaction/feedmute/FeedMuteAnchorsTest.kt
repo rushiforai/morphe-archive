@@ -48,13 +48,13 @@ class FeedMuteAnchorsTest {
             assertEquals("$version: play() doesn't open with the super call", Opcode.INVOKE_SUPER, first.opcode)
             assertEquals("$TT_VIDEO_ENGINE->play()V", (first as ReferenceInstruction).reference.toString())
 
-            val members = resolveFeedMuteMembers(play, setIsMute, abandon, request) { classes[it] }
+            val members = resolveFeedMuteMembers(play, setIsMute, abandon) { classes[it] }
             assertEquals("$version: the engine's play() is on the engine the members name", play.definingClass, members.engine)
             assertEquals("$version: the give-up is the session's own", abandon.definingClass, members.session)
             assertEquals("$version: the bridge's give-up name", abandon.name, members.sessionAbandon)
             val session = classes.getValue(members.session)
-            val sessionRequest = session.methods.single { it.name == members.sessionRequest && it.parameterTypes.isEmpty() }
-            assertTrue("$version: ${members.session}->${members.sessionRequest}() has no local for the guard",
+            val sessionRequest = sessionFocusRequest(session, request)
+            assertTrue("$version: ${members.session}->${sessionRequest.name}() has no local for the guard",
                 sessionRequest.implementation!!.registerCount - 1 >= 1)
 
             val candidates = classes.values.filter { classDef ->
@@ -72,7 +72,7 @@ class FeedMuteAnchorsTest {
                     "${members.setMute.definingClass}->${members.setMute.name}(${members.setMute.parameterTypes.joinToString("")})${members.setMute.returnType}")
                 assertEquals("LX/0UYs;", members.engine)
                 assertEquals("LX/0Ulr;", members.session)
-                assertEquals("LIZ", members.sessionRequest)
+                assertEquals("LIZ", sessionRequest.name)
                 assertEquals("LIZJ", members.sessionAbandon)
                 assertEquals("LX/0eR1;", page.helper)
                 assertEquals("LIZIZ", page.request.name)

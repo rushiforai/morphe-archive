@@ -1,3 +1,25 @@
+## [1.5.0](https://github.com/trustosas/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-22)
+
+### ✨ New Features
+
+* use title tag instead of filename in Just Player ([b26b056](https://github.com/trustosas/morphe-patches/commit/b26b056248def3b7e3653c26409ef7b6d3114596))
+
+### 🐛 Bug Fixes
+
+* temporary diagnostics to find why the update worker is cancelled ([f00f0be](https://github.com/trustosas/morphe-patches/commit/f00f0be76aae0dc9aadce574dbb59620b75fa935))
+
+## [1.5.0-dev.1](https://github.com/trustosas/morphe-patches/compare/v1.4.1-dev.1...v1.5.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* use title tag instead of filename in Just Player ([b26b056](https://github.com/trustosas/morphe-patches/commit/b26b056248def3b7e3653c26409ef7b6d3114596))
+
+## [1.4.1-dev.1](https://github.com/trustosas/morphe-patches/compare/v1.4.0...v1.4.1-dev.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* temporary diagnostics to find why the update worker is cancelled ([f00f0be](https://github.com/trustosas/morphe-patches/commit/f00f0be76aae0dc9aadce574dbb59620b75fa935))
+
 ## [1.4.0](https://github.com/trustosas/morphe-patches/compare/v1.3.1...v1.4.0) (2026-12-20)
 
 ### ✨ New Features

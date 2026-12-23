@@ -97,7 +97,7 @@ public class PhotoMenuItemTest {
 
     @Test
     public void menuAndAlbumSavesUseTheSamePortraitAsTheViewer() {
-        String base = PhotoMenuItemForTests.image(1) + "&cstp=mx1530x2048&ctp=s";
+        String base = PhotoMenuItemForTests.image(1) + "&cstp=mx1530x2048&ctp=d2_q65_s";
         GraphQLMedia portrait = PhotoMenuItemForTests.photo(1);
         portrait.with("imageHigh", new TreeJNI().with("uri", base + "1080x1446").number("width", 1080).number("height", 1446));
         GraphQLStoryAttachment attachment = new GraphQLStoryAttachment(portrait);
@@ -386,7 +386,7 @@ public class PhotoMenuItemTest {
         List<PhotoMenuItem.Photo> photos = PhotoMenuItem.photosOf(album(2), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
         try (SaveSlotsForTests ignored = SaveSlotsForTests.holdAll(context)) {
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             // The saves holding the slots are counted too.
             int before = saved.size();
 

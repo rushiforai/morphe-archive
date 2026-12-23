@@ -29,6 +29,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
+import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -59,8 +60,9 @@ class DownloadManagerFixtureTest {
         val found = FixtureDex.classes(build, setOf(LOAD_OPERATION, DOWNLOAD_CONTROLLER, UPLOAD_OPERATION, loader, queue))
         val host = found.values.map(ImmutableClassDef::of)
         assertEquals("${build.name}: the download classes", 5, host.size)
-        return PatchContexts.of(ExtensionDex.classes() + host + queueRunnables(build, found.getValue(queue)) + dataSaverClasses(build) +
-            qualityClasses(build))
+        return PatchContexts.of((ExtensionDex.classes() + host + queueRunnables(build, found.getValue(queue)) + dataSaverClasses(build) +
+            qualityClasses(build) + storyClasses(build) + ultraLiteHosts(build) +
+            speedLimitClasses(build, found.getValue(LOAD_OPERATION))).distinctBy { it.type })
     }
 
     private fun Instruction.shape() = listOf(opcode, namedRegisters(), origRef())
@@ -147,5 +149,9 @@ class DownloadManagerFixtureTest {
             assertEquals(why, 0L, context.flag("downloadManager"))
             assertEquals(why, 1L, context.flag("fasterDownloads"))
         }
+    }
+
+    companion object {
+        @AfterClass @JvmStatic fun letGo() = UltraLiteFixtureTest.HOSTS.kept.clear()
     }
 }

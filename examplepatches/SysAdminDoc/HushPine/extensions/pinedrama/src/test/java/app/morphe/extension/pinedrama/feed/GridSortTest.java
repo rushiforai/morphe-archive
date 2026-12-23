@@ -416,6 +416,56 @@ public class GridSortTest {
         }
     }
 
+    /** PineDrama fills the profile beside a video ahead of time, so the order can change after that. */
+    @Test public void aGridLoadedBeforeTheOrderWasChangedTakesItAsTheSettingsClose() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            GridAdapter adapter = gridOnScreen(controller.get());
+            List<Aweme> model = grid();
+            adapter.mmItems = GridSort.data(adapter, model);
+            idle(0);
+            assertSame("PineDrama's own order to start with", model, adapter.mmItems);
+            assertNull(chip(adapter));
+
+            GridSort.settingsClosed();
+            idle(0);
+            assertSame("nothing was changed, so nothing moves", model, adapter.mmItems);
+            assertEquals(0, adapter.refreshes);
+            assertNull(chip(adapter));
+
+            String tikToks = ids(model);
+            Settings.PROFILE_GRID_SORT.save("newest");
+            GridSort.settingsClosed();
+            idle(0);
+            assertEquals("apecdfb", ids(adapter.mmItems));
+            assertEquals(1, adapter.refreshes);
+            assertEquals("Newest first", String.valueOf(chip(adapter).getText()));
+            assertEquals("PineDrama's list keeps its order", tikToks, ids(model));
+
+            Settings.PROFILE_GRID_SORT.save("off");
+            GridSort.settingsClosed();
+            idle(0);
+            assertSame("Original order hands back PineDrama's own list", model, adapter.mmItems);
+            assertEquals(2, adapter.refreshes);
+            assertNull(chip(adapter));
+        }
+    }
+
+    @Test public void aVideoThatLeftALoadedGridStaysGoneWhenItIsSortedAgain() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            GridAdapter adapter = gridOnScreen(controller.get());
+            List<Aweme> model = grid();
+            adapter.mmItems = GridSort.data(adapter, model);
+            idle(0);
+            List<Object> without = new ArrayList<>(adapter.mmItems);
+            assertTrue(without.remove(4) instanceof Post);
+            adapter.mmItems = without;
+            Settings.PROFILE_GRID_SORT.save("newest");
+            GridSort.settingsClosed();
+            idle(0);
+            assertEquals("e was taken off the grid", "apcdfb", ids(adapter.mmItems));
+        }
+    }
+
     @Test public void aGridInAnythingButAFrameLayoutGetsNoChipButStillSorts() {
         try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
             Activity activity = controller.get();

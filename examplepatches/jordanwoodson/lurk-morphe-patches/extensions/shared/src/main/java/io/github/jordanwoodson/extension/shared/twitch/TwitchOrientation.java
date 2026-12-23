@@ -2,7 +2,6 @@ package io.github.jordanwoodson.extension.shared.twitch;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.ContextWrapper;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.view.View;
@@ -11,6 +10,7 @@ import android.view.ViewParent;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -48,7 +48,7 @@ public final class TwitchOrientation {
             // Its place in the theatre is settled once the current frame is done.
             if (view.isAttachedToWindow()) {
                 Watcher posted = watcher;
-                view.post(() -> posted.enter(view));
+                view.post(Guarded.task("orientation", () -> posted.enter(view)));
             }
         } catch (RuntimeException e) {
             Logger.d("orientation: " + e);
@@ -62,15 +62,19 @@ public final class TwitchOrientation {
 
         @Override
         public void onViewAttachedToWindow(View view) {
-            view.post(() -> enter(view));
+            view.post(Guarded.task("orientation", () -> enter(view)));
         }
 
         @Override
         public void onViewDetachedFromWindow(View view) {
+            Guarded.run("orientation: leave", () -> leave(view));
+        }
+
+        private void leave(View view) {
             if (previous == NONE) return;
             int restore = previous;
             previous = NONE;
-            Activity activity = activity(view.getContext());
+            Activity activity = TwitchContext.activity(view.getContext());
             if (activity == null || activity.isFinishing() || activity.getRequestedOrientation() != LANDSCAPE) return;
             activity.setRequestedOrientation(restore);
             Logger.d("orientation: restored " + restore);
@@ -78,7 +82,7 @@ public final class TwitchOrientation {
 
         void enter(View view) {
             if (previous != NONE || !view.isAttachedToWindow() || !Settings.isEnabled(KEY) || !inTheatre(view)) return;
-            Activity activity = activity(view.getContext());
+            Activity activity = TwitchContext.activity(view.getContext());
             if (activity == null) return;
             int requested = activity.getRequestedOrientation();
             if (requested == LANDSCAPE
@@ -102,13 +106,5 @@ public final class TwitchOrientation {
             if (((View) parent).getId() == theatreId) return true;
         }
         return false;
-    }
-
-    private static Activity activity(Context context) {
-        while (context instanceof ContextWrapper) {
-            if (context instanceof Activity) return (Activity) context;
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return null;
     }
 }

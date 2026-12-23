@@ -1,0 +1,69 @@
+{
+  "name": "Busuu",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/busuu",
+  "docs": "docs/busuu/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Ads",
+      "Interface",
+      "Privacy"
+    ],
+    "intro": {
+      "Ads": "Ads inside the app.",
+      "Interface": "What pops up in the app.",
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.busuu.android.enc",
+  "package": "com.busuu.android.enc",
+  "summary": "Hide the ads, stop the rating prompts, turn off trackers and remove the advertising ID.",
+  "owners": [
+    "Busuu"
+  ],
+  "apk": {
+    "release": "busuu",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "busuu.apks"
+  },
+  "android": {
+    "note": "Busuu 32.53.0(1835651) needs Android 10 (minSdk 29). The tested file has 32-bit ARM code, which the Android 11 emulator can still translate and newer ones can't.",
+    "pull_request": [
+      {
+        "api": "30",
+        "android": "11",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "30",
+        "android": "11",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Start learning"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py busuu \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+\\((?P<code>\\d+)\\)",
+    "example": "32.53.0(1835651)",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "c5bf5f1f5f7157c1439fe289e3abe3c097b08037ca72d54a5fda9542677356f6",
+    "signer": "Busuu",
+    "emulator_api": 30,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try a lesson and the review tab on a phone: the emulator test only starts the app."
+  }
+}

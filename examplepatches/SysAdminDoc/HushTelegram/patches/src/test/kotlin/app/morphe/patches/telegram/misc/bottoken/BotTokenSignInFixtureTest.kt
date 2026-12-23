@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.bottoken
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -46,7 +47,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -311,7 +311,7 @@ class BotTokenSignInFixtureTest {
     }
 }
 
-private val BOT_SIGN_IN_HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val BOT_SIGN_IN_HOSTS = KeptClasses<String, ClassDef>()
 
 /** The phone number screen on [build]: the view that labels its Test Backend box. */
 private fun phoneScreen(build: File): ClassDef =

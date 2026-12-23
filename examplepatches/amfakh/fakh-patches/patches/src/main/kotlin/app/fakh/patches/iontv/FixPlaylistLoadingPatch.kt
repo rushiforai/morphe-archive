@@ -6,6 +6,7 @@
 package app.fakh.patches.iontv
 
 import app.fakh.patches.iontv.shared.Constants.COMPATIBILITY_IONTV
+import app.fakh.patches.shared.offOnMount
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
@@ -37,6 +38,7 @@ val fixPlaylistLoadingPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_IONTV)
     category("Feature")
+    availability(offOnMount)
     extendWith("extensions/extension.mpe")
 
     execute {

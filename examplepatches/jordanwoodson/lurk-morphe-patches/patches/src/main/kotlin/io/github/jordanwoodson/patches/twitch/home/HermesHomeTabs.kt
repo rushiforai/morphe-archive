@@ -1,10 +1,13 @@
 package io.github.jordanwoodson.patches.twitch.home
 
 import app.morphe.patcher.patch.PatchException
+import io.github.jordanwoodson.patches.twitch.clips.address
 import io.github.jordanwoodson.patches.twitch.clips.feedTabModel
+import io.github.jordanwoodson.patches.twitch.clips.feedTabRow
 import io.github.jordanwoodson.patches.twitch.clips.pagerChildren
 import io.github.jordanwoodson.patches.twitch.shared.HermesBundle
 import io.github.jordanwoodson.patches.twitch.shared.HermesFunction
+import io.github.jordanwoodson.patches.twitch.shared.HermesMatch
 import io.github.jordanwoodson.patches.twitch.shared.hex
 
 internal const val HIDE_LIVE_TAB = "hide_home_live"
@@ -37,8 +40,6 @@ private fun fail(what: String): Nothing = throw PatchException("Twitch: unexpect
 
 private fun ByteArray.u32(at: Int) = (0..3).fold(0) { value, i -> value or ((this[at + i].toInt() and 255) shl (8 * i)) }
 
-private fun addr32(value: Int) = ByteArray(4) { i -> (value ushr (8 * i)).toByte() }
-
 private fun join(vararg parts: ByteArray) = parts.fold(ByteArray(0)) { all, part -> all + part }
 
 /** A replacement of [size] bytes: [code], then Unreachable (0) after its last jump, which nothing reaches. */
@@ -54,11 +55,8 @@ private fun padded(code: ByteArray, size: Int, what: String): ByteArray {
  */
 private fun HermesBundle.hideLiveTabIndex() {
     val model = feedTabModel()
-    // NewObjectWithBufferLong r5, shape, values; PutByIdLoose r2, r5, FEED_TAB_INDEX
-    val store = find(model, hex("4a 02 05 00 ${id16("FEED_TAB_INDEX")}"))
-    val literal = store - 10
-    val body = model.body
-    if (literal < 0 || body[literal].toInt() != 0x02 || body[literal + 1].toInt() != 5) fail("FEED_TAB_INDEX literal")
+    val literal = model.literal
+    val body = model.function.body
     val shape = body.u32(literal + 2)
     val values = body.u32(literal + 6)
     if (objectShapeKeys(shape) != listOf("following", "live", "clips") ||
@@ -66,37 +64,43 @@ private fun HermesBundle.hideLiveTabIndex() {
         fail("FEED_TAB_INDEX keys or values")
     }
     val before = body.copyOfRange(literal, literal + 10)
-    replaceAt(model, HIDE_LIVE_TAB, literal, before,
-        join(byteArrayOf(0x02, 5), addr32(objectShape("following", "clips")), addr32(values)), defaultEnabled = false)
+    replaceAt(model.function, HIDE_LIVE_TAB, literal, before,
+        join(model.match.bytes("02 index"), address(objectShape("following", "clips")), address(values)), defaultEnabled = false)
 }
 
 /**
- * useFeedTabs builds each tab object (label and memo cache) in its own block, then `[following, live, clips]` as
- * NewArray r3, 3 and three DefineOwnInDenseArray. The Live block becomes a jump past it, which leaves r6 (its object,
- * read only by the memo check and the array) undefined, and a stub in its bytes that the array's first two
- * definitions jump to: following at 0, clips at 1, then `length -= 1` (3 to 2, or 2 to 1 with Hide Clips' shorter
- * array), and on after the third definition, which Hide Clips owns. The memo cache keeps the shortened array.
+ * useFeedTabs builds each tab object (label and memo cache) in its own block, then `[following, live, clips]`
+ * ([feedTabRow]). The Live block becomes a jump past it, which leaves its object's register (read only by the memo
+ * check and the array) undefined, and a stub in its bytes that the array's first two definitions jump to: following
+ * at 0, clips at 1, then `length -= 1` (3 to 2, or 2 to 1 with Hide Clips' shorter array), and on after the third
+ * definition, which Hide Clips owns. The memo cache keeps the shortened array.
  */
 private fun HermesBundle.hideLiveTabRow() {
     val tabs = function("useFeedTabs")
-    val array = find(tabs, hex("09 03 03 00 5a 03 07 00 5a 03 06 01 5a 03 05 02"))
-    // Each block starts by comparing its label's cache entry: GetByIndex r2, r4, 4 (Live) and 8 (Clips).
-    val live = find(tabs, hex("5e 02 04 04 d6 0a 02 05"))
-    val clips = find(tabs, hex("5e 02 04 08 d6 0a 02 05"))
+    val row = feedTabRow(tabs)
+    val array = row.at
+    // Each block starts by comparing its label's cache entry: GetByIndex check, cache, 4 (Live) and 8 (Clips).
+    val liveBlock = match(tabs, "5e check cache 04 d6 0a check ??")
+    val live = liveBlock.at
+    val clips = match(tabs, "5e check cache 08 d6 0a check ??").at
     if (clips - live !in 40..127 || array < clips) fail("useFeedTabs blocks")
+    // The stub's two scratch registers: the one the memo checks read into, and the number register the saves use.
+    val check = "%02x".format(liveBlock["check"])
+    if (liveBlock["cache"] != row["cache"] || liveBlock["check"] in
+        listOf("array", "cache", "following", "live", "clips", "number").map { row[it] }) fail("useFeedTabs registers")
     val stub = live + 4
     val code = join(
-        hex("93 06"), // LoadConstUndefined r6
+        row.bytes("93 live"), // LoadConstUndefined
         byteArrayOf(0xaf.toByte(), (clips - (live + 2)).toByte()), // Jmp to the Clips block
-        hex("5a 03 07 00 5a 03 05 01"), // DefineOwnInDenseArray r3, r7, 0; r3, r5, 1
-        // r2 = "length"; r0 = r3[r2]; r0--; r3[r2] = r0 (r0 is a number register, free until the memo saves).
-        hex("90 02 ${id16("length")} 5d 00 03 02 2f 00 00 60 03 02 00"),
-        hex("b0"), addr32(array + 16 - (stub + 23)), // JmpLong past the array's third definition
+        row.bytes("5a array following 00 5a array clips 01"), // DefineOwnInDenseArray
+        // check = "length"; number = array[check]; number--; array[check] = number
+        row.bytes("90 $check ${id16("length")} 5d number array $check 2f number number 60 array $check number"),
+        hex("b0"), address(array + 16 - (stub + 23)), // JmpLong past the array's third definition
     )
     replaceAt(tabs, HIDE_LIVE_TAB, live, tabs.body.copyOfRange(live, clips), padded(code, clips - live, "tab row stub"),
         defaultEnabled = false)
     replaceAt(tabs, HIDE_LIVE_TAB, array + 4, tabs.body.copyOfRange(array + 4, array + 12),
-        padded(join(hex("b0"), addr32(stub - (array + 4))), 8, "tab row jump"), defaultEnabled = false)
+        padded(join(hex("b0"), address(stub - (array + 4))), 8, "tab row jump"), defaultEnabled = false)
 }
 
 /**
@@ -125,7 +129,7 @@ private fun HermesBundle.hideLivePage() {
     if (u8(clips + 5) != 0x5e || u8(clips + 6) != pager.value || u8(clips + 14) != 0x45 || u8(clips + 15) != u8(live + 15)) {
         fail("Clips page start")
     }
-    val blackAt = findWild(content, "91 ?? " + addr32(stringId("#000000")).joinToString(" ") { "%02x".format(it.toInt() and 255) })
+    val blackAt = findWild(content, "91 ?? " + address(stringId("#000000")).joinToString(" ") { "%02x".format(it.toInt() and 255) })
     val lightAt = findWild(content, "90 ?? ${id16("light")}")
     if (blackAt !in live until second || lightAt !in live until second) fail("Live page values")
     val black = body.copyOfRange(blackAt, blackAt + 6)
@@ -133,7 +137,7 @@ private fun HermesBundle.hideLivePage() {
     val code = join(black, light,
         // value = "length"; component = array[value]; component--; array[value] = component
         hex("90 $value ${id16("length")} 5d $component $array $value 2f $component $component 60 $array $value $component"),
-        hex("b0"), addr32(clips - (live + 25)), // JmpLong to the Clips page (Hide Clips: to the props)
+        hex("b0"), address(clips - (live + 25)), // JmpLong to the Clips page (Hide Clips: to the props)
     )
     if (code.size != 30) fail("pager stub size")
     replaceAt(content, HIDE_LIVE_TAB, live, body.copyOfRange(live, second), padded(code, second - live, "pager stub"),
@@ -143,7 +147,7 @@ private fun HermesBundle.hideLivePage() {
 
 /**
  * Clips' index (2) becomes 1; Live's (1) matches nothing. In DiscoveryFeedContent activeIndex has a register and an
- * environment slot of its own, both read from the code; r0 holds 2 and r1 holds 1 where the edits need them.
+ * environment slot of its own, and two registers hold 2 and 1 where the edits need them, all read from the code.
  * Since 32.3.0 a page's index also picks its theme ([pageThemes]).
  */
 private fun HermesBundle.remapFeedIndexes() {
@@ -151,26 +155,26 @@ private fun HermesBundle.remapFeedIndexes() {
     val body = content.body
     fun u8(at: Int) = body[at].toInt() and 255
     fun reg(value: Int) = "%02x".format(value)
-    // clipsActive = activeIndex === 2 (r0 holds 2), a value that depends on it stored to the environment, then
-    // liveActive = activeIndex === 1 with r1 = 1 loaded in between. Loading r1 first makes room:
-    // clipsActive = activeIndex === 1, liveActive = false; r1 still ends up 1.
+    // clipsActive = activeIndex === two, a value that depends on it stored to the environment, then
+    // liveActive = activeIndex === one with one = 1 loaded in between. Loading it first makes room:
+    // clipsActive = activeIndex === one, liveActive = false; the register still ends up 1.
     val flags = activeTabFlags(content)
     val active = flags.at
-    val activeIndex = reg(flags.index)
+    val one = reg(flags.one)
     replaceAt(content, HIDE_LIVE_TAB, active, body.copyOfRange(active, active + 30),
-        join(hex("8b 01 01 17 ${reg(flags.clipsActive)} $activeIndex 01"), body.copyOfRange(active + 4, active + 23),
+        join(hex("8b $one 01 17 ${reg(flags.clipsActive)} ${reg(flags.index)} $one"), body.copyOfRange(active + 4, active + 23),
             hex("96 ${reg(flags.liveActive)} 96 ${reg(flags.liveActive)}")), defaultEnabled = false)
     // `flag && activeIndex === 1` (free scrolling on Live, and whether Live's chips row is the one on screen): each
-    // loads r1 = 1 itself. The comparison becomes false.
+    // loads the 1 itself. The comparison becomes false.
     liveOnlyChecks(content, flags).forEach { at ->
         val flag = reg(u8(at + 4))
         replaceAt(content, HIDE_LIVE_TAB, at + 3, body.copyOfRange(at + 3, at + 7), hex("96 $flag 96 $flag"), defaultEnabled = false)
     }
     // useState(initialIndex === 2) (the Clips page mounted) and `activeIndex !== 2`, both after liveActive loaded
-    // r1 = 1 and before anything reloads it: compare with r1.
+    // the 1 and before anything reloads its register: compare with that.
     clipsIndexChecks(content, flags).forEach { at ->
         val compare = body.copyOfRange(at, at + 4)
-        replaceAt(content, HIDE_LIVE_TAB, at, compare, compare.copyOf().also { it[3] = 1 }, defaultEnabled = false)
+        replaceAt(content, HIDE_LIVE_TAB, at, compare, compare.copyOf().also { it[3] = flags.one.toByte() }, defaultEnabled = false)
     }
 
     // Closures comparing activeIndex or a visible page with 2: LoadConstUInt8 2 becomes 1.
@@ -180,99 +184,107 @@ private fun HermesBundle.remapFeedIndexes() {
         replaceAt(function, HIDE_LIVE_TAB, offset, load, byteArrayOf(load[0], load[1], 1), defaultEnabled = false)
     }
 
-    // The dark video test's `index === 2` is Clips: it compares with 1, and the Clips page's theme asks it with r1.
+    // The dark video test's `index === 2` is Clips: it compares with 1, and the Clips page's theme asks it with 1.
     val themes = pageThemes(content, flags)
-    replaceAt(themes.test, HIDE_LIVE_TAB, themes.clipsIndex, hex("8b 00 02"), hex("8b 00 01"), defaultEnabled = false)
+    val load = themes.test.body.copyOfRange(themes.clipsIndex, themes.clipsIndex + 3)
+    replaceAt(themes.test, HIDE_LIVE_TAB, themes.clipsIndex, load, load.copyOf().also { it[2] = 1 }, defaultEnabled = false)
     val call = body.copyOfRange(themes.clipsPage, themes.clipsPage + 5)
-    replaceAt(content, HIDE_LIVE_TAB, themes.clipsPage, call, call.copyOf().also { it[4] = 1 }, defaultEnabled = false)
+    replaceAt(content, HIDE_LIVE_TAB, themes.clipsPage, call, call.copyOf().also { it[4] = flags.one.toByte() }, defaultEnabled = false)
 
     remapFeedData()
 }
 
 /**
- * DiscoveryFeedContent's `clipsActive = activeIndex === 2` at [at] (r0 holds 2), into [clipsActive], and 26 bytes on
- * `liveActive = activeIndex === 1` into [liveActive], with r1 = 1 loaded just before it. [index] is activeIndex's
+ * DiscoveryFeedContent's `clipsActive = activeIndex === 2` at [at] ([two] holds 2), into [clipsActive], and 26 bytes on
+ * `liveActive = activeIndex === 1` into [liveActive], with 1 loaded into [one] just before it. [index] is activeIndex's
  * register.
  */
-internal class ActiveTabFlags(val at: Int, val clipsActive: Int, val index: Int, val liveActive: Int) {
-    /** From here r1 holds 1, which the later index comparisons rely on. */
+internal class ActiveTabFlags(val at: Int, val clipsActive: Int, val index: Int, val liveActive: Int, val two: Int, val one: Int) {
+    /** From here [one] holds 1, which the later index comparisons rely on. */
     val oneLoaded get() = at + 26
 }
 
 internal fun HermesBundle.activeTabFlags(content: HermesFunction): ActiveTabFlags {
-    val body = content.body
-    fun u8(at: Int) = body[at].toInt() and 255
-    val active = findWild(content, "17 ?? ?? 00 10 ?? ?? b3 06 ?? 10 ?? ?? b3 06 ?? 10 ?? ?? 37 ?? ?? ?? 8b 01 01 17 ?? ?? 01")
-    val clipsActive = u8(active + 1)
-    val index = u8(active + 2)
-    if (u8(active + 9) != clipsActive || u8(active + 28) != index) fail("active tab flags")
-    return ActiveTabFlags(active, clipsActive, index, u8(active + 27))
+    val flags = match(content, "17 clipsActive index two 10 ?? ?? b3 06 clipsActive 10 ?? ?? b3 06 ?? 10 ?? ?? 37 ?? ?? ?? " +
+        "8b one 01 17 liveActive index one")
+    // Clips' index is loaded once before: LoadConstUInt8 two, 2, which nothing in between changes.
+    val load = findAllWild(content, "8b %02x 02".format(flags["two"])).lastOrNull { it < flags.at } ?: fail("Clips' index")
+    requireConstantKept(content, flags["two"], load + 3, flags.at, "Hide Live tab")
+    return ActiveTabFlags(flags.at, flags["clipsActive"], flags["index"], flags["liveActive"], flags["two"], flags["one"])
 }
 
 /**
- * DiscoveryFeedContent's two `flag && activeIndex === 1`: each `LoadConstUInt8 r1, 1; StrictEq flag, activeIndex, r1`,
- * the comparison three bytes in.
+ * DiscoveryFeedContent's two `flag && activeIndex === 1`: each `LoadConstUInt8 one, 1; StrictEq flag, activeIndex,
+ * one`, the comparison three bytes in.
  */
 internal fun HermesBundle.liveOnlyChecks(content: HermesFunction, flags: ActiveTabFlags): List<Int> {
-    val liveOnly = findAllWild(content, "8b 01 01 17 ?? %02x 01".format(flags.index)).filter { it != flags.at + 23 }
+    val liveOnly = matches(content, "8b one 01 17 ?? index one").filter { it["index"] == flags.index }.map { it.at }
+        .filter { it != flags.at + 23 }
     if (liveOnly.size != 2) fail("${liveOnly.size} Live tab checks")
     return liveOnly
 }
 
 /**
- * DiscoveryFeedContent's comparisons with Clips' index in r0 that come after [ActiveTabFlags.oneLoaded], with r1
- * not reloaded in between: `StrictEq mounted, initialIndex, r0` (useState's argument) and
- * `StrictNeq notClips, activeIndex, r0`.
+ * DiscoveryFeedContent's comparisons with Clips' index in [ActiveTabFlags.two] that come after
+ * [ActiveTabFlags.oneLoaded], with [ActiveTabFlags.one] not reloaded in between: `StrictEq mounted, initialIndex, two`
+ * (useState's argument) and `StrictNeq notClips, activeIndex, two`.
  */
 internal fun HermesBundle.clipsIndexChecks(content: HermesFunction, flags: ActiveTabFlags): List<Int> {
-    val body = content.body
-    fun u8(at: Int) = body[at].toInt() and 255
-    val mounted = findWild(content, "17 ?? ?? 00 6e ?? ?? ?? ??")
-    if (u8(mounted + 8) != u8(mounted + 1)) fail("Clips page mount")
-    val notClips = findWild(content, "19 ?? %02x 00".format(flags.index))
+    val two = "%02x".format(flags.two)
+    val mounted = match(content, "17 mounted ?? $two 6e ?? ?? ?? mounted").at
+    val notClips = findWild(content, "19 ?? %02x $two".format(flags.index))
     return listOf(mounted, notClips).onEach { at ->
-        if (at < flags.at + 30) fail("index comparison before r1 holds 1")
-        requireConstantKept(content, 1, flags.oneLoaded, at, "Hide Live tab")
+        if (at < flags.at + 30) fail("index comparison before 1 is loaded")
+        requireConstantKept(content, flags.one, flags.oneLoaded, at, "Hide Live tab")
     }
 }
 
 /**
  * The page themes (since 32.3.0): [test] is DiscoveryFeedContent's closure `index => showsDarkVideoFeed({
- * lightModeEnabled, isLoggedIn, isFollowingTab: index === 0, isClipsTab: index === 2})`, with the `LoadConstUInt8 r0, 2`
+ * lightModeEnabled, isLoggedIn, isFollowingTab: index === 0, isClipsTab: index === 2})`, with the LoadConstUInt8 of 2
  * at [clipsIndex]. The component asks it for the index the screen's chrome follows (the page nearest while the pager
  * moves, else activeIndex) and, behind a memo check each, for the three pages in turn, at [pages]: `Call2 dark, test,
- * this, index`, the index in the register that holds 0, then r1 and r0.
+ * this, index`, the index in the registers that hold 0, 1 and 2.
  */
 internal class PageThemes(val test: HermesFunction, val clipsIndex: Int, val register: Int, val pages: List<Int>) {
-    /** The Clips page's call, which passes r0. */
+    /** The Clips page's call, which passes the register that holds 2. */
     val clipsPage get() = pages[2]
+
+    companion object {
+        /** Where [test] makes its argument object, and where it loads Clips' index. */
+        const val LITERAL = 34
+        const val CLIPS_INDEX = 70
+    }
 }
 
 internal fun HermesBundle.pageThemes(content: HermesFunction, flags: ActiveTabFlags): PageThemes {
-    val (test, literal) = functionsWith("02 03 ?? ?? ?? ?? ?? ?? ?? ?? 3b 07 06 ?? 52 03 07 00 3b 06 06 ?? 52 03 06 01 " +
-        "97 00 17 02 05 00 52 03 02 02 8b 00 02 17 02 05 00 52 03 02 03 6e 03 04 01 03 76 03").singleOrNull() ?: fail("dark video test")
-    val code = test.body
-    if (literal + 54 != code.size || test.id > 65535 || find(test, hex("89 05 01")) != 3 ||
-        find(test, hex("45 04 03 00 ${id16("showsDarkVideoFeed")}")) != literal - 6 ||
-        objectShapeKeys(code.u32(literal + 2)) != listOf("lightModeEnabled", "isLoggedIn", "isFollowingTab", "isClipsTab")) {
+    val whole = matchAnywhere("34 env 00 89 index 01 34 ?? 01 3b ?? ?? ?? 3b ?? ?? ?? 5e ?? ?? ?? 93 undefined 6e ?? ?? undefined ?? " +
+        "45 test ?? ?? ${id16("showsDarkVideoFeed")} 02 props ?? ?? ?? ?? ?? ?? ?? ?? " +
+        "3b light env ?? 52 props light 00 3b loggedIn env ?? 52 props loggedIn 01 " +
+        "97 zero 17 flag index zero 52 props flag 02 8b two 02 17 flag index two 52 props flag 03 " +
+        "6e result test undefined props 76 result")
+    val test = whole.function
+    if (whole.at != 0 || whole.size != test.body.size || test.id > 65535 ||
+        objectShapeKeys(test.body.u32(PageThemes.LITERAL + 2)) != listOf("lightModeEnabled", "isLoggedIn", "isFollowingTab", "isClipsTab")) {
         fail("dark video test's arguments")
     }
     val body = content.body
     fun u8(at: Int) = body[at].toInt() and 255
     if (u8(3) != 0x40) fail("function environment")
     // The closure, its three memo stores, then `Mov test, closure`.
-    val made = findWild(content, "84 ?? %02x %02x %02x 8b ?? ?? 60 ?? ?? ?? 8b ?? ?? 60 ?? ?? ?? 8b ?? ?? 60 ?? ?? ?? 10 ?? ??"
+    val made = match(content, "84 closure %02x %02x %02x 8b ?? ?? 60 ?? ?? ?? 8b ?? ?? 60 ?? ?? ?? 8b ?? ?? 60 ?? ?? closure 10 test closure"
         .format(u8(4), test.id and 255, test.id ushr 8))
-    if (u8(made + 28) != u8(made + 1) || u8(made + 25) != u8(made + 1)) fail("dark video test's register")
-    val register = u8(made + 27)
+    val register = made["test"]
     // Each page's call follows its memo check, which ends comparing the cached test with this one.
     val pages = findAllWild(content, "d6 0a ?? %02x 5e ?? ?? ?? af ?? 6e ?? %02x ?? ??".format(register, register)).map { it + 10 }
-    if (pages.size != 3 || pages[0] < made || pages.map { u8(it + 3) }.toSet().size != 1 ||
-        u8(pages[0] + 4) in 0..1 || u8(pages[1] + 4) != 1 || u8(pages[2] + 4) != 0) fail("page theme calls")
-    // r0 still holds Clips' index there and r1 Live's, as at the active tab flags.
-    requireConstantKept(content, 0, flags.at, pages[2], "Hide Live tab")
-    requireConstantKept(content, 1, flags.oneLoaded, pages[2], "Hide Live tab")
-    return PageThemes(test, literal + 36, register, pages)
+    if (pages.size != 3 || pages[0] < made.at || pages.map { u8(it + 3) }.toSet().size != 1 ||
+        u8(pages[0] + 4) in listOf(flags.one, flags.two) || u8(pages[1] + 4) != flags.one || u8(pages[2] + 4) != flags.two) {
+        fail("page theme calls")
+    }
+    // The two registers still hold Clips' index there and Live's, as at the active tab flags.
+    requireConstantKept(content, flags.two, flags.at, pages[2], "Hide Live tab")
+    requireConstantKept(content, flags.one, flags.oneLoaded, pages[2], "Hide Live tab")
+    return PageThemes(test, PageThemes.CLIPS_INDEX, register, pages)
 }
 
 /** Where DiscoveryFeedContent stores activeIndex, fresh from useState, into its function environment. */
@@ -286,9 +298,9 @@ internal fun HermesBundle.activeIndexStore(content: HermesFunction, flags: Activ
 internal fun HermesBundle.activeIndexSlot(content: HermesFunction, flags: ActiveTabFlags): Int =
     content.body[activeIndexStore(content, flags) + 2].toInt() and 255
 
-/** The pager's visible pages callback, from `LoadParam last; LoadConstUInt8 r0, 2`, which mounts the Clips page. */
+/** The pager's visible pages callback, from `LoadParam last; LoadConstUInt8 two, 2`, which mounts the Clips page. */
 internal fun HermesBundle.clipsMount(): Pair<HermesFunction, Int> =
-    functionsWith("89 05 02 8b 00 02 d6 ?? 05 00 45 05 04 ?? ${id16("clips")}").singleOrNull() ?: fail("Clips mount")
+    matchAnywhere("89 last 02 8b two 02 d6 ?? last two 45 ?? mounted ?? ${id16("clips")}").let { it.function to it.at }
 
 /**
  * DiscoveryFeedContent's closures that read activeIndex from its environment and compare it with 2, each with the
@@ -307,10 +319,10 @@ internal fun HermesBundle.activeIndexHandlers(content: HermesFunction, flags: Ac
 
 /**
  * useStoriesShelf's expand handler, which scrolls the feed list to the top except on the Clips page: it starts
- * `activeTab = environment[0]; LoadConstUInt8 r0, 2; StrictNeq r3, activeTab, r0`.
+ * `activeTab = environment[0]; LoadConstUInt8 two, 2; StrictNeq notClips, activeTab, two`.
  */
 internal fun HermesBundle.storiesShelfExpand(): Pair<HermesFunction, Int> =
-    functionsWith("34 04 00 3b 05 04 00 8b 00 02 19 03 05 00 b3 ?? 03").singleOrNull() ?: fail("stories shelf scroll")
+    matchAnywhere("34 env 00 3b tab env 00 8b two 02 19 notClips tab two b3 ?? notClips").let { it.function to it.at }
 
 /** Every `LoadConstUInt8 register, 2` that a closure compares activeIndex or a visible page with: function and offset. */
 internal fun HermesBundle.clipsIndexLoads(content: HermesFunction, flags: ActiveTabFlags): List<Pair<HermesFunction, Int>> =
@@ -393,9 +405,9 @@ internal fun HermesBundle.heldSubfeedsTests(held: HermesFunction): HeldSubfeedsT
 /** useRealignLiveOnChipsToggle's effect, which starts `if (activeTab !== 1) return`, activeTab read from its environment. */
 internal fun HermesBundle.liveRealignEffect(): HermesFunction {
     val realign = function("useRealignLiveOnChipsToggle")
-    val (effect, at) = functionsWith("34 02 00 3b 03 02 ?? 8b 00 01 d6 ?? 03 00 3b 07 02 ??").singleOrNull()
-        ?: fail("Live realign effect")
-    if (at != 0 || effect.id > 65535 ||
+    val start = matchAnywhere("34 env 00 3b tab env ?? 8b one 01 d6 ?? tab one 3b latest env ?? 44 ?? latest")
+    val effect = start.function
+    if (start.at != 0 || effect.id > 65535 ||
         findAllWild(realign, "84 ?? ?? %02x %02x".format(effect.id and 255, effect.id ushr 8)).size != 1) fail("Live realign effect's owner")
     return effect
 }
@@ -413,11 +425,15 @@ private fun HermesBundle.hideLiveButtons() {
     val code = following.body
     replaceAt(following, HIDE_LIVE_TAB, back + 16, code.copyOfRange(back + 16, back + 20), code.copyOfRange(back + 8, back + 12),
         defaultEnabled = false)
-    // The empty state: NewArray r23, 8 with the Let's Go! view (r16) at 5.
-    replace(following, HIDE_LIVE_TAB, hex(LETS_GO_PARENT), hex("5a 17 11 04 5a 17 11 04 5a 17 0f 06"), defaultEnabled = false)
+    // The empty state: eight children with the Let's Go! view at 5.
+    val empty = letsGoParent(following)
+    replaceAt(following, HIDE_LIVE_TAB, empty.at + 20, empty.bytes("5a array child4 04 5a array child5 05 5a array child6 06"),
+        empty.bytes("5a array child4 04 5a array child4 04 5a array child6 06"), defaultEnabled = false)
     // DiscoveryFeedContent's onNavigateToLive, which starts `setActiveIndex(1)`: a closure made in the component's
     // function environment.
-    replaceAt(navigateToLive(), HIDE_LIVE_TAB, 7, hex("8b 00 01"), hex("8b 00 00"), defaultEnabled = false)
+    val navigate = navigateToLive()
+    val load = navigate.body.copyOfRange(7, 10)
+    replaceAt(navigate, HIDE_LIVE_TAB, 7, load, load.copyOf().also { it[2] = 0 }, defaultEnabled = false)
 }
 
 /** FollowingTabContent's "They'll be back!" children: `NewArray array, 4` and four definitions, Explore Live last. */
@@ -428,22 +444,24 @@ internal fun HermesBundle.exploreLiveParent(following: HermesFunction): Int {
     return back
 }
 
-/** FollowingTabContent's empty state: the definitions of its children 4, 5 (the Let's Go! view) and 6 of eight, in r23. */
-internal const val LETS_GO_PARENT = "5a 17 11 04 5a 17 10 05 5a 17 0f 06"
+/** FollowingTabContent's empty state: `NewArray array, 8` and its definitions, child5 the Let's Go! view. */
+internal fun HermesBundle.letsGoParent(following: HermesFunction): HermesMatch =
+    match(following, "09 array 08 00 " + (0..7).joinToString(" ") { "5a array child$it %02x".format(it) })
 
 /**
- * DiscoveryFeedContent's onNavigateToLive: `setActiveIndex(1)` with `LoadConstUInt8 r0, 1` at 7, then (since 32.3.0)
+ * DiscoveryFeedContent's onNavigateToLive: `setActiveIndex(1)` with the LoadConstUInt8 of 1 at 7, then (since 32.3.0)
  * a second state setter of the component called with null. 30 bytes.
  */
 internal fun HermesBundle.navigateToLive(): HermesFunction {
     val content = function("DiscoveryFeedContent")
     if ((content.body[3].toInt() and 255) != 0x40) fail("function environment")
     val env = "%02x".format(content.body[4].toInt() and 255)
-    return functionsWith("34 03 00 3b 04 03 ?? 8b 00 01 93 01 6e 04 04 01 00 3b 03 03 ?? 94 02 6e 03 03 01 02 76 01")
-        .map { it.first }.singleOrNull {
-        it.body.size == 30 && it.id <= 65535 &&
+    // Several closures of the bundle are made like this; only one of them in the component's environment.
+    return functionsWith("34 ?? 00 3b ?? ?? ?? 8b ?? 01 93 ?? 6e ?? ?? ?? ?? 3b ?? ?? ?? 94 ?? 6e ?? ?? ?? ?? 76 ??").map { it.first }.filter {
+        it.body.size == 30 && it.id <= 65535 && matches(it, "34 env 00 3b setter env ?? 8b one 01 93 undefined " +
+            "6e ?? setter undefined one 3b other env ?? 94 nothing 6e ?? other undefined nothing 76 undefined").isNotEmpty() &&
             findAllWild(content, "84 ?? $env %02x %02x".format(it.id and 255, it.id ushr 8)).size == 1
-    } ?: fail("onNavigateToLive")
+    }.singleOrNull() ?: fail("onNavigateToLive")
 }
 
 /**

@@ -10,8 +10,10 @@ package app.morphe.patches.threads.coexist
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.settings.EXTENSION_ROOT
@@ -145,7 +147,7 @@ internal fun Instruction.loadedString(): String? {
  * The caller writes the index as a constant just before the call, and the table is a static
  * (I)String that switches on it first thing, each case loading one literal and returning it.
  */
-internal fun BytecodePatchContext.outlinedString(body: List<Instruction>, at: Int): String? {
+internal fun outlinedString(body: List<Instruction>, at: Int): String? {
     val call = body[at]
     if (call.opcode != Opcode.INVOKE_STATIC) return null
     val target = (call as ReferenceInstruction).reference as? MethodReference ?: return null
@@ -206,7 +208,7 @@ internal fun MutableMethod.routeLiterals(call: String, owner: String, literal: S
  * which answers the running app's. Answers how many it handed over. Every one is under
  * [packageName], which the string index finds with a prefix, and the extension is left alone.
  */
-internal fun BytecodePatchContext.routeOwnAuthorities(owner: String, packageName: String, authorities: Set<String>): Int {
+internal fun routeOwnAuthorities(owner: String, packageName: String, authorities: Set<String>): Int {
     val owners = listOf("$packageName.", "$CONTENT$packageName.")
         .flatMap { classDefByStrings(it, StringComparisonType.STARTS_WITH) }
         .map { it.type }

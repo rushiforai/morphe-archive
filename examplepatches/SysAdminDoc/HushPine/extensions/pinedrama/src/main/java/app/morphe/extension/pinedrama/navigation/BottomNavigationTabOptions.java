@@ -1,6 +1,8 @@
 /*
  * Copyright 2026 icysymmetra/tiktok-patches-for-morphe contributors
  * https://github.com/icysymmetra/tiktok-patches-for-morphe
+ *
+ * Modified for HushPine (PineDrama), 2026: PineDrama's tabs.
  */
 package app.morphe.extension.pinedrama.navigation;
 
@@ -9,22 +11,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** The bottom navigation tabs. Home and Profile can't be turned off. */
+/** The tabs along the bottom, which vary by account. Home and Profile can't be turned off. */
 public final class BottomNavigationTabOptions {
     public static final String HOME = "HOME";
-    public static final String FRIENDS = "FRIENDS";
-    public static final String PUBLISH = "PUBLISH";
+    public static final String DISCOVER = "DISCOVER";
+    public static final String REWARDS = "REWARDS";
+    public static final String MY_LIST = "MY_LIST";
     public static final String INBOX = "INBOX";
+    public static final String PUBLISH = "PUBLISH";
     public static final String PROFILE = "PROFILE";
-    public static final String MALL = "MALL";
 
     public static final TabOption[] OPTIONS = {
             new TabOption(HOME, "Home"),
-            new TabOption(FRIENDS, "Friends"),
-            new TabOption(PUBLISH, "Create"),
+            new TabOption(DISCOVER, "Discover"),
+            new TabOption(REWARDS, "Rewards"),
+            new TabOption(MY_LIST, "My list"),
             new TabOption(INBOX, "Inbox"),
+            new TabOption(PUBLISH, "Create"),
             new TabOption(PROFILE, "Profile"),
-            new TabOption(MALL, "Shop"),
     };
 
     private static final TabKeys KEYS = new TabKeys(OPTIONS, aliases(), HOME, PROFILE);
@@ -34,12 +38,13 @@ public final class BottomNavigationTabOptions {
 
     private static Map<String, String> aliases() {
         Map<String, String> aliases = new HashMap<>();
-        TabKeys.alias(aliases, HOME, "home", "homepage_home");
-        TabKeys.alias(aliases, FRIENDS, "friends", "friends_tab", "homepage_friends");
-        TabKeys.alias(aliases, PUBLISH, "publish", "create", "plus");
-        TabKeys.alias(aliases, INBOX, "notification", "inbox", "message");
-        TabKeys.alias(aliases, PROFILE, "user", "profile", "me");
-        TabKeys.alias(aliases, MALL, "shop", "mall", "shop_mall");
+        TabKeys.alias(aliases, HOME, "home");
+        TabKeys.alias(aliases, DISCOVER, "series_discover", "discover");
+        TabKeys.alias(aliases, REWARDS, "incentive_coin");
+        TabKeys.alias(aliases, MY_LIST, "my_list");
+        TabKeys.alias(aliases, INBOX, "notification", "inbox");
+        TabKeys.alias(aliases, PUBLISH, "publish");
+        TabKeys.alias(aliases, PROFILE, "user", "profile");
         return aliases;
     }
 

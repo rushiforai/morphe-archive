@@ -155,7 +155,7 @@ internal fun BytecodePatchContext.resolveAdminTools(site: MyMessagesSite): Admin
 }
 
 /** The first of [type] and its parents with a `presentFragment` that takes that class itself, or null. */
-private fun BytecodePatchContext.screenBase(type: String): String? {
+internal fun BytecodePatchContext.screenBase(type: String): String? {
     var at: String? = type
     repeat(12) {
         val cls = at?.let { tgClassDefByOrNull(it) } ?: return null
@@ -168,7 +168,7 @@ private fun BytecodePatchContext.screenBase(type: String): String? {
 }
 
 /** Whether [type] is a class under [base], as far as Telegram's classes go. */
-private fun BytecodePatchContext.extendsScreen(type: String, base: String): Boolean {
+internal fun BytecodePatchContext.extendsScreen(type: String, base: String): Boolean {
     var at: String? = tgClassDefByOrNull(type)?.superclass
     repeat(12) {
         if (at == base) return true

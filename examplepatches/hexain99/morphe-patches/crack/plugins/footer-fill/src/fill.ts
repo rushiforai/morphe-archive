@@ -4,16 +4,9 @@
 // judged against the endings of the replies before it. Above the chosen threshold, a text model
 // writes what comes after the reply's last character, and the reply is stored with it appended.
 import * as v from 'valibot';
-import {
-  type Ai,
-  type AiChoice,
-  type AiFeature,
-  type AiFeatureRef,
-  aiHelpers,
-  type Provider,
-} from '../../ai/src/api.ts';
-import type { CrackChat } from '../../lore-injector/src/platform/crack.ts';
-import type { RawChatMessage } from '../../lore-injector/src/types.ts';
+import { aiHelpers } from '../../ai/src/api.ts';
+import type { Ai, AiChoice, AiFeature, AiFeatureRef, Provider } from '../../ai/src/api.ts';
+import type { CrackChat, RawChatMessage } from '../../lib/crack-chat.ts';
 import { errorMessage, isRecord, sleep } from '../../lib/util.ts';
 import { FOOTER_QUESTION, WRITER_INSTRUCTION } from './prompts.ts';
 
@@ -61,7 +54,7 @@ export const writerChoice = (settings: Settings): AiChoice =>
     : { kind: 'automatic', provider: settings.provider };
 
 /** The decision model the settings name, when the Decisions API of the provider offers it. */
-export function decisionModelOn(settings: Settings, provider: Provider): string | undefined {
+function decisionModelOn(settings: Settings, provider: Provider): string | undefined {
   const helpers = aiHelpers();
   const decisions = helpers.decisionProviderOf(provider);
   return decisions &&
@@ -80,7 +73,7 @@ const WRITER: AiFeatureRef = { plugin: PLUGIN.id, feature: 'write' };
  * What the settings have the plugin ask of which connection, for the ai plugin's list of the
  * features that use each. `open` opens the plugin's screen in the app's settings.
  */
-export function featuresOf(settings: Settings, open?: () => void): AiFeature[] {
+export function featuresOf(settings: Settings, open?: () => void): Array<AiFeature> {
   const shared = {
     chats: { enabled: settings.chats.length },
     settings: { place: `앱 설정 > ${PLUGIN.name}`, open },
@@ -119,7 +112,7 @@ const tail = (text: string, length: number) =>
   text.length > length ? `…${text.slice(-length)}` : text;
 
 /** What the writing model is asked. */
-export function writerPrompt(earlier: readonly string[], reply: string): string {
+function writerPrompt(earlier: ReadonlyArray<string>, reply: string): string {
   const endings = earlier
     .map((text, index) => `--- ${index + 1} ---\n${tail(text, EARLIER_TAIL)}`)
     .join('\n\n');
@@ -131,13 +124,16 @@ export function writerPrompt(earlier: readonly string[], reply: string): string 
  * that starts by repeating the end of the reply has that repetition dropped: at least 8 characters
  * of it, or the whole cut-off last line, however short.
  */
-export function continuationOf(reply: string, answer: string): string {
+function continuationOf(reply: string, answer: string): string {
   const text = answer.trimEnd();
-  if (!text.trim() || text.trim() === NONE) return '';
+  if (!text.trim() || text.trim() === NONE) {
+    return '';
+  }
   for (let length = Math.min(text.length, reply.length, 400); length >= 2; length--) {
     const wholeLine = reply.length === length || reply[reply.length - length - 1] === '\n';
-    if ((length >= 8 || wholeLine) && reply.endsWith(text.slice(0, length)))
+    if ((length >= 8 || wholeLine) && reply.endsWith(text.slice(0, length))) {
       return text.slice(length);
+    }
   }
   return text;
 }
@@ -188,11 +184,13 @@ export function createFiller(deps: FillerDeps): Filler {
   /** The probability, in percent, that the footer is cut off, or null when the decision model cannot say. */
   async function cutOffOdds(
     settings: Settings,
-    earlier: string[],
+    earlier: Array<string>,
     reply: string,
   ): Promise<number | null> {
     const judge = ai.resolve('decide', judgeChoice(settings));
-    if (!judge.ok) return null;
+    if (!judge.ok) {
+      return null;
+    }
     const answer = await ai.decide(
       {
         earlier_reply_endings: earlier.map((text) => tail(text, EARLIER_TAIL)),
@@ -224,32 +222,43 @@ export function createFiller(deps: FillerDeps): Filler {
       .filter((message) => message.role.toLowerCase() === 'assistant' && message.id !== reply.id)
       .slice(-EARLIER_REPLIES)
       .map((message) => message.content);
-    if (!earlier.length) return report('앞선 응답이 없어 비교할 하단이 없음');
+    if (!earlier.length) {
+      return report('앞선 응답이 없어 비교할 하단이 없음');
+    }
 
     // Without a connection to write with, the reply is not sent to be judged either.
     const writer = () => ai.resolve('generate', writerChoice(settings));
     const unable = writer();
-    if (!unable.ok) return report(`작성 모델을 부를 수 없음: ${unable.reason}`, 'error');
+    if (!unable.ok) {
+      return report(`작성 모델을 부를 수 없음: ${unable.reason}`, 'error');
+    }
     const odds = await cutOffOdds(settings, earlier, reply.content);
-    if (odds !== null && odds < settings.threshold)
+    if (odds !== null && odds < settings.threshold) {
       return report(`하단이 잘렸을 확률 ${odds}%: 그대로 둠`);
+    }
 
     // The user may have removed the connection while the decision model answered.
     const chosen = writer();
-    if (!chosen.ok) return report(`작성 모델을 부를 수 없음: ${chosen.reason}`, 'error');
+    if (!chosen.ok) {
+      return report(`작성 모델을 부를 수 없음: ${chosen.reason}`, 'error');
+    }
     const answer = await ai.generate(writerPrompt(earlier, reply.content), {
       credential: chosen.connection.id,
       model: settings.model || undefined,
       reasoning: settings.reasoning,
       reasoningBudget: settings.reasoningBudget,
       maxRetries: 1,
-      timeoutMs: 90000,
+      timeoutMs: 90_000,
       feature: WRITER,
     });
-    if (!answer.ok) return report(`작성 모델 실패: ${answer.error.message}`, 'error');
+    if (!answer.ok) {
+      return report(`작성 모델 실패: ${answer.error.message}`, 'error');
+    }
     const continuation = continuationOf(reply.content, answer.value.text);
     const judged = odds === null ? '' : `잘렸을 확률 ${odds}%, `;
-    if (!continuation) return report(`${judged}작성 모델이 채울 내용이 없다고 답함`);
+    if (!continuation) {
+      return report(`${judged}작성 모델이 채울 내용이 없다고 답함`);
+    }
 
     const filled = reply.content + continuation;
     let result = await chat.patchMessage(chatId, reply.id, filled);
@@ -257,11 +266,12 @@ export function createFiller(deps: FillerDeps): Filler {
       await wait(NOT_LISTED_RETRY_MS);
       result = await chat.patchMessage(chatId, reply.id, filled);
     }
-    if (!result.ok)
+    if (!result.ok) {
       return report(
         `크랙이 고친 응답을 받지 않음 (${result.status} ${result.error || ''})`.trim(),
         'error',
       );
+    }
     deps.show(reply.id, filled);
     deps.notify('잘린 하단을 채움');
     report(`${judged}하단을 ${continuation.length}자 채움`, 'ok');
@@ -269,8 +279,9 @@ export function createFiller(deps: FillerDeps): Filler {
 
   return {
     onReply(chatId, reply) {
-      if (!deps.settings().chats.includes(chatId) || seen.has(reply.id) || !reply.content.trim())
+      if (!deps.settings().chats.includes(chatId) || seen.has(reply.id) || !reply.content.trim()) {
         return;
+      }
       seen.add(reply.id);
       const report = (text: string, tone: Tone = 'plain') => {
         last = { at: now(), text, tone };

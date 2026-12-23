@@ -99,6 +99,7 @@ public final class GlassScreens {
     static final String COUNT_EDGES = "frosted edges put on";
     static final String COUNT_BANDS = "frosted screen edges put on";
     static final String COUNT_SHEETS = "sheets made see-through";
+    static final String COUNT_SHEETS_CLEARED = "sheets made fully clear";
     static final String COUNT_SHEET_BLURS = "screens blurred behind a sheet";
     static final String COUNT_SHEET_VIDEO = "screens left sharp behind a sheet, a video in them";
     static final String COUNT_ACTIVITY_BAND = "frosted edges put on Activity";
@@ -243,6 +244,11 @@ public final class GlassScreens {
 
     static boolean sheetsOn() {
         return wanted(Settings.GLASS_SHEETS);
+    }
+
+    /** Clear sheets (Muthu build): the sheet fully see-through, nothing blurred or dimmed behind it. */
+    static boolean sheetsClear() {
+        return Settings.GLASS_SHEETS_CLEAR.get();
     }
 
     static boolean activityEdgesOn() {
@@ -1073,6 +1079,14 @@ public final class GlassScreens {
             return;
         }
         ViewGroup sheets = (ViewGroup) holder;
+        if (sheetsClear()) {
+            // Only the share sheet. Comments and menus, such as a reel's with Download and Remix, keep Instagram's
+            // own look: their words are drawn dark, and nothing here can turn them white.
+            if (ShareShown.in(sheets) && !CommentsShown.in(sheets)) clearSheets(sheets);
+            else takeSheetsOff();
+            return;
+        }
+        if (ClearSheet.on()) takeSheetsOff();
         // The screen behind is blurred first, so the sheet is only thinned as far as what shows through it is
         // blurred: a post seen sharp through it made its text hard to read (#1070).
         if (!behindLooked) {
@@ -1089,6 +1103,46 @@ public final class GlassScreens {
         } else {
             // The sheet can swap a background for a new one as it's dragged.
             for (View thinned : new ArrayList<>(THINNED.keySet())) thin(thinned, alpha);
+        }
+    }
+
+    /** How deep in a clear sheet the full-width backgrounds are taken off, its row of apps at the bottom included. */
+    static final int CLEAR_DEPTH = 8;
+
+    /**
+     * Clear sheets: every background in the sheet as wide as it, the sheet's own, its row of apps and Instagram's
+     * dim behind it are taken off, and nothing behind is blurred, so the reel behind shows as it plays. What's left on
+     * the sheet is dressed to read over it ({@link ClearSheet}).
+     */
+    private static void clearSheets(ViewGroup sheets) {
+        boolean first = THINNED.isEmpty();
+        if (first) {
+            thin(sheets, 0);
+            undim(sheets);
+        }
+        // Each frame: the list hands its rows out again as it scrolls, and a box to write in comes with the first tick.
+        ClearSheet.dress(sheets);
+        if (first && !THINNED.isEmpty()) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_SHEETS_CLEARED);
+    }
+
+    /**
+     * Takes off Instagram's dim behind a sheet: going up from [holder], plain views drawn before it that fill their
+     * parent, the one shade a sheet puts over the screen.
+     */
+    private static void undim(View holder) {
+        View at = holder;
+        for (int depth = 0; depth < BEHIND_DEPTH; depth++) {
+            ViewParent up = at.getParent();
+            if (!(up instanceof ViewGroup)) return;
+            ViewGroup parent = (ViewGroup) up;
+            for (int i = 0, index = parent.indexOfChild(at); i < index; i++) {
+                View child = parent.getChildAt(i);
+                if (!(child instanceof ViewGroup) && child.getVisibility() == View.VISIBLE
+                        && child.getWidth() * 10 >= parent.getWidth() * 9 && child.getHeight() * 10 >= parent.getHeight() * 9) {
+                    thin(child, 0);
+                }
+            }
+            at = parent;
         }
     }
 
@@ -1165,6 +1219,7 @@ public final class GlassScreens {
 
     static void takeSheetsOff() {
         behindLooked = false;
+        ClearSheet.takeOff();
         if (!THINNED.isEmpty()) {
             for (Thinned thinned : THINNED.values()) thinned.giveBack();
             THINNED.clear();

@@ -39,7 +39,7 @@ import java.io.File
 /**
  * Hide the Activity badge on each declared build: every tab item's badge getter hands its answer
  * and the item to the extension right before returning it, and the extension's two reads are
- * written in, the item's first tab name and Threads' "no badge". What 512908289 holds was read off
+ * written in, the item's screen name and Threads' "no badge". What 513008701 holds was read off
  * by hand; every build is also checked apart from the patch's own search.
  */
 class HideActivityBadgeFixtureTest {
@@ -53,7 +53,7 @@ class HideActivityBadgeFixtureTest {
             val where = build.name
             val context = context(build)
             assertEquals(where, 0, status(context))
-            val tabs = context.tabBadges()
+            val tabs = tabBadges()
             BY_HAND[where.substringAfterLast('-').substringBefore('.')]?.let { hand ->
                 assertEquals(where, hand.tab, tabs.tab)
                 assertEquals(where, hand.nameField, tabs.nameField)
@@ -61,13 +61,14 @@ class HideActivityBadgeFixtureTest {
                 assertEquals(where, hand.none, tabs.none)
                 assertEquals(where, hand.items, tabs.getters.map { it.first.definingClass })
             }
-            // Read apart from the search: the table's Activity id is made with "activity_feed_tab"
-            // first, and the field that name lands in is what the extension is handed.
+            // Read apart from the search: the table's Activity id is made with Activity's screen
+            // name, and the field that name lands in is what the extension is handed.
             val table = fixture(build).classes.single { it.isTabTable() }
             val init = table.methods.single { it.name == "<clinit>" }.body()
             val named = init.indexOfFirst { it.getReference<StringReference>()?.string == ACTIVITY_TAB }
             val made = (named + 1 until init.size).first { init[it].opcode == Opcode.INVOKE_DIRECT }
-            assertEquals(where, (init[named] as OneRegisterInstruction).registerA, (init[made] as FiveRegisterInstruction).registerD)
+            val given = (init[made] as FiveRegisterInstruction).let { listOf(it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount - 1) }
+            assertEquals(where, 1, given.count { it == (init[named] as OneRegisterInstruction).registerA })
             assertEquals(where, tabs.id, init[made].getReference<MethodReference>()!!.definingClass)
             // The bar's button takes the badge type, and "no badge" is one of its kinds.
             val button = fixture(build).classes.flatMap { it.methods }.single { it.holdsNote(BDS_TAB_BAR_BUTTON) }
@@ -96,7 +97,7 @@ class HideActivityBadgeFixtureTest {
                 assertEquals(where, Opcode.RETURN_OBJECT, patched[at + 3].opcode)
                 assertEquals(where, returned, (patched[at + 3] as OneRegisterInstruction).registerA)
             }
-            // The reads the extension calls: the item's id and its first name, and "no badge".
+            // The reads the extension calls: the item's id and its screen name, and "no badge".
             val name = context.mutableClassDefBy(ACTIVITY_BADGE).methods.single { it.name == "tabName" }.body()
             assertTrue(where, name.any { it.opcode == Opcode.INVOKE_INTERFACE &&
                 it.getReference<MethodReference>()!!.let { call -> call.definingClass == tabs.tab && call.name == tabs.idGetter } })
@@ -124,11 +125,24 @@ class HideActivityBadgeFixtureTest {
         }
     }
 
+    /** Threads numbers its screens by the same names in a map; that class isn't the bar's table. */
+    @Test
+    fun `the map numbering the same screens isn't taken for the tabs`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val table = fixture(build).classes.single { it.isTabTable() }.type
+            val maps = FixtureDex.classesWhere(build, { true }) { it.name == "<clinit>" && it.namesTheTabs() }.filter { it.type != table }
+            assertEquals(build.name, 1, maps.size)
+            assertFalse(build.name, maps.single().isTabTable())
+            val context = PatchContexts.of((classes(build) + maps).distinctBy { it.type })
+            assertTrue(build.name, tabBadges().getters.isNotEmpty())
+        }
+    }
+
     @Test
     fun `a badge getter that branches is refused before any getter changes`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val getter = context.tabBadges().getters.last().first
+            val getter = tabBadges().getters.last().first
             // A goto onto a nop in front of Threads' own body: same answer, but a branch.
             context.mutableClassDefBy(getter.definingClass).findMutableMethodOf(getter)
                 .addInstructions(0, "goto :x\n:x\nnop")
@@ -157,15 +171,14 @@ class HideActivityBadgeFixtureTest {
 
     /**
      * The classes the hook touches, read once per build: the table naming the tabs and the class
-     * holding the button's note; the tab id the table makes for "activity_feed_tab" and the
+     * holding the button's note; the tab id the table makes for Activity's screen name and the
      * interfaces with an abstract getter for that id; the types those interfaces answer that the
      * button also takes (the badge); and every class implementing a tab interface or a badge.
      */
     private fun fixture(build: File): Fixture = fixtures.getOrPut(build) {
         val first = FixtureDex.classesWhere(build, { true }) { method ->
-            (method.name == "<clinit>" && method.body().strings().let { s -> ACTIVITY_TAB in s && OTHER_TABS.all { it in s } }) ||
-                method.holdsNote(BDS_TAB_BAR_BUTTON)
-        }
+            (method.name == "<clinit>" && method.namesTheTabs()) || method.holdsNote(BDS_TAB_BAR_BUTTON)
+        }.filter { it.isTabTable() || it.methods.any { method -> method.holdsNote(BDS_TAB_BAR_BUTTON) } }
         val init = first.single { it.isTabTable() }.methods.single { it.name == "<clinit>" }.body()
         val named = init.indexOfFirst { it.getReference<StringReference>()?.string == ACTIVITY_TAB }
         val id = init.drop(named + 1).first { it.opcode == Opcode.INVOKE_DIRECT }.getReference<MethodReference>()!!.definingClass
@@ -205,9 +218,14 @@ class HideActivityBadgeFixtureTest {
     private fun status(context: BytecodePatchContext) = (context.mutableClassDefBy(SETTINGS_STATUS).methods
         .single { it.name == "hideActivityBadge" }.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
-    private fun ClassDef.isTabTable() = methods.any { method ->
-        method.name == "<clinit>" && method.body().strings().let { s -> ACTIVITY_TAB in s && OTHER_TABS.all { it in s } }
-    }
+    /** The bar's table names the tabs and keeps nothing but the ids it makes for them, all of one type. */
+    private fun ClassDef.isTabTable() = methods.any { it.name == "<clinit>" && it.namesTheTabs() } &&
+        staticFields.map { it.type }.toSet().singleOrNull()?.let { id ->
+            methods.single { it.name == "<clinit>" }.body()
+                .count { it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == id } > OTHER_TABS.size
+        } == true
+
+    private fun Method.namesTheTabs() = body().strings().let { s -> ACTIVITY_TAB in s && OTHER_TABS.all { it in s } }
 
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
@@ -219,14 +237,14 @@ class HideActivityBadgeFixtureTest {
     private class Hand(val tab: String, val nameField: String, val badge: String, val none: String, val items: List<String>)
 
     private companion object {
-        /** What 512908289 holds, read off by hand: tabs LX/0bT, the tab item interface LX/0bR and its five kinds. */
+        /** What 513008701 holds, read off by hand: tabs LX/8jV, the tab item interface LX/0dW and its five kinds. */
         val BY_HAND = mapOf(
-            "512908289" to Hand(
-                tab = "LX/0bR;",
-                nameField = "LX/0bV;->A00:Ljava/lang/String;",
-                badge = "LX/0cC;",
-                none = "LX/0cB;->A00:LX/0cB;",
-                items = listOf("LX/0bQ;", "LX/0bS;", "LX/0cD;", "LX/1eV;", "LX/1eW;"),
+            "513008701" to Hand(
+                tab = "LX/0dW;",
+                nameField = "LX/8jY;->A02:Ljava/lang/String;",
+                badge = "LX/0db;",
+                none = "LX/0dZ;->A00:LX/0dZ;",
+                items = listOf("LX/0dV;", "LX/0dX;", "LX/0dw;", "LX/1cL;", "LX/1cM;"),
             ),
         )
 

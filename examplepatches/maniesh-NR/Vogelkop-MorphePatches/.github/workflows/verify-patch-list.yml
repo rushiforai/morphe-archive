@@ -1,0 +1,47 @@
+name: Verify patch bundle metadata
+on:
+  workflow_dispatch:
+  push:
+    branches: [maniesh-nr-bug-audit-roadmap]
+    paths: ['.github/workflows/verify-patch-list.yml', 'patches/**', 'patches-list.json']
+permissions:
+  contents: read
+  packages: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run host regressions
+        run: |
+          set -euo pipefail
+          python3 tools/test_manifest_property_nesting.py
+          python3 tools/test_patch_list_generator.py
+          java tools/DomRemovalJvmTest.java
+      - name: Generate metadata with a decoy bundle present
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          mkdir -p patches/build/libs
+          touch patches/build/libs/patches-0.0.0-stale.mpp
+          ./gradlew --no-daemon :patches:generatePatchesList
+          test -f patches/build/libs/patches-0.0.0-stale.mpp
+      - name: Compare generated list against the tracked catalog
+        run: |
+          set -euo pipefail
+          git show HEAD:patches-list.json > "$RUNNER_TEMP/expected.json"
+          python3 - "$RUNNER_TEMP/expected.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          original = json.loads(Path(sys.argv[1]).read_text())
+          generated = json.loads(Path("patches-list.json").read_text())
+          if not generated or original != generated:
+              raise SystemExit("Generated catalog differs from the committed JSON")
+          print("PASS generated catalog matches committed JSON")
+          PY

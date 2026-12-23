@@ -49,8 +49,9 @@ doubles (no Android SDK, APK or device) and cover:
   shows every title, summary, section and choice in Spanish, any other language shows English, the Language
   choice overrides the app's language at once and survives Pause Lurk, the Spanish order keeps sections and
   children in place and sorts by the title shown, the exported file and the bug report stay as they are, and
-  a file with wrong placeholders or unreadable JSON shows English. tests/shared/test_strings.py checks that
-  every text has a translation.
+  a file with wrong placeholders or unreadable JSON shows English; Simplified Chinese goes to zh-CN, zh-SG, zh-MY,
+  zh-Hans-* and plain zh, and never to Traditional (zh-TW, zh-HK, zh-MO, zh-Hant-*), and the search splits Chinese
+  from the Latin text next to it. tests/shared/test_strings.py checks that every text has a translation.
 """
 import json
 import re
@@ -92,8 +93,9 @@ ANDROID = {
         public Object getSystemService(String s){return null;} public <T>T getSystemService(Class<T> c){return c.cast(services.apply(c));}
         public Object getContentResolver(){return null;}
         public static java.util.Locale appLocale=java.util.Locale.US; public java.util.Locale locale;
+        public android.os.LocaleList locales;
         public android.content.res.Resources getResources(){android.content.res.Resources r=new android.content.res.Resources();
-          r.configuration.locale=locale!=null?locale:appLocale;return r;}
+          r.configuration.locale=locale!=null?locale:appLocale;r.configuration.locales=locales;return r;}
         public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}
         public SharedPreferences getSharedPreferences(String name,int mode){return preferences.apply(name);}
         public Context getApplicationContext(){return this;}
@@ -105,10 +107,12 @@ ANDROID = {
     # The language a screen is shown in, and the APK's assets as a directory (none: every open fails as on Android).
     'android/os/LocaleList.java': '''package android.os; public class LocaleList {
         private final java.util.Locale[] list; public LocaleList(java.util.Locale... list){this.list=list;}
+        public static LocaleList asked=new LocaleList(java.util.Locale.US); public static LocaleList getDefault(){return asked;}
+        public int size(){return list.length;} public int indexOf(java.util.Locale l){return java.util.Arrays.asList(list).indexOf(l);}
         public boolean isEmpty(){return list.length==0;} public java.util.Locale get(int i){return list[i];} }''',
     'android/content/res/Configuration.java': '''package android.content.res; public class Configuration {
-        public static final int ORIENTATION_LANDSCAPE=2; public int orientation; public java.util.Locale locale;
-        public android.os.LocaleList getLocales(){return locale==null?new android.os.LocaleList():new android.os.LocaleList(locale);} }''',
+        public static final int ORIENTATION_LANDSCAPE=2; public int orientation; public java.util.Locale locale; public android.os.LocaleList locales;
+        public android.os.LocaleList getLocales(){return locales!=null?locales:locale==null?new android.os.LocaleList():new android.os.LocaleList(locale);} }''',
     'android/content/res/Resources.java': '''package android.content.res; public class Resources {
         public final Configuration configuration=new Configuration();
         public Configuration getConfiguration(){return configuration;}
@@ -222,9 +226,16 @@ ANDROID = {
     PACKAGE + 'Logger.java': None,
     PACKAGE + 'Strings.java': None,
     # Package access for the probe, which lives in the default package.
+    # What keeps a crash's text; tests/shared/test_crash_report.py runs the real one.
+    SETTINGS + 'CrashReport.java': '''package io.github.jordanwoodson.extension.shared.settings;
+        final class CrashReport {
+          static final java.util.List<Throwable> kept=new java.util.ArrayList<>();
+          static void keep(Throwable failure){kept.add(failure);throw new IllegalStateException("can't be kept");}
+        }''',
     SETTINGS + 'Access.java': '''package io.github.jordanwoodson.extension.shared.settings;
         import java.lang.reflect.Field;
         public final class Access {
+          public static java.util.List<Throwable> kept(){return CrashReport.kept;}
           public static Object parse(String json){return Registry.parse(json);}
           public static void install(Object registry)throws Exception{
             Field f=Settings.class.getDeclaredField("registry");f.setAccessible(true);f.set(null,registry);}
@@ -237,7 +248,7 @@ ANDROID = {
             StringBuilder out=new StringBuilder();
             for(Registry.Entry e:((Registry)r).entries){
               out.append(String.join("\\u001f",e.key,e.type,e.title,e.summary,e.section,String.valueOf(e.parent),
-                e.defaultValue,String.valueOf(e.restart),String.valueOf(e.keepWhenPaused),
+                e.defaultValue,String.valueOf(e.restart),String.valueOf(e.keepWhenPaused),String.valueOf(e.check),String.valueOf(e.font),
                 String.join("\\u001e",e.choiceLabels),String.join("\\u001e",e.choiceValues)));
               out.append('\\n');}
             return out.toString();}
@@ -269,12 +280,17 @@ ANDROID = {
             Backup.Plan p=Backup.plan(text,Settings.registry(),Settings.values());
             return new Object[]{p.app,p.changes,p.lines,p.unchanged,p.skipped};}
           public static String report(boolean paused,String appVersion,String device){
-            return Report.url(Settings.registry(),Settings.values(),paused,appVersion,device);}
+            return report(paused,appVersion,device,null);}
+          public static String report(boolean paused,String appVersion,String device,String crash){
+            return Report.url(Settings.registry(),Settings.values(),paused,appVersion,device,crash);}
           public static String reportSettings(boolean changedOnly){
             return Report.settings(Settings.registry(),Settings.values(),false,changedOnly);}
           public static void publishShortcut()throws Exception{
             java.lang.reflect.Method m=Settings.class.getDeclaredMethod("publishShortcut");m.setAccessible(true);m.invoke(null);}
           public static String[] iconAliases(){return new String[]{AppIcon.LURK,AppIcon.ORIGINAL};}
+          public static java.util.List<String> notes(){return Settings.registry().notes;}
+          public static boolean hasNews(){return Settings.hasNews(Settings.registry());}
+          public static void newsSeen(){Settings.newsSeen(Settings.registry());}
           public static void iconInline(){AppIcon.background=Runnable::run;}
           public static boolean iconStart(){return AppIcon.apply(Settings.appContext());}
           public static void iconChanged(String key){AppIcon.changed(key);}
@@ -301,6 +317,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import io.github.jordanwoodson.extension.shared.ChatFilter;
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.StreamFilter;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Access;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -365,6 +382,9 @@ public class SettingsProbe {
       case "nocontext":nocontext(read(a[1]));break;
       case "empty":Access.context(new Context());empty(a.length>1?read(a[1]):null);break;
       case "chatfilter":Access.context(new Context());chatFilter();break;
+      case "streamfilter":Access.context(new Context());streamFilter();break;
+      case "news":Access.context(new Context());news();break;
+      case "refusedtext":Access.context(new Context());refusedText();break;
       case "logger":logger();break;
       case "pause":Access.context(new Context());pause(read(a[1]));break;
       case "crash":crash();break;
@@ -510,6 +530,11 @@ public class SettingsProbe {
     p.edit().putBoolean("lurk_test_other",true).apply();
     ChatFilter.Lists unrelated=ChatFilter.lists("me","");
     check(ChatFilter.classify("x","we lurk here",unrelated)==ChatFilter.HIGHLIGHT,"unrelated change lost the word");
+    // Chinese and Japanese have no spaces: their words count anywhere, and end a word in Latin letters.
+    java.util.regex.Pattern words=ChatFilter.wordsPattern(ChatFilter.entries("剧透，lol, ネタバレ,C++,пять,𠮷"));
+    for(String text:new String[]{"别剧透啊","剧透","哈哈LOL哈","lol","これはネタバレです","C++!","раз пять","在𠮷野家"})
+      check(words.matcher(text).find(),"not found in "+text);
+    for(String text:new String[]{"剧 透","lollipop","xlol","lol2","пятьдесят","C+"})check(!words.matcher(text).find(),"found in "+text);
     p.reads=0;
     check(ChatFilter.lists("me","")==unrelated&&p.reads==0,"lists not cached after an unrelated change");
     check(ChatFilter.lists("you","").self.equals("you"),"another account kept the old lists");
@@ -529,11 +554,81 @@ public class SettingsProbe {
     int[] attempts={0};
     android.os.Vibrator vibrator=new android.os.Vibrator(){
       @Override public boolean hasVibrator(){return true;}
-      @Override public void vibrate(android.os.VibrationEffect e){attempts[0]++;throw new SecurityException("Requires VIBRATE permission");}};
+      @Override public void vibrate(android.os.VibrationEffect e){attempts[0]++;throw new SecurityException("Requires VIBRATE permission");}
+      @Override public void vibrate(long d){attempts[0]+=100;}};
     android.os.VibratorManager manager=new android.os.VibratorManager(){@Override public android.os.Vibrator getDefaultVibrator(){return vibrator;}};
     Context.services=type->type==android.os.VibratorManager.class?manager:null;
     ChatFilter.vibrate(new Context(),"message-1");
     check(attempts[0]==1,"vibrate was not attempted");
+    // Android 7 (Kick) has no VibrationEffect class: the plain call, and nothing that needs it.
+    int sdk=android.os.Build.VERSION.SDK_INT;
+    android.os.Build.VERSION.SDK_INT=25;
+    Context.services=type->type==android.os.Vibrator.class?vibrator:null;
+    android.os.SystemClock.now+=60_000;
+    ChatFilter.vibrate(new Context(),"message-2");
+    android.os.Build.VERSION.SDK_INT=sdk;
+    check(attempts[0]==101,"Android 7 didn't get the plain vibration: "+attempts[0]);
+  }
+
+  /** What a version changed is offered once after an update, never on the first version, and only when there is something. */
+  static void news()throws Exception{
+    install(versioned("1.0.0","\"First\""));
+    check(!Access.hasNews(),"news on the first version seen");
+    install(versioned("1.0.0","\"First\""));
+    check(!Access.hasNews(),"news without an update");
+    install(versioned("1.1.0","\"Added a thing\",\"Fixed a \\\"thing\\\"\""));
+    check(Access.notes().equals(Arrays.asList("Added a thing","Fixed a \"thing\"")),"notes: "+Access.notes());
+    check(Access.hasNews()&&Access.hasNews(),"no news after an update, or only until the list is drawn again");
+    Access.newsSeen();
+    check(!Access.hasNews(),"news again after it was read");
+    install(versioned("1.2.0",""));
+    check(!Access.hasNews(),"news without a change for the app");
+    install(versioned("1.3.0","\"More\""));
+    check(Access.hasNews(),"no news after a version that changed nothing");
+    check(prefs().values.isEmpty(),"the version seen is stored with the settings, so an export would carry it");
+  }
+
+  static String versioned(String version,String notes){
+    return "{\"name\":\"Lurk\",\"version\":\""+version+"\",\"app\":\"Test\",\"notes\":["+notes+"],\"settings\":["
+      +entry("block_ads","switch","true",null)+"]}";
+  }
+
+  /** The check of a text setting, as the patch names it in the registry. */
+  public static String onlyHttps(String text){return text.isEmpty()||text.startsWith("https://")?null:"Use https://";}
+
+  /** Import leaves out a text its dialog would refuse, instead of reporting a change that does nothing. */
+  @SuppressWarnings("unchecked")
+  static void refusedText()throws Exception{
+    install("{\"name\":\"Lurk\",\"version\":\"1\",\"app\":\"Test\",\"settings\":["
+      +entry("lurk_url","text","",null).replace("\"restart\":false","\"restart\":false,\"check\":\"SettingsProbe#onlyHttps\"")+"]}");
+    String file="{\"lurk\":1,\"app\":\"Test\",\"settings\":{\"lurk_url\":\"%s\"}}";
+    Object[] bad=(Object[])Access.plan(String.format(file,"ftp://proxy"));
+    check(((Map<String,String>)bad[1]).isEmpty()&&((List<String>)bad[4]).size()==1,"a refused text is imported");
+    Object[] good=(Object[])Access.plan(String.format(file,"https://proxy"));
+    check(((Map<String,String>)good[1]).size()==1&&((List<String>)good[4]).isEmpty(),"an accepted text is left out");
+  }
+
+  /** Hide streams: nothing while off or empty; channels by either name, whole categories, words in titles and tags. */
+  static void streamFilter()throws Exception{
+    install("{\"name\":\"Lurk\",\"version\":\"1\",\"app\":\"Test\",\"settings\":["+String.join(",",
+      entry("stream_filter","switch","false",null),entry("stream_blocked_channels","text","","stream_filter"),
+      entry("stream_blocked_categories","text","","stream_filter"),entry("stream_blocked_words","text","","stream_filter"))+"]}");
+    Preferences p=prefs();
+    p.edit().putString("stream_blocked_channels","@Some_Channel, Other Name").putString("stream_blocked_categories","Slots & Casino")
+      .putString("stream_blocked_words","giveaway, 24/7").apply();
+    check(!StreamFilter.active()&&!StreamFilter.hides("some_channel",null,null,null,null),"hides while the switch is off");
+    p.edit().putBoolean("stream_filter",true).apply();
+    check(StreamFilter.active(),"not active with the switch on");
+    check(StreamFilter.hides("some_channel",null,null,null,null),"login with @ and capitals");
+    check(StreamFilter.hides("x","OTHER NAME",null,null,null),"shown name");
+    check(!StreamFilter.hides("some_channel2","Some","Slots",null,null),"part of a name or category");
+    check(StreamFilter.hides("x","X","slots & casino",null,null),"category");
+    check(StreamFilter.hides("x","X",null,"Big GIVEAWAY tonight",null),"word in the title");
+    check(!StreamFilter.hides("x","X",null,"giveaways",null),"part of a word in the title");
+    check(StreamFilter.hides("x","X",null,null,Arrays.asList(null,"English","24/7")),"word in a tag");
+    check(!StreamFilter.hides(null,null,null,null,null),"nothing known about the item");
+    p.edit().putString("stream_blocked_channels","").putString("stream_blocked_categories"," , ").putString("stream_blocked_words","").apply();
+    check(!StreamFilter.active()&&!StreamFilter.hides("some_channel","","","",null),"empty lists still hide");
   }
 
   /** Logger.d follows the Debug logging switch; i, w and blocked always write; reading the switch can't recurse. */
@@ -626,6 +721,7 @@ public class SettingsProbe {
     RuntimeException boom=new RuntimeException("boom");
     guard.uncaughtException(Thread.currentThread(),boom);
     check(passedOn.size()==1&&passedOn.get(0)==boom,"the crash wasn't passed on");
+    check(Access.kept().equals(List.of(boom)),"the crash isn't kept for a problem report: "+Access.kept());
     check(s.getInt("crash_streak",0)==1&&!Access.pauseRequested(),"first early crash: "+s.values);
     guard.uncaughtException(Thread.currentThread(),boom);
     check(s.getInt("crash_streak",0)==2&&!Access.pauseRequested(),"second early crash: "+s.values);
@@ -727,6 +823,16 @@ public class SettingsProbe {
     activity.locale=Locale.forLanguageTag(tag);
     Access.resumed(activity);
   }
+  static android.os.LocaleList list(String tags){
+    return new android.os.LocaleList(Arrays.stream(tags.split(",")).map(Locale::forLanguageTag).toArray(Locale[]::new));
+  }
+  /** The same, for a person whose languages are {@code asked}: Android gives the app {@code given}. */
+  static void screen(String asked,String given){
+    android.os.LocaleList.asked=list(asked);
+    android.app.Activity activity=new android.app.Activity();
+    activity.locales=list(given);
+    Access.resumed(activity);
+  }
   static boolean logged(String part){
     for(String line:android.util.Log.lines)if(line.contains(part))return true;
     return false;
@@ -735,6 +841,33 @@ public class SettingsProbe {
     StringBuilder out=new StringBuilder();
     for(String[] e:entries)out.append(e[0]).append(',');
     return out.toString();
+  }
+
+  /** An app in {@code tag} shows the settings by the title in that language, sections and children in place. */
+  static void order(Object r,String tag,String[][] texts,String english)throws Exception{
+    screen(tag);
+    String[][] shown=Access.shown(r);
+    List<String> all=new ArrayList<>(Arrays.asList(keys(shown).split(","))),before=new ArrayList<>(Arrays.asList(english.split(",")));
+    check(!all.equals(before),tag+" keeps the English order");
+    Collections.sort(all);Collections.sort(before);
+    check(all.equals(before),"the "+tag+" order loses or repeats a setting");
+    java.text.Collator collator=java.text.Collator.getInstance(Locale.forLanguageTag(tag));
+    List<String> sections=new ArrayList<>(),englishSections=new ArrayList<>();
+    for(String[] entry:texts)if(!englishSections.contains(entry[2]))englishSections.add(entry[2]);
+    String[] last=null;
+    for(int i=0;i<shown.length;i++){
+      String[] e=shown[i];
+      if(sections.isEmpty()||!sections.get(sections.size()-1).equals(e[2])){check(!sections.contains(e[2]),"section "+e[2]+" is split");sections.add(e[2]);last=null;}
+      if(e[3]!=null){
+        // Only the parent and its other children come before a child, back to the parent.
+        int j=i-1;while(j>=0&&e[3].equals(shown[j][3]))j--;
+        check(j>=0&&shown[j][0].equals(e[3]),e[0]+" isn't under "+e[3]);
+        continue;
+      }
+      if(last!=null)check(collator.compare(Strings.t(last[1]),Strings.t(e[1]))<=0,Strings.t(last[1])+" is before "+Strings.t(e[1]));
+      last=e;
+    }
+    check(sections.equals(englishSections),"sections moved: "+sections);
   }
 
   /**
@@ -761,8 +894,8 @@ public class SettingsProbe {
     // Before any screen, the app's own language decides.
     Context.appLocale=Locale.forLanguageTag("es-VE");Strings.refresh();
     check(Strings.translated()&&Strings.locale().toLanguageTag().equals("es-VE"),"a Spanish app before its first screen");
-    Context.appLocale=Locale.forLanguageTag("fr-FR");Strings.refresh();
-    check(!Strings.translated(),"a French app before its first screen");
+    Context.appLocale=Locale.forLanguageTag("it-IT");Strings.refresh();
+    check(!Strings.translated(),"an Italian app before its first screen");
     Context.appLocale=Locale.US;Strings.refresh();
 
     // Spanish, whatever the country: every title and summary has its translation, and that is what shows.
@@ -781,39 +914,42 @@ public class SettingsProbe {
     // The file is read once per language tag, not once per text.
     check(android.content.res.AssetManager.opened.size()<=15,"read too often: "+android.content.res.AssetManager.opened.size());
 
-    // Languages Lurk has no file for are English, and say nothing in the log.
-    for(String tag:new String[]{"fr-FR","pt-BR","en-GB","de","ja-JP","und"}){
+    // Simplified Chinese, by script: a region that writes Simplified, a named script whatever the region, plain zh, and
+    // a tag with the extensions Android adds for regional preferences.
+    org.json.JSONObject chinese=new org.json.JSONObject(read(assets+"/lurk/strings-zh-Hans.json"));
+    for(String tag:new String[]{"zh-CN","zh-Hans","zh-Hans-CN","zh-SG","zh-MY","zh","zh-Hans-SG","zh-Hans-MY","zh-Hans-HK","zh-Hans-TW","zh-Hans-CN-u-mu-celsius","zh-CN-u-fw-mon"}){
+      screen(tag);
+      check(Strings.translated()&&Strings.locale().toLanguageTag().equals(tag),tag+" isn't in Simplified Chinese");
+      for(String[] entry:texts){
+        check(chinese.has(entry[0])&&(entry[1].isEmpty()||chinese.has(entry[1]))&&chinese.has(entry[2]),"no Chinese text for: "+entry[0]);
+        for(String text:entry)check(Strings.t(text).equals(chinese.optString(text,text)),tag+" shows "+Strings.t(text)+" for "+text);
+      }
+      check(Strings.format("%s settings","Lurk").equals("Lurk 设置"),tag+" format");
+    }
+
+    // Languages Lurk has no file for are English, and say nothing in the log. Traditional Chinese is one of them.
+    for(String tag:new String[]{"it-IT","pt-BR","en-GB","de","ja-JP","und","zh-TW","zh-HK","zh-MO","zh-Hant","zh-Hant-TW","zh-Hant-HK","zh-Hant-MO","zh-Hant-CN","zh-Hant-MY","zh-TW-u-mu-celsius"}){
       screen(tag);
       check(!Strings.translated()&&Strings.locale().getLanguage().equals("en"),tag+" isn't in English");
       for(String[] entry:texts)check(Strings.t(entry[0]).equals(entry[0]),tag+" changed "+entry[0]);
     }
     check(!logged("strings:"),"a language without a file is logged: "+android.util.Log.lines);
 
-    // The order: English as the registry has it; Spanish by the title shown, sections and children in place.
-    check(keys(Access.shown(r)).equals(english),"the English order changed");
-    screen("es-VE");
-    String[][] shown=Access.shown(r);
-    List<String> all=new ArrayList<>(Arrays.asList(keys(shown).split(","))),before=new ArrayList<>(Arrays.asList(english.split(",")));
-    check(!all.equals(before),"Spanish keeps the English order");
-    Collections.sort(all);Collections.sort(before);
-    check(all.equals(before),"the Spanish order loses or repeats a setting");
-    java.text.Collator collator=java.text.Collator.getInstance(Locale.forLanguageTag("es-VE"));
-    List<String> sections=new ArrayList<>(),englishSections=new ArrayList<>();
-    for(String[] entry:texts)if(!englishSections.contains(entry[2]))englishSections.add(entry[2]);
-    String[] last=null;
-    for(int i=0;i<shown.length;i++){
-      String[] e=shown[i];
-      if(sections.isEmpty()||!sections.get(sections.size()-1).equals(e[2])){check(!sections.contains(e[2]),"section "+e[2]+" is split");sections.add(e[2]);last=null;}
-      if(e[3]!=null){
-        // Only the parent and its other children come before a child, back to the parent.
-        int j=i-1;while(j>=0&&e[3].equals(shown[j][3]))j--;
-        check(j>=0&&shown[j][0].equals(e[3]),e[0]+" isn't under "+e[3]);
-        continue;
-      }
-      if(last!=null)check(collator.compare(Strings.t(last[1]),Strings.t(e[1]))<=0,Strings.t(last[1])+" is before "+Strings.t(e[1]));
-      last=e;
+    // An app without resources in the first language asked for (Rumble in Chinese) is given the next one or English,
+    // moved to the front of the same list. Lurk shows the first one when it has it, else what the app shows.
+    for(String[] c:new String[][]{{"zh-Hans-CN,en-US","en-US,zh-Hans-CN","zh-Hans-CN"},{"zh-CN,es-US,en-US","es-US,zh-CN,en-US","zh-CN"},
+        {"zh-Hant-TW,en-US","en-US,zh-Hant-TW","en"},{"it-IT,es-VE","es-VE,it-IT","es-VE"},{"en-US,zh-Hans-CN","en-US,zh-Hans-CN","en"},
+        {"zh-Hans-CN,en-US","es-ES,zh-Hans-CN,en-US","es-ES"},{"zh-Hans-CN,en-US","es-ES","es-ES"}}){
+      screen(c[0],c[1]);
+      check(Strings.locale().toLanguageTag().equals(c[2])&&Strings.translated()==!c[2].equals("en"),c[0]+" given "+c[1]+" shows "+Strings.locale());
     }
-    check(sections.equals(englishSections),"sections moved: "+sections);
+    android.os.LocaleList.asked=list("en-US");
+    screen("en-US");
+
+    // The order: English as the registry has it; a translation by the title shown, sections and children in place.
+    check(keys(Access.shown(r)).equals(english),"the English order changed");
+    order(r,"zh-Hans-CN",texts,english);
+    order(r,"es-VE",texts,english);
 
     // What is data stays as it is: the exported file, the bug report.
     check(Access.export("app.test").equals(export),"the exported file changes with the language");
@@ -844,19 +980,26 @@ public class SettingsProbe {
       org.json.JSONArray c=o.getJSONArray("choices");
       for(int j=0;j<c.length();j++)choices.add(c.getJSONArray(j).getString(0)+"="+c.getJSONArray(j).getString(1));
     }
-    check(choices.equals(Arrays.asList("System default=system","English=en","Español=es")),"Language choices: "+choices);
-    check(Strings.t("English").equals("English")&&Strings.t("Español").equals("Español"),"a language's own name is translated");
+    check(choices.equals(Arrays.asList("System default=system","English=en","Español=es","Français=fr","简体中文=zh-Hans")),"Language choices: "+choices);
+    check(Strings.t("English").equals("English")&&Strings.t("Español").equals("Español")&&Strings.t("简体中文").equals("简体中文"),"a language's own name is translated");
     Access.putString(Strings.KEY,"en");
     check(!Strings.translated()&&Strings.t(title).equals(title),"English chosen in a Spanish app");
     check(keys(Access.shown(r)).equals(english),"English chosen: the order isn't the English one");
     screen("en-US");
     Access.putString(Strings.KEY,"es");
     check(Strings.translated()&&Strings.t(title).equals(spanish.getString(title)),"Español chosen in an English app");
-    screen("fr-FR");
+    screen("it-IT");
     check(Strings.translated()&&Strings.locale().getLanguage().equals("es"),"a screen changed the chosen language");
     check(new org.json.JSONObject(Access.export("app.test")).getJSONObject("settings").getString(Strings.KEY).equals("es"),"the choice isn't exported");
+    // Named by the person, Simplified Chinese shows in an app in Traditional too.
+    screen("zh-Hant-TW");
     Access.putString(Strings.KEY,Strings.SYSTEM);
-    check(!Strings.translated(),"System default in a French app");
+    check(!Strings.translated(),"System default in a Traditional Chinese app");
+    Access.putString(Strings.KEY,"zh-Hans");
+    check(Strings.t(title).equals(chinese.getString(title)),"简体中文 chosen in a Traditional Chinese app");
+    screen("it-IT");
+    Access.putString(Strings.KEY,Strings.SYSTEM);
+    check(!Strings.translated(),"System default in an Italian app");
     screen("es-US");
     check(Strings.translated(),"System default in a Spanish app");
     // Import and Reset to defaults change it too.
@@ -895,6 +1038,10 @@ public class SettingsProbe {
 
     // Search compares without case or accents.
     check(Strings.fold("Sesión ÑANDÚ Über").equals("sesion nandu uber")&&Strings.fold(null).isEmpty()&&Strings.fold("Chat 7TV").equals("chat 7tv"),"fold");
+    check(Strings.words("  Hide  CLIPS ").equals(Arrays.asList("hide","clips"))&&Strings.words(" ").isEmpty()&&Strings.words("don't 1.5x").equals(Arrays.asList("don't","1.5x")),"search words");
+    // Chinese is typed without spaces, also next to Latin letters and digits, where the texts have one.
+    check(Strings.fold("画中画").equals("画中画")&&Strings.words("隐藏剪辑").equals(Arrays.asList("隐藏剪辑")),"Chinese search words");
+    check(Strings.words("7TV表情 默认10秒").equals(Arrays.asList("7tv","表情","默认","10","秒")),"mixed search words: "+Strings.words("7TV表情 默认10秒"));
   }
 
   /** Pause Lurk turns patches off, not the language: a chosen language still shows while paused. */
@@ -917,6 +1064,12 @@ public class SettingsProbe {
     String url=Access.report(false,"31.7.0","Android 16 (API 36), Google Pixel Test");
     check(url.startsWith("https://github.com/jordanwoodson/lurk-morphe-patches/issues/new?template=bug_report.yml&"),"form URL: "+url);
     check(url.length()<=7000,"report URL too long: "+url.length());
+    check(!url.contains("&logs="),"a report without a crash fills in the log field");
+    String crash="Crash on 2026-12-22 10:00\njava.lang.Error\n"+"  at a.b.c(SourceFile:1)\n".repeat(400);
+    String crashed=Access.report(false,"31.7.0","Android 16 (API 36), Google Pixel Test",crash);
+    check(crashed.length()<=7000,"report URL with a crash too long: "+crashed.length());
+    String logs=java.net.URLDecoder.decode(crashed.substring(crashed.indexOf("&logs=")+6),"UTF-8");
+    check(crash.startsWith(logs)&&logs.contains("java.lang.Error\n  at a.b.c")&&logs.endsWith(")"),"the crash is cut at a line: "+logs);
     Map<String,String> query=new HashMap<>();
     for(String part:url.substring(url.indexOf('?')+1).split("&")){
       String[] kv=part.split("=",2);
@@ -1283,6 +1436,15 @@ def registry_from_apk(apk):
     raise SystemExit(f'{apk}: no Lurk settings registry in the dex files')
 
 
+def without_notes(text):
+    """The registry JSON without the release notes, which change with every release and aren't settings."""
+    start = text.find('"notes":')
+    if start < 0:
+        return text
+    _, end = json.JSONDecoder().raw_decode(text, start + len('"notes":'))
+    return text[:start] + text[end + 1:]
+
+
 def check_layout(app, root):
     """The order and shape SettingsScreen.json() promises."""
     assert root['name'] == 'Lurk' and isinstance(root['version'], str), app
@@ -1309,7 +1471,9 @@ def check_layout(app, root):
             values = [value for _, value in entry['choices']]
             assert len(values) >= 2 and len(set(values)) == len(values), f'{app} {key}: choices'
             assert entry['default'] in values, f'{app} {key}: default {entry["default"]} is not a choice'
+            assert entry.get('font') in [None, *values], f'{app} {key}: its font file value is not a choice'
         else:
+            assert 'font' not in entry, f'{app} {key}: a font file on a {entry["type"]}'
             assert 'choices' not in entry, f'{app} {key}: choices on a {entry["type"]}'
         parent = entry['parent']
         if parent is None:
@@ -1335,13 +1499,26 @@ def compare_dump(app, root, dump):
         expected.append('\x1f'.join([
             entry['key'], entry['type'], entry['title'], entry['summary'], entry['section'],
             'null' if entry['parent'] is None else entry['parent'],
-            entry['default'], str(entry['restart']).lower(), str(entry.get('keep', False)).lower(),
+            entry['default'], str(entry['restart']).lower(), str(entry.get('keep', False)).lower(), entry.get('check', 'null'),
+            entry.get('font', 'null'),
             '\x1e'.join(label for label, _ in choices),
             '\x1e'.join(value for _, value in choices)]))
     actual = [line for line in lines[1:] if line]
     for want, got in zip(expected, actual):
         assert want == got, f'{app}: Java read\n  {got!r}\nPython read\n  {want!r}'
     assert len(expected) == len(actual), f'{app}: Java read {len(actual)} entries, the JSON has {len(expected)}'
+
+
+def compare_checks(app, root):
+    """Every text setting's check names a method the extension has. A wrong name is silent: it accepts any text."""
+    for entry in root['settings']:
+        if 'check' not in entry:
+            continue
+        name, _, method = entry['check'].partition('#')
+        source = HERE.parents[1] / 'extensions/shared/src/main/java' / (name.replace('.', '/') + '.java')
+        assert source.is_file(), f'{app} {entry["key"]}: no class {name}'
+        assert re.search(rf'public static String {method}\(String \w+\)', source.read_text(encoding='utf-8')), \
+            f'{app} {entry["key"]}: {name} has no public static String {method}(String)'
 
 
 def icon_selected(apk):
@@ -1364,7 +1541,7 @@ def main(argv):
             root = json.loads(text)
             check_layout(root['app'], root)
             target = REGISTRIES / f'{root["app"].lower()}.json'
-            target.write_text(text + '\n', encoding='utf-8')
+            target.write_text(without_notes(text) + '\n', encoding='utf-8')
             print(f'wrote {target.relative_to(HERE.parents[1])} ({len(root["settings"])} settings)')
         return
     partial = argv[:1] == ['--partial']
@@ -1410,14 +1587,15 @@ def main(argv):
                     written = packed
                 (assets / 'lurk' / f'strings-{tag}.json').write_text(written, encoding='utf-8')
             scenarios += [f'strings|{fixture}|{assets}', f'stringspaused|{fixture}|{assets}']
-        scenarios += ['empty', 'chatfilter', 'logger', 'crash', 'shortcut', 'open', 'sleeptimer', 'reset', 'locked',
+        scenarios += ['empty', 'chatfilter', 'streamfilter', 'refusedtext', 'news', 'logger', 'crash', 'shortcut', 'open', 'sleeptimer', 'reset', 'locked',
                       'autopause|auto', 'autopause|manual', 'autopause|settings']
         run('SettingsProbe', ['settings/Settings.java', 'settings/Registry.java', 'settings/ResumedActivityTracker.java',
                               'settings/Backup.java', 'settings/Report.java', 'settings/AppIcon.java', 'Logger.java',
-                              'Strings.java', 'ChatFilter.java', 'SleepTimer.java'],
+                              'Strings.java', 'ChatFilter.java', 'StreamFilter.java', 'SleepTimer.java'],
             PROBE, scenarios, extra=JSON_DOUBLE | ANDROID)
         for app, root in roots.items():
             compare_dump(app, root, Path(scratch) / f'{app}.dump')
+            compare_checks(app, root)
             print(f'PASS {app}: {len(root["settings"])} settings, layout and Java/Python reading agree')
 
 

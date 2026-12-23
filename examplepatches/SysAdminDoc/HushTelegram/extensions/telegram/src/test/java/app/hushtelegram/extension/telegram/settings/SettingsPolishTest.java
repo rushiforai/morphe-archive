@@ -189,11 +189,12 @@ public class SettingsPolishTest {
             SettingsDialog dialog = show(activity.get());
             HushTelegramPreferenceFragment page = page(dialog);
             android.widget.ListView list = dialog.getView().findViewById(android.R.id.list);
-            // Nothing is paused, so the status card stays out of the list and the restart row, first
-            // on it, is what says a change waits. Nothing on the home list says all is well.
-            Preference first = page.navigation.getItem(0);
-            assertEquals(SettingsNavigation.RESTART, first.getKey());
-            assertTrue(String.valueOf(first.getTitle()), String.valueOf(first.getTitle()).contains("Restart"));
+            // Nothing is paused, so the status card stays out of the list and the green bar at the
+            // bottom is what says a change waits. Nothing on the home list says all is well.
+            assertNotSame(page.getPreferenceScreen().getPreference(0), page.navigation.getItem(0));
+            assertEquals(View.VISIBLE, dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR).getVisibility());
+            TextView status = dialog.getView().findViewWithTag(SettingsDialog.RESTART_STATUS);
+            assertTrue(String.valueOf(status.getText()), String.valueOf(status.getText()).contains("Restart"));
             for (int i = 0; i < page.navigation.getCount(); i++) {
                 View drawn = page.navigation.getView(i, null, list);
                 TextView summary = drawn.findViewById(android.R.id.summary);

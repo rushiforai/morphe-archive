@@ -19,6 +19,8 @@ import java.util.zip.Inflater;
 final class NextPrepCore {
     static final long MAX_AGE_MS = 3L * 3600L * 1000L;
     static final long ABANDON_MS = 25000L;
+    /** Each fallback candidate's own bound: the winner keeps ABANDON_MS, fallbacks get less. Worst case 55 s + holds. */
+    static final long FALLBACK_MS = 15000L;
     private static final char[] HEX = "0123456789ABCDEF".toCharArray();
     private static final char[] B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".toCharArray();
     private static final char[] B64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".toCharArray();
@@ -274,6 +276,74 @@ final class NextPrepCore {
         return ageMs >= 0 && ageMs <= MAX_AGE_MS ? 0 : 1;
     }
 
+    /** How many ranked candidates Prepare-next keeps for fallback (the winner + 2). */
+    static final int FALLBACK_KEEP = 3;
+
+    /**
+     * Next candidate index to try after failedIdx failed (-1 when none left): 0 -&gt; 1 -&gt; 2, then stop.
+     * Pure progression: each candidate is tried once, never retried, never beyond the kept top 3.
+     */
+    static int fallbackNext(int failedIdx, int rankedSize) {
+        if (failedIdx < 0 || rankedSize < 0) return -1;
+        int next = failedIdx + 1;
+        if (next < 1 || next >= FALLBACK_KEEP || next >= rankedSize) return -1;
+        return next;
+    }
+
+    /**
+     * First background-usable index of a ranked list (-1 when none): a KNOWN UNCACHED row
+     * is never usable; with the only-cached-list setting off only KNOWN_CACHED rows are.
+     * Pure; the run0 winner and the fallback skip use it. rank() itself is untouched (the
+     * visible list and the slow 8 s pick still see every row).
+     */
+    static int firstUsableIndex(List<StreamRanker.Ranked> ranked,
+                                boolean onlyCachedList) {
+        if (ranked == null) return -1;
+        for (int i = 0; i < ranked.size(); i++) {
+            StreamRanker.Ranked r = ranked.get(i);
+            if (r != null && StreamRanker.backgroundUsable(r.meta, onlyCachedList)) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * The usable rows of a ranked list in order (same rule as {@link #firstUsableIndex}):
+     * the chapter swap walks these instead of the raw ranking when the setting is off.
+     */
+    static List<StreamRanker.Ranked> usableRanked(
+            List<StreamRanker.Ranked> ranked, boolean onlyCachedList) {
+        List<StreamRanker.Ranked> out = new ArrayList<StreamRanker.Ranked>();
+        if (ranked == null) return out;
+        for (StreamRanker.Ranked r : ranked) {
+            if (r != null && StreamRanker.backgroundUsable(r.meta, onlyCachedList)) out.add(r);
+        }
+        return out;
+    }
+
+    /**
+     * Cache-state counts of looked-up rows: {rows, known cached, known uncached, unknown}.
+     * Feeds the next-prep log line; over the kept candidates (what the pick would choose from).
+     */
+    static int[] countCacheStates(List<StreamRanker.Stream> candidates) {
+        int known = 0, uncached = 0, unknown = 0;
+        int rows = candidates == null ? 0 : candidates.size();
+        if (candidates != null) {
+            for (StreamRanker.Stream s : candidates) {
+                int state = StreamRanker.cacheStateOf(s);
+                if (state == StreamRanker.KNOWN_CACHED) known++;
+                else if (state == StreamRanker.KNOWN_UNCACHED) uncached++;
+                else unknown++;
+            }
+        }
+        return new int[] {rows, known, uncached, unknown};
+    }
+
+    /** The one log line per next-episode lookup (exact format, unit tested). */
+    static String nextPrepLine(int rows, int knownCached, int knownUncached, int unknown, boolean onlyCachedList) {
+        return "next-prep rows=" + rows + " cached=" + knownCached + " uncached=" + knownUncached
+                + " unknown=" + unknown + " onlyCachedSetting=" + onlyCachedList;
+    }
+
     /**
      * A prepared start with no first frame after 25 s (or a player error) leaves the player.
      * holdMs is the time the frame-rate pre-switch kept this start on the loading screen; while a switch
@@ -285,9 +355,24 @@ final class NextPrepCore {
 
     static boolean shouldAbandon(long sinceLaunchMs, long holdMs, boolean firstFrame, boolean playerError,
                                  boolean userActed) {
+        return shouldAbandon(sinceLaunchMs, holdMs, firstFrame, playerError, userActed, ABANDON_MS);
+    }
+
+    /**
+     * Abandon check against an explicit bound: the winner uses ABANDON_MS (25 s), each fallback
+     * candidate FALLBACK_MS (15 s). A player error still abandons at once; holds apply to every
+     * candidate (the caller subtracts them before comparing).
+     */
+    static boolean shouldAbandon(long sinceLaunchMs, long holdMs, boolean firstFrame, boolean playerError,
+                                 boolean userActed, long budgetMs) {
         if (userActed || firstFrame) return false;
         long waited = sinceLaunchMs - (holdMs > 0L ? holdMs : 0L);
-        return playerError || waited >= ABANDON_MS;
+        return playerError || waited >= budgetMs;
+    }
+
+    /** Bound for the candidate at fallbackIdx (0 = the winner): 25 s, then 15 s per fallback. */
+    static long budgetFor(int fallbackIdx) {
+        return fallbackIdx <= 0 ? ABANDON_MS : FALLBACK_MS;
     }
 
     /** Time the viewer had the start paused does not count against the limit: hold grows by each paused poll gap. */

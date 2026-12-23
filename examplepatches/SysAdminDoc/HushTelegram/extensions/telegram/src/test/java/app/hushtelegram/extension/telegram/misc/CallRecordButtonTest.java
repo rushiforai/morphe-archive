@@ -31,6 +31,8 @@ import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
 import app.hushtelegram.extension.shared.SettingsContextRule;
+import app.hushtelegram.extension.telegram.settings.PatchFamily;
+import app.hushtelegram.extension.telegram.settings.PatchFamilyForTests;
 import app.hushtelegram.extension.telegram.settings.Settings;
 
 @RunWith(RobolectricTestRunner.class)
@@ -302,5 +304,23 @@ public class CallRecordButtonTest {
         android.widget.LinearLayout column = new android.widget.LinearLayout(RuntimeEnvironment.getApplication());
         CallRecordButton.attach(column);
         assertEquals(0, column.getChildCount());
+    }
+
+    @Test public void recordingVideoShowsTheButtonOnEveryCallSoAFilmedCallAlwaysSaysSo() {
+        Settings.RECORD_CALL_BUTTON.resetToDefault();
+        PatchFamilyForTests.installed(PatchFamily.Capability.CALL_VIDEO_RECORDING);
+        try {
+            Settings.RECORD_CALLS_VIDEO.save(true);
+            FrameLayout screen = screen();
+            CallRecordButton.attach(screen);
+            assertNotNull(CallRecordButton.find(screen));
+            PatchFamilyForTests.installed();
+            FrameLayout without = screen();
+            CallRecordButton.attach(without);
+            assertNull("a build whose calls can't be filmed", CallRecordButton.find(without));
+        } finally {
+            Settings.RECORD_CALLS_VIDEO.resetToDefault();
+            PatchFamilyForTests.resetCapabilities();
+        }
     }
 }

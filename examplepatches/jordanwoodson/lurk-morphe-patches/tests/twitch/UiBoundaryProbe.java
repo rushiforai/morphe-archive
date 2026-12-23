@@ -247,6 +247,37 @@ public final class UiBoundaryProbe {
     own[0]=false;prefs.put("refresh_stream",true);bind.invoke(null,gear);gear.performLongClick();
     check(!own[0],"Refresh stream did not bind the gear");
     finish(()->{},scenario);
+   } else if(scenario.equals("seek-labels")) {
+    // The media session's own builder: its rewind and forward actions carry the chosen interval as their labels.
+    AssetManager assets=AssetManager.class.getConstructor().newInstance();
+    AssetManager.class.getMethod("addAssetPath",String.class).invoke(assets,args[1]);
+    Resources app=new Resources(assets,isolated.getResources().getDisplayMetrics(),isolated.getResources().getConfiguration());
+    Context context=new ContextWrapper(isolated){@Override public Resources getResources(){return app;}};
+    Method session=null;
+    for(int number=1;number<=3;number++){
+     String key="twitch.player_gestures.seek_label_"+number;
+     Class<?> owner=Class.forName(ProbeLocators.type(key),false,UiBoundaryProbe.class.getClassLoader());
+     for(Method m:owner.getDeclaredMethods())if(m.getName().equals(ProbeLocators.method(key))&&m.getReturnType().getName().endsWith(".PlaybackStateCompat")
+       &&m.getParameterCount()==4&&m.getParameterTypes()[1]==int.class)session=m;
+    }
+    check(session!=null,"no media session builder among the label readers");session.setAccessible(true);
+    Object experiments=ProbeLocators.allocate(session.getParameterTypes()[3]);
+    String[] stock={app.getString(app.getIdentifier("rewind_10_vod_talkback","string","tv.twitch.android.app")),
+     app.getString(app.getIdentifier("forward_30_vod_talkback","string","tv.twitch.android.app"))};
+    for(String seconds:new String[]{"0","15"}){
+     prefs.put("vod_skip_seconds",seconds);
+     List<String> names=new ArrayList<>();
+     Object state=session.invoke(null,context,3,1000L,experiments);
+     for(Field list:state.getClass().getDeclaredFields())if(!Modifier.isStatic(list.getModifiers())&&List.class.isAssignableFrom(list.getType())){list.setAccessible(true);
+      for(Object action:(List<?>)list.get(state))for(Field name:action.getClass().getDeclaredFields())
+       if(name.getType()==CharSequence.class){name.setAccessible(true);names.add(String.valueOf(name.get(action)));}}
+     List<String> want=seconds.equals("0")?List.of(stock):List.of("Rewind 15 seconds","Forward 15 seconds");
+     check(names.equals(want),"media session labels with "+seconds+": "+names+", not "+want);
+    }
+    // Every class whose label reads were changed passes ART's verifier: initializing it verifies its methods.
+    for(int number=1;number<=3;number++)Class.forName(ProbeLocators.type("twitch.player_gestures.seek_label_"+number));
+    Class.forName(ProbeLocators.type("twitch.player_gestures.vertical_seek_button"));
+    finish(()->{},scenario);
    } else if(scenario.equals("overlay-owner")) {
     message(first);first.dead=true;show(second);Object owned=current.get(null);check(owned!=null,"new activity owns real overlay view");
     handler.post(()->finish(()->check(current.get(null)==owned,"stale invalid activity must not detach new overlay"),scenario));

@@ -251,6 +251,9 @@ Hide gift purchase popups	Hediye satın alma pencerelerini gizle
 Hides the pop-up suggesting you buy a gift for a blog. You can still open gifting yourself.	Bir blog için hediye satın almanızı öneren pencereyi gizler. Hediye özelliğini kendiniz açabilirsiniz.
 Line between posts	Gönderiler arasında çizgi
 Draws a thin line in the gap between posts, so it's easier to see where one ends and the next begins.	Gönderiler arasındaki boşluğa ince bir çizgi çizer, böylece birinin nerede bitip diğerinin nerede başladığı daha kolay görülür.
+# context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
+Pause animated avatars	Hareketli avatarları duraklat
+Shows a still picture for blogs with a moving avatar.	Hareketli avatarı olan bloglar için sabit bir resim gösterir.
 # context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
 Text size	Metin boyutu
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Tumblr'ın metnini telefonunun yazı tipi boyutundan daha büyük ya da küçük yapar. Boyutu aşağıdan seç.
@@ -261,8 +264,12 @@ Couldn't save the size. Try again.	Boyut kaydedilemedi. Tekrar dene.
 More images per post	Gönderi başına daha fazla görsel
 Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	Tumblr'ın web sitesinde olduğu gibi bir gönderiye 10 yerine en fazla 30 görsel eklemeni sağlar.
 Fix hard-to-read text	Okunması zor metni düzelt
+# context: a switch on the Interface page. It takes away the fonts and colors a post's author picked.
+Plain post text	Sade gönderi metni
+# context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
+Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	Gönderi metnini, yazarının seçtiği el yazısı, tırnaklı veya sohbet yazı tipleri ve renkler yerine uygulamanın yazı tipi ve rengiyle gösterir. Bağlantılar ve kod olduğu gibi kalır.
 # context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
-Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header.	Trend bir konunun altındaki ilgili etiketleri, Tumblr'ın yarıdan kestiği büyük metin boyutlarında sığdırır ve bir gönderinin altındaki sayıları tek satırda tutar, yer yoksa biraz küçültür, böylece son rakamlar ikinci satıra kaymaz. Ayrıca bir blogda arama yaparken yazdığın kutuya zemin ekler, böylece yazı açık renkli bir başlığın üzerinde de okunur.
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	Trend bir konunun altındaki ilgili etiketleri, Tumblr'ın yarıdan kestiği büyük metin boyutlarında sığdırır ve bir gönderinin altındaki sayıları tek satırda tutar, yer yoksa biraz küçültür, böylece son rakamlar ikinci satıra kaymaz. Ayrıca bir blogda arama yaparken yazdığın kutuya zemin ekler, böylece yazı açık renkli bir başlığın üzerinde de okunur. Ekranın üstündeki sekme satırı, adlar sığmadığında uzar.
 Dark search bar and Follow button	Koyu arama çubuğu ve Takip et düğmesi
 Dark search bar	Koyu arama çubuğu
 Turns the white search bar on Explore dark.	Keşfet'teki beyaz arama çubuğunu koyu yapar.
@@ -347,11 +354,11 @@ Takes the Save button out of the footer under posts, when Tumblr shows one.	Tumb
 # context: the bottom bar's unread badges, the small dots and numbers on the Dashboard, Communities and Notifications tabs, one switch per tab. Use Tumblr's own names for the tabs in your language.
 Hide unread dots	Okunmadı noktalarını gizle
 Hide the Dashboard count	Pano sayacını gizle
-Hides the unread count on the bottom bar's Dashboard tab. One already showing goes when Tumblr next updates its counts.	Alt çubuktaki Pano sekmesinin okunmadı sayısını gizler. Zaten görünen sayı, Tumblr sayıları bir sonraki güncellediğinde kaybolur.
+Hides the unread count on the bottom bar's Dashboard tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Alt çubuktaki Pano sekmesinin ve yan menüdeki satırının okunmadı sayısını gizler. Zaten görünen sayı, Tumblr sayıları bir sonraki güncellediğinde kaybolur.
 Hide the Communities count	Topluluklar sayacını gizle
-Hides the unread count on the bottom bar's Communities tab. One already showing goes when Tumblr next updates its counts.	Alt çubuktaki Topluluklar sekmesinin okunmadı sayısını gizler. Zaten görünen sayı, Tumblr sayıları bir sonraki güncellediğinde kaybolur.
+Hides the unread count on the bottom bar's Communities tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Alt çubuktaki Topluluklar sekmesinin ve yan menüdeki satırının okunmadı sayısını gizler. Zaten görünen sayı, Tumblr sayıları bir sonraki güncellediğinde kaybolur.
 Hide the Notifications count	Bildirimler sayacını gizle
-Hides the unread count on the bottom bar's Notifications tab. One already showing goes when Tumblr next updates its counts.	Alt çubuktaki Bildirimler sekmesinin okunmadı sayısını gizler. Zaten görünen sayı, Tumblr sayıları bir sonraki güncellediğinde kaybolur.
+Hides the unread count on the bottom bar's Notifications tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Alt çubuktaki Bildirimler sekmesinin ve yan menüdeki satırının okunmadı sayısını gizler. Zaten görünen sayı, Tumblr sayıları bir sonraki güncellediğinde kaybolur.
 # Post filters on the Feed page, and the word list
 Hide reblogs	Yeniden blogları gizle
 Takes reblogs out of your dashboard and other feeds, and keeps the posts people made themselves.	Yeniden blogları panondan ve diğer akışlardan kaldırır, kişilerin kendi yaptığı gönderileri bırakır.
@@ -387,6 +394,10 @@ Hide the Notifications tab	Bildirimler sekmesini gizle
 Takes the Notifications button off the bottom bar.	Bildirimler düğmesini alt çubuktan kaldırır.
 Reorder the bottom bar	Alt çubuğu yeniden sırala
 Puts the bottom bar's tabs in the order set below.	Alt çubuktaki sekmeleri aşağıda seçilen sıraya koyar.
+Start on another tab	Başka bir sekmede başla
+Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	Tumblr'ı simgesinden başlattığında aşağıda seçilen sekmede açar. Bağlantılar ve bildirimler yine kendi hedeflerini açar.
+Start tab	Başlangıç sekmesi
+Couldn't save the tab. Try again.	Sekme kaydedilemedi. Tekrar dene.
 Tab order	Sekme sırası
 Tap a tab to move it up	Yukarı taşımak için bir sekmeye dokun
 Tumblr's order	Tumblr'ın sırası
@@ -413,6 +424,15 @@ Couldn't save the tab order. Your earlier order is unchanged. Try again.	Sekme s
 Filter activity notifications	Etkinlik bildirimlerini filtrele
 Hide ask notifications	Soru bildirimlerini gizle
 Hide boop notifications	Boop bildirimlerini gizle
+# context: a switch on the Notifications page. Mutuals are blogs you follow that follow you back.
+Activity only from mutuals	Yalnızca karşılıklı takiplerden etkinlik
+# context: the switch above. The button is Tumblr's own filter button on the Activity screen.
+Hides likes, reblogs, replies, follows, mentions, asks and boops from everyone else. Anonymous asks go too, but they're still in your inbox. The button above the list says when this is on.	Diğer herkesten gelen beğenileri, reblogları, yanıtları, takipleri, bahsetmeleri, soruları ve boopları gizler. Anonim sorular da gizlenir ama gelen kutunda kalır. Listenin üstündeki düğme bunun açık olduğunu gösterir.
+# context: the next two rows are a switch on the Notifications page. Mute notifications is the choice in Tumblr's own post menu, so use the words Tumblr shows in your language.
+Hide activity on muted posts	Susturulan gönderilerdeki etkinliği gizle
+Hides likes, reblogs, replies and reactions on posts where you've picked Tumblr's Mute notifications, and on your own posts you've muted locally. By itself, Tumblr's choice only stops push notifications.	Tumblr'da “Bildirimleri sessize al” seçeneğini kullandığın gönderilerdeki ve bu cihazda susturduğun kendi gönderilerindeki beğenileri, reblogları, yanıtları ve tepkileri gizler. Tumblr'ın seçeneği tek başına yalnızca anlık bildirimleri durdurur.
+# context: on the filter button above the activity list. %1$s is Tumblr's name for the filter in use, like All activity.
+%1$s, only mutuals	%1$s, yalnızca karşılıklı
 Hide follow notifications	Takip bildirimlerini gizle
 Hide likes	Beğenileri gizle
 Hide mention notifications	Bahsetme bildirimlerini gizle
@@ -433,6 +453,22 @@ Takes all of your own posts, originals and reblogs, out of your dashboard. Your 
 # context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
 Hide reblogs of your posts	Gönderilerinin yeniden bloglarını gizle
 Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	Başkalarının senin gönderilerinden yaptığı yeniden blogları panondan kaldırır. Blogun ve Tumblr'ın geri kalanı onları göstermeye devam eder.
+# context: a switch on the Feed page and the one under it. A repeated reblog is another blog's reblog of a post your dashboard has already shown.
+Hide repeated reblogs	Tekrarlanan yeniden blogları gizle
+When several blogs you follow reblog the same post, your dashboard shows the first one and skips the rest until you refresh. Reblogs with something added stay.	Takip ettiğin birkaç blog aynı gönderiyi yeniden blogladığında panon ilkini gösterir, sen yenileyene kadar diğerlerini atlar. Bir şey eklenmiş yeniden bloglar kalır.
+Hide repeats with comments too	Yorumlu tekrarları da gizle
+When repeated reblogs are hidden, hide the ones where the blogger added something as well.	Tekrarlanan yeniden bloglar gizliyken, blog sahibinin bir şey eklediklerini de gizler.
+# context: a switch on the Feed page and the one under it. A seen post is one you scrolled past on your dashboard before.
+Dim seen posts	Görülen gönderileri soluklaştır
+Posts you scrolled past on your dashboard are dimmed the next time it loads. The list of what you've seen stays on this phone, for up to 30 days.	Panonda kaydırıp geçtiğin gönderiler bir sonraki yüklemede soluk görünür. Gördüklerinin listesi en fazla 30 gün bu telefonda kalır.
+Hide seen posts instead	Bunun yerine görülen gönderileri gizle
+With Dim seen posts on, a refresh leaves them out. Posts still there from your last visit stay dimmed until you refresh.	Görülen gönderileri soluklaştır açıkken yenileme bunları çıkarır. Son ziyaretinden kalan gönderiler sen yenileyene kadar soluk kalır.
+# context: a row under the switch above. It empties the list of posts you've seen, not the posts.
+Clear seen posts	Görülen gönderileri temizle
+Nothing to clear yet.	Henüz temizlenecek bir şey yok.
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as seen.	Bu telefonun görüldü olarak işaretlediği %1$s gönderiyi unutur.
+Seen posts cleared. Tap again to put them back.	Görülen gönderiler temizlendi. Geri getirmek için yeniden dokun.
 Hide liked posts	Beğenilen gönderileri gizle
 Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	Zaten beğendiğin gönderileri panondan kaldırır. Beğenilerin ve Tumblr'ın geri kalanı onları göstermeye devam eder.
 Hide followed blogs in For you	Senin için sekmesinde takip edilen blogları gizle
@@ -441,6 +477,15 @@ Match current post text	Geçerli gönderi metninde eşleştir
 Match reblog trail text	Yeniden bloglama zinciri metninde eşleştir
 Match current post tags	Geçerli gönderi etiketlerinde eşleştir
 Match post summaries	Gönderi özetlerinde eşleştir
+# context: switch under Hide posts with these words. A long press on a tag under a post adds it to the Words to hide list.
+Touch and hold a tag to hide it	Gizlemek için etikete uzun bas
+Adds the tag under a post to Words to hide, with an Undo. Works while Match current post tags is on. A tap still opens the tag.	Gönderinin altındaki etiketi “Gizlenecek kelimeler” listesine ekler, geri alabilirsin. “Geçerli gönderi etiketlerinde eşleştir” açıkken çalışır. Dokunmak etiketi yine açar.
+# context: the lines after a long press on a tag; %1$s is the tag, such as #cats
+%1$s is already in your words to hide	%1$s zaten gizlenecek kelimelerinde
+Couldn't save the word. Your list may be full.	Kelime kaydedilemedi. Listen dolmuş olabilir.
+Hiding posts with %1$s from now on	Bundan sonra %1$s içeren gönderiler gizlenecek
+%1$s isn't hidden anymore	%1$s artık gizlenmiyor
+Couldn't undo that. Edit Words to hide instead.	Geri alınamadı. Bunun yerine “Gizlenecek kelimeler” listesini düzenle.
 Hidden and allowed words use the same selected fields. Other post filters still apply.	Gizlenen ve izin verilen sözcükler aynı seçili alanları kullanır. Diğer gönderi filtreleri uygulanmaya devam eder.
 Allowed words	İzin verilen sözcükler
 Allowed words keep a post when the word filter would hide it. Other filters still apply.	İzin verilen sözcükler, sözcük filtresinin gizleyeceği gönderiyi tutar. Diğer filtreler uygulanmaya devam eder.
@@ -561,12 +606,87 @@ No app can share this link	Bu bağlantıyı paylaşabilecek bir uygulama yok
 Save video	Videoyu kaydet
 Saving to Downloads	İndirilenler'e kaydediliyor
 Video saved to Downloads	Video İndirilenler'e kaydedildi
+# context: a switch on the Posts page.
+Download all photos	Tüm fotoğrafları indir
+# context: a switch on the Posts page, named after XKit's Quick Tags. A tag set is a named list of tags the person saved.
+Quick tags	Hızlı etiketler
+# context: the switch above.
+Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	Bir gönderiyi etiketlediğin ekrana kendi etiket setlerinden oluşan bir sıra ekler. Tek dokunuş setin tamamını koyar.
+# context: the row under Quick tags that opens the list of sets.
+Your tag sets	Etiket setlerin
+# context: that row's summary with nothing in it.
+The list is empty. Tap to add a set, or save one from the tag screen.	Liste boş. Set eklemek için dokun ya da etiket ekranından bir tane kaydet.
+# context: that row's summary. %1$s is the names of the sets with commas between them.
+Your sets: %1$s	Setlerin: %1$s
+# context: the label of the box the sets are typed in, one a line. Keep the colon and the commas, since that's the form the app reads.
+Name: tag, tag, tag	Ad: etiket, etiket, etiket
+# context: above that box.
+Each line is a set: its name, a colon, then its tags with commas between them.	Her satır bir settir: adı, iki nokta, ardından virgülle ayrılmış etiketleri.
+# context: under that box when a line can't be read. The end is an example, so use words that fit your language.
+Each line needs a name, a colon and up to 30 tags, like art: my art, sketches.	Her satırda bir ad, iki nokta ve en fazla 30 etiket olmalı, örneğin sanat: çizimlerim, eskizler.
+# context: a toast after saving that box.
+Tag sets saved	Etiket setleri kaydedildi
+# context: what a screen reader says for a set's button on Tumblr's tag screen. %1$s is the set's name.
+Add the tags in %1$s	%1$s setindeki etiketleri ekle
+# context: the last button in that row. It keeps the post's tags as a new set.
+Save these tags	Bu etiketleri kaydet
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Not every tag fit.	Gönderi doldu. Bütün etiketler sığmadı.
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Take a tag off first.	Gönderi dolu. Önce bir etiketi kaldır.
+# context: a toast after tapping a set.
+The post has those tags already.	Gönderide bu etiketler zaten var.
+# context: a toast after tapping Save these tags on a post with none.
+Add a tag or two first, then save them as a set.	Önce bir iki etiket ekle, sonra set olarak kaydet.
+# context: a toast after tapping Save these tags.
+Couldn't save the tags. Your list may be full.	Etiketler kaydedilemedi. Listen dolmuş olabilir.
+# context: a toast after tapping Save these tags. %1$s is the name of the set that has the same tags.
+You have those tags as %1$s	Bu etiketler sende %1$s olarak var
+# context: a toast after tapping Save these tags. %1$s is the new set's name, its first tag.
+Saved as %1$s. You can rename it in HushTumblr settings.	%1$s olarak kaydedildi. Adını HushTumblr ayarlarından değiştirebilirsin.
+Adds a choice to the menu you get when you long-press a photo, to save every photo in the post at once.	Bir fotoğrafa uzun bastığında açılan menüye, gönderideki tüm fotoğrafları tek seferde kaydeden bir seçenek ekler.
+Name photos after the blog and post	Fotoğrafları bloga ve gönderiye göre adlandır
+# context: Download all photos is the switch above it.
+Photos saved with Download all photos get names like staff_7654321_2.png: the blog, the post's number and the photo's place in it.	Tüm fotoğrafları indir ile kaydedilen fotoğraflar staff_7654321_2.png gibi adlar alır: blog, gönderinin numarası ve fotoğrafın içindeki sırası.
+# context: a row under Download all photos, and the title of its list: the phone folder saved photos and videos go to.
+Save folder	Kayıt klasörü
+# context: %1$s is a folder's name, or Downloads.
+Download all photos and saved videos go to %1$s. Tap to change.	Tüm fotoğrafları indir ve kaydedilen videolar şuraya gider: %1$s. Değiştirmek için dokun.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't save to %1$s anymore, so files go to Downloads. Tap to pick a folder again.	Tumblr artık %1$s klasörüne kaydedemiyor, bu yüzden dosyalar İndirilenler klasörüne gidiyor. Yeniden klasör seçmek için dokun.
+# context: the phone's own Download folder.
+Downloads	İndirilenler
+Choose a folder	Klasör seç
+# context: stands in for a folder's name when the phone doesn't give one, as in Saving photos to your folder.
+your folder	senin klasörün
+This phone has no folder picker, so files keep going to Downloads.	Bu telefonda klasör seçici yok, bu yüzden dosyalar İndirilenler klasörüne gitmeye devam ediyor.
+Couldn't open the folder picker. Try again.	Klasör seçici açılamadı. Tekrar dene.
+Couldn't use that folder. Try another one.	Bu klasör kullanılamadı. Başka birini dene.
+# context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
+Download all %1$d photos	%1$d fotoğrafın tümünü indir
+# context: %1$s is a folder's name.
+Saving to %1$s	%1$s klasörüne kaydediliyor
+# context: %1$s is a folder's name.
+Video saved to %1$s	Video %1$s klasörüne kaydedildi
+Saving photos to Downloads	Fotoğraflar İndirilenler klasörüne kaydediliyor
+# context: %1$s is a folder's name.
+Saving photos to %1$s	Fotoğraflar %1$s klasörüne kaydediliyor
+Photos saved to Downloads	Fotoğraflar İndirilenler klasörüne kaydedildi
+# context: %1$s is a folder's name.
+Photos saved to %1$s	Fotoğraflar %1$s klasörüne kaydedildi
+Couldn't save the photos	Fotoğraflar kaydedilemedi
+# context: shown when a save is tapped again while its files are still on their way.
+Already saving	Zaten kaydediliyor
+Already saved	Zaten kaydedilmiş
+# context: some of the photos couldn't be downloaded.
+Saved %1$d of %2$d photos	%2$d fotoğraftan %1$d tanesi kaydedildi
 Couldn't save the video	Video kaydedilemedi
 ad networks at launch	açılışta reklam ağları
 Explore's sponsored header	Keşfet'teki sponsorlu başlık
 long reblog trail entries	yeniden bloglama zincirindeki uzun girdiler
 # context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
 counts under a post	bir gönderinin altındaki sayılar
+tabs across the top	üstteki sekmeler
 opening a cut post in place	kısaltılmış gönderileri yerinde açma
 LiveRamp at launch	açılışta LiveRamp
 Crashlytics at launch	açılışta Crashlytics
@@ -667,3 +787,11 @@ Takes the people Tumblr adds out of the menu that opens when you long-press Tumb
 # context: switch under Sharper images on the Posts page that loads a still frame for animated GIFs in feeds
 Pause feed GIFs	Akıştaki GIF'leri duraklat
 Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates.	Tumblr sunduğunda akışlardaki hareketli GIF'ler için sabit bir kare yükler. Tam ekranda yine hareket ederler.
+# context: row under Hide reblogs on the Feed page to keep reblogs from listed blogs
+Always show reblogs from these blogs	Bu blogların yeniden bloglamalarını her zaman göster
+One blog name a line	Her satıra bir blog adı
+When reblogs are hidden, keep reblogs from these blogs. Other post filters still apply.	Yeniden bloglamalar gizliyken bu blogların yeniden bloglamalarını gösterir. Diğer gönderi filtreleri geçerli kalır.
+Enter valid Tumblr blog names, one a line.	Her satıra bir tane olacak şekilde geçerli Tumblr blog adları girin.
+Blogs saved	Bloglar kaydedildi
+The list is empty. Tap to add blog names.	Liste boş. Blog adları eklemek için dokunun.
+Always shows reblogs from: %1$s	Yeniden bloglamaları her zaman gösterilenler: %1$s

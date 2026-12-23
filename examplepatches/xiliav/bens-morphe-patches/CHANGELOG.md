@@ -1,3 +1,21 @@
+## [1.1.15](https://github.com/xiliav/bens-morphe-patches/compare/v1.1.14...v1.1.15) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Citizen:** allow patch attempts on unrestricted app versions ([f312251](https://github.com/xiliav/bens-morphe-patches/commit/f312251ac341fbf5288058655119ba7bd6b22955))
+
+## [1.1.14](https://github.com/xiliav/bens-morphe-patches/compare/v1.1.13...v1.1.14) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Citizen:** match renamed helpers using structural fingerprints ([e0401e3](https://github.com/xiliav/bens-morphe-patches/commit/e0401e354bba761fb5e1a241c8ee620e34f636d4))
+
+## [1.1.13](https://github.com/xiliav/bens-morphe-patches/compare/v1.1.12...v1.1.13) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Citizen:** support 0.1323.0 (1157) ([64d5b38](https://github.com/xiliav/bens-morphe-patches/commit/64d5b38a371a9b86b3537687067aa3967fe6872c))
+
 ## [1.1.12](https://github.com/xiliav/bens-morphe-patches/compare/v1.1.11...v1.1.12) (2026-12-19)
 
 ### 🐛 Bug Fixes

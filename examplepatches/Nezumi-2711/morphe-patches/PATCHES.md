@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.1.0-dev.1** (`dev`) · **56 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.1.0-dev.2** (`dev`) · **56 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -46,7 +46,7 @@
 | **Hide read receipts** | Stops sending read receipts while keeping delivery receipts, and adds a Mark as read button to the chat toolbar to send one on demand. |
 | **Hide text typing** | Hides your typing indicator in direct and group chats. |
 | **Improve camera capture quality** | Fixes overexposed or blurry photos from Zalo's in-app camera by taking real full-resolution photos and prioritising quality over shutter speed. |
-| **Keep recalled messages** | Keeps received messages and locally available photos after the sender recalls them. |
+| **Keep recalled messages** | Keeps received messages and locally available photos after the sender recalls them, and shows them faded. |
 | **Liquid glass navigation bar** | Turns the main-screen tab bar into a floating glass pill that content scrolls behind. |
 | **Lock chats** | Locks individual chats behind your fingerprint or screen lock, with a Lock chat row in chat info. Locked chats stay open until you leave Zalo. |
 | **Mark as read from notifications** | Adds Mark as read to chat, reaction and missed call notifications, and Mark all as read when several conversations have notifications. |

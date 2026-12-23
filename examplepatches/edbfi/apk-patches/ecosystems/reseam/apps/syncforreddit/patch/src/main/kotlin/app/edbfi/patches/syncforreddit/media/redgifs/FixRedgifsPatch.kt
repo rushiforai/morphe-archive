@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.media.redgifs
 
-import app.edbfi.extension.syncforreddit.redgifs.bindings.RedgifsNetwork
-import app.edbfi.extension.syncforreddit.redgifs.bindings.RedgifsPlayer
+import app.edbfi.extension.syncforreddit.redgifs.bindings.Redgifs
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
-import app.edbfi.patches.syncforreddit.VOLLEY_REQUEST
+import app.edbfi.patches.syncforreddit.answerRequests
 import app.edbfi.patches.syncforreddit.performRequest
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.before
@@ -63,14 +62,10 @@ val fixRedgifs = patch(SyncPatchStrings.fixRedgifs) {
 
         // Sync's Redgifs requests are answered before Volley sends them, failures included, so its client
         // credentials, its address lookup and the User-Agent it sends to Reddit never reach Redgifs.
-        performRequest.before {
-            val url = param(0).callVirtual(VOLLEY_REQUEST, "getUrl", "()Ljava/lang/String;")
-            val answer = RedgifsNetwork.answer(url)
-            whenNotNull(answer) { returnValue(answer) }
-        }
+        answerRequests(Redgifs.answer)
         // Enhanced autoplay sends Redgifs videos to its developer's image server. Both of Sync's video sources, the
         // cached one and the plain one, get a resolver in front of their network source.
-        cachedUpstream.before { capture("upstream").assign(RedgifsPlayer.wrap(capture("upstream"))) }
-        plainSource.before { capture("plain").assign(RedgifsPlayer.wrap(capture("plain"))) }
+        cachedUpstream.before { capture("upstream").assign(Redgifs.autoplay(capture("upstream"))) }
+        plainSource.before { capture("plain").assign(Redgifs.autoplay(capture("plain"))) }
     }
 }

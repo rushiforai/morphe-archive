@@ -5,8 +5,8 @@
 package app.morphe.patches.threads.misc.sharetargets
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.enableStatus
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
@@ -65,7 +65,7 @@ private fun Element.children(tag: String): List<Element> =
     (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }.filter { it.tagName == tag }
 
 /** The manifest half: the share filters, then any direct share targets the activities name. */
-internal val removeShareTargetsManifestPatch = resourcePatch {
+internal val removeShareTargetsManifestPatch = patch {
     execute {
         val shortcuts = document("AndroidManifest.xml").use { removeShareFilters(it).second }
         shortcuts.forEach { path -> document(path).use { removeShareTargets(it) } }
@@ -81,7 +81,7 @@ internal val removeShareTargetsManifestPatch = resourcePatch {
  * Threads that opens it by name still can.
  */
 @Suppress("unused")
-val removeShareTargetsPatch = bytecodePatch(
+val removeShareTargetsPatch = patch(
     name = "Remove share targets",
     description = "Takes Threads out of the share menu in other apps, so it isn't offered when you share a link, " +
         "photo or video. Sharing from Threads still works. It isn't selected by default. Works as soon as" +

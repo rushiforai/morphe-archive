@@ -38,11 +38,12 @@ import java.io.File
 
 /**
  * Custom font (#28) on each declared build: right after the extension gets its context in the
- * application's onCreate, the extension puts the picked font in Android's font table, and right
- * after each of the font repository's three loads, the typeface goes to the extension with what it
- * was loaded by, and the answer takes its place. Every read of Typeface.DEFAULT, SANS_SERIF and
+ * application's onCreate, the extension puts the picked font in Android's font table. Right after
+ * the font repository loads an asset or a resource, the typeface goes to the extension with what it
+ * was loaded by, and the answer takes its place. An Android family is loaded by the extension, on
+ * the registers Threads' own call named. Every read of Typeface.DEFAULT, SANS_SERIF and
  * DEFAULT_BOLD in Threads' code reads the extension's stand-in instead. The three loads and the
- * Compose resolver's three reads are read by hand on 512908289, apart from how the patch finds them.
+ * Compose resolver's three reads are read by hand on 513008701, apart from how the patch finds them.
  */
 class CustomFontFixtureTest {
     @Test
@@ -50,7 +51,7 @@ class CustomFontFixtureTest {
         val extension = ExtensionDex.classDef(CUSTOM_FONT)
         for ((name, signature) in listOf(
             "assetFont" to "(Landroid/graphics/Typeface;Ljava/lang/String;)Landroid/graphics/Typeface;",
-            "systemFont" to "(Landroid/graphics/Typeface;Ljava/lang/String;)Landroid/graphics/Typeface;",
+            "systemFont" to "(Ljava/lang/String;I)Landroid/graphics/Typeface;",
             "resourceFont" to "(Landroid/graphics/Typeface;I)Landroid/graphics/Typeface;",
             "onThreadsStart" to "(Landroid/content/Context;)V",
         )) {
@@ -64,25 +65,30 @@ class CustomFontFixtureTest {
             val context = context(build)
             assertEquals(where, 0, status(context))
             val repository = repository(build)
-            val loads = context.fontLoads(repository)
+            val loads = fontLoads(repository)
             assertEquals(where, listOf("assetFont", "systemFont", "resourceFont"), loads.map { it.hook.substringBefore('(') })
-            val stock = repository.body()
+            assertEquals(where, listOf(false, true, false), loads.map { it.inPlace })
+            // Each method that loads one, as Threads has it.
+            val stock = loads.map { it.method }.distinctBy { it.toString() }.associate { loader ->
+                loader.toString() to fixture(build).classes.flatMap { it.methods }.single { it.same(loader) }.body()
+            }
             for (load in loads) {
                 // What each load is loaded by, read from the call itself.
-                val call = stock[load.call].getReference<MethodReference>()!!
-                assertEquals(where, Opcode.MOVE_RESULT_OBJECT, stock[load.call + 1].opcode)
-                assertEquals(where, load.result, (stock[load.call + 1] as OneRegisterInstruction).registerA)
+                val body = stock.getValue(load.method.toString())
+                val call = body[load.call].getReference<MethodReference>()!!
+                assertEquals(where, Opcode.MOVE_RESULT_OBJECT, body[load.call + 1].opcode)
+                assertEquals(where, load.result, (body[load.call + 1] as OneRegisterInstruction).registerA)
                 val argument = if (load.hook.startsWith("systemFont")) 0 else 1
-                assertEquals(where, stock[load.call].namedRegisters()[argument], load.name)
+                assertEquals(where, body[load.call].namedRegisters()[argument], load.name)
                 assertEquals(where, "Landroid/graphics/Typeface;", call.returnType)
             }
 
             BY_HAND[where.substringAfterLast('-').substringBefore('.')]?.let { expected ->
                 assertEquals(where, expected, listOf(repository.toString()) +
-                    loads.map { "${it.call}: v${it.result} from v${it.name}" })
+                    loads.map { "${it.method.name} ${it.call}: v${it.result} from v${it.name}" })
             }
 
-            val onCreate = context.declaredInHierarchy(THREADS_APPLICATION, "onCreate")
+            val onCreate = declaredInHierarchy(THREADS_APPLICATION, "onCreate")
             val startBefore = onCreate.body()
             customFontPatch.execute(context)
             // Threads' text mostly asks Android for its fonts, so the start goes in right after the context.
@@ -99,21 +105,32 @@ class CustomFontFixtureTest {
             assertEquals(where, onCreate.implementation!!.registerCount - 1, (hook as RegisterRangeInstruction).startRegister)
             assertEquals(where, 1, hook.registerCount)
             assertEquals(where, startBefore.map { it.kind() }, start.filterIndexed { index, _ -> index != setContext + 1 }.map { it.kind() })
-            val patched = context.mutableClassDefBy(repository.definingClass).methods.single { it.same(repository) }.body()
-            assertEquals(where, stock.size + 2 * loads.size, patched.size)
-            // Each hook lands right after its load's move-result, shifted by the hooks above it.
-            loads.sortedBy { it.call }.forEachIndexed { above, load ->
-                val at = load.call + 2 + 2 * above
-                assertEquals(where, Opcode.INVOKE_STATIC, patched[at].opcode)
-                assertEquals(where, "$CUSTOM_FONT->${load.hook}", patched[at].getReference<MethodReference>().toString())
-                assertEquals(where, listOf(load.result, load.name), patched[at].namedRegisters())
-                assertEquals(where, Opcode.MOVE_RESULT_OBJECT, patched[at + 1].opcode)
-                assertEquals(where, load.result, (patched[at + 1] as OneRegisterInstruction).registerA)
+            for ((loader, inIt) in loads.groupBy { it.method.toString() }) {
+                val before = stock.getValue(loader)
+                val patched = context.mutableClassDefBy(repository.definingClass).methods.single { it.toString() == loader }.body()
+                val followed = inIt.filter { !it.inPlace }.sortedBy { it.call }
+                assertEquals("$where $loader", before.size + 2 * followed.size, patched.size)
+                // Each hook lands right after its load's move-result, shifted by the hooks above it.
+                followed.forEachIndexed { above, load ->
+                    val at = load.call + 2 + 2 * above
+                    assertEquals(where, Opcode.INVOKE_STATIC, patched[at].opcode)
+                    assertEquals(where, "$CUSTOM_FONT->${load.hook}", patched[at].getReference<MethodReference>().toString())
+                    assertEquals(where, listOf(load.result, load.name), patched[at].namedRegisters())
+                    assertEquals(where, Opcode.MOVE_RESULT_OBJECT, patched[at + 1].opcode)
+                    assertEquals(where, load.result, (patched[at + 1] as OneRegisterInstruction).registerA)
+                }
+                // A load the extension makes is Threads' own call, to the extension, and its result is kept as before.
+                for (load in inIt.filter { it.inPlace }) {
+                    val at = load.call + 2 * followed.count { it.call < load.call }
+                    assertEquals(where, "$CUSTOM_FONT->${load.hook}", patched[at].getReference<MethodReference>().toString())
+                    assertEquals(where, before[load.call].opcode, patched[at].opcode)
+                    assertEquals(where, before[load.call].namedRegisters(), patched[at].namedRegisters())
+                    assertEquals(where, load.result, (patched[at + 1] as OneRegisterInstruction).registerA)
+                }
+                // Threads' own code is all still there, in order.
+                val hooks = followed.mapIndexed { above, load -> load.call + 2 + 2 * above }.flatMap { listOf(it, it + 1) }.toSet()
+                assertEquals("$where $loader", before.map { it.kind() }, patched.indices.filter { it !in hooks }.map { patched[it].kind() })
             }
-            // Threads' own code is all still there, in order.
-            val hooks = loads.sortedBy { it.call }.mapIndexed { above, load -> load.call + 2 + 2 * above }
-                .flatMap { listOf(it, it + 1) }.toSet()
-            assertEquals(where, stock.map { it.kind() }, patched.indices.filter { it !in hooks }.map { patched[it].kind() })
             assertEquals(where, 1, status(context))
         }
     }
@@ -123,7 +140,9 @@ class CustomFontFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
             val repository = repository(build)
-            val mutable = context.mutableClassDefBy(repository.definingClass).methods.single { it.same(repository) }
+            val mutable = context.mutableClassDefBy(repository.definingClass).methods.single { method ->
+                method.body().any { it.getReference<MethodReference>()?.name == "createFromAsset" }
+            }
             val first = mutable.body().indexOfFirst {
                 it.getReference<MethodReference>()?.name == "createFromAsset"
             }
@@ -146,8 +165,8 @@ class CustomFontFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
             val repository = repository(build)
-            val loader = context.fontLoads(repository).single { it.hook.startsWith("resourceFont") }
-            val owner = repository.body()[loader.call].getReference<MethodReference>()!!.definingClass
+            val loader = fontLoads(repository).single { it.hook.startsWith("resourceFont") }
+            val owner = loader.method.body()[loader.call].getReference<MethodReference>()!!.definingClass
             // Without its message, nothing says the class loads font resources.
             context.mutableClassDefBy(owner).methods.forEach { method ->
                 val strings = method.body().withIndex().filter {
@@ -302,23 +321,24 @@ class CustomFontFixtureTest {
 
     private companion object {
         /**
-         * 512908289's repository, by hand from its dump: createFromAsset, Typeface.create and
-         * ResourcesCompat.getFont, which Redex renamed to LX/0Pj;->A00 in 459.
+         * 513008701's repository, by hand from its dump: createFromAsset, Typeface.create and
+         * ResourcesCompat.getFont, which Redex names LX/0Pj;->A00, each in a helper of its own since
+         * 460. The family is loaded over the register its name was in.
          */
         val BY_HAND = mapOf(
-            "512908289" to listOf(
-                "LX/9kA;->A04(LX/9jx;)Landroid/graphics/Typeface;",
-                "183: v5 from v1", "66: v5 from v2", "75: v5 from v1",
+            "513008701" to listOf(
+                "Lcom/instagram/common/util/typeface/TypefaceRepository;->A08(LX/9hs;)Landroid/graphics/Typeface;",
+                "A00 6: v4 from v0", "A03 6: v0 from v0", "A02 5: v4 from v1",
             ),
         )
 
         /**
-         * 512908289's Compose font resolver, by hand from its dump: upright text with no family name
+         * 513008701's Compose font resolver, by hand from its dump: upright text with no family name
          * is Typeface.DEFAULT at normal weight and DEFAULT_BOLD at bold, and starts from
          * Typeface.DEFAULT at any other weight or style.
          */
         val BY_HAND_DEFAULTS = mapOf(
-            "512908289" to ("LX/3qD;->A00(LX/0ES;Ljava/lang/String;I)Landroid/graphics/Typeface;" to
+            "513008701" to ("LX/3lQ;->A00(LX/0II;Ljava/lang/String;I)Landroid/graphics/Typeface;" to
                 listOf("10: v0 DEFAULT", "20: v0 DEFAULT_BOLD", "23: v3 DEFAULT")),
         )
 

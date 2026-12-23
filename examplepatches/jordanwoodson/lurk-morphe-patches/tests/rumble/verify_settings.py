@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""Verify the Lurk settings registry of a patched Rumble APK, decoded with apktool.
+"""Verify the Lurk settings registry of a patched Rumble APK, or the stored copy of it.
 
 Checks that the registry names Rumble, that keys are unique, that each setting's section is one of the
-screen's sections, and that the settings of the included patches start at the documented defaults: off
-for everything except privacy, lockout protection, nags, restoring expected behavior and the chat
-features that match Twitch's.
+screen's sections, and that every setting starts at the default written down here: off for everything except
+privacy, lockout protection, nags, restoring expected behavior and the chat features that match Twitch's. A
+setting without a line here fails, so a new switch gets its default decided on purpose.
 
-Usage: python3 -I tests/rumble/verify_settings.py <apktool-dir>
+Usage: python3 -I tests/rumble/verify_settings.py [patched.apk | registry.json]
+Without an argument it checks tests/shared/registry/rumble.json (bin/test-host); bin/test-rumble gives it the APK.
 """
+import importlib.util
 import json
-import re
 import sys
 from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+STORED = HERE.parent / "shared" / "registry" / "rumble.json"
 
 SECTIONS = {"Privacy", "Interface", "Playback", "Chat", "Premium", "Advanced"}
 
@@ -66,6 +70,7 @@ DEFAULTS = {
     "sleep_timer": "0",
     "startup_tab": "-1",
     "hide_create_tab": "false",
+    "my_feed_list": "false",
     "home_hide_categories": "false",
     "home_hide_creators": "false",
     "home_hide_playlists": "false",
@@ -76,23 +81,36 @@ DEFAULTS = {
     "amoled_near_black": "false",
     "video_stats": "false",
     "chat_anonymous": "false",
+    "remote_paused_info": "false",
+    "tabletop_mode": "false",
+    "black_video_bars": "false",
+    "hold_speed": "false",
+    "force_landscape": "false",
+    "stream_filter": "false",
+    "stream_blocked_channels": "",
+    "stream_blocked_categories": "",
+    "stream_blocked_words": "",
+    "app_icon": "0",
+    "debug_logging": "false",
+    "language": "system",
 }
 
 
-def registry(root):
-    files = list(Path(root).glob("smali*/io/github/jordanwoodson/extension/shared/settings/Settings.smali"))
-    assert len(files) == 1, "Missing settings extension"
-    text = files[0].read_text()
-    method = re.search(r"\.method[^\n]* registryJson\(\)Ljava/lang/String;\n(.*?)\.end method", text, re.S).group(1)
-    literal = re.search(r'const-string(?:/jumbo)? \w+, (".*")', method).group(1)
-    # Smali escapes apostrophes even inside a double-quoted string; JSON does not.
-    return json.loads(json.loads(literal.replace("\\'", "'")))
+def registry(source):
+    if source.suffix == ".json":
+        return json.loads(source.read_text())
+    spec = importlib.util.spec_from_file_location("expected_hooks", HERE / "expected_hooks.py")
+    hooks = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hooks)
+    found = hooks.registry(source)
+    assert found, f"{source} has no Lurk settings registry for Rumble"
+    return found
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) > 2:
         sys.exit(__doc__)
-    reg = registry(sys.argv[1])
+    reg = registry(Path(sys.argv[1]) if len(sys.argv) == 2 else STORED)
     assert reg["app"] == "Rumble", "Wrong app in the registry"
     settings = reg["settings"]
     keys = [s["key"] for s in settings]
@@ -105,12 +123,10 @@ def main():
             assert s["default"] in [v for _, v in s["choices"]], f"{s['key']}: default is not a choice"
         if s["parent"] is not None:
             assert s["parent"] in keys, f"{s['key']}: missing parent {s['parent']}"
-    checked = 0
     for s in settings:
-        if s["key"] in DEFAULTS:
-            assert s["default"] == DEFAULTS[s["key"]], f"{s['key']}: default {s['default']!r}, expected {DEFAULTS[s['key']]!r}"
-            checked += 1
-    print(f"PASS Rumble settings registry: {len(keys)} settings, {checked} defaults checked")
+        assert s["key"] in DEFAULTS, f"{s['key']}: no default written down in tests/rumble/verify_settings.py"
+        assert s["default"] == DEFAULTS[s["key"]], f"{s['key']}: default {s['default']!r}, expected {DEFAULTS[s['key']]!r}"
+    print(f"PASS Rumble settings registry: {len(keys)} settings start at their defaults")
 
 
 if __name__ == "__main__":

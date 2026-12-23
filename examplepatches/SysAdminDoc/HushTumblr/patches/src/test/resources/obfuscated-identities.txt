@@ -99,13 +99,6 @@ patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/DashboardPagePatch.kt
 patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/DashboardPagePatch.kt|Lwjk;
 patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/DashboardPagePatch.kt|Ljgg;
 
-# Shared Post JSON presence. The Post adapter's 182-register fromJson has exactly one successful Post
-# allocation/constructor/return path and one null missing-fields return through Lrfb.a(String).
-# Lw77 terminates that verified synthetic constructor; first mask v158 and trail mask v162
-# prove explicit followed/can_edit/trail presence before the single shared setter call.
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/PostJsonPresencePatch.kt|Ltib;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/PostJsonPresencePatch.kt|Lp97;
-
 # Collapse long posts. Lgtf lists a post card's rows: h(Ljgg;I)List appends Lem2.g()'s list of the
 # post's own rows through e(List,List)Z and adds its Read more row d on the cut flag it tested for
 # Lem2's own cut. Loj2 is one row of blocks, its only list field a. Ly5m is the screen's timeline

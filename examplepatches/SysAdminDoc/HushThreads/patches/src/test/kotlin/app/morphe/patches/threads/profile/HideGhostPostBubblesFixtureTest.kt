@@ -10,7 +10,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -26,6 +25,7 @@ import app.morphe.patches.threads.misc.extension.parameterRegisterNumber
 import app.morphe.util.argumentRegister
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -83,8 +83,8 @@ class HideGhostPostBubblesFixtureTest {
 
             // The feed's row: one function, drawn from a content lambda, a three argument invoke, whose
             // class one AnimatedVisibility caller builds with the row's key. Since 459 the class is a
-            // merged lambda another screen hands to AnimatedVisibility too, with its own key. There the
-            // flag is a boolean field of the caller.
+            // merged lambda another screen hands to AnimatedVisibility too, with its own key, and 460
+            // picks between its three cases with plain ifs. There the flag is a boolean field of the caller.
             val tray = methods.single { method -> FEED_TRAY_NOTES.any { method.holdsNote(it) } }
             val drawer = methods.single { it.drawsRow(tray) }
             val trayKey = drawer.caseHolding(drawer.body().indexOfFirst { it.calls(tray) })
@@ -101,11 +101,11 @@ class HideGhostPostBubblesFixtureTest {
 
             val context = context(build)
             assertEquals(where, 0, status(context))
-            val profile = context.profileBubble()
+            val profile = profileBubble()
             assertEquals(where, bubble.signature(), profile.method.signature())
             assertEquals(where, parameter, profile.parameter)
             assertEquals(where, bubbleCall, profile.call)
-            val row = context.feedTray()
+            val row = feedTray()
             assertEquals(where, wrapper.signature(), row.method.signature())
             assertEquals(where, trayCall, row.call)
             assertEquals(where, flag, row.flag)
@@ -149,7 +149,7 @@ class HideGhostPostBubblesFixtureTest {
     fun `a header flag written over before its AnimatedVisibility call is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val profile = context.profileBubble()
+            val profile = profileBubble()
             val register = profile.method.parameterRegisterNumber(profile.parameter)
             context.mutable(profile.method).addInstructions(profile.call, "const/16 v$register, 0x1")
             val error = assertThrows(build.name, PatchException::class.java) { hideGhostPostBubblesPatch.execute(context) }
@@ -163,10 +163,10 @@ class HideGhostPostBubblesFixtureTest {
     fun `a jump to the feed's AnimatedVisibility call is refused, and the header is left alone`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val profile = context.profileBubble()
-            val row = context.feedTray()
+            val profile = profileBubble()
+            val row = feedTray()
             val wrapper = context.mutable(row.method)
-            wrapper.addInstructionsWithLabels(0, "goto :call", ExternalLabel("call", wrapper.getInstruction(row.call)))
+            wrapper.addInstructions(0, "goto :call", ExternalLabel("call", wrapper.getInstruction(row.call)))
             val error = assertThrows(build.name, PatchException::class.java) { hideGhostPostBubblesPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("not only from the instruction before it"))
             assertEquals(build.name, 0, status(context))
@@ -185,8 +185,8 @@ class HideGhostPostBubblesFixtureTest {
             val drawer = methods.single { it.drawsRow(tray) }
             val trayKey = drawer.caseHolding(drawer.body().indexOfFirst { it.calls(tray) })!!
             val context = context(build)
-            val profile = context.profileBubble()
-            val row = context.feedTray()
+            val profile = profileBubble()
+            val row = feedTray()
             // The other screen that hands the drawer to AnimatedVisibility, built with the row's key instead.
             val other = methods.single { method ->
                 method.body().any { it.callsInto(animated) } && method.builds(setOf(drawer.definingClass)) &&
@@ -196,7 +196,7 @@ class HideGhostPostBubblesFixtureTest {
             val init = mutable.body().indexOfFirst {
                 it.getReference<MethodReference>()?.let { called -> called.definingClass == drawer.definingClass && called.name == "<init>" } == true
             }
-            val register = mutable.body()[init].argumentRegister(1)!!
+            val register = mutable.body()[init].keyRegister()
             mutable.addInstructions(init, "const/16 v$register, $trayKey")
             val error = assertThrows(build.name, PatchException::class.java) { hideGhostPostBubblesPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("expected exactly one match, found 2"))
@@ -210,7 +210,7 @@ class HideGhostPostBubblesFixtureTest {
     fun `a second header bubble note is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val bubble = context.mutable(context.profileBubble().method)
+            val bubble = context.mutable(profileBubble().method)
             val note = bubble.body().indexOfNote(PROFILE_BUBBLE_NOTE)
             val register = (bubble.body()[note] as OneRegisterInstruction).registerA
             bubble.addInstructions(note, noteSmali(PROFILE_BUBBLE_NOTE, register))
@@ -225,7 +225,7 @@ class HideGhostPostBubblesFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             for (duplicate in listOf(false, true)) {
                 val context = context(build)
-                val profile = context.profileBubble()
+                val profile = profileBubble()
                 val tray = classes(build).flatMap { it.methods }.single { method -> FEED_TRAY_NOTES.any { method.holdsNote(it) } }
                 val method = context.mutable(tray)
                 val note = FEED_TRAY_NOTES.map { method.body().indexOfNote(it) }.single { it >= 0 }
@@ -265,21 +265,41 @@ class HideGhostPostBubblesFixtureTest {
     } == true
 
     /**
-     * The key of the switch case in this merged lambda's invoke that holds instruction [at], read by
-     * layout: the case whose code starts last at or before it. Null when the invoke doesn't switch.
+     * The key of the case in this merged lambda's invoke that holds instruction [at], read by layout:
+     * the case whose code starts last at or before it. The cases are a switch's, or, where there's
+     * none, those of the ifs that compare the lambda's `$t` with zero or a constant. The cases' own
+     * code reuses the registers, so an if counts only while one still holds what was read from `$t`.
+     * Null when the invoke picks no case.
      */
     private fun Method.caseHolding(at: Int): Int? {
         val body = body()
-        val switchAt = body.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
-        if (switchAt < 0) return null
         val addresses = body.runningFold(0) { address, instruction -> address + instruction.codeUnits }
-        val payload = body[addresses.indexOf(addresses[switchAt] + (body[switchAt] as OffsetInstruction).codeOffset)] as SwitchPayload
-        return payload.switchElements.filter { addresses[switchAt] + it.offset <= addresses[at] }.maxBy { it.offset }.key
+        val switchAt = body.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
+        val starts = if (switchAt >= 0) {
+            val payload = body[addresses.indexOf(addresses[switchAt] + (body[switchAt] as OffsetInstruction).codeOffset)] as SwitchPayload
+            payload.switchElements.map { it.key to addresses[switchAt] + it.offset }
+        } else {
+            val reads = body.indices.filter { body[it].opcode == Opcode.IGET && body[it].getReference<FieldReference>()?.name == "\$t" }
+            if (reads.isEmpty()) return null
+            fun setters(at: Int, register: Int) = reaching(at, setOf(register)).let { if (it.fromEntry) emptySet() else it.writes }
+            body.indices.filter { body[it].opcode in setOf(Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_EQ, Opcode.IF_NE) }.mapNotNull { test ->
+                val (keys, others) = body[test].namedRegisters().partition { register ->
+                    setters(test, register).let { it.isNotEmpty() && reads.containsAll(it) }
+                }
+                if (keys.isEmpty()) return@mapNotNull null
+                val key = others.singleOrNull()?.let { constant ->
+                    setters(test, constant).map { (body[it] as NarrowLiteralInstruction).narrowLiteral }.distinct().single()
+                } ?: 0
+                val branches = body[test].opcode == Opcode.IF_EQZ || body[test].opcode == Opcode.IF_EQ
+                key to if (branches) addresses[test] + (body[test] as OffsetInstruction).codeOffset else addresses[test + 1]
+            }
+        }
+        return starts.filter { (_, start) -> start <= addresses[at] }.maxBy { it.second }.first
     }
 
     /**
-     * Whether this method builds [type] with [key] as its constructor's first argument, set by a
-     * constant right above the call, or builds it at all when [key] is null.
+     * Whether this method builds [type] with [key] as its constructor's one int, set by constants
+     * alone, or builds it at all when [key] is null.
      */
     private fun Method.buildsWithKey(type: String, key: Int?): Boolean {
         if (key == null) return builds(setOf(type))
@@ -289,16 +309,23 @@ class HideGhostPostBubblesFixtureTest {
             val init = (made + 1 until body.size).first {
                 body[it].getReference<MethodReference>()?.let { called -> called.definingClass == type && called.name == "<init>" } == true
             }
-            // `this` is argument 0; the key is the int after it. Every write that can reach the
-            // constructor has to load the key: Redex reuses a register holding a constant, so the
-            // last load above it in the listing can sit on a path that never gets there.
-            val register = body[init].argumentRegister(1)!!
+            // Every write that can reach the constructor has to load the key: Redex reuses a
+            // register holding a constant, so the last load above it in the listing can sit on a
+            // path that never gets there.
+            val register = body[init].keyRegister()
             val reaching = reaching(init, setOf(register))
             !reaching.fromEntry && reaching.writes.isNotEmpty() && reaching.writes.all { set ->
                 body[set].opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) &&
                     (body[set] as NarrowLiteralInstruction).narrowLiteral == key
             }
         }
+    }
+
+    /** The register this constructor call takes the lambda's key in: its one int, wherever the build puts it. */
+    private fun Instruction.keyRegister(): Int {
+        val types = getReference<MethodReference>()!!.parameterTypes.map { it.toString() }
+        assertEquals("ints in $types", 1, types.count { it == "I" })
+        return argumentRegister(1 + types.takeWhile { it != "I" }.sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt())!!
     }
 
     /** A static call into [type] that takes one boolean: an AnimatedVisibility function, when [type] holds them. */

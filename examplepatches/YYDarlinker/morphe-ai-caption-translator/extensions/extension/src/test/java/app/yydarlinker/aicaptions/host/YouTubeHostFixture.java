@@ -36,6 +36,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -63,6 +64,7 @@ public class YouTubeHostFixture {
     static final String NEXT_CUE = "Second caption.";
     static final String FRENCH = "Bonjour le monde.";
     static final String NEXT_FRENCH = "Sous-titre suivant.";
+    static final String SIMPLIFIED_CHINESE = "你好，世界。";
     static final String GERMAN = "Hallo Welt.";
     static final String SPANISH = "Hola mundo.";
     static final String TRADITIONAL_CHINESE = "大家好。";
@@ -81,11 +83,13 @@ public class YouTubeHostFixture {
             .getBytes(StandardCharsets.UTF_8);
     private static final byte[] SHORTS_CUE = ("{\"events\":[{\"tStartMs\":0,\"dDurationMs\":30000,"
             + "\"segs\":[{\"utf8\":\"" + SHORTS_LINE + "\"}]}]}").getBytes(StandardCharsets.UTF_8);
+    private static final byte[] LONG_AUTHORED_CUE = ("{\"events\":[{\"tStartMs\":0,\"dDurationMs\":30000,"
+            + "\"segs\":[{\"utf8\":\"" + "Subtítulos con suficiente texto para ocupar dos líneas. ".repeat(12)
+            + "\"}]}]}").getBytes(StandardCharsets.UTF_8);
 
     enum Origin { DEFAULT, PREFERRED_TRACK }
 
-    static final class Track implements
-            app.morphe.extension.youtube.patches.captions.PreferredCaptionLanguagePatch.CaptionTrackInterface {
+    static final class Track {
         final String language, id, url;
 
         Track(String language, String id, String url) {
@@ -95,7 +99,8 @@ public class YouTubeHostFixture {
         }
     }
 
-    static final class Manager {
+    static final class Manager implements
+            app.morphe.extension.youtube.patches.captions.PreferredCaptionLanguagePatch.SubtitleManagerInterface {
         String video;
         List<Track> tracks;
 
@@ -111,10 +116,13 @@ public class YouTubeHostFixture {
     public static class Credentials {
         static boolean available;
         static int reads;
+        static volatile Runnable onRead;
 
         @Implementation
         public static String load(Context context) {
             reads++;
+            Runnable action = onRead;
+            if (action != null) action.run();
             return available ? "fixture-key" : "";
         }
     }
@@ -139,7 +147,11 @@ public class YouTubeHostFixture {
         public static String vss(Object track) { return ((Track) track).id; }
 
         @Implementation
-        public static String url(Object track) { return ((Track) track).url; }
+        public static String url(Object track) {
+            if (track instanceof RuntimeException failure) throw failure;
+            if (track instanceof LinkageError failure) throw failure;
+            return ((Track) track).url;
+        }
     }
 
     @Implements(CaptionQuickToggle.class)
@@ -171,6 +183,7 @@ public class YouTubeHostFixture {
     final CountDownLatch modelStarted = new CountDownLatch(1), releaseModel = new CountDownLatch(1);
     volatile boolean rejectModel, holdFirstSource, holdFirstModel, twoCues, longShortsCue;
     volatile String unavailableSource = "";
+    String longTrackLanguage;
     volatile boolean rejectUnsignedSource, rejectSource, retryFirstSource;
 
     /** An AI target with an authored alternate exercises layout without a model request. */
@@ -183,7 +196,12 @@ public class YouTubeHostFixture {
 
     @Before
     public void prepareHost() throws Exception {
-        app.morphe.extension.youtube.patches.captions.CaptionTracks.replay(null, null);
+        java.lang.reflect.Field field = AiCaptionHook.class.getDeclaredField("reported");
+        field.setAccessible(true);
+        Set<?> reported = (Set<?>) field.get(null);
+        synchronized (reported) {
+            reported.clear();
+        }
         Credentials.available = true;
         Credentials.reads = Model.trackReads = 0;
         Menus.top = Menus.shorts = false;
@@ -196,6 +214,7 @@ public class YouTubeHostFixture {
         VideoState.current = VideoState.PLAYING;
         PlayerType.current = PlayerType.NONE;
         CaptionUiGeometryFixture.shorts = false;
+        CaptionUiGeometryFixture.miniplayer = false;
         CaptionUiGeometryFixture.bounds = new Rect(0, 0, WIDTH, 750);
         activity = newActivity();
         CaptionTracks.clear();
@@ -265,7 +284,8 @@ public class YouTubeHostFixture {
             throw SourceRecoveryPolicy.http(503, null);
         if (!unavailableSource.isEmpty() && url.contains(unavailableSource))
             throw new java.net.SocketTimeoutException("fixture primary timeout");
-        byte[] body = longShortsCue ? SHORTS_CUE : twoCues ? TWO_CUES : TEXT;
+        byte[] body = longTrackLanguage != null && longTrackLanguage.equals(Uri.parse(url).getQueryParameter("lang"))
+                ? LONG_AUTHORED_CUE : longShortsCue ? SHORTS_CUE : twoCues ? TWO_CUES : TEXT;
         return new RawCaptionSource.Fetch(body, "application/json");
     }
 
@@ -284,6 +304,7 @@ public class YouTubeHostFixture {
             case "de" -> GERMAN;
             case "es" -> SPANISH;
             case "zh-Hant" -> TRADITIONAL_CHINESE;
+            case "zh-Hans" -> SIMPLIFIED_CHINESE;
             default -> FRENCH;
         };
         String source = payload.getString("source_text");

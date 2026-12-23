@@ -28,6 +28,11 @@ public final class VaultConfig {
     static final String FILE = "nezumi_zvault";
 
     static final String ENABLED = "enabled";
+    /** Message backup (TextBackup), a separate switch under {@link #ENABLED}; and when it was last turned on. */
+    static final String TEXT_ENABLED = "text_enabled";
+    static final String TEXT_ENABLED_AT = "text_enabled_at";
+    /** Uid whose message restore (TextRestore) is wanted but not finished. */
+    static final String TEXT_RESTORE_PENDING = "text_restore_pending";
     static final String ENDPOINT = "endpoint";
     static final String REGION = "region";
     static final String BUCKET = "bucket";

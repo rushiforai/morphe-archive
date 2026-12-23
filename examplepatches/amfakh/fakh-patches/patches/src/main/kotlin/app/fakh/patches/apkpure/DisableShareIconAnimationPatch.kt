@@ -8,13 +8,13 @@ package app.fakh.patches.apkpure
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.string
 
-/** The experiment lookup that every app detail page asks (`pa.i.g(name, expected)`), taking the name and the expected value. */
+/** The experiment lookup that every app detail page asks (`ExpManager`), taking the experiment's name and the key to read from it. */
 private val experimentFingerprint = Fingerprint(
-    definingClass = "Lpa/i;",
-    name = "g",
     returnType = "Z",
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+    filters = listOf(string("groupKey"), string("key")),
 )
 
 internal val disableShareIconAnimationPatch = bytecodePatch {

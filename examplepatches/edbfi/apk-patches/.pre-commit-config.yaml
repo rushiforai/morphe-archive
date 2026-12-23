@@ -103,6 +103,11 @@ repos:
         language: pygrep
         entry: '\bapp\.(morphe|reseam)\.|@Export\b'
         files: ^(behaviour|runtime)/.*\.java$
+      - id: behaviour-java-plain
+        name: Only Java, org.json, DOM and behaviour imports in behaviour/
+        language: pygrep
+        entry: '^import (static )?(?!(static |(java|javax\.xml\.parsers|org\.(json|w3c\.dom|xml\.sax|junit)|app\.edbfi\.behaviour)\.))'
+        files: ^behaviour/.*\.java$
       - id: shared-java-not-kotlin
         name: No Kotlin in behaviour/ or runtime/
         language: fail

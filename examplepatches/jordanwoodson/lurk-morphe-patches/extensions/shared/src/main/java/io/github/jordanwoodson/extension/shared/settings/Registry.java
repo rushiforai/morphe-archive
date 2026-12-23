@@ -31,6 +31,8 @@ final class Registry {
     final String version;
     /** The patched app's name, such as "Rumble". */
     final String app;
+    /** What this version changed for the app, one English line each; empty when the build had no notes. */
+    final List<String> notes;
     final List<Entry> entries;
     /**
      * False when the patches' JSON was missing, couldn't be parsed or listed nothing. The registry is then
@@ -60,6 +62,8 @@ final class Registry {
          * returns why it can't be used, in English, or null. Null when any text will do.
          */
         final String check;
+        /** For a choice: the value that asks for a font file (FontFile), or null. */
+        final String font;
 
         Entry(JSONObject json) throws JSONException {
             key = json.getString("key");
@@ -72,6 +76,7 @@ final class Registry {
             restart = json.optBoolean("restart");
             keepWhenPaused = json.optBoolean("keep");
             check = json.isNull("check") ? null : json.optString("check", null);
+            font = json.isNull("font") ? null : json.optString("font", null);
             JSONArray choices = json.optJSONArray("choices");
             int count = choices == null ? 0 : choices.length();
             choiceLabels = new String[count];
@@ -102,7 +107,8 @@ final class Registry {
         }
     }
 
-    private Registry(String name, String version, String app, List<Entry> entries, boolean readable) {
+    private Registry(String name, String version, String app, List<String> notes, List<Entry> entries, boolean readable) {
+        this.notes = Collections.unmodifiableList(notes);
         this.name = name;
         this.version = version;
         this.app = app;
@@ -122,15 +128,18 @@ final class Registry {
                 JSONArray settings = root.getJSONArray("settings");
                 List<Entry> entries = new ArrayList<>(settings.length());
                 for (int i = 0; i < settings.length(); i++) entries.add(new Entry(settings.getJSONObject(i)));
+                List<String> notes = new ArrayList<>();
+                JSONArray changes = root.optJSONArray("notes");
+                for (int i = 0; changes != null && i < changes.length(); i++) notes.add(changes.getString(i));
                 return new Registry(root.optString("name", "Lurk"), root.optString("version"),
-                        root.optString("app", "the app"), entries, !entries.isEmpty());
+                        root.optString("app", "the app"), notes, entries, !entries.isEmpty());
             } catch (JSONException e) {
                 Logger.w("settings: unreadable registry, every patch is off: " + e.getClass().getSimpleName());
             }
         } else {
             Logger.w("settings: no registry, every patch is off");
         }
-        return new Registry("Lurk", "", "the app", new ArrayList<>(), false);
+        return new Registry("Lurk", "", "the app", new ArrayList<>(), new ArrayList<>(), false);
     }
 
     Entry get(String key) {

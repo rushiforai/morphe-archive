@@ -102,12 +102,14 @@ public class HushTumblrPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_BLOG_NOTIFICATION_REMINDERS, "Hide blog notification reminders");
         ROW_TITLES.put(PatchFamily.HIDE_GIFT_MESSAGE_POPUPS, "Hide gift purchase popups");
         ROW_TITLES.put(PatchFamily.LINE_BETWEEN_POSTS, "Line between posts");
+        ROW_TITLES.put(PatchFamily.PAUSE_ANIMATED_AVATARS, "Pause animated avatars");
         ROW_TITLES.put(PatchFamily.APP_FONT, "App font");
         ROW_TITLES.put(PatchFamily.TEXT_SIZE, "Text size");
         ROW_TITLES.put(PatchFamily.MORE_IMAGES_PER_POST, "More images per post");
         ROW_TITLES.put(PatchFamily.UNFOLD_LONG_TEXT, "Unfold long text");
         ROW_TITLES.put(PatchFamily.NO_REPLY_KEYBOARD, "Open replies without the keyboard");
         ROW_TITLES.put(PatchFamily.FIX_HARD_TO_READ_TEXT, "Fix hard-to-read text");
+        ROW_TITLES.put(PatchFamily.PLAIN_POST_TEXT, "Plain post text");
         ROW_TITLES.put(PatchFamily.DARK_SEARCH_BAR_AND_FOLLOW, "Dark search bar");
         ROW_TITLES.put(PatchFamily.TURN_OFF_SCREENSHOT_SHARING, "Turn off screenshot sharing");
         ROW_TITLES.put(PatchFamily.DISABLE_UPDATE_PROMPTS, "Disable update prompts");
@@ -133,6 +135,8 @@ public class HushTumblrPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_REBLOGS, "Hide reblogs");
         ROW_TITLES.put(PatchFamily.HIDE_OWN_REBLOGS, "Hide your own reblogs");
         ROW_TITLES.put(PatchFamily.HIDE_REBLOGS_OF_YOURS, "Hide reblogs of your posts");
+        ROW_TITLES.put(PatchFamily.HIDE_REPEATED_REBLOGS, "Hide repeated reblogs");
+        ROW_TITLES.put(PatchFamily.DIM_SEEN_POSTS, "Dim seen posts");
         ROW_TITLES.put(PatchFamily.HIDE_LIKED_POSTS, "Hide liked posts");
         ROW_TITLES.put(PatchFamily.HIDE_FOLLOWED_IN_FOR_YOU, "Hide followed blogs in For you");
         ROW_TITLES.put(PatchFamily.HIDE_VIDEO_POSTS, "Hide video posts");
@@ -147,11 +151,14 @@ public class HushTumblrPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_DASHBOARD_TAB_ROW, "Hide the dashboard tab row");
         ROW_TITLES.put(PatchFamily.HIDE_SIDE_MENU, "Hide the side menu");
         ROW_TITLES.put(PatchFamily.REORDER_TABS, "Reorder the bottom bar");
+        ROW_TITLES.put(PatchFamily.START_TAB, "Start on another tab");
         ROW_TITLES.put(PatchFamily.FIX_PUSH_NOTIFICATIONS, "Fix push notifications");
         ROW_TITLES.put(PatchFamily.FILTER_ACTIVITY_NOTIFICATIONS, "Hide likes");
         ROW_TITLES.put(PatchFamily.SHOW_POST_TIMESTAMPS, "Show post timestamps");
         ROW_TITLES.put(PatchFamily.VISIBLE_ALT_TEXT, "Visible image descriptions");
         ROW_TITLES.put(PatchFamily.SHARE_VIDEO_LINKS, "Share video links");
+        ROW_TITLES.put(PatchFamily.SAVE_ALL_PHOTOS, "Download all photos");
+        ROW_TITLES.put(PatchFamily.QUICK_TAGS, "Quick tags");
         ROW_TITLES.put(PatchFamily.FIT_FULL_SCREEN_VIDEOS, "Fit full-screen videos");
         ROW_TITLES.put(PatchFamily.FULL_SCREEN_STAYS_ON_BLOG, "Full screen stays on the blog");
         ROW_TITLES.put(PatchFamily.TAP_TO_PLAY_FEED_VIDEOS, "Tap to play feed videos");
@@ -242,11 +249,16 @@ public class HushTumblrPreferenceFragmentTest {
         Map<String, PatchFamily> editors = new LinkedHashMap<>();
         editors.put(HushTumblrPreferenceFragment.HIDDEN_WORDS_ROW, PatchFamily.HIDE_POSTS_WITH_WORDS);
         editors.put(HushTumblrPreferenceFragment.ALLOWED_WORDS_ROW, PatchFamily.HIDE_POSTS_WITH_WORDS);
+        editors.put(HushTumblrPreferenceFragment.REBLOG_ALLOWED_BLOGS_ROW, PatchFamily.HIDE_REBLOGS);
+        editors.put(HushTumblrPreferenceFragment.TAG_SETS_ROW, PatchFamily.QUICK_TAGS);
         editors.put(HushTumblrPreferenceFragment.TAB_ORDER_ROW, PatchFamily.REORDER_TABS);
         editors.put(HushTumblrPreferenceFragment.FONT_FILE_ROW, PatchFamily.APP_FONT);
         editors.put(HushTumblrPreferenceFragment.PHONE_FONT_ROW, PatchFamily.APP_FONT);
         editors.put(HushTumblrPreferenceFragment.LONG_POST_SIZE_ROW, PatchFamily.COLLAPSE_LONG_POSTS);
         editors.put(HushTumblrPreferenceFragment.TEXT_SIZE_ROW, PatchFamily.TEXT_SIZE);
+        editors.put(HushTumblrPreferenceFragment.START_TAB_ROW, PatchFamily.START_TAB);
+        editors.put(HushTumblrPreferenceFragment.CLEAR_SEEN_POSTS, PatchFamily.DIM_SEEN_POSTS);
+        editors.put(HushTumblrPreferenceFragment.SAVE_FOLDER_ROW, PatchFamily.SAVE_ALL_PHOTOS);
         editors.put("hushtumblr_manage_root_mutes", PatchFamily.MUTE_ROOT_POSTS);
 
         List<String> wrong = new ArrayList<>();

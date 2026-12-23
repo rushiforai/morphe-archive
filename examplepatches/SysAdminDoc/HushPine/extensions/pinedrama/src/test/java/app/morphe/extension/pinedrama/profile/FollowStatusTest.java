@@ -140,6 +140,45 @@ public class FollowStatusTest {
         assertEquals(View.GONE, label.getVisibility());
     }
 
+    /**
+     * An account whose name is its handle: both lines read the same but for the @, and each used to
+     * get a label. The name can be bound before the @username has its text, or after.
+     */
+    @Test public void aProfileNamedLikeItsHandleGetsOneLabelUnderTheHandle() {
+        CommonInfo info = info("1", "nasa", 0, 1);
+        for (boolean handleFirst : new boolean[]{false, true}) {
+            LinearLayout header = column();
+            LinearLayout names = new LinearLayout(activity);
+            names.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout handles = new LinearLayout(activity);
+            handles.setOrientation(LinearLayout.VERTICAL);
+            header.addView(names);
+            header.addView(handles);
+            TextView name = text(names, "nasa");
+            TextView handle = text(handles, handleFirst ? "@nasa" : "");
+
+            if (handleFirst) {
+                FollowStatus.onHeaderText(handle, info);
+                idle();
+                FollowStatus.onHeaderText(name, info);
+            } else {
+                FollowStatus.onHeaderText(name, info);
+                idle();
+                handle.setText("@nasa");
+                FollowStatus.onHeaderText(handle, info);
+            }
+            idle();
+
+            String order = handleFirst ? "handle first" : "name first";
+            assertEquals(order + ": the @username has no label", 2, handles.getChildCount());
+            assertEquals(order, FollowStatus.LABEL_TAG, handles.getChildAt(1).getTag());
+            assertEquals(order, View.VISIBLE, handles.getChildAt(1).getVisibility());
+            for (int index = 1; index < names.getChildCount(); index++) {
+                assertEquals(order + ": the name has a label too", View.GONE, names.getChildAt(index).getVisibility());
+            }
+        }
+    }
+
     @Test public void yourOwnProfileAnOffSwitchAndAMissingPatchShowNothing() {
         LinearLayout header = column();
         TextView handle = text(header, "@me_myself");
@@ -223,6 +262,34 @@ public class FollowStatusTest {
         FollowStatus.onRelationCell(cell, new Object());
         idle();
         assertEquals(3, names.getChildCount());
+    }
+
+    @Test public void aNameThatIsAlsoTheHandleGetsItsLabelUnderBoth() {
+        LinearLayout names = column();
+        text(names, "cocoshop");
+        text(names, "cocoshop");
+        FollowStatus.onRelationCell(names, item(user("7", "cocoshop", "cocoshop", 1, 0)));
+        idle();
+        assertEquals(3, names.getChildCount());
+        assertEquals(FollowStatus.LABEL_TAG, names.getChildAt(2).getTag());
+    }
+
+    @Test public void aLabelPlacedUnderTheNameMovesBelowTheHandleOnTheNextBind() {
+        LinearLayout names = column();
+        TextView nickname = text(names, "Jo");
+        TextView handle = text(names, "jo.smith");
+        handle.setVisibility(View.GONE);
+        FollowStatus.onRelationCell(names, item(user("5", "jo.smith", "Jo", 1, 0)));
+        idle();
+        assertEquals(FollowStatus.LABEL_TAG, names.getChildAt(1).getTag());
+
+        nickname.setText("Sam");
+        handle.setText("sam.w");
+        handle.setVisibility(View.VISIBLE);
+        FollowStatus.onRelationCell(names, item(user("6", "sam.w", "Sam", 1, 0)));
+        idle();
+        assertEquals(3, names.getChildCount());
+        assertEquals(FollowStatus.LABEL_TAG, names.getChildAt(2).getTag());
     }
 
     @Test public void theListItemsAccountIsFoundByItsType() {

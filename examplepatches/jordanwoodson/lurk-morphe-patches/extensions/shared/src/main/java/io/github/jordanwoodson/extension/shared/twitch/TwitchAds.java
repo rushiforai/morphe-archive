@@ -39,6 +39,7 @@ import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -175,8 +176,7 @@ public final class TwitchAds {
 
     /**
      * Injection point: the React Native video ad player, instead of parsing its VAST response. Reports
-     * Twitch's own no-fill error ("noAd") to the ad view, asynchronously like the original parse, unless
-     * the player was detached in the meantime.
+     * Twitch's own no-fill error ("noAd") to the ad view on the main thread, unless the player was released.
      */
     public static void declineRnVideoAd(Object player) {
         Logger.blocked("React Native video ad");
@@ -288,8 +288,10 @@ public final class TwitchAds {
     /** Injection point: the start of the native player's HLS metadata handler. Reads, never changes, the cue. */
     public static void onNativeCue(Object player, JSONObject json) {
         if (player == null || json == null) return;
-        Cue cue = Cue.of(json);
-        if (cue != null) post(() -> handle(player, null, cue));
+        Guarded.run("ads: cue", () -> {
+            Cue cue = Cue.of(json);
+            if (cue != null) post(() -> handle(player, null, cue));
+        });
     }
 
     /**
@@ -401,7 +403,10 @@ public final class TwitchAds {
      * full-size root gets a black background, under Twitch's countdown and links.
      */
     public static void coverNativeAd(View overlay, boolean adPlaying) {
-        if (overlay == null) return;
+        if (overlay != null) Guarded.run("ads: cover", () -> cover(overlay, adPlaying));
+    }
+
+    private static void cover(View overlay, boolean adPlaying) {
         // Not over the picture-by-picture stream: Twitch shows its ad state for a cue read before the switch.
         // The overlay doesn't say whose it is, so this asks about every player.
         boolean cover = adPlaying && Settings.isEnabled(MUTE) && !TwitchBackupState.serving(null);
@@ -487,12 +492,12 @@ public final class TwitchAds {
     }
 
     private static synchronized Handler handler() {
-        if (main == null) main = new Handler(Looper.getMainLooper());
+        if (main == null) main = Guarded.handler("ads");
         return main;
     }
 
     private static void post(Runnable action) {
-        if (Looper.myLooper() == Looper.getMainLooper()) action.run();
+        if (Looper.myLooper() == Looper.getMainLooper()) Guarded.run("ads", action);
         else handler().post(action);
     }
 

@@ -5,13 +5,14 @@
 import { crack } from '../../lib/crack.ts';
 import { ButtonRow, Note, Section, TextRow } from '../../lib/kit.tsx';
 import { Fragment, h, useEffect, useState } from '../../lib/react.ts';
-import { defineScreen, type Navigation, ScreenPage } from '../../lib/screen.tsx';
+import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
+import type { Navigation } from '../../lib/screen.tsx';
 import { registerSettingRow } from '../../lib/setting-list.ts';
 import { errorMessage } from '../../lib/util.ts';
 import type { Installed, Manager, Offer } from './manager.ts';
 import { hostOf } from './manifest.ts';
 
-export const TITLE = '플러그인 관리';
+const TITLE = '플러그인 관리';
 /** The ai plugin's row; this row goes after it, or first without that plugin. */
 const AFTER = 'AI 연결 설정';
 
@@ -160,8 +161,9 @@ function InstalledPlugin(props: {
       await props.confirm(
         `[${plugin.name}] 플러그인을 삭제할까요? 플러그인이 저장한 데이터는 남음.`,
       )
-    )
+    ) {
       await act(() => manager.remove(plugin.id));
+    }
   }
 
   return (

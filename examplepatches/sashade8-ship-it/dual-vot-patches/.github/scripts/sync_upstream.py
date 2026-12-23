@@ -1468,6 +1468,13 @@ STREAMING_DATA_REQUEST_DEV2703_CONFLICT_BLOBS = (
     "dedca70b7500d0ade0a951e314d2890ef8f16fa9",
 )
 
+# Stable 2.7.0 carries the same conflict hunk as dev.3.
+STREAMING_DATA_REQUEST_STABLE270_CONFLICT_BLOBS = (
+    "1d282b35968cdb321c249ecf8a7c743996309577",
+    "f4367adc0140208c9f30cd27a733ee1a8356688c",
+    "0def1adf587cb00c8f64a678b000ba80625be458",
+)
+
 # Upstream removed the video-id resolver. Keep the Dual direct-stream
 # parameters and playback-fetch gate on the simplified fetch call.
 STREAMING_RESOLVER_REMOVAL_CONFLICT = (
@@ -1515,6 +1522,7 @@ def resolve_streaming_data_request_conflict() -> None:
                        STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_DEV2703_CONFLICT_BLOBS,
+                       STREAMING_DATA_REQUEST_STABLE270_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_STABLE260_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS):
         destination = ROOT / STREAMING_DATA_REQUEST_PATH
@@ -1532,6 +1540,7 @@ def resolve_streaming_data_request_conflict() -> None:
             STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS: merge_streaming_data_request_dev2508,
             STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS: merge_streaming_data_request_dev2602,
             STREAMING_DATA_REQUEST_DEV2703_CONFLICT_BLOBS: merge_streaming_data_request_dev2703,
+            STREAMING_DATA_REQUEST_STABLE270_CONFLICT_BLOBS: merge_streaming_data_request_dev2703,
             STREAMING_DATA_REQUEST_STABLE260_CONFLICT_BLOBS: merge_streaming_data_request_dev2602,
             STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS: merge_streaming_data_request_stable240,
             STREAMING_DATA_REQUEST_DEV237_CONFLICT_BLOBS: merge_streaming_data_request_dev237,

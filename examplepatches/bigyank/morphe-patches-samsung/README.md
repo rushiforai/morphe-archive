@@ -43,15 +43,15 @@ https://github.com/bigyank/morphe-patches-samsung
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.5.0](https://github.com/bigyank/morphe-patches-samsung/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
+> **[v1.6.0](https://github.com/bigyank/morphe-patches-samsung/releases/tag/v1.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
 <details open>
 <summary>📦 Samsung Health&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 7.00.6.011 | 7.00.0.107 | 6.32.0.001 | 6.31.3.013 |
-| :---: | :---: | :---: | :---: |
+| 7.1.4.003 | 7.00.6.011 | 7.00.0.107 | 6.32.0.001 | 6.31.3.013 |
+| :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -138,6 +138,25 @@ Sync-adapter XML may still reference `com.osp.app.signin`; runtime provider call
 - All patches must be enabled.
 - Logcat: search `AccountManagerProvider` / `SignatureInfoDbHelper`. Those lines mean the account patch did not apply; update to the [latest release](https://github.com/bigyank/morphe-patches-samsung/releases/latest).
 - Uninstall stock Health before installing the patched APK.
+
+### "This browser is not supported" during sign-in
+
+The patch deliberately breaks Health's direct line to the Samsung account app
+(its provider rejects re-signed APKs), so sign-in runs through Health's web
+fallback. Samsung's sign-in SDK only issues a valid web-login token when the
+device has a browser app it whitelists — **stable Google Chrome** or **Samsung
+Internet**. Without one, the fallback page rejects *any* browser with "this
+browser is not supported", no matter how new it is. Firefox forks, Brave,
+Edge and Chrome Beta/Dev are **not** on Samsung's list.
+
+**Fix (confirmed working):** install stock **Google Chrome** from the Play
+Store and update **Android System WebView**, then retry the Health sign-in.
+
+> [!NOTE]
+> After finishing the sign-in in the browser, the automatic redirect back
+> into Health may not fire (the callback actions carry the Samsung account
+> package name that the patch renames in the dex). Just reopen Health — it
+> picks up the login.
 
 ---
 

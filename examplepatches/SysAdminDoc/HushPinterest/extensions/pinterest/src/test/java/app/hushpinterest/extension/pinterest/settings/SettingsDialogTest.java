@@ -15,6 +15,7 @@ package app.hushpinterest.extension.pinterest.settings;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
@@ -28,10 +29,12 @@ import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.preference.Preference;
 import android.preference.SwitchPreference;
+import android.text.Layout;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -51,6 +54,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -90,6 +94,178 @@ public class SettingsDialogTest {
         SettingsDialog.failNextMount = null;
         Settings.CHECK_FOR_RELEASES.resetToDefault();
         controller.close();
+        RuntimeEnvironment.setFontScale(1f);
+    }
+
+    /** 262 dp wide at twice the text size: the name lost its last two letters and the hint its last word. */
+    @Test @Config(qualifiers = "w262dp-h567dp-440dpi") @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theLargestTextOnANarrowScreenKeepsTheNameAndTheHintWhole() {
+        RuntimeEnvironment.setFontScale(2f);
+        try (ActivityController<Activity> narrow = Robolectric.buildActivity(Activity.class).setup()) {
+            View screen = show(narrow.get()).getView();
+            layOut(screen);
+            ShadowLooper.idleMainLooper();
+            layOut(screen);
+
+            TextView name = screen.findViewWithTag(SettingsHeader.NAME);
+            assertEquals("the name wraps or is cut", name.getText().length(), name.getLayout().getLineEnd(0));
+            assertTrue("the name is wider than its room", name.getLayout().getLineWidth(0) <= room(name));
+
+            EditText search = searchOf(screen);
+            assertEquals("the hint is the field's label", L10n.t("Search settings"), search.getHint().toString());
+            float hint = Layout.getDesiredWidth(search.getHint(), search.getPaint());
+            assertTrue("a hint " + hint + " wide in a field with room for " + room(search), hint <= room(search));
+        }
+    }
+
+    /**
+     * A text field's own style can name a face a picked font doesn't replace. On a Samsung the search
+     * box kept Roboto with every row around it in the picked font.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void textFieldsHaveTheFaceTheRowsHave() {
+        Typeface rows = Typeface.create("sans-serif", Typeface.NORMAL);
+        assertEquals("the search box", rows, searchOf(show(controller.get()).getView()).getTypeface());
+
+        EditText styled = new EditText(controller.get());
+        styled.setTypeface(Typeface.MONOSPACE);
+        ScreenColors.searchField(styled);
+        assertEquals("a search field with a face of its own", rows, styled.getTypeface());
+
+        styled.setTypeface(Typeface.MONOSPACE);
+        ScreenColors.DEFAULT.paintField(styled);
+        assertEquals("a dialog's field with a face of its own", rows, styled.getTypeface());
+    }
+
+    /** At the usual text size the hint is the plain words at the field's own size. */
+    @Test @Config(qualifiers = "w390dp-h844dp-440dpi") @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aHintThatFitsIsLeftAtItsOwnSize() {
+        View screen = show(controller.get()).getView();
+        layOut(screen);
+        ShadowLooper.idleMainLooper();
+        assertEquals(L10n.t("Search settings"), searchOf(screen).getHint());
+    }
+
+    /** From 1.5 times the text size a row's long word gets a hyphen; below it Android's rows stay as they are. */
+    @Test
+    public void largeTextSplitsARowsLongWordsWithAHyphen() {
+        for (float scale : new float[]{1.3f, 1.5f, 2f}) {
+            RuntimeEnvironment.setFontScale(scale);
+            try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup()) {
+                Preference row = new Preference(host.get());
+                row.setTitle("Notifications");
+                row.setSummary("Pause, backup and diagnostics");
+                View view = row.getView(null, new FrameLayout(host.get()));
+                TextView title = view.findViewById(android.R.id.title);
+                TextView summary = view.findViewById(android.R.id.summary);
+                int before = title.getHyphenationFrequency();
+                ScreenColors.DEFAULT.paintRow(view, row);
+                int wanted = scale < 1.5f ? before : Layout.HYPHENATION_FREQUENCY_NORMAL;
+                assertEquals("title at " + scale, wanted, title.getHyphenationFrequency());
+                assertEquals("summary at " + scale, wanted, summary.getHyphenationFrequency());
+            }
+        }
+    }
+
+    /** The largest display size leaves a small phone too narrow for a long word beside the ? and the switch. */
+    @Test @Config(qualifiers = "w262dp-h560dp-440dpi")
+    public void aNarrowScreenSplitsLongWordsAtTheUsualTextSize() {
+        Preference row = new Preference(controller.get());
+        row.setTitle("No screenshot share menu");
+        View view = row.getView(null, new FrameLayout(controller.get()));
+        TextView title = view.findViewById(android.R.id.title);
+        assertNotEquals("Android's rows hyphenate on their own", Layout.HYPHENATION_FREQUENCY_NORMAL, title.getHyphenationFrequency());
+        ScreenColors.DEFAULT.paintRow(view, row);
+        assertEquals(Layout.HYPHENATION_FREQUENCY_NORMAL, title.getHyphenationFrequency());
+    }
+
+    /** A 360 dp phone at twice the text size: the icon left "screenshot" too narrow a column to stay whole. */
+    @Test @Config(qualifiers = "w360dp-h780dp-480dpi") @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theLargestTextTakesAPlainIconsRoomForTheTitle() {
+        View[] plain = new View[2];
+        View[] marked = new View[2];
+        for (int at = 0; at < 2; at++) {
+            RuntimeEnvironment.setFontScale(at + 1f);
+            try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup()) {
+                plain[at] = switchRow(host.get(), "hushpinterest_some_switch");
+                // The account notice sends people looking for the red !, so it keeps its place.
+                marked[at] = switchRow(host.get(), Settings.DISABLE_ANALYTICS.key);
+            }
+        }
+        assertTrue("the usual text size lost its icon", iconShows(plain[0]));
+        assertFalse("the icon still takes the title's room", iconShows(plain[1]));
+        assertTrue(iconShows(marked[0]));
+        assertTrue("the red ! is gone", iconShows(marked[1]));
+        assertTrue("the title got no wider", plain[1].findViewById(android.R.id.title).getWidth()
+                > marked[1].findViewById(android.R.id.title).getWidth());
+    }
+
+    private static View switchRow(Activity host, String key) {
+        SwitchPreference row = new SwitchPreference(host);
+        row.setKey(key);
+        row.setPersistent(false);
+        row.setTitle("No screenshot share menu");
+        row.setIcon(SettingsIcons.icon(host, SettingsIcons.MENU, ScreenColors.DEFAULT.heading));
+        View view = row.getView(null, new FrameLayout(host));
+        ScreenColors.DEFAULT.paintRow(view, row);
+        layOut(view);
+        return view;
+    }
+
+    private static boolean iconShows(View row) {
+        View icon = row.findViewById(android.R.id.icon);
+        return icon.getVisibility() == View.VISIBLE && ((View) icon.getParent()).getVisibility() == View.VISIBLE;
+    }
+
+    /** A page's name and a dialog's broke "diagnostics" and "HushPinterest" after any letter at large text. */
+    @Test
+    public void largeTextSplitsAPagesNameAndADialogsTitleWithAHyphen() {
+        for (float scale : new float[]{1f, 2f}) {
+            RuntimeEnvironment.setFontScale(scale);
+            try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup()) {
+                TextView name = PageHero.build(host.get(), "Pause, backup and diagnostics", 0, SettingsIcons.MENU).findViewWithTag(PageHero.NAME);
+                TextView title = new TextView(host.get());
+                ScreenColors.title(title);
+                assertEquals("page name at " + scale, scale > 1, name.getHyphenationFrequency() == Layout.HYPHENATION_FREQUENCY_NORMAL);
+                assertEquals("dialog title at " + scale, scale > 1, title.getHyphenationFrequency() == Layout.HYPHENATION_FREQUENCY_NORMAL);
+            }
+        }
+    }
+
+    /** The open page's chip, wider than the screen at large text, was cut at both ends. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aChipWiderThanTheScreenShowsItsBeginning() {
+        List<CategoryStrip.Chip> chips = new ArrayList<>();
+        chips.add(new CategoryStrip.Chip("Updates", "Updates", SettingsIcons.MENU));
+        chips.add(new CategoryStrip.Chip("Pause", "Pause, backup and diagnostics", SettingsIcons.MENU));
+        chips.add(new CategoryStrip.Chip("About", "About", SettingsIcons.MENU));
+        for (int direction : new int[]{View.LAYOUT_DIRECTION_LTR, View.LAYOUT_DIRECTION_RTL}) {
+            for (int width : new int[]{200, 2000}) {
+                CategoryStrip strip = new CategoryStrip(controller.get(), ScreenColors.DEFAULT);
+                strip.setLayoutDirection(direction);
+                strip.show(chips, "Pause", id -> { });
+                controller.get().addContentView(strip, new FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
+                ShadowLooper.idleMainLooper();
+                assertEquals(width, strip.getWidth());
+                View open = strip.findViewWithTag(CategoryStrip.CHIP + "Pause");
+                String where = "at " + width + " px, direction " + direction;
+                assertEquals(where, width == 200, open.getWidth() > width);
+                boolean rtl = direction == View.LAYOUT_DIRECTION_RTL;
+                int start = rtl ? strip.getScrollX() + width - open.getRight() : open.getLeft() - strip.getScrollX();
+                assertTrue("the chip's beginning is " + start + " px in " + where, start >= 0 && start < width);
+            }
+        }
+    }
+
+    private static void layOut(View view) {
+        int wide = View.MeasureSpec.makeMeasureSpec(view.getResources().getDisplayMetrics().widthPixels, View.MeasureSpec.EXACTLY);
+        int high = View.MeasureSpec.makeMeasureSpec(view.getResources().getDisplayMetrics().heightPixels, View.MeasureSpec.EXACTLY);
+        view.measure(wide, high);
+        view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+    }
+
+    private static int room(TextView text) {
+        return text.getWidth() - text.getCompoundPaddingLeft() - text.getCompoundPaddingRight();
     }
 
     @Test
@@ -299,7 +475,8 @@ public class SettingsDialogTest {
         ImageButton clear = (ImageButton) container.getChildAt(container.getChildCount() - 1);
         assertFalse("opening settings raised the search keyboard", search.hasFocus());
         assertEquals(View.IMPORTANT_FOR_AUTOFILL_NO, search.getImportantForAutofill());
-        assertEquals(ScreenColors.DEFAULT.controlOutline, searchEdge(container));
+        assertEquals("the search card has an edge before anything has focus",
+                ScreenColors.DEFAULT.card, searchEdge(container));
         assertEquals(L10n.t("Back"), SettingsL10nTest.backOf(dialog).getTooltipText());
         assertEquals(L10n.t("Clear search"), clear.getTooltipText());
         assertEquals(View.INVISIBLE, clear.getVisibility());

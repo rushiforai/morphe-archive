@@ -37,6 +37,26 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean hideReposts() {
+        return false;
+    }
+
+    public static boolean hideAiLabeledPosts() {
+        return false;
+    }
+
+    public static boolean hideMetaAi() {
+        return false;
+    }
+
+    public static boolean hideTrends() {
+        return false;
+    }
+
+    public static boolean hideActivitySuggestions() {
+        return false;
+    }
+
     public static boolean returnRefresh() {
         return false;
     }
@@ -77,7 +97,7 @@ public final class SettingsStatus {
         return false;
     }
 
-    /** Patched address kinds: PIGEON=1, DEFAULT=2, MQTT=4. Zero means coverage wasn't recorded. */
+    /** Patched upload routes: PIGEON=1, DEFAULT=2, MQTT=4, NATIVE=8. Zero means coverage wasn't recorded. */
     public static int analyticsAddressMask() {
         return 0;
     }
@@ -98,6 +118,14 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean hideTyping() {
+        return false;
+    }
+
+    public static boolean hideSeen() {
+        return false;
+    }
+
     public static boolean pureBlack() {
         return false;
     }
@@ -115,6 +143,10 @@ public final class SettingsStatus {
     }
 
     public static boolean hideCreateGroupButton() {
+        return false;
+    }
+
+    public static boolean hideShareSuggestions() {
         return false;
     }
 
@@ -175,6 +207,10 @@ public final class SettingsStatus {
     }
 
     public static boolean filterComments() {
+        return false;
+    }
+
+    public static boolean filterFeedPosts() {
         return false;
     }
 

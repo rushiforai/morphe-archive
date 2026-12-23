@@ -90,7 +90,7 @@ class ThreadsLogoFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val where = build.name
             val fixture = fixture(build)
-            val found = context(fixture).logoSemantics(fixture.clickableReturn)
+            val found = context(fixture).run { logoSemantics(fixture.clickableReturn) }
             assertEquals("$where: the setter", fixture.semantics.setter, found.setter.signature())
             assertEquals("$where: the receiver", fixture.semantics.receiver, found.receiver)
             assertEquals("$where: clearAndSetSemantics", fixture.semantics.clearAndSet, found.clearAndSet.signature())
@@ -131,7 +131,7 @@ class ThreadsLogoFixtureTest {
             for ((expected, mutate) in cases) {
                 val context = context(fixture)
                 mutate(context)
-                val warnings = PatchLogCapture.warnings { context.addLogoLongPress() }
+                val warnings = PatchLogCapture.warnings { addLogoLongPress() }
                 assertEquals("${build.name}: $warnings", 1, warnings.size)
                 assertTrue("${build.name}: ${warnings.single()}", warnings.single().contains(expected) &&
                     warnings.single().contains("TalkBack keeps stopping on its refresh spinner"))
@@ -157,7 +157,7 @@ class ThreadsLogoFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val where = build.name
             val fixture = fixture(build)
-            val site = context(fixture).logoSite()
+            val site = context(fixture).run { logoSite() }
             assertEquals("$where: the feed header", fixture.header.signature(), site.method.signature())
             assertEquals("$where: the clickable call", fixture.call, site.call)
             assertEquals("$where: the logo's tap", fixture.tap, site.tap)
@@ -183,8 +183,8 @@ class ThreadsLogoFixtureTest {
             val result = (stock[fixture.call + 1] as OneRegisterInstruction).registerA
 
             val context = context(fixture)
-            val combined = context.logoSite().combined
-            context.addLogoLongPress()
+            val combined = logoSite().combined
+            addLogoLongPress()
 
             val header = context.header(fixture)
             val patched = header.body()
@@ -321,7 +321,7 @@ class ThreadsLogoFixtureTest {
             for ((expected, mutate) in cases) {
                 val context = context(fixture)
                 mutate(context)
-                val error = assertThrows("${build.name}: $expected", PatchException::class.java) { context.logoSite() }
+                val error = assertThrows("${build.name}: $expected", PatchException::class.java) { logoSite() }
                     .message.orEmpty()
                 assertTrue("${build.name}: $error", error.contains(expected))
             }

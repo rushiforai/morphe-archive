@@ -46,6 +46,9 @@ public enum FakeFeature {
     // Hide the ad-free banner
     AD_FREE_CTA_BANNER,
 
+    // Pause animated avatars
+    ANIMATED_AVATARS,
+
     // Hide Tumblr TV
     TUMBLR_TV_MOBILE_NAV,
     TUMBLR_TV_ONBOARDING_REDIRECT,

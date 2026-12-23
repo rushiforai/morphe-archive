@@ -2,11 +2,11 @@ package app.yydarlinker.aicaptions.source;
 
 import app.yydarlinker.aicaptions.CaptionDocument;
 import app.yydarlinker.aicaptions.CaptionSourceControl;
+import app.yydarlinker.aicaptions.SourceSelection;
 import app.yydarlinker.aicaptions.CaptionUrls;
 import app.yydarlinker.aicaptions.NetworkDeadline;
 import app.yydarlinker.aicaptions.RebuildSource;
 import app.yydarlinker.aicaptions.SourceRecoveryPolicy;
-import app.yydarlinker.aicaptions.SourceSelection;
 import app.yydarlinker.aicaptions.diagnostics.CaptionDiagnostics;
 import app.yydarlinker.aicaptions.host.AiCaptionHook;
 import app.yydarlinker.aicaptions.host.CaptionTracks;
@@ -42,7 +42,7 @@ public final class RawCaptionSource {
     /** A successful track load worth watching when the budget is chosen (bytes and milliseconds). */
     private static final long SLOW_TRACK_MS = 2_000;
     private static final int MAX_FALLBACK_TRACKS = 3;
-    private static final String SOURCE = "SOURCE", REFERENCE = "ASR_REFERENCE";
+    private static final String SOURCE = "SOURCE", REFERENCE = "ASR_REFERENCE", UPLOADED = "UPLOADED";
 
     private RawCaptionSource() {}
 
@@ -50,6 +50,7 @@ public final class RawCaptionSource {
     public static final class Source {
         public final byte[] body;
         public final CaptionDocument.Parsed document;
+        public final String descriptor;
         public final String timingProfile;
         public final int timingQuality;
         public final RebuildSource timingEvidence;
@@ -57,6 +58,7 @@ public final class RawCaptionSource {
         Source(LoadedTrack track, String profile, int quality, RebuildSource evidence) {
             body = track.body;
             document = track.document;
+            descriptor = track.url;
             timingProfile = profile;
             timingQuality = quality;
             timingEvidence = evidence;
@@ -64,12 +66,13 @@ public final class RawCaptionSource {
     }
 
     /** A track that was read and holds at least one cue. */
-    private record LoadedTrack(byte[] body, String contentType, CaptionDocument.Parsed document) {
-        static LoadedTrack parse(byte[] body, String contentType) throws Exception {
+    private record LoadedTrack(byte[] body, String contentType, CaptionDocument.Parsed document,
+                               String url) {
+        static LoadedTrack parse(byte[] body, String contentType, String url) throws Exception {
             CaptionDocument.Parsed document = CaptionDocument.parse(body, contentType);
             if (document.cues().isEmpty())
                 throw new SourceRecoveryPolicy.Failure("source_empty", false, 0, null);
-            return new LoadedTrack(body, contentType, document);
+            return new LoadedTrack(body, contentType, document, url);
         }
 
         void store(Context context, String key) {
@@ -94,6 +97,42 @@ public final class RawCaptionSource {
 
     private static long now() {
         return SystemClock.elapsedRealtime();
+    }
+
+    /** Loads the signed descriptor of an authored track in its own cache namespace. */
+    public static Source loadUploaded(Context context, SourceSelection track, CaptionSourceControl control)
+            throws Exception {
+        if (track.kind != SourceSelection.Kind.MANUAL
+                || !CaptionSourceIdentity.safe(track.url, track.videoId)
+                || "asr".equalsIgnoreCase(query(track.url, "kind"))
+                || !Uri.parse(track.url).getQueryParameters("tlang").isEmpty()) return null;
+        LoadedTrack loaded = loadTrack(context, track.url, UPLOADED, true,
+                (int) TimeUnit.SECONDS.toMillis(LOAD_DEADLINE_SECONDS), control);
+        return new Source(loaded, "", 0, null);
+    }
+
+    /** Loads only the selected original rendition for the auxiliary row. */
+    public static CaptionDocument.Parsed loadOriginal(Context context, SourceSelection track,
+            CaptionSourceControl control) throws Exception {
+        if (!CaptionSourceIdentity.safe(track.url, track.videoId)
+                || !Uri.parse(track.url).getQueryParameters("tlang").isEmpty()) return null;
+        return loadTrack(context, track.url, SOURCE, true, 5000, control).document;
+    }
+
+
+    /** Reads previously captured raw captions for this descriptor without starting a fetch. */
+    public static CaptionDocument.Parsed cachedOriginal(Context context, SourceSelection track) {
+        if (!CaptionSourceIdentity.safe(track.url, track.videoId)) return null;
+        for (String url : List.of(SourceFormatPolicy.json3(track.url), track.url)) {
+            SourceCaptionCache.Entry cached = SourceCaptionCache.get(context, SourceCaptionCache.key(url));
+            if (cached == null) continue;
+            try {
+                return CaptionDocument.parse(cached.body, cached.contentType);
+            } catch (Exception unreadable) {
+                // Leave recovery to the regular primary source loader.
+            }
+        }
+        return null;
     }
 
     /**
@@ -387,7 +426,8 @@ public final class RawCaptionSource {
             int budgetMs,
             CaptionSourceControl control)
             throws Exception {
-        String flight = CaptionContracts.hash(context.getCacheDir().getAbsolutePath() + "\n" + url);
+        String flight = CaptionContracts.hash(context.getCacheDir().getAbsolutePath() + "\n"
+                + (UPLOADED.equals(kind) ? UPLOADED + "\n" : "") + url);
         SourceLoadFlights.Result<LoadedTrack> result =
                 SourceLoadFlights.load(
                         flight,
@@ -404,13 +444,17 @@ public final class RawCaptionSource {
                             + CaptionContracts.hash(url)
                             + ";network_attempts_added=0");
             // Each consumer may need its own cache namespace; the bytes keep their provenance.
-            result.value.store(context, cacheKey(url, primary));
+            result.value.store(context, cacheKey(url, kind, primary));
         }
         return result.value;
     }
 
     private static String cacheKey(String url, boolean primary) {
         return primary ? SourceCaptionCache.key(url) : SourceCaptionCache.referenceKey(url);
+    }
+
+    private static String cacheKey(String url, String kind, boolean primary) {
+        return UPLOADED.equals(kind) ? "uploaded-" + SourceCaptionCache.key(url) : cacheKey(url, primary);
     }
 
     private static LoadedTrack loadTrackOwned(
@@ -422,7 +466,7 @@ public final class RawCaptionSource {
             CaptionSourceControl control)
             throws Exception {
         checkActive(control);
-        String key = cacheKey(url, primary);
+        String key = cacheKey(url, kind, primary);
         long began = now();
         stage(context, "cache_lookup_begin", began, "kind=" + kind);
         SourceCaptionCache.Entry cached = SourceCaptionCache.get(context, key);
@@ -430,7 +474,7 @@ public final class RawCaptionSource {
         if (cached != null) {
             try {
                 began = now();
-                LoadedTrack track = LoadedTrack.parse(cached.body, cached.contentType);
+                LoadedTrack track = LoadedTrack.parse(cached.body, cached.contentType, url);
                 stage(
                         context,
                         "parse_end",
@@ -467,7 +511,7 @@ public final class RawCaptionSource {
                         control);
         stage(context, "fetch_end", began, "kind=" + kind + ";bytes=" + fetched.body.length);
         began = now();
-        LoadedTrack track = LoadedTrack.parse(fetched.body, fetched.contentType);
+        LoadedTrack track = LoadedTrack.parse(fetched.body, fetched.contentType, url);
         stage(
                 context,
                 "parse_end",
@@ -557,7 +601,6 @@ public final class RawCaptionSource {
             if (control != null) control.onConnection(connection);
             checkActive(control);
             connection.setConnectTimeout(Math.min(5_000, remaining(deadline)));
-            connection.setInstanceFollowRedirects(true);
             connection.setUseCaches(false);
             connection.setRequestProperty("User-Agent", FreshYouTubeCookies.userAgent());
             connection.setRequestProperty("Accept", "*/*");

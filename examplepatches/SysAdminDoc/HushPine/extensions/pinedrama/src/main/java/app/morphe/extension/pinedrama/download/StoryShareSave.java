@@ -138,13 +138,6 @@ public final class StoryShareSave {
         }
     }
 
-    /** How many built actions are still held, for the tests. */
-    static int heldForTests() {
-        synchronized (BUILT) {
-            return BUILT.size();
-        }
-    }
-
     public static boolean isStory(Object value) {
         if (!(value instanceof Aweme)) return false;
         Aweme aweme = (Aweme) value;

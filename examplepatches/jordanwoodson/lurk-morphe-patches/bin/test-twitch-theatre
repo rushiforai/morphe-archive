@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Open live channels in Twitch's native theatre again and again on the installed patched app, with another screen,
+# text size, notch, navigation bar and so on each round (issue 142). Signed out, and real channels: needs the network.
+# usage: bash bin/test-twitch-theatre [--rounds N] [--package ID]. ANDROID_SERIAL picks the device (default emulator-5580).
+source "$(dirname "$0")/lib/common.sh"
+exec python3 -I "$ROOT/tests/twitch/theatre_loop.py" --serial "${ANDROID_SERIAL:-emulator-5580}" "$@"

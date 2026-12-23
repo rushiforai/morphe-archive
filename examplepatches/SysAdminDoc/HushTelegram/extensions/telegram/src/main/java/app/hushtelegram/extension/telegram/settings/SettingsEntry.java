@@ -48,13 +48,20 @@ import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.Logger;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.settings.preference.ReopenSettingsAfterRestart;
+import app.hushtelegram.extension.telegram.misc.BackgroundVideo;
 import app.hushtelegram.extension.telegram.misc.BlackTheme;
+import app.hushtelegram.extension.telegram.misc.DecoyAccounts;
+import app.hushtelegram.extension.telegram.misc.DynamicColors;
 import app.hushtelegram.extension.telegram.misc.DuressWipe;
 import app.hushtelegram.extension.telegram.misc.FreeProxies;
+import app.hushtelegram.extension.telegram.misc.AdvancedSearch;
 import app.hushtelegram.extension.telegram.misc.GhostButton;
 import app.hushtelegram.extension.telegram.misc.GhostMode;
 import app.hushtelegram.extension.telegram.misc.KeepAlive;
 import app.hushtelegram.extension.telegram.misc.ReadsButton;
+import app.hushtelegram.extension.telegram.misc.SecureWindows;
+import app.hushtelegram.extension.telegram.misc.UltraLiteButton;
+import app.hushtelegram.extension.telegram.misc.RefreshRate;
 import app.hushtelegram.extension.telegram.misc.UnifiedPush;
 import app.hushtelegram.extension.telegram.misc.V2RayProxies;
 import app.hushtelegram.extension.telegram.misc.VpnProxy;
@@ -81,7 +88,7 @@ public final class SettingsEntry {
      * Telegram's exported launcher activity. The patch's App info alias points at it too, so both
      * ways in arrive at the activity Telegram itself starts from the icon.
      */
-    static final String LAUNCHER_ACTIVITY = "org.telegram.ui.LaunchActivity";
+    public static final String LAUNCHER_ACTIVITY = "org.telegram.ui.LaunchActivity";
     private static final String DIALOG_TAG = "hushtelegram_settings";
 
     /** A request older than this is dropped rather than opened over some later screen. */
@@ -122,6 +129,11 @@ public final class SettingsEntry {
         return window == null || window.isFinishing() || window.isDestroyed() ? null : window;
     }
 
+    /** Whether [activity] is Telegram's main screen, the one with the chat list. */
+    public static boolean isMainScreen(Activity activity) {
+        return activity.getClass().getName().equals(LAUNCHER_ACTIVITY);
+    }
+
     /**
      * Injected before each return of the application's {@code onCreate}, after Telegram's own
      * startup. Any process but Telegram's main one (13.2.2's isolated widget process returns before
@@ -129,7 +141,7 @@ public final class SettingsEntry {
      * next: signed out, the launcher hands straight over to the login screen. The same watcher asks
      * for the Keep-Alive Service once more when Android refused it in the background (#123). Also where the
      * release check, when it's on, asks at most once a day, on a worker, where free proxies are
-     * looked for every six hours when that's on, where a UnifiedPush sign-up is renewed, and where the start after a duress passcode clears Telegram's saved log-ins once more. A start that the settings screen's restart row asked for opens the
+     * looked for every six hours when that's on, where a UnifiedPush sign-up is renewed, where the start after a duress passcode clears Telegram's saved log-ins once more, and where Telegram's windows are kept out of screenshots before the first one opens. A start that the settings screen's restart row asked for opens the
      * screen again, on the page it was on.
      */
     public static void onApplicationCreate() {
@@ -167,6 +179,8 @@ public final class SettingsEntry {
         V2RayProxies.onTelegramStart();
         UnifiedPush.onTelegramStart(context);
         DuressWipe.onTelegramStart(context);
+        SecureWindows.onTelegramStart(context);
+        DecoyAccounts.onTelegramStart();
         GhostMode.onTelegramStart();
         publishShortcut(context);
     }
@@ -395,6 +409,8 @@ public final class SettingsEntry {
             Logger.printException(() -> "Settings entry: onActivityCreate failure", ex);
         }
         BlackTheme.launchScreen(activity);
+        DynamicColors.screenCreated();
+        RefreshRate.limit(activity);
     }
 
     /** Injected at the start of every Telegram activity's {@code onNewIntent}. */
@@ -422,16 +438,26 @@ public final class SettingsEntry {
      * the person would close it, and an open still waiting is dropped. Left up, it hid the chat a
      * link from another app had just opened.
      */
-    @SuppressWarnings("deprecation") // Framework fragments, as in open().
     private static void giveWay(Activity activity, Intent intent) {
+        if (closeOver(activity)) Logger.printInfo(() -> "Settings closed for " + intent.getAction() + " over "
+                + activity.getClass().getSimpleName());
+    }
+
+    /** Closes the screen over the Telegram screen in front, the way the person would close it. */
+    public static void close() {
+        closeOver(inFront());
+    }
+
+    /** Drops an open still waiting and closes the screen over [activity]; false when it isn't there. */
+    @SuppressWarnings("deprecation") // Framework fragments, as in open().
+    private static boolean closeOver(Activity activity) {
         openPending = false;
-        if (activity == null) return;
+        if (activity == null) return false;
         Object shown = activity.getFragmentManager().findFragmentByTag(DIALOG_TAG);
-        if (!(shown instanceof SettingsDialog)) return;
+        if (!(shown instanceof SettingsDialog)) return false;
         onClosedByUser();
         ((SettingsDialog) shown).dismissAllowingStateLoss();
-        Logger.printInfo(() -> "Settings closed for " + intent.getAction() + " over "
-                + activity.getClass().getSimpleName());
+        return true;
     }
 
     /**
@@ -448,7 +474,8 @@ public final class SettingsEntry {
      * <p>No switch reads this, so Pause leaves it working: it's the way back to the switch that
      * resumes HushTelegram. Anything that goes wrong leaves the bar as Telegram made it.
      *
-     * <p>The bar also gets the Ghost mode button here, which shows only while its switch is on.
+     * <p>The bar also gets the Ghost mode, read receipts and Ultra lite mode buttons here, which show
+     * only while their switches are on, and the search bar next to it gets its Regex and Match case buttons.
      */
     public static void watchChatListTitle(View bar) {
         if (bar == null) return;
@@ -460,6 +487,8 @@ public final class SettingsEntry {
         }
         GhostButton.attach(bar);
         ReadsButton.attach(bar);
+        UltraLiteButton.attach(bar);
+        AdvancedSearch.onChatList(bar);
     }
 
     /**
@@ -588,6 +617,7 @@ public final class SettingsEntry {
             front = new WeakReference<>(activity);
             // Android allows a foreground start again while a Telegram screen is in front.
             KeepAlive.telegramShown(activity.getApplicationContext());
+            DecoyAccounts.onScreenShown(activity);
             if (openPending) openWhenSettled(activity);
             relabelIfStale(activity);
         }
@@ -599,9 +629,12 @@ public final class SettingsEntry {
         }
 
         @Override public void onActivityCreated(Activity activity, Bundle state) { }
-        @Override public void onActivityStarted(Activity activity) { }
+        @Override public void onActivityStarted(Activity activity) { BackgroundVideo.screenStarted(activity); }
         /** A switch or dark mode changed while Telegram was open reaches the next launch screen. */
-        @Override public void onActivityStopped(Activity activity) { BlackTheme.launchScreen(activity); }
+        @Override public void onActivityStopped(Activity activity) {
+            BlackTheme.launchScreen(activity);
+            BackgroundVideo.screenStopped(activity);
+        }
         @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
         @Override
         public void onActivityDestroyed(Activity activity) {

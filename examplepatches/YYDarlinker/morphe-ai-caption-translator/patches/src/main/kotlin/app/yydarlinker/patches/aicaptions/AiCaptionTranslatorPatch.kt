@@ -64,9 +64,7 @@ val aiCaptionTranslatorPatch = patch(
             )
         }
 
-        // The request for a translated caption. The extension keeps the Cronet engine of the call, to reuse YouTube's
-        // own network stack for source captions. Native URLs and caption data stay intact; the hook
-        // reconciles the committed selection and the draw mask controls native visibility.
+        // Observe the original arguments without changing request admission or the URL.
         TimedTextUrlFingerprint.apply {
             val index = instructionMatches.first().index
             val request = method.getInstruction<FiveRegisterInstruction>(index)
@@ -81,7 +79,9 @@ val aiCaptionTranslatorPatch = patch(
             val engine = request.registerC
             val url = request.registerD
             method.addInstructionsAtControlFlowLabel(
-                index, "invoke-static { v$engine, v$url }, $HOOK->onTimedTextRequest(Ljava/lang/Object;Ljava/lang/String;)V",
+                index, """
+                    invoke-static {v$engine, v$url}, $HOOK->onTimedTextRequest(Ljava/lang/Object;Ljava/lang/String;)V
+                """,
             )
         }
     }

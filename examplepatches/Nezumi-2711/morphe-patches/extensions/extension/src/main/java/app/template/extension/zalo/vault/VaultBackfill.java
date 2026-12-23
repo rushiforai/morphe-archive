@@ -173,7 +173,7 @@ final class VaultBackfill {
     }
 
     /** {@code group_<id>} for groups (flag 1), else the user id; null for an unusable pair. */
-    private static String ownerOf(Object thread) {
+    static String ownerOf(Object thread) {
         Object id = ZVaultBridge.threadId(thread);
         if (!(id instanceof Number)) return null;
         int value = ((Number) id).intValue();

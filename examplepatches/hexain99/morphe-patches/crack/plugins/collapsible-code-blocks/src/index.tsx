@@ -18,26 +18,25 @@
 //   - ChatDefaultSettingScreen (module 7799) is 채팅방 설정, a plain function. 전체 설정 is its last
 //     group of ChatRoomSettingItemMenu rows (module 7797); a row with type "arrow" shows an optional
 //     rightElement beside its chevron and calls onPress when pressed.
+import type * as Svg from 'react-native-svg';
 import { crack, findDesignSystem } from '../../lib/crack.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
 import { Note, Section, SelectRow } from '../../lib/kit.tsx';
 import {
-  type Component,
   childrenOf,
   cloneElement,
-  type Context,
   createContext,
-  type Element,
   h,
   isElement,
   isFunctionComponent,
-  type Node,
   useContext,
   useState,
   useSyncExternalStore,
   withChildren,
 } from '../../lib/react.ts';
-import { defineScreen, ScreenPage, type ScreenProps } from '../../lib/screen.tsx';
+import type { Component, Element, Node } from '../../lib/react.ts';
+import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
+import type { ScreenProps } from '../../lib/screen.tsx';
 import { errorMessage, isRecord } from '../../lib/util.ts';
 import { migrations } from './migrations.ts';
 
@@ -51,7 +50,7 @@ interface Choice {
   readonly description: string;
 }
 
-const CHOICES: readonly Choice[] = [
+const CHOICES: ReadonlyArray<Choice> = [
   {
     value: 'collapsed',
     label: '항상 접기',
@@ -79,14 +78,17 @@ function choiceOf(mode: DefaultMode): Choice {
 }
 
 function defaultOpen(mode: DefaultMode, latest: boolean): boolean {
-  if (mode === 'collapsed') return false;
-  if (mode === 'expanded') return true;
+  if (mode === 'collapsed') {
+    return false;
+  }
+  if (mode === 'expanded') {
+    return true;
+  }
   return latest;
 }
 
-interface ProvidingContext<T> extends Context<T> {
-  Provider: Component<{ value: T; children?: Node }>;
-}
+/** Crack's code block: a component, or React.memo's object around one. */
+type CodeBlock = Component<object> | { type: Component<object> };
 
 interface IconProps {
   color: string;
@@ -95,18 +97,6 @@ interface IconProps {
 }
 
 type ThemedIcon = Component<{ color: 'lineGray2'; size: number; icon: Component<IconProps> }>;
-
-interface Svg {
-  Svg: Component<{
-    width: number;
-    height: number;
-    viewBox: string;
-    fill: string;
-    color: string;
-    children?: Node;
-  }>;
-  Path: Component<{ d: string; fill: string; fillRule: 'evenodd'; clipRule: 'evenodd' }>;
-}
 
 type SettingsRow = Component<{
   title: string;
@@ -119,19 +109,16 @@ type SettingsRow = Component<{
 const ARROW_DOWN = 'm5.645 9.566 1.13-1.132L12 13.66l5.224-5.225 1.132 1.132L12 15.92z';
 const ARROW_UP = 'm12 7.369 6.356 6.355-1.132 1.132L12 9.63l-5.224 5.225-1.131-1.132z';
 
-function lookup<T>(...props: string[]): T | undefined {
-  return palace.modules.lookupModule(palace.modules.withProps(...props))[0] as T | undefined;
-}
-
-function loaded(name: string): unknown {
-  const [exports] = palace.modules.lookupModule(palace.modules.withProps(name));
-  return isRecord(exports) ? exports[name] : undefined;
+function lookup<T>(...props: Array<string>): T | undefined {
+  return palace.modules.lookupModule(palace.modules.withProps<T>(...props))[0];
 }
 
 function arrow(d: string): Component<IconProps> {
   return ({ color, width, height }) => {
-    const svg = lookup<Svg>('Svg', 'Path', 'SvgXml');
-    if (!svg) return null;
+    const svg = lookup<Pick<typeof Svg, 'Svg' | 'Path'>>('Svg', 'Path', 'SvgXml');
+    if (!svg) {
+      return null;
+    }
     return (
       <svg.Svg width={width} height={height} viewBox="0 0 24 24" fill="none" color={color}>
         <svg.Path d={d} fill="currentColor" fillRule="evenodd" clipRule="evenodd" />
@@ -146,8 +133,19 @@ const ClosedIcon = arrow(ARROW_DOWN);
 /** The chevron at the end of a block's header, in the color of its language label. */
 function Chevron({ open }: { open: boolean }): Node {
   const ThemedIcon = lookup<{ ThemedIcon: ThemedIcon }>('ThemedIcon', 'useColors')?.ThemedIcon;
-  if (!ThemedIcon) return null;
+  if (!ThemedIcon) {
+    return null;
+  }
   return <ThemedIcon color="lineGray2" size={16} icon={open ? OpenIcon : ClosedIcon} />;
+}
+
+/** Whether a component carries a version of itself that takes presses, as Crack's Row does. */
+function hasPressable(component: unknown): component is { Pressable: Component<object> } {
+  return (
+    (isRecord(component) || typeof component === 'function') &&
+    'Pressable' in component &&
+    !!component.Pressable
+  );
 }
 
 /**
@@ -155,21 +153,25 @@ function Chevron({ open }: { open: boolean }): Node {
  * Undefined for a screen without such a group.
  */
 function withRowAtEnd(node: Node, Row: unknown, added: Node): Element | undefined {
-  if (!isElement(node)) return undefined;
+  if (!isElement(node)) {
+    return undefined;
+  }
   const children = childrenOf(node);
-  if (children.some((child) => isElement(child) && child.type === Row))
+  if (children.some((child) => isElement(child) && child.type === Row)) {
     return withChildren(node, ...children, added);
+  }
   for (let at = children.length - 1; at >= 0; at--) {
     const changed = withRowAtEnd(children[at], Row, added);
-    if (changed)
+    if (changed) {
       return withChildren(node, ...children.slice(0, at), changed, ...children.slice(at + 1));
+    }
   }
   return undefined;
 }
 
 interface MessageGroupProps {
   isMostRecentMessage?: boolean;
-  messageGroup?: readonly ({ role?: unknown } | null | undefined)[];
+  messageGroup?: ReadonlyArray<{ role?: unknown } | null | undefined>;
 }
 
 palace.plugin({
@@ -184,7 +186,9 @@ palace.plugin({
     const listeners = new Set<() => void>();
 
     function setDefaultMode(next: DefaultMode) {
-      if (next === defaultMode) return;
+      if (next === defaultMode) {
+        return;
+      }
       defaultMode = next;
       listeners.forEach((listener) => listener());
     }
@@ -197,16 +201,21 @@ palace.plugin({
     void documents
       .read('settings')
       .then((text) => {
-        if (chosenByUser || text == null) return;
+        if (chosenByUser || text == null) {
+          return;
+        }
         const parsed: unknown = JSON.parse(text);
-        if (isRecord(parsed) && isDefaultMode(parsed.defaultMode))
+        if (isRecord(parsed) && isDefaultMode(parsed.defaultMode)) {
           setDefaultMode(parsed.defaultMode);
+        }
       })
       .catch((error: unknown) => logger.error(`Cannot read the settings: ${errorMessage(error)}`));
 
     function choose(next: DefaultMode) {
       chosenByUser = true;
-      if (next === defaultMode) return;
+      if (next === defaultMode) {
+        return;
+      }
       setDefaultMode(next);
       const text = JSON.stringify({ defaultMode: next });
       writing = writing
@@ -229,7 +238,9 @@ palace.plugin({
                 gap={10}
                 value={mode}
                 onChangeItem={(value) => {
-                  if (isDefaultMode(value)) choose(value);
+                  if (isDefaultMode(value)) {
+                    choose(value);
+                  }
                 }}
               >
                 {CHOICES.map((choice) => (
@@ -242,7 +253,9 @@ palace.plugin({
                 value={mode}
                 options={CHOICES.map((choice) => [choice.label, choice.value])}
                 onChange={(value) => {
-                  if (isDefaultMode(value)) choose(value);
+                  if (isDefaultMode(value)) {
+                    choose(value);
+                  }
                 }}
               />
             )}
@@ -272,31 +285,32 @@ palace.plugin({
 
     onCleanup(
       palace.react.wrapComponent<unknown>('ChatDefaultSettingScreen', (Screen) => {
-        if (!isFunctionComponent<object>(Screen)) return Screen;
+        if (!isFunctionComponent<object>(Screen)) {
+          return Screen;
+        }
         return function CollapsibleCodeBlocksSettingScreen(props: object) {
           const screen = Screen(props);
-          const Row = loaded('ChatRoomSettingItemMenu');
-          if (!Row || !findDesignSystem()) return screen;
+          const Row = lookup<{ ChatRoomSettingItemMenu: SettingsRow }>(
+            'ChatRoomSettingItemMenu',
+          )?.ChatRoomSettingItemMenu;
+          if (!Row || !findDesignSystem()) {
+            return screen;
+          }
           return (
-            withRowAtEnd(
-              screen,
-              Row,
-              <ModeRow key="plugin:collapsible-code-blocks" Row={Row as SettingsRow} />,
-            ) ?? screen
+            withRowAtEnd(screen, Row, <ModeRow key="plugin:collapsible-code-blocks" Row={Row} />) ??
+            screen
           );
         };
       }),
     );
 
     // Whether the AI reply being drawn is the latest, or undefined outside an AI reply.
-    const latestReply = createContext<boolean | undefined>(undefined) as ProvidingContext<
-      boolean | undefined
-    >;
+    const latestReply = createContext<boolean | undefined>(undefined);
 
     onCleanup(
-      palace.react.wrapComponent(
+      palace.react.wrapComponent<Component<MessageGroupProps>>(
         'EpisodeChatMessageProvider',
-        (Provider) => (props: MessageGroupProps) => {
+        (Provider) => (props) => {
           const isReply = props.messageGroup?.[0]?.role === 'assistant';
           return (
             <latestReply.Provider value={isReply ? !!props.isMostRecentMessage : undefined}>
@@ -308,9 +322,9 @@ palace.plugin({
     );
 
     onCleanup(
-      palace.react.wrapComponent(
+      palace.react.wrapComponent<Component<{ isFirstGroup?: boolean }>>(
         'V2AssistantMessageContent',
-        (Content) => (props: { isFirstGroup?: boolean }) => (
+        (Content) => (props) => (
           <latestReply.Provider value={!!props.isFirstGroup}>
             {h(Content, props)}
           </latestReply.Provider>
@@ -319,19 +333,22 @@ palace.plugin({
     );
 
     // Crack's code block -> its collapsible version, and back.
-    const wrappers = new Map<unknown, Component<object>>();
-    const originals = new Map<unknown, unknown>();
+    const wrappers = new Map<CodeBlock, CodeBlock>();
+    const originals = new Map<CodeBlock, CodeBlock>();
 
-    function collapsible(CodeBlock: unknown): unknown {
-      if (originals.has(CodeBlock)) return CodeBlock;
+    function collapsible(CodeBlock: CodeBlock): CodeBlock {
+      if (originals.has(CodeBlock)) {
+        return CodeBlock;
+      }
       const existing = wrappers.get(CodeBlock);
-      if (existing) return existing;
-      const inner =
-        CodeBlock != null && typeof CodeBlock === 'object'
-          ? (CodeBlock as { type?: unknown }).type
-          : CodeBlock;
+      if (existing) {
+        return existing;
+      }
+      const inner = typeof CodeBlock === 'object' ? CodeBlock.type : CodeBlock;
       // A component Crack does not draw with a plain function stays as it is.
-      if (!isFunctionComponent<object>(inner)) return CodeBlock;
+      if (!isFunctionComponent<object>(inner)) {
+        return CodeBlock;
+      }
       const render = inner;
 
       function CollapsibleCodeBlock(props: object): Node {
@@ -345,12 +362,14 @@ palace.plugin({
           setState({ mode, wantOpen, open });
         }
         const block = render(props);
-        if (latest === undefined || !isElement(block)) return block;
+        if (latest === undefined || !isElement(block)) {
+          return block;
+        }
         const [header, ...code] = childrenOf(block);
-        const Pressable = isElement(header)
-          ? (header.type as { Pressable?: unknown }).Pressable
-          : undefined;
-        if (!isElement(header) || !Pressable) return block;
+        if (!isElement(header) || !hasPressable(header.type)) {
+          return block;
+        }
+        const { Pressable } = header.type;
         const toggle = () => setState({ mode, wantOpen, open: !open });
         const pressableHeader = h(
           Pressable,
@@ -371,21 +390,28 @@ palace.plugin({
       return CollapsibleCodeBlock;
     }
 
-    onCleanup(palace.react.wrapComponent('CodeBlockUI', (CodeBlockUI) => collapsible(CodeBlockUI)));
+    onCleanup(palace.react.wrapComponent('CodeBlockUI', collapsible));
 
     // crackPrimitives keeps the code block it read when its module loaded, which may be Crack's.
     onCleanup(
-      palace.modules.getModules(palace.modules.withProps('crackPrimitives'), (exports, id) => {
-        const primitives = (exports as { crackPrimitives?: { CodeBlock?: unknown } })
-          .crackPrimitives;
-        if (!primitives?.CodeBlock) return;
-        primitives.CodeBlock = collapsible(primitives.CodeBlock);
-        logger.log(`Collapsing code blocks of Markdown's primitives in module ${id}`);
-        onCleanup(() => {
-          if (originals.has(primitives.CodeBlock))
-            primitives.CodeBlock = originals.get(primitives.CodeBlock);
-        });
-      }),
+      palace.modules.getModules(
+        palace.modules.withProps<{ crackPrimitives?: { CodeBlock?: CodeBlock } }>(
+          'crackPrimitives',
+        ),
+        ({ crackPrimitives: primitives }, id) => {
+          if (!primitives?.CodeBlock) {
+            return;
+          }
+          primitives.CodeBlock = collapsible(primitives.CodeBlock);
+          logger.log(`Collapsing code blocks of Markdown's primitives in module ${id}`);
+          onCleanup(() => {
+            const original = primitives.CodeBlock && originals.get(primitives.CodeBlock);
+            if (original) {
+              primitives.CodeBlock = original;
+            }
+          });
+        },
+      ),
     );
   },
 });

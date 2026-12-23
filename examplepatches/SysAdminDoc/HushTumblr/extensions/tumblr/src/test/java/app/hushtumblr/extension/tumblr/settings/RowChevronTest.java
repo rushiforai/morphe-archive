@@ -80,8 +80,8 @@ public class RowChevronTest {
 
     /** Every row on the screen whose tap opens a dialog, a file picker, the browser, Android's settings or another page. */
     private static final Set<String> OPENS_SOMETHING = new LinkedHashSet<>(Arrays.asList(
-            "Jump to a section", "Words to hide", "Allowed words", "Manage muted posts", "Tab order",
-            "Collapsed post length", "Size",
+            "Jump to a section", "Always show reblogs from these blogs", "Words to hide", "Allowed words",
+            "Manage muted posts", "Tab order", "Start tab", "Collapsed post length", "Size", "Save folder", "Your tag sets",
             "Choose a font file", "Supported links", "Export settings", "Import settings",
             "Export diagnostic report", "Source code and issues", "Licenses", "Release notes", "Update instructions",
             "Setup and backup guide"));

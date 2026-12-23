@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.ids
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -320,7 +321,7 @@ class LocalNamesFixtureTest {
         }
 }
 
-private val MENTION_HOSTS = HashMap<String, List<ClassDef>>()
+private val MENTION_HOSTS = KeptClasses<String, ClassDef>()
 
 /** Each build's classes that make a mention, read once, since finding them reads the whole app. */
 internal fun mentionHosts(build: File): List<ClassDef> = synchronized(MENTION_HOSTS) {

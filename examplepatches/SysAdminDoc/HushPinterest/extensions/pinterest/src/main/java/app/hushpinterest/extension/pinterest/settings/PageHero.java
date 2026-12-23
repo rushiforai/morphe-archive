@@ -32,6 +32,8 @@ final class PageHero {
     static final String NAME = "hushpinterest_page_hero_name";
     static final int TOP_DP = 6;
     static final int BOTTOM_DP = 8;
+    private static final int LARGEST_SP = 22;
+    private static final int SMALLEST_SP = 16;
 
     private PageHero() {
     }
@@ -63,14 +65,22 @@ final class PageHero {
         name.setTag(NAME);
         name.setText(title);
         name.setTextColor(ScreenColors.DEFAULT.title);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        // A long name at a large text size wraps under itself rather than losing its end.
+        fitOneLine(name, context.getResources().getConfiguration().screenWidthDp * density
+                - 2 * side - size - tileSpace.getMarginEnd());
+        // A name too long for one line even then wraps under itself rather than losing its end.
+        ScreenColors.splitLongWords(name);
         name.setGravity(Gravity.CENTER_VERTICAL);
         name.setAccessibilityHeading(true);
         row.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        row.setMinimumHeight(Math.round(64 * density));
         return row;
+    }
+
+    /** The largest size from 22 sp down to 16 that keeps [name] on one line [room] pixels wide. */
+    private static void fitOneLine(TextView name, float room) {
+        int size = LARGEST_SP;
+        do name.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
+        while (name.getPaint().measureText(name.getText().toString()) > room && --size >= SMALLEST_SP);
     }
 }

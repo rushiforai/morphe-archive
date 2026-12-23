@@ -2,9 +2,7 @@ package app.keyboardspeed.extension;
 
 import android.util.Log;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Map;
 
@@ -186,10 +184,6 @@ final class Morphe {
         }
     }
 
-    static boolean isPlayerFullscreen() {
-        return "WATCH_WHILE_FULLSCREEN".equals(getPlayerType());
-    }
-
     /**
      * @return If a video is open in the full size player or fullscreen.
      *         True if the player type is not known, so the shortcuts still work.
@@ -237,33 +231,6 @@ final class Morphe {
         } catch (Exception ex) {
             Log.e(TAG, "getLastOpenedPanelId failure", ex);
             return null;
-        }
-    }
-
-    /**
-     * Enters or exits fullscreen with the fullscreen controller that Morphe hooks for its
-     * 'Exit fullscreen mode' and 'Open videos fullscreen' patches.
-     *
-     * @return If the controller is available and the method was called.
-     */
-    static boolean setFullscreen(boolean enter) {
-        try {
-            Class<?> type = Class.forName(PACKAGE + "patches.OpenVideosFullscreenHookPatch",
-                    true, Morphe.class.getClassLoader());
-            Field field = type.getDeclaredField("fullscreenInterfaceRef");
-            field.setAccessible(true);
-            Object reference = field.get(null);
-            Object controller = reference instanceof WeakReference<?> weak ? weak.get() : null;
-            if (controller == null) {
-                return false;
-            }
-            Class<?> controllerInterface = Class.forName(PACKAGE + "patches.OpenVideosFullscreenHookPatch$FullscreenInterface",
-                    true, Morphe.class.getClassLoader());
-            controllerInterface.getMethod(enter ? "patch_enterFullscreen" : "patch_exitFullscreen").invoke(controller);
-            return true;
-        } catch (Exception ex) {
-            Log.w(TAG, "Morphe fullscreen controller not available", ex);
-            return false;
         }
     }
 }

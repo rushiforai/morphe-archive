@@ -350,6 +350,12 @@ public class DiagnosticRedactorTest {
             {U + "access_token" + U + ":" + U + "EAABuniLeak" + U, "EAABuniLeak"},
             {"&quot;access_token&quot;:&quot;EAABhtmlLeak&quot;", "EAABhtmlLeak"},
             {"{\"api_key\":\"apiKeyLeak7\"}", "apiKeyLeak7"},
+            // The assistant's key (#133), as its file, a header and a query string would spell it.
+            {"{\"name\":\"Mine\",\"model\":\"m\",\"api_key\":\"assistantLeakA1\"}", "assistantLeakA1"},
+            {"assistant_api_key=assistantLeakA2", "assistantLeakA2"},
+            {"x-api-key: assistantLeakA3", "assistantLeakA3"},
+            {"api-key: assistantLeakA4", "assistantLeakA4"},
+            {"{\"name\":\"X-Api-Key\",\"value\":\"assistantLeakA5\"}", "assistantLeakA5"},
             {"{\"pwd\":\"pwdLeak8\"}", "pwdLeak8"},
             {"advertising_id=adIdLeak9", "adIdLeak9"},
             {"X-IG-Device-ID: deviceIdLeak10", "deviceIdLeak10"},

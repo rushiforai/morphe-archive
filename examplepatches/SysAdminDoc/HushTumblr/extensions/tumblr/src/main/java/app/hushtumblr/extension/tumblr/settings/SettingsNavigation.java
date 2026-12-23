@@ -871,9 +871,13 @@ final class SettingsNavigation extends BaseAdapter {
         // On the same page, the row a screen reader is on. Rows are drawn anew for every change and
         // the list gives focus back by position, so a row coming in above a switch as it flipped
         // took the focus from it and read itself, then the switch's saved note.
-        View readerOn = (route + '\n' + query).equals(rebuiltPage) && screenReaderOn() ? rowReaderIsOn() : null;
+        boolean read = (route + '\n' + query).equals(rebuiltPage) && screenReaderOn();
+        View readerOn = read ? rowReaderIsOn() : null;
         View readerOnAction = readerOn == null ? null : readerOnAction(readerOn);
-        Object reading = readerOn == null ? null : list.getItemAtPosition(list.getPositionForView(readerOn));
+        // An earlier rebuild can have taken it off its row, with the list yet to give it back.
+        Object reading = readerOn != null ? list.getItemAtPosition(list.getPositionForView(readerOn)) : read ? refocus : null;
+        int readingAt = reading == null ? -1 : visible.indexOf(reading);
+        List<Preference> under = readingAt < 0 ? new ArrayList<>() : new ArrayList<>(visible.subList(readingAt + 1, visible.size()));
         Preference keysWas = keysRow();
         visible.clear();
         cardStarts.clear();
@@ -905,13 +909,23 @@ final class SettingsNavigation extends BaseAdapter {
         if (list.getPaddingBottom() != bottom) {
             list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), bottom);
         }
-        if (reading instanceof Preference && visible.contains(reading)) {
+        // Undo and Resume take the card they're on away. TalkBack then left the list for Back at the
+        // top of the screen, so it goes to the row that takes the card's place.
+        boolean gone = readingAt >= 0 && !visible.contains(reading);
+        for (int i = 0; gone && i < under.size(); i++) {
+            if (!visible.contains(under.get(i))) continue;
+            reading = under.get(i);
+            break;
+        }
+        if (reading instanceof Preference && visible.contains(reading) && (readerOn != null || gone)) {
             // Taken off the old row, so the list puts it nowhere, and given back to the same row
             // once that's drawn.
-            (readerOnAction != null ? readerOnAction : readerOn)
-                    .performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS, null);
+            if (readerOn != null) {
+                (readerOnAction != null ? readerOnAction : readerOn)
+                        .performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS, null);
+            }
             refocus = (Preference) reading;
-            refocusAction = readerOnAction != null ? refocus : null;
+            refocusAction = readerOnAction != null && !gone ? refocus : null;
             // A row put in at the top of the view can push the last row in view off it.
             bringIntoView(refocus);
         }

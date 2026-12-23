@@ -1,3 +1,33 @@
+## [1.14.5](https://github.com/nibih/morphe-patches/compare/v1.14.4...v1.14.5) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* inject ReadEra bind and draw hooks at method entry to satisfy the verifier ([07f054b](https://github.com/nibih/morphe-patches/commit/07f054bcdd458438cbe5cbf61870a8cb87dcab1d))
+
+## [1.14.4](https://github.com/nibih/morphe-patches/compare/v1.14.3...v1.14.4) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* draw ReadEra series headers without referencing renamed RecyclerView inner classes ([cc18947](https://github.com/nibih/morphe-patches/commit/cc1894764916a3f0b8806fac2f79bf7e569acc02))
+
+## [1.14.3](https://github.com/nibih/morphe-patches/compare/v1.14.2...v1.14.3) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* inject ReadEra library hooks directly instead of silently missing fingerprints ([a4473db](https://github.com/nibih/morphe-patches/commit/a4473db9a4f373c69d38ccdbc702beabf3cbee17))
+
+## [1.14.2](https://github.com/nibih/morphe-patches/compare/v1.14.1...v1.14.2) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* redraw ReadEra library after series grouping and log resolution ([38dacce](https://github.com/nibih/morphe-patches/commit/38daccece4e4a6c8e40e291bf55df7f94f9bed2b))
+
+## [1.14.1](https://github.com/nibih/morphe-patches/compare/v1.14.0...v1.14.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* group ReadEra library by stored series metadata and coexist with other patch bundles ([64a289f](https://github.com/nibih/morphe-patches/commit/64a289f5cff00990a8354ca3bb293647b88e633d))
+
 ## [1.14.0](https://github.com/nibih/morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-21)
 
 ### ✨ New Features

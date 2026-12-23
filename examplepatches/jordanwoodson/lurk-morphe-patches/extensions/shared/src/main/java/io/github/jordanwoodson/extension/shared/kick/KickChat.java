@@ -1,8 +1,12 @@
 package io.github.jordanwoodson.extension.shared.kick;
 
 import android.content.Context;
+import android.content.res.TypedArray;
 import android.net.Uri;
+import android.os.Handler;
+import android.util.Base64;
 import android.util.Log;
+import android.view.ContextThemeWrapper;
 import android.webkit.WebView;
 
 import org.json.JSONArray;
@@ -23,6 +27,8 @@ import java.lang.ref.WeakReference;
 import java.util.UUID;
 
 import io.github.jordanwoodson.extension.shared.ChatFilter;
+import io.github.jordanwoodson.extension.shared.FontFile;
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -45,6 +51,11 @@ public final class KickChat {
     private static final String CLOCK = "chat_timestamp_format";
     private static final String TEXT_SIZE = "chat_text_size";
     private static final String COMPACT = "chat_compact";
+    /** Chat font: 0 leaves Kick's (Inter), 1 is the phone's own, 5 a picked file, the others Android's generic families. */
+    private static final String FONT = "chat_font";
+    private static final int FONT_FILE = 5;
+    /** The bytes of a font file in one call to the page; a multiple of 3, so each part is whole in base64. */
+    private static final int FONT_PART = 3 * 256 * 1024;
     private static final String SEARCH = "chat_search";
     static final String SEVEN_TV = "emotes_7tv";
     /** Third-party badges: 7TV badges, Twitch's key. */
@@ -166,10 +177,32 @@ public final class KickChat {
             }
             String source = asset(view.getContext(), SCRIPT);
             if (source == null) return;
-            view.evaluateJavascript(source + "(" + options + ");", result -> Logger.d("chat page: " + result));
+            boolean fontFile = options.has("fontFile");
+            view.evaluateJavascript(source + "(" + options + ");", result -> {
+                Logger.d("chat page: " + result);
+                // Not for a page that has it: the script then says it is applied already.
+                if (fontFile && result != null && result.contains("font file")) sendFont(view);
+            });
         } catch (RuntimeException | JSONException e) {
             Logger.d("chat page: " + e);
         }
+    }
+
+    /** Hands the page the picked font: it can't read the app's files itself. */
+    private static void sendFont(WebView view) {
+        Context context = view.getContext().getApplicationContext();
+        Handler main = Guarded.handler("chat font");
+        new Thread(Guarded.task("chat font", () -> {
+            byte[] font = FontFile.read(context, FONT);
+            if (font == null) return;
+            int parts = (font.length + FONT_PART - 1) / FONT_PART;
+            for (int i = 0; i < parts; i++) {
+                int from = i * FONT_PART;
+                String call = "window.lurkChat && window.lurkChat.fontPart && window.lurkChat.fontPart(" + i + "," + parts
+                        + ",'" + Base64.encodeToString(font, from, Math.min(FONT_PART, font.length - from), Base64.NO_WRAP) + "');";
+                main.post(() -> view.evaluateJavascript(call, null));
+            }
+        }), "lurk-chat-font").start();
     }
 
     /**
@@ -312,6 +345,18 @@ public final class KickChat {
         int textSize = Settings.isRegistered(TEXT_SIZE) ? Settings.getInt(TEXT_SIZE) : 0;
         if (textSize >= 10 && textSize <= 32) options.put("textSize", textSize);
         if (on(COMPACT)) options.put("compact", true);
+        int choice = Settings.isRegistered(FONT) ? Settings.getInt(FONT) : 0;
+        String font = font(choice);
+        if (choice == FONT_FILE) {
+            // Without the file (settings imported from another phone, say) the page keeps Kick's font.
+            Context context = Settings.appContext();
+            String kind = context == null ? null : FontFile.kept(context, FONT);
+            if (kind != null) {
+                options.put("fontFile", kind);
+                font = "'Lurk font',Inter,sans-serif";
+            }
+        }
+        if (font != null) options.put("font", font);
         if (on(SEARCH)) {
             options.put("search", true);
             // The page script's own words are English; these are the same in Lurk's language.
@@ -347,6 +392,40 @@ public final class KickChat {
             options.put("sevenTvUser", owner == null ? JSONObject.NULL : owner);
         }
         return options;
+    }
+
+    /** The CSS font family list of a Chat font choice, or null for Kick's own font and for a file. */
+    private static String font(int choice) {
+        switch (choice) {
+            case 1:
+                String family = phoneFont();
+                return (family == null ? "" : "'" + family + "',") + "system-ui,sans-serif";
+            case 2:
+                return "sans-serif-condensed,sans-serif";
+            case 3:
+                return "serif";
+            case 4:
+                return "monospace";
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * The font family the phone maker's own apps use for text, such as google-sans-text on a Pixel: the web view's
+     * system-ui is Roboto on every phone. Null when the phone names none, which leaves system-ui.
+     */
+    private static String phoneFont() {
+        Context context = Settings.appContext();
+        if (context == null) return null;
+        TypedArray values = new ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault)
+                .obtainStyledAttributes(android.R.style.TextAppearance_DeviceDefault, new int[]{android.R.attr.fontFamily});
+        try {
+            String family = values.getString(0);
+            return family != null && family.matches("[A-Za-z0-9 _-]{1,64}") ? family : null;
+        } finally {
+            values.recycle();
+        }
     }
 
     private static String id(Object value) {

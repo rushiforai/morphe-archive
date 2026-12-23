@@ -1,31 +1,18 @@
 // The picker: the rows with which a plugin's settings screen has its user choose a connection and a
-// model. The running plugin hands them out (useAi()), so every screen lists the same connections and
+// model. The running plugin hands them out (getAi()), so every screen lists the same connections and
 // models, says the same about a choice that cannot be asked, and follows the user's edits of the
 // connections. A row shows what its plugin gives it and reports each choice: it stores nothing, so a
 // screen that keeps a draft saves as it did.
-import {
-  LinkRow,
-  Note,
-  NumberRow,
-  type Option,
-  type OptionGroup,
-  SelectRow,
-  SliderRow,
-  TextRow,
-} from '../../lib/kit.tsx';
-import { type Component, Fragment, h, useEffect, useState } from '../../lib/react.ts';
+import { LinkRow, Note, NumberRow, SelectRow, SliderRow, TextRow } from '../../lib/kit.tsx';
+import type { Option, OptionGroup } from '../../lib/kit.tsx';
+import { Fragment, h, useEffect, useState } from '../../lib/react.ts';
+import type { Component } from '../../lib/react.ts';
 import type { Ai } from './api.ts';
-import {
-  type AiChoice,
-  type AiConnection,
-  type AiModelsOf,
-  type AiOperation,
-  connectionGroups,
-  defaultModelOf,
-  noneFor,
-} from './connections.ts';
+import { connectionGroups, defaultModelOf, noneFor } from './connections.ts';
+import type { AiChoice, AiConnection, AiModelsOf, AiOperation } from './connections.ts';
 import type { Provider } from './credentials.ts';
-import { type AiModel, defaultModel } from './models.ts';
+import { defaultModel } from './models.ts';
+import type { AiModel } from './models.ts';
 import { CONNECTIONS_TITLE } from './place.ts';
 import { effectiveReasoning } from './reasoning.ts';
 
@@ -55,7 +42,7 @@ export interface AiConnectionRowProps {
   /** Offers "the same as" another setting. Without it the row offers connections only. */
   inherited?: AiInherited;
   /** Lists only the connections of these providers. */
-  providers?: readonly Provider[];
+  providers?: ReadonlyArray<Provider>;
   /** Why the choice cannot be asked, in the plugin's own words, where its rule says more than the connection does. */
   problem?: string;
   /** What the feature does while the choice cannot be asked, added to the reason. */
@@ -75,7 +62,7 @@ export interface AiModelRowProps {
   /** What the choice of no model reads, for a setting whose empty value means a default. Without it there is no such choice. */
   defaultLabel?: string;
   /** The models the feature recommends, which their labels then say. */
-  recommended?: readonly string[];
+  recommended?: ReadonlyArray<string>;
   /** Whether a name can be typed where the connection lists models. Where it lists none, the model is always typed. */
   typed?: boolean;
   placeholder?: string;
@@ -135,16 +122,22 @@ const asked = (choice: AiPickerChoice, inherited: AiInherited | undefined): AiCh
   choice.kind !== 'inherited' ? choice : (inherited?.choice ?? { kind: 'unselected' });
 
 /** Models under their headings, in the order given, with the recommended ones marked. */
-function groupsOf(models: readonly AiModel[], recommended: readonly string[] = []): OptionGroup[] {
-  const groups: OptionGroup[] = [];
+function groupsOf(
+  models: ReadonlyArray<AiModel>,
+  recommended: ReadonlyArray<string> = [],
+): Array<OptionGroup> {
+  const groups: Array<OptionGroup> = [];
   let last: OptionGroup | undefined;
   for (const model of models) {
     const option: Option = [
       model.label + (recommended.includes(model.id) ? ' (권장)' : ''),
       model.id,
     ];
-    if (last?.[0] === model.group) last[1].push(option);
-    else groups.push((last = [model.group, [option]]));
+    if (last?.[0] === model.group) {
+      last[1].push(option);
+    } else {
+      groups.push((last = [model.group, [option]]));
+    }
   }
   return groups;
 }
@@ -174,10 +167,14 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
       const redraw = () => setTick((tick) => tick + 1);
       const stop = ai.onChange(redraw);
       void ai.ready.then(() => {
-        if (mounted) redraw();
+        if (mounted) {
+          redraw();
+        }
       });
       // What changed between the first drawing and the subscription.
-      if (drawn !== version) redraw();
+      if (drawn !== version) {
+        redraw();
+      }
       return () => {
         mounted = false;
         stop();
@@ -192,8 +189,9 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
    */
   function modelsOf(operation: AiOperation, choice: AiChoice): AiModelsOf | null {
     const connection = ai.resolve(operation, choice).connection;
-    if (connection)
+    if (connection) {
       return connection.supports.includes(operation) ? { connection: connection.id } : null;
+    }
     return 'provider' in choice && choice.provider ? { provider: choice.provider } : null;
   }
 
@@ -209,7 +207,9 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
 
   function AiConnectionRow(props: AiConnectionRowProps) {
     const { operation, choice, inherited, label } = props;
-    if (!useConnections()) return <Note text={`${label}: 연결을 불러오는 중…`} />;
+    if (!useConnections()) {
+      return <Note text={`${label}: 연결을 불러오는 중…`} />;
+    }
     const listed = ai
       .connections(operation)
       .filter((connection) => !props.providers || props.providers.includes(connection.provider));
@@ -217,17 +217,14 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
     const resolution = ai.resolve(operation, choiceAsked);
     const suffix = props.consequence ? ` ${props.consequence}` : '';
     if (!listed.length && !inherited) {
-      const provider =
-        props.providers?.length === 1
-          ? props.providers[0]
-          : 'provider' in choiceAsked
-            ? choiceAsked.provider
-            : undefined;
+      const providers =
+        props.providers ??
+        ('provider' in choiceAsked && choiceAsked.provider ? [choiceAsked.provider] : undefined);
       const removed = choice.kind === 'explicit' && !resolution.ok ? `${resolution.reason} ` : '';
       return (
         <Fragment>
           <Note
-            text={`${label}: ${removed}${noneFor(operation, provider)}${suffix}`}
+            text={`${label}: ${removed}${noneFor(operation, providers)}${suffix}`}
             tone={removed ? 'error' : undefined}
           />
           <Repair />
@@ -235,17 +232,19 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
       );
     }
 
-    const head: Option[] = inherited ? [[inherited.label, INHERITED]] : [];
+    const head: Array<Option> = inherited ? [[inherited.label, INHERITED]] : [];
     let value: string;
-    if (choice.kind === 'inherited') value = INHERITED;
-    else if (
+    if (choice.kind === 'inherited') {
+      value = INHERITED;
+    } else if (
       choice.kind === 'explicit' &&
       (resolution.ok || resolution.code !== 'missing-connection')
     ) {
       // A connection that is there and cannot be asked, such as one without the operation, shows by its name.
       value = choice.id;
-      if (!listed.some((connection) => connection.id === choice.id))
+      if (!listed.some((connection) => connection.id === choice.id)) {
         head.push([resolution.connection?.name ?? choice.id, choice.id]);
+      }
     } else if (choice.kind === 'explicit') {
       // Not the connection's ID, so that choosing a connection of another kind again repairs the setting.
       value = UNLISTED;
@@ -279,9 +278,13 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
             ...connectionGroups(listed),
           ]}
           onChange={(next) => {
-            if (next === INHERITED) return props.onChange({ kind: 'inherited' });
+            if (next === INHERITED) {
+              return props.onChange({ kind: 'inherited' });
+            }
             const connection = listed.find((each) => each.id === next);
-            if (connection) props.onChange({ kind: 'explicit', id: connection.id }, connection);
+            if (connection) {
+              props.onChange({ kind: 'explicit', id: connection.id }, connection);
+            }
           }}
         />
         {reason ? <Note text={`${reason}${suffix}`} tone="error" /> : null}
@@ -295,7 +298,9 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
     const loaded = useConnections();
     const [typingFor, setTypingFor] = useState<string | null>(null);
     const of = loaded ? modelsOf(operation, props.connection) : null;
-    if (!of) return null;
+    if (!of) {
+      return null;
+    }
     /** Typing is for the models of one connection: another's list starts as a list. */
     const key = 'connection' in of ? of.connection : of.provider;
     const models = ai.models(operation, of);
@@ -303,7 +308,7 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
       setTypingFor(key);
       props.onChange(text.trim(), false);
     };
-    if (!models.length)
+    if (!models.length) {
       return (
         <TextRow
           label={label}
@@ -313,12 +318,13 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
           onChange={type}
         />
       );
+    }
 
     const listed = model
       ? models.some((each) => each.id === model)
       : props.defaultLabel !== undefined;
     const typing = !!props.typed && (typingFor === key || !listed);
-    const fallback: OptionGroup[] =
+    const fallback: Array<OptionGroup> =
       props.defaultLabel === undefined ? [] : [['', [[props.defaultLabel, '']]]];
     return (
       <Fragment>
@@ -333,8 +339,11 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
           ]}
           onChange={(next) => {
             setTypingFor(next === TYPED ? key : null);
-            if (next === TYPED) props.onChange('', false);
-            else props.onChange(next, true);
+            if (next === TYPED) {
+              props.onChange('', false);
+            } else {
+              props.onChange(next, true);
+            }
           }}
         />
         {typing ? (
@@ -355,7 +364,9 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
   /** The writing model a selection asks, described, or undefined while none can be told. */
   function writerOf(selection: AiSelection, choice: AiChoice): AiModel | undefined {
     const of = modelsOf('generate', choice);
-    if (!of) return undefined;
+    if (!of) {
+      return undefined;
+    }
     const connection = ai.resolve('generate', choice).connection;
     const name =
       selection.model ||
@@ -370,7 +381,9 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
   /** A selection with the reasoning its model takes, for one that has a reasoning. */
   function withReasoning(selection: AiSelection, choice: AiChoice): AiSelection {
     const model = selection.reasoning === undefined ? undefined : writerOf(selection, choice);
-    if (!model) return selection;
+    if (!model) {
+      return selection;
+    }
     const reasoning = effectiveReasoning(model, selection.reasoning, selection.reasoningBudget);
     const reasoningBudget =
       selection.reasoningBudget === undefined || !model.budget
@@ -387,7 +400,9 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
   }) {
     const { selection, label } = props;
     const model = writerOf(selection, props.choice);
-    if (!model?.reasoning.length) return null;
+    if (!model?.reasoning.length) {
+      return null;
+    }
     const value = effectiveReasoning(model, selection.reasoning, selection.reasoningBudget);
     return (
       <Fragment>
@@ -438,8 +453,9 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
                 model !== selection.model &&
                 labels.defaultModel !== undefined &&
                 model === defaultModelOf(operation, connection)
-              )
+              ) {
                 model = '';
+              }
             }
             props.onChange(
               withReasoning(

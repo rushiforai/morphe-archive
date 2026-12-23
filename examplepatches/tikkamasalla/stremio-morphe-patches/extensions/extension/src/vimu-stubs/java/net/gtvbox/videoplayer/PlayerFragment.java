@@ -24,4 +24,8 @@ public class PlayerFragment extends android.app.Fragment {
 
     public void j1(int code) {
     }
+
+    /** Vimu's end-of-playback callback (e$a.i): j1(1), or j1(2) for a playlist. */
+    public void i() {
+    }
 }

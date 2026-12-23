@@ -184,20 +184,27 @@ public final class EmotePickerArtProbe {
         return allocate(Class.forName("tv.twitch.android.util.Optional"));
     }
 
-    /** The presenter's sections for no sets of the user's own: header strings to item IDs. */
-    private static Map<String, List<String>> sections() throws Exception {
-        Object pair = sets.invoke(setsCase.newInstance(pickerCase, presenter, tuid(CHANNEL), surface),
-            new ArrayList<>(), optional(), optional());
-        // kotlin.Pair keeps its two values in two fields, first then second (R8 renamed its getters).
+    /** One value of a kotlin.Pair, which keeps them in two fields, first then second (R8 renamed its getters). */
+    private static Object half(Object pair, int which) throws Exception {
         List<Object> values = new ArrayList<>();
         for (Field field : pair.getClass().getDeclaredFields()) {
             if (Modifier.isStatic(field.getModifiers())) continue;
             field.setAccessible(true);
             values.add(field.get(pair));
         }
-        List<?> sections = (List<?>) values.get(1);
+        return values.get(which);
+    }
+
+    /** The presenter's sections after the channel's own, for no sets of the user's own. */
+    private static List<?> rawSections() throws Exception {
+        return (List<?>) half(sets.invoke(setsCase.newInstance(pickerCase, presenter, tuid(CHANNEL), surface),
+            new ArrayList<>(), optional(), optional()), 1);
+    }
+
+    /** Those sections as header strings to item IDs. */
+    private static Map<String, List<String>> sections() throws Exception {
         Map<String, List<String>> out = new LinkedHashMap<>();
-        for (Object section : sections) {
+        for (Object section : rawSections()) {
             List<?> items = (List<?>) fieldOf(section, List.class);
             Object header = fieldNotOf(section, List.class);
             List<String> ids = new ArrayList<>();
@@ -470,6 +477,364 @@ public final class EmotePickerArtProbe {
         settings.put("emotes_favorites", false);
     }
 
+    private static Object construct(Class<?> type, Object... arguments) throws Exception {
+        for (Constructor<?> constructor : type.getDeclaredConstructors()) {
+            if (constructor.getParameterTypes().length != arguments.length) continue;
+            constructor.setAccessible(true);
+            try { return constructor.newInstance(arguments); } catch (IllegalArgumentException other) { /* Not this one. */ }
+        }
+        throw new AssertionError("No constructor of " + type + " for " + arguments.length + " arguments");
+    }
+
+    private static void set(Field field, Object target, Object value) throws Exception {
+        field.setAccessible(true);
+        field.set(target, value);
+    }
+
+    /** The login in each section's header, null for one of Twitch's own (Frequently used, Global). */
+    private static List<String> logins(List<?> sections) throws Exception {
+        List<String> out = new ArrayList<>();
+        for (Object section : sections) {
+            Object header = fieldNotOf(section, List.class);
+            out.add(header.getClass() == ProbeLocators.typeClass("twitch.match.emote_header") ? strings(header).get(0) : null);
+        }
+        return out;
+    }
+
+    /** The scroll position Twitch's state machine gives for a tap on [tab], with [sections] shown. */
+    private static int tapped(String tab, List<?> sections) throws Exception {
+        String[] list = {ProbeLocators.type("twitch.emote_picker.adapter_sections"), ProbeLocators.field("twitch.emote_picker.adapter_sections")};
+        String[] header = {ProbeLocators.type("twitch.emote_picker.adapter_header"), ProbeLocators.field("twitch.emote_picker.adapter_header")};
+        // The adapter's sections, as Twitch fills it from the state's: an item per emote and one for the header.
+        ArrayList<Object> shown = new ArrayList<>();
+        for (Object section : sections) {
+            Class<?> type = Class.forName(header[0]);
+            Object made = allocate(type);
+            set(type.getDeclaredField(header[1]), made, fieldNotOf(section, List.class));
+            for (Field field : type.getSuperclass().getDeclaredFields()) {
+                if (field.getType() == List.class) set(field, made, fieldOf(section, List.class));
+                if (field.getType().isEnum()) set(field, made, enumValue(field.getType(), "ALWAYS_SHOW"));
+            }
+            shown.add(made);
+        }
+        Object adapter = allocate(Class.forName(list[0]));
+        set(Class.forName(list[0]).getDeclaredField(list[1]), adapter, shown);
+        // The presenter reaches it through a holder that R8 gave fields of type Object.
+        for (Field field : presenter.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) continue;
+            List<Field> untyped = new ArrayList<>();
+            for (Field held : field.getType().getDeclaredFields()) {
+                if (held.getType() == Object.class && !Modifier.isStatic(held.getModifiers())) untyped.add(held);
+            }
+            if (untyped.size() < 4) continue;
+            Object holder = allocate(field.getType());
+            for (Field held : untyped) set(held, holder, adapter);
+            set(field, presenter, holder);
+        }
+        Class<?> tap = Class.forName(ProbeLocators.type("twitch.emote_picker.tapped_tab"));
+        Class<?> tabs = tap.getDeclaredField(ProbeLocators.field("twitch.emote_picker.tapped_tab")).getType();
+        Class<?> stateType = ProbeLocators.typeClass("twitch.match.emote_picker_state");
+        Object state = construct(stateType, true, null, true, enumValue(tabs, "ALL"), sections, false);
+        Class<?> machine = ProbeLocators.typeClass("twitch.match.emote_picker_tabs");
+        Method invoke = machine.getMethod("invoke", Object.class, Object.class);
+        List<Integer> positions = new ArrayList<>();
+        for (int which = 0; which < 64; which++) {
+            try {
+                Object made = invoke.invoke(construct(machine, 2, presenter, presenter.getClass(), "", "", 0, which),
+                    state, construct(tap, enumValue(tabs, tab)));
+                for (Field field : made.getClass().getDeclaredFields()) {
+                    if (Modifier.isStatic(field.getModifiers())) continue;
+                    field.setAccessible(true);
+                    Object value = field.get(made);
+                    if (value != null && value.getClass() == stateType) positions.add((Integer) fieldOf(value, Integer.class));
+                }
+            } catch (InvocationTargetException | RuntimeException e) {
+                // Not this case.
+            }
+        }
+        check(positions.size() == 1, "Expected one state machine for the picker, found " + positions);
+        return positions.get(0);
+    }
+
+    /** Issue 131: Favorites above Frequently used and the channel's emotes, and the tabs still going to their sections. */
+    private static void favoritesFirst() throws Exception {
+        if (pickerCase < 0) pickerSetup();
+        settings.put("emotes_picker", true);
+        Class<?> sectionType = ProbeLocators.typeClass("twitch.match.emote_ui_set");
+        Class<?> named = ProbeLocators.typeClass("twitch.match.emote_header");
+        Class<?> tabs = Class.forName(ProbeLocators.type("twitch.emote_picker.tapped_tab"))
+            .getDeclaredField(ProbeLocators.field("twitch.emote_picker.tapped_tab")).getType();
+        Class<?> plain = ProbeLocators.find("a header of Twitch's own", type -> type != named
+            && type.getSuperclass() == named.getSuperclass() && ProbeLocators.fieldsOfType(type, tabs).size() == 1);
+        List<Object> five = new ArrayList<>(Collections.nCopies(5, new Object()));
+        Object frequent = construct(sectionType, allocate(plain), five);
+        Object channel = construct(sectionType, construct(named, "streamer", "Streamer", "https://example.com/a.png", false), five.subList(0, 3));
+        Object global = construct(sectionType, allocate(plain), five.subList(0, 2));
+        Class<?> join = ProbeLocators.typeClass("twitch.match.emote_picker_sections");
+        Class<?> pairType = Class.forName("kotlin.Pair");
+        for (boolean on : new boolean[]{false, true}) {
+            settings.put("emotes_favorites", true);
+            Object twitch = item(emote("1001", "peepoTwitch", false));
+            if (on) check(press(twitch), "Added");
+            settings.put("emotes_favorites", on);
+            List<Object> rest = new ArrayList<>(rawSections());
+            rest.add(global);
+            for (boolean withChannel : new boolean[]{true, false}) {
+                Object pair = construct(pairType, withChannel ? channel : null, rest);
+                Object joined = join.getMethod("invoke", Object.class, Object.class).invoke(construct(join, presenter), frequent, pair);
+                List<?> sections = (List<?>) half(joined, 0);
+                check(half(joined, 1).equals(withChannel), "Whether the channel has emotes changed");
+                List<String> expected = new ArrayList<>();
+                if (on) expected.add("Favorites");
+                expected.add(null);
+                if (withChannel) expected.add("streamer");
+                Collections.addAll(expected, "7TV", "BetterTTV", null);
+                check(logins(sections).equals(expected), "Sections, favorites " + on + ": " + logins(sections));
+                // Where each section starts: what a tab has to scroll to.
+                Map<Object, Integer> starts = new java.util.IdentityHashMap<>();
+                int at = 0;
+                for (Object section : sections) {
+                    starts.put(section, at);
+                    at += ((List<?>) fieldOf(section, List.class)).size() + 1;
+                }
+                check(tapped("FREQUENTLY_USED", sections) == starts.get(frequent), "Frequently used tab, favorites " + on);
+                if (withChannel) check(tapped("CHANNEL", sections) == starts.get(channel), "Channel tab, favorites " + on);
+                check(tapped("ALL", sections) == starts.get(global), "All tab, favorites " + on + ": " + tapped("ALL", sections) + " for " + starts.get(global));
+            }
+        }
+        settings.put("emotes_favorites", true);
+        check(press(item(emote("1001", "peepoTwitch", false))), "Removed again");
+        settings.put("emotes_favorites", false);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Follower emotes (issue 80)
+
+    private static Object chatSource;
+    private static Field chatFlow;
+    private static Constructor<?> chatCase;
+
+    /** Twitch's holder of the chat input's state, with nothing in it but the state flow, and its merged callbacks. */
+    private static void followSetup() throws Exception {
+        Class<?> dates = Class.forName("tv.twitch.android.util.CoreDateUtil");
+        Class<?> source = ProbeLocators.find("chat input state source", type -> {
+            for (Constructor<?> constructor : type.getDeclaredConstructors()) {
+                List<Class<?>> types = List.of(constructor.getParameterTypes());
+                if (types.size() >= 14 && types.contains(dates) && types.get(types.size() - 1) == String.class) return true;
+            }
+            return false;
+        });
+        Class<?> state = ProbeLocators.typeClass("twitch.follower_emotes.state");
+        chatSource = allocate(source);
+        for (Field field : source.getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers()) || !Modifier.isFinal(field.getType().getModifiers())) continue;
+            Class<?> type = field.getType();
+            boolean flow = false;
+            for (Method method : type.getMethods()) flow |= method.getName().equals("getValue") && method.getParameterTypes().length == 0;
+            if (flow) chatFlow = field;
+        }
+        check(chatFlow != null, "No state flow in " + source);
+        chatFlow.setAccessible(true);
+        Class<?> flowType = chatFlow.getType();
+        for (Class<?> type : ProbeLocators.all(type -> true)) {
+            Method[] methods;
+            try { methods = type.getDeclaredMethods(); } catch (Throwable uninspectable) { continue; }
+            for (Method method : methods) {
+                if (!Modifier.isStatic(method.getModifiers()) || method.getReturnType() != flowType
+                    || method.getParameterTypes().length != 1 || method.getParameterTypes()[0] != Object.class) continue;
+                method.setAccessible(true);
+                chatFlow.set(chatSource, method.invoke(null, state.getConstructor().newInstance()));
+            }
+        }
+        check(chatFlow.get(chatSource) != null, "No factory of " + flowType);
+        Class<?> callbacks = ProbeLocators.find("callbacks of the chat input state source", type ->
+            type.getInterfaces().length == 1 && ProbeLocators.constructs(type, source, int.class)
+                || ProbeLocators.constructs(type, int.class, source));
+        for (Constructor<?> constructor : callbacks.getDeclaredConstructors()) {
+            if (constructor.getParameterTypes().length == 2) chatCase = constructor;
+        }
+        chatCase.setAccessible(true);
+    }
+
+    private static Object chatState() throws Exception {
+        Method value = chatFlow.getType().getMethod("getValue");
+        value.setAccessible(true);
+        return value.invoke(chatFlow.get(chatSource));
+    }
+
+    private static boolean chatFollows() throws Exception {
+        return (boolean) chatState().getClass().getMethod("getUserIsFollowing").invoke(chatState());
+    }
+
+    /** Gives [event] to the one callback of Twitch's that takes it, as its answer or PubSub would. */
+    private static void tellChat(Object event) throws Exception {
+        List<Integer> took = new ArrayList<>();
+        for (int which = 0; which < 32; which++) {
+            Class<?>[] types = chatCase.getParameterTypes();
+            Object callback = types[0] == int.class ? chatCase.newInstance(which, chatSource) : chatCase.newInstance(chatSource, which);
+            Object before = chatState();
+            try {
+                callback.getClass().getMethod("invoke", Object.class).invoke(callback, event);
+            } catch (InvocationTargetException other) {
+                continue;
+            }
+            if (chatState() != before) took.add(which);
+        }
+        check(took.size() == 1, "Callbacks that took " + event.getClass() + ": " + took);
+    }
+
+    /** The chat input moves to [channel]: Twitch's copy of its state with only the channel changed. */
+    private static void openChat(int channel) throws Exception {
+        Object state = chatState();
+        Class<?> info = Class.forName("tv.twitch.android.models.channel.ChannelInfo");
+        Object opened = Proxy.newProxyInstance(info.getClassLoader(), new Class<?>[]{info}, (proxy, method, values) ->
+            method.getName().equals("getTuid") ? tuid(channel) : method.getReturnType() == boolean.class ? (Object) false : null);
+        Method copy = null;
+        for (Method method : state.getClass().getDeclaredMethods()) if (method.getName().equals("copy")) copy = method;
+        Object[] values = new Object[copy.getParameterTypes().length];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = copy.getParameterTypes()[i] == info ? opened
+                : state.getClass().getMethod("component" + (i + 1)).invoke(state);
+        }
+        Object moved = copy.invoke(state, values);
+        Object flow = chatFlow.get(chatSource);
+        boolean set = false;
+        for (Method method : flow.getClass().getDeclaredMethods()) {
+            if (method.getReturnType() != boolean.class || method.getParameterTypes().length != 2 || Modifier.isStatic(method.getModifiers())) continue;
+            method.setAccessible(true);
+            try { set |= (boolean) method.invoke(flow, state, moved) && chatState() == moved; } catch (InvocationTargetException other) { /* Not it. */ }
+            if (set) break;
+        }
+        check(set, "The chat input's state wasn't changed");
+    }
+
+    /** Twitch's answer to "does the viewer follow", with the time they did. */
+    private static Object followAnswer(boolean following, long since) throws Exception {
+        Class<?> type = Class.forName("tv.twitch.android.models.FollowModelResponse");
+        for (Constructor<?> constructor : type.getConstructors()) {
+            Class<?>[] types = constructor.getParameterTypes();
+            if (types.length != 6) continue;
+            Object[] values = {following, false, ProbeLocators.allocate(Class.forName("tv.twitch.android.models.NotificationsSettingsState$Never")),
+                types[3].getEnumConstants()[0], true, following ? new java.util.Date(since) : null};
+            return constructor.newInstance(values);
+        }
+        throw new AssertionError("No constructor of " + type);
+    }
+
+    /** The PubSub message of a follow or an unfollow, from any of the viewer's devices. */
+    private static Object followEvent(int channel, boolean following) throws Exception {
+        for (Class<?> type : ProbeLocators.all(type -> ProbeLocators.constructs(type, String.class, boolean.class)
+                && type.getDeclaredFields().length == 2)) {
+            Constructor<?> constructor = type.getDeclaredConstructor(String.class, boolean.class);
+            constructor.setAccessible(true);
+            Object made;
+            try { made = constructor.newInstance(String.valueOf(channel), following); } catch (InvocationTargetException other) { continue; }
+            if (String.valueOf(made).startsWith("ChannelFollowPubSubEvent(")) return made;
+        }
+        throw new AssertionError("No follow event class");
+    }
+
+    private static Object followerEmote(int channel, String id, String type) throws Exception {
+        for (Constructor<?> constructor : ProbeLocators.typeClass("twitch.match.client_emote").getDeclaredConstructors()) {
+            Class<?>[] types = constructor.getParameterTypes();
+            if (types.length == 6) return constructor.newInstance(id, "code" + id, tuid(channel), enumValue(types[3], "STATIC"),
+                Collections.emptyList(), enumValue(types[5], type));
+        }
+        throw new AssertionError("No emote constructor");
+    }
+
+    private static Object ownerSet(int channel, String id, Object... emotes) throws Exception {
+        return method(Class.forName(EMOTES), "ownerSet", int.class, String.class, String.class, String.class, String.class, List.class)
+            .invoke(null, channel, "streamer", "Streamer", null, id, List.of(emotes));
+    }
+
+    private static Object optional(Object held) throws Exception {
+        return Class.forName("tv.twitch.android.util.Optional").getConstructor(Object.class).newInstance(held);
+    }
+
+    private static Object followerSet(int channel) throws Exception {
+        return ownerSet(channel, "300", followerEmote(channel, "f1", "FOLLOWER"), followerEmote(channel, "f2", "FOLLOWER"));
+    }
+
+    private static Object subscriberSet(int channel) throws Exception {
+        return ownerSet(channel, "400", followerEmote(channel, "s1", "SUBSCRIPTIONS"));
+    }
+
+    /** What the picker shows on [channel] when the viewer has no set of their own. */
+    private static Map<String, Boolean> channelSection(int channel) throws Exception {
+        return channelSection(channel, List.of(), followerSet(channel), subscriberSet(channel));
+    }
+
+    /** The channel's section from Twitch's presenter: emote ID to whether a tap inserts it. */
+    private static Map<String, Boolean> channelSection(int channel, List<Object> owned, Object follower, Object subscriber) throws Exception {
+        Object pair = sets.invoke(setsCase.newInstance(pickerCase, presenter, tuid(channel), surface),
+            new ArrayList<>(owned), optional(follower), optional(List.of(subscriber)));
+        Map<String, Boolean> out = new java.util.TreeMap<>();
+        for (Object item : (List<?>) fieldOf(half(pair, 0), List.class)) {
+            check(out.put(strings(item).get(0), item.toString().contains("clickedEmote=Unlocked(")) == null, "An emote is listed twice");
+        }
+        return out;
+    }
+
+    private static void followerEmotes() throws Exception {
+        if (!ProbeLocators.has("twitch.follower_emotes.state")) {
+            System.out.println("SKIPPED follower emotes: built without Use native player");
+            return;
+        }
+        if (pickerCase < 0) pickerSetup();
+        settings.put("emotes_picker", false);
+        settings.put("emotes_favorites", false);
+        settings.put("native_player", true);
+        followSetup();
+        Object follower = followerSet(CHANNEL);
+        Object subscriber = subscriberSet(CHANNEL);
+        Map<String, Boolean> locked = Map.of("f1", false, "f2", false, "s1", false);
+        Map<String, Boolean> unlocked = Map.of("f1", true, "f2", true, "s1", false);
+        List<Object> none = List.of();
+        check(channelSection(CHANNEL).equals(locked), "Before the chat knows: Twitch's locks");
+
+        openChat(CHANNEL);
+        check(channelSection(CHANNEL).equals(locked), "Before Twitch answered: Twitch's locks");
+        tellChat(followAnswer(false, 0));
+        check(channelSection(CHANNEL).equals(locked), "Someone who doesn't follow keeps the locks");
+        long since = 1_600_000_000_000L;
+        tellChat(followAnswer(true, since));
+        check(chatFollows(), "Twitch's own state follows");
+        Map<String, Boolean> shown = channelSection(CHANNEL);
+        check(shown.equals(unlocked), "A follower gets the follower emotes, not the subscriber ones: " + shown);
+        check(channelSection(CHANNEL, List.of(follower), follower, subscriber).equals(unlocked), "Listed by Twitch too: once");
+
+        // Another channel, and a set in the follower place that isn't one.
+        check(channelSection(CHANNEL + 1).equals(locked), "Another channel's picker stays locked");
+        check(channelSection(CHANNEL, none, subscriber, follower).equals(locked), "Subscriber emotes never unlock");
+        Object mixed = ownerSet(CHANNEL, "500",
+            followerEmote(CHANNEL, "m1", "FOLLOWER"), followerEmote(CHANNEL, "m2", "SUBSCRIPTIONS"));
+        check(channelSection(CHANNEL, none, mixed, subscriber).equals(Map.of("m1", false, "m2", false, "s1", false)), "Nor a set that has any");
+
+        // Off, or paused, is Twitch's own picker.
+        settings.put("native_player", false);
+        check(channelSection(CHANNEL).equals(locked), "Off: Twitch's locks");
+        settings.put("native_player", true);
+
+        // The Unfollow and Follow buttons, here or on another device.
+        tellChat(followEvent(CHANNEL, false));
+        check(channelSection(CHANNEL).equals(locked), "Unfollowed: locked again");
+        tellChat(followEvent(CHANNEL, true));
+        check(channelSection(CHANNEL).equals(unlocked), "Followed: unlocked at once");
+
+        // The next channel's chat starts with the last one's answer, which must not count for it.
+        openChat(CHANNEL + 1);
+        check(chatFollows(), "Twitch carries the answer over until the next one");
+        check(channelSection(CHANNEL + 1).equals(locked), "Carried over: locked");
+        check(channelSection(CHANNEL).equals(unlocked), "The channel it was for keeps it");
+        tellChat(followAnswer(false, 0));
+        check(channelSection(CHANNEL + 1).equals(locked), "Not followed: locked");
+        openChat(CHANNEL + 2);
+        tellChat(followAnswer(true, since + 5000));
+        check(channelSection(CHANNEL + 2).equals(unlocked), "Followed: unlocked");
+        settings.put("native_player", false);
+    }
+
     private interface Section {
         void run() throws Exception;
     }
@@ -506,6 +871,8 @@ public final class EmotePickerArtProbe {
         section("autocomplete: Twitch's emote source lists the services' emotes", EmotePickerArtProbe::autocomplete);
         section("autocomplete without ':': trigger, Twitch's tokenizer, prefix matches", EmotePickerArtProbe::bareAutocomplete);
         section("favorite emotes: long press, the Favorites section first, stored list", EmotePickerArtProbe::favorites);
+        section("favorite emotes: above Frequently used and the channel's, and the tabs", EmotePickerArtProbe::favoritesFirst);
+        section("follower emotes: unlocked for a confirmed follower only", EmotePickerArtProbe::followerEmotes);
         if (failures > 0) {
             System.out.println("FAILED: " + failures + " section(s)");
             System.exit(1);

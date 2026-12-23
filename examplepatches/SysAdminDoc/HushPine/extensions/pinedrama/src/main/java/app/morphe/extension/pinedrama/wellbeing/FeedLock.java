@@ -8,19 +8,19 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.SystemClock;
-import android.view.View;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.pinedrama.blockauthor.FeedVisibility;
+import app.morphe.extension.pinedrama.settings.Settings;
+import app.morphe.extension.pinedrama.settings.SettingsStatus;
 
-import java.lang.ref.WeakReference;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * A feed that stays shut: For You, Following and the other feed tabs sit behind a calm panel and
- * their pager doesn't swipe, while Inbox, profiles and search work as they always do.
+ * A feed that stays shut: every tab at the top of the feed sits behind a calm panel and its pager
+ * doesn't swipe, while the other bottom tabs and search work as they always do.
  *
  * <p>It is not a second hold. The daily budget's panel, its stopped playback and its pager block
  * already do all of this, so the lock is a second reason for them to be there: {@link
@@ -35,15 +35,6 @@ import java.util.regex.Pattern;
  * So a link entry lets the first video that comes up stay uncovered, and the next video, by any
  * route, ends the exception. A video opened from a message, a profile or search is not on the
  * recommendation feed at all, so the panel never covers it.
- *
- * <p>The same link entry serves Open shared videos alone, a switch of its own that needs no
- * lock: the video a link opened plays by itself, with the feed's swipe turned down while it is
- * the one playing ({@link #linkVideoAlone}), so there is no next video to fall into. Another
- * video coming up by any route ends it, and so does PineDrama coming back after {@link
- * #AWAY_ENDS_ALONE_MS} or more away, when the reader is back for PineDrama itself and the link's
- * video may still be sitting at the top of For You. Only the pager the video came up in is held:
- * the other top tabs and the bottom Friends tab each have a pager of their own, and one of them
- * where nothing new starts playing, like a LIVE or a photo post, would otherwise not swipe at all.
  */
 public final class FeedLock {
     /** How long a link entry waits for its video to come up before it is forgotten. */
@@ -56,15 +47,6 @@ public final class FeedLock {
     private static volatile String baseline;
     /** The one video a link opened, uncovered while it is the one on screen. */
     private static volatile String permitted;
-    /** Whether that video plays alone: the switch was on at the link entry, and nothing ended it. */
-    private static volatile boolean linkAlone;
-    /** When PineDrama last left the screen, or zero while it is on screen. */
-    private static volatile long leftAt;
-    /** The main feed's pager that video came up in, the one whose swipe is held. */
-    private static volatile WeakReference<View> alonePager = new WeakReference<>(null);
-
-    private static final String MAIN_ACTIVITY = "com.ss.android.ugc.aweme.main.MainActivity";
-    private static final String PAGER = "com.ss.android.ugc.aweme.common.widget.VerticalViewPager";
 
     private static volatile Clock clock = SystemClock::elapsedRealtime;
 
@@ -93,7 +75,13 @@ public final class FeedLock {
      * backup or a repatch would cover the feed with nothing in the app to turn it off.
      */
     public static boolean isOn() {
-        return false;
+        return SettingsStatus.screenTimeEnabled
+                && (Settings.FEED_LOCK.get() || FeedSchedule.coversNow());
+    }
+
+    /** Whether the lock applies now only because its weekly hours have started. */
+    static boolean onByHoursOnly() {
+        return SettingsStatus.screenTimeEnabled && !Settings.FEED_LOCK.get() && FeedSchedule.coversNow();
     }
 
     /** Whether the lock wants the feed covered right now: on, and no link video to let through. */
@@ -113,39 +101,20 @@ public final class FeedLock {
         return video != null && video.equals(SessionPlaybackHold.currentAwemeId());
     }
 
-    /**
-     * Whether Open shared videos alone is on. Paused, it answers off. It needs the hooks its row
-     * stands on too: the pager's touch methods and the player's progress come with the block
-     * author patch, and the link's arrival, cold and warm, with Feed tab navigation.
-     */
-    public static boolean aloneIsOn() {
-        return false;
-    }
-
     /** A link started or reached the main activity. The next new video is the link's. */
-    public static void noteLinkEntry() {
-        boolean alone = aloneIsOn();
-        if (!isOn() && !alone) return;
+    static void noteLinkEntry() {
+        // A spent budget lets a link's video through the same way.
+        if (!isOn() && !SessionBudget.isLocked()) return;
         baseline = SessionPlaybackHold.currentAwemeId();
         permitted = null;
-        alonePager = new WeakReference<>(null);
-        linkAlone = alone;
-        // The link is what brought PineDrama back, so the time it was away says nothing about it.
-        leftAt = 0;
         linkAt = clock.now();
         linkPending = true;
     }
 
     /**
-     * Whether the video a link opened is the one playing and plays alone, so nothing moves the
-     * feed past it: the pager's swipe and Auto-advance both ask. Read on every touch of the
-     * feed's pager, so the idle case is one volatile read.
+     * Called with the intent PineDrama's main activity starts with, and with each one it's handed
+     * while it is already running.
      */
-    public static boolean linkVideoAlone() {
-        return false;
-    }
-
-    /** Called with the intent PineDrama's main activity is handed while it is already running. */
     public static void onNewIntent(Intent intent) {
         try {
             if (isVideoLink(intent)) noteLinkEntry();
@@ -190,12 +159,9 @@ public final class FeedLock {
         if (linkPending) {
             if (clock.now() - linkAt > LINK_WINDOW_MS) {
                 linkPending = false;
-                linkAlone = false;
             } else if (!awemeId.equals(baseline)) {
                 permitted = awemeId;
                 linkPending = false;
-                alonePager = new WeakReference<>(null);
-                if (linkAlone) Utils.runOnMainThread(FeedLock::pinAlonePager);
                 // The panel may be up over the video the link is replacing.
                 Utils.runOnMainThread(SessionLockOverlay::sync);
                 return;
@@ -204,9 +170,6 @@ public final class FeedLock {
         String video = permitted;
         if (video != null && !video.equals(awemeId)) {
             permitted = null;
-            // Another video by any route (a refresh, Following, a profile, search) is the reader
-            // moving on, so a shared video's feed swipes again.
-            linkAlone = false;
             Utils.runOnMainThread(SessionLockOverlay::sync);
         }
     }
@@ -214,15 +177,31 @@ public final class FeedLock {
     /**
      * Whether the panel belongs over the main activity now: the lock is on, no link video is
      * being let through, the main activity is the one in front and the recommendation feed is
-     * certainly what it shows. Stricter than the budget's check on purpose: a video opened from
-     * a message, a profile or search is a page of the same activity, and the budget's panel
-     * covers it, where this one must not.
+     * certainly what it shows. A video opened from a profile or search is an activity of its own,
+     * or a page of this one, and the panel must not cover it. An episode player that carries on
+     * from the feed ({@link FeedEpisodes}) is covered like the feed.
      */
-    static boolean coversFeedOn(Activity main) {
-        if (!covers() || main == null) return false;
+    static boolean coversFeedOn(Activity screen) {
+        return covers() && inFront(screen)
+                && (FeedEpisodes.certainlyCarriesOn(screen) || FeedVisibility.onFeedTab(screen));
+    }
+
+    /**
+     * Whether the spent budget's panel belongs over the main activity now. The same as the
+     * lock's: the main activity in front, no link video being let through, and the feed showing.
+     * Looser than the lock's in one way: an unknown Home tab still counts as the feed, so a build
+     * that renames it keeps the hold.
+     */
+    static boolean holdCoversFeedOn(Activity screen) {
+        return !linkVideoOnScreen() && inFront(screen)
+                && (FeedEpisodes.carriesOn(screen) || FeedVisibility.isOnFeed(screen));
+    }
+
+    /** This screen is the one in front: a video opened over the feed in an activity of its own isn't the feed. */
+    private static boolean inFront(Activity screen) {
+        if (screen == null) return false;
         Activity front = Utils.getVisibleActivity();
-        if (front != null && front != main) return false;
-        return FeedVisibility.onFeedTab(main);
+        return front == null || front == screen;
     }
 
     /** Called at the pager's touch methods, so the idle case is a couple of volatile reads. */
@@ -231,36 +210,11 @@ public final class FeedLock {
         return isOn() && activity != null && FeedVisibility.onFeedTab(activity);
     }
 
-    /**
-     * The link's video has just come up, so the pager on screen in the main activity is the one
-     * it plays in, and the one {@link #holdsAloneSwipe} holds.
-     */
-    static void pinAlonePager() {
-        return;
-    }
-
-    /**
-     * Whether a main feed pager holds its swipe for the shared video playing alone: the one it
-     * came up in. With none found then, the first one touched while it plays, which is the one
-     * it's on unless a tab was changed first.
-     */
-    static boolean holdsAloneSwipe(View pager) {
-        View pinned = alonePager.get();
-        if (pinned == null) {
-            alonePager = new WeakReference<>(pager);
-            return true;
-        }
-        return pinned == pager;
-    }
-
     static void resetForTests() {
         linkPending = false;
         linkAt = 0;
         baseline = null;
         permitted = null;
-        linkAlone = false;
-        leftAt = 0;
-        alonePager = new WeakReference<>(null);
         clock = SystemClock::elapsedRealtime;
     }
 

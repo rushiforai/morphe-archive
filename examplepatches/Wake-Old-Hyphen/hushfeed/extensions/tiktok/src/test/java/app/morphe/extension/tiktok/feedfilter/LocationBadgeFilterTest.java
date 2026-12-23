@@ -3,6 +3,7 @@ package app.morphe.extension.tiktok.feedfilter;
 import static org.junit.Assert.*;
 
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
+import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
 import app.morphe.extension.tiktok.SettingsContextRule;
@@ -24,7 +25,7 @@ import org.robolectric.annotation.Config;
 @Config(sdk = {23, 35})
 public class LocationBadgeFilterTest {
     @Rule public final SettingsContextRule context = new SettingsContextRule();
-    private boolean hide, filter, tools, shop;
+    private boolean hide, filter, tools, shop, titles;
     public static class Anchor {
         String key;
         public String getComponentKey() { return key; }
@@ -41,14 +42,37 @@ public class LocationBadgeFilterTest {
         @Override public String getAid() { return "location-contract"; }
         Video(List<?> anchors) { this.anchors = anchors; }
     }
+    // The standard tags' names are TikTok's own, read from its dex.
+    public static class StandardTagKey {
+        public String componentKey;
+        StandardTagKey(String key) { componentKey = key; }
+    }
+    public static class StandardTagStruct {
+        public StandardTagKey key;
+        StandardTagStruct(String key) { this.key = key == null ? null : new StandardTagKey(key); }
+    }
+    public static class StandardTagContainerStruct {
+        public List<?> tags;
+        StandardTagContainerStruct(Object... tags) { this.tags = Arrays.asList(tags); }
+    }
+    public static class StandardComponentInfo {
+        public StandardTagContainerStruct highTag, metaTag, bottomTag;
+    }
+    public static class TaggedVideo extends Video {
+        final StandardComponentInfo info = new StandardComponentInfo();
+        public StandardComponentInfo getStandardComponentInfo() { return info; }
+        TaggedVideo() { super(List.of()); }
+    }
     @Before public void saveSettings() {
         hide = Settings.HIDE_LOCATION_LABELS.get();
         filter = Settings.FILTER_LOCATION_VIDEOS.get();
         tools = Settings.HIDE_CREATION_TAGS.get();
         shop = Settings.HIDE_SHOP.get();
+        titles = Settings.HIDE_TITLE_TAGS.get();
         Settings.HIDE_LOCATION_LABELS.save(false);
         Settings.HIDE_CREATION_TAGS.save(false);
         Settings.HIDE_SHOP.save(false);
+        Settings.HIDE_TITLE_TAGS.save(false);
         Settings.FILTER_LOCATION_VIDEOS.save(false);
         FeedItemsFilter.resetDiagnosticsForTests();
         LocationBadgeFilter.resetStripKindsForTests();
@@ -59,6 +83,7 @@ public class LocationBadgeFilterTest {
         Settings.FILTER_LOCATION_VIDEOS.save(filter);
         Settings.HIDE_CREATION_TAGS.save(tools);
         Settings.HIDE_SHOP.save(shop);
+        Settings.HIDE_TITLE_TAGS.save(titles);
         BaseSettings.DEBUG.resetToDefault();
         FeedItemsFilter.resetDiagnosticsForTests();
         LocationBadgeFilter.resetStripKindsForTests();
@@ -108,6 +133,84 @@ public class LocationBadgeFilterTest {
         assertSame(unknown, LocationBadgeFilter.visibleAnchors(unknown));
         assertNull(LocationBadgeFilter.visibleAnchors(null));
         assertTrue(LocationBadgeFilter.visibleAnchors(List.of()).isEmpty());
+    }
+
+    /** TikTok's feed fills a missing key from the type number, and its place gate asks for the number (#773). */
+    @Test public void aPlaceSentWithoutItsKeyIsKnownByItsTypeNumber() {
+        Settings.HIDE_LOCATION_LABELS.save(true);
+        Anchor film = new TypedAnchor(null, 61), effect = new TypedAnchor("anchor_effect", 28), plain = new Anchor(null);
+        List<?> anchors = Arrays.asList(new TypedAnchor(null, 45), film, new TypedAnchor("", 45), effect,
+                new TypedAnchor(null, 133), plain, new TypedAnchor("anchor_poi_list", 133));
+        assertEquals(Arrays.asList(film, effect, plain), LocationBadgeFilter.visibleAnchors(anchors));
+        assertEquals(7, anchors.size());
+        assertTrue(LocationBadgeFilter.hasBadge(new Video(List.of(new TypedAnchor("", 45)))));
+        assertTrue(LocationBadgeFilter.hasBadge(new Video(List.of(new TypedAnchor(null, 133)))));
+        assertFalse(LocationBadgeFilter.hasBadge(new Video(List.of(film, effect, plain))));
+    }
+
+    @Test public void toolAndShopStripsSentWithoutTheirKeyAreKnownByTheirTypeNumber() {
+        Anchor place = new TypedAnchor(null, 45), film = new TypedAnchor(null, 61), unknown = new TypedAnchor(null, 9999);
+        Anchor effect = new TypedAnchor(null, 28), capcut = new TypedAnchor("", 54), shop = new TypedAnchor(null, 33);
+        List<?> anchors = Arrays.asList(effect, place, shop, film, capcut, unknown);
+        assertSame(anchors, LocationBadgeFilter.visibleAnchors(anchors));
+        Settings.HIDE_CREATION_TAGS.save(true);
+        assertEquals(List.of(place, shop, film, unknown), LocationBadgeFilter.visibleAnchors(anchors));
+        Settings.HIDE_CREATION_TAGS.save(false);
+        Settings.HIDE_SHOP.save(true);
+        assertEquals(List.of(effect, place, film, capcut, unknown), LocationBadgeFilter.visibleAnchors(anchors));
+        // A key TikTok did send is what says what the strip is.
+        List<?> named = List.of(new TypedAnchor("anchor_search", 33));
+        assertSame(named, LocationBadgeFilter.visibleAnchors(named));
+    }
+
+    /** #773: TikTok 48 also sends a video's place as a tag of its own, beside the strips. */
+    @Test public void theCheckInTagsGoWithTheirSwitchAndTheOtherTagsKeepTheirOrder() {
+        StandardTagStruct friend = new StandardTagStruct("high_tag_friend"), empty = new StandardTagStruct(null);
+        StandardTagStruct lookalike = new StandardTagStruct("meta_tag_poi_check_in_more");
+        List<?> tags = Arrays.asList(new StandardTagStruct("high_tag_poi_check_in"), friend, null,
+                new StandardTagStruct("meta_tag_poi_check_in"), empty, lookalike);
+        assertSame(tags, LocationBadgeFilter.drawnTags(tags));
+        assertSame(tags, LocationBadgeFilter.visibleTags(tags));
+
+        Settings.HIDE_LOCATION_LABELS.save(true);
+        assertEquals(Arrays.asList(friend, null, empty, lookalike), LocationBadgeFilter.drawnTags(tags));
+        assertEquals(Arrays.asList(friend, null, empty, lookalike), LocationBadgeFilter.visibleTags(tags));
+        assertEquals("the video's own list was edited", 6, tags.size());
+        List<?> only = List.of(new StandardTagStruct("meta_tag_poi_check_in"));
+        assertTrue(LocationBadgeFilter.visibleTags(only).isEmpty());
+        List<?> others = Arrays.asList(friend, new Object());
+        assertSame(others, LocationBadgeFilter.drawnTags(others));
+        assertNull(LocationBadgeFilter.drawnTags(null));
+        assertNull(LocationBadgeFilter.visibleTags(null));
+    }
+
+    @Test public void theExportCountsTheTagsOncePerRowDrawn() {
+        List<?> tags = List.of(new StandardTagStruct("meta_tag_poi_check_in"), new StandardTagStruct("meta_tag_music"));
+        LocationBadgeFilter.visibleTags(tags);
+        assertFalse(String.join("|", FeedFilterCounters.report()).contains("TagRow"));
+        LocationBadgeFilter.drawnTags(tags);
+        Settings.HIDE_LOCATION_LABELS.save(true);
+        LocationBadgeFilter.visibleTags(tags);
+        LocationBadgeFilter.drawnTags(tags);
+        String report = String.join("|", FeedFilterCounters.report());
+        assertTrue(report, report.contains("TagRow: 2 lists, 4 items, 1 removed. Last reason: placeLabel. "
+                + "Kinds: meta_tag_music 2, meta_tag_poi_check_in 2"));
+    }
+
+    @Test public void aVideoWithACheckInTagHasAPlaceAndOneWithoutTagsIsNoFailure() {
+        HookStatus.clear();
+        TaggedVideo video = new TaggedVideo();
+        assertFalse(LocationBadgeFilter.hasBadge(video));
+        video.info.metaTag = new StandardTagContainerStruct(new StandardTagStruct("meta_tag_music"));
+        assertFalse(LocationBadgeFilter.hasBadge(video));
+        video.info.highTag = new StandardTagContainerStruct(null, new StandardTagStruct("high_tag_poi_check_in"));
+        assertTrue(LocationBadgeFilter.hasBadge(video));
+        video.info.highTag = null;
+        video.info.metaTag = new StandardTagContainerStruct(new StandardTagStruct("meta_tag_poi_check_in"));
+        assertTrue(LocationBadgeFilter.hasBadge(video));
+        // TikTok Lite's videos have no such tags.
+        assertFalse(LocationBadgeFilter.hasBadge(new Video(List.of())));
+        assertEquals(List.of(), HookStatus.missing("location badges"));
     }
 
     @Test public void filteringDoesNotDependOnHidingOrAdRemoval() {
@@ -252,6 +355,43 @@ public class LocationBadgeFilterTest {
 
         String report = String.join("|", FeedFilterCounters.report());
         assertTrue(report, report.contains("CaptionStrip: 1 lists, 2 items, 1 removed. Last reason: creationTag."));
+    }
+
+    /** #774: the tag that names the film, anime, book or game a video is about. */
+    @Test public void titleTagsGoWithTheirOwnSwitchAndTheOtherStripsKeepTheirOrder() {
+        assertFalse(Settings.HIDE_TITLE_TAGS.defaultValue);
+        Anchor place = new Anchor("anchor_poi"), effect = new Anchor("anchor_effect"), shop = new Anchor("anchor_shop");
+        Anchor search = new Anchor("anchor_search"), news = new Anchor("anchor_news");
+        List<?> anchors = Arrays.asList(new Anchor("anchor_movie_tok"), place, new Anchor("anchor_book_tok"), effect,
+                new Anchor("anchor_game"), null, new Anchor("anchor_pine_drama"), shop, new Anchor("anchor_podcast"),
+                search, new Anchor("anchor_tiktok_game"), news);
+        Video video = new Video(anchors);
+        assertSame(anchors, LocationBadgeFilter.visibleAnchors(anchors));
+
+        Settings.HIDE_TITLE_TAGS.save(true);
+        assertEquals(Arrays.asList(place, effect, null, shop, search, news), LocationBadgeFilter.visibleAnchors(anchors));
+        assertSame(anchors, video.anchors);
+        assertEquals("the video's own list was edited", 12, anchors.size());
+        String report = String.join("|", FeedFilterCounters.report());
+        assertTrue(report, report.contains("CaptionStrip: 2 lists, 24 items, 6 removed. Last reason: titleTag. "));
+    }
+
+    @Test public void titleTagsSentWithoutTheirKeyAreKnownByTheirTypeNumber() {
+        Settings.HIDE_TITLE_TAGS.save(true);
+        Anchor place = new TypedAnchor(null, 45), effect = new TypedAnchor("", 28), unknown = new TypedAnchor(null, 9999);
+        List<Object> anchors = new ArrayList<>(List.of(place, effect, unknown));
+        for (int type : new int[]{61, 57, 24, 79, 119, 48, 51, 126, 117, 129, 139}) anchors.add(new TypedAnchor(null, type));
+        assertEquals(List.of(place, effect, unknown), LocationBadgeFilter.visibleAnchors(anchors));
+        // A key TikTok did send is what says what the strip is.
+        List<?> named = List.of(new TypedAnchor("anchor_search", 61));
+        assertSame(named, LocationBadgeFilter.visibleAnchors(named));
+    }
+
+    @Test public void onlyExactTitleKeysCount() {
+        Settings.HIDE_TITLE_TAGS.save(true);
+        List<?> lookalikes = Arrays.asList(new Anchor("movie_tok"), new Anchor("ANCHOR_GAME"), new Anchor("anchor_games"),
+                new Anchor("anchor_movie_tok_more"), new Anchor(null), new Object());
+        assertSame(lookalikes, LocationBadgeFilter.visibleAnchors(lookalikes));
     }
 
     @Test public void shopStripsStayWhileHideTikTokShopIsOff() {

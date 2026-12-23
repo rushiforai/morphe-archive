@@ -223,7 +223,7 @@ private val forceActivePremiumStatusUiPatch = patch {
                 invoke-static/range {p0 .. p1}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->forceActivePremiumState(Ljava/lang/Object;Ljava/lang/Object;)Z
                 move-result v0
                 if-eqz v0, :cond_allow_emit
-                sget-object v0, Lsqc;->a:Lsqc;
+                sget-object v0, Lewc;->a:Lewc;
                 return-object v0
                 :cond_allow_emit
                 nop
@@ -259,10 +259,10 @@ private val restrictLoginToEpaperAndProfilePatch = patch {
                     invoke-static {}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->isCurrentLoginSourceAllowed()Z
                     move-result v0
                     if-nez v0, :cond_allow_flow_controller
-                    invoke-virtual {p0}, Lcom/dainikbhaskar/loginprofilepreferences/ui/LoginFlowControllerFragment;->i()Lg37;
+                    invoke-virtual {p0}, Lcom/dainikbhaskar/loginprofilepreferences/ui/LoginFlowControllerFragment;->i()Lu57;
                     move-result-object v0
                     const/4 v1, 0x0
-                    invoke-virtual {v0, v1}, Lg37;->a(Z)V
+                    invoke-virtual {v0, v1}, Lu57;->a(Z)V
                     :cond_allow_flow_controller
                     nop
                 """
@@ -280,7 +280,7 @@ val unlockPremiumPatch = patch(
     default = true
 ) {
     compatibleWith(DAINIKBHASKAR_COMPATIBILITY)
-    extendWith("extensions/extension.mpe")
+    extendWith("extensions/dainikbhaskar.mpe")
 
     dependsOn(dismissMediaPreviewNudgeAndVideoGatePatch)
     dependsOn(hideNewsFeedAdsPatch)

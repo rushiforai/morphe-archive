@@ -9,7 +9,7 @@ import org.junit.Test;
 /** The overview after a stopped mix, and its look's placement and dimming (editor.md §14, playback.md rules 1, 2, 5). */
 public class OverviewFixesTest {
     private static Planner.Plan plan(double inBpm) {
-        return Planner.plan(new Planner.Settings(), "a", "b", PlannerTest.song("a", 120, 200, 0.9), PlannerTest.song("b", inBpm, 180, 0.9),
+        return Planner.plan(PlannerTest.original(), "a", "b", PlannerTest.song("a", 120, 200, 0.9), PlannerTest.song("b", inBpm, 180, 0.9),
                 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null, null);
     }
 

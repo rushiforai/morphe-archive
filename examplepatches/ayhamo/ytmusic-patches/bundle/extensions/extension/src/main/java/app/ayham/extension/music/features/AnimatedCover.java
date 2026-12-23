@@ -522,7 +522,7 @@ final class AnimatedCover {
                     }
                 } catch (Throwable ignored) {
                 }
-                // its downloaded Spotify canvas and art clip, in the online lookup's order and under the same
+                // its downloaded canvas and art clip, in the online lookup's order and under the same
                 // switches: the master switch (canvas.md §13 rule 1) and the song's own (§15: its video or Use
                 // first, a source off for the song skipped). A video or Use of the music video goes online.
                 if (vid != null) saved = savedClip(vid, p, CanvasChoices.get(vid));
@@ -591,10 +591,10 @@ final class AnimatedCover {
     }
 
     /**
-     * A downloaded song's saved clip (Spotify canvas or Apple art clip) by its video id, taken in the
+     * A downloaded song's saved clip (video loop, Spotify canvas or Apple art clip) by its video id, taken in the
      * song's source order, each only while its source is on and not off for the song; null when the
      * song's own video or Use names the music video (looked up online) or nothing is saved. (The
-     * settings' order putting the video first doesn't: a saved clip plays before it, also offline.)
+     * settings' order putting the video first doesn't: a saved clip plays before an online lookup.)
      */
     static String savedClip(String vid, Properties p, CanvasChoices.Song ch) {
         boolean videoChosen = ch.video != null || CanvasSettings.VIDEO.equals(ch.use);
@@ -602,9 +602,9 @@ final class AnimatedCover {
             if (!CanvasSettings.on(p, src) || ch.off.contains(src)) continue;
             if (CanvasSettings.VIDEO.equals(src)) {
                 if (videoChosen) return null;
-                continue;
             }
-            String s = CanvasCache.lookup(CanvasSettings.SPOTIFY.equals(src) ? CanvasCache.spotifyIdKey(vid) : CanvasCache.idKey(vid));
+            String s = CanvasCache.lookup(CanvasSettings.VIDEO.equals(src) ? CanvasCache.videoIdKey(vid)
+                    : CanvasSettings.SPOTIFY.equals(src) ? CanvasCache.spotifyIdKey(vid) : CanvasCache.idKey(vid));
             if (s != null && !s.isEmpty()) return s;
         }
         return null;

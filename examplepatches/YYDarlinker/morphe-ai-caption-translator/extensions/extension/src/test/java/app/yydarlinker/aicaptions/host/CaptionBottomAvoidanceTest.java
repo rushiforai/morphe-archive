@@ -63,7 +63,11 @@ public class CaptionBottomAvoidanceTest extends YouTubeHostFixture {
     private static int id(String name) { return 0x7f0b0001 + NAMES.indexOf(name); }
 
     private final class Player extends FrameLayout {
-        int walks;
+        int walks, fullInvalidations;
+        @Override public void invalidate() {
+            fullInvalidations++;
+            super.invalidate();
+        }
         Player(String name) {
             super(activity);
             setId(id(name));
@@ -114,7 +118,7 @@ public class CaptionBottomAvoidanceTest extends YouTubeHostFixture {
 
     private void open(boolean shorts, boolean landscape, boolean twoLines) {
         addPlayer(shorts, landscape ? HEIGHT : WIDTH, landscape ? WIDTH : HEIGHT);
-        AiCaptionConfig.saveCaptionPosition(activity, false, POSITION);
+        if (!landscape) AiCaptionConfig.saveCaptionPosition(activity, false, POSITION);
         AiCaptionConfig.saveShortsPosition(activity, POSITION);
         longShortsCue = twoLines;
         install(true);
@@ -186,6 +190,77 @@ public class CaptionBottomAvoidanceTest extends YouTubeHostFixture {
         assertEquals(target(), shift(), 1);
         assertEquals(gap(), bar.getTop() - paintedBottom(), 1);
         assertFalse(anchor().isLayoutRequested());
+    }
+
+    @Test public void bilingualAvoidanceMovesTheMeasuredStackWithoutReshapingOrInvalidatingThePlayer() {
+        org.robolectric.util.ReflectionHelpers.callStaticMethod(
+                app.yydarlinker.aicaptions.appearance.MorpheCaptionStyleMirror.class,
+                "overrideCapabilityForTests",
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(Boolean.class, true));
+        try {
+            activity.getSharedPreferences("morphe_prefs", 0).edit()
+                    .putInt("morphe_bilingual_caption_position", 0)
+                    .putBoolean("morphe_dual_captions_enabled", true)
+                    .putString("morphe_secondary_caption_language", "video").apply();
+            open(false);
+            Manager manager = new Manager(FIRST);
+            manager.tracks = List.of(source(FIRST, "en"), asr(FIRST, "en"));
+            commit(manager, translated(FIRST, "fr"), Origin.PREFERRED_TRACK, 2);
+            awaitCaption(FRENCH);
+            await(() -> (boolean) org.robolectric.util.ReflectionHelpers.getField(caption(), "bilingualVisible"),
+                    "painted secondary page");
+            int height = anchor().getHeight();
+            float top = anchor().getY();
+            int[] stackScreen = new int[2], primaryScreen = new int[2];
+            anchor().getLocationOnScreen(stackScreen);
+            caption().getLocationOnScreen(primaryScreen);
+            android.text.Layout row = org.robolectric.util.ReflectionHelpers.getField(caption(), "secondary");
+            int rowGap = org.robolectric.util.ReflectionHelpers.getField(caption(), "gap");
+            float scale = caption().getScaleY();
+            float auxiliaryY = stackScreen[1] + height * (1 - scale) / 2f
+                    + (caption().getPaddingTop() + caption().getLayout().getHeight()
+                            + rowGap + row.getHeight() / 2f) * scale;
+            assertTrue(auxiliaryY > primaryScreen[1] + caption().getHeight());
+            long now = SystemClock.uptimeMillis();
+            MotionEvent auxiliaryDown = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN,
+                    stackScreen[0] + anchor().getWidth() / 2f, auxiliaryY, 0);
+            try {
+                assertTrue(org.robolectric.util.ReflectionHelpers.callStaticMethod(CaptionOverlay.class, "captionHit",
+                        org.robolectric.util.ReflectionHelpers.ClassParameter.from(MotionEvent.class, auxiliaryDown)));
+            } finally {
+                auxiliaryDown.recycle();
+            }
+            int band = Math.round(top + height - 24);
+            bar.setLayoutParams(params(controls.getWidth(), 40, 0, band));
+            frames();
+            Object committed = caption().getLayout();
+            Object primary = org.robolectric.util.ReflectionHelpers.getField(caption(), "primary");
+            Object secondary = org.robolectric.util.ReflectionHelpers.getField(caption(), "secondary");
+            assertNotNull(primary);
+            assertNotNull(secondary);
+            controlVsync();
+            appear();
+            int fullInvalidations = player.fullInvalidations;
+            for (int frame = 0; frame < 11; frame++) {
+                tick(1);
+                sample();
+                assertSame(committed, caption().getLayout());
+                assertSame(primary, org.robolectric.util.ReflectionHelpers.getField(caption(), "primary"));
+                assertSame(secondary, org.robolectric.util.ReflectionHelpers.getField(caption(), "secondary"));
+                assertEquals(height, anchor().getHeight());
+                assertFalse(anchor().isLayoutRequested());
+            }
+            assertEquals(fullInvalidations, player.fullInvalidations);
+            assertTrue(anchor().getY() < top);
+            float stackBottom = anchor().getY() + height * (1 + caption().getScaleY()) / 2f;
+            assertEquals(gap(), band - stackBottom, 1);
+            CaptionOverlay.setAuxiliaryTimeline(null, "");
+        } finally {
+            org.robolectric.util.ReflectionHelpers.callStaticMethod(
+                    app.yydarlinker.aicaptions.appearance.MorpheCaptionStyleMirror.class,
+                    "overrideCapabilityForTests",
+                    org.robolectric.util.ReflectionHelpers.ClassParameter.from(Boolean.class, null));
+        }
     }
 
     @Test public void willHideStopsSamplingAndReturnsEvenWhenControlsStillDraw() {
@@ -459,9 +534,10 @@ public class CaptionBottomAvoidanceTest extends YouTubeHostFixture {
         assertUnregistered(player);
     }
 
-    @Test public void twoLineCaptionStaysAtTheBottomAfterCancelAndDeferredClear() {
+    @Test public void cancelDoesNotSaveTheDraggedPositionAndAppliesTheDeferredClear() {
         open(false, true, true);
         assertEquals(2, caption().getLineCount());
+        float saved = AiCaptionConfig.captionPositionY(activity, true);
         touch(MotionEvent.ACTION_DOWN, 20);
         idle(360);
         String displayed = caption().getText().toString();
@@ -470,16 +546,12 @@ public class CaptionBottomAvoidanceTest extends YouTubeHostFixture {
         assertEquals(displayed, caption().getText().toString());
         touch(MotionEvent.ACTION_MOVE, 2000);
         assertAtBottom();
-        float movedTop = anchor().getY();
         touch(MotionEvent.ACTION_CANCEL, 2000);
         assertFalse(anchor().isShown());
-        assertEquals(movedTop, anchor().getY(), 1);
-        float saved = AiCaptionConfig.captionPositionY(activity, true);
-        assertEquals((movedTop + anchor().getHeight() / 2f) / video.getHeight(), saved, .001f);
+        assertEquals(saved, AiCaptionConfig.captionPositionY(activity, true), 0);
         CaptionOverlay.showStatus(displayed, () -> true);
         frames();
         assertTrue(anchor().isShown());
-        assertAtBottom();
     }
 
     @Test public void shownControlsRaiseTheJustSavedBottomPositionAndHideReturnsToIt() {
@@ -520,10 +592,18 @@ public class CaptionBottomAvoidanceTest extends YouTubeHostFixture {
         assertEquals(edge, video.getHeight() - paintedBottom(), 1);
     }
 
+    private float touchX, touchY;
+
     private void touch(int action, float y) {
+        if (action == MotionEvent.ACTION_DOWN) {
+            int[] screen = new int[2];
+            caption().getLocationOnScreen(screen);
+            touchX = screen[0] + caption().getWidth() * caption().getScaleX() / 2f;
+            touchY = screen[1] + caption().getHeight() * caption().getScaleY() / 2f - y;
+        }
         long now = SystemClock.uptimeMillis();
-        MotionEvent event = MotionEvent.obtain(now, now, action, 20, y, 0);
-        try { assertTrue(caption().dispatchTouchEvent(event)); }
+        MotionEvent event = MotionEvent.obtain(now, now, action, touchX, touchY + y, 0);
+        try { assertTrue(activity.getWindow().getDecorView().dispatchTouchEvent(event)); }
         finally { event.recycle(); }
     }
 

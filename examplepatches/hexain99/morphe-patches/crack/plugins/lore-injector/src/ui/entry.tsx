@@ -2,11 +2,12 @@
 // that chat. The row is Crack's own row component, so it looks like its neighbors. A Crack whose
 // components cannot be found gets no row: its screens stay as they are.
 import { master as bookOpen } from '@master/icons/data/native/24/sharp/book-open';
+import type { Navigation } from '../../../lib/screen.tsx';
 import type { App } from '../app.ts';
 import { EXTRACT_PAGE_PARAM } from '../lore/extract.ts';
 import { isRecord } from '../../../lib/util.ts';
 import {
-  crackExport,
+  crackHook,
   MEMORY_SECTION_TITLE,
   registerChatSettingRow,
   useScreenRoute,
@@ -21,16 +22,11 @@ const ROW_TITLE = '로어 인젝터 설정';
 
 const RowIcon = masterIcon(bookOpen);
 
-/** The part of React Navigation's navigation object the opener uses. */
-interface Navigation {
-  setParams(params: Record<string, unknown>): void;
-}
-
 const isNavigation = (value: unknown): value is Navigation =>
   isRecord(value) && typeof value.setParams === 'function';
 
 /** React Navigation's hook for the screen's navigation, as Crack exports it, found when first needed. */
-let useNavigation: (() => unknown) | null | undefined;
+let useNavigation: (() => object | undefined) | undefined;
 /** The route params whose request to open 로어 추출 was answered. */
 const answered = new WeakSet<object>();
 
@@ -40,10 +36,11 @@ const answered = new WeakSet<object>();
  * chat is open, so it reads the chat screen's route.
  */
 export function ExtractLinkOpener(props: { app: App }) {
-  if (useNavigation === undefined)
-    useNavigation = crackExport<() => unknown>('useNavigation') || null;
+  if (!useNavigation) {
+    useNavigation = crackHook<object>('useNavigation');
+  }
   const route = useScreenRoute();
-  const navigation = useNavigation ? useNavigation() : null;
+  const navigation = useNavigation();
   const params = isRecord(route) && isRecord(route.params) ? route.params : null;
   useEffect(() => {
     if (
@@ -52,12 +49,17 @@ export function ExtractLinkOpener(props: { app: App }) {
       typeof params.chatId !== 'string' ||
       !params.chatId ||
       answered.has(params)
-    )
+    ) {
       return;
+    }
     answered.add(params);
     // The request is used up, so the screen's params changing later does not open the page again.
-    if (isNavigation(navigation)) navigation.setParams({ [EXTRACT_PAGE_PARAM]: undefined });
-    if (!findDesignSystem()) return;
+    if (isNavigation(navigation)) {
+      navigation.setParams({ [EXTRACT_PAGE_PARAM]: undefined });
+    }
+    if (!findDesignSystem()) {
+      return;
+    }
     openSettings(
       props.app,
       {

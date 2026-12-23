@@ -251,6 +251,9 @@ Hide gift purchase popups	Sembunyikan pop-up pembelian hadiah
 Hides the pop-up suggesting you buy a gift for a blog. You can still open gifting yourself.	Menyembunyikan pop-up yang menyarankan untuk membeli hadiah bagi sebuah blog. Anda tetap dapat membuka fitur hadiah sendiri.
 Line between posts	Garis antar postingan
 Draws a thin line in the gap between posts, so it's easier to see where one ends and the next begins.	Menggambar garis tipis di celah antar postingan, sehingga lebih mudah melihat di mana satu postingan berakhir dan berikutnya dimulai.
+# context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
+Pause animated avatars	Jeda avatar bergerak
+Shows a still picture for blogs with a moving avatar.	Menampilkan gambar diam untuk blog dengan avatar bergerak.
 # context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
 Text size	Ukuran teks
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Membuat teks Tumblr lebih besar atau lebih kecil dari ukuran font ponselmu. Pilih ukurannya di bawah.
@@ -261,8 +264,12 @@ Couldn't save the size. Try again.	Tidak dapat menyimpan ukuran. Coba lagi.
 More images per post	Lebih banyak gambar per postingan
 Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	Memungkinkanmu menambahkan hingga 30 gambar ke postingan, seperti di situs web Tumblr, bukan 10.
 Fix hard-to-read text	Perbaiki teks yang sulit dibaca
+# context: a switch on the Interface page. It takes away the fonts and colors a post's author picked.
+Plain post text	Teks postingan polos
+# context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
+Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	Menampilkan teks postingan dengan font dan warna aplikasi, bukan font skrip, serif, atau obrolan dan warna yang dipilih penulisnya. Tautan dan kode tetap seperti semula.
 # context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
-Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header.	Menyesuaikan tag terkait di bawah topik yang sedang tren pada ukuran teks lebih besar, yang oleh Tumblr terpotong setengah, dan menjaga angka di bawah postingan tetap dalam satu baris, sedikit lebih kecil jika tempatnya tidak cukup, agar digit terakhirnya tidak turun ke baris kedua. Juga memberi latar pada kotak tempat kamu mengetik saat mencari di sebuah blog agar tulisannya terlihat di atas header yang terang.
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	Menyesuaikan tag terkait di bawah topik yang sedang tren pada ukuran teks lebih besar, yang oleh Tumblr terpotong setengah, dan menjaga angka di bawah postingan tetap dalam satu baris, sedikit lebih kecil jika tempatnya tidak cukup, agar digit terakhirnya tidak turun ke baris kedua. Juga memberi latar pada kotak tempat kamu mengetik saat mencari di sebuah blog agar tulisannya terlihat di atas header yang terang. Baris tab di bagian atas layar menjadi lebih tinggi jika namanya tidak muat.
 Dark search bar and Follow button	Bilah pencarian dan tombol Ikuti gelap
 Dark search bar	Bilah pencarian gelap
 Turns the white search bar on Explore dark.	Membuat bilah pencarian putih di Jelajahi menjadi gelap.
@@ -347,11 +354,11 @@ Takes the Save button out of the footer under posts, when Tumblr shows one.	Meng
 # context: the bottom bar's unread badges, the small dots and numbers on the Dashboard, Communities and Notifications tabs, one switch per tab. Use Tumblr's own names for the tabs in your language.
 Hide unread dots	Sembunyikan titik belum dibaca
 Hide the Dashboard count	Sembunyikan hitungan Dasbor
-Hides the unread count on the bottom bar's Dashboard tab. One already showing goes when Tumblr next updates its counts.	Menyembunyikan hitungan belum dibaca di tab Dasbor pada bilah bawah. Yang sudah tampil hilang saat Tumblr memperbarui hitungannya lagi.
+Hides the unread count on the bottom bar's Dashboard tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Menyembunyikan hitungan belum dibaca di tab Dasbor pada bilah bawah dan di barisnya pada menu samping. Yang sudah tampil hilang saat Tumblr memperbarui hitungannya lagi.
 Hide the Communities count	Sembunyikan hitungan Komunitas
-Hides the unread count on the bottom bar's Communities tab. One already showing goes when Tumblr next updates its counts.	Menyembunyikan hitungan belum dibaca di tab Komunitas pada bilah bawah. Yang sudah tampil hilang saat Tumblr memperbarui hitungannya lagi.
+Hides the unread count on the bottom bar's Communities tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Menyembunyikan hitungan belum dibaca di tab Komunitas pada bilah bawah dan di barisnya pada menu samping. Yang sudah tampil hilang saat Tumblr memperbarui hitungannya lagi.
 Hide the Notifications count	Sembunyikan hitungan Notifikasi
-Hides the unread count on the bottom bar's Notifications tab. One already showing goes when Tumblr next updates its counts.	Menyembunyikan hitungan belum dibaca di tab Notifikasi pada bilah bawah. Yang sudah tampil hilang saat Tumblr memperbarui hitungannya lagi.
+Hides the unread count on the bottom bar's Notifications tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Menyembunyikan hitungan belum dibaca di tab Notifikasi pada bilah bawah dan di barisnya pada menu samping. Yang sudah tampil hilang saat Tumblr memperbarui hitungannya lagi.
 # Post filters on the Feed page, and the word list
 Hide reblogs	Sembunyikan reblog
 Takes reblogs out of your dashboard and other feeds, and keeps the posts people made themselves.	Menghapus reblog dari dasbor dan feed lainnya, dan tetap menampilkan postingan yang dibuat orang sendiri.
@@ -387,6 +394,10 @@ Hide the Notifications tab	Sembunyikan tab Notifikasi
 Takes the Notifications button off the bottom bar.	Menghapus tombol Notifikasi dari bilah bawah.
 Reorder the bottom bar	Atur ulang bilah bawah
 Puts the bottom bar's tabs in the order set below.	Menyusun tab di bilah bawah sesuai urutan yang diatur di bawah.
+Start on another tab	Mulai di tab lain
+Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	Membuka Tumblr di tab yang dipilih di bawah saat kamu memulainya dari ikonnya. Tautan dan notifikasi tetap membuka tujuannya.
+Start tab	Tab awal
+Couldn't save the tab. Try again.	Tidak dapat menyimpan tab. Coba lagi.
 Tab order	Urutan tab
 Tap a tab to move it up	Ketuk tab untuk memindahkannya ke atas
 Tumblr's order	Urutan Tumblr
@@ -413,6 +424,15 @@ Couldn't save the tab order. Your earlier order is unchanged. Try again.	Urutan 
 Filter activity notifications	Filter notifikasi aktivitas
 Hide ask notifications	Sembunyikan notifikasi pertanyaan
 Hide boop notifications	Sembunyikan notifikasi boop
+# context: a switch on the Notifications page. Mutuals are blogs you follow that follow you back.
+Activity only from mutuals	Aktivitas hanya dari yang saling mengikuti
+# context: the switch above. The button is Tumblr's own filter button on the Activity screen.
+Hides likes, reblogs, replies, follows, mentions, asks and boops from everyone else. Anonymous asks go too, but they're still in your inbox. The button above the list says when this is on.	Menyembunyikan suka, reblog, balasan, pengikut baru, sebutan, pertanyaan, dan boop dari orang lain. Pertanyaan anonim juga disembunyikan, tapi tetap ada di kotak masukmu. Tombol di atas daftar menunjukkan saat ini aktif.
+# context: the next two rows are a switch on the Notifications page. Mute notifications is the choice in Tumblr's own post menu, so use the words Tumblr shows in your language.
+Hide activity on muted posts	Sembunyikan aktivitas di postingan yang dibisukan
+Hides likes, reblogs, replies and reactions on posts where you've picked Tumblr's Mute notifications, and on your own posts you've muted locally. By itself, Tumblr's choice only stops push notifications.	Menyembunyikan suka, reblog, balasan, dan reaksi di postingan yang kamu pilih “Bisukan pemberitahuan” di Tumblr, dan di postinganmu sendiri yang kamu bisukan secara lokal. Pilihan Tumblr sendiri hanya menghentikan notifikasi push.
+# context: on the filter button above the activity list. %1$s is Tumblr's name for the filter in use, like All activity.
+%1$s, only mutuals	%1$s, hanya saling mengikuti
 Hide follow notifications	Sembunyikan notifikasi pengikut
 Hide likes	Sembunyikan suka
 Hide mention notifications	Sembunyikan notifikasi sebutan
@@ -433,6 +453,22 @@ Takes all of your own posts, originals and reblogs, out of your dashboard. Your 
 # context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
 Hide reblogs of your posts	Sembunyikan reblog postinganmu
 Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	Menghapus reblog orang lain atas postinganmu dari dasbor. Blogmu dan bagian lain Tumblr tetap menampilkannya.
+# context: a switch on the Feed page and the one under it. A repeated reblog is another blog's reblog of a post your dashboard has already shown.
+Hide repeated reblogs	Sembunyikan reblog berulang
+When several blogs you follow reblog the same post, your dashboard shows the first one and skips the rest until you refresh. Reblogs with something added stay.	Saat beberapa blog yang kamu ikuti me-reblog postingan yang sama, dasbor menampilkan yang pertama dan melewati sisanya sampai kamu menyegarkan. Reblog dengan tambahan tetap tampil.
+Hide repeats with comments too	Sembunyikan juga pengulangan berkomentar
+When repeated reblogs are hidden, hide the ones where the blogger added something as well.	Saat reblog berulang disembunyikan, sembunyikan juga yang diberi tambahan oleh pemilik blog.
+# context: a switch on the Feed page and the one under it. A seen post is one you scrolled past on your dashboard before.
+Dim seen posts	Redupkan postingan yang sudah dilihat
+Posts you scrolled past on your dashboard are dimmed the next time it loads. The list of what you've seen stays on this phone, for up to 30 days.	Postingan yang sudah kamu lewati di dasbor akan diredupkan saat dimuat berikutnya. Daftar yang sudah kamu lihat tetap di ponsel ini, paling lama 30 hari.
+Hide seen posts instead	Sembunyikan saja postingan yang sudah dilihat
+With Dim seen posts on, a refresh leaves them out. Posts still there from your last visit stay dimmed until you refresh.	Saat Redupkan postingan yang sudah dilihat aktif, postingan itu hilang setelah penyegaran. Postingan dari kunjungan terakhir tetap redup sampai kamu menyegarkan.
+# context: a row under the switch above. It empties the list of posts you've seen, not the posts.
+Clear seen posts	Hapus daftar yang sudah dilihat
+Nothing to clear yet.	Belum ada yang bisa dihapus.
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as seen.	Melupakan %1$s postingan yang ditandai sudah dilihat di ponsel ini.
+Seen posts cleared. Tap again to put them back.	Daftar yang sudah dilihat dihapus. Ketuk lagi untuk mengembalikannya.
 Hide liked posts	Sembunyikan postingan yang disukai
 Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	Menghapus postingan yang sudah kamu sukai dari dasbor. Daftar sukamu dan bagian lain Tumblr tetap menampilkannya.
 Hide followed blogs in For you	Sembunyikan blog yang diikuti di Untuk Anda
@@ -441,6 +477,15 @@ Match current post text	Cocokkan teks postingan saat ini
 Match reblog trail text	Cocokkan teks rantai reblog
 Match current post tags	Cocokkan tag postingan saat ini
 Match post summaries	Cocokkan ringkasan postingan
+# context: switch under Hide posts with these words. A long press on a tag under a post adds it to the Words to hide list.
+Touch and hold a tag to hide it	Tekan lama tag untuk menyembunyikannya
+Adds the tag under a post to Words to hide, with an Undo. Works while Match current post tags is on. A tap still opens the tag.	Menambahkan tag di bawah postingan ke “Kata yang disembunyikan”, dengan tombol Urungkan. Berfungsi selama “Cocokkan tag postingan saat ini” aktif. Ketukan biasa tetap membuka tag.
+# context: the lines after a long press on a tag; %1$s is the tag, such as #cats
+%1$s is already in your words to hide	%1$s sudah ada di kata yang kamu sembunyikan
+Couldn't save the word. Your list may be full.	Tidak dapat menyimpan kata. Daftarmu mungkin penuh.
+Hiding posts with %1$s from now on	Mulai sekarang postingan dengan %1$s disembunyikan
+%1$s isn't hidden anymore	%1$s tidak disembunyikan lagi
+Couldn't undo that. Edit Words to hide instead.	Tidak dapat mengurungkannya. Edit “Kata yang disembunyikan” saja.
 Hidden and allowed words use the same selected fields. Other post filters still apply.	Kata tersembunyi dan yang diizinkan memakai bidang pilihan yang sama. Filter postingan lainnya tetap berlaku.
 Allowed words	Kata yang diizinkan
 Allowed words keep a post when the word filter would hide it. Other filters still apply.	Kata yang diizinkan mempertahankan postingan yang akan disembunyikan filter kata. Filter lainnya tetap berlaku.
@@ -561,12 +606,87 @@ No app can share this link	Tidak ada aplikasi yang dapat membagikan tautan ini
 Save video	Simpan video
 Saving to Downloads	Menyimpan ke Unduhan
 Video saved to Downloads	Video disimpan ke Unduhan
+# context: a switch on the Posts page.
+Download all photos	Unduh semua foto
+# context: a switch on the Posts page, named after XKit's Quick Tags. A tag set is a named list of tags the person saved.
+Quick tags	Tag cepat
+# context: the switch above.
+Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	Menambahkan sebaris set tag milikmu ke layar tempat kamu memberi tag pada postingan. Satu ketukan memasang seluruh set.
+# context: the row under Quick tags that opens the list of sets.
+Your tag sets	Set tag milikmu
+# context: that row's summary with nothing in it.
+The list is empty. Tap to add a set, or save one from the tag screen.	Daftar ini kosong. Ketuk untuk menambahkan set, atau simpan dari layar tag.
+# context: that row's summary. %1$s is the names of the sets with commas between them.
+Your sets: %1$s	Set milikmu: %1$s
+# context: the label of the box the sets are typed in, one a line. Keep the colon and the commas, since that's the form the app reads.
+Name: tag, tag, tag	Nama: tag, tag, tag
+# context: above that box.
+Each line is a set: its name, a colon, then its tags with commas between them.	Setiap baris adalah satu set: namanya, titik dua, lalu tag-tagnya yang dipisahkan koma.
+# context: under that box when a line can't be read. The end is an example, so use words that fit your language.
+Each line needs a name, a colon and up to 30 tags, like art: my art, sketches.	Setiap baris perlu nama, titik dua, dan paling banyak 30 tag, misalnya seni: karyaku, sketsa.
+# context: a toast after saving that box.
+Tag sets saved	Set tag disimpan
+# context: what a screen reader says for a set's button on Tumblr's tag screen. %1$s is the set's name.
+Add the tags in %1$s	Tambahkan tag dari %1$s
+# context: the last button in that row. It keeps the post's tags as a new set.
+Save these tags	Simpan tag ini
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Not every tag fit.	Postingan sudah penuh. Tidak semua tag muat.
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Take a tag off first.	Postingan sudah penuh. Hapus satu tag dulu.
+# context: a toast after tapping a set.
+The post has those tags already.	Postingan ini sudah punya tag itu.
+# context: a toast after tapping Save these tags on a post with none.
+Add a tag or two first, then save them as a set.	Tambahkan satu atau dua tag dulu, lalu simpan sebagai set.
+# context: a toast after tapping Save these tags.
+Couldn't save the tags. Your list may be full.	Tag tidak dapat disimpan. Daftarmu mungkin sudah penuh.
+# context: a toast after tapping Save these tags. %1$s is the name of the set that has the same tags.
+You have those tags as %1$s	Kamu sudah punya tag itu sebagai %1$s
+# context: a toast after tapping Save these tags. %1$s is the new set's name, its first tag.
+Saved as %1$s. You can rename it in HushTumblr settings.	Disimpan sebagai %1$s. Kamu bisa mengganti namanya di setelan HushTumblr.
+Adds a choice to the menu you get when you long-press a photo, to save every photo in the post at once.	Menambahkan pilihan di menu yang muncul saat kamu menekan lama foto, untuk menyimpan semua foto di postingan sekaligus.
+Name photos after the blog and post	Beri nama foto menurut blog dan postingan
+# context: Download all photos is the switch above it.
+Photos saved with Download all photos get names like staff_7654321_2.png: the blog, the post's number and the photo's place in it.	Foto yang disimpan dengan Unduh semua foto diberi nama seperti staff_7654321_2.png: blog, nomor postingan, dan urutan foto di dalamnya.
+# context: a row under Download all photos, and the title of its list: the phone folder saved photos and videos go to.
+Save folder	Folder penyimpanan
+# context: %1$s is a folder's name, or Downloads.
+Download all photos and saved videos go to %1$s. Tap to change.	Unduh semua foto dan video yang disimpan masuk ke %1$s. Ketuk untuk mengubah.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't save to %1$s anymore, so files go to Downloads. Tap to pick a folder again.	Tumblr tidak bisa lagi menyimpan ke %1$s, jadi file masuk ke Download. Ketuk untuk memilih folder lagi.
+# context: the phone's own Download folder.
+Downloads	Download
+Choose a folder	Pilih folder
+# context: stands in for a folder's name when the phone doesn't give one, as in Saving photos to your folder.
+your folder	foldermu
+This phone has no folder picker, so files keep going to Downloads.	Ponsel ini tidak punya pemilih folder, jadi file tetap masuk ke Download.
+Couldn't open the folder picker. Try again.	Tidak dapat membuka pemilih folder. Coba lagi.
+Couldn't use that folder. Try another one.	Folder itu tidak bisa dipakai. Coba yang lain.
+# context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
+Download all %1$d photos	Unduh semua %1$d foto
+# context: %1$s is a folder's name.
+Saving to %1$s	Menyimpan ke %1$s
+# context: %1$s is a folder's name.
+Video saved to %1$s	Video disimpan ke %1$s
+Saving photos to Downloads	Menyimpan foto ke Download
+# context: %1$s is a folder's name.
+Saving photos to %1$s	Menyimpan foto ke %1$s
+Photos saved to Downloads	Foto disimpan ke Download
+# context: %1$s is a folder's name.
+Photos saved to %1$s	Foto disimpan ke %1$s
+Couldn't save the photos	Tidak dapat menyimpan foto
+# context: shown when a save is tapped again while its files are still on their way.
+Already saving	Sedang disimpan
+Already saved	Sudah disimpan
+# context: some of the photos couldn't be downloaded.
+Saved %1$d of %2$d photos	%1$d dari %2$d foto disimpan
 Couldn't save the video	Video gagal disimpan
 ad networks at launch	jaringan iklan saat dibuka
 Explore's sponsored header	header bersponsor di Jelajahi
 long reblog trail entries	entri panjang dalam rantai reblog
 # context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
 counts under a post	angka di bawah postingan
+tabs across the top	tab di bagian atas
 opening a cut post in place	membuka postingan yang dipotong di tempatnya
 LiveRamp at launch	LiveRamp saat dibuka
 Crashlytics at launch	Crashlytics saat dibuka
@@ -667,3 +787,11 @@ Takes the people Tumblr adds out of the menu that opens when you long-press Tumb
 # context: switch under Sharper images on the Posts page that loads a still frame for animated GIFs in feeds
 Pause feed GIFs	Jeda GIF di beranda
 Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates.	Memuat gambar diam untuk GIF animasi di beranda saat Tumblr menyediakannya. Tampilan layar penuh tetap bergerak.
+# context: row under Hide reblogs on the Feed page to keep reblogs from listed blogs
+Always show reblogs from these blogs	Selalu tampilkan reblog dari blog ini
+One blog name a line	Satu nama blog per baris
+When reblogs are hidden, keep reblogs from these blogs. Other post filters still apply.	Saat reblog disembunyikan, tetap tampilkan reblog dari blog ini. Filter postingan lain tetap berlaku.
+Enter valid Tumblr blog names, one a line.	Masukkan nama blog Tumblr yang valid, satu per baris.
+Blogs saved	Blog disimpan
+The list is empty. Tap to add blog names.	Daftar kosong. Ketuk untuk menambahkan nama blog.
+Always shows reblogs from: %1$s	Selalu menampilkan reblog dari: %1$s

@@ -81,7 +81,7 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
     CardTheme(values.getBoolean("dark", true), fonts, car.getString("theme")) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
             // Its size (owner, 2026-12-21): a third, two thirds or the full height, as every card has.
-            val size = values.getString("size") ?: if (values.getBoolean("compact")) "third" else "full"
+            val size = values.getString("size") ?: "full"
             AnimatedContent(
                 targetState = status,
                 transitionSpec = {
@@ -108,11 +108,11 @@ private fun OneLayout(car: Bundle, own: Bundle?, dark: Boolean, icon: ImageBitma
     Column(Modifier.fillMaxSize()) {
         // Keep header, Battery/Fuel, and Gear/Range mounted so they glide smoothly instead of vanishing on resize.
         AnimatedContent(
-            targetState = size != "third",
+            targetState = size == "full",
             transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) },
             label = "header",
         ) { showHeader ->
-            if (showHeader) Header(icon, car.getString("theme"), dark) else Spacer(Modifier.height((14.dp - TILES_TOP).coerceAtLeast(0.dp)))
+            if (showHeader) Header(icon) else Spacer(Modifier.height((14.dp - TILES_TOP).coerceAtLeast(0.dp)))
         }
         val sides = Modifier.padding(horizontal = 14.dp)
         Row(sides.padding(top = TILES_TOP), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -148,13 +148,13 @@ private fun TyreTiles(car: Bundle, modifier: Modifier) {
     val temps = car.getIntArray("tyre_temps")
     fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { " · $it°" } ?: ""
     val names = listOf("Front left", "Front right", "Rear left", "Rear right")
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (row in 0..1) Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (col in 0..1) {
                 val i = row * 2 + col
                 Surface(Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
                         Title(names[i])
                         Text(psi(i) + temp(i), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
                     }
@@ -167,13 +167,13 @@ private fun TyreTiles(car: Bundle, modifier: Modifier) {
 /** The bottom row at every size: P R N D with the current gear filled, and the combined range. */
 @Composable
 private fun GearAndRangeRow(gear: String?, range: Int?) =
-    Row(Modifier.fillMaxWidth().height(BOTTOM_ROW).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (gear != null) {
             val letters = listOf("P", "R", "N", "D").let { if (gear in it) it else it + gear }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (g in letters) {
                     val on = g == gear
-                    Box(Modifier.size(34.dp).then(if (on) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
+                    Box(Modifier.size(32.dp).then(if (on) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
                         contentAlignment = Alignment.Center) {
                         Text(g, style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Medium), maxLines = 1,
                             color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -191,10 +191,8 @@ private fun GearAndRangeRow(gear: String?, range: Int?) =
         }
     }
 
-private val BOTTOM_ROW = 52.dp
-
 /** Between the top row and the tiles, at every size. */
-private val TILES_TOP = 12.dp
+private val TILES_TOP = 8.dp
 
 /** BYD Destroyer Services' icon (the extension's "app_icon"), null without it. */
 @Suppress("DEPRECATION")
@@ -203,47 +201,10 @@ private fun Bundle.appIcon(): ImageBitmap? = (get("app_icon") as? Bitmap)?.asIma
 /** The top row, as on the music card: the app's icon only (the pill and dots are the card's, drawn over it). */
 // In the music card's place: its 32 dp icon 24 dp from the left and the top.
 @Composable
-private fun Header(icon: ImageBitmap?, themeId: String? = null, dark: Boolean = false) {
+private fun Header(icon: ImageBitmap?) {
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, top = 24.dp, end = 24.dp), verticalAlignment = Alignment.Top) {
         val at = Modifier.size(32.dp)
-        if (themeId != null) {
-            // Dynamic Destroyer 05 steering wheel tinted with the active colorway's Logo gradient (like Assistant's in-app logo).
-            val colors = logoGradient(themeId, dark)
-            val badgeBg = if (dark) androidx.compose.ui.graphics.Color(0xFF0E0D15) else androidx.compose.ui.graphics.Color.White
-            Box(at.background(badgeBg, CircleShape), contentAlignment = Alignment.Center) {
-                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                    val s = size.minDimension / 108f
-                    val brush = Brush.linearGradient(
-                        colors = colors,
-                        start = androidx.compose.ui.geometry.Offset(30f * s, 76f * s),
-                        end = androidx.compose.ui.geometry.Offset(78f * s, 32f * s),
-                    )
-                    val rim = androidx.compose.ui.graphics.vector.PathParser()
-                        .parsePathString("M36.64,54.50 C36.64,44.82 44.39,38.06 54.00,38.06 C63.61,38.06 71.36,44.82 71.36,54.50 C71.36,62.90 66.61,70.94 60.76,70.94 L47.24,70.94 C41.39,70.94 36.64,62.90 36.64,54.50 Z")
-                        .toPath()
-                    val spokeB = androidx.compose.ui.graphics.vector.PathParser()
-                        .parsePathString("M47.31,57.61 L51.19,69.92 L56.81,69.92 L60.69,57.61")
-                        .toPath()
-                    val spokeLR = androidx.compose.ui.graphics.vector.PathParser()
-                        .parsePathString("M37.38,52.8 L47.24,51.6 L47.24,58.2 L37.38,57.2 Z M70.62,52.8 L60.76,51.6 L60.76,58.2 L70.62,57.2 Z")
-                        .toPath()
-                    val hub = androidx.compose.ui.graphics.vector.PathParser()
-                        .parsePathString("M48.2,49.4 Q54.00,48.3 59.8,49.4 Q62.3,49.9 62.3,53.0 L60.8,60.8 Q60.3,63.0 58.2,63.0 L49.8,63.0 Q47.7,63.0 47.2,60.8 L45.7,53.0 Q45.7,49.9 48.2,49.4 Z")
-                        .toPath()
-                    val k = 1.65f * s
-                    val cx = size.width / 2f
-                    val cy = size.height / 2f
-                    val m = androidx.compose.ui.graphics.Matrix().apply {
-                        translate(cx, cy); scale(k, k); translate(-54f, -54.5f)
-                    }
-                    rim.transform(m); spokeB.transform(m); spokeLR.transform(m); hub.transform(m)
-                    drawPath(rim, brush, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4.4f * k, cap = androidx.compose.ui.graphics.StrokeCap.Butt, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-                    drawPath(spokeB, brush, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.2f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-                    drawPath(spokeLR, brush)
-                    drawPath(hub, brush)
-                }
-            }
-        } else if (icon != null) Image(icon, "Car info", at.clip(RoundedCornerShape(8.dp)))
+        if (icon != null) Image(icon, "Car info", at.clip(RoundedCornerShape(8.dp)))
         else Box(at.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
             Icon(Icons.Car, "Car info", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
         }
@@ -254,7 +215,7 @@ private fun Header(icon: ImageBitmap?, themeId: String? = null, dark: Boolean = 
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Message(status: String, compact: Boolean, icon: ImageBitmap?, action: (String) -> Unit) {
+private fun Message(status: String, third: Boolean, icon: ImageBitmap?, action: (String) -> Unit) {
     val (text, button, act) = when (status) {
         "loading" -> Triple("Reading the car", null, "")
         "missing" -> Triple("Install BYD Destroyer Services to see your car's information", null, "")
@@ -265,17 +226,17 @@ private fun Message(status: String, compact: Boolean, icon: ImageBitmap?, action
         else -> Triple("Could not read the car's information", "Open", "open")
     }
     Column(Modifier.fillMaxSize().padding(bottom = 10.dp)) {
-        if (!compact) Header(icon)
+        if (!third) Header(icon)
         Row(Modifier.weight(1f).padding(start = 24.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             if (status == "loading") {
                 LoadingIndicator()
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(text, style = if (compact) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium)
-                if (button != null && !compact) Button({ action(act) }) { Text(button) }
+                Text(text, style = if (third) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium)
+                if (button != null && !third) Button({ action(act) }) { Text(button) }
             }
-            if (compact && button != null) Button({ action(act) }) { Text(button) }
+            if (third && button != null) Button({ action(act) }) { Text(button) }
         }
     }
 }

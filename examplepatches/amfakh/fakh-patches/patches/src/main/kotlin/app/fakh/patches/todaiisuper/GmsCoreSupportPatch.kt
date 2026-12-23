@@ -8,6 +8,7 @@ package app.fakh.patches.todaiisuper
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.gms.warnWithoutGmsCore
+import app.fakh.patches.shared.offOnMount
 import app.fakh.patches.shared.pairip.pairipLicenseCheckPatch
 import app.fakh.patches.todaiisuper.shared.Constants.COMPATIBILITY_TODAII_SUPER
 import app.morphe.patcher.Fingerprint
@@ -62,6 +63,7 @@ val gmsCoreSupportPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_TODAII_SUPER)
     category("Feature")
+    availability(offOnMount)
     extendWith("extensions/extension.mpe")
     dependsOn(
         pairipLicenseCheckPatch,

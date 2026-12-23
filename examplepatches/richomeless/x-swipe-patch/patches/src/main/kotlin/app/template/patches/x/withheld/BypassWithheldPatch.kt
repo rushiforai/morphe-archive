@@ -82,6 +82,7 @@ val bypassWithheldPatch = patch(
         "withheld_in_countries metadata.",
     default = false
 ) {
+    category("Account & access")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(withheldExtensionPatch)

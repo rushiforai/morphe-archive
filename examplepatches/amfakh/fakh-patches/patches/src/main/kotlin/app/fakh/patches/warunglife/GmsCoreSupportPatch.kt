@@ -8,6 +8,7 @@ package app.fakh.patches.warunglife
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.gms.warnWithoutGmsCore
+import app.fakh.patches.shared.offOnMount
 import app.fakh.patches.warunglife.shared.Constants.COMPATIBILITY_WARUNGLIFE
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
@@ -39,6 +40,7 @@ val warungLifeGmsCoreSupportPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_WARUNGLIFE)
     category("Mods")
+    availability(offOnMount)
     extendWith("extensions/extension.mpe")
     dependsOn(gmsCoreSupportResourcePatch("com.neopawstudio.warunglife", WARUNGLIFE_SIGNATURE))
 

@@ -66,7 +66,8 @@ scores every app; the other apps only analyse and plan (rules 4 and 5).
    to `<app>/<videoId>.json`.
 
 5. **[each app] Its plans.** For every mix of the four exports whose two songs are both in the key,
-   each app plans the pair with its own planner on its own two analyses: Auto, default settings, the
+   each app plans the pair with its own planner on its own two analyses: Auto, default settings
+   (Automix v2, the only engine since 2026-12-22; older results without a version are Classic's), the
    blend planner (the loop mix is left out: its points come from vocal-free bars, not cues), playhead
    `pos` 30 s and `earliest` 34.5 s, so the planner's own mix-out is free to come anywhere after the
    first 35 s. It writes them to `<app>/plans.json`:

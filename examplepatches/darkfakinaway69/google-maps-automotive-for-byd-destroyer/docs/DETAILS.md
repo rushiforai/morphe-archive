@@ -44,7 +44,7 @@ code, patching stops with a "Saved Home and Work" message.
   (`com.google.android.carassistant`: Gemini's `RobinActivity`, or the older `VoicePlateActivity`), and Maps shows it
   only when it finds one of those screens, so on a head unit without Google services it is hidden.
 - The patch makes Maps' lookup of that screen (the method that names `VoicePlateActivity`) return the BYD Destroyer
-  Assistant's assistant screen (its `ACTION_ASSIST` activity) while `com.overlay.byd.destroyer.assistant` is
+  Assistant's assistant screen (its `ACTION_ASSIST` activity) while `com.gil.byd.destroyer.assistant` is
   installed. Maps then shows its button, and a tap opens that screen with `ACTION_ASSIST`. Without the app, Maps
   looks for Google's assistant as before. Maps' manifest declares the package so Android 11+ lets Maps see it.
 - Its place: Maps shows its round buttons in the order of one column's children, with the assistant's place
@@ -192,7 +192,7 @@ aside) is Now playing's, so selecting this patch applies that one too. Without a
 
 - On or off: BYD Settings → Live cards → Car info → Show this card. Off at first, like the music cards. With it on,
   the small card can be swiped sideways too. The page you left stays in front the next time.
-- The data comes from the BYD Destroyer Services app (its content provider `com.overlay.byd.destroyer.services.car`,
+- The data comes from the BYD Destroyer Services app (its content provider `com.gil.byd.destroyer.services.car`,
   method `get_car_info`, API 4). It is only read, off the main thread, every 2 seconds and only while the page is open on
   the screen. The first time, press Allow on the card and allow Maps in that app. Measuring the real fuel use and
   entering litres stay in that app; the card's open button opens it.
@@ -204,7 +204,7 @@ aside) is Now playing's, so selecting this patch applies that one too. Without a
   P R N D and the current gear in a filled circle. With an older Services, Combined range is across the card as before.
 - **Instant changes:** while the page reads the car, BYD Destroyer Services listens to the car's own change events for
   the gear, lights (turn signals, hazards, beams) and doors and windows, and says so on
-  `content://com.overlay.byd.destroyer.services.car/car_info`; the page then reads at once instead of on the next 2-second
+  `content://com.gil.byd.destroyer.services.car/car_info`; the page then reads at once instead of on the next 2-second
   reading (which stays as a backup). Services stops listening about 15 s after the page stops reading.
 - Settings (BYD Settings → Live cards → Car info → What it shows): a switch for each kind of information and their order
   (Change order; the small card keeps its own), the fuel in litres (on at first) or percent, and the colour and sunroof of the car's drawing (Cosmos Black without a sunroof at first). They are

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.1.0-dev.1",
+  "version": "2.1.0-dev.2",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -1060,7 +1060,7 @@
     },
     {
       "name": "Keep recalled messages",
-      "description": "Keeps received messages and locally available photos after the sender recalls them.",
+      "description": "Keeps received messages and locally available photos after the sender recalls them, and shows them faded.",
       "default": true,
       "category": null,
       "compatiblePackages": [

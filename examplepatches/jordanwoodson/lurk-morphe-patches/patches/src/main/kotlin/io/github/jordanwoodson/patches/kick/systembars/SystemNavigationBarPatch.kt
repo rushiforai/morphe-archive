@@ -38,7 +38,7 @@ val systemNavigationBarPatch = bytecodePatch(
                 "system_navigation_bar",
                 "System navigation bar",
                 "What Android draws behind its Back, Home and Recents buttons. Gesture navigation is already " +
-                    "transparent.",
+                    "transparent. Needs Android 10 or newer.",
                 Section.INTERFACE,
                 "0",
                 listOf("Kick's own" to "0", "Transparent" to "1", "Black translucent" to "2"),

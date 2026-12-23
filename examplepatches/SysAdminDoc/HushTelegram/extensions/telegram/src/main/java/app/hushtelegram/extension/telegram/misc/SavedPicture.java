@@ -139,6 +139,21 @@ public final class SavedPicture {
         return bounds.outWidth > 0 && bounds.outHeight > 0;
     }
 
+    /** The whole of [file], turned the way the camera's tag says and no longer than [side], or null when it doesn't decode. */
+    @Nullable
+    static Bitmap fitted(File file, int side) {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(file.getPath(), bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+        int degrees = rotation(file);
+        boolean sideways = degrees == 90 || degrees == 270;
+        float scale = Math.min(1f, side / (float) Math.max(bounds.outWidth, bounds.outHeight));
+        int width = Math.max(1, Math.round(bounds.outWidth * scale));
+        int height = Math.max(1, Math.round(bounds.outHeight * scale));
+        return sideways ? decode(file, height, width) : decode(file, width, height);
+    }
+
     /**
      * [file] decoded to exactly [width] by [height], scaled to fill and cropped in the middle, turned
      * the way the camera's tag says, or null when it doesn't decode.

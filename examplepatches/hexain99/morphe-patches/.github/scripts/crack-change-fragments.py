@@ -20,6 +20,8 @@ The changes land in .changes/unreleased, uncommitted. Commits with nothing users
 change no fragment.
 
 The model is asked through OpenRouter. CRACK_FRAGMENT_MODEL names another of its models.
+CRACK_FRAGMENT_TRANSCRIPT names a file to write the conversation with the model to, as JSON, also
+when the run fails.
 
 Needs uv and changie. After changing the dependencies above, run
 `uv lock --script .github/scripts/crack-change-fragments.py`.
@@ -35,7 +37,8 @@ from typing import Annotated, Literal
 
 import yaml
 from pydantic import BaseModel, Field
-from pydantic_ai import Agent, ModelRetry
+from pydantic_ai import Agent, ModelRetry, capture_run_messages
+from pydantic_ai.messages import ModelMessagesTypeAdapter
 from pydantic_ai.models.openrouter import OpenRouterModel
 from pydantic_ai_harness import FileSystem
 from pydantic_ai_harness.file_system import FileReadEvent
@@ -142,10 +145,15 @@ def ask(commits: str, pending: dict[str, yaml.MappingNode]) -> Changes:
         {"file": name, "kind": field(entry, "kind").value, "body": field(entry, "body").value}
         for name, entry in pending.items()
     ]
-    return agent.run_sync(
-        f"<pending_entries>\n{json.dumps(entries, ensure_ascii=False, indent=1)}\n</pending_entries>\n\n"
-        f"<commits>\n{commits}\n</commits>"
-    ).output
+    with capture_run_messages() as messages:
+        try:
+            return agent.run_sync(
+                f"<pending_entries>\n{json.dumps(entries, ensure_ascii=False, indent=1)}\n</pending_entries>\n\n"
+                f"<commits>\n{commits}\n</commits>"
+            ).output
+        finally:
+            if transcript := os.environ.get("CRACK_FRAGMENT_TRANSCRIPT"):
+                Path(transcript).write_bytes(ModelMessagesTypeAdapter.dump_json(messages, indent=2))
 
 
 def main() -> None:

@@ -324,6 +324,8 @@ public final class VimuTracks {
     private static List<VimuAddonSubs.Entry> addons = new ArrayList<>();
     private static boolean addonAutoDone;
     private static int addonTries, restoreTries, lastEmbedded = -1, restoreAudio = -1;
+    /** Addon index put in forcedsrt before the first prepare (preloadAuto), or -1 when nothing was preloaded. */
+    private static int preloaded = -1;
     private static long lastCycleAt;
     private static AddonHost addonHost;
 
@@ -331,6 +333,7 @@ public final class VimuTracks {
         addons = new ArrayList<>();
         addonAutoDone = false;
         addonTries = 0;
+        preloaded = -1;
         lastEmbedded = restoreAudio = -1;
         restoreTries = 0;
         lastCycleAt = 0;
@@ -359,6 +362,18 @@ public final class VimuTracks {
             reset();
             if (extras == null) return;
             addons = new ArrayList<>(VimuAddonSubs.parse(extras));
+            // RAM-only local sub hand-off: Stremio's sub-prefetch already downloaded this file, so
+            // serve it from the loopback server (with Content-Length) instead of refetching it.
+            // Absent or invalid: every subtitle fetches on demand, exactly as today.
+            try {
+                byte[] body = extras.getByteArray("subs.body");
+                String bodyUrl = extras.getString("subs.body_url");
+                if (body != null && body.length > 0 && bodyUrl != null && bodyUrl.length() > 0) {
+                    VimuSubLocal.seed(bodyUrl, body);
+                }
+            } catch (Throwable ignored) {
+                // No seeded body.
+            }
             show = str(extras, "show");
             mem.show = show;
             mem.audioLang = SdhLabels.normLang(str(extras, "audio_lang"));
@@ -593,8 +608,73 @@ public final class VimuTracks {
     }
 
     /**
+     * Pre-prepare choice shared with IntroSkip.capture: the addon index to put in forcedsrt before the first
+     * prepare, or -1 for no preload (explicit choice, subtitles off in memory, no addons, nothing wanted).
+     * Log-free. The embedded list is unknown this early, so the hasGoodEmbedded guard runs only after prepare
+     * (autoAddonTarget); a guess the embedded list overrules is corrected with selectSub, never a restart.
+     */
+    static int preloadPick() {
+        if (explicitSub || mem.subOff || addons.isEmpty()) return -1;
+        return VimuAddonSubs.pickAuto(addons, VimuAddonSubs.wantLang(mem.subLang, mem.userSubLang), mem.subLabel);
+    }
+
+    /**
+     * Post-prepare auto target: the pickAuto index when the auto rule fires, else -1. Log-free. The tick and the
+     * self-test share it, so the device and the test decide with the same code.
+     */
+    static int autoAddonTarget(List<Sub> embedded, String want) {
+        if (embedded != null && VimuAddonSubs.hasGoodEmbedded(embedded, want)) return -1;
+        return VimuAddonSubs.pickAuto(addons, want, mem.subLabel);
+    }
+
+    /**
+     * Dialog number (1..n) of the first embedded FULL track in the wanted language, or -1.
+     * Log-free. SAME predicate as VimuAddonSubs.hasGoodEmbedded (sameLang + KIND_FULL), so
+     * (goodEmbeddedDialog(...) >= 1) == hasGoodEmbedded(...); kept here because VimuAddonSubs
+     * is read-only for this job.
+     */
+    static int goodEmbeddedDialog(List<Sub> embedded, String want) {
+        if (embedded == null || embedded.isEmpty()) return -1;
+        for (int i = 0; i < embedded.size(); i++) {
+            Sub t = embedded.get(i);
+            if (t != null && sameLang(t.lang, want) && subKind(t) == SdhLabels.KIND_FULL) return i + 1;
+        }
+        return -1;
+    }
+
+    /**
+     * Set-aside decision: which embedded dialog to select when a preloaded addon must give way,
+     * or -1 for no select. Log-free; addonAuto and the self-test share it.
+     */
+    static int setAsideTarget(boolean wasPreloaded, boolean explicit, int autoTarget,
+            List<Sub> embedded, String want, int subCurrent) {
+        if (!wasPreloaded || explicit) return -1;
+        if (autoTarget >= 0) return -1;
+        if (subCurrent != 0) return -1;
+        return goodEmbeddedDialog(embedded, want);
+    }
+
+    /** Puts the pre-prepare pick on the activity intent as forcedsrt (hook: IntroSkip.capture). True when preloaded. */
+    static boolean preloadAuto(Intent intent) {
+        try {
+            if (intent == null || intent.hasExtra("forcedsrt")) return false;
+            int idx = preloadPick();
+            if (idx < 0 || idx >= addons.size()) return false;
+            VimuAddonSubs.Entry en = addons.get(idx);
+            intent.putExtra("forcedsrt", VimuSubLocal.wrap(en.url));
+            preloaded = idx;
+            Log.i(TAG, "addon preloaded before prepare -> " + en.name + " lang=" + en.lang);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "preloadAuto", t);
+            return false;
+        }
+    }
+
+    /**
      * Once, early: the file has no full embedded subtitle in the user's language and nothing explicit was chosen, so
-     * the best addon subtitle replaces nothing and is loaded through forcedsrt. True when the engine was restarted.
+     * the best addon subtitle replaces nothing. When preloadAuto already put that same addon in forcedsrt before the
+     * first prepare, it is only shown again with selectSub: no restart. True only when the engine was restarted.
      */
     private static boolean addonAuto(Host h) {
         if (explicitSub || mem.subOff) {
@@ -614,14 +694,37 @@ public final class VimuTracks {
         String want = VimuAddonSubs.wantLang(mem.subLang, mem.userSubLang);
         List<Sub> embedded = new ArrayList<>();
         for (int i = 1; i <= count; i++) embedded.add(h.sub(i));
-        if (VimuAddonSubs.hasGoodEmbedded(embedded, want)) {
-            Log.i(TAG, "addon auto skipped: embedded " + want + " subtitle present");
+        int idx = autoAddonTarget(embedded, want);
+        if (idx < 0) { // only an addon subtitle in the wanted language is ever loaded on its own; the others stay in the dialog
+            if (VimuAddonSubs.hasGoodEmbedded(embedded, want)) {
+                Log.i(TAG, "addon auto skipped: embedded " + want + " subtitle present");
+                int setAside = setAsideTarget(preloaded >= 0, explicitSub, idx, embedded, want, h.subCurrent());
+                if (setAside >= 1 && setAside <= embedded.size()) {
+                    h.selectSub(setAside);
+                    Sub chosen = embedded.get(setAside - 1);
+                    Log.i(TAG, "preloaded addon set aside, good embedded -> " + setAside + " lang=" + chosen.lang);
+                }
+            } else {
+                Log.i(TAG, "addon auto skipped: no " + want + " addon subtitle");
+            }
             return false;
         }
-        int idx = VimuAddonSubs.pickAuto(addons, want, mem.subLabel);
-        if (idx < 0) { // only an addon subtitle in the wanted language is ever loaded on its own; the others stay in the dialog
-            Log.i(TAG, "addon auto skipped: no " + want + " addon subtitle");
+        if (idx == loadedIndex()) {
+            // Preloaded before the first prepare: the addon already sits in the external slot, only show it again.
+            if (h.subCurrent() != 0) h.selectSub(0);
+            explicitSub = true;
+            whySub = "addon";
+            VimuAddonSubs.Entry kept = addons.get(idx);
+            Log.i(TAG, "addon auto kept preloaded -> " + kept.name + " lang=" + kept.lang);
             return false;
+        }
+        if (preloaded >= 0 && preloaded < addons.size() && preloaded != idx) {
+            // Both picks read the same addons, want language and memory label, so this should not happen;
+            // keep today's restart for the new pick and say which two differed.
+            VimuAddonSubs.Entry was = addons.get(preloaded);
+            VimuAddonSubs.Entry now = addons.get(idx);
+            Log.i(TAG, "addon auto picked a different addon after prepare (preloaded=" + was.name
+                    + " now=" + now.name + "); restarting");
         }
         return loadAddon(idx, false, h);
     }
@@ -808,7 +911,7 @@ public final class VimuTracks {
                 e p = f == null ? null : PlayerFragment.G0(f);
                 if (i == null || p == null) return false;
                 old = i.getStringExtra("forcedsrt");
-                i.putExtra("forcedsrt", url);
+                i.putExtra("forcedsrt", VimuSubLocal.wrap(url));
                 PlayerFragment.L0(f, Math.max(p.getCurrentPosition(), 0)); // resume point for a restart before 20 s
                 if (toastText != null) f.P1(toastText);
                 PlayerFragment.R0(f);
@@ -842,7 +945,7 @@ public final class VimuTracks {
             try {
                 Intent i = intent();
                 String u = i == null ? null : i.getStringExtra("forcedsrt");
-                return u == null ? "" : u;
+                return u == null ? "" : VimuSubLocal.original(u);
             } catch (Throwable t) {
                 return "";
             }

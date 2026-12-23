@@ -8,6 +8,8 @@ API Key	cap_api_key
 翻译	cap_translation
 翻译要求	cap_translation_requirements
 字幕样式	cap_style
+跟随 Morphe 字幕外观	cap_follow_official
+AI 字幕自动使用 Morphe 的字幕外观设置	cap_follow_official_summary
 字幕大小	cap_size
 背景不透明度	cap_opacity
 恢复字幕默认位置	cap_reset_position
@@ -112,3 +114,4 @@ Invalid API URL: use an HTTP(S) OpenAI-compatible base URL without credentials o
 模型不能为空	cap_model_empty
 源分组模型（可选）	cap_planner_model
 留空使用翻译模型；仅在同一 API 地址与 Key 下调用，不自动选择其他模型	cap_planner_model_hint
+翻译配置	cap_translation_config

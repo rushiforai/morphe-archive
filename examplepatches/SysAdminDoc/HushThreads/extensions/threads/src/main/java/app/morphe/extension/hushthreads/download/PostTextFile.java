@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
+import app.morphe.extension.hushthreads.comments.LoadedReplies;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.diagnostics.DiagnosticCategory;
 
@@ -51,19 +52,67 @@ final class PostTextFile {
      * sits under its heading, with a blank line between parts. The headings stay in English, the
      * same on every phone. Null when there's nothing to write.
      */
-    static String compose(String author, String text, String caption, String replies) {
+    static String compose(String author, String text, String caption, LoadedReplies.Archive replies,
+                          boolean likes, long count, long forwards, long reposts) {
         StringBuilder file = new StringBuilder();
-        String name = trimmed(author);
-        if (name != null) part(file, "Author", (name.startsWith("@") ? "" : "@") + name);
+        boolean reposted = likes && (reposts >= 0 || (replies != null && replies.hasReposts()));
+        if (reposted) metric(file, "Saved reposts", reposts);
+        boolean sent = likes && (forwards >= 0 || (replies != null && replies.hasForwards()));
+        if (sent) metric(file, "Saved forwards", forwards);
+        // Replies kept while Save dates and counts was on have their dates after it's turned off.
+        boolean dated = likes && replies != null && replies.hasDates();
+        if (dated) {
+            if (file.length() > 0) file.append('\n');
+            file.append("Saved reply dates\n");
+        }
+        boolean counted = likes && (count >= 0 || replies != null);
+        if (counted) metric(file, "Saved likes", count);
         String words = trimmed(text);
         String said = trimmed(caption);
         if (said != null && said.equals(words)) said = null;
-        if (words != null || said != null) {
-            part(file, "Post", words == null ? said : said == null ? words : words + "\n\n" + said);
+        String body = words == null ? said : said == null ? words : words + "\n\n" + said;
+        // With no replies under it, the post's own Replies line could pass for the heading they'd go
+        // under. A file with replies ends with the real one, and any other plain file is as it was typed.
+        boolean quoted = file.length() == 0 && replies == null && body != null
+                && body.replace("\r\n", "\n").replace('\r', '\n').contains("\n\nReplies\n");
+        if (quoted) file.append("Quoted text\n");
+        String name = trimmed(author);
+        if (name != null) part(file, "Author", (name.startsWith("@") ? "" : "@") + name);
+        if (body != null) {
+            part(file, "Post", quoted || counted || dated || sent || reposted ? escapeCaption(body) : body);
         }
-        String answers = trimmed(replies);
-        if (answers != null) part(file, "Replies", answers);
+        if (replies != null) {
+            if (file.length() > 0) file.append('\n');
+            file.append("Replies\n");
+            replies.appendTo(file, likes, sent, reposted);
+            file.append('\n');
+        }
         return file.length() == 0 ? null : file.toString();
+    }
+
+    private static void metric(StringBuilder file, String heading, long count) {
+        if (file.length() > 0) file.append('\n');
+        file.append(heading).append("\nPost: ");
+        if (count < 0) file.append('?'); else file.append(count);
+        file.append('\n');
+    }
+
+    /** In a metadata-bearing archive a literal heading inside a caption is always content. */
+    private static String escapeCaption(String text) {
+        text = text.replace("\r\n", "\n").replace('\r', '\n');
+        StringBuilder escaped = null;
+        int copied = 0;
+        for (int at = 0; at < text.length();) {
+            int lf = text.indexOf('\n', at);
+            int end = lf < 0 ? text.length() : lf;
+            if (text.startsWith("| ", at) || (end - at == 7 && text.startsWith("Replies", at))) {
+                if (escaped == null) escaped = new StringBuilder(text.length() + 2);
+                escaped.append(text, copied, at).append("| ");
+                copied = at;
+            }
+            at = end + 1;
+        }
+        return escaped == null ? text : escaped.append(text, copied, text.length()).toString();
     }
 
     private static void part(StringBuilder file, String heading, String body) {
@@ -78,23 +127,15 @@ final class PostTextFile {
     }
 
     /**
-     * Writes [words] as [stem].txt in Documents, in the save folder's name. Never throws: a file
-     * that can't be written is one line in the report.
+     * Returns the actual published file, which can be numbered independently of the video.
+     * Use the folder chosen when the video opened, even if settings changed during the save.
      */
-    static void write(Context context, String stem, String words) {
-        if (context == null || words == null || stem == null || stem.isEmpty()) return;
-        try {
-            byte[] bytes = words.getBytes(StandardCharsets.UTF_8);
-            String leaf = SaveFolder.leaf();
-            String name = stem + ".txt";
-            if (MediaStoreWriter.legacyStorage()) {
-                writeFile(context, leaf, name, bytes);
-            } else {
-                writeRow(context, Environment.DIRECTORY_DOCUMENTS + "/" + leaf, name, bytes);
-            }
-        } catch (Throwable failure) {
-            failed(failure);
-        }
+    static Uri write(Context context, String leaf, String stem, String words) throws IOException {
+        byte[] bytes = words.getBytes(StandardCharsets.UTF_8);
+        String name = stem + ".txt";
+        return MediaStoreWriter.legacyStorage()
+                ? writeFile(context, leaf, name, bytes)
+                : writeRow(context, Environment.DIRECTORY_DOCUMENTS + "/" + leaf, name, bytes);
     }
 
     /** The one line a text file that wasn't written leaves: its kind of failure, never a name or a word. */
@@ -112,7 +153,7 @@ final class PostTextFile {
      * Android 10 and later: a pending row in MediaStore's Files table, on the list of pending rows
      * before a byte goes in, published once the words are in, and removed if anything fails.
      */
-    private static void writeRow(Context context, String folder, String name, byte[] bytes) throws IOException {
+    private static Uri writeRow(Context context, String folder, String name, byte[] bytes) throws IOException {
         ContentResolver resolver = context.getContentResolver();
         ContentValues values = new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
@@ -138,6 +179,7 @@ final class PostTextFile {
             }
             published = true;
             SaveLeftovers.settled(context, row);
+            return row;
         } finally {
             if (!published) remove(context, row);
         }
@@ -155,7 +197,7 @@ final class PostTextFile {
      * Android 9: a hidden file in Documents/[leaf] on the list of leftovers before a byte goes in,
      * renamed when the words are in, never over another file, and handed to the scanner.
      */
-    private static void writeFile(Context context, String leaf, String name, byte[] bytes) throws IOException {
+    private static Uri writeFile(Context context, String leaf, String name, byte[] bytes) throws IOException {
         if (!MediaStoreWriter.mayWrite(context)) {
             throw new IOException("Android 9 writes to shared storage only with the storage permission");
         }
@@ -183,6 +225,7 @@ final class PostTextFile {
             } catch (Throwable ignored) {
                 // The file is saved, and a file manager finds it at the next scan.
             }
+            return Uri.fromFile(finished);
         } finally {
             if (!named && (!work.exists() || work.delete())) SaveLeftovers.settled(context, listed);
         }

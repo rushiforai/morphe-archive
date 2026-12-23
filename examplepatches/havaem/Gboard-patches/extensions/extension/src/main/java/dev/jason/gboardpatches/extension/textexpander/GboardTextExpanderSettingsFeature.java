@@ -70,7 +70,14 @@ public final class GboardTextExpanderSettingsFeature implements GboardPatchesSet
                             .commit()) {
                         throw new IllegalStateException("Unable to save text expander");
                     }
-                })
+                },
+                new GboardPatchesSettingsContract.PreviewSpec(
+                        getEntryTitle(), "",
+                        GboardPatchesSettingsContract.PreviewLayout.STACKED,
+                        new GboardPatchesSettingsContract.PreviewImage(
+                                "settings-previews/textexpander/shortcut_typed.png", ""),
+                        new GboardPatchesSettingsContract.PreviewImage(
+                                "settings-previews/textexpander/shortcut_expanded.png", "")))
                 .setMasterToggle(true);
         var suggestions = new GboardPatchesSettingsContract.ToggleRow(
                 text(R.string.gboard_patches_text_expander_suggestions_title),
@@ -81,7 +88,11 @@ public final class GboardTextExpanderSettingsFeature implements GboardPatchesSet
                             .putBoolean(GboardTextExpanderSettings.SUGGESTIONS, value).commit()) {
                         throw new IllegalStateException("Unable to save text expander");
                     }
-                });
+                },
+                new GboardPatchesSettingsContract.PreviewSpec(
+                        text(R.string.gboard_patches_text_expander_suggestions_title), "",
+                        new GboardPatchesSettingsContract.PreviewImage(
+                                "settings-previews/textexpander/shortcut_typed.png", "")));
         var personalDictionary = new GboardPatchesSettingsContract.ToggleRow(
                 text(R.string.gboard_patches_text_expander_personal_dictionary_title),
                 text(R.string.gboard_patches_text_expander_personal_dictionary_summary), writable,
@@ -103,7 +114,11 @@ public final class GboardTextExpanderSettingsFeature implements GboardPatchesSet
                             .commit()) {
                         throw new IllegalStateException("Unable to save text expander");
                     }
-                });
+                },
+                new GboardPatchesSettingsContract.PreviewSpec(
+                        text(R.string.gboard_patches_text_expander_strip_accents_title), "",
+                        new GboardPatchesSettingsContract.PreviewImage(
+                                "settings-previews/textexpander/remove_accents.png", "")));
         var wrapSelection = new GboardPatchesSettingsContract.ToggleRow(
                 text(R.string.gboard_patches_text_expander_wrap_selection_title),
                 text(R.string.gboard_patches_text_expander_wrap_selection_summary), writable,
@@ -114,7 +129,11 @@ public final class GboardTextExpanderSettingsFeature implements GboardPatchesSet
                             .commit()) {
                         throw new IllegalStateException("Unable to save text expander");
                     }
-                });
+                },
+                new GboardPatchesSettingsContract.PreviewSpec(
+                        text(R.string.gboard_patches_text_expander_wrap_selection_title), "",
+                        new GboardPatchesSettingsContract.PreviewImage(
+                                "settings-previews/textexpander/wrap_selection.png", "")));
 
         Map<String, String> shortcuts = GboardTextExpanderSettings.shortcuts(preferences);
         Map<String, String> appLabels = GboardTextExpanderSettings.recentApps(preferences);
@@ -131,20 +150,21 @@ public final class GboardTextExpanderSettingsFeature implements GboardPatchesSet
                     () -> GboardTextExpanderEditDialog.show(host, shortcuts, appLabels, key,
                             updated -> save(host, preferences, updated))));
         }
-        rows.add(new GboardPatchesSettingsContract.CommandRow(
-                text(R.string.gboard_patches_text_expander_add),
-                shortcuts.isEmpty() ? text(R.string.gboard_patches_text_expander_empty) : "",
-                writable, () -> GboardTextExpanderEditDialog.show(host, shortcuts, appLabels, null,
-                        updated -> save(host, preferences, updated))));
-        List<GboardPatchesSettingsContract.Row> fileRows = List.of(
-                new GboardPatchesSettingsContract.ActionRow(
-                        text(R.string.gboard_patches_text_expander_export),
-                        text(R.string.gboard_patches_text_expander_export_summary), writable,
-                        () -> exportShortcuts(host, preferences)),
-                new GboardPatchesSettingsContract.ActionRow(
-                        text(R.string.gboard_patches_text_expander_import),
-                        text(R.string.gboard_patches_text_expander_import_summary), writable,
-                        () -> importShortcuts(host, preferences)));
+        if (shortcuts.isEmpty()) {
+            rows.add(new GboardPatchesSettingsContract.InfoRow(
+                    text(R.string.gboard_patches_text_expander_empty), "", true));
+        }
+        List<GboardPatchesSettingsContract.Row> fileRows = new ArrayList<>();
+        if (!shortcuts.isEmpty()) {
+            fileRows.add(new GboardPatchesSettingsContract.ActionRow(
+                    text(R.string.gboard_patches_text_expander_export),
+                    text(R.string.gboard_patches_text_expander_export_summary), writable,
+                    () -> exportShortcuts(host, preferences)));
+        }
+        fileRows.add(new GboardPatchesSettingsContract.ActionRow(
+                text(R.string.gboard_patches_text_expander_import),
+                text(R.string.gboard_patches_text_expander_import_summary), writable,
+                () -> importShortcuts(host, preferences)));
 
         return new GboardPatchesSettingsContract.Screen(
                 getEntryTitle(), text(R.string.gboard_patches_header_badge), getEntryTitle(),
@@ -162,18 +182,17 @@ public final class GboardTextExpanderSettingsFeature implements GboardPatchesSet
                                 text(R.string.gboard_patches_text_expander_section_file),
                                 fileRows)),
                 GboardPatchesSettingsContract.RefreshPolicy.none(),
-                GboardPatchesSettingsContract.PanelStyle.FLAT);
+                GboardPatchesSettingsContract.PanelStyle.FLAT,
+                new GboardPatchesSettingsContract.CommandRow(
+                        text(R.string.gboard_patches_text_expander_add), "", writable,
+                        () -> GboardTextExpanderEditDialog.show(host, shortcuts, appLabels, null,
+                                updated -> save(host, preferences, updated))));
     }
 
     /** The file uses the stored format: one shortcut per line, a tab, then its text. */
     private void exportShortcuts(GboardPatchesSettingsContract.FeatureHost host,
             SharedPreferences preferences) {
         Map<String, String> shortcuts = GboardTextExpanderSettings.shortcuts(preferences);
-        if (shortcuts.isEmpty()) {
-            GboardPatchesSettingsContract.showMessage(host,
-                    text(R.string.gboard_patches_text_expander_empty));
-            return;
-        }
         GboardPatchesSettingsContract.createTextDocument(host,
                 GboardExportFileNames.timestamped("text-expander-shortcuts.txt"), "text/plain",
                 GboardTextExpander.encode(shortcuts),

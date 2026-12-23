@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Twitch's structural checks, no device needed. They read a patched APK decoded by apktool and hermes-dec, not by the
+# patcher: the interface and playback hooks, the privacy guards and their off paths, the manifest and resources, the
+# settings registry and startup, and the Hermes edits (every switch off gives the stock bundle back). Twitch's own
+# React Native quality and auto-advance code also runs in Node.
+# Usage: bin/test-twitch-structure <patched.apk>
+# Needs the stock decode of bin/decompile twitch. A check for a patch the APK doesn't have is skipped.
+# HERMES_PYTHON names a Python with hermes-dec; by default the mise-installed one (bin/bootstrap) is used.
+source "$(dirname "$0")/lib/common.sh"
+[[ $# == 1 && -f "$1" ]] || die "usage: bin/test-twitch-structure <patched.apk>"
+apk="$1"
+version=$(sed -n 's/.*AppTarget(version = "\([^"]*\)").*/\1/p' "$(app_constants twitch)")
+stock="$WORK/twitch/$version"
+bundle="$stock/hermes/index.android.bundle"
+for needed in "$bundle" "$stock/hermes/decompiled.js" "$stock/hermes/disassembly.hasm" "$stock/apktool/AndroidManifest.xml"; do
+    [[ -f "$needed" ]] || die "no $needed: run bin/decompile twitch $version"
+done
+hermes_python="${HERMES_PYTHON:-$(cd "$ROOT" && mise where pipx:hermes-dec 2>/dev/null)/hermes-dec/bin/python3}"
+[[ -x "$hermes_python" ]] || hermes_python=python3
+"$hermes_python" -c 'import hermes_dec' 2>/dev/null ||
+    die "hermes-dec isn't importable: run bin/bootstrap (mise installs it) or set HERMES_PYTHON"
+out="$WORK/tests/twitch-structure"
+mkdir -p "$out" "$WORK/tmp"
+export MORPHE_WORK="$WORK" TMPDIR="$WORK/tmp" PYTHONDONTWRITEBYTECODE=1
+
+failed=0 ran=0
+run() {
+    note "Twitch check: $(basename "$3")"
+    ran=$((ran + 1))
+    if ! "$@"; then
+        note "FAILED: $*"
+        failed=$((failed + 1))
+    fi
+}
+# Whether the APK has these patches, by a settings key of each; says so when it doesn't.
+has() {
+    local check="$1" key
+    shift
+    for key in "$@"; do
+        [[ "$keys" == *" $key "* ]] || { note "skipped $check: the APK has no $key"; return 1; }
+    done
+}
+checks="$ROOT/tests/twitch"
+
+note "decoding $(basename "$apk") with apktool"
+java -jar "$APKTOOL_JAR" d -f -p "$WORK/apktool-framework" -o "$out/apktool" "$apk" >/dev/null
+decoded="$out/apktool"
+# The settings registry is JSON in a string constant of Settings.registryJson.
+keys=" $(python3 -I - "$decoded" <<'PY'
+import re, sys
+from pathlib import Path
+settings, = Path(sys.argv[1]).glob("smali*/io/github/jordanwoodson/extension/shared/settings/Settings.smali")
+print(" ".join(sorted(set(re.findall(r'\\"key\\":\\"([a-z0-9_]+)\\"', settings.read_text())))))
+PY
+) "
+[[ "$keys" != "  " ]] || die "no Lurk settings registry in $apk"
+manifest="$decoded/assets/lurk-hermes.json"
+package=$(sed -n 's/.* package="\([^"]*\)".*/\1/p' "$decoded/AndroidManifest.xml" | head -1)
+
+run python3 -I "$checks/verify_quality_js.py" "$stock/hermes/decompiled.js"
+if [[ -f "$manifest" ]]; then
+    run python3 -I "$checks/verify_settings.py" "$decoded" --hermes
+    run "$hermes_python" -I "$checks/test_privacy_hermes.py" "$bundle" "$apk"
+    run "$hermes_python" -I "$checks/verify_interface_hermes_structure.py" "$decoded/assets/index.android.bundle" "$manifest"
+else
+    run python3 -I "$checks/verify_settings.py" "$decoded"
+    note "skipped the Hermes checks: the APK has no Hermes edits"
+fi
+resources=(--settings)
+[[ "$package" == tv.twitch.android.app ]] || resources+=(--package "$package")
+[[ "$keys" != *" disable_analytics "* ]] || resources+=(--privacy)
+[[ ! -f "$decoded/res/mipmap-anydpi-v26/lurk_launcher.xml" ]] || resources+=(--icon)
+run python3 -I "$checks/verify_resources.py" "$decoded" "$stock/apktool" "${resources[@]}"
+if has verify_launcher_entries.py app_icon; then
+    run python3 -I "$ROOT/tests/verify_launcher_entries.py" "$decoded" "$stock/apktool"
+fi
+if has verify_privacy.py disable_analytics block_client_ads block_cookie_notice; then
+    run python3 -I "$checks/verify_privacy.py" "$stock/apktool" "$decoded"
+fi
+if has verify_interface_emitted.py hide_tipping hide_subscription_upsells hide_clips; then
+    run python3 -I "$checks/verify_interface_emitted.py" "$stock/apktool" "$decoded"
+fi
+if has verify_playback_bytecode.py disable_autoplay autoplay_next_video_off video_quality; then
+    run python3 -I "$checks/verify_playback_bytecode.py" "$stock/apktool" "$decoded"
+fi
+if has verify_playback_js.py autoplay_next_video_off; then
+    run python3 -I "$checks/verify_playback_js.py" "$stock/hermes/decompiled.js" "$bundle" \
+        "$decoded/assets/index.android.bundle" "$manifest"
+fi
+
+(( failed == 0 )) || die "$failed of $ran Twitch checks failed"
+note "All $ran Twitch checks passed"

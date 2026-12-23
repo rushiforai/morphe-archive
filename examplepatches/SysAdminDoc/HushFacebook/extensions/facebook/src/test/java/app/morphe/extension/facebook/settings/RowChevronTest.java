@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.graphics.Color;
@@ -21,9 +22,11 @@ import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.SwitchPreference;
 import android.text.Layout;
+import android.text.TextDirectionHeuristics;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.Switch;
@@ -40,6 +43,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -48,6 +52,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
@@ -71,9 +76,9 @@ public class RowChevronTest {
     private static final Set<String> OPENS_SOMETHING = new LinkedHashSet<>(Arrays.asList(
             "Jump to a section", "Text size on the Reels tab", "Switches that are on", "Switches Meta can see", "Pause length", "Pause title", "Break after", "Break length", "Reels before a break", "Reels in the feed", "Reels that play by themselves", "The Reels tab", "Fewest likes", "Fewest views", "Fewest comments", "Turn gray over", "Sound delay",
             "Everything except Marketplace", "Menu tiles to hide", "Menu tiles before See more", "Menu tile order", "Translate to", "Languages to leave alone", "Languages to keep", "Reaction", "Fold long posts", "Fold long comments", "Fold reel captions",
-            "Settings language", "Tab bar position", "Tab bar while scrolling", "Tab order", "Tab to open on", "Feeds opens on", "Home shows", "Keep seen posts hidden for", "Words to hide", "Words that keep a post", "People, Pages and sites to hide", "Friends no longer on your list", "Deletes a day", "Your posts to delete", "Reels order", "Story priorities", "Comment order", "Hide reaction counts", "Open comments at", "Recently watched", "Keep watched entries for","Default quality", "Reels quality", "Stories quality", "Video buffer", "Font file", "Emoji font file", "Home header text", "Header text font", "Emoji after the logo", "Home header picture", "Home feed picture", "Download quality", "Save on", "Save to", "Save folder",
+            "Settings language", "Tab bar position", "Tab bar while scrolling", "Tab order", "Tab to open on", "Feeds opens on", "Home shows", "Group order", "Keep seen posts hidden for", "Where your words work", "Where link posts are hidden", "Where AI posts are hidden", "Words to hide", "Words that keep a post", "People, Pages and sites to hide", "Friends no longer on your list", "Deletes a day", "Your posts to delete", "Reels order", "Story priorities", "Comment order", "Hide reaction counts", "Open comments at", "Recently watched", "Keep watched entries for","Default quality", "Reels quality", "Stories quality", "Video buffer", "Font file", "Emoji font file", "Home header text", "Header text font", "Emoji after the logo", "Home header picture", "Home feed picture", "Download quality", "Save on", "Save to", "Save folder",
             "Video subfolder", "Photo subfolder",
-            "Video file name", "Photo file name", "When you tap Download", "App to send to", "Share sheet items to hide", "Instagram links open in", "Supported links", "Meta App Manager", "Messenger", "Instagram",
+            "Video file name", "Photo file name", "When you tap Download", "App to send to", "Sellers to hide", "Share sheet items to hide", "Instagram links open in", "Supported links", "Meta App Manager", "Messenger", "Instagram",
             "Quiet hours start", "Quiet hours end", "Lock after", "In-app proxy", "Burn-in guard", "Dim after", "Dim to", "Back to Clean mode", "Show the post date as", "Box darkness",
             "Chat background", "Last chat's background",
             "Friends shown", "Followers shown", "Following shown", "Round picture size",
@@ -228,6 +233,91 @@ public class RowChevronTest {
         BaseSettings.SETTINGS_LANGUAGE.save("en");
         RuntimeEnvironment.setFontScale(2f);
         assertPlaced(false);
+    }
+
+    /**
+     * Every row reads, and lines up, from the right in Arabic. One that starts with "Marketplace" or
+     * "Hushfacebook" went by that word and sat on the other side of the screen from the rest.
+     */
+    @Test
+    public void anArabicRowReadsFromTheRightWhateverItStartsWith() {
+        BaseSettings.SETTINGS_LANGUAGE.save("ar");
+        int named = 0;
+        for (View row : rows(show())) {
+            for (int id : new int[]{android.R.id.title, android.R.id.summary}) {
+                TextView text = row.findViewById(id);
+                if (text == null || text.getVisibility() != View.VISIBLE || text.getLayout() == null) continue;
+                String words = text.getText().toString();
+                if (!TextDirectionHeuristics.ANYRTL_LTR.isRtl(words, 0, words.length())) continue;
+                for (int line = 0; line < text.getLayout().getLineCount(); line++) {
+                    assertEquals(words, Layout.DIR_RIGHT_TO_LEFT, text.getLayout().getParagraphDirection(line));
+                }
+                if (!TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(words, 0, words.length())) named++;
+            }
+        }
+        assertTrue("no row starts with a name", named > 0);
+    }
+
+    /** A dialog follows the picked language too, and English picked on an Arabic phone reads from the left. */
+    @Test
+    public void aDialogReadsTheWayItsPageDoes() {
+        for (boolean rightToLeft : new boolean[]{true, false}) {
+            BaseSettings.SETTINGS_LANGUAGE.save(rightToLeft ? "ar" : "en");
+            HushfacebookPreferenceFragment page = (HushfacebookPreferenceFragment) show().getChildFragmentManager()
+                    .findFragmentById(SettingsDialog.CONTAINER_ID);
+            AlertDialog dialog = page.show(new AlertDialog.Builder(controller.get())
+                    .setMessage(L10n.t("Marketplace only")).setPositiveButton(L10n.t("Got it"), null));
+            ShadowLooper.idleMainLooper();
+            TextView message = dialog.findViewById(android.R.id.message);
+            String words = message.getText().toString();
+            assertEquals(words, rightToLeft ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR, message.getLayoutDirection());
+            assertEquals(words, rightToLeft, message.getTextDirectionHeuristic().isRtl(words, 0, words.length()));
+            View buttons = (View) dialog.getButton(AlertDialog.BUTTON_POSITIVE).getParent();
+            assertEquals("the buttons with " + words, message.getLayoutDirection(), buttons.getLayoutDirection());
+            dialog.dismiss();
+        }
+    }
+
+    /** An empty box's cursor waits where its hint starts, and what is typed stays on that side. */
+    @Test
+    public void aTextBoxStartsWhereItsPageDoes() {
+        for (boolean rightToLeft : new boolean[]{true, false}) {
+            BaseSettings.SETTINGS_LANGUAGE.save(rightToLeft ? "ar" : "en");
+            SettingsDialog screen = show();
+            HushfacebookPreferenceFragment page = (HushfacebookPreferenceFragment) screen.getChildFragmentManager()
+                    .findFragmentById(SettingsDialog.CONTAINER_ID);
+            EditText typed = new EditText(controller.get());
+            typed.setId(android.R.id.edit);
+            AlertDialog dialog = page.show(new AlertDialog.Builder(controller.get()).setView(typed)
+                    .setPositiveButton(L10n.t("Got it"), null));
+            ShadowLooper.idleMainLooper();
+            for (EditText box : new EditText[]{boxIn(screen.getView()), typed}) {
+                for (String words : new String[]{"", "Marketplace"}) {
+                    box.setText(words);
+                    box.measure(View.MeasureSpec.makeMeasureSpec(dp(300), View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(dp(48), View.MeasureSpec.EXACTLY));
+                    box.layout(0, 0, dp(300), dp(48));
+                    float start = box.getLayout().getPrimaryHorizontal(0);
+                    float end = box.getLayout().getPrimaryHorizontal(words.length());
+                    int room = box.getWidth() - box.getTotalPaddingLeft() - box.getTotalPaddingRight();
+                    assertEquals("\"" + words + "\" at " + start + " to " + end + " of " + room, rightToLeft,
+                            (start + end) / 2 > room / 2f);
+                }
+            }
+            dialog.dismiss();
+            screen.dismiss();
+            ShadowLooper.idleMainLooper();
+        }
+    }
+
+    private static EditText boxIn(View root) {
+        if (root instanceof EditText) return (EditText) root;
+        if (!(root instanceof ViewGroup)) return null;
+        for (int index = 0; index < ((ViewGroup) root).getChildCount(); index++) {
+            EditText box = boxIn(((ViewGroup) root).getChildAt(index));
+            if (box != null) return box;
+        }
+        return null;
     }
 
     @Test

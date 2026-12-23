@@ -100,6 +100,7 @@ internal object HermesOp {
     const val NEW_ARRAY_WITH_BUFFER_LONG = 0x08
     const val NEW_ARRAY = 0x09
     const val MOV = 0x10
+    const val EQ = 0x16
     const val STRICT_EQ = 0x17
     const val MOD = 0x25
     const val SUB = 0x26
@@ -120,6 +121,7 @@ internal object HermesOp {
     const val DEFINE_OWN_IN_DENSE_ARRAY = 0x5a
     const val GET_BY_INDEX = 0x5e
     const val PUT_BY_VAL_STRICT = 0x61
+    const val CALL1 = 0x6c
     const val CALL2 = 0x6e
     const val CALL3 = 0x6f
     const val CALL4 = 0x70

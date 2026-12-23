@@ -31,28 +31,6 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
 
-      # A manual run checks the hidden chats lock, the glass tab bar and the translation tables too, since this fork has no other CI.
-      # Robolectric's SDK 37 sandbox needs Java 21; the bundle itself still builds on 17.
-      - name: Set up Java 21 for the unit tests (manual run)
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Test the messages lock, glass and translations (manual run)
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          ./gradlew :extensions:instagram:testDebugUnitTest --tests '*MessagesLockTest' --tests '*HiddenChatsTest' --tests '*ResumePlaybackTest' --tests '*FeedHoldSeekTest' --tests '*HomeLeftSwipeTest' --tests '*FeedDoubleTapSkipTest' --tests '*L10nCatalogTest'             --tests '*GlassTabBarTest' --tests '*LiquidGlassSettingsTest' --tests '*GlassChatSettingsTest'             --tests '*NeutralDefaultsSettingsTest' --tests '*ReelBlurBarsSettingsTest' --tests '*LicenseNoticeTest'
-          ./gradlew :patches:test --tests '*DefaultCatalogTest' --tests '*GlassTabBarHookTest' --tests '*FullScreenBarsHookTest'
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
-
-      - name: Show why unit tests failed (manual run)
-        if: failure() && github.event_name == 'workflow_dispatch'
-        run: grep -h -A12 '<failure' extensions/instagram/build/test-results/testDebugUnitTest/*.xml patches/build/test-results/test/*.xml 2>/dev/null | cut -c1-1500 | head -150 || true
-
       - name: Write SHA256SUMS.txt
         working-directory: patches/build/release
         run: |
@@ -79,3 +57,46 @@ jobs:
             patches/build/release/patches-*.mpp
             patches/build/release/patches-*.cdx.json
             patches/build/release/SHA256SUMS.txt
+
+  # A manual run checks the hidden chats lock, the glass tab bar and the translation tables too, since this fork has no
+  # other CI. The two parts don't depend on each other or on the bundle, so they run beside it.
+  # Robolectric's SDK 37 sandbox needs Java 21; the bundle itself still builds on 17.
+  test:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: extension
+            tasks: >-
+              :extensions:instagram:testDebugUnitTest --tests '*MessagesLockTest' --tests '*AskBeforeSaveTest' --tests '*DownloadSettingsTest' --tests '*MediaSaveTest' --tests '*CarouselSaveTest' --tests '*VoiceMessageSaveTest' --tests '*FileNameTemplateTest' --tests '*SaveFolderTest' --tests '*SaveTreeTest' --tests '*FeedDownloadButtonTest' --tests '*ReelDownloadButtonTest' --tests '*StoryDownloadButtonTest' --tests '*AudioPageSongTest' --tests '*ProfileHistoryTest' --tests '*HiddenChatsTest' --tests '*ResumePlaybackTest' --tests '*FeedHoldSeekTest' --tests '*HomeLeftSwipeTest' --tests '*FeedDoubleTapSkipTest' --tests '*L10nCatalogTest' --tests '*GlassTabBarTest' --tests '*GlassScreensTest' --tests '*ClearSheetTest' --tests '*ShareSheetTest' --tests '*CommentsSheetTest' --tests '*CommentSearchTest' --tests '*ReelAboveCommentsTest' --tests '*LiquidGlassSettingsTest' --tests '*GlassChatSettingsTest' --tests '*NeutralDefaultsSettingsTest' --tests '*ReelBlurBarsSettingsTest' --tests '*LicenseNoticeTest' --tests '*KeptInstantsTest' --tests '*InstantsGalleryTest' --tests '*InstantsExtrasSettingsTest' --tests '*InstantsSettingsTest' --tests '*ReelClearModeTest' --tests '*ReelClearModeSettingsTest'
+          - part: patches
+            tasks: >-
+              :patches:test --tests '*DefaultCatalogTest' --tests '*GlassTabBarHookTest' --tests '*FullScreenBarsHookTest' --tests '*ReelAboveCommentsHookTest' --tests '*HideInstantsHookTest' --tests '*InstantsCameraAndListHookTest' --tests '*CleanUpReelsHookTest' --tests '*ClearModeHookTest'
+    name: test (${{ matrix.part }})
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+
+      - name: Test
+        run: |
+          chmod +x gradlew
+          ./gradlew ${{ matrix.tasks }}
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
+
+      - name: Show why unit tests failed
+        if: failure()
+        run: grep -rh -A12 '<failure' extensions/instagram/build/test-results patches/build/test-results --include='*.xml' 2>/dev/null | cut -c1-1500 | head -150 || true

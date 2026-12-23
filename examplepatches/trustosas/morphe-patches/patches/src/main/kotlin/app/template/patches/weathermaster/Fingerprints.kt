@@ -12,3 +12,13 @@ internal object WidgetUpdateFingerprint : Fingerprint(
     name = "updateAllWidgets",
     parameters = listOf("Landroid/content/Context;", "L", "L", "Lkotlin/coroutines/Continuation;"),
 )
+
+/**
+ * DIAGNOSTICS: the call that shows the "Background update failed" notification, with the error
+ * text and a context.
+ */
+internal object UpdateFailedNotificationFingerprint : Fingerprint(
+    definingClass = "Lcom/pranshulgg/weather_master_app/data/worker/notification/" +
+        "BackgroundWeatherUpdateNotification;",
+    name = "showErrorNotification",
+)

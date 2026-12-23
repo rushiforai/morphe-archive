@@ -82,6 +82,7 @@ public final class Overview {
         if (loop != null) {
             return String.format(Locale.ROOT, "Loop mix · %d bars · %d→%d BPM · %.1f s", loop.totalBars, Math.round(loop.out.bpm), Math.round(loop.in.bpm), D);
         }
+        if (plan != null && plan.noFade) return provisional ? "No mix yet · planned once analysed" : "No mix · the next song starts when this one ends";
         if (provisional) return String.format(Locale.ROOT, "Fade for now · %.1f s · replanned once analysed", D);
         // Automix v2 names its ways: the hand-over and bridge of a pair it can't beatmatch, the drop-in, muffle and glide
         if ("crossfade".equals(plan.style)) {
@@ -105,14 +106,38 @@ public final class Overview {
             return t < x.releaseAt ? seg(x.outChanges, t) : Double.NaN;
         }
         if (t < 0) return plan.mixOutTrackTime + t;
-        if (plan.glide != null) return t <= D ? clocks().out.applyAsDouble(t) : Double.NaN;
-        return t <= D ? plan.mixOutTrackTime + t * plan.outRate : Double.NaN;
+        if (t > D) return Double.NaN;
+        // through its loop and its cue jumps, as heard (editor.md §14 rule 3)
+        double[] c = cueAt(plan.cuesOut, t);
+        if (c == null && plan.loopSec > 0) c = new double[]{0, plan.mixOutTrackTime, plan.loopSec};
+        if (c == null) return outRun(t);
+        double run = outRun(t) - outRun(c[0]);
+        return c[1] + (c.length > 2 && c[2] > 0 ? run % c[2] : run);
+    }
+
+    private double outRun(double t) {
+        return plan.glide != null ? clocks().out.applyAsDouble(t) : plan.mixOutTrackTime + t * plan.outRate;
+    }
+
+    /** The last jump at or before t, or null. */
+    private static double[] cueAt(double[][] cues, double t) {
+        double[] c = null;
+        if (cues != null) for (double[] q : cues) if (q[0] <= t + 1e-9) c = q;
+        return c;
     }
 
     /** The incoming song's second at mix time t, NaN while it is silent. */
     public double inTrack(double t) {
         if (t < 0) return Double.NaN;
         if (x != null) return t < x.releaseAt ? seg(x.inChanges, t) : loop.in.loopEnd + (t - x.releaseAt);
+        double run = inRun(t);
+        double[] c = Double.isNaN(run) ? null : cueAt(plan.cuesIn, t);
+        if (c == null) return run;
+        double from = run - inRun(c[0]);
+        return c[1] + (c.length > 2 && c[2] > 0 ? from % c[2] : from);
+    }
+
+    private double inRun(double t) {
         if ("blend".equals(plan.style) && plan.glide != null) return clocks().in.applyAsDouble(t);
         // as the decks play it (Mix.blend): B silent until its late entry (mix-file.md rule 2), at the
         // plan's rate (a playlist speed too, spotify-mixes.md rule 10), then on at its own speed

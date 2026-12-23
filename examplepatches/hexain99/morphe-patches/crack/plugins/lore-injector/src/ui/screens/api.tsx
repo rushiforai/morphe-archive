@@ -1,7 +1,8 @@
 // API 설정 > API 및 모델: which provider the injector calls, on which of the ai plugin's
 // connections, and which model each feature uses. The connections themselves are entered in the ai
 // plugin's own settings screen.
-import { type Ai, SETTINGS_PLACE } from '../../../../ai/src/api.ts';
+import { SETTINGS_PLACE } from '../../../../ai/src/api.ts';
+import type { Ai } from '../../../../ai/src/api.ts';
 import type { Config, ThinkingFeature } from '../../defaults.ts';
 import {
   apiMissingReason,
@@ -12,9 +13,9 @@ import {
   CUSTOM_MODEL_SETTING,
   embeddingChoice,
   generationFallbackModel,
-  type ModelSetting,
   providerOf,
 } from '../../providers/generate.ts';
+import type { ModelSetting } from '../../providers/generate.ts';
 import {
   apiTypeLabel,
   CUSTOM_MODEL,
@@ -23,7 +24,8 @@ import {
   reasoningChoice,
 } from '../../providers/models.ts';
 import { errorMessage } from '../../../../lib/util.ts';
-import { custom, type Field, type FieldSection, Fields, note, select, toggle } from '../fields.tsx';
+import { custom, Fields, note, select, toggle } from '../fields.tsx';
+import type { Field, FieldSection } from '../fields.tsx';
 import { crack } from '../../../../lib/crack.ts';
 import { Note, Section } from '../../../../lib/kit.tsx';
 import { Fragment, h, useState } from '../../../../lib/react.ts';
@@ -44,7 +46,9 @@ function embeddingField(config: Config): Field {
       label="의미 검색용 연결"
       desc="의미 검색 준비에는 API 종류와 상관없이 Gemini API 키 연결을 사용함."
       onChange={(_choice, connection) => {
-        if (connection) ui.change((target) => void (target.embeddingCredential = connection.id));
+        if (connection) {
+          ui.change((target) => void (target.embeddingCredential = connection.id));
+        }
       }}
     />
   ));
@@ -76,8 +80,9 @@ function modelField(config: Config, label: string, modelKey: ModelSetting, main:
       }
       onChange={(model, listed) =>
         ui.change((target) => {
-          if (listed) target[modelKey] = model;
-          else {
+          if (listed) {
+            target[modelKey] = model;
+          } else {
             target[modelKey] = CUSTOM_MODEL;
             target[customKey] = model;
           }
@@ -88,10 +93,10 @@ function modelField(config: Config, label: string, modelKey: ModelSetting, main:
 }
 
 /** How hard a feature's model thinks, for the row under the model's. */
-function reasoningFields(config: Config, name: string, feature: ThinkingFeature): Field[] {
+function reasoningFields(config: Config, name: string, feature: ThinkingFeature): Array<Field> {
   const label = `${name} 추론 강도`;
   const choice = reasoningChoice(config, feature);
-  const fields: Field[] = [
+  const fields: Array<Field> = [
     {
       kind: 'slider',
       label,
@@ -113,17 +118,18 @@ function reasoningFields(config: Config, name: string, feature: ThinkingFeature)
   return fields;
 }
 
-export function apiSections(
+function apiSections(
   config: Config,
   ai: Pick<Ai, 'resolve' | 'models'>,
-): { connection: FieldSection; rest: FieldSection[] } {
+): { connection: FieldSection; rest: Array<FieldSection> } {
   const apiType = config.autoExtApiType || 'key';
   const provider = providerOf(apiType);
   const openAI = apiType === 'openai';
-  /** Codex and OpenRouter take a reasoning effort, Claude its effort, and Antigravity its thinking tier in the same setting. */
+  /** OpenAI, Codex, and OpenRouter take a reasoning effort, Claude its effort, and Antigravity its thinking tier in the same setting. */
   const antigravity = apiType === 'antigravity';
   const openAIReasoning =
     openAI ||
+    apiType === 'openai-api' ||
     apiType === 'openrouter' ||
     apiType === 'codex' ||
     apiType === 'anthropic' ||
@@ -133,13 +139,15 @@ export function apiSections(
   const chosen =
     provider &&
     ai.resolve('generate', connectionChoice(provider, config.autoExtCredential)).connection;
-  const fields: Field[] = [
+  const fields: Array<Field> = [
     note(
       `현재 방식: ${apiTypeLabel(apiType)} · 추출, 장면 판단, 후보 재정렬, 응답 교정 호출이 이 API를 사용함. API 키 등 연결 정보는 ${SETTINGS_PLACE}에서 등록함.`,
     ),
   ];
   // A restored backup's Vertex mode has no connection to show: the row then waits for a choice.
-  if (!provider) fields.push(note(`사용할 연결: ${apiMissingReason(config, ai.resolve)}`));
+  if (!provider) {
+    fields.push(note(`사용할 연결: ${apiMissingReason(config, ai.resolve)}`));
+  }
   // The API type follows the chosen connection's provider. A connection the type has none of, or a
   // chosen one that was removed, is the row's to say.
   fields.push(
@@ -151,7 +159,9 @@ export function apiSections(
         }
         label="사용할 연결"
         onChange={(_choice, credential) => {
-          if (!credential) return;
+          if (!credential) {
+            return;
+          }
           ui.change((target) => {
             target.autoExtCredential = credential.id;
             const type = apiTypeOf(credential.provider);
@@ -198,13 +208,15 @@ export function apiSections(
               ? 'Antigravity 모델의 생각 단계. 기본값은 모델마다 다름 (Neon·Hydrogen High, Carbon Medium, Claude Low). XHigh는 Gemini 4 Neon과 Hydrogen만 지원하고, 다른 모델은 High로 호출함.'
               : apiType === 'anthropic'
                 ? 'Claude의 effort. 생각과 응답에 쓰는 토큰 양을 정함. 기본값은 모델마다 다름 (Opus 5.5·Haiku 5.5 Medium, 나머지 High).'
-                : apiType === 'openrouter'
-                  ? 'OpenRouter의 reasoning.effort 설정. 기본값은 추론 파라미터를 보내지 않음. 선택한 모델이 지원하지 않아 거부하면 자동으로 빼고 재시도함.'
-                  : openAIReasoning
-                    ? '기본값은 추론 파라미터를 보내지 않음. 설정을 켠 경우 호환 서버가 거부하면 자동으로 빼고 재시도함.'
-                    : deepSeek
-                      ? '기본값은 위 DeepSeek 추론 설정을 따름. 기능별로 끄거나 High/Max를 따로 지정할 수 있음.'
-                      : 'Gemini 모델별 지원값에 맞춰 적용함. 맞지 않는 모델에는 생각 설정을 보내지 않음.',
+                : apiType === 'openai-api'
+                  ? 'OpenAI의 reasoning.effort 설정. 기본값은 추론 파라미터를 보내지 않음. None은 GPT-6 Luna 등 일부 모델만 지원함. 선택한 모델이 거부하면 자동으로 빼고 재시도함.'
+                  : apiType === 'openrouter'
+                    ? 'OpenRouter의 reasoning.effort 설정. 기본값은 추론 파라미터를 보내지 않음. 선택한 모델이 지원하지 않아 거부하면 자동으로 빼고 재시도함.'
+                    : openAIReasoning
+                      ? '기본값은 추론 파라미터를 보내지 않음. 설정을 켠 경우 호환 서버가 거부하면 자동으로 빼고 재시도함.'
+                      : deepSeek
+                        ? '기본값은 위 DeepSeek 추론 설정을 따름. 기능별로 끄거나 High/Max를 따로 지정할 수 있음.'
+                        : 'Gemini 모델별 지원값에 맞춰 적용함. 맞지 않는 모델에는 생각 설정을 보내지 않음.',
           ),
           modelField(config, '로어 추출/변환 모델', 'autoExtModel', true),
           ...reasoningFields(config, '로어 추출/변환', 'autoExt'),

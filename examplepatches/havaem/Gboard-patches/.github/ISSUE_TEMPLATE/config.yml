@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Original project
+    url: https://github.com/jasonwu1994/Gboard-patches/issues
+    about: Report problems with builds from jasonwu1994/Gboard-patches there.

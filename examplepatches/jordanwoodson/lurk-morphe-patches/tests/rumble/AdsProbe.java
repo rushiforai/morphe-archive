@@ -17,7 +17,7 @@ public final class AdsProbe {
 
     private static void run() throws Exception {
         // The ad repository (Rumble's one implementation of the interface the video ad use case takes).
-        Class<?> repositoryType = ProbeSupport.type("rumble.block_ads.repository", "LKf/b;");
+        Class<?> repositoryType = ProbeSupport.type("rumble.block_ads.repository");
         Object repository = ProbeSupport.allocate(repositoryType);
         Method videoAds = null, impression = null, events = null;
         List<Method> displayAds = new ArrayList<>();
@@ -47,7 +47,8 @@ public final class AdsProbe {
         ProbeSupport.set(boosted, "boosted", ProbeSupport.allocate(boostedType));
         List<Object> videos = Arrays.asList(plain, boosted, plain);
         String[][] lists = {
-                {"home.HomeSectionDto", "videos"}, {"video.RelatedVideoData", "videos"}, {"video.Video", "related"},
+                {"home.HomeSectionDto", "videos"}, {"home.HomeSectionDto", "items"},
+                {"video.RelatedVideoData", "videos"}, {"video.Video", "related"},
                 {"search.VideoItems", "items"}, {"discover.CategoryVideoListData", "items"},
         };
         for (String[] list : lists) {

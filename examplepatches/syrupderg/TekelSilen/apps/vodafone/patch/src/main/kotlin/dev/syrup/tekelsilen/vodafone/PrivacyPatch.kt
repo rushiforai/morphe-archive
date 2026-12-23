@@ -20,7 +20,7 @@ val blockTrackers = patch(PatchStrings.blockTrackers) {
         val connections = bytecode.redirectCalls("java.net.URL", "openConnection", Trackers.openConnection)
         val streams = bytecode.redirectCalls("java.net.URL", "openStream", Trackers.openStream)
         val pages = bytecode.redirectCalls("android.webkit.WebView", "loadUrl", Trackers.loadUrl)
-        if (connections == 0 || pages == 0) error("No connections or web pages to filter")
+        check(connections > 0 && pages > 0) { "No connections or web pages to filter" }
         log.info("Trackers: filters $connections connections, $streams downloads and $pages web pages.")
 
         // The client has no request filter of its own, and WebViewClient's lets everything through.

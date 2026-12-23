@@ -626,7 +626,11 @@ public final class FeedDownloadButton {
             button.setBackgroundResource(ripple.resourceId);
         }
         button.setTag(new Target());
-        button.setOnClickListener(FeedDownloadButton::tap);
+        button.setOnClickListener(view -> {
+            AskBeforeSave.tapped();
+            tap(view);
+        });
+        button.setOnLongClickListener(view -> AskBeforeSave.held(() -> tap(view)));
         return button;
     }
 

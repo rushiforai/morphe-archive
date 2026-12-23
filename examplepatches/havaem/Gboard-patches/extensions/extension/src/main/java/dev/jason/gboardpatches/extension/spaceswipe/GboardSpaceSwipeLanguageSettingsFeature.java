@@ -45,7 +45,11 @@ public final class GboardSpaceSwipeLanguageSettingsFeature
                             .commit()) {
                         throw new IllegalStateException("Unable to save space swipe language");
                     }
-                })
+                },
+                new GboardPatchesSettingsContract.PreviewSpec(
+                        getEntryTitle(), "",
+                        new GboardPatchesSettingsContract.PreviewImage(
+                                "settings-previews/spaceswipe/swipe_space.png", "")))
                 .setMasterToggle(true);
         return new GboardPatchesSettingsContract.Screen(
                 getEntryTitle(), text(R.string.gboard_patches_header_badge), getEntryTitle(),

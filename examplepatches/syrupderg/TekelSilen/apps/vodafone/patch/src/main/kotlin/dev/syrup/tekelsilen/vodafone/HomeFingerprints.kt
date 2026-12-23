@@ -12,3 +12,6 @@ private val openAssistant =
 
 /** The home screen of postpaid lines. */
 internal val homeScreen = classTarget("homeScreen") { openAssistant.method.classDef }
+
+/** Creates the bill of the home screen, in a row with two small cards. */
+internal val createBill = methodOf(POSTPAID_BILL, "<init>")

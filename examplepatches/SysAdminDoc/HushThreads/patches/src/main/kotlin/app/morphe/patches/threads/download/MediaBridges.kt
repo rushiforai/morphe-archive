@@ -9,8 +9,11 @@ package app.morphe.patches.threads.download
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.threads.comments.captionRead
 import app.morphe.patches.threads.comments.mediaTextField
 import app.morphe.patches.threads.comments.textBodyGetter
@@ -38,6 +41,14 @@ internal const val PANDO_IMAGE_INFO = "Lcom/instagram/model/mediasize/ImmutableP
 /** One size of a picture. Its getters keep their names. */
 internal const val IMAGE_URL = "Lcom/instagram/common/typedurl/ImageUrl;"
 
+/** The GIPHY rendition objects in a reply's giphy_media_info (distinct from image_versions2). */
+internal const val GIPHY_INFO = "Lcom/instagram/api/schemas/CommentGiphyMediaInfoIntf;"
+internal const val PANDO_GIPHY_INFO = "Lcom/instagram/api/schemas/ImmutablePandoCommentGiphyMediaInfo;"
+internal const val GIPHY_IMAGES = "Lcom/instagram/api/schemas/CommentGiphyMediaImagesIntf;"
+internal const val PANDO_GIPHY_IMAGES = "Lcom/instagram/api/schemas/ImmutablePandoCommentGiphyMediaImages;"
+internal const val GIPHY_RENDITION = "Lcom/instagram/api/schemas/CommentGiphyMediaFixedHeightImages;"
+internal const val PANDO_GIPHY_RENDITION = "Lcom/instagram/api/schemas/ImmutablePandoCommentGiphyMediaFixedHeightImages;"
+
 /** The extension's bridges to the media model, whose bodies [mediaBridges] and [imageBridges] write. */
 internal const val INSTAGRAM_MEDIA = "$EXTENSION_PACKAGE/download/InstagramMedia;"
 
@@ -45,13 +56,15 @@ internal const val INSTAGRAM_MEDIA = "$EXTENSION_PACKAGE/download/InstagramMedia
  * The getter on [type] for the model field [field]: the one method taking nothing and answering
  * [returns] that loads the field's key. The models read a field from the tree the server sent by
  * the Java hash of its name, so a getter holds that hash as a constant however the release
- * shortened the getter's own name. None, or two, stop the patch naming [patch].
+ * shortened the getter's own name. 460's arm64 builds fold a common field's read into one static
+ * method, so there a getter may only hand itself to the method that loads the hash. None, or two,
+ * stop the patch naming [patch].
  */
-internal fun BytecodePatchContext.pandoGetter(patch: String, type: String, field: String, returns: String): Method {
+internal fun pandoGetter(patch: String, type: String, field: String, returns: String): Method {
     val key = field.hashCode()
     val getters = classDefBy(type).methods.filter { method ->
         method.parameterTypes.isEmpty() && method.returnType == returns && !AccessFlags.STATIC.isSet(method.accessFlags) &&
-            method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
+            (method.loadsLiteral(key) || sharedRead(method)?.loadsLiteral(key) == true)
     }
     return getters.singleOrNull() ?: throw PatchException(
         "$patch: expected one getter on $type answering $returns for $field, found " +
@@ -59,9 +72,28 @@ internal fun BytecodePatchContext.pandoGetter(patch: String, type: String, field
     )
 }
 
-private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.loadsLiteral(value: Int): Boolean =
-    (opcode == Opcode.CONST || opcode == Opcode.CONST_16 || opcode == Opcode.CONST_HIGH16 || opcode == Opcode.CONST_4) &&
-        (this as NarrowLiteralInstruction).narrowLiteral == value
+private fun Method.loadsLiteral(value: Int): Boolean = implementation?.instructions?.any {
+    (it.opcode == Opcode.CONST || it.opcode == Opcode.CONST_16 || it.opcode == Opcode.CONST_HIGH16 || it.opcode == Opcode.CONST_4) &&
+        (it as NarrowLiteralInstruction).narrowLiteral == value
+} == true
+
+/**
+ * The static method [getter] hands itself to and answers with, when that's all it does:
+ * `invoke-static {p0}; move-result-object vA; return-object vA`. Null for any other body.
+ */
+private fun sharedRead(getter: Method): Method? {
+    val body = getter.implementation?.instructions?.toList() ?: return null
+    if (body.map { it.opcode } != listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT)) return null
+    val call = body[0] as FiveRegisterInstruction
+    if (call.registerCount != 1 || call.registerC != getter.implementation!!.registerCount - 1) return null
+    if ((body[1] as OneRegisterInstruction).registerA != (body[2] as OneRegisterInstruction).registerA) return null
+    val called = (body[0] as ReferenceInstruction).reference as MethodReference
+    if (called.returnType != getter.returnType) return null
+    return classDefByOrNull(called.definingClass)?.methods?.singleOrNull { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.name == called.name && method.returnType == called.returnType &&
+            method.parameterTypes.map { it.toString() } == called.parameterTypes.map { it.toString() }
+    }
+}
 
 /**
  * One bridge: the extension method [name], and the call [call] its body makes on the argument
@@ -82,7 +114,7 @@ private class Bridge(
  * drops it. Throws unless hashCode() still hashes a String read off the post's data, and
  * both fields are public, since the bridge reads them from another package.
  */
-private fun BytecodePatchContext.mediaIdReads(patch: String, post: TreeModel): String {
+private fun mediaIdReads(patch: String, post: TreeModel): String {
     val media = classDefBy(post.type)
     val body = media.methods.singleOrNull { it.name == "hashCode" && it.parameterTypes.isEmpty() && it.returnType == "I" }
         ?.implementation?.instructions?.toList().orEmpty()
@@ -121,13 +153,17 @@ private fun BytecodePatchContext.mediaIdReads(patch: String, post: TreeModel): S
  * Each body uses its parameter register alone, so the stub's own register count doesn't matter,
  * and goes in first, ahead of the stub's own `return null`, which is then never reached.
  */
-internal fun BytecodePatchContext.mediaBridges(patch: String): () -> Unit {
+internal fun mediaBridges(patch: String): () -> Unit {
     val post = postModel(patch)
     val user = userModel(patch)
     fun read(model: TreeModel, field: String, type: String) = model.read(modelField(patch, model, field, type), "p0")
     val videoVersions = read(post, "video_versions", "Ljava/util/List;")
     val dashManifest = read(post, "video_dash_manifest", "Ljava/lang/String;")
     val owner = read(post, "user", user.type)
+    // Both are optional tree values: don't call the UI's counter, which supplies a default.
+    val likeCount = read(post, "like_count", "Ljava/lang/Integer;")
+    val likesDisabled = read(post, "like_and_view_counts_disabled", "Ljava/lang/Boolean;")
+    val sharesDisabled = read(post, "share_count_disabled", "Ljava/lang/Boolean;")
     val takenAt = read(post, "taken_at", "Ljava/lang/Long;")
     val carousel = read(post, "carousel_media", "Ljava/util/List;")
     val username = read(user, "username", "Ljava/lang/String;")
@@ -147,6 +183,9 @@ internal fun BytecodePatchContext.mediaBridges(patch: String): () -> Unit {
         Bridge("dashManifest", post.type, dashManifest, reads = true),
         Bridge("mediaId", post.type, mediaId, reads = true),
         Bridge("owner", post.type, owner, reads = true),
+        Bridge("storedLikeCount", post.type, likeCount, reads = true),
+        Bridge("likeCountsDisabled", post.type, likesDisabled, reads = true),
+        Bridge("shareCountDisabled", post.type, sharesDisabled, reads = true),
         Bridge("takenAt", post.type, takenAt, reads = true),
         Bridge("carouselMedia", post.type, carousel, reads = true),
         Bridge("username", user.type, username, reads = true),
@@ -164,7 +203,7 @@ internal fun BytecodePatchContext.mediaBridges(patch: String): () -> Unit {
  * The same for a picture's bridges: a post's sizes, the candidates among them, and each
  * candidate's address and size, read through the interface every candidate implements.
  */
-internal fun BytecodePatchContext.imageBridges(patch: String): () -> Unit {
+internal fun imageBridges(patch: String): () -> Unit {
     val post = postModel(patch)
     val versions = post.read(modelField(patch, post, "image_versions2", IMAGE_INFO), "p0")
     val candidates = throughInterface(patch, IMAGE_INFO, PANDO_IMAGE_INFO, "candidates", "Ljava/util/List;")
@@ -176,6 +215,12 @@ internal fun BytecodePatchContext.imageBridges(patch: String): () -> Unit {
         return "invoke-interface {p0}, $IMAGE_URL->$name()$returns"
     }
     return bridgeWriter(patch, listOf(
+        Bridge("giphyInfo", post.type, post.read(modelField(patch, post, "giphy_media_info", GIPHY_INFO), "p0"), reads = true),
+        Bridge("giphyImages", GIPHY_INFO, throughInterface(patch, GIPHY_INFO, PANDO_GIPHY_INFO, "images", GIPHY_IMAGES)),
+        Bridge("proxiedGiphyImages", GIPHY_INFO, throughInterface(patch, GIPHY_INFO, PANDO_GIPHY_INFO, "first_party_cdn_proxied_images", GIPHY_IMAGES)),
+        Bridge("giphyFixedHeight", GIPHY_IMAGES, throughInterface(patch, GIPHY_IMAGES, PANDO_GIPHY_IMAGES, "fixed_height", GIPHY_RENDITION)),
+        Bridge("giphyUrl", GIPHY_RENDITION, throughInterface(patch, GIPHY_RENDITION, PANDO_GIPHY_RENDITION, "url", "Ljava/lang/String;")),
+        Bridge("giphyWebp", GIPHY_RENDITION, throughInterface(patch, GIPHY_RENDITION, PANDO_GIPHY_RENDITION, "webp", "Ljava/lang/String;")),
         Bridge("imageVersions", post.type, versions, reads = true),
         Bridge("imageCandidates", IMAGE_INFO, candidates),
         Bridge("candidateUrl", IMAGE_URL, kept("getUrl", "Ljava/lang/String;")),
@@ -194,7 +239,7 @@ internal fun BytecodePatchContext.imageBridges(patch: String): () -> Unit {
  * The linked post and the share info have to come off the interface the post's text post info is,
  * and the three shared posts off the interface the share info answers.
  */
-internal fun BytecodePatchContext.linkedPostBridges(patch: String): () -> Unit {
+internal fun linkedPostBridges(patch: String): () -> Unit {
     val writer = classDefByStrings(LINKED_INLINE_MEDIA, StringComparisonType.EQUALS).flatMap { it.methods }
         .singleOrNull { it.writesLinkedPosts() }
         ?: throw PatchException("$patch: expected one method that writes $LINKED_POST_KEYS")
@@ -230,8 +275,18 @@ internal fun BytecodePatchContext.linkedPostBridges(patch: String): () -> Unit {
         return classDefBy(declaring).methods.first { it.name == method.name && it.parameterTypes.isEmpty() && it.returnType == method.returnType }
     }
 
-    val infoType = anInterface(patch, info.type).type
+    val infoInterface = anInterface(patch, info.type)
+    val infoType = infoInterface.type
     val linked = getter(LINKED_INLINE_MEDIA, infoType)
+    val writerCode = writer.implementation!!.instructions.toList()
+    fun countBridge(name: String, key: String): Bridge {
+        val count = countGetter(writerCode, infoType, key)
+            ?: throw PatchException("$patch: expected $writer to serialize $infoType's optional Integer $key")
+        if (infoInterface.methods.none { it.name == count.name && it.parameterTypes.isEmpty() && it.returnType == count.returnType }) {
+            throw PatchException("$patch: $infoType does not declare $count")
+        }
+        return Bridge(name, infoType, "invoke-interface {p0}, $count")
+    }
     val share = getter(SHARE_INFO, infoType)
     val shareType = anInterface(patch, share.returnType).type
     fun post(key: String) = getter(key, shareType).also {
@@ -244,12 +299,43 @@ internal fun BytecodePatchContext.linkedPostBridges(patch: String): () -> Unit {
 
     return bridgeWriter(patch, listOf(
         Bridge("textPostInfo", post.type, post.read(info, "p0"), reads = true),
+        countBridge("storedForwardCount", "reshare_count"),
+        countBridge("storedRepostCount", "repost_count"),
+        countBridge("storedQuoteCount", "quote_count"),
         Bridge("linkedInlineMedia", infoType, through(linked)),
         Bridge("shareInfo", infoType, through(share)),
         Bridge("quotedAttachmentPost", shareType, through(post(QUOTED_ATTACHMENT_POST))),
         Bridge("repostedPost", shareType, through(post(REPOSTED_POST))),
         Bridge("quotedPost", shareType, through(post(QUOTED_POST))),
     ))
+}
+
+/**
+ * Follow the boxed count all the way to the JSON writer. The app also serializes a top-level
+ * media.reshare_count, on 460 in this same method; the owner here must be the post's
+ * text_post_app_info interface.
+ */
+private fun countGetter(code: List<Instruction>, info: String, key: String): MethodReference? =
+    code.indices.filter { code[it].isString(key) }.mapNotNull { countWrittenAt(code, info, it) }.singleOrNull()
+
+private fun countWrittenAt(code: List<Instruction>, info: String, n: Int): MethodReference? {
+    if (n < 5 || n + 1 >= code.size || code[n - 5].opcode != Opcode.INVOKE_INTERFACE ||
+        code[n - 4].opcode != Opcode.MOVE_RESULT_OBJECT || code[n - 3].opcode != Opcode.IF_EQZ ||
+        code[n - 2].opcode != Opcode.INVOKE_VIRTUAL || code[n - 1].opcode != Opcode.MOVE_RESULT ||
+        code[n + 1].opcode != Opcode.INVOKE_VIRTUAL
+    ) return null
+    fun method(at: Int) = (code[at] as ReferenceInstruction).reference as MethodReference
+    fun reg(at: Int) = (code[at] as OneRegisterInstruction).registerA
+    val unbox = method(n - 2)
+    val write = method(n + 1)
+    val args = code[n + 1] as FiveRegisterInstruction
+    if (reg(n - 4) != reg(n - 3) || reg(n - 4) != (code[n - 2] as FiveRegisterInstruction).registerC ||
+        unbox.definingClass !in setOf("Ljava/lang/Number;", "Ljava/lang/Integer;") || unbox.name != "intValue" ||
+        unbox.parameterTypes.isNotEmpty() || unbox.returnType != "I" ||
+        args.registerD != reg(n) || args.registerE != reg(n - 1) ||
+        write.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/String;", "I") || write.returnType != "V"
+    ) return null
+    return method(n - 5).takeIf { it.definingClass == info && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Integer;" }
 }
 
 private const val TEXT_POST_INFO = "text_post_app_info"
@@ -301,7 +387,7 @@ private fun Instruction.isString(value: String) =
  * The call to the getter for [field] through [type], an interface, by the name [pando], the
  * tree-backed class implementing it, gives the getter. The interface must declare it.
  */
-private fun BytecodePatchContext.throughInterface(patch: String, type: String, pando: String, field: String, returns: String): String {
+private fun throughInterface(patch: String, type: String, pando: String, field: String, returns: String): String {
     val getter = pandoGetter(patch, pando, field, returns)
     if (anInterface(patch, type).methods.none { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == returns }) {
         throw PatchException("$patch: $type doesn't declare ${getter.name}, the getter for $field")
@@ -310,7 +396,7 @@ private fun BytecodePatchContext.throughInterface(patch: String, type: String, p
 }
 
 /** The class [type], which the bridges call through invoke-interface, so it has to be an interface. */
-private fun BytecodePatchContext.anInterface(patch: String, type: String) = classDefBy(type).also {
+private fun anInterface(patch: String, type: String) = classDefBy(type).also {
     if (!AccessFlags.INTERFACE.isSet(it.accessFlags)) throw PatchException("$patch: $type is no longer an interface")
 }
 
@@ -318,7 +404,7 @@ private fun BytecodePatchContext.anInterface(patch: String, type: String) = clas
  * Finds each bridge's stub, and answers the step that writes its body. A stub written already is
  * left as it is.
  */
-private fun BytecodePatchContext.bridgeWriter(patch: String, bridges: List<Bridge>): () -> Unit {
+private fun bridgeWriter(patch: String, bridges: List<Bridge>): () -> Unit {
     val stubs = mutableClassDefBy(INSTAGRAM_MEDIA).methods
     val found = bridges.associateWith { bridge ->
         stubs.singleOrNull {

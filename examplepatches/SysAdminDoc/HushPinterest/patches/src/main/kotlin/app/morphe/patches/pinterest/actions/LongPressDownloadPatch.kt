@@ -378,7 +378,7 @@ private fun hasIcon(found: LongPressMenu, icon: String) = classDefByOrNull(found
 /**
  * Writes a round menu button and a newer list entry of ours, [stubs] in that order. Both are Download's
  * with another of Pinterest's icons and the label the extension looked up by name, since Pinterest's own
- * "View" and "Copy" strings aren't in the strings class Download's is.
+ * "View", "Copy" and "Delete" strings aren't in the strings class Download's is.
  */
 private fun addLabeledButton(found: LongPressMenu, stubs: List<String>, icon: String) {
     val (item, compose) = stubs
@@ -401,9 +401,10 @@ val longPressDownloadPatch = patch(
     description = "Adds a Download button to the menu you get when you long-press a pin in a grid, the round one " +
         "and the newer list, so you can save a pin without opening it. Needs Download pins on too. Five more " +
         "switches take Pinterest's Save, Send, Search image, Send with an app or See more and See less buttons " +
-        "out of that menu, one swaps the round menu for Pinterest's list, and two more add buttons: View, which " +
-        "shows the pin's picture full screen, with arrow buttons to the next pin on one more switch, and Copy, " +
-        "which puts the full-size picture on the clipboard. " +
+        "out of that menu, one swaps the round menu for Pinterest's list, and three more add buttons: View, which " +
+        "shows the pin's picture full screen, with arrow buttons to the next pin on one more switch, Copy, " +
+        "which puts the full-size picture on the clipboard, and Delete, only on your own pins, which opens " +
+        "Pinterest's own question before anything is removed. " +
         "With Keep the long-press menu open on, the round menu stays open when you lift your finger " +
         "without choosing, so you can tap a button. All start off. Turn them on in HushPinterest settings > Pin actions.",
 ) {
@@ -417,6 +418,7 @@ val longPressDownloadPatch = patch(
         requireStatusMethod("longPressChoices")
         requireStatusMethod("longPressView")
         requireStatusMethod("longPressCopy")
+        requireStatusMethod("longPressDelete")
         requireStatusMethod("longPressStays")
         requireStatusMethod("longPressSeeMore")
         requireStatusMethod("longPressList")
@@ -427,9 +429,12 @@ val longPressDownloadPatch = patch(
         // Keep the long-press menu open (#48) is found before anything changes. Without its shape the
         // rest still goes in, and its switch stays out of settings.
         val stays = longPressStays()
+        // So is Pinterest's own delete, which the Delete button only opens. Without it, or without the
+        // trash can, the button stays out of both menus and its switch out of settings.
+        val delete = if (hasIcon(found, DELETE_ICON)) longPressDeleteOrNull(found) else null
         val extension = mutableClassDefBy(LONG_PRESS)
-        for (name in LONG_PRESS_STUBS + COMPOSE_STUBS + VIEW_STUBS + COPY_STUBS + STAYS_STUBS +
-            listOf("show", "composeItems", "composeClick", "menuTouch")) {
+        for (name in LONG_PRESS_STUBS + COMPOSE_STUBS + VIEW_STUBS + COPY_STUBS + DELETE_STUBS + STAYS_STUBS +
+            listOf(OWN_PIN_STUB, CONFIRM_DELETE_STUB, "show", "composeItems", "composeClick", "menuTouch")) {
             if (extension.methods.count { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) } != 1) {
                 throw PatchException("$PATCH: missing extension stub $name")
             }
@@ -551,6 +556,10 @@ val longPressDownloadPatch = patch(
         if (viewIcon) addLabeledButton(found, VIEW_STUBS, VIEW_ICON)
         val copyIcon = hasIcon(found, COPY_ICON)
         if (copyIcon) addLabeledButton(found, COPY_STUBS, COPY_ICON)
+        if (delete != null) {
+            addLabeledButton(found, DELETE_STUBS, DELETE_ICON)
+            applyLongPressDelete(delete)
+        }
         if (stays != null) applyLongPressStays(stays)
         // See more and See less (#69) and the list menu are Pinterest experiments its one group lookup
         // answers, so the lookup asks the extension first. Here, not as a dependency, so a lookup that
@@ -567,6 +576,7 @@ val longPressDownloadPatch = patch(
         if (ids != null) enableCapability("longPressChoices")
         if (viewIcon) enableCapability("longPressView")
         if (copyIcon) enableCapability("longPressCopy")
+        if (delete != null) enableCapability("longPressDelete")
         if (stays != null) enableCapability("longPressStays")
         if (seeMore) enableCapability("longPressSeeMore")
         if (list) enableCapability("longPressList")

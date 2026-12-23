@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder
 
 object PatchCatalog {
     val morpheRegistrations: List<Patch<*>> = listOf(
+        ramblerAppNameAndIdPatch,
         ramblerWaveformAnimationPatch,
         ramblerCustomInstructionsPatch,
         ramblerPersonalDictionaryPatch,
@@ -39,7 +40,15 @@ object PatchCatalog {
                     "use" to patch.default,
                     "dependencies" to deps,
                     "compatiblePackages" to compatMap,
-                    "options" to emptyList<Any>(),
+                    "options" to patch.options.values.map { option ->
+                        linkedMapOf(
+                            "key" to option.key,
+                            "title" to option.title,
+                            "description" to option.description,
+                            "default" to option.default,
+                            "required" to option.required,
+                        )
+                    },
                 )
             }
         val payload = linkedMapOf(

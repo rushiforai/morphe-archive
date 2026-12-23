@@ -359,7 +359,7 @@ public final class NezumiSettingsPage {
         if ((features & FEATURE_ME_TAB) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Tab Cá nhân" : "Me tab", darkMode);
             SearchIndex.toggleRow(list, context, SearchIndex.of("me_tab_zbusiness"), "business_suite",
-                prefs.getBoolean(NezumiPrefs.HIDE_ME_TAB_ZBUSINESS, false), darkMode,
+                prefs.getBoolean(NezumiPrefs.HIDE_ME_TAB_ZBUSINESS, true), darkMode,
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_ME_TAB_ZBUSINESS, checked).apply());
             SearchIndex.toggleRow(list, context, SearchIndex.of("me_tab_zcloud"), "cloud",
                 prefs.getBoolean(NezumiPrefs.HIDE_ME_TAB_ZCLOUD, false), darkMode,
@@ -394,8 +394,6 @@ public final class NezumiSettingsPage {
                 arrangeItem[0] = LabelsPage.settingsRow(context, darkMode, vietnamese);
                 labelsGroup.addView(arrangeItem[0]);
                 arrangeItem[0].setVisibility(prefs.getBoolean(NezumiPrefs.CONVERSATION_LABELS_TABS, true) ? View.VISIBLE : View.GONE);
-                // Zalo's own label screen, whatever the tab bar does.
-                list.addView(LabelsPage.manageRow(context, darkMode, vietnamese));
                 // Hook point of the folder migration: only while old folders still wait to be moved.
                 if (LegacyFolders.hasPending(context)) list.addView(LabelsPage.migrateRow(context, darkMode, vietnamese));
             } catch (RuntimeException | LinkageError failure) {

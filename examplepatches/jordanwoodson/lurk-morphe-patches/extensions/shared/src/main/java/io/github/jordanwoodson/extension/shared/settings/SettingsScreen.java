@@ -19,6 +19,8 @@ import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -58,7 +60,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Executor;
 
+import io.github.jordanwoodson.extension.shared.FontFile;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 
@@ -75,11 +79,15 @@ import io.github.jordanwoodson.extension.shared.Strings;
 final class SettingsScreen {
     static final int REQUEST_EXPORT = 0x4c01;
     static final int REQUEST_IMPORT = 0x4c02;
+    static final int REQUEST_FONT = 0x4c03;
     static final String STATE_QUERY = "query";
     /** The key of the choice or text whose dialog is open, the text typed into it and where its cursor is. */
     private static final String STATE_EDITING = "editing";
     private static final String STATE_DRAFT = "draft";
     private static final String STATE_CURSOR = "cursor";
+    /** The first visible line of the list and how far it is scrolled past the top. */
+    private static final String STATE_POSITION = "position";
+    private static final String STATE_OFFSET = "offset";
 
     /** The window the screen is shown in. */
     interface Host {
@@ -97,6 +105,8 @@ final class SettingsScreen {
         /** Android 13+: where back callbacks are registered. */
         android.window.OnBackInvokedDispatcher backDispatcher();
     }
+
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private final Context context;
     private final Host host;
@@ -126,6 +136,13 @@ final class SettingsScreen {
     private EditText editingField;
     private AlertDialog editingDialog;
     private Bundle restored;
+    /** The place in the list as last saved or restored. */
+    private int position;
+    private int offset;
+    /** The host is gone: what a file read or write still brings has nowhere to be shown. */
+    private boolean gone;
+    /** Runs what reads or writes the picked file: a cloud provider can take its time. The tests run it in place. */
+    static Executor background = task -> new Thread(task, "lurk-settings-file").start();
 
     /** One line of the list. */
     private static final class Row {
@@ -223,6 +240,12 @@ final class SettingsScreen {
         if (!query.isEmpty()) search.setText(query);
         root.requestFocus();
         rebuild();
+        if (restored != null) {
+            position = restored.getInt(STATE_POSITION);
+            offset = restored.getInt(STATE_OFFSET);
+            // A list adds its padding to the offset only once it has been measured, which this one hasn't.
+            list.setSelectionFromTop(position, list.getPaddingTop() + offset);
+        }
         reopen();
     }
 
@@ -235,9 +258,20 @@ final class SettingsScreen {
         return query;
     }
 
-    /** What the next screen needs to carry on where this one is: the search and an open dialog with its draft. */
+    /**
+     * What the next screen needs to carry on where this one is: the search, the place in the list, and an open
+     * dialog with its draft.
+     */
     void save(Bundle state) {
         state.putString(STATE_QUERY, query);
+        // Not laid out yet when two changes follow each other: then it is still where it was put.
+        View first = list.getChildAt(0);
+        if (first != null) {
+            position = list.getFirstVisiblePosition();
+            offset = first.getTop() - list.getPaddingTop();
+        }
+        state.putInt(STATE_POSITION, position);
+        state.putInt(STATE_OFFSET, offset);
         if (editing == null) return;
         state.putString(STATE_EDITING, editing.key);
         if (editingField != null) {
@@ -253,6 +287,7 @@ final class SettingsScreen {
 
     /** The host is going away: an open dialog goes with it, without counting as closed by the person. */
     void detached() {
+        gone = true;
         AlertDialog open = editingDialog;
         if (open == null) return;
         editingDialog = null;
@@ -465,10 +500,16 @@ final class SettingsScreen {
 
     /** Builds the rows again from the registry, the stored values and the search. */
     private void rebuild() {
+        // In use with a remote or a keyboard: the row that has the focus and how far down the list it is.
+        View focused = list.getFocusedChild();
+        int focusedRow = focused == null ? ListView.INVALID_POSITION : list.getPositionForView(focused);
+        String focusedTitle = focusedRow < 0 || focusedRow >= rows.size() ? null : rows.get(focusedRow).title;
+        int focusedTop = focused == null ? 0 : focused.getTop() - list.getPaddingTop();
+
         rows.clear();
         relabel();
         boolean searching = !query.isEmpty();
-        String[] words = Strings.fold(query).split("\\s+");
+        List<String> words = Strings.words(query);
         Map<String, String> values = Settings.values();
 
         if (!searching) {
@@ -532,6 +573,14 @@ final class SettingsScreen {
         restartBar.setVisibility(Settings.restartNeeded() ? View.VISIBLE : View.GONE);
         clearSearch.setVisibility(searching ? View.VISIBLE : View.GONE);
         updateBackCallback();
+        if (focusedTitle == null) return;
+        // The list lays its rows out again, and more so when the restart bar comes up: without a selection the
+        // focus would go back to the first row.
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).kind != ROW || !focusedTitle.equals(rows.get(i).title)) continue;
+            list.setSelectionFromTop(i, Math.min(focusedTop, list.getHeight() / 2));
+            break;
+        }
     }
 
     /** The entry's choice labels as shown, in one line for the search. */
@@ -564,6 +613,14 @@ final class SettingsScreen {
             notice.title = Strings.format("%s is paused.", registry.name);
             notice.summary = Strings.format("%1$s's switches are off and its choices don't apply until you turn "
                     + "Pause %1$s off. Your settings are kept and come back then.", registry.name) + keptNote();
+            rows.add(notice);
+        }
+        if (Settings.hasNews(registry)) {
+            Row notice = new Row(NOTICE);
+            notice.icon = Icons.STAR;
+            notice.title = Strings.format("%1$s was updated to %2$s.", registry.name, registry.version);
+            notice.summary = Strings.t("Tap to see what's new.");
+            notice.click = this::showNews;
             rows.add(notice);
         }
         for (String[] problem : Settings.problems()) {
@@ -655,6 +712,10 @@ final class SettingsScreen {
                     + "file. You see what changes before anything is applied."), Icons.IMPORT,
                     this::importSettings));
         }
+        if (!registry.notes.isEmpty()) {
+            tools.add(tool("What's new", Strings.t("What's new"), Strings.format("What changed in %1$s %2$s.",
+                    registry.name, registry.version), Icons.INFO, this::showNews));
+        }
         tools.add(tool("Report a problem", Strings.t("Report a problem"), Strings.t("Open a bug report on "
                 + "GitHub with your versions and switches filled in."), Icons.BUG, this::reportProblem));
         // Most people get Lurk through Manager and never see its page. A link only: nothing is asked or sent,
@@ -681,10 +742,10 @@ final class SettingsScreen {
     }
 
     /** Whether every word (folded, see {@link Strings#fold}) is somewhere in the fields. */
-    private static boolean matches(String[] words, String... fields) {
+    private static boolean matches(List<String> words, String... fields) {
         String haystack = Strings.fold(TextUtils.join(" ", fields));
         for (String word : words) {
-            if (!word.isEmpty() && !haystack.contains(word)) return false;
+            if (!haystack.contains(word)) return false;
         }
         return true;
     }
@@ -744,8 +805,9 @@ final class SettingsScreen {
 
         @Override
         public boolean isEnabled(int position) {
-            // Rows handle their own clicks, so the list draws no selection of its own.
-            return false;
+            // Rows handle their own clicks. What can be clicked counts as enabled all the same: the list only gives
+            // the focus back to such a row when it lays them out again. Its selector is transparent.
+            return rows.get(position).click != null;
         }
 
         @Override
@@ -808,9 +870,13 @@ final class SettingsScreen {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setPadding(dp(16), dp(14), dp(16), dp(14));
         int tint = row.warning ? palette.warning : palette.accent;
-        card.setBackground(rounded(row.warning ? palette.warningSurface : palette.surface, dp(18)));
+        Drawable surface = rounded(row.warning ? palette.warningSurface : palette.surface, dp(18));
+        card.setBackground(row.click == null ? surface
+                : new RippleDrawable(ColorStateList.valueOf(palette.ripple), surface, null));
+        if (row.click != null) card.setOnClickListener(view -> row.click.run());
         ImageView icon = new ImageView(context);
-        icon.setImageDrawable(Icons.icon(row.warning ? Icons.WARNING : Icons.PAUSE, tint, dp(22)));
+        icon.setImageDrawable(Icons.icon(row.warning ? Icons.WARNING : row.icon != null ? row.icon : Icons.PAUSE,
+                tint, dp(22)));
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(22), dp(22));
         iconParams.topMargin = dp(1);
         card.addView(icon, iconParams);
@@ -924,6 +990,12 @@ final class SettingsScreen {
         view.summary.setText(row.summary);
         view.summary.setVisibility(TextUtils.isEmpty(row.summary) ? View.GONE : View.VISIBLE);
         view.toggle.setVisibility(row.checked == null ? View.GONE : View.VISIBLE);
+        // A reused row can get wider or narrower with the switch. A text whose new wording is as high as the old one
+        // at the old width doesn't ask to be measured again, and takes the height it had for another text at the new
+        // width: the last line was cut off.
+        view.title.requestLayout();
+        view.value.requestLayout();
+        view.summary.requestLayout();
         if (row.checked != null) view.toggle.setChecked(row.checked);
         view.toggle.setEnabled(row.enabled);
         view.card.setEnabled(row.enabled);
@@ -1067,8 +1139,15 @@ final class SettingsScreen {
         editing(entry, null, show(dialog()
                 .setTitle(Strings.t(entry.title))
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    Settings.putString(entry.key, entry.choiceValues[which]);
                     dialog.dismiss();
+                    String value = entry.choiceValues[which];
+                    // Also when it is chosen already: that is how another file is picked.
+                    if (value.equals(entry.font)) {
+                        pickFont();
+                        return;
+                    }
+                    Settings.putString(entry.key, value);
+                    if (entry.font != null) FontFile.delete(context, entry.key);
                     rebuild();
                 })
                 .setNegativeButton(Strings.t("Cancel"), null)));
@@ -1139,6 +1218,18 @@ final class SettingsScreen {
         });
     }
 
+    /** What this version changed for the app, in English: the notes come from the changelog. */
+    private void showNews() {
+        Settings.newsSeen(registry);
+        StringBuilder changes = new StringBuilder();
+        for (String note : registry.notes) changes.append(changes.length() == 0 ? "" : "\n\n").append("• ").append(note);
+        show(dialog()
+                .setTitle(Strings.format("What's new in %1$s %2$s", registry.name, registry.version))
+                .setMessage(changes)
+                .setPositiveButton(Strings.t("Close"), null));
+        rebuild();
+    }
+
     private void confirmReset() {
         show(dialog()
                 .setTitle(Strings.t("Reset to defaults?"))
@@ -1147,6 +1238,8 @@ final class SettingsScreen {
                 .setNegativeButton(Strings.t("Cancel"), null)
                 .setPositiveButton(Strings.t("Reset"), (dialog, which) -> {
                     Settings.reset();
+                    Registry.Entry font = fontEntry();
+                    if (font != null) FontFile.delete(context, font.key);
                     rebuild();
                 }));
     }
@@ -1169,6 +1262,43 @@ final class SettingsScreen {
                 .putExtra(Intent.EXTRA_MIME_TYPES,
                         new String[]{"application/json", "text/plain", "application/octet-stream"});
         launch(intent, REQUEST_IMPORT);
+    }
+
+    /** The setting that takes a font file, or null. No app has two. */
+    private Registry.Entry fontEntry() {
+        for (Registry.Entry entry : registry.entries) {
+            if (entry.font != null) return entry;
+        }
+        return null;
+    }
+
+    private void pickFont() {
+        // Any type: file apps know fonts under many type names, or none.
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        try {
+            if (!host.pick(intent, REQUEST_FONT)) toast(Strings.t("A file can't be picked in a root mount install."));
+        } catch (ActivityNotFoundException e) {
+            toast(Strings.t("No file picker on this device."));
+        }
+    }
+
+    private void readFont(Uri uri) {
+        Registry.Entry entry = fontEntry();
+        if (entry == null) return;
+        background.execute(() -> {
+            boolean saved = false;
+            try (InputStream input = context.getContentResolver().openInputStream(uri)) {
+                saved = input != null && FontFile.save(context, entry.key, input);
+            } catch (Exception e) {
+                Logger.w("settings: font not saved: " + e.getClass().getSimpleName());
+            }
+            boolean done = saved;
+            MAIN.post(() -> {
+                if (done) Settings.putString(entry.key, entry.font);
+                toast(done ? Strings.t("Font saved.") : Strings.t("Couldn't use that file. Pick a TTF, OTF or WOFF font of up to 16 MB."));
+                if (!gone) rebuild();
+            });
+        });
     }
 
     private void launch(Intent intent, int request) {
@@ -1210,21 +1340,37 @@ final class SettingsScreen {
         if (resultCode != Activity.RESULT_OK || uri == null) return;
         if (request == REQUEST_EXPORT) writeExport(uri);
         else if (request == REQUEST_IMPORT) readImport(uri);
+        else if (request == REQUEST_FONT) readFont(uri);
     }
 
     private void writeExport(Uri uri) {
-        try (OutputStream output = context.getContentResolver().openOutputStream(uri, "wt")) {
-            if (output == null) throw new IllegalStateException("no output stream");
-            output.write(Backup.export(registry, Settings.values(), context.getPackageName()).getBytes(StandardCharsets.UTF_8));
-            toast(Strings.t("Settings saved."));
-        } catch (Exception e) {
-            Logger.w("settings: export failed: " + e.getClass().getSimpleName());
-            toast(Strings.t("Couldn't save the settings."));
-        }
+        background.execute(() -> {
+            boolean saved = false;
+            try (OutputStream output = context.getContentResolver().openOutputStream(uri, "wt")) {
+                if (output == null) throw new IllegalStateException("no output stream");
+                output.write(Backup.export(registry, Settings.values(), context.getPackageName()).getBytes(StandardCharsets.UTF_8));
+                saved = true;
+            } catch (Exception e) {
+                Logger.w("settings: export failed: " + e.getClass().getSimpleName());
+            }
+            String result = saved ? Strings.t("Settings saved.") : Strings.t("Couldn't save the settings.");
+            // Also when the screen is gone by now: the person still wants to know.
+            MAIN.post(() -> toast(result));
+        });
     }
 
     private void readImport(Uri uri) {
-        String text;
+        background.execute(() -> {
+            String text = readFile(uri);
+            MAIN.post(() -> {
+                if (text == null) toast(Strings.t("Couldn't read that file."));
+                else if (!gone) applyImport(text);
+            });
+        });
+    }
+
+    /** The picked file's text, or null when it can't be read or is too large for a settings file. */
+    private String readFile(Uri uri) {
         try (InputStream input = context.getContentResolver().openInputStream(uri)) {
             if (input == null) throw new IllegalStateException("no input stream");
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -1233,20 +1379,19 @@ final class SettingsScreen {
                 if (bytes.size() + n > MAX_IMPORT_BYTES) throw new IllegalStateException("file too large");
                 bytes.write(buffer, 0, n);
             }
-            text = new String(bytes.toByteArray(), StandardCharsets.UTF_8);
+            return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
         } catch (Exception e) {
             Logger.w("settings: import failed: " + e.getClass().getSimpleName());
-            toast(Strings.t("Couldn't read that file."));
-            return;
+            return null;
         }
-        applyImport(text);
     }
 
     private void applyImport(String text) {
         Backup.Plan plan;
         try {
             plan = Backup.plan(text, registry, Settings.values());
-        } catch (Exception e) {
+        } catch (Exception | StackOverflowError e) {
+            // The error is a file of thousands of nested brackets, which org.json reads recursively.
             show(dialog().setTitle(Strings.format("Not a %s settings file", registry.name))
                     .setMessage(Strings.t("Pick a file made with Export settings."))
                     .setPositiveButton(Strings.t("OK"), null));
@@ -1293,7 +1438,8 @@ final class SettingsScreen {
         String device = "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + "), "
                 + Build.MANUFACTURER + " " + Build.MODEL
                 + (host instanceof SettingsDialog ? ", mount install (the app's manifest isn't the patched one)" : "");
-        String url = Report.url(registry, Settings.values(), Settings.pauseRequested(), appVersion, device);
+        String crash = CrashReport.last();
+        String url = Report.url(registry, Settings.values(), Settings.pauseRequested(), appVersion, device, crash);
         show(dialog()
                 .setTitle(Strings.t("Report a problem"))
                 .setMessage(Strings.format("Opens GitHub's bug report form with these filled in: %s, which "
@@ -1301,7 +1447,8 @@ final class SettingsScreen {
                         + "is in them). GitHub receives these when the page opens. An issue is only created when "
                         + "you submit the form, which needs a GitHub account. Say what happened and add the "
                         + "steps.", registry.app + " " + appVersion + ", "
-                        + registry.name + " " + registry.version + ", " + device))
+                        + registry.name + " " + registry.version + ", " + device)
+                        + (crash == null ? "" : "\n\n" + Strings.t("The last crash is filled in too:") + "\n" + crash))
                 .setNegativeButton(Strings.t("Cancel"), null)
                 .setPositiveButton(Strings.t("Open GitHub"), (dialog, which) -> {
                     try {

@@ -6,8 +6,11 @@
  */
 package app.morphe.patches.threads.misc.extension
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patches.threads.misc.settings.EXTENSION_ROOT
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
@@ -140,10 +143,10 @@ private fun List<Instruction>.isBehindTracingCheck(index: Int): Boolean {
     return callee.returnType == "Z" && callee.parameterTypes.isEmpty()
 }
 
-private val notedClasses = WeakHashMap<BytecodePatchContext, Map<String, Set<String>>>()
+private val notedClasses = WeakHashMap<PackageMetadata, Map<String, Set<String>>>()
 
 /** Which classes outside the extension carry each note, from one read of the whole app. */
-private fun BytecodePatchContext.noteHolders(): Map<String, Set<String>> {
+private fun noteHolders(): Map<String, Set<String>> {
     val holders = HashMap<String, MutableSet<String>>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -157,7 +160,7 @@ private fun BytecodePatchContext.noteHolders(): Map<String, Set<String>> {
 }
 
 /** The classes outside the extension carrying a note that starts with [prefix], in a stable order. */
-internal fun BytecodePatchContext.classesNoted(prefix: String): List<ClassDef> {
-    val holders = synchronized(notedClasses) { notedClasses.getOrPut(this) { noteHolders() } }
+internal fun classesNoted(prefix: String): List<ClassDef> {
+    val holders = synchronized(notedClasses) { notedClasses.getOrPut(packageMetadata) { noteHolders() } }
     return holders.filterKeys { it.startsWith(prefix) }.values.flatten().toSortedSet().map { classDefBy(it) }
 }

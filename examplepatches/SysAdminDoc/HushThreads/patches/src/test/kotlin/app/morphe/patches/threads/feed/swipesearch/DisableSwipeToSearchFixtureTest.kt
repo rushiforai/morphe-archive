@@ -89,7 +89,7 @@ class DisableSwipeToSearchFixtureTest {
 
             val context = context(build)
             assertEquals(where, 0, status(context))
-            val found = context.swipePage()
+            val found = swipePage()
             assertEquals(where, screen.signature(), found.screen.signature())
             assertEquals(where, guard, found.guard)
             assertEquals(where, "${flag.definingClass}->${flag.name}:${flag.type}",
@@ -121,7 +121,7 @@ class DisableSwipeToSearchFixtureTest {
     fun `a flag the constructor works out itself is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val page = context.swipePage()
+            val page = swipePage()
             page.constructor.addInstructions(page.store, "const/4 ${page.constructor.parameterRegister(page.parameter)}, 0x1")
             val error = assertThrows(build.name, PatchException::class.java) { disableSwipeToSearchPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("something it worked out"))
@@ -134,7 +134,7 @@ class DisableSwipeToSearchFixtureTest {
     fun `a second write of the flag is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val page = context.swipePage()
+            val page = swipePage()
             val flag = "${page.flag.definingClass}->${page.flag.name}:${page.flag.type}"
             page.constructor.addInstructions(page.store + 1,
                 "iput-boolean ${page.constructor.parameterRegister(page.parameter)}, p0, $flag")
@@ -148,7 +148,7 @@ class DisableSwipeToSearchFixtureTest {
     fun `pages that aren't FEED and SEARCH are refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val page = context.swipePage()
+            val page = swipePage()
             val search = page.screen.body()[page.guard + 1].getReference<FieldReference>()!!
             val init = context.mutableClassDefBy(search.type).methods.single { it.name == "<clinit>" }
             val code = init.body()

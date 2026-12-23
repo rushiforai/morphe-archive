@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3575
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -29,6 +30,7 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+import app.morphe.extension.music.patches.downloads.DownloadSegments;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.shared.requests.Requester;
@@ -88,6 +90,7 @@ public final class SkipSegments {
         if (videoId == null || videoId.isEmpty() || !Settings.LYRICS_SB_MATCHING.get()) {
             return;
         }
+        videoId = DownloadSegments.timeline(videoId);
         synchronized (LOCK) {
             if (CACHE.containsKey(videoId) || TASKS.containsKey(videoId)) {
                 return;
@@ -97,6 +100,7 @@ public final class SkipSegments {
     }
 
     public static void invalidate(@NonNull String videoId) {
+        videoId = DownloadSegments.timeline(videoId);
         synchronized (LOCK) {
             CACHE.remove(videoId);
             TASKS.remove(videoId);
@@ -117,6 +121,7 @@ public final class SkipSegments {
         if (videoId == null || videoId.isEmpty() || !Settings.LYRICS_SB_MATCHING.get()) {
             return null;
         }
+        videoId = DownloadSegments.timeline(videoId);
         FutureTask<List<Seg>> task;
         synchronized (LOCK) {
             if (CACHE.containsKey(videoId)) {
@@ -158,6 +163,7 @@ public final class SkipSegments {
         if (videoId == null || videoId.isEmpty() || !Settings.LYRICS_SB_MATCHING.get()) {
             return null;
         }
+        videoId = DownloadSegments.timeline(videoId);
         List<Seg> segs;
         synchronized (LOCK) {
             segs = CACHE.get(videoId);

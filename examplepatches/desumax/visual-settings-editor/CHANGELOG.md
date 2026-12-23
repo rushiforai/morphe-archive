@@ -1,3 +1,12 @@
+## [0.1.42](https://github.com/desumax/visual-settings-editor/compare/v0.1.41...v0.1.42) (2026-12-23)
+
+### 🔧 Improvements
+
+* a card's settings list is drawn with less work when it opens ([61ce4e9](https://github.com/desumax/visual-settings-editor/commit/61ce4e966a78b1e8c318605cc78f985e7332df83))
+* Glass cards open and Back starts with less work in the tap ([166e897](https://github.com/desumax/visual-settings-editor/commit/166e8972ddffce7e1ac254be1a5e73844a4a5c0b))
+* Glass taps, section folds, menu Back and card opening do less work ([450e23c](https://github.com/desumax/visual-settings-editor/commit/450e23c7af04ec53b1a993d821796e446882eb3b))
+* smooth Full Glass navigation and speed up search results ([e279af6](https://github.com/desumax/visual-settings-editor/commit/e279af6d633dde5acec5547a72f057569b6ddb90))
+
 ## [0.1.41](https://github.com/desumax/visual-settings-editor/compare/v0.1.40...v0.1.41) (2026-12-19)
 
 ### ✨ New Features

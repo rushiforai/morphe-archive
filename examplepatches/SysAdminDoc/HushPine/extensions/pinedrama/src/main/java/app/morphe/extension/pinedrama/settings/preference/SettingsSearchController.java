@@ -48,16 +48,20 @@ final class SettingsSearchController {
     /**
      * Words people use for a feature that its row never says, by setting key. Title hits still
      * rank first, so an alias can't push an exact title down. Each alias needs a row in every
-     * l10n table.
+     * l10n table. The last four are words from the patch's name in Morphe that its row leaves out.
      */
-    static final Map<String, String> SEARCH_ALIASES = Map.of(
-            BaseSettings.DEBUG.key, LOG_DIAGNOSTICS_KEYWORDS,
-            Settings.STOP_SEARCH_AUTOPLAY.key, "autoplay auto play",
-            Settings.PICTURE_IN_PICTURE.key, "picture in picture PiP",
-            Settings.HIDE_SEARCH_SUGGESTIONS.key, "search suggestions",
-            Settings.HIDE_INBOX_TAKO.key, "AI chat",
-            Settings.HIDE_CHAT_AI_REPLIES.key, "AI Tako",
-            Settings.DOWNLOAD_ORIGINAL_PHOTOS.key, "save photos");
+    static final Map<String, String> SEARCH_ALIASES = Map.ofEntries(
+            Map.entry(BaseSettings.DEBUG.key, LOG_DIAGNOSTICS_KEYWORDS),
+            Map.entry(Settings.STOP_SEARCH_AUTOPLAY.key, "autoplay auto play"),
+            Map.entry(Settings.PICTURE_IN_PICTURE.key, "picture in picture PiP"),
+            Map.entry(Settings.HIDE_SEARCH_SUGGESTIONS.key, "search suggestions"),
+            Map.entry(Settings.HIDE_INBOX_TAKO.key, "AI chat"),
+            Map.entry(Settings.HIDE_CHAT_AI_REPLIES.key, "AI Tako"),
+            Map.entry(Settings.DOWNLOAD_ORIGINAL_PHOTOS.key, "save photos"),
+            Map.entry(Settings.DISABLE_ANALYTICS.key, "telemetry statistics"),
+            Map.entry(Settings.HIDE_STORY_RINGS.key, "avatar rings"),
+            Map.entry(Settings.HIDE_LIVE_RING.key, "avatar rings"),
+            Map.entry(BaseSettings.SANITIZE_SHARING_LINKS.key, "sanitize sharing links"));
 
     private int searchPosition = -1;
     private int searchOffset;
@@ -70,13 +74,15 @@ final class SettingsSearchController {
         final String summary;
         final String category;
         /** Folded once when the index is built so per-keystroke filtering stays fast. */
-        final String normalized;
+        private final String normalized;
         /** The title alone, folded the same way, so a hit there ranks above a description hit. */
-        final String normalizedTitle;
+        private final String normalizedTitle;
         /** A plain switch, which the results flip where it stands instead of opening its page. */
         boolean flipsInPlace;
         /** The row's text without its choice labels, folded, to tell a hit on one of those apart. */
         private final String normalizedShown;
+        /** The English title behind a translated one, folded, or "" when there's none. */
+        private String normalizedOther = "";
 
         SearchResult(PineDramaPreferenceFragment.Section section, String key, String title,
                 String summary, String category) {
@@ -101,10 +107,16 @@ final class SettingsSearchController {
             this.normalizedTitle = normalizeSearchText(title);
         }
 
+        /** Another name for the row, which finds it after the rows that show what was typed. */
+        void alsoFoundBy(String name) {
+            normalizedOther = normalizeSearchText(name == null ? "" : name);
+        }
+
         /** Found by an option other than the chosen one, which only the row's dialog shows. */
         boolean foundByChoiceOnly(String query) {
             String folded = normalizeSearchText(query == null ? "" : query);
-            return !folded.isEmpty() && normalized.contains(folded) && !normalizedShown.contains(folded);
+            return !folded.isEmpty() && normalized.contains(folded)
+                    && !normalizedShown.contains(folded) && !normalizedOther.contains(folded);
         }
 
         String displaySummary() {
@@ -120,6 +132,10 @@ final class SettingsSearchController {
 
         @Override public String titleText() {
             return normalizedTitle;
+        }
+
+        @Override public String otherNameText() {
+            return normalizedOther;
         }
     }
 

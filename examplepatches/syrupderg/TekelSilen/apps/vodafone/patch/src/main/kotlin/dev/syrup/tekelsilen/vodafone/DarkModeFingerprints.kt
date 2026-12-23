@@ -1,49 +1,70 @@
 package dev.syrup.tekelsilen.vodafone
 
 import app.reseam.patch.*
-import app.reseam.patch.dex.Opcode
+import app.reseam.patch.dex.methodRef
+import app.reseam.patch.dex.parameterTypes
 
-internal const val CANVAS = "Landroid/graphics/Canvas;"
+private const val CANVAS = "Landroid/graphics/Canvas;"
 private const val RECT = "Landroid/graphics/Rect;"
+internal const val PAINT = "Landroid/graphics/Paint;"
 
 /**
- * Everything that Compose draws goes through these two. Compose's own classes are obfuscated and keep no
- * strings, so they are recognized by what they hold.
+ * Compose draws everything but texts through this. Its classes are obfuscated and keep no strings, so it is
+ * recognized by what it holds: Android's canvas, a rectangle and one more field.
  */
-internal val composeCanvases =
-    listOf(
-        // Wraps Android's canvas: only the canvas, a rectangle and one more field.
-        klass("composeCanvas") {
-            hasInstanceField(CANVAS)
-            hasInstanceField(RECT)
-            custom { superclass == "Ljava/lang/Object;" && instanceFields.size == 3 }
-        },
-        // Draws texts with several styles.
-        klass("textCanvas") {
-            hasInstanceField(CANVAS)
-            custom { superclass == CANVAS }
-        },
-    )
-
-/** Vodafone's red. The app's list of colors starts with it. */
-internal const val RED = 0xffe60000L
-
-private val setColors =
-    method("setColors") {
-        literals(RED)
-        name("<clinit>")
+internal val composeCanvas =
+    klass("composeCanvas") {
+        hasInstanceField(CANVAS)
+        hasInstanceField(RECT)
+        custom { instanceFields.size == 3 }
     }
 
-internal val red =
-    fieldTarget("red") {
-        setColors.point { literal(RED) }.next { opcode(Opcode.SPUT_WIDE) }.field().ref
+/**
+ * Where it passes a drawing on to Android. Its own methods take a paint of Compose, in which Android's paint is
+ * hidden in an untyped field, and Android's Canvas can not be hooked. Only these calls have Android's paint, and
+ * their names stay the same.
+ */
+internal val composeDrawings =
+    composeCanvas.methods { calls { owner(CANVAS) } }.points("drawing") {
+        where { methodRef?.let { it.definingClass == CANVAS && PAINT in it.parameterTypes } == true }
     }
+
+/** Compose draws texts with several styles through this. It overrides Android's canvas, so its methods keep their names. */
+internal val textCanvas =
+    klass("textCanvas") {
+        hasInstanceField(CANVAS)
+        extends(CANVAS)
+    }
+
+internal val textDrawings = textCanvas.methods { hasParam(PAINT) }
 
 /** Shows the animated logo on a red background. "**" selects all parts of the animation, to make them white. */
 internal val startScreen =
     method("startScreen") {
         strings("**")
-        accesses { owner(red.owner); name(red.name) }
+        inClass(klass("startPage") { strings("startInAppUpdate") })
+    }
+
+/** Gives a part of a Compose screen its background color. Like the start screen, it takes a Modifier. */
+internal val setBackground =
+    method("setBackground") {
+        calledBy(startScreen)
+        hasParam(Type.Long)
+        custom { parameterTypes.any { it in startScreen.parameterTypes } }
     }
 
 internal val appStart = methodOf("com.vodafone.selfservis.app.GlobalApplication", "onCreate")
+
+/** AppCompat's implementation of its delegate. Its superclass holds the night mode of the whole app. */
+private val appCompatDelegate =
+    klass("appCompatDelegate") {
+        implements("Landroid/view/LayoutInflater\$Factory2;")
+        strings("AppCompatDelegate")
+    }
+
+/** The night mode of AppCompat, which the app sets to "always light" when it starts. */
+internal val nightMode =
+    appStart.field("nightMode") {
+        owner(appCompatDelegate.classDef.superclass!!)
+        type(Type.Int)
+    }

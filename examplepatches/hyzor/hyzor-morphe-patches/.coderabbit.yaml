@@ -4,19 +4,10 @@ language: en-US
 reviews:
   profile: chill
   auto_review:
-    enabled: true
-    # The release automation's dev->main merge PR only re-reviews changes
-    # every feature PR was reviewed against dev; skip it by its fixed title
-    # (the base_branches entry cannot exclude the default branch).
-    ignore_title_keywords:
-      - "merge branch"
-    # Automatic reviews cover PRs targeting dev in addition to the default
-    # branch (main): base_branches adds non-default branches, it cannot
-    # exclude the default one. The anchored regex prevents near-misses such
-    # as dev-2 from matching.
-    base_branches:
-      - "^dev$"
-    drafts: false
+    # Reviews are scarce on the free plan, so they run on request only: comment "@coderabbitai review" on
+    # the PRs AGENTS.md ("CodeRabbit reviews are scarce") picks. This also covers the release automation's
+    # dev->main PR.
+    enabled: false
   path_instructions:
     # BEGIN SHARED: coderabbit-generic source=DevNotes/_shared/coderabbit/coderabbit-generic.yaml
     - path: "**"

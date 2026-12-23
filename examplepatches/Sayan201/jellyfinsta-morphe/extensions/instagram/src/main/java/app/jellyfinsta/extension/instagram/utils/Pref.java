@@ -55,6 +55,10 @@ public final class Pref {
         return parseClampedInt(SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_RIM), 0, 0, 100);
     }
 
+    public static boolean liquidGlassDockPremiumGlass() {
+        return SharedPref.getBooleanPref(Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS);
+    }
+
     public static boolean previewChats() {
         return SharedPref.getBooleanPref(Settings.PREVIEW_CHATS);
     }

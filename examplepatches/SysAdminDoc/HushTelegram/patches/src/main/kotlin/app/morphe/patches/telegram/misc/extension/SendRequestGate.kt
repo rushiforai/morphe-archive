@@ -55,7 +55,7 @@ internal class SendRequestGate(val method: MutableMethod?, val missing: String?)
         val target = method?.let(into) ?: return
         val before = target.implementation!!.instructions.size
         target.addInstructionsWithLabels(0, sendRequestGateCode(hook), ExternalLabel("hush_send", target.getInstruction(0)))
-        // smali drops an instruction it can't build and only logs it, so count what went in.
+        // A patcher before 2.9 drops an instruction it can't build and only logs it, so count what went in.
         if (target.implementation!!.instructions.size - before != SEND_REQUEST_GATE_SIZE) {
             throw IllegalStateException("the request gate didn't compile whole")
         }
@@ -65,7 +65,7 @@ internal class SendRequestGate(val method: MutableMethod?, val missing: String?)
     fun rehearse(hook: String): String? = try {
         apply(hook) { MutableMethod(ImmutableMethod.of(it)) }
         null
-    } catch (failed: RuntimeException) {
+    } catch (failed: Exception) {
         "the request gate doesn't compile (${failed.javaClass.simpleName}: ${failed.message})"
     }
 }

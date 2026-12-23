@@ -7,8 +7,9 @@
  */
 package app.morphe.patches.threads.misc.versioncode
 
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.enableStatus
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
@@ -39,7 +40,7 @@ internal fun raiseVersionCode(manifest: Document, real: Int) {
  * PackageInfo and a move-result into the register the read wrote, so nothing else in the method
  * sees a change.
  */
-private val versionCodeReadsPatch = bytecodePatch {
+private val versionCodeReadsPatch = patch {
     dependsOn(settingsPatch, threadsExtensionPatch)
 
     execute {
@@ -59,7 +60,7 @@ private val versionCodeReadsPatch = bytecodePatch {
  * doesn't run and the manifest keeps Meta's code.
  */
 @Suppress("unused")
-val changeVersionCodePatch = resourcePatch(
+val changeVersionCodePatch = patch(
     name = "Change version code",
     description = "Raises the version number as high as Android allows, so Google Play won't offer Meta's updates " +
         "over it. Going back to stock Threads means uninstalling, which deletes its data. It isn't " +

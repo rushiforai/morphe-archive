@@ -16,7 +16,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.37.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.37.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
+> **[v1.37.1](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.37.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
 
 **Apps at a glance:**
 
@@ -64,7 +64,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
-| **Bypass PairIP checks**<br>*(off by default)* | Disables PairIP's native VM, signature check and Play licence verdicts so a re-signed build does not open the Play Store listing or crash, and restores the VM-relocated string literals captured from the genuine build. Experimental: three VM-virtualized receiver/background methods fall back to default return values. |  |
+| **Bypass PairIP checks**<br>*(off by default)* | Disables PairIP's native VM, signature check and Play licence verdicts so a re-signed build does not open the Play Store listing or crash, restores the VM-relocated string literals captured from the genuine build, and restores the Capacitor local-notification receivers gutted by the VM bypass. |  |
 | **Unlock Pro** | Unlocks all Pro features by forcing the web app's own client-side subscription gate (`proVersion.isActive` and the `pro-version` body class) to active. RevenueCat, Play Billing and the account's real server-side entitlement are left untouched. |  |
 
 </details>

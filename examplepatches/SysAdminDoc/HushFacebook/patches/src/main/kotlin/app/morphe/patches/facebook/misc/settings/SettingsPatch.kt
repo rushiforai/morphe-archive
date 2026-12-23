@@ -37,6 +37,7 @@ import app.morphe.patches.facebook.misc.appicons.notificationIconPatch
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.patches.facebook.misc.resignedtrust.fbnsSignersPatch
 import app.morphe.patches.facebook.misc.resignedtrust.ownSignersPatch
 import app.morphe.patches.facebook.notifications.pushDiagnosticsPatch
@@ -113,6 +114,7 @@ internal fun hookApplicationCreateReturns(onCreate: MutableMethod) {
         .filter { it.value.opcode == Opcode.RETURN_VOID }
         .map { it.index }
     if (returns.isEmpty()) throw PatchException("${onCreate.definingClass}.onCreate never returns")
+    onCreate.requireThisIntact("Hushfacebook settings", returns)
     returns.asReversed().forEach { index ->
         onCreate.addInstructionsAtControlFlowLabel(
             index,
@@ -261,6 +263,9 @@ val settingsPatch = patch(
         // The other tabs show a menu button and a title in that bar, with no logo (#374), so every new title bar is
         // handed to the extension too, which gives the bar the same long press.
         hookTitleBarLongPress()
+        // A title Facebook gave a tap takes the touch before that listener hears it (#691), so the bar also shows the
+        // extension each touch on its way in.
+        hookTitleBarTouches()
 
         // A picked App name also goes on the task, the label the recent apps screen shows, which
         // Facebook sets from its brand string. See AppLabel.kt.

@@ -1,3 +1,31 @@
+## [0.1.2](https://github.com/Vtsalparmar/blinkit-morphe-patches/compare/v0.1.1...v0.1.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* preserve native tracking card height and filter shop and scratch-card promotions ([520fadf](https://github.com/Vtsalparmar/blinkit-morphe-patches/commit/520fadf06412f3276e5b4672ccc5ffb52672b9c4))
+* remeasure collapsed tracking map cards before drawing both layouts ([d3a4877](https://github.com/Vtsalparmar/blinkit-morphe-patches/commit/d3a48779bb6902b259f1e065a04cf651392c772a))
+* retain native cart pill and item transitions with a dimmer animated halo ([a704a9b](https://github.com/Vtsalparmar/blinkit-morphe-patches/commit/a704a9b4a5b7fffa9cc0f0df96d7d40ddce3ae3a))
+
+## [0.1.2-dev.1](https://github.com/Vtsalparmar/blinkit-morphe-patches/compare/v0.1.1...v0.1.2-dev.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* preserve native tracking card height and filter shop and scratch-card promotions ([520fadf](https://github.com/Vtsalparmar/blinkit-morphe-patches/commit/520fadf06412f3276e5b4672ccc5ffb52672b9c4))
+* remeasure collapsed tracking map cards before drawing both layouts ([d3a4877](https://github.com/Vtsalparmar/blinkit-morphe-patches/commit/d3a48779bb6902b259f1e065a04cf651392c772a))
+* retain native cart pill and item transitions with a dimmer animated halo ([a704a9b](https://github.com/Vtsalparmar/blinkit-morphe-patches/commit/a704a9b4a5b7fffa9cc0f0df96d7d40ddce3ae3a))
+
+## [0.1.1](https://github.com/Vtsalparmar/blinkit-morphe-patches/compare/v0.1.0...v0.1.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* restore manual map movement and address lookup with GPS off in Blinkit and Blinkit Lit ([f914d93](https://github.com/Vtsalparmar/blinkit-morphe-patches/commit/f914d9309a976fe46fd118bc7c0eab25238e6449))
+
+## [0.1.1-dev.1](https://github.com/Vtsalparmar/blinkit-morphe-patches/compare/v0.1.0...v0.1.1-dev.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* restore manual map movement and address lookup with GPS off in Blinkit and Blinkit Lit ([f914d93](https://github.com/Vtsalparmar/blinkit-morphe-patches/commit/f914d9309a976fe46fd118bc7c0eab25238e6449))
+
 ## [0.1.0](https://github.com/Vtsalparmar/blinkit-morphe-patches/compare/v0.0.9...v0.1.0) (2026-12-22)
 
 ### ✨ New Features

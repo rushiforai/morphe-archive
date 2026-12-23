@@ -147,7 +147,7 @@ val completeBackupsPatch = bytecodePatch(
         "as they always have.",
     default = true,
 ) {
-    category("8. Advanced")
+    category("9. Advanced")
 
     dependsOn(sharedExtensionPatch)
 

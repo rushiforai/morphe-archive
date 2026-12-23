@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -83,34 +84,49 @@ public final class KickStats {
         Object counters = api.counters.invoke(player);
         long estimate = context == null ? 0 : api.estimate(context);
 
+        String latencyLabel = Strings.t("Latency"), bitrateLabel = Strings.t("Bitrate"), bufferLabel = Strings.t("Buffer"),
+                qualityLabel = Strings.t("Quality"), codecsLabel = Strings.t("Codecs");
+        int column = 0;
+        for (String label : new String[]{latencyLabel, bitrateLabel, bufferLabel, qualityLabel, codecsLabel}) {
+            column = Math.max(column, label.length() + 1);
+        }
+
         List<String> lines = new ArrayList<>();
         // Recorded videos have no live edge, and a live stream without wall-clock times has no offset either.
-        if (latency != TIME_UNSET && latency >= 0) lines.add("Latency  " + seconds(latency));
+        if (latency != TIME_UNSET && latency >= 0) lines.add(row(latencyLabel, column, seconds(latency)));
         int average = video == null ? NO_VALUE : api.averageBitrate.getInt(video);
         int bitrate = video == null ? NO_VALUE : api.bitrate.getInt(video);
         long shown = average > 0 ? average : bitrate;
         if (shown > 0 || estimate > 0) {
-            lines.add("Bitrate  " + (shown > 0 ? rate(shown) : "-") + (estimate > 0 ? ", network " + rate(estimate) : ""));
+            lines.add(row(bitrateLabel, column, (shown > 0 ? rate(shown) : "-")
+                    + (estimate > 0 ? ", " + Strings.t("network") + " " + rate(estimate) : "")));
         }
-        lines.add("Buffer   " + seconds(Math.max(0, buffer)));
+        lines.add(row(bufferLabel, column, seconds(Math.max(0, buffer))));
         float frameRate = video == null ? NO_VALUE : api.frameRate.getFloat(video);
         if (counters != null) {
             api.ensureUpdated.invoke(counters);
             int dropped = api.dropped.getInt(counters);
             int frames = api.rendered.getInt(counters) + dropped + api.skipped.getInt(counters);
-            lines.add("Dropped  " + dropped + " of " + frames + " frames"
+            lines.add(Strings.format("Dropped %d of %d frames", dropped, frames)
                     + (frameRate > 0 ? ", " + Math.round(frameRate) + " fps" : ""));
         }
         if (video != null) {
             int width = api.width.getInt(video);
             int height = api.height.getInt(video);
             String name = height > 0 ? height + "p" + (frameRate > 31 ? String.valueOf(Math.round(frameRate)) : "") : "-";
-            lines.add("Quality  " + name + (width > 0 && height > 0 ? ", " + width + "x" + height : ""));
+            lines.add(row(qualityLabel, column, name + (width > 0 && height > 0 ? ", " + width + "x" + height : "")));
         }
         String codecs = join((String) (video == null ? null : api.codecs.get(video)),
                 (String) (audio == null ? null : api.codecs.get(audio)));
-        if (!codecs.isEmpty()) lines.add("Codecs   " + codecs);
+        if (!codecs.isEmpty()) lines.add(row(codecsLabel, column, codecs));
         return lines.toArray(new String[0]);
+    }
+
+    /** A label in the panel's first column, [column] characters wide, and its value. */
+    private static String row(String label, int column, String value) {
+        StringBuilder row = new StringBuilder(label);
+        while (row.length() < column) row.append(' ');
+        return row.append(value).toString();
     }
 
     private static String join(String video, String audio) {

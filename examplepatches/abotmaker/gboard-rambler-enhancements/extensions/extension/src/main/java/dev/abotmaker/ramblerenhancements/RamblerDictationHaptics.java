@@ -13,14 +13,26 @@ import android.provider.Settings;
 final class RamblerDictationHaptics {
     private static final String SETTING_HAPTIC_FEEDBACK_INTENSITY = "haptic_feedback_intensity";
 
+    interface CueObserver {
+        void onCue(Cue cue);
+    }
+
+    private static volatile CueObserver observerForTesting;
+
     private RamblerDictationHaptics() {
     }
 
     enum Cue {
         START,
         STOP,
+        PAUSE,
         CANCEL,
-        ERROR
+        ERROR,
+        DETENT
+    }
+
+    static void setObserverForTesting(CueObserver observer) {
+        observerForTesting = observer;
     }
 
     static void playListeningCue(boolean started) {
@@ -29,6 +41,14 @@ final class RamblerDictationHaptics {
 
     static void playListeningCue(Context context, boolean started) {
         playCue(context, started ? Cue.START : Cue.STOP);
+    }
+
+    static void playPauseCue(Context context) {
+        playCue(context, Cue.PAUSE);
+    }
+
+    static void playDetentCue(Context context) {
+        playCue(context, Cue.DETENT);
     }
 
     static void playCancelCue() {
@@ -43,9 +63,15 @@ final class RamblerDictationHaptics {
         try {
             if (context == null
                     || cue == null
-                    || !RamblerEnhancementsSettings.readDictationHapticsEnabled(context)
-                    || context.checkSelfPermission(Manifest.permission.VIBRATE)
-                            != PackageManager.PERMISSION_GRANTED) {
+                    || !RamblerEnhancementsSettings.readDictationHapticsEnabled(context)) {
+                return;
+            }
+            CueObserver observer = observerForTesting;
+            if (observer != null) {
+                observer.onCue(cue);
+            }
+            if (context.checkSelfPermission(Manifest.permission.VIBRATE)
+                    != PackageManager.PERMISSION_GRANTED) {
                 return;
             }
 
@@ -110,6 +136,36 @@ final class RamblerDictationHaptics {
                             .compose();
                 }
             }
+            if (cue == Cue.PAUSE) {
+                if (vibrator.areAllPrimitivesSupported(
+                        VibrationEffect.Composition.PRIMITIVE_TICK)) {
+                    return VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.45f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.35f, 40)
+                            .compose();
+                }
+                if (vibrator.areAllPrimitivesSupported(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK)) {
+                    return VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.35f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.28f, 40)
+                            .compose();
+                }
+            }
+            if (cue == Cue.DETENT) {
+                if (vibrator.areAllPrimitivesSupported(
+                        VibrationEffect.Composition.PRIMITIVE_TICK)) {
+                    return VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.35f)
+                            .compose();
+                }
+                if (vibrator.areAllPrimitivesSupported(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK)) {
+                    return VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.25f)
+                            .compose();
+                }
+            }
             if (cue == Cue.ERROR) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                         && vibrator.areAllPrimitivesSupported(
@@ -127,6 +183,18 @@ final class RamblerDictationHaptics {
                             .compose();
                 }
             }
+        }
+        if (cue == Cue.PAUSE) {
+            return VibrationEffect.createWaveform(
+                    new long[]{0L, 10L, 40L, 10L},
+                    new int[]{0, 95, 0, 75},
+                    -1);
+        }
+        if (cue == Cue.DETENT) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                return VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK);
+            }
+            return VibrationEffect.createOneShot(8, 80);
         }
         if (cue == Cue.ERROR) {
             return VibrationEffect.createWaveform(

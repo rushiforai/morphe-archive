@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.4.1
+
+### Changed
+
+- **Live card: Car info:** Always displays BYD Destroyer Services' actual launcher icon (matching YouTube Music and Spotify) instead of a hardcoded steering wheel vector; hides the top icon row on `2/3` as well as `1/3` (shown on `3/3` only) for extra vertical room.
+- **README screenshots:** Replaced outdated Now playing and Car info screenshots with fresh live captures (`1/3`, `2/3`, `3/3`, and **Split view**).
+
+### Fixed
+
+- **Live card: Car info (`240 dpi` / split view):** Prevented the `2/3` tyre tiles and `1/3` gear circle (`D`) from clipping by adding bottom padding to `GearAndRangeRow`, adjusting `TyreTiles` spacing, and raising `CAR_THIRD_DP` from `180` to `204`.
+
+## 1.4.0
+
+### Changed
+
+- **Breaking — updated for the new BYD Destroyer package names:** Updated all references from `com.overlay.byd.destroyer.*` to **`com.gil.byd.destroyer.services`** and **`com.gil.byd.destroyer.assistant`**.
+- **Action required:** Update **BYD Destroyer Services** to **`1.6.0+`** and **BYD Destroyer Assistant** to **`1.1.0+`**, and **re-patch Google Maps** (as well as YouTube Music and Spotify) — older versions will stop working.
+
+## 1.3.6
+
+### Fixed
+
+- **Live cards: opening and closing split cards from the edge tab.** Fixed the animation so the music card and Car info card each animate directly in their actual top/bottom slots with separate rounded backgrounds, instead of sliding the music card at the bottom over one solid dark box.
+
+### Changed
+
+- **Live cards: cleaned up legacy internal size naming.** Renamed leftover `small`/`big`/`compact`/`medium` identifiers to `third`/`two_thirds`/`full` (`expanded`) across `NowPlayingCard`, `NowPlayingSettings`, `CarInfoCard`, and `CarCard`, and removed unused legacy preference and bundle fallbacks.
+
 ## 1.3.5
 
 ### Fixed

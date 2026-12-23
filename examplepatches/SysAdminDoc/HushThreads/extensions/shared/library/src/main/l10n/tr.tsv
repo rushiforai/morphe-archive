@@ -1,4 +1,28 @@
 # Turkish for HushThreads: the English key, a tab, the translation. One row per string.
+Saved posts	Kaydedilen gönderiler
+Open saved videos and their comments.	Kaydedilen videoları ve yorumlarını aç.
+Couldn't read saved videos.	Kaydedilen videolar okunamadı.
+No saved videos yet. Use Save video on a post to add one here.	Henüz kaydedilmiş video yok. Buraya eklemek için gönderi menüsünde Videoyu kaydet seçeneğini kullanın.
+Saved post	Kaydedilen gönderi
+Unknown author	Yazar bilinmiyor
+No post text was saved.	Gönderi metni kaydedilmedi.
+No comments were saved.	Hiçbir yorum kaydedilmedi.
+Saved text is unavailable.	Kaydedilen metin kullanılamıyor.
+Video unavailable	Video kullanılamıyor
+Play	Oynat
+Video position	Video konumu
+Saved reposts: %1$d	Kaydedilen yeniden paylaşım sayısı: %1$d
+Saved forwards: %1$d	Kaydedilen iletme sayısı: %1$d
+Saved comment	Kaydedilen yorum
+No replies were saved.	Kaydedilmiş yanıt yok.
+Open saved comment	Kaydedilen yorumu aç
+Saved likes: %1$d	Kaydedilen beğeni sayısı: %1$d
+Collapse replies to %1$s	%1$s için yanıtları daralt
+Expand replies to %1$s	%1$s için yanıtları genişlet
+View %1$d reply	%1$d yanıtı göster
+View %1$d replies	%1$d yanıtı göster
+Save dates and counts with a video	Videoyla birlikte tarihleri ve sayıları kaydet
+Saving a video also writes when each reply was posted and the likes, reposts and forwards Threads has loaded into a text file. They aren't updated later.	Bir video kaydedildiğinde, her yanıtın gönderildiği zaman ile Threads’in yüklediği beğeni, yeniden paylaşım ve iletme sayıları da bir metin dosyasına yazılır. Bunlar daha sonra güncellenmez.
 # After editing, run python scripts/gen-l10n.py from the repository root.
 Build %1$s	Derleme %1$s
 %1$d item in that file isn't a setting this version of HushThreads knows, so it'll be left out.	O dosyadaki %1$d öğe, HushThreads'un bu sürümünün tanıdığı ayarlardan değil, bu yüzden atlanacak.
@@ -197,6 +221,9 @@ Hide the Instagram button	Instagram düğmesini gizle
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	Kendi profilinin ve başkalarının profillerinin üstündeki Instagram düğmesini kaldırır. Değişikliği görmek için Threads'i yeniden başlat.
 Hide the Create group button	Grup oluştur düğmesini gizle
 Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	Paylaşım sayfasında iki veya daha fazla kişi seçtiğinde yalnızca Ayrı olarak gönder çıkar, Grup oluştur çıkmaz. Mesajlarından yine grup başlatabilirsin.
+# context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
+Hide suggested people when sharing	Paylaşırken önerilen kişileri gizle
+The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	Paylaşım sayfası yalnızca mevcut sohbetlerini gösterir, Threads'in önerdiği kişileri göstermez. Aramayla yine herkesi bulabilirsin.
 Hide ghost post bubbles	Hayalet gönderi balonlarını gizle
 Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	Profil fotoğraflarındaki hayalet gönderi balonlarını kaldırır, profillerde ve akışının üstündeki sırada. Değişikliği görmek için Threads'i yeniden başlat.
 Full size profile pictures	Tam boyutlu profil fotoğrafları
@@ -242,7 +269,7 @@ How far a photo or video you're saving has got, with a button to cancel it	Kayde
 HushThreads saves	HushThreads kaydetme işlemleri
 Joining the picture and sound	Görüntü ve ses birleştiriliyor
 Last carousel save	Son çoklu gönderi kaydı
-Link expired. Reopen the post and try again	Bağlantının süresi doldu. Gönderiyi yeniden açıp tekrar dene
+Link expired. Reopen the post and try again	Bağlantı süresi doldu. Gönderiyi yeniden açıp tekrar dene
 Not saved: a carousel can have at most %1$d pages	Kaydedilmedi: çoklu gönderide en fazla %1$d sayfa olabilir
 Not saved: that isn't a Threads photo or video	Kaydedilmedi: Bu bir Threads fotoğrafı veya videosu değil
 Not saved: the file is over 512 MB	Kaydedilmedi: Dosya 512 MB'tan büyük
@@ -266,7 +293,7 @@ Saving a carousel	Çoklu gönderi kaydediliyor
 Saving a photo	Fotoğraf kaydediliyor
 Saving a video	Video kaydediliyor
 Saving...	Kaydediliyor...
-Saving... To cancel, open Downloads in HushThreads settings.	Kaydediliyor... İptal için HushThreads'te İndirmeler'i aç.
+Saving... You can cancel in HushThreads settings.	Kaydediliyor... İptal için HushThreads ayarlarını aç.
 Smallest	En küçük
 Video file name	Video dosya adı
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	Videoların adı %1$s olur. Fotoğrafların adı her zaman %2$s ile başlar, ardından tarih ve saat gelir.
@@ -309,6 +336,12 @@ Threads sees your SIM and network as the region picked below. Meta can still go 
 # context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
 Don't save recent searches	Son aramaları kaydetme
 Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	Aradığın hesaplar ve kelimeler, Arama'da ve mesajlarda son aramalar listene eklenmez. Zaten orada olan aramalar sen temizleyene kadar kalır.
+# context: Hide that you're typing: the Privacy switch and its summary, about chats in Threads' messages
+Hide that you're typing	Yazdığını gizle
+The people you're chatting with don't see when you're typing. You still see when they type.	Sohbet ettiğin kişiler ne zaman yazdığını görmez. Sen onların ne zaman yazdığını görmeye devam edersin.
+# context: "Seen" is the small line under a message in a chat that says the other person has read it. The switch keeps yours from being sent.
+Hide that you've seen messages	Mesajları gördüğünü gizle
+People don't see that you've seen their messages. You still see when they've seen yours. A chat you've read can show as unread again later.	Kişiler mesajlarını gördüğünü görmez. Sen onların seninkileri ne zaman gördüğünü görmeye devam edersin. Okuduğun bir sohbet daha sonra yeniden okunmamış görünebilir.
 SIM region	SIM bölgesi
 Full size photos	Tam boyutlu fotoğraflar
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	Fotoğraflar ekranına göre seçilen bir boyutta değil, Threads'te bulunan en büyük boyutta yüklenir. Daha net görünür ve daha fazla veri kullanır.
@@ -353,7 +386,7 @@ Your Instagram is signed by Meta, and it only opens Threads posts and profiles i
 Not saved: Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Kaydedilmedi: Android 9'da Threads'in kaydetmek için Depolama iznine ihtiyacı var. Threads'in uygulama bilgilerinde İzinler bölümünden bu izni aç, sonra tekrar kaydet.
 Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Android 9'da Threads'in kaydetmek için Depolama iznine ihtiyacı var. Threads'in uygulama bilgilerinde İzinler bölümünden bu izni aç, sonra tekrar kaydet.
 # A save whose download took longer than its time limit (ten minutes for one file): the toast. The connection is the phone's internet connection. Android 12 and later cut a toast after two lines, so it stays short.
-Not saved: the download was too slow. Try a faster connection.	Kaydedilmedi: İndirme çok yavaştı. Daha hızlı bir bağlantı dene.
+Not saved: the download was too slow. Try a faster connection.	Kaydedilmedi: İndirme çok yavaştı. Daha hızlı bir ağ dene.
 Hide follow suggestions in Search	Aramada takip önerilerini gizle
 Takes the Follow suggestions row off the Search screen. Your searches and topics stay.	Takip önerileri satırını Arama ekranından kaldırır. Aramalarınız ve konularınız kalır.
 Hide suggested threads	Önerilen thread'leri gizle
@@ -393,6 +426,9 @@ Spam replies by words or links	Kelimeye veya bağlantıya göre spam yanıtlar
 Filter comments	Yorumları filtrele
 Replies matching the patterns below are left out of a post's replies, so a spam reply never shows. A reply and the replies shown under it are checked and left out as one. Normal replies keep their order.	Aşağıdaki kalıplarla eşleşen yanıtlar bir gönderinin yanıtlarından çıkarılır, böylece spam bir yanıt hiç görünmez. Bir yanıt ve altında gösterilen yanıtlar birlikte denetlenir ve birlikte çıkarılır. Normal yanıtlar sırasını korur.
 Blocked words and domains	Engellenen sözcükler ve alan adları
+# context: Filter feed posts: the Comments page switch and its summary. It matches feed posts against the same list as Filter comments, the row titled Blocked words and domains. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Filter feed posts	Akış gönderilerini filtrele
+Posts in For you and Following that match your blocked words and domains are left out before Threads shows them. The posts that stay keep their order.	Senin İçin ve Takip Edilenler'de engellenen sözcüklerinle ve alan adlarınla eşleşen gönderiler, Threads onları göstermeden önce çıkarılır. Kalan gönderilerin sırası değişmez.
 One pattern a line, or separated by commas. A shop's domain such as shopee.vn takes out the replies linking to it.	Her satıra bir kalıp veya virgülle ayırarak. shopee.vn gibi bir mağaza alan adı, ona bağlantı veren yanıtları çıkarır.
 One pattern a line, or separated by commas. Matched whatever the letter case.	Her satıra bir kalıp veya virgülle ayırarak. Büyük-küçük harf ayrımı yapılmadan eşleştirilir.
 Hide comments with links	Bağlantı içeren yorumları gizle
@@ -433,6 +469,24 @@ Font file removed.	Yazı tipi dosyası kaldırıldı.
 Couldn't remove the font file. Try again.	Yazı tipi dosyası kaldırılamadı. Tekrar dene.
 Hide interest prompts	İlgi sorularını gizle
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Bir gönderiyle ilgilenip ilgilenmediğinizi veya arama sonuçlarının alakalı olup olmadığını soran kartları kaldırır. Sizin yerinize hiçbir şey yanıtlanmaz.
+# context: Hide reposts: the Feed switch and its summary, then the row under it that lists accounts (its title, its dialog's message and its summary). A repost is a post someone shares to their followers unchanged with Threads' Repost button; a quote adds their own text and stays. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide reposts	Yeniden paylaşımları gizle
+Reposts come out of For you and Following, every one or only those by the accounts below. Original posts and quotes stay.	Yeniden paylaşımlar Senin İçin ve Takip Edilenler'den çıkarılır, hepsi ya da yalnızca aşağıdaki hesaplarınkiler. Orijinal gönderiler ve alıntılar kalır.
+Only reposts by	Yalnızca şu hesapların yeniden paylaşımları
+One username a line, or separated by commas. Leave it empty to hide every repost.	Her satıra bir kullanıcı adı yaz ya da virgülle ayır. Tüm yeniden paylaşımları gizlemek için boş bırak.
+Leave it empty to hide every repost, or list the usernames whose reposts you don't want.	Tüm yeniden paylaşımları gizlemek için boş bırak ya da yeniden paylaşımlarını görmek istemediğin kullanıcı adlarını yaz.
+# context: Hide AI-labeled posts: the Feed switch and its summary. The label is the small "AI info" line Threads puts on a post made with AI, set by its author, by a tag in the file or by Meta. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide AI-labeled posts	Yapay zeka etiketli gönderileri gizle
+Posts with an AI label, and reposts of them, come out of For you and Following. One nobody labeled still shows.	Yapay zeka etiketi taşıyan gönderiler ve onların yeniden paylaşımları Senin İçin ve Takip Edilenler'den çıkarılır. Kimsenin etiketlemediği bir gönderi yine görünür.
+# context: Hide Meta AI: the Feed switch and its summary. Ask Meta AI is Threads' own label for the button and the menu row that open a chat with Meta AI, Meta's assistant: use the label Threads shows in this language (the post menu's Ask Meta AI row). Meta AI is a name and stays as it is. An empty inbox is the Messages screen before you have any conversations.
+Hide Meta AI	Meta AI'ı gizle
+Takes away Ask Meta AI in search, in an empty inbox, on a post's page and in a post's menu. Search, your messages and the post stay as they are.	Aramadaki, boş gelen kutusundaki, gönderi sayfasındaki ve gönderi menüsündeki Meta AI'a sor seçeneğini kaldırır. Arama, mesajların ve gönderi olduğu gibi kalır.
+# context: "trends" are the topics Threads says people are talking about now (its string 0x7f14150f, "What's trending"). The ticker is the scrolling row of them at the top of For you, and the welcome card is the card Threads shows there to people new to it.
+Hide trends and promo cards	Trendleri ve tanıtım kartlarını gizle
+Takes the trends ticker and the welcome card off the top of For you, and trending topic cards out of your feed. Restart Threads to see the change.	Senin İçin akışının üstündeki trend şeridini ve hoş geldin kartını, akışındaki gündem konusu kartlarını kaldırır. Değişikliği görmek için Threads'i yeniden başlat.
+# context: "Activity" is the name of the tab with your likes, replies and follows, written the way the app shows it. The suggestions are accounts to follow and threads by people you don't follow, which Threads mixes into that list.
+Hide Activity suggestions	Etkinlik önerilerini gizle
+Takes accounts to follow and suggested threads out of your Activity list. Likes, replies, follows and requests stay. Pull down in Activity to see the change.	Takip edilecek hesapları ve önerilen thread'leri Etkinlik listenden kaldırır. Beğeniler, yanıtlar, takipler ve istekler kalır. Değişikliği görmek için Etkinlik'te aşağı çek.
 Hide the Activity badge	Etkinlik rozetini gizle
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Etkinlik sekmesindeki kırmızı noktayı veya sayıyı kaldırır, böylece yeni yanıtlar ve beğeniler rozet göstermez. Mesajlar kendi rozetini korur. Değişikliği görmek için Threads'i yeniden başlat.
 # context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
@@ -478,6 +532,8 @@ Threads' older way of signing up for notifications could crash on Android 12 and
 the notification setup fix	bildirim kurulumu düzeltmesi
 # context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
 Interest prompts in your feed	Akışınızdaki ilgi soruları
+Trends and promo cards in your feed	Akışınızdaki trendler ve tanıtım kartları
+Suggestions in your Activity list	Etkinlik listendeki öneriler
 Full size photos in your feed	Akışınızdaki tam boyutlu fotoğraflar
 Swiping from your feed into Search	Akışınızdan Aramaya kaydırma
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
@@ -486,3 +542,17 @@ Copy text and the buttons on posts	Metin kopyalama ve gönderi düğmeleri
 Hide live chats	Canlı sohbetleri gizle
 Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Canlı Sohbet kartları Threads göstermeden önce akışından kaldırılır, normal gönderilere dokunulmaz.
 Live Chats cards in your feed	Akışındaki Canlı Sohbet kartları
+# context: the Feed heading's line on the main page when the build's only feed switches are Hide reposts or Hide Meta AI (Ask Meta AI is Threads' own button name).
+Reposts in your feed	Akıştaki yeniden paylaşımlar
+AI-labeled posts in your feed	Akıştaki yapay zeka etiketli gönderiler
+Ask Meta AI in search and on posts	Aramada ve gönderilerde Meta AI'a sor
+# context: the Comments heading's line on the main page when the build has Filter feed posts and not Filter comments: the list of blocked words and domains also filters feed posts.
+Feed posts by words or domains	Kelimeye veya alan adına göre akış gönderileri
+# context: a settings row that opens a box for one website address, for example example.com. Post links the person copies or shares outside Meta's apps then open on that website.
+Website for shared links	Paylaşılan bağlantılar için web sitesi
+Post links you copy or share keep Threads' address. Type a website to use instead.	Kopyaladığın veya paylaştığın gönderi bağlantıları Threads adresini korur. Yerine kullanılacak bir web sitesi yaz.
+# context: %1$s is the website the person typed, for example example.com
+Post links you copy or share open on %1$s instead of Threads.	Kopyaladığın veya paylaştığın gönderi bağlantıları Threads yerine %1$s üzerinde açılır.
+Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Threads gönderilerini gösterebilen bir web sitesi yazarsan kopyaladığın veya paylaştığın gönderi bağlantıları orada açılır. O web sitesi, üzerinden açılan her gönderiyi görür. Asıl bağlantıyı almak için bağlantıya yeniden threads.com yaz. Threads sohbetlerindeki, Instagram'daki ve WhatsApp durumundaki bağlantılar Threads'te kalır. Her yerde Threads adresini korumak için boş bırak.
+# context: a short message after typing something that isn't a website address
+That isn't a website address.	Bu bir web sitesi adresi değil.

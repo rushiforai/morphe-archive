@@ -17,6 +17,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,6 +48,7 @@ public class ToastLengthTest {
     private static final Pattern DECLARATION = Pattern.compile("([\\w<>\\[\\].?]+)\\s+(\\w+)\\s*\\(");
     // A name with the dotted chain in front of it, so a.b.method() reads as b's method.
     private static final Pattern NAME = Pattern.compile("(?<!\\w)((?:\\w+\\s*\\.\\s*)*)([A-Za-z_]\\w*)\\b(\\s*\\()?");
+    private static final Pattern CALL = Pattern.compile("(?<!\\w)([A-Za-z_]\\w*)\\s*\\(");
     private static final Pattern RETURN = Pattern.compile("\\breturn\\b");
     private static final Pattern NUMBER = Pattern.compile("%(?:\\d+\\$)?d");
     private static final Pattern WORDS = Pattern.compile("%(?:\\d+\\$)?s");
@@ -125,6 +128,8 @@ public class ToastLengthTest {
                 + "  void teller() { tell(L10n.t(\"Told\")); }\n"
                 + "  private void tell(String text) { if (text == null) text = L10n.t(\"Fallback\"); Utils.showToastLong(text); }\n"
                 + "  void made() { Utils.showToastLong(B.make().label()); }\n"
+                + "  void looked() { String said = held.get(); Utils.showToastLong(said); }\n"
+                + "  void many() { Utils.showToastLong(held.any(1, 2, 3)); }\n"
                 + "  void handed() { hand(x -> x, L10n.t(\"After a lambda\")); }\n"
                 + "  private void hand(Function<String, String> f, String error) { Utils.showToastLong(error); }\n"
                 + "  // Utils.showToastLong(L10n.t(\"Commented out\"));\n"
@@ -135,6 +140,8 @@ public class ToastLengthTest {
                 + "  static B make() { return new B(); }\n"
                 + "  String label() { return L10n.t(\"Label\"); }\n"
                 + "  static String fromParent() { return L10n.t(\"Inherited\"); }\n"
+                + "  String get(String key) { return L10n.t(\"Looked up\"); }\n"
+                + "  String any(int first, int... rest) { return L10n.t(\"Any number\"); }\n"
                 + "  static String unrelated() { return L10n.t(\"Not a toast\"); }\n"
                 + "}\n");
         sources.put("C.java", "class C extends B {\n"
@@ -142,7 +149,7 @@ public class ToastLengthTest {
                 + "}\n");
         Scan scan = new Scan(sources);
         assertEquals(new HashSet<>(Arrays.asList("Direct text", "Local", "Passed %s", "x", "Helper", "Other class", "Chained",
-                "Added", "Plus", "Built", "Appended", "Told", "Fallback", "Label", "Inherited", "After a lambda")),
+                "Added", "Plus", "Built", "Appended", "Told", "Fallback", "Label", "Inherited", "Any number", "After a lambda")),
                 scan.toasts().keySet());
         assertEquals(0, scan.cutShort.size());
     }
@@ -185,17 +192,25 @@ public class ToastLengthTest {
         final String name;
         final String returns;
         final List<String> parameters;
+        /** Whether its last parameter takes any number of arguments. */
+        final boolean spread;
         final int nameAt;
         final int open;
         final int close;
 
-        Declared(String name, String returns, List<String> parameters, int nameAt, int open, int close) {
+        Declared(String name, String returns, List<String> parameters, boolean spread, int nameAt, int open, int close) {
             this.name = name;
             this.returns = returns;
             this.parameters = parameters;
+            this.spread = spread;
             this.nameAt = nameAt;
             this.open = open;
             this.close = close;
+        }
+
+        /** Whether a call with this many arguments could be this method. */
+        boolean takes(int arguments) {
+            return spread ? arguments >= parameters.size() - 1 : arguments == parameters.size();
         }
     }
 
@@ -211,6 +226,17 @@ public class ToastLengthTest {
             this.start = start;
             this.end = end;
             this.label = label;
+        }
+    }
+
+    /** A place a method of some name is called from. */
+    private static final class Call {
+        final Source source;
+        final int open;
+
+        Call(Source source, int open) {
+            this.source = source;
+            this.open = open;
         }
     }
 
@@ -236,11 +262,14 @@ public class ToastLengthTest {
                 if (text.startsWith("throws", body)) body = text.indexOf('{', body);
                 if (body < 0 || text.charAt(body) != '{' || !code(body)) continue;
                 List<String> names = new ArrayList<>();
+                boolean spread = false;
                 for (int[] part : parts(paren + 1, shut)) {
                     String parameter = text.substring(part[0], part[1]).replaceAll("@\\w+(\\([^)]*\\))?", "").trim();
-                    if (!parameter.isEmpty()) names.add(parameter.substring(parameter.lastIndexOf(' ') + 1));
+                    if (parameter.isEmpty()) continue;
+                    names.add(parameter.substring(parameter.lastIndexOf(' ') + 1));
+                    spread = parameter.contains("...");
                 }
-                methods.add(new Declared(method, type, names, found.start(2), body, closing(body, '{', '}')));
+                methods.add(new Declared(method, type, names, spread, found.start(2), body, closing(body, '{', '}')));
             }
         }
 
@@ -296,6 +325,12 @@ public class ToastLengthTest {
             return parts;
         }
 
+        /** How many arguments the call whose bracket opens at [open] is given. */
+        int arguments(int open) {
+            int close = closing(open, '(', ')');
+            return skipBlank(open + 1) >= close ? 0 : parts(open + 1, close).size();
+        }
+
         /** Where the statement or argument starting at [from] ends: its semicolon, or a bracket it doesn't open. */
         int expressionEnd(int from, int limit) {
             int depth = 0;
@@ -323,6 +358,10 @@ public class ToastLengthTest {
     private static final class Scan {
         private final Map<String, Source> byClass = new LinkedHashMap<>();
         private final Map<String, String> found = new TreeMap<>();
+        /** Every call in the sources by the name it calls, read once: a search per name took minutes. */
+        private final Map<String, List<Call>> calls = new HashMap<>();
+        /** Where each name leads, kept since most toasts ask about the same ones. */
+        private final Map<String, List<Step>> known = new HashMap<>();
         // Names still worth following when a chain ran out of steps.
         final List<String> cutShort = new ArrayList<>();
 
@@ -330,6 +369,15 @@ public class ToastLengthTest {
             for (Map.Entry<String, String> source : sources.entrySet()) {
                 String name = source.getKey();
                 byClass.put(name.substring(0, name.length() - ".java".length()), new Source(name, source.getValue()));
+            }
+            for (Source source : byClass.values()) {
+                Set<Integer> declared = new HashSet<>();
+                for (Declared method : source.methods) declared.add(method.nameAt);
+                Matcher call = CALL.matcher(source.text);
+                while (call.find()) {
+                    if (!source.code(call.start()) || declared.contains(call.start())) continue;
+                    calls.computeIfAbsent(call.group(1), any -> new ArrayList<>()).add(new Call(source, call.end() - 1));
+                }
             }
         }
 
@@ -381,11 +429,14 @@ public class ToastLengthTest {
                     String[] links = chain.split("\\.");
                     qualifier = links[links.length - 1];
                 }
-                String key = source.name + "#" + (qualifier == null ? "" : qualifier + ".") + called + (call ? "()" : "@" + at);
+                // -1 for a name that isn't a call.
+                int arguments = call ? source.arguments(start + name.end(3) - 1) : -1;
+                String key = source.name + "#" + (qualifier == null ? "" : qualifier + ".") + called
+                        + (call ? "(" + arguments + ")" : "@" + at);
                 if (depth == 0) {
                     // Out of steps: say so when the very next one would have read a text.
                     if (seen.contains(key)) continue;
-                    for (Step step : steps(source, in, qualifier, called, call)) {
+                    for (Step step : steps(source, in, qualifier, called, arguments)) {
                         if (step.source.readsText(step.start, step.end)) {
                             cutShort.add(where + " > " + step.label);
                             break;
@@ -394,19 +445,29 @@ public class ToastLengthTest {
                     continue;
                 }
                 if (!seen.add(key)) continue;
-                for (Step step : steps(source, in, qualifier, called, call)) {
+                for (Step step : steps(source, in, qualifier, called, arguments)) {
                     follow(step.source, step.start, step.end, depth - 1, seen, where + " > " + step.label);
                 }
             }
         }
 
-        /** Where [called] hands on from: a String method's returns, what a local is set to, or what callers pass a parameter. */
-        private List<Step> steps(Source source, Declared in, String qualifier, String called, boolean call) {
+        /**
+         * Where [called] hands on from: the returns of a String method that takes [count] arguments,
+         * or, below zero, what a local is set to or what callers pass a parameter.
+         */
+        private List<Step> steps(Source source, Declared in, String qualifier, String called, int count) {
+            String name = source.name + "#" + (in == null ? -1 : in.nameAt) + "#" + qualifier + "#" + called + "#" + count;
+            List<Step> steps = known.get(name);
+            if (steps == null) known.put(name, steps = find(source, in, qualifier, called, count));
+            return steps;
+        }
+
+        private List<Step> find(Source source, Declared in, String qualifier, String called, int count) {
             List<Step> steps = new ArrayList<>();
-            if (call) {
+            if (count >= 0) {
                 for (Source owner : owners(qualifier, called, source)) {
                     for (Declared method : owner.methods) {
-                        if (!method.name.equals(called) || !textual(method)) continue;
+                        if (!method.name.equals(called) || !method.takes(count) || !textual(method)) continue;
                         Matcher returned = RETURN.matcher(owner.text).region(method.open, method.close);
                         while (returned.find()) {
                             if (!owner.code(returned.start())) continue;
@@ -424,17 +485,12 @@ public class ToastLengthTest {
             int index = in.parameters.indexOf(called);
             // Each call of Utils' showToast methods is a toast of its own, read from there.
             if (index < 0 || in.name.startsWith("showToast") || LOGGED_ONLY.contains(in.name)) return steps;
-            Pattern calls = Pattern.compile("(?<!\\w)" + Pattern.quote(in.name) + "\\s*\\(");
-            for (Source caller : byClass.values()) {
-                Matcher found = calls.matcher(caller.text);
-                while (found.find()) {
-                    if (!caller.code(found.start()) || isDeclaration(caller, found.start())) continue;
-                    int open = found.end() - 1;
-                    List<int[]> arguments = caller.parts(open + 1, caller.closing(open, '(', ')'));
-                    if (index >= arguments.size()) continue;
-                    int[] argument = arguments.get(index);
-                    steps.add(new Step(caller, argument[0], argument[1], in.name + "(" + called + ")"));
-                }
+            for (Call call : calls.getOrDefault(in.name, Collections.emptyList())) {
+                Source caller = call.source;
+                List<int[]> arguments = caller.parts(call.open + 1, caller.closing(call.open, '(', ')'));
+                if (index >= arguments.size()) continue;
+                int[] argument = arguments.get(index);
+                steps.add(new Step(caller, argument[0], argument[1], in.name + "(" + called + ")"));
             }
             return steps;
         }
@@ -476,11 +532,6 @@ public class ToastLengthTest {
             int index = at - 1;
             while (index >= 0 && Character.isWhitespace(text.charAt(index))) index--;
             return index >= 0 && text.charAt(index) == '.';
-        }
-
-        private static boolean isDeclaration(Source source, int at) {
-            for (Declared method : source.methods) if (method.nameAt == at) return true;
-            return false;
         }
 
         private static int lineOf(String text, int at) {

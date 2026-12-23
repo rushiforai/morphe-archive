@@ -98,7 +98,7 @@ internal class MiniAppLocationPlan(
             val before = target.code()
             if (gate.labeled) target.addInstructionsWithLabels(0, gate.code, ExternalLabel("hush_stock", target.getInstruction(0)))
             else target.addInstructions(0, gate.code)
-            // smali drops an instruction it can't build, a register out of reach among them, and only logs it.
+            // A patcher before 2.9 drops an instruction it can't build, a register out of reach among them, and only logs it.
             // A switch table's alignment nop comes or goes with the gate's length, so nops don't count.
             need(target.code() - before == gate.size,
                 "the $gate gate didn't compile whole in ${method.definingClass}->${method.name}")
@@ -112,7 +112,9 @@ internal class MiniAppLocationPlan(
      */
     fun rehearse() = try {
         apply { MutableMethod(ImmutableMethod.of(it)) }
-    } catch (failed: RuntimeException) {
+    } catch (unfit: Ungated) {
+        throw unfit
+    } catch (failed: Exception) {
         throw Ungated("the location gates don't compile (${failed.javaClass.simpleName}: ${failed.message})")
     }
 

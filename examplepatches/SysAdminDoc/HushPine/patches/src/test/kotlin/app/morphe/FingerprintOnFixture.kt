@@ -25,9 +25,6 @@ import com.android.tools.smali.dexlib2.iface.Method
  * is judged on [classDef]'s own methods, and patcher 2.0's `isStatic` on the method's flags.
  */
 internal fun Fingerprint.takes(method: Method, classDef: ClassDef): Boolean {
-    classFingerprint?.let { cf ->
-        if (classDef.methods.none { cf.takes(it, classDef) }) return false
-    }
     val ordered = filters.orEmpty().also { all ->
         require(all.all { it.location is InstructionLocation.MatchAfterAnywhere }) {
             "only instruction filters placed anywhere are modelled: $this"
@@ -64,6 +61,11 @@ internal fun Fingerprint.takes(method: Method, classDef: ClassDef): Boolean {
                 ?: return false
             from = at + 1
         }
+    }
+    // Late on purpose. It reads every method of the class, and asked first it did so once per method,
+    // which takes minutes on PineDrama's generated classes with thousands of them.
+    classFingerprint?.let { cf ->
+        if (classDef.methods.none { cf.takes(it, classDef) }) return false
     }
     custom?.let { if (!it(method, classDef)) return false }
     return true

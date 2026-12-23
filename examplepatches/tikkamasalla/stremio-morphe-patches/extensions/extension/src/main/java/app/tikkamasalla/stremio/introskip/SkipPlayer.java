@@ -39,6 +39,15 @@ public interface SkipPlayer {
 
         /** The playback state changed to one of the STATE_* values (engines that cannot say never call it). */
         void onPlaybackStateChanged(int state);
+
+        /** The engine reported a playback error (engines that cannot say never call it). */
+        void onPlayerError();
+
+        /**
+         * SP-305: The playlist changed (e.g. Media3 TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED when
+         * Stremio wraps the active stream in a MergingMediaSource to attach external subtitles).
+         */
+        void onPlaylistChanged();
     }
 
     /** Diagnostics sink for the implementation (same log as the session). */
@@ -112,6 +121,11 @@ public interface SkipPlayer {
     long positionMs();
 
     long durationMs();
+
+    /** Buffered-ahead media in milliseconds, or {@code -1} when the engine cannot report it. */
+    default long bufferedMs() {
+        return -1L;
+    }
 
     /** Seeks to the position; the engine's own seek mode applies. */
     void seekTo(long targetMs);

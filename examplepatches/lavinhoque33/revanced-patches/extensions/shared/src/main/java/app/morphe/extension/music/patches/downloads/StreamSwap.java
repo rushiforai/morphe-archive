@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.music.patches.CrossfadeTrace;
+import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.Format;
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.PlayerResponse;
 import app.morphe.extension.shared.utils.Logger;
@@ -202,8 +203,9 @@ public final class StreamSwap {
             if (!stored && copyId.equals(videoId)) rememberOnlineResponse(videoId,
                     StreamSwapLogic.replaceAudio(online, selected).toByteArray(), raw.itag());
 
-            StreamSwapSources.Source source = StreamSwapSources.issue(
-                    videoId, raw, VideoCopyLogic.fallbackUrl(selected, live));
+            StreamSwapSources.Source source = copyId.equals(videoId)
+                    ? StreamSwapSources.issue(videoId, raw, VideoCopyLogic.fallbackUrl(selected, live))
+                    : StreamSwapSources.issueAlias(videoId, copyId, raw);
             if (source == null) return unchanged(original, videoId, "raw file changed", stored);
 
             Format local = selected.toBuilder().setUrl(source.token).clearSignatureCipher().build();
@@ -243,10 +245,31 @@ public final class StreamSwap {
         return videoId == null || videoId.equals(id) ? null : VideoCopyStore.playable(videoId);
     }
 
+    private record Soundtrack(Format format, StreamSwapSources.Source source) {}
+
+    @Nullable
+    private static Soundtrack preferredSong(String id, VideoCopyFiles.Entry copy, Format soundtrack) {
+        if (!Settings.PREFER_DOWNLOADED_SONG.get() || copy.videoId().equals(copy.songId())) return null;
+        try {
+            RawAudioFiles.Entry raw = RawAudioStore.find(copy.songId());
+            if (raw == null) return null;
+            byte[] bytes = OfflineCopyStore.response(copy.songId());
+            if (bytes == null) return null;
+            Format audio = StreamSwapLogic.songAudio(copy.songId(), copy.videoId(), raw,
+                    PlayerResponse.parseFrom(bytes), soundtrack);
+            if (audio == null) return null;
+            var source = StreamSwapSources.issueSong(id, copy.songId(), raw);
+            return source == null ? null : new Soundtrack(audio, source);
+        } catch (java.io.IOException ex) {
+            Logger.printDebug(() -> "StreamSwap: unreadable song descriptor, keeping video audio", ex);
+            return null;
+        }
+    }
+
     /**
      * Answers the video or its song from the same committed adaptive pair. The native response retains its ID
      * and online metadata so that the playlist, lyrics and radio are still owned by the selected queue item.
-     * Its adaptive formats are exactly the copy's video-only stream and its own audio, each announced by a local
+     * Its adaptive formats are exactly the copy's video-only stream and one soundtrack, each announced by a local
      * token, so the app's own player plays and switches them. Every mode is answered: the Song display plays the
      * audio stream alone, and the app's own switch flips between the two on the same streams. A failure here is a
      * decline: the caller can still try the independently verified raw copy.
@@ -263,16 +286,21 @@ public final class StreamSwap {
         // The song's online formats may have the same itags but contain entirely different bytes.
         String videoUrl = alias ? null : VideoCopyLogic.fallbackUrl(
                 formats.video(), VideoCopyLogic.adaptiveOf(online, copy.video().itag()));
-        String audioUrl = alias ? null : VideoCopyLogic.fallbackUrl(
-                formats.audio(), VideoCopyLogic.adaptiveOf(online, copy.audio().itag()));
         StreamSwapSources.Source video = StreamSwapSources.issueVideo(videoId, copy, videoUrl);
-        StreamSwapSources.Source audio = StreamSwapSources.issueVideoAudio(videoId, copy, audioUrl);
-        if (video == null || audio == null) return null;
+        if (video == null) return null;
+
+        // Decide once, before ExoPlayer prepares the clip. A pill press only changes the video renderer.
+        Soundtrack song = preferredSong(videoId, copy, formats.audio());
+        Format soundtrack = song == null ? formats.audio() : song.format();
+        StreamSwapSources.Source audio = song == null
+                ? StreamSwapSources.issueVideoAudio(videoId, copy, alias ? null : VideoCopyLogic.fallbackUrl(
+                        soundtrack, VideoCopyLogic.adaptiveOf(online, copy.audio().itag())))
+                : song.source();
+        if (audio == null) return null;
 
         Format localVideo = VideoCopyLogic.local(formats.video(), video.token, copy.video().length(),
                 copy.durationMs());
-        Format localAudio = VideoCopyLogic.local(formats.audio(), audio.token, copy.audio().length(),
-                copy.durationMs());
+        Format localAudio = VideoCopyLogic.local(soundtrack, audio.token, audio.served.length(), copy.durationMs());
         PlayerResponse replacement = StreamSwapLogic.replacePair(online, localVideo, localAudio,
                 alias ? copy.durationMs() : 0);
         PlayerResponse answer = stored ? OfflinePlaybackArtwork.player(replacement, videoId) : replacement;
@@ -284,15 +312,16 @@ public final class StreamSwap {
         if (!stored) StreamSwapSources.select(accepted.sources());
         if (CrossfadeTrace.isTransitionObserved()) {
             CrossfadeTrace.event("SOURCE", null, () -> "videoId=" + videoId + " source=FILE"
-                    + " kind=video itag=" + copy.video().itag() + " audioItag=" + copy.audio().itag()
+                    + " kind=video itag=" + copy.video().itag() + " audioItag=" + audio.served.itag()
                     + " mode=" + mode + " sabr=false");
         }
         Logger.printDebug(() -> "StreamSwap: source=FILE v=" + videoId + " kind=video itag=" + copy.video().itag()
-                + " length=" + copy.video().length() + " audioItag=" + copy.audio().itag()
-                + " audioLength=" + copy.audio().length());
+                + " length=" + copy.video().length() + " audioItag=" + audio.served.itag()
+                + " audioLength=" + audio.served.length() + " audioId=" + audio.copyId);
         // The files go to the app's own player; the display decides whether its video renderer is enabled.
         Logger.printDebug(() -> "StreamSwap: decision=SWAP v=" + videoId + " itag=" + copy.video().itag()
-                + "+" + copy.audio().itag() + " kind=video copy=" + copy.videoId() + " song=" + copy.songId()
+                + "+" + audio.served.itag() + " kind=video copy=" + copy.videoId() + " song=" + copy.songId()
+                + " soundtrack=" + (song == null ? "video" : "song")
                 + " identity=" + (alias ? "song" : "video") + " mode=" + mode
                 + " surface=" + surfaceOf(mode) + " formats=" + replacement.getStreamingData().getFormatsCount()
                 + " onlineUrl=" + (video.online != null) + " stored=" + stored

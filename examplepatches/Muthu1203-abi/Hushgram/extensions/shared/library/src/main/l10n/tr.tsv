@@ -3870,7 +3870,6 @@ Glass ring on the chat's avatar	Sohbet fotoğrafında cam halka
 Hold a message with text and tap Translate. Google Translate's pop-up opens over the chat, or, without the Translate app, Google Translate on the web translates it into Tamil.	Metin içeren bir mesaja basılı tutun ve Çevir'e dokunun. Google Çeviri'nin açılır penceresi sohbetin üzerinde açılır ya da Çeviri uygulaması yoksa web'deki Google Çeviri onu Tamilceye çevirir.
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	%1$d eşleme girdisi içe aktarıldı. Adların MetaConfig'de görünmesi için Instagram'ı yeniden başlatın.
 Instagram	Instagram
-Invisible Share touch area	Görünmez Paylaş dokunma alanı
 No app can translate this	Bunu çevirebilecek uygulama yok
 Open MetaConfig directly when long pressing Home.	Ana Sayfa'ya uzun basınca MetaConfig'i doğrudan açar.
 Puts a ring of glass round the profile picture in a chat's top bar.	Sohbetin üst çubuğundaki profil fotoğrafının çevresine cam bir halka ekler.
@@ -3950,3 +3949,35 @@ Settings Meta can see	Meta'nın görebildiği ayarlar
 Every switch with the red ! in one list, each with the category it's in.	Kırmızı ! işaretli her anahtar tek bir listede, her biri bulunduğu kategoriyle.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	Sekme çubuğunun üstündeki boşluk
+Fully clear sheets	Tamamen şeffaf sayfalar
+With Glass share and comments sheets on, the share sheet turns fully see-through, so the reel behind shows as it plays, with a blur behind the button row alone. Names turn white, and the search bar and the round buttons turn to clear glass. Comments and menus keep Instagram's own look.	Cam paylaşım ve yorum sayfaları açıkken paylaşım sayfası tamamen şeffaf olur, arkadaki reels oynarken görünür ve yalnızca düğme sırasının arkası bulanıklaşır. Adlar beyaza, arama çubuğu ve yuvarlak düğmeler saydam cama döner. Yorumlar ve menüler Instagram'ın kendi görünümünü korur.
+Ask before each save	Her kayıttan önce sor
+A box asks for the file's name and folder before a save starts. What you pick is for that save only. Leave the name empty for the usual one. Profile pictures save without asking.	Kayıt başlamadan önce bir kutu dosyanın adını ve klasörünü sorar. Seçimin yalnızca o kayıt için geçerlidir. Her zamanki ad için adı boş bırak. Profil fotoğrafları sorulmadan kaydedilir.
+Ask for videos	Videolar için sor
+Reels, feed videos, stories and chat videos.	Reels, akış videoları, hikâyeler ve sohbet videoları.
+Ask for photos	Fotoğraflar için sor
+Feed photos, covers, stories and chat photos. A post with several pages asks once and numbers them.	Akış fotoğrafları, kapaklar, hikâyeler ve sohbet fotoğrafları. Birden çok sayfalı gönderi bir kez sorar ve sayfaları numaralandırır.
+Ask for audio	Ses için sor
+A reel's sound, whole songs and voice messages. The folders you pick for them are kept apart from the ones for photos and videos.	Bir reelin sesi, tam şarkılar ve sesli mesajlar. Bunlar için seçtiğin klasörler fotoğraf ve video klasörlerinden ayrı tutulur.
+Ask only when you hold Download	Yalnızca İndir basılı tutulunca sor
+A tap on a Download icon saves at once. Press and hold the icon to get the box. Saves from a menu don't ask.	İndirme simgesine dokunmak hemen kaydeder. Kutuyu açmak için simgeyi basılı tut. Menüden yapılan kayıtlar sormaz.
+Save as	Farklı kaydet
+Leave empty for the usual name	Her zamanki ad için boş bırak
+Each page gets its number at the end of the name.	Her sayfanın numarası adın sonuna eklenir.
+Folder	Klasör
+Type a folder name	Bir klasör adı yaz
+Save Instants	Instants'ı kaydet
+Lists the Instants your friends send as Instagram loads them, so you can save one to your phone. They stay listed for up to a week, or until Instagram's link to them runs out. The list stays on this phone.	Arkadaşlarının gönderdiği Instants'ı Instagram yükledikçe listeler, böylece telefonuna kaydedebilirsin. Bir haftaya kadar ya da Instagram'ın bağlantısı sona erene kadar listede kalırlar. Liste bu telefonda kalır.
+Clear the Instants list	Instants listesini temizle
+Takes every Instant off the list. The ones you saved stay on your phone.	Listedeki tüm Instants'ı kaldırır. Kaydettiklerin telefonunda kalır.
+Gallery photos in Instants	Instants'ta galeri fotoğrafları
+Adds a gallery button to the Instants camera. Pick a photo, pinch and drag to frame it, then tap the shutter to send it. Tap the X to go back to the camera. Photos only, not videos.	Instants kamerasına bir galeri düğmesi ekler. Bir fotoğraf seç, iki parmakla yakınlaştırıp sürükleyerek kadrajla, sonra göndermek için deklanşöre dokun. Kameraya dönmek için X'e dokun. Yalnızca fotoğraf, video yok.
+Instants to save	Kaydedilecek Instants
+Nothing here yet. With Save Instants on, the Instants your friends send show up here as Instagram loads them.	Henüz bir şey yok. Instants'ı kaydet açıkken arkadaşlarının gönderdiği Instants, Instagram yükledikçe burada görünür.
+Tap to see and save them. On the list: %1$d.	Görmek ve kaydetmek için dokun. Listede: %1$d.
+Instants list cleared.	Instants listesi temizlendi.
+Couldn't clear the Instants list. Try again.	Instants listesi temizlenemedi. Tekrar dene.
+Tap one to save it. Hold it to take it off the list.	Kaydetmek için birine dokun. Listeden kaldırmak için basılı tut.
+Video, %s	Video, %s
+Photo, %s	Fotoğraf, %s
+Pick a photo from your gallery	Galerinden bir fotoğraf seç

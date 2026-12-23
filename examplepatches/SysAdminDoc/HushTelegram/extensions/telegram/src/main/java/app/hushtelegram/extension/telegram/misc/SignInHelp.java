@@ -20,6 +20,7 @@ import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.ui.CustomDialog;
 import app.hushtelegram.extension.telegram.settings.ApiIdPrompt;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -34,9 +35,14 @@ import java.util.List;
  * only to an app that site names in its assetlinks.json: Telegram's own package names signed with
  * Telegram's key. A patched APK signed with any other key gets nothing from the passkey prompt, so
  * {@link #passkeysWork} answers no there and Telegram hides its passkey row, its "set up a passkey"
- * banner and the passkey step at sign-in, the way it does on its own forks. Saved passkeys, sessions,
- * 2FA and the code and password routes are untouched. An install that kept Telegram's signature
- * (a root mount) keeps passkeys.
+ * banner and the passkey step at sign-in, the way it does on its own forks. Sessions, 2FA and the code
+ * and password routes are untouched. An install that kept Telegram's signature (a root mount) keeps
+ * passkeys.
+ *
+ * <p>Passkeys the account already has are another matter: Telegram asks its server for the list and
+ * deletes one with a plain request, with no part for Android's passkey service. So the row in Privacy
+ * and Security stays for an account with passkeys ({@link #passkeysListed}), and the page behind it
+ * shows them to look at or delete, without the button and text about making one (issue #114).
  *
  * <p>It works while HushTelegram is paused too. The credentials patches it points at keep their
  * values through Pause, and a message is all it adds. The passkey check reads no setting either:
@@ -76,6 +82,45 @@ public final class SignInHelp {
         Context context = Utils.getContext();
         // Before the app has started there's nothing to check against; Telegram's answer stands.
         return context == null || learnPasskeys(context);
+    }
+
+    /**
+     * Hooked where Telegram's privacy page decides on its passkey row, with what Telegram read and the
+     * page. Telegram builds the rows again once its server has sent the account's passkeys, so the row
+     * turns up then. An account without any gets no row where passkeys can't work.
+     */
+    public static boolean passkeysListed(int telegramSaid, Object page) {
+        if (telegramSaid == 0) return false;
+        if (passkeysWork(telegramSaid)) return true;
+        try {
+            List<?> saved = savedPasskeys(page);
+            return saved != null && !saved.isEmpty();
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Couldn't read the account's passkeys, so their row stays hidden", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Hooked where the same page opens the row someone tapped. The row outlives its last passkey until
+     * the page is opened again, and Telegram's next step from there is making a new one, so say that
+     * there are none instead.
+     */
+    public static boolean passkeysTapped(int telegramSaid, Object page) {
+        boolean open = passkeysListed(telegramSaid, page);
+        if (!open && telegramSaid != 0) Utils.showToastShort(L10n.t("This account has no passkeys."));
+        return open;
+    }
+
+    /** Hooked where Telegram's Passkeys page has listed the passkeys and goes on to its Add button. */
+    public static boolean passkeysAddable() {
+        return passkeysWork(1);
+    }
+
+    /** The list of passkeys the privacy page got from the server. The patches write the body. */
+    @Nullable
+    static ArrayList<?> savedPasskeys(Object page) {
+        return null;
     }
 
     /**

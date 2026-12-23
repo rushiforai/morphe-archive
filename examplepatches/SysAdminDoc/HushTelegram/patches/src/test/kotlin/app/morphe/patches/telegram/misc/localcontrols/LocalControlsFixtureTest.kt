@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.stateDigest
 import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.loadsInt
 import app.morphe.util.names.origRef
@@ -65,7 +66,10 @@ class LocalControlsFixtureTest {
             val originals = sites.associate { key(it.method) to ImmutableMethod.of(it.method) }
             // The patch also hooks the entities method for Mention by ID; MentionByIdFixtureTest checks that body.
             val mention = context.resolveMentionById().method
-            val untouched = hostState(build, context, sites.map { it.method }.toSet() + mention)
+            // And the editor's constructor for what's typed and the counters' watchers; MessageBoxFixtureTest and LengthCounterFixtureTest check those.
+            val box = context.resolveMessageBox(sites.single { it.capability == "captionPlainPaste" }.method.definingClass)
+            val made = context.resolveLengthCounter(box.attachMenu, box.captionView).map { it.method } + box.made
+            val untouched = hostState(build, context, sites.map { it.method }.toSet() + mention + made)
             assertEquals(emptyList<String>(), PatchLogCapture.warnings { useNormalPastePatch.execute(context) })
             assertTrue("${build.name}: Mention by ID hook", mention.controlBody().any { it.controlRef() == ADD_MENTIONS })
             for (site in sites) {
@@ -77,7 +81,7 @@ class LocalControlsFixtureTest {
                 assertStock(build.name, originals.getValue(key(site.method)), site.method, 0, 2)
             }
             assertEquals("${build.name}: clipboard ancestors, image handling and other host methods", untouched,
-                hostState(build, context, sites.map { it.method }.toSet() + mention))
+                hostState(build, context, sites.map { it.method }.toSet() + mention + made))
             flags(context, PASTE_FLAGS, true)
             flags(context, ID_FLAGS + REACTION_FLAGS, false)
         }
@@ -113,6 +117,18 @@ class LocalControlsFixtureTest {
         }
     }
 
+    @Test fun `the choice of chats for reactions goes in with the row and the picker`() {
+        for (build in Fixtures.declaredBuilds()) {
+            // This suite's slice leaves out the reaction row, so its class comes along whole here.
+            val reactions = FixtureDex.classesWhere(build, { true }) { it.isRowSetter() || it.isMenuBuilder() }
+            val context = PatchContexts.of(ExtensionDex.classes() + (reactions + hosts(build)).distinctBy { it.type })
+            flags(context, REACTION_CHOICE_FLAGS, false)
+            val warnings = PatchLogCapture.warnings { disableDoubleTapReactionsPatch.execute(context) }
+            assertEquals(build.name, emptyList<String>(), warnings.filter { "reaction rows switch" in it || "without the reaction picker switch" in it || "where to hide reactions" in it })
+            flags(context, REACTION_FLAGS + REACTION_CHOICE_FLAGS, true)
+        }
+    }
+
     @Test fun `profile inspection reads only proven local IDs before the stock menu visibility refresh`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
@@ -122,15 +138,19 @@ class LocalControlsFixtureTest {
             // So do member join dates', which the member list test below holds to the stock code.
             val hooked = setOf(plan.method, special.putUser, special.updates) + context.resolveMemberJoinDates().first!!.methods +
                 context.resolveForwardDates().first!!.methods +
+                // And file sizes on media, which MediaSizesFixtureTest holds to it.
+                context.resolveMediaSizes().first!!.methods +
                 // And Rename on this phone's, which LocalNamesFixtureTest holds to the stock code.
-                context.resolveLocalNames().first!!.methods
+                context.resolveLocalNames().first!!.methods +
+                // And Pack creator's, which its own test below holds to it.
+                context.resolvePackCreator(plan).first!!.methods
             // The long press on the profile's name goes in as the profile's view returns.
             val (press, pressMissing) = context.resolveProfileNamePress(plan)
             assertNull("${build.name}: $pressMissing", pressMissing)
             val view = ImmutableMethod.of(press!!.method)
             val stock = ImmutableMethod.of(plan.method)
             val untouched = hostState(build, context, hooked + press.method)
-            assertEquals(emptyList<String>(), PatchLogCapture.warnings { showLocalIdsPatch.execute(context) })
+            assertEquals(emptyList<String>(), idWarnings { showLocalIdsPatch.execute(context) })
             assertStock(build.name, stock, plan.method, plan.index, 5)
             assertStockAt("${build.name} profile view", view, press.method, mapOf(press.index to 5))
             val named = press.method.controlBody()
@@ -174,11 +194,22 @@ class LocalControlsFixtureTest {
         }
     }
 
+    @Test fun `hidden profile pictures go in after everything else the patch puts in the same methods`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = PatchContexts.of(ExtensionDex.classes() + (hosts(build) + HiddenPhotosFixtureTest.hosts(build)).distinctBy { it.type })
+            assertEquals(build.name, emptyList<String>(), PatchLogCapture.warnings { showLocalIdsPatch.execute(context) })
+            flags(context, ID_FLAGS + "hiddenPhotos", true)
+            // Nothing the patch put in earlier is undone by it, and every picture's read asks first.
+            val profile = context.tgMutableClassDefBy(PROFILE).methods.flatMap { it.controlBody() }.mapNotNull { it.controlRef() }
+            assertTrue(build.name, "$LOCAL_IDS->addToProfile(Landroid/view/View;JJ)V" in profile && HP_PHOTO_HOOK in profile && HP_FULL_PHOTO_HOOK in profile)
+        }
+    }
+
     @Test fun `profile IDs go in without the registration month when a user no longer says it's a bot`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
             context.tgMutableClassDefBy(DC_USER).fields.removeAll { it.origName == "bot" }
-            val warnings = PatchLogCapture.warnings { showLocalIdsPatch.execute(context) }
+            val warnings = idWarnings { showLocalIdsPatch.execute(context) }
             assertEquals("${build.name}: $warnings", 1, warnings.size)
             assertTrue("${build.name}: $warnings", "without registration dates" in warnings.single())
             val person = context.tgMutableClassDefBy(REGISTRATION_DATE).methods.single { it.origName == "isPerson" }.controlBody()
@@ -191,7 +222,7 @@ class LocalControlsFixtureTest {
     @Test fun `the administrators list asks Telegram for a chat's admins through stubs every build verifies`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            assertEquals(build.name, emptyList<String>(), PatchLogCapture.warnings { showLocalIdsPatch.execute(context) })
+            assertEquals(build.name, emptyList<String>(), idWarnings { showLocalIdsPatch.execute(context) })
             val stubs = context.tgMutableClassDefBy(ADMIN_LIST).methods.associateBy { it.origName }
             // channels.getParticipants for the chat's input channel, with the admins filter, from the first, 200 at most.
             val request = stubs.getValue("request").controlBody()
@@ -226,7 +257,7 @@ class LocalControlsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
             context.tgMutableClassDefBy(AL_REQUEST).fields.removeAll { it.origName == "filter" }
-            val warnings = PatchLogCapture.warnings { showLocalIdsPatch.execute(context) }
+            val warnings = idWarnings { showLocalIdsPatch.execute(context) }
             assertEquals("${build.name}: $warnings", 1, warnings.size)
             assertTrue("${build.name}: $warnings", "without the administrators list" in warnings.single())
             val stubs = context.tgMutableClassDefBy(ADMIN_LIST).methods.associateBy { it.origName }
@@ -239,13 +270,68 @@ class LocalControlsFixtureTest {
         }
     }
 
+    @Test fun `both pack sheets hand their menu, pack and holder over right before the menu opens`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            val (plan, missing) = context.resolvePackCreator(context.resolveLocalIds())
+            assertNull("${build.name}: $missing", missing)
+            val stock = plan!!.sites.map { ImmutableMethod.of(it.method) }
+            assertEquals(build.name, emptyList<String>(), idWarnings { showLocalIdsPatch.execute(context) })
+            assertEquals("${build.name}: a sticker pack's sheet and an emoji pack's header", 2, plan.sites.map { it.pack.definingClass }.toSet().size)
+            for ((site, old) in plan.sites.zip(stock)) {
+                val case = "${build.name} ${site.pack.definingClass}"
+                assertStockAt(case, old, site.method, mapOf(site.index to 3))
+                val body = site.method.controlBody()
+                val call = body.indices.single { body[it].controlRef() == PACK_CREATOR_HOOK }
+                val hook = body.subList(call - 2, call + 1)
+                assertEquals(case, listOf(Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC), hook.map { it.opcode })
+                assertEquals(case, listOf(site.menu.toString(), site.pack.toString()), hook.take(2).map { it.controlField()!!.toString() })
+                val (menu, pack, holder) = hook.last().namedRegisters()
+                assertEquals(case, listOf(listOf(menu, holder), listOf(pack, holder)), hook.take(2).map { it.namedRegisters() })
+                assertEquals("$case: three registers of their own", 3, setOf(menu, pack, holder).size)
+                // Telegram's own read of the menu, off the same holder, comes right after.
+                assertEquals(case, site.menu.toString(), body[call + 1].controlField()!!.toString())
+                assertEquals(case, holder, body[call + 1].namedRegisters()[1])
+            }
+            val stubs = context.tgMutableClassDefBy(PACK_CREATOR).methods.associateBy { it.origName }
+            val add = stubs.getValue("addRow").controlBody()
+            val icon = if (add.getOrNull(2)?.opcode == Opcode.CONST) Opcode.CONST else Opcode.SGET
+            assertEquals(build.name, listOf(Opcode.CHECK_CAST, Opcode.CONST, icon, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), add.map { it.opcode })
+            assertEquals(0x48545043L, (add[1] as WideLiteralInstruction).wideLiteral)
+            assertEquals("Lorg/telegram/messenger/R\$drawable;->msg_openprofile:I", add[2].controlRef())
+            assertEquals(plan.ids.addRow.toString(), add[3].controlRef())
+            val close = stubs.getValue("closeMenu").controlBody()
+            assertEquals(build.name, listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), close.map { it.opcode })
+            assertEquals(plan.ids.dismiss.toString(), close[1].controlRef())
+            flags(context, ID_FLAGS, true)
+        }
+    }
+
+    @Test fun `profile IDs go in without pack creators when a sheet no longer keeps its pack`() {
+        for (build in Fixtures.declaredBuilds()) for (sheet in 0..1) {
+            val context = context(build)
+            val sites = context.resolvePackCreator(context.resolveLocalIds()).first!!.sites
+            val stock = sites.map { ImmutableMethod.of(it.method) }
+            context.tgMutableClassDefBy(sites[sheet].pack.definingClass).fields.removeAll { it.origType == PACK_TYPE }
+            val warnings = idWarnings { showLocalIdsPatch.execute(context) }
+            assertEquals("${build.name}: $warnings", 1, warnings.size)
+            assertTrue("${build.name}: $warnings", "without sticker pack creators" in warnings.single())
+            sites.zip(stock).forEach { (site, old) -> assertStockAt("${build.name}: neither sheet is touched", old, site.method, emptyMap()) }
+            val stubs = context.tgMutableClassDefBy(PACK_CREATOR).methods.associateBy { it.origName }
+            assertEquals(build.name, listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), stubs.getValue("addRow").controlBody().map { it.opcode })
+            assertEquals(build.name, listOf(Opcode.RETURN_VOID), stubs.getValue("closeMenu").controlBody().map { it.opcode })
+            flags(context, ID_FLAGS - "packCreator", true)
+            flags(context, listOf("packCreator"), false)
+        }
+    }
+
     @Test fun `profile IDs go in without Special contacts when its hooks have nowhere to go`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
             val putUser = context.resolveSpecialContacts().first!!.putUser
             val stock = putUser.controlBody().map { it.operand() }
             context.tgMutableClassDefBy(SC_CONTROLLER).methods.removeAll { it.origName == "processUpdateArray" }
-            val warnings = PatchLogCapture.warnings { showLocalIdsPatch.execute(context) }
+            val warnings = idWarnings { showLocalIdsPatch.execute(context) }
             // Rename on this phone hooks processUpdateArray too, so it stays out as well.
             assertEquals("${build.name}: $warnings", 2, warnings.size)
             assertTrue("${build.name}: $warnings", warnings.all { "processUpdateArray" in it })
@@ -266,7 +352,7 @@ class LocalControlsFixtureTest {
             val stock = ImmutableMethod.of(create)
             val (press, missing) = context.resolveProfileNamePress(context.resolveLocalIds())
             assertNull("${build.name}: $missing", press)
-            val warnings = PatchLogCapture.warnings { showLocalIdsPatch.execute(context) }
+            val warnings = idWarnings { showLocalIdsPatch.execute(context) }
             assertEquals("${build.name}: $warnings", 1, warnings.size)
             assertTrue(warnings.single(), "goes on without copying a profile's name with a long press" in warnings.single())
             assertEquals("${build.name}: the profile's view keeps its code", stock.controlBody().map { it.operand() }, create.controlBody().map { it.operand() })
@@ -302,10 +388,11 @@ class LocalControlsFixtureTest {
             }
             val stock = plan.methods.associate { key(it) to ImmutableMethod.of(it) }
             val sites = plan.methods.associate { key(it) to plan.sites(it) }
-            val hooked = setOf(local, special.putUser, special.updates) + plan.methods + context.resolveForwardDates().first!!.methods +
-                context.resolveLocalNames().first!!.methods + context.resolveProfileNamePress(context.resolveLocalIds()).first!!.method
+            val hooked = setOf(local, special.putUser, special.updates) + plan.methods + context.resolveForwardDates().first!!.methods + context.resolveMediaSizes().first!!.methods +
+                context.resolveLocalNames().first!!.methods + context.resolveProfileNamePress(context.resolveLocalIds()).first!!.method +
+                context.resolvePackCreator(context.resolveLocalIds()).first!!.methods
             val untouched = hostState(build, context, hooked)
-            assertEquals(emptyList<String>(), PatchLogCapture.warnings { showLocalIdsPatch.execute(context) })
+            assertEquals(emptyList<String>(), idWarnings { showLocalIdsPatch.execute(context) })
             val page = plan.binders.first()
             for (method in plan.methods) {
                 val case = "${build.name}: ${key(method)}"
@@ -434,7 +521,7 @@ class LocalControlsFixtureTest {
             val plan = c.resolveMemberJoinDates().first!!
             change(c, plan)
             val stock = plan.methods.associate { key(it) to it.state() }
-            val warnings = PatchLogCapture.warnings { showLocalIdsPatch.execute(c) }
+            val warnings = idWarnings { showLocalIdsPatch.execute(c) }
             assertEquals("${build.name} $name: $warnings", 1, warnings.size)
             assertTrue("${build.name} $name: $warnings", "without member join dates" in warnings.single())
             assertEquals("${build.name} $name: every member list and row keeps its code", stock, plan.methods.associate { key(it) to it.state() })
@@ -459,10 +546,10 @@ class LocalControlsFixtureTest {
             assertEquals("${build.name}: one class draws both", plan.line.definingClass, plan.compact.definingClass)
             val stock = plan.methods.associate { key(it) to ImmutableMethod.of(it) }
             val sites = plan.methods.associate { key(it) to plan.sites(it) }
-            val hooked = setOf(local, special.putUser, special.updates) + joinDates.methods + plan.methods + context.resolveLocalNames().first!!.methods +
-                context.resolveProfileNamePress(context.resolveLocalIds()).first!!.method
+            val hooked = setOf(local, special.putUser, special.updates) + joinDates.methods + plan.methods + context.resolveLocalNames().first!!.methods + context.resolveMediaSizes().first!!.methods +
+                context.resolveProfileNamePress(context.resolveLocalIds()).first!!.method + context.resolvePackCreator(context.resolveLocalIds()).first!!.methods
             val untouched = hostState(build, context, hooked)
-            assertEquals(emptyList<String>(), PatchLogCapture.warnings { showLocalIdsPatch.execute(context) })
+            assertEquals(emptyList<String>(), idWarnings { showLocalIdsPatch.execute(context) })
 
             // The line: the message is kept where "Forwarded from" is loaded, and the text it answers goes through the hook.
             val lineCase = "${build.name}: ${key(plan.line)}"
@@ -545,7 +632,7 @@ class LocalControlsFixtureTest {
             val plan = c.resolveForwardDates().first!!
             change(c, plan)
             val stock = plan.methods.associate { key(it) to it.state() }
-            val warnings = PatchLogCapture.warnings { showLocalIdsPatch.execute(c) }
+            val warnings = idWarnings { showLocalIdsPatch.execute(c) }
             assertEquals("${build.name} $name: $warnings", 1, warnings.size)
             assertTrue("${build.name} $name: $warnings", "without forward dates" in warnings.single())
             assertEquals("${build.name} $name: both sites keep their code", stock, plan.methods.associate { key(it) to it.state() })
@@ -556,6 +643,21 @@ class LocalControlsFixtureTest {
         }
     }
 
+    @Test fun `profile IDs go in without file sizes on media when the label on a picture changed`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val c = context(build)
+            val plan = c.resolveMediaSizes().first!!
+            plan.overlays.replaceInstruction(plan.labelled - 1, "nop")
+            val stock = plan.methods.associate { key(it) to it.state() }
+            val warnings = idWarnings { showLocalIdsPatch.execute(c) }
+            assertEquals("${build.name}: $warnings", 1, warnings.size)
+            assertTrue("${build.name}: $warnings", "goes on without file sizes on media" in warnings.single())
+            assertEquals("${build.name}: the cell keeps its code", stock, plan.methods.associate { key(it) to it.state() })
+            flags(c, ID_FLAGS - "mediaSizes" + "specialContacts" + "localNames" + "profileNamePress", true)
+            flags(c, listOf("mediaSizes"), false)
+        }
+    }
+
     /** Hide Premium, gifts and Stars asks before the profile's Send Gram, in the same menu builder. */
     @Test fun `profile IDs and the profile Send Gram hook share the menu builder in either order`() {
         for (build in Fixtures.declaredBuilds()) for (commerceFirst in listOf(true, false)) {
@@ -563,7 +665,7 @@ class LocalControlsFixtureTest {
             val builder = context.resolveLocalIds().method
             val stock = ImmutableMethod.of(builder).controlBody()
             for (patch in if (commerceFirst) listOf(hideCommercePatch, showLocalIdsPatch) else listOf(showLocalIdsPatch, hideCommercePatch)) {
-                val warnings = PatchLogCapture.warnings { patch.execute(context) }
+                val warnings = idWarnings { patch.execute(context) }
                 // Only the profile's classes are loaded, so Hide commerce reports its other places missing.
                 if (patch == showLocalIdsPatch) assertEquals(emptyList<String>(), warnings)
                 else assertTrue("${build.name}: $warnings", warnings.none { "commerceProfileSendGram" in it })
@@ -702,12 +804,15 @@ class LocalControlsFixtureTest {
         assertEquals("${build.name}: $case preserves methods, operands, registers, normal paths, handlers and build facts", before, completeState(build, c))
     }
 
+    /** What the patch warned about. These classes leave out what draws a picture, so Hide profile picture's own line is dropped. */
+    private fun idWarnings(execute: () -> Unit) = PatchLogCapture.warnings(execute).filterNot { it.endsWith("without $HIDE_PROFILE_PICTURE.") }
+
     private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + hosts(build))
     private fun completeState(build: File, c: BytecodePatchContext) = (hosts(build).map { it.type } +
         listOf(NORMAL_PASTE, LOCAL_IDS, DOUBLE_TAP_REACTIONS, SETTINGS_STATUS)).filter { c.tgClassDefByOrNull(it) != null }
         .associateWith { c.tgMutableClassDefBy(it).state() }
     private fun hostState(build: File, c: BytecodePatchContext, except: Set<Method>) = hosts(build).flatMap { c.tgMutableClassDefBy(it.type).methods }
-        .filter { it !in except }.associate { key(it) to it.state() }
+        .filter { it !in except }.associate { key(it) to stateDigest(it.state()) }
 
     private fun hosts(build: File): List<ClassDef> {
         val identity = FixtureDex.inputIdentity(build)
@@ -721,7 +826,7 @@ class LocalControlsFixtureTest {
     private fun loadHosts(build: File): List<ClassDef> {
         val result = FixtureDex.classesWhere(build, { true }) { method ->
             method.origDefiningClass == PROFILE || method.origName == "onTextContextMenuItem" || method.origName == "onDoubleTap" ||
-                method.controlBody().let { body -> body.any { it.controlRef() == DOUBLE_TAP_CHOICE } || joinDateHost(body) ||
+                method.controlBody().let { body -> body.any { it.controlRef() == DOUBLE_TAP_CHOICE } || joinDateHost(body) || body.any { it.controlString() == MS_LABEL_PAINT } ||
                     body.any { it.loadsInt() && it.controlRef() == FD_FORWARDED_FROM } }
         }.associateByTo(linkedMapOf()) { it.type }
         val profile = result.getValue(PROFILE)
@@ -740,11 +845,12 @@ class LocalControlsFixtureTest {
             result[create[made].call()!!.definingClass] = owners.getValue(create[made].call()!!.definingClass)
             create[made + 2].controlField()!!.type
         }
+        for (host in messageBoxHosts(build) + counterHosts(build) + messageBarHosts(build)) result.putIfAbsent(host.type, host)
         // Use normal paste also reads the entities method Mention by ID hooks. LocaleController holds the
         // getString(int) wrapper whose forwarded call 13.2 inlined into the profile's Send Gram title.
         result.putAll(FixtureDex.classes(build, setOf(boundMenu, "Lorg/telegram/messenger/R\$drawable;", "Lorg/telegram/messenger/MediaDataController;",
-            "Lorg/telegram/messenger/LocaleController;", LN_STORAGE, LN_CONTACTS, "Lorg/telegram/tgnet/ConnectionsManager;") + PROFILE_DC_TYPES + JD_TYPES + setOf(FD_MESSAGE, FD_TL_MESSAGE, FD_FWD_HEADER) +
-            ADMIN_LIST_TYPES))
+            "Lorg/telegram/messenger/LocaleController;", LN_STORAGE, LN_CONTACTS, "Lorg/telegram/tgnet/ConnectionsManager;") + PROFILE_DC_TYPES + JD_TYPES + setOf(FD_MESSAGE, FD_TL_MESSAGE, FD_FWD_HEADER) + MS_TYPES +
+            ADMIN_LIST_TYPES + setOf(PACK_TYPE, PACK_BASE, PACK_SET)))
         // Rename on this phone's mentions, with only the methods that make one: the rest of the chat
         // screen's classes would hand the other patches here places whose own classes this slice leaves out.
         for (host in mentionHosts(build)) result.putIfAbsent(host.type, ImmutableClassDef(host.type, host.accessFlags, host.superclass,
@@ -757,7 +863,19 @@ class LocalControlsFixtureTest {
             .map { it.returnType }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet()
         result.putAll(FixtureDex.classes(build, rows))
         loadAncestors(build, result)
+        for (host in packMenuHosts(build)) result.putIfAbsent(host.type, host)
         return result.values.map(ImmutableClassDef::of)
+    }
+
+    /** The two sheets that show a sticker or emoji pack and the listeners that open their menu, with only the methods Pack creator reads. */
+    private fun packMenuHosts(build: File): List<ClassDef> {
+        val sheets = FixtureDex.classesWhere(build, { true }) { it.buildsPackMenu() }.filter { it.packField() != null }
+        val holders = sheets.map { it.type }.toSet()
+        fun opens(method: Method) = method.controlBody().any { it.opcode == Opcode.IGET_OBJECT && it.controlField()?.definingClass in holders &&
+            it.controlField()?.type?.inTelegramPackage("Lorg/telegram/ui/ActionBar/") == true }
+        val openers = FixtureDex.classesWhere(build, { true }) { it.name == "onClick" && opens(it) }
+        return (sheets + openers).distinctBy { it.type }.map { host -> ImmutableClassDef(host.type, host.accessFlags, host.superclass, host.interfaces,
+            host.sourceFile, host.annotations, host.fields, host.methods.filter { it.buildsPackMenu() || opens(it) }) }
     }
 
     /** Member join dates' hosts: the Members page, the profile's member lists, the rows that write last seen and the saved list's reader. */
@@ -828,7 +946,7 @@ class LocalControlsFixtureTest {
             assertEquals("$case: stock exceptional path $i", code(a.exceptional[i], before).map(::target), code(b.exceptional[moved(i)], after))
         }
     }
-    private fun ClassDef.state() = listOf(accessFlags, superclass, interfaces.toList(), fields.map { listOf(it.name, it.type, it.accessFlags, it.initialValue) }, methods.map { key(it) to it.state() })
+    private fun ClassDef.state() = listOf(accessFlags, superclass, interfaces.toList(), fields.map { listOf(it.name, it.type, it.accessFlags, it.initialValue) }, methods.map { key(it) to stateDigest(it.state()) })
     private fun Method.state(): List<Any?> {
         val body = controlBody(); val flow = if (body.isEmpty()) null else ControlFlow.of(this)
         return listOf(accessFlags, implementation?.registerCount, body.map { it.operand() }, body.map { listOf(it.codeUnits, (it as? OffsetInstruction)?.codeOffset) },
@@ -860,8 +978,9 @@ class LocalControlsFixtureTest {
     companion object {
         private val HOSTS = mutableMapOf<String, SoftReference<List<ClassDef>>>()
         private val PASTE_FLAGS = listOf("normalPaste", "composePlainPaste", "captionPlainPaste")
-        private val ID_FLAGS = listOf("showLocalIds", "profileLocalIds", "registrationDate", "memberJoinDates", "forwardDates", "adminList")
+        private val ID_FLAGS = listOf("showLocalIds", "profileLocalIds", "registrationDate", "memberJoinDates", "forwardDates", "mediaSizes", "adminList", "packCreator")
         private val REACTION_FLAGS = listOf("disableDoubleTapReactions", "chatDoubleTapReaction", "previewDoubleTapReaction")
+        private val REACTION_CHOICE_FLAGS = listOf("reactionRows", "reactionPicker", "reactionChats")
         private const val OVERFLOW_ICON = "Lorg/telegram/messenger/R\$drawable;->ic_ab_other:I"
         private const val COPY_ICON = "drawable/msg_copy"
 

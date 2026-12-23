@@ -77,6 +77,83 @@ public class SettingsSearchAliasesTest {
         assertFinds(search, "search suggestions", "Hide search suggestions above comments");
         assertFinds(search, "ai", "Hide the Tako chat");
         assertFinds(search, "save photos", "Download original photos");
+        // #776: people ask for a transparent or translucent bar, and for it on Profile and Inbox.
+        for (String word : new String[] {"transparent", "translucent", "transparent navigation bar"}) {
+            assertFinds(search, word, "See-through bottom bar");
+            assertFinds(search, word, "Pages under the bar");
+        }
+        assertFinds(search, "profile", "Pages under the bar");
+        assertFinds(search, "inbox", "Pages under the bar");
+    }
+
+    /** The home page's own rows sit on no category page, and searching for them found nothing. */
+    @Test public void theHomePagesOwnRowsAreFound() throws Exception {
+        TikTokPreferenceFragment search = attachSearch();
+        for (String query : new String[] {"support", "coffee", "donate", "ko-fi"}) assertFinds(search, query, "Support");
+        for (String query : new String[] {"report a problem", "bug", "github"}) {
+            assertFinds(search, query, "Report a problem");
+        }
+        for (String query : new String[] {"suspended", "banned", "appeal"}) {
+            assertFinds(search, query, "If your account gets suspended");
+        }
+    }
+
+    @Test public void supportAndReportOpenTheirPagesFromTheResults() throws Exception {
+        TikTokPreferenceFragment search = attachSearch();
+        tap(search, "coffee", "Support");
+        assertEquals(TikTokPreferenceFragment.SUPPORT_URL,
+                Shadows.shadowOf(owner.get()).getNextStartedActivity().getDataString());
+        tap(search, "bug", "Report a problem");
+        String report = Shadows.shadowOf(owner.get()).getNextStartedActivity().getDataString();
+        assertTrue("not a new GitHub report: " + report,
+                report.startsWith("https://github.com/SysAdminDoc/HushFeed/issues/new"));
+    }
+
+    /**
+     * A search started on a category's page goes back to that page when it ends, and the page
+     * shows none of the home page's rows. A result that is one of those leaves the page for it.
+     */
+    @Test public void aHomeRowOpensFromASearchStartedOnAPage() throws Exception {
+        for (String[] row : new String[][] {
+                {"banned", "If your account gets suspended", TikTokPreferenceFragment.SUSPENDED_KEY, "hushfeed_suspended_steps"},
+                {"build details", "Build details", BuildDetailsPreference.KEY, BuildDetailsPreference.KEY}}) {
+            TikTokPreferenceFragment page = attachSearch();
+            page.closeSearch();
+            page.openPage(TikTokPreferenceFragment.Section.PRIVACY);
+            settle();
+            page.openSearch();
+            settle();
+            tap(page, row[0], row[1]);
+            settle();
+            assertTrue(row[1] + " isn't on the page its result opened", listed(page, row[2]));
+            assertTrue(row[1] + " opened folded", listed(page, row[3]));
+            owner.close();
+            owner = null;
+        }
+    }
+
+    /** Taps a listed result, never the home page's own row of the same name behind the search. */
+    private static void tap(TikTokPreferenceFragment fragment, String query, String title) throws Exception {
+        search(fragment, query);
+        Field rows = TikTokPreferenceFragment.class.getDeclaredField("searchRows");
+        rows.setAccessible(true);
+        Preference found = null;
+        for (Object row : (List<?>) rows.get(fragment)) {
+            if (title.contentEquals(((Preference) row).getTitle())) found = (Preference) row;
+        }
+        assertNotNull("\"" + query + "\" lists no " + title, found);
+        assertTrue(found.getOnPreferenceClickListener().onPreferenceClick(found));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private static boolean listed(TikTokPreferenceFragment page, String key) {
+        android.widget.ListAdapter rows = ((android.widget.ListView)
+                page.getView().findViewById(android.R.id.list)).getAdapter();
+        for (int position = 0; position < rows.getCount(); position++) {
+            Object row = rows.getItem(position);
+            if (row instanceof Preference && key.equals(((Preference) row).getKey())) return true;
+        }
+        return false;
     }
 
     /**

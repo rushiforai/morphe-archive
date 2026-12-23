@@ -216,7 +216,7 @@ rows a screen hides.
 """
 
 [[note]]
-ecosystems = ["reseam"]
+ecosystems = ["morphe", "reseam"]
 title = "Imgur post covers"
 text = """
 A link post to an Imgur album that Reddit gave no thumbnail shows the album's cover.

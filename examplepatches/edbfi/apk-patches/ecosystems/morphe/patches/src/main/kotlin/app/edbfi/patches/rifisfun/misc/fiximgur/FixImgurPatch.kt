@@ -5,7 +5,6 @@ import app.edbfi.behaviour.imgur.options.ImgurOptions
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
-import app.edbfi.patches.rifisfun.misc.extension.extensionSwitch
 import app.edbfi.patches.rifisfun.misc.requesthook.SendFingerprint
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.string
@@ -84,7 +83,6 @@ val fixImgurPatch =
             // Assembled before the first change: it checks what it built and can throw.
             val override = albumBackground(task, background.name, engine, requestUri.name, engineParser.name)
             val setClientId = ClientIdOptionFingerprint.matchSingle().method.returnEarlyEdit(ImgurOptions.clientId(clientId!!))
-            val enable = extensionSwitch("Imgur")
 
             setClientId.apply()
             covers.forEach { cover ->
@@ -102,7 +100,6 @@ val fixImgurPatch =
                 methods.add(override)
                 virtualMethods.add(override)
             }
-            enable.apply()
         }
     }
 

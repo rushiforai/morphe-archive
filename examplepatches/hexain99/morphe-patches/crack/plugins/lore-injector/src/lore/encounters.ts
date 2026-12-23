@@ -8,14 +8,16 @@ function orderedPair(char1: string, char2: string): [string, string] {
   return [first, second];
 }
 
-export function findEncounter(
+function findEncounter(
   db: Database,
   char1: string,
   char2: string,
   chatKey = '',
 ): EncounterRow | null {
   const [first, second] = orderedPair(char1, char2);
-  if (!first || !second) return null;
+  if (!first || !second) {
+    return null;
+  }
   const match = (scope: string, a: string, b: string) =>
     db.encounters
       .all()
@@ -33,7 +35,9 @@ export function recordEncounter(
   now: number = Date.now(),
 ): void {
   const [first, second] = orderedPair(char1, char2);
-  if (!first || !second) return;
+  if (!first || !second) {
+    return;
+  }
   const existing = findEncounter(db, first, second, chatKey);
   if (existing) {
     db.encounters.update(existing.id, {

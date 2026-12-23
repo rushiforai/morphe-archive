@@ -3,7 +3,6 @@ package app.tikkamasalla.stremio.progress;
 import android.content.Context;
 import android.content.pm.ProviderInfo;
 import android.database.Cursor;
-import android.net.Uri;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -14,7 +13,10 @@ import app.tikkamasalla.stremio.introskip.TrackMemory;
 /** Reads the progress journal row from the patched Vimu's content provider. Fails soft: null. */
 final class JournalClient {
     private static final String AUTHORITY = "net.gtvbox.videoplayer.tikka.progress";
-    private static final Uri URI = Uri.parse("content://" + AUTHORITY + "/last");
+
+    private static android.net.Uri uri() {
+        return android.net.Uri.parse("content://" + AUTHORITY + "/last");
+    }
 
     private static volatile TracksHolder lastTracks;
 
@@ -50,28 +52,29 @@ final class JournalClient {
             // Only the real Vimu may answer; resolving the provider does not start its process.
             ProviderInfo info = context.getPackageManager().resolveContentProvider(AUTHORITY, 0);
             if (info == null || !"net.gtvbox.videoplayer".equals(info.packageName)) return null;
-            Cursor cursor = context.getContentResolver().query(URI, null, null, null, null);
+            Cursor cursor = context.getContentResolver().query(uri(), null, null, null, null);
             if (cursor == null) return null;
             try {
                 if (!cursor.moveToFirst()) return null;
+                java.util.Set<String> have = columnSet(cursor);
                 JournalPolicy.Row row = new JournalPolicy.Row();
-                row.launchId = string(cursor, "launch_id");
-                row.videoUrl = string(cursor, "video_url");
-                row.stremioVideoId = string(cursor, "stremio_video_id");
-                row.state = string(cursor, "state");
-                row.endBy = string(cursor, "end_by");
-                row.positionMs = number(cursor, "position_ms");
-                row.durationMs = number(cursor, "duration_ms");
-                row.updatedAt = number(cursor, "updated_at");
+                row.launchId = string(cursor, have, "launch_id");
+                row.videoUrl = string(cursor, have, "video_url");
+                row.stremioVideoId = string(cursor, have, "stremio_video_id");
+                row.state = string(cursor, have, "state");
+                row.endBy = string(cursor, have, "end_by");
+                row.positionMs = number(cursor, have, "position_ms");
+                row.durationMs = number(cursor, have, "duration_ms");
+                row.updatedAt = number(cursor, have, "updated_at");
 
                 Map<String, Object> extras = new HashMap<>();
-                addStringCol(cursor, extras, "tikka.tracks.show");
-                addStringCol(cursor, extras, "tikka.tracks.audio_lang");
-                addStringCol(cursor, extras, "tikka.tracks.audio_label");
-                addStringCol(cursor, extras, "tikka.tracks.sub_lang");
-                addStringCol(cursor, extras, "tikka.tracks.sub_label");
-                addBoolCol(cursor, extras, "tikka.tracks.sub_off");
-                addBoolCol(cursor, extras, "tikka.tracks.manual");
+                addStringCol(cursor, have, extras, "tikka.tracks.show");
+                addStringCol(cursor, have, extras, "tikka.tracks.audio_lang");
+                addStringCol(cursor, have, extras, "tikka.tracks.audio_label");
+                addStringCol(cursor, have, extras, "tikka.tracks.sub_lang");
+                addStringCol(cursor, have, extras, "tikka.tracks.sub_label");
+                addBoolCol(cursor, have, extras, "tikka.tracks.sub_off");
+                addBoolCol(cursor, have, extras, "tikka.tracks.manual");
 
                 TrackMemory.Entry entry = TrackMemory.fromExtras(extras);
                 if (entry != null && row.launchId != null && !row.launchId.isEmpty()) {
@@ -105,25 +108,43 @@ final class JournalClient {
         return out.get();
     }
 
-    private static String string(Cursor c, String name) {
+    /**
+     * The cursor's own column names, read once per query. Every accessor checks this set first,
+     * so a missing optional column returns absent without getColumnIndex logging a stack.
+     */
+    static java.util.Set<String> columnSet(Cursor c) {
+        try {
+            String[] names = c == null ? null : c.getColumnNames();
+            if (names == null) return java.util.Collections.emptySet();
+            return new java.util.HashSet<>(java.util.Arrays.asList(names));
+        } catch (Throwable ignored) {
+            return java.util.Collections.emptySet();
+        }
+    }
+
+    static String string(Cursor c, java.util.Set<String> have, String name) {
+        if (c == null || have == null || !have.contains(name)) return "";
         int i = c.getColumnIndex(name);
         String v = i >= 0 ? c.getString(i) : null;
         return v == null ? "" : v;
     }
 
-    private static long number(Cursor c, String name) {
+    static long number(Cursor c, java.util.Set<String> have, String name) {
+        if (c == null || have == null || !have.contains(name)) return 0L;
         int i = c.getColumnIndex(name);
         return i >= 0 ? c.getLong(i) : 0L;
     }
 
-    private static void addStringCol(Cursor c, Map<String, Object> map, String name) {
+    static void addStringCol(Cursor c, java.util.Set<String> have, Map<String, Object> map, String name) {
+        if (c == null || have == null || !have.contains(name)) return;
         int i = c.getColumnIndex(name);
         if (i >= 0 && !c.isNull(i)) {
             map.put(name, c.getString(i));
         }
     }
 
-    private static void addBoolCol(Cursor c, Map<String, Object> map, String name) {
+    static void addBoolCol(Cursor c, java.util.Set<String> have, Map<String, Object> map, String name) {
+        if (c == null || have == null || !have.contains(name)) return;
         int i = c.getColumnIndex(name);
         if (i >= 0 && !c.isNull(i)) {
             map.put(name, c.getInt(i) != 0);

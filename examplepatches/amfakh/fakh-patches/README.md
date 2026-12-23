@@ -12,16 +12,16 @@ Each app has its own README with the full patch list.
 
 | App | Package | Version | Format | Details |
 |---|---|---|---|---|
-| APKPure | `com.apkpure.aegon` | `3.20.8604` | APK from APKPure | [apps/apkpure](apps/apkpure/README.md) |
+| APKPure | `com.apkpure.aegon` | `3.20.8605` | APK from APKPure | [apps/apkpure](apps/apkpure/README.md) |
 | BARDI Smart Home | `com.bardi.smart.home` | `1.5.3` | XAPK from APKPure | [apps/smartlife](apps/smartlife/README.md) |
 | CNN Indonesia | `com.cnn.indonesia` | `2.50.7`, `2.50.8` | APK from APKMirror | [apps/cnn](apps/cnn/README.md) |
 | Confluence | `com.atlassian.android.confluence.core` | `5.26.1.1`, `5.27.0.26`, `5.28.1.3` | APKM from APKMirror, APKS from APKCube | [apps/confluence](apps/confluence/README.md) |
 | CoverScreen OS | `apps.ijp.coverscreenos` | `CSOS_9.0.3_BETA` | APKM from APKMirror | [apps/coverscreen](apps/coverscreen/README.md) |
-| detikcom | `org.detikcom.rss` | `7.15.0`, `7.15.1` | APK from APKMirror | [apps/detik](apps/detik/README.md) |
+| detikcom | `org.detikcom.rss` | `7.15.0`, `7.15.1`, `7.15.2` | APK from APKMirror | [apps/detik](apps/detik/README.md) |
 | DoDo Music | `com.dundunstudio.autoplay` | `2.0.14`, `2.0.17`, `2.0.18`, `2.0.20`, `2.0.24`, `2.0.27` | XAPK from APKPure | [apps/dodo](apps/dodo/README.md) |
 | DopamineTV | `com.dopaminetv` | `1.0.9` | APK | [apps/dopaminetv](apps/dopaminetv/README.md) |
-| Facer | `com.jeremysteckling.facerrel` | `7.0.85_11173083_mobile_receiver.phone` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
-| Facer (Wear OS) | `com.jeremysteckling.facerrel` | `7.0.85_11173084_wear_receiver.watch` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
+| Facer | `com.jeremysteckling.facerrel` | `7.0.86_11173253_mobile_receiver.phone` | XAPK from APKPure | [apps/facer](apps/facer/README.md) |
+| Facer (Wear OS) | `com.jeremysteckling.facerrel` | `7.0.86_11173254_wear_receiver.watch` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
 | FlipSide | `com.dinoster.flipside` | `1.6`, `1.7.1`, `2.0`, `2.1.1` | APKS from APKCube | [apps/flipside](apps/flipside/README.md) |
 | FOMO Indonesia | `id.anon.android` | `9.0.64` | XAPK from APKPure | [apps/fomo](apps/fomo/README.md) |
 | Genius | `com.genius.android` | `8.3.0.5506` | APK from APKMirror | [apps/genius](apps/genius/README.md) |
@@ -37,7 +37,8 @@ Each app has its own README with the full patch list.
 | Muslim Pro | `com.bitsmedia.android.muslimpro` | `17.12.3`, `17.12.4` | XAPK from APKPure | [apps/muslimpro](apps/muslimpro/README.md) |
 | Radio Indonesia | `com.appmind.radios.id` | `4.4.0` | APKS from APKCube | [apps/radio](apps/radio/README.md) |
 | RBTV+ | `com.rblive.app` | `3.0.324` | APK | [apps/rbtv](apps/rbtv/README.md) |
-| Smart Life | `com.tuya.smartlife` | `7.12.3-877`, `7.12.6-880`, `7.14.0-891`, `7.14.3-893` | XAPK from APKPure, APKM from APKMirror | [apps/smartlife](apps/smartlife/README.md) |
+| Smart Life | `com.tuya.smartlife` | `7.12.3-877`, `7.12.6-880`, `7.14.0-891`, `7.14.3-893`, `7.14.3-894` | XAPK from APKPure, APKM from APKMirror | [apps/smartlife](apps/smartlife/README.md) |
+| stats.fm | `dev.netlob.spotistats` | `2.18.0` | APKM from APKMirror | [apps/spotistats](apps/spotistats/README.md) |
 | SYNC by Krisbow | `com.kawanlama.smartklic` | `3.1.2` | XAPK from APKPure | [apps/smartlife](apps/smartlife/README.md) |
 | Todaii Super | `com.eup.todaiisuper` | `1.1.6` | APKS from APKCube | [apps/todaiisuper](apps/todaiisuper/README.md) |
 | Todaii: Learn German A1-C1 | `mobi.eup.easygerman` | `2.8.2`, `2.8.3`, `2.8.4`, `2.8.6` | XAPK from APKPure, APKS from APKCube | [apps/todaiigerman](apps/todaiigerman/README.md) |
@@ -62,6 +63,11 @@ https://github.com/amfakh/fakh-patches
 
 Or download the `.mpp` from [releases](https://github.com/amfakh/fakh-patches/releases/latest) and
 load it as a local patch file.
+
+On a mount install (root), the app keeps its original signature, so the patches that only undo what a new signature
+breaks start off there: GmsCore support in every app, Fix maps in Moovit, Fix sign-in in Goodreads, Fix song playback
+in DoDo Music, Fix playlist loading in Ion TV, and Fix push notifications in detikcom and KOMPAS.com. You can still
+turn them on.
 
 ## Build
 

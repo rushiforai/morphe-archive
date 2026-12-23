@@ -222,16 +222,21 @@ private fun BytecodePatchContext.devirtualizePairIpMethods() {
  * 5. `LicenseClient.checkLicense` / paywall / response handling return early, so no Play
  *    Store redirect and no shutdown.
  *
- * 6. Every `VMRunner.invoke` call site outside `com.pairip` is replaced with a default
- *    return — those three methods (profile installer, Adjust preinstall receiver and one
- *    background task) were virtualized into the VM payload and cannot run without it.
+ * 6. Every `VMRunner.invoke` call site outside `com.pairip` (19 methods) is replaced with
+ *    a default return — those methods were virtualized into the VM payload and cannot run
+ *    without it.
  * 7. The 1,441 relocated string literals are restored from
  *    `resources/alphaprogression/depairip_strings.tsv`, captured from the genuine
  *    Play-signed 7.7.1 build, by seeding the 32 holder classes' static String fields in
  *    synthetic `<clinit>`s.
+ * 8. The three Capacitor local-notification receivers
+ *    (`TimedNotificationPublisher`, `NotificationDismissReceiver`,
+ *    `LocalNotificationRestoreReceiver`) were among the gutted call sites; their
+ *    `onReceive` bodies are reconstructed from `@capacitor/local-notifications` 8.3.1 and
+ *    injected as helpers.
  *
- * Anything that only needed the VM for its strings works normally; the three gutted methods
- * fall back to default return values.
+ * Anything that only needed the VM for its strings works normally; the remaining gutted
+ * methods fall back to default return values.
  *
  * Not enabled by default.
  */
@@ -239,9 +244,9 @@ private fun BytecodePatchContext.devirtualizePairIpMethods() {
 val pairIpBypassPatch = bytecodePatch(
     name = "Bypass PairIP checks",
     description = "Disables PairIP's native VM, signature check and Play licence verdicts so " +
-        "a re-signed build does not open the Play Store listing or crash, and restores the " +
-        "VM-relocated string literals captured from the genuine build. Experimental: three " +
-        "VM-virtualized receiver/background methods fall back to default return values.",
+        "a re-signed build does not open the Play Store listing or crash, restores the " +
+        "VM-relocated string literals captured from the genuine build, and restores the " +
+        "Capacitor local-notification receivers gutted by the VM bypass.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_ALPHA_PROGRESSION)
@@ -327,6 +332,9 @@ val pairIpBypassPatch = bytecodePatch(
                     return-object v0
                 """.trimIndent(),
             )
+
+        // 6c. Restore the local-notification receivers that step 6 turned into no-ops.
+        restoreLocalNotificationReceivers()
 
         // 7. Restore the values the VM used to materialise. Captured from the genuine
         // Play-signed 7.7.1 build: 1,441 strings across 32 holder classes.

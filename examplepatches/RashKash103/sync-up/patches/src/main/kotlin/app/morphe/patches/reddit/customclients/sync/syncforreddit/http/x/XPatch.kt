@@ -218,6 +218,9 @@ internal val xSettingsPatch = resourcePatch(
             )
             on.setAttributeNS(ANDROID_NAMESPACE, "android:defaultValue", "false")
             on.setAttribute("app:isPreferenceVisible", "false")
+            // With the service's mark, as the way in to its screen beside it has, so the two
+            // start their words in the same place.
+            drawableNamed("sync_up_brand_x_row")?.let { on.setAttribute("app:icon", it) }
             mirrors.appendChild(on)
 
             val row = document.createElement(ROOT_ROW)

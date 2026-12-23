@@ -4,7 +4,7 @@
  */
 package app.hushtelegram.extension.telegram.misc;
 
-/** Asks {@link Lyrics} and {@link SongDates} whether they would act, since the unpatched app has no player. */
+/** Asks {@link Lyrics}, {@link SongDates} and {@link SleepTimer} whether they would act, since the unpatched app has no player. */
 public final class LyricsForTests {
     private LyricsForTests() {}
 
@@ -14,5 +14,9 @@ public final class LyricsForTests {
 
     public static boolean songDates() {
         return SongDates.on();
+    }
+
+    public static boolean sleepTimer() {
+        return SleepTimer.on();
     }
 }

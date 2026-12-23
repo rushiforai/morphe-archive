@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Check that every injected extension call survived patching (tests/twitch/expected-hooks.txt), then run
+# Check that the APK calls exactly the extension hooks listed in tests/twitch/expected-hooks.txt, then run
 # the actual injected bundle loader on the scratch Android emulator.
 source "$(dirname "$0")/lib/common.sh"
 [[ $# == 1 && -f "$1" ]] || die "usage: bash bin/test-twitch <patched.apk>"
-python3 -I "$ROOT/tests/twitch/verify_hooks.py" "$1"
+python3 -I "$ROOT/tests/verify_extension_calls.py" "$1" --expected "$ROOT/tests/twitch/expected-hooks.txt"
 serial=${ANDROID_SERIAL:-emulator-5580}
 out="$WORK/tests/twitch"
 remote=/data/local/tmp/morphe-twitch-test

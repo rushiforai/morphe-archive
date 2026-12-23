@@ -175,7 +175,7 @@ public class AdvancedFeedRulesTest {
         assertTrue(page(blocked).items.isEmpty());
     }
 
-    @Test public void localCreatorEntriesMatchStableSecUidAndCanBeEditedIndividually() {
+    @Test public void localCreatorEntriesMatchStableSecUidAndTakeANewEntry() {
         Item item = new Item("local", "poster", 800);
         item.author.secUid = "sec-uid";
         Settings.LOCAL_HIDDEN_CREATORS.save("other, sec-uid");
@@ -184,8 +184,6 @@ public class AdvancedFeedRulesTest {
         assertTrue(filter.getFiltered(item));
         assertEquals("other, sec-uid, new-id",
                 AdvancedFeedRules.addCreatorEntry(Settings.LOCAL_HIDDEN_CREATORS.get(), "new-id"));
-        assertEquals("other, new-id",
-                AdvancedFeedRules.removeCreatorEntry("other, sec-uid, new-id", "SEC-UID"));
         assertTrue(AdvancedFeedRules.hasCreatorEntry("@poster", "poster"));
     }
     @Test public void qualityRuleUsesMillisecondsAndAllowsUnknownStats() {

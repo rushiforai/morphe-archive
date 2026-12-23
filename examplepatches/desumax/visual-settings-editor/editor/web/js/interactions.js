@@ -4,12 +4,14 @@ import "./list-captions.js"; // runs first: the files keep their old order (tool
 import { expose } from "./env.js";
 import { $, stageSel } from "./dom.js";
 import { cssNum } from "./motion.js";
-import { esc, A, STALE_VALUES, isNewKey, isNewVal, PREF, selected, setSelected, state, ghosts, clock } from "./core.js";
-import { AWAY, SCN, SCN_KNOWS, moveEase } from "./stories/kit.js";
+import { esc, A, newSince, hintOk, PREF, selected, setSelected, state, ghosts, clock } from "./core.js";
+import { AWAY, SCN, moveEase } from "./stories/kit.js";
 import { availOk } from "./stories/version.js";
 import { stopScenario } from "./stories/section-order.js";
+import { DEMOS } from "./demos/gestures.js";
 import { PARENT_OF } from "./stories/members.js";
 import { availKeys } from "./list-needs.js";
+import { isNote } from "./list-dialogs.js";
 import { syncLocked } from "./list-render.js";
 import { GLIDE_REDUCED } from "./list-glide.js";
 import { renderInspector } from "./list-search.js";
@@ -30,7 +32,7 @@ function snack(msg, undo) {
 // layout's two new choices only flashed the whole preview)
 const UNSUPPORTED_TEXT = "Preview unsupported yet";
 // no preview for it yet: a row the catalogue does not know (the app's own), a list value no story knows, or a
-// setting or value Morphe added since the previews were reviewed (isNewKey, core.js)
+// setting or value Morphe added since the previews were reviewed (newSince, core.js)
 // (a new setting that has been given its own animation or demo is drawn: no toast for it)
 // Settings with nothing to draw, by Max's setting types (Dec 9): list pickers (they only pick in a menu) and settings
 // with no visible effect (About notes, buttons that open one of Morphe's screens, a key, a provider). Pressing one shows
@@ -40,7 +42,13 @@ const NO_PREVIEW = new Set(["morphe_about", "morphe_caption_appearance_editor", 
   "morphe_caption_translation_menu", "morphe_caption_reset_cc", "morphe_captions_about_$section", "morphe_discord_rpc_about", "morphe_discord_rpc_account",
   "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
   "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type"]);
-function unsupported(k, v = state[k]) { return !!PREF[k] && !NO_PREVIEW.has(k) && (!!PREF[k].live || !!(STALE_VALUES[k] && STALE_VALUES[k].has(String(v))) || (isNewKey(k) && !SCN[k] && !A[k]) || (isNewVal(k, v) && !SCN_KNOWS[k]?.has(String(v)))); }
+function unsupported(k, v = state[k]) {
+  const p = PREF[k];
+  if (!p || NO_PREVIEW.has(k)) return false;
+  if (p.live) return !!p.type; // Native actions open their own UI.
+  if (!hintOk(k, v)) return true;
+  return newSince().unreviewed.has(k) && !SCN[k] && !DEMOS[k] && !A[k] && !isNote(k);
+}
 let toastTimer = null;
 function previewToast(msg = UNSUPPORTED_TEXT) {
   const box = document.querySelector(".stagebox"); if (!box || !box.offsetHeight) return snack(esc(msg));
@@ -129,7 +137,7 @@ function highlight(k, flash = true, reveal = false) {
     fitOutline(e);
     // big components (bars, shelves) only glow: scaling them up looked like the whole preview jumping
     if (flash) flashStage(e);
-  }); if (flash) proxy.forEach(e => { fitRing(e); flashStage(e); }); };
+  }); if (flash) proxy.forEach(e => flashStage(e)); };
   const finish0 = finish;
   const finishAll = () => { finish0(); lastFlash = { k, t: Date.now() }; if (parentFlashFor === k) flashParents(k); };
   if (!reveal || skipReveal) { skipReveal = false; return finishAll(); }
@@ -157,6 +165,7 @@ function flashStage(e, times = 1) {
   // a part that is folded away (hidden by its setting, drawn at no size) has nothing to light up: its glow showed
   // around the part next to it (on the Explore menu the previous item flashed, not the one changed)
   const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2 || e.classList.contains("leaving")) return;
+  if (!e.matches(".sel, .ghost")) fitRing(e);
   const big = e.offsetWidth > $("stage").clientWidth * .5 || e.offsetHeight > 80; // big components only glow
   clearTimeout(e._flashT); e.classList.remove("flash", "flat", "twice"); void e.offsetWidth;
   if (!big) popOrigin(e);
@@ -340,6 +349,17 @@ function wakeRings() { ringQuiet = 0; if (!ringRAF) ringRAF = requestAnimationFr
 function ringTick() {
   ringRAF = 0;
   ringQuiet = syncRings() ? 0 : ringQuiet + 1;
+  // Once the preview is still, polling its geometry can force layout on
+  // every frame of an unrelated list animation. Keep the longer watch for
+  // delayed motion inside the preview or on a container moving it.
+  if (ringQuiet === 6) {
+    const st = $("stage");
+    if (!st || !ringQuick) return;
+    const running = a => a.pending || a.playState === "running";
+    let moving = st.getAnimations({ subtree: true }).some(running);
+    for (let el = st.parentElement; el && !moving; el = el.parentElement) moving = el.getAnimations().some(running);
+    if (!moving) return;
+  }
   if (ringQuiet < 45) ringRAF = requestAnimationFrame(ringTick);
 }
 // The boxes around el that clip it (overflow other than visible), up to stop. The ring layer asks every
@@ -460,7 +480,7 @@ function syncRings() {
   return changed;
 }
 // anything that moves or resizes the selected part wakes the ring layer for a moment
-["scroll", "animationstart", "animationiteration", "transitionrun"].forEach(t => document.addEventListener(t, e => {
+["scroll", "animationstart", "animationiteration", "transitionrun", "transitionstart"].forEach(t => document.addEventListener(t, e => {
   // a comparison or demo playing over the preview (#canvas) moves nothing a ring follows
   const st = $("stage"); if (st && e.target instanceof Element && (st.contains(e.target) || e.target.contains(st)) && !e.target.closest("#canvas")) wakeRings();
 }, { capture: true, passive: true }));

@@ -1,0 +1,8 @@
+<resources>
+    <string name="x2_updates">检查更新</string>
+    <string name="x2_updates_info">选择“手动”后，仅在您主动操作时检查更新。应用不会自动检查更新。</string>
+    <string name="x2_app_updates">应用更新</string>
+    <string name="x2_firmware_updates">固件更新</string>
+    <string name="x2_manual">手动</string>
+    <string name="x2_off">关闭</string>
+</resources>

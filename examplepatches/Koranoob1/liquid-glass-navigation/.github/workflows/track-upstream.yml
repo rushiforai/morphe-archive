@@ -34,6 +34,11 @@ jobs:
           else
             [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-dev\.[0-9]+)?$ ]]
           fi
+          # Without an official prerelease newer than Stable, only Stable is published.
+          if [ "$CHANNEL" = dev ] && [[ "$version" != *-dev.* ]]; then
+            echo "dev: official $version is a Stable version; no Prerelease build."
+            exit 0
+          fi
           tag="v$version"
           current=$(jq -r '.upstream_tag // (.description | try capture("upstream (?<tag>v[0-9]+[.][0-9]+[.][0-9]+(?:-dev[.][0-9]+)?)").tag catch "")' <<< "$published")
           gh api "repos/MorpheApp/morphe-patches/releases/tags/$tag" | jq -e --arg tag "$tag" --arg asset "patches-$version.mpp" '.tag_name == $tag and .draft == false and any(.assets[]; .name == $asset and .state == "uploaded")' >/dev/null

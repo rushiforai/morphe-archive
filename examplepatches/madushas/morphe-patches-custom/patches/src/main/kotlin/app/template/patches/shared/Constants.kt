@@ -181,8 +181,13 @@ object Constants {
         // XAPK bundle: base + config.mdpi (no ABI splits — no native libs at all).
         apkFileType = ApkFileType.APKS,
         appIconColor = 0x000000,
+        // One signer, no rotation: the v3.0 app certificate is identical on 0.5.1 and
+        // 0.7.0. 0.7.0 also carries Android 17 v3.2 hybrid classical/PQC signers, but
+        // those are the same two certificates on both APKPure builds, so they identify
+        // the distribution pipeline rather than the app and are deliberately not pinned.
         signatures = setOf("eebb863d29141f9157d3c50b47d05d1eb8a734d0c46781b9e3d015b71b751d1d"),
         targets = listOf(
+            AppTarget(version = "0.7.0", versionCode = 18, minSdk = 32),
             AppTarget(version = "0.5.1", versionCode = 9, minSdk = 32)
         )
     )
@@ -377,6 +382,24 @@ object Constants {
                 version = "2026.12.12.1042813214.0-release",
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 133474),
                 minSdk = 34,
+            )
+        )
+    )
+
+    val NINJAVPN_COMPATIBILITY = Compatibility(
+        name = "Ninja VPN",
+        packageName = "app.ninjavpn.android",
+        // XAPK split bundle: base + config.arm64_v8a / hdpi / en / zh.
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xE11D2E,
+        // Play app-signing certificate of the analyzed 1.4.8 base APK (v3 scheme).
+        signatures = setOf("55be01db516cc19f5dc37163f9908216e1a3b2186e5e2df1c2f6bc72ee571bc2"),
+        targets = listOf(
+            AppTarget(
+                version = "1.4.8",
+                // The XAPK ships only arm64-v8a native code (Xray + WireGuard).
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 45),
+                minSdk = 32,
             )
         )
     )

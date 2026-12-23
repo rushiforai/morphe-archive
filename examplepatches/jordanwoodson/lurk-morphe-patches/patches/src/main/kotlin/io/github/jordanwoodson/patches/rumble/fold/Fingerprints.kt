@@ -13,16 +13,16 @@ internal object MainActivityCreateFingerprint : Fingerprint(
     definingClass = MAIN_ACTIVITY, name = "onCreate", returnType = "V", parameters = listOf("Landroid/os/Bundle;"),
 )
 
-/**
- * The use case that picks the video page's layout (Compact, Wide or WideWithPanel) from: full screen, a flag of
- * the view model's, the window's width in dp and the orientation. [layout] is the layout enum's type.
- */
 /** The video page's state, a data class: its toString starts with its source name. */
 internal object PageStateFingerprint : Fingerprint(
     name = "toString", returnType = "Ljava/lang/String;", parameters = emptyList(),
     strings = listOf("VideoDetailsState(isPlayListPlayBackMode=", ", layoutState="),
 )
 
+/**
+ * The use case that picks the video page's layout (Compact, Wide or WideWithPanel) from: full screen, a flag of
+ * the view model's, the window's width in dp and the orientation. [layout] is the layout enum's type.
+ */
 internal fun layoutTypeFingerprint(layout: String) = Fingerprint(
     returnType = layout, parameters = listOf("Z", "Z", "I", "I"),
 )

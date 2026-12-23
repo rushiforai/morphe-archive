@@ -1,6 +1,7 @@
 package dev.vortexnode.sbrowserx.patches.appearance
 
 import app.morphe.patcher.patch.resourcePatch
+import dev.vortexnode.sbrowserx.shared.BinaryPatchUtils
 import dev.vortexnode.sbrowserx.shared.Constants.COMPATIBILITY_SBROWSER
 import java.io.RandomAccessFile
 
@@ -50,61 +51,6 @@ private val LDRB_W1_NIGHT_MODE_ENABLED_ARM64 = byteArrayOf(
     0x61.toByte(), 0x82.toByte(), 0x52.toByte(), 0x39.toByte(),
 )
 
-private fun hexToBytes(hex: String): ByteArray {
-    val len = hex.length / 2
-    val out = ByteArray(len)
-    for (i in 0 until len) {
-        out[i] = hex.substring(i * 2, i * 2 + 2).toInt(16).toByte()
-    }
-    return out
-}
-
-/**
- * Streams the 180+ MB libterrace.so in 4 MB chunks (low memory footprint on Android devices)
- * and returns all byte offsets where [pattern] occurs.
- */
-private fun findPatternStreaming(raf: RandomAccessFile, pattern: ByteArray): List<Long> {
-    val chunkSize = 4 * 1024 * 1024
-    val overlap = pattern.size - 1
-    val buffer = ByteArray(chunkSize + overlap)
-    val hits = mutableListOf<Long>()
-
-    raf.seek(0L)
-    var filePos = 0L
-    var carried = 0
-
-    while (true) {
-        val read = raf.read(buffer, carried, chunkSize)
-        if (read <= 0) break
-        val total = carried + read
-        val limit = total - pattern.size
-        var i = 0
-        while (i <= limit) {
-            if (buffer[i] == pattern[0]) {
-                var matched = true
-                for (j in 1 until pattern.size) {
-                    if (buffer[i + j] != pattern[j]) {
-                        matched = false
-                        break
-                    }
-                }
-                if (matched) {
-                    hits.add(filePos - carried + i)
-                }
-            }
-            i++
-        }
-        filePos += read
-        if (total >= overlap) {
-            System.arraycopy(buffer, total - overlap, buffer, 0, overlap)
-            carried = overlap
-        } else {
-            carried = total
-        }
-    }
-    return hits
-}
-
 internal val nativeDarkModeIconGuardPatch = resourcePatch {
     compatibleWith(COMPATIBILITY_SBROWSER)
 
@@ -114,10 +60,12 @@ internal val nativeDarkModeIconGuardPatch = resourcePatch {
             return@execute
         }
 
-        val classifySig = hexToBytes(CLASSIFY_SIGNATURE_HEX)
-        val applyPrefsSigs = APPLY_WEB_PREFS_SET_FORCE_DARK_SIGS_HEX.map(::hexToBytes)
+        val classifySig = BinaryPatchUtils.hexToBytes(CLASSIFY_SIGNATURE_HEX)
+        val applyPrefsSigs = APPLY_WEB_PREFS_SET_FORCE_DARK_SIGS_HEX.map(BinaryPatchUtils::hexToBytes)
+        val allPatterns = listOf(classifySig) + applyPrefsSigs
         RandomAccessFile(libFile, "rw").use { raf ->
-            val hits1 = findPatternStreaming(raf, classifySig)
+            val allHits = BinaryPatchUtils.findAllPatternsStreaming(raf, allPatterns)
+            val hits1 = allHits[0]
             if (hits1.size == 1) {
                 raf.seek(hits1[0])
                 raf.write(RETURN_DO_NOT_INVERT_ARM64)
@@ -125,10 +73,7 @@ internal val nativeDarkModeIconGuardPatch = resourcePatch {
                 error("DarkModeImageClassifier::Classify signature mismatch in libterrace.so (${hits1.size} matches)")
             }
 
-            val hits2 = mutableListOf<Long>()
-            for (sig in applyPrefsSigs) {
-                hits2.addAll(findPatternStreaming(raf, sig))
-            }
+            val hits2 = allHits.drop(1).flatten()
             if (hits2.size == 1) {
                 raf.seek(hits2[0] + 4L)
                 raf.write(LDRB_W1_NIGHT_MODE_ENABLED_ARM64)

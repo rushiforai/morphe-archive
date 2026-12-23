@@ -58,6 +58,8 @@ public final class SelectorDexFixture {
     private static final String TAG_MODEL = "Lcom/tumblr/rumblr/model/blog/TagV2;";
     private static final String REACTIONS = "Lcom/tumblr/ui/widget/postcontrol/CommunitiesReactionControl;";
     private static final String BAR = FIXTURE + "BottomController;", TABS = FIXTURE + "Tab;";
+    /** Tumblr's main screen, named by its rule. */
+    private static final String ROOT_SCREEN = "Lcom/tumblr/ui/activity/RootActivity;";
     private static final String ACTIVITY = FIXTURE + "ThemeActivity;", PALETTE = FIXTURE + "Palette;", COLORS = FIXTURE + "Colors;";
     private static final String DS_THEME = FIXTURE + "DsTheme;", DS_COLORS = FIXTURE + "DsColors;", COLOR_LIST = FIXTURE + "ColorList;";
     private static final String DARK_COLORS = FIXTURE + "DarkColors;", BLUE_COLORS = FIXTURE + "BlueColors;", NIGHT = FIXTURE + "Night;";
@@ -407,6 +409,22 @@ public final class SelectorDexFixture {
         if (patched) put(classes, hooks, List.of(hook(hooks, "arrangeTabs", "V", -1, LIST), hook(hooks, "arrangeBar", "V", -1, GROUP)));
     }
 
+    private static void startTab(Map<String, ClassDef> classes, boolean patched, String fault) {
+        String hooks = UI + "BottomBarTabs;", bundle = "Landroid/os/Bundle;";
+        List<Instruction> start = body(field(Opcode.SGET_OBJECT, 0, TABS, "Dashboard", TABS), staticCall(ROOT_SCREEN, "place", "I", new String[]{TABS}, 0), moved(0, false),
+                literal(1, "Initial tab index "), returned(0, false));
+        if (patched) start.addAll(fault.equals("start-late") ? 4 : 3,
+                body(staticCall(hooks, "startTab", "I", new String[]{"Landroid/app/Activity;", "I"}, fault.equals("start-wrong-screen") ? 3 : 2, 0),
+                        moved(fault.equals("start-lost") ? 1 : 0, false)));
+        put(classes, ROOT_SCREEN, List.of(method(ROOT_SCREEN, "startIndex", "I", false, 4, start, bundle),
+                method(ROOT_SCREEN, "place", "I", true, 1, body(constant(0, 0), returned(0, false)), TABS)));
+        if (!patched) return;
+        List<Method> methods = new ArrayList<>(List.of(hook(hooks, "startTab", "I", 1, "Landroid/app/Activity;", "I")));
+        ClassDef tabs = classes.get(hooks);
+        if (tabs != null) tabs.getMethods().forEach(methods::add);
+        put(classes, hooks, methods);
+    }
+
     private static void darkBackground(Map<String, ClassDef> classes, boolean patched, String fault) {
         String hooks = UI + "DarkBackground;";
         put(classes, ACTIVITY, "Landroid/app/Activity;", List.of());
@@ -648,6 +666,7 @@ public final class SelectorDexFixture {
         postTags(classes, patched && enabled.contains("hideHashtags"), fault);
         noteCounts(classes, patched && enabled.contains("hideNoteCounts"), fault);
         bottomBarTabs(classes, patched && enabled.contains("reorderTabs"), fault);
+        startTab(classes, patched && enabled.contains("startTab"), fault);
         darkBackground(classes, patched && enabled.contains("darkBackground"), fault);
         storeButtons(classes, patched && enabled.contains("hideTumblrMart"), fault);
         return classes;
@@ -705,6 +724,11 @@ public final class SelectorDexFixture {
         fixture(root, "tabs-good", "", tabs);
         fixture(root, "tabs-late-freeze", "arrangeTabs(Ljava/util/List;)V is not where its rule puts it", tabs);
         fixture(root, "tabs-wrong-view", "arrangeBar(Landroid/view/ViewGroup;)V doesn't take what its rule hands it", tabs);
+        String[] start = {"hideExploreTab", "hideNotificationsTab", "reorderTabs", "startTab"};
+        fixture(root, "start-good", "", start);
+        fixture(root, "start-late", "startTab(Landroid/app/Activity;I)I is not where its rule puts it", start);
+        fixture(root, "start-wrong-screen", "startTab(Landroid/app/Activity;I)I doesn't take what its rule hands it", start);
+        fixture(root, "start-lost", "startTab(Landroid/app/Activity;I)I doesn't take what its rule hands it", start);
         fixture(root, "theme-good", "", "darkBackground");
         fixture(root, "theme-wrong-activity", "onActivityTheme(Landroid/app/Activity;)V doesn't take what its rule hands it", "darkBackground");
         fixture(root, "theme-wrong-compose", "onComposeTheme(Landroid/content/res/Resources$Theme;)V doesn't take what its rule hands it", "darkBackground");

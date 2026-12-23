@@ -3867,7 +3867,6 @@ Glass ring on the chat's avatar	วงแหวนกระจกรอบรู
 Hold a message with text and tap Translate. Google Translate's pop-up opens over the chat, or, without the Translate app, Google Translate on the web translates it into Tamil.	แตะค้างที่ข้อความที่มีตัวอักษรแล้วแตะแปล ป๊อปอัปของ Google แปลภาษาจะเปิดเหนือแชท หรือถ้าไม่มีแอปแปลภาษา Google แปลภาษาบนเว็บจะแปลเป็นภาษาทมิฬ
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	นำเข้ารายการจับคู่ %1$d รายการแล้ว รีสตาร์ท Instagram เพื่อแสดงชื่อใน MetaConfig
 Instagram	Instagram
-Invisible Share touch area	พื้นที่แตะแชร์ที่มองไม่เห็น
 No app can translate this	ไม่มีแอปที่แปลข้อความนี้ได้
 Open MetaConfig directly when long pressing Home.	เปิด MetaConfig โดยตรงเมื่อแตะค้างที่หน้าหลัก
 Puts a ring of glass round the profile picture in a chat's top bar.	ใส่วงแหวนกระจกรอบรูปโปรไฟล์ในแถบด้านบนของแชท
@@ -3947,3 +3946,35 @@ Settings Meta can see	การตั้งค่าที่ Meta มองเ�
 Every switch with the red ! in one list, each with the category it's in.	สวิตช์ทุกตัวที่มีเครื่องหมาย ! สีแดงในรายการเดียว พร้อมหมวดหมู่ที่อยู่
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	ระยะห่างเหนือแถบแท็บ
+Fully clear sheets	แผ่นใสทั้งหมด
+With Glass share and comments sheets on, the share sheet turns fully see-through, so the reel behind shows as it plays, with a blur behind the button row alone. Names turn white, and the search bar and the round buttons turn to clear glass. Comments and menus keep Instagram's own look.	เมื่อเปิดแผ่นแชร์และความคิดเห็นแบบกระจก แผ่นแชร์จะใสทั้งหมด จึงเห็นรีลด้านหลังขณะเล่น โดยเบลอเฉพาะด้านหลังแถวปุ่ม ชื่อจะเป็นสีขาว และแถบค้นหากับปุ่มกลมจะเป็นกระจกใส ความคิดเห็นและเมนูยังคงหน้าตาเดิมของ Instagram
+Ask before each save	ถามก่อนบันทึกทุกครั้ง
+A box asks for the file's name and folder before a save starts. What you pick is for that save only. Leave the name empty for the usual one. Profile pictures save without asking.	จะมีกล่องถามชื่อไฟล์และโฟลเดอร์ก่อนเริ่มบันทึก สิ่งที่คุณเลือกใช้กับการบันทึกครั้งนั้นเท่านั้น เว้นชื่อว่างไว้เพื่อใช้ชื่อปกติ รูปโปรไฟล์จะบันทึกโดยไม่ถาม
+Ask for videos	ถามเมื่อเป็นวิดีโอ
+Reels, feed videos, stories and chat videos.	Reels วิดีโอในฟีด สตอรี่ และวิดีโอในแชท
+Ask for photos	ถามเมื่อเป็นรูปภาพ
+Feed photos, covers, stories and chat photos. A post with several pages asks once and numbers them.	รูปภาพในฟีด ภาพปก สตอรี่ และรูปภาพในแชท โพสต์ที่มีหลายหน้าจะถามครั้งเดียวแล้วใส่หมายเลขให้
+Ask for audio	ถามเมื่อเป็นเสียง
+A reel's sound, whole songs and voice messages. The folders you pick for them are kept apart from the ones for photos and videos.	เสียงของ Reels เพลงเต็ม และข้อความเสียง โฟลเดอร์ที่คุณเลือกให้เสียงจะแยกจากโฟลเดอร์รูปภาพและวิดีโอ
+Ask only when you hold Download	ถามเฉพาะเมื่อกดดาวน์โหลดค้างไว้
+A tap on a Download icon saves at once. Press and hold the icon to get the box. Saves from a menu don't ask.	แตะไอคอนดาวน์โหลดเพื่อบันทึกทันที กดไอคอนค้างไว้เพื่อเปิดกล่อง การบันทึกจากเมนูจะไม่ถาม
+Save as	บันทึกเป็น
+Leave empty for the usual name	เว้นว่างไว้เพื่อใช้ชื่อปกติ
+Each page gets its number at the end of the name.	แต่ละหน้าจะมีหมายเลขต่อท้ายชื่อ
+Folder	โฟลเดอร์
+Type a folder name	พิมพ์ชื่อโฟลเดอร์
+Save Instants	บันทึก Instants
+Lists the Instants your friends send as Instagram loads them, so you can save one to your phone. They stay listed for up to a week, or until Instagram's link to them runs out. The list stays on this phone.	แสดงรายการ Instants ที่เพื่อนส่งมาเมื่อ Instagram โหลด เพื่อให้คุณบันทึกลงโทรศัพท์ได้ รายการจะอยู่ได้นานถึงหนึ่งสัปดาห์ หรือจนกว่าลิงก์ของ Instagram จะหมดอายุ รายการนี้อยู่ในโทรศัพท์เครื่องนี้เท่านั้น
+Clear the Instants list	ล้างรายการ Instants
+Takes every Instant off the list. The ones you saved stay on your phone.	นำ Instants ทั้งหมดออกจากรายการ ที่คุณบันทึกไว้แล้วยังอยู่ในโทรศัพท์
+Gallery photos in Instants	รูปจากแกลเลอรีใน Instants
+Adds a gallery button to the Instants camera. Pick a photo, pinch and drag to frame it, then tap the shutter to send it. Tap the X to go back to the camera. Photos only, not videos.	เพิ่มปุ่มแกลเลอรีในกล้อง Instants เลือกรูป ใช้สองนิ้วซูมและลากเพื่อจัดกรอบ แล้วแตะปุ่มชัตเตอร์เพื่อส่ง แตะ X เพื่อกลับไปที่กล้อง ใช้ได้เฉพาะรูป ไม่รวมวิดีโอ
+Instants to save	Instants ที่บันทึกได้
+Nothing here yet. With Save Instants on, the Instants your friends send show up here as Instagram loads them.	ยังไม่มีอะไรที่นี่ เมื่อเปิดบันทึก Instants ไว้ Instants ที่เพื่อนส่งมาจะปรากฏที่นี่เมื่อ Instagram โหลด
+Tap to see and save them. On the list: %1$d.	แตะเพื่อดูและบันทึก ในรายการ: %1$d
+Instants list cleared.	ล้างรายการ Instants แล้ว
+Couldn't clear the Instants list. Try again.	ล้างรายการ Instants ไม่สำเร็จ ลองอีกครั้ง
+Tap one to save it. Hold it to take it off the list.	แตะเพื่อบันทึก แตะค้างเพื่อนำออกจากรายการ
+Video, %s	วิดีโอ, %s
+Photo, %s	รูป, %s
+Pick a photo from your gallery	เลือกรูปจากแกลเลอรีของคุณ

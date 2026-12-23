@@ -55,12 +55,13 @@ val holidayLookPatch = bytecodePatch(
     name = PATCH,
     description = "Shows Telegram's Santa hat and New Year snow all year, not just around New Year. Starts off. Turn it" +
         " on in HushTelegram settings > Look and feel. The same page has Emoji next to the chat list title, which puts" +
-        " an emoji or a few letters of your choice after Telegram's name, on this phone only.",
+        " an emoji or a few letters of your choice after Telegram's name, on this phone only. Plus Messenger writes" +
+        " its own title there, so it gets the hat, the snow and the banner.",
     default = true,
 ) {
     category("Theme")
     dependsOn(settingsPatch, telegramExtensionPatch)
-    compatibleWith(*AppCompatibilities.telegramOnly())
+    compatibleWith(*AppCompatibilities.telegram())
 
     execute {
         requireStatusMethod("holidayLook")
@@ -68,7 +69,8 @@ val holidayLookPatch = bytecodePatch(
         requireStatusMethod("chatListTitle")
         requireStatusMethod("chatListBanner")
         val sites = resolveHolidayLookSites()
-        val logo = resolveHolidayLogoSites(sites)
+        // Telegram draws the hat over a text title by itself, so a build that has one there needs no bridge.
+        val logo = if (chatListTitleIsText(sites)) null else resolveHolidayLogoSites(sites)
         // The banner stands alone: a top bar that changed shape leaves it out and the rest goes in.
         val banner = try {
             resolveChatListBanner(sites).also { it.rehearse() }
@@ -78,17 +80,19 @@ val holidayLookPatch = bytecodePatch(
         }
         // Assemble and check every insertion on copies before changing any host or build fact.
         sites.apply(MutableMethod(ImmutableMethod.of(sites.check)))
-        logo.prepare()
+        logo?.prepare()
         sites.apply(sites.check)
-        logo.apply(this)
+        logo?.apply(this)
         if (banner != null) {
             banner.apply(this)
             enableCapability("chatListBanner")
         }
         // The title emoji and the person's own title go in with the logo's span registration, inside
         // the same pinned window: TitleEmoji.decorate gets the stock title builder before the action bar.
-        enableCapability("titleEmoji")
-        enableCapability("chatListTitle")
+        if (logo != null) {
+            enableCapability("titleEmoji")
+            enableCapability("chatListTitle")
+        }
         enableStatus("holidayLook")
     }
 }
@@ -99,7 +103,8 @@ val holidayLookPatch = bytecodePatch(
  * Dec 31 and Jan 1. [load] starts the hat's load and [done] the method's one exit, which returns
  * [hat]. [readers] are the methods that read [snow]: the top bar's draw, which also draws the hat,
  * and the chat background's. Telegram's plain-text hat block remains intact. The separately
- * verified logo bridge draws the same holiday drawable over the chat list's owned ImageSpan.
+ * verified logo bridge draws the same holiday drawable over the chat list's owned ImageSpan, on the
+ * builds whose chat list has one ([chatListTitleIsText] tells).
  */
 internal class HolidayLookSites(
     val check: MutableMethod,

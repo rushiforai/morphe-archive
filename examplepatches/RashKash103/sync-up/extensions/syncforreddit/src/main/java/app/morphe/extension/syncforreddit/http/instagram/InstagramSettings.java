@@ -45,6 +45,8 @@ public final class InstagramSettings {
                 return;
             }
             row.H0(true);
+            // Its icon where the way in beside it, one of Sync's own rows, draws its.
+            app.morphe.extension.syncforreddit.settings.SettingsRows.alignWithSyncsOwn(row);
             reveal(screen);
             Logger.printDebug(() -> "instagram: the switch is ready");
         } catch (Throwable ex) {

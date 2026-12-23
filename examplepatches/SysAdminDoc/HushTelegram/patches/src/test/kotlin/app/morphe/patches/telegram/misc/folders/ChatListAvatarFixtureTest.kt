@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.folders
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -31,9 +32,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
-private val AVATAR_HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val AVATAR_HOSTS = KeptClasses<String, ClassDef>()
 
 /** The chat row, whose layout alone loads "PsaType_", and ImageReceiver, whose round radius the stubs read and set. */
 internal fun chatListAvatarHosts(build: File): List<ClassDef> = AVATAR_HOSTS.hostsOf(build.path) {

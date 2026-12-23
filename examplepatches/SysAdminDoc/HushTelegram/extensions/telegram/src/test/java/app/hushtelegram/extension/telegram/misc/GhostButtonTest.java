@@ -44,6 +44,7 @@ import app.hushtelegram.extension.telegram.settings.PatchFamily;
 import app.hushtelegram.extension.telegram.settings.PatchFamilyForTests;
 import app.hushtelegram.extension.telegram.settings.Settings;
 import app.hushtelegram.extension.telegram.settings.SettingsEntry;
+import app.hushtelegram.extension.telegram.settings.SettingsLockForTests;
 
 /**
  * The chat list's Ghost mode button (#62). The bar is built the way Telegram builds it: a title,
@@ -89,6 +90,7 @@ public class GhostButtonTest {
         PauseForTests.resume();
         Settings.GHOST_MODE.resetToDefault();
         Settings.GHOST_BUTTON.resetToDefault();
+        SettingsLockForTests.forget();
         chats.pause().stop().destroy();
     }
 
@@ -166,6 +168,17 @@ public class GhostButtonTest {
 
         assertFalse("a second tap didn't turn Ghost mode off", Settings.GHOST_MODE.get());
         assertEquals("Ghost mode off", toast());
+        assertFalse(ghost.ghostMode());
+    }
+
+    @Test public void whileSettingsAreLockedATapChangesNothingAndSaysSo() {
+        GhostButton.Ghost ghost = ghost(shown());
+        assertTrue(SettingsLockForTests.lock());
+
+        ghost.performClick();
+
+        assertFalse("locked settings let Ghost mode on", Settings.GHOST_MODE.get());
+        assertTrue(toast(), toast().startsWith("Settings are locked."));
         assertFalse(ghost.ghostMode());
     }
 

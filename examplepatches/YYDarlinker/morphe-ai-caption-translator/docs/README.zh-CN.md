@@ -2,12 +2,15 @@
 
 使用你自己的 **OpenAI 兼容 API** 实时翻译 YouTube 已有字幕。Anchored AI Captions 是独立维护、兼容 Morphe 的开源补丁包，为普通视频、全屏播放和 Shorts 提供可自定义的字幕。
 
+**从 v2.0.3 或更早版本升级后，AI 翻译默认关闭。** 原有 API 配置与密钥保留。请手动重新开启 AI 翻译，确认使用你配置的 API。
+
 [English](../README.md) · [添加到 Morphe](https://morphe.software/add-source?github=YYDarlinker/morphe-ai-caption-translator) · [下载补丁](https://github.com/YYDarlinker/morphe-ai-caption-translator/releases) · [反馈问题](https://github.com/YYDarlinker/morphe-ai-caption-translator/issues)
 
 ## 功能
 
-- 使用 YouTube 原生的「自动翻译」菜单和官方 **Captions** 补丁选择目标语言。视频已有目标语言字幕，或你直接选择原字幕时，会显示已有字幕，不调用翻译 API。作者上传的字幕保留原有换行。
-- 可调整字幕字号和背景透明度，长按字幕框即可自由拖动。播放普通视频时，字幕会自动避开显示中的底部进度条和播放控件，控件隐藏后回到保存的位置。
+- 直接选择原字幕不会调用 AI。使用 YouTube「自动翻译」时，优先复用目标语言的人工字幕轨，正常加载时不调用 API，保留原有换行。若因网络问题、签名过期或解析失败无法加载，会自动回退到你配置的 API 翻译，可能产生费用。
+- 开启双语后，副行优先显示原文或已有字幕。视频缺少所选第三语言字幕轨时，会自动将部分原文字幕发往 Google 或 Microsoft 翻译服务。在线补全尽力提供，失败时副行静默留空。
+- 长按字幕框即可拖动。普通视频的字幕会避开底部进度条和播放控件，控件隐藏后回到保存的位置。
 - 字幕会随可用画面区域调整，打开 Shorts 评论区时也一样。
 - 设置采用 Morphe 风格的圆角弹窗，支持 14 种语言。可在列表中直接切换、重命名或删除 API 方案，并为每套方案单独设置地址、密钥和模型。
 
@@ -15,27 +18,29 @@
 
 ## 支持版本
 
-**v2.0.2** 要求 **Morphe Manager 2.10.2+** 或 **Morphe Desktop 2.6.3+**（Morphe Patcher **2.8.2** 或更新版本）。官方 Morphe Patches **2.5.0** 已验证 YouTube **21.35.448**（稳定版）和 **21.47.483**（实验版）。官方 **2.6.0-dev.2** 已验证 **21.35.448** 和 **21.49.124**（实验版）。完整组合见[兼容说明](COMPATIBILITY.md)。
+请使用 **Morphe Patches 2.7.0 正式版**，搭配 **Manager 2.11.0+** 或 **Desktop 2.7.0+**、**Morphe Patcher 2.9.0** 和 **Android 10（API 29+）**。YouTube 稳定目标为 **21.35.448**，实验目标为 **21.47.485**、**21.49.128** 和 **21.50.524**。详见[兼容说明](COMPATIBILITY.md)。
 
 ## 安装
 
-1. 安装 [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases/tag/v2.10.2) 或 [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.6.3)。使用 Manager 时，在设置中启用「专家模式」。
+1. 安装 [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases/tag/v2.11.0) 或 [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.7.0)。使用 Manager 时，在设置中启用「专家模式」。
 2. 在 Manager 中使用上方的「添加到 Morphe」，或在「补丁源 → 添加 → 远程」粘贴 `https://github.com/YYDarlinker/morphe-ai-caption-translator`。使用 Desktop 时，从上方的「下载补丁」获取本项目的 `.mpp`，与官方补丁包一起加载。
 3. 选择匹配的原版 YouTube APK，保留官方 **Captions** 补丁，并在本补丁源中选中 **AI caption translator**。避免叠加功能重叠的字幕补丁。
 4. 按 Morphe 指引打补丁、签名和安装。如果选用的官方补丁需要 GmsCore，按指引完成配置。
 
 ## 配置与使用
 
-1. 打开「YouTube → 设置 → Morphe → 播放 → 字幕 → AI 字幕翻译」（**Playback → Captions → AI caption translation**）。v2.0.1 使用「Morphe → 视频」入口。
+1. 打开「YouTube → 设置 → Morphe → 播放 → 字幕 → AI 字幕翻译」（**Playback → Captions → AI caption translation**）。
 2. 填写 API 地址、密钥和模型，点击「测试 API」。使用多个服务商时，可以分别保存为命名方案。
 3. 开启 AI 字幕，在视频字幕菜单中选择「自动翻译 → 目标语言」。
-4. 在预览中调整字幕字号和背景透明度。播放视频时长按字幕框即可移动。
+4. 样式控件随当前设置动态切换。使用官方样式时在 Morphe 字幕设置中调整，使用系统样式时在 Android 字幕偏好中调整，使用 AI 自有样式时在插件预览中调整字号和背景。长按视频中的字幕框即可移动。
 
 关闭 AI 字幕即可恢复 YouTube 原生字幕。
 
 ## 费用、隐私与限制
 
-- 所选视频的字幕及有限上下文会发给你配置的 API 服务商。翻译和预取可能消耗付费 token，请查看服务商的价格和用量限制。
+- 字幕和有限上下文会发给你配置的 API 服务商。翻译、预取及目标轨加载失败后的自动回退均可能产生费用。
+- **双语字幕**开启且视频缺少所选第三语言字幕轨时，即便使用本地 AI，也会将部分原文字幕发往 Google，必要时由 Microsoft 翻译。补全请求绝不发送你的 AI API 密钥、Cookie 或账号信息。关闭双语即可停用这条补全路径。
+- 远程服务请用 HTTPS，非本地明文 HTTP 可能暴露密钥和字幕。密钥仅填写在密钥栏，切勿写入 URL 查询参数。
 - API 密钥在设备上通过 Android Keystore 加密。分享诊断前请检查内容。即使凭据已脱敏，诊断仍可能包含视频标识、字幕、服务商响应和端点信息。
 - 翻译质量和延迟取决于源字幕、网络和服务商。
 

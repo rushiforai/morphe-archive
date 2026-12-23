@@ -3,6 +3,8 @@ package app.tikkamasalla.stremio.introskip
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.tikkamasalla.stremio.inactive
+import app.tikkamasalla.stremio.tryHook
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val AUTOPICK = "Lapp/tikkamasalla/stremio/introskip/StreamAutoPick;"
@@ -44,17 +46,14 @@ val autoPickPatch = bytecodePatch(
     execute {
         // Leanback stream list (1.6.12 and 1.10.x): hook its observer. Where that class is gone (Compose
         // list: TV 1.12.x, phone 2.x) the core model path below is used instead; never both.
-        val legacyList = try {
+        val legacyList = tryHook("stream list screen of 1.6.12 / 1.10.x") {
             StreamsObserverFingerprint.method.addInstructions(
                 0,
                 "invoke-static {p0}, $AUTOPICK->onStreams(Ljava/lang/Object;)V",
             )
-            true
-        } catch (_: Exception) {
-            false
         }
-        if (!legacyList) {
-            try {
+        if (legacyList == null) {
+            tryHook("core stream model") {
                 // Streams page opened/closed, player started/ended: Core.dispatch(Action, Field).
                 CoreDispatchFingerprint.method.addInstructions(
                     0,
@@ -66,34 +65,30 @@ val autoPickPatch = bytecodePatch(
                     "$AUTOPICK->onMetaDetails(Ljava/lang/Object;)V",
                     replace = false,
                 )
-            } catch (_: Exception) {
-                java.util.logging.Logger.getLogger("AutoPickPatch").warning("Core hooks not found: auto-pick is off, the stream list stays")
-            }
+            } ?: inactive("Auto-pick best stream")
             // Activity for the launch and the Back/key watcher (TV and phone class; one exists per build).
-            listOf(MainActivityOnCreateFingerprint, PhoneMainActivityOnCreateFingerprint).forEach { fingerprint ->
-                try {
+            val activities = listOf(MainActivityOnCreateFingerprint, PhoneMainActivityOnCreateFingerprint).mapNotNull { fingerprint ->
+                tryHook("main activity") {
                     fingerprint.method.addInstructions(
                         0,
                         "invoke-static {p0}, $AUTOPICK->onMainActivity(Ljava/lang/Object;)V",
                     )
-                } catch (_: Exception) {
-                    // The other build's activity class.
                 }
             }
+            if (activities.isEmpty()) inactive("Auto-pick best stream")
         }
-        try {
+        val longPress = tryHook("episode list of 1.6.12 / 1.10.x") {
             // Long-press on an episode tile opens its stream list.
             EpisodeSelectedFingerprint.method.addInstructions(
                 0,
                 "invoke-static {p1, p2}, $AUTOPICK->onEpisodeSelected(Ljava/lang/Object;Ljava/lang/Object;)V",
             )
-        } catch (_: Exception) {
-            // Long-press stays off; the Always show stream list setting still works.
         }
-        try {
+        // Without that list (1.12.0+, phone) a held OK is seen by the key watcher of the activity hook (StreamAutoPick.portKey).
+        // If that hook is missing too, auto-pick is off (reported above) and a plain OK already opens the stream list.
+        if (longPress == null && legacyList != null) inactive("Hold OK on an episode for its stream list")
+        tryHook("rows in the 1.6.12 settings screens") {
             hookReturnVoidWithThis(AutoPrefsFingerprint.method, "$AUTO_SETTINGS->add(Landroidx/preference/PreferenceFragmentCompat;)V")
-        } catch (_: Exception) {
-            // Settings screen moved; auto-pick still works with its default.
         }
     }
 }

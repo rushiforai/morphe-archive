@@ -47,11 +47,11 @@ class ChangeVersionCodeFixtureTest {
         for (build in builds) {
             val code = realVersionCode(build.nameWithoutExtension.substringAfterLast('-'))
             val context = PatchContexts.of(packageInfoClasses(build) + ExtensionDex.classDef(helper) + ExtensionDex.classDef(SETTINGS_STATUS))
-            val reads = context.versionCodeReads(own)
+            val reads = versionCodeReads(own)
             println("[${build.name}] ${reads.size} reads: ${reads.count { it.verdict == Verdict.REAL }} own, " +
                 "${reads.count { it.verdict == Verdict.KEPT }} kept, ${reads.count { it.verdict == Verdict.OTHER }} other")
             reads.forEach { println("[${build.name}]   $it") }
-            val prepared = context.prepareVersionCode(own, code)
+            val prepared = prepareVersionCode(own, code)
             val before = prepared.reads.associateWith { read ->
                 read.method.implementation!!.instructions.toList()[read.index]
             }
@@ -66,7 +66,7 @@ class ChangeVersionCodeFixtureTest {
                 "sent to Google Play's update check, which is what the raised code is for",
             ), reads.filter { it.verdict == Verdict.KEPT }.map { it.why }.sorted())
 
-            context.applyVersionCode(prepared)
+            applyVersionCode(prepared)
             for ((read, original) in before) {
                 val code = context.code(read.method.definingClass, read.method.name, read.method.parameterTypes.map(Any::toString))
                 // Earlier reads in the same method each added a move-result in front of this one.

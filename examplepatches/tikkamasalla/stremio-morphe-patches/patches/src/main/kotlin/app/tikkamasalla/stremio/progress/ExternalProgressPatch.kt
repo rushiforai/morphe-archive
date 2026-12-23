@@ -3,9 +3,11 @@ package app.tikkamasalla.stremio.progress
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.tikkamasalla.stremio.introskip.hookEveryReturn
 import app.morphe.patcher.patch.bytecodePatch
+import app.tikkamasalla.stremio.inactive
 import app.tikkamasalla.stremio.introskip.Constants
+import app.tikkamasalla.stremio.introskip.hookEveryReturn
+import app.tikkamasalla.stremio.tryHook
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
@@ -32,12 +34,14 @@ val externalPlayerProgressPatch = bytecodePatch(
 
     execute {
         // Snapshot media identity and the selected subtitle when the user picks the player.
-        try {
+        val capture = tryHook("PlayerFragment.openInExternalPlayer of 1.6.12") {
             OpenInExternalPlayerFingerprint.method.apply {
                 addInstructions(0, "invoke-static {p0}, $EXTENSION->captureExternal(Ljava/lang/Object;)V")
             }
-        } catch (_: Exception) {
-            java.util.logging.Logger.getLogger("ExternalProgressPatch").warning("optional hook OpenInExternalPlayer not found on this Stremio build: media identity and subtitle hand-off are skipped; progress and binge still apply")
+        }
+        if (capture == null) {
+            inactive("External player: passing the chosen subtitle along")
+            inactive("External player: saving progress after both apps were closed")
         }
 
         // Launcher: Launch Intent builder
@@ -117,7 +121,7 @@ val externalPlayerProgressPatch = bytecodePatch(
         }
 
         // Result object stub: Reflectively bypassed object allocation
-        try {
+        tryHook("result class constructor (the reflective one is used)") {
             val cDef = classDefByOrNull(parseReturnType)
             requireNotNull(cDef) { "Result class $parseReturnType not found" }
             val hasValidInit = cDef.methods.any { m ->
@@ -138,36 +142,26 @@ val externalPlayerProgressPatch = bytecodePatch(
                 addInstruction(1, BuilderInstruction3rc(Opcode.INVOKE_DIRECT_RANGE, reg, 6, ImmutableMethodReference(parseReturnType, "<init>", listOf("J", "J", "Z"), "V")))
                 addInstruction(2, BuilderInstruction11x(Opcode.RETURN_OBJECT, reg))
             }
-        } catch (e: Exception) {
-            java.util.logging.Logger.getLogger("ExternalProgressPatch").warning("Failed to generate static newResult stub, falling back to reflective builder: ${e.message}")
         }
 
         // Completed result: save the full position and mark watched before the next episode opens.
-        try {
-            if (ExternalPlayerResultFingerprint.originalMethodOrNull != null) {
-                ExternalPlayerResultFingerprint.method.addInstructions(
-                    0,
-                    "invoke-static {p0, p1}, $EXTENSION->onExternalResult(Ljava/lang/Object;Ljava/lang/Object;)V",
-                )
-            } else {
-                java.util.logging.Logger.getLogger("ExternalProgressPatch").warning("optional hook onExternalPlayerResult not found: completed episodes will not be force-marked watched")
-                ExternalProgressStockHookStub.method.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
-            }
-        } catch (e: Exception) {
-            java.util.logging.Logger.getLogger("ExternalProgressPatch").warning("optional hook onExternalPlayerResult not found: completed episodes will not be force-marked watched")
-            try {
-                ExternalProgressStockHookStub.method.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
-            } catch (ignored: Exception) {}
+        val result = tryHook("PlayerFragment.onExternalPlayerResult of 1.6.12") {
+            ExternalPlayerResultFingerprint.method.addInstructions(
+                0,
+                "invoke-static {p0, p1}, $EXTENSION->onExternalResult(Ljava/lang/Object;Ljava/lang/Object;)V",
+            )
+        }
+        if (result == null) {
+            // Stremio's own handling of a finished result runs instead; the extension has to know.
+            ExternalProgressStockHookStub.method.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
         }
 
         // Fail soft: this one only logs what reaches the core.
-        try {
+        tryHook("StremioApi.playerTimeChanged (log only)") {
             PlayerTimeChangedFingerprint.method.addInstructions(
                 0,
                 "invoke-static {p1, p2, p3, p4}, $EXTENSION->logTime(JJ)V",
             )
-        } catch (_: Exception) {
-            java.util.logging.Logger.getLogger("ExternalProgressPatch").warning("optional hook playerTimeChanged not found: progress log disabled")
         }
     }
 }

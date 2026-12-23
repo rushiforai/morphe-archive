@@ -1,45 +1,100 @@
 # YT Music patches
 
-A patch bundle for YouTube Music, applied next to the official Morphe bundle in Morphe Manager.
-It is not a fork of Morphe: it adds its own patches and calls into Morphe's where needed.
+Patches for YouTube Music that add automix, a new player screen, animated artwork and lossless add-ons. They are applied together with Morphe's own patches in Morphe Manager.
 
-Targets YouTube Music 9.35.54 with Morphe 2.6.0. The latest release, v0.3.0, was built for YouTube Music 9.30.53 with Morphe 2.5.0, where Morphe's artwork patch is called **Apple Music animated artwork**. The next release moves to 9.35.54.
+[![Latest release](https://img.shields.io/github/v/release/ayhamo/ytmusic-patches?label=release)](https://github.com/ayhamo/ytmusic-patches/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+[![Works with Morphe 2.7.0](https://img.shields.io/badge/Morphe%20patches-2.7.0-4DA9A9)](https://github.com/MorpheApp/morphe-patches)
+[![YouTube Music 9.35.54](https://img.shields.io/badge/YouTube%20Music-9.35.54-red)](#requirements)
+
+This is an independent project. It is not made or endorsed by Morphe, Google or YouTube.
 
 ## Install
-1. Add the source to Morphe Manager: [add-source link](https://morphe.software/add-source?github=ayhamo/ytmusic-patches), or add `https://github.com/ayhamo/ytmusic-patches` by hand.
-2. Turn on Expert mode in Manager, so it patches with this bundle and Morphe's together.
-3. In Morphe's bundle, turn off **Animated artwork**. This bundle has its own animated covers, and the two would draw on top of each other.
 
-Settings are in Morphe settings > Fork settings.
+<a href="https://morphe.software/add-source?github=ayhamo/ytmusic-patches">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+</a>
 
-## Patches
-- **BitChord player and automix**: the now-playing screen laid out like BitChord's, using YT Music's own views. It has:
-  - fullscreen cover art that fades into an artwork mesh
-  - animated covers (Apple Music motion art) and canvas (a song's Spotify canvas or a loop of its music video), with a choice per song
-  - artist colours, and artist page images and videos
-  - BitChord's lyric line: filled word by word when the lyrics have word timings, with its own lines while lyrics load and through intros and instrumentals
-  - a Best part button that jumps to the most replayed part, or to one you set
-  - its own layout when the phone is turned sideways
-  - ★ and … buttons, a volume row, and YT's own chips row underneath
-  - audio stats and an equalizer (off by default)
+Open this page on your phone and tap the button. If it doesn't work, add the source yourself:
 
-  Also in this patch:
-  - automix: beat-matched transitions between songs, using BitChord's analysis engine on top of Morphe's crossfade. When Apple Music has its own analysis of a song (beats, key, vocals), automix uses it. A mix can jump within the next song or loop a short part of it (cue jumps).
-  - Best Mix: orders the upcoming songs so each one leads well into the next
-  - a transition editor for each pair of songs (waveforms, placement, curves), and mix files: export and import a mix as `.json`, or import mixes exported from Spotify
-  - addons: plays songs from BitChord-compatible lossless addons, lined up with YouTube's audio, including HLS and DASH streams and Dolby Atmos where the phone can decode it. Morphe's **Disable DRC audio** is turned on once on first launch so the levels match.
-- YouTube's **Don't play music videos** is turned on once per account. You can turn it off again in YouTube Music's settings.
-- **Automix libraries**: BitChord's native analyser, its loop-mix renderer, ONNX Runtime (arm64), and automix's beat and vocal models.
-- **Offline lyrics and art**: each download asks whether to take the lossless file from your addons or YouTube's, and saves lyrics, animated art and canvas with the song for offline play. Settings has rows to export or clear them. Needs Morphe's Downloads patch.
-- **Hello** (off by default): a toast that shows the bundle is applied.
+- **By address:** in Morphe Manager, open **Sources**, tap **+** and paste `https://github.com/ayhamo/ytmusic-patches`.
+- **By file:** download the `.mpp` from the [latest release](https://github.com/ayhamo/ytmusic-patches/releases/latest) and add it as a local source. Local sources don't update by themselves.
 
-## Layout
-- `bundle/`: the patch bundle (Morphe patches template), `patches/` and `extensions/`.
-- `spec/`: the automix and addon rulebook shared with the other BitChord ports; `scripts/check-spec.ps1` checks it matches.
-- `scripts/`: helpers for local builds and the emulator. `docker/`: the build toolbox image.
-- `watcher/`: the daily check of the Apple Music token scrape (GitHub Action).
-- `tests/`: Python tests (`python -m unittest discover -s tests`).
-- Java tests are in the extension: from `bundle/`, run `./gradlew :extensions:extension:testDebugUnitTest`.
-- `PLAN.md`, `docs/`: plan and notes. `docs/phone-vs-spec.md` lists where this app differs from the spec.
+Then patch YouTube Music:
 
-Releases are made by hand with the **Release** workflow. It updates `patches-bundle.json`, which Manager reads.
+1. Turn on **Expert mode** in Manager, so it uses this source and Morphe's together.
+2. In Morphe's own patches, turn off **Animated artwork** and **Apple Music player**. This project has its own versions, and both would draw on top of each other.
+3. Patch and install.
+
+The settings are in YouTube Music under **Settings > Morphe > Fork settings**.
+
+## Requirements
+
+| | |
+|---|---|
+| YouTube Music | 9.35.54 |
+| Morphe patches | 2.7.0 |
+| Android | 8.0 or newer |
+| Phone | 64-bit ARM (arm64-v8a) for automix |
+
+Other versions are untested.
+
+## Features
+
+### Automix
+- Beat-matched transitions between songs. The songs are analysed on your phone.
+- Songs up to 12% apart in tempo are matched. Pairs that can't be matched get another transition, such as a filter mix or an echo out.
+- Keys are checked, so clashing songs get a short overlap or none.
+- When the next song has a clear drop, the playing song's last beat can repeat faster and faster until the drop hits.
+- Uses Apple Music's beat, key and vocal data for a song when Apple has it.
+- **Transition editor:** set up the mix between two songs yourself, with waveforms, placement and curves.
+- **Mix files:** save your mixes as `.json`, load them again, or import mixes exported from Spotify.
+- **Best Mix:** reorders the upcoming songs so each one leads well into the next.
+
+### Player
+- Fullscreen cover that fades into the artwork's colours and follows your finger when you swipe between songs (upright only).
+- Animated covers from Apple Music, and canvas from Spotify or the song's music video.
+- A live lyric line, filled word by word when the lyrics have word timings.
+- A **Best part** button that jumps to the most replayed part, or to one you set.
+- Its own layout for a phone turned sideways.
+- Artist images and videos from Apple Music on artist pages, as an option.
+- An equalizer with five presets, off by default.
+
+### Add-ons and downloads
+- Plays songs from add-ons that you add yourself, lossless where the add-on has it. No add-ons are included.
+- Dolby Atmos as an option, on phones that can decode it.
+- Each download asks whether to save YouTube's audio or the lossless file, and whether to keep the lyrics, animated art and canvas for offline use. This needs Morphe's Downloads patch.
+
+### Changed defaults
+- YouTube Music's **Don't play music videos** is turned on once per account.
+- Morphe's **Disable DRC audio** is turned on once, so loudness matches between sources.
+
+You can turn both off again.
+
+## Building
+
+You need JDK 21, the Android SDK and a GitHub token with `read:packages`.
+
+```sh
+cd bundle
+./gradlew buildAndroid                               # the .mpp, in patches/build/libs
+./gradlew :extensions:extension:testDebugUnitTest    # Java tests
+```
+
+Run the Python tests from the main folder with `python -m unittest discover -s tests`.
+
+- `bundle/` holds the patches and the code they add to the app.
+- `spec/` holds the automix and add-on rules, shared with the browser extension.
+- `docs/` holds development notes and the release notes.
+
+## Credits
+
+- [Morphe](https://github.com/MorpheApp/morphe-patches): the patcher and the patches this project builds on.
+- [AutoMix](https://github.com/heydavidf/automix) by heydavidf and [Orchard](https://github.com/SFG5453/Orchard): the planning behind automix.
+- [Metrolist](https://github.com/MetrolistGroup/Metrolist): animated covers and canvas lookup.
+- [Beat This!](https://github.com/CPJKU/beat_this) and [Open-Unmix](https://github.com/sigsep/open-unmix-pytorch): the beat and vocal models.
+- [ONNX Runtime](https://github.com/microsoft/onnxruntime) and [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch): running the models and changing tempo.
+
+## License
+
+[GPL-3.0](LICENSE). The automix code is based on AGPL-3.0 projects, and those parts stay under the [AGPL-3.0](LICENSES/AGPL-3.0.txt). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for every component and [NOTICE](NOTICE) for Morphe's notice.

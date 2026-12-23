@@ -41,6 +41,7 @@ public final class FamilyNames {
     public static final String HOLIDAY_LOOK = "Holiday look all year";
     public static final String USE_SYSTEM_FONT = "Use system font";
     public static final String AMOLED_BLACK = "AMOLED black";
+    public static final String DYNAMIC_COLORS = "Dynamic colors";
     public static final String HIDE_TRANSLATE_BAR = "Hide translate bar";
     public static final String EXACT_NUMBERS = "Exact numbers";
     public static final String REVEAL_SPOILERS = "Reveal spoilers";

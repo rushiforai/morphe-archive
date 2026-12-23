@@ -36,4 +36,8 @@ public interface HushPost {
     /** The id of the post this one reblogs, or null for an original post, under "reblogged_from_id". */
     @Nullable
     String hushRebloggedFrom();
+
+    /** The posting blog's name, under "blog_name". */
+    @Nullable
+    String hushBlogName();
 }

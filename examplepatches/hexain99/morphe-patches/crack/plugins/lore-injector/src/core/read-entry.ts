@@ -16,9 +16,9 @@ import {
   read,
   record,
   refine,
-  type Schema,
   text,
 } from './read.ts';
+import type { Schema } from './read.ts';
 
 const texts = list(text);
 
@@ -81,13 +81,17 @@ const callState: Schema<Record<string, string | CallTerm>> = refine(v.unknown(),
         ? [value]
         : null
   )?.filter(isRecord);
-  if (!directed) return read(map(v.union([text, callTerm])), value);
+  if (!directed) {
+    return read(map(v.union([text, callTerm])), value);
+  }
   const out: Record<string, string | CallTerm> = {};
   for (const state of directed) {
     const from = read(text, state.from) || read(text, state.speaker) || read(text, state.source);
     const to = read(text, state.to) || read(text, state.target) || read(text, state.addressee);
     const term = read(callTerm, state);
-    if (from && to && term) out[`${from}→${to}`] = term;
+    if (from && to && term) {
+      out[`${from}→${to}`] = term;
+    }
   }
   return out;
 });
@@ -106,6 +110,7 @@ const historyEvent: Schema<HistoryEvent> = refine(historyEventFields, (event) =>
   event.summary ? { ...event, summary: event.summary } : undefined,
 );
 
+/** Where an entry sits in the story's order of events. */
 const timeline = object({
   eventTurn: number,
   turnStart: number,
@@ -117,8 +122,6 @@ const timeline = object({
   sceneId: text,
   arcId: text,
 });
-/** Where an entry sits in the story's order of events. */
-export type Timeline = v.InferOutput<typeof timeline>;
 
 const eventTime = object({
   turnStart: number,
@@ -312,7 +315,9 @@ export interface AddItem {
 export type ExtractItem = PatchItem | AddItem;
 
 export function readExtractItem(value: unknown): ExtractItem | undefined {
-  if (!isRecord(value)) return undefined;
+  if (!isRecord(value)) {
+    return undefined;
+  }
   if (value.op === 'patch') {
     const id = read(exactNumber, value.id);
     return id === undefined

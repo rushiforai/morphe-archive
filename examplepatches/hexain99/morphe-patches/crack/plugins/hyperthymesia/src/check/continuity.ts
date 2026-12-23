@@ -13,12 +13,13 @@ import type { AbortSignalLike } from '@azure/abort-controller';
 import type { Ai, NoulQuestion } from '../../../ai/src/api.ts';
 import { statement } from '../compose/recall.ts';
 import type { Entry, RoomView } from '../store/view.ts';
-import { candidates, type Pair, sentences } from './candidates.ts';
+import { candidates, sentences } from './candidates.ts';
+import type { Pair } from './candidates.ts';
 import renderQuestion from './question.hbs';
 
 /** The probability from which a sentence counts as contradicting a memory. A first guess, not measured. */
 export const CONTRADICTS = 0.9;
-const TIMEOUT_MS = 15000;
+const TIMEOUT_MS = 15_000;
 
 /** A sentence of a reply that contradicts an entry, as the decision model found. */
 export interface Flag {
@@ -55,16 +56,16 @@ export interface ContinuityDeps {
   /** The room's prepared view, when it is in memory. */
   view(chatId: string): RoomView | undefined;
   /** The texts of the chat's messages nothing was learned from yet. */
-  tail(chatId: string): readonly string[];
+  tail(chatId: string): ReadonlyArray<string>;
   /**
    * For each text, the entries semantically close to it, nearest first, by the room's encoder, a
    * cloud one included. Null when the texts cannot be encoded.
    */
   near?(
     chatId: string,
-    entries: readonly Entry[],
-    texts: readonly string[],
-  ): Promise<readonly (readonly { revision: number; score: number }[])[] | null>;
+    entries: ReadonlyArray<Entry>,
+    texts: ReadonlyArray<string>,
+  ): Promise<ReadonlyArray<ReadonlyArray<{ revision: number; score: number }>> | null>;
   /** Whether rooms find memories by semantic search, never by words, as recall does. */
   semantic?(): boolean;
   warn(message: string): void;
@@ -113,7 +114,9 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
   function reset(held: Room): void {
     held.cancel?.();
     held.cancel = undefined;
-    if (!held.flag) return;
+    if (!held.flag) {
+      return;
+    }
     held.flag = undefined;
     notify();
   }
@@ -127,8 +130,10 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
     chatId: string,
     view: RoomView,
     reply: string,
-  ): Promise<Map<number, readonly { revision: number; score: number }[]> | undefined> {
-    if (!deps.semantic?.()) return undefined;
+  ): Promise<Map<number, ReadonlyArray<{ revision: number; score: number }>> | undefined> {
+    if (!deps.semantic?.()) {
+      return undefined;
+    }
     const all = sentences(reply);
     const found = all.length ? await deps.near?.(chatId, view.entries, all) : null;
     return new Map(found ? all.map((_, index) => [index, found[index] ?? []]) : []);
@@ -147,7 +152,9 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
     const stopped = () => signal.aborted;
     const tail = deps.tail(chatId).filter((text) => text !== reply);
     const near = await nearOf(chatId, view, reply);
-    if (stopped()) return;
+    if (stopped()) {
+      return;
+    }
     const pairs = candidates(view, reply, tail, near);
     if (!pairs.length) {
       held.cancel = undefined;
@@ -161,20 +168,26 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
       timeoutMs: TIMEOUT_MS,
       signal,
     });
-    if (stopped()) return;
+    if (stopped()) {
+      return;
+    }
     held.cancel = undefined;
-    if (!answer.ok)
+    if (!answer.ok) {
       return deps.warn(
         `Cannot check the reply ${messageId} of chat ${chatId} against its memories, so it is left alone: ${answer.error.message}`,
       );
-    for (const usage of answer.usage)
+    }
+    for (const usage of answer.usage) {
       deps.log(
         `Continuity check for chat ${chatId}: ${pairs.length} pairs, ${usage.inTok} in, ${usage.outTok} out`,
       );
+    }
     const scored = pairs
       .map((pair, index) => ({ pair, probability: answer.value.probabilities[`pair_${index}`] }))
       .filter((each) => each.probability >= CONTRADICTS);
-    if (!scored.length) return;
+    if (!scored.length) {
+      return;
+    }
     const { pair, probability } = scored.reduce((surest, each) =>
       each.probability > surest.probability ? each : surest,
     );
@@ -189,7 +202,9 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
       held.messageId = messageId;
       const credential = deps.credential(chatId);
       const view = deps.view(chatId);
-      if (!credential || !view) return;
+      if (!credential || !view) {
+        return;
+      }
       const controller = new AbortController();
       held.cancel = () => controller.abort();
       void check(chatId, held, messageId, reply, credential, view, controller.signal);
@@ -201,14 +216,21 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
     },
     rerolled(chatId) {
       const held = rooms.get(chatId);
-      if (held) reset(held);
+      if (held) {
+        reset(held);
+      }
     },
     edited(chatId, messageId) {
       const held = rooms.get(chatId);
-      if (!held) return;
+      if (!held) {
+        return;
+      }
       // An edit of the reply makes it another text; one of any other message may be of what the player asked.
-      if (held.messageId === messageId) reset(held);
-      else held.asked = '';
+      if (held.messageId === messageId) {
+        reset(held);
+      } else {
+        held.asked = '';
+      }
     },
     flag: (chatId, messageId) => {
       const flag = rooms.get(chatId)?.flag;
@@ -216,10 +238,16 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
     },
     dismiss(chatId) {
       const held = rooms.get(chatId);
-      if (held) reset(held);
+      if (held) {
+        reset(held);
+      }
     },
     close(chatId) {
-      for (const [id, held] of rooms) if (chatId === null || id === chatId) reset(held);
+      for (const [id, held] of rooms) {
+        if (chatId === null || id === chatId) {
+          reset(held);
+        }
+      }
     },
     onChange(listener) {
       listeners.add(listener);

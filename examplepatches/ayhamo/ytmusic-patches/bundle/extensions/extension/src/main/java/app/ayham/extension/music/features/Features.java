@@ -28,8 +28,6 @@ import java.util.Properties;
  * <pre>
  * seekMs=30000           item 3: seek the incoming crossfade player here
  * speed=1.06             item 3: incoming player speed for 8 s, then back to 1.0
- * directSpike=1          phase 4: the Direct-mode spike
- * batchB=1               the native check (batchBVideo=VIDEOID: on that song)
  * </pre>
  * Any settings switch can be overridden there too ({@code stats=0}, {@code canvasVideo=0}, ...).
  */
@@ -87,7 +85,7 @@ public final class Features {
     }
 
     /** The feature switches in Morphe's settings ("Fork settings"), all on by default but the equalizer. */
-    static final String[] SWITCHES = {"ui", "fullArt", "artistArt", "canvas", "canvasSpotify", "stats", "native", "eq"};
+    static final String[] SWITCHES = {"ui", "fullArt", "canvas", "canvasSpotify", "stats", "native", "eq"};
 
     /**
      * The features' configuration: the settings switches (Morphe's settings screen, "Fork
@@ -190,14 +188,7 @@ public final class Features {
                 startLyricsPoll();
                 EqPresets.register(appContext);
                 watchLifecycle(activity.getApplication());
-                OfflineIndex.start(appContext); // downloads: lyrics put back, removed songs' files, unfinished ones
-                // Phase 4 debug: the Direct-mode spike, only with directSpike=1 in spike.properties
-                if ("1".equals(readProps().getProperty("directSpike"))) {
-                    app.ayham.extension.music.addons.DirectSpike.register(appContext);
-                }
-                if ("1".equals(readProps().getProperty("batchB"))) {
-                    NativeCheck.start(appContext, readProps().getProperty("batchBVideo"));
-                }
+                OfflineIndex.start(appContext); // downloads: old lyrics handed to Morphe, removed songs' files, unfinished ones
             }
             MusicVideoType.noVideoDefault(appContext); // once per account, the resumes check again
             app.ayham.extension.music.automix.Automix.onActivityCreate(activity);
@@ -314,17 +305,23 @@ public final class Features {
         try {
             Object setting = Class.forName("app.morphe.extension.shared.settings.SharedYouTubeSettings")
                     .getField("DISABLE_DRC_AUDIO").get(null);
-            Method save = null;
-            for (Method m : setting.getClass().getMethods()) {
-                if (m.getName().equals("save") && m.getParameterTypes().length == 1) save = m;
-            }
-            if (save == null) throw new NoSuchMethodException("save");
-            save.invoke(setting, Boolean.TRUE);
+            saveSetting(setting, Boolean.TRUE);
             sp.edit().putBoolean(DRC_DEFAULT_DONE, true).apply();
             Log.i(TAG, "Disable DRC audio switched on (once): addon levels are matched to the non-DRC stream");
         } catch (Throwable t) {
             Log.w(TAG, "Disable DRC audio not set", t);
         }
+    }
+
+    /** Saves a value in one of Morphe's settings (its own save, so its screen shows it). */
+    static void saveSetting(Object setting, Object value) throws ReflectiveOperationException {
+        for (Method m : setting.getClass().getMethods()) {
+            if (m.getName().equals("save") && m.getParameterTypes().length == 1) {
+                m.invoke(setting, value);
+                return;
+            }
+        }
+        throw new NoSuchMethodException("save");
     }
 
     private static void checkMorpheReachable() {
@@ -433,7 +430,6 @@ public final class Features {
             public void onActivityDestroyed(Activity a) {
                 try {
                     AnimatedCover.forget(a);
-                    ArtistArt.forget(a);
                     ArtistHeader.forget(a);
                     TextView tv = overlayView;
                     if (tv != null && tv.getContext() == a) overlayView = null;
@@ -568,11 +564,6 @@ public final class Features {
                         PlayerScreen.tick(activity, decor, (ViewGroup) page, expanded);
                     } catch (Throwable t) {
                         failed("ui", t);
-                    }
-                    try {
-                        ArtistArt.tick(activity, decor, (ViewGroup) page, expanded);
-                    } catch (Throwable t) {
-                        failed("artistArt", t);
                     }
                     int want = expanded && !PlayerScreen.on() ? View.VISIBLE : View.INVISIBLE;
                     View art = decor.findViewById(activity.getResources().getIdentifier("player_view_pager_container", "id", pkg));

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "patches": [
     {
       "name": "Add fullscreen back button",
@@ -407,6 +407,40 @@
       "options": []
     },
     {
+      "name": "Google Drive backup through MicroG-RE",
+      "description": "Enables Daylio Google Drive sign-in and backup through MicroG-RE. Off by default; requires a Google account in MicroG-RE.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.daylio",
+          "name": "Daylio",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#26A69A",
+          "signatures": [
+            "6afb7e4100413a77e13b6a1e4f8ac1f9e3421862b3678fb9abe6aa531e859a9d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.74.0",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": "Universal APKM (arm64-v8a / armeabi-v7a / x86 / x86_64, 480–640 dpi, Android 8.0+), build 297"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Google sign-in through MicroG RE",
       "description": "Enables Google sign-in in WPS through MicroG RE. A Google account is required.",
       "default": false,
@@ -424,16 +458,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.2",
+              "version": "26.12.1",
               "versionCodes": {
-                "ARM64_V8A": 1653,
-                "ARMEABI_V7A": 1653,
-                "X86_64": 1653,
-                "X86": 1653
+                "ARM64_V8A": 1661,
+                "ARMEABI_V7A": 1661,
+                "X86_64": 1661,
+                "X86": 1661
               },
               "isExperimental": false,
-              "minSdk": 26,
-              "description": "Standalone APK (arm64-v8a, Android 7.0+), build 1653, APKMirror"
+              "minSdk": 24,
+              "description": "Standalone APK (arm64-v8a, Android 7.0+), build 1661, APKMirror"
             }
           ]
         }
@@ -514,6 +548,40 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 14"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide in-app app promotions",
+      "description": "Hides Daylio app-promotion banners and the BetterHelp corner icon and popup. On by default.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.daylio",
+          "name": "Daylio",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#26A69A",
+          "signatures": [
+            "6afb7e4100413a77e13b6a1e4f8ac1f9e3421862b3678fb9abe6aa531e859a9d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.74.0",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": "Universal APKM (arm64-v8a / armeabi-v7a / x86 / x86_64, 480–640 dpi, Android 8.0+), build 297"
             }
           ]
         }
@@ -794,7 +862,7 @@
     },
     {
       "name": "Hide playback controls at stream open",
-      "description": "Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available.",
+      "description": "Prevents automatic controls from appearing when a stream opens or switches between fullscreen and embedded. Controls remain available on touch or remote input.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1599,7 +1667,7 @@
     },
     {
       "name": "Reduce WPS ad and promo clutter",
-      "description": "Optional controls to block ads and hide upgrade promotions in WPS Office 26.11.2. Sign-in and premium access remain separate.",
+      "description": "Optional controls to block ads and hide upgrade promotions in WPS Office 26.12.1. Sign-in and premium access remain separate.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -1615,16 +1683,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.2",
+              "version": "26.12.1",
               "versionCodes": {
-                "ARM64_V8A": 1653,
-                "ARMEABI_V7A": 1653,
-                "X86_64": 1653,
-                "X86": 1653
+                "ARM64_V8A": 1661,
+                "ARMEABI_V7A": 1661,
+                "X86_64": 1661,
+                "X86": 1661
               },
               "isExperimental": false,
-              "minSdk": 26,
-              "description": "Standalone APK (arm64-v8a, Android 7.0+), build 1653, APKMirror"
+              "minSdk": 24,
+              "description": "Standalone APK (arm64-v8a, Android 7.0+), build 1661, APKMirror"
             }
           ]
         }
@@ -2287,50 +2355,6 @@
     },
     {
       "name": "Remove ads & restrictions",
-      "description": "Removes ads, promo popups and push notifications, and keeps channels working after patching.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.playz.tv",
-          "name": "PlayZ TV",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#00A6A6",
-          "signatures": [
-            "05ecca660d7656ce2c65a878c9e49a169558c2a44976f26c369393eccf9dc44b"
-          ],
-          "formFactor": null,
-          "targets": [
-            {
-              "version": "2.6",
-              "versionCodes": {
-                "ARM64_V8A": 10,
-                "ARMEABI_V7A": 10,
-                "X86_64": 10,
-                "X86": 10
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 10"
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "removePushNotifications",
-          "title": "Remove push notifications",
-          "description": "Disables FCM push notifications and skips the notification permission prompt.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Remove ads & restrictions",
       "description": "Removes ads, tracking, and forced updates, and keeps channels working after patching.",
       "default": true,
       "category": null,
@@ -2460,6 +2484,50 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Remove ads and restrictions",
+      "description": "Removes ad prompts, blocking checks, and push notifications while preserving playback and config fetching.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.playz.tv",
+          "name": "PlayZ TV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#00A6A6",
+          "signatures": [
+            "05ecca660d7656ce2c65a878c9e49a169558c2a44976f26c369393eccf9dc44b"
+          ],
+          "formFactor": null,
+          "targets": [
+            {
+              "version": "2.6",
+              "versionCodes": {
+                "ARM64_V8A": 10,
+                "ARMEABI_V7A": 10,
+                "X86_64": 10,
+                "X86": 10
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 10"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "removePushNotifications",
+          "title": "Remove push notifications",
+          "description": "Disables the app's FCM notification/token callbacks and removes its push permissions.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Remove bottom navigation bar",
@@ -2763,6 +2831,40 @@
       "options": []
     },
     {
+      "name": "Unlock premium",
+      "description": "Unlocks all premium features locally.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.daylio",
+          "name": "Daylio",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#26A69A",
+          "signatures": [
+            "6afb7e4100413a77e13b6a1e4f8ac1f9e3421862b3678fb9abe6aa531e859a9d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.74.0",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": "Universal APKM (arm64-v8a / armeabi-v7a / x86 / x86_64, 480–640 dpi, Android 8.0+), build 297"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock premium features",
       "description": "Unlocks selected premium tools and hides related upgrade prompts. Sign in to WPS first.",
       "default": true,
@@ -2780,16 +2882,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.2",
+              "version": "26.12.1",
               "versionCodes": {
-                "ARM64_V8A": 1653,
-                "ARMEABI_V7A": 1653,
-                "X86_64": 1653,
-                "X86": 1653
+                "ARM64_V8A": 1661,
+                "ARMEABI_V7A": 1661,
+                "X86_64": 1661,
+                "X86": 1661
               },
               "isExperimental": false,
-              "minSdk": 26,
-              "description": "Standalone APK (arm64-v8a, Android 7.0+), build 1653, APKMirror"
+              "minSdk": 24,
+              "description": "Standalone APK (arm64-v8a, Android 7.0+), build 1661, APKMirror"
             }
           ]
         }
@@ -2853,6 +2955,15 @@
           "key": "bypassAsyncPrivilegeChecks",
           "title": "Hide tool-page upgrade banner",
           "description": "Hides the storage and export upgrade banner above WPS tool pages.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "bypassCompressedSharePrivilege",
+          "title": "Unlock Compress & Share",
+          "description": "Continues the Compress & Share flow past its client-side WPS Pro prompt; WPS cloud services may still require network access.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,

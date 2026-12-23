@@ -52,6 +52,7 @@ import app.hushtumblr.extension.shared.settings.Setting;
 import app.hushtumblr.extension.shared.settings.SettingsJson;
 import app.hushtumblr.extension.shared.settings.StringSetting;
 import app.hushtumblr.extension.shared.settings.preference.AbstractPreferenceFragment;
+import app.hushtumblr.extension.tumblr.timeline.PostRules;
 import app.hushtumblr.extension.tumblr.ui.BottomBarTabs;
 
 /**
@@ -111,10 +112,12 @@ public final class SettingsBackup {
             Settings.HIDE_BLOG_NOTIFICATION_REMINDERS,
             Settings.HIDE_GIFT_MESSAGE_POPUPS,
             Settings.LINE_BETWEEN_POSTS,
+            Settings.PAUSE_ANIMATED_AVATARS,
             Settings.APP_FONT,
             Settings.TEXT_SIZE,
             Settings.MORE_IMAGES_PER_POST,
             Settings.FIX_HARD_TO_READ_TEXT,
+            Settings.PLAIN_POST_TEXT,
             Settings.DARK_SEARCH_BAR,
             Settings.HIDE_SEARCH_BAR_LABEL,
             Settings.DARK_BLOG_FOLLOW_BUTTON,
@@ -151,6 +154,10 @@ public final class SettingsBackup {
             Settings.HIDE_OWN_REBLOGS,
             Settings.HIDE_OWN_POSTS,
             Settings.HIDE_REBLOGS_OF_YOURS,
+            Settings.HIDE_REPEATED_REBLOGS,
+            Settings.HIDE_REPEATS_WITH_COMMENTS,
+            Settings.DIM_SEEN_POSTS,
+            Settings.HIDE_SEEN_POSTS,
             Settings.HIDE_LIKED_POSTS,
             Settings.HIDE_FOLLOWED_IN_FOR_YOU,
             Settings.HIDE_NOTIFICATION_LIKES,
@@ -160,6 +167,8 @@ public final class SettingsBackup {
             Settings.HIDE_NOTIFICATION_MENTIONS,
             Settings.HIDE_NOTIFICATION_ASKS,
             Settings.HIDE_NOTIFICATION_BOOPS,
+            Settings.ACTIVITY_FROM_MUTUALS,
+            Settings.HIDE_MUTED_ACTIVITY,
             Settings.HIDE_VIDEO_POSTS,
             Settings.HIDE_PHOTO_POSTS,
             Settings.HIDE_TEXT_POSTS,
@@ -170,10 +179,14 @@ public final class SettingsBackup {
             Settings.WORDS_REBLOG_TRAIL,
             Settings.WORDS_TAGS,
             Settings.WORDS_SUMMARY,
+            Settings.TAG_PRESS_TO_HIDE,
             Settings.HIDE_FILTERED_POSTS,
             Settings.SHOW_POST_TIMESTAMPS,
             Settings.SHOW_IMAGE_DESCRIPTIONS,
             Settings.SHARE_VIDEO_LINKS,
+            Settings.SAVE_ALL_PHOTOS,
+            Settings.SAVE_NAMES_BY_POST,
+            Settings.QUICK_TAGS,
             Settings.FIT_FULL_SCREEN_VIDEOS,
             Settings.FULL_SCREEN_STAYS_ON_BLOG,
             Settings.TAP_TO_PLAY_FEED_VIDEOS,
@@ -195,6 +208,7 @@ public final class SettingsBackup {
             Settings.HIDE_DASHBOARD_TAB_ROW,
             Settings.HIDE_SIDE_MENU,
             Settings.REORDER_TABS,
+            Settings.START_TAB,
             Settings.FIX_PUSH_NOTIFICATIONS,
             Settings.HIDE_LAUNCHER_SHORTCUT,
             Settings.HIDE_PEOPLE_SHORTCUTS));
@@ -208,7 +222,10 @@ public final class SettingsBackup {
     static final List<StringSetting> TEXT_ALLOWLIST = Collections.unmodifiableList(Arrays.asList(
             TextSettings.HIDDEN_WORDS,
             TextSettings.ALLOWED_WORDS,
+            TextSettings.REBLOG_ALLOWED_BLOGS,
+            TextSettings.TAG_SETS,
             TextSettings.TAB_ORDER,
+            TextSettings.START_TAB_CHOICE,
             TextSettings.LONG_POST_SIZE,
             TextSettings.TEXT_SIZE_PERCENT));
 
@@ -598,6 +615,11 @@ public final class SettingsBackup {
     private static String asRead(StringSetting setting, String value) {
         if (setting == TextSettings.LONG_POST_SIZE && textValue(setting, value) == null) return setting.defaultValue;
         if (setting == TextSettings.TEXT_SIZE_PERCENT && textValue(setting, value) == null) return setting.defaultValue;
+        if (setting == TextSettings.START_TAB_CHOICE && textValue(setting, value) == null) return setting.defaultValue;
+        if (setting == TextSettings.REBLOG_ALLOWED_BLOGS) {
+            return String.join("\n", PostRules.blogList(value));
+        }
+        if (setting == TextSettings.TAG_SETS) return TagSets.readable(value);
         return value;
     }
 
@@ -630,8 +652,11 @@ public final class SettingsBackup {
         if (!(value instanceof String)) return null;
         String text = (String) value;
         if (setting == TextSettings.HIDDEN_WORDS || setting == TextSettings.ALLOWED_WORDS) return text.trim();
+        if (setting == TextSettings.REBLOG_ALLOWED_BLOGS) return PostRules.validateBlogList(text);
+        if (setting == TextSettings.TAG_SETS) return TagSets.validate(text);
         if (setting == TextSettings.LONG_POST_SIZE) return TextSettings.LONG_POST_SIZES.contains(text) ? text : null;
         if (setting == TextSettings.TEXT_SIZE_PERCENT) return TextSettings.TEXT_SIZES.contains(text) ? text : null;
+        if (setting == TextSettings.START_TAB_CHOICE) return TextSettings.START_TABS.contains(text) ? text : null;
         if (setting == TextSettings.TAB_ORDER) {
             return text.isEmpty() || text.equals(BottomBarTabs.join(BottomBarTabs.parse(text))) ? text : null;
         }

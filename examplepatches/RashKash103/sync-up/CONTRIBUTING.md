@@ -48,6 +48,24 @@ likely belongs upstream.
 7. Do not commit generated files: `CHANGELOG.md`, `patches-list.json`, `patches-bundle.json`
    and the patches list section of `README.md` are written by the release workflow.
 
+## 🎨 Styles, fonts, and icon sets
+
+Sync Up draws Sync in one of several **styles**, chosen under *Settings → Style*: today Stock,
+which is Sync as it ships, and Glass.
+
+- **Test any change that draws something in every released style**, light and dark, and say in
+  the pull request that you have. A change that looks right in Stock can be unreadable on glass,
+  and nothing crashes to tell you.
+- **A new feature has to work in every style**, unless it is a feature of one style itself. If a
+  style dresses the things around it, it has to dress the new one too.
+- **To add a style**, read [docs/styles.md](docs/styles.md): everything a style has to cover, how
+  it reaches each part of Sync, and the traps.
+- **To add a font**, read [docs/fonts.md](docs/fonts.md): fonts are scaled to take the room Sync's
+  own font does, their licenses are checked, a new one's number is given at the end of the list
+  while where it is shown can be anywhere, and `test/check_fonts.py` checks the two agree.
+- **To add an icon set, or replace another of Sync's icons**, read
+  [docs/icon-sets.md](docs/icon-sets.md).
+
 ## 📜 Licensing of contributions
 
 Sync Up is GPLv3 with additional Section 7 conditions inherited from Patcheddit and Morphe;

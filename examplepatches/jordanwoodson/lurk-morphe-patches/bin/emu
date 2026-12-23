@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test emulator for patched apps: headless Android 16 (API 36) x86_64 under KVM.
+# Test emulator for patched apps: headless Android 17 QPR2 (API 37.2, 16 KB memory pages) x86_64 under KVM.
 # One AVD per port in $WORK/avd ("morphe" on the default port 5580, "morphe-<port>" on others), so
 # parallel worktrees can each run their own. Snapshots make restarts cheap: a named snapshot keeps a
 # prepared state (apps installed, signed in, on a channel); quickboot keeps whatever was on screen.
@@ -24,7 +24,8 @@
 source "$(dirname "$0")/lib/common.sh"
 
 export ANDROID_AVD_HOME="$WORK/avd"
-IMAGE="system-images;android-36;google_apis;x86_64"
+# The one image on the development machine. EMU_IMAGE names another installed one for a new AVD (start, wipe).
+IMAGE="${EMU_IMAGE:-system-images;android-37.2;google_apis_ps16k;x86_64}"
 PORT="${EMU_PORT:-}" FOLD="${EMU_FOLD:-}"
 while :; do
     case "${1:-}" in
@@ -140,8 +141,19 @@ turn() {
 
 create_avd() {
     mkdir -p "$ANDROID_AVD_HOME"
+    [[ -d "$ANDROID_HOME/${IMAGE//;//}" ]] ||
+        die "the system image $IMAGE is not installed: sdkmanager '$IMAGE', or name an installed one in EMU_IMAGE"
     note "creating AVD $AVD in $ANDROID_AVD_HOME"
     echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" -s create avd -n "$AVD" -k "$IMAGE" -d "$DEVICE" >/dev/null
+}
+
+# An AVD only boots on the system image it was made with, and so do its snapshots. When that one was removed from
+# the SDK, say so: the emulator itself exits with "Package path is not valid".
+require_image() {
+    local dir
+    dir="$(sed -n 's/^image\.sysdir\.1 *= *//p' "$AVD_DIR/config.ini")"
+    [[ -z "$dir" || -d "$ANDROID_HOME/$dir" ]] ||
+        die "AVD $AVD was made with $dir, which is no longer installed, so its apps and snapshots can't be loaded. bin/emu --port $PORT${FOLD:+ --fold} wipe deletes them and makes it anew with $IMAGE"
 }
 
 # Apply PROFILE to config.ini; drop snapshots when it changed (they only load into the same hardware).
@@ -192,6 +204,7 @@ case "$cmd" in
     start)
         snapshot="${1:-}"
         [[ -d "$AVD_DIR" ]] || create_avd
+        require_image
         configure_avd
         if running; then note "already running as $ANDROID_SERIAL"; exit; fi
         why="$(gpu_blocker)"

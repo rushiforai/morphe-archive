@@ -18,6 +18,7 @@ import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlField
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
+import app.morphe.patches.telegram.misc.translate.OutsideTranslateFixtureTest
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -53,10 +54,14 @@ class HideChannelBarButtonsFixtureTest {
 
             val afterAll = plan.update.controlBody()
             val hooks = setOf(MUTE_BEGIN, MUTE_LABELLED, MUTE_FINISH)
-            // The Mute switch adds four calls and nothing else. Padding nops come and go with a payload, so neither side counts them.
+            val newsHooks = setOf(TREAT_AS_NOT_IN_CHAT, STILL_REQUESTING)
+            // The Mute switch adds four calls and nothing else; Classic channel bar adds two two-instruction checks.
             assertEquals("$name: the Mute switch's calls", listOf(MUTE_BEGIN, MUTE_LABELLED, MUTE_LABELLED, MUTE_FINISH),
                 afterAll.mapNotNull { it.controlRef() }.filter { it in hooks }.sortedBy { listOf(MUTE_BEGIN, MUTE_LABELLED, MUTE_FINISH).indexOf(it) })
-            val after = afterAll.filter { it.controlRef() !in hooks && it.opcode != Opcode.NOP }
+            assertEquals("$name: Classic channel bar overlay hooks", listOf(TREAT_AS_NOT_IN_CHAT, STILL_REQUESTING),
+                afterAll.mapNotNull { it.controlRef() }.filter { it in newsHooks })
+            val skipNews = afterAll.indices.filter { afterAll[it].controlRef() in newsHooks }.flatMap { listOf(it, it + 1) }.toSet()
+            val after = afterAll.indices.filter { it !in skipNews && afterAll[it].controlRef() !in hooks && afterAll[it].opcode != Opcode.NOP }.map { afterAll[it] }
             val stock = before.filter { it.opcode != Opcode.NOP }
             val calls = plan.calls.map { at -> before.take(at).count { it.opcode != Opcode.NOP } }
             assertEquals("$name: one for one", stock.size, after.size)
@@ -141,6 +146,49 @@ class HideChannelBarButtonsFixtureTest {
             assertEquals(plan.place, place[1].controlRef())
             val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "hideChannelButtons" }.controlBody()
             assertEquals(1L, (status.first() as WideLiteralInstruction).wideLiteral)
+            val classicStatus = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "classicChannelBar" }.controlBody()
+            assertEquals("$name: classicChannelBar", 1L, (classicStatus.first() as WideLiteralInstruction).wideLiteral)
+        }
+    }
+
+    @Test fun `Classic channel bottom bar wraps isNewsChannel, preserves stock callers, hooks Join click and adds header menu`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+            val plan = context.resolveChannelBarButtons()
+            val classic = context.resolveClassicChannelBar(plan)
+            assertEquals("$name: ${classic.missing}", null, classic.missing)
+            assertEquals("$name: 3 stock redirects", 3, classic.stockRedirectSites.size)
+            assertEquals(emptyList<String>(), PatchLogCapture.warnings { hideChannelBarButtonsPatch.execute(context) })
+
+            val chatClass = classic.chatClass!!
+            val stockCopy = chatClass.methods.single { it.name == STOCK_IS_NEWS_CHANNEL }
+            assertTrue("$name: stock copy public final", AccessFlags.PUBLIC.isSet(stockCopy.accessFlags) && AccessFlags.FINAL.isSet(stockCopy.accessFlags))
+            val wrapped = chatClass.methods.single { it.name == classic.isNewsMethod!!.name && it.parameterTypes.isEmpty() && it.returnType == "Z" }
+            assertTrue("$name: wrapper calls useNewsBar", wrapped.controlBody().any { it.controlRef() == USE_NEWS_BAR })
+            for (site in classic.stockRedirectSites) {
+                assertTrue("$name: stock redirect in ${site.method.name}",
+                    site.method.controlBody().any { it.controlRef()?.endsWith("->$STOCK_IS_NEWS_CHANNEL()Z") == true })
+            }
+            assertTrue("$name: click hook", classic.joinClick!!.controlBody().any { it.controlRef() == CLASSIC_NEWS_CLICK })
+            assertEquals("$name: header menu hook", NEWS_HEADER_MENU, classic.header!!.visibility.controlBody().first().controlRef())
+            assertEquals("$name: header click hook", NEWS_HEADER_CLICK, classic.header.delegate.controlBody().first().controlRef())
+
+            // Refusal: dropping TL_channels_editChannelNews leaves classicChannelBar off and keeps the rest.
+            val brokenCtx = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+            val brokenPlan = brokenCtx.resolveChannelBarButtons()
+            val brokenClassic = brokenCtx.resolveClassicChannelBar(brokenPlan)
+            val changeMethod = brokenClassic.stockRedirectSites.first().method
+            val body = changeMethod.controlBody()
+            val newInst = body.indexOfFirst { it.controlRef() == "Lorg/telegram/tgnet/TLRPC\$TL_channels_editChannelNews;" }
+            changeMethod.replaceInstruction(newInst, "new-instance v${body[newInst].namedRegisters().first()}, Ljava/lang/Object;")
+            val warnings = PatchLogCapture.warnings { hideChannelBarButtonsPatch.execute(brokenCtx) }
+            assertEquals("$name: $warnings", 1, warnings.size)
+            assertTrue(warnings.single(), warnings.single().endsWith("The patch goes on without the classic channel bottom bar."))
+            val off = brokenCtx.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "classicChannelBar" }.controlBody()
+            assertEquals("$name: classicChannelBar off", 0L, (off.first() as WideLiteralInstruction).wideLiteral)
+            val barOn = brokenCtx.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "hideChannelButtons" }.controlBody()
+            assertEquals("$name: hideChannelButtons still on", 1L, (barOn.first() as WideLiteralInstruction).wideLiteral)
         }
     }
 
@@ -220,7 +268,10 @@ class HideChannelBarButtonsFixtureTest {
         val holder = FixtureDex.classesWhere(build, { true }) { m -> m.origName == "getInputIslandBubbleContainer" }
         // A message decides whether it gets the round share button.
         val message = FixtureDex.classesWhere(build, { true }) { m -> m.origDefiningClass == SHARE_MESSAGE && m.origName == SHARE_DECISION }
-        return (bars + users + views + holder + message).distinctBy { it.type }
+        // Chat header + News host classes for Classic channel bottom bar.
+        val headerAndNews = OutsideTranslateFixtureTest().hosts(build) +
+            FixtureDex.classes(build, setOf("Lorg/telegram/tgnet/TLRPC\$Chat;", "Lorg/telegram/messenger/ChatObject;")).values
+        return (bars + users + views + holder + message + headerAndNews).distinctBy { it.type }
     }
 
     /**

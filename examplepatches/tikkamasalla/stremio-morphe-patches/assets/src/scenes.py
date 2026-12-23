@@ -185,7 +185,7 @@ SCENES = {"hero": hero, "fingerprint-lookahead": fingerprint, "skip-sources": sk
 
 # Settled moments for the PNG fallbacks: every part of the scene is on screen and nothing is mid-transition.
 STILLS = {"hero": 1.8, "fingerprint-lookahead": 6.2, "skip-sources": 1.8, "borrowed-chapters": 6.6, "theme-matching": 6.2,
-          "early-outro-guard": 4.6, "auto-pick": 5.8, "track-memory": 6.0, "external-player": 4.95, "spoiler-shield": 5.6}
+          "early-outro-guard": 4.6, "auto-pick": 5.8, "track-memory": 6.0, "external-player": 4.95, "spoiler-shield": 5.6, "theme-fingerprints": 6.2, "credits-text": 6.4}
 
 
 def main():

@@ -44,9 +44,19 @@ public abstract class TranslationPlaybackFixture {
     volatile String key = "fixture-key", model = "fixture-model";
     volatile long position;
     volatile boolean playing, authored;
+    volatile boolean missingNative;
+    volatile float playbackSpeed = 1;
+    volatile PlaybackState media;
+    int clockReads, mediaReads, surfaces, positions;
+    long lastDisplay;
+    boolean measuring;
+
+    boolean measureHere() {
+        return measuring && Looper.myLooper() == Looper.getMainLooper();
+    }
     volatile String baseUrl;
     volatile Reply reply = (request, payload) -> envelope(response(payload, TRANSLATION));
-    volatile TranslationOutput.RenderGuard guard;
+    volatile TranslationOutput.RenderGuard guard, sourceOwner;
     final List<JSONObject> requests = new CopyOnWriteArrayList<>();
     final List<String> diagnostics = new CopyOnWriteArrayList<>();
     final List<JSONObject> bodies = new CopyOnWriteArrayList<>();
@@ -123,9 +133,16 @@ public abstract class TranslationPlaybackFixture {
             @Override protected boolean authoredTrack(String url) { return authored; }
 
             @Override protected TranslationRuntime.ClockSample clock(String owner) {
+                if (measureHere()) clockReads++;
+                if (missingNative) return TranslationRuntime.ClockSample.UNAVAILABLE;
                 // The native player reports a positive playback rate even when the state is paused.
                 return new TranslationRuntime.ClockSample(true, video, position, SystemClock.elapsedRealtime(),
-                        playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, 1);
+                        playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, playbackSpeed);
+            }
+
+            @Override protected PlaybackState playbackState() {
+                if (measureHere()) mediaReads++;
+                return media;
             }
 
             @Override protected void mark(Context c, String stage, String detail, CaptionCredentialRef credential) {
@@ -135,6 +152,21 @@ public abstract class TranslationPlaybackFixture {
             @Override protected void cacheClearFinished(Context c, boolean success) { cleared.add(success); }
         });
         TranslationOutput.install(new TranslationOutput.Sink() {
+            @Override public void sourceUnits(CaptionSourceUnits units, long at, TranslationOutput.RenderGuard owner) {
+                if (owner.isValid()) sourceOwner = owner;
+            }
+
+            @Override public void refreshSurface() {
+                if (measureHere()) surfaces++;
+            }
+
+            @Override public void position(long at, TranslationOutput.RenderGuard owner) {
+                if (measureHere()) {
+                    positions++;
+                    lastDisplay = owner.displayPosition(at);
+                }
+            }
+
             @Override public void showStatus(String text, TranslationOutput.RenderGuard owner) {
                 if (owner.isValid()) statuses.add(text);
             }

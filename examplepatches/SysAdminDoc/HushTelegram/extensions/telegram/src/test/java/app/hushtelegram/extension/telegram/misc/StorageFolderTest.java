@@ -15,6 +15,10 @@ import android.os.Environment;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
 
 import org.junit.After;
 import org.junit.Before;
@@ -47,6 +51,7 @@ public class StorageFolderTest {
         PauseForTests.resume();
         Settings.STORAGE_FOLDER.resetToDefault();
         Settings.STORAGE_FOLDER_NAME.resetToDefault();
+        Settings.STORAGE_KINDS_LEFT_OUT.resetToDefault();
         Settings.PLUS_STORAGE_ROWS.resetToDefault();
         earlierFolders().edit().clear().commit();
         savedWait = StorageFolder.startupWaitMillis;
@@ -60,6 +65,7 @@ public class StorageFolderTest {
         allFilesAccess(false);
         Settings.STORAGE_FOLDER.resetToDefault();
         Settings.STORAGE_FOLDER_NAME.resetToDefault();
+        Settings.STORAGE_KINDS_LEFT_OUT.resetToDefault();
         Settings.PLUS_STORAGE_ROWS.resetToDefault();
         earlierFolders().edit().clear().commit();
         PauseForTests.resume();
@@ -344,5 +350,75 @@ public class StorageFolderTest {
         Settings.STORAGE_FOLDER.save(false);
         assertSame(folder, StorageFolder.telegramFolder(folder));
         assertSame(asked, StorageFolder.olderFile(asked));
+    }
+
+    /** Folders to keep in shared storage (#164): an unticked folder is made in Android/data, the rest move. */
+    @Test public void anUntickedFolderStaysInAndroidDataAndTheRestMove() throws IOException {
+        File folder = temporary.newFolder("data");
+        Settings.STORAGE_KINDS_LEFT_OUT.save("VIDEO,STORIES");
+        File early = new File(folder, "Telegram Video");
+        assertSame("while the folder hasn't moved nothing changes", early, StorageFolder.kindFolder(early));
+
+        Settings.STORAGE_FOLDER.save(true);
+        allFilesAccess(true);
+        File moved = StorageFolder.telegramFolder(folder);
+        File images = new File(moved, "Telegram Images");
+        assertSame("a ticked folder moves", images, StorageFolder.kindFolder(images));
+        File video = new File(moved, "Telegram Video");
+        File kept = StorageFolder.kindFolder(video);
+        assertEquals(new File(folder, "Telegram Video"), kept);
+        assertTrue("made there, since Telegram makes only the folder itself", kept.isDirectory());
+        assertEquals(new File(folder, "Telegram Stories"), StorageFolder.kindFolder(new File(moved, "Telegram Stories")));
+        assertTrue(HookStatus.report().get(0), HookStatus.report().get(0).contains("kept in Android/data 2"));
+
+        // Telegram's other folders, and one of the six anywhere but the moved folder, stay as asked.
+        File profile = new File(moved, "Telegram Profile");
+        assertSame(profile, StorageFolder.kindFolder(profile));
+        File movies = new File(new File(temporary.getRoot(), "Movies"), "Telegram Video");
+        assertSame(movies, StorageFolder.kindFolder(movies));
+        assertEquals(null, StorageFolder.kindFolder(null));
+
+        // A file in the way in Android/data keeps the folder where Telegram asked for it.
+        Settings.STORAGE_KINDS_LEFT_OUT.save("AUDIO");
+        assertTrue(new File(folder, "Telegram Audio").createNewFile());
+        File audio = new File(moved, "Telegram Audio");
+        assertSame(audio, StorageFolder.kindFolder(audio));
+
+        // Every folder ticked moves them all again.
+        Settings.STORAGE_KINDS_LEFT_OUT.save("");
+        assertSame(video, StorageFolder.kindFolder(video));
+    }
+
+    @Test public void anUntickedFolderStillOpensWhatItDownloadedWhileItMoved() throws IOException {
+        File folder = temporary.newFolder("data");
+        Settings.STORAGE_FOLDER.save(true);
+        Settings.STORAGE_KINDS_LEFT_OUT.save("DOCUMENTS");
+        allFilesAccess(true);
+        File moved = StorageFolder.telegramFolder(folder);
+        File older = new File(moved, "Telegram Documents/report.pdf");
+        assertTrue(older.getParentFile().mkdirs() && older.createNewFile());
+        File asked = new File(folder, "Telegram Documents/report.pdf");
+        assertEquals(older, StorageFolder.olderFile(asked));
+
+        // A file that's nowhere yet downloads to Android/data, and one already there opens from there.
+        File fresh = new File(folder, "Telegram Documents/new.pdf");
+        assertSame(fresh, StorageFolder.olderFile(fresh));
+        assertTrue(asked.getParentFile().mkdirs() && asked.createNewFile());
+        assertSame(asked, StorageFolder.olderFile(asked));
+    }
+
+    @Test public void onlyAListTheRowWouldSaveCounts() {
+        assertEquals(EnumSet.noneOf(StorageFolder.Kind.class), StorageFolder.kindsLeftOut(""));
+        assertEquals(EnumSet.of(StorageFolder.Kind.VIDEO, StorageFolder.Kind.STORIES), StorageFolder.kindsLeftOut("STORIES, VIDEO,MUSIC"));
+        assertEquals("VIDEO,STORIES", StorageFolder.kindsLeftOutValue(EnumSet.of(StorageFolder.Kind.STORIES, StorageFolder.Kind.VIDEO)));
+        assertTrue("a file from before has none, so every folder moves", StorageFolder.allowedKindsLeftOut(""));
+        assertTrue(StorageFolder.allowedKindsLeftOut("VIDEO,STORIES"));
+        assertFalse("out of order", StorageFolder.allowedKindsLeftOut("STORIES,VIDEO"));
+        assertFalse("not a folder", StorageFolder.allowedKindsLeftOut("MUSIC"));
+        assertFalse("no folder left to move", StorageFolder.allowedKindsLeftOut("IMAGES,VIDEO,AUDIO,DOCUMENTS,FILES,STORIES"));
+        // The list holds the folders Telegram makes, in the same order.
+        List<String> names = new ArrayList<>();
+        for (StorageFolder.Kind kind : StorageFolder.Kind.values()) names.add(kind.folder);
+        assertEquals(Arrays.asList(StorageFolder.TELEGRAM_FOLDERS), names);
     }
 }

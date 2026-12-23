@@ -49,16 +49,23 @@ final class Sketches {
         put(sketches, Settings.HIDE_SUGGESTED_THREADS, (p, on) -> insertInFeed(p, on, Sketches::suggestedThreads));
         put(sketches, Settings.HIDE_INTEREST_PROMPTS, (p, on) -> insertInFeed(p, on, Sketches::interests));
         put(sketches, Settings.HIDE_LIVE_CHATS, (p, on) -> insertInFeed(p, on, Sketches::liveChats));
+        put(sketches, Settings.HIDE_REPOSTS, (p, on) -> insertInFeed(p, on, Sketches::repost));
+        put(sketches, Settings.HIDE_AI_LABELED_POSTS, (p, on) -> insertInFeed(p, on, Sketches::aiLabeled));
+        put(sketches, Settings.HIDE_META_AI, Sketches::metaAi);
+        put(sketches, Settings.HIDE_TRENDS, Sketches::trends);
+        put(sketches, Settings.HIDE_ACTIVITY_SUGGESTIONS, Sketches::activitySuggestions);
         put(sketches, Settings.DISABLE_VIDEO_AUTOPLAY, Sketches::autoplay);
         put(sketches, Settings.DISABLE_VIDEO_LOOPING, Sketches::looping);
         put(sketches, Settings.MAX_IMAGE_QUALITY, Sketches::photoQuality);
         put(sketches, Settings.FILTER_COMMENTS, (p, on) -> replies(p, on, false));
         put(sketches, Settings.HIDE_COMMENT_LINKS, (p, on) -> replies(p, on, true));
+        put(sketches, Settings.FILTER_FEED_POSTS, (p, on) -> insertInFeed(p, on, Sketches::matchingPost));
         put(sketches, Settings.PURE_BLACK, Sketches::pureBlack);
         put(sketches, Settings.HEADER_LOGO, Sketches::headerLogo);
         put(sketches, Settings.CUSTOM_FONT, Sketches::font);
         put(sketches, Settings.HIDE_INSTAGRAM_BUTTON, Sketches::instagramButton);
         put(sketches, Settings.HIDE_CREATE_GROUP_BUTTON, Sketches::createGroup);
+        put(sketches, Settings.HIDE_SHARE_SUGGESTIONS, Sketches::shareSuggestions);
         put(sketches, Settings.HIDE_ACTIVITY_BADGE, Sketches::activityBadge);
         put(sketches, Settings.HIDE_NOTIFICATION_PROMPTS, Sketches::notificationPrompt);
         put(sketches, Settings.FLOATING_TAB_BAR, Sketches::floatingTabBar);
@@ -153,6 +160,79 @@ final class Sketches {
         return 0.21f;
     }
 
+    /** A post someone reposted: the small "reposted" line over the post it carries. */
+    private static float repost(PicturePair.Pen p, float y) {
+        int accent = p.palette.changed;
+        p.ring(0.1f, y + 0.02f, 0.02f, accent);
+        p.text(0.15f, y + 0.01f, 0.3f, accent);
+        p.post(y + 0.04f, 4, accent);
+        return 0.22f;
+    }
+
+    /** A post with a picture, and the small label over it that says AI made it. */
+    private static float aiLabeled(PicturePair.Pen p, float y) {
+        int accent = p.palette.changed;
+        p.dot(0.12f, y + 0.035f, 0.06f, accent);
+        p.text(0.24f, y + 0.015f, 0.3f, accent);
+        p.ring(0.255f, y + 0.055f, 0.012f, accent);
+        p.text(0.29f, y + 0.048f, 0.16f, accent);
+        p.box(0.24f, y + 0.08f, 0.68f, 0.13f, 0.05f, accent);
+        return 0.25f;
+    }
+
+    /** A feed post whose words match the list, with a link card under its text. */
+    private static float matchingPost(PicturePair.Pen p, float y) {
+        int accent = p.palette.changed;
+        p.dot(0.12f, y + 0.035f, 0.06f, accent);
+        p.text(0.24f, y + 0.015f, 0.3f, accent);
+        p.text(0.24f, y + 0.05f, 0.56f, accent);
+        p.box(0.24f, y + 0.08f, 0.68f, 0.07f, 0.04f, accent);
+        return 0.19f;
+    }
+
+    /**
+     * The top of For you: the ticker's row of topics and a welcome card over the posts while off, the
+     * posts moved up to the top while on.
+     */
+    private static void trends(PicturePair.Pen p, boolean on) {
+        int quiet = p.palette.quiet;
+        top(p, quiet);
+        float y = 0.11f;
+        if (!on) {
+            int accent = p.palette.changed;
+            for (int i = 0; i < 3; i++) p.box(0.06f + i * 0.3f, y, 0.27f, 0.045f, 0.1f, accent);
+            y += 0.07f;
+            p.box(0.06f, y, 0.88f, 0.16f, 0.05f, p.palette.quieter);
+            p.text(0.12f, y + 0.03f, 0.45f, accent);
+            p.text(0.12f, y + 0.07f, 0.6f, accent);
+            p.box(0.12f, y + 0.11f, 0.22f, 0.03f, 0.1f, accent);
+            y += 0.19f;
+        }
+        p.post(y, 4, quiet);
+        p.post(y + 0.18f, 4, quiet);
+        p.post(y + 0.36f, 4, quiet);
+        tabs(p, -1, 0);
+    }
+
+    /** Activity's list with an account to follow and a suggested thread in it while off, closed up while on. */
+    private static void activitySuggestions(PicturePair.Pen p, boolean on) {
+        int quiet = p.palette.quiet;
+        int accent = p.palette.changed;
+        p.text(0.08f, 0.04f, 0.3f, p.palette.mid);
+        float y = 0.1f;
+        for (int i = 0; i < 7; i++) {
+            boolean account = i == 1, thread = i == 4;
+            if (on && (account || thread)) continue;
+            int color = account || thread ? accent : quiet;
+            p.dot(0.12f, y + 0.035f, 0.055f, color);
+            p.text(0.24f, y + 0.015f, 0.34f, color);
+            p.text(0.24f, y + 0.05f, account ? 0.3f : 0.5f, color);
+            if (account) p.box(0.72f, y + 0.01f, 0.2f, 0.05f, 0.08f, color);
+            y += 0.11f;
+        }
+        tabs(p, -1, 0);
+    }
+
     private static void searchSuggestions(PicturePair.Pen p, boolean on) {
         int quiet = p.palette.quiet;
         p.box(0.06f, 0.05f, 0.88f, 0.06f, 0.1f, p.palette.quieter);
@@ -166,6 +246,26 @@ final class Sketches {
                 p.text(0.24f, y + 0.045f, 0.22f, accent);
                 p.box(0.72f, y + 0.01f, 0.2f, 0.05f, 0.08f, accent);
             }
+        }
+        tabs(p, -1, 0);
+    }
+
+    /** Search with an Ask Meta AI row over the suggestions while off, and the suggestions alone on. */
+    private static void metaAi(PicturePair.Pen p, boolean on) {
+        int quiet = p.palette.quiet;
+        p.box(0.06f, 0.05f, 0.88f, 0.06f, 0.1f, p.palette.quieter);
+        p.ring(0.13f, 0.08f, 0.025f, quiet);
+        float y = 0.16f;
+        if (!on) {
+            int accent = p.palette.changed;
+            p.ring(0.12f, y + 0.035f, 0.04f, accent);
+            p.text(0.24f, y + 0.025f, 0.4f, accent);
+            y += 0.11f;
+        }
+        for (int i = 0; i < 4; i++) {
+            p.ring(0.12f, y + 0.035f, 0.03f, quiet);
+            p.text(0.24f, y + 0.025f, i % 2 == 0 ? 0.42f : 0.3f, quiet);
+            y += 0.11f;
         }
         tabs(p, -1, 0);
     }
@@ -327,6 +427,25 @@ final class Sketches {
             p.text(0.24f, row + 0.05f, 0.5f, quiet);
         }
         tabs(p, -1, 0);
+    }
+
+    /** The share sheet over a dimmed feed: chats with suggested people in between while off, chats alone on. */
+    private static void shareSuggestions(PicturePair.Pen p, boolean on) {
+        int quiet = p.palette.quiet;
+        p.post(0.03f, 3, p.palette.quieter);
+        p.box(0.4f, 0.235f, 0.2f, 0.012f, 0.5f, p.palette.mid);
+        p.box(0.06f, 0.27f, 0.88f, 0.055f, 0.3f, p.palette.quieter);
+        float y = 0.36f;
+        for (int i = 0; i < 5; i++) {
+            boolean person = i == 1 || i == 3;
+            if (on && person) continue;
+            int color = person ? p.palette.changed : quiet;
+            p.dot(0.12f, y + 0.035f, 0.055f, color);
+            p.text(0.24f, y + 0.015f, 0.34f, color);
+            p.text(0.24f, y + 0.05f, 0.24f, color);
+            p.ring(0.88f, y + 0.035f, 0.03f, color);
+            y += 0.11f;
+        }
     }
 
     private static void activityBadge(PicturePair.Pen p, boolean on) {

@@ -31,6 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
+import app.morphe.extension.swiftkey.I18n;
 import app.morphe.extension.swiftkey.mods.settings.ModSettings;
 import app.morphe.extension.swiftkey.mods.toolbar.ToolbarIcons;
 import app.morphe.extension.swiftkey.mods.toolbar.ToolbarItems;
@@ -152,7 +153,7 @@ public final class TwoThumbMode {
         period.clear();
         ModSettings.preferences(context).edit().putBoolean(ModSettings.TWO_THUMB_MODE, on).apply();
         if (ModSettings.debug()) Log.i(TAG, "two-thumb: mode " + (on ? "on" : "off"));
-        Toast.makeText(context, on ? "Ввод двумя пальцами: вкл" : "Ввод двумя пальцами: выкл", Toast.LENGTH_SHORT).show();
+        Toast.makeText(context, on ? I18n.tr("Ввод двумя пальцами: вкл", "Two-thumb typing: on", "Escritura con dos pulgares: activada") : I18n.tr("Ввод двумя пальцами: выкл", "Two-thumb typing: off", "Escritura con dos pulgares: desactivada"), Toast.LENGTH_SHORT).show();
     }
 
     private static Context context() {
@@ -167,8 +168,8 @@ public final class TwoThumbMode {
     /** Called by ToolbarItems from the toolbar item factory. */
     public static Object createToolbarItem(Class<?> itemClass) {
         return ToolbarItems.toggleItem(itemClass, TOOLBAR_ITEM_ID, TwoThumbMode::icon,
-                () -> ModSettings.twoThumbMode() ? "Ввод двумя пальцами: вкл" : "Ввод двумя пальцами: выкл",
-                "Ввод двумя пальцами", () -> setMode(!ModSettings.twoThumbMode()));
+                () -> ModSettings.twoThumbMode() ? I18n.tr("Ввод двумя пальцами: вкл", "Two-thumb typing: on", "Escritura con dos pulgares: activada") : I18n.tr("Ввод двумя пальцами: выкл", "Two-thumb typing: off", "Escritura con dos pulgares: desactivada"),
+                I18n.tr("Ввод двумя пальцами", "Two-thumb typing", "Escritura con dos pulgares"), () -> setMode(!ModSettings.twoThumbMode()));
     }
 
     static void onKeyboardHidden() {

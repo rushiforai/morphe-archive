@@ -68,6 +68,7 @@ do not need to be listed in `settings.gradle.kts`.
 | Regenerate the patch list | `./gradlew generatePatchesList` → `patches-list.json` |
 | Patch real APKs | `uv run test/test_all_apks.py` (APKs go in `test/`) |
 | Apply patches by hand | See [Verifying changes](#️-verifying-changes) — the only way to catch smali errors |
+| Before-and-after images and videos for an issue | The `before-after-images` skill in `.claude/skills/` |
 | Read the target APK | `uv run --with androguard==4.1.4 python ...` — see [Inspecting the APK](#inspecting-the-apk) |
 | Refresh the README patch list | `uv run .github/scripts/generate_patches_readme.py RashKash103/sync-up dev patches-list.json README.md` |
 
@@ -324,6 +325,27 @@ typed reference, both of which have happened here.
 
 ### Smali gotchas
 
+- **A weak map whose value leads back to its key never lets go of it.** `WeakHashMap` holds its
+  values strongly, so a listener holding the view, a record of the view's parent, or a saved
+  background that holds its view keeps the key, and its whole screen, in memory for good. Every
+  thread and subreddit window opened stayed alive this way until the heap (512MB on a Fold)
+  filled and the app crashed, wherever it next asked for memory: a reader's log showed
+  `OutOfMemoryError` in ExoPlayer, Crashlytics, and a touch, none of which was the cause.
+  **Use `ui/ScreenMap` for every weak map keyed by a view, a screen, or a window**: it forgets a
+  screen's entries as Android destroys it. A listener handed to `SyncUpSettings.whenChanged`
+  lives for the process, so one that holds a view uses the form taking the view as its owner.
+- **Sync leaks every thread on its own**, through `TTSView`: its `TextToSpeech` is made with the
+  screen and only ever stopped, and the speech service's binder keeps the connection, the engine
+  and the screen. Shutting it down is not enough, since the service lets go when it chooses, so
+  `releaseSpeechPatch` makes it with the application's context and a listener that forgets
+  Sync's once used, and shuts it down as the screen is destroyed.
+- **Measure a leak with a heap dump, not with memory figures.** `dumpsys meminfo <pkg>` counts
+  `Activities:`; open and close a screen a few times, then `am dumpheap -g <pkg> <file>` (the
+  `-g` collects first) and count again. A build carrying `Enable Android debugging` can be dumped.
+  `hprof-conv` turns it into the standard form, and a breadth-first walk from the GC roots that
+  skips `Reference.referent` names every chain holding a closed screen; anything else (the heap
+  size, the place an `OutOfMemoryError` was thrown) only says that something is held.
+
 Errors found the hard way, all of which compiled cleanly and failed at patch or run time:
 
 - **Field references need a colon**: `->fieldName:Ltype;`. Androguard prints them with a space,
@@ -422,6 +444,10 @@ layout — which costs no file at all and is what the id is for.
   a surviving vector whose `fillColor` is a literal `#FF000000` or `#FFFFFFFF` disappears in one
   of the two themes, while the ones Sync uses on its own rows carry
   `android:tint="?attr/..."` and follow the theme.
+- **Never take a view out of its parent while that view's own touch is being dispatched.** A
+  drag list that moved the dragged row on `ACTION_UP` took the app down: removing it has the
+  parent cancel the touch, the cancel arrives back in the same listener, and it moved the row
+  again mid-removal. Commit a reorder once, posted, after the touch has finished (`OrderEditor`).
 - **Another bundle may have wrapped the method first.** Patcheddit's *Fix broken markdown links*
   wraps Sync's HTML parse (`Lnc/c;->a`): the body moves into a `private static`
   `morpheOriginal_a_0`, and `a` becomes a call to the extension and then to it. When that ran
@@ -436,6 +462,35 @@ layout — which costs no file at all and is what the id is for.
 - **Two methods on a class can have the same signature.** `Loc/c;` has both `u()V` and `p()V`,
   so a predicate matching "no parameters, returns void, on `Loc/c;`" finds the wrong one. Anchor
   on what guards or surrounds the call instead.
+
+**Material's floating button refuses a background set from outside, and says so every time.**
+`FloatingActionButton.setBackground` logs *Setting a custom background is not supported* and
+keeps its own, so `getBackground()` is never null afterwards. Code that clears it "where it is
+still set" on every pre-draw therefore runs every frame: a reader's log carried the line about
+120 times a second, from the extra actions' surface. Ask once per background, not per frame.
+
+**A screen rebuilt by a fold restores the feed's header before the header exists.**
+`PostsAppBarLayout.f0(Parcelable)` reads the app bar's behavior out of Material's field `K` and
+hands it the saved state, and after a fold `K` is still empty, since the behavior is made at the
+first layout. Sync catches the `NullPointerException` (it prints `OH NO MY DRAWER`), so nothing
+crashes and the header simply comes back open. Measured on a control build carrying only
+*Spoof client*. `keepHeaderStatePatch` waits for the layout.
+
+**An app reads only its own process's log, so a crash is gone once the app has restarted.**
+*Save what just happened* after a crash hands back a log beginning with the new process's
+`Zygote: Process ... created` and nothing of the one that died. And **a Galaxy Fold can be set to
+lock on folding**, after which unlocking lands on the home screen: that reads exactly like a
+crash, and was reported as one. Ask what was seen before looking for a stack trace.
+
+**Room around words is measured, never assumed.** A rule giving every settings row 12dp above
+and below its words padded rows that already had it, from a minimum height or the preference
+library's own padding, and made a page half as tall again. Add only the difference between the
+room the words have and the room wanted (`Parts.roomAround`).
+
+**Importing a reader's settings file into the emulator breaks Sync's own settings.** The JSON a
+reader sends cannot say whether a number was stored as text or as a number, Sync throws on the
+wrong one and falls back to defaults, and the app no longer looks like theirs. Set the handful
+of keys a test needs instead, and keep the account file from before so it can be put back.
 
 ## How Sync is put together
 
@@ -1086,6 +1141,16 @@ reader asked for a button that never hides. Where they do and the button is invi
 shown. Where autohide is on, being invisible is the app doing what it was told and nothing is
 touched.
 
+**A smooth recording of an animation is the emulator's own recorder on slowed animations.**
+`adb shell screenrecord` catches 10 to 15 frames a second here, and the app itself draws only a
+few frames of a short animation on this emulator, so neither alone gives a smooth clip. Set
+`animator_duration_scale`, `transition_animation_scale`, and `window_animation_scale` to 10,
+record with `adb emu screenrecord start --fps 60 --size 720x1138 <file>.webm` (written on the
+host) and `adb emu screenrecord stop`, then `ffmpeg -vf "setpts=PTS/10,fps=60"` back to true
+speed: every output frame then differs. **A sleeping device records solid black**, from the
+emulator's recorder and its screenshot alike, which reads as a broken recorder; wake it and
+`svc power stayon true` first.
+
 **A flicker cannot be seen in a screenshot, and `screenrecord` drops the frame.** What settles it
 is logging the button's position, opacity, visibility and scale on every `OnPreDrawListener`
 call, printing only when the line changes and the first few unconditionally. A capture of the
@@ -1153,6 +1218,18 @@ and `api/editusertext`) decides a comment failed by `StringUtils.contains(answer
 `json.data.things[0].data`. So the bare form reads as a failure and the comment appears not to
 have posted although it has. It is wrapped back up, with that string written exactly as Sync
 looks for it.
+
+**Reddit now answers some comments in a second, compact shape, and Sync drops every one of them
+(issue #83).** `{"json":{"data":{"things":[...]}}}` — no `errors` key at all, no spaces,
+`"likes": null`, and whole-second `created_utc` — arrived for about half of the comments posted in
+a row on one thread, unpredictably, and on a control build carrying only `Spoof client` as much as
+on ours. Sync's `"errors": []` test fails, so the comment is posted and never stored or drawn; the
+only word is Sync's *Error submitting comment* notification, which a copy without the notification
+permission never shows. The tell is that the stored row is simply missing (`tbl_posts` read with
+`run-as`), while Sync's own parser handles the compact comment perfectly when handed it.
+`PostedCommentPatch` writes such an answer back with the literal Sync looks for. Measuring it took
+a diagnostic logging the answer body at index 0 of `Ly8/e;->parseNetworkResponse`; comparing the
+bodies of stored and dropped comments named it in one run, where reading the parser had not.
 
 **An image submission does not answer with the post.** Sync reads `json.data.id` and raises a
 parse error without it; Reddit answers `kind=image` with `json.data.websocket_url` instead,
@@ -2879,6 +2956,14 @@ not assumed:
   interceptor cannot change the proxy of the client it sits on, so the request is carried out on
   a client of our own and the reply handed back to the chain.
 
+**ImgBB serves a thumbnail to anyone who did not come from its site.** `i.ibb.co/<id>/<name>.png`
+answers a 176 by 176 picture (48,675 bytes) with no `Referer`, or with Reddit's, and the full
+picture (602,945 bytes) with `Referer: https://ibb.co/`, at the same address with the same
+`content-type`. The header that varies is the referer; the reply's `vary: Sec-Fetch-Dest` looks
+like the cause and is not, since every `Sec-Fetch-Dest` answered the thumbnail. Reddit's own
+preview of the link is sharp because Reddit fetched it as a browser does, so the feed looked right
+while the viewer did not. `imgbbFullSizePatch` sends the referer.
+
 **Of the icons an alert would want, only some survived.** `outline_report_24`,
 `outline_info_24` and `outline_close_24` are real vectors carrying `android:tint="?attr/..."`;
 `outline_warning_24`, `outline_error_24` and every `chevron`/`arrow_forward`/`navigate_next` of
@@ -3155,6 +3240,27 @@ characters came off the wire. Wait it out rather than looking for a patch to bla
   a burst, which is a shared key being busy, not a retired one.
 - `raw.githubusercontent.com/laurencedawson/reddit-sync-development`, `api.streamable.com`,
   `reddit.statuspage.io`, `syncapps.io`, `api.redgifs.com` itself — all answering.
+
+### The flair list: two endpoints, a 403, and a cache
+
+**The Flairs chip's list asks `/r/<name>/api/link_flair.json` and reads `text` alone**
+(`Ly8/j0;`, sheet `Lt9/i1;`), so a flair of emoji and words was drawn as its codes and still
+escaped. `link_flair_v2` (what the posting picker `Ly8/i0;` uses) carries `richtext` with each
+emoji's `a` code and `u` picture, so `FlairListPatch` asks it first and notes the pictures, and
+`FlairEmoji` covers each code in the list's words with an `ImageSpan`, leaving the characters,
+since a tap searches `flair:"<text>"` and Reddit stores the codes.
+
+**Reddit answers both lists 403 wherever readers cannot pick their own post flair**, measured on
+r/interestingasfuck, r/wholesomememes, and others. The flairs a subreddit uses are on its posts
+(`link_flair_text`, `link_flair_richtext`), so its hot and new posts are read instead, and a
+subreddit whose posts carry none (r/interestingasfuck uses none) is said to have none, through
+the sheet's own error toast, rather than *Error loading post flairs*.
+
+**Sync keeps the list for an hour and reads it back without asking** (`setShouldCache(1)` and a
+one-hour cache entry), so after a restart the interceptor never runs and nothing would say which
+picture a code is. The pictures are kept in `sync_up_flair_emoji`, a file of ours: public
+addresses, nothing a backup needs to leave out. Note when testing that the list is cached by
+subreddit, and a subreddit already opened in the hour shows what was cached.
 
 ### Seven smaller patches, and what the device said
 
@@ -3480,6 +3586,177 @@ is public from 37.2, and `getMethod` failing on 17.0 is what keeps the frosting 
 **Two panes are told apart by `id/second_pane`** being shown, which is where Sync opens a post
 beside the feed; `ya/a.v(post)` opens it there, and adds one of Sync's tabs for each.
 
+**The bottom bar already sits over the feed, and Sync stops the screen above the gesture
+handle.** The bar and the floating button are children of `activity_casual`'s
+`CustomCoordinatorLayout`, over the feed: the list runs to y=1918 under a bar starting at 1738 on
+a 1972 tall screen. The strip below 1918 is the system's own navigation bar background, colored
+by Sync from several places (`BaseMaterialActivity.F0`, `BaseActivity.x0` and more), because
+Sync targets API 33 and is not laid out edge to edge. `floatingBarPatch` asks the window for
+`SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION` and a clear navigation bar while the floating bar shows,
+and the list then runs to the bottom while the bar stays where it was. It is kept to on every
+frame, since Sync colors the band again. `BottomNavigationBehavior` hides the bar by moving it
+down its own height, so the floating bar is drawn inside the full-width view rather than by
+shrinking it, and hides the same way.
+
+**Sync paints the bar from its constructor**, in `SyncBottomNavigationView.R()`, which reads
+`gb.i.F()` into `setBackgroundColor` and is called again through `h()`. The first call is before
+the bar has a parent, so nothing beside it, such as the floating button, can be found then.
+**Material centers the bar's row of buttons and caps each button's width**, so the row is often
+narrower than the room it is given: three buttons came to 1137 of 1176 pixels. Uneven margins
+move a centered child by half their difference, and a start gravity leaves the row against one
+end of the floating bar. Equal margins and a `translationX` on the row and the shell together
+keep the row in the middle of the floating bar wherever the bar is moved.
+**The floating button's color is not its tint**: `setBackgroundTintList` with less alpha
+changed nothing, while `getBackground().setAlpha` fades the fill and leaves the icon solid.
+`setOutlineProvider` with an oval and `setClipToOutline(true)` makes Material's rounded square
+round, shadow and all.
+
+### The glass look: what drawing over Sync's own views taught
+
+`glassLookPatch` restyles Sync without replacing anything: a pre-draw listener on each screen
+that carries a feed, a post, settings, or media finds views by their resource ids and gives them
+what they should be wearing, remembering what was there. Several things about that are not
+guessable.
+
+- **One id can be on the screen more than once.** A subreddit's own window holds a second
+  `recyclerView` beside its feed, and `findViewById` stops at the first, so the feed was never
+  reached. `GlassLook.all` walks the window for every view with the id, stopping at lists.
+- **A row can be the card.** In some view types each row is the post's own
+  `holder_card_generic_wrapper` `CardView`, so looking inside the row for the card finds the row
+  itself. Clearing the "inner" card then cleared the row, which was then taken as already dressed.
+- **Sync rounds pictures and avatars by painting their corners in the card's color.** On glass
+  those corners show as white squares. Cutting the view to its outline (`setClipToOutline`) cuts
+  the painted corners away with the rest.
+- **A Material `Chip` ignores a background given from outside.** Sync colors its chips in
+  `ContentChip.l0(Z)` (ordinary) and `n0(Z)` (chosen), through the chip's `N` (background), `S`
+  (stroke color), and `T` (stroke width); glass is given through the same three, straight after.
+- **The strip under the status bar is drawn by `CustomCoordinatorLayout` itself**, with two
+  `Paint` fields, colored in `n0()` and faded in as the header scrolls away in `l0(float)`. The
+  window's own status bar color is already clear.
+- **The coordinator has no plain background of its own**, so the look's colors come from
+  `gb.i.Q(dark)`, which also follows a background chosen in Theme management. `t7.s.e()` lags a
+  live switch of the system's dark mode while the text has already followed it; that is Sync's,
+  and a restart settles it.
+- **Settings rows are told apart by what they hold.** A category heading has `title_textview`,
+  an ordinary row `title` or `android:id/title`, and the thin spacer between categories holds a
+  hidden title, so a row is also required to be taller than 32dp. The page's own big title is in
+  `title_wrapper`.
+- **Every sheet goes through `s9.f.o2`**, and is a window of its own, so it is dressed a frame
+  later through `design_bottom_sheet`.
+- **Sync's fonts are numbers.** `t7.r0.d(I)` hands out the typeface for 1 to 15 and throws for any
+  other; the picker's names and numbers are `array/typeface` and `array/typeface_values`.
+  Nearly all of Sync's own text asks it (47 call sites: settings rows, the toolbar, chips,
+  comments, the drawer, and the base text views), so `fontsPatch` answers every number at index
+  0 of `d`. Sync's Roboto and Google Sans numbers each say a weight (1 light, 9 and 11 regular,
+  2 and 12 medium, 3 and 13 bold, 8 and 14 italic), which is how the app font follows them;
+  Slab, Condensed, and Mono are left. A family picked for a part is kept as
+  `1000 + family × 10 + weight`, carried from the weight the part had; 100 to 109 are what the
+  earlier *Modern fonts* kept and still draw.
+- **A read post's title is Sync's secondary text.** `BaseTextView.m(IZ)` colors the main text
+  through `j9.g.a(Context, read)` (`StyleSingleton`), which answers `gb.i.K()` (secondary text)
+  for a read post and `gb.i.E(dark)` otherwise; the read flag is `post.a0()`, set by
+  `PostTitleTextView.G`. Glass answers the one `K()` there with `ThemeColours.readTitle`.
+- **A family's kept number must never meet the list's own entries.** The list offers each family
+  as `300 + family`, and families were first kept from 200, so with eleven of them Roboto Mono was
+  kept as 300 to 305 and read back as Roboto. They are kept from 1000 now, and `Fonts.current`
+  turns a 200-era number into today's. Add a family before Slab, Condensed, and Mono only by
+  moving those three constants with it.
+- **A font whose license reserves its name is never scaled.** Lora's OFL reserves "Lora", and
+  changing `unitsPerEm` makes a modified version, which could not keep the name; the script reads
+  each font's license and leaves such a font as published.
+- **The bundled font files are made to take the room Roboto Regular does** by
+  `.github/scripts/normalize_fonts.py`: units per em for the size (x-height and word width together,
+  as a geometric mean), Roboto's ascender, descender, and gap for the line height, and the head
+  box trimmed to Roboto's, since Android pads every text view by that box. Playpen Sans reaches
+  0.67 em below the baseline and spaced every paragraph out until it was trimmed. Run it on any
+  font added, with `MORE_AXES` matching `Fonts.moreAxes`.
+- **A font whose letters overhang their advance is clipped at the end of a text view.** Caveat
+  slants, its letters reach 0.25 em past their advance, and a final "d" lost its ascender, so
+  "upvoted" read "upvotea". Widening the letters in the file would open gaps after every "f"
+  mid-word, so the view is answered instead: `Fonts.overhangs` names such a font, and
+  `Everywhere.room` has a view drawn in it measure by its letters' reach
+  (`setUseBoundsForWidth`, Android 15) or pads its end below that. Measure `xMax - advance` over
+  the letters before adding a font, and note it in `Fonts.note` if it reaches past about 0.07 em.
+- **`fontsize_preference` is kept in the account's settings file as well as the app's**, and the
+  account's is the one read. Writing the app-wide one in a test changes nothing, which reads as
+  *Base font size* ignoring a font; it does not.
+- **The app font's row is a `SyncPreference` opening `FontPicker`**, which draws each family's
+  pangram in itself; it keeps the same text under `sync_up_font`, so backups are unchanged.
+- **The font picker is `ea/b` and throws for a kept number not in its list** (*Could not find
+  selected value*), so it is answered both ways: the number it reads by key is shown as the
+  entry it falls under, and the entry it keeps is turned into a number with a weight. It also
+  draws each entry by asking `t7.r0.d` for the entry's own value (299 for *App font*, 300 and up
+  for each family), which has to be answered too or the list throws *Typeface not supported*.
+  **The size picker `ea/a` is headed *Select typeface* as well**, a slip in Sync; a fingerprint on
+  the words alone found it first and would have rewritten sizes as fonts. The font picker is the
+  one that calls `t7.r0.d`.
+- **`SyncUpSettings.whenChanged` does nothing when there are no settings yet**, which is the case
+  as the app starts, so anything listening from there registers again once a screen exists, and
+  again when the account changes, since the store does.
+- **A screen rebuilt while one of Sync's sheets is still closing brings the sheet back.** The
+  app font's list is one, so the screens are rebuilt a moment after it has gone.
+- **The patcher refuses a new file among the animators** (`Local resource not defined:
+  @animator/...`, and the rebuild then fails too), while a new drawable is fine. An animator is
+  read by id wherever it came from, so one can be kept with the drawables.
+- **New attributes and styles go into the patcher's own `attrs.xml` and `styles.xml`, in its
+  own words.** A `res/values` file of our own holding `<attr name="x" format="reference"/>` is
+  refused as `XmlEncodeException` at the attribute's line. The patcher decodes the table into
+  its own form, which calls an attribute's kind `formats` (`<attr name="x"
+  formats="reference" />`); appended to its `attrs.xml`, and a `<style>` appended to its
+  `styles.xml`, both come out in the table, and a drawable naming `?attr/x` resolves.
+- **A set of icons is a theme, so it can be changed while the app runs.** `iconSetsPatch` turns
+  each icon of Sync's it replaces into a `layer-list` naming a theme attribute, keeps Sync's own
+  drawing as `sync_up_icon_stock_<name>`, and writes one style per set naming its drawings.
+  Stock Sync's style is merged into Sync's own themes (`RedditSync.*`, the image activity's, the
+  sheets', the popups', the dialogs'), so a context nobody applied a set to still draws Sync's
+  icons rather than nothing. The chosen set is applied in `onActivityCreated`, which is after
+  Sync calls `setTheme` in `onCreate`: applied before, Sync's theme puts stock back over it.
+  Every one of those icons is a single `res/drawable/<name>.xml`, with no pictures in density
+  folders, which is what makes the indirection reach every place it is drawn.
+- **A vote is drawn by recoloring one arrow**, through `UpvoteButton.f(Z)`/`DownvoteButton.f(Z)`
+  and a `PorterDuffColorFilter`. So the vote arrows are a selector between the outline and the
+  filled arrow on `state_activated`, and `f` activates the button alongside. The bookmark needs
+  nothing: Sync already swaps `outline_bookmark_border_24` for `outline_bookmark_24`.
+- **Sync's vote flash is a view of its own, revealed as a circle, so it is cut to the strip.**
+  In Cards and Small cards, `holder_card_generic_buttons_expand` sits behind the buttons, as
+  wide as the card and exactly as tall as the button strip, with a plain color background; a
+  vote reveals it as a circle growing from the button. A circular reveal cannot reach past its
+  own view, which is why the disc was cut flat at the top and bottom, and why letting the strip
+  draw past itself or making the button's ripple unbounded changed nothing. It was found by
+  logging every view in the card the moment the vote landed. Where the ripples are on it is
+  hidden, and the ripple starts as the same disc. Slides' chip has no such view: its fill is the
+  chip's own press ripple, recolored to the vote in `VotingChip.onTouchEvent`.
+- **Remix Icon is no longer Apache 2.0.** Its v4 package carries a *Remix Icon License* with
+  restrictions of its own, so it is not offered; Material Design Icons is in its place. Check a
+  set's license file, not only its `package.json`, before bundling one.
+- **The navigation rail is painted from its constructor too**, before it has a parent, so its
+  layout parameters are still null then. The floating rail is settled on its first frames instead,
+  from a pre-draw listener that only redoes the work when something it depends on has changed.
+- **A color row of Sync's own can be put anywhere**, as long as its key begins `sync_up_theme_`:
+  `MonetDarkColorOverridePreference` asks `ThemeColours` about every such key (read, write, and
+  automatic), so the glass look's wash is `sync_up_theme_glass_wash`, copied from Theme
+  management's highlight row, and depends on `themeColoursPatch` for the asking to be there.
+- **Sync's color dialog nests its swatch two layers down**: a vertical `LinearLayout` holds a
+  `RelativeLayout` holding the `RelativeLayout` the hex field is in. The presets go after the
+  column's child that holds the swatch.
+- **The viewer's colorful background is a color it is handed.** `AbstractImageActivity.G0()`
+  answers `dom_color` from the intent where *Use colorful backgrounds*
+  (`image_colorful_background`, `Settings.imageColorfulBackground`) is on, and black otherwise.
+  `AbstractImageActivity.z0` **always** puts `dom_color` in the intent, so whether it is there
+  says nothing: a row that has not worked a color out of its picture hands over `0xFF000000`.
+  Measured as exactly that from both Small cards and Slides on the same post, so the test is
+  the value. Asking `hasExtra` shipped a fix that only ever applied by accident. `G0` is asked
+  from the transitions and the drag as well as at the start, so the sampled color is answered
+  there rather than painted once.
+- **The bottom bar's icons are selectors** (`home_icon`, `messaging_icon`) between an outline and a
+  filled drawable on `state_checked`. The pop as one is chosen moves the item's icon view rather
+  than the drawing, so it works for every icon set: an animated vector would have to be drawn
+  from one set's paths.
+- **The pill's moves never put the feed in a scrolling state**, so Sync's scroll listener
+  (`VerticalPostsFragment$a`) never hears it come to rest. That listener calls
+  `PostsRecyclerView.p2()` (*Refreshing children*) on any state but settling, which is what
+  starts a preview playing; the pill calls it itself when a move ends.
+
 **Reddit does not serve Ultra HDR, so an HDR viewer would never switch on.** Of 150 recent
 `i.redd.it` JPEGs from photo subreddits, none carried a gain map (`hdrgm` or ISO 21496-1), and of
 40, none carried EXIF or XMP at all: Reddit re-encodes and strips the metadata a gain map lives
@@ -3592,6 +3869,33 @@ a thread is parsed parent first.
 marked every one of them and would have taken away the way to their replies. Anything filtering
 comments has to skip a row with no author. The rules live in the per-account settings file,
 travel in a backup, and are kept per account: measured by switching to *Anonymous* and back.
+
+## Styles, fonts, and icon sets
+
+**Every change that draws something is tested in every released style** (Stock, Glass, and Expressive), light
+and dark, and a new feature works in every style unless it belongs to one style alone; see
+[Every change, in every style](docs/styles.md#every-change-in-every-style).
+**[docs/fonts.md](docs/fonts.md)** and **[docs/icon-sets.md](docs/icon-sets.md)** are the guides to
+the Fonts and Icon sets patches and to adding a font or a set; update them with any change there,
+as for styles below. A font's number is its place in `IDS` and `Fonts.FAMILIES`, which only grow
+at the end; where it is shown is `ORDER` and `FontPicker`, free to change; `uv run
+test/check_fonts.py` fails if the two numbering lists disagree.
+
+**A locked setting has to be untappable, not only faded, and that was missed twice.** A style
+holds settings through `StyleLocks` (Expressive holds the font, the icon set, and the bar's
+shape), and the row is drawn faded and turned off. A row with a tap handler of its own
+(`Preference.A0`) still ran it: the font's row shipped pressable, and then the icon set's did the
+same way. `SettingsRows.showTheLock` now takes the tap off every locked row as it is drawn, and a
+handler of ours also asks `StyleLocks.locked(key)` first. Any new lock is tapped on a device,
+locked and unlocked, before it ships; it is on the
+[new patch checklist](docs/new-patch-checklist.md).
+
+**[docs/styles.md](docs/styles.md) is the guide to making a style**, built from everything Glass
+covers: how a style is chosen and gated, the three ways it reaches Sync, every surface it has to
+style with its hook and its pitfalls, its colors, and how to test it. **Update it with every
+change to Glass**, in the same commit: a new surface goes under *What a style has to cover*, a new
+trap under *Traps*. `test/device/settings_combos.py` is the device sweep for a style's settings;
+add each new key to its `DOMAIN`.
 
 ## Frameworks this bundle provides
 
@@ -3944,6 +4248,13 @@ screen is recorded every activity of ours not in front is now `FLAG_SECURE`, so 
 and so is its frame in a transition, and from API 33 `setRecentsScreenshotEnabled(false)` stops new
 pictures being taken. Both are undone when the recording stops. Checked frame by frame across both
 recordings: the planted name is in no frame.
+
+**Only a screen that has left the screen is covered, never one still in sight.** Covering every
+screen not in front covered the feed beneath a subreddit held open from the search panel, which
+is see-through, so the secure feed was on the screen beneath it. Samsung then refused a
+screenshot of the whole screen with *This app doesn't allow screenshots*, and the recording drew
+that part black. A screen is covered as it stops and uncovered as it starts, which a screen
+beneath a see-through one does before it is ever in front.
 
 **What is being typed cannot be hidden.** The search field and the keyboard's own suggestion strip
 show the name as it is typed — the field on purpose, since changing it would change what is
@@ -4298,7 +4609,7 @@ is in [NOTICE](NOTICE). Two things constrain the code:
   the notes — the scope has to be exactly that for `.releaserc` to match it.
 - **Every patch names a category, and a new one joins an existing group rather than starting
   its own.** `category("...")` in the patch builder is what the manager groups the list by, and
-  a bundle where some patches are grouped and others are loose reads as a mistake. The eight in
+  a bundle where some patches are grouped and others are loose reads as a mistake. The nine in
   use, with what belongs in each:
 
   | Category | What goes in it |
@@ -4308,9 +4619,10 @@ is in [NOTICE](NOTICE). Two things constrain the code:
   | `3. Archives` | Recovers what Reddit or Imgur no longer serves, by asking a third-party archive |
   | `4. Feed` | The list of posts itself — what it shows and where it sits |
   | `5. Interface` | Sync's own controls: the bars, the buttons, the gestures |
-  | `6. Text` | The words of a post or comment, and what is done to them |
-  | `7. Privacy` | Keeps something from being seen or handed out |
-  | `8. Advanced` | Changes the build rather than the app: cloning, debugging |
+  | `6. Styles` | A whole look for Sync, chosen under *Settings > Style*: Glass and Expressive |
+  | `7. Text` | The words of a post or comment, and what is done to them |
+  | `8. Privacy` | Keeps something from being seen or handed out |
+  | `9. Advanced` | Changes the build rather than the app: cloning, debugging |
 
   **The number is load bearing and is shown to the reader.** The manager sorts the groups by
   the category string itself — `byCategory.keys.filterNotNull().sortedBy { it.lowercase() }` in
@@ -4321,9 +4633,9 @@ is in [NOTICE](NOTICE). Two things constrain the code:
 
   A patch takes exactly one, so file it under what it is *for* rather than everything it
   touches — *Unblock Imgur* goes in `Media` though it routes through proxies, because what it
-  does for the reader is make a picture appear. Add a ninth category only where a patch fits
+  does for the reader is make a picture appear. Add a tenth category only where a patch fits
   none of these, never to give one patch a group of its own. The *What the patches do* section
-  of `README.md` carries the same eight headings, so a patch moved between groups moves in both
+  of `README.md` carries the same nine headings, so a patch moved between groups moves in both
   places.
 
 - **Patch descriptions are one or two sentences of what the patch does.** They are read in the
@@ -4797,6 +5109,193 @@ view types in both modes, tablet dual and single pane, the gathered page, search
 carrying all thirteen keys set and a restore putting changed ones back, share, load, reset, and
 the background winning over *AMOLED black*.
 
+**The Glass style has a set of colors of its own, kept beside Stock's rather than over them.**
+`ThemeColours` answers from `sync_up_theme_glass_<mode>_<part>` while `GlassConfig.styled()` is
+true and from the Stock keys otherwise, so choosing a style never rewrites a color and switching
+back gives Theme management exactly as it was. Glass also answers `E`, `L`, and `r` (text,
+secondary text, highlight), which Stock leaves to Sync's own overrides, so nothing of ours is ever
+answered for them there. On *Auto* a Glass part is the wallpaper's, read from
+`android.R.color.system_accent*` and `system_neutral*` from API 31, and 0 below it, which lets
+Sync work it out. Glass panes are drawn in a white fill, so a color chosen for posts and
+comments tints that fill and keeps its alpha; on *Auto* the panes are white as before.
+
+**The glass's hue is its own shade of the palette, not the cards color.** In Glass the *Posts
+and comments* row answers Sync's `gb.i.g` as well, which Sync draws in places that are not panes
+(the *Hot* and *Change view* buttons among them), so a bright Auto there lights those up in dark
+mode. `ThemeColours.glassTint` therefore gives the panes `system_accent1_10` in light mode and
+`system_accent1_500` in dark, while the row's Auto stays a neutral; a color picked on the row
+tints both. In dark mode the pane is the tint at 5 to 24%, so how light the tint is decides how
+bright the panes read behind light text, and `accent1_100` read as too bright.
+
+**A setting written with `putInt` and read with `getString` throws, and the throw was caught.**
+The wash's strength slider wrote an `int`; `SyncUpSettings.number` reads a list's text, so every
+read threw `ClassCastException`, was logged, and fell back to *Subtle*. The slider moved and the
+row's summary changed, and nothing else did. `SyncUpSettings.count` reads either.
+
+**The wash's color is not one of Glass's palette parts, so it has to be in the theme hash.**
+Sync redraws a screen when `gb.i.s()` changes, and Glass's colors are folded into it; the wash
+was not, so picking one changed the page's own wash (which `GlassConfig` follows by listener) and
+left the preview and the row drawn as they were.
+
+**A comment paints its own opaque background, so it was never glass until that was answered.**
+`CommentRow` has no background; its indentation helper (`Lcom/laurencedawson/reddit_sync/ui/views/comments/a;`,
+the method taking a `Canvas`) fills the whole row in `gb.i.f()`, the card color, then shades
+each indent band in a color its private `a(I)I` works out, then draws the bars in `gb.i.P()` and
+Sync's own dividers in `gb.i.t()`. That fill covered the glass pane a comment was given, so a
+comment in Glass was Sync's card grey with a rounded edge, and in dark mode on Auto that grey was
+what read as too bright. The fill's `gb.i.f()` is swapped for `GlassLook.commentFill` there and
+only there, since `f()` is asked all over the app, and each band's color is answered where it
+lands. Logging every view's background in a row is what found it: every one said `none`.
+
+**The helper asks its depth color twice, and only the first is a band.** `a(I)I` gives the shaded
+band before the loop that reads `colorfulComments`, and inside that loop it gives each indent
+line's color, which with the setting off is `gb.i.t()` at alpha `0x55`. Clearing every result of
+`a(I)I` hid the colored lines with the band, so only the calls before that `iget-boolean` are
+answered. Each line is one `drawRect` (an `invoke-virtual/range`) after it, which is swapped for
+`GlassLook.indentLine` over the same registers: Sync's rectangle where glass is off, and an etch
+in the line's color with a glow to its right where it is on.
+
+**One pane per thread is drawn as the list's background, not on the rows.** `ThreadPanes` walks
+the list's children on each draw, groups them by indent, and draws a rounded pane per run and an
+etched line (a dark hairline over a light one) between rows; the rows wear a press ripple and
+nothing else. A top-level comment is the one indented least, and since the first comment under
+the post always is one, the smallest indent a list has shown is kept per list. A comment's
+indent is where `comment_row_info` starts within the row, 36px at the top level and 36px more per
+level at 2.25 density; a *View more* row is a `LoadingTextView`, indented by its padding. A
+list's background is only redrawn when the list redraws, which a fold's translations do not
+cause, so `ThreadPanes.follow` hashes where every row is drawn on each frame and invalidates the
+list when it moves. **The comments list is on Glass's list of views made clear**, which runs
+first each frame and would leave the panes nowhere to be drawn, so it is skipped there while
+threads are chosen.
+
+**A post's flair is a `PostFlairTextView`, and is colored two ways.** `M(String)` is handed
+Reddit's color, tints the box to it at `0x66` and blends the text toward white or black, or uses
+`gb.i.h()` (Sync's flair gray) for none; `I()` builds the box afresh, and the base view calls it
+on its own. On a thread's own post the flair was colored without `M` ever running, so Glass
+notes the color at `M`'s top where it can, dresses at the end of both, and otherwise reads the
+color off the box Sync painted, which needs Android 7 for `GradientDrawable.getColor`.
+
+**The viewer's scrub bar runs along the top of the details pane, inside its rounded corners**,
+so on glass its ends crossed the curve. Its track is padded in by the pane's side inset plus half
+its corner radius, the same at both ends. It sits in `image_gif_seek_wrapper`, a strip over the
+top of `image_bottomsheet` in the coordinator, and the details button (`image_options_button`) is
+144px tall against the others' 78, so a bubble filling it reached up into the bar's row; it is
+drawn at the others' size, centered. **A seek bar only works out its track when its size
+changes**, so padding given to one already laid out moves nothing until it is laid out again at
+another size, which is what `padSides` does. The round buttons there kept Sync's small padding and so filled their bubbles;
+each icon is now about half its bubble's diameter, scaled `FIT_CENTER`, with Sync's padding and
+scaling given back off glass.
+
+**The scrub bar is `GlassScrub`'s, a `LayerDrawable` with Android's three ids.** The background,
+the buffered part (`secondaryProgress`), and the played part each draw a band across the middle of
+their bounds, the last two clipped by `ClipDrawable` to their level. Sync tints all three and the
+knob, so the tints are cleared first, and `setSplitTrack(false)` keeps the track whole under a
+knob that can be seen through. Sync's own track layer is drawn so faint that the unplayed part was
+all but invisible. **A shader is drawn at the paint's own alpha**, so a translucent shape drawn just
+before it with the same paint leaves the next one translucent too; the played fill and the knob
+came out a muted grey until the paint was made opaque again in between.
+
+**The spinners are three different things.** Pull to refresh is androidx's: its circle is the
+one `ImageView` child of each `MonetSwipeRefreshLayout` (`swipeRefresh`,
+`fragment_comments_swipe_refresh_layout`, `fragment_messages_str`), and Sync's `K()` colors it with
+`setBackgroundColor`, which only reaches androidx's own oval, so a disc of ours stays once worn.
+The arc is drawn at 8.75dp, 2.5dp wide, which is where the disc's groove goes. The viewer's
+`ImageProgressBar` holds a Material spinner (`ipb_indeterminate`), a determinate ring
+(`ipb_downloading`), and an icon, in a holder that can fill the screen, so the disc behind them is
+drawn at its own size around whichever ring shows, never as the holder's background shape; that
+first went out as a screen-sized ellipse. Material's `BaseProgressIndicator` keeps its class name
+and renames its setters: `s(int[])` is the indicator's colors and `u(int)` the track's, which the
+glass patch checks for at patch time.
+
+**The video gesture overlay is dressed through `GlassMedia.gesturePane`**, a viewer pane frosted
+where the phone can blur, only where `GlassConfig.styled()` and the viewer's glass are both on;
+Stock keeps Sync's black box.
+
+**Sync's floating button is `MonetFab`, painted in its one method that calls
+`setBackgroundTintList`**: `gb.i.b()` for the fill, `v()` for the icon, `H()` for the ripple.
+`gb.i.c` looks like the button's color in the theme preview and is not; only the preview and a
+progress bar ask it. Glass repaints it at that method's return with `gb.i.F()`, the bar. Its icon is `gb.i.D()`, the bottom bar's own icon color (both of
+`SyncBottomNavigationView.R()`'s states), set as the image's **tint**: the surface of extra actions
+reads the tint, and a color filter left those icons in Sync's accent, reported as purple on a
+beige theme. The feed's button is `PostsFab`, and **`main_fab_hide` on (autohide) leaves it
+invisible on a feed too short to scroll**, which reads as the button being gone. The floating bar
+rounds the button and gives its actions round ends only beside a bar; `FloatingBar.alone`, hooked
+on the same `MonetFab` method, does it on screens with no bar (the inbox), once the button is laid
+out. As the bar slides away the button follows it by the bar's own height, which took a lone
+button off the screen but left a surface of actions standing above it cut off at the bottom edge;
+`lineUpTheButton` adds the surface's height above the button in proportion to how far the bar has
+gone, so the stack leaves and comes back whole.
+
+**The button is matched to the bar by its size, color, and shadow.** Material's row of icons with
+labels is about 60dp tall and Sync's button 48dp, so a matched pair meant growing the button.
+`setCustomSize` was removed by R8, but Material's size method `FloatingActionButton.u(I)I` returns
+the field `v` (the custom size) wherever it is not zero, so the floating bar writes `v` by
+reflection and asks for a layout, and gives the original back when the bar is off. The surface of
+extra actions builds its parts at the button's size, so its rebuild key carries the button's
+height. *Joined* puts the button above the see-through shell: at its elevation or below it, the
+shell is drawn over it and the disc and its icon come out faint, so a see-through joined button
+is lifted with an outline drawn at zero opacity (`ROUND_UNSHADED`), which keeps it above and casts
+nothing. Beside the bar, the button keeps the shell's shadow even when see-through, since the
+shell keeps its own and the pair otherwise read as two materials. Joined, the actions are laid out in a row
+inside the pill rather than in a column over the button, which stood up out of the bar as a second
+shape (`FloatingBar.holdsTheActions`, asked by `ExtraFabActions.vertical`). The surface is rebuilt
+after the bar first makes room, so `lineUpTheButton` places the bar again whenever the surface's
+width changes; without that the bar's icons ran under the actions.
+
+**A button beside the floating bar is kept shown, because it travels with the bar.** With
+*Autohide FAB* on, Sync hides and shows its button by a scroll-direction rule of its own, apart
+from the bar sliding in and out, so on a slow scroll up the bar came back with an empty space at
+its end and the button grew into it a moment later. Beside the bar, `keepShown` holds it visible
+at full size (and opaque where no surface of actions stands in for it), so the two leave and
+arrive together. **Only with Autohide FAB on** (`main_fab_hide`, `Settings.mainFabAutohide`): with it off the
+reader has asked for a button that never leaves, so the button is lined up with where the bar
+rests (`bar.getY()` less its translation) rather than where it is drawn, and stays on the screen
+while the bar slides away, beside the bar and joined to it alike. Making it travel with the bar
+regardless broke that setting.
+
+**The surface of extra actions is a copy of the button's own Material shape**, made with
+whatever tint the button had when it was copied, so in Stock it kept Sync's button color beside a
+bar of another color (Glass hid this by repainting the button first). The floating bar tints that
+copy as well as a plain shape, and gives the button's and the actions' icons the bar's icon color
+(`gb.i.D()`). **The floating rail is fitted to its buttons each frame** rather than left to wrap:
+it is measured before the buttons of ours are settled, and a wrapping rail kept the height of
+three and cut Settings off below them. **The button in the side bar is a stand-in, not Sync's button moved.** The feed's
+`PostsFab` lives in the feed's coordinator, clipped well short of the rail, and its behaviors
+place and hide it there; `RailButton` leaves it in place at alpha 0 taking no taps, adds a column
+of parts to the rail (the rail is a `FrameLayout`), and pushes the rail's menu down with a top
+margin: Material's rail only moves its menu down to clear the header, never up, so a larger
+margin holds. `ExtraFabActions.over` returns early while `RailButton.holds` the button, or its
+surface and its never-hidden rule fight the stand-in. Note the account's file is the one these
+keys live in: a test helper writing the app-wide file changes nothing the app reads.
+
+**The floating bar's size shortens Material's row of buttons, and the rest follows it.**
+`FloatingBar.sized` sets the row's layout height to a share of the height Material first gave it,
+never below an icon plus any label shown plus a little room (with labels on, a smaller row put them
+over the icons), and gives the layout height back when the bar is off. **The row sits at the top of the bar's frame**, so a shortened row (and the shell, which
+copies its gravity) rose away from the bottom of the screen; its gravity is set to the bottom while
+it is shortened and given back after. The shell and the button
+take their heights from the row. The actions' icons are drawn at the bar's own icon size, measured
+off the row (`FloatingBar.iconFor`): they were 44% of their part, so they grew when the button grew
+to the bar's height. `lineUpTheButton` also moves the surface of actions by as much as it moves the
+button in the same frame: the surface is placed by a listener of its own, which can run first and
+place it where the button was, a step behind while the bar slides in.
+
+**The Glass colors page reuses Sync's own preview row, and its key is the class's name.**
+`ThemePreviewPreference`'s constructor calls `w0` (setKey) with its own simple name, so an
+`android:key` in the XML is replaced and `y("ThemePreviewPreference")` is how a page finds it.
+`PanePreview.begin` runs at index 0 of `SingleThemePreferencePreview.b()` and says which style's
+colors the mock screen is drawn in for that one call: Glass for a screen in a row marked with
+`forGlass`, Stock for every other, so Theme management's preview shows Stock's colors while Glass
+is chosen. `dress` clears it. A Glass row hides Sync's *Automatic* and *Manual selection* buttons,
+which choose Sync's theme, keeps the *One pane* and *Two panes* pair, and calls `b()` on each
+screen again, which is public. `GlassPreview` then lays the wash, the panes, and the floating bar
+over Sync's coloring, and with two panes chosen glazes the rail, post, and comment the split adds. A color
+picked on the page redraws the preview at once.
+
+The style key, the colors, and Theme management's own keys all travel in a
+backup: measured by backing up, changing all three, and restoring. The Style row stands in for
+Theme management on the root and leads to it as *Stock*, which keeps its own keys untouched.
+
 **Two panes add only two things a colour can be set for, and neither is a palette method.** In
 dual pane every other part already takes one of the colours above: the rail takes `G`, its pill
 `N`, the feed `Q` and `g`, the thread pane `g`, and the tabs at its foot `G`. The rail asks for
@@ -4821,6 +5320,53 @@ narrower than the other.
 **The Sync Up screen leads to Theme management itself.** Its rows were copied onto a page of their
 own at first, which left out the preview, *Share theme*, *Load theme*, and *Reset*.
 `GatheredSettings.page` naming `MONET_ADVANCED` and the screen's file is the whole of it.
+
+### Two panes are two weights, and the handle is laid over them
+
+**Sync's tablet screen is `activity_main_tablet.xml`: an `InsetTabletLinearLayout` holding the
+side bar and the feed in one `FrameLayout`, and `TabletSecondPaneFrameLayout` beside it, both
+`match_parent` and weighted one.** So the split is always the middle, and with both children
+asking for the whole width, weights work backwards; `PaneSplit` sets both widths to 0 before
+giving its own weights. The second pane is `GONE` in single pane, and the first then takes
+everything whatever its weight. Nothing of Sync's can take a drag at the seam, so the handle is a
+view of ours added to the content frame the layout sits in, placed over the second pane's left
+edge each frame. **The layout's constructor jumps straight to its return where *Advanced insets*
+is off**, so the hook sits right after the superclass's constructor rather than before the
+return, which is jumped over. The share is kept per orientation in the account's settings, so it
+travels in a backup (measured: written, changed, restored with *Settings restored*).
+
+**The side bar is widened by giving it a width and moving the feed's margin by as much**, and
+its names are `TextView`s of ours added first in each `NavigationRailItemView`, so the pill they
+draw when chosen sits behind Material's icon. Material's own pill is hidden (`INVISIBLE`, which
+it never sets itself, so `VISIBLE` gives it back) and its color is read by drawing its drawable
+into a bitmap: the copied drawable drew its pill offset from where its bounds said. The inbox
+shares the feed's coordinator, and Sync hides the feed's button there, so the side bar's copy of
+it is left out while `fragment_messages_str` is shown. Sync's thin line between the panes is a
+bare `View` inside the feed's frame, not the first pane's own child. **Do not cancel the frame while a handle is
+held**: the layout listener returns false when it changes a margin, which is right once and left
+every move of a drag a frame behind, which read as the drag lagging. A drag also never holds the
+edge at a snap point; it follows the finger on a spring and lights where it would land. **While the side bar's handle is held, the feed slides rather than being laid out again**
+(`railDragFrom`): a new width reflows every post on the screen, and a drag laid out at each step
+ran at a few frames a second; the feed takes its width when the handle is let go. **Start
+an animation once per change of state, never once per move.** A real finger sends moves faster
+than a `ViewPropertyAnimator` starts, so `animate()` called on every move restarted the fade
+before its first frame and the highlight only appeared once the finger stopped. A script of
+`input motionevent` with pauses in it cannot show this; a loop of moves with no pause can.
+
+**Never take a view out of its parent from `onViewDetachedFromWindow`.** The parent is walking
+its children to detach them as that is called, and a child taken out of the walk leaves a hole
+it then calls into: `NullPointerException` in `ViewGroup.dispatchDetachedFromWindow`, from
+`handleRelaunchActivity`, which took the app down on every fold. The handles are siblings of the
+tablet screen in the content frame, so they are let go of there and taken off a message later.
+Reproduce a fold with `wm size` while the app is open.
+
+**A handle's menu opens from where its anchor is laid out, not where it is drawn.** Holding a
+handle still opens Sync's pop-up menu (`gb.j.c`) with *Lock size* or *Unlock size*. The handle
+runs the full height of the panes at y=0 and is moved by its translation, so a menu anchored on
+it opened at the top of the screen, measured as the handle's `getY()` reading 0 with its dots at
+1038. The menu is anchored on an empty view laid out around the finger instead, and is shown
+only after that view's next layout: shown straight away, the view is still at 0,0. The menu
+stays up after the finger lifts, so a second hold sent from a script only closes it.
 
 ### A comment's width is worked out from the screen, which is wrong on every tablet layout
 
@@ -4853,7 +5399,39 @@ the app-wide settings file.
 **Two things in tablet mode look wrong while a sheet is up, and both are Sync's.** A light band
 runs along the bottom of the whole screen, and a sliver shows to the right of a sheet in the
 second pane. A control build carrying only `Spoof client` and `Enable Android debugging` draws
-both identically.
+both identically. The band is the sheet's window keeping an opaque navigation bar, which Sync
+gives it in tablet mode; the Expressive style clears it and lays the window out under the bar
+(`ExpressiveSheets.underTheHandle`), and Material then pads the sheet's foot itself.
+
+### A feed's own view, and what Sync's sheet did with it
+
+**A feed's own view is `PerSubViewModeHelper` (`Lb8/c;`)**, a static map from the feed's name in
+lower case to a view (0 List to 5 Slides), saved as one string under `per_sub_views_`
+(`name###mode,...`) in the account's settings, so it travels in a backup. A feed with no entry
+follows the default. `b(name)` answers a feed's view, `c(name)` whether it has its own,
+`h(name, mode)` sets one and `f(name)` takes it away; all four are `public static`. The default is
+`ui_mode_new`, read and written through `UiSingleton` (`com.laurencedawson.reddit_sync.singleton.c`:
+`a().e()` and `a().n(mode)`), which keeps it in a static, so a change applies at once.
+
+**Sync's *Change view* sheet (`Lt9/q;`) is not told which feed it was opened on**, and marks the
+default as chosen (seven reads of `UiSingleton.e()` in `G4`). A pick posts `Lh7/q` on the bus,
+and `VerticalPostsFragment.onUiModeChanged` re-modes the feed with `J3(mode)` and then makes the
+pick the default with `UiSingleton.n`. So a pick on a feed with a view of its own changed the
+default instead, and left the feed's own view untouched. `viewsPerFeedPatch` finds the feed by
+walking the window's fragments for a `VerticalPostsFragment` whose `recyclerView` is shown, and
+asks `B3()` for its name.
+
+**Customize view opens one screen for all six views**, `POST_VIEW_OPTIONS`, and
+`PreferenceWrapperFragment.B3(int)` picks which by reading the default; its `View type` chips
+(`ViewChipGroundPreference`, `Q0` to mark, `P0` to tap) asked to make the tapped view the default.
+Each view's settings keys are its own, apart from three shared by List, Compact, and Smaller
+cards, so showing a view's screen that is not the default's edits it safely. Posting Sync's own
+`Lh7/i0` on the bus (`j9.a.a().i(...)`) has the screen built again.
+
+**A window behind keeps the view it had** until it comes back to the front, where
+`BaseActivity.onResume` re-modes any feed without a view of its own whose view differs from the
+default, and leaves feeds with their own alone; so a feed's own view changed from its page is
+applied with `J3` straight away.
 
 ### Collapsing a comment ghosts because Sync animates it, and the animator is Sync's own
 
@@ -5120,6 +5698,14 @@ screen had a row laid out below it, across a dozen folds; rotating to landscape 
 `pinned=false moved=-1` on the fourth try. `wm size 1080x1000` is not the way -- input stops
 landing on the rows after it, so a long press does nothing at all and reads exactly like a
 collapse that failed.
+
+**The row below a fold keeps the room above it.** The block is pinned to the row below, and that
+row may be the first of the next thread, which stands a thread's gap below the block. Folding the
+block to that row's own top squeezed it by the gap on the first frame, so the replies dropped by
+it (18px, measured) before folding at all, which a reader saw as the parent and its first reply
+moving apart. A collapse now ends at the row's final top less the gap it had (`settle`); opening
+already kept it. Tracking the band below the parent frame to frame, recorded at
+`animator_duration_scale` 20, is what flags it: a downward step during a collapse.
 
 **And the tapped comment's body still goes in one frame.** `animateChange` is `final` on a base
 class the feed's own `EnterExitAnimator` shares, so fading it would mean rewriting a method two

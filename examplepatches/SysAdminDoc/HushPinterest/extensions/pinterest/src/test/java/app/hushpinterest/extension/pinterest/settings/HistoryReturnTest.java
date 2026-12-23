@@ -251,6 +251,7 @@ public class HistoryReturnTest {
         assertEquals("the list never scrolled, so this proves nothing", 12, rows(list).getFirstVisiblePosition());
         tap(list, 13);
         AlertDialog choice = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("a tap on a row threw the list back to its top", 12, rows(list).getFirstVisiblePosition());
         ListView choices = choice.getListView();
         int openPin = -1;
         for (int i = 0; i < choices.getCount(); i++) {

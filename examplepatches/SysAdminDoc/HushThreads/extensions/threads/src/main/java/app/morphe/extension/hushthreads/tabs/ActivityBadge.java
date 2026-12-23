@@ -25,8 +25,8 @@ import app.morphe.extension.shared.settings.Setting;
  * waits for a restart.
  */
 public final class ActivityBadge {
-    /** The Activity tab's id, the first of the names Threads gives each tab of the bottom bar. */
-    static final String ACTIVITY_TAB = "activity_feed_tab";
+    /** The Activity tab's screen name, one of the names Threads gives each tab of the bottom bar. */
+    static final String ACTIVITY_TAB = "ig_text_newsfeed_you";
     static final String HIDDEN = "hid the Activity tab's badge";
     /** Counted when the Activity tab had no badge to hide. */
     static final String NONE = "the Activity tab had no badge";
@@ -86,8 +86,9 @@ public final class ActivityBadge {
     }
 
     /**
-     * The first name of the tab a bottom bar item stands for, such as {@code activity_feed_tab} or
-     * {@code inbox_tab}, or null for anything else. The patch writes Threads' own reads in.
+     * The screen name of the tab a bottom bar item stands for, such as {@code ig_text_newsfeed_you}
+     * or {@code ig_text_feed_slide_inbox}, or null for anything else. The patch writes Threads' own
+     * reads in.
      */
     static String tabName(Object tab) {
         return null;

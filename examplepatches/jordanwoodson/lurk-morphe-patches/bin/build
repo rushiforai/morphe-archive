@@ -3,7 +3,9 @@
 source "$(dirname "$0")/lib/common.sh"
 
 github_packages_env
-(cd "$ROOT" && ./gradlew buildAndroid "$@") >&2
+build_slot
+# 9 is the slot's lock: a Gradle daemon that inherited it would hold the slot after the build.
+(cd "$ROOT" && ./gradlew buildAndroid "$@" 9>&-) >&2
 mpp="$(latest_mpp)"
 [[ -n "$mpp" ]] || die "build finished but no patches/build/libs/patches-*.mpp"
 echo "$mpp"

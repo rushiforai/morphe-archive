@@ -6,11 +6,13 @@
  */
 package app.morphe.patches.threads.misc.theme
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -92,7 +94,7 @@ internal class LogoDrawing(val lambda: String, val invoke: Method)
  * refuses before the first change.
  */
 @Suppress("unused")
-val headerLogoPatch = bytecodePatch(
+val headerLogoPatch = patch(
     name = HEADER_LOGO_PATCH,
     description = "Shows the HushThreads logo at the top of your feed instead of the Threads logo. It stays still " +
         "while the feed refreshes, where Threads' logo spins. Starts off. Turn it on in HushThreads settings > Appearance.",
@@ -140,7 +142,7 @@ val headerLogoPatch = bytecodePatch(
 }
 
 /** Asks the extension first thing, and returns Kotlin's Unit when it drew the HushThreads logo. */
-internal fun MutableMethod.drawHeaderLogoFirst() = addInstructionsWithLabels(
+internal fun MutableMethod.drawHeaderLogoFirst() = addInstructions(
     0,
     """
         invoke-static/range {p1 .. p1}, $HEADER_LOGO->draw(Ljava/lang/Object;)Z
@@ -153,7 +155,7 @@ internal fun MutableMethod.drawHeaderLogoFirst() = addInstructionsWithLabels(
 )
 
 /** The function holding [note], and the one lambda it hands Compose's Canvas to draw [what]. */
-internal fun BytecodePatchContext.logoDrawing(note: String, what: String): LogoDrawing {
+internal fun logoDrawing(note: String, what: String): LogoDrawing {
     val function = classesNoted(note).flatMap { it.methods }.filter { it.holdsNote(note) }
         .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}${it.returnType}" }
         .singleOrPatchException("$HEADER_LOGO_PATCH: $what, the function holding \"$note\"")
@@ -220,7 +222,7 @@ private fun List<Instruction>.firstCast(): Instruction? = firstOrNull { it.opcod
  * [invoke]: its argument's cast, the call that takes the draw context, the cast after it, and the
  * three objects and the size it reads from there, in the order 457 reads them.
  */
-internal fun BytecodePatchContext.canvasPath(invoke: Method): CanvasPath {
+internal fun canvasPath(invoke: Method): CanvasPath {
     val code = invoke.implementation!!.instructions.toList()
     fun refuse(what: String): Nothing = throw PatchException("$HEADER_LOGO_PATCH: ${invoke.signature()} $what")
     val scope = code.firstCast()?.getReference<TypeReference>()?.type ?: refuse("casts nothing")

@@ -8,3 +8,11 @@ The [validation workflow](../.github/workflows/validate.yml) checks changes befo
 4. Verify the published tag, asset hash, provenance and anonymous Manager source metadata. Keep past release assets and signing material available for rollback.
 
 Candidate verification checks published metadata while building a local package. Release verification requires matching generated metadata and an exact release identity.
+
+## Stable release gate
+
+For device testing, run `tools/workspace/verify-full.ps1 -Offline -RerunTests -RcVersion 2.1.0 -RunId m31-rc` from the workspace. This candidate-only option passes the version and release build ID to Gradle and checks the receipt and bundle. Published metadata stays unchanged. Record the frozen hash and run the Desktop matrix separately.
+
+After device acceptance, squash the feature branch into dev with a single `feat(captions)` commit describing the shipped changes. Preserve the original branch. Merge dev into main without bringing in the original feature history. Check the resulting commit range against the last release tag.
+
+Run Release on main with the required `expected_version` input, for example `2.1.0` without a leading v. Both preview and publication run the same verifyRelease check before prepare. A missing, malformed or different version blocks publication. If no release is calculated, semantic-release skips publication.

@@ -470,7 +470,9 @@ val createStickersPatch = bytecodePatch(
     description = "Adds a Create button to the Saved page of the comment sticker panel. Pick a photo and " +
         "it turns into one of your saved stickers. Make sticker in a video's share sheet does the same " +
         "with its cover. PineDrama 48.0.4 dropped its own sticker save, so this calls a save the app " +
-        "itself no longer makes. Works as soon as you patch it in, with no switch. TikTok, which makes " +
+        "itself no longer makes. Needs a PineDrama from Google " +
+        "Play, since the APKMirror bundle comes without the sticker panel. " +
+        "Works as soon as you patch it in, with no switch. TikTok, which makes " +
         "PineDrama, can see this one.",
     default = true,
 ) {

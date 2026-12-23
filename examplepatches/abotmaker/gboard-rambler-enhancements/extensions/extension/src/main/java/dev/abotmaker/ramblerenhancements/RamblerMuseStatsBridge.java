@@ -1,7 +1,6 @@
 package dev.abotmaker.ramblerenhancements;
 
 import android.content.Context;
-import android.util.Log;
 
 import java.io.ByteArrayOutputStream;
 import java.lang.reflect.Field;
@@ -332,7 +331,7 @@ public final class RamblerMuseStatsBridge {
                 cachedHandles = created;
                 return created;
             } catch (Throwable error) {
-                Log.w(TAG, "MUSE_STATS handles unavailable", error);
+                RamblerLog.w(TAG, "MUSE_STATS handles unavailable", error);
                 return null;
             }
         }
@@ -351,7 +350,7 @@ public final class RamblerMuseStatsBridge {
                 cachedPrefHandles = created;
                 return created;
             } catch (Throwable error) {
-                Log.w(TAG, "Gboard Preferences handles unavailable", error);
+                RamblerLog.w(TAG, "Gboard Preferences handles unavailable", error);
                 return null;
             }
         }
@@ -398,7 +397,7 @@ public final class RamblerMuseStatsBridge {
                 }
                 return Collections.unmodifiableList(result);
             } catch (Throwable error) {
-                Log.w(TAG, "Failed to read MUSE_STATS words", error);
+                RamblerLog.w(TAG, "Failed to read MUSE_STATS words", error);
                 return null;
             }
         }
@@ -497,7 +496,7 @@ public final class RamblerMuseStatsBridge {
                 Object value = handles.readString.invoke(prefs, CUSTOM_INSTRUCTION_PREF_KEY, "");
                 return value instanceof String ? (String) value : "";
             } catch (Throwable error) {
-                Log.w(TAG, "Failed to read Rambler custom instructions", error);
+                RamblerLog.w(TAG, "Failed to read Rambler custom instructions", error);
                 return "";
             }
         }
@@ -516,7 +515,7 @@ public final class RamblerMuseStatsBridge {
                 handles.writeString.invoke(prefs, CUSTOM_INSTRUCTION_PREF_KEY, value);
                 return true;
             } catch (Throwable error) {
-                Log.w(TAG, "Failed to write Rambler custom instructions", error);
+                RamblerLog.w(TAG, "Failed to write Rambler custom instructions", error);
                 return false;
             }
         }
@@ -597,7 +596,7 @@ public final class RamblerMuseStatsBridge {
                 applied.await(UPDATE_WAIT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 return true;
             } catch (Throwable error) {
-                Log.w(TAG, "Failed to update MUSE_STATS", error);
+                RamblerLog.w(TAG, "Failed to update MUSE_STATS", error);
                 return false;
             }
         }

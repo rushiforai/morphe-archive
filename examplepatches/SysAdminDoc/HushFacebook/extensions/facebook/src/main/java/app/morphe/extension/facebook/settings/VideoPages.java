@@ -45,6 +45,7 @@ import app.morphe.extension.facebook.feed.CaptionBackdrop;
 import app.morphe.extension.facebook.feed.ProfilePictures;
 import app.morphe.extension.facebook.reels.ReelDeclutter;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
+import app.morphe.extension.facebook.download.FullSizePhotos;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.settings.BooleanSetting;
 
@@ -608,6 +609,9 @@ final class VideoPages {
                     .needs(Settings.DOWNLOAD_REELS));
             reels.addPreference(toggle(context, Settings.REEL_CAST_BUTTON,
                     L10n.t("Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.")));
+            reels.addPreference(toggle(context, Settings.REEL_NOT_INTERESTED_BUTTON,
+                    L10n.t("Adds a Not interested button beside reels. It does what Facebook's own Not interested does "
+                            + "when you hold a reel down, Undo included.")));
             reels.addPreference(toggle(context, Settings.COPY_REEL_CAPTION,
                     L10n.t("A reel's More menu gets Copy caption, which copies the whole caption, even the part behind See more.")));
         }
@@ -878,6 +882,10 @@ final class VideoPages {
                         L10n.t("Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest "
                                 + "size. Off or paused, Facebook decides again.")
                                 + " " + L10n.t("A GIF comment gets Save GIF when you long-press it.")));
+                if (FullSizePhotos.inBuild()) {
+                    downloads.addPreference(toggle(context, Settings.FULL_SIZE_PHOTOS,
+                            L10n.t("Opens photos at the biggest size Facebook has instead of about your screen's size, so you can zoom in further. Uses more data.")));
+                }
                 downloads.addPreference(toggle(context, Settings.POST_MENU_PHOTO_SAVE,
                         L10n.t("With Save any photo on, a post with photos gets Save photo in its three-dot menu too. A post with several saves each one, one after another.")));
                 downloads.addPreference(toggle(context, Settings.POST_MENU_PHOTO_SEARCH,

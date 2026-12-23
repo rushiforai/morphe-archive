@@ -16,7 +16,7 @@ public class OverviewTest {
     }
 
     private static Planner.Plan plan(MixOverride pick, double inBpm) {
-        return Planner.plan(new Planner.Settings(), "a", "b", PlannerTest.song("a", 120, 200, 0.9), PlannerTest.song("b", inBpm, 180, 0.9),
+        return Planner.plan(PlannerTest.original(), "a", "b", PlannerTest.song("a", 120, 200, 0.9), PlannerTest.song("b", inBpm, 180, 0.9),
                 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null, pick);
     }
 

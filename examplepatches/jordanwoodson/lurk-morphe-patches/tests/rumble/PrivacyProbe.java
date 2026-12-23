@@ -33,8 +33,8 @@ public final class PrivacyProbe {
     // Disable analytics
 
     private static void analytics() throws Exception {
-        Class<?> repositoryType = ProbeSupport.type("rumble.disable_analytics.repository", "Lke/c;");
-        Class<?> progressType = ProbeSupport.type("rumble.disable_analytics.watch_progress_event", "Lge/x;");
+        Class<?> repositoryType = ProbeSupport.type("rumble.disable_analytics.repository");
+        Class<?> progressType = ProbeSupport.type("rumble.disable_analytics.watch_progress_event");
         Object repository = ProbeSupport.allocate(repositoryType);
         Method send = null, search = null, debug = null;
         for (Method m : repositoryType.getDeclaredMethods()) {
@@ -91,7 +91,7 @@ public final class PrivacyProbe {
 
     private static void consent() throws Exception {
         // Ketch.load() and showPreferences(): false at once.
-        Class<?> ketchType = ProbeSupport.type("rumble.block_cookie_notice.ketch", "Leb/a;");
+        Class<?> ketchType = ProbeSupport.type("rumble.block_cookie_notice.ketch");
         Object ketch = ProbeSupport.allocate(ketchType);
         List<Method> entries = new ArrayList<>();
         for (Method m : ketchType.getDeclaredMethods()) {
@@ -107,17 +107,17 @@ public final class PrivacyProbe {
         }
 
         // The cached decision reads as none.
-        Class<?> cachedType = ProbeSupport.type("rumble.block_cookie_notice.cached_consent", "LBd/a;");
+        Class<?> cachedType = ProbeSupport.type("rumble.block_cookie_notice.cached_consent");
         Object cached = cachedType.getConstructor(boolean.class, Map.class, String.class, String.class, String.class,
                 Boolean.class).newInstance(true, Collections.singletonMap("analytics", true), "", "", "", null);
         Method hasDecision = ProbeSupport.bySignature(cachedType, boolean.class);
         ProbeSupport.check(!(boolean) hasDecision.invoke(cached), "a cached decision is ignored while on");
 
         // The start loop starts the Airship tracker only.
-        Class<?> serviceType = ProbeSupport.type("rumble.block_cookie_notice.consent_service", "LCb/g;");
-        Class<?> trackerType = ProbeSupport.type("rumble.block_cookie_notice.tracker", "Lib/b;");
-        Class<?> airshipType = ProbeSupport.type("rumble.block_cookie_notice.airship_tracker", "LCb/b;");
-        Method startLoop = ProbeSupport.method("rumble.block_cookie_notice.start_loop", "LCb/g;->F()V");
+        Class<?> serviceType = ProbeSupport.type("rumble.block_cookie_notice.consent_service");
+        Class<?> trackerType = ProbeSupport.type("rumble.block_cookie_notice.tracker");
+        Class<?> airshipType = ProbeSupport.type("rumble.block_cookie_notice.airship_tracker");
+        Method startLoop = ProbeSupport.method("rumble.block_cookie_notice.start_loop");
         List<String> started = new ArrayList<>();
         Object other = Proxy.newProxyInstance(trackerType.getClassLoader(), new Class<?>[]{trackerType},
                 (proxy, m, a) -> {
@@ -162,7 +162,7 @@ public final class PrivacyProbe {
         ProbeSupport.check(!airshipStarted[0], "the start loop runs once");
 
         // Airship's features for essential_services lose its analytics (16).
-        Class<?> featureType = ProbeSupport.type("rumble.block_cookie_notice.airship_feature", "Lcom/urbanairship/f$c;");
+        Class<?> featureType = ProbeSupport.type("rumble.block_cookie_notice.airship_feature");
         List<Object> features = new ArrayList<>();
         Field value = null;
         for (Field f : featureType.getDeclaredFields()) {

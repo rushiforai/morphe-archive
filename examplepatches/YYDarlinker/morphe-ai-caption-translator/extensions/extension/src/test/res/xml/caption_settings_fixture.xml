@@ -3,7 +3,7 @@
 <app.yydarlinker.aicaptions.settings.CaptionSettingsSwitch android:key="ai_caption_enabled" android:title="@string/cap_enable_ai" android:singleLineTitle="false" android:iconSpaceReserved="false" />
 <app.yydarlinker.aicaptions.settings.CaptionSettingsSwitch android:key="ai_caption_flyout_menu" android:title="@string/cap_flyout_title" android:singleLineTitle="false" android:iconSpaceReserved="false" />
 <app.yydarlinker.aicaptions.settings.CaptionSettingsSwitch android:key="ai_caption_shorts_flyout_menu" android:title="@string/cap_shorts_flyout_title" android:singleLineTitle="false" android:iconSpaceReserved="false" />
-<PreferenceCategory android:key="ai_caption_section_api_config" android:title="@string/cap_api_config">
+<PreferenceCategory android:key="ai_caption_section_translation_config" android:title="@string/cap_translation_config">
 <app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:key="ai_caption_profiles" android:title="@string/cap_profiles_title" android:singleLineTitle="false" android:iconSpaceReserved="false" />
 <app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:key="ai_caption_base_url" android:title="@string/cap_api_address" android:singleLineTitle="false" android:iconSpaceReserved="false" />
 <app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:key="ai_caption_api_key" android:title="@string/cap_api_key" android:singleLineTitle="false" android:iconSpaceReserved="false" />
@@ -11,11 +11,12 @@
 <app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:key="ai_caption_test_api" android:title="@string/cap_test_api" android:singleLineTitle="false" android:iconSpaceReserved="false" />
 <app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:key="ai_caption_delete_key" android:title="@string/cap_profile_clear_key" android:singleLineTitle="false" android:iconSpaceReserved="false" />
 </PreferenceCategory>
-<PreferenceCategory android:key="ai_caption_section_style" android:title="@string/cap_style">
-<app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:key="ai_caption_text_size" android:title="@string/cap_size" android:singleLineTitle="false" android:iconSpaceReserved="false" />
-<app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:key="ai_caption_background_opacity" android:title="@string/cap_opacity" android:singleLineTitle="false" android:iconSpaceReserved="false" />
-<app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:key="ai_caption_reset_position" android:title="@string/cap_reset_position" android:singleLineTitle="false" android:iconSpaceReserved="false" />
-</PreferenceCategory>
+<app.yydarlinker.aicaptions.settings.CaptionStyleCategory android:key="ai_caption_section_style" android:title="@string/cap_style">
+<app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:key="ai_caption_follow_official" android:title="@string/cap_follow_official" android:summary="@string/cap_follow_official_summary" android:selectable="false" android:order="0" />
+<app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:order="1" android:key="ai_caption_text_size" android:title="@string/cap_size" android:singleLineTitle="false" android:iconSpaceReserved="false" />
+<app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:order="2" android:key="ai_caption_background_opacity" android:title="@string/cap_opacity" android:singleLineTitle="false" android:iconSpaceReserved="false" />
+<app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:order="3" android:key="ai_caption_reset_position" android:title="@string/cap_reset_position" android:singleLineTitle="false" android:iconSpaceReserved="false" />
+</app.yydarlinker.aicaptions.settings.CaptionStyleCategory>
 <PreferenceCategory android:key="ai_caption_section_cache_diagnostics" android:title="@string/cap_cache_diagnostics">
 <app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:key="ai_caption_clear_cache" android:title="@string/cap_clear_cache" android:singleLineTitle="false" android:iconSpaceReserved="false" />
 <app.yydarlinker.aicaptions.settings.CaptionSettingsPreference android:key="ai_caption_diagnostics" android:title="@string/cap_diagnostics" android:singleLineTitle="false" android:iconSpaceReserved="false" />

@@ -4,7 +4,8 @@
 // `config` is what the userscript keeps in localStorage under "lore-injector-v5". `values` holds
 // what it keeps under its other localStorage keys ("lore-turn-counters" and so on), under the same
 // names and parsed, so backup.ts can map both to and from a backup.
-import { type Config, defaultSettings, readSettings } from '../defaults.ts';
+import { defaultSettings, readSettings } from '../defaults.ts';
+import type { Config } from '../defaults.ts';
 import type { ChatMap } from '../types.ts';
 import { cloneJson } from '../util.ts';
 import type { Write, Writer } from './sql.ts';
@@ -23,7 +24,7 @@ export interface Settings {
 export interface StoredSettings extends Settings {
   /** Takes what the database holds, or undefined when it holds no settings. */
   load(stored: unknown): void;
-  takeChanges(writer: Writer): Write[];
+  takeChanges(writer: Writer): Array<Write>;
   changedAll(): void;
 }
 
@@ -32,18 +33,22 @@ export interface Values {
   get<T>(key: string, fallback: T): T;
   set(key: string, value: unknown): void;
   delete(key: string): void;
-  keys(): string[];
+  keys(): Array<string>;
 }
 
 /** Values as the store sees them. */
 export interface StoredValues extends Values {
   load(stored: Record<string, unknown>): void;
-  takeChanges(writer: Writer): Write[];
+  takeChanges(writer: Writer): Array<Write>;
   changedAll(): void;
 }
 
 /** Keeps the newest chats' newest log items, so logs cannot grow the settings file forever. */
-function pruneLogs<T>(logs: ChatMap<T[]>, maxChats: number, maxItems: number): ChatMap<T[]> {
+function pruneLogs<T>(
+  logs: ChatMap<Array<T>>,
+  maxChats: number,
+  maxItems: number,
+): ChatMap<Array<T>> {
   // Logs are newest first.
   return Object.fromEntries(
     Object.entries(logs)
@@ -80,7 +85,9 @@ export function createSettings(changed: () => void): StoredSettings {
       dirty = false;
     },
     takeChanges(writer) {
-      if (!dirty) return [];
+      if (!dirty) {
+        return [];
+      }
       dirty = false;
       const stored = cloneJson(settings.config);
       stored.urlExtLogs = pruneLogs(stored.urlExtLogs, 30, 20);
@@ -94,6 +101,10 @@ export function createSettings(changed: () => void): StoredSettings {
   };
   return settings;
 }
+
+/** Whether a value is stored under a key. The caller names its type, which nothing checks. */
+const holds = <T>(values: object, key: string): values is Record<string, T> =>
+  Object.prototype.hasOwnProperty.call(values, key);
 
 /** `changed` is called on every change, for the store to schedule a save. */
 export function createValues(changed: () => void): StoredValues {
@@ -114,9 +125,7 @@ export function createValues(changed: () => void): StoredValues {
 
   return {
     get(key, fallback) {
-      return Object.prototype.hasOwnProperty.call(values, key)
-        ? (values[key] as typeof fallback)
-        : fallback;
+      return holds<typeof fallback>(values, key) ? values[key] : fallback;
     },
     set(key, value) {
       values[key] = value;
@@ -133,7 +142,7 @@ export function createValues(changed: () => void): StoredValues {
       rewrite = false;
     },
     takeChanges(writer) {
-      const statements: Write[] = [];
+      const statements: Array<Write> = [];
       if (rewrite) {
         statements.push(writer.clear('kv'));
         dirty = new Set(Object.keys(values));

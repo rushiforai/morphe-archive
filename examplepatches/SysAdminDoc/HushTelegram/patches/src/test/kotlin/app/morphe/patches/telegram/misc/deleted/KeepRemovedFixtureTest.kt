@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.deleted
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -40,13 +41,12 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 private const val REMOVED_CHAT_OBJECT = "Lorg/telegram/messenger/ChatObject;"
 private const val REMOVED_TL_CHAT = "Lorg/telegram/tgnet/TLRPC\$Chat;"
 private val REMOVED_CHAT_TYPES = setOf(REMOVED_TL_CHAT, "Lorg/telegram/tgnet/TLRPC\$TL_chatForbidden;",
     "Lorg/telegram/tgnet/TLRPC\$TL_channelForbidden;", "Lorg/telegram/tgnet/TLRPC\$TL_chatEmpty;")
-private val REMOVED_HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val REMOVED_HOSTS = KeptClasses<String, ClassDef>()
 
 /**
  * What Keep chats you're removed from (#71) needs from [build] besides MessagesController and

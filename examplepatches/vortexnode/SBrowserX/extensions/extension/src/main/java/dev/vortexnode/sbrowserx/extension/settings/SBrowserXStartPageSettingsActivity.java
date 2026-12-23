@@ -3,6 +3,7 @@ package dev.vortexnode.sbrowserx.extension.settings;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -191,6 +192,17 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                     SBrowserXPrefs.setStartPageTileFillEnabled(this, checked);
                     dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
                 });
+        scCard.addView(divider(night));
+        final View tileStyleDot = createTealDot();
+        tileStyleDot.setVisibility(SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_TILE_FILL_STYLE_164)
+                ? View.VISIBLE : View.GONE);
+        final TextView[] fillStyleSumRef = new TextView[1];
+        fillStyleSumRef[0] = addRow(scCard,
+                SBrowserXStrings.tileFillStyleTitle(),
+                SBrowserXStrings.tileFillStyleLabel(
+                        dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.getTileFillStyle(this)),
+                textPrimary, textSecondary, tileStyleDot,
+                v -> showTileFillStyleDialog(night, textPrimary, textSecondary, fillStyleSumRef));
         scCard.addView(divider(night));
         final View addrScDot = createTealDot();
         addrScDot.setVisibility(SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ADDR_BAR_SHORTCUTS)
@@ -1026,7 +1038,190 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         parent.addView(row);
     }
 
+    private void showTileFillStyleDialog(final boolean night, int textPrimary, int textSecondary, final TextView[] sumRef) {
+        final int cur = dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.getTileFillStyle(this);
+        final int accent = dev.vortexnode.sbrowserx.extension.SBrowserXHooks.getUiAccentColor(this);
+        final android.app.Dialog dlg = new android.app.Dialog(this);
+        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int padH = dp(22);
+        card.setPadding(padH, dp(22), padH, dp(16));
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(night ? 0xFF1E222B : 0xFFFCFCFE);
+        cardBg.setCornerRadius(dp(26));
+        cardBg.setStroke(Math.max(1, dp(1)), night ? 0x26FFFFFF : 0x18000000);
+        card.setBackground(cardBg);
+
+        TextView titleTv = new TextView(this);
+        titleTv.setText(SBrowserXStrings.tileFillStyleTitle());
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+        titleTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        titleTv.setTextColor(textPrimary);
+        titleTv.setPadding(dp(2), 0, dp(2), dp(12));
+        card.addView(titleTv);
+
+        for (int i = 0; i < 2; i++) {
+            final int styleIdx = i;
+            final boolean selected = (cur == styleIdx);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dp(54));
+            row.setPadding(dp(6), dp(8), dp(6), dp(8));
+
+            GradientDrawable rowBg = new GradientDrawable();
+            rowBg.setCornerRadius(dp(16));
+            rowBg.setColor(selected
+                    ? Color.argb(night ? 38 : 26, Color.red(accent), Color.green(accent), Color.blue(accent))
+                    : Color.TRANSPARENT);
+            row.setBackground(rowBg);
+
+            // Authentic One UI radio ring
+            View radio = new View(this);
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(dp(22), dp(22));
+            rLp.setMarginEnd(dp(14));
+            GradientDrawable ring = new GradientDrawable();
+            ring.setShape(GradientDrawable.OVAL);
+            if (selected) {
+                ring.setColor(Color.TRANSPARENT);
+                ring.setStroke(dp(6), accent);
+            } else {
+                ring.setColor(Color.TRANSPARENT);
+                ring.setStroke(Math.max(dp(2), 2), night ? 0x66FFFFFF : 0x55000000);
+            }
+            radio.setBackground(ring);
+            row.addView(radio, rLp);
+
+            TextView labelTv = new TextView(this);
+            labelTv.setText(SBrowserXStrings.tileFillStyleLabel(styleIdx));
+            labelTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+            labelTv.setTypeface(Typeface.create(selected ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+            labelTv.setTextColor(selected ? accent : textPrimary);
+            row.addView(labelTv, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            row.setOnClickListener(v -> {
+                dlg.dismiss();
+                dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.setTileFillStyle(this, styleIdx);
+                if (sumRef != null && sumRef.length > 0 && sumRef[0] != null) {
+                    sumRef[0].setText(SBrowserXStrings.tileFillStyleLabel(styleIdx));
+                }
+                dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+            });
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            if (i > 0) rowLp.topMargin = dp(4);
+            card.addView(row, rowLp);
+        }
+
+        // One UI full-width rounded Cancel button
+        TextView cancelBtn = new TextView(this);
+        cancelBtn.setText(android.R.string.cancel);
+        cancelBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        cancelBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        cancelBtn.setTextColor(textSecondary);
+        cancelBtn.setGravity(Gravity.CENTER);
+        cancelBtn.setMinimumHeight(dp(44));
+        cancelBtn.setOnClickListener(v -> dlg.dismiss());
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cLp.topMargin = dp(10);
+        card.addView(cancelBtn, cLp);
+
+        dlg.setContentView(card);
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            dlg.getWindow().setGravity(Gravity.BOTTOM);
+            android.view.WindowManager.LayoutParams lp = dlg.getWindow().getAttributes();
+            lp.width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(420));
+            lp.y = dp(18);
+            dlg.getWindow().setAttributes(lp);
+            dlg.getWindow().setDimAmount(night ? 0.55f : 0.35f);
+        }
+        dlg.show();
+    }
+
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private String tileFillStyleTitle() {
+        String l = SBrowserXStrings.getAppLang();
+        if (l == null) l = "en";
+        switch (l.toLowerCase(java.util.Locale.ROOT)) {
+            case "ru": return "Стиль подложки ярлыков";
+            case "uk": return "Стиль підкладки ярликів";
+            case "de": return "Kachelhintergrund-Stil";
+            case "fr": return "Style de fond des raccourcis";
+            case "es": return "Estilo de fondo de accesos directos";
+            case "it": return "Stile sfondo scorciatoie";
+            case "pt": return "Estilo do fundo dos atalhos";
+            case "pl": return "Styl tła skrótów";
+            case "tr": return "Kısayol arka plan stili";
+            case "nl": return "Achtergrondstijl van snelkoppelingen";
+            case "ar": return "نمط خلفية الاختصارات";
+            case "hi": return "शॉर्टकट पृष्ठभूमि शैली";
+            case "ja": return "ショートカットの背景スタイル";
+            case "ko": return "바로가기 배경 스타일";
+            case "zh": return "快捷方式背景样式";
+            case "vi": return "Kiểu nền lối tắt";
+            case "sw": return "Mtindo wa mandharinyuma ya mikato";
+            case "id": return "Gaya latar belakang pintasan";
+            case "fa": return "سبک پس‌زمینه میان‌برها";
+            default: return "Shortcut tile style";
+        }
+    }
+
+    private String tileFillStyleLabel(int style) {
+        String l = SBrowserXStrings.getAppLang();
+        if (l == null) l = "en";
+        String lc = l.toLowerCase(java.util.Locale.ROOT);
+        if (style == 0) {
+            switch (lc) {
+                case "ru": return "Классический (как до 1.6.3)";
+                case "uk": return "Класичний (як до 1.6.3)";
+                case "de": return "Klassisch (wie vor 1.6.3)";
+                case "fr": return "Classique (avant 1.6.3)";
+                case "es": return "Clásico (antes de 1.6.3)";
+                case "it": return "Classico (prima di 1.6.3)";
+                case "pt": return "Clássico (antes da 1.6.3)";
+                case "pl": return "Klasyczny (przed 1.6.3)";
+                case "tr": return "Klasik (1.6.3 öncesi)";
+                case "nl": return "Klassiek (voor 1.6.3)";
+                case "ar": return "كلاسيكي (قبل 1.6.3)";
+                case "hi": return "क्लासिक (1.6.3 से पहले)";
+                case "ja": return "クラシック (1.6.3 以前)";
+                case "ko": return "클래식 (1.6.3 이전)";
+                case "zh": return "经典（1.6.3 之前）";
+                case "vi": return "Cổ điển (trước 1.6.3)";
+                case "sw": return "Ya zamani (kabla ya 1.6.3)";
+                case "id": return "Klasik (sebelum 1.6.3)";
+                case "fa": return "کلاسیک (قبل از 1.6.3)";
+                default: return "Classic (pre-1.6.3)";
+            }
+        }
+        switch (lc) {
+            case "ru": return "Адаптивный (гибрид)";
+            case "uk": return "Адаптивний (гібрид)";
+            case "de": return "Adaptiv (Hybrid)";
+            case "fr": return "Adaptatif (hybride)";
+            case "es": return "Adaptativo (híbrido)";
+            case "it": return "Adattivo (ibrido)";
+            case "pt": return "Adaptativo (híbrido)";
+            case "pl": return "Adaptacyjny (hybryda)";
+            case "tr": return "Uyarlanabilir (hibrit)";
+            case "nl": return "Adaptief (hybride)";
+            case "ar": return "تكيّفي (هجين)";
+            case "hi": return "अनुकूली (हाइब्रिड)";
+            case "ja": return "アダプティブ (ハイブリッド)";
+            case "ko": return "적응형 (하이브리드)";
+            case "zh": return "自适应（混合）";
+            case "vi": return "Thích ứng (kết hợp)";
+            case "sw": return "Inayobadilika (mseto)";
+            case "id": return "Adaptif (hibrida)";
+            case "fa": return "تطبیقی (ترکیبی)";
+            default: return "Adaptive (hybrid)";
+        }
     }
 }

@@ -128,14 +128,18 @@ public class SaveSettingsRowsTest {
             int name = indexOfKey(rows, SaveSettings.FILENAME_TEMPLATE.key);
             int author = indexOfKey(rows, Settings.SAVE_POST_AUTHOR.key);
             int text = indexOfKey(rows, Settings.SAVE_POST_TEXT.key);
-            assertTrue(name + " " + author + " " + text, name >= 0 && name < author && author < text);
-            assertTrue("drawn below the Pause row", text < indexOfKey(rows, BaseSettings.PAUSED.key));
+            int counts = indexOfKey(rows, Settings.SAVE_POST_LIKES.key);
+            assertTrue(name + " " + author + " " + text + " " + counts, name >= 0 && name < author && author < text && text < counts);
+            assertTrue("drawn below the Pause row", counts < indexOfKey(rows, BaseSettings.PAUSED.key));
             String where = " The text file goes to " + Environment.DIRECTORY_DOCUMENTS + "/Clips and takes the video's name.";
             String[][] expected = {
                     {Settings.SAVE_POST_AUTHOR.key, "Save the author with a video",
                             "Saving a video also writes the poster's username into a text file." + where},
                     {Settings.SAVE_POST_TEXT.key, "Save the post's text with a video",
-                            "Saving a video also writes the post's text and caption into a text file." + where}};
+                            "Saving a video also writes the post's text and caption into a text file." + where},
+                    {Settings.SAVE_POST_LIKES.key, "Save dates and counts with a video",
+                            "Saving a video also writes when each reply was posted and the likes, reposts and forwards "
+                                    + "Threads has loaded into a text file. They aren't updated later." + where}};
             for (String[] row : expected) {
                 Preference preference = page.findPreference(row[0]);
                 assertTrue(row[0], preference instanceof SwitchPreference);
@@ -147,7 +151,7 @@ public class SaveSettingsRowsTest {
             }
             // A new save folder moves the text file's folder in both summaries at once.
             ((SaveSettingsRows.FolderRow) page.findPreference(SaveSettings.SAVE_FOLDER.key)).setText("Saved posts");
-            for (String key : new String[] {Settings.SAVE_POST_AUTHOR.key, Settings.SAVE_POST_TEXT.key}) {
+            for (String key : new String[] {Settings.SAVE_POST_AUTHOR.key, Settings.SAVE_POST_TEXT.key, Settings.SAVE_POST_LIKES.key}) {
                 assertTrue(key, plain(page.findPreference(key).getSummary()).endsWith(
                         " The text file goes to " + Environment.DIRECTORY_DOCUMENTS + "/Saved posts and takes the video's name."));
             }
@@ -164,7 +168,7 @@ public class SaveSettingsRowsTest {
     }
 
     /**
-     * The replies switch sits under the text file's other two and starts off, and its two rows
+     * The replies switch sits under the text file's other switches and starts off, and its two rows
      * under it wait for it. Each says what it does, and the switch says where the file goes.
      */
     @Test

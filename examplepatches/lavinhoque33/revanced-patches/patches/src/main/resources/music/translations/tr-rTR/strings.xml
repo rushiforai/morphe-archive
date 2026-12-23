@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by lavin33, 2026-12-04 -->
 <resources>
     <string name="gms_core_dialog_continue_text">Devam et</string>
     <string name="gms_core_dialog_dismiss_text">Tekrar gösterme</string>
@@ -1272,6 +1273,12 @@ Oturum açmak için aşağıdan devam'a basın"</string>
     <string name="morphe_music_downloaded_checkmarks_title">İndirildi onay işaretleri</string>
     <string name="morphe_music_downloaded_checkmarks_summary">Akış indirmesi olan şarkıların, albümlerin ve oynatma listelerinin sağ ucunda, İndirme yöntemini değiştirmeden önce kaydedilen kopyalar dâhil yeşil bir onay işareti gösterir</string>
     <string name="morphe_music_start_downloaded_in_audio_title">İndirilen şarkıları ses modunda başlat</string>
+    <string name="morphe_music_prefer_downloaded_song_title">Resmî şarkı kaydını tercih et</string>
+    <string name="morphe_music_prefer_downloaded_song_summary">Zamanlama uyumluysa iki modda da
+indirilen şarkıyı çal</string>
+    <string name="morphe_music_save_download_segments_title">İndirilenler için SponsorBlock bölümlerini kaydet</string>
+    <string name="morphe_music_save_download_segments_summary">Seçilen kategorileri çevrimdışı atlamak için yeni ve
+mevcut akış indirmelerinin kimliklerini SponsorBlock hizmetine gönder</string>
     <string name="morphe_music_start_downloaded_in_audio_summary">Akış indirmesi olan şarkılar ses modunda başlar; böylece kaydedilmiş kopya kullanılır. Şarkı/Video geçişi yine de çevrimiçi videoya ulaşır. İndirme yöntemini değiştirmeden önce kaydedilen kopyalara da uygulanır</string>
     <string name="morphe_music_open_downloads_title">Akış indirmelerini aç</string>
     <string name="morphe_music_open_downloads_summary">Kitaplık, İndirmeler\'i açar: Akış indirmesiyle kaydedilen oynatma listeleri, albümler ve Oynatma Listesi Olmayan şarkılar; bağlantılı veya bağlantısız</string>

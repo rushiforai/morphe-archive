@@ -7,11 +7,14 @@
 package app.morphe.patches.threads.download
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.feed.Reaching
@@ -95,7 +98,7 @@ internal data class SaveRowSite(
  * gallery, and closes the menu the way Copy link does.
  */
 @Suppress("unused")
-val saveMediaPatch = bytecodePatch(
+val saveMediaPatch = patch(
     name = PATCH,
     description = "Adds Save to a post's menu, below Copy link. It saves the photo or video to your gallery, every " +
         "page of a carousel too, and on a text post it saves the video that post links or quotes. " +
@@ -128,7 +131,7 @@ val saveMediaPatch = bytecodePatch(
         // original, which a branch to it reaches as before.
         val menu = mutableClassDefBy(site.menu.definingClass).findMutableMethodOf(site.menu)
         val after = menu.getInstruction(site.rowAt + 1)
-        menu.addInstructionsWithLabels(
+        menu.addInstructions(
             site.rowAt,
             """
                 ${site.rowCall}
@@ -146,7 +149,7 @@ val saveMediaPatch = bytecodePatch(
  * label and icon and without Copy link's impression logging; and readers of the menu's post and
  * activity, and the call that closes it.
  */
-internal fun BytecodePatchContext.writeSaveRowStubs(site: SaveRowSite) {
+internal fun writeSaveRowStubs(site: SaveRowSite) {
     // The icon call takes the composer, the icon's id and Copy link's other literals, in v3 up.
     val iconEnd = 3 + 1 + site.iconArguments.size
     val iconLiterals = site.iconArguments.withIndex().joinToString("\n") { (index, value) -> "const v${5 + index}, $value" }
@@ -205,7 +208,7 @@ internal fun BytecodePatchContext.writeSaveRowStubs(site: SaveRowSite) {
  * controller and ends on one no-argument call to it; and one field each for the post, the activity
  * and the controller on the menu lambda. Everything the stubs call has to be public.
  */
-internal fun BytecodePatchContext.saveRowSite(): SaveRowSite {
+internal fun saveRowSite(): SaveRowSite {
     val copyLink = classDefByStrings(COPY_LINK, StringComparisonType.EQUALS)
         .filter { classDef ->
             classDef.methods.any {
@@ -374,7 +377,7 @@ internal fun BytecodePatchContext.saveRowSite(): SaveRowSite {
  * construct it in the menu before [skipAt]. Some 455 builds call a static factory of the click's own
  * instead, which constructs it from its parameters, remembers it and hands it back.
  */
-private fun BytecodePatchContext.copyLinkClick(
+private fun copyLinkClick(
     menu: Method, clickAt: Int, register: Int, skipAt: Int,
 ): Triple<String, MethodReference, (Int) -> Int> {
     val body = menu.body()
@@ -422,7 +425,7 @@ private fun BytecodePatchContext.copyLinkClick(
  * has copied the link. The case is found by the click's int field [intField], which the merged
  * lambda compares with each case's literal, or switches on.
  */
-private fun BytecodePatchContext.clickCase(click: String, intField: String, objectField: String, which: Int): Pair<String, MethodReference> {
+private fun clickCase(click: String, intField: String, objectField: String, which: Int): Pair<String, MethodReference> {
     val invokes = classDefBy(click).methods.filter {
         it.name == "invoke" && it.parameterTypes.isEmpty() && it.returnType == OBJECT && it.implementation != null
     }
@@ -510,7 +513,7 @@ private fun Method.literalAt(at: Int, register: Int, what: String): Int {
 }
 
 /** Refuses unless [method] is declared public on a public class, since the extension calls it from outside. */
-private fun BytecodePatchContext.requirePublic(method: MethodReference) {
+private fun requirePublic(method: MethodReference) {
     val classDef = classDefByOrNull(method.definingClass)
     val declared = classDef?.methods?.singleOrNull { it.signature() == method.signature() }
     if (classDef == null || declared == null || !AccessFlags.PUBLIC.isSet(classDef.accessFlags) || !AccessFlags.PUBLIC.isSet(declared.accessFlags)) {
@@ -519,7 +522,7 @@ private fun BytecodePatchContext.requirePublic(method: MethodReference) {
 }
 
 /** The same for [field]. */
-private fun BytecodePatchContext.requirePublic(field: FieldReference) {
+private fun requirePublic(field: FieldReference) {
     val classDef = classDefByOrNull(field.definingClass)
     val declared = classDef?.fields?.singleOrNull { it.text() == field.text() }
     if (classDef == null || declared == null || !AccessFlags.PUBLIC.isSet(classDef.accessFlags) || !AccessFlags.PUBLIC.isSet(declared.accessFlags)) {

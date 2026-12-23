@@ -313,7 +313,7 @@ group = "app.morphe"
 patches {
     about {
         name = "Hushfeed"
-        description = "Hushfeed patches for TikTok 48.3.2 and a first few for TikTok Lite 47.8.2, built for Morphe. Fewer accidental taps, less noise, more control over the feed, inbox, comments and downloads."
+        description = "Hushfeed patches for TikTok 48.3.3 and a first few for TikTok Lite 47.8.2, built for Morphe. Fewer accidental taps, less noise, more control over the feed, inbox, comments and downloads."
         source = "https://github.com/SysAdminDoc/hushfeed"
         author = "SysAdminDoc"
         contact = "https://github.com/SysAdminDoc/hushfeed/issues"
@@ -898,7 +898,9 @@ tasks.withType<Test>().matching { it.name == "test" || it.name.startsWith("nativ
 
 tasks {
     test {
-        dependsOn(nativeTest)
+        // A finalizer, so :patches:test still runs everything. As a dependency, one failing area kept
+        // this task from starting, and its classes went missing from the run without a word.
+        finalizedBy(nativeTest)
         include(extensionClasses)
         // A --tests selection may belong only to the other partition.
         filter.isFailOnNoMatchingTests = false

@@ -195,8 +195,7 @@ public class LogBufferManagerExportTest {
         org.robolectric.shadows.ShadowLooper.idleMainLooper();
         assertTrue("the failure prevented a later save", retry.size() > 0);
         assertEquals("Full report saved to " + app.hushpinterest.extension.shared.L10n.isolate(
-                Environment.DIRECTORY_DOWNLOADS + "/Morphe/" + downloads.row(2).getAsString(MediaStore.MediaColumns.DISPLAY_NAME)),
-                org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+                Environment.DIRECTORY_DOWNLOADS + "/Morphe"), org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
     }
 
     @Test @Config(sdk = {29, 30}) public void aFailedPublishRemovesThePendingEntryAndReportsFailure() throws Exception {
@@ -229,8 +228,9 @@ public class LogBufferManagerExportTest {
     }
 
     /**
-     * The file's place is a value set into a sentence, so the toast isolates it: a right-to-left
-     * sentence then keeps "Download/Morphe/..." in the order it was written.
+     * The file's folder is a value set into a sentence, so the toast isolates it: a right-to-left
+     * sentence then keeps "Download/Morphe" in the order it was written. Its name stays out, since
+     * a toast has no room for it.
      */
     @Test @Config(sdk = {29, 30}) public void theSavedPathIsIsolatedInItsToast() throws Exception {
         Context context = RuntimeEnvironment.getApplication();
@@ -253,8 +253,8 @@ public class LogBufferManagerExportTest {
         }
 
         assertNotNull("the export said nothing", toast);
-        String saved = Environment.DIRECTORY_DOWNLOADS + "/Morphe/" + downloads.row(1).getAsString(MediaStore.MediaColumns.DISPLAY_NAME);
-        assertEquals("Full report saved to " + app.hushpinterest.extension.shared.L10n.isolate(saved), toast);
+        assertEquals("Full report saved to "
+                + app.hushpinterest.extension.shared.L10n.isolate(Environment.DIRECTORY_DOWNLOADS + "/Morphe"), toast);
     }
 
     /**

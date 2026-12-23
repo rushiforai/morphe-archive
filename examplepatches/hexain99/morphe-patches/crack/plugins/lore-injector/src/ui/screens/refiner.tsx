@@ -1,6 +1,7 @@
 // AI 응답 교정: whether the story's replies are checked against the lore, what they are checked
 // for, and the button that checks the last reply now.
-import { type Ai, aiHelpers } from '../../../../ai/src/api.ts';
+import { aiHelpers } from '../../../../ai/src/api.ts';
+import type { Ai } from '../../../../ai/src/api.ts';
 import {
   allRefinerTopics,
   buildDynamicPrompt,
@@ -9,11 +10,14 @@ import {
   templateOf,
 } from '../../core/refine.ts';
 import type { Config } from '../../defaults.ts';
-import { refinerPromptOf, type RefinerStatus } from '../../lore/refine.ts';
-import { type DecisionChoice, decisionChoice } from '../../providers/decide.ts';
+import { refinerPromptOf } from '../../lore/refine.ts';
+import type { RefinerStatus } from '../../lore/refine.ts';
+import { decisionChoice } from '../../providers/decide.ts';
+import type { DecisionChoice } from '../../providers/decide.ts';
 import { connectionChoice, providerOf } from '../../providers/generate.ts';
 import { errorMessage } from '../../../../lib/util.ts';
-import { custom, type Field, type FieldSection, Fields, note, number, toggle } from '../fields.tsx';
+import { custom, Fields, note, number, toggle } from '../fields.tsx';
+import type { Field, FieldSection } from '../fields.tsx';
 import { crack } from '../../../../lib/crack.ts';
 import { Note, Section } from '../../../../lib/kit.tsx';
 import { Fragment, h, useEffect, useState } from '../../../../lib/react.ts';
@@ -31,16 +35,20 @@ const GROUP_TITLES: Partial<Record<string, string>> = {
 
 /** The template choice the settings show: the topics, one of the templates, or a prompt of the user's own. */
 function templateChoice(config: Config, custom: boolean): string {
-  if (config.refinerUseDynamic) return DYNAMIC;
+  if (config.refinerUseDynamic) {
+    return DYNAMIC;
+  }
   return custom ? CUSTOM : templateOf(config.refinerCustomPrompt);
 }
 
 /** One switch per topic of the dynamic prompt, under its group's heading. */
-function topicFields(): Field[] {
-  const fields: Field[] = [note('검수 주제 선택 — 호칭은 최신 안정 상태 기준으로만 검사')];
+function topicFields(): Array<Field> {
+  const fields: Array<Field> = [note('검수 주제 선택 — 호칭은 최신 안정 상태 기준으로만 검사')];
   let group = '';
   for (const [key, topic] of Object.entries(refinerTopics())) {
-    if (!topic) continue;
+    if (!topic) {
+      continue;
+    }
     if (topic.group !== group) {
       group = topic.group;
       fields.push(note(GROUP_TITLES[group] || group));
@@ -61,7 +69,8 @@ function topicFields(): Field[] {
 
 const DECISION_APIS = {
   gemini: 'Gemini Decisions API',
-  openai: 'OpenAI Decisions API',
+  'openai-api': 'OpenAI Decisions API',
+  openai: 'OpenAI 호환 Decisions API',
   openrouter: 'OpenRouter Decisions API',
 } as const;
 
@@ -83,7 +92,7 @@ function decisionConnectionField(config: Config, choice: DecisionChoice): Field 
           : { kind: 'unselected' },
       }}
       label="판단 연결"
-      desc="API 연결에 판단 모델 API(Gemini API 키, OpenAI 호환, OpenRouter)가 없으면 여기서 따로 골라야 함."
+      desc="API 연결에 판단 모델 API(Gemini API 키, OpenAI API, OpenAI 호환, OpenRouter)가 없으면 여기서 따로 골라야 함."
       // The refiner's own rule says more than the connection: what the API connection lacks, and what to choose.
       problem={'reason' in choice ? `판단 모델 사용 불가: ${choice.reason}` : undefined}
       consequence="그동안은 모든 응답을 교정 모델로 검수함."
@@ -128,24 +137,27 @@ function decisionModelField(
 }
 
 /** Whether a decision model judges each reply first, and on which connection and model. */
-function decisionFields(config: Config, ai: Pick<Ai, 'resolve'>): Field[] {
+function decisionFields(config: Config, ai: Pick<Ai, 'resolve'>): Array<Field> {
   const fields = [
     toggle(
       '판단 모델 먼저 묻기',
-      '판단 모델이 교정이 필요할 확률을 먼저 매기고, 기준 이상인 응답만 교정 모델로 검수함. Gemini API 키는 Gemini Decision, OpenAI 호환은 GPT-6 Luna, OpenRouter는 판단 모델(Jev 등)을 씀.',
+      '판단 모델이 교정이 필요할 확률을 먼저 매기고, 기준 이상인 응답만 교정 모델로 검수함. Gemini API 키는 Gemini Decision, OpenAI API와 OpenAI 호환은 GPT-6 Luna, OpenRouter는 판단 모델(Jev 등)을 씀.',
       'refinerDecisionEnabled',
     ),
   ];
-  if (!config.refinerDecisionEnabled) return fields;
+  if (!config.refinerDecisionEnabled) {
+    return fields;
+  }
   const choice = decisionChoice(config, ai.resolve);
   fields.push(decisionConnectionField(config, choice));
-  if ('reason' in choice)
+  if ('reason' in choice) {
     return fields.concat(
       number('교정 기준 확률(%)', 'refinerDecisionThreshold', { min: 0, max: 100 }),
     );
+  }
   // OpenAI's Decisions API serves one model alone.
   const model =
-    choice.provider === 'openai'
+    choice.provider === 'openai-api' || choice.provider === 'openai'
       ? note(`판단 모델: ${choice.model} (OpenAI Decisions API가 지원하는 유일한 모델)`)
       : decisionModelField(config, choice);
   return fields.concat(
@@ -161,12 +173,12 @@ function decisionFields(config: Config, ai: Pick<Ai, 'resolve'>): Field[] {
  * The refiner's settings. `custom` is whether the user chose to write the prompt themselves on
  * this visit, which the stored settings cannot tell from a template left as it is.
  */
-export function refinerSections(
+function refinerSections(
   config: Config,
   ai: Pick<Ai, 'resolve'>,
   custom: boolean,
   setCustom: (custom: boolean) => void,
-): FieldSection[] {
+): Array<FieldSection> {
   const choice = templateChoice(config, custom);
   const template = refinerTemplates()[choice];
   return [
@@ -202,7 +214,7 @@ export function refinerSections(
           desc: choice === DYNAMIC ? DYNAMIC_DESC : template ? template.desc : CUSTOM_DESC,
           options: [
             ['직접 입력 (커스텀)', CUSTOM],
-            ...Object.entries(refinerTemplates()).flatMap(([key, item]): [string, string][] =>
+            ...Object.entries(refinerTemplates()).flatMap(([key, item]): Array<[string, string]> =>
               item ? [[item.name, key]] : [],
             ),
             ['주제별 선택 (체크박스)', DYNAMIC],
@@ -213,8 +225,9 @@ export function refinerSections(
             setCustom(value === CUSTOM);
             target.refinerUseDynamic = value === DYNAMIC;
             if (value === DYNAMIC) {
-              if (!Object.keys(target.refinerTopics).length)
+              if (!Object.keys(target.refinerTopics).length) {
                 target.refinerTopics = allRefinerTopics();
+              }
               target.refinerCustomPrompt = buildDynamicPrompt(target.refinerTopics);
             } else if (picked) {
               target.refinerCustomPrompt = picked.prompt;
@@ -247,8 +260,10 @@ const STATE_LABELS: Record<RefinerStatus['state'], string> = {
 };
 
 /** What the refiner is doing, as one line. */
-export function refinerStatusLine(status: RefinerStatus, now: number): string {
-  if (!status.at) return '상태: 대기';
+function refinerStatusLine(status: RefinerStatus, now: number): string {
+  if (!status.at) {
+    return '상태: 대기';
+  }
   const age = Math.max(0, Math.floor((now - status.at) / 1000));
   return `상태: ${STATE_LABELS[status.state]}${status.detail ? ` · ${status.detail}` : ''} · ${age}초 전`;
 }

@@ -148,8 +148,6 @@ public final class FeedTextSize {
                 view.getResources().getDisplayMetrics());
     }
 
-    public static void beforeAuthorOwnerBind(Object owner) { beforeAuthorBind(authorViewOf(owner)); }
-
     /** onViewCreated stored a new title. The old one must not keep the owner and its old item. */
     public static void authorOwnerBound(Object owner) {
         TextView view = authorViewOf(owner);

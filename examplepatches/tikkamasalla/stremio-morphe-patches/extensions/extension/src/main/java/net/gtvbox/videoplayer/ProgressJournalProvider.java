@@ -26,6 +26,7 @@ public class ProgressJournalProvider extends ContentProvider {
 
     @Override
     public boolean onCreate() {
+        VimuIntroSkipPrefs.migrate(getContext()); // VIMU-4: at process start, so before Vimu's settings screen can be used
         return true;
     }
 

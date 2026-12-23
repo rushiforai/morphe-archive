@@ -4,8 +4,8 @@
 For every app in `APPS`, checks Google Play (primary), RuStore (where listed) and
 APKPure, and compares the result with that app's supported-version file in this
 directory (`latest-app-version.txt` for Child Growth Tracker,
-`latest-unolingo-version.txt` for Unolingo). When a store reports a different
-version, opens (or reuses) a GitLab issue per app so the repository owner gets
+`latest-logicgames-version.txt` for LogicGames, `latest-unolingo-version.txt` for
+Unolingo). When a store reports a different version, opens (or reuses) a GitLab issue per app so the repository owner gets
 notified. Run with `--dry-run` locally to only print the results.
 
 Environment variables used when not in dry-run mode:
@@ -66,6 +66,56 @@ APPS = (
         package="com.abqappsource.childgrowthtracker",
         version_file=SCRIPTS_DIR / "latest-app-version.txt",
         apkpure_slug="child-growth-tracker",
+    ),
+    App(
+        name="LogicGames",
+        package="com.andreasabbatini.logicgamestk",
+        version_file=SCRIPTS_DIR / "latest-logicgames-version.txt",
+        apkpure_slug="100-logic-games-time-killers",
+        # Not listed on RuStore (its API returns 404 for this package).
+        sources=("play", "apkpure"),
+    ),
+    App(
+        name="LogicGames2",
+        package="com.andreasabbatini.logicgames2tk",
+        version_file=SCRIPTS_DIR / "latest-logicgames2-version.txt",
+        apkpure_slug="100-logic-games-2-time-killers",
+        sources=("play",),
+    ),
+    App(
+        name="LogicGames3",
+        package="com.andreasabbatini.logicgames3tk",
+        version_file=SCRIPTS_DIR / "latest-logicgames3-version.txt",
+        apkpure_slug="100-logic-games-3-time-killers",
+        sources=("play",),
+    ),
+    App(
+        name="LogicGames4",
+        package="com.andreasabbatini.logicgames4tk",
+        version_file=SCRIPTS_DIR / "latest-logicgames4-version.txt",
+        apkpure_slug="100-logic-games-4-time-killers",
+        sources=("play",),
+    ),
+    App(
+        name="LogicGames5",
+        package="com.andreasabbatini.logicgames5tk",
+        version_file=SCRIPTS_DIR / "latest-logicgames5-version.txt",
+        apkpure_slug="100-logic-games-5-time-killers",
+        sources=("play",),
+    ),
+    App(
+        name="Parks: Seasons",
+        package="com.andreasabbatini.parksseasons",
+        version_file=SCRIPTS_DIR / "latest-parksseasons-version.txt",
+        apkpure_slug="parks-seasons",
+        sources=("play",),
+    ),
+    App(
+        name="Town and Country",
+        package="com.andreasabbatini.townandcountry",
+        version_file=SCRIPTS_DIR / "latest-townandcountry-version.txt",
+        apkpure_slug="town-and-country",
+        sources=("play",),
     ),
     App(
         name="Unolingo",

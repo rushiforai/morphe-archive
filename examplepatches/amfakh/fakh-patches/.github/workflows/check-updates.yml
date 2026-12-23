@@ -1,0 +1,68 @@
+name: Check app updates
+
+# Keeps one open issue, "App updates <date>", listing apps with a build newer than patches-list.json supports and how
+# many patches of the released bundle apply to it. That they apply does not mean the app works.
+# A row the last issue did not have opens a new issue and closes the last one, so each new build notifies once.
+on:
+  schedule:
+    - cron: '17 22 * * 2,5' # Wednesday and Saturday 05:17 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: check-updates
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: amfakh/morphe-helper-cli
+          path: helper
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build morphe-helper-cli
+        run: sh ./gradlew :cli:installDist -q
+        working-directory: helper
+
+      - name: Download the patcher and the released bundle
+        run: |
+          curl -fsSL -o morphe-desktop.jar https://github.com/MorpheApp/morphe-desktop/releases/download/v2.8.0/morphe-desktop-2.8.0-all.jar
+          curl -fsSL -o patches.mpp "$(jq -r .download_url patches-bundle.json)"
+
+      - name: Read the issue
+        run: |
+          number=$(gh issue list --state all --author 'github-actions[bot]' --limit 100 --json number,title \
+            -q 'map(select(.title | startswith("App updates")))[0].number // empty')
+          echo "ISSUE=$number" >> "$GITHUB_ENV"
+          touch old.md
+          if [ -n "$number" ]; then gh issue view "$number" --json body -q .body | tr -d '\r' > old.md; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Check every app
+        run: |
+          python3 scripts/check-updates.py helper/cli/build/install/morphe-helper-cli/bin/morphe-helper-cli \
+            morphe-desktop.jar patches.mpp old.md > report.md
+          tee -a "$GITHUB_STEP_SUMMARY" < report.md
+
+      - name: Update the issue
+        run: |
+          # Only app rows have backticks, so this leaves the table header out.
+          if grep '^| .*`' report.md | grep -vxFf old.md; then
+            gh issue create --title "App updates $(TZ=Asia/Jakarta date +%F)" --body-file report.md
+            if [ -n "$ISSUE" ]; then gh issue close "$ISSUE"; fi
+          elif [ -n "$ISSUE" ]; then
+            gh issue edit "$ISSUE" --body-file report.md
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

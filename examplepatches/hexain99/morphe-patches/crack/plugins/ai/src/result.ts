@@ -45,8 +45,8 @@ export interface AiError {
  * included, and `retries` says how often the request was sent again.
  */
 export type AiResult<T> =
-  | { ok: true; value: T; usage: Usage[]; retries: number }
-  | { ok: false; error: AiError; usage: Usage[]; retries: number };
+  | { ok: true; value: T; usage: Array<Usage>; retries: number }
+  | { ok: false; error: AiError; usage: Array<Usage>; retries: number };
 
 /** What a writing model answered. */
 export interface AiGeneration {
@@ -62,5 +62,5 @@ export interface AiDecision {
 
 /** What an embedding model answered: one vector per text, in the order of the texts. */
 export interface AiEmbedding {
-  vectors: number[][];
+  vectors: Array<Array<number>>;
 }

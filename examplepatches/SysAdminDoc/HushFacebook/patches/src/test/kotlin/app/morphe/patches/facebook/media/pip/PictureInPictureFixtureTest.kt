@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.media.resume.safeSeeks
 import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
 import app.morphe.patches.facebook.media.taptoplay.grootPauses
@@ -20,8 +21,10 @@ import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.reels.VIDEO_COMPLETE_ANCHOR
 import app.morphe.patches.facebook.reels.playerRead
 import app.morphe.patches.facebook.reels.videoCompletes
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -30,6 +33,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
@@ -89,10 +93,13 @@ class PictureInPictureFixtureTest {
         get() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     /** Builds whose Reels surface gate reads its answer straight off the settings, with no lambda cases. */
-    private val caselessGate = setOf("586.0.0.52.53", "589.0.0.103.55", "590.1.0.55.111")
+    private val caselessGate = setOf("586.0.0.52.53", "589.0.0.103.55", "591.1.0.61.56")
+
+    /** Builds whose Watch topic feed asks its flag through a static outside Facebook's reader: 591 arm64 `LX/01Br;->A1a`. */
+    private val outlinedFlagBuilds = setOf("591.1.0.61.56")
 
     /** Builds whose window handler puts back the visibilities it kept, then shows every view when it kept none (590 arm64 `LX/0YSI;->A05`). */
-    private val keptShowBuilds = setOf("590.1.0.55.111")
+    private val keptShowBuilds = setOf("591.1.0.61.56")
 
     private fun declaredBundles(): Map<String, List<File>> {
         val versions = Fixtures.versions()
@@ -186,18 +193,25 @@ class PictureInPictureFixtureTest {
                 assertEquals("$name: classes holding \"$TOPIC_FEED\"", 1, topics.size)
                 val topic = topics.single()
                 val resume = topic.methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() && it.returnType == "V" }
-                val resumeAt = topicFlagAt(resume, check)
+                val flagHelpers = mutableMapOf<String, ClassDef?>()
+                val helper: (MethodReference) -> Method? = { called ->
+                    flagHelpers.getOrPut(called.definingClass) { FixtureDex.classes(bundle, setOf(called.definingClass))[called.definingClass] }
+                        ?.let { resolveStatic(it, called) }
+                }
+                val resumeAt = topicFlagAt(resume, check, helper)
                 assertTrue("$name: ${topic.type}->onResume has no flag in front of the check", resumeAt > 0)
                 val originalResume = resume.code()
                 val flagRegister = (originalResume[resumeAt] as OneRegisterInstruction).registerA
                 assertTrue("$name: the flag's register v$flagRegister isn't a local of ${resume.localRegisterCount()}",
                     flagRegister < resume.localRegisterCount())
-                assertTrue("$name: the flag read isn't a MobileConfig boolean read", isFlagRead(originalResume[resumeAt - 1]))
+                assertTrue("$name: the flag read isn't a MobileConfig boolean read", isFlagRead(originalResume[resumeAt - 1], helper))
+                assertEquals("$name: the flag read goes through a shared static", version in outlinedFlagBuilds,
+                    !isFlagRead(originalResume[resumeAt - 1]))
                 val resumeCheckAt = originalResume.indexOfFirst {
                     it.call?.name == check.name && it.call?.definingClass == check.definingClass
                 }
                 assertTrue("$name: the flag read isn't the last one before the check",
-                    (resumeAt until resumeCheckAt).none { isFlagRead(originalResume[it]) })
+                    (resumeAt until resumeCheckAt).none { isFlagRead(originalResume[it], helper) })
 
                 val homeHolders = FixtureDex.classesHolding(bundle, VIDEO_TAB_SURFACE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
                 val homes = homeHolders.flatMap { homeHolder ->
@@ -220,14 +234,16 @@ class PictureInPictureFixtureTest {
                 assertTrue("$name: the gate fetches no settings", gateFetch > 0)
                 val settings = gate.code()[gateFetch].call.toString()
                 val (gateAnswer, gateCases) = gateRead(gate.code(), gateFetch)
-                if (version in caselessGate) {
+                // 591's Android 9 gate loads two, where its phone builds load none.
+                val caseless = version in caselessGate && !(version.startsWith("591.") && name.contains("-minapi28-"))
+                if (caseless) {
                     assertTrue("$name: the gate loads lambda cases $gateCases", gateCases.isEmpty())
                 } else {
                     assertTrue("$name: the gate loads no lambda cases", gateCases.size >= 2)
                 }
                 val copyFetch = (copyAt downTo 0).first { originalHome[it].call?.toString() == settings }
                 assertEquals("$name: the copy loads the gate's lambda cases", copyAt - 1 to gateCases, gateRead(originalHome, copyFetch))
-                if (version in caselessGate) {
+                if (caseless) {
                     assertEquals("$name: the copy asks what the gate asks",
                         gate.code()[gateAnswer].call.toString(), originalHome[copyAt - 1].call.toString())
                 }
@@ -282,7 +298,13 @@ class PictureInPictureFixtureTest {
 
                 val managers = FixtureDex.classesHolding(bundle, STORY_INTERRUPTS)
                     .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-                val context = PatchContexts.of((listOf(util, holder, owner, runnable, topic, homeClass, paramsClass, listener) + viewers + managers + listOf(
+                // #750: the class sizing a reel's video, and the ones the player's own sizing steps through to reach it.
+                val sizers = FixtureDex.classesHolding(bundle, VIDEO_SIZER).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                val resizers = owner.methods.filter { it.returnType == "V" && it.shape() == List(2) { "Ljava/lang/Integer;" } }
+                    .flatMap { sizing -> sizing.code().mapNotNull { it.call }.filter { it.parameterTypes.size == 4 }.map { it.definingClass } }.toSet()
+                val context = PatchContexts.of((listOf(util, holder, owner, runnable, topic, homeClass, paramsClass, listener) + viewers + managers +
+                    sizers + FixtureDex.classes(bundle, resizers).values +
+                    flagHelpers.values.filterNotNull() + listOf(
                     ExtensionDex.classDef(PICTURE_IN_PICTURE), ExtensionDex.classDef(SETTINGS_STATUS),
                     ExtensionDex.classDef(WINDOW_NEXT_REEL))).distinctBy { it.type })
                 // #578: the window's viewer is closed by its tag, as Facebook closes it with the window.
@@ -586,9 +608,14 @@ class PictureInPictureFixtureTest {
                 assertEquals(Opcode.IF_EQZ, originalArm[applyAt + 2].opcode)
                 assertTrue("$name: failure skips both owner writes",
                     applyAt + 2 < publishedAt && publishedAt < playerAt && playerAt < originalArm.target(applyAt + 2))
+                // 589 has a static make the reference, 591 makes it in place.
+                val wrapped = if (originalArm[publishedAt - 1].opcode == Opcode.INVOKE_DIRECT) {
+                    (originalArm[publishedAt - 1] as FiveRegisterInstruction).registerD
+                } else {
+                    (originalArm[publishedAt - 2] as FiveRegisterInstruction).registerC
+                }
                 assertEquals("$name: the weak reference wraps the activity receiving the params",
-                    (originalArm[applyAt] as FiveRegisterInstruction).registerC,
-                    (originalArm[publishedAt - 2] as FiveRegisterInstruction).registerC)
+                    (originalArm[applyAt] as FiveRegisterInstruction).registerC, wrapped)
                 val handHelper = context.mutableClassDefBy(util.type).methods.single { it.name == VIEWER_PLAYER_HELPER }.code()
                 assertEquals("$name: the hand helper's shape",
                     listOf(Opcode.CHECK_CAST, Opcode.SPUT_OBJECT, Opcode.CONST_4, Opcode.RETURN), handHelper.map { it.opcode })
@@ -602,6 +629,42 @@ class PictureInPictureFixtureTest {
                     handStub[0].call?.let { "${it.definingClass}->${it.name}" })
                 assertEquals("$name: $VIEWER_PLAYER_STUB answers the helper's answer",
                     listOf(Opcode.MOVE_RESULT, Opcode.RETURN), handStub.drop(1).take(2).map { it.opcode })
+
+                // #750: the player sizes its video again once the window closed, height first as the stub hands them.
+                val sizeStub = stubs.single { it.name == RESIZE_VIDEO_STUB }.code()
+                assertEquals("$name: $RESIZE_VIDEO_STUB's shape",
+                    listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.CONST_4, Opcode.RETURN), sizeStub.take(4).map { it.opcode })
+                assertEquals("$name: $RESIZE_VIDEO_STUB casts to the player", play.definingClass,
+                    (sizeStub[0] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: $RESIZE_VIDEO_STUB answers true", 1, (sizeStub[2] as NarrowLiteralInstruction).narrowLiteral)
+                fun MethodReference.found() = context.mutableClassDefBy(definingClass).methods.single {
+                    it.name == this.name && it.shape() == parameterTypes.map(CharSequence::toString) && it.returnType == returnType
+                }
+                val resize = sizeStub[1].call!!.found()
+                val resizing = resize.code()
+                val stepAt = resizing.indices.single { resizing[it].call?.parameterTypes?.size == 4 }
+                val step = resizing[stepAt].call!!.found()
+                // The parameter whose intValue() the step gets in [register].
+                fun unboxed(register: Int) = (resizing[resize.writersReaching(stepAt, register).single() - 1] as FiveRegisterInstruction).registerC
+                val handed = resizing[stepAt] as FiveRegisterInstruction
+                assertEquals("$name: the step gets the first Integer, then the second",
+                    listOf(resize.localRegisterCount() + 1, resize.localRegisterCount() + 2), listOf(unboxed(handed.registerE), unboxed(handed.registerF)))
+                // The step holds its third argument against the screen's height and its fourth against the width.
+                val stepping = step.code()
+                fun heldAgainst(pixels: String): Int {
+                    val read = stepping.indices.single {
+                        (stepping[it] as? ReferenceInstruction)?.reference.toString() == "Landroid/util/DisplayMetrics;->$pixels:I"
+                    }
+                    val screen = (stepping[read] as TwoRegisterInstruction).registerA
+                    val test = (read + 1 until stepping.size).first { stepping[it].opcode == Opcode.IF_LE && (stepping[it] as TwoRegisterInstruction).registerB == screen }
+                    val argument = (stepping[test] as TwoRegisterInstruction).registerA
+                    val from = step.writersReaching(test, argument).single()
+                    return if (from == -1) argument else (stepping[from] as TwoRegisterInstruction).registerB
+                }
+                val registers = step.implementation!!.registerCount
+                assertEquals("$name: height, then width", listOf(registers - 2, registers - 1), listOf(heldAgainst("heightPixels"), heldAgainst("widthPixels")))
+                assertTrue("$name: the step doesn't reach \"$VIDEO_SIZER\"", stepping.mapNotNull { it.call }.filter { it.parameterTypes.size == 9 }
+                    .any { sizer -> sizer.found().code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == VIDEO_SIZER } })
 
                 val resumed = patchedOf(resume).code()
                 val swapped = resumed[resumeAt + 1] as RegisterRangeInstruction

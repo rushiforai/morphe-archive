@@ -61,7 +61,7 @@ class DownloadBoardFixtureTest {
         for (build in Fixtures.declaredBuilds().map(::read)) {
             val context = PatchContexts.of(ExtensionDex.classes() + build.classes)
             feedListHookPatch.execute(context)
-            assertEquals(build.name, 3, feedListHoldersHooked)
+            assertEquals(build.name, 4, feedListHoldersHooked)
             val board = context.asCurrent { boardMenu() }
             val original = board.method.implementation!!.instructions.toList()
             downloadBoardPatch.execute(context)
@@ -226,7 +226,7 @@ class DownloadBoardFixtureTest {
     }
 
     private companion object {
-        val HOLDER_TEXT = setOf(", _items count:", "PagedResponse(bookmark=", "ModelListWithBookmark(models=")
+        val HOLDER_TEXT = setOf(", _items count:", "PagedResponse(bookmark=", "ModelListWithBookmark(models=", "PagedResponse(items=")
         const val GROUP_TEXT = "OptionGroup(label="
 
         fun Method.texts() = implementation?.instructions?.toList().orEmpty().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }

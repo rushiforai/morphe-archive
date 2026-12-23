@@ -30,7 +30,7 @@ val superscriptBracketsPatch = bytecodePatch(
         "as the marker rather than as broken characters.",
     default = true,
 ) {
-    category("6. Text")
+    category("7. Text")
 
     dependsOn(sharedExtensionPatch, interceptHttpRequests)
 

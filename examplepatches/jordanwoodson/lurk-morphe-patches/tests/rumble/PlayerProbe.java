@@ -1,3 +1,5 @@
+import android.os.Looper;
+
 import java.lang.reflect.Method;
 
 /**
@@ -14,10 +16,11 @@ public final class PlayerProbe {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void run() throws Exception {
+        if (Looper.myLooper() == null) Looper.prepareMainLooper();
         // The speed store (a Kotlin object) and its setter and getter, as the patch matched them; the scope and
         // speed enums are their parameter types, and the reset is the store's one ()V method.
-        Method set = ProbeSupport.method("rumble.remember_speed.store_set", "LPg/f;->c(LPg/q;LPg/i;)V");
-        Method get = ProbeSupport.method("rumble.remember_speed.store_get", "LPg/f;->a(LPg/q;)LPg/i;");
+        Method set = ProbeSupport.method("rumble.remember_speed.store_set");
+        Method get = ProbeSupport.method("rumble.remember_speed.store_get");
         Class<?> storeType = set.getDeclaringClass();
         Object store = ProbeSupport.staticOfType(storeType, storeType);
         Class scopeType = set.getParameterTypes()[0];
@@ -34,7 +37,7 @@ public final class PlayerProbe {
         set.invoke(store, scope, fast);
         resetAll.invoke(store);
         ProbeSupport.check(get.invoke(store, scope) == fast, "switch on: the picked 1.5x survives the reset");
-        ProbeSupport.check(get.invoke(store, Enum.valueOf(scopeType, "Other")) == fast, "and applies to every scope");
+        ProbeSupport.check(get.invoke(store, Enum.valueOf(scopeType, "Other")) == normal, "feed previews and Shorts stay at 1x");
         ProbeSupport.setting("remember_speed", "false");
         set.invoke(store, scope, normal);
         resetAll.invoke(store);
@@ -46,28 +49,30 @@ public final class PlayerProbe {
 
         // Default playback speed: after Rumble's reset and until a pick, when Remember playback speed has nothing.
         if (ProbeSupport.registered("default_speed")) {
-            Object fastest = Enum.valueOf(speedType, "SPEED_1_5");
+            Object started = Enum.valueOf(speedType, "SPEED_1_5");
+            Object picked = Enum.valueOf(speedType, "SPEED_2");
             ProbeSupport.setting("remember_speed", "false");
             resetAll.invoke(store);
             ProbeSupport.check(get.invoke(store, scope) == normal, "default speed off (its default): 1x");
             ProbeSupport.setting("default_speed", "150");
-            ProbeSupport.check(get.invoke(store, scope) == fastest, "default speed 1.5x after a reset");
-            set.invoke(store, scope, fast);
-            ProbeSupport.check(get.invoke(store, scope) == fast, "a pick wins over the default speed");
+            ProbeSupport.check(get.invoke(store, scope) == started, "default speed 1.5x after a reset");
+            set.invoke(store, scope, picked);
+            ProbeSupport.check(get.invoke(store, scope) == picked, "a pick wins over the default speed");
             resetAll.invoke(store);
-            ProbeSupport.check(get.invoke(store, scope) == fastest, "the next reset starts at the default again");
+            ProbeSupport.check(get.invoke(store, scope) == started, "the next reset starts at the default again");
             ProbeSupport.setting("default_speed", "0");
         }
 
-        Method ignore = Class.forName(PLAYBACK).getMethod("ignoreFocusLoss", int.class);
-        ProbeSupport.check(!(boolean) ignore.invoke(null, -2), "Rumble's default pauses on a transient loss");
+        Method ignore = Class.forName("io.github.jordanwoodson.extension.shared.AudioInterruptions")
+                .getMethod("ignore", android.media.AudioManager.OnAudioFocusChangeListener.class, int.class);
+        ProbeSupport.check(!(boolean) ignore.invoke(null, null, -2), "Rumble's default pauses on a transient loss");
         ProbeSupport.setting("audio_focus", "1");
-        ProbeSupport.check((boolean) ignore.invoke(null, -2) && (boolean) ignore.invoke(null, -3),
+        ProbeSupport.check((boolean) ignore.invoke(null, null, -2) && (boolean) ignore.invoke(null, null, -3),
                 "short sounds are ignored with choice 1");
-        ProbeSupport.check(!(boolean) ignore.invoke(null, -1), "a permanent loss still pauses with choice 1");
-        ProbeSupport.check(!(boolean) ignore.invoke(null, 1), "gains are never ignored");
+        ProbeSupport.check(!(boolean) ignore.invoke(null, null, -1), "a permanent loss still pauses with choice 1");
+        ProbeSupport.check(!(boolean) ignore.invoke(null, null, 1), "gains are never ignored");
         ProbeSupport.setting("audio_focus", "2");
-        ProbeSupport.check((boolean) ignore.invoke(null, -1), "every loss is ignored with choice 2");
+        ProbeSupport.check((boolean) ignore.invoke(null, null, -1), "every loss is ignored with choice 2");
 
         // The player state effect passes the state it read (the Paused state's class and its siblings).
         Object paused = state("Paused(");
@@ -85,7 +90,7 @@ public final class PlayerProbe {
      * (R8 names them $a, $b, ...).
      */
     private static Object state(String label) throws Exception {
-        String parent = ProbeSupport.type("rumble.keep_screen_on_paused.paused_state", "LPg/j$e;").getSuperclass().getName();
+        String parent = ProbeSupport.type("rumble.keep_screen_on_paused.paused_state").getSuperclass().getName();
         for (char c = 'a'; c <= 'h'; c++) {
             try {
                 Object state = ProbeSupport.allocate(Class.forName(parent + "$" + c));

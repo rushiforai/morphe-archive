@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T14:53:15",
-  "description": "## [1.4.0](https://github.com/trustosas/morphe-patches/compare/v1.3.1...v1.4.0) (2026-12-20)\n\n### ✨ New Features\n\n* Niagara refreshes stale weather by itself ([76d704b](https://github.com/trustosas/morphe-patches/commit/76d704b56c5ca3bafa53155360c55b26558ce414))\n* refresh WeatherMaster from Niagara when its data is older than 15 minutes ([085102a](https://github.com/trustosas/morphe-patches/commit/085102a8a4e2beb4d1c08bb79a777c71e33430d4))\n\n### 🐛 Bug Fixes\n\n* clear WeatherMaster's updating notification once the payload is published ([b83ae91](https://github.com/trustosas/morphe-patches/commit/b83ae9199f7f43e94b68e7c02443a2c6c8fa4057))",
-  "download_url": "https://github.com/trustosas/morphe-patches/releases/download/v1.4.0/patches-1.4.0.mpp",
+  "created_at": "2026-12-22T17:02:44",
+  "description": "## [1.5.0](https://github.com/trustosas/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-22)\n\n### ✨ New Features\n\n* use title tag instead of filename in Just Player ([b26b056](https://github.com/trustosas/morphe-patches/commit/b26b056248def3b7e3653c26409ef7b6d3114596))\n\n### 🐛 Bug Fixes\n\n* temporary diagnostics to find why the update worker is cancelled ([f00f0be](https://github.com/trustosas/morphe-patches/commit/f00f0be76aae0dc9aadce574dbb59620b75fa935))",
+  "download_url": "https://github.com/trustosas/morphe-patches/releases/download/v1.5.0/patches-1.5.0.mpp",
   "signature_download_url": "",
-  "version": "1.4.0"
+  "version": "1.5.0"
 }

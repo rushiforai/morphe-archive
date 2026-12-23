@@ -5,8 +5,8 @@
 package app.morphe.patches.threads.coexist
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.enableStatus
@@ -59,7 +59,7 @@ internal fun Document.renameApp(name: String): Int {
 /** The name the manifest half sets, from the option when the patch executes. */
 private var appName: String = DEFAULT_APP_NAME
 
-private val changeAppNameManifestPatch = resourcePatch {
+private val changeAppNameManifestPatch = patch {
     finalize {
         val labels = document("AndroidManifest.xml").use { it.renameApp(appName) }
         patchLog.info("$CHANGE_APP_NAME: the app is now called \"$appName\" ($labels label(s)).")
@@ -71,7 +71,7 @@ private val changeAppNameManifestPatch = resourcePatch {
  * it tells the patched copy apart from the stock Threads beside it.
  */
 @Suppress("unused")
-val changeAppNamePatch = bytecodePatch(
+val changeAppNamePatch = patch(
     name = "Change app name",
     description = "Changes the name under the app's icon, so a copy you install beside Threads with " +
         "Change package name is easy to tell apart. It isn't selected by default. Works as soon as you " +

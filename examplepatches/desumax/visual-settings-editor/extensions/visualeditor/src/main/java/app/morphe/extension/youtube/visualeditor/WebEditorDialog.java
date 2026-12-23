@@ -97,6 +97,7 @@ final class WebEditorDialog extends Dialog {
     /** The settings list behind the editor, hidden until the editor closes so it never flashes. */
     @Nullable private View hiddenList;
     private boolean revealed;
+    private boolean presentationPending;
     /** A Morphe row ran (Import / Export, say): its dialog may change values behind the editor. */
     private boolean actionRan;
     /**
@@ -347,6 +348,9 @@ final class WebEditorDialog extends Dialog {
      * runs still showed a dark undrawn frame for 34 to 56 ms, each when the page was ready early).
      */
     private void afterPresented(Runnable then) {
+        // The visual state callback and its timeout race. Only the first should drive hidden redraws.
+        if (presentationPending || revealed || destroyed) return;
+        presentationPending = true;
         // the first editor since YouTube started (a cold WebView) draws more frames out of sight: entry4 filmed its
         // one remaining undrawn frame there
         afterPresented(then, coldStart ? PRESENTED_FRAMES_COLD : PRESENTED_FRAMES);
@@ -367,7 +371,7 @@ final class WebEditorDialog extends Dialog {
         Runnable next = () -> root.post(() -> afterPresented(then, frames - 1));
         try {
             Window w = getWindow();
-            if (Build.VERSION.SDK_INT >= 29 && w != null) {
+            if (Build.VERSION.SDK_INT >= 29 && w != null && w.getDecorView().isHardwareAccelerated()) {
                 w.getDecorView().getViewTreeObserver().registerFrameCommitCallback(next);
                 w.getDecorView().invalidate(); // a frame to commit, also when nothing else draws
                 return;
@@ -412,7 +416,7 @@ final class WebEditorDialog extends Dialog {
     private boolean enterSettled;
 
     private void settleAfterEnter() {
-        if (destroyed || enterSettled) return;
+        if (destroyed || !revealed || enterSettled) return;
         enterSettled = true;
         Window w = getWindow();
         if (w != null) {

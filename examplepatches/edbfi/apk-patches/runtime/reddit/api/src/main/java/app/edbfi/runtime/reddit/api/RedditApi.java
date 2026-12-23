@@ -2,7 +2,6 @@
 package app.edbfi.runtime.reddit.api;
 
 import app.edbfi.behaviour.reddit.api.AppToken;
-import app.edbfi.behaviour.reddit.api.MoreComments;
 import app.edbfi.runtime.net.http.Http;
 import app.edbfi.runtime.net.http.Redirects;
 import java.io.IOException;
@@ -47,11 +46,5 @@ public final class RedditApi {
                         && AppToken.usesAppToken(uri.getScheme(), uri.getHost(), uri.getPath());
             }
         };
-    }
-
-    /** A comment page's reply, with the rate limit Reddit reported. */
-    public static MoreComments.Page commentPage(Http.Reply reply) {
-        return new MoreComments.Page(reply.status, reply.header("X-Ratelimit-Remaining"),
-                reply.header("X-Ratelimit-Reset"), reply.body);
     }
 }

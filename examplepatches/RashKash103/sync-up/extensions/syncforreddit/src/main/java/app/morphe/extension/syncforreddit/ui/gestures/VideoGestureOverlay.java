@@ -52,6 +52,9 @@ final class VideoGestureOverlay {
     private final Handler onTheMainThread = new Handler(Looper.getMainLooper());
     private TextView saying;
 
+    /** The dark box drawn behind it outside the Glass style, so it is only built when needed. */
+    private GradientDrawable plain;
+
     VideoGestureOverlay(FrameLayout over) {
         this.over = over;
     }
@@ -62,6 +65,7 @@ final class VideoGestureOverlay {
             return;
         }
         onTheMainThread.removeCallbacksAndMessages(null);
+        dress(view);
         view.setText(what);
         view.setVisibility(View.VISIBLE);
     }
@@ -70,6 +74,29 @@ final class VideoGestureOverlay {
     void flash(CharSequence what) {
         show(what);
         onTheMainThread.postDelayed(this::hide, FLASH_MS);
+    }
+
+    /**
+     * As a pane of the viewer's glass in the Glass style, wider and quite opaque so the words
+     * read over the video; otherwise the dark rounded box it always was.
+     */
+    private void dress(TextView view) {
+        float density = view.getResources().getDisplayMetrics().density;
+        int down = Math.round(12 * density);
+        if (app.morphe.extension.syncforreddit.ui.glass.GlassMedia.gesturePane(view)) {
+            int across = Math.round(20 * density);
+            view.setPadding(across, down, across, down);
+            view.setAlpha(1f);
+            return;
+        }
+        if (view.getBackground() != plain) {
+            plain = new GradientDrawable();
+            plain.setColor(BACKGROUND);
+            plain.setCornerRadius(8 * density);
+            view.setBackground(plain);
+        }
+        view.setPadding(down, down, down, down);
+        view.setAlpha(OPACITY);
     }
 
     void hide() {

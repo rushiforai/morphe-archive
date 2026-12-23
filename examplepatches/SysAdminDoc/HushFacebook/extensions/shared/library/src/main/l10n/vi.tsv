@@ -57,6 +57,8 @@ Download button on reels	Nút Tải xuống trên reel
 Download failed. Try again in a moment.	Tải xuống thất bại. Hãy thử lại sau giây lát.
 Download feed and Watch videos	Tải video trên bảng tin và Watch
 Save any photo	Lưu mọi ảnh
+Open photos at full size	Mở ảnh ở kích thước đầy đủ
+Opens photos at the biggest size Facebook has instead of about your screen's size, so you can zoom in further. Uses more data.	Mở ảnh ở kích thước lớn nhất mà Facebook có, thay vì cỡ gần bằng màn hình của bạn, để bạn phóng to được nhiều hơn. Dùng nhiều dữ liệu hơn.
 Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest size. Off or paused, Facebook decides again.	Hiện Lưu ảnh trên mọi ảnh bạn mở, kể cả ở nơi tính năng lưu bị tắt, và lưu kích thước lớn nhất. Khi tắt hoặc tạm dừng, Facebook lại tự quyết định.
 Download to phone	Tải về điện thoại
 Downloading	Đang tải xuống
@@ -438,8 +440,8 @@ Hide chat list promotions	Ẩn quảng bá trong danh sách chat
 Hides the banners at the top of Chats, like the one asking you to turn on notifications.	Ẩn biểu ngữ ở đầu Đoạn chat, như biểu ngữ nhắc bạn bật thông báo.
 # context: switch title under Chats; Meta AI is Meta's assistant and keeps its name; the button sits beside the search box at the top of Chats and on Chats' search screen
 Hide the Meta AI button in Chats	Ẩn nút Meta AI trong Đoạn chat
-# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list
-Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The search box stays, and so do your chats with Meta AI.	Gỡ nút Meta AI cạnh ô tìm kiếm trong Đoạn chat, ở đầu danh sách và trên màn hình tìm kiếm. Ô tìm kiếm vẫn giữ nguyên, các đoạn chat với Meta AI cũng vậy.
+# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list; Muse is Meta's agent, a brand name kept as is, with a round button and a chat of its own
+Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The Muse button and chat go too. The search box stays, and so do your chats with Meta AI.	Gỡ nút Meta AI cạnh ô tìm kiếm trong Đoạn chat, ở đầu danh sách và trên màn hình tìm kiếm. Nút và đoạn chat Muse cũng biến mất. Ô tìm kiếm vẫn giữ nguyên, các đoạn chat với Meta AI cũng vậy.
 # context: switch title under Chats; on, Facebook's Messenger icon opens the Messenger app
 Open the Messenger app	Mở ứng dụng Messenger
 # context: summary of that switch; Messenger is the app's name, Chats is Facebook's own chat screen as named above
@@ -531,6 +533,15 @@ Open every reply thread	Mở mọi chuỗi phản hồi
 Comments show their replies right away, so there's no View replies to tap.	Bình luận hiện phản hồi ngay, nên không cần nhấn Xem phản hồi.
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	Tải toàn bộ chuỗi phản hồi
+Open missing replies on the web	Mở phản hồi bị thiếu trên web
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, right in the app. You're signed out there, so it works for public posts.	Khi bạn nhấn Xem phản hồi mà Facebook không gửi về phản hồi nào, bình luận sẽ mở trên trang web của Facebook, ngay trong ứng dụng. Ở đó bạn không đăng nhập nên chỉ xem được bài viết công khai.
+Facebook sent no replies. Opened on the web.	Facebook không gửi phản hồi. Đã mở trên web.
+# context: a toast after a tap on View replies led to a post that a visitor who is not signed in may not see
+Only public posts show replies on the web.	Trên web chỉ bài công khai mới có phản hồi.
+# context: a toast after View replies came up empty; Android System WebView is the name of an app in the Play Store
+No replies. Update Android System WebView.	Không có phản hồi. Hãy cập nhật Android System WebView.
+# context: the title over Facebook's website when it opens inside the app for missing replies; the reader is not signed in on it
+Facebook's website, signed out	Trang web Facebook, không đăng nhập
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Chuỗi phản hồi đang mở tiếp tục tải khi bạn cuộn, nên không cần nhấn Xem thêm phản hồi.
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
@@ -2366,6 +2377,22 @@ Most liked	Nhiều cảm xúc nhất
 Of the reels Facebook has loaded, the ones with the most reactions play first.	Trong số reel Facebook đã tải, những reel có nhiều cảm xúc nhất được phát trước.
 Of the reels Facebook has loaded, the newest posted play first.	Trong số reel Facebook đã tải, những reel đăng gần đây nhất được phát trước.
 Reels order will be set to %1$s.	Thứ tự reel sẽ được đặt thành %1$s.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	Thứ tự nhóm mặc định
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	Nhóm mở theo thứ tự bên dưới. Nhóm mà bạn đã chọn thứ tự khác vẫn giữ lựa chọn của bạn.
+# context: title of the list below that switch
+Group order	Thứ tự nhóm
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	Hoạt động gần đây
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	Bài viết mới
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	Nhóm mở theo thứ tự Facebook chọn.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	Nhóm mở được sắp xếp theo %1$s, nếu nhóm có lựa chọn đó.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	Thứ tự nhóm sẽ được đặt thành %1$s.
 Cast button on feed videos	Nút truyền trên video bảng tin
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	Thêm nút truyền vào video trên bảng tin. Nút này chuyển video sang ứng dụng truyền bạn có, như Web Video Caster, để phát lên TV. Facebook không còn tính năng truyền riêng nữa.
 Cast this video	Truyền video này
@@ -2851,9 +2878,9 @@ Blocked accounts	Tài khoản đã chặn
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Những người bạn đã chặn hiển thị không có ảnh đại diện trên trang Chặn trong phần cài đặt Facebook. Mở lại trang nếu trang đang mở.
 Hide Up next on videos	Ẩn Tiếp theo trên video
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Gỡ thanh TIẾP THEO kèm video kế tiếp khỏi cuối video bạn mở từ bảng tin, cùng khoảng trống dành cho nó, nên thanh tiến trình vẫn ở dưới cùng. Thay đổi áp dụng từ video tiếp theo bạn mở.
-Icons look soft. Repatch with the 120-480dpi bundle.	Biểu tượng bị mờ. Vá lại bằng gói 120-480dpi.
+Icons look soft. Repatch with the arm64-v8a bundle.	Biểu tượng bị mờ. Vá lại bằng gói arm64-v8a.
 Icons look soft on this screen	Biểu tượng trông bị mờ trên màn hình này
-The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	Facebook bạn đã vá không có hình ảnh dành cho màn hình này, nên một số biểu tượng bị phóng to. Hãy vá lại Facebook từ gói (arm64-v8a) (120-480dpi) trên APKMirror, gói này có hình ảnh cho mọi màn hình.
+The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every screen.	Facebook bạn đã vá không có hình ảnh dành cho màn hình này, nên một số biểu tượng bị phóng to. Hãy vá lại Facebook từ gói arm64-v8a trên APKMirror, gói này có hình ảnh cho mọi màn hình.
 Let each post come back once	Cho mỗi bài viết quay lại một lần
 A post you scrolled past shows up one more time, and scrolling past it again hides it. Fewer posts go missing after a quick scroll.	Bài viết bạn đã cuộn qua sẽ xuất hiện thêm một lần nữa, và cuộn qua lần nữa sẽ ẩn nó. Cuộn nhanh sẽ ít làm mất bài viết hơn.
 There's no Facebook link in what you shared.	Nội dung bạn chia sẻ không có liên kết Facebook.
@@ -2906,6 +2933,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	Khi bật Thanh tua trên tin, thanh mờ đi vài giây sau khi tin bắt đầu hoặc sau lần chạm cuối của bạn. Chạm hoặc tạm dừng là thanh hiện lại.
 Clean mode	Chế độ gọn gàng
 Clean mode button on reels	Nút Chế độ gọn gàng trên reels
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	Nút Không quan tâm trên reels
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	Thêm nút Không quan tâm bên cạnh reels. Nút này làm đúng như Không quan tâm của chính Facebook khi bạn nhấn giữ một reel, kể cả Hoàn tác.
 Faint Clean mode button	Nút Chế độ gọn gàng mờ
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	Nút của Facebook để thoát Chế độ gọn gàng hiện mờ, nên chữ trong video bên dưới vẫn đọc được. Nút vẫn hoạt động khi bạn chạm vào.
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	Thêm nút Chế độ gọn gàng vào các nút dọc bên cạnh reel. Chạm vào để ẩn chúng, và Chế độ gọn gàng vẫn bật khi bạn vuốt. Nút Chế độ gọn gàng của chính Facebook sẽ hiện chúng lại.
@@ -3093,6 +3124,12 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: title of that row's list of checkboxes
 Hide from the 3-dot menus of posts, reels and stories	Ẩn khỏi menu ba chấm của bài viết, thước phim và tin
 Stories: %1$s	Tin: %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	Nhấn giữ: %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	Ẩn
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	Âm thanh reels
 Mute	Tắt tiếng
 Save photo or video	Lưu ảnh hoặc video
 Create a story	Tạo tin
@@ -3209,7 +3246,7 @@ Copy photo	Sao chép ảnh
 Long press to copy feed photos	Nhấn giữ để sao chép ảnh trên Bảng tin
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
 With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	Khi bật Lưu mọi ảnh, nhấn giữ một ảnh trên Bảng tin sẽ hiện Sao chép ảnh, đưa ảnh vào bộ nhớ tạm để dán vào đoạn chat hoặc ứng dụng khác.
-# context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
+# context: names of the places ticked in the lists Where your words work and Where link posts are hidden, shown where changed settings are listed; Home, the Reels tab and Pages are Facebook's own names for them
 Your words on Home	Từ của bạn trên Trang chủ
 Your words on the Reels tab	Từ của bạn trong tab Reels
 Your words in groups	Từ của bạn trong nhóm
@@ -3218,14 +3255,29 @@ Link posts on Home	Bài viết có liên kết trên Trang chủ
 Link reels on the Reels tab	Reel có liên kết trong tab Reels
 Link posts in groups	Bài viết có liên kết trong nhóm
 Link posts on profiles and Pages	Bài viết có liên kết trên trang cá nhân và Trang
-Posts on Home, the feed Facebook opens on.	Bài viết trên Trang chủ, bảng feed Facebook mở ra đầu tiên.
-Reels on the Reels tab, going by their captions.	Reel trong tab Reels, theo chú thích.
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	Bài viết trong bảng feed của nhóm, trong tab Nhóm và trong bài viết của một thành viên trong nhóm. Bài viết đang chờ quản trị viên vẫn ở lại.
-Posts on people's profiles and on Pages.	Bài viết trên trang cá nhân của mọi người và trên Trang.
-# context: the search results switches under Hide posts with words you choose and Hide link posts, which start off; search results is Facebook's own name for the page a search opens
+# context: the search results place of those two lists, which starts off; search results is Facebook's own name for the page a search opens
 Your words in search results	Từ của bạn trong kết quả tìm kiếm
 Link posts in search results	Bài viết có liên kết trong kết quả tìm kiếm
-Posts in search results. Off to begin with, so what you search for still shows.	Bài viết trong kết quả tìm kiếm. Mặc định tắt, để những gì bạn tìm vẫn hiện ra.
+# context: the same for the list Where AI posts are hidden; AI posts are the ones Facebook marked or their creator labeled as made with AI
+AI posts on Home	Bài viết AI trên Trang chủ
+AI posts in groups	Bài viết AI trong nhóm
+AI posts on profiles and Pages	Bài viết AI trên trang cá nhân và Trang
+AI posts in search results	Bài viết AI trong kết quả tìm kiếm
+# context: titles of the three rows that open a list of places to tick, for the words, link posts and AI posts filters
+Where your words work	Nơi áp dụng từ của bạn
+Where link posts are hidden	Nơi ẩn bài viết có liên kết
+Where AI posts are hidden	Nơi ẩn bài viết AI
+# context: places in those lists, next to News feed and Groups; the Reels tab, profiles and Pages are Facebook's own
+Reels tab	Tab Reels
+Profiles and Pages	Trang cá nhân và Trang
+Search results	Kết quả tìm kiếm
+# context: note under those lists and in the row's summary; "stay" means the posts are still shown
+Facebook seldom marks posts in search results, so most of those stay.	Facebook hiếm khi đánh dấu bài viết trong kết quả tìm kiếm, nên phần lớn vẫn ở lại.
+Reels go by their captions, and posts waiting for a group admin stay.	Reel xét theo chú thích, và bài viết đang chờ quản trị viên nhóm vẫn ở lại.
+# context: summary of such a row with nothing ticked
+No place picked, so nothing is hidden.	Chưa chọn nơi nào nên không ẩn gì.
+# context: summary of such a row; the placeholder is the ticked places joined as a list, such as News feed and Groups
+Hides them in: %s.	Ẩn trong: %s.
 # context: title of the list under Video quality that picks how much of a video loads before it starts and while it plays
 Video buffer	Bộ đệm video
 # context: the three sizes in the Video buffer list, from the least loaded ahead to the most
@@ -3647,6 +3699,18 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	Ẩn tin từ eBay trong Marketplace
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Ẩn các tin Facebook lấy từ eBay khỏi bảng feed và kết quả tìm kiếm của Marketplace. Tin mọi người đăng trên Facebook vẫn được giữ lại.
+# context: a switch under Marketplace; made-up prices are numbers like $1 or $1,234 that sellers type when they do not want to say the price
+Hide made-up prices in Marketplace	Ẩn giá ghi bừa trong Marketplace
+# context: summary of Hide made-up prices in Marketplace; the numbers are examples, keep the digits
+Hides listings priced at numbers sellers put in when they won't say the price, like $1, $123, $1,234 or $1,111, from Marketplace's feed and search results. Free listings stay.	Ẩn khỏi bảng tin và kết quả tìm kiếm của Marketplace những món có giá là con số người bán ghi khi không muốn nói giá, như $1, $123, $1.234 hoặc $1.111. Món miễn phí vẫn ở lại.
+# context: a switch under Marketplace; it hides listings whose price is Free
+Hide free listings in Marketplace	Ẩn món miễn phí trong Marketplace
+# context: summary of Hide free listings in Marketplace; Free stuff is Facebook's own shortcut in Marketplace, described here in words since Facebook's own wording per language isn't known; the top price is the highest price in the search filter
+Hides listings marked Free from Marketplace's feed and search results. They still show when you open Free stuff, search for something free or set the top price to zero.	Ẩn các món miễn phí khỏi bảng tin và kết quả tìm kiếm của Marketplace. Chúng vẫn hiện khi bạn mở trang đồ miễn phí, tìm thứ gì đó miễn phí hoặc đặt giá cao nhất là 0.
+# context: a switch under Marketplace; your words are the ones in the Words to hide list
+Hide listings with your words	Ẩn món có từ của bạn
+# context: summary of Hide listings with your words; Words to hide, News feed and Words that keep a post are named as the settings name them
+Hides listings whose title has a word from your Words to hide list in News feed. Words that keep a post keep a listing too.	Ẩn những món có tiêu đề chứa một từ trong danh sách Từ cần ẩn của bạn ở Bảng tin. Từ giữ lại bài viết cũng giữ lại món hàng.
 # context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
 Hide the Discover button in Groups	Ẩn nút Khám phá trong Nhóm
 # context: summary under the Hide the Discover button in Groups switch
@@ -3683,6 +3747,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	Thứ tự menu ba chấm của thước phim
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Như Facebook mặc định. Nhấn để chọn các mục nằm trên cùng, theo thứ tự bạn muốn.
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	Các nút hiện ra khi bạn nhấn giữ một reel cũng theo thứ tự này.
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Trên cùng, theo thứ tự này: %1$s. Mỗi mục chỉ di chuyển trong phần của nó trong menu, các mục còn lại giữ thứ tự của Facebook.
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
@@ -3861,3 +3927,28 @@ Keep story order	Giữ thứ tự tin
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Tin mới được thêm vào cuối cho đến khi bạn kéo xuống để làm mới Trang chủ hoặc khởi động lại Facebook. Thứ tự ưu tiên của bạn vẫn được áp dụng.
 Local profile badge	Huy hiệu hồ sơ trên máy
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Lần tới khi mở trang cá nhân, bạn sẽ thấy dấu tích xanh cạnh tên mình. Chỉ bạn thấy dấu này trên điện thoại này. Dấu tích không xác minh tài khoản của bạn.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Lối tắt Tin
+Stories isn't available in this build.	Tin không có trong bản dựng này.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Thêm Tin (một trang chỉ có tin) vào menu hiện ra khi nhấn giữ biểu tượng Facebook, nếu còn chỗ, và thêm dòng Tin trong Cài đặt & quyền riêng tư. Các lối tắt hiện có vẫn giữ nguyên.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Thêm Tin (một trang chỉ có tin) vào menu hiện ra khi nhấn giữ biểu tượng Facebook, nếu còn chỗ. Các lối tắt hiện có vẫn giữ nguyên.
+Facebook opens on a page with only stories. Back goes to Home.	Facebook mở ở một trang chỉ có tin. Nút Quay lại đưa bạn về Trang chủ.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Giữ vị trí của tôi trong hàng tin
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	Hàng tin trên Trang chủ giữ nguyên vị trí khi bạn đóng một tin. Nhấn Trang chủ hoặc kéo xuống để làm mới vẫn đưa bạn về đầu hàng.
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	Bỏ qua lớp che nội dung nhạy cảm
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Ảnh và video mà Facebook giấu sau cảnh báo sẽ hiện ngay, không cần nhấn gì trước. Video có thể tự phát. Bài viết có giới hạn độ tuổi hoặc kiểm chứng thông tin vẫn bị che.
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	Người bán cần ẩn
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	Mở món hàng của ai đó trong Marketplace, rồi chọn người bán ở đây để món của họ không hiện trong bảng tin và kết quả tìm kiếm.
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	Hãy mở một món trong Marketplace trước.
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	Danh sách người bán Marketplace cần ẩn sẽ trống.
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	Danh sách người bán Marketplace cần ẩn sẽ có %1$d người bán.
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	Danh sách người bán Marketplace cần ẩn sẽ có %1$d người bán.

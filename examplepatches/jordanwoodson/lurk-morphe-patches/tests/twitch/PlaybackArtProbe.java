@@ -17,6 +17,9 @@ import java.util.List;
  * and the view's fields are found by their types.
  * CLASSPATH=probe.jar:app.apk app_process / PlaybackArtProbe <patched.apk> [stock]
  * With "stock", app.apk is the unpatched app (the negative control) and the patched APK only gives the names.
+ *
+ * Then Audio interruptions: the React Native player's own audio focus listener, which an emulator without an account
+ * never starts, with a stand-in for its player. Stock pauses it on every loss.
  */
 public final class PlaybackArtProbe {
     private static final ReachedProgress REACHED_PROGRESS = new ReachedProgress();
@@ -40,11 +43,14 @@ public final class PlaybackArtProbe {
         field.setAccessible(true);
         field.set(owner, value);
     }
+    private static final java.util.Map<String, Object> stored = new java.util.HashMap<>();
     private static void disablePatch() throws Exception {
         SharedPreferences preferences = (SharedPreferences) Proxy.newProxyInstance(
             SharedPreferences.class.getClassLoader(), new Class<?>[]{SharedPreferences.class},
             (proxy, method, args) -> {
                 if (method.getName().equals("getBoolean")) return false;
+                if (method.getName().equals("getString")) return stored.getOrDefault((String) args[0], args[1]);
+                if (method.getName().equals("contains")) return stored.containsKey((String) args[0]);
                 throw new UnsupportedOperationException(method.getName());
             });
         Context context = new ContextWrapper(null) {
@@ -55,6 +61,48 @@ public final class PlaybackArtProbe {
         field.setAccessible(true);
         field.set(null, context);
     }
+    private static boolean playing;
+    /** Whether Twitch's React Native player still plays after the audio focus changed to {@code change}. */
+    private static boolean playsAfter(int change) throws Exception {
+        Class<?> controls = Class.forName("com.twitchrn.player.TransportControls");
+        Object player = Proxy.newProxyInstance(controls.getClassLoader(), new Class<?>[]{controls}, (proxy, method, args) -> {
+            switch (method.getName()) {
+                case "isPlaying": return playing;
+                case "pause": playing = false; return null;
+                case "play": playing = true; return null;
+                default: throw new UnsupportedOperationException(method.getName());
+            }
+        });
+        Class<?> type = Class.forName("com.twitchrn.player.audiofocus.AudioFocusChangeListener");
+        java.lang.reflect.Constructor<?> constructor = null;
+        for (java.lang.reflect.Constructor<?> candidate : type.getDeclaredConstructors()) {
+            if (candidate.getParameterCount() == 2) constructor = candidate;
+        }
+        constructor.setAccessible(true);
+        // Two functions: the player, and what to do when a pending resume is dropped.
+        Class<?> function = constructor.getParameterTypes()[0];
+        Object listener = constructor.newInstance(
+            Proxy.newProxyInstance(function.getClassLoader(), new Class<?>[]{function}, (proxy, method, args) -> player),
+            Proxy.newProxyInstance(function.getClassLoader(), new Class<?>[]{function}, (proxy, method, args) -> null));
+        playing = true;
+        ((android.media.AudioManager.OnAudioFocusChangeListener) listener).onAudioFocusChange(change);
+        return playing;
+    }
+    private static void audioFocus(boolean stock) throws Exception {
+        int loss = android.media.AudioManager.AUDIOFOCUS_LOSS, brief = android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT;
+        String[] choices = stock ? new String[]{"stock"} : new String[]{"0", "1", "2"};
+        for (String choice : choices) {
+            stored.put("audio_focus", choice);
+            boolean short_ = playsAfter(brief), any = playsAfter(loss);
+            boolean expectShort = choice.equals("1") || choice.equals("2"), expectAny = choice.equals("2");
+            if (short_ != expectShort || any != expectAny) {
+                throw new AssertionError("audio_focus " + choice + ": plays on after a short loss " + short_ + ", after any " + any);
+            }
+        }
+        System.out.println(stock ? "PASS: stock React Native player pauses on every audio focus loss" :
+            "PASS: real React Native audio focus listener pauses or plays on as Audio interruptions says");
+    }
+
     public static void main(String[] args) throws Exception {
         boolean stock = args.length > 1 && args[1].equals("stock");
         ProbeLocators.load(args[0]);
@@ -96,5 +144,6 @@ public final class PlaybackArtProbe {
         }
         System.out.println(stock ? "PASS: stock ART recommendation countdown negative control" :
             "PASS: real ART recommendation OFF path binds title/channel then reaches original ProgressBar.setProgress");
+        if (stock || ProbeLocators.has("twitch.audio_focus.native_listener")) audioFocus(stock);
     }
 }

@@ -17,6 +17,9 @@ package app.morphe.extension.shared;
 import android.content.Context;
 import android.content.res.Resources;
 import android.os.LocaleList;
+import android.text.TextDirectionHeuristics;
+import android.text.TextUtils;
+import android.view.View;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -51,11 +54,14 @@ public final class L10n {
         final String key;
         final Map<String, String> translations;
         final String tag;
+        final boolean rightToLeft;
 
         Table(String key, Map<String, String> translations, String tag) {
             this.key = key;
             this.translations = translations;
             this.tag = tag;
+            rightToLeft = tag != null
+                    && TextUtils.getLayoutDirectionFromLocale(new Locale(tag)) == View.LAYOUT_DIRECTION_RTL;
         }
     }
 
@@ -111,7 +117,8 @@ public final class L10n {
         if (english == null || english.isEmpty()) {
             return english;
         }
-        return lookUp(tags(context), english);
+        List<String> tags = tags(context);
+        return inReadingOrder(tags, lookUp(tags, english));
     }
 
     /** {@link String#format} over the translated form of {@code english}. */
@@ -120,7 +127,7 @@ public final class L10n {
     }
 
     public static String f(Context context, String english, Object... args) {
-        return format(context, t(context, english), english, args);
+        return format(context, lookUp(tags(context), english), english, args);
     }
 
     /**
@@ -199,10 +206,32 @@ public final class L10n {
      */
     private static String format(Context context, String translated, String english, Object... args) {
         try {
-            return String.format(locale(context), translated, args);
+            return inReadingOrder(tags(context), String.format(locale(context), translated, args));
         } catch (Throwable ignored) {
             return String.format(Locale.ROOT, english, args);
         }
+    }
+
+    /**
+     * {@code text} with each of its lines read from the side its language is.
+     *
+     * <p>Android lays a line out from the side its first letter belongs to. An Arabic sentence that
+     * starts with "HushThreads" went to the left of the screen with its words in the wrong order, so
+     * such a line starts with a right-to-left mark. It shows nothing and a screen reader skips it.
+     */
+    private static String inReadingOrder(List<String> tags, String text) {
+        if (pseudo(tags.get(0)) || !tableFor(tags).rightToLeft) return text;
+        StringBuilder out = new StringBuilder(text.length() + 1);
+        for (int from = 0, to; from < text.length(); from = to) {
+            int end = text.indexOf('\n', from);
+            to = end < 0 ? text.length() : end + 1;
+            if (TextDirectionHeuristics.ANYRTL_LTR.isRtl(text, from, to - from)
+                    && !TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, from, to - from)) {
+                out.append(RIGHT_TO_LEFT_MARK);
+            }
+            out.append(text, from, to);
+        }
+        return out.toString();
     }
 
     /**

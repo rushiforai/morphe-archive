@@ -27,7 +27,7 @@ import java.util.concurrent.Executors;
 /**
  * What the BitChord screen's background view draws under YT's art, as BitChord's own player does
  * (ArtworkMeshBackdrop): no blur and no reflection, ArtMesh's tiny colour map of the cover stretched
- * over the whole screen, YT's art fading into it over its lowest 42% (FullArt). An animated cover
+ * over the whole screen, YT's art fading into it over its lowest quarter (FullArt). An animated cover
  * gets the same mesh from one of its frames every 3 s, its seam at the clip's bottom. Songs
  * crossfade. Without a cover image (none found) the view falls back to its colour mesh.
  */
@@ -46,8 +46,6 @@ final class ArtBackdrop {
     private static final int SCRIM = 0;
     /** BitChord's MESH_REFRESH_MS: a clip's mesh is made again from its frame this often. */
     private static final long CLIP_MESH_MS = 3000;
-    /** BitChord's HERO_FADE_FRACTION: the art's lowest 42% fades into the mesh. */
-    static final float FADE_FRACTION = 0.42f;
     private static long clipMeshAt;
     private static final float CLIP_BLUR_DP = 24, CLIP_SCALE = 8, BACKDROP_BLUR_DP = 48, BACKDROP_SCALE = 16;
     /** The live backdrop's own thread: one frame at a time, frames that come while it works are skipped. */
@@ -60,7 +58,7 @@ final class ArtBackdrop {
     private static long liveCount, liveMs, liveLogAt;
 
     private static final class Layer {
-        int tone, width, detailTop, softTop, glare;
+        int tone, width, softTop, glare;
         Bitmap preview, detail, soft, mesh;
         /** The square cover it was made from: drawn in the banner's place while YT's card is hidden (a song swipe). */
         Bitmap cover;
@@ -78,12 +76,11 @@ final class ArtBackdrop {
     private static int generation;
     private static WeakReference<Drawable> lastDrawable = new WeakReference<>(null);
     private static Bitmap lastBitmap;
-    private static int builtW, builtH;
+    private static int builtW, builtH, builtSide;
     private static WeakReference<View> host = new WeakReference<>(null);
     private static final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private static final Paint fill = new Paint();
-    private static Paint grain, coverMask;
-    private static int coverMaskFor;
+    private static Paint grain;
     private static final RectF dst = new RectF();
 
     private ArtBackdrop() {
@@ -117,18 +114,20 @@ final class ArtBackdrop {
         }
         if (d == null) return;
         Bitmap bmp = d instanceof BitmapDrawable ? ((BitmapDrawable) d).getBitmap() : null;
-        if (d == lastDrawable.get() && bmp == lastBitmap && W == builtW && H == builtH) return;
+        if (d == lastDrawable.get() && bmp == lastBitmap && W == builtW && H == builtH
+                && Math.abs(FullArt.coverSide(W, H) - builtSide) <= W / 100) return; // (the title's place may come later)
         Bitmap cover = copy(d, bmp);
         if (cover == null) return; // drawn as nothing yet: tried again soon
         lastDrawable = new WeakReference<>(d);
         lastBitmap = bmp;
         builtW = W;
         builtH = H;
+        builtSide = FullArt.coverSide(W, H);
         build(cover, W, H);
     }
 
     /** A transition (YT crossfades its art) or layer list: the image on top. */
-    private static Drawable top(Drawable d) {
+    static Drawable top(Drawable d) {
         while (d instanceof LayerDrawable && ((LayerDrawable) d).getNumberOfLayers() > 0) {
             LayerDrawable l = (LayerDrawable) d;
             d = l.getDrawable(l.getNumberOfLayers() - 1);
@@ -172,14 +171,13 @@ final class ArtBackdrop {
 
     private static void build(Bitmap cover, int W, int H) {
         int gen = ++generation;
-        int width = ArtBleed.containerWidth(W, H, 1f);
+        int width = FullArt.coverSide(W, H);
         worker.execute(() -> {
             try {
                 long t0 = SystemClock.uptimeMillis();
                 int[] small = pixels(Bitmap.createScaledBitmap(cover, 128, 128, true));
                 Layer l = new Layer();
                 l.width = width;
-                l.detailTop = Math.round(width * (1 - FADE_FRACTION));
                 l.cover = cover;
                 // the seam: the banner's bottom (it starts at the top of the screen)
                 l.mesh = Bitmap.createBitmap(ArtMesh.mesh(small, 128, 128, Math.min(1f, width / (float) H)),
@@ -229,7 +227,7 @@ final class ArtBackdrop {
         clipMeshAt = at;
         liveBusy = true;
         final int W = screenW, H = screenH;
-        final float seam = tall ? FullArt.seam() : Math.min(1f, ArtBleed.containerWidth(W, H, 1f) / (float) H);
+        final float seam = tall ? FullArt.seam() : Math.min(1f, FullArt.coverSide(W, H) / (float) H);
         final int gen = clipGen;
         liveWorker.execute(() -> {
             try {
@@ -319,9 +317,9 @@ final class ArtBackdrop {
             bitmapOver(c, clipNow, v, Math.round(255 * t));
             c.drawColor(SCRIM << 24);
             // the clip view fades out during a swipe: its last sharp frame stays in its place, not the blur
-            if (FullArt.hiding() && sharp != null) sharpOver(c, v, bannerTop, 1f, sharp);
-            if (t < 1f) v.postInvalidateOnAnimation();
-            else held = null;
+            if (FullArt.hiding()) swiped(c, v, bannerTop, 1f, sharp);
+            if (t < 1f || FullArt.hiding()) v.postInvalidateOnAnimation();
+            if (t >= 1f) held = null;
             return true;
         }
         if (held != null) {
@@ -339,7 +337,8 @@ final class ArtBackdrop {
             dst.set(0, 0, v.getWidth(), v.getHeight());
             c.drawBitmap(held, null, dst, paint);
             c.drawColor(Math.round(SCRIM * (1 - t)) << 24);
-            if (heldSharp != null) sharpOver(c, v, bannerTop, 1 - t, heldSharp);
+            if (!FullArt.hiding()) heldSharp = null; // the new song's own art is back
+            swiped(c, v, bannerTop, 1 - t, heldSharp);
             if (t >= 1f) {
                 held = heldSharp = null;
                 heldFrom = 0;
@@ -349,7 +348,28 @@ final class ArtBackdrop {
         }
         if (cur == null) return false;
         if (layers(c, v, bannerTop, e, now)) v.postInvalidateOnAnimation();
+        swiped(c, v, bannerTop, 1f, null);
         return true;
+    }
+
+    /**
+     * A song swipe over the backdrop: YT's pages at our cover's size, following the finger. A clip's
+     * last sharp frame (at alpha a) stands for the page of the song it was, and moves with it; it
+     * stays in its place when YT shows no pages.
+     */
+    private static void swiped(Canvas c, View v, int bannerTop, float a, Bitmap frame) {
+        boolean pages = FullArt.hiding() && SwipePages.any();
+        if (frame != null) {
+            float x = pages ? SwipePages.homeOffset() : 0f;
+            if (!Float.isNaN(x)) {
+                int save = c.save();
+                c.translate(x, 0);
+                c.clipRect(0, 0, v.getWidth(), v.getHeight());
+                sharpOver(c, v, bannerTop, a, frame);
+                c.restoreToCount(save);
+            }
+        }
+        if (pages) FullArt.drawPages(c, v.getWidth(), bannerTop, frame != null);
     }
 
     /** The bleeds: the old one under the new while it fades in. True while still changing. */
@@ -400,27 +420,14 @@ final class ArtBackdrop {
             dst.set(0, 0, v.getWidth(), v.getHeight());
             c.drawBitmap(l.mesh, null, dst, paint);
         }
-        if (FullArt.hiding() && e > 0f && l.cover != null) {
-            // YT's card is hidden for its swipe: the cover in its place, fading into the bleed as YT's does
-            int side = l.width, cut = side;
-            int save = c.saveLayerAlpha(left, bannerTop, left + side, bannerTop + cut, Math.round(255 * a * e));
+        if (FullArt.hiding() && !SwipePages.any() && e > 0f && l.cover != null) {
+            // YT's card is hidden for its swipe and shows no pages: the cover in its place, fading as YT's does
+            int side = l.width;
+            int save = c.saveLayerAlpha(left, bannerTop, left + side, bannerTop + side, Math.round(255 * a * e));
             paint.setAlpha(255);
             dst.set(left, bannerTop, left + side, bannerTop + side);
             c.drawBitmap(l.cover, null, dst, paint);
-            if (coverMask == null || coverMaskFor != l.detailTop + bannerTop * 7919) {
-                coverMaskFor = l.detailTop + bannerTop * 7919;
-                int n = 17;
-                int[] colors = new int[n];
-                float[] stops = new float[n];
-                for (int i = 0; i < n; i++) {
-                    stops[i] = i / (float) (n - 1);
-                    colors[i] = (Math.round((1f - FullArt.smoother(stops[i])) * 255) << 24);
-                }
-                coverMask = new Paint();
-                coverMask.setShader(new LinearGradient(0, bannerTop + l.detailTop, 0, bannerTop + cut, colors, stops, Shader.TileMode.CLAMP));
-                coverMask.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN));
-            }
-            c.drawRect(left, bannerTop, left + side, bannerTop + cut, coverMask);
+            c.drawRect(left, bannerTop, left + side, bannerTop + side, FullArt.coverMask(bannerTop, side, 1f));
             c.restoreToCount(save);
         }
         return pa < 1f;

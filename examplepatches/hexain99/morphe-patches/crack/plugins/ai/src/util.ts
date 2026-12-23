@@ -6,8 +6,8 @@ import { isRecord } from '../../lib/util.ts';
  * The data of each event in a server-sent event stream, an event's `data:` lines joined by
  * newlines. An event the stream ends without a blank line after counts too.
  */
-export function sseData(body: string): string[] {
-  const data: string[] = [];
+export function sseData(body: string): Array<string> {
+  const data: Array<string> = [];
   createParser({ onEvent: (event) => data.push(event.data) }).feed(`${body}\n\n`);
   return data;
 }
@@ -37,15 +37,16 @@ export function listById<T extends { id: string }>(
     v.pipe(
       v.array(v.unknown()),
       v.transform((values) => {
-        const list: T[] = [];
+        const list: Array<T> = [];
         for (const value of values) {
           const result = v.safeParse(member, value);
-          if (result.success && !list.some((known) => known.id === result.output.id))
+          if (result.success && !list.some((known) => known.id === result.output.id)) {
             list.push(result.output);
+          }
         }
         return list;
       }),
     ),
-    (): T[] => [],
+    (): Array<T> => [],
   );
 }

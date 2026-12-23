@@ -125,11 +125,21 @@ public final class SBrowserXLogManager {
                 };
             }
             proc = Runtime.getRuntime().exec(cmd);
+            int filteredInvalidRes = 0;
             try (BufferedReader br = new BufferedReader(new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = br.readLine()) != null) {
+                    if (line.contains("Invalid resource ID 0x00000000")) {
+                        filteredInvalidRes++;
+                        continue;
+                    }
                     sb.append(line).append('\n');
                 }
+            }
+            if (filteredInvalidRes > 0) {
+                sb.append("[SBrowserXLogManager] Filtered ")
+                  .append(filteredInvalidRes)
+                  .append(" stock \"Invalid resource ID 0x00000000\" noise lines.\n");
             }
         } catch (Throwable t) {
             sb.append("logcat capture error: ").append(t).append('\n');

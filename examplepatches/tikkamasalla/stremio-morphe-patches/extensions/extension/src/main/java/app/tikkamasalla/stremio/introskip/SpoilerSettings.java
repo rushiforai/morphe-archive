@@ -59,10 +59,11 @@ public final class SpoilerSettings {
             @Override
             public boolean onPreferenceChange(Preference preference, Object newValue) {
                 try {
+                    boolean enabled = Boolean.TRUE.equals(newValue);
                     SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(
                             preference.getContext());
-                    prefs.edit().putBoolean(SpoilerHide.KEY,
-                            Boolean.TRUE.equals(newValue)).apply();
+                    prefs.edit().putBoolean(SpoilerHide.KEY, enabled).apply();
+                    SpoilerHide.onSettingChanged(enabled);
                 } catch (Throwable ignored) {
                     return false;
                 }

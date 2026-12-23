@@ -1,28 +1,41 @@
 // The gallery of a room's saved setup: a cover per group, each group's images, and one image at
-// full size. Every image is drawn by Crack's own image component (image.ts) from its address, so
-// Crack loads and caches it; the lists mount only the tiles near what is on screen, and only the
-// full-size viewer mounts the images next to the one shown, so a swipe finds them loading. A tile
+// full size, on black, over a strip of its group's images that seeks through them. Every image is
+// drawn by Crack's own image component (image.ts) from its address, so Crack loads and caches it;
+// the lists mount only the images near what is on screen, and the full-size viewer mounts the ones
+// next to the one shown too, so a swipe finds them loading. A tile
 // that fails says so and loads again on request, by mounting its image anew. With "스포일러 방지" on
 // in the room's settings, every image the chat has not shown is drawn blurred (seen.ts), and so is
 // every image until the chat has been read. Crack's image component ignores `blurRadius` on the
 // phone, so a blurred image is React Native's own Image, as Crack's locked ending cards are, which
 // loads it apart from Crack's cache.
 import { findCopy } from '../../usernote-ai/src/crack.ts';
-import { crack, crackIcon, keyboardScreenLayout, showToast } from '../../lib/crack.ts';
+import type { RefObject } from 'react';
+import type { FlatList as NativeFlatList } from 'react-native';
+import { crack, crackIcon, keyboardScreenLayout, showToast, useInsets } from '../../lib/crack.ts';
 import type { ScreenChat } from '../../lib/chat-screen.ts';
 import { ButtonRow, Note } from '../../lib/kit.tsx';
-import { h, native, type Node, useEffect, useState } from '../../lib/react.ts';
-import { type Navigation, useVisits } from '../../lib/screen.tsx';
+import { h, native, useEffect, useMemo, useRef, useState } from '../../lib/react.ts';
+import type { Component, Node } from '../../lib/react.ts';
+import { useVisits } from '../../lib/screen.tsx';
+import type { Navigation } from '../../lib/screen.tsx';
 import { errorMessage } from '../../lib/util.ts';
-import { type CrackImage, useCrackImage } from './image.ts';
+import { useCrackImage } from './image.ts';
+import type { CrackImage } from './image.ts';
 import type { Seen, Shown } from './seen.ts';
 import type { Room, Store } from './store.ts';
-import { expand, type Gallery, type GalleryGroup, type GalleryImage } from './template.ts';
+import { expand } from './template.ts';
+import type { Gallery, GalleryGroup, GalleryImage } from './template.ts';
 
 const COLUMNS = 2;
 const INITIAL_ROWS = 6;
+/** How long, in ms, the shapes of images that load together wait to be laid out in one pass. */
+const SETTLE = 100;
+/** The rows below the screen that keep their layout too, since a fling outruns the list's report of it. */
+const ROWS_AHEAD = 2;
+/** What counts as seen: any part of a row, once the user has scrolled. */
+const SEEN = { itemVisiblePercentThreshold: 0, minimumViewTime: 0, waitForInteraction: true };
 /**
- * A tile's width over its height before its image loads, the narrowest it takes, and the widest
+ * A tile's width over its height before any image loads, the narrowest it takes, and the widest
  * that still shares a row. Authors' images are mostly landscape, about 1216 by 832.
  */
 const PLACEHOLDER_RATIO = 3 / 2;
@@ -30,8 +43,12 @@ const MIN_RATIO = 0.5;
 const BANNER_RATIO = 2;
 const UNSUPPORTED = '이 버전의 크랙에서는 이미지를 표시할 수 없습니다.';
 const SETTINGS = '설정';
+const COPY = '주소 복사';
 /** In dp, of the image as decoded at the view's size. */
 const BLUR = 20;
+/** The seek strip's thumbnails, and the distance from one to the next. */
+const THUMB = { width: 40, height: 56 };
+const THUMB_STEP = THUMB.width + 4;
 
 /** Crack's SettingStroke icon. */
 const SettingIcon = crackIcon([
@@ -43,6 +60,20 @@ const SettingIcon = crackIcon([
     ],
     [
       'M10.4 1.21c-.606 0-1.111.417-1.262.97l-.002.008-.566 2.27q-.735.333-1.386.803l-2.245-.64-.008-.003a1.3 1.3 0 0 0-1.477.608L1.853 8.008l-.004.006a1.3 1.3 0 0 0 .238 1.574l1.68 1.62A7 7 0 0 0 3.72 12c0 .272.019.54.046.793L2.08 14.419l-.005.005a1.32 1.32 0 0 0-.225 1.562l.004.006 1.6 2.782a1.3 1.3 0 0 0 1.478.608l2.257-.644c.432.307.895.574 1.381.799l.567 2.275.002.008c.151.553.656.97 1.262.97h3.22c.607 0 1.111-.417 1.262-.97l.002-.008.566-2.27q.735-.333 1.386-.803l2.245.64.009.003a1.3 1.3 0 0 0 1.476-.608l1.601-2.782.004-.006a1.3 1.3 0 0 0-.238-1.575l-1.68-1.619A7 7 0 0 0 20.3 12c0-.272-.019-.54-.046-.793l1.687-1.626.005-.005c.403-.404.512-1.04.225-1.562l-.004-.006-1.6-2.782a1.3 1.3 0 0 0-1.477-.608l-2.258.644a8.6 8.6 0 0 0-1.381-.799l-.567-2.275-.002-.008a1.31 1.31 0 0 0-1.262-.97zm-.474 4.424.704-2.824h2.76l.702 2.818.377.153a7 7 0 0 1 1.705.987l.322.254 2.798-.798 1.365 2.37-2.099 2.024.058.405c.048.334.082.662.082.977s-.034.632-.082.98l-.056.403 2.097 2.023-1.365 2.37-2.803-.8-.323.262a6.4 6.4 0 0 1-1.69.977l-.384.15-.704 2.825h-2.76l-.702-2.818-.377-.153a7 7 0 0 1-1.705-.987l-.322-.254-2.798.798-1.365-2.37 2.099-2.024-.058-.405A7 7 0 0 1 5.32 12c0-.315.034-.632.082-.98l.056-.403-2.097-2.023 1.365-2.37 2.804.8.322-.261a6.4 6.4 0 0 1 1.69-.978z',
+      true,
+    ],
+  ],
+]);
+
+/** Crack's CopyStroke icon. */
+const CopyIcon = crackIcon([
+  '0 0 24 24',
+  [
+    [
+      'M7.97 4.3v-.77h11.82V16.6h-.78v1.6h1.08c.701 0 1.3-.568 1.3-1.3V3.23c0-.702-.568-1.3-1.3-1.3H7.67c-.701 0-1.3.567-1.3 1.3V4.3z',
+    ],
+    [
+      'M3.9 5.7A1.3 1.3 0 0 0 2.6 7v13.68a1.3 1.3 0 0 0 1.3 1.3h12.43a1.3 1.3 0 0 0 1.3-1.3V7a1.3 1.3 0 0 0-1.3-1.3zm.3 14.68V7.3h11.83v13.08z',
       true,
     ],
   ],
@@ -75,6 +106,29 @@ function Page(props: { title: string; navigation: Navigation; right?: Node; chil
   );
 }
 
+/** The page of one image: black in both themes, with light system bar icons, as Crack's own image viewer is. */
+function DarkPage(props: { title: string; navigation: Navigation; children?: Node }) {
+  const { NavigationHeader, View } = crack();
+  const insets = useInsets();
+  const [bars] = palace.modules.lookupModule(
+    palace.modules.withProps<{ SystemBars: Component<{ style: 'light' }> }>('SystemBars'),
+  );
+  return (
+    <View flex bg="blackAllMode" pt={insets.top} pb={insets.bottom}>
+      {bars ? <bars.SystemBars style="light" /> : null}
+      <NavigationHeader
+        variant="modal"
+        title={props.title}
+        titleColor="whiteAllMode"
+        backIconColor="whiteAllMode"
+        bg="blackAllMode"
+        onBackPress={() => props.navigation.goBack()}
+      />
+      {props.children}
+    </View>
+  );
+}
+
 function Message(props: { text: string }) {
   const { View } = crack();
   return (
@@ -99,7 +153,9 @@ function useSpoilers(props: { room: ScreenChat; store: Store; seen: Seen }): Spo
   const [failure, setFailure] = useState<string | null>(null);
   const on = props.store.preventSpoilers();
   useEffect(() => {
-    if (!on) return undefined;
+    if (!on) {
+      return undefined;
+    }
     let showing = true;
     setFailure(null);
     props.seen.read(props.room).then(
@@ -132,17 +188,54 @@ function useSpoilers(props: { room: ScreenChat; store: Store; seen: Seen }): Spo
   };
 }
 
-/** One image, which says when it failed and loads again on request. */
-function Picture(props: {
+interface PictureProps {
   Image: CrackImage;
   uri: string;
   blurred: boolean;
   onRatio?(ratio: number): void;
-}) {
+}
+
+/**
+ * One image, filling its box: whole, or cropped to it with `cover`. With `lingers`, a sharp image
+ * stays until the one at the next address has loaded.
+ */
+function Drawing(
+  props: PictureProps & { fit: 'contain' | 'cover'; lingers?: boolean; onError?(): void },
+) {
+  const { Image } = native();
+  const onLoad = ({ width, height }: Size) => {
+    if (width > 0 && height > 0) {
+      props.onRatio?.(width / height);
+    }
+  };
+  return props.blurred ? (
+    <Image
+      source={{ uri: props.uri }}
+      resizeMode={props.fit}
+      resizeMethod="resize"
+      blurRadius={BLUR}
+      style={{ width: '100%', height: '100%' }}
+      onLoad={({ nativeEvent: { source } }) => onLoad(source)}
+      onError={() => props.onError?.()}
+    />
+  ) : (
+    <props.Image
+      source={{ uri: props.uri }}
+      contentFit={props.fit}
+      recyclingKey={props.lingers ? undefined : props.uri}
+      style={{ width: '100%', height: '100%' }}
+      onLoad={({ source }) => onLoad(source)}
+      onError={() => props.onError?.()}
+    />
+  );
+}
+
+/** One whole image, which says when it failed and loads again on request. */
+function Picture(props: PictureProps) {
   const { Button, Typo, View } = crack();
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
-  if (failed)
+  if (failed) {
     return (
       <View flex items="center" justify="center" gap={6} p={4}>
         <Typo size="xs" fontColor="mutedForeground" leading="none">
@@ -159,33 +252,8 @@ function Picture(props: {
         />
       </View>
     );
-  const { Image } = native();
-  return props.blurred ? (
-    <Image
-      key={attempt}
-      source={{ uri: props.uri }}
-      resizeMode="contain"
-      resizeMethod="resize"
-      blurRadius={BLUR}
-      style={{ width: '100%', height: '100%' }}
-      onLoad={({ nativeEvent: { source } }) => {
-        if (source.width > 0 && source.height > 0) props.onRatio?.(source.width / source.height);
-      }}
-      onError={() => setFailed(true)}
-    />
-  ) : (
-    <props.Image
-      key={attempt}
-      source={{ uri: props.uri }}
-      contentFit="contain"
-      recyclingKey={props.uri}
-      style={{ width: '100%', height: '100%' }}
-      onLoad={({ source }) => {
-        if (source.width > 0 && source.height > 0) props.onRatio?.(source.width / source.height);
-      }}
-      onError={() => setFailed(true)}
-    />
-  );
+  }
+  return <Drawing key={attempt} {...props} fit="contain" onError={() => setFailed(true)} />;
 }
 
 interface TileItem {
@@ -197,110 +265,219 @@ interface TileItem {
   onPress(): void;
 }
 
-/** Items in order, two to a row; a banner, wider than BANNER_RATIO, takes a row of its own. */
-function rowsOf(items: TileItem[], ratioOf: (item: TileItem) => number): TileItem[][] {
-  const rows: TileItem[][] = [];
-  let row: TileItem[] = [];
-  for (const item of items) {
-    if (ratioOf(item) > BANNER_RATIO) {
-      if (row.length) rows.push(row);
-      rows.push([item]);
+interface TileRow {
+  /** Where its first item is among the list's. */
+  start: number;
+  items: Array<TileItem>;
+  /** The shape its tiles share, the mean of its images'. */
+  ratio: number;
+}
+
+/** Each image's width over its height by address, for as long as the app runs, so a gallery opened again starts laid out. */
+const shapes = new Map<string, number>();
+
+/**
+ * The items from `start` to `end` in order, two to a row; a banner, wider than BANNER_RATIO, takes
+ * a row of its own.
+ */
+function rowsOf(
+  items: Array<TileItem>,
+  placeholder: number,
+  start: number,
+  end: number,
+): Array<TileRow> {
+  const ratioOf = (item: TileItem) => Math.max(MIN_RATIO, shapes.get(item.uri) ?? placeholder);
+  const rows: Array<TileRow> = [];
+  let row: Array<TileItem> = [];
+  let at = start;
+  const close = () => {
+    if (row.length) {
+      const ratio = row.reduce((sum, item) => sum + ratioOf(item), 0) / row.length;
+      rows.push({ start: at, items: row, ratio });
+      at += row.length;
       row = [];
-      continue;
+    }
+  };
+  for (const item of items.slice(start, end)) {
+    const banner = ratioOf(item) > BANNER_RATIO;
+    if (banner) {
+      close();
     }
     row.push(item);
-    if (row.length === COLUMNS) {
-      rows.push(row);
-      row = [];
+    if (banner || row.length === COLUMNS) {
+      close();
     }
   }
-  if (row.length) rows.push(row);
+  close();
   return rows;
 }
 
+const endOf = (row: TileRow) => row.start + row.items.length;
+
+interface Layout {
+  uris: string;
+  rows: Array<TileRow>;
+  /** The items on screen, from the first to before the last, once the user has scrolled. */
+  onScreen?: { start: number; end: number };
+}
+
+/**
+ * A hook: the rows of a list's items, laid out again as images load. Once the user scrolls, the
+ * rows on screen keep their layout, so nothing there moves: an image that loads into one shows
+ * whole within the tile it has. Rows below take their images' shapes at once, and rows above when
+ * the list rests, where maintainVisibleContentPosition makes up for the height they gain or lose.
+ */
+function useRows(items: Array<TileItem>) {
+  const [, setTick] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const laid = useRef<Layout>({ uris: '', rows: [] });
+  const moving = useRef(false);
+  // React Native refuses a list whose onViewableItemsChanged changes.
+  const { onRatio, listeners } = useMemo(
+    () => ({
+      onRatio: (uri: string, ratio: number) => {
+        if (shapes.get(uri) === ratio) {
+          return;
+        }
+        shapes.set(uri, ratio);
+        timer.current ??= setTimeout(() => {
+          timer.current = undefined;
+          setTick((tick) => tick + 1);
+        }, SETTLE);
+      },
+      listeners: {
+        onViewableItemsChanged: (change: { viewableItems: Array<{ item: TileRow }> }) => {
+          const rows = change.viewableItems.map(({ item }) => item);
+          if (rows.length) {
+            laid.current.onScreen = {
+              start: Math.min(...rows.map((row) => row.start)),
+              end: Math.max(...rows.map(endOf)),
+            };
+          }
+        },
+        onScrollBeginDrag: () => {
+          moving.current = true;
+        },
+        // Android sends this after every drag, with or without a fling.
+        onMomentumScrollEnd: () => {
+          moving.current = false;
+          setTick((tick) => tick + 1);
+        },
+      },
+    }),
+    [],
+  );
+  const uris = useMemo(() => items.map((item) => item.uri).join('\n'), [items]);
+  if (laid.current.uris !== uris) {
+    laid.current = { uris, rows: [] };
+  }
+  // Not a banner's shape, which would give every image a row of its own until it loads.
+  const sample = items.find((item) => (shapes.get(item.uri) ?? Infinity) <= BANNER_RATIO);
+  const placeholder = (sample && shapes.get(sample.uri)) ?? PLACEHOLDER_RATIO;
+
+  const { onScreen } = laid.current;
+  // The same images may come as new items, such as once the chat has been read for spoilers.
+  const before = laid.current.rows.map((row) => ({
+    ...row,
+    items: items.slice(row.start, endOf(row)),
+  }));
+  const passed = onScreen ? before.filter((row) => endOf(row) <= onScreen.start) : [];
+  const reached = onScreen ? before.filter((row) => row.start < onScreen.end).length : 0;
+  const kept = onScreen ? before.slice(passed.length, reached + ROWS_AHEAD) : [];
+  const above = moving.current
+    ? passed
+    : rowsOf(items, placeholder, 0, kept.length ? kept[0].start : 0);
+  const next = kept.length ? endOf(kept[kept.length - 1]) : 0;
+  laid.current.rows = [...above, ...kept, ...rowsOf(items, placeholder, next, items.length)];
+  return { rows: laid.current.rows, onRatio, listeners };
+}
+
+/** One tile. A list draws its rows again as it scrolls, so a tile whose props are the same is not. */
 function Tile(props: {
   Image: CrackImage;
   item: TileItem;
   ratio: number;
   cover: boolean;
-  onRatio(ratio: number): void;
+  onRatio: (uri: string, ratio: number) => void;
 }) {
   const { Pressable, Typo, View } = crack();
-  const { item, cover } = props;
-  return (
-    <View gap={cover ? 6 : 4} style={{ flex: 1 }}>
-      <Pressable
-        bg="secondary"
-        rounded={cover ? 10 : 8}
-        accessibilityRole="button"
-        accessibilityLabel={item.label}
-        style={{ aspectRatio: props.ratio, overflow: 'hidden' }}
-        onPress={() => item.onPress()}
-      >
-        <Picture
-          Image={props.Image}
-          uri={item.uri}
-          blurred={item.blurred}
-          onRatio={(ratio) => props.onRatio(ratio)}
-        />
-      </Pressable>
-      {item.label ? (
-        <Typo size={cover ? 'sm' : 'xs'} weight="medium" leading="none" numberOfLines={1}>
-          {item.label}
-        </Typo>
-      ) : null}
-      {item.count !== undefined ? (
-        <Typo size="xs" fontColor="mutedForeground" leading="none">
-          {`이미지 ${item.count.toLocaleString()}장`}
-        </Typo>
-      ) : null}
-    </View>
+  const { Image, item, ratio, cover, onRatio } = props;
+  return useMemo(
+    () => (
+      <View gap={cover ? 6 : 4} style={{ flex: 1 }}>
+        <Pressable
+          bg="secondary"
+          rounded={cover ? 10 : 8}
+          accessibilityRole="button"
+          accessibilityLabel={item.label}
+          style={{ aspectRatio: ratio, overflow: 'hidden' }}
+          onPress={() => item.onPress()}
+        >
+          <Picture
+            Image={Image}
+            uri={item.uri}
+            blurred={item.blurred}
+            onRatio={(measured) => onRatio(item.uri, measured)}
+          />
+        </Pressable>
+        {item.label ? (
+          <Typo size={cover ? 'sm' : 'xs'} weight="medium" leading="none" numberOfLines={1}>
+            {item.label}
+          </Typo>
+        ) : null}
+        {item.count !== undefined ? (
+          <Typo size="xs" fontColor="mutedForeground" leading="none">
+            {`이미지 ${item.count.toLocaleString()}장`}
+          </Typo>
+        ) : null}
+      </View>
+    ),
+    [Image, item, ratio, cover, onRatio],
   );
 }
 
 /**
  * Tiles in template order, two to a row, each showing its whole image: a row is as tall as the
- * mean shape of its images, and a banner spans the row alone so it stays legible.
+ * mean shape of its images, and a banner spans the row alone so it stays legible. An image still
+ * loading takes the shape of one that loaded, since a gallery's images mostly share one.
  */
-function Tiles(props: { header: Node; summary: string; items: TileItem[]; cover?: boolean }) {
+function Tiles(props: { header: Node; summary: string; items: Array<TileItem>; cover?: boolean }) {
   const { FlatList } = native();
   const { Typo, View } = crack();
   const Image = useCrackImage();
-  const [ratios, setRatios] = useState<Record<string, number>>({});
-  if (!Image) return <Message text={UNSUPPORTED} />;
+  const { rows, onRatio, listeners } = useRows(props.items);
+  if (!Image) {
+    return <Message text={UNSUPPORTED} />;
+  }
   const cover = props.cover ?? false;
-  const ratioOf = (item: TileItem) => Math.max(MIN_RATIO, ratios[item.uri] ?? PLACEHOLDER_RATIO);
-  const rows = rowsOf(props.items, ratioOf);
   return (
     <FlatList
       data={rows}
-      extraData={ratios}
       initialNumToRender={INITIAL_ROWS}
       windowSize={5}
-      keyExtractor={(row) => row[0].uri}
-      renderItem={({ item: row }) => {
-        const ratio = row.reduce((sum, item) => sum + ratioOf(item), 0) / row.length;
-        const wide = row.length === 1 && ratioOf(row[0]) > BANNER_RATIO;
-        return (
-          <View row items="start" gap={cover ? 10 : 8} style={{ marginBottom: cover ? 16 : 12 }}>
-            {row.map((item) => (
-              <Tile
-                key={item.uri}
-                Image={Image}
-                item={item}
-                ratio={ratio}
-                cover={cover}
-                onRatio={(measured) =>
-                  setRatios((known) =>
-                    known[item.uri] === measured ? known : { ...known, [item.uri]: measured },
-                  )
-                }
-              />
-            ))}
-            {!wide && row.length < COLUMNS ? <View style={{ flex: COLUMNS - row.length }} /> : null}
-          </View>
-        );
-      }}
+      keyExtractor={(row) => row.items[0].uri}
+      viewabilityConfig={SEEN}
+      {...listeners}
+      // Holds the rows on screen in place when what is above them changes height.
+      maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+      renderItem={({ item: { items, ratio } }) => (
+        <View row items="start" gap={cover ? 10 : 8} style={{ marginBottom: cover ? 16 : 12 }}>
+          {items.map((item) => (
+            <Tile
+              key={item.uri}
+              Image={Image}
+              item={item}
+              ratio={ratio}
+              cover={cover}
+              onRatio={onRatio}
+            />
+          ))}
+          {ratio <= BANNER_RATIO && items.length < COLUMNS ? (
+            <View style={{ flex: COLUMNS - items.length }} />
+          ) : null}
+        </View>
+      )}
       contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 36 }}
       ListHeaderComponent={
         <View pt={16} pb={12} gap={16}>
@@ -429,10 +606,12 @@ interface Size {
  * pages by its width, starts at the image opened, and mounts that image and the ones next to it.
  */
 function Pager(props: {
+  listRef: RefObject<NativeFlatList<GalleryImage> | null>;
   Image: CrackImage;
-  images: readonly GalleryImage[];
+  images: ReadonlyArray<GalleryImage>;
   index: number;
   hides(url: string): boolean;
+  onDrag(): void;
   onSettle(index: number): void;
 }) {
   const { FlatList } = native();
@@ -451,6 +630,7 @@ function Pager(props: {
     >
       {size ? (
         <FlatList
+          ref={props.listRef}
           data={props.images}
           horizontal
           pagingEnabled
@@ -465,12 +645,13 @@ function Pager(props: {
             offset: size.width * index,
             index,
           })}
+          onScrollBeginDrag={() => props.onDrag()}
           onMomentumScrollEnd={({ nativeEvent }) =>
             props.onSettle(Math.round(nativeEvent.contentOffset.x / size.width))
           }
           keyExtractor={(image) => image.url}
           renderItem={({ item }) => (
-            <View p={12} style={{ width: size.width, height: size.height }}>
+            <View style={{ width: size.width, height: size.height }}>
               <Picture Image={props.Image} uri={item.url} blurred={props.hides(item.url)} />
             </View>
           )}
@@ -480,7 +661,128 @@ function Pager(props: {
   );
 }
 
-/** One image at full size, swiped to the ones before and after it in its group, and its address to copy. */
+/** One thumbnail of the seek strip. The strip draws again with every image it passes, so one whose props are the same is not. */
+function Thumb(props: {
+  Image: CrackImage;
+  image: GalleryImage;
+  index: number;
+  blurred: boolean;
+  current: boolean;
+  onPress: (index: number) => void;
+}) {
+  const { Pressable, View } = crack();
+  const { Image, image, index, blurred, current, onPress } = props;
+  return useMemo(
+    () => (
+      <View items="center" style={{ width: THUMB_STEP }}>
+        <Pressable
+          rounded={4}
+          accessibilityRole="button"
+          accessibilityLabel={`${index + 1}번째 이미지${image.label ? ` ${image.label}` : ''}`}
+          style={{
+            ...THUMB,
+            overflow: 'hidden',
+            borderWidth: current ? 2 : 0,
+            borderColor: '#FFFFFF',
+            opacity: current ? 1 : 0.5,
+            backgroundColor: 'rgba(255, 255, 255, 0.15)',
+          }}
+          onPress={() => onPress(index)}
+        >
+          <Drawing Image={Image} uri={image.url} blurred={blurred} fit="cover" />
+        </Pressable>
+      </View>
+    ),
+    [Image, image, index, blurred, current, onPress],
+  );
+}
+
+/**
+ * The seek bar: a strip of the group's images with the one shown at its center. Dragging it shows
+ * each image that passes the center, a press shows the image pressed, and a swipe of the image
+ * itself moves the strip along.
+ */
+function SeekStrip(props: {
+  Image: CrackImage;
+  images: ReadonlyArray<GalleryImage>;
+  index: number;
+  hides(url: string): boolean;
+  onSeek(index: number): void;
+}) {
+  const { FlatList, useWindowDimensions } = native();
+  const { width } = useWindowDimensions();
+  const list = useRef<NativeFlatList<GalleryImage> | null>(null);
+  /** Whether the user's drag, or the fling after it, moves the strip, and not a scroll of its own. */
+  const dragged = useRef(false);
+  /** The image at the strip's center, or the one it is scrolling to. */
+  const centered = useRef(props.index);
+  const latest = useRef(props);
+  latest.current = props;
+  const { onPress, seekTo } = useMemo(
+    () => ({
+      onPress: (index: number) => {
+        dragged.current = false;
+        latest.current.onSeek(index);
+      },
+      seekTo: (x: number) => {
+        const last = latest.current.images.length - 1;
+        const index = Math.max(0, Math.min(last, Math.round(x / THUMB_STEP)));
+        if (dragged.current && index !== centered.current) {
+          centered.current = index;
+          latest.current.onSeek(index);
+        }
+      },
+    }),
+    [],
+  );
+  useEffect(() => {
+    if (!dragged.current && centered.current !== props.index) {
+      centered.current = props.index;
+      list.current?.scrollToIndex({ index: props.index, animated: true });
+    }
+  }, [props.index]);
+  return (
+    <FlatList
+      ref={list}
+      data={props.images}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      snapToInterval={THUMB_STEP}
+      scrollEventThrottle={16}
+      initialScrollIndex={props.index}
+      windowSize={3}
+      // Without the padding, so that scrolling to an image puts it at the center.
+      getItemLayout={(_data, index) => ({ length: THUMB_STEP, offset: THUMB_STEP * index, index })}
+      contentContainerStyle={{ paddingHorizontal: (width - THUMB_STEP) / 2 }}
+      style={{ flexGrow: 0, height: THUMB.height }}
+      onScrollBeginDrag={() => {
+        dragged.current = true;
+      }}
+      onScroll={({ nativeEvent }) => seekTo(nativeEvent.contentOffset.x)}
+      // Android sends this after every drag, with or without a fling.
+      onMomentumScrollEnd={({ nativeEvent }) => {
+        seekTo(nativeEvent.contentOffset.x);
+        dragged.current = false;
+      }}
+      keyExtractor={(image) => image.url}
+      renderItem={({ item, index }) => (
+        <Thumb
+          Image={props.Image}
+          image={item}
+          index={index}
+          blurred={props.hides(item.url)}
+          current={index === props.index}
+          onPress={onPress}
+        />
+      )}
+    />
+  );
+}
+
+/**
+ * One image at full size, swiped to the ones before and after it in its group, with its address to
+ * copy and a strip that seeks through the group.
+ */
 export function ViewerScreen(props: {
   room: ScreenChat;
   group: number;
@@ -490,51 +792,105 @@ export function ViewerScreen(props: {
   title: string;
   navigation: Navigation;
 }) {
-  const { Button, Typo, View } = crack();
+  const { Button, IconButton, Typo, View } = crack();
   const Image = useCrackImage();
+  const pager = useRef<NativeFlatList<GalleryImage> | null>(null);
   const [index, setIndex] = useState(props.index);
+  // Whether the strip chose the image, which then shows over the pager: a page is blank until its
+  // image loads, so seeking through the pager alone would flicker.
+  const [sought, setSought] = useState(false);
   const spoilers = useSpoilers(props);
   const group = galleryOf(props.store, props.room)?.groups[props.group];
   const image = group?.images[index];
-  if (!group || !image || !Image)
+  if (!group || !image || !Image) {
     return (
       <Page title={props.title} navigation={props.navigation}>
         <Message text={Image ? '저장된 템플릿이 없습니다.' : UNSUPPORTED} />
       </Page>
     );
+  }
   const name = [group.label, image.label].filter(Boolean).join(' · ');
+  const copyAddress = () => {
+    const copy = findCopy();
+    if (copy) {
+      copy(image.url);
+    }
+    showToast(copy ? '주소를 복사했습니다' : '주소를 복사할 수 없습니다', copy ? 'ok' : 'error');
+  };
   return (
-    <Page
+    <DarkPage
       title={`${name ? `${name} · ` : ''}${index + 1} / ${group.images.length}`}
       navigation={props.navigation}
     >
-      <Pager
-        Image={Image}
-        images={group.images}
-        index={props.index}
-        hides={(url) => spoilers.hides(url)}
-        onSettle={(at) => {
-          if (group.images[at]) setIndex(at);
-        }}
-      />
-      <View ph={20} pb={20} gap={12}>
-        <Typo size="xs" fontColor="mutedForeground">
-          {spoilers.hides(image.url) ? '채팅에 아직 나오지 않은 이미지입니다.' : image.url}
-        </Typo>
-        <Button
-          label="주소 복사"
-          variant="outline"
-          size="default"
-          onPress={() => {
-            const copy = findCopy();
-            if (copy) copy(image.url);
-            showToast(
-              copy ? '주소를 복사했습니다' : '주소를 복사할 수 없습니다',
-              copy ? 'ok' : 'error',
-            );
+      <View flex>
+        <Pager
+          listRef={pager}
+          Image={Image}
+          images={group.images}
+          index={props.index}
+          hides={(url) => spoilers.hides(url)}
+          onDrag={() => setSought(false)}
+          onSettle={(at) => {
+            if (group.images[at]) {
+              setIndex(at);
+            }
           }}
         />
+        <View
+          pointerEvents="none"
+          bg="blackAllMode"
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            opacity: sought ? 1 : 0,
+          }}
+        >
+          <Drawing
+            Image={Image}
+            uri={image.url}
+            blurred={spoilers.hides(image.url)}
+            fit="contain"
+            lingers
+            // The page under it says so, and offers to load it again.
+            onError={() => setSought(false)}
+          />
+        </View>
       </View>
-    </Page>
+      <View row items="center" gap={8} ph={16} pv={8}>
+        <Typo size="xs" fontColor="lineGray4" flex={1} numberOfLines={2}>
+          {spoilers.hides(image.url) ? '채팅에 아직 나오지 않은 이미지입니다.' : image.url}
+        </Typo>
+        {IconButton ? (
+          <IconButton
+            icon={CopyIcon}
+            iconColor="whiteAllMode"
+            variant="plain"
+            size="medium"
+            accessibilityLabel={COPY}
+            onPress={copyAddress}
+          />
+        ) : (
+          <Button label={COPY} variant="outline" size="small" onPress={copyAddress} />
+        )}
+      </View>
+      {group.images.length > 1 ? (
+        <View pb={16}>
+          <SeekStrip
+            Image={Image}
+            images={group.images}
+            index={index}
+            hides={(url) => spoilers.hides(url)}
+            onSeek={(at) => {
+              setIndex(at);
+              setSought(true);
+              pager.current?.scrollToIndex({ index: at, animated: false });
+            }}
+          />
+        </View>
+      ) : null}
+    </DarkPage>
   );
 }

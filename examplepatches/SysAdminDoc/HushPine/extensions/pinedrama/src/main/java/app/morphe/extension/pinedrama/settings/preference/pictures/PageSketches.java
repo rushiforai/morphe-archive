@@ -328,6 +328,12 @@ final class PageSketches {
     static final int STREAK = 1 << 1;
     static final int STICKERS = 1 << 2;
     static final int REPLIES = 1 << 3;
+    /** A message of theirs that was unsent and stayed. */
+    static final int KEPT = 1 << 4;
+    /** The same message gone, with PineDrama's notice in its place. */
+    static final int GONE = 1 << 5;
+    /** The "(unsent)" after a kept message's text. */
+    static final int MARK = 1 << 6;
 
     /** A chat with [shown] parts, [changed] ones in the accent. */
     static void chat(Phone p, int shown, int changed) {
@@ -350,7 +356,12 @@ final class PageSketches {
         // The messages, theirs on the left and yours on the right.
         p.rect(4, 28, 44, 36, 4, p.bar);
         p.rect(36, 40, 80, 48, 4, p.block);
-        p.rect(4, 52, 52, 60, 4, p.bar);
+        if ((shown & GONE) != 0) {
+            p.text(22, 56, 40, p.block);
+        } else {
+            p.rect(4, 52, 52, 60, 4, color(p, changed, KEPT, p.bar));
+        }
+        if ((shown & MARK) != 0) p.text(34, 56, 14, color(p, changed, MARK, p.line));
         if ((shown & STREAK) != 0) p.text(22, 68, 40, color(p, changed, STREAK, p.block));
         p.rect(44, 74, 80, 82, 4, p.block);
         float bar = HEIGHT - NAVIGATION - 12;
@@ -391,6 +402,15 @@ final class PageSketches {
 
     static void hideMessageStreaks(Phone p, boolean on) {
         chat(p, on ? CALLS : CALLS | STREAK, STREAK);
+    }
+
+    /** Off, the message is gone and the notice is there. On, the message is still there. */
+    static void keepUnsent(Phone p, boolean on) {
+        chat(p, on ? CALLS : CALLS | GONE, KEPT);
+    }
+
+    static void markKeptMessages(Phone p, boolean on) {
+        chat(p, on ? CALLS | MARK : CALLS, MARK);
     }
 
     // A profile.

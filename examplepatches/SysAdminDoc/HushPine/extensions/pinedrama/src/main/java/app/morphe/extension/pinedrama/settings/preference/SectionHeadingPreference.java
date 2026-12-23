@@ -34,10 +34,6 @@ public final class SectionHeadingPreference extends Preference {
         return label;
     }
 
-    boolean isGroupLabel() {
-        return groupLabel;
-    }
-
     private void paint(View view) {
         if (groupLabel) ScreenColors.current().paintGroupLabel(view);
         else ScreenColors.current().paintHeading(view);

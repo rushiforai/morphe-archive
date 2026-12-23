@@ -10,14 +10,17 @@ import app.morphe.util.names.addInstructions
 import app.morphe.util.names.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.telegram.misc.extension.enableCapability
 import app.morphe.patches.telegram.misc.extension.enableStatus
 import app.morphe.patches.telegram.misc.extension.liveAcrossInjection
 import app.morphe.patches.telegram.misc.extension.localRegisterCount
+import app.morphe.patches.telegram.misc.extension.patchLog
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.requireThisIntact
 import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
@@ -89,7 +92,9 @@ private const val NEXT_SKIP = 8
 val hideBlockedInGroupsPatch = bytecodePatch(
     name = "Hide blocked users in groups",
     description = "Leaves messages from people you've blocked out of groups and supergroups you open, and keeps them " +
-        "from notifying you. Nothing is deleted. Starts off. Turn it on in HushTelegram settings > Conversations.",
+        "from notifying you. A second switch leaves out other people's replies to them too. Nothing is deleted. " +
+        "Another switch adds Unblock all to Telegram's list of blocked users. Starts off. " +
+        "Turn it on in HushTelegram settings > Conversations.",
     default = true,
 ) {
     category("Conversations")
@@ -162,6 +167,18 @@ val hideBlockedInGroupsPatch = bytecodePatch(
         sites.forEach { (method, indices) -> insertTypeChecks(method, indices, BLOCKED_TYPE) }
         insertNotificationSkip(notify, answer)
         insertReplyCheck(reply.method, reply)
+        // The ignore list's own places, each one left out with a warning where this build doesn't fit it.
+        applyIgnoreListPlaces()
+        if (applyHiddenReplies()) enableCapability("hiddenReplies")
+        applyListedMessages(sites.first().first.definingClass)
+        applyQuotedText()
+        // Unblock all is on a screen of its own, and a build whose list it doesn't fit keeps the rest.
+        try {
+            resolveUnblockAll().apply(this)
+            enableCapability("unblockAll")
+        } catch (unfit: PatchException) {
+            patchLog.warning("Hide blocked users in groups: ${unfit.message}. The patch goes on without Unblock all.")
+        }
         enableStatus("hideBlockedInGroups")
     }
 }

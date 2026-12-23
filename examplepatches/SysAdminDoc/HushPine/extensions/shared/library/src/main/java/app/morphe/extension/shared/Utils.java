@@ -508,8 +508,17 @@ public class Utils {
         return getActivity();
     }
 
-    private static synchronized void followResumed(Activity activity) {
-        android.app.Application application = activity == null ? null : activity.getApplication();
+    private static void followResumed(Activity activity) {
+        followActivities(activity == null ? null : activity.getApplication());
+    }
+
+    /**
+     * Follows which activity is in front from here on. {@link #setActivity} does it as the main
+     * activity starts, but Android can bring the app back on another screen after it closed the
+     * process, with no main activity at all, so a patch that has to know the front one then calls
+     * this from the application. Once per application, whoever comes first.
+     */
+    public static synchronized void followActivities(android.app.Application application) {
         if (application == null || followedApplication.get() == application) return;
         followedApplication = new WeakReference<>(application);
         // An activity another application resumed is never in front of this one. Kept, it made
@@ -546,7 +555,11 @@ public class Utils {
 
     /** Persistent preference writes are owned by the package's main process. */
     public static boolean isMainProcess() {
-        Context appContext = context;
+        return isMainProcess(context);
+    }
+
+    /** The same for a hook that runs before {@link #setContext}, with the application itself. */
+    public static boolean isMainProcess(Context appContext) {
         if (appContext == null) return true;
         String packageName = appContext.getPackageName();
         String declared = appContext.getApplicationInfo().processName;

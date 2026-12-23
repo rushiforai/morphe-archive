@@ -7,7 +7,9 @@ source,target
 %1$d filtered out,%1$d 已过滤掉
 %1$d gates selected,已选择 %1$d 门
 %1$d minutes left,还剩 %1$d 分钟
+Also hide them on profiles,在个人主页上也隐藏
 Hashtags,话题
+"Takes creator commission posts, paid partnerships and promotional music off profile pages too, each under its own switch above. Your own posts and the ones you liked or saved stay.",在个人主页上也隐藏创作者佣金帖子、付费合作伙伴关系和促销音乐，各自按上方的开关生效。你自己的帖子以及你点赞或收藏的帖子会保留.
 Photos,照片
 Places,地点
 Sounds,声音
@@ -752,6 +754,8 @@ Hide new follower notifications,隐藏新关注者通知
 Hide new followers,隐藏新关注者
 Hide online status,隐藏在线状态
 Hide paid partnerships,隐藏付费合作伙伴关系
+Hide creator commission posts,隐藏创作者佣金帖子
+"Hide creator posts labeled as earning a commission, including location-affiliate labels.",隐藏标注创作者可获得佣金的帖子，包括地点联盟标签.
 Hide parts of the room line,隐藏直播间信息行的部分内容
 Hide people and options by name,按姓名隐藏人员和选项
 Hide photo posts,隐藏照片帖子
@@ -1240,7 +1244,7 @@ Open and close TikTok's screens without their slide. Swipes inside a screen stil
 Open comments,打开评论
 Open external links directly,直接打开外部链接
 Open messages,打开消息
-Open profile and story website links in your system browser instead of TikTok's in-app browser.,在系统浏览器而不是 TikTok 的应用内浏览器中打开个人资料和故事网站链接.
+"Open website links from profiles, stories, chats and videos in your system browser instead of TikTok's in-app browser.",在系统浏览器而不是 TikTok 的应用内浏览器中打开个人资料、故事、聊天和视频中的网站链接.
 Open shared videos alone,单独打开共享视频
 Open the feed anyway,无论如何打开信息流
 "Open the feed anyway, %1$d left today",无论如何打开信息流，%1$d 今天离开
@@ -1280,6 +1284,7 @@ Overrides disabled. Restart TikTok to apply.,覆盖已禁用。重启 TikTok 以
 Overrides enabled. Restart TikTok to apply.,覆盖已启用。重启 TikTok 以生效.
 Own profile counts,自己的个人资料计数
 Paid partnerships,付费合作伙伴
+Creator commission posts,创作者佣金帖子
 Pass TikTok's install checks,通过 TikTok 的安装检查
 Pause,暂停
 Pause Hushfeed,暂停Hushfeed
@@ -1428,7 +1433,7 @@ Remove,删除
 Remove %1$s,删除 %1$s
 Remove all overrides,删除所有覆盖
 Remove feed ads,删除信息流广告
-"Remove feed ads, creator commission posts, paid partnerships, and branded content.",删除信息流广告、创作者佣金帖子、付费合作伙伴关系和品牌内容.
+Remove sponsored videos and the ad cards TikTok inserts into feeds.,删除 TikTok 插入信息流的赞助视频和广告卡片.
 Remove story rings,删除故事环
 Remove the LIVE ring,取下 LIVE 环
 Remove the imported font,删除导入的字体
@@ -1467,6 +1472,8 @@ Restore settings,恢复设置
 Restoring seen history,恢复看到的历史
 Restoring your settings,恢复你的设置
 Resume videos after scrolling,滚动后恢复视频
+Keep the For You list after a restart,重启后保留“推荐”列表
+"For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below. Kept for two days.",即使 TikTok 被关闭，“推荐”也会从你上次看到的视频开始。前后的视频也会恢复，新视频接在下面。列表保留两天.
 Retry,重试
 Return a copy with the fields below changed,返回以下字段已更改的副本
 Return after using a TikTok feature to see every gate read during the recording.,使用 TikTok 功能后返回以查看记录期间读取的每个门.
@@ -2481,6 +2488,9 @@ picture in picture PiP,画中画 PiP
 search suggestions,搜索建议
 AI chat,AI 聊天
 save photos,保存照片
+bug issue broken crash,错误 故障 崩溃
+banned ban appeal,被封 封号 封禁 申诉
+buy me a coffee donate donation,请我喝咖啡 捐赠 打赏
 download button,下载按钮 下载
 "It's in %1$s, under %2$s. Tap to go there.",在%1$s的%2$s中。点击前往.
 Lock the feed at set times,在设定时间锁定信息流
@@ -2637,6 +2647,19 @@ Long-press Inbox for read receipts,长按收件箱切换已读回执
 "Press and hold the Inbox tab to turn Hide read receipts on or off. A message says which. A tap on Inbox works as before. If holding Inbox does something for you already, this takes that press.",按住收件箱标签可开启或关闭“隐藏已读回执”，并会弹出提示说明当前状态。点按收件箱仍和以前一样。如果按住收件箱在你的账号上已有其他作用，此功能会接管该操作.
 Read receipts hidden,已隐藏已读回执
 Read receipts shown,已显示已读回执
+Menu on a held bottom tab,长按底部标签页时显示菜单
+"Press and hold Home, Inbox or Profile for a small menu above the tab. Pick what's in each one below. While it's on, it takes the place of the other long presses on those tabs.",长按“首页”、“收件箱”或“个人主页”，标签页上方会显示一个小菜单。在下方选择每个菜单包含的内容。开启后，它会取代这些标签页上的其他长按操作.
+In the Home menu,“首页”菜单中
+In the Inbox menu,“收件箱”菜单中
+In the Profile menu,“个人主页”菜单中
+"With nothing picked, holding the tab does what it did before.",如果什么都不选，长按标签页的作用与之前相同.
+In the menu: %1$s,菜单中：%1$s
+Nothing in the menu.,菜单中没有任何内容.
+Your other feed tabs,其他信息流标签页
+Hidden feed tabs in the Home menu,在“首页”菜单中显示隐藏的信息流标签页
+"Feed tabs you turned off above stay in the Home menu, with no name above the feed. Swiping between the feeds reaches them too. Restart TikTok to apply this.",你在上方关闭的信息流标签页会保留在“首页”菜单中，但信息流上方不显示其名称。在信息流之间滑动也能到达这些标签页。重新启动 TikTok 以应用此更改.
+Show read receipts,显示已读回执
+Hushfeed settings,Hushfeed 设置
 Compact long-press menu everywhere,处处使用紧凑的长按菜单
 "A long press on a video opens TikTok's small share sheet on For You too, the same one a creator's videos get. It wins over the two full-menu switches above. It needs Long press on TikTok default.",长按视频时，推荐页也会打开 TikTok 的小分享面板，与创作者主页的视频相同。它的优先级高于上面两个完整菜单开关。需要将“长按”设为 TikTok 默认.
 Hide streak pop-ups,隐藏连续互动弹窗
@@ -2751,7 +2774,7 @@ Don't show again,不再显示
 Stop the blink under the bar,消除底栏下的闪烁
 Pages under the bar,页面延伸到底栏下
 "If the feed's video blinks as you swipe with See-through bottom bar on, this draws it inside TikTok instead of on a layer of its own. It can use a little more battery. Needs See-through bottom bar.",如果开启透明底栏后滑动时视频闪烁，此项会把视频直接绘制在 TikTok 内，而不是单独的图层上。可能会稍微多耗一点电。需要透明底栏.
-"Lets Home's Community grid and other pages that stop above the tabs run on under the see-through bar, so they show through it in place of the black or white band. Their last row still scrolls up clear of the tabs. Needs See-through bottom bar.",让首页的社区网格和其他停在标签上方的页面延伸到透明底栏下面，透过底栏显示出来，而不是黑色或白色的色带。最后一行仍可滚动到标签上方。需要透明底栏.
+"Lets Profile, Inbox, Home's Community grid and other pages that stop above the tabs run on under the see-through bar, so they show through it in place of the black or white band. Their last row still scrolls up clear of the tabs. Needs See-through bottom bar.",让个人主页、收件箱、首页的社区网格和其他停在标签上方的页面延伸到透明底栏下面，透过底栏显示出来，而不是黑色或白色的色带。最后一行仍可滚动到标签上方。需要透明底栏.
 Bend the video at the edges,在边缘折射视频
 "The glass pill's edges bend the blurred feed video behind them, like the rim of real glass, and its colors come through a little richer. Needs Blur the video behind the bar and Android 13 and up.",玻璃条的边缘会像真玻璃的边沿一样折射后面模糊的视频，颜色也会更鲜艳一些。需要模糊栏后面的视频和 Android 13 及以上版本.
 Hide On this day,隐藏那年今日 (On this day)
@@ -2899,7 +2922,7 @@ Where TikTok shows it,TikTok 显示的位置
 Crop and stretch to fill the screen,裁剪并拉伸以填满屏幕
 "Cover the whole window with half the crop of Fill and half the stretch of Stretch, so neither is easy to spot. A video far from the screen's shape keeps TikTok's size.",以“填满”一半的裁剪和“拉伸”一半的拉伸铺满整个窗口，两者都不易察觉。形状与屏幕相差太大的视频保持 TikTok 的尺寸.
 Watch LIVEs unseen,隐身观看 LIVE
-You stay off the viewer list of LIVEs you open. Tap the eye in a LIVE to let that host see you. Needs Ghost mode on.,你不会出现在你打开的 LIVE 的观众列表中。在 LIVE 中点按眼睛图标，让主播看到你。需要开启幽灵模式.
+You stay off the viewer list of LIVEs you open. The chat and gifts only load once you tap the eye to let that host see you. Needs Ghost mode on.,你不会出现在你打开的 LIVE 的观众列表中。只有点按眼睛图标让主播看到你后，聊天和礼物才会加载。需要开启幽灵模式.
 Double tap to let the host see you,双击让主播看到你
 "No eye on the video. Double tap a LIVE to let that host see you, and the next LIVE you open hides you again. Needs Watch LIVEs unseen on.",视频上不显示眼睛图标。双击 LIVE 即可让主播看到你，你打开的下一个 LIVE 会再次隐藏你。需要开启隐身观看 LIVE.
 Keep likes on this phone,在这部手机上保留点赞
@@ -3029,7 +3052,7 @@ Sort pinned videos with the rest,置顶视频与其他视频一起排序
 Hide or reorder profile tabs,隐藏或重新排列个人资料标签页
 "Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.",选择要在个人资料视频上方的标签栏中隐藏的标签页，例如转发或喜欢的视频，并用箭头把其余标签页排成你想要的顺序。始终保留一个标签页。重新启动 TikTok 以应用此操作.
 Hide tips on your profile,隐藏你主页上的提示
-Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.,隐藏你自己主页上的添加简介和添加学校提示，以及 TikTok 指向各处的提示气泡。你仍然可以在编辑主页中添加它们.
+"Hide the Add bio and Add college prompts, the post ideas above your videos and the tip bubbles TikTok points at things on your own profile. You can still add a bio or college from Edit profile.",隐藏你自己主页上的添加简介和添加学校提示、作品上方的发帖灵感，以及 TikTok 指向各处的提示气泡。你仍然可以在编辑主页中添加简介或学校.
 Show the picture before saving,保存前先查看图片
 "With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.",开启长按保存后，按住个人资料图片会以原尺寸全屏打开它，下方有一个保存按钮.
 The profile picture couldn't be loaded. Try again.,无法加载个人资料图片。再试一次.
@@ -3382,7 +3405,6 @@ Skipped %1$s with no date,已跳过 %1$s 项无日期的内容
 The LIVE stayed at %1$s,LIVE 仍为 %1$s
 Auto,自动
 "Puts a button in a video's small window that opens Hushfeed's menu with Save video, Copy username and Share. Previous moves into the menu, and Next too while the window is at its smallest. The video keeps playing in the window.",在视频小窗口中放一个按钮，打开 Hushfeed 菜单，其中有保存视频、复制用户名和分享。“上一个视频”移到菜单中，窗口最小时“下一个视频”也会移入。视频继续在窗口中播放.
-No picture from this LIVE yet,此 LIVE 暂无画面
 Like color,点赞颜色
 The heart on a video you liked and its animation. As patched keeps the color picked while patching.,你点赞的视频上的爱心及其动画。按补丁保留打补丁时选择的颜色.
 Save color,收藏颜色
@@ -3709,10 +3731,9 @@ Refresh your Inbox,请刷新收件箱
 200 chats saved. Reset one first.,已有 200 个聊天。请先恢复一个.
 0 to 999,0 到 999
 Comment translation languages,评论翻译语言
-"Enter codes like am, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.","输入语言代码，如 am, en。点按评论或回复下方的翻译，即可查看每种语言的译文。留空可关闭此功能."
+"Enter codes like es, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.","输入语言代码，如 es, en。点按评论或回复下方的翻译，即可查看每种语言的译文。留空可关闭此功能."
 Translate,翻译
 Hold a comment to share,长按评论即可分享
-Open TikTok's share panel instead of the usual menu. Turn this off to use Block or Show account country.,打开 TikTok 分享面板，替代常用菜单。关闭此选项即可屏蔽用户或查看账号所在国家或地区.
 Hide LIVE battles,隐藏直播对战
 Skip LIVEs with a battle in progress. Other co-hosted LIVEs stay in the feed.,跳过正在对战的直播，其他连麦直播仍会显示在推荐中.
 Fade out the eye,淡出眼睛图标
@@ -4019,8 +4040,67 @@ Black feed tab names,黑色信息流标签名
 Show For You and Following in black.,用黑色显示“推荐”和“关注”.
 TikTok can crop the sides even on a tall phone. Turn this on to see the whole video. It also fits photo slideshows on squarer screens.,即使手机屏幕较长，TikTok 也可能裁掉视频的左右两侧。开启此选项即可看到完整画面。在接近方形的屏幕上，照片幻灯片也会自动适应屏幕大小.
 Fade the top tabs,淡入淡出顶部标签页
-"Draws the top tabs over the video at this level, and they still take taps. At 100 they follow Fade the video controls.",按此透明度在视频上方显示顶部标签页，仍可正常点击。设为 100 时跟随淡入淡出视频控件.
+"Draws the top tabs over the feed at this level, and they still take taps. At 100 they follow Fade the video controls.",按此透明度在视频上方显示顶部标签页，仍可正常点击。设为 100 时跟随淡入淡出视频控件.
 Fade the bottom bar,淡入淡出底部栏
-"Draws the bottom tab bar over the video at this level, and it still takes taps. At 100 it follows Fade the video controls.",按此透明度在视频上方显示底部标签栏，仍可正常点击。设为 100 时跟随淡入淡出视频控件.
+"Draws the bottom tab bar over the feed at this level, and it still takes taps. At 100 it follows Fade the video controls.",按此透明度在视频上方显示底部标签栏，仍可正常点击。设为 100 时跟随淡入淡出视频控件.
 Hide the Auto scroll icon on videos,在视频上隐藏自动滚动图标
 Hides TikTok's floating Auto scroll icon on videos while leaving Auto scroll in the hold menu alone.,隐藏视频上 TikTok 悬浮的自动滚动图标，同时保留长按菜单中的自动滚动选项.
+Turn off the pull-down speed lock,关闭下拉锁定速度
+"Pulling down while you hold a video won't lock its speed anymore. Holding still speeds it up, and letting go always ends it. Turns off Lock the hold speed with a pull down in Feed screen.",按住视频时下拉不再锁定速度。按住视频仍会加速播放，松手后总会恢复正常。会关闭信息流界面中的“通过下拉锁定保持速度”.
+Outlined video buttons,空心视频按钮
+"Draw Like, Comments, Save and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.",将点赞、评论、收藏和分享画成空心图标。点赞或收藏过的视频，其按钮会以平常的颜色填充。可与右栏颜色一起使用.
+Shift wide videos,错开宽视频的位置
+"For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.",适用于 OLED 屏幕。每个横向或方形视频的位置都会比上一个略高或略低，边缘不会一直停在相同的像素上。按钮和文案的位置不变.
+Blurred backdrop for wide videos,宽视频的模糊背景
+"Fill the black space above and below a landscape or square video with a blurred, darkened picture of it. It's one tiny still per video, taken as the video starts, so it doesn't move and costs next to no battery.",用视频自身的模糊、压暗画面填充横向或方形视频上下的黑色区域。每个视频只在开始时截取一张很小的静态图，因此不会动，也几乎不耗电.
+Show when messages were seen,显示消息何时已读
+"Seen in the Inbox shows the time your message was read, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.",收件箱里的“已读”会显示消息被阅读的时间，而不是从发送时算起。“15:40 前已读”表示消息在这个时间之前就读过了，当时 TikTok 已关闭或在后台。开启之前已读的消息只显示“已读”。时间只保存在这部手机上.
+Seen %s,%s 已读
+Seen by %s,%s 前已读
+Find one person's comments,查找某个人的评论
+"Press and hold a comment, then tap Only comments by that person. It covers the comments that have loaded, so open a thread to include its replies. Highlight, in the same menu, marks their comments on every video.",长按一条评论，然后点按只看此人的评论。范围是已加载的评论，所以要包含回复，请先展开回复。同一菜单中的高亮会在每个视频里标出此人的评论.
+Highlighted commenters,高亮的评论者
+Separate usernames with commas. Their comments and replies get a colored edge on every video.,用逗号分隔用户名。他们的评论和回复会在每个视频里带有彩色边缘.
+Only comments by %1$s,只看 %1$s 的评论
+Show all comments,显示所有评论
+Highlight %1$s,高亮 %1$s
+Stop highlighting %1$s,取消高亮 %1$s
+Couldn't filter these comments. Open them again.,无法筛选这些评论。请重新打开.
+"Always open TikTok's full menu when you hold a comment, so you can send it to a chat. The rows Hushfeed adds stay there.",长按评论时始终打开 TikTok 的完整菜单，方便把评论发送到聊天。Hushfeed 添加的选项仍在其中.
+Blocks,拉黑
+Say when someone blocks you,有人拉黑你时提示
+"When someone you follow or chat with blocks or unblocks you, a short note says so. It uses what TikTok already loads for your chats and profiles, so the note can come later than the block. Account facts shows it too.",当你关注或聊过天的人拉黑你或取消拉黑时，会弹出一条简短提示。它使用 TikTok 本来就会为聊天和主页加载的信息，所以提示可能比拉黑来得晚。账号事实里也会显示.
+Show who blocked you,查看谁拉黑了你
+"Lists people you follow or chat with who blocked or unblocked you, newest first.",列出你关注或聊过天的人中拉黑过你或取消拉黑的人，最新的在前.
+No blocks noticed yet,还没发现有人拉黑你
+Who blocked you,谁拉黑了你
+Someone you know,你认识的人
+%1$s blocked you,%1$s 拉黑了你
+%1$s unblocked you,%1$s 取消了对你的拉黑
+Blocked you,拉黑了你
+Unblocked you,取消了拉黑
+Noticed %1$s,发现于 %1$s
+"Blocked you, noticed %1$s",拉黑了你，发现于 %1$s
+"Unblocked you, noticed %1$s",取消了拉黑，发现于 %1$s
+Show Find song on paused videos,在暂停的视频上显示“查找歌曲”
+Add a Find song button beside the play icon while a video is paused. It names the song with Shazam.,视频暂停时，在播放图标旁添加“查找歌曲”按钮。它用 Shazam 识别歌曲.
+Show Translate on paused videos,在暂停的视频上显示“翻译”
+"Add a Translate button beside the play icon while a video is paused, and one on the screen where you crop its picture. The picture opens in Google Translate or Google Lens, so it goes to Google.",视频暂停时，在播放图标旁添加“翻译”按钮，在裁剪其画面的屏幕上也添加一个。画面会在 Google 翻译或 Google 智能镜头中打开，因此会发送给 Google.
+Find song,查找歌曲
+The picture couldn't be read. Try again.,无法读取图片。请重试.
+No app here reads pictures. Install the Google app.,没有可读取图片的应用。请安装 Google 应用.
+TikTok has no translation for this comment.,TikTok 没有这条评论的翻译.
+"Choose how many actions to show at first, or as many as fit side by side. Zero keeps TikTok's layout. Full height takes priority.",选择首次显示的操作数量，放不下时显示能并排的数量。设为零可保留 TikTok 的布局。完整高度设置优先.
+Hide the loading line,隐藏加载线
+Hide the thin moving line along the bottom of a video while it loads. The progress bar stays.,隐藏视频加载时底部移动的细线。进度条保留.
+See-through search bar,透明搜索栏
+"Take the dark band off the search bar below videos, so the video shows behind its words. You can still tap it to search.",去掉视频下方搜索栏的深色底带，让文字后面显示视频。仍可点按它进行搜索.
+Collapse the bottom bar,收起底栏
+"Tap a small arrow beside Profile to slide the bottom bar away on the main feed. The caption and buttons move down into its place, and the arrow brings the bar back.",点按“个人主页”旁边的小箭头，即可在主信息流中滑走底栏。文案和按钮会下移到它的位置，再点箭头底栏就会回来.
+Hide the bottom bar,隐藏底栏
+Show the bottom bar,显示底栏
+Shop in the bottom bar,底部栏显示“商店”
+"Shop takes the second spot in the bottom bar, in place of Friends, Discover or Community. What it shows is up to TikTok Shop, so it can be empty in a country that doesn't have it.",“商店”会占据底部栏的第二个位置，取代“朋友”“发现”或“社区”。显示的内容由 TikTok Shop 决定，所以在没有该服务的国家可能是空的.
+"Hide film, show and game tags",隐藏影视和游戏标签
+"Hide the tags above a video's description that name the film, series, anime, book, podcast or game it's about. Location labels and effect tags have their own switches.",隐藏视频描述上方写明相关电影、剧集、动漫、书籍、播客或游戏名称的标签。位置标签和效果标签有各自的开关.
+transparent navigation bar transparent bottom bar translucent bar,透明导航栏 透明底栏 半透明底栏

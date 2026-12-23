@@ -11,8 +11,10 @@ import io.github.jordanwoodson.patches.kick.settings.kickSettingsPatch
 import io.github.jordanwoodson.patches.kick.shared.Constants.COMPATIBILITY_KICK
 import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegisters
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 /** The script KickChat evaluates in Kick's chat page, from the patches' resources into the app's assets. */
 private val chatPageScriptPatch = rawResourcePatch {
@@ -38,10 +40,12 @@ internal val kickChatPagePatch = bytecodePatch {
         mapOf("onPageStarted" to PageStartedFingerprint, "onPageFinished" to PageFinishedFingerprint)
             .forEach { (name, fingerprint) ->
                 fingerprint.kickMatch("RNCWebViewClient.$name").method.apply {
-                    // Right after the super call, before onPageStarted reuses p2.
+                    // Right after the super call, before onPageStarted reuses the address's register.
                     val call = implementation!!.instructions.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER }
                     if (call < 0) throw PatchException("Kick: RNCWebViewClient.$name no longer calls super")
-                    addInstructions(call + 1, "invoke-static/range { p1 .. p2 }, " +
+                    val page = argumentRegister(0, "Landroid/webkit/WebView;")
+                    val address = argumentRegister(1, "Ljava/lang/String;")
+                    addInstructions(call + 1, "invoke-static/range { v$page .. v$address }, " +
                         "Lio/github/jordanwoodson/extension/shared/kick/KickChat;->${if (name == "onPageStarted") "onPageStarted" else "onPage"}(Landroid/webkit/WebView;Ljava/lang/String;)V")
                 }
             }
@@ -58,8 +62,11 @@ internal val kickChatBridgePatch = bytecodePatch {
     dependsOn(kickChatPagePatch)
 
     execute {
-        WebViewDestroyFingerprint.kickMatch("RNCWebView.destroy").method.addInstructions(0,
-            "invoke-static/range { p0 .. p0 }, $KICK_CHAT->onPageDisposed(Landroid/webkit/WebView;)V")
+        WebViewDestroyFingerprint.kickMatch("RNCWebView.destroy").method.apply {
+            val page = thisRegister()
+            addInstructions(0,
+                "invoke-static/range { v$page .. v$page }, $KICK_CHAT->onPageDisposed(Landroid/webkit/WebView;)V")
+        }
         WebViewMessageFingerprint.kickMatch("RNCWebView.onMessage").method.apply {
             if (implementation!!.registerCount < 4) throw PatchException("Kick: RNCWebView.onMessage has no scratch register")
             val onMessage = invokeStatic(

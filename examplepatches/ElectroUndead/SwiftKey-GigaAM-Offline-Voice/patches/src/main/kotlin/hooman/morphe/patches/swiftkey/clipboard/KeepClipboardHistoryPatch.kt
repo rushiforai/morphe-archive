@@ -46,8 +46,8 @@ private val clipboardOrdering = Fingerprint(
  */
 @Suppress("unused")
 val keepClipboardHistoryPatch = bytecodePatch(
-    name = "Хранить историю буфера обмена всегда",
-    description = "Хранит локальные записи буфера обмена дольше одного часа, пока вы сами их не удалите. Закрепление и ручное удаление сохранены, сортировка записей спустя недели исправлена. Искусственного лимита числа записей не добавляется; хранилище и память конечны. Облачную историю буфера не продлевает и уже истёкшие записи не восстанавливает.",
+    name = "Keep clipboard history forever",
+    description = "Keeps local clipboard entries for longer than one hour until you delete them yourself. Pinning and manual deletion are preserved, and sorting of entries after weeks is fixed. No artificial limit on the number of entries is added; storage and memory are finite. It does not extend cloud clipboard history or restore already expired entries.",
 ) {
     compatibleWith(swiftKeyCompatibility)
     execute {

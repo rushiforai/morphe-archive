@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.hostsOf
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origRef
@@ -360,7 +361,7 @@ private const val ALL_CHATS_TAB_HOOK = "$LAUNCH_FOLDER->allChatsTab(Ljava/lang/O
 private const val TABS_ADDED_HOOK = "$LAUNCH_FOLDER->tabsAdded(Ljava/lang/Object;I)Z"
 private const val TAB_LIST_BASE = "Landroidx/recyclerview/widget/RecyclerView;"
 
-private val LAUNCH_FOLDER_HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val LAUNCH_FOLDER_HOSTS = KeptClasses<String, ClassDef>()
 private val LAUNCH_FOLDER_LISTS = ConcurrentHashMap<String, String>()
 
 internal fun Method.isTabBuildLike() = returnType == "V" && parameterTypes.map(CharSequence::toString) == listOf("Z", "Z") &&

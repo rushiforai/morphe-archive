@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -616,7 +615,7 @@ public final class RamblerPreferenceLauncher {
 
     private static void logWarningSafely(String message, Throwable throwable) {
         try {
-            Log.w(TAG, message, throwable);
+            RamblerLog.w(TAG, message, throwable);
         } catch (Throwable ignored) {
             // Hooks must never throw into Gboard.
         }

@@ -40,10 +40,12 @@ import androidx.annotation.RequiresApi;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.ToIntFunction;
 
@@ -731,6 +733,49 @@ public final class TranslucentBars {
         return gap > 0 && view.getBottom() + margin == holder.getHeight() - holder.getPaddingBottom() ? gap : 0;
     }
 
+    /** Each page whose gap is Facebook's for now ({@link #LEFT_ALONE_MS}), read off the main thread too as Reels rows are made. */
+    static final Set<View> LEFT_ALONE = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+
+    /**
+     * The gap taken from under each stretched page, by the page, read off the main thread too as Reels
+     * rows are made.
+     */
+    static final Map<View, Integer> TAKEN_FROM = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * How much taller [list] gets once the page holding it runs under the tab bar: the room under
+     * the page that stops at [edge], the top of the bar's rows in the window. Its gap is still
+     * Facebook's until the next look takes it, or it's taken and the page waits for its next layout.
+     * That layout reaches the page before the list in it, and Facebook makes rows in between too: 14
+     * ms after a stretch on the S22 (591 and 590) the page ran under the bar already and the list
+     * still ended at it, so its row came out short and the first reel jumped 200 px. 0 for a page
+     * laid out under the bar with its list, one left alone, and a list that stops at the bar itself,
+     * which keeps its gap where it pages (#412).
+     */
+    static int roomToCome(View list, int edge) {
+        boolean listStops = Math.abs(laidOutTop(list) + list.getHeight() - edge) <= 1;
+        ViewParent parent = list.getParent();
+        while (parent instanceof ViewGroup) {
+            ViewGroup page = (ViewGroup) parent;
+            parent = page.getParent();
+            int past = laidOutTop(page) + page.getHeight() - edge;
+            if (Math.abs(past) > 1) {
+                Integer taken = listStops && past > 0 && page.isInLayout() ? TAKEN_FROM.get(page) : null;
+                if (taken != null && Math.abs(past - taken) <= 1) return past;
+                continue;
+            }
+            int gap = gapBelow(page);
+            if (gap <= 0 && parent instanceof ViewGroup && (parent instanceof FrameLayout || isPager((View) parent))) {
+                ViewGroup holder = (ViewGroup) parent;
+                if (holder.isLayoutRequested()) {
+                    gap = holder.getHeight() - holder.getPaddingBottom() - bottomMargin(page) - page.getBottom();
+                }
+            }
+            if (gap > 0) return LEFT_ALONE.contains(page) ? 0 : gap;
+        }
+        return 0;
+    }
+
     private static int bottomMargin(View view) {
         ViewGroup.LayoutParams params = view.getLayoutParams();
         return params instanceof ViewGroup.MarginLayoutParams ? ((ViewGroup.MarginLayoutParams) params).bottomMargin : 0;
@@ -768,6 +813,7 @@ public final class TranslucentBars {
             }
             margin = bottomMargin(view);
             takenAt = now;
+            TAKEN_FROM.put(view, padding + margin);
             if (padding > 0) holder.setPadding(holder.getPaddingLeft(), holder.getPaddingTop(), holder.getPaddingRight(), 0);
             if (margin > 0) {
                 ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
@@ -778,6 +824,7 @@ public final class TranslucentBars {
 
         /** Facebook's gap back on [view], where nothing has set it since. */
         void giveBack(View view) {
+            TAKEN_FROM.remove(view);
             ViewGroup holder = this.holder.get();
             if (holder != null && padding > 0 && holder.getPaddingBottom() == 0) {
                 holder.setPadding(holder.getPaddingLeft(), holder.getPaddingTop(), holder.getPaddingRight(), padding);
@@ -1409,12 +1456,14 @@ public final class TranslucentBars {
                     return false;
                 }
                 stretch.leftAlone = false;
+                LEFT_ALONE.remove(content);
                 stretch.putBacks = 0;
                 Logger.printDebug(() -> "See-through bars: a page left alone is tried again");
             } else if (now - stretch.takenAt >= PUT_BACK_MS) {
                 stretch.putBacks = 0;
             } else if (++stretch.putBacks >= MAX_PUT_BACKS) {
                 stretch.leftAlone = true;
+                LEFT_ALONE.add(content);
                 stretch.leftAt = now;
                 retryAfter(LEFT_ALONE_MS);
                 HookStatus.counted(FAMILY, LEFT_SHORT);
@@ -1475,7 +1524,10 @@ public final class TranslucentBars {
             for (Backdrop backdrop : backdrops.values()) backdrop.remove();
             backdrops.clear();
             if (stretched.isEmpty()) return;
-            for (Map.Entry<View, Stretch> entry : stretched.entrySet()) entry.getValue().giveBack(entry.getKey());
+            for (Map.Entry<View, Stretch> entry : stretched.entrySet()) {
+                entry.getValue().giveBack(entry.getKey());
+                LEFT_ALONE.remove(entry.getKey());
+            }
             stretched.clear();
         }
 

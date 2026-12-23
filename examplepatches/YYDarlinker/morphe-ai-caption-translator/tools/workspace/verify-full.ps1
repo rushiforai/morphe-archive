@@ -5,6 +5,7 @@ param(
     [string]$EvidenceDirectory,
     [ValidateSet('candidate','release')][string]$Mode = 'candidate',
     [string]$ExpectedVersion,
+    [string]$RcVersion,
     [string]$ExpectedBuildId,
     [switch]$Offline,
     [switch]$RerunTests
@@ -14,6 +15,7 @@ $envInfo = . (Join-Path $PSScriptRoot 'Enter-Dev.ps1')
 $arguments = @('-X','utf8','tools/verify_current.py','--mode',$Mode)
 if ($RunId) { $arguments += @('--run-id',$RunId) }
 if ($EvidenceDirectory) { $arguments += @('--evidence-dir',$EvidenceDirectory) }
+if ($RcVersion) { $arguments += @('--rc-version',$RcVersion) }
 if ($ExpectedVersion) { $arguments += @('--version',$ExpectedVersion) }
 if ($ExpectedBuildId) { $arguments += @('--build-id',$ExpectedBuildId) }
 if ($Offline) { $arguments += '--offline' }

@@ -78,6 +78,8 @@ public final class OneAheadBorrow {
             Pattern.compile("\\[(\\d{1,4})\\]"),
             Pattern.compile("_(\\d{1,4})_"),
             Pattern.compile("第(\\d{1,4})話"),
+            // BORROW-2b: a number with a release version after a space ("maxim- 05v2"). Last: it only decides names nothing above reads.
+            Pattern.compile("(?i)(?<=[ _])(\\d{1,4})v[2-9](?![a-z0-9])"),
     };
 
     /**
@@ -244,8 +246,17 @@ public final class OneAheadBorrow {
         final List<OneAheadResult.Segment> segments;
         /** The intro came from a weak chapter name: it still needs the detector's intro to agree. */
         final boolean weakIntro;
+        /** Donors that had a usable chapter and were opened for the audio proof (for the end-of-run log line). */
+        int chaptered;
+        /** BORROW-2: why the run produced nothing, null when it produced a segment. */
+        String none;
         Run(List<OneAheadResult.Segment> segments, boolean weakIntro) {
             this.segments = segments; this.weakIntro = weakIntro;
+        }
+        Run withChaptered(int n) {
+            this.chaptered = n;
+            if (n > 0 && segments.isEmpty()) this.none = "donors-failed-audio donors=" + n;
+            return this;
         }
     }
 
@@ -255,14 +266,17 @@ public final class OneAheadBorrow {
         List<OneAheadResult.Segment> out = new ArrayList<>();
         boolean weakIntro = false;
         List<Held> held = new ArrayList<>();
+        int matching = 0, usable = 0;
         try {
             for (Donor d : donors) {
                 if (held.size() >= MAX_DONORS) break;
                 if (!d.cached || !OneAheadGate.isDirectHttp(d.url) || !sameEpisode(d.fileName, season, episode)
                         || OneAheadGate.containerOf(d.fileName) != OneAheadPlanner.Container.MKV
                         || !titleOk(show, d.title, d.fileName)) continue;
+                matching++;
                 List<Named> named = files.chapters(d.url);
                 if (named == null || !(hasType(named, "OP") && needIntro || hasType(named, "credits") && needCredits)) continue;
+                usable++;
                 Held h = new Held(d, named);
                 try {
                     h.audio = files.open(d.url);
@@ -272,12 +286,16 @@ public final class OneAheadBorrow {
                 }
             }
             log.line("borrow donors=" + held.size() + " of " + donors.size());
-            if (held.isEmpty()) return new Run(out, false);
+            if (held.isEmpty()) {
+                Run nothing = new Run(out, false).withChaptered(0);
+                nothing.none = matching == 0 ? "no-matching-copy" : usable == 0 ? "other-copy-without-chapters" : "other-copy-not-opened";
+                return nothing;
+            }
             double[] durations = new double[held.size() + 1];
             durations[0] = target.duration();
             for (int i = 0; i < held.size(); i++) durations[i + 1] = held.get(i).audio.duration();
             List<Integer> kept = durationCluster(durations);
-            if (!kept.contains(0)) { log.line("borrow refused: target outside the duration cluster"); return new Run(out, false); }
+            if (!kept.contains(0)) { log.line("borrow refused: target outside the duration cluster"); return new Run(out, false).withChaptered(held.size()); }
             Correlator c = new Correlator();
             boolean intro = needIntro, credits = needCredits;
             String usedLanguage = null;
@@ -302,7 +320,7 @@ public final class OneAheadBorrow {
                     log.line("borrow donor " + i + " refused: " + e.kind);
                 }
             }
-            return new Run(out, weakIntro);
+            return new Run(out, weakIntro).withChaptered(held.size());
         } finally {
             for (Held h : held) h.audio.release();
         }

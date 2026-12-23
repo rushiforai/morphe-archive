@@ -11,18 +11,6 @@ tasks.processResources {
 }
 
 dependencies {
-    add("reseamExtensions", project(":shared:imgur"))
-    add("reseamExtensions", project(":shared:runtime-net-http"))
-    add("reseamExtensions", project(":shared:runtime-reddit-api"))
-    add("reseamExtensions", project(":shared:runtime-reddit-media"))
-    add("reseamExtensions", project(":shared:runtime-redgifs-api"))
-    add("reseamExtensions", project(":shared:runtime-rifisfun-links"))
-    add("reseamExtensions", project(":shared:runtime-rifisfun-media"))
-    add("reseamExtensions", project(":shared:behaviour-reddit-links"))
-    add("reseamExtensions", project(":shared:behaviour-reddit-api"))
-    add("reseamExtensions", project(":shared:behaviour-reddit-media"))
-    add("reseamExtensions", project(":shared:behaviour-imgur-api"))
-    add("reseamExtensions", project(":shared:behaviour-redgifs-api"))
     add("testImplementation", libs.junit)
 }
 

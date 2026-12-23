@@ -1,6 +1,7 @@
 package app.crack.patches.lore
 
 import app.crack.patches.palace.AI_PLUGIN
+import app.crack.patches.palace.CHAT_PLUGIN
 import app.crack.patches.palace.embedPalacePlugin
 import app.crack.patches.palace.palacePatch
 import app.crack.patches.shared.Constants.COMPATIBILITY_CRACK
@@ -25,6 +26,7 @@ val loreInjectorPatch = patch(
 
     execute {
         embedPalacePlugin(AI_PLUGIN)
+        embedPalacePlugin(CHAT_PLUGIN)
         embedPalacePlugin("lore-injector")
     }
 }

@@ -63,15 +63,18 @@ import java.util.WeakHashMap;
 public final class ShareSheetTools {
     /** One family for everything that touches the sheet, so an export reads as one surface. */
     private static final String FAMILY = ShareModelFilter.FAMILY;
-    private static final String[] CONTACTS_SECTION_IDS = {"48.3.2:kc3"};
-    private static final String[] CONTACTS_LIST_IDS = {"48.3.2:won"};
-    private static final String[] CHANNELS_LIST_IDS = {"48.3.2:fn9"};
-    private static final String[] ACTIONS_LIST_IDS = {"48.3.2:bxc"};
+    private static final String[] CONTACTS_SECTION_IDS = {"48.3.3:kc3"};
+    private static final String[] CONTACTS_LIST_IDS = {"48.3.3:won"};
+    private static final String[] CHANNELS_LIST_IDS = {"48.3.3:fn9"};
+    private static final String[] ACTIONS_LIST_IDS = {"48.3.3:bxc"};
 
     private static final ResourceIdCache RESOURCE_IDS = new ResourceIdCache();
 
     /** Original layout width of each cell this class has shrunk, so it can be restored. */
     private static final WeakHashMap<View, Integer> ORIGINAL_WIDTHS = new WeakHashMap<>();
+
+    /** The narrowest an action gets: TikTok's 48dp circle, and a label like Download on one line. */
+    static final int NARROWEST_ACTION_DP = 56;
 
     private static final WeakHashMap<View, Integer> ACTION_COUNTS = new WeakHashMap<>();
     private static final WeakHashMap<View, Integer> ACTION_WIDTHS = new WeakHashMap<>();
@@ -82,6 +85,7 @@ public final class ShareSheetTools {
             int count = ShareModelFilter.visibleActions(pkg);
             if (count == 0) ACTION_COUNTS.remove(bar);
             else ACTION_COUNTS.put(bar, count);
+            ShareSheetHeight.bound(pkg, bar);
         } catch (RuntimeException | LinkageError error) {
             ACTION_COUNTS.remove(bar);
             Logger.printException(() -> "Could not size the action row", error);
@@ -106,6 +110,7 @@ public final class ShareSheetTools {
             at = at.getParent() instanceof View ? (View) at.getParent() : null;
         }
         int width = row.getWidth() - row.getPaddingLeft() - row.getPaddingRight();
+        int narrowest = Math.round(NARROWEST_ACTION_DP * row.getResources().getDisplayMetrics().density);
         for (int i = 0; i < row.getChildCount(); i++) {
             View cell = row.getChildAt(i);
             if (cell.getVisibility() != View.VISIBLE) continue;
@@ -119,7 +124,8 @@ public final class ShareSheetTools {
             } else {
                 if (!ACTION_WIDTHS.containsKey(cell)) ACTION_WIDTHS.put(cell, params.width);
                 int margins = params instanceof ViewGroup.MarginLayoutParams m ? m.leftMargin + m.rightMargin : 0;
-                target = Math.max(1, width / count - margins);
+                // A count the row has no room for shows as many as fit, and the rest scroll.
+                target = Math.max(1, Math.max(narrowest, width / count) - margins);
             }
             if (params.width != target) {
                 params.width = target;
@@ -304,6 +310,7 @@ public final class ShareSheetTools {
         hideByLabel("channels", channels, hidden);
         hideByLabel("actions", actions, hidden);
         sizeActions(actions);
+        ShareSheetHeight.settle(actions);
     }
 
     /**

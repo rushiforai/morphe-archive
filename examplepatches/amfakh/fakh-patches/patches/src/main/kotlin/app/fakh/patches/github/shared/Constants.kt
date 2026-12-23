@@ -257,4 +257,6 @@ object Constants {
         "fakh_download_count", "Show download count for assets", "Files and downloads", restart = false,
         group = "Download count",
     )
+
+    val HIDE_AGE_PROMPT = Feature("fakh_hide_age_prompt", "Hide age range prompt", "Privacy")
 }

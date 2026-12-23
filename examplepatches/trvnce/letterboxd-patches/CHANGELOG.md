@@ -1,3 +1,15 @@
+## [1.4.1](https://github.com/Trvnce/letterboxd-patches/compare/v1.4.0...v1.4.1) (2026-12-22)
+
+### 🚀 Updated App Support
+
+* compatible con Letterboxd 3.6.14 ([13a53af](https://github.com/Trvnce/letterboxd-patches/commit/13a53af9af31aaecb518acf686dc085d9e6665f9))
+
+## [1.4.0](https://github.com/Trvnce/letterboxd-patches/compare/v1.3.0...v1.4.0) (2026-12-22)
+
+### ✨ New Features
+
+* el puente deja leer el diario del año de otra persona ([7512038](https://github.com/Trvnce/letterboxd-patches/commit/751203863e2f13c9432506f1acd3b9d81d2dd8cb))
+
 ## [1.3.0](https://github.com/Trvnce/letterboxd-patches/compare/v1.2.0...v1.3.0) (2026-12-07)
 
 ### ✨ New Features

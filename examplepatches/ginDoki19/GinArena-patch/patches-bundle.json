@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T13:22:05",
-  "description": "## [3.1.1](https://github.com/ginDoki19/GinArena-patch/compare/v3.1.0...v3.1.1) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **1dm:** correct README version and download link ([30c83d3](https://github.com/ginDoki19/GinArena-patch/commit/30c83d3fbf5501d38dd064890c78e983e2516128))\n\n### 🚀 Updated App Support\n\n* **1dm:** retarget patches to 21.0 ([fe3624d](https://github.com/ginDoki19/GinArena-patch/commit/fe3624dbfc1f44f2f01ae960ca26492c15be6aca))",
-  "download_url": "https://github.com/ginDoki19/GinArena-patch/releases/download/v3.1.1/patches-3.1.1.mpp",
+  "created_at": "2026-12-23T02:44:31",
+  "description": "## [3.2.0](https://github.com/ginDoki19/GinArena-patch/compare/v3.1.1...v3.2.0) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **daylio:** clarify patch card descriptions ([6cbaa79](https://github.com/ginDoki19/GinArena-patch/commit/6cbaa7975047f921919ec1e5893ea1351a41f5ab))\n* **playz:** refresh PlayZ TV 2.6 patch suite ([cdbc504](https://github.com/ginDoki19/GinArena-patch/commit/cdbc504d9e1c879f347120dd78704601d398a9fa))\n\n### ✨ New Features\n\n* **daylio:** add support for Daylio 1.74.0 ([052ad43](https://github.com/ginDoki19/GinArena-patch/commit/052ad4331c5a1108a15ec04ef739079004fef1b1))\n* **wps:** support WPS Office 26.12.1 (1661) ([11684bc](https://github.com/ginDoki19/GinArena-patch/commit/11684bc9cf47ef4f3128c7934e2b5ce13a980ee7))",
+  "download_url": "https://github.com/ginDoki19/GinArena-patch/releases/download/v3.2.0/patches-3.2.0.mpp",
   "signature_download_url": "",
-  "version": "3.1.1"
+  "version": "3.2.0"
 }

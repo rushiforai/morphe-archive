@@ -46,7 +46,6 @@ public final class FeedVisibility {
     private static final String[] HOME_TAB_RESOURCE_NAMES = {"48.3.3:hhw"};
     /** Read off the live bottom bar (#156). */
     private static final String[] INBOX_TAB_RESOURCE_NAMES = {"48.3.3:hhx"};
-    private static final String[] PROFILE_TAB_RESOURCE_NAMES = {"48.3.3:hhy"};
     private static final String[] COMMENT_SHEET_RESOURCE_NAMES = {"48.3.3:hzm"};
     private static final String[] COMMENT_TITLE_RESOURCE_NAMES = {"48.3.3:ku6"};
     // Built once: the sheet check runs on every layout pass of the feed's window.
@@ -57,7 +56,6 @@ public final class FeedVisibility {
 
     private static WeakReference<View> homeTabReference = new WeakReference<>(null);
     private static WeakReference<View> inboxTabReference = new WeakReference<>(null);
-    private static WeakReference<View> profileTabReference = new WeakReference<>(null);
     private static WeakReference<View> commentSheetReference = new WeakReference<>(null);
     private static WeakReference<View> commentTitleReference = new WeakReference<>(null);
 
@@ -172,18 +170,6 @@ public final class FeedVisibility {
         if (homeTab.isShown() && !isScrolledAway(homeTab)) return homeTab.isSelected();
         if (cleared(activity, homeTab)) return true;
         return isDetailVisible();
-    }
-
-    /**
-     * @return true while the feed's page is scrolled sideways to a creator's profile, a page of
-     *         the same pager, with the Home tab still selected on it. {@link #isOnFeed} answers
-     *         no there; this is for what rides on the feed's page and has to stay as it was
-     *         for the swipe back (#84).
-     */
-    public static boolean isFeedPageScrolledAway(Activity activity) {
-        View homeTab = homeTab(activity);
-        return homeTab != null && homeTab.isSelected() && homeTab.getVisibility() == View.VISIBLE
-                && isScrolledAway(homeTab) && !isDetailVisible();
     }
 
     /**
@@ -444,12 +430,6 @@ public final class FeedVisibility {
     public static View inboxTabView(Activity activity) {
         return tab(activity, "Inbox", INBOX_TAB_RESOURCE_NAMES, inboxTabReference,
                 reference -> inboxTabReference = reference);
-    }
-
-    /** The Profile tab, for its long press (#199). Null when this build renames it. */
-    public static View profileTabView(Activity activity) {
-        return tab(activity, "Profile", PROFILE_TAB_RESOURCE_NAMES, profileTabReference,
-                reference -> profileTabReference = reference);
     }
 
     private static View homeTab(Activity activity) {

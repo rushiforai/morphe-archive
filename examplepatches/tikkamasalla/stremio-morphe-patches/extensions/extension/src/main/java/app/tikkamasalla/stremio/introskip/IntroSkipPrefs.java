@@ -26,9 +26,24 @@ public final class IntroSkipPrefs {
     public static final String KEY_PREPARE_NEXT = "prepare_next";
     /** Fingerprint Lookahead in the background (one-ahead detector); default off. */
     public static final String KEY_ONEAHEAD = "oneahead_enabled";
-    /** Borrow chapters from other releases; default off until its test is finished. */
+    /**
+     * Borrow chapters from other releases; on unless the viewer switched it off (owner decision). The default
+     * applies only while the key is absent (getBoolean), so an explicit choice, On or Off, is never overwritten.
+     */
     public static final String KEY_BORROW = "borrow_enabled";
-    public static final boolean BORROW_DEFAULT = false;
+    public static final boolean BORROW_DEFAULT = true;
+    /**
+     * The viewer's stream list only shows cached streams; on unless the viewer switched it off.
+     * On: a stream with no 'not cached' mark is treated as cached. Off: background work only
+     * touches rows with a known cached badge. Applies while the key is absent (getBoolean).
+     */
+    public static final String KEY_ONLY_CACHED = "only_cached_list";
+    public static final boolean ONLY_CACHED_DEFAULT = true;
+
+    /** Read credits text (on-device OCR scan after the audio detector); default off. */
+    public static final String KEY_CREDITS_TEXT = "credits_text_enabled";
+    /** Testing switch: which skip sources may act (TestSources); default all (normal behaviour). */
+    public static final String KEY_TEST_SOURCES = "test_sources";
     /** Playback diary on/off; read by PlaybackDiary itself under the same literal key. */
     public static final String KEY_DIARY = "playback_diary";
 
@@ -122,18 +137,25 @@ public final class IntroSkipPrefs {
         }
     }
 
+    /** The "Test: skip sources" mode: TestSources.ALL unless the viewer chose another. */
+    public static String testSources(Context context) {
+        try {
+            return TestSources.normalize(prefs(context).getString(KEY_TEST_SOURCES, TestSources.ALL));
+        } catch (Throwable ignored) {
+            return TestSources.ALL;
+        }
+    }
+
     public static boolean isManualMode(Context context) {
         return MODE_MANUAL.equals(mode(context));
     }
 
     public static String creditsMode(Context context) {
         try {
-            String value = prefs(context).getString(KEY_CREDITS, CREDITS_BUTTON);
-            if (CREDITS_AUTO.equals(value)) return CREDITS_AUTO;
-            if (CREDITS_OFF.equals(value)) return CREDITS_OFF;
-            return CREDITS_BUTTON;
+            // CR-20: never set = SkipDefaults.CREDITS (Auto); a stored choice stays what it is.
+            return SkipDefaults.creditsMode(prefs(context).getString(KEY_CREDITS, null));
         } catch (Throwable ignored) {
-            return CREDITS_BUTTON;
+            return CREDITS_AUTO;
         }
     }
 
@@ -151,9 +173,9 @@ public final class IntroSkipPrefs {
 
     public static boolean isPreviewsEnabled(Context context) {
         try {
-            return prefs(context).getBoolean(KEY_PREVIEWS, false);
+            return prefs(context).getBoolean(KEY_PREVIEWS, SkipDefaults.PREVIEWS); // CR-20: never set = on
         } catch (Throwable ignored) {
-            return false;
+            return true;
         }
     }
 
@@ -209,9 +231,9 @@ public final class IntroSkipPrefs {
     /** One-ahead background detection; off means no thread, no stream query, no file read. */
     public static boolean isOneAheadEnabled(Context context) {
         try {
-            return prefs(context).getBoolean(KEY_ONEAHEAD, false);
+            return prefs(context).getBoolean(KEY_ONEAHEAD, true);
         } catch (Throwable ignored) {
-            return false;
+            return true;
         }
     }
 
@@ -222,6 +244,37 @@ public final class IntroSkipPrefs {
         } catch (Throwable ignored) {
             return BORROW_DEFAULT;
         }
+    }
+
+    /** The viewer's stream list only shows cached streams; on means a row with no not-cached mark counts as cached. */
+    public static boolean isOnlyCachedList(Context context) {
+        try {
+            return prefs(context).getBoolean(KEY_ONLY_CACHED, ONLY_CACHED_DEFAULT);
+        } catch (Throwable ignored) {
+            return ONLY_CACHED_DEFAULT;
+        }
+    }
+
+    /**
+     * Auto-pick may prefer a file with chapters among equal ones: Intro Skip on. The tie-break fetches only the
+     * bounded chapter reads of ChapterPick (at most 3 per pick), nothing of the Borrow or Lookahead jobs.
+     */
+    public static boolean isChapterPickEnabled(Context context) {
+        return isEnabled(context);
+    }
+
+    /** Read credits text with the on-device scan; off means no scan and no text merge. */
+    public static boolean isCreditsTextEnabled(Context context) {
+        try {
+            return prefs(context).getBoolean(KEY_CREDITS_TEXT, true);
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    /** A background job may run for the next episode: lookahead, borrow, or the credits text scan. */
+    public static boolean isLookaheadJobEnabled(Context context) {
+        return isOneAheadEnabled(context) || isBorrowEnabled(context) || isCreditsTextEnabled(context);
     }
 
     public static boolean isPrepareNextEnabled(Context context) {

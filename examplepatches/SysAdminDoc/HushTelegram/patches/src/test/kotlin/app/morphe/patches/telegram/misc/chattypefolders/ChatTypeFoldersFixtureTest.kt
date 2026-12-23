@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.chattypefolders
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -478,7 +479,7 @@ class ChatTypeFoldersFixtureTest {
     }
 
     private companion object {
-        val saverCache = mutableMapOf<String, List<ClassDef>>()
+        val saverCache = KeptClasses<String, ClassDef>()
         const val CHAT = "Lorg/telegram/tgnet/TLRPC\$Chat;"
         const val DIALOG = "Lorg/telegram/tgnet/TLRPC\$Dialog;"
         val ADMIN_STUBS = listOf("dialogCount", "dialogId", "chatRole", "chatLimit", "folderChats", "saveAdminFolder", "reloadFolders")

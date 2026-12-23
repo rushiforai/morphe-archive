@@ -164,6 +164,16 @@
     },
     {
       "paths": [
+        "extensions/shared/library/src/main/java/app/morphe/extension/shared/ToastText.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Splits a message into toasts that fit the two lines Android 12 and newer leave a text toast."
+    },
+    {
+      "paths": [
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/coexist/ShareTiles.java"
       ],
       "origin": "original",
@@ -378,13 +388,14 @@
     {
       "paths": [
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/share/CreateGroupButton.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/share/ShareSuggestions.java",
         "patches/src/main/kotlin/app/morphe/patches/threads/share/**"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/HushThreads",
       "via": [],
       "license": "GPL-3.0-only",
-      "changes": "Hide the Create group button: the share sheet's bottom bar asks the extension for its Create group flag right where Threads checks it, after the send button tagged post_share_sheet_send_button is drawn, and the check Threads already has skips the button while the switch is on. Found by reading 457. The idea comes from HushGram's share sheet group buttons; no code was taken from it."
+      "changes": "Hide the Create group button: the share sheet's bottom bar asks the extension for its Create group flag right where Threads checks it, after the send button tagged post_share_sheet_send_button is drawn, and the check Threads already has skips the button while the switch is on. Found by reading 457. The idea comes from HushGram's share sheet group buttons; no code was taken from it. Hide suggested people when sharing: the method that merges the share sheet's list before anything is typed hands it to the extension right before it copies and returns it, and the extension leaves out the entries of the class a person is built as. Found by reading MessageCandidatesSuggestionsRepository and ShareSheetNullStateDiskCache in 460, with no outside code."
     },
     {
       "paths": [
@@ -396,6 +407,28 @@
       "via": [],
       "license": "GPL-3.0-only",
       "changes": "Hide interest prompts: the Compose function that draws the interest card under a post (SeeMoreSeeLessRow, found by its compiled note) asks the extension first thing whether to draw and returns before drawing when the answer is no. Found by reading 457. Asked for in #34."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/notifications/ActivitySuggestions.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/notifications/HideActivitySuggestionsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Hide Activity suggestions: the use case that builds Activity hands each list of entries to the extension right after reading it off the server's answer, before it drops the sections that came out empty, and the extension takes out the kinds whose names suggest accounts or threads. The entry's name field is read off Threads' own comparison with its pending reply kind. Found by reading 460."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/ads/FeedTrends.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/ads/HideTrendsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Hide trends and promo cards: the trends ticker's fetch hands its server switch's answer to the extension where it branches on it, so a hidden ticker takes Threads' own way for one that's off, and the welcome card use case asks the extension before its call for the card and answers Unit without it. Trending topic cards between posts ride the feed filter by their unit types. Found by reading 459. The two places to stop the ticker and the welcome card are the ones KazeXor's kazexor-patches anchors its Hide feed trends & promo cards on. None of its code is used."
     },
     {
       "paths": [
@@ -476,6 +509,48 @@
     },
     {
       "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/threads/ads/HideAiLabeledPostsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Hide AI-labeled posts: the feed filter asks each feed item's post, and the post it reposts, for the text of its AI label when the server says to show it and for the name of the way it was found to be made with AI, and drops the posts either one marks while the switch is on. Found by reading 460's post header, its AI label writer and the list of detection names it sorts into made, edited and off, with no outside code."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/ads/RepostSettings.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/ads/HideRepostsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Hide reposts: the feed filter asks each feed item's post for the post it reposts, through the post's app info and its share info, and for the reposter's username, and drops reposts while the switch is on, every one or only those by the listed accounts. Found by reading 458's post view state JSON writer, its serializers and its repost row, with no outside code."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/metaai/MetaAi.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/metaai/HideMetaAiPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Hide Meta AI: the four composables that draw Ask Meta AI on search results, in an empty inbox and on a post's page (found by their compiled notes) ask the extension first thing and return before drawing on a yes; the search suggestions' dedupe loop asks about each key before adding it and skips Meta AI suggestions; and the post menu's builder hands its Ask Meta AI switch to the extension, which turns it off while the switch is on. Found by reading 458's search, inbox, post page and post menu code, with no outside code."
+    },
+    {
+      "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/threads/ads/FilterFeedPostsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Filter feed posts: the feed filter matches each feed item's post against Filter comments' saved words and domains, through the reads of a post's text, caption and link preview address Filter comments already writes, and drops the posts that match while the switch is on. The idea came from KazeXor's kazexor-patches; no code was taken from it."
+    },
+    {
+      "paths": [
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/profile/ProfileSuggestions.java",
         "patches/src/main/kotlin/app/morphe/patches/threads/ads/ProfileSuggestedUsers.kt"
       ],
@@ -546,6 +621,19 @@
       ],
       "license": "GPL-3.0-only",
       "changes": "Spoof SIM region: each read of the SIM's or the network's country, network code and carrier name that Threads makes through TelephonyManager, SubscriptionInfo and the CellIdentity classes hands its answer to the extension right after the call, which gives back the chosen region's while the switch is on. Found by reading which telephony methods 455's dex calls, with Hushfeed's SIM spoof as the behavior reference and its presets as the source of each region's country, network code and carrier. The region list in settings is HushThreads' own."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/misc/ShareDomain.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/ShareDomainRow.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [
+        "https://github.com/SysAdminDoc/hushfeed"
+      ],
+      "license": "GPL-3.0-only",
+      "changes": "Website for shared links: the host of a post's own link becomes the website the person typed when the link is copied or shared out of Threads, with Hushfeed's custom share domain as the behavior reference. Written for Threads' post links, and links sent inside Threads, Instagram and a WhatsApp status keep Threads' host."
     },
     {
       "paths": [
@@ -847,6 +935,19 @@
     },
     {
       "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/download/SavedVideos.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/SavedAvatar.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/SavedPostView.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/SavedPostsGallery.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Saved posts: a list of the videos Save kept, each played beside the replies its text file holds, offline. Contributed by kuro1337WStuff in pull request #45."
+    },
+    {
+      "paths": [
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/misc/VersionCode.java",
         "patches/src/main/kotlin/app/morphe/patches/threads/misc/versioncode/**"
       ],
@@ -856,6 +957,29 @@
       "via": [],
       "license": "GPL-3.0-only",
       "changes": "HushGram's Change version code, moved from app.morphe.patches.instagram and app.hushgram.extension.instagram to app.morphe.patches.threads and app.morphe.extension.hushthreads with Threads' names. The class walk is a local helper over classDefForEach in place of HushGram's ClassIndex, the family is switched on from the patch file, and the extension leaves out HushGram's report line and the unraised helper its override files read."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/misc/SeenReceipts.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/misc/seen/HideSeenReceiptsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Hide that you've seen messages: the one method that sends a chat's seen receipt asks the extension first and answers null on a yes, which Threads takes for a receipt that went out, so the chat stays read on the phone. The sender is found by its mutation's name and its request's name. HushGram's Instagram switch and NexAlloy-XES's Threads patch gave the idea, and neither's code is used. Found by reading 460."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/misc/TypingStatus.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/misc/typing/HideTypingPatch.kt"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "595ff5dbc7a19d22e4b6dd6e03b484f434346111",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "HushGram's Hide that you're typing, moved from app.morphe.patches.instagram.direct.typing and its extension's direct package to app.morphe.patches.threads.misc.typing and app.morphe.extension.hushthreads.misc with Threads' names. Threads sends the indicator through a GraphQL mutation of its own, so the sender is found by that mutation's name, its field and its parameters. The stop goes through the same method and does send something here, so the extension also holds a stop when no start went out since Threads opened. The status method is hideTyping, the switch sits on the Privacy page, the test seam is named holdWhen, and HushGram's Ghost mode entry is left out."
     },
     {
       "paths": [

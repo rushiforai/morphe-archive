@@ -2111,8 +2111,7 @@
         "steps": [
           {
             "set": {
-              "comment_sort_controls": "true",
-              "compact_comment_header": "false"
+              "comment_sort_controls": "true"
             }
           },
           {
@@ -2565,7 +2564,7 @@
           {
             "probe": "click",
             "extras": {
-              "find": "w_q"
+              "desc": "^Share video"
             },
             "expect": "^ok click",
             "waitMs": 2000
@@ -2657,7 +2656,7 @@
         "auto": true
       }
     ],
-    "notes": "The share sheet is opened with the probe click on the rail's Share button by its 47.6.3 view id w_q (SHARE_BUTTON_IDS in view-id-anchors.txt); no recipient or app is tapped and Back closes the sheet. If click answers \"no shown view matches\" the feed was not on a video cell yet; \"N shown views match\" means two cells are on screen (add -e index). A video's sheet gets only Copy video ID (seen 2026-10-16), and a profile's sheet gets Copy username and Copy user ID (CopyIds.targetsOf, itemType user), so the second half opens Share profile. On 47.1.4 the own profile has no Share profile button; the row is in Settings and privacy under Account, so the check goes Profile menu > Settings and privacy > Share profile (2026-10-16). That sheet has only Send to and the apps row, no action panel, so the row goes at the bottom of the apps panel (0IQ2 on 47.1.4, found by share_panel_channel); before 2026-10-16 it never showed there. Nothing on either sheet is tapped. The bio long-press half (profile bio copyable, \"Bio copied\" toast) is not automated: it needs a long press on the bio text of the own profile. Settings and privacy is a Compose page whose rows carry their words in the content description with an empty text, so its rows are tapped by label, which matches either (2026-10-16)."
+    "notes": "The share sheet is opened with the probe click on the rail's Share button by its description; no recipient or app is tapped and Back closes the sheet. If click answers \"no shown view matches\" the feed was not on a video cell yet; \"N shown views match\" means two cells are on screen (add -e index). A video's sheet gets only Copy video ID (seen 2026-10-16), and a profile's sheet gets Copy username and Copy user ID (CopyIds.targetsOf, itemType user), so the second half opens Share profile. On 47.1.4 the own profile has no Share profile button; the row is in Settings and privacy under Account, so the check goes Profile menu > Settings and privacy > Share profile (2026-10-16). That sheet has only Send to and the apps row, no action panel, so the row goes at the bottom of the apps panel (0IQ2 on 47.1.4, found by share_panel_channel); before 2026-10-16 it never showed there. Nothing on either sheet is tapped. The bio long-press half (profile bio copyable, \"Bio copied\" toast) is not automated: it needs a long press on the bio text of the own profile. Settings and privacy is a Compose page whose rows carry their words in the content description with an empty text, so its rows are tapped by label, which matches either (2026-10-16)."
   },
   {
     "name": "Copy comments without username",
@@ -4483,6 +4482,95 @@
       }
     ],
     "notes": "labreport begin answers recording=true only when the Recorder patch is in the build (begin does nothing otherwise), so that line is itself the applied check. Gate values are redacted in the report (addresses, tokens), so the check reads only the target and the count. The Diagnostics list may need a scroll to reach the recorder row on a short screen; findtext only sees rows that exist in the list, so scroll the page first if the check fails there."
+  },
+  {
+    "name": "Feed and bottom tabs",
+    "category": "Interface",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/navigation/FeedTabsPatch.kt",
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/navigation/Fingerprints.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/navigation/NavigationTabsFilter.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/navigation/TabBadges.java"
+    ],
+    "settings": [
+      {
+        "key": "feed_navigation",
+        "default": false,
+        "type": "bool",
+        "row": "Filter feed tabs",
+        "restart": true
+      },
+      {
+        "key": "feed_navigation_tabs",
+        "default": "FOLLOWING,HOT,AI_SERIES,SERIES,ACTIVITY",
+        "type": "string",
+        "row": "Feed tabs to keep",
+        "restart": true
+      },
+      {
+        "key": "feed_navigation_block_new_tabs",
+        "default": false,
+        "type": "bool",
+        "row": "Block new feed tabs",
+        "restart": true
+      },
+      {
+        "key": "hide_feed_tab_strip",
+        "default": false,
+        "type": "bool",
+        "row": "Hide the tab names above the feed"
+      },
+      {
+        "key": "bottom_navigation",
+        "default": false,
+        "type": "bool",
+        "row": "Filter bottom tabs",
+        "restart": true
+      },
+      {
+        "key": "bottom_navigation_tabs",
+        "default": "HOME,DISCOVER,REWARDS,MY_LIST,INBOX,PUBLISH,PROFILE",
+        "type": "string",
+        "row": "Bottom tabs to keep",
+        "restart": true
+      },
+      {
+        "key": "bottom_navigation_block_new_tabs",
+        "default": false,
+        "type": "bool",
+        "row": "Block new bottom tabs",
+        "restart": true
+      },
+      {
+        "key": "hide_tab_badges",
+        "default": false,
+        "type": "bool",
+        "row": "Hide the unread badges on the bottom tabs",
+        "restart": true
+      }
+    ],
+    "surface": "app-start",
+    "checks": [
+      {
+        "id": "patch-applied",
+        "what": "SettingsStatus.feedTabsEnabled is true, so the patch is in this APK and the extension loaded it.",
+        "steps": [
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+              "names": "feedTabsEnabled"
+            },
+            "expect": "\\bfeedTabsEnabled=true\\b",
+            "waitMs": 1500
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "Both tab lists come from TabAbilityAssem's two getters, which the patch filters on their way out. The strip of names is TopTabLayoutAbility's own view, and the badges go through the tab icon's setCountDotVisibility and setTabDotVisibility. PineDrama's tabs vary by account and server, so a run with an empty choice keeps them all. Manual check: untick Rewards under Bottom tabs to keep, restart, and expect it gone with Home and Profile still there."
   },
   {
     "name": "Feed filter",
@@ -8672,6 +8760,51 @@
     "notes": "Whether a real account is in the server experiment that empties the tab is PineDrama's decision; the Feature Gate Lab forces the gate on the S22 exactly as the Roadmap's issue #4 notes did. The 'gate-left-alone' check relies on HookStatus being per process; if a future build persists hook records across restarts it can fail spuriously, so read the line order. Always finishes with labclear. The gate is read as the Favorites tab builds its pages, so the checks tap the profile's Favorites tab (content-desc 'Favorites') after a lab recording starts; opening the profile alone reads nothing on 47.1.4 (seen 2026-10-16). On 47.1.4 TikTok reads favorite_reverse as the share sheet opens (caller X.034M#LIZ), not on the profile or its Favorites tab, so both gate checks open the share sheet on the feed (the Share button, found by its \"Share video\" description on 48.0.4 and 48.3.3) and back out; nothing on the sheet is tapped (2026-10-16)."
   },
   {
+    "name": "Keep the feed in place",
+    "category": "Feed",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/navigation/KeepFeedInPlacePatch.kt",
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/navigation/Fingerprints.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/navigation/FeedRefresh.java"
+    ],
+    "settings": [
+      {
+        "key": "keep_for_you_on_tab_tap",
+        "default": false,
+        "type": "bool",
+        "row": "Keep the feed on a Home tap"
+      },
+      {
+        "key": "keep_for_you_on_pull_down",
+        "default": false,
+        "type": "bool",
+        "row": "Keep the feed on a pull down"
+      }
+    ],
+    "surface": "feed",
+    "checks": [
+      {
+        "id": "patch-applied",
+        "what": "SettingsStatus.keepFeedInPlaceEnabled is true, so the patch is in this APK and the extension loaded it.",
+        "steps": [
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+              "names": "keepFeedInPlaceEnabled"
+            },
+            "expect": "\\bkeepFeedInPlaceEnabled=true\\b",
+            "waitMs": 1500
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "A tap is answered in HomeViewPagerAssem and a pull in the feed panel's refresh listener. Both post PineDrama's own refresh-end event, so no spinner stays up. Manual check: note the video on screen, tap Home, and expect the same video still playing. Then pull down on the first video and expect the spinner to go away with the same video there."
+  },
+  {
     "name": "Keep the screen's refresh rate",
     "category": "Playback",
     "default": true,
@@ -8740,6 +8873,54 @@
       }
     ],
     "notes": "highest stays 0.0 until PineDrama asks the window for a rate above zero with the switch on, so a feed where PineDrama never caps reads inconclusive after ten swipes. On the S22 at 2026-10-16 no TikTok window asked for one: `dumpsys window windows` prints preferredRefreshRate only when it's set, and it was nowhere, so TikTok 47.1.4 may only cap some videos or none. The fingerprint check at patch time is what shows the hook is in place. On 47.5.3 (2026-10-23, S22) 'highest-rate-read-on-video-start' read inconclusive the same way: no PineDrama window asked for a rate."
+  },
+  {
+    "name": "Keep unsent messages",
+    "category": "Inbox",
+    "default": false,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/KeepUnsentPatch.kt",
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/shared/ModuleDex.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/KeepUnsent.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/KeptUnsentStore.java"
+    ],
+    "settings": [
+      {
+        "key": "keep_unsent_messages",
+        "default": false,
+        "type": "bool",
+        "row": "Keep unsent messages"
+      },
+      {
+        "key": "mark_kept_unsent_messages",
+        "default": true,
+        "type": "bool",
+        "row": "Mark kept messages"
+      }
+    ],
+    "surface": "app-start",
+    "checks": [
+      {
+        "id": "registered",
+        "what": "The patch edited PineDrama's chat module and registered its switch. Reads inconclusive on an APK without the module (the APKMirror bundle), where the patch leaves itself out.",
+        "steps": [
+          {
+            "probe": "hasclass",
+            "extras": {
+              "names": "com.ss.android.ugc.aweme.im.sticker.df.panel.ui.favorite.FavStickerPageCell"
+            },
+            "preconditionExpect": "\\bFavStickerPageCell=present\\b"
+          },
+          {
+            "probe": "report",
+            "expect": "registered_switches:[^\\n]*\\bkeepUnsent\\b"
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "The recall, ext update, refresh and converter steps it hooks are in the on-demand module df_im_bootfinish, a ZIP of dex files at lib/<abi>/libdex_df_im_bootfinish.so that only Google Play delivers. The patch puts its edited classes in a new classes.dex in front of the module's own. The natural check takes two accounts that message each other: turn the switch on, have the other account send a message and unsend it, and it stays in the chat with (unsent) after its text, then Clear kept messages turns it into PineDrama's usual notice."
   },
   {
     "name": "Lift text length limits",
@@ -10812,12 +10993,6 @@
         "default": true,
         "type": "bool",
         "row": "Keep Clear display across videos"
-      },
-      {
-        "key": "keep_captions_clear_display",
-        "default": false,
-        "type": "bool",
-        "row": "Keep captions in Clear display"
       }
     ],
     "surface": "feed",
@@ -10840,7 +11015,7 @@
       },
       {
         "id": "auto-clear-lands",
-        "what": "With Automatic Clear display on and a 2 second delay, a video clears by itself after the delay and the next one does too after its own delay. Nothing carries across the swipe with a delay.",
+        "what": "With Automatic Clear display on and a 2 second delay, a video clears by itself after the delay and the next one does too after its own delay.",
         "steps": [
           {
             "open": "feed"
@@ -10873,15 +11048,6 @@
             "waitMs": 1500
           },
           {
-            "probe": "call",
-            "extras": {
-              "class": "app.morphe.extension.pinedrama.cleardisplay.RememberClearDisplayPatch",
-              "method": "isCarryingClear"
-            },
-            "expect": "^ok call isCarryingClear -> false",
-            "waitMs": 1500
-          },
-          {
             "swipe": "up"
           },
           {
@@ -10906,8 +11072,8 @@
         "auto": true
       },
       {
-        "id": "no-delay-carries",
-        "what": "With no delay, a video clears as it starts and the clear carries across the swipe, so the next video never shows its controls.",
+        "id": "no-delay-clears",
+        "what": "With no delay, a video clears as it starts, and so does the next one.",
         "steps": [
           {
             "set": {
@@ -10931,15 +11097,6 @@
             "probe": "call",
             "extras": {
               "class": "app.morphe.extension.pinedrama.cleardisplay.RememberClearDisplayPatch",
-              "method": "isCarryingClear"
-            },
-            "expect": "^ok call isCarryingClear -> true",
-            "waitMs": 1500
-          },
-          {
-            "probe": "call",
-            "extras": {
-              "class": "app.morphe.extension.pinedrama.cleardisplay.RememberClearDisplayPatch",
               "method": "isClearDisplayNow"
             },
             "expect": "^ok call isClearDisplayNow -> true",
@@ -10949,15 +11106,21 @@
             "swipe": "up"
           },
           {
-            "wait": 800
+            "probe": "videoinfo",
+            "expect": "photo=false.*ad=false live=false",
+            "retrySwipe": 8,
+            "precondition": true
+          },
+          {
+            "wait": 2500
           },
           {
             "probe": "call",
             "extras": {
               "class": "app.morphe.extension.pinedrama.cleardisplay.RememberClearDisplayPatch",
-              "method": "isCarryingClear"
+              "method": "isClearDisplayNow"
             },
-            "expect": "^ok call isCarryingClear -> true",
+            "expect": "^ok call isClearDisplayNow -> true",
             "waitMs": 1500
           }
         ],
@@ -10965,7 +11128,7 @@
       },
       {
         "id": "auto-clear-off",
-        "what": "With Automatic Clear display off, the next video isn't cleared and nothing carries.",
+        "what": "With Automatic Clear display off, the next video isn't cleared.",
         "steps": [
           {
             "set": {
@@ -10982,15 +11145,6 @@
             "probe": "call",
             "extras": {
               "class": "app.morphe.extension.pinedrama.cleardisplay.RememberClearDisplayPatch",
-              "method": "isCarryingClear"
-            },
-            "expect": "^ok call isCarryingClear -> false",
-            "waitMs": 1500
-          },
-          {
-            "probe": "call",
-            "extras": {
-              "class": "app.morphe.extension.pinedrama.cleardisplay.RememberClearDisplayPatch",
               "method": "isClearDisplayNow"
             },
             "expect": "^ok call isClearDisplayNow -> false",
@@ -11000,7 +11154,7 @@
         "auto": true
       }
     ],
-    "notes": "The \"Following stories bubble comes back when clear display ends\" half is a debug line \"[FollowingStoriesBubble] shown again after clear display\" and needs a Following stories bubble on screen. Clear display set by hand (long press, Clear display) is the other way in and is not driven here (it would need a tap on PineDrama's long-press menu). A photo post or a LIVE skips the automatic clear (\"skipped, the video or its window isn't current\" in the debug log), so each clear waits for a normal video first. isCarryingClear only holds when every video clears as it starts (no delay, or the remembered choice); with a delay the next video shows its controls until its own delay ends, and the old single check that expected a carry with a 2000 ms delay failed on that (2026-10-16). The feed opens before the switch goes on: with TikTok already on the feed, the clear lands inside the delay and hides the tab bar the open step presses (2026-10-16)."
+    "notes": "The \"Following stories bubble comes back when clear display ends\" half is a debug line \"[FollowingStoriesBubble] shown again after clear display\" and needs a Following stories bubble on screen. Clear display set by hand (long press, Clear display) is the other way in and is not driven here (it would need a tap on PineDrama's long-press menu). A photo post or a LIVE skips the automatic clear (\"skipped, the video or its window isn't current\" in the debug log), so each clear waits for a normal video first. The feed opens before the switch goes on: with TikTok already on the feed, the clear lands inside the delay and hides the tab bar the open step presses (2026-10-16)."
   },
   {
     "name": "Remove avatar rings",
@@ -11746,6 +11900,159 @@
     "notes": "Copy link only writes the clipboard (no recipient is touched; the share sheet's contact row is never tapped). The Share button is clicked by its description (\"Share video. N shares\" on 48.0.4 and 48.3.3; on 48.0.4 its view id em6 was Like's too, so the id alone can't pick it); the English \"Copy link\" label is unverified on a phone: if probe click answers \"no shown view matches\" read the rail with probe views, and note the copy happens at the sheet cell's click. On 47.1.4 Copy link gives a short vt.tiktok.com link with no query (seen 2026-10-16), so both checks turn on expand_short_share_links (Copy the full link for short links), which swaps in the full link through the same sanitizer. A full link proves the expander, its query the sanitize switch. video-link answers \"not-a-tiktok-video-url host=... query=... path=<shape>\" when the swap didn't happen (shape is video, photo, t-short, short, root or other-N-segments, never the link), and \"clip=empty\" when nothing was copied. The setting key is the shared morphe_sanitize_sharing_links (BaseSettings), not in Settings.java. The swap domain (custom_share_domain) must be empty for the plain-URL expectation, which is its default; the checks do not touch it because the runner cannot send an empty value (an empty -e value is dropped by the shell). 47.1.4 also hands out the tiktok.com/t/<code>/ short form, which the expander didn't take until 2026-10-16: the switch-off check then read host=www.tiktok.com query=false with no /video/. Why the switch-off check reads a short link: PineDrama's share sheet sends a link that still has its query to its server to be made short (AwemeChannelShareProtocol, getPreShareLinkShortenUrl, only when the first link has query parameters), after the tracker method this patch rewrites. With Clean up shared links on the query is gone and the link goes out full; with it off the server's short link reaches the clipboard without passing the rewrite, so the expander has to wait for it there (ShortLinkExpander.watchShortened, 2026-10-16). Each copy check picks a video first: on 2026-10-16 the feed served a photo post, whose cleaned link is /photo/<id> and which the probe reports as not-a-tiktok-video-url (path=photo, query=false), so the /video/ expectation failed with the cleanup working."
   },
   {
+    "name": "Screen time",
+    "category": "Feed",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/screentime/ScreenTimePatch.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/wellbeing/ScreenTime.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/wellbeing/FeedLock.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/wellbeing/SessionBudget.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/wellbeing/SessionLockOverlay.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/wellbeing/SessionPlaybackHold.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/wellbeing/FinishLastVideo.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/wellbeing/RestReminder.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/wellbeing/IdleLeave.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/playback/KeepPaused.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/playback/PausePlayback.java"
+    ],
+    "settings": [
+      {
+        "key": "feed_lock",
+        "default": false,
+        "type": "bool",
+        "row": "Lock the feed"
+      },
+      {
+        "key": "feed_lock_hours",
+        "default": "",
+        "type": "string",
+        "row": "Lock the feed at set times"
+      },
+      {
+        "key": "no_resume_on_foreground",
+        "default": false,
+        "type": "bool",
+        "row": "Don't start the feed on returning",
+        "restart": true
+      },
+      {
+        "key": "pause_first_video",
+        "default": false,
+        "type": "bool",
+        "row": "Don't start the first video",
+        "restart": true
+      },
+      {
+        "key": "keep_paused_on_return",
+        "default": false,
+        "type": "bool",
+        "row": "Keep a paused video paused"
+      },
+      {
+        "key": "leave_on_rest_reminder",
+        "default": false,
+        "type": "bool",
+        "row": "Leave when PineDrama says time is up"
+      },
+      {
+        "key": "idle_leave_minutes",
+        "default": 0,
+        "type": "int",
+        "row": "Leave after no touch"
+      },
+      {
+        "key": "session_budget_videos",
+        "default": 0,
+        "type": "int",
+        "row": "Daily video budget"
+      },
+      {
+        "key": "session_budget_minutes",
+        "default": 0,
+        "type": "int",
+        "row": "Daily time budget"
+      },
+      {
+        "key": "session_budget_notice_minutes",
+        "default": 0,
+        "type": "int",
+        "row": "Remind me every"
+      },
+      {
+        "key": "session_budget_lock_minutes",
+        "default": 0,
+        "type": "int",
+        "row": "Hold the feed after the budget"
+      },
+      {
+        "key": "session_budget_ramp",
+        "default": false,
+        "type": "bool",
+        "row": "Fade the feed out before the hold",
+        "restart": true
+      },
+      {
+        "key": "session_budget_finish_video",
+        "default": false,
+        "type": "bool",
+        "row": "Let the last video finish"
+      },
+      {
+        "key": "session_budget_cue",
+        "default": false,
+        "type": "bool",
+        "row": "Show what is left of the budget"
+      },
+      {
+        "key": "session_budget_reset_hour",
+        "default": 4,
+        "type": "int",
+        "row": "Start the day at"
+      },
+      {
+        "key": "session_budget_lock",
+        "default": false,
+        "type": "bool",
+        "row": "Lock today's budget",
+        "restart": true
+      },
+      {
+        "key": "session_budget_passes_per_day",
+        "default": 0,
+        "type": "int",
+        "row": "Times you can open the feed anyway"
+      },
+      {
+        "key": "session_budget_wait_to_loosen",
+        "default": false,
+        "type": "bool",
+        "row": "Wait a day to loosen the budget"
+      }
+    ],
+    "surface": "feed",
+    "checks": [
+      {
+        "id": "patch-applied",
+        "what": "SettingsStatus.screenTimeEnabled is true, so the patch is in this APK and the extension loaded it.",
+        "steps": [
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+              "names": "screenTimeEnabled"
+            },
+            "expect": "\\bscreenTimeEnabled=true\\b",
+            "waitMs": 1500
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "The panels are views HushPine adds over the main activity, so nothing in PineDrama's feed is taken out. A drama opened into its own player screen keeps playing under a lock or a hold, and its minutes and episodes still count. Manual check: turn on Lock the feed, go Home and expect the panel with the video paused, then open Profile and expect it to work as usual."
+  },
+  {
     "name": "Settings",
     "category": "Settings",
     "default": true,
@@ -11912,6 +12219,12 @@
         "default": false,
         "type": "bool",
         "row": "Hide video actions"
+      },
+      {
+        "key": "keep_share_repost",
+        "default": false,
+        "type": "bool",
+        "row": "Keep Repost"
       }
     ],
     "surface": "share-sheet",
@@ -11933,22 +12246,87 @@
         "auto": true
       },
       {
-        "id": "layout-watch-installed",
-        "what": "A cold start installs the share sheet watcher on the main activity (it is installed from MainActivity.onCreate, before any sheet opens).",
+        "id": "rows-removed",
+        "what": "With Hide sharing apps and Hide video actions on, the share sheet opens without Copy link and both rows are emptied. With them off, Copy link is there.",
         "steps": [
           {
-            "restart": true
+            "set": {
+              "hide_share_channels": "false",
+              "hide_share_actions": "false"
+            }
           },
           {
             "open": "feed"
           },
           {
-            "wait": 3000
+            "probe": "videoinfo",
+            "expect": "photo=false.*ad=false",
+            "retrySwipe": 8,
+            "precondition": true
           },
           {
-            "probe": "report",
-            "expect": "Share sheet tools installed",
-            "waitMs": 10000
+            "probe": "click",
+            "extras": {
+              "desc": "^Share video"
+            },
+            "expect": "^ok click",
+            "waitMs": 2000
+          },
+          {
+            "wait": 2500
+          },
+          {
+            "probe": "findtext",
+            "extras": {
+              "text": "Copy link"
+            },
+            "expect": "^ok findtext found",
+            "waitMs": 1500
+          },
+          {
+            "back": true
+          },
+          {
+            "wait": 1500
+          },
+          {
+            "set": {
+              "hide_share_channels": "true",
+              "keep_share_repost": "false",
+              "hide_share_actions": "true"
+            }
+          },
+          {
+            "probe": "click",
+            "extras": {
+              "desc": "^Share video"
+            },
+            "expect": "^ok click",
+            "waitMs": 2000
+          },
+          {
+            "log": "Share sheet model channels: [1-9]\\d* in \\[.*\\], 0 kept",
+            "fromStep": 10,
+            "within": 8000
+          },
+          {
+            "probe": "findtext",
+            "extras": {
+              "text": "Copy link"
+            },
+            "expect": "^ok findtext none",
+            "waitMs": 1500
+          },
+          {
+            "probe": "hookdetails",
+            "extras": {
+              "family": "share sheet"
+            },
+            "expect": "^hookdetail share sheet bound=\\[[^\\]]*actions",
+            "waitMs": 1500
+          },
+          {
+            "back": true
           }
         ],
         "auto": true
@@ -11970,7 +12348,7 @@
         "auto": true
       }
     ],
-    "notes": "Nothing in the sheet is tapped except by Back: the contact row (suggested people) and the app row are never pressed. The Share button is clicked by its 47.6.3 view id w_q (SHARE_BUTTON_IDS in view-id-anchors.txt). The install log line is written once from MainActivity.onCreate (ShareSheetTools.install), not when a sheet opens, so it is read from the export after a restart. The sheet's own anchors on 47.1.4 are iql (contacts frame), v71 (contacts), dxb (channels row) and a5u (actions row). The English \"Copy link\" label is unverified on a phone; the hides check relies on the cell's TextView text being exactly \"Copy link\", and share_hidden_items is split on commas and newlines (ShareSheetTools.entries). If findtext answers \"none\" in the baseline too, the sheet had not opened. Adding apps (share_added_apps) and one-press copy (share_tap_copies_link) are not exercised because the second would copy on a press and the first needs a launcher app choice."
+    "notes": "Nothing in the sheet is tapped except by Back: the contact row (suggested people) and the app row are never pressed. ShareModelFilter takes the rows out of the share model before the sheet is built, and logs the channels it took out only when the switch is on. The Copy link label is PineDrama's English one, so the phone needs English. If findtext answers \"none\" in the first half too, the sheet had not opened."
   },
   {
     "name": "Show author region",
@@ -12664,6 +13042,45 @@
       }
     ],
     "notes": "Exact counts only differ for counts of 10,000 and up (PineDrama already shows 1,234 whole), so the check needs a video with a big like count; videoinfo's 'likes=over10000' bucket picks one (2,447 is written whole by PineDrama itself, seen 2026-10-16). textwords takes onscreen=true, since the feed keeps the next cell's g9g laid out. The rail count view is g9g (like), ekg (comment), i93 (save) and w6x (share) on 47.6.3. The comment sheet title, the likes list and the viewers list come from X/0HAE.LIZIZ(Aweme, long) on 47.1.4. For someone else's video it calls PineDrama's general formatter with no compact style, which writes the count whole with the switch off too (123456 as 123,456 through probe countformat on the S22, 2026-10-16); your own video goes to X/0HAE.LIZ(J) and the flag-off path to X/0EYv.LIZIZ(J), both hooked. So it needs no hook of its own, and the one added that morning was reverted (a1a60d832). comment-title-exact picks its video by videoinfo's comments bucket (probe since 2026-10-16): with likes=over10000 the a8 run opened a video with 35 comments, whose title reads the same either way. Videos with 10,000 comments are rarer than ones with 10,000 likes, hence 30 swipes. A live flip reaches only cells bound after it: the next cell is already laid out with the old text, which is why pass 3 read 69.4K right after the flip. On 2026-10-16 the comma was there both after a restart and live three swipes on, so like-count-exact restarts for its off half and swipes three times after turning it on. formatters-exact calls the main formatter (CountFormatterFingerprint, X.0EV1.LIZIZ) and a compact one (CompactCountFormatterFingerprint, X.0FR0.LIZ) through probe countformat with a count of its own, so it reads the same on any feed (none of 31 videos had 10,000 comments on 2026-10-16, and like-count-exact went inconclusive once). The names are 47.1.4's obfuscated ones: on a new PineDrama build put in what those two fingerprints match there (the anchors fixture test resolves them). The switch is read at each call, so the off half needs no restart."
+  },
+  {
+    "name": "Show feed buttons",
+    "category": "Feed",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/navigation/ShowFeedButtonsPatch.kt",
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/navigation/Fingerprints.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/navigation/FeedButtons.java"
+    ],
+    "settings": [
+      {
+        "key": "show_feed_buttons",
+        "default": false,
+        "type": "bool",
+        "row": "Show PineDrama's feed buttons"
+      }
+    ],
+    "surface": "feed",
+    "checks": [
+      {
+        "id": "patch-applied",
+        "what": "SettingsStatus.feedButtonsEnabled is true, so the patch is in this APK and the extension loaded it.",
+        "steps": [
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+              "names": "feedButtonsEnabled"
+            },
+            "expect": "\\bfeedButtonsEnabled=true\\b",
+            "waitMs": 1500
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "PineDrama builds the row for screen readers only (A11yFeedToolComponent). The patch answers that check and lets one tap press a button, where PineDrama would only move the focus to it. Manual check: with the switch on and no screen reader running, swipe to a new video and expect previous, pause and next, each working on the first tap."
   },
   {
     "name": "Show follow status",
@@ -14374,6 +14791,12 @@
         "default": false,
         "type": "bool",
         "row": "Keep captions in Clear display"
+      },
+      {
+        "key": "caption_clear_display_offset",
+        "default": 0,
+        "type": "int",
+        "row": "Caption height in Clear display"
       }
     ],
     "surface": "feed",
@@ -14437,7 +14860,7 @@
         "auto": true
       }
     ],
-    "notes": "A caption line is on screen only while it is spoken and only on a video with captions on, so a deterministic check of the bigger text or the dark background needs a captioned video: use probe videoinfo (captions=[lang/format,...]) to find one, turn captions on in PineDrama, then probe captionstate (-e strip dm5 -e text dmb on 47.1.4) and compare the text size with caption_text_size 0 and 24. Saving subtitle files with a download (download_subtitles) is not scripted. The captions family is only recorded once a caption hook binds."
+    "notes": "A caption line is on screen only while it is spoken and only on a video with captions on, so a deterministic check of the bigger text or the dark background needs a captioned video: use probe videoinfo (captions=[lang/format,...]) to find one, turn captions on in PineDrama, then probe captionstate and compare the text size with caption_text_size 0 and 24. Saving subtitle files with a download (download_subtitles) is not scripted. The captions family is only recorded once a caption hook binds."
   },
   {
     "name": "Swipe-left controls",

@@ -27,6 +27,7 @@ import org.robolectric.annotation.*;
 public class CaptionUiGeometryFixture {
   public static Rect bounds;
   public static boolean shorts;
+  public static boolean miniplayer;
   public static int renderFaults;
   Activity a;
 
@@ -35,6 +36,11 @@ public class CaptionUiGeometryFixture {
     @Implementation
     public static boolean isShorts() {
       return shorts;
+    }
+
+    @Implementation
+    protected static boolean miniplayerSurfaceVisible(boolean discover) {
+      return miniplayer && bounds != null && !bounds.isEmpty();
     }
 
     @Implementation
@@ -53,6 +59,11 @@ public class CaptionUiGeometryFixture {
         renderFaults--;
         throw new IllegalStateException("fixture render fault");
       }
+      return bounds == null ? null : new Rect(bounds);
+    }
+
+    @Implementation
+    public static Rect projectedVideoBounds(CaptionSurface.Projection frame) {
       return bounds == null ? null : new Rect(bounds);
     }
   }

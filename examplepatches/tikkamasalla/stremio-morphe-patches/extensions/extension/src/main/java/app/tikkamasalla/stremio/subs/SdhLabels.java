@@ -388,15 +388,17 @@ public final class SdhLabels {
     }
 
     /**
-     * True for bitmap subtitle formats (PGS, VobSub, DVB). Stremio's player draws some of them
-     * outline-only, so text formats (SRT, ASS/SSA, VTT, TTML, ...) are preferred over them.
+     * True for bitmap subtitle formats (PGS, VobSub, DVD subpicture, DVB). Stremio's player draws some
+     * of them outline-only, so text formats (SRT, ASS/SSA, VTT, TTML, ...) are preferred over them.
      * An unknown or missing mime type counts as text.
      */
     public static boolean isBitmapMime(String mime) {
         if (mime == null) return false;
         String v = mime.toLowerCase(Locale.US);
-        return v.contains("pgs") || v.contains("vobsub") || v.contains("dvbsub")
-                || v.contains("dvb-sub") || v.contains("dvb_sub") || v.contains("xsub");
+        return v.contains("pgs") || v.contains("vobsub")
+                || v.contains("dvbsub") || v.contains("dvb-sub") || v.contains("dvb_sub")
+                || v.contains("dvdsub") || v.contains("dvd-sub") || v.contains("dvd_sub")
+                || v.contains("xsub");
     }
 
     /** Normalize a subtitle language for comparison: eng and en both become en. */
@@ -701,7 +703,11 @@ public final class SdhLabels {
         return false;
     }
 
-    private static boolean isSignAnnotation(String inside) {
+    static boolean hasSoundWord(String text) {
+        return SDH_SOUND_KEYWORDS_PATTERN.matcher(text).find();
+    }
+
+    static boolean isSignAnnotation(String inside) {
         return SIGN_PREFIX_PATTERN.matcher(inside).find();
     }
 
@@ -1097,7 +1103,7 @@ public final class SdhLabels {
         return s;
     }
 
-    private static String tidyItalicsAndSpaces(String s) {
+    static String tidyItalicsAndSpaces(String s) {
         String out = EMPTY_ITALIC_PATTERN.matcher(s).replaceAll("");
         out = OPEN_ITALIC_SPACE_PATTERN.matcher(out).replaceAll("<i>");
         out = CLOSE_ITALIC_SPACE_PATTERN.matcher(out).replaceAll("</i>");
@@ -1106,5 +1112,38 @@ public final class SdhLabels {
         out = TRAILING_HYPHEN_PATTERN.matcher(out).replaceAll("").trim();
         out = EMPTY_ITALIC_PATTERN.matcher(out).replaceAll("").trim();
         return out;
+    }
+
+    /** Redact a subtitle/addon URL to scheme://host/...#<4-hex-crc32>; never leaks path, query or userinfo. */
+    public static String redactUrl(String url) {
+        if (url == null) return "";
+        String s = url.trim();
+        if (s.isEmpty()) return "";
+        int p = s.indexOf("://");
+        boolean okScheme = p > 0 && ((s.charAt(0) >= 'A' && s.charAt(0) <= 'Z') || (s.charAt(0) >= 'a' && s.charAt(0) <= 'z'));
+        for (int i = 1; okScheme && i < p; i++) {
+            char c = s.charAt(i);
+            okScheme = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.';
+        }
+        if (!okScheme) {
+            java.util.zip.CRC32 c0 = new java.util.zip.CRC32();
+            c0.update(s.getBytes(StandardCharsets.UTF_8));
+            return "...#" + String.format(Locale.US, "%04x", c0.getValue() & 0xFFFFL);
+        }
+        String scheme = s.substring(0, p).toLowerCase(Locale.US);
+        String rest = s.substring(p + 3);
+        int e = rest.length();
+        for (int i = 0; i < rest.length(); i++) {
+            char ch = rest.charAt(i);
+            if (ch == '/' || ch == '\\' || ch == '?' || ch == '#') { e = i; break; }
+        }
+        String host = rest.substring(0, e);
+        int at = host.lastIndexOf('@');
+        if (at >= 0) host = host.substring(at + 1);
+        host = host.toLowerCase(Locale.US);
+        if (host.isEmpty()) host = "...";
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(s.getBytes(StandardCharsets.UTF_8));
+        return scheme + "://" + host + "/...#" + String.format(Locale.US, "%04x", crc.getValue() & 0xFFFFL);
     }
 }

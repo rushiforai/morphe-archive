@@ -103,12 +103,14 @@ final class Sketches {
         toggle(Settings.HIDE_COMMENT_BUTTON, (p, on) -> hideButton(p, on, COMMENT));
         toggle(Settings.HIDE_SHARE_BUTTON, (p, on) -> hideButton(p, on, SHARE));
         toggle(Settings.HIDE_SAVE_BUTTON, (p, on) -> hideButton(p, on, SAVE));
+        toggle(Settings.QUICK_TAGS, Sketches::quickTags);
         // Interface: the bottom bar.
         toggle(Settings.HIDE_TUMBLR_TV, (p, on) -> hideTab(p, on, TV));
         toggle(Settings.HIDE_COMMUNITIES_TAB, (p, on) -> hideTab(p, on, COMMUNITIES));
         toggle(Settings.HIDE_EXPLORE_TAB, (p, on) -> hideTab(p, on, EXPLORE));
         toggle(Settings.HIDE_NOTIFICATIONS_TAB, (p, on) -> hideTab(p, on, NOTIFICATIONS));
         toggle(Settings.REORDER_TABS, Sketches::reorderTabs);
+        toggle(Settings.START_TAB, Sketches::startTab);
         toggle(Settings.HIDE_DASHBOARD_COUNT, (p, on) -> hideCount(p, on, HOME));
         toggle(Settings.HIDE_COMMUNITIES_COUNT, (p, on) -> hideCount(p, on, COMMUNITIES));
         toggle(Settings.HIDE_NOTIFICATIONS_COUNT, (p, on) -> hideCount(p, on, NOTIFICATIONS));
@@ -121,6 +123,9 @@ final class Sketches {
         toggle(Settings.FIT_FULL_SCREEN_VIDEOS, Sketches::fitFullScreenVideos);
         toggle(Settings.HIDE_MORE_POSTS_LIKE_THIS, Sketches::hideMorePostsLikeThis);
         toggle(Settings.LINE_BETWEEN_POSTS, Sketches::lineBetweenPosts);
+        // Feed: the one filter that leaves the posts where they are.
+        toggle(Settings.DIM_SEEN_POSTS, Sketches::dimSeenPosts);
+        toggle(Settings.PAUSE_ANIMATED_AVATARS, Sketches::pauseAnimatedAvatars);
         // Interface: text and colors.
         toggle(Settings.TEXT_SIZE, Sketches::biggerText);
         BY_KEY.put(HushTumblrPreferenceFragment.TEXT_SIZE_ROW, new Sketch(Sketches::textSizeRange,
@@ -128,6 +133,7 @@ final class Sketches {
                 () -> HushTumblrPreferenceFragment.textSizeShown(
                         TextSettings.TEXT_SIZES.get(TextSettings.TEXT_SIZES.size() - 1))));
         toggle(Settings.FIX_HARD_TO_READ_TEXT, Sketches::fixHardToReadText);
+        toggle(Settings.PLAIN_POST_TEXT, Sketches::plainPostText);
         toggle(Settings.DARK_SEARCH_BAR, Sketches::darkSearchBar);
         toggle(Settings.HIDE_SEARCH_BAR_LABEL, Sketches::hideSearchBarLabel);
         toggle(Settings.DARK_BLOG_FOLLOW_BUTTON, Sketches::darkFollowButton);
@@ -380,6 +386,13 @@ final class Sketches {
         p.tabBar(order, ACCOUNT, p.accent, -1, 0);
     }
 
+    /** The dashboard with its tab in the accent, then Explore with its own. */
+    private static void startTab(Phone p, boolean on) {
+        if (on) explore(p);
+        else p.dashboard();
+        p.tabBar(ALL_TABS, on ? EXPLORE : HOME, p.accent, -1, 0);
+    }
+
     /** An unread count's badge on [tab] in the accent, then the tab without it. */
     private static void hideCount(Phone p, boolean on, int tab) {
         p.dashboard();
@@ -499,6 +512,53 @@ final class Sketches {
         p.navigationBar();
     }
 
+    /** Three posts, then the first two dimmed, with the one that's new in the accent. */
+    private static void dimSeenPosts(Phone p, boolean on) {
+        p.statusBar();
+        float top = p.header(STATUS, 0, 0) + 2, at = top, seen = top;
+        for (int i = 0; at < TABS_TOP; i++) {
+            Post post = p.post();
+            post.image = 14;
+            post.lines = 1;
+            if (on && i == 2) post.avatar = post.name = p.accent;
+            if (i == 2) seen = at - 2;
+            at = p.draw(post, at) + 4;
+        }
+        if (on) p.rect(0, top, WIDTH, seen, 0, p.screen & 0x00FFFFFF | 0xA6000000);
+        p.tabBar(ALL_TABS, -1, 0, -1, 0);
+        p.navigationBar();
+    }
+
+    /** A blog's avatar with the marks of a moving picture around it, then the same avatar still, in the accent. */
+    private static void pauseAnimatedAvatars(Phone p, boolean on) {
+        Post post = p.post();
+        post.avatar = on ? p.accent : p.line;
+        dashboardWith(p, post);
+        if (on) return;
+        float middle = STATUS + Phone.HEADER + 2 + 6;
+        for (int i = 1; i <= 2; i++) {
+            p.outline(4 - i * 1.4f, middle - 3.5f - i * 1.4f, 11 + i * 1.4f, middle + 3.5f + i * 1.4f, 2.4f, 0.6f, p.accent);
+        }
+    }
+
+    /** The screen that tags a post: its tags and suggestions, then a row of whole sets in the accent between them. */
+    private static void quickTags(Phone p, boolean on) {
+        p.statusBar();
+        float at = STATUS + 6;
+        p.rect(4, at, 30, at + 6, 3, p.soft);
+        p.rect(33, at, 52, at + 6, 3, p.soft);
+        p.rect(55, at + 2, 74, at + 4, 1, p.line);
+        at += 12;
+        if (on) {
+            p.rect(4, at, 28, at + 9, 4.5f, p.accent);
+            p.rect(31, at, 50, at + 9, 4.5f, p.accent);
+            p.rect(53, at, WIDTH - 4, at + 9, 4.5f, p.accent);
+            at += 15;
+        }
+        for (int n = 0; at < TABS_TOP; n++, at += 11) p.rect(4, at, n % 2 == 0 ? 46 : 34, at + 3, 1.5f, p.line);
+        p.navigationBar();
+    }
+
     // Text and colors.
 
     /** Tumblr's text size, then bigger text in the accent. */
@@ -524,6 +584,27 @@ final class Sketches {
             post.lineGap = gap;
             post.text = color;
             post.name = color;
+            at = p.draw(post, at) + 4;
+        }
+        p.tabBar(ALL_TABS, -1, 0, -1, 0);
+        p.navigationBar();
+    }
+
+    /** Text posts in fonts and colors their authors picked, in the accent, then all in the app's own. */
+    private static void plainPostText(Phone p, boolean on) {
+        if (on) {
+            textPost(p, 2.2f, 4, p.line);
+            return;
+        }
+        p.statusBar();
+        float at = p.header(STATUS, 0, 0) + 2;
+        for (int n = 0; at < TABS_TOP; n++) {
+            Post post = p.post();
+            post.image = 0;
+            post.tags = 0;
+            post.lines = 4;
+            post.lineThick = n % 2 == 0 ? 3.4f : 1.2f;
+            post.text = n % 2 == 0 ? p.accent : p.soft;
             at = p.draw(post, at) + 4;
         }
         p.tabBar(ALL_TABS, -1, 0, -1, 0);

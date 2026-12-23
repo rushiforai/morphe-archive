@@ -337,9 +337,16 @@ final class InboxQuerySnapshot {
     private static String diagnostic(Throwable failure) {
         // Exception messages from the observed code could contain private content.
         if (failure instanceof SchemaFailure || failure instanceof NoSuchFieldException
-                || failure instanceof NoSuchMethodException) {
+                || failure instanceof NoSuchMethodException || fromModelReader(failure)) {
             return failure.getClass().getSimpleName() + ": " + failure.getMessage();
         }
         return failure.getClass().getSimpleName();
+    }
+
+    /** The model reader throws only its own fixed text, never anything it read. */
+    private static boolean fromModelReader(Throwable failure) {
+        StackTraceElement[] trace = failure.getStackTrace();
+        return failure instanceof IllegalStateException && trace.length > 0
+                && trace[0].getClassName().equals(InboxRenderedModels.class.getName());
     }
 }

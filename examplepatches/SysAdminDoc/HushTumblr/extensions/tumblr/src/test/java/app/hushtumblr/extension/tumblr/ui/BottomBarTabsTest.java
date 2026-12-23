@@ -10,6 +10,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
+import android.content.Intent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -19,6 +21,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -64,6 +67,8 @@ public class BottomBarTabsTest {
         Settings.HIDE_COMMUNITIES_TAB.resetToDefault();
         Settings.REORDER_TABS.resetToDefault();
         TextSettings.TAB_ORDER.resetToDefault();
+        Settings.START_TAB.resetToDefault();
+        TextSettings.START_TAB_CHOICE.resetToDefault();
         BottomBarTabsForTests.forget();
         PauseForTests.resume();
         HookStatus.clear();
@@ -125,6 +130,55 @@ public class BottomBarTabsTest {
         assertEquals(Arrays.asList(Tab.Account, Tab.Dashboard, Tab.Search, Tab.Notifications), tabs);
         assertEquals("the settings list offers the tabs Tumblr built",
                 Arrays.asList("Account", "Dashboard", "Search", "Notifications"), BottomBarTabs.choices("Account"));
+    }
+
+    /** The picked tab's place is counted in the order the bar shows, so a reordered bar opens the right one. */
+    @Test
+    public void aLaunchOpensThePickedTabWhereverItSits() {
+        Settings.START_TAB.save(true);
+        TextSettings.START_TAB_CHOICE.save("Notifications");
+        Activity launched = BottomBarTabsForTests.launched();
+        assertEquals("before Tumblr built its list", 0, BottomBarTabs.startTab(launched, 0));
+
+        BottomBarTabs.arrangeTabs(BottomBarTabsForTests.tabs());
+        assertEquals(4, BottomBarTabs.startTab(launched, 0));
+
+        Settings.REORDER_TABS.save(true);
+        TextSettings.TAB_ORDER.save("Notifications,Search");
+        BottomBarTabs.arrangeTabs(BottomBarTabsForTests.tabs());
+        assertEquals("first in the new order", 0, BottomBarTabs.startTab(launched, 2));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(BottomBarTabs.START_TAB_OPENED + " 2"));
+
+        TextSettings.START_TAB_CHOICE.save("Dashboard");
+        assertEquals("a tab its row never offers reads as Explore", 1, BottomBarTabs.startTab(launched, 2));
+    }
+
+    @Test
+    public void aHiddenOrMissingStartTabOpensTheDashboard() {
+        Settings.START_TAB.save(true);
+        Activity launched = BottomBarTabsForTests.launched();
+        BottomBarTabs.arrangeTabs(BottomBarTabsForTests.tabs());
+        assertEquals(1, BottomBarTabs.startTab(launched, 0));
+        Settings.HIDE_EXPLORE_TAB.save(true);
+        assertEquals("Explore's button is hidden", 0, BottomBarTabs.startTab(launched, 0));
+
+        TextSettings.START_TAB_CHOICE.save("TumblrTV");
+        assertEquals(2, BottomBarTabs.startTab(launched, 0));
+        BottomBarTabs.arrangeTabs(new ArrayList<>(Arrays.asList(Tab.Dashboard, Tab.Search, Tab.Account)));
+        assertEquals("Tumblr TV isn't in the list", 0, BottomBarTabs.startTab(launched, 0));
+    }
+
+    /** A notification or a link starts the same screen without the launcher's mark. */
+    @Test
+    public void onlyALaunchFromTheIconUsesTheStartTab() {
+        BottomBarTabs.arrangeTabs(BottomBarTabsForTests.tabs());
+        assertEquals("the switch starts off", 0, BottomBarTabs.startTab(BottomBarTabsForTests.launched(), 0));
+        Settings.START_TAB.save(true);
+        Activity linked = Robolectric.buildActivity(Activity.class, new Intent()).get();
+        assertEquals(0, BottomBarTabs.startTab(linked, 0));
+        assertEquals(0, BottomBarTabs.startTab(null, 0));
+        assertEquals(1, BottomBarTabs.startTab(BottomBarTabsForTests.launched(), 0));
     }
 
     @Test

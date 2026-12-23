@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Apply each patch of an app alone, with only the patches it depends on, and check every APK with bin/verify-hooks.
+# Usage: bin/test-single-patches <app> [--jobs=N] [--build] [patch name ...]
+#   --jobs   how many patches to apply at a time (default 4; each takes up to 2 GB of memory)
+#   --build  build the bundle first; without it the last built one is used
+# Without names every patch of the app is tried, the ones that are off by default too. People pick patches in
+# Manager, so one that only works beside another (a hook, a name or a setting the other brings) fails for them and
+# in no build with every patch. A patch passes when Morphe applies it and bin/verify-hooks finds nothing wrong.
+# Each APK is deleted after its check. What failed is in $MORPHE_WORK/single/<app>/<patch>.log.
+source "$(dirname "$0")/lib/common.sh"
+
+slug="" jobs=4 build="" names=()
+for arg in "$@"; do
+    case "$arg" in
+        --jobs=*) jobs="${arg#--jobs=}" ;;
+        --build) build=1 ;;
+        -*) die "unknown option $arg" ;;
+        *) if [[ -z "$slug" ]]; then slug="$arg"; else names+=("$arg"); fi ;;
+    esac
+done
+[[ -n "$slug" ]] || die "usage: bin/test-single-patches <app> [--jobs=N] [--build] [patch name ...]"
+[[ "$jobs" =~ ^[1-9][0-9]*$ ]] || die "--jobs must be a number above 0, not '$jobs'"
+app_constants "$slug" >/dev/null
+[[ -f "$MORPHE_DESKTOP_JAR" ]] || die "Morphe Desktop missing: run bin/bootstrap"
+[[ -z "$build" ]] || "$ROOT/bin/build" >/dev/null
+mpp="$(latest_mpp)"
+[[ -n "$mpp" ]] || die "no built bundle: run with --build"
+
+out="$WORK/single/$slug"
+rm -rf "$out"
+mkdir -p "$out"
+if (( ${#names[@]} == 0 )); then
+    java -jar "$MORPHE_DESKTOP_JAR" list-patches --patches="$mpp" -f "$(app_package "$slug")" -d=false >"$out/list-patches.txt" 2>&1 ||
+        die "Morphe Desktop couldn't list the bundle's patches: see $out/list-patches.txt"
+    mapfile -t names < <(sed -nE 's/^(INFO: )?Name: //p' "$out/list-patches.txt")
+    (( ${#names[@]} > 0 )) || die "no patches in $out/list-patches.txt: did Morphe Desktop's format change?"
+fi
+
+# One patch: applied, checked, and one line about it.
+try() {
+    local name="$1" file log apk
+    file="${name//[^A-Za-z0-9]/-}"
+    # A folder of its own: Morphe merges a split APK beside its output, under a name that depends on the input only.
+    log="$out/$file.log" apk="$out/$file/patched.apk"
+    if ! "$ROOT/bin/patch" "$slug" --no-build --out="$apk" -- --exclusive -e "$name" >"$log" 2>&1 ||
+        ! grep -qF "Applied: $name" "$log" || [[ ! -f "$apk" ]]; then
+        echo "FAIL  $name: Morphe didn't apply it: $(grep -m1 -E 'SEVERE|Exception' "$log" || echo "see $log")"
+    elif ! "$ROOT/bin/verify-hooks" "$slug" "$apk" >>"$log" 2>&1; then
+        echo "FAIL  $name: $(grep -m1 -E '^(FAIL|BAD)' "$log" || tail -1 "$log")"
+    else
+        echo "ok    $name"
+        rm -f "$log"
+    fi
+    rm -rf "${out:?}/$file"
+}
+export -f try
+export ROOT slug out
+
+note "applying ${#names[@]} patches of $slug one at a time, $jobs at once"
+printf '%s\0' "${names[@]}" | xargs -0 -P "$jobs" -I{} bash -c 'try "$1"' _ {} | tee "$out/results.txt"
+failed="$(grep -c '^FAIL' "$out/results.txt" || true)"
+passed="$(grep -c '^ok' "$out/results.txt" || true)"
+(( failed + passed == ${#names[@]} )) || die "only $((failed + passed)) of ${#names[@]} patches were tried"
+(( failed == 0 )) || die "$failed of ${#names[@]} patches fail when they are the only one (logs in $out)"
+note "all ${#names[@]} patches of $slug pass on their own"

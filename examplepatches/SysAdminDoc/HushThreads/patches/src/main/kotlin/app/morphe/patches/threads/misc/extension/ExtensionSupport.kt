@@ -9,9 +9,9 @@
  */
 package app.morphe.patches.threads.misc.extension
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.util.ControlFlow
@@ -35,7 +35,7 @@ internal const val SETTINGS_STATUS = "$EXTENSION_PACKAGE/settings/SettingsStatus
  * settings screen shows its switch. Call it from the feature patch's execute block; the patch must
  * depend on the Threads extension patch, which is what merges `SettingsStatus` into the APK.
  */
-internal fun BytecodePatchContext.enableStatus(name: String) {
+internal fun enableStatus(name: String) {
     val method = statusMethod(name)
     method.returnEarly(true)
 }
@@ -46,11 +46,11 @@ internal fun BytecodePatchContext.enableStatus(name: String) {
  * should call this first, so a missing method refuses before anything is mutated rather than after,
  * through [enableStatus], once the patch's own hooks are already in.
  */
-internal fun BytecodePatchContext.requireStatusMethod(name: String) {
+internal fun requireStatusMethod(name: String) {
     statusMethod(name)
 }
 
-private fun BytecodePatchContext.statusMethod(name: String): MutableMethod =
+private fun statusMethod(name: String): MutableMethod =
     mutableClassDefBy(SETTINGS_STATUS).methods.singleOrNull {
         it.name == name && it.returnType == "Z" && it.parameterTypes.isEmpty()
     } ?: throw PatchException("SettingsStatus has no boolean method $name()")
@@ -61,7 +61,7 @@ private fun BytecodePatchContext.statusMethod(name: String): MutableMethod =
  * source because what it calls is one of the app's obfuscated names, found when you patch. It keeps
  * its name, signature and access, so the extension's calls to it run [smali] from then on.
  */
-internal fun BytecodePatchContext.writeStub(type: String, name: String, registers: Int, smali: String) {
+internal fun writeStub(type: String, name: String, registers: Int, smali: String) {
     val classDef = mutableClassDefBy(type)
     val stub = classDef.methods.singleOrNull { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }
         ?: throw PatchException("$type has no single static stub named $name")
@@ -76,7 +76,7 @@ internal fun BytecodePatchContext.writeStub(type: String, name: String, register
         stub.annotations,
         stub.hiddenApiRestrictions,
         MutableMethodImplementation(registers),
-    ).toMutable().apply { addInstructionsWithLabels(0, smali) }
+    ).toMutable().apply { addInstructions(0, smali) }
     classDef.methods.remove(stub)
     classDef.methods.add(body)
 }

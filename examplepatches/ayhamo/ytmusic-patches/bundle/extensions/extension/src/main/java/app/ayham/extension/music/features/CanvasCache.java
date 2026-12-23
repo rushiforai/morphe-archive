@@ -100,6 +100,11 @@ final class CanvasCache {
         return "spid:" + videoId;
     }
 
+    /** The key a downloaded song's music-video loop is saved under. */
+    static String videoIdKey(String videoId) {
+        return "mvid:" + videoId;
+    }
+
     static synchronized void remove(String songKey) {
         if (props == null || props.remove("song." + songKey) == null) return;
         save();

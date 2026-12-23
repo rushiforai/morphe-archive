@@ -673,10 +673,14 @@ public final class Recording {
         }
 
         @Override
-        public void onActivityStarted(Activity activity) {}
+        public void onActivityStarted(Activity activity) {
+            OnScreen.started(activity);
+        }
 
         @Override
-        public void onActivityStopped(Activity activity) {}
+        public void onActivityStopped(Activity activity) {
+            OnScreen.stopped(activity);
+        }
 
         @Override
         public void onActivitySaveInstanceState(Activity activity, Bundle state) {}

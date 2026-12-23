@@ -10,7 +10,7 @@ import java.io.File;
 import java.util.Locale;
 
 /**
- * The "Clear animated art cache" setting: a row added by our patch to
+ * The "Clear canvas and animated cover cache" setting: a row added by our patch to
  * Morphe's own settings screen. Shows the size of the canvas clip cache; a tap deletes it.
  */
 @SuppressWarnings("deprecation")
@@ -36,7 +36,7 @@ public class ClearCanvasCachePreference extends Preference {
     }
 
     private void init() {
-        setTitle("Clear animated art cache");
+        setTitle("Clear canvas and animated cover cache");
         refresh();
         Log.i("Ayham", "settings: clear-cache row inflated in Morphe's settings");
     }

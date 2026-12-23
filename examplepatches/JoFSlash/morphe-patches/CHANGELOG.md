@@ -1,3 +1,45 @@
+## [1.17.1](https://github.com/JoFSlash/morphe-patches/compare/v1.17.0...v1.17.1) (2026-12-22)
+
+### Bug fixes
+
+* **Soul Browser:** Dark mode darkens web pages again ([#167](https://github.com/JoFSlash/morphe-patches/issues/167)) ([bca2bdc](https://github.com/JoFSlash/morphe-patches/commit/bca2bdc3ba7b2e00940fb095569867b75be8584a))
+
+## [1.17.0](https://github.com/JoFSlash/morphe-patches/compare/v1.16.0...v1.17.0) (2026-12-22)
+
+### New features
+
+* **Photoroom:** Fix the home screen and sign in with Google ([#166](https://github.com/JoFSlash/morphe-patches/issues/166)) ([a12578d](https://github.com/JoFSlash/morphe-patches/commit/a12578d17a81f23a64f8a3e23847a98b701d27d7))
+
+## [1.16.0](https://github.com/JoFSlash/morphe-patches/compare/v1.15.0...v1.16.0) (2026-12-22)
+
+### New features
+
+* **AccuWeather:** Support 21.2.3-1-rc ([2f12699](https://github.com/JoFSlash/morphe-patches/commit/2f12699b6c2b069e380cb8004fd431c04cf9a4da))
+* Add 38 apps, and sign in with Google through MicroG-RE in 12 of them ([#165](https://github.com/JoFSlash/morphe-patches/issues/165)) ([1286bba](https://github.com/JoFSlash/morphe-patches/commit/1286bba6979b5050a921b69c110b45a50692f171))
+* Drop apps that can't be tested or lose their maps, add 3 ([56fd769](https://github.com/JoFSlash/morphe-patches/commit/56fd76910eb02bb9f09b47068bf492b83971eeca))
+* Drop Shazam and RaiPlay, which can't be tested, and set the new apps' expected screens ([4123030](https://github.com/JoFSlash/morphe-patches/commit/412303053e83c74539b669f0f870a4ce91c6a9d5))
+* Patches for 30 more apps ([d8a21ea](https://github.com/JoFSlash/morphe-patches/commit/d8a21eae131380dd49b7196fc4c7cecd77553eb2))
+* Patches for Proton Pass and LINE, version names with a suffix and rotated keys ([186d396](https://github.com/JoFSlash/morphe-patches/commit/186d3969a49c93bf8376ccb48596099619e8b0c5))
+* Replace apps that refuse to run changed, and add 15 more ([f60616a](https://github.com/JoFSlash/morphe-patches/commit/f60616a3f957fe719ad0f581fe548d52ef5bf5af))
+* Replace four apps that don't start once re-signed, add AccuWeather, Sofascore, 9GAG and others ([bd05a9f](https://github.com/JoFSlash/morphe-patches/commit/bd05a9f8815868922db953f0ec7a27483799c2be))
+* Sign in with Google through MicroG-RE in Babbel, HelloTalk, Beelinguapp, LingQ, Sofascore, 9GAG and Indeed ([c5d3ba8](https://github.com/JoFSlash/morphe-patches/commit/c5d3ba8622dbc9702aafd38d89c801b237de4cdd))
+* Sign in with Google through MicroG-RE in PikPak, TradingView, VSCO, Udemy and Busuu ([8cef64c](https://github.com/JoFSlash/morphe-patches/commit/8cef64c102081e692bd86e85bc4c9704b48a9643))
+* Steam Chat patches ([9bd217e](https://github.com/JoFSlash/morphe-patches/commit/9bd217e336b412ac0f5411f48fdb2a95cb2e2dfb))
+* **Steam:** Back gesture goes back a page instead of closing the app ([#164](https://github.com/JoFSlash/morphe-patches/issues/164)) ([8429f36](https://github.com/JoFSlash/morphe-patches/commit/8429f366d0cef588ee6062c6ebee305fcaa61649))
+* **Viber:** Fix push notifications ([04a784e](https://github.com/JoFSlash/morphe-patches/commit/04a784e45114b6a8cef97c0050dc5671a7ef3975))
+
+### Bug fixes
+
+* Find the Play services check in more apps, and sign in with Google through MicroG-RE on Android 14+ ([d271184](https://github.com/JoFSlash/morphe-patches/commit/d271184835bd1126bb68d570fea5f554119d9bf3))
+* Say which ads the patches don't reach, and set every app's expected screen ([58d6d85](https://github.com/JoFSlash/morphe-patches/commit/58d6d855923a5f9b753350d9cfab7e4d54dbb43e))
+
+### Documentation
+
+* Add the new apps' icons ([44497df](https://github.com/JoFSlash/morphe-patches/commit/44497df10e25d582c1e9e2611a14d9283dfb5024)), closes [#162](https://github.com/JoFSlash/morphe-patches/issues/162)
+* List the new apps in the README and the issue forms ([3284d50](https://github.com/JoFSlash/morphe-patches/commit/3284d50b7c93863cba490a41b29b1283ab27eee8))
+* Show each app's icon in the README table, linked to its patches ([f57e630](https://github.com/JoFSlash/morphe-patches/commit/f57e63064310bdc2214440d6d1e66fe43cea9c6f))
+* Show the apps as a grid of icons in the README ([84a7136](https://github.com/JoFSlash/morphe-patches/commit/84a7136ebd13f0ee7266429921346606fa95e596))
+
 ## [1.15.0](https://github.com/JoFSlash/morphe-patches/compare/v1.14.0...v1.15.0) (2026-12-09)
 
 ### New features

@@ -2,17 +2,25 @@ package dev.syrup.tekelsilen.vodafone
 
 import app.reseam.patch.*
 import app.reseam.patch.settings.onChange
+import app.reseam.patch.settings.onView
 import app.reseam.patch.settings.section
+import app.reseam.patch.settings.shownWhile
+import app.reseam.patch.settings.stored
+import dev.syrup.tekelsilen.extension.bindings.AddOnSettings
 import dev.syrup.tekelsilen.extension.bindings.UsageWidget
+import dev.syrup.tekelsilen.extension.bindings.WidgetChoice
 import dev.syrup.tekelsilen.vodafone.settings.OtherSettings
 import dev.syrup.tekelsilen.vodafone.settings.VodafoneStrings
 import dev.syrup.tekelsilen.vodafone.settings.WidgetSettings
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
-private const val NAME = "tekel_silen_widget"
-private const val ANDROID = """xmlns:android="http://schemas.android.com/apk/res/android""""
+private const val NAME = WIDGET_NAME
 
 private val IDS = listOf(NAME, "${NAME}_rows", "${NAME}_title", "${NAME}_updated", "${NAME}_empty",
-    "${NAME}_icon", "${NAME}_name", "${NAME}_amount", "${NAME}_bar", "${NAME}_bar_low")
+    "${NAME}_icon", "${NAME}_name", "${NAME}_amount", "${NAME}_bar", "${NAME}_bar_low",
+    "${NAME}_ring_track", "${NAME}_ring", "${NAME}_ring_low", "${NAME}_unit")
 
 /** Texts of the widget picker and the widget, which Android shows in the phone's language. */
 private val STRINGS = mapOf(
@@ -73,66 +81,131 @@ private val ROW = """<?xml version="1.0" encoding="utf-8"?>
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginStart="8dp" android:textSize="13sp" />
     </LinearLayout>
-    ${bar("${NAME}_bar", "${NAME}_bar", "match_parent", "6dp", visible = true, tint = NORMAL)}
-    ${bar("${NAME}_bar_low", "${NAME}_bar", "match_parent", "6dp", visible = false, tint = LOW)}
+    ${bar("${NAME}_bar", visible = true, tint = NORMAL)}
+    ${bar("${NAME}_bar_low", visible = false, tint = LOW)}
 </LinearLayout>
 """
 
-/** The small widget: the name, then a ring of what is left with the amount inside it. */
+/**
+ * One usage: the name, then a ring of what is left with the amount inside it. The rings are images because
+ * those shrink to fit a small cell, which a progress bar's picture does not.
+ */
+private val USAGE = """<TextView android:id="@id/${NAME}_name"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="2dp"
+        android:gravity="center" android:text="@string/${NAME}_title" android:textColor="#5F6368"
+        android:textSize="11sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+    <RelativeLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+        ${ring("${NAME}_ring_track")}
+        ${ring("${NAME}_ring")}
+        ${ring("${NAME}_ring_low", visible = false)}
+        <TextView android:id="@id/${NAME}_amount"
+            $ON_RING
+            android:padding="9dp" android:gravity="center" android:maxLines="1"
+            android:text="2.4 GB" android:textColor="#1F1F1F" android:textStyle="bold"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="6sp"
+            android:autoSizeMaxTextSize="14sp" />
+    </RelativeLayout>"""
+
+/** The small widget, with a single usage. */
 private val SMALL = """<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout $ANDROID
     android:id="@id/$NAME"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:gravity="center" android:padding="8dp"
+    android:orientation="vertical" android:gravity="center" android:padding="4dp"
     android:background="@xml/${NAME}_light">
-    <TextView android:id="@id/${NAME}_name"
-        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="4dp"
-        android:gravity="center" android:text="@string/${NAME}_title" android:textColor="#5F6368"
-        android:textSize="11sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
-    <FrameLayout android:layout_width="56dp" android:layout_height="56dp">
-        ${bar("${NAME}_bar", "${NAME}_ring", "56dp", "56dp", visible = true)}
-        ${bar("${NAME}_bar_low", "${NAME}_ring_low", "56dp", "56dp", visible = false)}
-        <TextView android:id="@id/${NAME}_amount"
-            android:layout_width="match_parent" android:layout_height="match_parent"
-            android:padding="10dp" android:gravity="center" android:maxLines="1"
-            android:text="2.4 GB" android:textColor="#1F1F1F" android:textStyle="bold"
-            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp"
-            android:autoSizeMaxTextSize="14sp" />
-    </FrameLayout>
+    $USAGE
 </LinearLayout>
 """
 
 /**
- * A bar, or a ring. A bar's picture is a gray to white gradient that its color is multiplied with, so it
- * fades from a darker shade into the color, as the app's bars do, whatever the color.
+ * The small widget as a tank: filled from the bottom up to what is left, with a large amount over it. The fills
+ * have the ids of the ring's, so the extension sets both looks the same way. [size] is its place in the widget.
  */
-private fun bar(id: String, drawable: String, width: String, height: String, visible: Boolean,
-    tint: String? = null) =
-    """<ProgressBar android:id="@id/$id" android:layout_width="$width" android:layout_height="$height"
-        ${tint?.let { "android:progressTint=\"$it\" android:progressTintMode=\"multiply\"" } ?: ""}
-        android:layout_marginTop="${if (tint != null) "6dp" else "0dp"}" android:max="1000"
-        android:progress="${if (visible) 400 else 0}" android:indeterminate="false"
-        android:indeterminateOnly="false" android:progressDrawable="@xml/$drawable"
-        android:visibility="${if (visible) "visible" else "gone"}" />"""
-
-private fun background(color: String) = """<?xml version="1.0" encoding="utf-8"?>
-<shape $ANDROID android:shape="rectangle">
-    <solid android:color="$color" />
-    <corners android:radius="24dp" />
-</shape>
+private fun tank(size: String) = """<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout $ANDROID
+    android:id="@id/$NAME"
+    $size android:layout_height="match_parent"
+    android:background="@xml/${NAME}_light">
+    ${fill("${NAME}_ring", "${NAME}_fill", visible = true)}
+    ${fill("${NAME}_ring_low", "${NAME}_fill_low", visible = false)}
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:padding="8dp">
+        <TextView android:id="@id/${NAME}_name"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:textSize="11sp" android:textStyle="bold"
+            android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@id/${NAME}_amount"
+            android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:gravity="center" android:textStyle="bold" android:maxLines="1"
+            android:includeFontPadding="false"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="28sp" />
+        <TextView android:id="@id/${NAME}_unit"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:textSize="15sp" android:textStyle="bold" android:maxLines="1"
+            android:includeFontPadding="false" />
+    </LinearLayout>
+</FrameLayout>
 """
 
+private val FILLED = tank("""android:layout_width="match_parent"""")
+private val FILLED_CELL = tank("""android:layout_width="0dp" android:layout_weight="1"""")
+
+/** The wide widget with a tank for each usage. They have backgrounds of their own, with a gap between them. */
+private val FILLED_STRIP = """<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout $ANDROID
+    android:id="@id/$NAME"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:showDividers="middle" android:divider="@xml/${NAME}_gap" />
+"""
+
+private val GAP = """<?xml version="1.0" encoding="utf-8"?>
+<shape $ANDROID android:shape="rectangle"><size android:width="8dp" /><solid android:color="#00000000" /></shape>
+"""
+
+private fun fill(id: String, drawable: String, visible: Boolean) =
+    """<ImageView android:id="@id/$id" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:src="@xml/$drawable" android:visibility="${if (visible) "visible" else "gone"}" />"""
+
+/** A widget that is wide but only as high as the small one. It holds a cell for each usage that fits. */
+private val STRIP = """<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout $ANDROID
+    android:id="@id/$NAME"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingHorizontal="8dp" android:paddingVertical="4dp"
+    android:background="@xml/${NAME}_light" />
+"""
+
+private val CELL = """<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout $ANDROID
+    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+    android:orientation="vertical" android:gravity="center" android:paddingStart="4dp" android:paddingEnd="4dp">
+    $USAGE
+</LinearLayout>
+"""
+
+/** Ties a view to the ring's edges, however small the ring gets. */
+private const val ON_RING = """android:layout_width="0dp" android:layout_height="0dp"
+            android:layout_alignStart="@id/${NAME}_ring_track" android:layout_alignEnd="@id/${NAME}_ring_track"
+            android:layout_alignTop="@id/${NAME}_ring_track" android:layout_alignBottom="@id/${NAME}_ring_track""""
+
+/** A part of a ring, named as its picture: the track, or a fill, which the image level fills up to 10000. */
+private fun ring(name: String, visible: Boolean = true) =
+    """<ImageView android:id="@id/$name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:adjustViewBounds="true" android:src="@xml/$name"
+            android:visibility="${if (visible) "visible" else "gone"}" />"""
+
 /**
- * The colors of the widget on Android 12 and later, from the wallpaper, for the day and the night. The home
- * screen looks them up when it shows the widget, so they follow a new wallpaper or theme at once.
+ * A bar. Its picture is a gray to white gradient that its color is multiplied with, so it
+ * fades from a darker shade into the color, as the app's bars do, whatever the color.
  */
-private val COLORS = mapOf(
-    "background" to ("system_neutral1_50" to "system_neutral1_800"),
-    "text" to ("system_neutral1_900" to "system_neutral1_50"),
-    "secondary" to ("system_neutral2_700" to "system_neutral2_200"),
-    "track" to ("system_accent1_200" to "system_neutral2_600"),
-    "bar" to ("system_accent1_600" to "system_accent1_200"),
-)
+private fun bar(id: String, visible: Boolean, tint: String) =
+    """<ProgressBar android:id="@id/$id" android:layout_width="match_parent" android:layout_height="6dp"
+        android:progressTint="$tint" android:progressTintMode="multiply"
+        android:layout_marginTop="6dp" android:max="1000"
+        android:progress="${if (visible) 400 else 0}" android:indeterminate="false"
+        android:indeterminateOnly="false" android:progressDrawable="@xml/${NAME}_bar"
+        android:visibility="${if (visible) "visible" else "gone"}" />"""
 
 /** The track shows under both bars; the extension tints both to the phone's colors on Android 12 and later. */
 private const val TRACK = "#59808080"
@@ -156,19 +229,35 @@ private val BAR = """<?xml version="1.0" encoding="utf-8"?>
 </layer-list>
 """
 
-private fun ringDrawable(color: String) = """<?xml version="1.0" encoding="utf-8"?>
-<layer-list $ANDROID>
-    <item android:id="@android:id/background">
-        <shape android:shape="ring" android:innerRadiusRatio="2.6" android:thicknessRatio="10"
-            android:useLevel="false"><solid android:color="$TRACK" /></shape>
-    </item>
-    <item android:id="@android:id/progress">
-        <rotate android:fromDegrees="270" android:toDegrees="270" android:pivotX="50%" android:pivotY="50%">
-            <shape android:shape="ring" android:innerRadiusRatio="2.6" android:thicknessRatio="10"
-                android:useLevel="true"><solid android:color="$color" /></shape>
-        </rotate>
-    </item>
-</layer-list>
+/** The most a ring takes, in dp, and what its size is divided by for the radius inside it and its thickness. */
+private const val RING_SIZE = 72
+private const val RING_RADIUS_RATIO = 2.4
+private const val RING_THICKNESS_RATIO = 12.5
+
+private fun ringShape(color: String, byLevel: Boolean) =
+    """<shape $ANDROID android:shape="ring" android:innerRadiusRatio="$RING_RADIUS_RATIO"
+    android:thicknessRatio="$RING_THICKNESS_RATIO" android:useLevel="$byLevel">
+    <size android:width="${RING_SIZE}dp" android:height="${RING_SIZE}dp" /><solid android:color="$color" />
+</shape>"""
+
+private val RING_TRACK = """<?xml version="1.0" encoding="utf-8"?>
+${ringShape(TRACK, byLevel = false)}
+"""
+
+/** The fill of a ring, clockwise from the top. */
+private fun ringFill(color: String) = """<?xml version="1.0" encoding="utf-8"?>
+<rotate $ANDROID android:fromDegrees="270" android:toDegrees="270" android:pivotX="50%" android:pivotY="50%">
+    ${ringShape(color, byLevel = true)}
+</rotate>
+"""
+
+/** The fill of the tank, in the shape of the widget. It is see-through so that the text over it stays readable. */
+private fun tankFill(color: String) = """<?xml version="1.0" encoding="utf-8"?>
+<clip $ANDROID android:clipOrientation="vertical" android:gravity="bottom">
+    <shape android:shape="rectangle">
+        <corners android:radius="24dp" /><solid android:color="${color.replace("#", "#8C")}" />
+    </shape>
+</clip>
 """
 
 /** A usage in the picker's previews: name, amounts in full and short, and the share left. */
@@ -183,19 +272,12 @@ private val SAMPLES = listOf(
 )
 
 /** The sample of a share left, red when little is, as the widget shows it. */
-private fun sampleBar(left: Int, ring: Boolean): String {
-    val low = left < 200
-    val picture = if (ring) "${NAME}_ring${if (low) "_low" else ""}" else "${NAME}_bar"
-    val size = if (ring) "android:layout_width=\"56dp\" android:layout_height=\"56dp\""
-    else "android:layout_width=\"match_parent\" android:layout_height=\"6dp\" android:layout_marginTop=\"6dp\""
-    val color = if (low) LOW else "@color/${NAME}_bar"
-    val tint = when {
-        ring && low -> ""
-        ring -> "android:progressTint=\"$color\""
-        else -> "android:progressTint=\"$color\" android:progressTintMode=\"multiply\""
-    }
-    return """<ProgressBar $size android:max="1000" android:progress="$left" android:indeterminate="false"
-        android:indeterminateOnly="false" android:progressDrawable="@xml/$picture" $tint
+private fun sampleBar(left: Int): String {
+    val color = if (left < 200) LOW else "@color/${NAME}_bar"
+    return """<ProgressBar android:layout_width="match_parent" android:layout_height="6dp"
+        android:layout_marginTop="6dp" android:max="1000" android:progress="$left" android:indeterminate="false"
+        android:indeterminateOnly="false" android:progressDrawable="@xml/${NAME}_bar"
+        android:progressTint="$color" android:progressTintMode="multiply"
         android:progressBackgroundTint="@color/${NAME}_track" />"""
 }
 
@@ -235,7 +317,7 @@ $sampleRows
 
 private fun sampleRow(sample: Sample, short: Boolean): String {
     val amount = if (short) sample.short else sample.full
-    val bar = sampleBar(sample.left, ring = false)
+    val bar = sampleBar(sample.left)
     return """        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
             android:layout_weight="1" android:orientation="vertical" android:gravity="center_vertical">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -251,29 +333,55 @@ private fun sampleRow(sample: Sample, short: Boolean): String {
         </LinearLayout>"""
 }
 
+/** The fill of the preview's ring, as a line of the same size: a layout alone cannot set an image's level. */
+private fun ringSample(left: Int): String {
+    val center = RING_SIZE / 2.0
+    val thickness = RING_SIZE / RING_THICKNESS_RATIO
+    val radius = RING_SIZE / RING_RADIUS_RATIO + thickness / 2
+    val angle = 2 * PI * left / 1000
+    val end = "${center + radius * sin(angle)},${center - radius * cos(angle)}"
+    return """<?xml version="1.0" encoding="utf-8"?>
+<vector $ANDROID android:width="${RING_SIZE}dp" android:height="${RING_SIZE}dp"
+    android:viewportWidth="$RING_SIZE" android:viewportHeight="$RING_SIZE">
+    <path android:strokeColor="$NORMAL" android:strokeWidth="$thickness"
+        android:pathData="M$center,${center - radius} A$radius,$radius 0 ${if (left > 500) 1 else 0} 1 $end" />
+</vector>
+"""
+}
+
 /** The picker's preview of the small widget. */
 private val SMALL_PREVIEW = """<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout $ANDROID
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:gravity="center" android:padding="8dp"
+    android:orientation="vertical" android:gravity="center" android:padding="4dp"
     android:background="@xml/${NAME}_light" android:backgroundTint="@color/${NAME}_background">
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginBottom="4dp" android:gravity="center" android:text="${SAMPLES[0].name}"
+        android:layout_marginBottom="2dp" android:gravity="center" android:text="${SAMPLES[0].name}"
         android:textColor="@color/${NAME}_secondary" android:textSize="11sp" android:textStyle="bold"
         android:maxLines="1" android:ellipsize="end" />
-    <FrameLayout android:layout_width="56dp" android:layout_height="56dp">
-        ${sampleBar(SAMPLES[0].left, ring = true)}
-        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-            android:padding="10dp" android:gravity="center" android:maxLines="1"
+    <RelativeLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+        <ImageView android:id="@id/${NAME}_ring_track"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:adjustViewBounds="true" android:src="@xml/${NAME}_ring_track" android:tint="@color/${NAME}_track" />
+        <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:adjustViewBounds="true" android:src="@xml/${NAME}_ring_sample" android:tint="@color/${NAME}_bar" />
+        <TextView $ON_RING
+            android:padding="9dp" android:gravity="center" android:maxLines="1"
             android:text="${SAMPLES[0].short}" android:textColor="@color/${NAME}_text" android:textStyle="bold"
-            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="14sp" />
-    </FrameLayout>
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="6sp" android:autoSizeMaxTextSize="14sp" />
+    </RelativeLayout>
 </LinearLayout>
 """
 
 /** A size of the widget: its receiver class, its sizes in dp and cells, and its picker description. */
 private class Size(val className: String, val name: String, val width: Int, val height: Int,
     val cellWidth: Int, val cellHeight: Int, val description: String, val preview: String)
+
+/**
+ * Lets each small widget show a usage of its own. Android asks when the widget is added, and from Android 12 on
+ * also when it is held down.
+ */
+private val CHOICE = """android:configure="${WidgetChoice.xmlName()}" android:widgetFeatures="reconfigurable""""
 
 /** Every size can be resized to any other, and changes layout to fit. */
 private fun provider(size: Size) = """<?xml version="1.0" encoding="utf-8"?>
@@ -285,6 +393,7 @@ private fun provider(size: Size) = """<?xml version="1.0" encoding="utf-8"?>
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/${if (size.cellWidth == 1) "${NAME}_small" else NAME}"
     android:previewLayout="@layout/${size.preview}"
+    ${if (size.cellWidth == 1) CHOICE else ""}
     android:description="@string/${size.description}" />
 """
 
@@ -292,28 +401,25 @@ val usageWidget = patch(PatchStrings.usageWidget) {
     description(PatchStrings.usageWidgetDescription)
     compatibleWith(VODAFONE)
     settings(vodafoneSettings, section(VodafoneStrings.sectionWidget, WidgetSettings.widgetInternet,
-        WidgetSettings.widgetMinutes, WidgetSettings.widgetSms, WidgetSettings.widgetAddOns))
+        WidgetSettings.widgetMinutes, WidgetSettings.widgetSms, WidgetSettings.widgetAddOns,
+        WidgetSettings.widgetAddOnList, WidgetSettings.widgetFilled), stored(WidgetSettings.widgetHiddenAddOns))
+    dependsOn(appContext, widgetResources)
 
     execute {
         IDS.forEach { resources.addId(it) }
-        STRINGS.forEach { (name, texts) ->
-            resources.addString(name, texts.first)
-            resources.add("string", name, texts.second, "tr")
-        }
+        addTexts(STRINGS)
         // Not "drawable": the next free id of those is already used by pictures that are only in the split APKs.
         val pictures = mapOf(
-            "${NAME}_light" to background("#FFFFFF"), "${NAME}_dark" to background("#202124"),
             "${NAME}_bar" to BAR,
-            "${NAME}_ring" to ringDrawable(NORMAL), "${NAME}_ring_low" to ringDrawable(LOW),
+            "${NAME}_ring_track" to RING_TRACK, "${NAME}_ring_sample" to ringSample(SAMPLES[0].left),
+            "${NAME}_ring" to ringFill(NORMAL), "${NAME}_ring_low" to ringFill(LOW),
+            "${NAME}_fill" to tankFill(NORMAL), "${NAME}_fill_low" to tankFill(LOW),
+            "${NAME}_gap" to GAP,
         )
-        COLORS.forEach { (name, colors) ->
-            resources.add("color", "${NAME}_$name", "@android:color/${colors.first}")
-            resources.add("color", "${NAME}_$name", "@android:color/${colors.second}", "night")
-        }
-        pictures.forEach { (name, xml) -> resources.addFile("xml", name, "res/xml/$name.xml", xml.toByteArray()) }
-        resources.addFile("layout", NAME, "res/layout/$NAME.xml", WIDGET.toByteArray())
-        resources.addFile("layout", "${NAME}_small", "res/layout/${NAME}_small.xml", SMALL.toByteArray())
-        resources.addFile("layout", "${NAME}_row", "res/layout/${NAME}_row.xml", ROW.toByteArray())
+        addXml("xml", pictures)
+        addXml("layout", mapOf(NAME to WIDGET, "${NAME}_small" to SMALL, "${NAME}_filled" to FILLED,
+            "${NAME}_filled_strip" to FILLED_STRIP, "${NAME}_filled_cell" to FILLED_CELL,
+            "${NAME}_strip" to STRIP, "${NAME}_cell" to CELL, "${NAME}_row" to ROW))
 
         val sizes = listOf(
             Size(UsageWidget.xmlName(), "${NAME}_info", 180, 110, 4, 2, "${NAME}_description",
@@ -334,29 +440,35 @@ val usageWidget = patch(PatchStrings.usageWidget) {
             "${NAME}_preview_wide" to preview(rows = 3, short = false, icon = icon),
             "${NAME}_preview_large" to preview(rows = SAMPLES.size, short = false, icon = icon),
         )
-        previews.forEach { (name, xml) -> resources.addFile("layout", name, "res/layout/$name.xml", xml.toByteArray()) }
+        addXml("layout", previews)
+        addXml("xml", sizes.associate { it.name to provider(it) })
         manifest.edit {
-            val application = findByTag("application").single()
             for (size in sizes) {
-                resources.addFile("xml", size.name, "res/xml/${size.name}.xml", provider(size).toByteArray())
-                val receiver = XmlDocument.compile("""<receiver $ANDROID
-    android:name="${size.className}" android:exported="false" android:label="@string/${NAME}_label">
-    <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-    <meta-data android:name="android.appwidget.provider" android:resource="@xml/${size.name}" />
-</receiver>""").use { adopt(it.root) }
-                application.appendChild(receiver)
+                addWidget(size.className, size.name, label = "${NAME}_label")
                 log.info("Usage widget: ${size.className} is a ${size.cellWidth}×${size.cellHeight} home screen widget.")
             }
+            val choice = XmlDocument.compile("""<activity $ANDROID
+    android:name="${WidgetChoice.xmlName()}" android:exported="false" android:excludeFromRecents="true"
+    android:theme="@android:style/Theme.Translucent.NoTitleBar"
+    android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode" />""").use { adopt(it.root) }
+            findByTag("application").single().appendChild(choice)
+            log.info("Usage widget: ${WidgetChoice.xmlName()} chooses what a 1×1 widget shows.")
         }
 
         // The usage colors, when that patch is in the app, color the widget too.
         for (setting in listOf(WidgetSettings.widgetInternet, WidgetSettings.widgetMinutes,
-                WidgetSettings.widgetSms, WidgetSettings.widgetAddOns, OtherSettings.usageColors)) {
+                WidgetSettings.widgetSms, WidgetSettings.widgetAddOns, WidgetSettings.widgetFilled,
+                OtherSettings.usageColors)) {
             onChange(setting) { UsageWidget.onSettingChanged(activity) }
         }
 
+        // The packages differ for each line, so the extension draws their toggles from the saved usages.
+        shownWhile(WidgetSettings.widgetAddOnList, WidgetSettings.widgetAddOns)
+        onView(WidgetSettings.widgetAddOnList) { returnValue(AddOnSettings.create(context)) }
+        log.info("Usage widget: ${WidgetSettings.widgetAddOnList.key} lists a toggle for each add-on package.")
+
         // Saved whether or not the usages are also shown on the home screen.
-        usageLoaded.after { UsageWidget.onLoaded(thisObject, param(0)) }
+        usageLoaded.after { UsageWidget.onLoaded(thisObject, paramOfType(USAGES)) }
         log.info("Usage widget: ${usageLoaded.descriptor} saves the usages for the widget and redraws it.")
     }
 }

@@ -9,7 +9,7 @@ import java.util.Locale;
 /**
  * Which client the app-only token rif caches was issued to. A token from another client (an earlier build with other
  * Spoof client options) would fail every logged-out request until it expired, up to a day, so the app gets a new one.
- * Each edition stores the note of the last token handed out in its own preferences.
+ * The extension keeps the note of the last token handed out.
  */
 public final class AppTokenClient {
     private AppTokenClient() {}
@@ -17,14 +17,6 @@ public final class AppTokenClient {
     /** The note of {@code token}, issued to {@code clientId}: the ID and a hash, so only the app stores the token. */
     public static String issuedTo(String clientId, String token) {
         return clientId + ":" + sha256(token);
-    }
-
-    /**
-     * {@code expiry} if {@code marker}, the stored note of the last token handed out, says {@code token} was issued to
-     * {@code clientId}, else 0, which makes the app get a new one.
-     */
-    public static long expiryFor(String marker, String clientId, String token, long expiry) {
-        return issuedTo(clientId, token).equals(marker) ? expiry : 0;
     }
 
     static String sha256(String text) {

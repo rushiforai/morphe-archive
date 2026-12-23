@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.0.3",
+  "version": "2.1.0",
   "patches": [
     {
       "name": "AI caption translator",
@@ -24,14 +24,21 @@
           ],
           "targets": [
             {
-              "version": "21.49.124",
+              "version": "21.50.524",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
               "description": null
             },
             {
-              "version": "21.47.483",
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,

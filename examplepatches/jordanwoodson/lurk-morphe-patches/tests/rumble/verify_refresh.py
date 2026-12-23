@@ -56,14 +56,15 @@ def verify(root):
     assert tv_methods[0] in calls, 'Missing alternate TV panel'
 
     player = read(root, locate('player'))
-    reload = re.search(r'\.method public static lurkReload\(Ljava/lang/Object;\)V(.*?)\.end method', player, re.S)
+    reload = re.search(r'\.method public static lurkReload\(Ljava/lang/Object;\)Z(.*?)\.end method', player, re.S)
     assert reload, 'Missing generated reload'
     body = reload[1]
     source = re.escape(locate('current_source'))
     switch = re.escape(locate('quality_switch'))
     assert re.search(r'iget-object v0, p0, ' + source + r'\s+if-eqz v0, (:\w+)\s+'
-                     r'invoke-virtual \{p0, v0\}, ' + switch + r'\s+\1\s+return-void', body), \
-        'Reload must replay the current source through the quality switch'
+                     r'invoke-virtual \{p0, v0\}, ' + switch + r'\s+const/4 v0, 0x1\s+return v0\s+\1\s+const/4 v0, 0x0\s+return v0',
+                     body), \
+        'Reload must replay the current source through the quality switch, and say whether there was one'
     assert '.catch' not in body, 'The quality switch saves nothing, so the reload needs no handler'
     print('PASS: emitted fatal mobile-panel branch and reload through the quality switch')
 

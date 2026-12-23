@@ -1,3 +1,30 @@
+## [2.34.0](https://github.com/amfakh/fakh-patches/compare/v2.33.1...v2.34.0) (2026-12-23)
+
+### New Apps
+
+* **stats.fm** is now supported, version `2.18.0` ([e28ccc8](https://github.com/amfakh/fakh-patches/commit/e28ccc870a9b186cb30a22731cd47fad713a1ff6))
+
+### New Features
+
+* **stats.fm:** new app with support for `2.18.0`: Hide ads, Fix Spotify login, Hide rating prompt, Disable analytics and Spoof device ID, plus Unlock top albums and Unlock stats without import, both off by default ([e28ccc8](https://github.com/amfakh/fakh-patches/commit/e28ccc870a9b186cb30a22731cd47fad713a1ff6))
+* **Moovit:** add Fix maps to show OpenStreetMap, or Google Maps with your own API key ([7af93cf](https://github.com/amfakh/fakh-patches/commit/7af93cfffb4ead4ec732b274754cbb02d8aa13ee))
+* **Moovit:** pick OpenStreetMap or Google Places API for point of interest suggestions in search, under Fakh Patches in the menu ([33900da](https://github.com/amfakh/fakh-patches/commit/33900da3455e9832aaa516d50298d76f1b4987dd))
+* **GitHub:** add Hide age range prompt ([dc54e19](https://github.com/amfakh/fakh-patches/commit/dc54e198fff33d46325d854fd7afc652e69513a4)), closes [#53](https://github.com/amfakh/fakh-patches/issues/53)
+* **Windy:** add Hide news ([af0a0ac](https://github.com/amfakh/fakh-patches/commit/af0a0ac40df330eab65262bc23362ac8387abd48))
+* patches that only fix a changed signature start off on mount installs ([a294e5f](https://github.com/amfakh/fakh-patches/commit/a294e5fc59fd292013427fd9d538f68b28f2a467))
+
+### Bug Fixes
+
+* **Facer:** make the Facer Imagine label readable with Dark mode ([af0a0ac](https://github.com/amfakh/fakh-patches/commit/af0a0ac40df330eab65262bc23362ac8387abd48))
+
+### Updated App Support
+
+* **detikcom:** add support for `7.15.2`, next to `7.15.1` ([af0a0ac](https://github.com/amfakh/fakh-patches/commit/af0a0ac40df330eab65262bc23362ac8387abd48))
+* **Facer:** add support for `7.0.86`, dropping `7.0.85` ([af0a0ac](https://github.com/amfakh/fakh-patches/commit/af0a0ac40df330eab65262bc23362ac8387abd48))
+* **Facer (Wear OS):** add support for `7.0.86`, dropping `7.0.85` ([af0a0ac](https://github.com/amfakh/fakh-patches/commit/af0a0ac40df330eab65262bc23362ac8387abd48))
+* **Smart Life:** add support for `7.14.3` build 894 ([af0a0ac](https://github.com/amfakh/fakh-patches/commit/af0a0ac40df330eab65262bc23362ac8387abd48))
+* **Windy:** add support for `51.5.0` build 5105001 ([af0a0ac](https://github.com/amfakh/fakh-patches/commit/af0a0ac40df330eab65262bc23362ac8387abd48))
+
 ## [2.33.1](https://github.com/amfakh/fakh-patches/compare/v2.33.0...v2.33.1) (2026-12-22)
 
 ### Bug Fixes
@@ -7,10 +34,15 @@
 
 ## [2.33.0](https://github.com/amfakh/fakh-patches/compare/v2.32.3...v2.33.0) (2026-12-21)
 
+### New Apps
+
+* **APKPure** is now supported, version `3.20.8604` ([90c6bbf](https://github.com/amfakh/fakh-patches/commit/90c6bbf90217ce17bbbf6043b15b686a2b57401f))
+* **Moovit** is now supported, version `5.207.1.1819` ([3a6b67e](https://github.com/amfakh/fakh-patches/commit/3a6b67eb22ce82c3be7410c1bd8686a5a1df3029))
+
 ### New Features
 
-* **APKPure:** add support for `3.20.8604` with Hide ads, Hide promos, Hide Telegram channel, Hide cleaner, Disable animated icons, Static search hint, Hide Games and Tools tabs, Disable analytics and Disable auto scan ([90c6bbf](https://github.com/amfakh/fakh-patches/commit/90c6bbf90217ce17bbbf6043b15b686a2b57401f))
-* **Moovit:** add support for `5.207.1.1819` with Premium unlock, Disable analytics, Hide Moovit+ upsell and Hide menu web links ([3a6b67e](https://github.com/amfakh/fakh-patches/commit/3a6b67eb22ce82c3be7410c1bd8686a5a1df3029))
+* **APKPure:** new app with support for `3.20.8604`: Hide ads, Hide promos, Hide Telegram channel, Hide cleaner, Disable animated icons, Static search hint, Hide Games and Tools tabs, Disable analytics and Disable auto scan ([90c6bbf](https://github.com/amfakh/fakh-patches/commit/90c6bbf90217ce17bbbf6043b15b686a2b57401f))
+* **Moovit:** new app with support for `5.207.1.1819`: Premium unlock, Disable analytics, Hide Moovit+ upsell and Hide menu web links ([3a6b67e](https://github.com/amfakh/fakh-patches/commit/3a6b67eb22ce82c3be7410c1bd8686a5a1df3029))
 
 ### Bug Fixes
 
@@ -159,13 +191,17 @@
 
 ## [2.27.0](https://github.com/amfakh/fakh-patches/compare/v2.26.0...v2.27.0) (2026-12-08)
 
+### New Apps
+
+* **RBTV+** is now supported, version `3.0.324` ([be097ed](https://github.com/amfakh/fakh-patches/commit/be097ed15f76691db00866f16692ff087008092d))
+
 ### Highlights
 
 * **Facer:** the phone app finds the watch again
 
 ### New Features
 
-* **RBTV+:** add support for `3.0.324` with Disable P2P sharing, Disable analytics and Hide ads ([be097ed](https://github.com/amfakh/fakh-patches/commit/be097ed15f76691db00866f16692ff087008092d))
+* **RBTV+:** new app with support for `3.0.324`: Disable P2P sharing, Disable analytics and Hide ads ([be097ed](https://github.com/amfakh/fakh-patches/commit/be097ed15f76691db00866f16692ff087008092d))
 * **Facer:** add Hide promo popups ([c632300](https://github.com/amfakh/fakh-patches/commit/c632300f012363523a7d6fa883d798376aaf22a4))
 
 ### Bug Fixes
@@ -183,6 +219,10 @@
 
 ## [2.26.0](https://github.com/amfakh/fakh-patches/compare/v2.25.0...v2.26.0) (2026-12-06)
 
+### New Apps
+
+* **Ion TV** is now supported, version `1.1.11` ([01b3460](https://github.com/amfakh/fakh-patches/commit/01b3460b5fe89a85f4ec459c219ecbd165af659d))
+
 ### Highlights
 
 * **GitHub:** scale the text with Font size and switch to your system font with Font style, conventional commit pills included
@@ -192,7 +232,7 @@
 * **GitHub:** add Font size to make the text of the app smaller or larger ([cefaee8](https://github.com/amfakh/fakh-patches/commit/cefaee88563b9cb1053ca8f03538abbb8a593367)), closes [#32](https://github.com/amfakh/fakh-patches/issues/32)
 * **GitHub:** add Font style to use your system font instead of Inter ([a5c3127](https://github.com/amfakh/fakh-patches/commit/a5c31279305d4c3def1834b30473e124280b5d82))
 * **GitHub:** add Find on page to the repository, issue, pull request, release and file screens ([0c0dc9d](https://github.com/amfakh/fakh-patches/commit/0c0dc9d86028acf84caf728f3b82f41a34f84105)), closes [#31](https://github.com/amfakh/fakh-patches/issues/31)
-* **Ion TV:** add support for `1.1.11` with Channel keys, Disable analytics, Fix playlist loading, Hide community and donation bar and Hide popups ([01b3460](https://github.com/amfakh/fakh-patches/commit/01b3460b5fe89a85f4ec459c219ecbd165af659d))
+* **Ion TV:** new app with support for `1.1.11`: Channel keys, Disable analytics, Fix playlist loading, Hide community and donation bar and Hide popups ([01b3460](https://github.com/amfakh/fakh-patches/commit/01b3460b5fe89a85f4ec459c219ecbd165af659d))
 * **Muslim Pro:** show the Qalbox tab, next to support for `17.12` ([4187e1a](https://github.com/amfakh/fakh-patches/commit/4187e1aef76853cdbb754675ddffe72d823677ad))
 * `Hide Nearby Devices popup` comes to BARDI Smart Home and SYNC by Krisbow ([976a1b5](https://github.com/amfakh/fakh-patches/commit/976a1b5824ff21c296915e60dd1b0394a95ca229))
 
@@ -249,9 +289,13 @@
 
 ## [2.23.0](https://github.com/amfakh/fakh-patches/compare/v2.22.0...v2.23.0) (2026-12-02)
 
+### New Apps
+
+* **Goodreads** is now supported, version `2.78.0 Build 4` ([0de5555](https://github.com/amfakh/fakh-patches/commit/0de5555401e56a2e1faf904e461a7e17422b3138))
+
 ### New Features
 
-* **Goodreads:** add support for `2.78.0 Build 4` with Hide ads, Disable analytics, Fix sign-in and Hide Help button ([0de5555](https://github.com/amfakh/fakh-patches/commit/0de5555401e56a2e1faf904e461a7e17422b3138))
+* **Goodreads:** new app with support for `2.78.0 Build 4`: Hide ads, Disable analytics, Fix sign-in and Hide Help button ([0de5555](https://github.com/amfakh/fakh-patches/commit/0de5555401e56a2e1faf904e461a7e17422b3138))
 * KOMPAS.com, detikcom and CNN Indonesia get Hide rating prompt ([fe1024d](https://github.com/amfakh/fakh-patches/commit/fe1024dab559b98c3213c9cc769c9d00c5813542)), closes [#24](https://github.com/amfakh/fakh-patches/issues/24)
 * **Radio Indonesia:** add Hide welcome screen and Hide rating prompt ([cc3aa20](https://github.com/amfakh/fakh-patches/commit/cc3aa20a76519b96fb0c67cbaf7df2950f2e7efd))
 
@@ -318,9 +362,13 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [2.20.0](https://github.com/amfakh/fakh-patches/compare/v2.19.0...v2.20.0) (2026-11-29)
 
+### New Apps
+
+* **DopamineTV** is now supported, version `1.0.9` ([c6304bd](https://github.com/amfakh/fakh-patches/commit/c6304bd29885c425311e3993855dbcef91d58782))
+
 ### New Features
 
-* **DopamineTV:** add support for `1.0.9` with Disable integrity check, Hide community and donation bar, Hide welcome popup, Remove trial limit and Spoof device ID ([c6304bd](https://github.com/amfakh/fakh-patches/commit/c6304bd29885c425311e3993855dbcef91d58782))
+* **DopamineTV:** new app with support for `1.0.9`: Disable integrity check, Hide community and donation bar, Hide welcome popup, Remove trial limit and Spoof device ID ([c6304bd](https://github.com/amfakh/fakh-patches/commit/c6304bd29885c425311e3993855dbcef91d58782))
 * Facer, FlipSide, Muslim Pro and Radio Indonesia get Themed icon ([8c9523a](https://github.com/amfakh/fakh-patches/commit/8c9523af54725a23bc649e90e32a19f9a91475c0))
 
 ### Bug Fixes
@@ -354,9 +402,13 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [2.18.0](https://github.com/amfakh/fakh-patches/compare/v2.17.1...v2.18.0) (2026-11-28)
 
+### New Apps
+
+* **Facer** is now supported, version `7.0.82` ([3e071cf](https://github.com/amfakh/fakh-patches/commit/3e071cfef3b0207fc7b761356bf5bee33a9c104c))
+
 ### New Features
 
-* **Facer:** add support for `7.0.82` with Premium unlock, Dark mode, Stop video autoplay, Stop Featured Looks autoplay, Hide hero carousel, Hide welcome card, Hide storefront pill icons, Hide category header emoji, Hide Looks like tip, Disable analytics and GmsCore support ([3e071cf](https://github.com/amfakh/fakh-patches/commit/3e071cfef3b0207fc7b761356bf5bee33a9c104c))
+* **Facer:** new app with support for `7.0.82`: Premium unlock, Dark mode, Stop video autoplay, Stop Featured Looks autoplay, Hide hero carousel, Hide welcome card, Hide storefront pill icons, Hide category header emoji, Hide Looks like tip, Disable analytics and GmsCore support ([3e071cf](https://github.com/amfakh/fakh-patches/commit/3e071cfef3b0207fc7b761356bf5bee33a9c104c))
 * **Warung Life Simulator:** add Disable analytics and drop support for `1.2` ([6163c74](https://github.com/amfakh/fakh-patches/commit/6163c7450bcbe8d5668069f2e529f616175f12d5))
 
 ### Bug Fixes
@@ -496,9 +548,13 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [2.12.0](https://github.com/amfakh/fakh-patches/compare/v2.11.3...v2.12.0) (2026-11-24)
 
+### New Apps
+
+* **Genius** is now supported, version `8.2.3.5414` ([ddf6ea4](https://github.com/amfakh/fakh-patches/commit/ddf6ea46cf14b3719d357e33990ec816b134536f))
+
 ### New Features
 
-* **Genius:** add support for `8.2.3.5414` with Hide ads, Fix Spotify login, GmsCore support and Disable analytics ([ddf6ea4](https://github.com/amfakh/fakh-patches/commit/ddf6ea46cf14b3719d357e33990ec816b134536f))
+* **Genius:** new app with support for `8.2.3.5414`: Hide ads, Fix Spotify login, GmsCore support and Disable analytics ([ddf6ea4](https://github.com/amfakh/fakh-patches/commit/ddf6ea46cf14b3719d357e33990ec816b134536f))
 
 ## [2.11.3](https://github.com/amfakh/fakh-patches/compare/v2.11.2...v2.11.3) (2026-11-24)
 
@@ -534,12 +590,19 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [2.10.0](https://github.com/amfakh/fakh-patches/compare/v2.9.0...v2.10.0) (2026-11-24)
 
+### New Apps
+
+* **Mazii: Japanese Dictionary** is now supported, version `6.8.64` ([f067492](https://github.com/amfakh/fakh-patches/commit/f0674928a1572760ebaaa29e82651cad10a0f345))
+* **Todaii: Learn Japanese N5-N1** is now supported, version `5.6.0` ([926525a](https://github.com/amfakh/fakh-patches/commit/926525a39076aba5452ddcf2263070b79382e5f1))
+* **Todaii Super** is now supported, version `1.1.5` ([f8979ee](https://github.com/amfakh/fakh-patches/commit/f8979eeb6f7608fe7df24658816b6a235624855a))
+* **Todaii: Learn German A1-C1** is now supported, version `2.8.2` ([a54209c](https://github.com/amfakh/fakh-patches/commit/a54209c61c552871dcfb489b0363563d9fd44b04))
+
 ### New Features
 
-* **Mazii: Japanese Dictionary:** add support for `6.8.64` with Premium unlock, GmsCore support, Disable analytics and Disable Play license check ([f067492](https://github.com/amfakh/fakh-patches/commit/f0674928a1572760ebaaa29e82651cad10a0f345))
-* **Todaii: Learn Japanese N5-N1:** add support for `5.6.0` with Premium unlock, GmsCore support and Disable analytics ([926525a](https://github.com/amfakh/fakh-patches/commit/926525a39076aba5452ddcf2263070b79382e5f1))
-* **Todaii Super:** add support for `1.1.5` with Premium unlock, GmsCore support and Disable analytics ([f8979ee](https://github.com/amfakh/fakh-patches/commit/f8979eeb6f7608fe7df24658816b6a235624855a))
-* **Todaii: Learn German A1-C1:** add support for `2.8.2` with Premium unlock, GmsCore support and Disable analytics ([a54209c](https://github.com/amfakh/fakh-patches/commit/a54209c61c552871dcfb489b0363563d9fd44b04))
+* **Mazii: Japanese Dictionary:** new app with support for `6.8.64`: Premium unlock, GmsCore support, Disable analytics and Disable Play license check ([f067492](https://github.com/amfakh/fakh-patches/commit/f0674928a1572760ebaaa29e82651cad10a0f345))
+* **Todaii: Learn Japanese N5-N1:** new app with support for `5.6.0`: Premium unlock, GmsCore support and Disable analytics ([926525a](https://github.com/amfakh/fakh-patches/commit/926525a39076aba5452ddcf2263070b79382e5f1))
+* **Todaii Super:** new app with support for `1.1.5`: Premium unlock, GmsCore support and Disable analytics ([f8979ee](https://github.com/amfakh/fakh-patches/commit/f8979eeb6f7608fe7df24658816b6a235624855a))
+* **Todaii: Learn German A1-C1:** new app with support for `2.8.2`: Premium unlock, GmsCore support and Disable analytics ([a54209c](https://github.com/amfakh/fakh-patches/commit/a54209c61c552871dcfb489b0363563d9fd44b04))
 
 ## [2.9.0](https://github.com/amfakh/fakh-patches/compare/v2.8.0...v2.9.0) (2026-11-23)
 
@@ -554,21 +617,33 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [2.8.0](https://github.com/amfakh/fakh-patches/compare/v2.7.0...v2.8.0) (2026-11-23)
 
+### New Apps
+
+* **Warung Life Simulator** is now supported, version `1.2` ([5bdc23e](https://github.com/amfakh/fakh-patches/commit/5bdc23e2b097a461b5f16b246249105062fc25bf))
+
 ### New Features
 
-* **Warung Life Simulator:** add support for `1.2` with Hide ads, Clone and GmsCore support ([5bdc23e](https://github.com/amfakh/fakh-patches/commit/5bdc23e2b097a461b5f16b246249105062fc25bf))
+* **Warung Life Simulator:** new app with support for `1.2`: Hide ads, Clone and GmsCore support ([5bdc23e](https://github.com/amfakh/fakh-patches/commit/5bdc23e2b097a461b5f16b246249105062fc25bf))
 
 ## [2.7.0](https://github.com/amfakh/fakh-patches/compare/v2.6.0...v2.7.0) (2026-11-23)
 
+### New Apps
+
+* **SYNC by Krisbow** is now supported, version `3.1.2` ([6ac1ce3](https://github.com/amfakh/fakh-patches/commit/6ac1ce36ffcdaf40967182dae2fd3dfdbd79ffdb))
+
 ### New Features
 
-* **SYNC by Krisbow:** add support for `3.1.2` with Glass navigation bar, Glass cards, Swipe between tabs, Dark device panels, Spoof signature, Hide Discovery tab, Hide Discovery and Hide background image ([6ac1ce3](https://github.com/amfakh/fakh-patches/commit/6ac1ce36ffcdaf40967182dae2fd3dfdbd79ffdb))
+* **SYNC by Krisbow:** new app with support for `3.1.2`: Glass navigation bar, Glass cards, Swipe between tabs, Dark device panels, Spoof signature, Hide Discovery tab, Hide Discovery and Hide background image ([6ac1ce3](https://github.com/amfakh/fakh-patches/commit/6ac1ce36ffcdaf40967182dae2fd3dfdbd79ffdb))
 
 ## [2.6.0](https://github.com/amfakh/fakh-patches/compare/v2.5.3...v2.6.0) (2026-11-23)
 
+### New Apps
+
+* **FOMO Indonesia** is now supported, version `9.0.64` ([6f6e5b1](https://github.com/amfakh/fakh-patches/commit/6f6e5b1d555c5142ae89d3542edff97f554c434e))
+
 ### New Features
 
-* **FOMO Indonesia:** add support for `9.0.64` with Hide ads, Material You, Pitch black, Hide post divider and Themed icon ([6f6e5b1](https://github.com/amfakh/fakh-patches/commit/6f6e5b1d555c5142ae89d3542edff97f554c434e))
+* **FOMO Indonesia:** new app with support for `9.0.64`: Hide ads, Material You, Pitch black, Hide post divider and Themed icon ([6f6e5b1](https://github.com/amfakh/fakh-patches/commit/6f6e5b1d555c5142ae89d3542edff97f554c434e))
 * every app lists its original signer certificate for Morphe Manager to check ([e58a3f3](https://github.com/amfakh/fakh-patches/commit/e58a3f3281d9fbde699d257fcc3fb675c2bb3c37))
 
 ### Bug Fixes
@@ -601,15 +676,23 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [2.5.0](https://github.com/amfakh/fakh-patches/compare/v2.4.0...v2.5.0) (2026-11-21)
 
+### New Apps
+
+* **Muslim Pro** is now supported, version `17.11` ([619646b](https://github.com/amfakh/fakh-patches/commit/619646ba81b4467b747905232b74562294d1b9b5))
+
 ### New Features
 
-* **Muslim Pro:** add support for `17.11` with Premium unlock, Hide ads, Material You and Disable analytics ([619646b](https://github.com/amfakh/fakh-patches/commit/619646ba81b4467b747905232b74562294d1b9b5))
+* **Muslim Pro:** new app with support for `17.11`: Premium unlock, Hide ads, Material You and Disable analytics ([619646b](https://github.com/amfakh/fakh-patches/commit/619646ba81b4467b747905232b74562294d1b9b5))
 
 ## [2.4.0](https://github.com/amfakh/fakh-patches/compare/v2.3.2...v2.4.0) (2026-11-21)
 
+### New Apps
+
+* **Confluence** is now supported, version `5.26.1.1` ([021436f](https://github.com/amfakh/fakh-patches/commit/021436f9c556a193c7ff75386718b1ce9455efd3))
+
 ### New Features
 
-* **Confluence:** add support for `5.26.1.1` with Material You, Pitch black, Glass navigation bar and Disable Play license check ([021436f](https://github.com/amfakh/fakh-patches/commit/021436f9c556a193c7ff75386718b1ce9455efd3))
+* **Confluence:** new app with support for `5.26.1.1`: Material You, Pitch black, Glass navigation bar and Disable Play license check ([021436f](https://github.com/amfakh/fakh-patches/commit/021436f9c556a193c7ff75386718b1ce9455efd3))
 
 ## [2.3.2](https://github.com/amfakh/fakh-patches/compare/v2.3.1...v2.3.2) (2026-11-20)
 
@@ -802,6 +885,10 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [1.19.0](https://github.com/amfakh/fakh-patches/compare/v1.18.1...v1.19.0) (2026-11-12)
 
+### New Apps
+
+* **CoverScreen OS** is now supported, version `CSOS_9.0.1_BETA` ([e926491](https://github.com/amfakh/fakh-patches/commit/e9264913978d29af0489eafc529d10a4409a39c4))
+
 ### New Features
 
 * **CoverScreen OS:** add Premium unlock ([e926491](https://github.com/amfakh/fakh-patches/commit/e9264913978d29af0489eafc529d10a4409a39c4))
@@ -853,6 +940,10 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 * **GitHub:** the glass navigation bar works without Material You ([aafb6ec](https://github.com/amfakh/fakh-patches/commit/aafb6ec78a793201be3020e25eee66a1cac6b89f))
 
 ## [1.16.0](https://github.com/amfakh/fakh-patches/compare/v1.15.4...v1.16.0) (2026-11-09)
+
+### New Apps
+
+* **Jira** is now supported, version `2026.21.2` ([fa1aff6](https://github.com/amfakh/fakh-patches/commit/fa1aff6212595fbf34958fd26970532a58d38427))
 
 ### New Features
 
@@ -959,6 +1050,10 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [1.12.0](https://github.com/amfakh/fakh-patches/compare/v1.11.6...v1.12.0) (2026-11-06)
 
+### New Apps
+
+* **FlipSide** is now supported, version `1.6` ([f109f3b](https://github.com/amfakh/fakh-patches/commit/f109f3b37f85a0c31031d2a4bc1bd032b96a2cdc))
+
 ### New Features
 
 * **FlipSide:** add Premium unlock for 1.6 ([f109f3b](https://github.com/amfakh/fakh-patches/commit/f109f3b37f85a0c31031d2a4bc1bd032b96a2cdc))
@@ -1013,6 +1108,11 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [1.11.0](https://github.com/amfakh/fakh-patches/compare/v1.10.0...v1.11.0) (2026-11-04)
 
+### New Apps
+
+* **detikcom** is now supported, version `7.14.1` ([ee97776](https://github.com/amfakh/fakh-patches/commit/ee97776912867ffa3f6a1a37c500567474f85c90))
+* **CNN Indonesia** is now supported, version `2.50.7` ([b52fdfd](https://github.com/amfakh/fakh-patches/commit/b52fdfdc6bc5dc67230bbe5c1b9a756448ded257))
+
 ### New Features
 
 * **detikcom:** support 7.14.1 with Hide ads, Disable analytics, Merge article pages and Stop autoplay ([ee97776](https://github.com/amfakh/fakh-patches/commit/ee97776912867ffa3f6a1a37c500567474f85c90))
@@ -1062,6 +1162,10 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [1.8.0](https://github.com/amfakh/fakh-patches/compare/v1.7.0...v1.8.0) (2026-11-01)
 
+### New Apps
+
+* **KOMPAS.com** is now supported, version `9.8.4` ([b7afa50](https://github.com/amfakh/fakh-patches/commit/b7afa503142654afb6fc7db2ddb1948525b51ce1))
+
 ### New Features
 
 * **KOMPAS.com:** support 9.8.4 with Hide ads ([b7afa50](https://github.com/amfakh/fakh-patches/commit/b7afa503142654afb6fc7db2ddb1948525b51ce1))
@@ -1070,6 +1174,10 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 * **KOMPAS.com:** add GmsCore support ([b7afa50](https://github.com/amfakh/fakh-patches/commit/b7afa503142654afb6fc7db2ddb1948525b51ce1))
 
 ## [1.7.0](https://github.com/amfakh/fakh-patches/compare/v1.6.2...v1.7.0) (2026-11-01)
+
+### New Apps
+
+* **IDN** is now supported, version `6.69.0` ([8ed3b39](https://github.com/amfakh/fakh-patches/commit/8ed3b39001b4ba073dbeb8f260561059ae8129fb))
 
 ### New Features
 
@@ -1083,6 +1191,11 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [1.6.1](https://github.com/amfakh/fakh-patches/compare/v1.6.0...v1.6.1) (2026-10-30)
 
+### New Apps
+
+* **Tuya Smart** is now supported, version `7.12.3-870` ([1b7478e](https://github.com/amfakh/fakh-patches/commit/1b7478e0f9acf75dd75f1cf075ea92808af19967))
+* **BARDI Smart Home** is now supported, version `1.5.3` ([1b7478e](https://github.com/amfakh/fakh-patches/commit/1b7478e0f9acf75dd75f1cf075ea92808af19967))
+
 ### New Features
 
 * **Tuya Smart:** support 7.12.3-870 ([1b7478e](https://github.com/amfakh/fakh-patches/commit/1b7478e0f9acf75dd75f1cf075ea92808af19967))
@@ -1091,6 +1204,10 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 * **BARDI Smart Home:** add GmsCore support ([1b7478e](https://github.com/amfakh/fakh-patches/commit/1b7478e0f9acf75dd75f1cf075ea92808af19967))
 
 ## [1.6.0](https://github.com/amfakh/fakh-patches/compare/v1.5.5...v1.6.0) (2026-10-30)
+
+### New Apps
+
+* **Smart Life** is now supported, version `7.12.3` ([ae307e8](https://github.com/amfakh/fakh-patches/commit/ae307e827983ee65a86e289a5b6e1120f77697c1))
 
 ### New Features
 
@@ -1140,11 +1257,19 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [1.5.1](https://github.com/amfakh/fakh-patches/compare/v1.5.0...v1.5.1) (2026-10-28)
 
+### New Apps
+
+* **DoDo Music** is now supported, version `2.0.14` ([c624374](https://github.com/amfakh/fakh-patches/commit/c6243747358be57e4c7c2ad5ad33c876ed630c7e))
+
 ### New Features
 
 * **DoDo Music:** add Premium unlock for 2.0.14 ([c624374](https://github.com/amfakh/fakh-patches/commit/c6243747358be57e4c7c2ad5ad33c876ed630c7e))
 
 ## [1.5.0](https://github.com/amfakh/fakh-patches/compare/v1.4.0...v1.5.0) (2026-10-28)
+
+### New Apps
+
+* **Windy** is now supported, version `51.3.2` ([2f9ed23](https://github.com/amfakh/fakh-patches/commit/2f9ed23f4a2af0c1792d0c71c7a71ef151727c0b))
 
 ### New Features
 
@@ -1157,6 +1282,10 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 * **Radio:** add Material You ([89b87f7](https://github.com/amfakh/fakh-patches/commit/89b87f7fb30f1eb407501b54addd8646d1b447ef))
 
 ## [1.3.0](https://github.com/amfakh/fakh-patches/compare/v1.2.1...v1.3.0) (2026-10-27)
+
+### New Apps
+
+* **Radio Indonesia** is now supported, version `4.2.30` ([84fd82a](https://github.com/amfakh/fakh-patches/commit/84fd82a3221916f0cd7dd0e3c30fde8626884d2c))
 
 ### New Features
 
@@ -1190,6 +1319,10 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 
 ## [1.1.0](https://github.com/amfakh/fakh-patches/compare/v1.0.0...v1.1.0) (2026-10-27)
 
+### New Apps
+
+* **LinkedIn** is now supported, versions `4.1.1261` and `4.1.1264` ([1d581fe](https://github.com/amfakh/fakh-patches/commit/1d581feaa8c38290b83a935054239a736c727afd))
+
 ### New Features
 
 * **LinkedIn:** add LinkedIn patches based on Michii Patches by heyymichii ([1d581fe](https://github.com/amfakh/fakh-patches/commit/1d581feaa8c38290b83a935054239a736c727afd))
@@ -1199,6 +1332,10 @@ This release focuses on privacy, expanding analytics blocking and device fingerp
 * **LinkedIn:** support 4.1.1264 and 4.1.1261 ([1d581fe](https://github.com/amfakh/fakh-patches/commit/1d581feaa8c38290b83a935054239a736c727afd))
 
 ## 1.0.0 (2026-10-26)
+
+### New Apps
+
+* **GitHub** is now supported, version `1.282.0` ([ed442a7](https://github.com/amfakh/fakh-patches/commit/ed442a71269501cb32be902dc23faa804024bf3b))
 
 ### New Features
 

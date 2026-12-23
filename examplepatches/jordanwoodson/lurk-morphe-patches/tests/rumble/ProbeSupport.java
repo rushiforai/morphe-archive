@@ -113,8 +113,8 @@ final class ProbeSupport {
 
     // ---------------------------------------------------------------------------------------------
     // Locators: the obfuscated names the patches matched, which they record in assets/lurk/locators.json of
-    // the patched APK. A probe asks for a name by key with the name in the APK it was written against as
-    // the fallback, used while the asset is absent (older builds, the stock APK).
+    // the patched APK. A probe asks for a name by key, and fails when the key isn't there: a name written in the
+    // probe would be another class's in the next version of Rumble.
 
     private static JSONObject locators;
 
@@ -126,8 +126,8 @@ final class ProbeSupport {
         throw new IllegalStateException("no APK on the classpath");
     }
 
-    /** The recorded value of {@code key} (a type descriptor or method reference), or {@code fallback}. */
-    static String locate(String key, String fallback) {
+    /** The recorded value of {@code key}: a type descriptor, or a method or field reference. */
+    static String locate(String key) {
         if (locators == null) {
             locators = new JSONObject();
             try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(apk())) {
@@ -143,23 +143,18 @@ final class ProbeSupport {
                 throw new IllegalStateException("can't read assets/lurk/locators.json", e);
             }
         }
-        return locators.optString(key, fallback);
+        check(locators.has(key), "Missing locator " + key + ": its patch isn't in this APK, or no longer records it");
+        return locators.optString(key);
     }
 
-    /** The class recorded as {@code key} ("Lpkg/A;"), or the fallback descriptor. */
-    static Class<?> type(String key, String fallback) throws Exception {
-        return typeOf(locate(key, fallback));
+    /** The class recorded as {@code key} ("Lpkg/A;"). */
+    static Class<?> type(String key) throws Exception {
+        return typeOf(locate(key));
     }
 
-    /** For hooks that require a patched APK, missing locators should fail the probe explicitly. */
+    /** The method recorded as {@code key} ("Lpkg/A;->name(Lpkg/B;I)V"). */
     static Method method(String key) throws Exception {
-        return method(key, null);
-    }
-
-    /** The method recorded as {@code key} ("Lpkg/A;->name(Lpkg/B;I)V"), or the fallback reference. */
-    static Method method(String key, String fallback) throws Exception {
-        String reference = locate(key, fallback);
-        if (reference == null) throw new AssertionError("Missing method locator " + key);
+        String reference = locate(key);
         int arrow = reference.indexOf("->");
         int open = reference.indexOf('(', arrow);
         int close = reference.indexOf(')', open);
@@ -179,8 +174,8 @@ final class ProbeSupport {
     }
 
     /** The field name in the field reference recorded as {@code key} ("Lpkg/A;->name:Ltype;"). */
-    static String fieldName(String key, String fallback) {
-        String reference = locate(key, fallback);
+    static String fieldName(String key) {
+        String reference = locate(key);
         return reference.substring(reference.indexOf("->") + 2, reference.indexOf(':'));
     }
 

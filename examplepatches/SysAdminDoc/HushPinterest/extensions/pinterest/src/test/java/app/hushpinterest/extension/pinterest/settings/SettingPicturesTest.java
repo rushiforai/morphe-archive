@@ -25,10 +25,7 @@ import android.os.SystemClock;
 import android.preference.Preference;
 import android.preference.SwitchPreference;
 import android.preference.TwoStatePreference;
-import android.text.Layout;
-import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.style.ImageSpan;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -142,24 +139,15 @@ public class SettingPicturesTest {
 
     /** Whether [title] ends in the "?". */
     private static boolean badged(TextView title) {
-        if (!(title.getText() instanceof Spanned)) return false;
-        Spanned text = (Spanned) title.getText();
-        for (ImageSpan span : text.getSpans(0, text.length(), ImageSpan.class)) {
-            if (span.getDrawable() instanceof DescriptionInfo.Mark) return true;
-        }
-        return false;
+        return title.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark;
     }
 
     /** A tap on the "?" at the end of [title], where its own touch handling looks for it. */
     private static boolean pressMark(TextView title) {
-        Layout layout = title.getLayout();
-        assertNotNull("the title is laid out", layout);
-        int last = title.getText().length() - 1;
-        int size = Math.round(title.getTextSize());
-        float edge = layout.getPrimaryHorizontal(last) + title.getTotalPaddingLeft();
-        float x = layout.isRtlCharAt(last) ? edge - size / 2f : edge + size / 2f;
-        int line = layout.getLineForOffset(last);
-        float y = (layout.getLineTop(line) + layout.getLineBottom(line)) / 2f + title.getTotalPaddingTop();
+        int half = title.getCompoundDrawablesRelative()[2].getBounds().width() / 2;
+        boolean rtl = title.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        float x = rtl ? title.getPaddingLeft() + half : title.getWidth() - title.getPaddingRight() - half;
+        float y = title.getHeight() / 2f;
         long now = SystemClock.uptimeMillis();
         MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
         MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, x, y, 0);
@@ -204,7 +192,6 @@ public class SettingPicturesTest {
                     assertFalse(key + " is a choice, not a switch", row instanceof TwoStatePreference);
                 }
                 found.add(key);
-                if (!row.isEnabled()) continue;
                 TextView title = render(list, i).findViewById(android.R.id.title);
                 assertTrue(section.getTitle() + ": " + row.getTitle() + " has its ?", badged(title));
                 assertTrue(row.getTitle() + "'s ? takes the tap", pressMark(title));
@@ -286,7 +273,7 @@ public class SettingPicturesTest {
         View view = laidOut(row.getView(null, parent), 320);
         TextView title = view.findViewById(android.R.id.title);
         assertTrue("the choice has its ?", badged(title));
-        assertEquals("Board list height", String.valueOf(title.getContentDescription()));
+        assertEquals("a screen reader reads the name alone", "Board list height", title.getText().toString());
         assertEquals("the choice still says what's picked", View.VISIBLE,
                 view.findViewById(android.R.id.summary).getVisibility());
         AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain();

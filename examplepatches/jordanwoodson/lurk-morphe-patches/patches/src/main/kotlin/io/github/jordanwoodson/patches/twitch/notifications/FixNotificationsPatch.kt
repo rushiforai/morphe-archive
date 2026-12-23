@@ -8,6 +8,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import io.github.jordanwoodson.patches.shared.apps.TWITCH
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
@@ -17,10 +18,6 @@ import io.github.jordanwoodson.patches.twitch.shared.freeRegister
 import io.github.jordanwoodson.patches.twitch.shared.requireNotBranchTarget
 import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
-
-// SHA-1 of Twitch's original signing certificate (SHA-256 1338f9b0..., pinned in Constants), in the
-// uppercase hex Firebase sends.
-private const val ORIGINAL_CERT_SHA1 = "8C68C13822723A2B1FA844BED340031BEB1F9463"
 
 private const val KEY = "fix_notifications"
 private const val NOTIFICATIONS = "Lio/github/jordanwoodson/extension/shared/twitch/TwitchNotifications;"
@@ -34,9 +31,11 @@ val fixNotificationsPatch = bytecodePatch(
     dependsOn(twitchSettingsPatch)
     execute {
         val method = FirebaseInstallationsRequestFingerprint.twitchMatch("Firebase Installations request").method
+        // Firebase sends the certificate's SHA-1 in uppercase hex.
+        val certificate = TWITCH.certificateSha1!!.uppercase()
         // Replace the value register of the two header calls, right before each call, so every path
         // that computes the value (including its failure fallbacks) reaches the replacement.
-        listOf("X-Android-Package" to COMPATIBILITY_TWITCH.packageName!!, "X-Android-Cert" to ORIGINAL_CERT_SHA1)
+        listOf("X-Android-Package" to COMPATIBILITY_TWITCH.packageName!!, "X-Android-Cert" to certificate)
             .forEach { (header, value) ->
                 val instructions = method.implementation!!.instructions.toList()
                 val name = instructions.indexOfFirst {

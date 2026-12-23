@@ -134,6 +134,10 @@ public final class FeatureSwitches {
         // its classic header and nothing builds the drawer.
         claim(claims, "HIDE_SIDE_MENU", FamilyNames.HIDE_SIDE_MENU,
                 "SIDE_NAVIGATION_DRAWER");
+        // Moving avatars, a TumblrMart buy. Tumblr's avatar loader reads the flag before it asks for
+        // the moving picture, and asks for the still one it keeps for every blog without it.
+        claim(claims, "PAUSE_ANIMATED_AVATARS", FamilyNames.PAUSE_ANIMATED_AVATARS,
+                "ANIMATED_AVATARS");
         return Collections.unmodifiableMap(claims);
     }
 

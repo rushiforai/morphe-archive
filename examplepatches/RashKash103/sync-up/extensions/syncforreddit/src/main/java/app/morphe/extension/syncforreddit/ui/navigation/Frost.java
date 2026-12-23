@@ -22,7 +22,7 @@ import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
  * 37.2, which a whole number cannot say. The pill's color is let through by a share so the blur
  * shows, and the blur is cut to the pill's rounded outline, which its background already gives.
  */
-final class Frost {
+public final class Frost {
     /** How much of the pill's own color is kept over the blur. */
     private static final int KEPT = 0xB0;
 
@@ -36,7 +36,7 @@ final class Frost {
     private Frost() {}
 
     /** @return Whether this phone can blur behind a view. */
-    static boolean can() {
+    public static boolean can() {
         if (!looked) {
             looked = true;
             if (Build.VERSION.SDK_INT >= 37) {
@@ -48,6 +48,30 @@ final class Frost {
             }
         }
         return backdrop != null;
+    }
+
+    /**
+     * Blurs what is drawn behind this view, cut to its outline, or stops blurring it.
+     *
+     * @return Whether the view is now blurring, which is never where the phone cannot.
+     */
+    @android.annotation.SuppressLint("NewApi")
+    public static boolean behind(View view, boolean blur) {
+        if (!can()) return false;
+        try {
+            if (blur) {
+                float radius = BLUR_DP * view.getResources().getDisplayMetrics().density;
+                backdrop.invoke(view, RenderEffect.createBlurEffect(radius, radius,
+                        Shader.TileMode.CLAMP));
+                view.setClipToOutline(true);
+            } else {
+                backdrop.invoke(view, (Object) null);
+            }
+            return blur;
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "frost: could not blur behind " + view + ": " + ex);
+            return false;
+        }
     }
 
     /** Only reached where {@link #can()} found the method, which needs Android 17. */

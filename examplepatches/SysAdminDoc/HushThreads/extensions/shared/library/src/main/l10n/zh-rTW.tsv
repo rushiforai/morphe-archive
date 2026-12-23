@@ -1,4 +1,28 @@
 # Traditional Chinese (Taiwan) for HushThreads: the English key, a tab, the translation. One row per string.
+Saved posts	已儲存的貼文
+Open saved videos and their comments.	開啟已儲存的影片和留言。
+Couldn't read saved videos.	無法讀取已儲存的影片。
+No saved videos yet. Use Save video on a post to add one here.	還沒有已儲存的影片。在貼文選單中選擇「儲存影片」，即可在這裡看到影片。
+Saved post	已儲存的貼文
+Unknown author	未知作者
+No post text was saved.	未儲存貼文內文。
+No comments were saved.	未儲存任何留言。
+Saved text is unavailable.	無法讀取已儲存的文字。
+Video unavailable	影片無法播放
+Play	播放
+Video position	影片播放位置
+Saved reposts: %1$d	已儲存的轉發次數：%1$d
+Saved forwards: %1$d	已儲存的轉傳次數：%1$d
+Saved comment	已儲存的留言
+No replies were saved.	沒有已儲存的回覆。
+Open saved comment	開啟已儲存的留言
+Saved likes: %1$d	已儲存的讚數：%1$d
+Collapse replies to %1$s	收合給 %1$s 的回覆
+Expand replies to %1$s	展開給 %1$s 的回覆
+View %1$d reply	查看 %1$d 則回覆
+View %1$d replies	查看 %1$d 則回覆
+Save dates and counts with a video	儲存影片時一併儲存日期和次數
+Saving a video also writes when each reply was posted and the likes, reposts and forwards Threads has loaded into a text file. They aren't updated later.	儲存影片時，也會把每則回覆的發布時間，以及 Threads 已載入的讚數、轉發和轉傳次數寫入文字檔。之後不會更新。
 # Started from NikolaJyun's translation, https://github.com/NikolaJyun/HushThreads (GPL-3.0), with the
 # rows shared with https://github.com/SysAdminDoc/HushGram taken from its zh-rTW table.
 # After editing, run python scripts/gen-l10n.py from the repository root.
@@ -199,6 +223,9 @@ Hide the Instagram button	隱藏 Instagram 按鈕
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	移除你自己與他人個人檔案頂端的 Instagram 按鈕。重新啟動 Threads 以查看變更。
 Hide the Create group button	隱藏「建立群組」按鈕
 Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	在分享面板選取兩人以上時，只會顯示「個別發送」，不會出現「建立群組」。你仍然可以從訊息中建立群組。
+# context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
+Hide suggested people when sharing	分享時隱藏建議的用戶
+The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	分享面板只會列出你已有的聊天，不會顯示 Threads 建議的用戶。你仍可透過搜尋找到任何人。
 Hide ghost post bubbles	隱藏幽靈貼文泡泡
 Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	移除個人檔案大頭貼與動態消息頂端列中的幽靈貼文泡泡。重新啟動 Threads 以查看變更。
 Full size profile pictures	完整大小的大頭貼照
@@ -268,7 +295,7 @@ Saving a carousel	正在儲存輪播貼文
 Saving a photo	正在儲存相片
 Saving a video	正在儲存影片
 Saving...	正在儲存…
-Saving... To cancel, open Downloads in HushThreads settings.	正在儲存…要取消，請到 HushThreads 設定的「下載項目」。
+Saving... You can cancel in HushThreads settings.	正在儲存…可在 HushThreads 設定中取消。
 Smallest	最小
 Video file name	影片檔案名稱
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	影片名稱為 %1$s。相片一律使用 %2$s 後接日期與時間命名。
@@ -311,6 +338,12 @@ Threads sees your SIM and network as the region picked below. Meta can still go 
 # context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
 Don't save recent searches	不儲存近期搜尋
 Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	你搜尋的帳號和字詞不會加入「搜尋」和訊息中的近期搜尋清單。已在清單中的搜尋會保留，直到你清除為止。
+# context: Hide that you're typing: the Privacy switch and its summary, about chats in Threads' messages
+Hide that you're typing	隱藏「正在輸入」狀態
+The people you're chatting with don't see when you're typing. You still see when they type.	聊天對象不會看到你正在輸入。你仍可看到對方正在輸入。
+# context: "Seen" is the small line under a message in a chat that says the other person has read it. The switch keeps yours from being sent.
+Hide that you've seen messages	隱藏你已看過訊息
+People don't see that you've seen their messages. You still see when they've seen yours. A chat you've read can show as unread again later.	對方不會看到你已看過他們的訊息。你仍可看到對方何時看過你的訊息。你讀過的聊天之後可能會再次顯示為未讀。
 SIM region	SIM 卡地區
 Full size photos	完整尺寸相片
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	相片會以 Threads 提供的最大尺寸載入，而非依螢幕選擇的尺寸。畫面會更清晰，但會使用更多流量。
@@ -395,6 +428,9 @@ Spam replies by words or links	依字詞或連結過濾垃圾回覆
 Filter comments	過濾留言
 Replies matching the patterns below are left out of a post's replies, so a spam reply never shows. A reply and the replies shown under it are checked and left out as one. Normal replies keep their order.	符合下方規則的回覆不會列在貼文的回覆中，垃圾回覆因此不會出現。一則回覆和顯示在它下方的回覆會一起檢查、一起移除。一般回覆會維持原本的順序。
 Blocked words and domains	封鎖的字詞與網域
+# context: Filter feed posts: the Comments page switch and its summary. It matches feed posts against the same list as Filter comments, the row titled Blocked words and domains. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Filter feed posts	過濾動態貼文
+Posts in For you and Following that match your blocked words and domains are left out before Threads shows them. The posts that stay keep their order.	「為你推薦」和「追蹤中」裡符合你封鎖的字詞與網域的貼文，會在 Threads 顯示前移除。其餘貼文維持原本順序。
 One pattern a line, or separated by commas. A shop's domain such as shopee.vn takes out the replies linking to it.	每行一條規則，或以逗號分隔。輸入 shopee.vn 這類商店網域，就會移除連到該網站的回覆。
 One pattern a line, or separated by commas. Matched whatever the letter case.	每行一條規則，或以逗號分隔。比對時不分大小寫。
 Hide comments with links	隱藏含連結的留言
@@ -435,6 +471,24 @@ Font file removed.	字型檔已移除。
 Couldn't remove the font file. Try again.	無法移除字型檔。請再試一次。
 Hide interest prompts	隱藏興趣詢問
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	移除詢問你是否對貼文有興趣，或搜尋結果是否相關的卡片。不會替你作答。
+# context: Hide reposts: the Feed switch and its summary, then the row under it that lists accounts (its title, its dialog's message and its summary). A repost is a post someone shares to their followers unchanged with Threads' Repost button; a quote adds their own text and stays. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide reposts	隱藏轉發
+Reposts come out of For you and Following, every one or only those by the accounts below. Original posts and quotes stay.	從「為你推薦」和「追蹤中」移除轉發貼文，可全部移除，或只移除下方帳號的轉發。原創貼文和引用貼文不受影響。
+Only reposts by	只隱藏這些帳號的轉發
+One username a line, or separated by commas. Leave it empty to hide every repost.	每行一個用戶名稱，或用逗號分隔。留空即可隱藏所有轉發。
+Leave it empty to hide every repost, or list the usernames whose reposts you don't want.	留空即可隱藏所有轉發，或列出你不想看到其轉發的用戶名稱。
+# context: Hide AI-labeled posts: the Feed switch and its summary. The label is the small "AI info" line Threads puts on a post made with AI, set by its author, by a tag in the file or by Meta. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide AI-labeled posts	隱藏帶有 AI 標籤的貼文
+Posts with an AI label, and reposts of them, come out of For you and Following. One nobody labeled still shows.	從「為你推薦」和「追蹤中」移除帶有 AI 標籤的貼文及其轉發。沒有人標示的貼文仍會顯示。
+# context: Hide Meta AI: the Feed switch and its summary. Ask Meta AI is Threads' own label for the button and the menu row that open a chat with Meta AI, Meta's assistant: use the label Threads shows in this language (the post menu's Ask Meta AI row). Meta AI is a name and stays as it is. An empty inbox is the Messages screen before you have any conversations.
+Hide Meta AI	隱藏 Meta AI
+Takes away Ask Meta AI in search, in an empty inbox, on a post's page and in a post's menu. Search, your messages and the post stay as they are.	從搜尋、空白的收件匣、貼文頁面和貼文選單移除「萬事問 Meta AI」。搜尋、你的訊息和貼文不受影響。
+# context: "trends" are the topics Threads says people are talking about now (its string 0x7f14150f, "What's trending"). The ticker is the scrolling row of them at the top of For you, and the welcome card is the card Threads shows there to people new to it.
+Hide trends and promo cards	隱藏趨勢和宣傳卡片
+Takes the trends ticker and the welcome card off the top of For you, and trending topic cards out of your feed. Restart Threads to see the change.	移除「為你推薦」頂端的趨勢跑馬燈和歡迎卡片，以及動態消息中的趨勢話題卡片。重新啟動 Threads 以查看變更。
+# context: "Activity" is the name of the tab with your likes, replies and follows, written the way the app shows it. The suggestions are accounts to follow and threads by people you don't follow, which Threads mixes into that list.
+Hide Activity suggestions	隱藏動態中的建議
+Takes accounts to follow and suggested threads out of your Activity list. Likes, replies, follows and requests stay. Pull down in Activity to see the change.	從你的「動態」清單中移除建議追蹤的帳號和推薦貼文串。讚、回覆、追蹤和要求不受影響。在「動態」中下拉即可查看變更。
 Hide the Activity badge	隱藏動態徽章
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	移除「動態」分頁上的紅點或數字，新的回覆和讚就不會顯示徽章。訊息會保留自己的徽章。重新啟動 Threads 以查看變更。
 # context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
@@ -480,6 +534,8 @@ Threads' older way of signing up for notifications could crash on Android 12 and
 the notification setup fix	通知設定修正
 # context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
 Interest prompts in your feed	動態消息中的興趣詢問
+Trends and promo cards in your feed	動態消息中的趨勢和宣傳卡片
+Suggestions in your Activity list	「動態」清單中的建議
 Full size photos in your feed	動態消息中的完整尺寸相片
 Swiping from your feed into Search	從動態消息滑動進入搜尋
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
@@ -488,3 +544,17 @@ Copy text and the buttons on posts	複製文字與貼文按鈕
 Hide live chats	隱藏即時聊天
 Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	在 Threads 顯示前從動態移除即時聊天卡片，一般貼文維持不變。
 Live Chats cards in your feed	動態中的即時聊天卡片
+# context: the Feed heading's line on the main page when the build's only feed switches are Hide reposts or Hide Meta AI (Ask Meta AI is Threads' own button name).
+Reposts in your feed	動態消息中的轉發
+AI-labeled posts in your feed	動態消息中帶有 AI 標籤的貼文
+Ask Meta AI in search and on posts	搜尋和貼文中的「萬事問 Meta AI」
+# context: the Comments heading's line on the main page when the build has Filter feed posts and not Filter comments: the list of blocked words and domains also filters feed posts.
+Feed posts by words or domains	依字詞或網域過濾動態貼文
+# context: a settings row that opens a box for one website address, for example example.com. Post links the person copies or shares outside Meta's apps then open on that website.
+Website for shared links	分享連結使用的網站
+Post links you copy or share keep Threads' address. Type a website to use instead.	你複製或分享的貼文連結會保留 Threads 的網址。可輸入一個網站來代替。
+# context: %1$s is the website the person typed, for example example.com
+Post links you copy or share open on %1$s instead of Threads.	你複製或分享的貼文連結會在 %1$s 開啟，而不是 Threads。
+Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	輸入一個能顯示 Threads 貼文的網站，你複製或分享的貼文連結就會在那裡開啟。該網站能看到透過它開啟的每則貼文。把連結中的網址改回 threads.com 即可得到原連結。Threads 聊天、Instagram 和你的 WhatsApp 動態中的連結仍使用 Threads。留空即可在所有地方保留 Threads 的網址。
+# context: a short message after typing something that isn't a website address
+That isn't a website address.	這不是網站地址。

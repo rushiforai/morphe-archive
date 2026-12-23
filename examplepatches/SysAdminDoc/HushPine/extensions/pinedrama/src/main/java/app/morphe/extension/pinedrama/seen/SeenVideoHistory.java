@@ -66,95 +66,6 @@ public final class SeenVideoHistory {
         void onComplete(UndoResult result, int retained, int requested);
     }
 
-    public interface AdoptCallback {
-        /** How many older records were added; a negative count means the write failed. */
-        void onComplete(int added);
-    }
-
-    public enum ImportStatus { IMPORTED, ACCOUNT_CHANGED, SUPERSEDED, FAILED }
-
-    /** The account and history generation that opened the picker, never the account at write time. */
-    public static final class ImportTarget {
-        private final String account;
-        private final int generation;
-
-        private ImportTarget(String account, int generation) {
-            this.account = account;
-            this.generation = generation;
-        }
-
-        public String accountKey() { return account; }
-        public boolean isCurrentAccount() { return account.equals(SignedInUser.id()); }
-    }
-
-    public static final class ImportResult {
-        public final ImportStatus status;
-        public final int imported;
-        public final int skipped;
-        /** A successful import replaces the history, so a previous clear's Undo is retired. */
-        public final boolean undoRetired;
-        /**
-         * Where the batch's skipped videos went, for a report that names each reason. Together
-         * with {@link #imported} they make up the batch; the batch's own skipped rows aren't in them.
-         */
-        public final int alreadyRecorded;
-        /** Older than Forget seen videos after allows. */
-        public final int expired;
-        /** Dated later than this phone's clock. */
-        public final int future;
-        /** Written, then pruned by the per-account cap because newer videos filled it. */
-        public final int capped;
-        /** Videos the account already had that the cap pruned to make room for the batch. */
-        public final int displaced;
-        /**
-         * Of {@link #imported}, the videos the account already had, whose date the batch moved
-         * later. A report that says what was added counts these as already there.
-         */
-        public final int refreshed;
-
-        private ImportResult(ImportStatus status, int imported, int skipped) {
-            this(status, imported, skipped, false, 0, 0, 0, 0, 0, 0);
-        }
-
-        private ImportResult(ImportStatus status, int imported, int skipped, boolean undoRetired,
-                             int alreadyRecorded, int expired, int future, int capped, int displaced,
-                             int refreshed) {
-            this.status = status;
-            this.imported = imported;
-            this.skipped = skipped;
-            this.undoRetired = undoRetired;
-            this.alreadyRecorded = alreadyRecorded;
-            this.expired = expired;
-            this.future = future;
-            this.capped = capped;
-            this.displaced = displaced;
-            this.refreshed = refreshed;
-        }
-    }
-
-    /** One account's history as the history worker had it at one moment. */
-    public static final class Snapshot {
-        /** Video id to when it was last seen: retention applied, newest {@link #MAX_RECORDS} at most. */
-        public final Map<String, Long> videos;
-        public final long takenAt;
-
-        private Snapshot(Map<String, Long> videos, long takenAt) {
-            this.videos = java.util.Collections.unmodifiableMap(videos);
-            this.takenAt = takenAt;
-        }
-    }
-
-    /** The account a read or write was captured for is no longer the one signed in. */
-    public static final class AccountChanged extends java.io.IOException {
-        public AccountChanged() {
-            super("The signed-in account changed");
-        }
-    }
-
-    public interface ImportCallback {
-        void onComplete(ImportResult result);
-    }
-
     interface DatabaseFactory {
         Database create(Context context);
     }
@@ -174,12 +85,6 @@ public final class SeenVideoHistory {
     private static final String COLUMN_ACCOUNT = "account";
     private static final String COLUMN_AID = "aid";
     private static final String COLUMN_LAST_SEEN = "last_seen_ms";
-
-    /**
-     * The account of the rows version 1 kept, which recorded no account. Nothing on the phone
-     * says whose they were, so they hide nothing until someone adds them to an account.
-     */
-    static final String UNOWNED = "";
     /** Whatever is watched while nobody is signed in. A uid is digits, so it never collides. */
     static final String SIGNED_OUT = "signed-out";
 
@@ -204,8 +109,6 @@ public final class SeenVideoHistory {
 
     /** The account whose record memory holds, or null before the first read. */
     private static volatile String partition;
-    /** How many unowned rows the last load counted; -1 until one has. */
-    private static volatile int unowned = -1;
 
     private static volatile Database database;
     static final DatabaseFactory DEFAULT_DATABASE_FACTORY = context -> new Database(context);
@@ -672,277 +575,6 @@ public final class SeenVideoHistory {
         return SEEN.size();
     }
 
-    /** Null while signed out. Capture this before the file picker can change the foreground account. */
-    public static ImportTarget captureImportTarget() {
-        String current = account();
-        synchronized (HISTORY_LOCK) {
-            return SIGNED_OUT.equals(current) ? null : new ImportTarget(current, generation);
-        }
-    }
-
-    /**
-     * Reads the captured account's history on the history worker, behind every write queued
-     * before it, so the copy is one moment: no half-applied clear, import or undo, and every
-     * sighting already marked is in it. Refused with {@link AccountChanged} once another
-     * account is signed in. Blocks until the worker gets to it, so it's for a file worker,
-     * never the main thread or the history worker itself.
-     */
-    public static Snapshot snapshot(ImportTarget target) throws java.io.IOException {
-        if (target == null) throw new AccountChanged();
-        java.util.concurrent.Future<Snapshot> read;
-        try {
-            read = IO.submit(() -> {
-                if (!target.account.equals(account())) throw new AccountChanged();
-                long now = System.currentTimeMillis();
-                return new Snapshot(readNewest(target.account, retentionCutoff(now)), now);
-            });
-        } catch (java.util.concurrent.RejectedExecutionException failure) {
-            throw new java.io.IOException("Seen video history could not queue the snapshot", failure);
-        }
-        try {
-            return read.get();
-        } catch (java.util.concurrent.ExecutionException failed) {
-            Throwable cause = failed.getCause();
-            if (cause instanceof AccountChanged) throw (AccountChanged) cause;
-            throw new java.io.IOException("Seen video history could not be read", cause);
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            throw new java.io.InterruptedIOException("Stopped waiting for the seen video history");
-        }
-    }
-
-    /** The account's rows the feed would still hide: inside retention, newest first, capped. */
-    private static Map<String, Long> readNewest(String account, long cutoff) {
-        Map<String, Long> rows = new HashMap<>();
-        String selection = COLUMN_ACCOUNT + " = ?"
-                + (cutoff == Long.MIN_VALUE ? "" : " AND " + COLUMN_LAST_SEEN + " >= ?");
-        String[] selectionArgs = cutoff == Long.MIN_VALUE
-                ? new String[]{account}
-                : new String[]{account, String.valueOf(cutoff)};
-        try (Cursor cursor = getDatabase().getReadableDatabase().query(
-                TABLE,
-                new String[]{COLUMN_AID, COLUMN_LAST_SEEN},
-                selection, selectionArgs, null, null,
-                COLUMN_LAST_SEEN + " DESC, " + COLUMN_AID + " ASC",
-                String.valueOf(MAX_RECORDS))) {
-            int aidColumn = cursor.getColumnIndexOrThrow(COLUMN_AID);
-            int seenColumn = cursor.getColumnIndexOrThrow(COLUMN_LAST_SEEN);
-            while (cursor.moveToNext()) {
-                String aid = normalizeAid(cursor.getString(aidColumn));
-                if (aid != null) rows.put(aid, cursor.getLong(seenColumn));
-            }
-        }
-        return rows;
-    }
-
-    /** Commits a bounded batch before publishing anything to the feed's memory cache. */
-    public static void importHistory(ImportTarget target, WatchHistoryImport.Records records,
-                                     ImportCallback callback) {
-        try {
-            IO.execute(() -> importOnWorker(target, records, callback));
-        } catch (java.util.concurrent.RejectedExecutionException failure) {
-            Logger.printException(() -> "Seen video history could not queue the import", failure);
-            notifyImport(callback, new ImportResult(ImportStatus.FAILED, 0, 0));
-        }
-    }
-
-    private static ImportStatus importTargetStatus(ImportTarget target) {
-        String current = account();
-        synchronized (HISTORY_LOCK) {
-            if (target == null || !target.account.equals(current)) return ImportStatus.ACCOUNT_CHANGED;
-            return target.generation == generation ? ImportStatus.IMPORTED : ImportStatus.SUPERSEDED;
-        }
-    }
-
-    private static final class ImportStopped extends Exception {
-        final ImportStatus status;
-        ImportStopped(ImportStatus status) { this.status = status; }
-    }
-
-    private static void requireImportTarget(ImportTarget target) throws ImportStopped {
-        ImportStatus status = importTargetStatus(target);
-        if (status != ImportStatus.IMPORTED) throw new ImportStopped(status);
-    }
-
-    private static void importOnWorker(ImportTarget target, WatchHistoryImport.Records records,
-                                       ImportCallback callback) {
-        try {
-            requireImportTarget(target);
-            if (records == null || records.videos.size() > MAX_RECORDS) {
-                throw new IllegalArgumentException("Invalid seen-history import batch");
-            }
-            long now = System.currentTimeMillis();
-            long cutoff = retentionCutoff(now);
-            Map<String, Long> before;
-            Map<String, Long> after;
-            int unownedCount;
-            Map<String, Long> changed = new HashMap<>();
-            int alreadyRecorded = 0;
-            int expired = 0;
-            int future = 0;
-            SQLiteDatabase writable = getDatabase().getWritableDatabase();
-            writable.beginTransaction();
-            try {
-                before = readAll(target.account);
-                for (Map.Entry<String, Long> row : records.videos.entrySet()) {
-                    long imported = row.getValue();
-                    Long existing = before.get(row.getKey());
-                    if (imported < cutoff) {
-                        expired++;
-                        continue;
-                    }
-                    if (imported > now) {
-                        future++;
-                        continue;
-                    }
-                    if (existing != null && existing >= imported) {
-                        alreadyRecorded++;
-                        continue;
-                    }
-                    ContentValues values = new ContentValues();
-                    values.put(COLUMN_ACCOUNT, target.account);
-                    values.put(COLUMN_AID, row.getKey());
-                    values.put(COLUMN_LAST_SEEN, imported);
-                    if (rowWriter.insert(writable, values) == -1L) {
-                        throw new IllegalStateException("SQLite rejected a watch-history import row");
-                    }
-                    changed.put(row.getKey(), imported);
-                }
-                // Pruning is part of this transaction. Its failure must roll back the entire import.
-                if (cutoff != Long.MIN_VALUE) {
-                    writable.delete(TABLE, COLUMN_ACCOUNT + " = ? AND " + COLUMN_LAST_SEEN + " < ?",
-                            new String[]{target.account, String.valueOf(cutoff)});
-                }
-                writable.execSQL("DELETE FROM " + TABLE + " WHERE " + COLUMN_ACCOUNT + " = ? AND "
-                        + COLUMN_AID + " NOT IN (SELECT " + COLUMN_AID + " FROM " + TABLE + " WHERE "
-                        + COLUMN_ACCOUNT + " = ? ORDER BY " + COLUMN_LAST_SEEN + " DESC, "
-                        + COLUMN_AID + " ASC LIMIT " + MAX_RECORDS + ")",
-                        new Object[]{target.account, target.account});
-                after = readAll(target.account);
-                try (Cursor count = writable.rawQuery("SELECT COUNT(*) FROM " + TABLE + " WHERE "
-                        + COLUMN_ACCOUNT + " = ?", new String[]{UNOWNED})) {
-                    unownedCount = count.moveToFirst() ? count.getInt(0) : 0;
-                }
-                requireImportTarget(target);
-                writable.setTransactionSuccessful();
-            } finally {
-                writable.endTransaction();
-            }
-            int imported = 0;
-            int refreshed = 0;
-            for (String id : changed.keySet()) {
-                if (!after.containsKey(id)) continue;
-                imported++;
-                if (before.containsKey(id)) refreshed++;
-            }
-            // Rows inside retention that the account had and the cap took for the batch.
-            int displaced = 0;
-            for (Map.Entry<String, Long> row : before.entrySet()) {
-                if (row.getValue() >= cutoff && !changed.containsKey(row.getKey())
-                        && !after.containsKey(row.getKey())) displaced++;
-            }
-            boolean undoRetired = false;
-            synchronized (HISTORY_LOCK) {
-                if (importTargetStatus(target) == ImportStatus.IMPORTED) {
-                    // A sighting queued during this transaction keeps its newer memory timestamp.
-                    // Remove pruned old entries only if memory still holds exactly their old value.
-                    for (Map.Entry<String, Long> row : before.entrySet()) {
-                        if (!after.containsKey(row.getKey())) SEEN.remove(row.getKey(), row.getValue());
-                    }
-                    for (Map.Entry<String, Long> row : after.entrySet()) mergeSeen(row.getKey(), row.getValue());
-                    EVICTION.trim(SEEN, MAX_RECORDS);
-                    unowned = unownedCount;
-                    LOAD_STARTED.set(true);
-                    // Restoring an older clear on top of a full imported history can prune every
-                    // restored ID. Retire that offer only after a committed, mutating import.
-                    if (imported > 0 && undoOffered && target.account.equals(undoAccount)) {
-                        undo = null;
-                        undoAccount = null;
-                        undoOffered = false;
-                        undoRetired = true;
-                    }
-                }
-            }
-            notifyImport(callback, new ImportResult(ImportStatus.IMPORTED, imported,
-                    records.skipped + records.videos.size() - imported, undoRetired,
-                    alreadyRecorded, expired, future, changed.size() - imported, displaced, refreshed));
-        } catch (ImportStopped stopped) {
-            notifyImport(callback, new ImportResult(stopped.status, 0, 0));
-        } catch (Exception failure) {
-            Logger.printException(() -> "Seen video history import failed", failure);
-            notifyImport(callback, new ImportResult(ImportStatus.FAILED, 0, 0));
-        }
-    }
-
-    private static void notifyImport(ImportCallback callback, ImportResult result) {
-        if (callback != null) Utils.runOnMainThread(() -> callback.onComplete(result));
-    }
-
-    /**
-     * How many rows version 1 left without an account, as the last load counted them. They
-     * hide nothing until {@link #adoptUnowned} adds them to an account, or they age out.
-     */
-    public static int unownedCount() {
-        account();
-        ensureLoaded();
-        return Math.max(0, unowned);
-    }
-
-    /**
-     * Adds every unowned row to the signed-in account's record, keeping the newer sighting of
-     * a video both hold. Nothing on the phone says whose those rows were, so this happens only
-     * when someone asks. The callback runs on the main thread with how many were added.
-     */
-    public static void adoptUnowned(AdoptCallback callback) {
-        String account = account();
-        final int adoptGeneration;
-        synchronized (HISTORY_LOCK) {
-            adoptGeneration = generation;
-        }
-        IO.execute(() -> {
-            int added = -1;
-            try {
-                Map<String, Long> rows = readAll(UNOWNED);
-                SQLiteDatabase writable = getDatabase().getWritableDatabase();
-                writable.beginTransaction();
-                try {
-                    String[] args = {account};
-                    // A video both hold keeps the newer time. Written for the SQLite of API 23,
-                    // which has no upsert.
-                    writable.execSQL("UPDATE " + TABLE + " SET " + COLUMN_LAST_SEEN + " = (SELECT u."
-                            + COLUMN_LAST_SEEN + " FROM " + TABLE + " u WHERE u." + COLUMN_ACCOUNT + " = '' AND u."
-                            + COLUMN_AID + " = " + TABLE + "." + COLUMN_AID + ") WHERE " + COLUMN_ACCOUNT
-                            + " = ? AND " + COLUMN_LAST_SEEN + " < (SELECT u." + COLUMN_LAST_SEEN + " FROM "
-                            + TABLE + " u WHERE u." + COLUMN_ACCOUNT + " = '' AND u." + COLUMN_AID + " = "
-                            + TABLE + "." + COLUMN_AID + ")", args);
-                    writable.execSQL("INSERT OR IGNORE INTO " + TABLE + " (" + COLUMN_ACCOUNT + ", "
-                            + COLUMN_AID + ", " + COLUMN_LAST_SEEN + ") SELECT ?, " + COLUMN_AID + ", "
-                            + COLUMN_LAST_SEEN + " FROM " + TABLE + " WHERE " + COLUMN_ACCOUNT + " = ''", args);
-                    writable.delete(TABLE, COLUMN_ACCOUNT + " = ?", new String[]{UNOWNED});
-                    writable.setTransactionSuccessful();
-                } finally {
-                    writable.endTransaction();
-                }
-                added = rows.size();
-                synchronized (HISTORY_LOCK) {
-                    unowned = 0;
-                    // Memory takes them only while it still holds the account that asked.
-                    if (generation == adoptGeneration && account.equals(partition)) {
-                        for (Map.Entry<String, Long> row : rows.entrySet()) mergeSeen(row.getKey(), row.getValue());
-                        EVICTION.trim(SEEN, MAX_RECORDS);
-                    }
-                }
-                pruneDatabase(account, System.currentTimeMillis());
-            } catch (Throwable throwable) {
-                Logger.printException(() -> "Seen video history could not add the older records", throwable);
-            }
-            if (callback != null) {
-                int result = added;
-                Utils.runOnMainThread(() -> callback.onComplete(result));
-            }
-        });
-    }
-
     /**
      * Pruning runs a delete whose subquery orders the whole table, and it ran after every video
      * watched. The table only has to stay near its cap, so once every so many writes is enough.
@@ -1034,10 +666,6 @@ public final class SeenVideoHistory {
                         if (generation == loadGeneration) EVICTION.trim(SEEN, MAX_RECORDS);
                     }
                     pruneDatabase(account, nowMs);
-                    try (Cursor count = readable.rawQuery("SELECT COUNT(*) FROM " + TABLE + " WHERE "
-                            + COLUMN_ACCOUNT + " = ?", new String[]{UNOWNED})) {
-                        unowned = count.moveToFirst() ? count.getInt(0) : 0;
-                    }
                 } catch (Throwable throwable) {
                     synchronized (HISTORY_LOCK) {
                         // A failed open must not permanently claim that the first load
@@ -1201,7 +829,7 @@ public final class SeenVideoHistory {
 
         @Override
         public void onCreate(SQLiteDatabase db) {
-            // The account defaults to unowned, so a row an older bundle writes after a downgrade
+            // The account defaults to unowned (empty), so a row an older bundle writes after a downgrade
             // lands where version 1's rows went rather than failing the insert.
             db.execSQL(
                     "CREATE TABLE IF NOT EXISTS " + TABLE + " (" +

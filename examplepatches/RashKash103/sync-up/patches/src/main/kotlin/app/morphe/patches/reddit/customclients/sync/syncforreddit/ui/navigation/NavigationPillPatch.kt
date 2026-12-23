@@ -88,6 +88,13 @@ private val BUTTONS = listOf(
 
 private val OPACITIES = listOf(100, 90, 80, 70, 60, 50).map { "$it" to "$it%" }
 
+/** Whose colors the pill wears: the style's choice, the floating button's, or Sync's theme. */
+private val COLORS = listOf(
+    "auto" to "Follow the style",
+    "button" to "The floating button's",
+    "theme" to "Sync's theme",
+)
+
 private val SIZES = listOf(
     "small" to "Small",
     "medium" to "Medium",
@@ -190,6 +197,7 @@ private val navigationPillSettingsPatch = resourcePatch(
             list("${KEY}_size", "Size", "medium")
             list("${KEY}_direction", "Direction", "vertical")
             list("${KEY}_opacity", "Opacity", "100")
+            list("${KEY}_colors", "Colors", "auto")
             switches.drop(1).forEach { (key, words, default) ->
                 switch(key, words.first, words.second, default)
             }
@@ -228,6 +236,8 @@ private val navigationPillSettingsPatch = resourcePatch(
             array("${KEY}_size_values", SIZES.map { it.first })
             array("${KEY}_opacity_entries", OPACITIES.map { it.second })
             array("${KEY}_opacity_values", OPACITIES.map { it.first })
+            array("${KEY}_colors_entries", COLORS.map { it.second })
+            array("${KEY}_colors_values", COLORS.map { it.first })
         }
     }
 }

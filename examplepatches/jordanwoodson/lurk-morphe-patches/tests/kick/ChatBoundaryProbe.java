@@ -117,6 +117,34 @@ public final class ChatBoundaryProbe {
             ProbeSupport.check(options.getInt("clock")==1,"the 12-hour clock reaches the page");
             ProbeSupport.setting("chat_timestamp_format","0");
         }
+        if(ProbeSupport.registered("chat_font")){
+            ProbeSupport.check(!options.has("font"),"Chat font at Kick's own adds nothing");
+            String[] fonts={"system-ui,sans-serif","sans-serif-condensed,sans-serif","serif","monospace"};
+            for(int i=0;i<fonts.length;i++){
+                ProbeSupport.setting("chat_font",String.valueOf(i+1));
+                String font=quiet(page("{}")).getString("font");
+                // The phone's font may name the maker's family in front of the generic ones.
+                ProbeSupport.check(i==0?font.matches("('[A-Za-z0-9 _-]+',)?"+fonts[0]):font.equals(fonts[i]),"Chat font "+(i+1)+": "+font);
+            }
+            // A probe has no app files, so the page finds no font: it keeps Kick's own. The store itself gets a folder.
+            ProbeSupport.setting("chat_font","5");
+            JSONObject none=quiet(page("{}"));
+            ProbeSupport.check(!none.has("font")&&!none.has("fontFile"),"Chat font without its file keeps Kick's own");
+            java.io.File folder=new java.io.File("/data/local/tmp/lurk-font-probe");
+            Context files=new android.content.ContextWrapper(null){@Override public java.io.File getFilesDir(){return folder;}};
+            Class<?> store=c("io.github.jordanwoodson.extension.shared.FontFile");
+            Method save=store.getMethod("save",Context.class,String.class,java.io.InputStream.class);
+            Method kept=store.getMethod("kept",Context.class,String.class), delete=store.getMethod("delete",Context.class,String.class);
+            String[][] system={{"NotoColorEmojiFlags.ttf","symbols"},{"Roboto-Regular.ttf","text"},{"DroidSansMono.ttf","text"}};
+            for(String[] font:system){
+                try(java.io.InputStream input=new java.io.FileInputStream("/system/fonts/"+font[0])){
+                    ProbeSupport.check((Boolean)save.invoke(null,files,"chat_font",input)&&font[1].equals(kept.invoke(null,files,"chat_font")),font[0]+" is kept as "+font[1]);
+                }
+            }
+            delete.invoke(null,files,"chat_font");
+            ProbeSupport.check(kept.invoke(null,files,"chat_font")==null,"and deleted");
+            ProbeSupport.setting("chat_font","0");
+        }else System.out.println("SKIP: Chat font isn't in this APK");
         setting("chat_timestamps",false);ProbeSupport.setting("chat_text_size","99");setting("chat_compact",false);
         view.source=null;
         call(c(CHAT),"onPage",pageTypes,view,page("{}"));
@@ -141,24 +169,61 @@ public final class ChatBoundaryProbe {
         if(capture.source==null)return null;
         return new JSONObject(capture.source.substring(capture.source.lastIndexOf("\n(")+2,capture.source.length()-2));
     }
+    /** Interceptors that are there with every switch off: Hide streams' needs no restart, so it is always asked. */
+    static int always()throws Exception{return ProbeSupport.registered("stream_filter")?1:0;}
+    /** Hide streams: a list from Kick's API loses what is hidden, as a new response of the app's own OkHttp. */
+    static void streams()throws Exception {
+        if(always()==0){System.out.println("SKIP: Hide streams isn't in this APK");return;}
+        String url="https://mobile.kick.com/api/v1/livestreams?limit=24";
+        String kept="{\"title\":\"Hello\",\"channel\":{\"slug\":\"alpha\",\"username\":\"Alpha\"},\"category\":{\"name\":\"Chess\"}}";
+        String json="{\"data\":{\"livestreams\":["+kept.replace("alpha","bad-guy")+","+kept+","+kept.replace("Chess","Slots")+","+kept.replace("Hello","A spoiler")+"],\"pagination\":{\"next_cursor\":\"x\"}}}";
+        ProbeSupport.setting("stream_blocked_channels","@Bad-Guy");ProbeSupport.setting("stream_blocked_categories","slots");
+        ProbeSupport.setting("stream_blocked_words","spoiler");
+        for(boolean on:new boolean[]{false,true}){
+            setting("stream_filter",on);
+            Object b=builder();
+            call(c(HTTP),"withInterceptor",new Class<?>[]{c("okhttp3.OkHttpClient$Builder")},b);
+            Object interceptor=((List<?>)call(call(b,"build",new Class<?>[]{}),"interceptors",new Class<?>[]{})).get(0);
+            Object rb=c("okhttp3.Request$Builder").getConstructor().newInstance();
+            call(rb,"url",new Class<?>[]{String.class},url);
+            Object request=call(rb,"build",new Class<?>[]{});
+            Object response=answer(request,json,200);
+            Object chain=Proxy.newProxyInstance(c("okhttp3.Interceptor$Chain").getClassLoader(),new Class<?>[]{c("okhttp3.Interceptor$Chain")},(p,m,a)->{
+                if(m.getName().equals("request"))return request;
+                if(m.getName().equals("proceed"))return response;
+                throw new AssertionError("unexpected chain call " + m);
+            });
+            Object result=call(interceptor,"intercept",new Class<?>[]{c("okhttp3.Interceptor$Chain")},chain);
+            ProbeSupport.check((result==response)==!on,"Hide streams "+on+": the response is replaced only when something is hidden");
+            String text=(String)call(call(result,"body",new Class<?>[]{}),"string",new Class<?>[]{});
+            String expected=on?new JSONObject("{\"data\":{\"livestreams\":["+kept+"],\"pagination\":{\"next_cursor\":\"x\"}}}").toString():json;
+            ProbeSupport.check(text.equals(expected),"Hide streams "+on+": "+text);
+        }
+        setting("stream_filter",false);
+        for(String list:new String[]{"channels","categories","words"})ProbeSupport.setting("stream_blocked_"+list,"");
+        System.out.println("PASS: Hide streams shortens a list through the app's OkHttp; off, the response is the same object");
+    }
     static Object builder()throws Exception{return c("okhttp3.OkHttpClient$Builder").getConstructor().newInstance();}
+    static Object answer(Object request,String json,int status)throws Exception {
+        Object sb=c("okhttp3.Response$Builder").getConstructor().newInstance();
+        call(sb,"request",new Class<?>[]{c("okhttp3.Request")},request);
+        call(sb,"protocol",new Class<?>[]{c("okhttp3.Protocol")},c("okhttp3.Protocol").getField("HTTP_1_1").get(null));
+        call(sb,"code",new Class<?>[]{int.class},status);call(sb,"message",new Class<?>[]{String.class},"fixture");
+        call(sb,"body",new Class<?>[]{c("okhttp3.ResponseBody")},
+            call(c("okhttp3.ResponseBody"),"create",new Class<?>[]{c("okhttp3.MediaType"),String.class},null,json));
+        return call(sb,"build",new Class<?>[]{});
+    }
     static void response(String url,String json,int status,boolean intercept)throws Exception {
         Object b=builder();
         ProbeSupport.check(call(c(HTTP),"withInterceptor",new Class<?>[]{c("okhttp3.OkHttpClient$Builder")},b)==b,"builder identity");
         Object client=call(b,"build",new Class<?>[]{});
         List<?> interceptors=(List<?>)call(client,"interceptors",new Class<?>[]{});
-        ProbeSupport.check(interceptors.size()==(intercept?1:0),"provider interception switch");
+        ProbeSupport.check(interceptors.size()==(intercept?1:always()),"provider interception switch");
         if(!intercept)return;
         Object rb=c("okhttp3.Request$Builder").getConstructor().newInstance();
         call(rb,"url",new Class<?>[]{String.class},url);
         Object request=call(rb,"build",new Class<?>[]{});
-        Object body=call(c("okhttp3.ResponseBody"),"create",new Class<?>[]{c("okhttp3.MediaType"),String.class},null,json);
-        Object sb=c("okhttp3.Response$Builder").getConstructor().newInstance();
-        call(sb,"request",new Class<?>[]{c("okhttp3.Request")},request);
-        call(sb,"protocol",new Class<?>[]{c("okhttp3.Protocol")},c("okhttp3.Protocol").getField("HTTP_1_1").get(null));
-        call(sb,"code",new Class<?>[]{int.class},status);call(sb,"message",new Class<?>[]{String.class},"fixture");
-        call(sb,"body",new Class<?>[]{c("okhttp3.ResponseBody")},body);
-        Object response=call(sb,"build",new Class<?>[]{});
+        Object response=answer(request,json,status),body=call(response,"body",new Class<?>[]{});
         int[] proceeds={0};
         Object chain=Proxy.newProxyInstance(c("okhttp3.Interceptor$Chain").getClassLoader(),new Class<?>[]{c("okhttp3.Interceptor$Chain")},(p,m,a)->{
             if(m.getName().equals("request"))return request;
@@ -200,7 +265,7 @@ public final class ChatBoundaryProbe {
             int[] proceeds={0};
             Object chain=Proxy.newProxyInstance(c("okhttp3.Interceptor$Chain").getClassLoader(),new Class<?>[]{c("okhttp3.Interceptor$Chain")},(p,m,a)->{
                 if(m.getName().equals("request"))return request;
-                if(m.getName().equals("proceed")){proceeds[0]++;return null;}
+                if(m.getName().equals("proceed")){proceeds[0]++;return answer(request,"{}",200);}
                 throw new AssertionError("unexpected chain call " + m);
             });
             String outcome;
@@ -216,7 +281,7 @@ public final class ChatBoundaryProbe {
         b=builder();
         call(c(HTTP),"withInterceptor",new Class<?>[]{c("okhttp3.OkHttpClient$Builder")},b);
         interceptors=(List<?>)call(call(b,"build",new Class<?>[]{}),"interceptors",new Class<?>[]{});
-        ProbeSupport.check(interceptors.isEmpty(),"Guest chat off: no interceptor");
+        ProbeSupport.check(interceptors.size()==always(),"Guest chat off: no interceptor of its own");
         setting("emotes_7tv",true);
         System.out.println("PASS: Guest chat refuses chat sends on Kick's API and passes everything else; off adds nothing");
     }
@@ -290,5 +355,6 @@ public final class ChatBoundaryProbe {
         keywords();
         look();
         anonymous();
+        streams();
     });}
 }

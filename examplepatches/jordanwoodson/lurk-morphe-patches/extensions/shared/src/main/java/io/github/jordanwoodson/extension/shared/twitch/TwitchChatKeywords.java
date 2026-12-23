@@ -97,15 +97,8 @@ public final class TwitchChatKeywords {
 
     /**
      * Injection point: the start of the chat line builder, with the line's sender (a model with a
-     * {@code username=}) and its click configuration, whose source tells channel chat from whispers.
-     */
-    public static void beginLine(Object sender, Object config) {
-        beginLine(sender, config, null);
-    }
-
-    /**
-     * Injection point: as {@link #beginLine(Object, Object)}, with the line's badges (Twitch's badge view models,
-     * each with a {@code name=}, the badge set ID).
+     * {@code username=}), its click configuration, whose source tells channel chat from whispers, and its badges
+     * (Twitch's badge view models, each with a {@code name=}, the badge set ID).
      */
     public static void beginLine(Object sender, Object config, List<?> badges) {
         String login = null;
@@ -146,14 +139,9 @@ public final class TwitchChatKeywords {
     }
 
     /**
-     * Injection point: a live message arriving at the native chat list, with its ID, sender and tokens. True drops
-     * it (blocked); a highlighted message vibrates when that is switched on.
+     * Injection point: a live message arriving at the native chat list, with its ID, sender, tokens and the sender's
+     * badges. True drops it (blocked); a highlighted message vibrates when that is switched on.
      */
-    public static boolean onLiveMessage(String id, Object sender, List<?> tokens) {
-        return onLiveMessage(id, sender, tokens, null);
-    }
-
-    /** Injection point: as {@link #onLiveMessage(String, Object, List)}, with the sender's badges. */
     public static boolean onLiveMessage(String id, Object sender, List<?> tokens, List<?> badges) {
         try {
             if (!enabled()) return false;
@@ -413,7 +401,7 @@ public final class TwitchChatKeywords {
      * The String fields of {@code model} whose value its toString prints right after {@code label}, or null if
      * none does.
      */
-    private static Field[] labelled(Object model, String label) throws ReflectiveOperationException {
+    static Field[] labelled(Object model, String label) throws ReflectiveOperationException {
         String described = model.toString();
         List<Field> found = new ArrayList<>();
         for (Class<?> type = model.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {

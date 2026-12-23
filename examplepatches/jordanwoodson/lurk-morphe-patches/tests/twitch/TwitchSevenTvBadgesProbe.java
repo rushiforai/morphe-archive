@@ -87,9 +87,7 @@ public class TwitchSevenTvBadgesProbe {
                 String[] described = describeBadge(rn[1]);
                 check(described != null && described[0].equals("7TV badge") && described[1].equals("Sub tier 3"), "describe: " + Arrays.toString(described));
                 // Native chat line: appended after Twitch's own badges, through the model constructor.
-                Object user = new Object() { final Object tuid = null; };
                 List stock = new ArrayList(List.of("twitch-badge"));
-                Field u = cls().getDeclaredField("USERS"); u.setAccessible(true);
                 List out = (List) call("add", new Class[]{List.class, List.class, long.class, Class.class}, null, stock, 123456789L, Model.class);
                 check(out != null && out.size() == 2 && ((Model) out.get(1)).url.equals(rn[1]) && ((Model) out.get(1)).name.equals("7tv-01badge"), "native badge model");
                 check(call("add", new Class[]{List.class, List.class, long.class, Class.class}, null, stock, 42L, Model.class) == null, "no badge, list untouched");
@@ -213,6 +211,11 @@ public class TwitchSevenTvBadgesProbe {
                 call("ensureSelf", new Class[]{});
                 Thread.sleep(100);
                 check(asked.size() == 2, "looked up once per account");
+                // Turned off while 7TV badges stays on: the badge goes at once, and comes back without a new lookup.
+                Settings.values.put("badges_7tv_self", "false");
+                check(rn("424242").isEmpty() && badgesFor(424242L).size() == 1, "My 7TV badge off: the badge goes without a restart");
+                Settings.values.put("badges_7tv_self", "true");
+                check(rn("424242").size() == 1 && asked.size() == 2, "on again: the badge found before");
                 // No badge chosen: nothing, and no definition request.
                 set("selfUser", 0L); set("selfBadge", null); asked.clear();
                 String none = "{\"id\":\"424242\",\"user\":{\"id\":\"01USER\",\"style\":{\"color\":1}}}";
@@ -335,6 +338,37 @@ public class TwitchSevenTvBadgesProbe {
                 call("ensure", new Class[]{});
                 String sub = received.poll(3, TimeUnit.SECONDS);
                 check(sub != null && sub.contains("\"op\":35") && connections.get() == 2, "connected again: " + sub);
+                server.close();
+                break;
+            }
+            case "refused": {
+                // A service that answers and then ends every session: each wait is twice the last, up to a minute.
+                AtomicInteger sessions = new AtomicInteger();
+                BlockingQueue<String> received = new LinkedBlockingQueue<>();
+                ServerSocket server = serve(received, (in, out) -> {
+                    received.add(readMasked(in)); received.add(readMasked(in));
+                    if (sessions.incrementAndGet() == 10) Thread.sleep(400);
+                    sendText(out, "{\"op\":7,\"d\":{\"code\":4000}}", 0x81);
+                    readFrame(in);
+                });
+                transport(host -> new Socket(InetAddress.getLoopbackAddress(), server.getLocalPort()));
+                Settings.values.put("badges_7tv", "true");
+                call("onChannel", new Class[]{String.class}, "111");
+                List<Long> waits = new ArrayList<>();
+                Field retryAt = cls().getDeclaredField("retryAt"); retryAt.setAccessible(true);
+                for (int i = 1; i <= 11; i++) {
+                    if (i == 10) set("shortSessionMs", 300L); // The tenth lasts longer than that, the eleventh doesn't.
+                    set("retryAt", 0L);
+                    call("ensure", new Class[]{});
+                    long end = System.nanoTime() + 3_000_000_000L;
+                    while (alive() && System.nanoTime() < end) Thread.sleep(5);
+                    check(!alive() && sessions.get() == i, "session " + i + " ended by the service");
+                    waits.add(Math.round((retryAt.getLong(null) - android.os.SystemClock.elapsedRealtime()) / 1000.0));
+                    call("ensure", new Class[]{});
+                    Thread.sleep(20);
+                    check(sessions.get() == i, "a chat line during the wait opens nothing");
+                }
+                check(waits.equals(List.of(1L, 2L, 4L, 8L, 16L, 32L, 60L, 60L, 60L, 1L, 1L)), "waits in seconds: " + waits);
                 server.close();
                 break;
             }

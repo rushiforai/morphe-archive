@@ -19,7 +19,8 @@ internal val appLinks = patch {
     compatibleWith(VODAFONE)
 
     execute {
-        // The app's link router is obfuscated, so the extension reaches it through this function.
+        // Extensions open links from their own click listeners, where no hook can pass them the obfuscated router.
+        // An Intent for the link would not need it, but closes the home screen, so that going back leaves the app.
         Links.open.implement {
             call(openDeeplink, param(0), param(1), nullObject)
             returnVoid()

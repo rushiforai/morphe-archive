@@ -17,6 +17,7 @@ package app.hushtelegram.extension.shared;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.content.ClipData;
@@ -878,6 +879,17 @@ public class Utils {
         } finally {
             isDarkModeEnabled = before;
         }
+    }
+
+    /**
+     * A dialog over one of the app's own screens, light or dark the way the app is. The app's window
+     * theme gives a dialog the light look whatever its colors are set to. Views that go in the dialog
+     * are built with the builder's context, so their words read on it.
+     */
+    public static AlertDialog.Builder dialogBuilder(Activity activity) {
+        return new AlertDialog.Builder(activity, isDarkModeEnabled()
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert);
     }
 
     /**

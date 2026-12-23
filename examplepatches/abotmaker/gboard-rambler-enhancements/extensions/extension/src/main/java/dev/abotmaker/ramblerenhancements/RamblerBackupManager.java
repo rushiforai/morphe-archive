@@ -2,7 +2,6 @@ package dev.abotmaker.ramblerenhancements;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -113,8 +112,24 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readSpacebarLongPressRamblerEnabled(context));
             behavior.put("spacebarLongPressMode",
                     RamblerEnhancementsSettings.readSpacebarLongPressMode(context));
-            behavior.put("preferNativeIndicScript",
-                    RamblerEnhancementsSettings.readPreferNativeIndicScript(context));
+            behavior.put("spacebarGesturesEnabled",
+                    RamblerEnhancementsSettings.readSpacebarGesturesEnabled(context));
+            behavior.put("voiceTranslateEnabled",
+                    RamblerEnhancementsSettings.readVoiceTranslateEnabled(context));
+            behavior.put("voiceTranslateDefaultLang",
+                    RamblerEnhancementsSettings.readVoiceTranslateDefaultLang(context));
+            behavior.put("byokApplyAppRules",
+                    RamblerEnhancementsSettings.readByokApplyAppRulesEnabled(context));
+            behavior.put("customPostPromptsEnabled",
+                    RamblerEnhancementsSettings.readCustomPostPromptsEnabled(context));
+            behavior.put("postActionChipsEnabled",
+                    RamblerEnhancementsSettings.readPostActionChipsEnabled(context));
+            behavior.put("postActionChipsMode",
+                    RamblerEnhancementsSettings.readPostActionChipsMode(context));
+            behavior.put("postActionChipsAutoTimeoutSeconds",
+                    RamblerEnhancementsSettings.readPostActionChipsAutoTimeoutSeconds(context));
+            behavior.put("dynamicTemplatesEnabled",
+                    RamblerEnhancementsSettings.readDynamicTemplatesEnabled(context));
             behavior.put("dictationHapticsEnabled",
                     RamblerEnhancementsSettings.readDictationHapticsEnabled(context));
             behavior.put("dictationSoundsEnabled",
@@ -185,6 +200,18 @@ public final class RamblerBackupManager {
             root.put("replaceRules", new JSONArray(
                     RamblerTextPipeline.serializeReplaceRulesJson(
                             RamblerTextPipeline.readReplaceRules(context))));
+            root.put("translationRules", new JSONArray(
+                    RamblerPostDictationByok.serializeTranslationRulesJson(
+                            RamblerPostDictationByok.readTranslationRules(context))));
+            root.put("customPrompts", new JSONArray(
+                    RamblerPostDictationByok.serializeCustomPromptsJson(
+                            RamblerPostDictationByok.readCustomPrompts(context))));
+            root.put("postActionChips", new JSONArray(
+                    RamblerPostDictationByok.serializeActionChipsJson(
+                            RamblerPostDictationByok.readActionChips(context))));
+            root.put("dynamicTemplates", new JSONArray(
+                    RamblerPostDictationByok.serializeTemplatesJson(
+                            RamblerPostDictationByok.readTemplates(context))));
             JSONObject learnedObj = new JSONObject();
             learnedObj.put("records", new JSONArray(
                     RamblerLearnedFixes.serializeRecordsJson(
@@ -215,6 +242,10 @@ public final class RamblerBackupManager {
             writingTools.put("byokBaseUrl", byok.baseUrl);
             writingTools.put("byokModel", byok.model);
             writingTools.put("byokFallbackToGboard", byok.fallbackToGboard);
+            writingTools.put("byokBackup",
+                    RamblerWritingToolsByokClient.readBackupPresetId(context));
+            writingTools.put("byokBackupModel",
+                    RamblerWritingToolsByokClient.readBackupModel(context));
             root.put("writingTools", writingTools);
 
             // 6. Voice dictionary (MUSE_STATS) words if store is ready
@@ -229,7 +260,7 @@ public final class RamblerBackupManager {
 
             return root.toString(2) + "\n";
         } catch (Throwable err) {
-            Log.w(TAG, "Failed to serialize backup JSON", err);
+            RamblerLog.w(TAG, "Failed to serialize backup JSON", err);
             return "{}";
         }
     }
@@ -393,9 +424,68 @@ public final class RamblerBackupManager {
                                     "spacebarLongPressMode",
                                     RamblerEnhancementsSettings.DEFAULT_SPACEBAR_LONG_PRESS_MODE));
                 }
-                if (behavior.has("preferNativeIndicScript")) {
-                    RamblerEnhancementsSettings.writePreferNativeIndicScript(
-                            context, behavior.optBoolean("preferNativeIndicScript", false));
+                if (behavior.has("spacebarGesturesEnabled")) {
+                    RamblerEnhancementsSettings.writeSpacebarGesturesEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "spacebarGesturesEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_SPACEBAR_GESTURES_ENABLED));
+                }
+                if (behavior.has("voiceTranslateEnabled")) {
+                    RamblerEnhancementsSettings.writeVoiceTranslateEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "voiceTranslateEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_VOICE_TRANSLATE_ENABLED));
+                }
+                if (behavior.has("voiceTranslateDefaultLang")) {
+                    RamblerEnhancementsSettings.writeVoiceTranslateDefaultLang(
+                            context,
+                            behavior.optString(
+                                    "voiceTranslateDefaultLang",
+                                    RamblerEnhancementsSettings.DEFAULT_VOICE_TRANSLATE_DEFAULT_LANG));
+                }
+                if (behavior.has("byokApplyAppRules")) {
+                    RamblerEnhancementsSettings.writeByokApplyAppRulesEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "byokApplyAppRules",
+                                    RamblerEnhancementsSettings.DEFAULT_BYOK_APPLY_APP_RULES));
+                }
+                if (behavior.has("customPostPromptsEnabled")) {
+                    RamblerEnhancementsSettings.writeCustomPostPromptsEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "customPostPromptsEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_CUSTOM_POST_PROMPTS_ENABLED));
+                }
+                if (behavior.has("postActionChipsEnabled")) {
+                    RamblerEnhancementsSettings.writePostActionChipsEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "postActionChipsEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_POST_ACTION_CHIPS_ENABLED));
+                }
+                if (behavior.has("postActionChipsMode")) {
+                    RamblerEnhancementsSettings.writePostActionChipsMode(
+                            context,
+                            behavior.optString(
+                                    "postActionChipsMode",
+                                    RamblerEnhancementsSettings.DEFAULT_POST_ACTION_CHIPS_MODE));
+                }
+                if (behavior.has("postActionChipsAutoTimeoutSeconds")) {
+                    RamblerEnhancementsSettings.writePostActionChipsAutoTimeoutSeconds(
+                            context,
+                            behavior.optInt(
+                                    "postActionChipsAutoTimeoutSeconds",
+                                    RamblerEnhancementsSettings.DEFAULT_POST_ACTION_CHIPS_AUTO_TIMEOUT_SEC));
+                }
+                if (behavior.has("dynamicTemplatesEnabled")) {
+                    RamblerEnhancementsSettings.writeDynamicTemplatesEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "dynamicTemplatesEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_DYNAMIC_TEMPLATES_ENABLED));
                 }
                 if (behavior.has("dictationHapticsEnabled")) {
                     RamblerEnhancementsSettings.writeDictationHapticsEnabled(
@@ -571,6 +661,37 @@ public final class RamblerBackupManager {
                         RamblerTextPipeline.parseReplaceRulesJson(replaceArr.toString()));
                 restoredSections++;
             }
+            JSONArray translationRulesArr = root.optJSONArray("translationRules");
+            if (translationRulesArr != null) {
+                RamblerPostDictationByok.writeTranslationRules(
+                        context,
+                        RamblerPostDictationByok.parseTranslationRulesJson(
+                                translationRulesArr.toString()));
+                restoredSections++;
+            }
+            JSONArray customPromptsArr = root.optJSONArray("customPrompts");
+            if (customPromptsArr != null) {
+                RamblerPostDictationByok.writeCustomPrompts(
+                        context,
+                        RamblerPostDictationByok.parseCustomPromptsJson(
+                                customPromptsArr.toString()));
+                restoredSections++;
+            }
+            JSONArray actionChipsArr = root.optJSONArray("postActionChips");
+            if (actionChipsArr != null) {
+                RamblerPostDictationByok.writeActionChips(
+                        context,
+                        RamblerPostDictationByok.parseActionChipsJson(
+                                actionChipsArr.toString()));
+                restoredSections++;
+            }
+            JSONArray templatesArr = root.optJSONArray("dynamicTemplates");
+            if (templatesArr != null) {
+                RamblerPostDictationByok.writeTemplates(
+                        context,
+                        RamblerPostDictationByok.parseTemplatesJson(templatesArr.toString()));
+                restoredSections++;
+            }
             JSONObject learnedObj = root.optJSONObject("learnedFixes");
             if (learnedObj != null) {
                 JSONArray recArr = learnedObj.optJSONArray("records");
@@ -623,6 +744,12 @@ public final class RamblerBackupManager {
                             writingToolsObj.optString(
                                     "mainPanelPlacement",
                                     RamblerWritingToolsPrompts.PLACEMENT_AFTER_FIRST));
+                }
+                if (writingToolsObj.has("byokBackup")) {
+                    RamblerWritingToolsByokClient.writeBackup(
+                            context,
+                            writingToolsObj.optString("byokBackup", ""),
+                            writingToolsObj.optString("byokBackupModel", ""));
                 }
                 if (writingToolsObj.has("byokProvider")
                         || writingToolsObj.has("byokBaseUrl")
@@ -682,9 +809,10 @@ public final class RamblerBackupManager {
                 summary = RamblerText.format(
                         context, R.string.rambler_backup_restored_summary, sectionsText);
             }
+            RamblerLog.i("Backup", "import ok: schema=" + version);
             return new ImportResult(true, summary);
         } catch (Throwable err) {
-            Log.w(TAG, "Failed to import backup JSON", err);
+            RamblerLog.w(TAG, "Failed to import backup JSON", err);
             return new ImportResult(false, RamblerText.get(context, R.string.rambler_backup_invalid_json));
         }
     }

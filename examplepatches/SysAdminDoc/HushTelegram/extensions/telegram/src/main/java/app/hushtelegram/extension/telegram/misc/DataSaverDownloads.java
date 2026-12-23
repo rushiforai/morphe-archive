@@ -52,6 +52,8 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * Telegram and the active network metered. Data Saver off or allowing Telegram, an unmetered
  * network, no network, or anything Android won't say leaves Telegram's own rules. Telegram's
  * network type, its data statistics and calls aren't touched.
+ *
+ * <p>{@link UltraLite} holds the same downloads on any network while it's on.
  */
 public final class DataSaverDownloads {
     private DataSaverDownloads() {}
@@ -119,6 +121,7 @@ public final class DataSaverDownloads {
      */
     public static boolean hold() {
         HookStatus.invoked(FamilyNames.FASTER_DOWNLOADS);
+        if (UltraLite.holdsDownloads()) return true;
         try {
             if (!Utils.settingsReady() || !Settings.DATA_SAVER_DOWNLOADS.get()) return false;
         } catch (Throwable failure) {

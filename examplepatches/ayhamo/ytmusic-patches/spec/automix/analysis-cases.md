@@ -27,8 +27,7 @@ These cases check the analysers and the mixes they lead to. Cases and thresholds
    **Layer 2: the mixes agree.** Each pair of `pairs/` is planned on each side's analysis (the analyser's
    fields swapped into the captured pair, everything else as captured), loaded as the extension loads an
    analysis: the bar vote ("The bar") and the weak-grid refit ("A weak grid at the other end's tempo")
-   applied, so a side that saves its analyses after them compares the same. For each engine (Classic and
-   Automix v2) both must make the same loop / blend / hand-over choice, with mix points within one beat.
+   applied, so a side that saves its analyses after them compares the same. Both must make the same loop / blend / hand-over choice, with mix points within one beat.
 
    One exception: when the deciding number sits within 5% of a planner threshold, the pair is reported
    as a **threshold case**, not a failure, and the report shows the number and the threshold. The
@@ -81,12 +80,11 @@ app now finds the key the PC's way, step by step as below. The PC's analyser is 
 
 **What it feeds.** The key isn't only displayed: it is fed to the planner.
 - `keyName` and `keyConfidence` (`camelot` is shown only) feed:
-  - Automix v2 (version 3): the key score and its trust.
+  - The key score and its trust.
     - Both keys are trusted when the square root of the two confidences is 0.65 or more.
     - Under 0.2: no blend or loop.
     - Under 0.55: a short blend.
     - See versions.md "Keys".
-  - Advanced's key-aware blend length: `automixKeyAware`, each confidence 0.5 or more.
 - So `keyConfidence` must be on this method's scale.
   - On the benchmark the PC's confidences run 0.77 (10th percentile) to 0.93 (90th), median 0.87,
     and 96% of keys are trusted (0.65 or more).
@@ -356,7 +354,6 @@ That is the next section.
 ## The curator blend [all]
 
 Decided by the user 2026-11-25. PC: `automix.js` (`plan`'s `curator`, `CURATOR_*`), `crossfade.js`.
-Automix v2 (version 3) only; Classic is unchanged.
 
 **When it applies.**
 1. Auto chooses between the loop mix and the blend exactly as before, on the usual blend's numbers
@@ -429,8 +426,8 @@ end with trailing silence cut), the way the PC's `musicEnd` does:
 - only when the music ends more than 1 s before the file does;
 - never cutting more than 20 s.
 
-Every mix point that counts from the song's end uses it: the Classic blend's natural mix-out, the
-Automix v2 anchors, and the curator blend's 31 s.
+Every mix point that counts from the song's end uses it: the blend's natural mix-out, the
+anchors, and the curator blend's 31 s.
 
 **What was found.**
 - The PC already did this live. The bench's PC analyses didn't carry `contentEndSec`, so its PC
@@ -447,7 +444,7 @@ Automix v2 anchors, and the curator blend's 31 s.
 **Measured:** the PC planner on each app's analyses, with no trim, `musicEnd`, and the whole silence
 cut (durationSec set to contentEndSec). 337 mix-outs and 339 mix-ins against Spotify's.
 
-| Classic (version 2) | No trim | `musicEnd` | Whole cut |
+| Classic (retired 2026-12-22) | No trim | `musicEnd` | Whole cut |
 |---|---|---|---|
 | Mix-out median, PC / phone / BitChord analyses | 30.1 / 30.1 / 32 beats | 25.7 / 25.7 / 27.6 | 26 / 26 / 27.7 |
 | Mix-out within 1 beat | 5 / 5 / 5% | 4 / 4 / 3% | 3 / 4 / 3% |

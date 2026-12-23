@@ -61,6 +61,10 @@ subscription and cloud backup. An account that bought Ultra keeps **Manage** and
 through Sync's servers. Settings Search leaves out the cloud backup, Restore comment and purchase rows, and the
 rows a screen hides.
 
+## Imgur post covers
+
+A link post to an Imgur album that Reddit gave no thumbnail shows the album's cover.
+
 ## Website previews
 
 **Settings → Sync Ultra → Website previews** shows the image a linked page names for previews (`og:image`, or
@@ -95,12 +99,3 @@ says why and closes, also when the image fails to load.
 - **Paint user needs a connection.** Sync loads the user's Reddit profile before it saves the color, and shows "Error adding paint" when the profile doesn't load.
 - **Translate can't detect the language, and Extract text doesn't work, without Google Play services.** They run ML Kit modules that Play services supplies. Translate then says so and opens **Translate from** to choose the language; Extract text says so and closes.
 - **Translate spins the first time for each language.** Sync downloads that language's translation model, about 30 MB, over Wi-Fi only. Closing the sheet doesn't stop it: the translation appears once the model has downloaded.
-
-<details>
-<summary>Reseam</summary>
-
-### Imgur post covers
-
-A link post to an Imgur album that Reddit gave no thumbnail shows the album's cover.
-
-</details>

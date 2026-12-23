@@ -285,7 +285,9 @@ private fun requirePublicRowClass(classDef: ClassDef?, type: String, parameter: 
 val keepRecentStickersPatch = bytecodePatch(
     name = "Keep recent stickers",
     description = "Adds Recently used above Saved in the comment sticker panel, with the last stickers " +
-        "you sent, and keeps it when you close and reopen the app. Works as soon as you patch it in, with no switch.",
+        "you sent, and keeps it when you close and reopen the app. Needs a PineDrama from Google " +
+        "Play, since the APKMirror bundle comes without the sticker panel. " +
+        "Works as soon as you patch it in, with no switch.",
     default = true,
 ) {
     category("Comments")

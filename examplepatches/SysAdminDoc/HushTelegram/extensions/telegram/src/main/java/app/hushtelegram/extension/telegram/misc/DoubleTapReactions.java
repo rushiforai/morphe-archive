@@ -40,7 +40,7 @@ public final class DoubleTapReactions {
         HookStatus.invoked(FamilyNames.DISABLE_DOUBLE_TAP_REACTIONS);
         hiddenUnread = false;
         try {
-            if (message == null || tag || !Utils.settingsReady() || !Settings.HIDE_REACTION_ROWS.get()) return message;
+            if (message == null || tag || !Utils.settingsReady() || !Settings.HIDE_REACTION_ROWS.get() || !ReactionChats.hides(message)) return message;
             hiddenUnread = unreadOf(message);
             HookStatus.counted(FamilyNames.DISABLE_DOUBLE_TAP_REACTIONS, "reaction row hidden");
             return null;
@@ -86,10 +86,10 @@ public final class DoubleTapReactions {
      * Called first thing by MessageObject.getRandomUnreadReaction(), which the chat asks only to
      * play a reaction's animation over its row. True answers null, so a hidden row plays nothing.
      */
-    public static boolean hideEffect() {
+    public static boolean hideEffect(Object message) {
         HookStatus.invoked(FamilyNames.DISABLE_DOUBLE_TAP_REACTIONS);
         try {
-            if (!Utils.settingsReady() || !Settings.HIDE_REACTION_ROWS.get()) return false;
+            if (!Utils.settingsReady() || !Settings.HIDE_REACTION_ROWS.get() || !ReactionChats.hides(message)) return false;
             HookStatus.counted(FamilyNames.DISABLE_DOUBLE_TAP_REACTIONS, "reaction effect skipped");
             return true;
         } catch (Throwable failure) {
@@ -102,11 +102,13 @@ public final class DoubleTapReactions {
      * Called with a message's stored reactions where its accessibility node builds what TalkBack
      * reads. Answering null skips the reaction text the way a message with no reactions does, so
      * a hidden row isn't read out either. Saved Messages tags still show, so they still read.
+     * {@link ReactionChats#about} was handed the stored message right before.
      */
     public static Object spoken(Object reactions) {
         HookStatus.invoked(FamilyNames.DISABLE_DOUBLE_TAP_REACTIONS);
+        Object stored = ReactionChats.take();
         try {
-            if (reactions == null || !Utils.settingsReady() || !Settings.HIDE_REACTION_ROWS.get()) return reactions;
+            if (reactions == null || !Utils.settingsReady() || !Settings.HIDE_REACTION_ROWS.get() || !ReactionChats.hidesStored(stored)) return reactions;
             if (HostNames.field(reactions.getClass(), "reactions_as_tags").getBoolean(reactions)) return reactions;
             HookStatus.counted(FamilyNames.DISABLE_DOUBLE_TAP_REACTIONS, "reactions left out of TalkBack");
             return null;
@@ -116,11 +118,15 @@ public final class DoubleTapReactions {
         }
     }
 
-    /** Called with the long-press menu's "reactions are available" answer; false means no strip and no panel. */
+    /**
+     * Called with the long-press menu's "reactions are available" answer; false means no strip and no
+     * panel. {@link ReactionChats#about} was handed the menu's message right before.
+     */
     public static boolean picker(boolean available) {
         HookStatus.invoked(FamilyNames.DISABLE_DOUBLE_TAP_REACTIONS);
+        Object message = ReactionChats.take();
         try {
-            if (!available || !Utils.settingsReady() || !Settings.HIDE_REACTION_PICKER.get()) return available;
+            if (!available || !Utils.settingsReady() || !Settings.HIDE_REACTION_PICKER.get() || !ReactionChats.hides(message)) return available;
             HookStatus.counted(FamilyNames.DISABLE_DOUBLE_TAP_REACTIONS, "reaction picker hidden");
             return false;
         } catch (Throwable failure) {
@@ -132,12 +138,13 @@ public final class DoubleTapReactions {
     /**
      * Called with the messages the selection bubble is about to offer reactions for. Telegram shows
      * no bubble for an empty list, and the real selection lives elsewhere, so reply, copy and forward
-     * still see every selected message.
+     * still see every selected message. They're all in one chat, so the first one says which.
      */
     public static List<?> selection(List<?> messages) {
         HookStatus.invoked(FamilyNames.DISABLE_DOUBLE_TAP_REACTIONS);
         try {
-            if (messages == null || messages.isEmpty() || !Utils.settingsReady() || !Settings.HIDE_REACTION_PICKER.get()) return messages;
+            if (messages == null || messages.isEmpty() || !Utils.settingsReady() || !Settings.HIDE_REACTION_PICKER.get()
+                    || !ReactionChats.hides(messages.get(0))) return messages;
             HookStatus.counted(FamilyNames.DISABLE_DOUBLE_TAP_REACTIONS, "selection bubble hidden");
             return Collections.emptyList();
         } catch (Throwable failure) {

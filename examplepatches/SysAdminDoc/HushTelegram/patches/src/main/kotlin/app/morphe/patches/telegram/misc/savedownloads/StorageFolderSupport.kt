@@ -17,6 +17,7 @@ import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlHook
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
+import app.morphe.patches.telegram.misc.localcontrols.controlString
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.call
@@ -33,6 +34,10 @@ import app.morphe.util.names.tgMutableClassDefByOrNull
 internal const val STORAGE_FOLDER = "$EXTENSION_PACKAGE/misc/StorageFolder;"
 internal const val STORAGE_TELEGRAM_FOLDER = "$STORAGE_FOLDER->telegramFolder(Ljava/io/File;)Ljava/io/File;"
 internal const val STORAGE_OLDER_FILE = "$STORAGE_FOLDER->olderFile(Ljava/io/File;)Ljava/io/File;"
+internal const val STORAGE_KIND_FOLDER = "$STORAGE_FOLDER->kindFolder(Ljava/io/File;)Ljava/io/File;"
+/** The folders createMediaPaths makes inside Telegram's own, which Folders to keep in shared storage lists (#164). */
+internal val STORAGE_KIND_NAMES = listOf("Telegram Images", "Telegram Video", "Telegram Audio", "Telegram Documents",
+    "Telegram Files", "Telegram Stories")
 internal const val STORAGE_ATTACH_NAME = "$FILE_LOADER->getAttachFileName(${TL_OBJECT}Ljava/lang/String;)Ljava/lang/String;"
 internal const val STORAGE_FILES_DIR = "Landroid/content/Context;->getExternalFilesDir(Ljava/lang/String;)Ljava/io/File;"
 internal const val STORAGE_TELEGRAM_PATH = "$IMAGE_LOADER->telegramPath:Ljava/io/File;"
@@ -93,6 +98,72 @@ internal fun BytecodePatchContext.requireStorageFolderRuntime() {
     requireStatusMethod("storageFolder")
     controlHook(STORAGE_FOLDER, "telegramFolder", listOf("Ljava/io/File;"), "Ljava/io/File;")
     controlHook(STORAGE_FOLDER, "olderFile", listOf("Ljava/io/File;"), "Ljava/io/File;")
+    requireStatusMethod("storageKinds")
+    controlHook(STORAGE_FOLDER, "kindFolder", listOf("Ljava/io/File;"), "Ljava/io/File;")
+}
+
+/**
+ * Where createMediaPaths makes each of Telegram's folders inside its own, or [missing], why this
+ * build moves them all. [sites] are the instructions right after each `new File(telegramPath, name)`.
+ */
+internal class StorageKindsPlan(val method: MutableMethod?, val sites: List<Int>, val missing: String?) {
+    /** Each new folder goes past the extension right after it's made, from the bottom up so each index still holds. */
+    fun apply(into: (MutableMethod) -> MutableMethod = { it }) {
+        val target = into(method!!)
+        for (at in sites.sortedDescending()) {
+            val folder = target.getInstruction(at - 1).namedRegisters().first()
+            target.addInstructions(at, """
+                invoke-static/range {v$folder .. v$folder}, $STORAGE_KIND_FOLDER
+                move-result-object v$folder
+            """)
+        }
+    }
+
+    fun rehearse() = apply { MutableMethod(ImmutableMethod.of(it)) }
+
+    companion object {
+        fun missing(why: String) = StorageKindsPlan(null, emptyList(), why)
+    }
+}
+
+/**
+ * After keeping its Android 11 folder in telegramPath, createMediaPaths makes Telegram Images,
+ * Video, Audio, Documents, Files and Stories in it: `new File(telegramPath, name)`, with telegramPath
+ * read again right before each and the name loaded right there or, for Images and Video, earlier on.
+ * Each new File goes past the extension right after it's made, so a kind kept in Android/data is
+ * made there instead, before Telegram makes the folder and keeps it. The copies in the public Pictures
+ * and Movies folders start from another folder and stay as they are. Every name once, after
+ * [storage]'s site, with nothing landing on a hook's place, or no kind can stay behind.
+ */
+internal fun BytecodePatchContext.resolveStorageKinds(storage: StorageFolderPlan): StorageKindsPlan {
+    val method = storage.method ?: return StorageKindsPlan.missing("the storage folder is missing")
+    val body = method.controlBody()
+    val found = mutableListOf<Pair<String?, Int>>()
+    for (made in 2 until body.size - 1) {
+        if (body[made].opcode != Opcode.INVOKE_DIRECT || body[made].controlRef() != GALLERY_FILE_IN) continue
+        val registers = body[made].namedRegisters()
+        if (registers.size != 3) continue
+        val (folder, parent, name) = registers
+        // The name loaded between the read and the make, or the read right before it.
+        val loadsName = body[made - 1].opcode == Opcode.CONST_STRING && body[made - 1].namedRegisters().single() == name
+        val read = if (loadsName) made - 2 else made - 1
+        if (read < 1 || body[read].opcode != Opcode.IGET_OBJECT || body[read].controlRef() != STORAGE_TELEGRAM_PATH ||
+            body[read].namedRegisters().first() != parent) continue
+        if (body[read - 1].opcode != Opcode.NEW_INSTANCE || body[read - 1].namedRegisters().single() != folder) continue
+        val load = (made - 1 downTo 0).firstOrNull { body[it].opcode == Opcode.CONST_STRING && body[it].namedRegisters().single() == name }
+        found += load?.let { body[it].controlString() } to made + 1
+    }
+    val names = found.mapNotNull { it.first }
+    if (found.size != STORAGE_KIND_NAMES.size || names.sorted() != STORAGE_KIND_NAMES.sorted()) {
+        return StorageKindsPlan.missing("Telegram's folders inside its own changed (${names.count { it in STORAGE_KIND_NAMES }} places)")
+    }
+    val flow = ControlFlow.of(method)
+    val sites = found.map { it.second }
+    val landed = sites.any { at -> flow.normal.indices.any { from -> from != at - 1 && at in flow.normal[from] } || flow.exceptional.any { at in it } }
+    if (landed || sites.any { it <= storage.at }) {
+        return StorageKindsPlan.missing("ImageLoader.createMediaPaths makes Telegram's folders differently")
+    }
+    return StorageKindsPlan(method, sites, null)
 }
 
 /** One place Telegram makes the path of a downloaded file, or [missing], why files from before the move download again there. */

@@ -10,30 +10,27 @@ import app.morphe.patcher.patch.loadPatchesFromJar
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import java.io.File
-import java.net.URLClassLoader
-import java.util.jar.Manifest
+import java.util.jar.JarFile
 
 fun main() {
-    val patchFiles = setOf(
-        File("build/libs/").listFiles { file ->
-            val fileName = file.name
-            !fileName.contains("javadoc") &&
-                    !fileName.contains("sources") &&
-                    fileName.endsWith(".mpp")
-        }!!.first()
-    )
-    val loadedPatches = loadPatchesFromJar(patchFiles)
-    val patchClassLoader = URLClassLoader(patchFiles.map { it.toURI().toURL() }.toTypedArray())
-    val manifest = patchClassLoader.getResources("META-INF/MANIFEST.MF")
-
-    while (manifest.hasMoreElements()) {
-        Manifest(manifest.nextElement().openStream())
-            .mainAttributes
-            .getValue("Version")
-            ?.let {
-                generatePatchList(it, loadedPatches)
-            }
+    val version = System.getProperty("patchVersion")
+        ?: error("-DpatchVersion=<version> required")
+    val patchFile = File("build/libs/patches-$version.mpp")
+    check(patchFile.isFile) {
+        "Compiled patch bundle not found for version $version: $patchFile"
     }
+
+    val manifestVersion = JarFile(patchFile).use { jar ->
+        jar.manifest?.mainAttributes?.getValue("Version")
+            ?: error("Compiled patch bundle has no Version manifest attribute: $patchFile")
+    }
+    check(manifestVersion == version) {
+        "Patch bundle version mismatch: expected $version, found $manifestVersion in $patchFile"
+    }
+
+    val patchFiles = setOf(patchFile)
+    val loadedPatches = loadPatchesFromJar(patchFiles)
+    generatePatchList(version, loadedPatches)
 }
 
 @Suppress("DEPRECATION")

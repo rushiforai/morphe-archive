@@ -1,0 +1,19 @@
+{
+  "providers": {
+    "instagram (LinkSheet)": {
+      "urlPattern": "^https?:\\/\\/(?:[a-z0-9-]+\\.)*?instagram\\.com",
+      "completeProvider": false,
+      "rules": [
+        "igsi"
+      ],
+      "referralMarketing": [],
+      "rawRules": [
+        "(?<=[?&])(?-i:[a-z]{4})=(?:[A-Za-z0-9_-]{16,20}|[A-Za-z0-9_-]{15,19}(?:=|%3D)|[A-Za-z0-9_-]{14,18}(?:=|%3D){2})&",
+        "[?&](?-i:[a-z]{4})=(?:[A-Za-z0-9_-]{16,20}|[A-Za-z0-9_-]{15,19}(?:=|%3D)|[A-Za-z0-9_-]{14,18}(?:=|%3D){2})(?=#|$)"
+      ],
+      "exceptions": [],
+      "redirections": [],
+      "forceRedirection": false
+    }
+  }
+}

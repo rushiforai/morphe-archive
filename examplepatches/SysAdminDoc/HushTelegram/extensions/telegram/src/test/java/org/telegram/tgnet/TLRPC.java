@@ -8,14 +8,32 @@ package org.telegram.tgnet;
 public final class TLRPC {
     private TLRPC() { }
 
+    /** Formatting over part of a message's text. */
+    public static class MessageEntity {
+        public int offset;
+        public int length;
+        public String url;
+    }
+
+    /** An address written out in the text. */
+    public static class TL_messageEntityUrl extends MessageEntity { }
+
+    /** An address behind other text. */
+    public static class TL_messageEntityTextUrl extends MessageEntity { }
+
+    public static class TL_messageEntityItalic extends MessageEntity { }
+
     /** A group, as Telegram keeps a basic one. */
-    public static class Chat {
+    public static class Chat extends TLObject {
         public long id;
         public String title;
         public String username;
         public java.util.ArrayList<TL_username> usernames = new java.util.ArrayList<>();
         public boolean broadcast;
         public boolean megagroup;
+        public boolean noforwards;
+        public boolean forum;
+        public boolean monoforum;
     }
 
     /** A channel or supergroup. */
@@ -110,9 +128,39 @@ public final class TLRPC {
     public static class UserFull {
         public long id;
         public String about;
+        public boolean noforwards_my_enabled;
+        public boolean noforwards_peer_enabled;
     }
 
     public static class TL_userFull extends UserFull { }
+
+    /** Asks for a person's profile. */
+    public static class TL_users_getFullUser extends TLObject {
+        public InputUser id;
+    }
+
+    /** The answer: the profile, with the people and chats it names. */
+    public static class TL_users_userFull extends TLObject {
+        public UserFull full_user;
+        public java.util.ArrayList<Chat> chats = new java.util.ArrayList<>();
+        public java.util.ArrayList<User> users = new java.util.ArrayList<>();
+    }
+
+    public static class InputUser {
+        public long user_id;
+        public long access_hash;
+    }
+
+    public static class TL_inputUser extends InputUser { }
+
+    /** One chat in the chat list. */
+    public static class Dialog {
+        public long id;
+        public int unread_count;
+        public int read_inbox_max_id;
+    }
+
+    public static class TL_dialog extends Dialog { }
 
     public static class TL_boolTrue { }
 
@@ -305,21 +353,50 @@ public final class TLRPC {
 
     public static class Message {
         public int id;
+        public int date;
+        public long dialog_id;
         public boolean out;
+        public boolean post;
         public Peer peer_id;
+        public Peer from_id;
+        public MessageFwdHeader fwd_from;
+        public MessageAction action;
         public TL_messageReactions reactions;
         public MessageMedia media;
         public String message;
         public java.util.ArrayList<Object> entities = new java.util.ArrayList<>();
         public long grouped_id;
+        public int ttl_period;
+        public boolean noforwards;
+
+        /** Telegram reads a stored message back out of its database this way. */
+        public static Message TLdeserialize(InputSerializedData stream, int constructor, boolean exception) {
+            return stream.message;
+        }
     }
 
     /** A message's attachment: a photo or a document, each null for the other kind. */
     public static class MessageMedia {
         public Photo photo;
         public Document document;
+        public WebPage webpage;
         public boolean spoiler;
+        public int ttl_seconds;
     }
+
+    /** Where a forwarded message came from. */
+    public static class MessageFwdHeader { }
+
+    /** What a line about the chat itself says happened. */
+    public static class MessageAction { }
+
+    public static class TL_messageActionConferenceCall extends MessageAction { }
+
+    public static class WebPage {
+        public String url;
+    }
+
+    public static class TL_messageMediaWebPage extends MessageMedia { }
 
     public static class TL_messageMediaPhoto extends MessageMedia { }
 
@@ -360,7 +437,138 @@ public final class TLRPC {
         public byte[] file_reference;
         public long size;
         public java.util.ArrayList<PhotoSize> thumbs = new java.util.ArrayList<>();
+        public java.util.ArrayList<DocumentAttribute> attributes = new java.util.ArrayList<>();
     }
+
+    /** What a document is: Telegram declares every attribute's fields on this one class. */
+    public static class DocumentAttribute {
+        public boolean round_message;
+        public boolean voice;
+        public String file_name;
+    }
+
+    public static class TL_documentAttributeFilename extends DocumentAttribute { }
+
+    public static class TL_documentAttributeVideo extends DocumentAttribute { }
+
+    public static class TL_documentAttributeAudio extends DocumentAttribute { }
+
+    public static class TL_documentAttributeAnimated extends DocumentAttribute { }
+
+    public static class TL_documentAttributeSticker extends DocumentAttribute { }
+
+    /** The kind of message a search is for. */
+    public static class MessagesFilter { }
+
+    public static class TL_inputMessagesFilterEmpty extends MessagesFilter { }
+
+    public static class TL_inputMessagesFilterPhotos extends MessagesFilter { }
+
+    public static class TL_inputMessagesFilterDocument extends MessagesFilter { }
+
+    public static class TL_inputMessagesFilterUrl extends MessagesFilter { }
+
+    public static class TL_inputPeerEmpty extends InputPeer { }
+
+    /** The search inside a chat, and the shared media pages. */
+    public static class TL_messages_search extends TLObject {
+        public int flags;
+        public InputPeer peer;
+        public String q;
+        public InputPeer from_id;
+        public InputPeer saved_peer_id;
+        public java.util.ArrayList<Reaction> saved_reaction = new java.util.ArrayList<>();
+        public int top_msg_id;
+        public MessagesFilter filter;
+        public int min_date;
+        public int max_date;
+        public int offset_id;
+        public int add_offset;
+        public int limit;
+        public int max_id;
+        public int min_id;
+        public long hash;
+    }
+
+    /** The search in every chat. */
+    public static class TL_messages_searchGlobal extends TLObject {
+        public int flags;
+        public boolean broadcasts_only;
+        public boolean groups_only;
+        public boolean users_only;
+        public int folder_id;
+        public String q;
+        public MessagesFilter filter;
+        public int min_date;
+        public int max_date;
+        public int offset_rate;
+        public InputPeer offset_peer;
+        public int offset_id;
+        public int limit;
+        public InputChannel community;
+    }
+
+    /** An answer with messages in it. */
+    public static class messages_Messages extends TLObject {
+        public java.util.ArrayList<Message> messages = new java.util.ArrayList<>();
+        public java.util.ArrayList<Chat> chats = new java.util.ArrayList<>();
+        public java.util.ArrayList<User> users = new java.util.ArrayList<>();
+        public int flags;
+        public int count;
+        public int next_rate;
+    }
+
+    public static class TL_messages_messagesSlice extends messages_Messages { }
+
+    /** Deleting messages in a private chat or a basic group, which names no chat. */
+    public static class TL_messages_deleteMessages extends TLObject {
+        public int flags;
+        public boolean revoke;
+        public java.util.ArrayList<Integer> id = new java.util.ArrayList<>();
+    }
+
+    /** Deleting messages in a supergroup or channel. */
+    public static class TL_channels_deleteMessages extends TLObject {
+        public InputChannel channel;
+        public java.util.ArrayList<Integer> id = new java.util.ArrayList<>();
+    }
+
+    /** What the server says to a deletion. */
+    public static class TL_messages_affectedMessages extends TLObject {
+        public int pts;
+        public int pts_count;
+    }
+
+    /** Asking for the list of blocked users. */
+    public static class TL_contacts_getBlocked extends TLObject {
+        public int flags;
+        public boolean my_stories_from;
+        public int offset;
+        public int limit;
+    }
+
+    /** Taking one off that list. */
+    public static class TL_contacts_unblock extends TLObject {
+        public int flags;
+        public boolean my_stories_from;
+        public InputPeer id;
+    }
+
+    public static class TL_peerBlocked {
+        public Peer peer_id;
+        public int date;
+    }
+
+    /** One page of the list of blocked users. */
+    public static class contacts_Blocked extends TLObject {
+        public java.util.ArrayList<TL_peerBlocked> blocked = new java.util.ArrayList<>();
+        public java.util.ArrayList<Chat> chats = new java.util.ArrayList<>();
+        public java.util.ArrayList<User> users = new java.util.ArrayList<>();
+        public int count;
+    }
+
+    /** A secret chat. */
+    public static class EncryptedChat { }
 
     /** The typing, recording or uploading status shown in a chat. */
     public static class TL_messages_setTyping {
@@ -385,7 +593,7 @@ public final class TLRPC {
     }
 
     /** A person, with the fields Special contacts compares. */
-    public static class User {
+    public static class User extends TLObject {
         public long id;
         public long access_hash;
         public String first_name;
@@ -400,6 +608,7 @@ public final class TLRPC {
         public boolean mutual_contact;
         public boolean deleted;
         public boolean bot;
+        public boolean bot_forum_view;
         public boolean min;
     }
 
@@ -455,7 +664,16 @@ public final class TLRPC {
     /** Requests a bot can't make, and the empty answers a bot account gets for them on the phone. */
     public static class TL_messages_getDialogs { }
 
-    public static class TL_messages_getHistory { }
+    public static class TL_messages_getHistory extends TLObject {
+        public InputPeer peer;
+        public int offset_id;
+        public int offset_date;
+        public int add_offset;
+        public int limit;
+        public int max_id;
+        public int min_id;
+        public long hash;
+    }
 
     public static class TL_contacts_getContacts { }
 
@@ -510,5 +728,13 @@ public final class TLRPC {
             this.code = code;
             this.text = text;
         }
+    }
+
+    /** Somebody in a voice chat, with Telegram's names for their camera and shared screen. */
+    public static class GroupCallParticipant {
+        public Peer peer;
+        public boolean self;
+        public String videoEndpoint;
+        public String presentationEndpoint;
     }
 }

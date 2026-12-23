@@ -492,6 +492,11 @@ public final class LinkRouting {
         return original.substring(0, question) + (fragment < 0 ? "" : original.substring(fragment));
     }
 
+    /** Whether [uri] is a web page like any other: not Telegram's own, and not one it signs in or pays through. */
+    static boolean ordinary(Uri uri) {
+        return ordinaryHttp(uri) && !protectedByTelegram(uri);
+    }
+
     private static boolean ordinaryHttp(Uri uri) {
         if (uri == null) return false;
         try {

@@ -152,7 +152,7 @@ internal class TracksHooks(val refs: TrackRefs?, val edits: List<Edit>, val miss
     private fun insert(method: MutableMethod, edit: Edit) {
         val stock = method.implementation!!.instructions.count { it.opcode != Opcode.NOP }
         method.addInstructions(edit.index, edit.smali)
-        // smali drops an instruction it can't build and only logs it.
+        // A patcher before 2.9 drops an instruction it can't build and only logs it.
         if (method.implementation!!.instructions.count { it.opcode != Opcode.NOP } - stock != 1) {
             throw PatchException("the video track call in ${edit.signature} didn't compile whole")
         }

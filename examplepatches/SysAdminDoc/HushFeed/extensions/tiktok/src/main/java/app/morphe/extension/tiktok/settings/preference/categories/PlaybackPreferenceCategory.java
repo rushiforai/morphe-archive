@@ -44,7 +44,7 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
     /** Whether this page has anything on it. The row into it asks the same question. */
     public static boolean isAvailable() {
         return hasQualitySettings() || SettingsStatus.videoCoverDelayEnabled
-                || SettingsStatus.playbackSpeedEnabled
+                || SettingsStatus.playbackSpeedEnabled || SettingsStatus.longPressSpeedLockEnabled
                 || SettingsStatus.autoAdvanceEnabled || SettingsStatus.videoFitEnabled
                 || SettingsStatus.fullScreenHoldEnabled || SettingsStatus.fullScreenNextVideosEnabled
                 || SettingsStatus.storyControlsEnabled
@@ -55,6 +55,7 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                 || SettingsStatus.liteBackgroundPlayEnabled
                 || SettingsStatus.showSeekbarEnabled || SettingsStatus.seekbarThumbnailEnabled
                 || SettingsStatus.stopVideoLoopingEnabled || SettingsStatus.resumeVideoAfterScrollEnabled
+                || SettingsStatus.keepForYouListEnabled
                 // The comment sheet switch is a playback switch, and on a bundle with the
                 // comment tools and none of the players it is the only thing on this page.
                 || SettingsStatus.commentToolsEnabled;
@@ -121,7 +122,8 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
         // picked up where you left it.
         if (SettingsStatus.commentToolsEnabled || SettingsStatus.fullScreenHoldEnabled
                 || SettingsStatus.storyControlsEnabled || SettingsStatus.liveControlsEnabled
-                || SettingsStatus.stopVideoLoopingEnabled || SettingsStatus.resumeVideoAfterScrollEnabled) {
+                || SettingsStatus.stopVideoLoopingEnabled || SettingsStatus.resumeVideoAfterScrollEnabled
+                || SettingsStatus.keepForYouListEnabled) {
             addPreference(new SectionHeadingPreference(context, "Staying on a video"));
         }
         if (SettingsStatus.commentToolsEnabled) {
@@ -377,6 +379,15 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     Settings.RESUME_VIDEO_AFTER_SCROLL
             ));
         }
+        if (SettingsStatus.keepForYouListEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Keep the For You list after a restart",
+                    "For You opens at the video you left, even after TikTok was closed. The videos "
+                            + "around it come back too, and new ones follow below. Kept for two days.",
+                    Settings.KEEP_FOR_YOU_LIST
+            ));
+        }
         if (SettingsStatus.videoCoverDelayEnabled) {
             addPreference(new TogglePreference(context, "Delay video covers",
                     "Stop cover images from flashing as you swipe. They still appear if a video takes a while to load.",
@@ -529,6 +540,17 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
             addPreference(stretch);
             addPreference(blend);
             if (middle != null) addPreference(middle);
+            // #756: the edges of the black bars, on an OLED screen that shows them for hours.
+            addPreference(new TogglePreference(context, "Shift wide videos",
+                    "For OLED screens. Each landscape or square video sits a little higher or lower "
+                            + "than the last, so its edges don't stay on the same pixels. The buttons "
+                            + "and the caption stay put.",
+                    Settings.SHIFT_WIDE_VIDEOS));
+            addPreference(new TogglePreference(context, "Blurred backdrop for wide videos",
+                    "Fill the black space above and below a landscape or square video with a blurred, "
+                            + "darkened picture of it. It's one tiny still per video, taken as the "
+                            + "video starts, so it doesn't move and costs next to no battery.",
+                    Settings.WIDE_VIDEO_BACKDROP));
         }
         if (SettingsStatus.feedMuteEnabled) {
             addPreference(new TogglePreference(context, "Mute feed videos",
@@ -607,8 +629,10 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
             }
         }
 
-        if (SettingsStatus.playbackSpeedEnabled) {
+        if (SettingsStatus.playbackSpeedEnabled || SettingsStatus.longPressSpeedLockEnabled) {
             addPreference(new SectionHeadingPreference(context, "Speed"));
+        }
+        if (SettingsStatus.playbackSpeedEnabled) {
             addPreference(new TogglePreference(context, "Remember the last speed",
                     "Keep the speed you chose for the next video. Off, each new video "
                             + "starts at 1x and a manual choice lasts for that video only.",
@@ -694,6 +718,19 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                                 + "letting go locks.",
                         Settings.SEE_THROUGH_LOCK_PROMPT));
             }
+        }
+        if (SettingsStatus.longPressSpeedLockEnabled) {
+            TogglePreference unlocked = new TogglePreference(context, "Turn off the pull-down speed lock",
+                    "Pulling down while you hold a video won't lock its speed anymore. Holding still speeds "
+                            + "it up, and letting go always ends it. Turns off Lock the hold speed with a pull "
+                            + "down in Feed screen.",
+                    Settings.DISABLE_LONG_PRESS_SPEED_LOCK);
+            // The switch that forces the lock on is its opposite, so only one of them stays on.
+            unlocked.setOnPreferenceChangeListener((preference, value) -> {
+                if (Boolean.TRUE.equals(value)) Settings.ENABLE_LONG_PRESS_SPEED_LOCK.save(false);
+                return true;
+            });
+            addPreference(unlocked);
         }
         if (hasQualitySettings()) {
             addPreference(new SectionHeadingPreference(context, "Quality"));

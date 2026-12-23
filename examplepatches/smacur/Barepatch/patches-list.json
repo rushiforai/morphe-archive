@@ -1,0 +1,147 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.0.38",
+  "patches": [
+    {
+      "name": "Auto PiP in fullscreen player",
+      "description": "Automatically enters Picture-in-Picture when leaving Bare Browser from its fullscreen video player.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Auto fullscreen on landscape",
+      "description": "Automatically enters fullscreen when rotating to landscape while a video is playing.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Better video gestures",
+      "description": "Makes Bare Browser fullscreen player scrubbing 2x full-video range, ultra-responsive, and reveals the seekbar while scrubbing.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Cast button in fullscreen player",
+      "description": "Adds a native Cast button to the Bare Browser fullscreen player top bar supporting Cast SDK v1/v3, Presentation API, visible player Cast buttons, and Remote Playback.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Custom New Tab URL from Homepage",
+      "description": "Redirects new tabs to the custom homepage URL configured in Bare Browser settings.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Example Patch",
+      "description": "Example patch to start with.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.example.app",
+          "name": "XYZ app",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF0045",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Extra playback speeds",
+      "description": "Adds 2.5x and 3.5x-5.0x (in 0.5x steps) to Bare Browser fullscreen player speed menu.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Force web Google Pay",
+      "description": "Disables Android payment app lookup so Google Pay falls back to web checkout instead of failing with OR_BIBED_11.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.barebrowser",
+          "name": "Bare Browser",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide fullscreen notification",
+      "description": "Hides the fullscreen exit bubble and all snackbars (e.g. tab closed) while in fullscreen mode.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Long press for 2x-5x speed",
+      "description": "Hold on Bare Browser fullscreen player for 2x speed and slide right to ramp up to 5x, release to restore.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Move Open in new tab to bottom",
+      "description": "Moves Share link to the top and Open in new tab to the bottom of the link context menu.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Undo close tab (Regular & Incognito)",
+      "description": "Shows the Undo snackbar when closing tabs in both Regular and Incognito modes.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    }
+  ]
+}

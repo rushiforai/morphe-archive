@@ -7,8 +7,9 @@
 package app.morphe.patches.threads.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.threads.comments.RepliesParseFingerprint
 import app.morphe.patches.threads.comments.responseListSite
@@ -51,7 +52,7 @@ internal class RelatedThreadsRead(val method: MutableMethod, val read: Int, val 
  * [RELATED_THREAD]. That cast tells the lists apart, so the read has to be the only one of its shape,
  * with nothing branching onto the instruction after it, or the patch refuses.
  */
-internal fun BytecodePatchContext.relatedThreadsRead(): RelatedThreadsRead {
+internal fun relatedThreadsRead(): RelatedThreadsRead {
     val method = RepliesParseFingerprint.method
     val read = method.responseListSite(RELATED_THREAD, PATCH, "suggested threads")
     val list = (method.implementation!!.instructions.elementAt(read + 1) as OneRegisterInstruction).registerA
@@ -122,7 +123,7 @@ internal fun Method.fetchedAnswer(): String {
  * with it first, one that never hands it to a constructor taking a List, or a branch onto the
  * instruction after the read, and the patch refuses.
  */
-internal fun BytecodePatchContext.relatedThreadsFetch(): RelatedThreadsFetch {
+internal fun relatedThreadsFetch(): RelatedThreadsFetch {
     val emits = mutableListOf<Method>()
     classDefForEach { classDef -> classDef.methods.filterTo(emits) { it.isEmit() } }
     val query = emits.filter { it.logsFetchFailure() }

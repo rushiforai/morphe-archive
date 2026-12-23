@@ -28,6 +28,7 @@ import app.morphe.patches.music.flyoutmenu.components.flyoutMenuComponentsPatch
 import app.morphe.patches.music.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import app.morphe.patches.music.utils.extension.sharedExtensionPatch
 import app.morphe.patches.music.utils.patch.PatchList.DOWNLOADS
+import app.morphe.patches.music.utils.patch.PatchList.SPONSORBLOCK
 import app.morphe.patches.music.utils.playservice.is_7_25_or_greater
 import app.morphe.patches.music.utils.settings.CategoryType
 import app.morphe.patches.music.utils.settings.ResourceUtils
@@ -48,6 +49,7 @@ import app.morphe.patches.shared.misc.media.hookMediaSessionArgument
 import app.morphe.patches.shared.misc.portableexport.portableExportResources
 import app.morphe.patches.shared.misc.request.authHeadersPatch
 import app.morphe.util.Utils.printWarn
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import org.w3c.dom.Element
@@ -118,6 +120,8 @@ private val DOWNLOAD_PREFERENCE_KEYS = listOf(
     "revanced_external_downloader_package_name",
     "morphe_music_downloaded_checkmarks",
     "morphe_music_start_downloaded_in_audio",
+    "morphe_music_prefer_downloaded_song",
+    "morphe_music_save_download_segments",
     "morphe_music_offline_mixes",
     "morphe_music_open_downloads",
     "morphe_music_export_device_files",
@@ -236,15 +240,13 @@ val downloadsPatch = bytecodePatch(
         if (is_7_25_or_greater) {
             // Next to the audio quality: the cap of the playlist and album video copies, saved by these versions.
             addListPreference(CategoryType.MISC, "morphe_music_download_video_quality")
+            addSwitchPreference(CategoryType.MISC, "morphe_music_prefer_downloaded_song", "false")
             addCustomPreference(
                 CategoryType.MISC,
                 "morphe_music_export_device_files",
                 "app.morphe.extension.music.settings.preference.ExportDeviceFilesPreference",
             )
         }
-
-        // After the patches this one depends on added their rows, so the external downloader rows are grouped too.
-        groupDownloadPreferences()
 
         installDownloadKeepAlive()
 
@@ -398,6 +400,13 @@ val downloadsPatch = bytecodePatch(
 
     // After the playlist track tap patch, which hooks the same method: this hook has to run first.
     finalize {
+        // Both hooks must be present before offering to send the saved IDs to SponsorBlock.
+        if (is_7_25_or_greater && SPONSORBLOCK.included == true) {
+            mutableClassDefBy("$DOWNLOADS_PATH/DownloadSegments;").methods.single { it.name == "supported" }
+                .returnEarly(true)
+            addSwitchPreference(CategoryType.MISC, "morphe_music_save_download_segments", "false")
+        }
+        groupDownloadPreferences()
         protectLocalStreamFromSpoof?.invoke()
         protectLocalStreamFromSpoof = null
         installAudioFirstCommandHook()

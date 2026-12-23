@@ -181,7 +181,11 @@ public final class AudioPageSong {
             button.setBackgroundResource(ripple.resourceId);
         }
         button.setTag(new Marker(page));
-        button.setOnClickListener(AudioPageSong::tap);
+        button.setOnClickListener(view -> {
+            AskBeforeSave.tapped();
+            tap(view);
+        });
+        button.setOnLongClickListener(view -> AskBeforeSave.held(() -> tap(view)));
         return button;
     }
 

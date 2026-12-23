@@ -11,6 +11,13 @@ internal class ApplicationOnCreateFingerprint(applicationClass: String) : Finger
     parameters = emptyList(),
 )
 
+/** Play services' library: the intent for one of its services, asked for with the service's action. */
+internal object PlayServicesIntentFingerprint : Fingerprint(
+    returnType = "Landroid/content/Intent;",
+    parameters = listOf("Landroid/content/Context;", "L"),
+    strings = listOf("serviceActionBundleKey", "serviceResponseIntentKey"),
+)
+
 // The extension method the settings patch fills with the registered settings.
 internal object RegistryFingerprint : Fingerprint(
     definingClass = SETTINGS_CLASS,

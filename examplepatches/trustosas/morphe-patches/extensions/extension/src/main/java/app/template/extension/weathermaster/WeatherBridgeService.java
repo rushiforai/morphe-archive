@@ -8,6 +8,7 @@ import android.os.IBinder;
 import android.os.Process;
 
 import app.template.extension.bridge.BridgeConstants;
+import app.template.extension.bridge.BridgeLog;
 import app.template.extension.bridge.IWeatherBridge;
 
 /**
@@ -32,13 +33,33 @@ public class WeatherBridgeService extends Service {
         @Override
         public String refreshAndGetWeatherJson(long minAgeMillis) {
             enforceCaller();
-            return WeatherMasterBridge.refreshIfStale(WeatherBridgeService.this, minAgeMillis);
+            long started = System.currentTimeMillis();
+            String result = WeatherMasterBridge.refreshIfStale(WeatherBridgeService.this, minAgeMillis);
+            BridgeLog.log("refresh request answered after "
+                + (System.currentTimeMillis() - started) + " ms");
+            return result;
         }
     };
 
     @Override
     public IBinder onBind(Intent intent) {
+        BridgeLog.init(this);
+        WeatherMasterBridge.lastBindAt = System.currentTimeMillis();
+        BridgeLog.log("Niagara bound");
         return binder;
+    }
+
+    @Override
+    public boolean onUnbind(Intent intent) {
+        WeatherMasterBridge.lastUnbindAt = System.currentTimeMillis();
+        BridgeLog.log("Niagara unbound");
+        return false;
+    }
+
+    @Override
+    public void onDestroy() {
+        BridgeLog.log("service destroyed");
+        super.onDestroy();
     }
 
     private void enforceCaller() {

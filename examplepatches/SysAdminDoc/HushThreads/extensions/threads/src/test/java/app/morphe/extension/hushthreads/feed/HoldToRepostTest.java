@@ -17,7 +17,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
-import java.util.Arrays;
 import java.util.Collections;
 
 import app.morphe.extension.hushthreads.settings.FamilyNames;
@@ -116,21 +115,20 @@ public class HoldToRepostTest {
         assertEquals("no repost menu", HoldToRepost.whyNot(null, null, false, null));
     }
 
-    /** The menu's rows as Threads names them, other rows around them, and the stub unpatched. */
-    private enum Row { QUOTE_POST, MARKUP, REPOST, REMOVE, REPOST_DISABLED }
+    /** The menu's rows as Threads names them, and one that isn't the repost row. */
+    private enum Row { MARKUP, REPOST, REMOVE, REPOST_DISABLED }
 
     /**
-     * #39: the repost row is read by the name Threads gives it, among whatever else the menu offers,
-     * so a post the menu would offer Repost for reposts, and nothing else does.
+     * #39: the row the menu would offer is read by the name Threads gives it, so a post the menu
+     * would offer Repost for reposts, and nothing else does.
      */
-    @Test public void theRepostRowIsReadByItsName() {
-        assertEquals("REPOST", HoldToRepost.repostRow(Arrays.asList(Row.QUOTE_POST, Row.MARKUP, Row.REPOST)));
-        assertEquals("REMOVE", HoldToRepost.repostRow(Arrays.asList(Row.REMOVE, Row.QUOTE_POST)));
-        assertEquals("REPOST_DISABLED", HoldToRepost.repostRow(Collections.singletonList(Row.REPOST_DISABLED)));
-        assertNull("only rows that aren't the repost row", HoldToRepost.repostRow(Arrays.asList(Row.QUOTE_POST, Row.MARKUP)));
-        assertNull("something not a row", HoldToRepost.repostRow(Collections.singletonList("REPOST")));
-        assertNull(HoldToRepost.repostRow(Collections.emptyList()));
-        assertNull(HoldToRepost.repostRow(null));
-        assertNull("unpatched, the stub picks no rows", HoldToRepost.repostRows(POST));
+    @Test public void theRowTheMenuWouldOfferIsReadByItsName() {
+        assertNull(HoldToRepost.whyNot(MODEL, POST, false, HoldToRepost.rowName(Row.REPOST)));
+        assertEquals("already reposted", HoldToRepost.whyNot(MODEL, POST, false, HoldToRepost.rowName(Row.REMOVE)));
+        assertEquals("repost turned off", HoldToRepost.whyNot(MODEL, POST, false, HoldToRepost.rowName(Row.REPOST_DISABLED)));
+        assertEquals("no repost row", HoldToRepost.whyNot(MODEL, POST, false, HoldToRepost.rowName(Row.MARKUP)));
+        assertNull("something not a row", HoldToRepost.rowName("REPOST"));
+        assertNull(HoldToRepost.rowName(null));
+        assertNull("unpatched, the stub picks no row", HoldToRepost.offeredRow(POST));
     }
 }

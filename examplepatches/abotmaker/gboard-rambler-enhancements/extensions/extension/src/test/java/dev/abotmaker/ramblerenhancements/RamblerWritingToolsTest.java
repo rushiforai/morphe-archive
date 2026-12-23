@@ -664,6 +664,46 @@ public final class RamblerWritingToolsTest {
     }
 
     @Test
+    public void plainHttpIsOnlyUsedForThisPhoneAndTheHomeNetwork() {
+        for (String own : new String[]{
+                "http://127.0.0.1:11434/v1", "http://localhost:8080/v1", "HTTP://192.168.1.20:11434/v1",
+                "http://10.0.2.2:8765/v1", "http://172.16.0.4/v1", "http://172.31.0.4/v1",
+                "http://ollama.local:11434/v1"}) {
+            assertTrue(own, RamblerWritingToolsByokClient.isLocalEndpoint(own));
+        }
+        for (String other : new String[]{
+                null, "", "not an address", "http://api.example.com/v1", "http://10.example.com/v1",
+                "http://localhost.example.com/v1", "http://192.168.1.20.example.com/v1",
+                "http://192.168.1.20@example.com/v1", "http://172.32.0.4/v1", "http://8.8.8.8/v1",
+                "https://192.168.1.20/v1"}) {
+            assertFalse(String.valueOf(other), RamblerWritingToolsByokClient.isLocalEndpoint(other));
+        }
+
+        // Only other devices need Android 17's permission, with http and https alike.
+        assertTrue(RamblerWritingToolsByokClient.isHomeNetworkEndpoint("https://192.168.1.20/v1"));
+        assertFalse(RamblerWritingToolsByokClient.isHomeNetworkEndpoint("http://127.0.0.1:11434/v1"));
+        assertFalse(RamblerWritingToolsByokClient.isHomeNetworkEndpoint("https://api.groq.com/openai/v1"));
+
+        int[] calls = {0};
+        RamblerWritingToolsByokClient.setTransportForTesting((url, apiKey, provider, jsonBody) -> {
+            calls[0]++;
+            return new RamblerWritingToolsByokClient.HttpResponse(
+                    200, "{\"choices\":[{\"message\":{\"content\":\"OK\"}}]}");
+        });
+        assertFalse("The key must not leave the phone unencrypted",
+                RamblerWritingToolsByokClient.testConnection(ownServer("http://api.example.com/v1")).success);
+        assertEquals(0, calls[0]);
+        assertTrue(RamblerWritingToolsByokClient.testConnection(
+                ownServer("http://192.168.1.20:11434/v1")).success);
+        assertEquals(1, calls[0]);
+    }
+
+    private static RamblerWritingToolsByokClient.Config ownServer(String url) {
+        return new RamblerWritingToolsByokClient.Config(
+                true, RamblerWritingToolsByokClient.PROVIDER_OPENAI, "sk-secret", url, "qwen2.5:7b", true);
+    }
+
+    @Test
     public void byokDefaultsPresetsAndPerProviderKeysWorkCleanly() {
         Context context = RuntimeEnvironment.getApplication();
 

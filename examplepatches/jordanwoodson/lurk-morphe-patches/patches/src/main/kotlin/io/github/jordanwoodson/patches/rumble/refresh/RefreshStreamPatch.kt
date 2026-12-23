@@ -54,7 +54,7 @@ val refreshStreamPatch = bytecodePatch(
                 player.type,
                 RELOAD,
                 listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)),
-                "V",
+                "Z",
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
                 null,
                 null,
@@ -65,15 +65,18 @@ val refreshStreamPatch = bytecodePatch(
                     """
                         check-cast p0, ${player.type}
                         iget-object v0, p0, $currentSource
-                        if-eqz v0, :done
+                        if-eqz v0, :none
                         invoke-virtual { p0, v0 }, $switch
-                        :done
-                        return-void
+                        const/4 v0, 0x1
+                        return v0
+                        :none
+                        const/4 v0, 0x0
+                        return v0
                     """,
                 )
             },
         )
-        bridge(RUMBLE_PLAYER, "reloadPlayer", "invoke-static { p0 }, ${player.type}->$RELOAD(Ljava/lang/Object;)V\nreturn-void")
+        bridge(RUMBLE_PLAYER, "reloadPlayer", "invoke-static { p0 }, ${player.type}->$RELOAD(Ljava/lang/Object;)Z\nmove-result p0\nreturn p0")
 
         // The player's video load (the one asking the start-source chooser) tells the extension which player
         // plays which video, so the error panel of a video reloads its own player.

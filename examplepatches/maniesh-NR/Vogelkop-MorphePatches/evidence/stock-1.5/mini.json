@@ -1,0 +1,37 @@
+[
+  {
+    "filename": "mini.apk",
+    "sha256": "e901f7da2cc293a00e001124e616755ddab4d0ada45eb82d99c5701448b869e0",
+    "dex_count": 7,
+    "exact_string_pool_hits": {
+      "SELECT * FROM partner_data": 0,
+      "SELECT * FROM partner_tree LIMIT 1": 0,
+      "SELECT * FROM domain_data": 0,
+      "com.opera.android.ads.liftoff.LiftoffAdsModuleImpl": 0,
+      "com.opera.android.ads.mintegral.MintegralAdsModuleImpl": 0,
+      "com.opera.android.ads.pangle.PangleAdsModuleImpl": 0,
+      "Lcom/opera/android/downloads/DownloadItem;": 0,
+      "Lcom/opera/android/downloads/DownloadManagerObserver;": 0
+    },
+    "tracker_string_pool_hits": {
+      "app-measurement.com": 3,
+      "googleadservices.com": 5,
+      "doubleclick.net": 15,
+      "google-analytics.com": 1,
+      "api.leanplum.com": 1,
+      "pangle.io": 0,
+      "ads.vungle.com": 0,
+      "appsflyersdk.com": 2,
+      "crashlytics.com": 2
+    },
+    "abp_assets": 0,
+    "pure_allow_candidates": 0,
+    "gx_top_sites_files": 0,
+    "gx_top_sites_entries": 0,
+    "gx_sponsored_candidates": 0,
+    "resource_errors": [],
+    "native_abis": [
+      "armeabi-v7a"
+    ]
+  }
+]

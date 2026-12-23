@@ -1,3 +1,6 @@
+/*
+ * Modified by lavin33, 2026-12-04.
+ */
 package app.morphe.extension.youtube.patches.ads;
 
 import static app.morphe.extension.shared.utils.Utils.hideViewBy0dpUnderCondition;
@@ -97,7 +100,9 @@ public class AdsPatch {
      * Injection point.
      */
     public static boolean hidePlayerPopupAds(String panelId) {
+        // View products opens this list explicitly. PlayerPatch handles automatic opens at video start.
         return Settings.HIDE_PLAYER_POPUP_ADS.get()
+                && !"PAproduct_list".equals(panelId)
                 && Utils.containsAny(panelId, PLAYER_POPUP_AD_PANEL_IDS);
     }
 

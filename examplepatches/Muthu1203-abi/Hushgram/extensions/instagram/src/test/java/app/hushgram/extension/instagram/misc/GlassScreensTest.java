@@ -111,8 +111,10 @@ public class GlassScreensTest {
     private static void resetAll() {
         for (BooleanSetting setting : switches()) setting.resetToDefault();
         Settings.SEE_THROUGH_HOME_TOP_BAR.resetToDefault();
+        Settings.GLASS_SHEETS_CLEAR.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
+        ShareShown.resetForTests();
         GlassScreens.resetForTests();
         HookStatus.clear();
     }
@@ -706,6 +708,57 @@ public class GlassScreensTest {
         assertEquals("a feed video's hole stays sharp", 0, GlassScreens.blurredBehindForTests());
         assertEquals("nearly solid over the sharp video (#1070)", GlassScreens.SHEET_UNBLURRED_ALPHA,
                 Color.alpha(colour(sheet)));
+    }
+
+    /**
+     * Fully clear sheets: the sheet, its full-width rows and Instagram's dim behind it lose their colour, nothing
+     * behind is blurred, small buttons keep theirs, and all of it comes back once the sheet goes.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void aClearSheetLetsTheReelShowWithNoBlurOrDim() {
+        GlassScreens.gpuForTests = true;
+        FrameLayout screen = new FrameLayout(activity);
+        screen.addView(new View(activity), new FrameLayout.LayoutParams(MATCH, MATCH));
+        View dim = new View(activity);
+        dim.setBackgroundColor(0x99000000);
+        FrameLayout holder = new FrameLayout(activity);
+        FrameLayout sheet = new FrameLayout(activity);
+        sheet.setBackgroundColor(0xfff2f2f2);
+        android.widget.LinearLayout column = new android.widget.LinearLayout(activity);
+        column.setOrientation(android.widget.LinearLayout.VERTICAL);
+        FrameLayout list = new FrameLayout(activity);
+        FrameLayout apps = new FrameLayout(activity);
+        apps.setBackgroundColor(0xffffffff);
+        View small = new View(activity);
+        small.setBackgroundColor(0xff303030);
+        apps.addView(small, new FrameLayout.LayoutParams(100, 100));
+        column.addView(list, new android.widget.LinearLayout.LayoutParams(MATCH, 900));
+        column.addView(apps, new android.widget.LinearLayout.LayoutParams(MATCH, 300));
+        sheet.addView(column, new FrameLayout.LayoutParams(MATCH, MATCH));
+        holder.addView(sheet, new FrameLayout.LayoutParams(MATCH, 1200));
+        root.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        root.addView(dim, new FrameLayout.LayoutParams(MATCH, MATCH));
+        root.addView(holder, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+        GlassScreens.sheetHolderForTests(holder);
+        ShareShown.made(apps);
+        Settings.GLASS_SHEETS.save(true);
+        Settings.GLASS_SHEETS_CLEAR.save(true);
+
+        GlassScreens.sheetsForTests();
+        assertEquals("the sheet", 0, Color.alpha(colour(sheet)));
+        assertEquals("the row of apps, a short row as wide as it", 0, Color.alpha(colour(apps)));
+        assertEquals("Instagram's dim", 0, Color.alpha(colour(dim)));
+        assertEquals("a button in it", 0xff303030, colour(small));
+        assertEquals("nothing blurred: the reel shows sharp", 0, GlassScreens.blurredBehindForTests());
+
+        sheet.setVisibility(View.GONE);
+        GlassScreens.sheetsForTests();
+        assertEquals(0xfff2f2f2, colour(sheet));
+        assertEquals(0xffffffff, colour(apps));
+        assertEquals(0x99000000, colour(dim));
     }
 
     private static int colour(View view) {

@@ -53,6 +53,9 @@ public final class RiskNoticePreference extends Preference {
     static final String AGAIN_KEY = "hushpine_risk_notice_again";
     static final String AGAIN_SUMMARY = "Read the warning from the top of these settings again";
 
+    /** The card's padding at its end, short of the other side's by the button's own padding. */
+    private static final int END_PADDING_DP = ScreenColors.CARD_SIDE_DP + 4;
+
     private final Runnable dismiss;
 
     /**
@@ -118,7 +121,12 @@ public final class RiskNoticePreference extends Preference {
         title.setId(android.R.id.title);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // The card's end padding leaves room for the button's own, so the words keep the rest of it.
+        int rest = SettingsUi.dp(context, SettingsHeader.SIDE_DP - END_PADDING_DP);
+        LinearLayout.LayoutParams titleRoom =
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        titleRoom.setMarginEnd(rest);
+        head.addView(title, titleRoom);
         card.addView(head);
 
         TextView summary = new TextView(context);
@@ -128,6 +136,7 @@ public final class RiskNoticePreference extends Preference {
         LinearLayout.LayoutParams summaryRoom = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         summaryRoom.topMargin = SettingsUi.dp(context, 6);
+        summaryRoom.setMarginEnd(rest);
         card.addView(summary, summaryRoom);
 
         // A text button at the card's end, as tall as a touch target, read out as a button.
@@ -165,11 +174,16 @@ public final class RiskNoticePreference extends Preference {
         surface.setCornerRadius(SettingsUi.dp(context, ScreenColors.CARD_RADIUS_DP));
         view.setBackground(new InsetDrawable(surface, side, SettingsUi.dp(context, 4), side, SettingsUi.dp(context, 8)));
         int inside = SettingsUi.dp(context, SettingsHeader.SIDE_DP);
-        view.setPaddingRelative(inside, SettingsUi.dp(context, 18), SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP + 4),
+        view.setPaddingRelative(inside, SettingsUi.dp(context, 18), SettingsUi.dp(context, END_PADDING_DP),
                 SettingsUi.dp(context, 10));
         int red = RowMarks.red(colors);
         ImageView bang = view.findViewById(android.R.id.icon);
-        if (bang != null) bang.setImageDrawable(new RowMarks.Bang(red, SettingsUi.dp(context, 24)));
+        if (bang != null) {
+            bang.setImageDrawable(new RowMarks.Bang(red, SettingsUi.dp(context, 24)));
+            // Preference's own bind hides android.R.id.icon when the row has no icon of its own,
+            // which left the card without its red ! on the S22.
+            bang.setVisibility(View.VISIBLE);
+        }
         TextView title = view.findViewById(android.R.id.title);
         if (title != null) {
             title.setText(getTitle());
@@ -178,7 +192,7 @@ public final class RiskNoticePreference extends Preference {
         }
         TextView summary = view.findViewById(android.R.id.summary);
         if (summary != null) {
-            summary.setText(getSummary());
+            summary.setText(redMarks(getSummary(), red));
             summary.setTextColor(colors.summary);
             summary.setVisibility(TextUtils.isEmpty(getSummary()) ? View.GONE : View.VISIBLE);
         }
@@ -191,5 +205,22 @@ public final class RiskNoticePreference extends Preference {
             press.setCornerRadius(SettingsUi.dp(context, 12));
             gotIt.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.accent), null, press));
         }
+    }
+
+    /**
+     * [text] with each "!" in it red and bold, the way the switches show it, so "Switches with a
+     * red !" points at a mark the reader can see. Every translation keeps the "!" as the mark.
+     */
+    static CharSequence redMarks(CharSequence text, int red) {
+        if (text == null) return null;
+        android.text.SpannableString marked = new android.text.SpannableString(text);
+        for (int at = 0; at < text.length(); at++) {
+            if (text.charAt(at) != '!') continue;
+            marked.setSpan(new android.text.style.ForegroundColorSpan(red), at, at + 1,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            marked.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), at, at + 1,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return marked;
     }
 }

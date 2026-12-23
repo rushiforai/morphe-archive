@@ -34,6 +34,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 import org.telegram.messenger.ImageLocation;
+import org.telegram.tgnet.InputSerializedData;
 import org.telegram.tgnet.TLRPC;
 
 @RunWith(RobolectricTestRunner.class)
@@ -67,6 +68,8 @@ public class KeepDeletedTest {
         Settings.KEEP_DELETED_MESSAGES.resetToDefault();
         SettingReadsForTests.mend(Settings.RED_DELETED_LABEL);
         Settings.RED_DELETED_LABEL.resetToDefault();
+        SettingReadsForTests.mend(Settings.KEEP_DELETED_SKIP_BOTS);
+        Settings.KEEP_DELETED_SKIP_BOTS.resetToDefault();
         Settings.KEEP_OWN_DELETED.resetToDefault();
         Settings.KEEP_DELETED_DAYS.resetToDefault();
         Settings.KEEP_TIMED_MEDIA.resetToDefault();
@@ -129,6 +132,83 @@ public class KeepDeletedTest {
         assertTrue("and yours", KeepDeleted.isKept(SELF, 10, 2));
         assertEquals("timed, protected and saved messages still go the stock way",
                 Arrays.asList("0:[3, 4, 6]:0"), telegram.stock);
+    }
+
+    @Test public void aBotsMessageGoesWhileItsSwitchIsOnAndOneAlreadyKeptStays() {
+        Settings.KEEP_DELETED_MESSAGES.save(true);
+        Settings.KEEP_OWN_DELETED.save(true);
+        KeepDeleted.remember(SELF, Arrays.asList(new long[] {10, 3}));
+        Fake telegram = new Fake(
+                new KeepDeleted.Row(10, 1, false, false, false, null, false, true),
+                new KeepDeleted.Row(10, 2, false, false, false, null, false, false),
+                new KeepDeleted.Row(10, 3, false, false, false, null, false, true));
+        assertTrue(KeepDeleted.start(telegram, 0, ids(1, 2, 3), 0));
+        telegram.posted.get(0).run();
+        assertFalse("the bot's", KeepDeleted.isKept(SELF, 10, 1));
+        assertTrue("a person's", KeepDeleted.isKept(SELF, 10, 2));
+        assertTrue("the bot's, kept before the switch went on", KeepDeleted.isKept(SELF, 10, 3));
+        assertEquals(Arrays.asList("0:[1]:0"), telegram.stock);
+    }
+
+    @Test public void theBridgeAsksWhoSentAMessageOnlyWhileBotsAreLeftOut() throws Exception {
+        TelegramController controller = new TelegramController();
+        controller.users.put(777L, user(true));
+        controller.users.put(10L, user(false));
+        controller.storage.users.put(888L, user(true));
+        controller.chats.put(42L, new TLRPC.TL_channel());
+        controller.chats.put(555L, new TLRPC.Chat());
+        TLRPC.Peer channel = new TLRPC.TL_peerChannel();
+        channel.channel_id = 42;
+        controller.storage.database.rows = new Object[][] {
+            stored(777, 1, null), stored(10, 2, null), stored(-555, 3, person(777)), stored(-555, 4, person(10)),
+            stored(-42, 5, null), stored(-555, 6, channel), stored(-555, 7, person(888)), stored(-555, 8, person(999)),
+        };
+        KeepDeletedBridge bridge = KeepDeletedBridge.of(controller);
+        assertFalse("starts off", Settings.KEEP_DELETED_SKIP_BOTS.get());
+        assertEquals("off, nobody is looked up", "", botsIn(bridge));
+        assertTrue(controller.asked.toString(), controller.asked.isEmpty());
+
+        Settings.KEEP_DELETED_SKIP_BOTS.save(true);
+        assertEquals("a bot's own chat, a bot in a group, and one only the storage knows. A channel's post, a channel writing in"
+                + " its group and a stranger count as people", "1 3 7", botsIn(bridge));
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        assertEquals("", botsIn(bridge));
+        PauseForTests.resume();
+        SettingReadsForTests.breakReads(Settings.KEEP_DELETED_SKIP_BOTS);
+        assertEquals("a switch that can't be read keeps everything", "", botsIn(bridge));
+        assertEquals("every query is closed", 0, controller.storage.database.open);
+    }
+
+    private static String botsIn(KeepDeletedBridge bridge) throws Exception {
+        List<String> bots = new ArrayList<>();
+        List<KeepDeleted.Row> rows = bridge.rows(0, ids(1, 2, 3, 4, 5, 6, 7, 8));
+        assertEquals(8, rows.size());
+        for (KeepDeleted.Row row : rows) {
+            assertFalse("id " + row.id + " is a plain message", row.mine || row.timed || row.guarded);
+            if (row.bot) bots.add(String.valueOf(row.id));
+        }
+        return String.join(" ", bots);
+    }
+
+    private static TLRPC.User user(boolean bot) {
+        TLRPC.User user = new TLRPC.User();
+        user.bot = bot;
+        return user;
+    }
+
+    private static TLRPC.Peer person(long id) {
+        TLRPC.Peer peer = new TLRPC.TL_peerUser();
+        peer.user_id = id;
+        return peer;
+    }
+
+    /** One row of Telegram's stored messages: chat, ID, sent by me, timer, and the message itself. */
+    private static Object[] stored(long dialog, int id, TLRPC.Peer from) {
+        InputSerializedData data = new InputSerializedData();
+        data.message = new TLRPC.Message();
+        data.message.id = id;
+        data.message.from_id = from;
+        return new Object[] {dialog, id, 0, 0, data};
     }
 
     @Test public void yourOwnStaysOffWithoutKeepDeletedMessages() {
@@ -1094,6 +1174,13 @@ public class KeepDeletedTest {
         final Storage storage = new Storage();
         final Loader loader = new Loader();
         final Map<Long, TLRPC.Chat> chats = new HashMap<>();
+        final Map<Long, TLRPC.User> users = new HashMap<>();
+        final List<Long> asked = new ArrayList<>();
+
+        public TLRPC.User getUser(Long id) {
+            asked.add(id);
+            return users.get(id);
+        }
 
         public Storage getMessagesStorage() { return storage; }
 
@@ -1121,8 +1208,42 @@ public class KeepDeletedTest {
 
     public static final class Storage {
         final Map<Long, TLRPC.Chat> chats = new HashMap<>();
+        final Map<Long, TLRPC.User> users = new HashMap<>();
+        final Database database = new Database();
 
         public TLRPC.Chat getChat(long id) { return chats.get(id); }
+
+        public TLRPC.User getUser(long id) { return users.get(id); }
+
+        public Database getDatabase() { return database; }
+    }
+
+    /** Telegram's SQLiteDatabase and its cursor, answering every query with [rows]. */
+    public static final class Database {
+        Object[][] rows = {};
+        int open;
+
+        public Cursor queryFinalized(String sql, Object... values) {
+            open++;
+            return new Cursor(this);
+        }
+    }
+
+    public static final class Cursor {
+        private final Database database;
+        private int at = -1;
+
+        Cursor(Database database) { this.database = database; }
+
+        public boolean next() { return ++at < database.rows.length; }
+
+        public long longValue(int column) { return ((Number) database.rows[at][column]).longValue(); }
+
+        public int intValue(int column) { return ((Number) database.rows[at][column]).intValue(); }
+
+        public InputSerializedData byteBufferValue(int column) { return (InputSerializedData) database.rows[at][column]; }
+
+        public void dispose() { database.open--; }
     }
 
     /** Telegram's NotificationCenter: an event number in a static field and a varargs post. */

@@ -21,7 +21,8 @@ import androidx.annotation.Nullable;
  */
 final class PillIcon extends Drawable {
     enum Shape {
-        UP, DOWN, LEFT, RIGHT, TOP, END, FIRST, LAST, REFRESH, OPEN, CLOSE, ENTER, BACK, COMMENTS
+        UP, DOWN, LEFT, RIGHT, TOP, END, FIRST, LAST, REFRESH, OPEN, CLOSE, ENTER, BACK, COMMENTS,
+        SORT
     }
 
     private final Shape shape;
@@ -41,6 +42,11 @@ final class PillIcon extends Drawable {
         paint.setStrokeWidth(strokeWidth);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeJoin(Paint.Join.ROUND);
+    }
+
+    /** @return The color it draws in. */
+    int color() {
+        return paint.getColor();
     }
 
     @Override
@@ -65,6 +71,15 @@ final class PillIcon extends Drawable {
                 break;
             case RIGHT:
                 chevron(cx, cy, half, rise, false, true);
+                break;
+            case SORT:
+                // An arrow up on the left and an arrow down on the right, as the toolbar's sort.
+                float apart = half * 0.95f;
+                float reach = half * 1.15f;
+                line(cx - apart, cy + reach, cx - apart, cy - reach);
+                chevron(cx - apart, cy - reach + rise, half * 0.55f, rise, true, false);
+                line(cx + apart, cy - reach, cx + apart, cy + reach);
+                chevron(cx + apart, cy + reach - rise, half * 0.55f, rise, false, false);
                 break;
             case TOP:
                 chevron(cx, cy + rise * 0.8f, half, rise, true, false);

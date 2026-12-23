@@ -1,22 +1,27 @@
-// The Palace plugin: a memory plugin a player chooses per chat, in place of the lore injector, or
+// The Palace plugin: a memory plugin a player switches on per chat, next to the lore injector, or
 // that every chat uses in an app without the lore injector. It holds the choice and the room's view of authored rules, and shows above the chat's input what the
 // draft would be reminded of. A chat that also allowed it sends its messages with those reminders
 // and edits them out once the reply has started.
 import { createApp } from './app.ts';
 import { watchEdits } from './hook/edit.ts';
-import { watchSocket } from './hook/socket.ts';
 import { crackChat } from './platform/crack.ts';
 import { nativeEncoder } from './platform/encoder.ts';
 import { cloudEncoder, PLUGIN } from './embed/cloud.ts';
 import { crackHistory } from './platform/history.ts';
+import { nativeCrackRequest } from '../../lib/crack-chat.ts';
+import { createWikiReader } from '../../lib/story-wiki.ts';
 import { keepRunning } from '../../lib/background.ts';
 import { nativeUserFiles } from '../../lib/user-files.ts';
 import { nativeBinary } from '../../lib/binary.ts';
-import { installComposerUi } from './ui/composer.tsx';
+import { nodeOfChip } from './deliver/delivery.ts';
+import { chipDetails, installComposerUi } from './ui/composer.tsx';
 import { installSettingsUi } from './ui/entry.tsx';
+import { openRoom, UI_TITLE } from './ui/screens.tsx';
+import { getChat } from '../../chat/src/api.ts';
 import { aiFeatures } from './ui/screens.tsx';
 import { installMessageUi } from './ui/message.tsx';
-import { type Ai, useAi } from '../../ai/src/api.ts';
+import { getAi } from '../../ai/src/api.ts';
+import type { Ai } from '../../ai/src/api.ts';
 import { showToast } from '../../lib/crack.ts';
 import { errorMessage } from '../../lib/util.ts';
 
@@ -24,27 +29,30 @@ palace.plugin({
   id: 'hyperthymesia',
   name: 'Hyperthymesia',
 
-  init({ onCleanup, db, expose, logger, options }) {
+  init({ onCleanup, db, logger, options }) {
     const warn = (message: string) => logger.warn(message);
     const chat = crackChat();
     let ai: Ai | undefined;
     try {
-      ai = useAi();
+      ai = getAi();
     } catch {
       logger.warn('The ai plugin is not in the app, so nothing is learned from chats');
     }
     // Every embedded plugin registers before Crack's bundle runs, so one missing now is not in the app.
     const everyRoom = !palace.plugins.list().some((plugin) => plugin.id === 'lore-injector');
     const binary = nativeBinary();
+    const outgoing = getChat();
     const app = createApp(db, warn, {
       everyRoom,
+      switchedOn: (chatId) => outgoing.enabled('hyperthymesia', { chatId, kind: 'episode' }),
       reader: chat,
-      edit: (chatId, messageId, text) => chat.edit(chatId, messageId, text),
-      show: (messageId, content) => chat.show(messageId, content),
+      messages: outgoing,
+      details: (chatId, chip) => chipDetails(app, chatId, chip),
       alert: (message) => showToast(message, 'error'),
       ai,
       agent: ai?.agent,
       history: crackHistory(),
+      wiki: createWikiReader(nativeCrackRequest()),
       notice: { keepRunning, title: chat.title, link: chat.link },
       encoder: nativeEncoder(),
       sha256: binary.sha256Sync,
@@ -53,33 +61,89 @@ palace.plugin({
       files: { userFiles: nativeUserFiles(), binary },
       log: (message) => logger.log(message),
     });
-    expose(app.shared);
     onCleanup(() => app.stop());
-    const unwatch = watchSocket({
-      onSend(chatId, message) {
-        if (app.choices.owner(chatId) === 'hyperthymesia') app.sessions.sent(chatId);
-        app.continuity?.sent(chatId, message);
-        return app.delivery.outgoing(chatId, message);
-      },
-      onRefused: (chatId) => app.delivery.refused(chatId),
-      onStored: (chatId, messageId, content) => app.delivery.stored(chatId, messageId, content),
-      onReroll(chatId) {
-        app.continuity?.rerolled(chatId);
-        return app.delivery.reroll(chatId);
-      },
-      onRerolled: (chatId, accepted) => app.delivery.rerolled(chatId, accepted),
-      onAutoPlay: (chatId) => app.delivery.autoPlay(chatId),
-      onAutoPlayed: (chatId, accepted) => app.delivery.autoPlayed(chatId, accepted),
-      onChunk: (chatId) => app.delivery.chunk(chatId),
-      onReply(chatId, summarized, reply) {
-        if (reply) app.continuity?.replied(chatId, reply.id, reply.content);
-        app.delivery.replied(chatId);
-        app.sessions.replied(chatId, summarized);
-        void app.learner.wake(chatId);
-      },
-      warn,
-    });
-    onCleanup(unwatch);
+    onCleanup(
+      outgoing.onSend((draft) => {
+        const { chatId } = draft.room;
+        if (app.choices.uses(chatId)) {
+          app.sessions.sent(chatId);
+        }
+        app.continuity?.sent(chatId, draft.original);
+        app.delivery.outgoing(draft);
+      }),
+    );
+    onCleanup(
+      outgoing.contribute('hyperthymesia', {
+        name: UI_TITLE,
+        position: () => 'after',
+        // A character chat's messages are on another API, which this plugin does not read.
+        supports: (room) => room.kind === 'episode',
+        // A chat that allowed reminders before it had a switch in the chat plugin keeps sending them.
+        defaultOn: (room) => app.allows(room.chatId),
+        openSettings: (room) => openRoom(app, room.chatId),
+        onChange(invalidate) {
+          const stops = [
+            app.consents.onChange(() => invalidate(null)),
+            app.choices.onChange(() => invalidate(null)),
+            app.composer.onChange(() => invalidate(null)),
+            app.learner.onChange(() => invalidate(null)),
+            app.semantic?.onChange(() => invalidate(null)) ?? (() => {}),
+          ];
+          return () => stops.forEach((stop) => stop());
+        },
+        remove: (room, chipId) => app.composer.remove(room.chatId, nodeOfChip(chipId)),
+        settle: (room) => app.recalling(room.chatId),
+        busy({ chatId }) {
+          if (!app.choices.uses(chatId)) {
+            return [];
+          }
+          const indexing = app.semantic?.state().indexing.get(chatId);
+          return [
+            app.learner.status(chatId).state === 'working' ? '기억 배우는 중' : '',
+            indexing ? `의미 검색 준비 ${indexing.done}/${indexing.total}` : '',
+          ].filter(Boolean);
+        },
+        rerolls: (room, by) => app.delivery.rerolls(room.chatId, by),
+        edited: ({ what }) => app.delivery.block(what),
+        snapshot: (draft) => app.delivery.snapshot(draft),
+      }),
+    );
+    onCleanup(
+      outgoing.onEvent((event) => {
+        const { chatId } = event.room;
+        switch (event.kind) {
+          case 'entered':
+            return;
+          case 'refused':
+            return app.delivery.refused(chatId);
+          case 'stored':
+            return app.delivery.stored(chatId);
+          case 'reroll':
+            if (event.by === 'reroll') {
+              app.continuity?.rerolled(chatId);
+            }
+            return app.delivery.reroll(chatId);
+          case 'rerolled':
+            if (event.by === 'reroll') {
+              app.delivery.rerolled(chatId, event.accepted);
+            }
+            return;
+          case 'replied': {
+            const { _id: id, content, isSummaryCreated } = event.data;
+            if (
+              event.ok &&
+              typeof id === 'string' &&
+              typeof content === 'string' &&
+              content.trim()
+            ) {
+              app.continuity?.replied(chatId, id, content);
+            }
+            app.sessions.replied(chatId, isSummaryCreated === true);
+            void app.learner.wake(chatId);
+          }
+        }
+      }),
+    );
     const unwatchEdits = watchEdits({
       onEdited(chatId, messageId, content) {
         app.delivery.edited(chatId, messageId, content);
@@ -95,7 +159,9 @@ palace.plugin({
     });
     onCleanup(unwatchEdits);
     onCleanup(installSettingsUi(app));
-    if (ai) onCleanup(ai.registerFeatures(PLUGIN, () => aiFeatures(app)));
+    if (ai) {
+      onCleanup(ai.registerFeatures(PLUGIN, () => aiFeatures(app)));
+    }
     onCleanup(installComposerUi(app));
     onCleanup(installMessageUi(app));
     app.ready.catch((error: unknown) =>

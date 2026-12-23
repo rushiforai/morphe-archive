@@ -53,3 +53,31 @@ per platform: each platform sets how long its own players need. The phone's valu
   of YT's (20 ms after 4 corrections) before its 200 ms crossfade, on the offset the fit measured on
   the audio (`AddonDirect`). Where the two pipelines differ, the time is wrong: YT decoding Dolby
   Atmos itself ran 41 to 59 ms ahead, which is why Atmos plays from `AtmosWav`.
+- **One automix engine** (versions.md): since 2026-12-22 the phone plays Automix v2 (version 3) only.
+  The version setting and Classic's "Shorter blend when keys clash" are gone from the settings, and a
+  saved choice is ignored (`Automix.settings`). The planner's versions 1 and 2 are left for unit tests only;
+  its default is v2.
+  Best Mix checks its pairs with v2 as well. On 30 queues of 20 analysed songs, played by v2:
+  beat-matched blends went from 411 to 495 of 600, hand-overs from 114 to 41.
+- **The mix editor's touch** (editor.md §10, the PC's 14 px and mouse buttons): a press takes a point within
+  20 dp and the line within 16 dp; a long-press deletes a point; there is no Shift.
+- **Skips and non-music parts** (playback.md "With other features" rule 6): Morphe's SponsorBlock does the
+  skipping. Its skip is refused during a mix and in the part a mix brought the song in at (`Automix.holdSkip`),
+  and the plan ends the song where a part skipped to its end begins (`Automix.songEnd`). The PC's wait for 1 s
+  of steady play is not added: Morphe's timing stays its own.
+- **Muted, and Next with a blend** (same section, rules 1 and 3): the phone's volume is the system's, under
+  every deck, and Next has no blend of its own, so neither case comes up.
+- **Best Mix with Shuffle on** (best-mix.md rule 9.6): the phone's Shuffle reorders the queue once and has no
+  state the patch can read, so Best Mix order isn't refused: it writes a fresh queue in its own order. Shuffle
+  pressed later ends it, as in the spec.
+- **A pair with no mix** (versions.md, the fallback): the overview shows Morphe's crossfade at its set
+  length, or "No mix" when it is off (its default), not the planner's 12 s (`Automix.morphesFade`).
+- **Lyrics with no song id** (canvas.md §6 rule 11): Morphe's lyrics without an id count only for the
+  playing song (`LyricTiming.isFor`), so a loop cut ahead isn't placed by another song's chorus.
+- **Cue jumps on the decks** (mix-file.md rule 2): the PC's worklet jumps while it plays. The phone lays
+  a song's stretches out as one line of audio before the mix is armed, 10 ms crossfaded at each jump
+  (`Engine.cueRegion`; B's `Mix.cues`, A's `Mix.outCues`), so every stretch must be in what is kept
+  decoded. A stretch of A past its end is silent.
+- **The build-up** (versions.md "Auto's tools" rule 10): one check more than the PC, that the next
+  song is decoded from the mix-in to 3 s past its drop (`Planner.buildUp`). The drop is looked for in the
+  first 60 s, so with the 150 s kept it is always there.

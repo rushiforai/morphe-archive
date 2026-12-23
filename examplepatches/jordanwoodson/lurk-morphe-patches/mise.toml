@@ -3,7 +3,7 @@
 [tools]
 "github:skylot/jadx" = "1.5.7"
 "github:EFForg/apkeep" = "1.1.0"
-# Kick is React Native: its logic is Hermes bytecode in assets/index.android.bundle.
+# Kick and parts of Twitch are React Native: that logic is Hermes bytecode in assets/index.android.bundle.
 "pipx:hermes-dec" = "0.1.8"
 # bin/app-icon runs its Python image tools (Pillow, NumPy, potrace) through uv.
 uv = "0.13.12"

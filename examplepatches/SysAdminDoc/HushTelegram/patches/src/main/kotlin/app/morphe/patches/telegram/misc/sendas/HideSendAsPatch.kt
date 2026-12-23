@@ -10,8 +10,10 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.telegram.misc.extension.enableCapability
 import app.morphe.patches.telegram.misc.extension.enableStatus
 import app.morphe.patches.telegram.misc.extension.localRegisterCount
+import app.morphe.patches.telegram.misc.extension.patchLog
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.requireThisIntact
 import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
@@ -55,10 +57,30 @@ val hideSendAsPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.telegram())
     execute {
         val gate = resolveSendAsGate()
+        val bar = try {
+            resolveMessageBar().also { it.rehearse() }
+        } catch (unfit: Exception) {
+            patchLog.warning("$PATCH: ${unfit.message}. The patch goes on without the message box button switches.")
+            null
+        }
+        val ai = try {
+            resolveAiButtons().also { it.rehearse() }
+        } catch (unfit: Exception) {
+            patchLog.warning("$PATCH: ${unfit.message}. The patch goes on without the AI button switch.")
+            null
+        }
         writeStub(SEND_AS, "isUser", 1, "instance-of p0, p0, $PEER_USER\nreturn p0")
         gate.method.addInstructionsAtControlFlowLabel(gate.index,
             "invoke-static {v${gate.peer}, v${gate.shown}}, $SHOW_SEND_AS\nmove-result v${gate.shown}")
         enableStatus("hideSendAs")
+        if (bar != null) {
+            bar.apply()
+            enableCapability("messageBarButtons")
+        }
+        if (ai != null) {
+            ai.apply()
+            enableCapability("aiButtons")
+        }
     }
 }
 
@@ -116,7 +138,7 @@ internal fun BytecodePatchContext.resolveSendAsGate(): SendAsGate {
     return SendAsGate(method, gate, peer, shown)
 }
 
-private fun Instruction.writes(register: Int): Boolean {
+internal fun Instruction.writes(register: Int): Boolean {
     if (!opcode.setsRegister()) return false
     val destination = namedRegisters().firstOrNull() ?: return false
     return destination == register || opcode.setsWideRegister() && destination + 1 == register

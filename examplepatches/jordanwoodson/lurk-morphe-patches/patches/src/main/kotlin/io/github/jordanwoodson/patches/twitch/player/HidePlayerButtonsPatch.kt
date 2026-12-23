@@ -71,6 +71,7 @@ val hidePlayerButtonsPatch = bytecodePatch(
         hideChatModeSnackbar()
         chatModeButton()
         twitchHermes.hidePlayerButtons()
+        twitchHermes.chatModeButton()
 
         twitchSettings.add(
             SwitchSetting(CLIP, "Hide Clip button", "The player's Create Clip button.", Section.INTERFACE, restart = true),

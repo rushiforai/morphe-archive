@@ -51,13 +51,13 @@ public final class PictureInPicture {
     private static final String TOGGLE = "app.morphe.syncforreddit.PIP_PLAY_PAUSE";
 
     /** What was hidden while small, per viewer, to be shown again afterwards. */
-    private static final Map<Activity, List<View>> hidden = new WeakHashMap<>();
-    private static final Map<Activity, BroadcastReceiver> buttons = new WeakHashMap<>();
+    private static final Map<Activity, List<View>> hidden = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<Activity, BroadcastReceiver> buttons = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** A viewer that has just left picture-in-picture, until it is either resumed or stopped. */
-    private static final Map<Activity, Boolean> justLeft = new WeakHashMap<>();
+    private static final Map<Activity, Boolean> justLeft = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     private static boolean watching;
     /** What each resumed viewer last told Android about going small by itself. */
-    private static final Map<Activity, Boolean> autoEnter = new WeakHashMap<>();
+    private static final Map<Activity, Boolean> autoEnter = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
     /** How often a resumed viewer checks whether its video is playing. */
     private static final long EVERY_MS = 500;
 
@@ -100,7 +100,7 @@ public final class PictureInPicture {
         }
     }
 
-    private static final Map<Activity, Runnable> TICKS = new WeakHashMap<>();
+    private static final Map<Activity, Runnable> TICKS = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     @SuppressLint("NewApi")
     private static void keepAutoEnter(Activity viewer) {

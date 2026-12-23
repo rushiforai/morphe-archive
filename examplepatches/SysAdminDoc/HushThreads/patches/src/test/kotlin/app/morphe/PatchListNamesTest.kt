@@ -117,7 +117,7 @@ class PatchListNamesTest {
     }
 
     private companion object {
-        val FACTORY = Regex("""\b(?:bytecodePatch|resourcePatch|rawResourcePatch)\s*\(""")
+        val FACTORY = Regex("""=\s*patch\s*\(""")
         val NAME = Regex("""(?:^|[(,\s])name\s*=\s*(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))""")
     }
 }

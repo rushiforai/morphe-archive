@@ -87,7 +87,7 @@ internal class FileIconStub(val name: String, val registers: Int, val smali: Str
  * The stubs that read a message's document the way Telegram does, which both halves share. Each
  * one checks what it's given, so a cell or message of any other kind reads as nothing.
  */
-private fun fileIconCommonStubs(): List<FileIconStub> = listOf(
+internal fun fileIconCommonStubs(): List<FileIconStub> = listOf(
     FileIconStub("document", 2, """
         instance-of v0, p0, $MESSAGE_OBJECT
         if-eqz v0, :hush_none

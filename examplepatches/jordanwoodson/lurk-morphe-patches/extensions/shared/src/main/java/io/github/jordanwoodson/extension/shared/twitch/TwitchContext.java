@@ -3,10 +3,9 @@ package io.github.jordanwoodson.extension.shared.twitch;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
-import android.os.Handler;
-import android.os.Looper;
 import android.widget.Toast;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 
 /**
@@ -47,7 +46,7 @@ final class TwitchContext {
     /** A short toast on the main thread, from [context]'s application. */
     static void toast(Context context, String text, String what) {
         // Made here, not in a static field: classes that only need the lookups load without a main looper.
-        new Handler(Looper.getMainLooper()).post(() -> {
+        Guarded.handler("toast").post(() -> {
             try {
                 Toast.makeText(context.getApplicationContext(), text, Toast.LENGTH_SHORT).show();
             } catch (RuntimeException e) {

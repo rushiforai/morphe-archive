@@ -16,6 +16,7 @@ import app.morphe.extension.shared.Utils;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,12 +42,26 @@ public final class L10n {
         final Locale shown;
         /** The table's tag as looked up ("pt-rbr"), or null for English. */
         final String tag;
+        /** Each translation's English, made the first time {@link L10n#english} asks. */
+        private Map<String, String> english;
 
         Table(String key, Map<String, String> translations, Locale shown, String tag) {
             this.key = key;
             this.translations = translations;
             this.shown = shown;
             this.tag = tag;
+        }
+
+        synchronized Map<String, String> english() {
+            if (english == null) {
+                Map<String, String> turned = new HashMap<>();
+                for (Map.Entry<String, String> row : translations.entrySet()) {
+                    String known = turned.get(row.getValue());
+                    turned.put(row.getValue(), known == null ? row.getKey() : known + " " + row.getKey());
+                }
+                english = turned;
+            }
+            return english;
         }
     }
 
@@ -82,6 +97,15 @@ public final class L10n {
      */
     public static boolean isTranslated(Context context) {
         return tableFor(tags(context)).translations != null;
+    }
+
+    /**
+     * The English a shown text was translated from, or null when it's shown in English or came
+     * from no table. Two English texts with one translation come back together, in one string.
+     */
+    public static String english(Context context, String shown) {
+        Table table = tableFor(tags(context));
+        return table.translations == null || shown == null ? null : table.english().get(shown);
     }
 
     /** The tag of the table the settings are shown from ("de", "pt-rbr"), or null for English. */

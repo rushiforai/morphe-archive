@@ -5,7 +5,7 @@
 // A story chat's settings screen gets a "대화 텍스트 추출" row after its last settings row, which opens
 // the extractor, a screen of its own drawn with Crack's design system.
 //
-// Unlike the userscript, turns are counted as the "Number chat turns" patch labels them: turn N is
+// Unlike the userscript, turns are counted as the "Show reply details" patch labels them: turn N is
 // the story's Nth reply, with its regenerations and the messages sent before it since the reply
 // before. The opening message and the user's first message are therefore part of turn 1.
 //
@@ -22,23 +22,21 @@
 //     A message has role ("user" or "assistant"), content, and parentTurnId, which a reply shares
 //     with its regenerations and the opening message lacks.
 import {
-  type Component,
-  type Element,
   childrenOf,
   h,
   isElement,
   isFunctionComponent,
   native,
-  type Node,
-  type ScrollViewHandle,
-  type Style,
   useEffect,
   useRef,
   useState,
   withChildren,
 } from '../../lib/react.ts';
+import type { ScrollView } from 'react-native';
+import type { Component, Element, Node, Style } from '../../lib/react.ts';
 import { findDesignSystem } from '../../lib/crack.ts';
-import { defineScreen, ScreenPage, type ScreenProps } from '../../lib/screen.tsx';
+import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
+import type { ScreenProps } from '../../lib/screen.tsx';
 import { cursorTrail, isRecord, sleep } from '../../lib/util.ts';
 
 /** A message of a chat, as far as extracting reads it. */
@@ -49,7 +47,7 @@ interface Message {
 }
 
 interface MessagePage {
-  messages?: (Message | null)[];
+  messages?: Array<Message | null>;
   nextCursor?: string | null;
 }
 
@@ -129,16 +127,9 @@ interface Crack extends DesignSystem {
   ChatRoomSettingTitle: Component<{ title: string }>;
   /** A row of a chat's settings screen. An "arrow" row leads somewhere. */
   ChatRoomSettingItemMenu: Component<{ title: string; type: 'arrow'; onPress(): void }>;
-  useGetEpisodeChat: (chatId: string) => unknown;
+  useGetEpisodeChat: (chatId: string) => object | null | undefined;
   getChatMessageList: GetChatMessageList;
 }
-
-const OTHER_EXPORTS = [
-  'ChatRoomSettingTitle',
-  'ChatRoomSettingItemMenu',
-  'useGetEpisodeChat',
-  'getChatMessageList',
-] as const;
 
 let crack: Crack | undefined;
 
@@ -147,19 +138,37 @@ let crack: Crack | undefined;
  * modules on first use. What each export takes cannot be checked; the types say what 2.2.12's take.
  */
 function findCrack(): Crack | undefined {
-  if (crack) return crack;
-  const { lookupModule, withProps } = palace.modules;
-  const found: Record<string, unknown> = {};
-  const [designSystem] = lookupModule(withProps(...DESIGN_SYSTEM));
-  // The screen's header and layout come from the shared design system, which needs a few more parts.
-  if (!isRecord(designSystem) || !findDesignSystem()) return undefined;
-  for (const name of DESIGN_SYSTEM) found[name] = designSystem[name];
-  for (const name of OTHER_EXPORTS) {
-    const [exports] = lookupModule(withProps(name));
-    if (!isRecord(exports)) return undefined;
-    found[name] = exports[name];
+  if (crack) {
+    return crack;
   }
-  crack = found as unknown as Crack;
+  const { lookupModule, withProps } = palace.modules;
+  const [designSystem] = lookupModule(withProps<DesignSystem>(...DESIGN_SYSTEM));
+  const [title] = lookupModule(
+    withProps<Pick<Crack, 'ChatRoomSettingTitle'>>('ChatRoomSettingTitle'),
+  );
+  const [row] = lookupModule(
+    withProps<Pick<Crack, 'ChatRoomSettingItemMenu'>>('ChatRoomSettingItemMenu'),
+  );
+  const [chat] = lookupModule(withProps<Pick<Crack, 'useGetEpisodeChat'>>('useGetEpisodeChat'));
+  const [messages] = lookupModule(
+    withProps<Pick<Crack, 'getChatMessageList'>>('getChatMessageList'),
+  );
+  // The screen's header and layout come from the shared design system, which needs a few more parts.
+  if (!designSystem || !findDesignSystem() || !title || !row || !chat || !messages) {
+    return undefined;
+  }
+  crack = {
+    View: designSystem.View,
+    Typo: designSystem.Typo,
+    Button: designSystem.Button,
+    Input: designSystem.Input,
+    Switch: designSystem.Switch,
+    Divider: designSystem.Divider,
+    ChatRoomSettingTitle: title.ChatRoomSettingTitle,
+    ChatRoomSettingItemMenu: row.ChatRoomSettingItemMenu,
+    useGetEpisodeChat: chat.useGetEpisodeChat,
+    getChatMessageList: messages.getChatMessageList,
+  };
   return crack;
 }
 
@@ -195,7 +204,7 @@ interface Job {
 
 /** What a range gives: its messages, oldest first, and how the file names it. */
 interface Collected {
-  messages: Message[];
+  messages: Array<Message>;
   rangeLabel: string;
   fileSuffix: string;
 }
@@ -212,7 +221,9 @@ function userError(message: string): Error {
 
 /** Called after every wait: the screen may have closed meanwhile. */
 function stopIfCancelled(job: Job): void {
-  if (job.cancelled) throw CANCELLED;
+  if (job.cancelled) {
+    throw CANCELLED;
+  }
 }
 
 function isReply(message: Message): boolean {
@@ -220,11 +231,13 @@ function isReply(message: Message): boolean {
 }
 
 /** The turn of each message, for messages oldest first. */
-function turnsOf(messages: Message[]): number[] {
+function turnsOf(messages: Array<Message>): Array<number> {
   const turnOfReply = new Map<string | undefined, number>();
   return messages.map((message) => {
     // A message that is not a reply leads up to the next one.
-    if (!isReply(message)) return turnOfReply.size + 1;
+    if (!isReply(message)) {
+      return turnOfReply.size + 1;
+    }
     const turn = turnOfReply.get(message.parentTurnId) ?? turnOfReply.size + 1;
     turnOfReply.set(message.parentTurnId, turn);
     return turn;
@@ -232,10 +245,12 @@ function turnsOf(messages: Message[]): number[] {
 }
 
 /** Where the newest `turns` turns end in messages newest first, or -1 while they hold no older turn. */
-function endOfNewestTurns(messages: Message[], turns: number): number {
+function endOfNewestTurns(messages: Array<Message>, turns: number): number {
   const replies = new Set<string | undefined>();
   return messages.findIndex((message) => {
-    if (isReply(message)) replies.add(message.parentTurnId);
+    if (isReply(message)) {
+      replies.add(message.parentTurnId);
+    }
     return replies.size > turns;
   });
 }
@@ -245,9 +260,9 @@ async function fetchMessages(
   fetchPage: GetChatMessageList,
   chatId: string,
   job: Job,
-  isEnough?: (messages: Message[]) => boolean,
-): Promise<Message[]> {
-  const messages: Message[] = [];
+  isEnough?: (messages: Array<Message>) => boolean,
+): Promise<Array<Message>> {
+  const messages: Array<Message> = [];
   const follow = cursorTrail();
   let cursor: string | undefined;
   let pages = 0;
@@ -260,8 +275,12 @@ async function fetchMessages(
     pages++;
     cursor = (response && response.nextCursor) || undefined;
     const done = !cursor || (!!isEnough && isEnough(messages));
-    if (done || pages % 5 === 0) job.log(`  페이지 ${pages} / 누적 ${messages.length}개`);
-    if (done || !cursor) return messages;
+    if (done || pages % 5 === 0) {
+      job.log(`  페이지 ${pages} / 누적 ${messages.length}개`);
+    }
+    if (done || !cursor) {
+      return messages;
+    }
 
     follow(cursor);
     await sleep(PAGE_PAUSE_MS);
@@ -270,7 +289,7 @@ async function fetchMessages(
 }
 
 function number(text: string): number {
-  return parseInt(text, 10);
+  return Number.parseInt(text, 10);
 }
 
 /** The messages of the range the settings ask for. */
@@ -282,7 +301,9 @@ async function collect(
 ): Promise<Collected> {
   if (settings.mode === 'recent') {
     const turns = number(settings.turns);
-    if (!(turns >= 1)) throw userError('턴 수를 올바르게 입력해주세요.');
+    if (!(turns >= 1)) {
+      throw userError('턴 수를 올바르게 입력해주세요.');
+    }
     job.log(`최근 ${turns}턴 수집 중...`);
     const fetched = await fetchMessages(
       fetchPage,
@@ -307,20 +328,26 @@ async function collect(
   if (settings.mode === 'turnrange') {
     const start = number(settings.turnStart);
     const end = number(settings.turnEnd);
-    if (!(start >= 1) || !(end >= start)) throw userError('턴 번호를 올바르게 입력해주세요.');
+    if (!(start >= 1) || !(end >= start)) {
+      throw userError('턴 번호를 올바르게 입력해주세요.');
+    }
     job.log('전체 대화를 불러오는 중... (턴 구간 모드)');
     const all = (await fetchMessages(fetchPage, chatId, job)).reverse();
     const turns = turnsOf(all);
     const total = turns.length ? turns[turns.length - 1] : 0;
     job.log(`전체 ${total}턴(${all.length}개 메시지) 중 ${start}~${end}턴 추출`);
-    if (start > total) throw userError(`시작 턴이 전체 턴수(${total})를 넘습니다.`);
+    if (start > total) {
+      throw userError(`시작 턴이 전체 턴수(${total})를 넘습니다.`);
+    }
     const messages = all.filter((_message, index) => turns[index] >= start && turns[index] <= end);
     return { messages, rangeLabel: `${start}~${end}턴`, fileSuffix: `turn${start}-${end}` };
   }
 
   const start = number(settings.messageStart);
   const end = number(settings.messageEnd);
-  if (!(start >= 1) || !(end >= start)) throw userError('메시지 번호를 올바르게 입력해주세요.');
+  if (!(start >= 1) || !(end >= start)) {
+    throw userError('메시지 번호를 올바르게 입력해주세요.');
+  }
   job.log('전체 대화를 불러오는 중... (메시지 구간 모드)');
   const all = (await fetchMessages(fetchPage, chatId, job)).reverse();
   job.log(`전체 ${all.length}개 중 ${start}~${end}번 추출`);
@@ -331,7 +358,7 @@ async function collect(
   };
 }
 
-function fileText(title: string, range: string, messages: Message[]): string {
+function fileText(title: string, range: string, messages: Array<Message>): string {
   const header = `제목: ${title}\n추출 범위: ${range} (메시지 ${messages.length}개)\n추출 시각: ${new Date().toLocaleString('ko-KR')}\n\n${'='.repeat(50)}\n\n`;
   const body = messages.map(
     (message, index) =>
@@ -357,7 +384,9 @@ async function extract(
   try {
     job.log(`제목: ${title}`);
     const { messages, rangeLabel, fileSuffix } = await collect(fetchPage, chatId, settings, job);
-    if (!messages.length) throw userError('추출된 메시지가 없습니다.');
+    if (!messages.length) {
+      throw userError('추출된 메시지가 없습니다.');
+    }
     job.log(`✅ ${messages.length}개 메시지 추출 완료`);
 
     const name = `${title.replace(/[\\/:*?"<>|]/g, '_')}_${fileSuffix}`;
@@ -377,8 +406,12 @@ async function extract(
     }
     job.log('🎉 저장 완료!');
   } catch (error) {
-    if (error === CANCELLED) return;
-    if (error instanceof Error && 'forUser' in error) return job.log(`❌ ${error.message}`);
+    if (error === CANCELLED) {
+      return;
+    }
+    if (error instanceof Error && 'forUser' in error) {
+      return job.log(`❌ ${error.message}`);
+    }
     job.log(`❌ 오류: ${error instanceof Error ? error.message : String(error)}`);
     logger.error(
       `Cannot extract chat ${chatId}: ${error instanceof Error && error.stack ? error.stack : String(error)}`,
@@ -388,7 +421,7 @@ async function extract(
 
 // The extractor's screen.
 
-const MODES: { mode: Mode; label: string }[][] = [
+const MODES: Array<Array<{ mode: Mode; label: string }>> = [
   [
     { mode: 'recent', label: '최근 N턴' },
     { mode: 'turnrange', label: '턴 구간' },
@@ -441,22 +474,26 @@ function ExtractorScreen(props: ScreenProps<ChatParams> & { crack: Crack; logger
   const title = useTitle(crack, props.route.params);
 
   const [settings, setSettings] = useState(DEFAULTS);
-  const [lines, setLines] = useState<string[]>([]);
+  const [lines, setLines] = useState<Array<string>>([]);
   const [running, setRunning] = useState(false);
   const job = useRef<Job | null>(null);
-  const scroll = useRef<ScrollViewHandle | null>(null);
+  const scroll = useRef<ScrollView | null>(null);
 
   // Closing the screen stops the extraction.
   useEffect(
     () => () => {
-      if (job.current) job.current.cancelled = true;
+      if (job.current) {
+        job.current.cancelled = true;
+      }
     },
     [],
   );
 
   // Keeps the newest line of the log in view, as the userscript does.
   useEffect(() => {
-    if (lines.length && scroll.current) scroll.current.scrollToEnd({ animated: true });
+    if (lines.length && scroll.current) {
+      scroll.current.scrollToEnd({ animated: true });
+    }
   }, [lines.length]);
 
   function set(changes: Partial<Settings>) {
@@ -474,7 +511,9 @@ function ExtractorScreen(props: ScreenProps<ChatParams> & { crack: Crack; logger
     setRunning(true);
     void extract(crack.getChatMessageList, chatId, title, settings, started, props.logger).then(
       () => {
-        if (!started.cancelled) setRunning(false);
+        if (!started.cancelled) {
+          setRunning(false);
+        }
       },
     );
   }
@@ -571,15 +610,19 @@ function ExtractorScreen(props: ScreenProps<ChatParams> & { crack: Crack; logger
  * What a settings screen rendered, with `added` after the last child of the element that holds
  * Crack's rows. Undefined for a screen without an element whose children are such rows.
  */
-function withAddedRows(node: Node, Row: unknown, added: Node[]): Element | undefined {
-  if (!isElement(node)) return undefined;
+function withAddedRows(node: Node, Row: unknown, added: Array<Node>): Element | undefined {
+  if (!isElement(node)) {
+    return undefined;
+  }
   const children = childrenOf(node);
-  if (children.some((child) => isElement(child) && child.type === Row))
+  if (children.some((child) => isElement(child) && child.type === Row)) {
     return withChildren(node, ...children, ...added);
+  }
   for (let at = 0; at < children.length; at++) {
     const changed = withAddedRows(children[at], Row, added);
-    if (changed)
+    if (changed) {
       return withChildren(node, ...children.slice(0, at), changed, ...children.slice(at + 1));
+    }
   }
   return undefined;
 }
@@ -597,14 +640,18 @@ palace.plugin({
     onCleanup(extractor.register());
     onCleanup(
       palace.react.wrapComponent<unknown>('EpisodeChatSettingScreen', (Screen) => {
-        if (!isFunctionComponent(Screen)) return Screen;
+        if (!isFunctionComponent(Screen)) {
+          return Screen;
+        }
         return function ChatTextExtractorSettingScreen(props: { route?: { params?: unknown } }) {
           // Crack's screen renders as part of this component, hooks and all, so the row can go among its rows.
           const screen = Screen(props);
           // Without everything the row and its screen are made of, Crack's screen stays as it is.
           const crack = findCrack();
           const params = props.route && isRecord(props.route.params) ? props.route.params : {};
-          if (!crack || typeof params.chatId !== 'string' || !params.chatId) return screen;
+          if (!crack || typeof params.chatId !== 'string' || !params.chatId) {
+            return screen;
+          }
           const chat: ChatParams = { chatId: params.chatId, characterInfo: params.characterInfo };
           const { ChatRoomSettingTitle: Title, ChatRoomSettingItemMenu: Row } = crack;
           const rows = [

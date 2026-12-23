@@ -1,0 +1,198 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Account-free setup",
+      "description": "Seed a local session so sign-in is optional, continue hub setup offline when token refresh fails, and mark the skipped cloud association as expected. A real login still works.",
+      "default": false,
+      "category": "Account",
+      "compatiblePackages": [
+        {
+          "packageName": "www.romateck.com.u1",
+          "name": "SofaBaton",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": [
+            "9982b022ea70284211a7a53a0e7fba95ed3351d2f124a1542a834ae2450d3a3f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.6",
+              "versionCodes": {
+                "ARM64_V8A": 167,
+                "ARMEABI_V7A": 167
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Encrypted local backup & restore",
+      "description": "Replace cloud backup in X2 Settings with encrypted files, merge preview and confirmed restore. Omission leaves stock cloud backup.",
+      "default": true,
+      "category": "Local data",
+      "compatiblePackages": [
+        {
+          "packageName": "www.romateck.com.u1",
+          "name": "SofaBaton",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": [
+            "9982b022ea70284211a7a53a0e7fba95ed3351d2f124a1542a834ae2450d3a3f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.6",
+              "versionCodes": {
+                "ARM64_V8A": 167,
+                "ARMEABI_V7A": 167
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "IR & Bluetooth catalogues",
+      "description": "Control online IR and Bluetooth lookups independently and keep manual IR learning available offline.",
+      "default": true,
+      "category": "Online services",
+      "compatiblePackages": [
+        {
+          "packageName": "www.romateck.com.u1",
+          "name": "SofaBaton",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": [
+            "9982b022ea70284211a7a53a0e7fba95ed3351d2f124a1542a834ae2450d3a3f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.6",
+              "versionCodes": {
+                "ARM64_V8A": 167,
+                "ARMEABI_V7A": 167
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Lighting integrations",
+      "description": "Make Hue online discovery, Govee setup and LIFX setup opt-in without disabling local discovery.",
+      "default": true,
+      "category": "Online services",
+      "compatiblePackages": [
+        {
+          "packageName": "www.romateck.com.u1",
+          "name": "SofaBaton",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": [
+            "9982b022ea70284211a7a53a0e7fba95ed3351d2f124a1542a834ae2450d3a3f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.6",
+              "versionCodes": {
+                "ARM64_V8A": 167,
+                "ARMEABI_V7A": 167
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Manual updates",
+      "description": "Choose Manual or Off separately for app and firmware checks. App checks show release notes only.",
+      "default": true,
+      "category": "Updates",
+      "compatiblePackages": [
+        {
+          "packageName": "www.romateck.com.u1",
+          "name": "SofaBaton",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": [
+            "9982b022ea70284211a7a53a0e7fba95ed3351d2f124a1542a834ae2450d3a3f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.6",
+              "versionCodes": {
+                "ARM64_V8A": 167,
+                "ARMEABI_V7A": 167
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Privacy baseline",
+      "description": "Required for all features. Disables reporting, push, chat, surveys, HTTP body logs and automatic update checks. Keeps stock sign-in.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "www.romateck.com.u1",
+          "name": "SofaBaton",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": [
+            "9982b022ea70284211a7a53a0e7fba95ed3351d2f124a1542a834ae2450d3a3f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.6",
+              "versionCodes": {
+                "ARM64_V8A": 167,
+                "ARMEABI_V7A": 167
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

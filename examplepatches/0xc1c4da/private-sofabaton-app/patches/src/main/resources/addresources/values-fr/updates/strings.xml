@@ -1,0 +1,8 @@
+<resources>
+    <string name="x2_updates">Recherche de mises à jour</string>
+    <string name="x2_updates_info">La recherche manuelle se lance uniquement à votre demande. L’application ne lance jamais de recherche automatique.</string>
+    <string name="x2_app_updates">Mises à jour de l’application</string>
+    <string name="x2_firmware_updates">Mises à jour du micrologiciel</string>
+    <string name="x2_manual">Manuelle</string>
+    <string name="x2_off">Désactivée</string>
+</resources>

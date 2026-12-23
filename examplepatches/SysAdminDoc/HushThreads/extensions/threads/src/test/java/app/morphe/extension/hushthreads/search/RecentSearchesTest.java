@@ -49,6 +49,19 @@ public class RecentSearchesTest {
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, report.contains(FamilyNames.DONT_SAVE_RECENT_SEARCHES + ": invoked 1"));
         assertFalse(report, report.contains(RecentSearches.SKIPPED));
+        assertTrue(RecentSearches.allowSync());
+        assertFalse(String.join("\n", HookStatus.report()).contains(RecentSearches.HELD));
+    }
+
+    /** On, the job that would swap the phone's list for the servers' waits, and no search is counted for it. */
+    @Test public void onTheListIsNotSwappedForTheServers() {
+        Settings.DONT_SAVE_RECENT_SEARCHES.save(true);
+        assertFalse(RecentSearches.allowSync());
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(RecentSearches.HELD + " 1"));
+        assertFalse(report, report.contains(RecentSearches.SKIPPED));
+        Settings.DONT_SAVE_RECENT_SEARCHES.save(false);
+        assertTrue("the job runs again once the switch is off", RecentSearches.allowSync());
     }
 
     /** On, each search Threads would save is skipped and counted. */
@@ -67,11 +80,13 @@ public class RecentSearchesTest {
         Settings.DONT_SAVE_RECENT_SEARCHES.save(true);
         PauseForTests.pause(HushThreadsPause.Reason.SWITCH);
         assertTrue(RecentSearches.keep());
+        assertTrue(RecentSearches.allowSync());
         assertTrue(Settings.DONT_SAVE_RECENT_SEARCHES.savedValue());
         PauseForTests.resume();
 
         PauseForTests.pause(HushThreadsPause.Reason.CRASH_LOOP);
         assertTrue(RecentSearches.keep());
+        assertTrue(RecentSearches.allowSync());
         assertTrue(Settings.DONT_SAVE_RECENT_SEARCHES.savedValue());
         assertFalse(String.join("\n", HookStatus.report()).contains(RecentSearches.SKIPPED));
     }
@@ -85,6 +100,14 @@ public class RecentSearchesTest {
         assertEquals(1, missing.size());
         assertTrue(missing.get(0), missing.get(0).contains(RecentSearches.SAVE));
         assertTrue(missing.get(0), missing.get(0).contains("IllegalStateException"));
+
+        HookStatus.clear();
+        assertTrue(RecentSearches.allowSyncWhen(() -> {
+            throw new IllegalStateException("no settings");
+        }));
+        missing = HookStatus.missing(FamilyNames.DONT_SAVE_RECENT_SEARCHES);
+        assertEquals(1, missing.size());
+        assertTrue(missing.get(0), missing.get(0).contains(RecentSearches.SYNC));
     }
 
     /** Each search reads the switch, so no restart is asked for. */

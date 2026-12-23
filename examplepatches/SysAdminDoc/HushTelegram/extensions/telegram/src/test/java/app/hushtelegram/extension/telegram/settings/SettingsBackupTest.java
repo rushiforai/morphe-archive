@@ -89,7 +89,6 @@ import app.hushtelegram.extension.shared.settings.Setting;
 import app.hushtelegram.extension.shared.settings.StringSetting;
 import app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.hushtelegram.extension.shared.settings.preference.LogBufferManager;
-import app.hushtelegram.extension.shared.settings.preference.QuickSetups;
 import app.hushtelegram.extension.shared.settings.preference.SharedPrefCategory;
 import app.hushtelegram.extension.telegram.misc.RecordChats;
 
@@ -135,6 +134,10 @@ public class SettingsBackupTest {
                 "On, a second passcode logs out every account on the phone. A file someone shared could turn "
                         + "it on unseen, and a file that carries it says a duress passcode is set, so it's only "
                         + "switched on from the phone's own screen.");
+        out.put("hushtelegram_decoy_accounts",
+                "It changes what the duress passcode does, and which accounts it shows is picked on this phone. A file "
+                        + "someone shared could switch it on unseen, and a file that carries it says some accounts are "
+                        + "meant to stay out of sight.");
         out.put("hushtelegram_v2ray_proxies",
                 "On, it starts a proxy inside Telegram and connects through the servers in the links pasted on "
                         + "this phone, and the links themselves never go in a file. A file someone shared could "
@@ -150,6 +153,11 @@ public class SettingsBackupTest {
                 BaseSettings.FIRST_TIME_APP_LAUNCHED, BaseSettings.EXPERIMENTAL_APP_CONFIRMED,
                 BaseSettings.CHECK_ENVIRONMENT_WARNINGS_ISSUED);
     }
+
+    /** What someone moving to another phone sets up again by hand, as Export settings names it. */
+    private static final List<String> STAYS_ON_THIS_PHONE = Arrays.asList("the chats and accounts you picked",
+            "the pictures you picked", "Font file", "Forwarding rules", "Tracked people", "Recordings folder",
+            "Device in Active sessions", "Assistant service", "Assistant prompts");
 
     private static final String EXPORT_ROW = "action_export_settings";
     private static final String IMPORT_ROW = "action_import_settings";
@@ -230,6 +238,8 @@ public class SettingsBackupTest {
                     && setting != Settings.BOOKMARKS
                     // The font file stays on this phone, so its name doesn't travel either.
                     && setting != Settings.CUSTOM_FONT
+                    // The bots you picked View as messages for go with the chats on this phone, not with its settings.
+                    && setting != Settings.BOT_TOPICS_AS_CHAT
                     // A file can't make the duress passcode delete accounts on a phone where nobody picked that.
                     && setting != Settings.DURESS_ACTION)
                 notSwitches.add(setting.key);
@@ -239,31 +249,33 @@ public class SettingsBackupTest {
         assertEquals(Arrays.asList(Settings.MESSAGE_FILTERS_GROUPS, Settings.MESSAGE_FILTERS_CHANNELS), SettingsBackup.FILTER_LISTS);
         assertEquals(Arrays.asList(Settings.STICKER_SIZE, Settings.RECORD_CALLS_KEEP_DAYS, Settings.CHAT_LIST_AVATAR_SIZE, Settings.LIST_BACKGROUND_DIM,
                 Settings.KEEP_DELETED_DAYS, Settings.STICKER_PANEL_SIZE, Settings.CHAT_LIST_BANNER_OPACITY, Settings.CHAT_LIST_BANNER_ZOOM,
-                Settings.VIDEO_SEEK_SECONDS, Settings.RECENT_STICKERS), SettingsBackup.NUMBERS);
-        assertEquals(Arrays.asList(Settings.TITLE_EMOJI, Settings.GALLERY_FOLDER, Settings.TRANSLATE_TARGET, Settings.FOLDER_ICON_PACK, Settings.STORAGE_FOLDER_NAME,
-                Settings.SAVE_KINDS_LEFT_OUT, Settings.RECORD_CALLS_WHICH, Settings.CHAT_LIST_TITLE_TEXT, Settings.LINK_PREVIEW_RULE_LIST, Settings.KEPT_REMOVED_CHATS, Settings.CHAT_LIST_BANNER, Settings.VOICE_CHANGER,
-                Settings.LOCAL_NAME_LIST, Settings.IGNORED_USERS, Settings.PICKED_FILTERS), SettingsBackup.TEXTS);
+                Settings.VIDEO_SEEK_SECONDS, Settings.RECENT_STICKERS, Settings.CACHE_SIZE_LIMIT, Settings.CALL_VOICE_PITCH, Settings.KEEP_EDIT_FILES_MB,
+                Settings.KEEP_EDIT_HOURS, Settings.DOWNLOAD_LIMIT_WIFI, Settings.DOWNLOAD_LIMIT_MOBILE), SettingsBackup.NUMBERS);
+        assertEquals(Arrays.asList(Settings.TITLE_EMOJI, Settings.GALLERY_FOLDER, Settings.TRANSLATE_TARGET, Settings.TRANSLATE_TYPED_TARGET, Settings.FOLDER_ICON_PACK, Settings.STORAGE_FOLDER_NAME,
+                Settings.SAVE_KINDS_LEFT_OUT, Settings.RECORD_CALLS_WHICH, Settings.CHAT_LIST_TITLE_TEXT, Settings.LINK_PREVIEW_RULE_LIST, Settings.TEXT_REPLACEMENT_LIST, Settings.KEPT_REMOVED_CHATS, Settings.CHAT_LIST_BANNER, Settings.VOICE_CHANGER,
+                Settings.LOCAL_NAME_LIST, Settings.IGNORED_USERS, Settings.PICKED_FILTERS, Settings.IGNORED_IN_GROUPS, Settings.HIDDEN_VOICES, Settings.HIDDEN_PROFILE_PICTURES, Settings.STORAGE_KINDS_LEFT_OUT, Settings.REACTION_CHATS_LEFT_OUT, Settings.READ_AS_TEXT_LANGUAGE, Settings.CALL_VOICE, Settings.CODE_FONT,
+                Settings.KEEP_EDIT_KINDS_LEFT_OUT, Settings.DELETED_MARK, Settings.EDITED_MARK, Settings.IP_FIRST), SettingsBackup.TEXTS);
         assertEquals(Arrays.asList(Settings.HIDE_ADS, Settings.HIDE_STORIES, Settings.STORIES_JOINED_ONLY, Settings.HIDE_RECOMMENDATIONS, Settings.HIDE_KEYBOARD_FEATURED, Settings.HIDE_COMMERCE, Settings.HIDE_EMOJI_STATUS, Settings.MOVING_EMOJI_STATUS,
                         Settings.HIDE_PROMOTIONAL_BANNERS, Settings.HIDE_SPONSORED_PROXY, Settings.HIDE_POPULAR_APPS, Settings.SEARCH_ONLY_MY_CHATS, Settings.SEARCH_STYLED_NAMES, Settings.BLOCK_NEW_CHATS, Settings.DISABLE_SECRET_CHATS, Settings.HIDE_CONTACTS_BLOCK,
-                        Settings.HIDE_GREETING_STICKERS, Settings.DISABLE_CHAT_SWIPE, Settings.CHAT_PREVIEW_BUTTONS, Settings.DISABLE_CHANNEL_PULL, Settings.DISABLE_TOPIC_PULL, Settings.NORMAL_PASTE, Settings.MENTION_BY_ID, Settings.SHOW_LOCAL_IDS, Settings.PROFILE_DATA_CENTER, Settings.REGISTRATION_DATE, Settings.MEMBER_JOIN_DATES, Settings.FORWARD_DATES,
-                        Settings.SPECIAL_CONTACTS, Settings.LOCAL_NAMES, Settings.COPY_PROFILE_NAME, Settings.ADMIN_LIST, Settings.DISABLE_DOUBLE_TAP_REACTIONS, Settings.HIDE_REACTION_ROWS, Settings.HIDE_REACTION_PICKER, Settings.HIDE_EMOJI_PACK_NOTE, Settings.QUIET_CONTACTS_NAG, Settings.HOLIDAY_LOOK, Settings.CHAT_LIST_TITLE, Settings.USE_SYSTEM_FONT, Settings.AMOLED_BLACK, Settings.LIST_BACKGROUND,
-                        Settings.HIDE_TRANSLATE_BAR, Settings.HIDE_PINNED_BAR, Settings.ALWAYS_SHOW_TRANSLATE_BAR, Settings.EXACT_NUMBERS, Settings.REVEAL_SPOILERS, Settings.REVEAL_MENU, Settings.SEARCH_OPENS_QUOTES, Settings.REVEAL_TIMED_MEDIA, Settings.HIDE_KEYBOARD_ON_SCROLL, Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE, Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.EXTERNAL_PLAYER, Settings.SWIPE_BACK_ON_PROFILES,
-                        Settings.HIDE_PHONE_NUMBER, Settings.SHARE_NUMBER_UNTICKED, Settings.MESSAGE_SECONDS, Settings.ALLOW_CHAT_BLUR, Settings.VOICE_ONE_AT_A_TIME, Settings.LOCKED_VOICE_GUARD, Settings.NO_HAPTICS, Settings.REACTION_EFFECTS_OFF,
+                        Settings.HIDE_GREETING_STICKERS, Settings.DISABLE_CHAT_SWIPE, Settings.CHAT_PREVIEW_BUTTONS, Settings.DISABLE_CHANNEL_PULL, Settings.DISABLE_TOPIC_PULL, Settings.PINNED_RETURN, Settings.NORMAL_PASTE, Settings.MENTION_BY_ID, Settings.TEXT_REPLACEMENTS, Settings.LENGTH_COUNTER, Settings.MESSAGE_UNDO, Settings.SHOW_LOCAL_IDS, Settings.PROFILE_DATA_CENTER, Settings.REGISTRATION_DATE, Settings.MEMBER_JOIN_DATES, Settings.FORWARD_DATES, Settings.MEDIA_SIZES, Settings.STICKER_SIZES,
+                        Settings.SPECIAL_CONTACTS, Settings.LOCAL_NAMES, Settings.HIDE_PROFILE_PICTURES, Settings.COPY_PROFILE_NAME, Settings.ADMIN_LIST, Settings.SHOW_PACK_CREATOR, Settings.DISABLE_DOUBLE_TAP_REACTIONS, Settings.HIDE_REACTION_ROWS, Settings.HIDE_REACTION_PICKER, Settings.HIDE_EMOJI_PACK_NOTE, Settings.QUIET_CONTACTS_NAG, Settings.HOLIDAY_LOOK, Settings.CHAT_LIST_TITLE, Settings.USE_SYSTEM_FONT, Settings.AMOLED_BLACK, Settings.LIST_BACKGROUND, Settings.IGNORE_CHAT_WALLPAPERS, Settings.PLAIN_REPLIES, Settings.DYNAMIC_COLORS,
+                        Settings.HIDE_TRANSLATE_BAR, Settings.HIDE_PINNED_BAR, Settings.ALWAYS_SHOW_TRANSLATE_BAR, Settings.EXACT_NUMBERS, Settings.REVEAL_SPOILERS, Settings.REVEAL_MENU, Settings.SEARCH_OPENS_QUOTES, Settings.REVEAL_TIMED_MEDIA, Settings.FILTER_ZALGO, Settings.HIDE_KEYBOARD_ON_SCROLL, Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE, Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.EXTERNAL_PLAYER, Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO, Settings.SWIPE_BACK_ON_PROFILES,
+                        Settings.HIDE_PHONE_NUMBER, Settings.SHARE_NUMBER_UNTICKED, Settings.MESSAGE_SECONDS, Settings.ALLOW_CHAT_BLUR, Settings.SLOWER_PHONE, Settings.LIMIT_60_HZ, Settings.VOICE_ONE_AT_A_TIME, Settings.LOCKED_VOICE_GUARD, Settings.NO_HAPTICS, Settings.REACTION_EFFECTS_OFF,
                         Settings.HIDE_FOLDER_COUNTERS, Settings.LAUNCH_FOLDER, Settings.HIDE_ALL_CHATS, Settings.HIDDEN_CHATS, Settings.SORT_BY_DATE, Settings.SORT_OLDEST_FIRST, Settings.HIDDEN_CHATS_PASSCODE,
-                        Settings.ADMIN_CHATS, Settings.HIDE_ACCOUNTS, Settings.HIDDEN_ACCOUNTS_LOCK, Settings.FIT_ALL_TABS, Settings.FOLDER_TABS_BOTTOM, Settings.FOLDER_TAB_ICONS, Settings.CHAT_LIST_AVATAR, Settings.SAVED_MEDIA_FIRST, Settings.FORWARD_HIDE_SENDER, Settings.VOICE_MUSIC_PLAYER, Settings.PLAYBACK_POSITION, Settings.VOICE_SKIP, Settings.LYRICS, Settings.SONG_DATES, Settings.SELECT_BETWEEN, Settings.SELECTION_SCREENSHOT, Settings.SELECT_ALL, Settings.SELECTION_HIDE,
-                        Settings.SILENCE_NON_CONTACTS, Settings.REACTION_ALERTS, Settings.REACTION_SOUND, Settings.DISABLE_ARCHIVE_PULL, Settings.REAR_CAMERA_FIRST, Settings.HIDE_GALLERY_CAMERA_TILE, Settings.HIDE_STICKER_TIME, Settings.CHANGE_STICKER_SIZE, Settings.KEEP_STICKER_CACHE,
-                        Settings.IGNORE_MUTED_MENTIONS, Settings.HIDE_BLOCKED_IN_GROUPS, Settings.IGNORE_LIST, Settings.HIDE_BY_KEYWORD, Settings.HIDE_FEATURES_AND_INVITE, Settings.MESSAGE_MENU_REPEAT, Settings.KEEP_DELETED_MESSAGES, Settings.RED_DELETED_LABEL, Settings.KEEP_OWN_DELETED, Settings.KEEP_EDIT_HISTORY,
-                        Settings.KEEP_TIMED_MEDIA, Settings.KEEP_SECRET_TIMED, Settings.KEEP_REMOVED_CHATS, Settings.ASK_BEFORE_STICKER, Settings.OUTSIDE_TRANSLATE, Settings.HIDE_CHANNEL_BUTTONS, Settings.HIDE_CHANNEL_MUTE, Settings.HIDE_CHANNEL_SHARE, Settings.HIDE_SEND_AS, Settings.HIDE_CONTACTS_TAB,
-                        Settings.COMPACT_TAB_BAR, Settings.SIDE_MENU, Settings.HIDE_NEW_MESSAGE, Settings.BAR_OUTLINE, Settings.HIDE_DOWNLOADS_BUTTON, Settings.ALWAYS_SHOW_DOWNLOADS_BUTTON, Settings.KEEP_SEARCH_FIELD, Settings.TEST_SERVER_SIGN_IN, Settings.BOT_TOKEN_SIGN_IN,
-                        SettingsRoutes.SETTINGS_ROW, SettingsRoutes.TITLE_PRESS, SettingsRoutes.SIDE_MENU_ROW, SettingsRoutes.SHORTCUT, Settings.FASTER_DOWNLOADS, Settings.DATA_SAVER_DOWNLOADS, Settings.FASTER_UPLOADS, Settings.DOWNLOAD_MANAGER, Settings.BEST_QUALITY_MEDIA, Settings.SAVE_DOWNLOADS,
-                        Settings.SAVE_RESTRICTED_DOWNLOADS, Settings.SAVE_TIMED_MEDIA, Settings.SAVE_SECRET_CHATS, Settings.STORAGE_FOLDER, Settings.PLUS_STORAGE_ROWS, Settings.FILE_ICONS, Settings.KNOWN_FILES, Settings.ASK_BEFORE_GIF, Settings.ASK_BEFORE_VOICE_VIDEO, Settings.ASK_BEFORE_ROUND_VIDEO, Settings.ASK_BEFORE_MESSAGE, Settings.ASK_BEFORE_CALL, Settings.ASK_BEFORE_JOIN, Settings.HIDE_RECORD_BUTTON, Settings.RECORD_VOICE_ONLY, Settings.RECORD_ROUND_ONLY, Settings.MESSAGE_MENU_COPY_PHOTO, Settings.MESSAGE_MENU_DETAILS,
+                        Settings.ADMIN_CHATS, Settings.HIDE_ACCOUNTS, Settings.HIDDEN_ACCOUNTS_LOCK, Settings.FIT_ALL_TABS, Settings.FOLDER_TABS_BOTTOM, Settings.FOLDER_TAB_ICONS, Settings.CHAT_LIST_AVATAR, Settings.SAVED_MEDIA_FIRST, Settings.FORWARD_HIDE_SENDER, Settings.VOICE_MUSIC_PLAYER, Settings.PLAYBACK_POSITION, Settings.VOICE_SKIP, Settings.LYRICS, Settings.SONG_DATES, Settings.SLEEP_TIMER, Settings.SELECT_BETWEEN, Settings.SELECTION_SCREENSHOT, Settings.SELECTION_REDACTION, Settings.SELECT_ALL, Settings.SELECTION_HIDE,
+                        Settings.SILENCE_NON_CONTACTS, Settings.READ_NOTICES, Settings.READ_NOTICES_GROUPS, Settings.READ_NOTICES_PICKED, Settings.REACTION_ALERTS, Settings.REACTION_SOUND, Settings.DISABLE_ARCHIVE_PULL, Settings.REAR_CAMERA_FIRST, Settings.MUTE_CAMERA_SHUTTER, Settings.HIDE_GALLERY_CAMERA_TILE, Settings.HIDE_STICKER_TIME, Settings.CHANGE_STICKER_SIZE, Settings.KEEP_STICKER_CACHE,
+                        Settings.IGNORE_MUTED_MENTIONS, Settings.HIDE_BLOCKED_IN_GROUPS, Settings.IGNORE_LIST, Settings.HIDE_BLOCKED_REPLIES, Settings.UNBLOCK_ALL, Settings.HIDE_BY_KEYWORD, Settings.HIDE_FEATURES_AND_INVITE, Settings.MESSAGE_MENU_REPEAT, Settings.KEEP_DELETED_MESSAGES, Settings.RED_DELETED_LABEL, Settings.FADE_DELETED, Settings.KEEP_OWN_DELETED, Settings.KEEP_DELETED_SKIP_BOTS, Settings.KEEP_EDIT_HISTORY,
+                        Settings.KEEP_TIMED_MEDIA, Settings.KEEP_SECRET_TIMED, Settings.KEEP_REMOVED_CHATS, Settings.ASK_BEFORE_STICKER, Settings.OUTSIDE_TRANSLATE, Settings.TRANSLATE_MARK, Settings.TRANSLATE_TYPED, Settings.HIDE_CHANNEL_BUTTONS, Settings.HIDE_CHANNEL_MUTE, Settings.HIDE_CHANNEL_SHARE, Settings.CLASSIC_CHANNEL_BAR, Settings.HIDE_SEND_AS, Settings.HIDE_GIFT_BUTTON, Settings.HIDE_COMMANDS_BUTTON, Settings.HIDE_SILENT_BELL, Settings.HIDE_AI_BUTTONS, Settings.HIDE_CONTACTS_TAB,
+                        Settings.HIDE_NEWS_TAB, Settings.COMPACT_TAB_BAR, Settings.SIDE_MENU, Settings.HIDE_NEW_MESSAGE, Settings.BAR_OUTLINE, Settings.HIDE_DOWNLOADS_BUTTON, Settings.ALWAYS_SHOW_DOWNLOADS_BUTTON, Settings.KEEP_SEARCH_FIELD, Settings.TEST_SERVER_SIGN_IN, Settings.BOT_TOKEN_SIGN_IN,
+                        SettingsRoutes.SETTINGS_ROW, SettingsRoutes.TITLE_PRESS, SettingsRoutes.SIDE_MENU_ROW, SettingsRoutes.SHORTCUT, Settings.FASTER_DOWNLOADS, Settings.DATA_SAVER_DOWNLOADS, Settings.FASTER_UPLOADS, Settings.DOWNLOAD_MANAGER, Settings.BEST_QUALITY_MEDIA, Settings.BEST_QUALITY_STORIES, Settings.BEST_QUALITY_STORY_POSTS, Settings.ULTRA_LITE, Settings.ULTRA_LITE_BUTTON, Settings.SAVE_DOWNLOADS,
+                        Settings.SAVE_RESTRICTED_DOWNLOADS, Settings.SAVE_TIMED_MEDIA, Settings.SAVE_SECRET_CHATS, Settings.STORAGE_FOLDER, Settings.PLUS_STORAGE_ROWS, Settings.FILE_ICONS, Settings.FILE_TYPES, Settings.KNOWN_FILES, Settings.SAME_NAME_FILES, Settings.ASK_BEFORE_GIF, Settings.ASK_BEFORE_VOICE_VIDEO, Settings.ASK_BEFORE_ROUND_VIDEO, Settings.ASK_BEFORE_MESSAGE, Settings.ASK_BEFORE_CALL, Settings.ASK_BEFORE_JOIN, Settings.HIDE_RECORD_BUTTON, Settings.RECORD_VOICE_ONLY, Settings.RECORD_ROUND_ONLY, Settings.SEND_SILENTLY, Settings.ASK_BEFORE_COMMAND, Settings.MESSAGE_MENU_COPY_PHOTO, Settings.MESSAGE_MENU_DETAILS,
                         Settings.MESSAGE_MENU_QUICK_FORWARD, Settings.MESSAGE_MENU_COPY_PROTECTED, Settings.MESSAGE_MENU_SAVE_PROTECTED, Settings.MESSAGE_MENU_FORWARD_COPY, Settings.ALLOW_SCREENSHOTS, Settings.SECRET_CHAT_SCREENSHOTS, Settings.TIMED_MEDIA_SCREENSHOTS, Settings.MESSAGE_MENU_FAST_FORWARD, Settings.MESSAGE_MENU_FORWARD_SAVED, Settings.MESSAGE_MENU_SAVE_COVER,
-                        Settings.MESSAGE_MENU_SAVE_ART, Settings.MESSAGE_MENU_CLEAR_CACHE, Settings.MESSAGE_MENU_HIDE, Settings.MESSAGE_MENU_PLAIN_FORWARD, Settings.MESSAGE_MENU_DELETE_FOR_THEM, Settings.MESSAGE_MENU_BOOKMARKS, Settings.MESSAGE_MENU_EDIT_COPY, Settings.LINK_PREVIEW_PHOTO, Settings.VIEW_JSON, Settings.HIDE_PICKED, Settings.MESSAGE_MENU_VIEW_THREAD, Settings.CHAT_SEARCH_BUTTON, Settings.CHAT_MEDIA_BUTTON, Settings.ALSO_DELETE_CHECKED, Settings.DISABLE_ANALYTICS, Settings.GHOST_MODE, Settings.GHOST_READS, Settings.GHOST_STORIES, Settings.GHOST_TYPING, Settings.GHOST_ONLINE, Settings.GHOST_BUTTON, Settings.GHOST_READ_AFTER_SEND, Settings.GHOST_READS_BUTTON, Settings.GHOST_CHATS, Settings.FAKE_TYPING,
-                        Settings.RECEIVE_ONLY, Settings.POWER_OFF_ACCOUNTS, Settings.INSTANT_LOCK, Settings.QUIET_SIGN_UP, Settings.DISABLE_CALL_DEBUG, Settings.RECORD_CALLS, Settings.RECORD_CALL_BUTTON, Settings.RECORD_CALLS_NOTIFY, Settings.RECORD_CALLS_OPUS, Settings.DISABLE_DRAFT_PREVIEWS, Settings.LOCAL_DRAFTS, Settings.LOCAL_SEARCH, Settings.LINK_PREVIEW_RULES,
-                        Settings.GALLERY_CAMERA_ON_TAP, Settings.OPEN_EXTERNAL_LINKS, Settings.MINI_APP_LOCATION_OFF, Settings.SKIP_LINK_CONFIRM, Settings.STRIP_LINK_TRACKING, Settings.SKIP_AUTOLOGIN, Settings.STRIP_LINK_COPY_PASTE, Settings.CLEAN_SENT_LINKS, Settings.CLEARURLS_RULES, Settings.UNWRAP_REDIRECTS, Settings.DISABLE_UPDATE_CHECKS, Settings.REPAIR_FIREBASE_PUSH, Settings.KEEP_ALIVE_RUNNING,
-                        Settings.SUPPRESS_SCREENSHOT_NOTIFICATION, Settings.BYPASS_CHANNEL_RESTRICTIONS,
+                        Settings.MESSAGE_MENU_SAVE_ART, Settings.MESSAGE_MENU_CLEAR_CACHE, Settings.MESSAGE_MENU_HIDE, Settings.MESSAGE_MENU_PLAIN_FORWARD, Settings.MESSAGE_MENU_DELETE_FOR_THEM, Settings.MESSAGE_MENU_BOOKMARKS, Settings.MESSAGE_MENU_REMIND, Settings.MESSAGE_MENU_EDIT_COPY, Settings.MESSAGE_MENU_READ_AS_TEXT, Settings.READ_AS_TEXT_SERVICE, Settings.LINK_PREVIEW_PHOTO, Settings.VIEW_JSON, Settings.MESSAGE_MENU_ASSISTANT, Settings.MESSAGE_MENU_ASSISTANT_FILES, Settings.MESSAGE_MENU_ASSISTANT_UNREAD, Settings.MESSAGE_COMBINE, Settings.HIDE_PICKED, Settings.MESSAGE_MENU_ADD_FILTER, Settings.MESSAGE_MENU_RELOAD, Settings.MESSAGE_MENU_VIEW_THREAD, Settings.CHAT_SEARCH_BUTTON, Settings.CHAT_MEDIA_BUTTON, Settings.MESSAGE_MENU_GROUP, Settings.ALSO_DELETE_CHECKED, Settings.DISABLE_ANALYTICS, Settings.GHOST_MODE, Settings.GHOST_READS, Settings.GHOST_STORIES, Settings.GHOST_TYPING, Settings.GHOST_ONLINE, Settings.GHOST_BUTTON, Settings.GHOST_READ_AFTER_SEND, Settings.GHOST_READS_BUTTON, Settings.GHOST_CHATS, Settings.FAKE_TYPING,
+                        Settings.RECEIVE_ONLY, Settings.POWER_OFF_ACCOUNTS, Settings.INSTANT_LOCK, Settings.QUIET_SIGN_UP, Settings.CLEAN_SENT_PHOTOS, Settings.DISABLE_CALL_DEBUG, Settings.RECORD_CALLS, Settings.RECORD_CALL_BUTTON, Settings.RECORD_CALLS_NOTIFY, Settings.CALL_VOICE_CHANGER, Settings.RECORD_CALLS_OPUS, Settings.RECORD_CALLS_VIDEO, Settings.DISABLE_DRAFT_PREVIEWS, Settings.LOCAL_DRAFTS, Settings.LOCAL_SEARCH, Settings.ADVANCED_SEARCH, Settings.LINK_PREVIEW_RULES,
+                        Settings.GALLERY_CAMERA_ON_TAP, Settings.OPEN_EXTERNAL_LINKS, Settings.MINI_APP_LOCATION_OFF, Settings.SKIP_LINK_CONFIRM, Settings.INSTANT_VIEW_LINKS, Settings.STRIP_LINK_TRACKING, Settings.SKIP_AUTOLOGIN, Settings.STRIP_LINK_COPY_PASTE, Settings.CLEAN_SENT_LINKS, Settings.CLEARURLS_RULES, Settings.UNWRAP_REDIRECTS, Settings.DISABLE_UPDATE_CHECKS, Settings.REPAIR_FIREBASE_PUSH, Settings.KEEP_ALIVE_RUNNING,
+                        Settings.SUPPRESS_SCREENSHOT_NOTIFICATION, Settings.HIDE_FROM_SCREENSHOTS, Settings.BYPASS_CHANNEL_RESTRICTIONS,
                         Settings.OPEN_RESTRICTED_CHATS, Settings.BYPASS_INTEGRITY_CHECK, Settings.AUTO_FORWARDING, Settings.CROP_GUARD, Settings.CAPTION_ORDER, Settings.PROXY_MENU,
-                        Settings.DND_MENU, Settings.SIGN_IN_PROXY, Settings.VPN_PROXY_OFF, Settings.PROXY_CHECK_ALL, Settings.MY_MESSAGES, Settings.ADMIN_TOOLS, Settings.TEXT_DIRECTION),
+                        Settings.DND_MENU, Settings.SIGN_IN_PROXY, Settings.VPN_PROXY_OFF, Settings.PROXY_CHECK_ALL, Settings.MY_MESSAGES, Settings.ADMIN_TOOLS, Settings.BOT_TOPICS, Settings.FIRST_MESSAGE, Settings.DELETE_MY_MESSAGES, Settings.TEXT_DIRECTION),
                 SettingsBackup.ALLOWLIST);
     }
 
@@ -770,11 +782,14 @@ public class SettingsBackupTest {
 
         // A saved state is read back as strictly: a size that isn't a choice is left out, and only the
         // days recordings stay, the avatar size, the background's dim, the days kept messages stay, the
-        // sticker panel's size, the banner's opacity and zoom, the double tap skip and the recent
-        // stickers count come back.
+        // sticker panel's size, the banner's opacity and zoom, the double tap skip, the recent
+
+        // stickers count, the cache size limit, the pitch in calls and the edit history's file size and hours come back.
         Set<Object> others = new HashSet<>(Arrays.asList(Settings.RECORD_CALLS_KEEP_DAYS, Settings.CHAT_LIST_AVATAR_SIZE,
                 Settings.LIST_BACKGROUND_DIM, Settings.KEEP_DELETED_DAYS, Settings.STICKER_PANEL_SIZE,
-                Settings.CHAT_LIST_BANNER_OPACITY, Settings.CHAT_LIST_BANNER_ZOOM, Settings.VIDEO_SEEK_SECONDS, Settings.RECENT_STICKERS));
+                Settings.CHAT_LIST_BANNER_OPACITY, Settings.CHAT_LIST_BANNER_ZOOM, Settings.VIDEO_SEEK_SECONDS, Settings.RECENT_STICKERS,
+                Settings.CACHE_SIZE_LIMIT, Settings.CALL_VOICE_PITCH, Settings.KEEP_EDIT_FILES_MB, Settings.KEEP_EDIT_HOURS,
+                Settings.DOWNLOAD_LIMIT_WIFI, Settings.DOWNLOAD_LIMIT_MOBILE));
         Bundle state = snapshot.toBundle();
         state.getBundle("numbers").putInt(Settings.STICKER_SIZE.key, 100);
         assertEquals(others, new HashSet<Object>(SettingsBackup.Snapshot.fromBundle(state).numbers.keySet()));
@@ -935,9 +950,10 @@ public class SettingsBackupTest {
         // the file's other texts come back.
         Bundle state = snapshot.toBundle();
         state.getBundle("texts").putString(Settings.TITLE_EMOJI.key, tooLong.toString());
-        Set<StringSetting> others = new java.util.HashSet<>(Arrays.asList(Settings.GALLERY_FOLDER, Settings.TRANSLATE_TARGET, Settings.STORAGE_FOLDER_NAME, Settings.FOLDER_ICON_PACK,
-                Settings.SAVE_KINDS_LEFT_OUT, Settings.RECORD_CALLS_WHICH, Settings.CHAT_LIST_TITLE_TEXT, Settings.LINK_PREVIEW_RULE_LIST, Settings.KEPT_REMOVED_CHATS, Settings.CHAT_LIST_BANNER, Settings.VOICE_CHANGER,
-                Settings.LOCAL_NAME_LIST, Settings.IGNORED_USERS, Settings.PICKED_FILTERS));
+        Set<StringSetting> others = new java.util.HashSet<>(Arrays.asList(Settings.GALLERY_FOLDER, Settings.TRANSLATE_TARGET, Settings.TRANSLATE_TYPED_TARGET, Settings.STORAGE_FOLDER_NAME, Settings.FOLDER_ICON_PACK,
+                Settings.SAVE_KINDS_LEFT_OUT, Settings.RECORD_CALLS_WHICH, Settings.CHAT_LIST_TITLE_TEXT, Settings.LINK_PREVIEW_RULE_LIST, Settings.TEXT_REPLACEMENT_LIST, Settings.KEPT_REMOVED_CHATS, Settings.CHAT_LIST_BANNER, Settings.VOICE_CHANGER,
+                Settings.LOCAL_NAME_LIST, Settings.IGNORED_USERS, Settings.PICKED_FILTERS, Settings.IGNORED_IN_GROUPS, Settings.HIDDEN_VOICES, Settings.HIDDEN_PROFILE_PICTURES, Settings.STORAGE_KINDS_LEFT_OUT, Settings.REACTION_CHATS_LEFT_OUT, Settings.READ_AS_TEXT_LANGUAGE, Settings.CALL_VOICE, Settings.CODE_FONT,
+                Settings.KEEP_EDIT_KINDS_LEFT_OUT, Settings.DELETED_MARK, Settings.EDITED_MARK, Settings.IP_FIRST));
         assertEquals(others, SettingsBackup.Snapshot.fromBundle(state).texts.keySet());
         state.getBundle("texts").putInt(Settings.TITLE_EMOJI.key, 1);
         assertEquals(others, SettingsBackup.Snapshot.fromBundle(state).texts.keySet());
@@ -983,6 +999,56 @@ public class SettingsBackupTest {
             }
         } finally {
             Settings.SAVE_KINDS_LEFT_OUT.resetToDefault();
+        }
+    }
+
+    /** Where to hide reactions goes out as the kinds of chats left alone and only comes back as a list the row could save. */
+    @Test
+    public void whereToHideReactionsRoundTripsOnlyAsAListTheRowWouldSave() throws Exception {
+        try {
+            Settings.REACTION_CHATS_LEFT_OUT.save("PRIVATE,GROUPS");
+            JSONObject file = new JSONObject(SettingsBackup.create());
+            assertEquals("PRIVATE,GROUPS", file.getJSONObject("settings").get(Settings.REACTION_CHATS_LEFT_OUT.key));
+
+            Settings.REACTION_CHATS_LEFT_OUT.resetToDefault();
+            assertEquals("PRIVATE,GROUPS", SettingsBackup.parse(file.toString()).texts.get(Settings.REACTION_CHATS_LEFT_OUT));
+
+            for (String bad : new String[] {"ALL", "GROUPS,PRIVATE", "PRIVATE,GROUPS,CHANNELS", "GROUPS,"}) {
+                file.getJSONObject("settings").put(Settings.REACTION_CHATS_LEFT_OUT.key, bad);
+                assertEquals(bad, SettingsBackup.Reason.VALUE, reasonFor(file.toString()));
+            }
+
+            file.getJSONObject("settings").remove(Settings.REACTION_CHATS_LEFT_OUT.key);
+            assertFalse("a file from before still imports", SettingsBackup.parse(file.toString()).texts.containsKey(Settings.REACTION_CHATS_LEFT_OUT));
+        } finally {
+            Settings.REACTION_CHATS_LEFT_OUT.resetToDefault();
+        }
+    }
+
+    /**
+     * Folders to keep in shared storage goes out as the folders kept back and only comes back as a
+     * list the row could save (#164). A file from before it has no such line and still imports.
+     */
+    @Test
+    public void sharedStorageFoldersRoundTripOnlyAsAListTheRowWouldSave() throws Exception {
+        try {
+            Settings.STORAGE_KINDS_LEFT_OUT.save("VIDEO,STORIES");
+            JSONObject file = new JSONObject(SettingsBackup.create());
+            assertEquals("VIDEO,STORIES", file.getJSONObject("settings").get(Settings.STORAGE_KINDS_LEFT_OUT.key));
+
+            Settings.STORAGE_KINDS_LEFT_OUT.resetToDefault();
+            assertEquals("VIDEO,STORIES", SettingsBackup.parse(file.toString()).texts.get(Settings.STORAGE_KINDS_LEFT_OUT));
+
+            for (String bad : new String[] {"ALL", "STORIES,VIDEO", "IMAGES,VIDEO,AUDIO,DOCUMENTS,FILES,STORIES", "MUSIC", "VIDEO,"}) {
+                file.getJSONObject("settings").put(Settings.STORAGE_KINDS_LEFT_OUT.key, bad);
+                assertEquals(bad, SettingsBackup.Reason.VALUE, reasonFor(file.toString()));
+            }
+
+            file.getJSONObject("settings").remove(Settings.STORAGE_KINDS_LEFT_OUT.key);
+            assertFalse("a file from before still imports, keeping every folder moving",
+                    SettingsBackup.parse(file.toString()).texts.containsKey(Settings.STORAGE_KINDS_LEFT_OUT));
+        } finally {
+            Settings.STORAGE_KINDS_LEFT_OUT.resetToDefault();
         }
     }
 
@@ -1050,6 +1116,27 @@ public class SettingsBackupTest {
         Bundle state = snapshot.toBundle();
         state.getBundle("texts").putString(Settings.TRANSLATE_TARGET.key, "xx");
         assertFalse(SettingsBackup.Snapshot.fromBundle(state).texts.containsKey(Settings.TRANSLATE_TARGET));
+    }
+
+    /** The language Read as text listens for goes out as its tag and comes back only as one (#124). */
+    @Test
+    public void theReadAsTextLanguageRoundTripsOnlyAsALanguageTag() throws Exception {
+        Settings.READ_AS_TEXT_LANGUAGE.save("de-DE");
+        String file = SettingsBackup.create();
+        assertEquals("de-DE", new JSONObject(file).getJSONObject("settings").get(Settings.READ_AS_TEXT_LANGUAGE.key));
+        Settings.READ_AS_TEXT_LANGUAGE.resetToDefault();
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals(1, SettingsBackup.apply(SettingsBackup.Snapshot.fromBundle(snapshot.toBundle())));
+        assertEquals("de-DE", Settings.READ_AS_TEXT_LANGUAGE.savedValue());
+        for (Object bad : new Object[]{"d", "de_DE", " de", "de-", "../de", 1, true, JSONObject.NULL}) {
+            JSONObject wrong = new JSONObject(file);
+            wrong.getJSONObject("settings").put(Settings.READ_AS_TEXT_LANGUAGE.key, bad);
+            assertEquals(String.valueOf(bad), SettingsBackup.Reason.VALUE, reasonFor(wrong.toString()));
+        }
+        // Empty is a choice: the phone's language.
+        JSONObject phones = new JSONObject(file);
+        phones.getJSONObject("settings").put(Settings.READ_AS_TEXT_LANGUAGE.key, "");
+        assertEquals("", SettingsBackup.parse(phones.toString()).texts.get(Settings.READ_AS_TEXT_LANGUAGE));
     }
 
     // ---- Refusals ------------------------------------------------------------------------------
@@ -1379,31 +1466,6 @@ public class SettingsBackupTest {
         }
     }
 
-    /**
-     * An import can write a switch to the value a Quick setups choice left there, which no write
-     * listener hears, so it ends that choice's undo rather than let Undo take back what was imported.
-     */
-    @Test
-    public void anImportEndsTheLastQuickSetupsUndo() throws Exception {
-        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
-            Activity activity = controller.get();
-            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
-            assertEquals(1, page.applyQuickSetup(Collections.singletonMap(Settings.REVEAL_SPOILERS, true)));
-            assertNotNull(QuickSetups.last());
-            // The file keeps spoilers revealed, as the choice left them, and turns Hide ads off.
-            deliver(activity, tap(activity, page, IMPORT_ROW),
-                    fileWith(Settings.REVEAL_SPOILERS, true, Settings.HIDE_ADS, false));
-            shownPreview().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
-            settle();
-            assertFalse(Settings.HIDE_ADS.savedValue());
-            assertNull("Undo would take back the imported spoiler switch", QuickSetups.last());
-            assertEquals(0, page.undoQuickSetup());
-            assertTrue(Settings.REVEAL_SPOILERS.savedValue());
-        } finally {
-            QuickSetups.forget();
-        }
-    }
-
     @Test
     public void aFileThatChangesNothingSaysSoAndOffersNoImport() throws Exception {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
@@ -1552,6 +1614,32 @@ public class SettingsBackupTest {
         }
     }
 
+    /** Text replacements: the preview says how many, never what they are, and only a list the editor would save comes in. */
+    @Test
+    public void aFileThatChangesOnlyTheReplacementListCountsItAndImportsIt() throws Exception {
+        Settings.TEXT_REPLACEMENT_LIST.save("adr -> 1 Main St\\nVenice\nomw -> On my way");
+        String file = SettingsBackup.create();
+        Settings.TEXT_REPLACEMENT_LIST.resetToDefault();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            deliver(activity, tap(activity, page, IMPORT_ROW), file);
+            AlertDialog preview = shownPreview();
+            assertEquals("Replacement list: 0 to 2", String.valueOf(shadowOf(preview).getMessage()));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("adr -> 1 Main St\\nVenice\nomw -> On my way", Settings.TEXT_REPLACEMENT_LIST.savedValue());
+            assertEquals("Replacements: 2", String.valueOf(page.findPreference(TextReplacementsEditor.KEY).getSummary()));
+        } finally {
+            Settings.TEXT_REPLACEMENT_LIST.resetToDefault();
+        }
+        JSONObject odd = new JSONObject(file);
+        for (String bad : new String[] {"omw->On my way", "omw -> x\nnot one", "/cmd -> x", "omw -> x\n"}) {
+            odd.getJSONObject("settings").put(Settings.TEXT_REPLACEMENT_LIST.key, bad);
+            assertEquals(bad, SettingsBackup.Reason.VALUE, reasonFor(odd.toString()));
+        }
+    }
+
     @Test
     public void aFileThatChangesOnlyTheGalleryFolderSaysSoAndImportsIt() throws Exception {
         Settings.GALLERY_FOLDER.save(app.hushtelegram.extension.telegram.misc.GalleryFolder.DCIM_APART);
@@ -1572,6 +1660,32 @@ public class SettingsBackupTest {
                     HushTelegramPreferenceFragment.GALLERY_FOLDER_ROW).getSummary()).contains("DCIM/Telegram/Photos"));
             // Each save reads the choice, so nothing waits for a restart.
             assertTrue(AbstractPreferenceFragment.restartPending.isEmpty());
+        }
+    }
+
+    /** IPv4 or IPv6 first goes out with the switches, comes back only as one of its three choices, and shows by name in the preview. */
+    @Test
+    public void ipv4OrIpv6FirstRoundTripsAsOneOfItsThreeChoicesAndShowsInThePreview() throws Exception {
+        Settings.IP_FIRST.save("ipv6");
+        String file = SettingsBackup.create();
+        assertEquals("ipv6", new JSONObject(file).getJSONObject("settings").get(Settings.IP_FIRST.key));
+        for (Object bad : new Object[]{"ipv5", "IPV6", 6, true}) {
+            JSONObject wrong = new JSONObject(file);
+            wrong.getJSONObject("settings").put(Settings.IP_FIRST.key, bad);
+            assertEquals(String.valueOf(bad), SettingsBackup.Reason.VALUE, reasonFor(wrong.toString()));
+        }
+        Settings.IP_FIRST.resetToDefault();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            deliver(activity, tap(activity, page, IMPORT_ROW), file);
+            AlertDialog preview = shownPreview();
+            assertEquals("IPv4 or IPv6: Telegram's own choice to IPv6 first", String.valueOf(shadowOf(preview).getMessage()));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("ipv6", Settings.IP_FIRST.savedValue());
+        } finally {
+            Settings.IP_FIRST.resetToDefault();
         }
     }
 
@@ -1617,6 +1731,54 @@ public class SettingsBackupTest {
         } finally {
             Settings.RECORD_CALLS_WHICH.resetToDefault();
             Settings.RECORD_CALLS_KEEP_DAYS.resetToDefault();
+        }
+    }
+
+    /**
+     * Keep edit history's file size, hours and kinds of chats go out with the switches, come back
+     * only as something their rows offer, and show in the preview by name (#137).
+     */
+    @Test
+    public void theEditHistoryChoicesRoundTripAsWhatTheirRowsOfferAndShowInThePreview() throws Exception {
+        Settings.KEEP_EDIT_FILES_MB.save(20);
+        Settings.KEEP_EDIT_HOURS.save(168);
+        Settings.KEEP_EDIT_KINDS_LEFT_OUT.save("GROUPS,BOTS");
+        String file = SettingsBackup.create();
+        JSONObject written = new JSONObject(file).getJSONObject("settings");
+        assertEquals(20, written.get(Settings.KEEP_EDIT_FILES_MB.key));
+        assertEquals(168, written.get(Settings.KEEP_EDIT_HOURS.key));
+        assertEquals("GROUPS,BOTS", written.get(Settings.KEEP_EDIT_KINDS_LEFT_OUT.key));
+        Object[][] wrong = {{Settings.KEEP_EDIT_FILES_MB.key, 21}, {Settings.KEEP_EDIT_FILES_MB.key, "20"},
+                {Settings.KEEP_EDIT_HOURS.key, 48}, {Settings.KEEP_EDIT_HOURS.key, -1},
+                {Settings.KEEP_EDIT_KINDS_LEFT_OUT.key, "GROUPS,EVERYONE"}, {Settings.KEEP_EDIT_KINDS_LEFT_OUT.key, "groups"}};
+        for (Object[] bad : wrong) {
+            JSONObject changed = new JSONObject(file);
+            changed.getJSONObject("settings").put((String) bad[0], bad[1]);
+            assertEquals(Arrays.toString(bad), SettingsBackup.Reason.VALUE, reasonFor(changed.toString()));
+        }
+
+        Settings.KEEP_EDIT_FILES_MB.resetToDefault();
+        Settings.KEEP_EDIT_HOURS.resetToDefault();
+        Settings.KEEP_EDIT_KINDS_LEFT_OUT.resetToDefault();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            deliver(activity, tap(activity, page, IMPORT_ROW), file);
+            AlertDialog preview = shownPreview();
+            assertEquals(new HashSet<>(Arrays.asList("Replaced media to keep: Photos only to All media up to 20 MB",
+                            "Remove edit history after: Never to 7 days", "Where to keep edits: All chats to Private chats and Channels")),
+                    new HashSet<>(Arrays.asList(String.valueOf(shadowOf(preview).getMessage()).split("\n"))));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("Settings imported.", ShadowToast.getTextOfLatestToast());
+            assertEquals(20, (int) Settings.KEEP_EDIT_FILES_MB.savedValue());
+            assertEquals(168, (int) Settings.KEEP_EDIT_HOURS.savedValue());
+            assertEquals("GROUPS,BOTS", Settings.KEEP_EDIT_KINDS_LEFT_OUT.savedValue());
+            assertTrue(AbstractPreferenceFragment.restartPending.isEmpty());
+        } finally {
+            Settings.KEEP_EDIT_FILES_MB.resetToDefault();
+            Settings.KEEP_EDIT_HOURS.resetToDefault();
+            Settings.KEEP_EDIT_KINDS_LEFT_OUT.resetToDefault();
         }
     }
 
@@ -1713,6 +1875,118 @@ public class SettingsBackupTest {
         }
     }
 
+    /**
+     * The cache size limit goes out with the switches, comes back only as one of the sizes its row
+     * offers, and shows in the preview (#166).
+     */
+    @Test
+    public void theCacheSizeLimitRoundTripsAsOneOfItsChoicesAndShowsInThePreview() throws Exception {
+        Settings.CACHE_SIZE_LIMIT.save(3000);
+        String file = SettingsBackup.create();
+        assertEquals(3000, new JSONObject(file).getJSONObject("settings").get(Settings.CACHE_SIZE_LIMIT.key));
+        for (Object bad : new Object[]{1, 3, 299, 301, 1024, 4000, 32000, -300, Integer.MAX_VALUE - 1, 3000.5, "3000", true,
+                JSONObject.NULL}) {
+            JSONObject wrong = new JSONObject(file);
+            wrong.getJSONObject("settings").put(Settings.CACHE_SIZE_LIMIT.key, bad);
+            assertEquals(String.valueOf(bad), SettingsBackup.Reason.VALUE, reasonFor(wrong.toString()));
+        }
+
+        Settings.CACHE_SIZE_LIMIT.resetToDefault();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            deliver(activity, tap(activity, page, IMPORT_ROW), file);
+            AlertDialog preview = shownPreview();
+            assertEquals("Cache size limit: Telegram's size to 3 GB", String.valueOf(shadowOf(preview).getMessage()));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("Settings imported.", ShadowToast.getTextOfLatestToast());
+            assertEquals(3000, (int) Settings.CACHE_SIZE_LIMIT.savedValue());
+        } finally {
+            Settings.CACHE_SIZE_LIMIT.resetToDefault();
+        }
+    }
+
+    /**
+     * Both download speed limits go out with the switches, come back only as a speed their rows
+     * offer, and each shows in the preview under its own name.
+     */
+    @Test
+    public void theDownloadSpeedLimitsRoundTripAsTheirChoicesAndShowInThePreview() throws Exception {
+        Settings.DOWNLOAD_LIMIT_WIFI.save(5120);
+        Settings.DOWNLOAD_LIMIT_MOBILE.save(256);
+        String file = SettingsBackup.create();
+        JSONObject saved = new JSONObject(file).getJSONObject("settings");
+        assertEquals(5120, saved.get(Settings.DOWNLOAD_LIMIT_WIFI.key));
+        assertEquals(256, saved.get(Settings.DOWNLOAD_LIMIT_MOBILE.key));
+        for (String key : new String[]{Settings.DOWNLOAD_LIMIT_WIFI.key, Settings.DOWNLOAD_LIMIT_MOBILE.key}) {
+            for (Object bad : new Object[]{1, 63, 100, 1000, 10241, -64, Integer.MAX_VALUE, 256.5, "256", true, JSONObject.NULL}) {
+                JSONObject wrong = new JSONObject(file);
+                wrong.getJSONObject("settings").put(key, bad);
+                assertEquals(key + " " + bad, SettingsBackup.Reason.VALUE, reasonFor(wrong.toString()));
+            }
+        }
+
+        Settings.DOWNLOAD_LIMIT_WIFI.resetToDefault();
+        Settings.DOWNLOAD_LIMIT_MOBILE.resetToDefault();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            deliver(activity, tap(activity, page, IMPORT_ROW), file);
+            AlertDialog preview = shownPreview();
+            String shown = String.valueOf(shadowOf(preview).getMessage());
+            assertTrue(shown, shown.contains("Download speed limit on Wi-Fi: No limit to 5 MB/s"));
+            assertTrue(shown, shown.contains("Download speed limit on mobile data: No limit to 256 KB/s"));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("Settings imported.", ShadowToast.getTextOfLatestToast());
+            assertEquals(5120, (int) Settings.DOWNLOAD_LIMIT_WIFI.savedValue());
+            assertEquals(256, (int) Settings.DOWNLOAD_LIMIT_MOBILE.savedValue());
+        } finally {
+            Settings.DOWNLOAD_LIMIT_WIFI.resetToDefault();
+            Settings.DOWNLOAD_LIMIT_MOBILE.resetToDefault();
+        }
+    }
+
+    /** The voice and pitch for calls go out with the switches and come back only as a voice and a pitch their rows offer (#132). */
+    @Test
+    public void theVoiceInCallsAndItsPitchRoundTripAndShowInThePreview() throws Exception {
+        Settings.CALL_VOICE.save("robot");
+        Settings.CALL_VOICE_PITCH.save(-4);
+        String file = SettingsBackup.create();
+        assertEquals("robot", new JSONObject(file).getJSONObject("settings").get(Settings.CALL_VOICE.key));
+        assertEquals(-4, new JSONObject(file).getJSONObject("settings").get(Settings.CALL_VOICE_PITCH.key));
+        for (Object bad : new Object[]{"", "chipmunk", "ROBOT", 1}) {
+            JSONObject wrong = new JSONObject(file);
+            wrong.getJSONObject("settings").put(Settings.CALL_VOICE.key, bad);
+            assertEquals(String.valueOf(bad), SettingsBackup.Reason.VALUE, reasonFor(wrong.toString()));
+        }
+        for (Object bad : new Object[]{-7, 7, "2", 1.5}) {
+            JSONObject wrong = new JSONObject(file);
+            wrong.getJSONObject("settings").put(Settings.CALL_VOICE_PITCH.key, bad);
+            assertEquals(String.valueOf(bad), SettingsBackup.Reason.VALUE, reasonFor(wrong.toString()));
+        }
+
+        Settings.CALL_VOICE.resetToDefault();
+        Settings.CALL_VOICE_PITCH.resetToDefault();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            deliver(activity, tap(activity, page, IMPORT_ROW), file);
+            AlertDialog preview = shownPreview();
+            assertEquals(new HashSet<>(Arrays.asList("Voice in calls: Man to Robot", "Pitch in calls: The voice's own pitch to Lower by 4")),
+                    new HashSet<>(Arrays.asList(String.valueOf(shadowOf(preview).getMessage()).split("\n"))));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("Settings imported.", ShadowToast.getTextOfLatestToast());
+            assertEquals("robot", Settings.CALL_VOICE.savedValue());
+            assertEquals(-4, (int) Settings.CALL_VOICE_PITCH.savedValue());
+        } finally {
+            Settings.CALL_VOICE.resetToDefault();
+            Settings.CALL_VOICE_PITCH.resetToDefault();
+        }
+    }
+
     /** The voice changer's voice goes out with the switches and comes back only as a voice its row offers (#79). */
     @Test
     public void theVoiceChangerRoundTripsAndShowsInThePreview() throws Exception {
@@ -1756,7 +2030,7 @@ public class SettingsBackupTest {
         assertEquals(60, written.get(Settings.LIST_BACKGROUND_DIM.key));
         assertFalse("the picture stays on the phone", file.contains("list_background.img"));
 
-        for (Object bad : new Object[]{50, 0, 90, -20, "60", true}) {
+        for (Object bad : new Object[]{50, 5, 90, -20, "60", true}) {
             JSONObject wrong = new JSONObject(file);
             wrong.getJSONObject("settings").put(Settings.LIST_BACKGROUND_DIM.key, bad);
             assertEquals(String.valueOf(bad), SettingsBackup.Reason.VALUE, reasonFor(wrong.toString()));
@@ -1946,6 +2220,181 @@ public class SettingsBackupTest {
     }
 
     /**
+     * The longest lists the ignore list keeps still travel (#127): 200 people with ten-digit IDs,
+     * and 200 group:person pairs from supergroups, each far past the 1,024 characters a file's
+     * text used to be held to, which made the import call the file damaged.
+     */
+    @Test
+    public void fullIgnoreListsRoundTrip() throws Exception {
+        String people = fullPeople();
+        String pairs = fullPairs();
+        assertTrue(pairs.length() > 5000 && pairs.length() <= SettingsBackup.MAX_TEXT_CHARS);
+        try {
+            Settings.IGNORED_USERS.save(people);
+            Settings.IGNORED_IN_GROUPS.save(pairs);
+            String file = SettingsBackup.create();
+            assertEquals(people, SettingsBackup.parse(file).texts.get(Settings.IGNORED_USERS));
+            assertEquals(pairs, SettingsBackup.parse(file).texts.get(Settings.IGNORED_IN_GROUPS));
+        } finally {
+            Settings.IGNORED_USERS.resetToDefault();
+            Settings.IGNORED_IN_GROUPS.resetToDefault();
+        }
+    }
+
+    /** As many people as the ignore list keeps, each with a ten-digit ID. */
+    static String fullPeople() {
+        StringBuilder people = new StringBuilder();
+        for (int i = 0; i < app.hushtelegram.extension.telegram.misc.IgnoredUsers.LIMIT; i++) {
+            if (i > 0) people.append(',');
+            people.append(9_000_000_000L + i);
+        }
+        return people.toString();
+    }
+
+    /** As many group:person pairs as a one-group list keeps, each a supergroup and a ten-digit ID. */
+    static String fullPairs() {
+        StringBuilder pairs = new StringBuilder();
+        for (int i = 0; i < app.hushtelegram.extension.telegram.misc.IgnoredUsers.LIMIT; i++) {
+            if (i > 0) pairs.append(',');
+            pairs.append(-1_009_000_000_000L - i).append(':').append(9_000_000_000L + i);
+        }
+        return pairs.toString();
+    }
+
+    /** Whose picture is hidden travels as the account:person pairs the profile menu saves, and the preview counts people, never names one. */
+    @Test
+    public void hiddenProfilePicturesRoundTripAndArePreviewedAsACount() throws Exception {
+        Settings.HIDDEN_PROFILE_PICTURES.save("7:42,8:42,7:43");
+        String file = SettingsBackup.create();
+        assertEquals("7:42,8:42,7:43", new JSONObject(file).getJSONObject("settings").get(Settings.HIDDEN_PROFILE_PICTURES.key));
+        StringBuilder tooMany = new StringBuilder("7:1");
+        for (int i = 2; i <= app.hushtelegram.extension.telegram.misc.HiddenPhotos.LIMIT + 1; i++) tooMany.append(",7:").append(i);
+        for (Object bad : new Object[]{"42", "7:42,7:42", "-7:42", "7:-42", "0:42", "7:42,", "7:4a", "7:42:1", " 7:42", tooMany.toString(), 42, true}) {
+            JSONObject wrong = new JSONObject(file);
+            wrong.getJSONObject("settings").put(Settings.HIDDEN_PROFILE_PICTURES.key, bad);
+            assertEquals(String.valueOf(bad), SettingsBackup.Reason.VALUE, reasonFor(wrong.toString()));
+        }
+
+        Settings.HIDDEN_PROFILE_PICTURES.save("7:42");
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            deliver(activity, tap(activity, page, IMPORT_ROW), file);
+            AlertDialog preview = shownPreview();
+            // Three pairs, two people: one hidden on two accounts.
+            assertEquals("Hidden profile pictures: 1 person to 2 people", String.valueOf(shadowOf(preview).getMessage()));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("7:42,8:42,7:43", Settings.HIDDEN_PROFILE_PICTURES.savedValue());
+            assertTrue(AbstractPreferenceFragment.restartPending.isEmpty());
+        } finally {
+            Settings.HIDDEN_PROFILE_PICTURES.resetToDefault();
+        }
+    }
+
+    /**
+     * The people ignored in one group (#127) are a second list beside the first, so a 0.0.28 file
+     * still reads the same: it comes back with its list and leaves the one-group list alone. A
+     * newer file carries the pairs, held to what a long press would write, and the preview counts
+     * people, never names a group.
+     */
+    @Test
+    public void theOneGroupListRoundTripsAndAnOlderFileStillImports() throws Exception {
+        Settings.IGNORED_USERS.save("42");
+        Settings.IGNORED_IN_GROUPS.save("-5:42,-1001234567890:43,-7:42");
+        String file = SettingsBackup.create();
+        assertEquals("42", new JSONObject(file).getJSONObject("settings").get(Settings.IGNORED_USERS.key));
+        assertEquals("-5:42,-1001234567890:43,-7:42",
+                new JSONObject(file).getJSONObject("settings").get(Settings.IGNORED_IN_GROUPS.key));
+
+        StringBuilder tooMany = new StringBuilder("-1:1");
+        for (int i = 2; i <= app.hushtelegram.extension.telegram.misc.IgnoredUsers.LIMIT + 1; i++) tooMany.append(",-1:").append(i);
+        for (Object bad : new Object[]{"-5:42,-5:42", "5:42", "-5:-42", "-5:0", "-0:42", "-5", "42", "-5:42,", ",-5:42", "-5:4a",
+                " -5:42", "-5: 42", "--5:42", "-5:42:1", "-99999999999999999999:42", tooMany.toString(), 42, true}) {
+            JSONObject wrong = new JSONObject(file);
+            wrong.getJSONObject("settings").put(Settings.IGNORED_IN_GROUPS.key, bad);
+            assertEquals(String.valueOf(bad), SettingsBackup.Reason.VALUE, reasonFor(wrong.toString()));
+        }
+
+        // The format 0.0.28 wrote: the same file without the one-group list.
+        JSONObject older = new JSONObject(file);
+        older.getJSONObject("settings").remove(Settings.IGNORED_IN_GROUPS.key);
+        older.getJSONObject("settings").put(Settings.IGNORED_USERS.key, "42,43");
+        assertEquals("42,43", SettingsBackup.parse(older.toString()).texts.get(Settings.IGNORED_USERS));
+        assertFalse(SettingsBackup.parse(older.toString()).texts.containsKey(Settings.IGNORED_IN_GROUPS));
+
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            deliver(activity, tap(activity, page, IMPORT_ROW), older.toString());
+            AlertDialog preview = shownPreview();
+            assertEquals("Ignored users: 1 person to 2 people", String.valueOf(shadowOf(preview).getMessage()));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("Settings imported.", ShadowToast.getTextOfLatestToast());
+            assertEquals("42,43", Settings.IGNORED_USERS.savedValue());
+            assertEquals("left alone", "-5:42,-1001234567890:43,-7:42", Settings.IGNORED_IN_GROUPS.savedValue());
+
+            Settings.IGNORED_USERS.save("42");
+            Settings.IGNORED_IN_GROUPS.resetToDefault();
+            deliver(activity, tap(activity, page, IMPORT_ROW), file);
+            preview = shownPreview();
+            // Three pairs, two people: Ann in two groups and Bob in one.
+            assertEquals("Ignored in one group: 0 people to 2 people", String.valueOf(shadowOf(preview).getMessage()));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("-5:42,-1001234567890:43,-7:42", Settings.IGNORED_IN_GROUPS.savedValue());
+            assertTrue(AbstractPreferenceFragment.restartPending.isEmpty());
+        } finally {
+            Settings.IGNORED_USERS.resetToDefault();
+            Settings.IGNORED_IN_GROUPS.resetToDefault();
+        }
+    }
+
+    /**
+     * The groups where someone's voice messages are hidden (#177) are a third list, written as the
+     * one-group list's pairs and held to the same rules, so a file from before it leaves it alone
+     * and the preview counts people, never names a group.
+     */
+    @Test
+    public void theVoiceListRoundTripsAndAnOlderFileLeavesItOut() throws Exception {
+        // A full list travels too.
+        Settings.HIDDEN_VOICES.save(fullPairs());
+        assertEquals(fullPairs(), SettingsBackup.parse(SettingsBackup.create()).texts.get(Settings.HIDDEN_VOICES));
+
+        Settings.HIDDEN_VOICES.save("-5:42,-1001234567890:43,-7:42");
+        String file = SettingsBackup.create();
+        assertEquals("-5:42,-1001234567890:43,-7:42",
+                new JSONObject(file).getJSONObject("settings").get(Settings.HIDDEN_VOICES.key));
+        for (Object bad : new Object[]{"-5:42,-5:42", "5:42", "-5:0", "-5", "42", "-5:42,", " -5:42", 42, true}) {
+            JSONObject wrong = new JSONObject(file);
+            wrong.getJSONObject("settings").put(Settings.HIDDEN_VOICES.key, bad);
+            assertEquals(String.valueOf(bad), SettingsBackup.Reason.VALUE, reasonFor(wrong.toString()));
+        }
+        JSONObject older = new JSONObject(file);
+        older.getJSONObject("settings").remove(Settings.HIDDEN_VOICES.key);
+        assertFalse(SettingsBackup.parse(older.toString()).texts.containsKey(Settings.HIDDEN_VOICES));
+
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            Settings.HIDDEN_VOICES.resetToDefault();
+            deliver(activity, tap(activity, page, IMPORT_ROW), file);
+            AlertDialog preview = shownPreview();
+            // Three pairs, two people: Ann in two groups and Bob in one.
+            assertEquals("Voice messages hidden in groups: 0 people to 2 people", String.valueOf(shadowOf(preview).getMessage()));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("Settings imported.", ShadowToast.getTextOfLatestToast());
+            assertEquals("-5:42,-1001234567890:43,-7:42", Settings.HIDDEN_VOICES.savedValue());
+            assertEquals("the ignore lists stay", "", Settings.IGNORED_IN_GROUPS.savedValue());
+            assertTrue(AbstractPreferenceFragment.restartPending.isEmpty());
+        } finally {
+            Settings.HIDDEN_VOICES.resetToDefault();
+        }
+    }
+
+    /**
      * The chat list banner (#86) goes out as its choice, never as its picture, comes back only as a
      * choice its row offers, and shows in the preview by name without a restart owed.
      */
@@ -1985,6 +2434,28 @@ public class SettingsBackupTest {
     }
 
     @Test
+    public void aFileThatChangesOnlyWhereToHideReactionsSaysSoAndImportsIt() throws Exception {
+        Settings.REACTION_CHATS_LEFT_OUT.save("PRIVATE");
+        String file = SettingsBackup.create();
+        Settings.REACTION_CHATS_LEFT_OUT.resetToDefault();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            deliver(activity, tap(activity, page, IMPORT_ROW), file);
+            AlertDialog preview = shownPreview();
+            assertEquals("Where to hide reactions: Every chat to Groups and Channels", String.valueOf(shadowOf(preview).getMessage()));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("PRIVATE", Settings.REACTION_CHATS_LEFT_OUT.savedValue());
+            assertEquals("the row shows the imported chats", "Only Groups and Channels. Goes for the reactions under messages and the picker.",
+                    String.valueOf(page.findPreference(HushTelegramPreferenceFragment.REACTION_CHATS_ROW).getSummary()));
+            assertTrue(AbstractPreferenceFragment.restartPending.isEmpty());
+        } finally {
+            Settings.REACTION_CHATS_LEFT_OUT.resetToDefault();
+        }
+    }
+
+    @Test
     public void aFileThatChangesOnlyWhatToCopySaysSoAndImportsIt() throws Exception {
         Settings.SAVE_KINDS_LEFT_OUT.save("MUSIC,VIDEOS,VOICE");
         String file = SettingsBackup.create();
@@ -2005,6 +2476,30 @@ public class SettingsBackupTest {
             assertTrue(AbstractPreferenceFragment.restartPending.isEmpty());
         } finally {
             Settings.SAVE_KINDS_LEFT_OUT.resetToDefault();
+        }
+    }
+
+    /** The code font comes back from a file by its name, and a file can't name one the list doesn't have. */
+    @Test
+    public void theCodeFontTravelsInAFileAndOnlyAListedOneComesBack() throws Exception {
+        assertTrue(SettingsBackup.allowed(Settings.CODE_FONT, ""));
+        assertTrue(SettingsBackup.allowed(Settings.CODE_FONT, "telegram"));
+        assertFalse(SettingsBackup.allowed(Settings.CODE_FONT, "comic"));
+        Settings.CODE_FONT.save("serif");
+        String file = SettingsBackup.create();
+        Settings.CODE_FONT.resetToDefault();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            deliver(activity, tap(activity, page, IMPORT_ROW), file);
+            AlertDialog preview = shownPreview();
+            String says = String.valueOf(shadowOf(preview).getMessage());
+            assertTrue(says, says.startsWith("Code font: Your phone's monospace to Typewriter"));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("serif", Settings.CODE_FONT.savedValue());
+        } finally {
+            Settings.CODE_FONT.resetToDefault();
         }
     }
 
@@ -2233,6 +2728,10 @@ public class SettingsBackupTest {
             }
             assertTrue(summary, summary.contains("the translation service, its key and the chats you turned translation on for"));
             assertTrue(summary, summary.contains("Your chats, drafts and kept messages aren't in it."));
+            // What was picked or typed on this phone and never travels, by the title of its row where it has one.
+            for (String stays : STAYS_ON_THIS_PHONE) assertTrue(stays + " isn't named: " + summary, summary.contains(stays));
+            // Bookmarks go in the file as a list of their own.
+            assertFalse(summary, summary.contains("Bookmarks"));
         }
         String partial = HushTelegramPreferenceFragment.exportSummary(java.util.EnumSet.noneOf(PatchFamily.class));
         assertTrue(partial, partial.contains("Left out of the file: Pause HushTelegram"));
@@ -2240,10 +2739,10 @@ public class SettingsBackupTest {
         // The lock and the settings look keep their own state, which a file doesn't carry.
         assertTrue(partial, partial.contains("Lock HushTelegram settings"));
         assertTrue(partial, partial.contains("Settings look"));
-        assertFalse(partial, partial.contains("Quick setups"));
         for (String missing : new String[]{"UnifiedPush", "Folders by chat type", "translation service"}) {
             assertFalse("a build without it named " + missing, partial.contains(missing));
         }
+        for (String missing : STAYS_ON_THIS_PHONE) assertFalse("a build without it named " + missing, partial.contains(missing));
     }
 
     /**
@@ -2724,13 +3223,11 @@ public class SettingsBackupTest {
         return String.valueOf(page.getPreferenceScreen().getPreference(0).getSummary());
     }
 
-    /** The restart row's title on the page showing, or null when the row isn't there. */
+    /** What Tap to apply changes waits to apply, as the screen reads it, or null when the bar isn't up. */
     private static String restartRow(HushTelegramPreferenceFragment page) {
-        for (int position = 0; position < page.navigation.getCount(); position++) {
-            Preference row = page.navigation.getItem(position);
-            if (SettingsNavigation.RESTART.equals(row.getKey())) return String.valueOf(row.getTitle());
-        }
-        return null;
+        android.view.View screen = page.getParentFragment().getView();
+        if (screen.findViewWithTag(SettingsDialog.RESTART_BAR).getVisibility() != android.view.View.VISIBLE) return null;
+        return String.valueOf(((android.widget.TextView) screen.findViewWithTag(SettingsDialog.RESTART_STATUS)).getText());
     }
 
     private static AlertDialog shownPreview() {

@@ -103,13 +103,29 @@ public final class AllowedMatureContent {
         }
     }
 
-    /** Missing can_edit defaults to true natively, so both permission keys need explicit presence. */
+    /**
+     * Missing can_edit defaults to true natively, so both permission keys need explicit presence.
+     *
+     * Tumblr parses the same object when its own settings page loads or saves. A no there erases the saved
+     * allowing answer at once, with the option on or off, or the next start would open the first rows with it.
+     */
     public static void permissionParsed(Object value, int defaultMask) {
         synchronized (LOCK) {
             permissions.remove(value);
             if ((defaultMask & 0x30) != 0 || !(value instanceof HushMaturePermission)) return;
             permissions.put(value, true);
         }
+        try {
+            HushMaturePermission permission = (HushMaturePermission) value;
+            if (!Boolean.FALSE.equals(permission.hushShowMatureContent())
+                    && !Boolean.FALSE.equals(permission.hushCanEditMatureContent())) return;
+        } catch (Throwable unreadable) { return; /* The check that asked for it treats it as a no. */ }
+        boolean erased;
+        synchronized (LOCK) {
+            if (evidence != null && evidence.allowed) evidence = null;
+            erased = remember(null);
+        }
+        if (erased) persist();
     }
 
     /**

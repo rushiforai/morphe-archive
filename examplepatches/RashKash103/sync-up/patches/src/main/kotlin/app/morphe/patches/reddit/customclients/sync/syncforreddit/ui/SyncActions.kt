@@ -25,6 +25,7 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.ui
  */
 internal val SYNC_UP_ACTIONS = listOf(
     1000 to "Report a Sync problem",
+    1001 to "Sort posts",
 )
 
 internal val SYNC_ACTIONS = listOf(

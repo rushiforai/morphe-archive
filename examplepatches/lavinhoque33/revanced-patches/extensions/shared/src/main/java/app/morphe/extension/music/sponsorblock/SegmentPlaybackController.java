@@ -4,6 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.sponsorblock;
@@ -20,11 +21,11 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Objects;
 
+import app.morphe.extension.music.patches.downloads.DownloadSegments;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.shared.VideoInformation;
 import app.morphe.extension.music.sponsorblock.objects.CategoryBehaviour;
 import app.morphe.extension.music.sponsorblock.objects.SponsorSegment;
-import app.morphe.extension.music.sponsorblock.requests.SBRequester;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
@@ -36,9 +37,11 @@ import app.morphe.extension.shared.utils.Utils;
 @SuppressWarnings("unused")
 public class SegmentPlaybackController {
     @Nullable
-    private static String currentVideoId;
+    private static volatile String currentVideoId;
+    private static volatile String queueId;
+    private static long requestGeneration;
     @Nullable
-    private static SponsorSegment[] segments;
+    private static volatile SponsorSegment[] segments;
     /**
      * Currently playing (non-highlight) segment that user can manually skip.
      */
@@ -92,6 +95,7 @@ public class SegmentPlaybackController {
      */
     private static void clearData() {
         SponsorBlockSettings.initialize();
+        requestGeneration++;
         currentVideoId = null;
         segments = null;
         segmentCurrentlyPlaying = null;
@@ -107,26 +111,33 @@ public class SegmentPlaybackController {
      */
     public static void setVideoId(@NonNull String videoId) {
         try {
-            if (Objects.equals(currentVideoId, videoId)) {
-                return;
-            }
+            String timeline = DownloadSegments.timeline(videoId);
+            if (videoId.equals(queueId) && timeline.equals(currentVideoId) && Settings.SB_ENABLED.get()) return;
+
             clearData();
-            if (!Settings.SB_ENABLED.get()) {
-                return;
-            }
-            if (!Utils.isNetworkConnected()) {
-                Logger.printDebug(() -> "Network not connected, ignoring video");
-                return;
-            }
+            queueId = videoId;
+            if (!Settings.SB_ENABLED.get()) return;
 
-            currentVideoId = videoId;
-            Logger.printDebug(() -> "setCurrentVideoId: " + videoId);
-
+            currentVideoId = timeline;
+            long generation = requestGeneration;
             Utils.runOnBackgroundThread(() -> {
                 try {
-                    executeDownloadSegments(videoId);
-                } catch (Exception e) {
-                    Logger.printException(() -> "Failed to download segments", e);
+                    SponsorSegment[] loaded = DownloadSegments.forPlayback(timeline);
+                    Utils.runOnMainThread(() -> {
+                        if (generation != requestGeneration || !Settings.SB_ENABLED.get()) return;
+                        if (!timeline.equals(DownloadSegments.timeline(videoId))) {
+                            setVideoId(videoId);
+                            return;
+                        }
+                        if (loaded == null) {
+                            currentVideoId = null;
+                            return;
+                        }
+                        setSegments(loaded);
+                        setVideoTime(VideoInformation.getVideoTime());
+                    });
+                } catch (Exception ex) {
+                    Logger.printException(() -> "Failed to load segments", ex);
                 }
             });
         } catch (Exception ex) {
@@ -134,28 +145,13 @@ public class SegmentPlaybackController {
         }
     }
 
-    /**
-     * Must be called off main thread
-     */
-    static void executeDownloadSegments(@NonNull String videoId) {
-        Objects.requireNonNull(videoId);
-        try {
-            SponsorSegment[] segments = SBRequester.getSegments(videoId);
-
-            Utils.runOnMainThread(() -> {
-                if (!videoId.equals(currentVideoId)) {
-                    // user changed videos before get segments network call could complete
-                    Logger.printDebug(() -> "Ignoring segments for prior video: " + videoId);
-                    return;
-                }
-                setSegments(segments);
-
-                // check for any skips now, instead of waiting for the next update to setVideoTime()
-                setVideoTime(VideoInformation.getVideoTime());
-            });
-        } catch (Exception ex) {
-            Logger.printException(() -> "executeDownloadSegments failure", ex);
-        }
+    /** The player can announce the queue item before its local response is accepted. Ignore prefetches. */
+    public static void sourceChanged(String id) {
+        if (!id.equals(queueId)) return;
+        // Format reports can arrive under the playback inspector's lock.
+        Utils.runOnMainThread(() -> {
+            if (id.equals(queueId)) setVideoId(id);
+        });
     }
 
     /**
@@ -348,6 +344,8 @@ public class SegmentPlaybackController {
 
     private static void skipSegment(@NonNull SponsorSegment segmentToSkip) {
         try {
+            if (!Settings.SB_ENABLED.get() || queueId == null
+                    || !DownloadSegments.timeline(queueId).equals(currentVideoId)) return;
             // If trying to seek to end of the video, YouTube can seek just before of the actual end.
             // (especially if the video does not end on a whole second boundary).
             // This causes additional segment skip attempts, even though it cannot seek any closer to the desired time.

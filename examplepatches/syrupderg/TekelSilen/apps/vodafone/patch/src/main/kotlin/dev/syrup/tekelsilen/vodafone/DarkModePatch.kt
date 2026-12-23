@@ -1,28 +1,17 @@
 package dev.syrup.tekelsilen.vodafone
 
 import app.reseam.patch.*
-import app.reseam.patch.dex.Opcode
 import app.reseam.patch.dex.methodRef
 import app.reseam.patch.dex.parameterTypes
-import app.reseam.patch.dex.stringValue
 import app.reseam.patch.settings.onChange
 import app.reseam.patch.settings.section
 import dev.syrup.tekelsilen.extension.bindings.DarkMode
 import dev.syrup.tekelsilen.vodafone.settings.AppearanceSettings
 import dev.syrup.tekelsilen.vodafone.settings.VodafoneStrings
 
-private const val PAINT = "Landroid/graphics/Paint;"
 private const val BITMAP = "Landroid/graphics/Bitmap;"
-private const val WEB_VIEW = "Landroid/webkit/WebView;"
-
-/** How a web page is filled with a text, instead of an address. */
-private val loadText = setOf("loadData", "loadDataWithBaseURL")
-
-/** These load pages that are not texts of the app: ads, captchas and the payment pages of banks. */
-private val otherPages = listOf("Lcom/netmera/", "Lcom/hcaptcha/", "Lcom/vodafone/selfservis/core/payment/")
-
-/** Part of the page that the video player shows subtitles with. */
-private const val SUBTITLES = "-webkit-user-select:none"
+private const val PATH = "Landroid/graphics/Path;"
+private const val WEB_VIEW = "android.webkit.WebView"
 
 /** What is shown while the app starts. */
 private const val START_THEME = "AppTheme.App.Starting"
@@ -107,68 +96,79 @@ val darkMode = patch(PatchStrings.darkMode) {
             "$START_THEME has no background"
         }
         resources.styleIn(START_THEME, "") { this["windowSplashScreenBackground"] = "@color/$START_COLOR" }
-        val colors =
-            startScreen.points("startColor") { field { owner(red.owner); name(red.name); type(Type.Long) } }
-        check(colors.all.isNotEmpty()) { "The start screen is not red" }
-        colors.forEach {
-            captureAs("color").after { capture("color").assign(DarkMode.startColor(capture("color"))) }
+        startScreen.before { DarkMode.beginStart() }
+        startScreen.after { DarkMode.endStart() }
+        setBackground.before {
+            whenTrue(DarkMode.isStarting()) {
+                paramOfType(Type.Long).assign(DarkMode.startColor(paramOfType(Type.Long)))
+            }
         }
-        log.info("Dark mode: ${startScreen.descriptor} reads ${red.descriptor} through the extension.")
+        log.info("Dark mode: ${startScreen.descriptor} gets a dark background from ${setBackground.descriptor}.")
 
-        // At the start, the app sets the night mode of AppCompat to "always light". The extension decides instead.
-        val setNightMode =
-            appStart
-                .points("setNightMode") { opcode(Opcode.SPUT); field { type(Type.Int) } }.single()
-        val nightMode = setNightMode.field()
-        setNightMode.after { setStatic(nightMode, DarkMode.watch(thisObject)) }
+        // The app is always light. The extension decides instead.
+        appStart.after { setStatic(nightMode, DarkMode.watch(thisObject)) }
         log.info("Dark mode: ${appStart.descriptor} sets ${nightMode.descriptor} from the setting.")
 
         // Compose does not allow darkening, and it would not work well either. The colors are changed while drawing.
-        composeCanvases.forEach { adaptPaints(it) }
+        adaptDrawings()
+        adaptTexts()
 
-        // The app shows some texts as small web pages, which Android does not darken either.
-        val showTexts =
-            methods("showTexts") {
-                calls { owner(WEB_VIEW) }
-                custom { otherPages.none { owner.startsWith(it) } }
-                custom { instructions.none { SUBTITLES in it.stringValue.orEmpty() } }
-            }.points("loadText") {
-                where { methodRef?.let { it.definingClass == WEB_VIEW && it.name in loadText } == true }
-            }
-        check(showTexts.all.isNotEmpty()) { "No texts are shown as web pages" }
-        showTexts.forEach { captureArgumentAs("page", 0).after { DarkMode.webText(capture("page")) } }
-        log.info("Dark mode: ${showTexts.all.size} web texts are darkened.")
+        // The app shows some texts as small web pages, which Android does not darken either. The extension leaves
+        // out the ads, captchas and payment pages that are loaded the same way.
+        val pages =
+            bytecode.redirectCalls(WEB_VIEW, "loadData", DarkMode.loadData) +
+                bytecode.redirectCalls(WEB_VIEW, "loadDataWithBaseURL", DarkMode.loadDataWithBaseURL)
+        check(pages > 0) { "No texts are shown as web pages" }
+        log.info("Dark mode: $pages calls that load a text into a web page darken it.")
     }
 }
 
-/** How the extension adapts the paint of a call to Canvas. Null for calls that stay as they are. */
+/** How the extension adapts the paint of a method of Canvas. Null for methods that stay as they are. */
 private fun adapter(name: String, parameters: List<String>): ExtMethod? =
     when {
-        parameters.lastOrNull() != PAINT -> null
         name.startsWith("drawText") || name == "drawPosText" -> DarkMode.text
-        name == "drawBitmap" && parameters.first() == BITMAP -> DarkMode.picture
+        name == "drawBitmap" && BITMAP in parameters -> DarkMode.picture
         name == "drawPath" -> DarkMode.path
         name.startsWith("drawLine") -> DarkMode.line
         name in setOf("drawRect", "drawRoundRect", "drawCircle", "drawOval", "drawArc") -> DarkMode.shape
         else -> null
     }
 
-/** Passes the paint of everything that a class draws through the extension. */
-private fun PatchRuntime.adaptPaints(canvas: ClassTarget) {
-    val draws =
-        canvas.methods { calls { owner(CANVAS) } }.points("draw") {
-            where { methodRef?.let { it.definingClass == CANVAS && adapter(it.name, it.parameterTypes) != null } == true }
-        }
-    check(draws.all.isNotEmpty()) { "${canvas.descriptor} does not draw anything" }
-    log.info("Dark mode: ${draws.all.size} draw calls of ${canvas.descriptor} adapt their paint.")
-    draws.forEach {
+/** Passes the paint of everything that Compose draws, except texts, through the extension. */
+private fun PatchRuntime.adaptDrawings() {
+    var adapted = 0
+    composeDrawings.forEach {
         val call = instruction.methodRef!!
-        val adapt = adapter(call.name, call.parameterTypes)!!
-        // Some also need to know what is drawn. The canvas itself is argument 0.
+        val adapt = adapter(call.name, call.parameterTypes) ?: return@forEach
+        // Some also need to know what is drawn. The canvas itself is argument 0, and the paint is always the last.
         val needsDrawn = adapt == DarkMode.picture || adapt == DarkMode.path
         captureArgumentAs("drawn", 1).captureArgumentAs("paint", call.parameterTypes.size).before {
             val paint = capture("paint")
             paint.assign(if (needsDrawn) adapt(capture("drawn"), paint) else adapt(paint))
         }
+        adapted++
     }
+    check(adapted > 0) { "${composeCanvas.descriptor} does not draw anything" }
+    log.info("Dark mode: $adapted drawings of ${composeCanvas.descriptor} adapt their paint.")
+}
+
+/** The same for texts. */
+private fun PatchRuntime.adaptTexts() {
+    var adapted = 0
+    textDrawings.forEach {
+        val adapt = adapter(name, parameterTypes) ?: return@forEach
+        before {
+            val paint = paramOfType(PAINT)
+            paint.assign(
+                when (adapt) {
+                    DarkMode.picture -> adapt(paramOfType(BITMAP), paint)
+                    DarkMode.path -> adapt(paramOfType(PATH), paint)
+                    else -> adapt(paint)
+                },
+            )
+        }
+        adapted++
+    }
+    check(adapted > 0) { "${textCanvas.descriptor} does not draw anything" }
+    log.info("Dark mode: $adapted methods of ${textCanvas.descriptor} adapt their paint.")
 }

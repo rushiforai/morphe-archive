@@ -37,8 +37,7 @@ private const val EXTENSION_CLASS = "Lapp/morphe/extension/youtube/patches/Disab
 
 /**
  * RenderNext (ElementsView) is a Google UI library alternative to Litho, enabled by some A/B tests.
- * Items rendered with it are not seen by the Litho filters and hooks, so it's disabled,
- * except for the elements styled with CSS that Litho cannot style.
+ * Older versions can use Litho for elements without CSS. From 21.49 the renderer must be chosen by YouTube.
  */
 val disableRenderNextPatch = bytecodePatch(
     description = "Disables RenderNext, so the app is rendered with Litho.",
@@ -52,21 +51,23 @@ val disableRenderNextPatch = bytecodePatch(
         // The Litho filter dependency is shared with YouTube Music in this project.
         if (packageMetadata.packageName != YOUTUBE_PACKAGE_NAME) return@execute
 
+        // A component template can supply CSS that is absent from both the element and its config.
+        // On 21.49+ even suppressing runtime metadata does not prevent this. Keep both stock checks
+        // and the Home route: Litho resolves styles before any component filter can hide the item.
+        if (is_21_49_or_greater) return@execute
+
         // Do not provide ElementsServices to the section list, required to convert Litho components.
         // The flag is inlined in 21.30+, so it's overridden only where the section list uses it.
-        // 21.49+ never provides ElementsServices to the section list.
-        if (!is_21_49_or_greater) {
-            (if (is_21_30_or_greater) {
-                RenderNextPresentContextFeatureFlagFingerprint
-            } else {
-                RenderNextFeatureFlagFingerprint
-            }).matchOrNull()?.let {
-                it.method.insertLiteralOverride(
-                    it.instructionMatches.first().index,
-                    false
-                )
-            } ?: return@execute
-        }
+        (if (is_21_30_or_greater) {
+            RenderNextPresentContextFeatureFlagFingerprint
+        } else {
+            RenderNextFeatureFlagFingerprint
+        }).matchOrNull()?.let {
+            it.method.insertLiteralOverride(
+                it.instructionMatches.first().index,
+                false
+            )
+        } ?: return@execute
 
         // Do not present elements with RenderNext, even if the server enables it.
         // An element is RenderNext if the enablement check of its proto
@@ -145,9 +146,8 @@ val disableRenderNextPatch = bytecodePatch(
             }
         }
 
-        if (is_20_29_or_greater && !is_21_49_or_greater) {
+        if (is_20_29_or_greater) {
             // Do not convert Litho components to RenderNext.
-            // 21.49+ no longer converts them.
             RenderNextTemplateCheckFingerprint.method.returnEarly(false)
         }
 

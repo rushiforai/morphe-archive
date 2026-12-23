@@ -1,0 +1,7 @@
+<resources>
+    <string name="x2_generic_ir_name">紅外線裝置</string>
+    <string name="x2_databases">線上資料庫</string>
+    <string name="x2_databases_info">線上搜尋裝置並下載遙控碼。離線時仍可學習紅外線指令。</string>
+    <string name="x2_ir_database">紅外線 (IR) 資料庫</string>
+    <string name="x2_bt_database">藍牙資料庫</string>
+</resources>

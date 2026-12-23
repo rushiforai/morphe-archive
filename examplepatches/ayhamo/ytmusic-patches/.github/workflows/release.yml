@@ -1,7 +1,7 @@
 name: Release
 
 # By hand only (Actions → Release → Run workflow): builds the bundle in bundle/, publishes
-# patches-<version>.mpp as a GitHub release and points the root patches-bundle.json at it.
+# patches-<version>.mpp and its SHA-256 as a GitHub release and points the root patches-bundle.json at it.
 # Morphe Manager reads that file from main, so a source added in Manager updates from here.
 on:
   workflow_dispatch:
@@ -10,13 +10,13 @@ on:
         description: "Version, e.g. 0.1.0 (no v)"
         required: true
       notes:
-        description: "Release notes (one line is fine)"
+        description: "Release notes; empty: docs/releases/v<version>.md"
         required: false
         default: ""
       prerelease:
         description: "Mark as pre-release"
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: write
@@ -47,6 +47,16 @@ jobs:
           echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "version must look like 1.2.3"; exit 1; }
           if git ls-remote --tags origin "refs/tags/v$VERSION" | grep -q .; then echo "v$VERSION exists already"; exit 1; fi
 
+      - name: Release notes
+        env:
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          file="docs/releases/v$VERSION.md"
+          if [ -n "$NOTES" ]; then printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
+          elif [ -f "$file" ]; then cp "$file" "$RUNNER_TEMP/notes.md"
+          else echo "no notes given and no $file"; exit 1; fi
+
       - name: Build the bundle
         working-directory: bundle
         env:
@@ -58,23 +68,24 @@ jobs:
           chmod +x gradlew
           ./gradlew buildAndroid --no-daemon --console=plain
           ls -la patches/build/libs/
-          test -f "patches/build/libs/patches-$VERSION.mpp"
+          cd patches/build/libs
+          test -f "patches-$VERSION.mpp"
+          sha256sum "patches-$VERSION.mpp" | tee "patches-$VERSION.mpp.sha256"
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
-          NOTES: ${{ inputs.notes }}
           PRE: ${{ inputs.prerelease }}
         run: |
           flag=""; [ "$PRE" = "true" ] && flag="--prerelease"
           gh release create "v$VERSION" "bundle/patches/build/libs/patches-$VERSION.mpp" \
-            --title "v$VERSION" --notes "${NOTES:-v$VERSION}" --target "$GITHUB_SHA" $flag
+            "bundle/patches/build/libs/patches-$VERSION.mpp.sha256" \
+            --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" $flag
 
       - name: Point patches-bundle.json at it
         env:
           VERSION: ${{ inputs.version }}
-          NOTES: ${{ inputs.notes }}
         run: |
           python3 - <<'EOF'
           import datetime, json, os
@@ -82,7 +93,7 @@ jobs:
           repo = os.environ["GITHUB_REPOSITORY"]
           json.dump({
               "created_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
-              "description": os.environ.get("NOTES") or f"v{v}",
+              "description": open(os.path.join(os.environ["RUNNER_TEMP"], "notes.md"), encoding="utf-8").read().strip(),
               "download_url": f"https://github.com/{repo}/releases/download/v{v}/patches-{v}.mpp",
               "signature_download_url": "",
               "version": v,

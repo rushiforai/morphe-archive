@@ -135,7 +135,8 @@ val disableAnalyticsPatch = bytecodePatch(
         " tap on Premium screens, and keeps the camera from reporting your phone's maker and model. " +
         "Messages, calls and notifications work as before. On by default. Turn it off in " +
         "HushTelegram settings > Privacy, where Receive only mode, Power off accounts, Instant lock, Don't notify " +
-        "contacts and Duress passcode also live, all off by default.",
+        "contacts, Duress passcode with its Decoy accounts, and Clean photos sent as files also live, all off by " +
+        "default. Telegram can see most of these, and those have a red ! in settings.",
     default = true,
 ) {
     category("Privacy")
@@ -165,6 +166,8 @@ val disableAnalyticsPatch = bytecodePatch(
         requireStatusMethod("duressWipe")
         controlHook(DURESS_WIPE, "enter", listOf("Ljava/lang/String;"), "V")
         controlHook(DURESS_WIPE, "afterCheck", listOf("I"), "Z")
+        requireStatusMethod("sentPhotoDetails")
+        controlHook(SENT_PHOTOS, "clean", listOf("Ljava/lang/String;"), "Ljava/lang/String;")
 
         val metrics = SendReadMetricsFingerprint.methodOrNull
         val metricsMissing = metrics?.skipReadMetricsWhen("$ANALYTICS->skipReadMetrics(Ljava/util/List;)Z", dryRun = true)
@@ -272,6 +275,30 @@ val disableAnalyticsPatch = bytecodePatch(
         if (duress != null) {
             applyDuressWipe(duress)
             enableCapability("duressWipe")
+        }
+
+        // Clean photos sent as files only passes the file send's path through, so it stands alone too.
+        val photos = try {
+            resolveSentPhotos()
+        } catch (unfit: PatchException) {
+            patchLog.warning("$PATCH: ${unfit.message}. The patch goes on without Clean photos sent as files.")
+            null
+        }
+        if (photos != null) {
+            photos.apply()
+            enableCapability("sentPhotoDetails")
+        }
+
+        // Decoy accounts hang on the duress passcode and hide accounts everywhere or not at all.
+        val decoy = if (duress == null) null else try {
+            resolveDecoyAccounts()
+        } catch (unfit: PatchException) {
+            patchLog.warning("$PATCH: ${unfit.message}. The patch goes on without Decoy accounts.")
+            null
+        }
+        if (decoy != null) {
+            applyDecoyAccounts(decoy)
+            enableCapability("decoyAccounts")
         }
 
         enableStatus("disableAnalytics")

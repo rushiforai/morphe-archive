@@ -6,6 +6,7 @@
  */
 package app.hushpinterest.extension.pinterest.ui;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -37,6 +38,20 @@ import app.hushpinterest.extension.pinterest.settings.Settings;
  */
 public final class UiHooksForTests {
     private UiHooksForTests() {}
+
+    /**
+     * Has the app look like one patched with a picked launch logo, which keeps Pinterest's launch
+     * theme beside its own. False puts Android's lookup back.
+     */
+    public static void logoPickedWhenPatching(boolean picked) {
+        SplashLogo.splash = !picked ? new SplashLogo.AndroidSplash() : new SplashLogo.Splash() {
+            @Override public int theme(Activity activity) { return 1; }
+
+            @Override public int stock(Context context) { return 2; }
+
+            @Override public void use(Activity activity, int theme) { }
+        };
+    }
 
     private static Resources naming(Context context, String name) {
         Resources original = context.getResources();
@@ -555,6 +570,48 @@ public final class UiHooksForTests {
                 AmoledPinPage.pinGradient = -1;
                 AmoledPinPage.pinOverflowStub = -1;
                 AmoledPinPage.pinOverflow = -1;
+            }
+        }
+    }
+
+    /**
+     * A page padded for the clock with a list of pins on it, in a window started a moment before:
+     * true when its first frame took the list up to the top of the page, so the pins scroll under
+     * the clock (#56).
+     */
+    public static boolean listScrollsUnderTheClock() {
+        try (org.robolectric.android.controller.ActivityController<android.app.Activity> controller =
+                     org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup()) {
+            android.app.Activity activity = controller.get();
+            FrameLayout window = (FrameLayout) activity.getWindow().getDecorView();
+            AmoledBlack.windowStarting(activity);
+            FrameLayout page = new FrameLayout(activity), empty = new FrameLayout(activity), list = new FrameLayout(activity);
+            FrameLayout rows = new FrameLayout(activity);
+            list.setId(View.generateViewId());
+            rows.setId(View.generateViewId());
+            list.addView(rows);
+            empty.addView(list);
+            page.addView(empty);
+            page.setPadding(0, 63, 0, 0);
+            try {
+                AmoledPinPage.pinWindowTopForTests = 63;
+                AmoledListPages.pager = 0;
+                AmoledListPages.scroller = rows.getId();
+                AmoledListPages.listIds = new int[] {list.getId()};
+                AmoledListPages.headerIds = new int[0];
+                AmoledBlack.listPage(page);
+                window.addView(page);
+                window.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
+                window.layout(0, 0, 400, 800);
+                window.getViewTreeObserver().dispatchOnPreDraw();
+                return list.getTop() == -63 && rows.getPaddingTop() == 63;
+            } finally {
+                AmoledPinPage.pinWindowTopForTests = -1;
+                AmoledListPages.pager = -1;
+                AmoledListPages.scroller = -1;
+                AmoledListPages.listIds = null;
+                AmoledListPages.headerIds = null;
             }
         }
     }

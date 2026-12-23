@@ -24,6 +24,13 @@ dependencies {
     patchListGeneratorClasspath(libs.gson)
 }
 
+tasks.processResources {
+    from(rootProject.file("NOTICE")) {
+        into("license")
+        rename { "anchored-ai-captions-notice.txt" }
+    }
+}
+
 tasks {
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
@@ -39,7 +46,7 @@ tasks {
 }
 
 // Explicit, opt-in separate-bundle integration; never part of publication assets.
-// An official distribution JAR can supply the same Patcher when GitHub Packages is unavailable.
+// An official distribution JAR can supply the same Patcher for local composition checks.
 val localCompositionPatcherJar = providers.gradleProperty("composition.patcherJar").orNull?.let { file(it) }
 localCompositionPatcherJar?.let { jar ->
     val version = ZipFile(jar).use { zip ->
@@ -53,7 +60,7 @@ dependencies {
     if (localCompositionPatcherJar != null) {
         testImplementation(files(localCompositionPatcherJar))
     } else {
-        testImplementation("app.morphe:morphe-patcher:${libs.versions.morphe.patcher.get()}")
+        testImplementation("io.github.morpheapp:morphe-patcher:${libs.versions.morphe.patcher.get()}")
     }
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     testImplementation("com.android.tools.build:apkzlib:9.1.1")
@@ -77,6 +84,13 @@ tasks.register<JavaExec>("auditComposition") {
     mainClass.set("validation.CompositionDexAuditKt")
     maxHeapSize="4G"
     providers.gradleProperty("composition.apk").orNull?.let { args(it) }
+    val sdk = providers.environmentVariable("ANDROID_HOME").orElse(providers.environmentVariable("ANDROID_SDK_ROOT"))
+    doFirst {
+        val platforms = file("${sdk.get()}/platforms")
+        val androidJar = platforms.listFiles().orEmpty().map { it.resolve("android.jar") }
+            .filter { it.isFile }.maxByOrNull { it.parentFile.name.removePrefix("android-").substringBefore('.').toIntOrNull() ?: 0 }
+        args(requireNotNull(androidJar) { "Composition register audit requires an Android SDK platform" })
+    }
 }
 
 // Opt-in resource contracts against the settings patch loaded from the specified frozen MPP.

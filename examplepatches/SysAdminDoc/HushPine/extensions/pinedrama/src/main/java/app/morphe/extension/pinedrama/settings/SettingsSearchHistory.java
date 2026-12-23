@@ -29,7 +29,7 @@ public final class SettingsSearchHistory {
             JSONArray array = new JSONArray(Settings.RECENT_SETTINGS_SEARCHES.get());
             for (int i = 0; i < array.length() && list.size() < MAX_RECENTS; i++) {
                 String item = array.optString(i, "").trim();
-                if (!item.isEmpty() && !list.contains(item)) list.add(item);
+                if (!item.isEmpty() && find(list, item) < 0) list.add(item);
             }
         } catch (JSONException error) {
             Logger.printDebug(() -> "Settings search history unreadable, starting over: " + error);
@@ -37,12 +37,16 @@ public final class SettingsSearchHistory {
         return list;
     }
 
-    /** Puts {@code query} first, dropping its older copy and anything past {@link #MAX_RECENTS}. */
+    /**
+     * Puts {@code query} first, dropping its older copy and anything past {@link #MAX_RECENTS}. The
+     * search ignores case, so "clean" and "Clean" are one search, kept the way it was typed last.
+     */
     public static void add(String query) {
         String trimmed = query == null ? "" : query.trim();
         if (trimmed.isEmpty()) return;
         List<String> list = recent();
-        list.remove(trimmed);
+        int older = find(list, trimmed);
+        if (older >= 0) list.remove(older);
         list.add(0, trimmed);
         while (list.size() > MAX_RECENTS) list.remove(list.size() - 1);
         save(list);
@@ -56,6 +60,14 @@ public final class SettingsSearchHistory {
 
     public static void clear() {
         Settings.RECENT_SETTINGS_SEARCHES.save("[]");
+    }
+
+    /** Where {@code query} is kept, whatever its case, or -1. */
+    private static int find(List<String> list, String query) {
+        for (int i = 0; i < list.size(); i++) {
+            if (query.equalsIgnoreCase(list.get(i))) return i;
+        }
+        return -1;
     }
 
     private static void save(List<String> list) {

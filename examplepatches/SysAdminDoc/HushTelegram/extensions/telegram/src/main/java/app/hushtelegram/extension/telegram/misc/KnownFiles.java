@@ -91,7 +91,7 @@ public final class KnownFiles {
     }
 
     /** The file Telegram already has for [attach], whose own path [file] is missing, or null. */
-    static File find(Object attach, File file) {
+    static File find(Object attach, File file) throws InterruptedException {
         File folder = file.getParentFile();
         File root = folder == null ? null : folder.getParentFile();
         if (root == null) return null;
@@ -135,9 +135,11 @@ public final class KnownFiles {
 
     /**
      * The file in [folder] under [name] at [size], or under the "name (1).ext" Telegram gives a
-     * later download whose name was taken, up to the first number that isn't there. Null when none.
+     * later download whose name was taken, up to the first number that isn't there. One that
+     * Telegram's list gives to another document is passed over while files that share a name are
+     * kept apart ({@link SameNameFiles}). Null when none.
      */
-    static File named(File folder, String name, long size) {
+    static File named(File folder, String name, long size) throws InterruptedException {
         int dot = name.lastIndexOf('.');
         for (int n = 0; n <= MAX_COPIES; n++) {
             String each = n == 0 ? name
@@ -147,7 +149,7 @@ public final class KnownFiles {
                 if (n > 0) return null;
                 continue;
             }
-            if (copy.isFile() && copy.length() == size) return copy;
+            if (copy.isFile() && copy.length() == size && !SameNameFiles.takenByAnother(copy)) return copy;
         }
         return null;
     }

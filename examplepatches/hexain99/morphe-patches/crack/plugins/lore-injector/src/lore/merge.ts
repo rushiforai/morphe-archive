@@ -3,8 +3,10 @@
 // incoming one updates, which fields win, what an anchored entry keeps, and when a long event
 // history is split off. Everything here is synchronous, so a merge is never seen half done.
 import { mergeLoreSummary, normalizeLoreEntry } from '../core/lore.ts';
-import { type Entry, normalizeTemporalGraph, stableTimelineEventId } from '../core/memory.ts';
-import { type ExtractItem, type PatchItem, readExtractItem } from '../core/read-entry.ts';
+import { normalizeTemporalGraph, stableTimelineEventId } from '../core/memory.ts';
+import type { Entry } from '../core/memory.ts';
+import { readExtractItem } from '../core/read-entry.ts';
+import type { ExtractItem, PatchItem } from '../core/read-entry.ts';
 import { TIMELINE_EVENT_TYPE } from '../defaults.ts';
 import { createSnapshot, invalidateEntryEmbeddings, saveEntryVersion } from '../store/history.ts';
 import { updatePackCount } from '../store/packs.ts';
@@ -57,10 +59,12 @@ const ITEM_LIST_KEYS = [
 type RawItem = Record<string, unknown>;
 
 /** A model's parsed answer in one of the shapes an extraction comes in. */
-export type ExtractAnswer = unknown[] | Record<string, unknown>;
+export type ExtractAnswer = Array<unknown> | Record<string, unknown>;
 
 function isExtractItem(item: unknown): item is RawItem {
-  if (!isRecord(item)) return false;
+  if (!isRecord(item)) {
+    return false;
+  }
   return (
     item.op === 'patch' ||
     item.op === 'add' ||
@@ -70,22 +74,30 @@ function isExtractItem(item: unknown): item is RawItem {
 }
 
 /** The items of a model's answer as it wrote them, whichever of the shapes models use it came in. */
-export function rawExtractItems(answer: unknown): unknown[] {
-  if (Array.isArray(answer)) return answer;
-  if (!isRecord(answer)) return [];
+export function rawExtractItems(answer: unknown): Array<unknown> {
+  if (Array.isArray(answer)) {
+    return answer;
+  }
+  if (!isRecord(answer)) {
+    return [];
+  }
   for (const key of ITEM_LIST_KEYS) {
     const list = answer[key];
-    if (Array.isArray(list)) return list;
+    if (Array.isArray(list)) {
+      return list;
+    }
   }
   for (const key of ['data', 'output']) {
     const nested = rawExtractItems(answer[key]);
-    if (nested.length) return nested;
+    if (nested.length) {
+      return nested;
+    }
   }
   return isExtractItem(answer) ? [answer] : [];
 }
 
 /** The items of a model's answer, typed. What cannot be read as an item is left out. */
-export function normalizeExtractItems(answer: ExtractAnswer): ExtractItem[] {
+export function normalizeExtractItems(answer: ExtractAnswer): Array<ExtractItem> {
   return rawExtractItems(answer)
     .map(readExtractItem)
     .filter((item) => item !== undefined);
@@ -93,10 +105,18 @@ export function normalizeExtractItems(answer: ExtractAnswer): ExtractItem[] {
 
 /** Whether a parsed answer is one of the shapes normalizeExtractItems reads, even an empty one. */
 export function isRecognizedExtractResponse(value: unknown): value is ExtractAnswer {
-  if (Array.isArray(value)) return true;
-  if (!isRecord(value)) return false;
-  if ([...ITEM_LIST_KEYS, 'timeline_events'].some((key) => Array.isArray(value[key]))) return true;
-  if (isExtractItem(value)) return true;
+  if (Array.isArray(value)) {
+    return true;
+  }
+  if (!isRecord(value)) {
+    return false;
+  }
+  if ([...ITEM_LIST_KEYS, 'timeline_events'].some((key) => Array.isArray(value[key]))) {
+    return true;
+  }
+  if (isExtractItem(value)) {
+    return true;
+  }
   return ['data', 'output'].some((key) => isRecognizedExtractResponse(value[key]));
 }
 
@@ -105,13 +125,13 @@ export function isRecognizedExtractResponse(value: unknown): value is ExtractAns
 const normKey = (value: string | undefined) =>
   (value || '').trim().toLowerCase().replace(/\s+/g, '');
 
-function overlap(a: string[] | undefined, b: string[] | undefined): number {
+function overlap(a: Array<string> | undefined, b: Array<string> | undefined): number {
   const right = new Set((b || []).map(normKey).filter(Boolean));
   return [...new Set((a || []).map(normKey).filter(Boolean))].filter((key) => right.has(key))
     .length;
 }
 
-const BOOKKEEPING_FIELDS = [
+const BOOKKEEPING_FIELDS = new Set([
   'id',
   'ts',
   'lastUpdated',
@@ -119,32 +139,41 @@ const BOOKKEEPING_FIELDS = [
   'localMigrationVersion',
   'migratedFromVersion',
   'gateScore',
-];
+]);
 
 function stableForCompare(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stableForCompare);
-  if (!isRecord(value)) return value;
+  if (Array.isArray(value)) {
+    return value.map(stableForCompare);
+  }
+  if (!isRecord(value)) {
+    return value;
+  }
   const out: Record<string, unknown> = {};
   Object.keys(value)
     .sort()
     .forEach((key) => {
-      if (!BOOKKEEPING_FIELDS.includes(key) && !key.startsWith('_'))
+      if (!BOOKKEEPING_FIELDS.has(key) && !key.startsWith('_')) {
         out[key] = stableForCompare(value[key]);
+      }
     });
   return out;
 }
 
 /** The entry's content as a string, without timestamps and other bookkeeping: equal when a merge changed nothing. */
-export function entryContentSignature(entry: Entry): string {
+function entryContentSignature(entry: Entry): string {
   return JSON.stringify(stableForCompare(entry));
 }
 
 /** Who an entry is between. A relationship without parties names them: "A↔B" or "A&B". */
-function partiesOf(entry: Pick<Entry, 'parties' | 'entities' | 'detail' | 'name'>): string[] {
+function partiesOf(entry: Pick<Entry, 'parties' | 'entities' | 'detail' | 'name'>): Array<string> {
   const parties = entry.parties || entry.entities || entry.detail?.parties || [];
-  if (parties.length >= 2 || !entry.name) return parties;
+  if (parties.length >= 2 || !entry.name) {
+    return parties;
+  }
   const separator = entry.name.includes('↔') ? '↔' : entry.name.includes('&') ? '&' : '';
-  if (!separator) return parties;
+  if (!separator) {
+    return parties;
+  }
   return entry.name
     .split(separator)
     .map((part) => part.trim())
@@ -162,13 +191,19 @@ const inPack = (ctx: MergeContext) =>
   ctx.store.db.entries.filter((entry) => entry.packName === ctx.packName);
 
 /** The stored entry that an incoming one is about, found by ID or by how much the two share. */
-export function findExistingForIncoming(ctx: MergeContext, incoming: Entry): LoreEntry | null {
-  if (!incoming.name) return null;
+function findExistingForIncoming(ctx: MergeContext, incoming: Entry): LoreEntry | null {
+  if (!incoming.name) {
+    return null;
+  }
   if (incoming.id != null) {
     const byId = ctx.store.db.entries.get(incoming.id);
-    if (byId && byId.packName === ctx.packName) return byId;
+    if (byId && byId.packName === ctx.packName) {
+      return byId;
+    }
   }
-  if (incoming.type === TIMELINE_EVENT_TYPE) return null;
+  if (incoming.type === TIMELINE_EVENT_TYPE) {
+    return null;
+  }
   const name = normKey(incoming.name);
   const type = normKey(incoming.type);
   const entities = incoming.entities || incoming.parties || incoming.detail?.parties;
@@ -176,17 +211,24 @@ export function findExistingForIncoming(ctx: MergeContext, incoming: Entry): Lor
   let best: LoreEntry | null = null;
   let bestScore = 0;
   for (const candidate of inPack(ctx)) {
-    if (candidate.type === TIMELINE_EVENT_TYPE || !sameKind(type, normKey(candidate.type)))
+    if (candidate.type === TIMELINE_EVENT_TYPE || !sameKind(type, normKey(candidate.type))) {
       continue;
+    }
     const candidateName = normKey(candidate.name);
     let score = 0;
-    if (candidateName === name) score += 100;
+    if (candidateName === name) {
+      score += 100;
+    }
     const candidateParties = partiesOf(candidate).map(normKey).sort().join('|');
-    if (parties && parties === candidateParties) score += 90;
+    if (parties && parties === candidateParties) {
+      score += 90;
+    }
     score += 30 * overlap(incoming.triggers, candidate.triggers);
     score +=
       20 * overlap(entities, candidate.entities || candidate.parties || candidate.detail?.parties);
-    if (name && (candidateName.includes(name) || name.includes(candidateName))) score += 25;
+    if (name && (candidateName.includes(name) || name.includes(candidateName))) {
+      score += 25;
+    }
     if (score > bestScore) {
       bestScore = score;
       best = candidate;
@@ -199,7 +241,10 @@ export function findExistingForIncoming(ctx: MergeContext, incoming: Entry): Lor
 
 type CallStates = NonNullable<Entry['callState']>;
 
-function mergeArrayUnique(a: string[] | undefined, b: string[] | undefined): string[] {
+function mergeArrayUnique(
+  a: Array<string> | undefined,
+  b: Array<string> | undefined,
+): Array<string> {
   return Array.from(new Set([...(a || []), ...(b || [])].filter(Boolean)));
 }
 
@@ -228,12 +273,14 @@ function mergeInject(
   };
 }
 
-const recentEvents = (events: HistoryEvent[], count: number, length?: number) =>
+const recentEvents = (events: Array<HistoryEvent>, count: number, length?: number) =>
   events.slice(-count).map((event) => `t${event.turn}:${event.summary.slice(0, length)}`);
 
 /** Puts the two newest events after the entry's injected text, replacing the ones put there before. */
 function refreshRecentEvents(entry: Entry): void {
-  if (!entry.inject) return;
+  if (!entry.inject) {
+    return;
+  }
   const base = (entry.inject.full || '').split(' | 최근:')[0];
   const recent = recentEvents(entry.eventHistory || [], 2, 40).join('|');
   entry.inject.full = recent ? `${base} | 최근:${recent}` : base;
@@ -242,13 +289,15 @@ function refreshRecentEvents(entry: Entry): void {
 /** The entry's call history with the complete changes added, cut to the newest MAX_HISTORY. */
 function withCallHistory(
   entry: Entry,
-  changes: CallChange[],
+  changes: Array<CallChange>,
   turnOf: (change: CallChange) => number | undefined,
   ctx: MergeContext,
-): CallChange[] {
+): Array<CallChange> {
   const history = entry.callHistory || [];
   for (const change of changes) {
-    if (!change.from || !change.to || !change.term) continue;
+    if (!change.from || !change.to || !change.term) {
+      continue;
+    }
     history.push({
       turn: turnOf(change) || ctx.state.turn(ctx.chatKey),
       from: change.from,
@@ -262,11 +311,17 @@ function withCallHistory(
 }
 
 /** The entry's events, with those whose summary it does not have yet added, sorted by turn. */
-function withEvents(entry: Entry, events: HistoryEvent[], ctx: MergeContext): HistoryEvent[] {
+function withEvents(
+  entry: Entry,
+  events: Array<HistoryEvent>,
+  ctx: MergeContext,
+): Array<HistoryEvent> {
   const history = entry.eventHistory || [];
   for (const event of events) {
     const summary = event.summary.trim();
-    if (!summary || history.some((known) => known.summary === summary)) continue;
+    if (!summary || history.some((known) => known.summary === summary)) {
+      continue;
+    }
     history.push({
       turn: event.turn || ctx.state.turn(ctx.chatKey),
       summary,
@@ -279,20 +334,27 @@ function withEvents(entry: Entry, events: HistoryEvent[], ctx: MergeContext): Hi
 }
 
 function mergeArc(
-  known: ArcPhase[] = [],
-  incoming: ArcPhase[],
+  known: Array<ArcPhase> = [],
+  incoming: Array<ArcPhase>,
   same: (a: ArcPhase, b: ArcPhase) => boolean,
-): ArcPhase[] {
+): Array<ArcPhase> {
   for (const phase of incoming) {
     const match = known.find((item) => same(item, phase));
-    if (match) Object.assign(match, phase);
-    else known.push(phase);
+    if (match) {
+      Object.assign(match, phase);
+    } else {
+      known.push(phase);
+    }
   }
   return known;
 }
 
 /** The entry that takes over the oldest events of a history that grew too long. */
-function shardOf(entry: LoreEntry, oldEvents: HistoryEvent[], ctx: MergeContext): NewLoreEntry {
+function shardOf(
+  entry: LoreEntry,
+  oldEvents: Array<HistoryEvent>,
+  ctx: MergeContext,
+): NewLoreEntry {
   const firstTurn = oldEvents[0].turn || 0;
   const lastTurn = oldEvents[oldEvents.length - 1].turn || 0;
   const now = ctx.now();
@@ -347,8 +409,8 @@ export interface Contradiction {
 }
 
 /** Every chat's contradictions, newest first. The userscript keeps one log for all chats. */
-export const contradictions = (store: Store): Contradiction[] =>
-  store.values.get<Contradiction[]>(CONTRADICTIONS, []);
+export const contradictions = (store: Store): Array<Contradiction> =>
+  store.values.get<Array<Contradiction>>(CONTRADICTIONS, []);
 
 export function clearContradictions(store: Store): void {
   store.values.delete(CONTRADICTIONS);
@@ -392,38 +454,60 @@ const graphContext = (ctx: MergeContext) => ({
 const SCENE_LISTS = ['participants', 'hooks', 'recallTriggers', 'linkedLore', 'actions'] as const;
 
 /** Applies {"op":"patch"} to the entry it names. Resolves to 1 when the entry changed. */
-export function applyExtractPatchOp(ctx: MergeContext, op: PatchItem): number {
+function applyExtractPatchOp(ctx: MergeContext, op: PatchItem): number {
   const stored = ctx.store.db.entries.get(op.id);
-  if (!stored || stored.packName !== ctx.packName) return 0;
+  if (!stored || stored.packName !== ctx.packName) {
+    return 0;
+  }
   let entry = cloneJson(stored);
   const before = entryContentSignature(entry);
   // An anchored entry is the user's wording: a patch may only add to its lists.
   const set: Entry = entry.anchor ? {} : op.set;
   const { append } = op;
 
-  if (set.state !== undefined) entry.state = set.state;
-  if (set.cond !== undefined) entry.cond = set.cond;
-  if (set.summary)
+  if (set.state !== undefined) {
+    entry.state = set.state;
+  }
+  if (set.cond !== undefined) {
+    entry.cond = set.cond;
+  }
+  if (set.summary) {
     entry.summary = mergeLoreSummary(
       entry.summary,
       set.summary,
       entry.name,
       set.state || entry.state,
     );
-  if (set.inject)
+  }
+  if (set.inject) {
     entry.inject = mergeInject(entry.inject, set.inject, entry.name, set.state || entry.state);
-  if (set.callState) entry.callState = mergeCallState(entry.callState, set.callState);
-  if (set.timeline) entry.timeline = { ...entry.timeline, ...set.timeline };
-  if (set.entities) entry.entities = mergeArrayUnique(entry.entities, set.entities);
-  if (set.detail) entry.detail = { ...entry.detail, ...set.detail };
-  if (append.triggers?.length) entry.triggers = mergeArrayUnique(entry.triggers, append.triggers);
-  if (append.eventHistory?.length)
+  }
+  if (set.callState) {
+    entry.callState = mergeCallState(entry.callState, set.callState);
+  }
+  if (set.timeline) {
+    entry.timeline = { ...entry.timeline, ...set.timeline };
+  }
+  if (set.entities) {
+    entry.entities = mergeArrayUnique(entry.entities, set.entities);
+  }
+  if (set.detail) {
+    entry.detail = { ...entry.detail, ...set.detail };
+  }
+  if (append.triggers?.length) {
+    entry.triggers = mergeArrayUnique(entry.triggers, append.triggers);
+  }
+  if (append.eventHistory?.length) {
     entry.eventHistory = withEvents(entry, append.eventHistory, ctx).slice(-MAX_HISTORY);
-  if (append.callHistory?.length)
+  }
+  if (append.callHistory?.length) {
     entry.callHistory = withCallHistory(entry, append.callHistory, (change) => change.turn, ctx);
+  }
   entry.lastUpdated = ctx.now();
   entry = normalizeTemporalGraph(entry, graphContext(ctx));
-  if (entryContentSignature(entry) === before) return 0;
+  if (entryContentSignature(entry) === before) {
+    return 0;
+  }
   commit(ctx, stored, entry, 'extract_patch');
   return 1;
 }
@@ -431,25 +515,41 @@ export function applyExtractPatchOp(ctx: MergeContext, op: PatchItem): number {
 /** Applies {"op":"patch"} to the scene memory it names. Resolves to 1 when it changed. */
 export function applyTemporalPatchOp(ctx: MergeContext, op: PatchItem): number {
   const stored = ctx.store.db.entries.get(op.id);
-  if (!stored || stored.packName !== ctx.packName || stored.type !== TIMELINE_EVENT_TYPE) return 0;
+  if (!stored || stored.packName !== ctx.packName || stored.type !== TIMELINE_EVENT_TYPE) {
+    return 0;
+  }
   let entry = cloneJson(stored);
   const before = entryContentSignature(entry);
   const { set, append } = op;
 
-  if (set.title !== undefined) entry.title = set.title;
-  if (set.name !== undefined) entry.name = set.name;
-  if (set.when) entry.when = { ...entry.when, ...set.when };
-  if (set.location !== undefined) entry.location = set.location;
-  if (set.summary)
-    entry.summary = mergeLoreSummary(entry.summary, set.summary, entry.name, undefined);
-  for (const key of SCENE_LISTS) {
-    if (append[key]?.length) entry[key] = mergeArrayUnique(entry[key], append[key]);
+  if (set.title !== undefined) {
+    entry.title = set.title;
   }
-  if (append.recallTriggers?.length)
+  if (set.name !== undefined) {
+    entry.name = set.name;
+  }
+  if (set.when) {
+    entry.when = { ...entry.when, ...set.when };
+  }
+  if (set.location !== undefined) {
+    entry.location = set.location;
+  }
+  if (set.summary) {
+    entry.summary = mergeLoreSummary(entry.summary, set.summary, entry.name, undefined);
+  }
+  for (const key of SCENE_LISTS) {
+    if (append[key]?.length) {
+      entry[key] = mergeArrayUnique(entry[key], append[key]);
+    }
+  }
+  if (append.recallTriggers?.length) {
     entry.triggers = mergeArrayUnique(entry.triggers, append.recallTriggers);
+  }
   entry.lastUpdated = ctx.now();
   entry = normalizeTemporalGraph(entry, graphContext(ctx));
-  if (entryContentSignature(entry) === before) return 0;
+  if (entryContentSignature(entry) === before) {
+    return 0;
+  }
   commit(ctx, stored, entry, 'temporal_patch');
   return 1;
 }
@@ -463,7 +563,9 @@ function findStoredTimelineEvent(ctx: MergeContext, incoming: Entry): LoreEntry 
   const byId = eventId
     ? events.find((entry) => stableTimelineEventId(entry) === eventId)
     : undefined;
-  if (byId) return byId;
+  if (byId) {
+    return byId;
+  }
   const anchor = incoming.when?.anchor;
   return events.find(
     (entry) => entry.name === incoming.name && (!anchor || entry.when?.anchor === anchor),
@@ -493,47 +595,74 @@ function mergeDetail(entry: LoreEntry, incoming: Entry): void {
   const detail = incoming.detail;
   const state = incoming.state || entry.state;
   if (incoming.type === 'relationship' || incoming.type === 'promise') {
-    if (incoming.summary)
+    if (incoming.summary) {
       entry.summary = mergeLoreSummary(entry.summary, incoming.summary, entry.name, state);
-    if (!detail) return;
+    }
+    if (!detail) {
+      return;
+    }
     const known = entry.detail || {};
     entry.detail = known;
-    if (detail.current_status !== undefined) known.current_status = detail.current_status;
-    if (detail.status !== undefined) known.status = detail.status;
-    if (detail.parties) known.parties = detail.parties;
-    if (detail.condition !== undefined) known.condition = detail.condition;
-    if (detail.nicknames) known.nicknames = { ...known.nicknames, ...detail.nicknames };
-    if (detail.arc)
+    if (detail.current_status !== undefined) {
+      known.current_status = detail.current_status;
+    }
+    if (detail.status !== undefined) {
+      known.status = detail.status;
+    }
+    if (detail.parties) {
+      known.parties = detail.parties;
+    }
+    if (detail.condition !== undefined) {
+      known.condition = detail.condition;
+    }
+    if (detail.nicknames) {
+      known.nicknames = { ...known.nicknames, ...detail.nicknames };
+    }
+    if (detail.arc) {
       known.arc = mergeArc(
         known.arc,
         detail.arc,
         (a, b) => a.phase === b.phase && a.approx_turn === b.approx_turn,
       );
+    }
     return;
   }
   // The short forms "rel" and "prom" keep their summary: their state and arc carry the change.
-  if (incoming.type === 'rel' || incoming.type === 'prom') return;
-  if (incoming.summary)
+  if (incoming.type === 'rel' || incoming.type === 'prom') {
+    return;
+  }
+  if (incoming.summary) {
     entry.summary = mergeLoreSummary(entry.summary, incoming.summary, entry.name, state);
-  if (!detail) return;
+  }
+  if (!detail) {
+    return;
+  }
   const known = entry.detail || {};
   entry.detail = known;
-  if (detail.current_state !== undefined) known.current_state = detail.current_state;
-  if (detail.last_interaction !== undefined) known.last_interaction = detail.last_interaction;
+  if (detail.current_state !== undefined) {
+    known.current_state = detail.current_state;
+  }
+  if (detail.last_interaction !== undefined) {
+    known.last_interaction = detail.last_interaction;
+  }
   // The rest of a detail is whatever the model made up, so these values are read as they come.
   for (const [key, value] of Object.entries(detail)) {
-    if (key === 'current_state' || key === 'last_interaction') continue;
+    if (key === 'current_state' || key === 'last_interaction') {
+      continue;
+    }
     const have = known[key];
-    if (!have) known[key] = value;
-    else if (Array.isArray(value))
+    if (!have) {
+      known[key] = value;
+    } else if (Array.isArray(value)) {
       known[key] = [
         ...new Set<unknown>([
-          ...(Array.isArray(have) ? (have as unknown[]) : [have]),
-          ...(value as unknown[]),
+          ...(Array.isArray(have) ? (have as Array<unknown>) : [have]),
+          ...(value as Array<unknown>),
         ]),
       ];
-    else if (typeof have === 'string' && typeof value === 'string' && !have.includes(value))
+    } else if (typeof have === 'string' && typeof value === 'string' && !have.includes(value)) {
       known[key] = `${have} ${value}`;
+    }
   }
 }
 
@@ -557,36 +686,51 @@ function mergeIntoExisting(ctx: MergeContext, stored: LoreEntry, incoming: Entry
   if (!anchored && (isRelationship(incoming.type) || isPromise(incoming.type))) {
     const oldStatus = entry.state || entry.detail?.current_status || entry.detail?.status;
     const newStatus = incoming.state || incoming.detail?.current_status || incoming.detail?.status;
-    if (oldStatus && newStatus && oldStatus !== newStatus)
+    if (oldStatus && newStatus && oldStatus !== newStatus) {
       logContradiction(
         ctx,
         { ...incoming, name: incoming.name || entry.name },
         oldStatus,
         newStatus,
       );
+    }
   }
 
   entry.triggers = [...new Set([...(entry.triggers || []), ...(incoming.triggers || [])])];
-  if (incoming.embed_text) entry.embed_text = incoming.embed_text;
-  if (incoming.inject)
+  if (incoming.embed_text) {
+    entry.embed_text = incoming.embed_text;
+  }
+  if (incoming.inject) {
     entry.inject = mergeInject(
       entry.inject,
       incoming.inject,
       entry.name,
       incoming.state || entry.state,
     );
-  if (incoming.state !== undefined) entry.state = incoming.state;
-  if (incoming.call) entry.call = { ...entry.call, ...incoming.call };
-  if (incoming.callState) entry.callState = mergeCallState(entry.callState, incoming.callState);
-  if (incoming.timeline) entry.timeline = { ...entry.timeline, ...incoming.timeline };
-  if (incoming.entities) entry.entities = mergeArrayUnique(entry.entities, incoming.entities);
-  if (incoming.callDelta?.length)
+  }
+  if (incoming.state !== undefined) {
+    entry.state = incoming.state;
+  }
+  if (incoming.call) {
+    entry.call = { ...entry.call, ...incoming.call };
+  }
+  if (incoming.callState) {
+    entry.callState = mergeCallState(entry.callState, incoming.callState);
+  }
+  if (incoming.timeline) {
+    entry.timeline = { ...entry.timeline, ...incoming.timeline };
+  }
+  if (incoming.entities) {
+    entry.entities = mergeArrayUnique(entry.entities, incoming.entities);
+  }
+  if (incoming.callDelta?.length) {
     entry.callHistory = withCallHistory(
       entry,
       incoming.callDelta,
       (change) => change.turnApprox,
       ctx,
     );
+  }
 
   if (incoming.eventHistory?.length) {
     const events = withEvents(entry, incoming.eventHistory, ctx);
@@ -600,34 +744,57 @@ function mergeIntoExisting(ctx: MergeContext, stored: LoreEntry, incoming: Entry
     refreshRecentEvents(entry);
   }
 
-  if (incoming.cond !== undefined) entry.cond = incoming.cond;
-  if (incoming.imp) entry.imp = incoming.imp;
-  if (incoming.sur) entry.sur = incoming.sur;
-  if (incoming.emo) entry.emo = incoming.emo;
+  if (incoming.cond !== undefined) {
+    entry.cond = incoming.cond;
+  }
+  if (incoming.imp) {
+    entry.imp = incoming.imp;
+  }
+  if (incoming.sur) {
+    entry.sur = incoming.sur;
+  }
+  if (incoming.emo) {
+    entry.emo = incoming.emo;
+  }
   entry.gs = (entry.imp || 5) + (entry.sur || 5) + (entry.emo || 5);
   entry.ts = now;
-  if (incoming.type === 'rel' && incoming.arc)
+  if (incoming.type === 'rel' && incoming.arc) {
     entry.arc = mergeArc(entry.arc, incoming.arc, (a, b) => a.ph === b.ph && a.t === b.t);
+  }
   mergeDetail(entry, incoming);
-  if (incoming.gateScore) entry.gateScore = incoming.gateScore;
+  if (incoming.gateScore) {
+    entry.gateScore = incoming.gateScore;
+  }
   entry.lastUpdated = now;
 
   if (isRelationship(incoming.type)) {
     let parties = incoming.detail?.parties || incoming.parties;
-    if (!parties || parties.length < 2) parties = partiesOf({ name: incoming.name });
-    if (parties.length >= 2) recordEncounter(db, parties[0], parties[1], ctx.chatKey, turn, now);
+    if (!parties || parties.length < 2) {
+      parties = partiesOf({ name: incoming.name });
+    }
+    if (parties.length >= 2) {
+      recordEncounter(db, parties[0], parties[1], ctx.chatKey, turn, now);
+    }
   }
 
   if (anchoredValues) {
-    for (const key of ANCHORED_FIELDS) delete entry[key];
+    for (const key of ANCHORED_FIELDS) {
+      delete entry[key];
+    }
     Object.assign(entry, anchoredValues);
   }
   for (const [key, list] of sceneLists) {
-    if (list.length) entry[key] = list;
+    if (list.length) {
+      entry[key] = list;
+    }
   }
-  if (Object.keys(sceneWhen).length) entry.when = sceneWhen;
+  if (Object.keys(sceneWhen).length) {
+    entry.when = sceneWhen;
+  }
   entry = normalizeTemporalGraph(entry, graphContext(ctx));
-  if (entryContentSignature(entry) === before) return false;
+  if (entryContentSignature(entry) === before) {
+    return false;
+  }
   commit(ctx, stored, entry, 'extract_merge');
   return true;
 }
@@ -653,7 +820,7 @@ function addNew(ctx: MergeContext, incoming: Entry & { name: string }): void {
   if (isRelationship(entry.type) && entry.callDelta?.length) {
     const history = entry.callHistory || [];
     for (const change of entry.callDelta) {
-      if (change.from && change.to && change.term)
+      if (change.from && change.to && change.term) {
         history.push({
           turn: change.turnApprox || turn,
           from: change.from,
@@ -662,6 +829,7 @@ function addNew(ctx: MergeContext, incoming: Entry & { name: string }): void {
           prevTerm: change.prevTerm || null,
           ts: now,
         });
+      }
     }
     entry.callHistory = history;
   }
@@ -688,7 +856,7 @@ function addNew(ctx: MergeContext, incoming: Entry & { name: string }): void {
  */
 export function mergeExtractedData(
   ctx: MergeContext,
-  items: ExtractItem[],
+  items: Array<ExtractItem>,
   options: { skipSnapshot?: boolean } = {},
 ): number {
   const { db, settings } = ctx.store;
@@ -697,10 +865,11 @@ export function mergeExtractedData(
     config.autoPacks = config.autoPacks.concat(ctx.packName);
     settings.save();
   }
-  if (!db.packs.get(ctx.packName))
+  if (!db.packs.get(ctx.packName)) {
     db.packs.put({ name: ctx.packName, entryCount: 0, project: config.activeProject || '' });
-  else if (!options.skipSnapshot)
+  } else if (!options.skipSnapshot) {
     createSnapshot(db, ctx.packName, '자동 병합 전 백업', 'auto', ctx.now());
+  }
 
   let processed = 0;
   for (const item of items) {
@@ -709,14 +878,18 @@ export function mergeExtractedData(
       continue;
     }
     const { name } = item.entry;
-    if (!name) continue;
+    if (!name) {
+      continue;
+    }
     const incoming = {
       ...normalizeLoreEntry(item.entry, { turn: ctx.state.turn(ctx.chatKey), now: ctx.now() }),
       name,
     };
     incoming.gs = (incoming.imp || 5) + (incoming.sur || 5) + (incoming.emo || 5);
     if (config.importanceGating) {
-      if (incoming.gs < (config.importanceThreshold || 12)) continue;
+      if (incoming.gs < (config.importanceThreshold || 12)) {
+        continue;
+      }
       incoming.gateScore = incoming.gs;
     }
     const stored =
@@ -727,7 +900,9 @@ export function mergeExtractedData(
     if (!stored) {
       addNew(ctx, incoming);
       processed++;
-    } else if (mergeIntoExisting(ctx, stored, incoming)) processed++;
+    } else if (mergeIntoExisting(ctx, stored, incoming)) {
+      processed++;
+    }
   }
 
   if (processed > 0) {
@@ -750,19 +925,22 @@ export function snapshotPackState(store: Store, packName: string): () => void {
   const pack = db.packs.get(packName);
   const packCopy = pack ? cloneJson(pack) : null;
   // A merge removes vectors but never changes one, so the rows themselves can be kept.
-  const embeddings: EmbeddingRow[] = db.embeddings.filter((row) => ids.has(row.entryId));
+  const embeddings: Array<EmbeddingRow> = db.embeddings.filter((row) => ids.has(row.entryId));
   const versions = cloneJson(db.entryVersions.filter((row) => ids.has(row.entryId)));
   const snapshots = cloneJson(db.snapshots.filter((row) => row.packName === packName));
   const encounters = cloneJson(db.encounters.all().slice());
   const autoPacks = cloneJson(settings.config.autoPacks);
-  const contradictions = cloneJson(store.values.get<Contradiction[]>(CONTRADICTIONS, []));
+  const contradictions = cloneJson(store.values.get<Array<Contradiction>>(CONTRADICTIONS, []));
 
   return () => {
     db.entries.filter((entry) => entry.packName === packName).forEach((entry) => ids.add(entry.id));
     db.entries.deleteWhere((entry) => entry.packName === packName);
     entries.forEach((entry) => db.entries.put(entry));
-    if (packCopy) db.packs.put(packCopy);
-    else db.packs.delete(packName);
+    if (packCopy) {
+      db.packs.put(packCopy);
+    } else {
+      db.packs.delete(packName);
+    }
     db.snapshots.deleteWhere((row) => row.packName === packName);
     snapshots.forEach((row) => db.snapshots.put(row));
     db.embeddings.deleteWhere((row) => ids.has(row.entryId));

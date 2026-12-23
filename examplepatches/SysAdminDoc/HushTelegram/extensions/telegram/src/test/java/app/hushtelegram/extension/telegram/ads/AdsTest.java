@@ -6,6 +6,7 @@ package app.hushtelegram.extension.telegram.ads;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -99,5 +100,42 @@ public class AdsTest {
                         "a working 'switch read' hook (it threw java.lang.NullPointerException)"),
                 HookStatus.missing(FamilyNames.HIDE_ADS));
         assertFalse("a throw must not count as a skip", HookStatus.report().get(0).contains("Counted:"));
+    }
+
+    @Test
+    public void aSponsoredRowSaysItsBadgeBeforeItsNameAndIsCounted() {
+        Settings.HIDE_ADS.save(false);
+        assertEquals("Ad, News, 1,204 subscribers", Ads.withBadge("News, 1,204 subscribers", "Ad"));
+        assertEquals("Ad", Ads.withBadge("", "Ad"));
+        assertEquals("Ad", Ads.withBadge(null, "Ad"));
+        assertEquals("News", Ads.withBadge("News", null));
+        assertEquals("News", Ads.withBadge("News", " "));
+        assertEquals(Arrays.asList("Hide ads: invoked 0, 0 found, 0 missing. Counted: search ad named for a screen reader 3"),
+                HookStatus.report());
+    }
+
+    @Test
+    public void anOrdinaryRowKeepsItsTextAndIsNotCounted() {
+        Settings.HIDE_ADS.save(false);
+        CharSequence text = "News";
+        assertSame(text, Ads.rowText(text, null));
+        assertEquals(Arrays.asList(), HookStatus.report());
+    }
+
+    @Test
+    public void aSponsoredRowKeepsItsTextWhilePausedAndBeforeTheSettingsAreReady() {
+        CharSequence text = "News";
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        assertSame(text, Ads.withBadge(text, "Ad"));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertSame(text, Ads.withBadge(text, "Ad")));
+        assertEquals(Arrays.asList(), HookStatus.report());
+    }
+
+    @Test
+    public void aSponsoredRowKeepsItsTextInABuildWithoutTelegramsWord() {
+        CharSequence text = "News";
+        assertSame(text, Ads.rowText(text, new Object()));
+        assertEquals(Arrays.asList("Hide ads: invoked 1, 0 found, 0 missing"), HookStatus.report());
     }
 }

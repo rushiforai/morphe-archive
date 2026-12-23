@@ -7,8 +7,9 @@
 package app.morphe.patches.threads.download
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByStrings
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -70,7 +71,7 @@ internal class TreeModel(val type: String, val data: FieldReference) {
  * after the session. Both, and the model, have to be public, since the extension and hooks in
  * other packages read them. Anything else stops the patch naming [patch].
  */
-internal fun BytecodePatchContext.treeModel(patch: String, typeName: String): TreeModel {
+internal fun treeModel(patch: String, typeName: String): TreeModel {
     val models = classDefByStrings(typeName, StringComparisonType.EQUALS).filter { it.isTreeModel(typeName) }.distinctBy { it.type }
     val model = models.singleOrNull() ?: throw PatchException(
         "$patch: expected one live tree model named $typeName, found " +
@@ -92,10 +93,10 @@ internal fun BytecodePatchContext.treeModel(patch: String, typeName: String): Tr
 }
 
 /** The post's model, see [treeModel]. */
-internal fun BytecodePatchContext.postModel(patch: String) = treeModel(patch, POST_TYPE_NAME)
+internal fun postModel(patch: String) = treeModel(patch, POST_TYPE_NAME)
 
 /** The user's model, see [treeModel]. */
-internal fun BytecodePatchContext.userModel(patch: String) = treeModel(patch, USER_TYPE_NAME)
+internal fun userModel(patch: String) = treeModel(patch, USER_TYPE_NAME)
 
 /**
  * The field of [model]'s data holding the server's field [name], answering [type] when given. The
@@ -104,7 +105,7 @@ internal fun BytecodePatchContext.userModel(patch: String) = treeModel(patch, US
  * the model and the field off the data first thing. Every such case has to read the same field,
  * and it has to be public. None, or two, stop the patch naming [patch].
  */
-internal fun BytecodePatchContext.modelField(patch: String, model: TreeModel, name: String, type: String? = null): FieldReference {
+internal fun modelField(patch: String, model: TreeModel, name: String, type: String? = null): FieldReference {
     val key = name.hashCode()
     val fields = classDefBy(model.type).methods.filter { it.readsByHash(model.type) }
         .flatMap { reader -> reader.casesFor(key).mapNotNull { reader.fieldReadAt(it, model) } }

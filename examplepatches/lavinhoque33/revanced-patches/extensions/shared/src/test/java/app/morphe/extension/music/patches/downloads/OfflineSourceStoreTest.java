@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-18.
  * Written by lavinhoque33, 2026-11-07.
@@ -122,7 +123,9 @@ public class OfflineSourceStoreTest {
         OfflineSourceStore store = store();
         store.remember("one", null, List.of("a", "b"), 1);
         store.remember("two", null, List.of("c"), 2);
-        store.retainWithCopies(Set.of("b"), Set.of());
+        assertFalse(store.retainWithCopies(Set.of("b"), Set.of("two")));
+        assertTrue(store.retainWithCopies(Set.of("b"), Set.of()));
+        assertFalse(store.retainWithCopies(Set.of("b"), Set.of()));
         assertNotNull(store.get("one"));
         assertNull(store.get("two"));
         OfflineSourceStore reloaded = store();

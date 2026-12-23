@@ -55,7 +55,7 @@ import app.morphe.util.names.tgMutableClassDefBy
 import app.morphe.util.names.tgMutableClassDefByOrNull
 
 private const val MEDIA_DATA = "Lorg/telegram/messenger/MediaDataController;"
-private val FLAGS = listOf("disableDraftPreviews", "localDrafts", "localSearch", "linkPreviewRules") + DraftPreviewTarget.entries.map { it.capability }
+private val FLAGS = listOf("disableDraftPreviews", "localDrafts", "localSearch", "linkPreviewRules", "advancedSearch") + DraftPreviewTarget.entries.map { it.capability }
 
 /** The builders' classes and the classes they hand work to are the whole context; nothing else is a target. */
 class DisableDraftPreviewsFixtureTest {
@@ -386,7 +386,8 @@ class DisableDraftPreviewsFixtureTest {
 
     /**
      * Builder classes plus every class their builders and URL checks construct or read, so callbacks
-     * and runnables resolve, the draft upload's class with the request it builds, and chat search.
+     * and runnables resolve, the draft upload's class with the request it builds, chat search, and
+     * what the search operators read.
      * [withSend] adds the message send Fix link previews hooks.
      */
     private fun contextFor(build: java.io.File, withSend: Boolean = true): BytecodePatchContext {
@@ -404,7 +405,7 @@ class DisableDraftPreviewsFixtureTest {
         // 13.2 names a callback's run as its interface's, so the interfaces come along.
         val faces = FixtureDex.classes(build, helperClasses.flatMap { it.origInterfaces }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet()).values
         return PatchContexts.of((ExtensionDex.classes() + owners + helperClasses + faces +
-            localSearchHosts(build) + (if (withSend) linkPreviewRulesClasses(build) else emptyList())).distinctBy(ClassDef::getType))
+            localSearchHosts(build) + advancedSearchHosts(build) + (if (withSend) linkPreviewRulesClasses(build) else emptyList())).distinctBy(ClassDef::getType))
     }
 
     private fun BytecodePatchContext.excludedBuilders(): List<Method> {

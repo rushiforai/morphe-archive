@@ -15,6 +15,7 @@ import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.pinedrama.settings.L10n;
 import app.morphe.extension.pinedrama.settings.Settings;
+import app.morphe.extension.pinedrama.settings.SettingsStatus;
 import app.morphe.extension.pinedrama.settings.preference.ClockHourPreference;
 import app.morphe.extension.pinedrama.settings.preference.InputTextPreference;
 import app.morphe.extension.pinedrama.settings.preference.NumberInputPreference;
@@ -47,12 +48,11 @@ public final class ScreenTimePreferenceCategory extends ConditionalPreferenceCat
     }
 
     /**
-     * Whether this page has anything on it. The row into it asks the same question. Every row
-     * here counts through the hook that tracks which video is on screen, which the block author
-     * patch installs; without it these would take a number and count nothing.
+     * Whether this page has anything on it. The row into it asks the same question. The Screen
+     * time patch brings every hook these rows need, so they come and go together.
      */
     public static boolean isAvailable() {
-        return false;
+        return SettingsStatus.screenTimeEnabled;
     }
 
     @Override
@@ -66,9 +66,9 @@ public final class ScreenTimePreferenceCategory extends ConditionalPreferenceCat
         BudgetChanges.applyDue(SessionBudget.now());
         addPreference(new SectionHeadingPreference(context, "Focus"));
         addPreference(new TogglePreference(context, "Lock the feed",
-                "For You, Following and the other feed tabs stay behind a calm panel and won't "
-                        + "swipe. Messages, profiles and search work as usual, a link to one video "
-                        + "still opens that video, and the app opens on Inbox instead of the feed.",
+                "Every tab at the top of the feed stays behind a calm panel and won't swipe. "
+                        + "Messages, profiles and search work as usual, a link to one video still "
+                        + "opens that video, and an episode you open from another tab still plays.",
                 Settings.FEED_LOCK));
         addPreference(new InputTextPreference(context, "Lock the feed at set times",
                 "The feed locks by itself during these hours, on your phone's clock. Write days "
@@ -91,8 +91,8 @@ public final class ScreenTimePreferenceCategory extends ConditionalPreferenceCat
                         + "before it plays. A link, a notification or a shortcut opens as usual.",
                 Settings.PAUSE_FIRST_VIDEO));
         addPreference(new TogglePreference(context, "Keep a paused video paused",
-                "A video you paused stays paused when you come back to the app instead of "
-                        + "starting again. One you left playing starts as usual. "
+                "A video you paused in the feed stays paused when you come back to the app instead "
+                        + "of starting again. One you left playing starts as usual. "
                         + "It works on Android 10 and newer.",
                 Settings.KEEP_PAUSED_ON_RETURN));
         addPreference(new TogglePreference(context, "Leave when PineDrama says time is up",
@@ -109,7 +109,7 @@ public final class ScreenTimePreferenceCategory extends ConditionalPreferenceCat
 
         addPreference(new SectionHeadingPreference(context, "Daily budget"));
         addPreference(new NumberInputPreference(context, "Daily video budget",
-                "Zero switches this off. Counts every video that comes up in the feed and tells "
+                "Zero switches this off. Counts every video and episode that comes up and tells "
                         + "you when you reach the limit. Separate from the auto-advance session "
                         + "limit under Playback, which counts only videos HushPine moved past "
                         + "for you.", Settings.SESSION_BUDGET_VIDEOS, "%1$s video", "%1$s videos") {
@@ -122,8 +122,8 @@ public final class ScreenTimePreferenceCategory extends ConditionalPreferenceCat
             }
         }.zeroMeansOff());
         addPreference(new NumberInputPreference(context, "Daily time budget",
-                "Zero switches this off. Count the minutes the player spends running in the feed. "
-                        + "Time on messages, a profile or search doesn't count.",
+                "Zero switches this off. Counts the minutes videos and episodes play. Time on "
+                        + "messages, a profile or search doesn't count.",
                 Settings.SESSION_BUDGET_MINUTES, "%1$s minute", "%1$s minutes") {
             @Override protected String extraSummaryLine() {
                 String waiting = waitingLine(getContext(), Settings.SESSION_BUDGET_MINUTES, this::shown);
@@ -142,8 +142,9 @@ public final class ScreenTimePreferenceCategory extends ConditionalPreferenceCat
                 Settings.SESSION_BUDGET_NOTICE_MINUTES, "%1$s minute", "%1$s minutes").zeroMeansOff());
         addPreference(new NumberInputPreference(context, "Hold the feed after the budget",
                 "Zero shows the notice and leaves the feed alone. Anything else covers the feed "
-                        + "for that many minutes once a budget is reached. Messages, profiles and "
-                        + "search keep working, and nothing in the feed is thrown away.",
+                        + "for that many minutes once a budget is reached. Messages, profiles, "
+                        + "search and episodes opened from another tab keep working, and nothing "
+                        + "in the feed is thrown away.",
                 Settings.SESSION_BUDGET_LOCK_MINUTES, "%1$s minute", "%1$s minutes") {
             @Override protected String extraSummaryLine() {
                 return waitingLine(getContext(), Settings.SESSION_BUDGET_LOCK_MINUTES, this::shown);

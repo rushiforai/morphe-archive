@@ -38,7 +38,9 @@ import android.widget.TextView;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 import app.morphe.extension.pinedrama.settings.L10n;
 import app.morphe.extension.pinedrama.settings.Settings;
@@ -53,9 +55,10 @@ import app.morphe.extension.pinedrama.settings.Settings;
  *
  * <p>The "?" badge goes after a switch's title on a page, and the description waits behind it in a
  * help sheet, so a page reads as a list of switches. A screen reader keeps the description in the
- * row, where it's read with the title. A row with a picture of what it changes (HushGram's
- * DescriptionInfo and HelpSheet) shows it in the sheet between the title and the description, and
- * keeps its badge when its own line stays in sight, as a choice's value does.
+ * row, where it's read with the title. A choice keeps its value in sight and its note behind the
+ * badge, and a greyed row keeps only what to turn on first. A row with a picture of what it changes
+ * (HushGram's DescriptionInfo and HelpSheet) shows it in the sheet between the title and the
+ * description, and keeps its badge greyed too.
  */
 @SuppressWarnings("deprecation")
 final class RowMarks {
@@ -85,7 +88,9 @@ final class RowMarks {
             // Analytics, crash and ad tracker reports held back.
             Settings.DISABLE_ANALYTICS.key,
             // Account safety puzzles skipped while browsing.
-            Settings.HIDE_CAPTCHA_POPUPS.key)));
+            Settings.HIDE_CAPTCHA_POPUPS.key,
+            // Unsent messages kept against the sender's recall.
+            Settings.KEEP_UNSENT_MESSAGES.key)));
 
     /** The red on the dark look: Material's error at tone 60, 5.3:1 on the black page. */
     static final int DARK_RED = 0xFFFF5449;
@@ -133,42 +138,84 @@ final class RowMarks {
         TextView title = row.findViewById(android.R.id.title);
         TextView summary = row.findViewById(android.R.id.summary);
         CharSequence own = summary == null || summary.getVisibility() != View.VISIBLE ? null : summary.getText();
-        // A switch on a page, which takes taps, with a description to tell: behind its badge. A
-        // greyed one keeps its line in sight, since that's where it says what to turn on first,
-        // and so does one whose line is its state right now, like a Ghost mode problem.
-        boolean behind = onPage && preference instanceof TwoStatePreference && preference.isEnabled()
-                && !TextUtils.isEmpty(preference.getSummary()) && !saysItsState(preference)
-                && wanted(context);
+        boolean helps = onPage && wanted(context);
+        // What stays in sight under the title, and what goes behind the badge. A switch on a page
+        // with a description to tell keeps none of it in sight. A greyed one keeps the line that
+        // says what to turn on first, and so does one whose line is its state right now, like a
+        // Ghost mode problem. A choice keeps its value. Null in [sheet] is no badge.
+        CharSequence sight = own;
+        CharSequence sheet = null;
+        String waiting = preference.isEnabled() ? null : waiting(preference);
+        // A row greyed for some other reason keeps its whole line in sight: that's where it says why.
+        boolean greyedForAReason = !preference.isEnabled() && waiting == null;
+        if (helps && preference instanceof TwoStatePreference && !saysItsState(preference)
+                && !greyedForAReason && !TextUtils.isEmpty(preference.getSummary())) {
+            String text = preference.getSummary().toString();
+            String described = waiting == null ? text : without(text, waiting);
+            if (!described.isEmpty()) {
+                sheet = described;
+                sight = waiting;
+            }
+        } else if (helps && preference instanceof ChoicePreference && !greyedForAReason && own != null) {
+            String text = own.toString();
+            if (waiting != null) text = without(text, waiting);
+            int end = text.indexOf('\n');
+            if (end >= 0 && end + 1 < text.length()) {
+                sheet = text.substring(end + 1);
+                sight = waiting == null ? text.substring(0, end) : text.substring(0, end) + "\n" + waiting;
+            }
+        }
         // A row with a picture keeps the badge whatever its line says, greyed too: the sheet holds
-        // the picture over a switch's line, and a choice's picture alone, since its line is its value.
-        boolean pictured = !behind && onPage && SettingPictures.has(preference.getKey()) && wanted(context);
-        CharSequence sheet = behind ? preference.getSummary()
-                : !pictured ? null
-                : preference instanceof TwoStatePreference && preference.getSummary() != null
-                ? preference.getSummary() : "";
+        // the picture over the description, or alone.
+        if (sheet == null && helps && SettingPictures.has(preference.getKey())) sheet = "";
         // The ban warning goes into the help sheet too, under the description it sits beside.
         if (sheet != null && mightBan(preference)) sheet = withLine(sheet, red, context, preference);
-        badge(title, behind || pictured ? preference.getTitle() : null, sheet, preference.getKey(), colors);
-        if (pictured && title != null && !title.isEnabled()) keepTappable(title);
+        badge(row, title, sheet != null ? preference.getTitle() : null, sheet, preference.getKey(), colors);
+        if (sheet != null && title != null && !title.isEnabled()) keepTappable(row, title);
         if (summary == null) return;
         if (marked) {
-            summary.setText(behind ? withLine(null, red, context, preference)
-                    : withLine(own, red, context, preference));
+            summary.setText(withLine(sight, red, context, preference));
             summary.setVisibility(View.VISIBLE);
-        } else if (behind) {
+        } else if (sight == null) {
             summary.setVisibility(View.GONE);
+        } else if (sight != own) {
+            summary.setText(sight);
         }
     }
 
     /**
-     * A disabled view never hears its touch listener, and a greyed row's bind disables its title,
-     * so its "?" would open nothing. The title alone takes touches again in the greyed color it
-     * has; a touch off the "?" still does nothing, as on the rest of the row. The next bind sets
-     * it back.
+     * The line a greyed row's page adds to its summary, saying what to turn on first, by row. The
+     * page notes it as it adds the line and forgets it as it takes it back off.
      */
-    private static void keepTappable(TextView title) {
+    private static final Map<Preference, String> WAITING = new WeakHashMap<>();
+
+    /** Notes [line] as what [row] says it waits on, or forgets it with null. */
+    static void noteWaiting(Preference row, String line) {
+        if (line == null) WAITING.remove(row);
+        else WAITING.put(row, line.trim());
+    }
+
+    /** The line [row] says it waits on, or null. */
+    static String waiting(Preference row) {
+        return WAITING.get(row);
+    }
+
+    /** [text] without [line] at its end, and the space or line break before it. */
+    private static String without(String text, String line) {
+        if (!text.endsWith(line)) return text;
+        return text.substring(0, text.length() - line.length()).trim();
+    }
+
+    /**
+     * A disabled view never hears its touch listener, and a greyed row's bind disables its title,
+     * so its "?" would open nothing. The title and the row itself take touches again, the title in
+     * the greyed color it has, so the "?" and the reach around it answer; a touch anywhere else
+     * still does nothing, as before. The next bind sets them back.
+     */
+    private static void keepTappable(View row, TextView title) {
         title.setTextColor(title.getTextColors().getColorForState(new int[0], title.getCurrentTextColor()));
         title.setEnabled(true);
+        row.setEnabled(true);
     }
 
     private static boolean saysItsState(Preference preference) {
@@ -195,9 +242,13 @@ final class RowMarks {
      * Puts the "?" badge at the end of [title], beside a new row's dot when it has one, and opens
      * [description] in a help sheet when it's tapped, with [key]'s picture when it has one. A null
      * description takes the badge off.
+     *
+     * <p>The badge is drawn small, so its tap target is the {@link #TARGET_DP} square around it: the
+     * title takes the touches on itself, and [row] the ones above and below it that no other view
+     * took, so a near miss opens the sheet rather than flipping the switch.
      */
     @SuppressLint("ClickableViewAccessibility") // A screen reader gets the description in the row instead.
-    private static void badge(TextView title, CharSequence name, CharSequence description, String key,
+    private static void badge(View row, TextView title, CharSequence name, CharSequence description, String key,
             ScreenColors colors) {
         if (title == null) return;
         Drawable[] drawables = title.getCompoundDrawablesRelative();
@@ -208,8 +259,14 @@ final class RowMarks {
                 title.setCompoundDrawablesRelative(drawables[0], drawables[1], dot, drawables[3]);
             }
             title.setOnTouchListener(null);
+            row.setOnTouchListener(null);
             return;
         }
+        row.setOnTouchListener((view, event) -> {
+            if (!nearMark(view, title, event.getX(), event.getY())) return false;
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) show(view.getContext(), name, description, key);
+            return true;
+        });
         int size = Math.max(SettingsUi.dp(title.getContext(), 16), Math.round(title.getTextSize()));
         Mark mark = new Mark(Mark.blend(colors.heading, colors.card, 0.2f), colors.heading, size);
         mark.setBounds(0, 0, size, size);
@@ -224,15 +281,52 @@ final class RowMarks {
         });
     }
 
-    /** Whether a touch at [x] lands on the badge, with 12 dp of slack around it. */
+    /** The badge's tap target, in dp each way: Android's 48 dp minimum. */
+    static final int TARGET_DP = 48;
+
+    /**
+     * Whether a touch at [x] on the title lands on the badge: 12 dp of slack past the gap before
+     * it, and never less than half of {@link #TARGET_DP} from its middle.
+     */
     static boolean onMark(TextView title, float x) {
         Drawable end = title.getCompoundDrawablesRelative()[2];
         if (end == null) return false;
+        int width = markWidth(end);
         int reach = end instanceof Beside
-                ? ((Beside) end).second.getBounds().width() + ((Beside) end).gap + SettingsUi.dp(title.getContext(), 12)
-                : end.getBounds().width() + title.getCompoundDrawablePadding() + SettingsUi.dp(title.getContext(), 12);
+                ? width + ((Beside) end).gap + SettingsUi.dp(title.getContext(), 12)
+                : width + title.getCompoundDrawablePadding() + SettingsUi.dp(title.getContext(), 12);
+        reach = Math.max(reach, width / 2 + SettingsUi.dp(title.getContext(), TARGET_DP / 2));
         boolean rtl = title.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         return rtl ? x <= title.getPaddingLeft() + reach : x >= title.getWidth() - title.getPaddingRight() - reach;
+    }
+
+    private static int markWidth(Drawable end) {
+        return end instanceof Beside ? ((Beside) end).second.getBounds().width() : end.getBounds().width();
+    }
+
+    /**
+     * Whether a touch at [x], [y] on [row] lands in the {@link #TARGET_DP} square around [title]'s
+     * badge. The badge sits at the title's end, across its middle.
+     */
+    static boolean nearMark(View row, TextView title, float x, float y) {
+        Drawable end = title.getCompoundDrawablesRelative()[2];
+        if (!(end instanceof Mark || end instanceof Beside) || title.getWidth() == 0) return false;
+        float left = 0;
+        float top = 0;
+        View at = title;
+        while (at != null && at != row) {
+            left += at.getLeft() - at.getScrollX();
+            top += at.getTop() - at.getScrollY();
+            at = at.getParent() instanceof View ? (View) at.getParent() : null;
+        }
+        if (at != row) return false;
+        int width = markWidth(end);
+        boolean rtl = title.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        float centerX = left + (rtl ? title.getPaddingLeft() + width / 2f
+                : title.getWidth() - title.getPaddingRight() - width / 2f);
+        float centerY = top + title.getHeight() / 2f;
+        float half = SettingsUi.dp(title.getContext(), TARGET_DP / 2);
+        return Math.abs(x - centerX) <= half && Math.abs(y - centerY) <= half;
     }
 
     /** The help sheet: the row's name over its description, and Close. */

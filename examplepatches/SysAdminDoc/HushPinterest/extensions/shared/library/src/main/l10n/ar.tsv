@@ -162,7 +162,6 @@ Your choices are saved. Tap Resume, then restart Pinterest.	اختياراتك �
 No HushPinterest release is out yet.	لم يصدر أي إصدار من HushPinterest بعد.
 Accounts	الحسابات
 Every switch here applies to all the accounts in this Pinterest app, not only the one you have open.	ينطبق كل مفتاح هنا على جميع الحسابات في تطبيق Pinterest هذا، وليس على الحساب المفتوح لديك فقط.
-AI-labeled pins	المنشورات الموسومة بالذكاء الاصطناعي
 AI-labeled pins in lists	المنشورات الموسومة بالذكاء الاصطناعي في القوائم
 Android sends pinterest.com and pin.it links to a patched Pinterest only after you select those addresses for it. Selecting them sends their links here. Your other link settings stay as they are.	لا يرسل Android روابط pinterest.com وpin.it إلى نسخة Pinterest المعدَّلة إلا بعد أن تختار لها هذين العنوانين. يؤدي اختيارهما إلى فتح روابطهما هنا. تظل إعدادات الروابط الأخرى كما هي.
 Feed	الخلاصة
@@ -190,8 +189,6 @@ Muted	مكتوم
 Blocked account	حساب محظور
 # context: a short name for the two Blur ... instead switches under Muted words and Hide pins from people you've blocked, listed in the settings report among what this build covers.
 blurred muted and blocked pins	تمويه المنشورات المكتومة والمحظورة
-Promoted and AI-labeled pins	المنشورات المروَّج لها والموسومة بالذكاء الاصطناعي
-Promoted pins	المنشورات المروَّج لها
 Removes promoted pins from your home feed, search, related pins and boards, and hides panels that only hold ads.	يزيل المنشورات المروَّج لها من خلاصة الصفحة الرئيسية والبحث والمنشورات ذات الصلة واللوحات، ويخفي الأقسام التي لا تحتوي إلا على إعلانات.
 ad-only views	العناصر المخصصة للإعلانات فقط
 Google ad SDK start	بدء تشغيل حزمة إعلانات Google SDK
@@ -248,6 +245,8 @@ Hide navigation buttons	إخفاء أزرار التنقل
 Hide Create button	إخفاء زر الإنشاء
 Hide Notifications button	إخفاء زر الإشعارات
 Hide Search button	إخفاء زر البحث
+# context: an Interface switch from the Hide navigation buttons patch. It adds a tab named Messages at the end of Pinterest's bottom bar
+Messages tab	علامة تبويب الرسائل
 Hide header buttons	إخفاء أزرار أعلى الصفحة
 # context: an Interface switch right under Hide header buttons. It takes the Creator Hub button and the board suggestions card off your own profile. Use the Creator Hub name Pinterest shows in your language.
 Hide Creator Hub and board suggestions	إخفاء "مركز المنشئ" واقتراحات اللوحات
@@ -305,6 +304,7 @@ No tap sound when saving	بدون صوت النقر عند الحفظ
 Turns off the soft tap you hear when you tap Save on a pin or pick a board to save it to. A sound you picked above still plays. The change shows on the next pins and boards that load.	يوقف صوت النقرة الخافت الذي تسمعه عند النقر على "حفظ" في منشور أو عند اختيار لوحة للحفظ فيها. يستمر تشغيل الصوت الذي اخترته أعلاه. يظهر التغيير في المنشورات واللوحات التالية التي يتم تحميلها.
 Custom splash logo	شعار مخصص لشاشة البدء
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	يعرض الشعار الذي تم اختياره عند تعديل التطبيق على الشاشة التي تراها أثناء بدء تشغيل Pinterest، بدلًا من شعار Pinterest. يتطلب Android 13 أو إصدارًا أحدث. يظهر بدءًا من التشغيل التالي.
+Shows the logo you picked when patching on the screen you see while Pinterest starts. It's part of this build, so it can show with this off too. To get Pinterest's logo back, patch again without picking one.	يعرض الشعار الذي اخترته عند تعديل التطبيق على الشاشة التي تراها أثناء بدء تشغيل Pinterest. هذا الشعار جزء من هذه النسخة، لذا قد يظهر حتى عند إيقاف هذا الخيار. لاستعادة شعار Pinterest، أعد تعديل التطبيق بدون اختيار شعار.
 Disable update nag	إيقاف التذكير بالتحديث
 Download pin	تنزيل المنشور
 Share pin	مشاركة المنشور
@@ -417,6 +417,8 @@ Hides your recent searches. It doesn't delete your account's search history. The
 Hides Create in the bottom bar and at the top of Home. The change shows the next time they update.	يخفي "إنشاء" في الشريط السفلي وفي أعلى الصفحة الرئيسية. يظهر التغيير عند تحديثهما في المرة القادمة.
 Hides Notifications in the bottom bar, and Notifications or Inbox at the top of Home. The change shows the next time they update.	يخفي "الإشعارات" في الشريط السفلي، و"الإشعارات" أو "صندوق الوارد" في أعلى الصفحة الرئيسية. يظهر التغيير عند تحديثهما في المرة القادمة.
 Hides Search in the bottom bar. The change shows the next time the bar updates.	يخفي "بحث" في الشريط السفلي. يظهر التغيير عند تحديث الشريط في المرة القادمة.
+# context: the summary of the Messages tab switch. Messages is the tab's name, use the word Pinterest uses for it in your language
+Adds Messages to the end of the bottom bar. It opens Pinterest's own list of conversations, with a red dot on it when you have unread messages. The change shows the next time the bar updates.	يضيف "الرسائل" إلى نهاية الشريط السفلي. تفتح قائمة المحادثات الخاصة بـ Pinterest، وتظهر عليها نقطة حمراء عند وجود رسائل غير مقروءة. يظهر التغيير عند تحديث الشريط في المرة القادمة.
 Hides the small icon buttons at the end of the top bar. Back, text buttons and account controls stay. The change shows the next time the bar updates.	يخفي أزرار الرموز الصغيرة في نهاية الشريط العلوي. يبقى زر الرجوع والأزرار النصية وعناصر التحكم في الحساب. يظهر التغيير عند تحديث الشريط في المرة القادمة.
 # context: the summary under Hide Creator Hub and board suggestions. The quoted title is the card's own title, so use the one Pinterest shows in your language.
 Takes the Creator Hub button and the "Keep track of what inspires you" board suggestions off your profile. Creator Hub is still in Pinterest's settings. The change shows the next time your profile loads.	يزيل زر "مركز المنشئ" واقتراحات اللوحات بعنوان "تتبع ما يلهمك" من ملفك الشخصي. يظل "مركز المنشئ" متاحًا في إعدادات Pinterest. يظهر التغيير عند تحميل ملفك الشخصي في المرة القادمة.
@@ -531,6 +533,10 @@ Next pin	المنشور التالي
 Long-press copy	النسخ بالضغط مع الاستمرار
 Adds Copy to a grid pin's long-press menu. It puts the full-size picture on the clipboard, ready to paste into other apps. Videos don't get it.	يضيف "نسخ" إلى قائمة الضغط مع الاستمرار لمنشورات الشبكة. يضع الصورة بحجمها الكامل في الحافظة، جاهزة للصقها في تطبيقات أخرى. لا يظهر للفيديوهات.
 Copy in the long-press menu	زر "نسخ" في قائمة الضغط مع الاستمرار
+# context: Long-press delete, the last button in the menu a held grid pin opens, only on the signed-in person's own pins, and its switch on the Pin actions page. The button uses Pinterest's own words, so keep them in the second line: Delete (حذف) on a pin they made and Unsave Pin (إلغاء حفظ المنشور) on one they saved. Pinterest's own question comes before anything is removed. The third line names this part of the patch in a coverage summary.
+Long-press delete	الحذف بالضغط مع الاستمرار
+Adds Delete to the long-press menu on pins you made, and Unsave Pin on pins you saved. Pinterest asks before it removes one. Other people's pins don't get it.	يضيف إلى قائمة الضغط مع الاستمرار "حذف" على المنشورات التي أنشأتها، و"إلغاء حفظ المنشور" على المنشورات التي حفظتها. يطلب Pinterest تأكيدك قبل إزالة أي منشور. لا يظهر ذلك على منشورات الآخرين.
+Delete in the long-press menu	زر "حذف" في قائمة الضغط مع الاستمرار
 # context: Keep the long-press menu open, a switch on the Pin actions page. With it on, lifting the finger off the round menu a held grid pin opens, without landing on a button, leaves the menu open so a button can be tapped. Back is the phone's Back button or gesture.
 Keep the long-press menu open	إبقاء قائمة الضغط مع الاستمرار مفتوحة
 Lifting your finger off a grid pin's long-press menu without choosing leaves it open, so you can tap a button. Tap outside it or press Back to close it.	عند رفع إصبعك عن قائمة الضغط مع الاستمرار لمنشور في الشبكة بدون اختيار، تبقى القائمة مفتوحة ليمكنك النقر على زر. لإغلاقها، انقر خارجها أو اضغط على زر الرجوع.
@@ -540,6 +546,7 @@ Couldn't open the image. Check your connection and try again.	تعذّر فتح 
 promoted pins in feed pages	المنشورات المروَّج لها في صفحات الخلاصة
 promoted pins in paged results	المنشورات المروَّج لها في النتائج المقسَّمة إلى صفحات
 promoted pins in bookmarked lists	المنشورات المروَّج لها في القوائم ذات العلامات المرجعية
+promoted pins in visual search	المنشورات المروَّج لها في البحث المرئي
 text ads	الإعلانات النصية
 ad buttons on pin closeups	أزرار الإعلانات في المنشورات المفتوحة
 floating ad bars on pin closeups	أشرطة الإعلانات العائمة في المنشورات المفتوحة
@@ -1157,10 +1164,14 @@ Lets the page show through behind the gesture bar or navigation buttons at the b
 # context: Transparent status bar is a switch under Interface, part of AMOLED black, right under Transparent gesture bar. The status bar is Android's own strip at the very top of the screen with the clock and the battery and signal icons. Use the word Android uses for it in this language.
 Transparent status bar	شريط حالة شفاف
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. An open pin scrolls up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	يتيح ظهور الصفحة خلف شريط الحالة في أعلى الشاشة، حيث توجد الساعة. يمر المنشور المفتوح أسفله عند التمرير. تظل الساعة والرموز سهلة القراءة على الصفحات الفاتحة والداكنة. يسري التغيير عند تشغيل Pinterest في المرة القادمة.
+# context: the same Transparent status bar summary for a build where Home and Search scroll under the status bar too. Home and Search are the names of Pinterest's own tabs.
+Lets the page show through behind the status bar at the top of the screen, where the clock sits. Open pins, Home and Search scroll up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	يتيح ظهور الصفحة خلف شريط الحالة في أعلى الشاشة، حيث توجد الساعة. تمر المنشورات المفتوحة والصفحة الرئيسية والبحث أسفله عند التمرير. تظل الساعة والرموز سهلة القراءة على الصفحات الفاتحة والداكنة. يسري التغيير عند تشغيل Pinterest في المرة القادمة.
 # context: the same Transparent status bar summary for a build where an open pin doesn't scroll under the status bar.
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	يتيح ظهور الصفحة خلف شريط الحالة في أعلى الشاشة، حيث توجد الساعة. تظل الساعة والرموز سهلة القراءة على الصفحات الفاتحة والداكنة. يسري التغيير عند تشغيل Pinterest في المرة القادمة.
 # context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: an open pin's page scrolls up under Android's status bar.
 Pins scroll under the status bar	مرور المنشورات أسفل شريط الحالة
+# context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: the pins on Pinterest's Home and Search tabs scroll up under Android's status bar.
+Home and Search scroll under the status bar	مرور الصفحة الرئيسية والبحث أسفل شريط الحالة
 # context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
 Black gesture strip	خلفية سوداء لشريط الإيماءات
 In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	في الوضع الداكن، يلوّن بالأسود الخالص الشريط خلف شريط الإيماءات أو أزرار التنقل بعد اختفاء شعار بدء تشغيل Pinterest. يترك "شريط سفلي أسود" وحده ذلك الشريط بلون Pinterest. لا يتغير الوضع الفاتح.

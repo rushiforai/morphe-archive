@@ -12,13 +12,16 @@ function Assert-Selection([bool]$Condition, [string]$Message) {
 $catalog = Get-Content (Join-Path $Root 'patches-list.json') -Raw | ConvertFrom-Json
 $model = Get-SelectionStatusModel -Root $Root
 $plans = @(Get-PatchSelectionCases -Catalog $catalog -StatusModel $model)
-Assert-Selection ($plans.Count -eq 99 -and @($plans.Id | Sort-Object -Unique).Count -eq 99) 'The matrix changed its bounded case inventory.'
+Assert-Selection ($plans.Count -eq 101 -and @($plans.Id | Sort-Object -Unique).Count -eq 101) 'The matrix changed its bounded case inventory.'
 Assert-Selection (@($plans | Where-Object Failure).Count -eq 10) 'A malformed, incomplete or typed-input refusal is missing.'
 Assert-Selection (@($plans | Where-Object Id -CEQ 'maps-array-noop').Count -eq 1) 'The CLI typed-option no-op case is missing.'
-Assert-Selection (@($plans | Where-Object Default).Count -eq 1 -and $plans[0].Id -ceq 'default77') 'Defaults must be exercised through the actual CLI defaults.'
-Assert-Selection ($plans[0].Names.Count -eq 77 -and ($plans | Where-Object Id -CEQ 'full81').Names.Count -eq 81) 'Default and full catalog counts changed.'
+Assert-Selection (@($plans | Where-Object Default).Count -eq 1 -and $plans[0].Id -ceq 'default78') 'Defaults must be exercised through the actual CLI defaults.'
+Assert-Selection ($plans[0].Names.Count -eq 78 -and ($plans | Where-Object Id -CEQ 'full83').Names.Count -eq 83) 'Default and full catalog counts changed.'
 $logoCase = @($plans | Where-Object Id -CEQ 'launch-logo')
 Assert-Selection ($logoCase.Count -eq 1 -and ($logoCase[0].Names -join ',') -ceq 'AMOLED black,Black and white launch logo') 'The launch logo needs its own case beside the switch it shows behind.'
+$copies = @($catalog.patches | Where-Object { @($_.options | Where-Object { $_.key -ceq 'packageName' }).Count })
+Assert-Selection ($copies.Count -eq 1 -and @(Get-UpdatePatchNames -PatchList $catalog).Count -eq $catalog.patches.Count - 1 -and
+    @($plans | Where-Object { $_.Names -ccontains $copies[0].name }).Count -eq 0) 'The patch that installs a copy is in a build held to the original app ID.'
 $hostile = $catalog | ConvertTo-Json -Depth 20 | ConvertFrom-Json
 ($hostile.patches | Where-Object name -CEQ 'Use registered Telegram API credentials').name = 'private_catalog_name_canary_472009'
 $refusal = $null
@@ -232,24 +235,33 @@ try {
     Assert-Selection ($LASTEXITCODE -ne 0 -and $publicOutput.Contains('MATRIX_FAILED') -and
         (Test-SelectionPublicText -Text $publicOutput -Canaries @($canary))) 'An invalid input leaked its path through the public error stream.'
 } finally { Remove-GeneratedPath -Path $scratch -Root ([IO.Path]::GetTempPath()) }
-# The icon patch adds its three mipmaps and the launch logo its two drawables and its theme, and
-# only a case that selects one may add its own.
+# The icon patch adds its three mipmaps, the added icons one shape and three drawables a color, and
+# the launch logo its two drawables and its theme. Only a case that selects one may add its own.
 $none = "[resources] added resources: 0`r`n[resources] files named by the patched table: 7115, moved 0"
 $iconLines = "  0x7f0d0021 mipmap/hush_launcher`r`n  0x7f0d0022 mipmap/hush_launcher_foreground`r`n  0x7f0d0023 mipmap/hush_launcher_monochrome"
 $logoLines = "  0x7f0807f0 drawable/hush_launch_logo`r`n  0x7f0807f1 drawable/hush_launch_logo_shape`r`n  0x7f1003a0 style/HushTelegramLaunchStock"
+$pickerNames = @('mipmap/hush_icon_shape') + @(foreach ($color in 'black', 'blue', 'cyan', 'green', 'orange', 'pink', 'red', 'violet', 'white', 'yellow') {
+        "drawable/hush_icon_$color"; "drawable/hush_icon_${color}_background"; "drawable/hush_icon_${color}_foreground" })
+$pickerLines = @(for ($i = 0; $i -lt $pickerNames.Count; $i++) { '  0x7f08{0:x4} {1}' -f (0x800 + $i), $pickerNames[$i] }) -join "`r`n"
 $tail = "`r`n[resources] files named by the patched table: 7117, moved 0"
 $icons = "[resources] added resources: 3`r`n$iconLines$tail"
 $logos = "[resources] added resources: 3`r`n$logoLines$tail"
-$both = "[resources] added resources: 6`r`n$iconLines`r`n$logoLines$tail"
-$full = ($plans | Where-Object Id -CEQ 'full81').Names
+$pickers = "[resources] added resources: 31`r`n$pickerLines$tail"
+$both = "[resources] added resources: 37`r`n$iconLines`r`n$pickerLines`r`n$logoLines$tail"
+$full = ($plans | Where-Object Id -CEQ 'full83').Names
 $default = $plans[0].Names
 $logoOnly = ($plans | Where-Object Id -CEQ 'launch-logo').Names
+$pickerOnly = ($plans | Where-Object Id -CEQ 'app-icons').Names
 Assert-Selection (Test-SelectionAddedResources -Report $none -Closure $default) 'A case without the icon was refused for adding nothing.'
 Assert-Selection (-not (Test-SelectionAddedResources -Report $icons -Closure $default)) 'A case without the icon patch was allowed its mipmaps.'
 Assert-Selection (-not (Test-SelectionAddedResources -Report $logos -Closure $default)) 'A case without the launch logo was allowed its drawables and theme.'
-Assert-Selection (Test-SelectionAddedResources -Report $both -Closure $full) 'The full catalog was refused the icon''s and the launch logo''s resources.'
+Assert-Selection (Test-SelectionAddedResources -Report $both -Closure $full) 'The full catalog was refused the icons'' and the launch logo''s resources.'
 Assert-Selection (-not (Test-SelectionAddedResources -Report $icons -Closure $full)) 'The full catalog passed without the launch logo''s resources.'
 Assert-Selection (-not (Test-SelectionAddedResources -Report $none -Closure $full)) 'The full catalog passed without the icon patch''s mipmaps.'
+Assert-Selection ($pickerNames.Count -eq 31 -and (Test-SelectionAddedResources -Report $pickers -Closure $pickerOnly)) 'The added icons were refused their pictures.'
+Assert-Selection (-not (Test-SelectionAddedResources -Report $none -Closure $pickerOnly)) 'The added icons passed without their pictures.'
+Assert-Selection (-not (Test-SelectionAddedResources -Report $pickers -Closure $default)) 'A case without the added icons was allowed their pictures.'
+Assert-Selection (-not (Test-SelectionAddedResources -Report ($pickers -replace 'hush_icon_red_foreground', 'hush_other') -Closure $pickerOnly)) 'A stray added resource passed as an added icon''s.'
 Assert-Selection (Test-SelectionAddedResources -Report $logos -Closure $logoOnly) 'The launch logo case was refused its drawables and theme.'
 Assert-Selection (-not (Test-SelectionAddedResources -Report $both -Closure $logoOnly)) 'The launch logo case was allowed the icon patch''s mipmaps.'
 Assert-Selection (-not (Test-SelectionAddedResources -Report ($both -replace 'hush_launcher_monochrome', 'hush_other') -Closure $full)) 'A stray added resource passed as the icon patch''s.'

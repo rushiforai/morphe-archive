@@ -32,7 +32,7 @@ private object LandingRouteFingerprint : Fingerprint(
 @Suppress("unused")
 val fixStuckStartScreenPatch = bytecodePatch(
     name = "Fix startup hangs",
-    description = "Opens Twitch after five seconds if its startup link check hangs.",
+    description = "Opens Twitch after five seconds if its startup link check hangs, or Home after 16 seconds for a twitch.app.link link.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -55,7 +55,8 @@ val fixStuckStartScreenPatch = bytecodePatch(
             ${invokeStatic("$STARTUP->watchStart(Landroid/app/Activity;Ljava/lang/String;)V", 0, 1)}
         """)
         twitchSettings.add(SwitchSetting("fix_stuck_start", "Fix startup hangs",
-            "Open Twitch when its start screen is still waiting for Branch's link lookup after 5 seconds.",
+            "Open Twitch when its start screen is still waiting for Branch's link lookup after 5 seconds. " +
+                "A twitch.app.link link gets 16 seconds, then Home opens.",
             Section.INTERFACE))
     }
 }

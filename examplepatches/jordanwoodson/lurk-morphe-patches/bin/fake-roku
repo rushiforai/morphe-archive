@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Run a pretend Roku on the emulator, so Rumble's casting can be tried without a TV: Rumble finds it a few seconds after
+# a video opens, and the cast button appears in the player. Prints every command Rumble sends. Ctrl-C stops it.
+# Usage: ANDROID_SERIAL=<serial> bin/fake-roku
+source "$(dirname "$0")/lib/common.sh"
+
+serial=${ANDROID_SERIAL:-emulator-5580}
+out="$WORK/tests/fake-roku"
+remote=/data/local/tmp/lurk-fake-roku.dex
+rm -rf "$out"; mkdir -p "$out/classes" "$WORK/tmp"
+export TMPDIR="$WORK/tmp"
+javac --release 11 -d "$out/classes" "$ROOT/tests/rumble/FakeRoku.java"
+"$(build_tool d8)" --min-api 26 --output "$out" "$out"/classes/*.class
+# Rumble only talks to a Roku on the local network, so it can't be on 127.0.0.1.
+ip="$(adb -s "$serial" shell ip -4 -o addr show wlan0 | sed -n 's/.*inet \([0-9.]*\).*/\1/p' | head -1)"
+[[ -n "$ip" ]] || die "$serial has no Wi-Fi address"
+adb -s "$serial" push "$out/classes.dex" "$remote" >/dev/null
+trap 'adb -s "$serial" shell "pkill -f FakeRoku; rm -f $remote" >/dev/null 2>&1 || true' EXIT
+adb -s "$serial" shell "CLASSPATH=$remote exec app_process /system/bin FakeRoku $ip"

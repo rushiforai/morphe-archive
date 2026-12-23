@@ -11,7 +11,7 @@ import { editorRuleUnmet, blockerOf } from "./list-needs.js";
 import { fitLines } from "./list-fit.js";
 import { LOCK_COVER, lockHost, lockOpening, lockClosed, lockLens } from "./list-lock.js";
 import { sizeAnim } from "./select.js";
-import { liquidGlide } from "./liquid.js";
+import { liquidGlide, liquidTapSwitch } from "./liquid.js";
 
 // Option pills: as many columns as the longest label allows on this screen width, then the rows evened
 // out (6 speeds a row, 5 qualities, all pitches on one line when they fit), worked out again whenever
@@ -231,7 +231,8 @@ function settledPaint(el) { const keep = el.style.transition; el.style.transitio
 // the glass lens off half way (Custom playback speed menu and App refresh rate had neither on the phone,
 // Speed change notifications, which unlocks nothing, had both). At most GLIDE_WAIT_MAX ms.
 const GLIDE_WAIT_MAX = 1200;
-const glidesBusy = () => !!document.querySelector("#list .gliding, #list .glanding, #dlgBox .gliding, #list glide-layer, #list .glayer, #list .lqhold, #dlgBox .lqhold")
+const tapSlides = new Set(); // the thumbs a quick tap slides (toggleGlide): no layer or class of theirs shows it
+const glidesBusy = () => [...tapSlides].some(a => a.playState === "running") || !!document.querySelector("#list .gliding, #list .glanding, #dlgBox .gliding, #list glide-layer, #list .glayer, #list .lqhold, #dlgBox .lqhold")
   || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running");
 function afterGlides(fn, t0 = performance.now()) {
   if (!glidesBusy() || performance.now() - t0 > GLIDE_WAIT_MAX) { fn(); return; }
@@ -495,6 +496,39 @@ function thumbBox(x) {
 }
 function toggleGlide(x, was, now, put) {
   if (!x || !x.isConnected || !x.offsetWidth || String(was) === String(now)) { put(now); return; }
+  if (liquidTapSwitch(x) && Array.isArray(was) && was[1] !== now[1]) {
+    const thumb = x.querySelector(":scope > i"), right = now[1] === "r";
+    const old = thumb.getAnimations().find(a => a.id === "glass-slide");
+    const from = old ? getComputedStyle(thumb).transform : right ? "translateX(0%)" : "translateX(100%)";
+    old?.cancel();
+    const duration = 280 / TOGGLE_PACE;
+    // In light mode the inactive ink is dark. Keep the outgoing word
+    // light until the moving thumb clears it, including on a reversal.
+    if ($("phone").classList.contains("lite")) {
+      const words = [...x.querySelectorAll(":scope > span")];
+      x.classList.add("still");
+      put(was);
+      const colors = words.map(word => getComputedStyle(word).color);
+      words.forEach(word => word.getAnimations().forEach(a => { if (a.id === "glass-ink") a.cancel(); }));
+      put(now);
+      const end = words.map(word => getComputedStyle(word).color);
+      x.classList.remove("still");
+      words.forEach((word, i) => {
+        const entering = i === (right ? 1 : 0);
+        word.animate([{ color: colors[i] }, { color: colors[i], offset: entering ? .05 : .70 },
+          { color: end[i], offset: entering ? .27 : .87 }, { color: end[i] }],
+          { id: "glass-ink", duration, easing: "ease-out" });
+      });
+    } else put(now);
+    const slide = thumb.animate([
+      { transform: from, scale: "1" },
+      { scale: "1.11 1.08", offset: .32 },
+      { transform: right ? "translateX(103%)" : "translateX(-3%)", offset: .78 },
+      { transform: right ? "translateX(100%)" : "translateX(0%)", scale: "1" }
+    ], { id: "glass-slide", duration, easing: "ease-out" });
+    tapSlides.add(slide); slide.onfinish = slide.oncancel = () => tapSlides.delete(slide);
+    return;
+  }
   const running = glideNow(x); glideStop(x);
   x.classList.add("still"); put(was); void x.offsetWidth; const f = thumbBox(x);
   put(now); void x.offsetWidth; const t = thumbBox(x); // read at once: the style object is live
@@ -676,18 +710,26 @@ const refit = (list, els) => listQuiet(() => { fitOpts(els); fitLines(list); });
 function foldPlan(h, els, list, shutNow) {
   const z = h.getBoundingClientRect().width / h.offsetWidth || 1, rect = e => { const r = e.getBoundingClientRect(); return { top: r.top / z, bottom: r.bottom / z, height: r.height / z }; }; // (in the list's own px: the preview is drawn scaled on a computer)
   const box = h.matches(".shead") ? h.parentElement : null, last = els[els.length - 1];
-  const setShut = on => { h.classList.toggle("bandshut", on); els.forEach(e => e.classList.toggle("secfold", on)); };
+  // In a single stack the end moves from the last card's bottom margin to the heading's. Keep the
+  // cards laid out when closing and avoid inserting a marker (which restyles every following card).
+  const host = h.parentElement;
+  const stack = !box && host === last.parentElement && host.matches(".group") && getComputedStyle(host).columnCount === "auto";
+  const setShut = on => { h.classList.toggle("bandshut", on); if (!stack || shutNow) els.forEach(e => e.classList.toggle("secfold", on)); };
   // (where the content after the section starts: a 1 px mark right after its last card, so no margin collapses through it)
-  const mark = document.createElement("i"); mark.style.cssText = "display:block;height:1px;margin-top:-1px;pointer-events:none";
-  last.after(mark); const endAt = () => rect(mark).top - rect(list).top;
+  const mark = stack ? null : document.createElement("i");
+  if (mark) { mark.style.cssText = "display:block;height:1px;margin-top:-1px;pointer-events:none"; last.after(mark); }
+  const endAt = () => rect(mark).top - rect(list).top;
   h.style.transition = "none";
-  setShut(true); const shutEnd = endAt(), cs = getComputedStyle(h), shutBox = box && rect(box).height;
+  setShut(true); const cs = getComputedStyle(h), shutEnd = stack ? px(cs.marginBottom) : endAt(), shutBox = box && rect(box).height;
   const shutR = px(cs.borderBottomLeftRadius), shutLine = cs.borderBottomColor;
-  setShut(false); if (shutNow) refit(list, els);
-  const openEnd = endAt(), bandBottom = rect(h).bottom; mark.remove();
+  setShut(false);
+  // Only now can bandJoin see the first card. Fit the newly visible controls at their open width.
+  if (shutNow) { bandJoin(h)?.classList.add("bandjoin"); refit(list, els); }
+  const bandBottom = rect(h).bottom, m = px(getComputedStyle(last).marginBottom);
+  const openEnd = stack ? rect(last).bottom - bandBottom + m : endAt(); mark?.remove();
   const rects = els.map(e => { const r = rect(e); return { top: r.top, h: r.height, own: bottomRadius(e) }; });
   const cardsEnd = Math.max(...rects.map(r => r.top + r.h));
-  return { box, openBox: box && rect(box).height, shutBox, last, drop: openEnd - shutEnd, m: px(getComputedStyle(last).marginBottom), bandBottom, rects, reach: cardsEnd - bandBottom,
+  return { box, openBox: box && rect(box).height, shutBox, last, drop: openEnd - shutEnd, m, bandBottom, rects, reach: cardsEnd - bandBottom,
     R: shutR || bottomRadius(last), shutR, joined: Math.abs(rects[0].top - bandBottom) < 1.5, openLine: getComputedStyle(h).borderBottomColor, shutLine };
 }
 // the frames for a fold from open (p = 0) to shut (p = 1), or back
@@ -710,39 +752,49 @@ function foldFrames(P, h, els, fold) {
       cards[i].push({ offset: t, clipPath: `inset(0px 0px ${cut}px 0px round 0px 0px ${rr}px ${rr}px / 0px 0px ${rr}px ${rr}px)` });
     });
   }
-  return { band, cards, last };
+  // A card is fully visible or fully clipped for most of the fold. Keep
+  // both ends of each constant interval so reversals have the same timing.
+  const compact = (frames, key) => frames.filter((frame, i) => !i || i === frames.length - 1 ||
+    frame[key] !== frames[i - 1][key] || frame[key] !== frames[i + 1][key]);
+  return { band: compact(band, "borderBottomLeftRadius"), cards: cards.map(c => compact(c, "clipPath")), last };
 }
 function toggleBand(h) {
   const id = bandId(h), f = !folded.has(id); f ? folded.add(id) : folded.delete(id);
-  h.setAttribute("aria-expanded", String(!f));
-  const els = bandBody(h).filter(e => !e.classList.contains("gone")), ms = GLIDE_REDUCED.matches ? 0 : 300, list = $("list");
+  listQuiet(() => h.setAttribute("aria-expanded", String(!f)));
   // tapped again while it folds: the same motion runs back from where it is
   if (h._fold && h._fold.anims[0].playState === "running") { h._fold.shut = f; h._fold.anims.forEach(a => a.reverse()); return; }
-  const join = bandJoin(h);
+  const els = bandBody(h).filter(e => !e.classList.contains("gone")), ms = GLIDE_REDUCED.matches ? 0 : 300, list = $("list");
+  const close = () => { bandJoin(h)?.classList.remove("bandjoin"); h.classList.add("bandshut"); els.forEach(e => e.classList.add("secfold")); };
   // a fold still running is ended where it is
   [h, h.parentElement, ...els].forEach(e => e.getAnimations().forEach(a => { if (a.id === "fold") a.cancel(); }));
   if (!ms || !els.length) {
-    h.classList.toggle("bandshut", f); els.forEach(e => e.classList.toggle("secfold", f));
-    if (!f) { join?.classList.add("bandjoin"); refit(list, els); } else join?.classList.remove("bandjoin");
+    if (f) close();
+    else {
+      h.classList.remove("bandshut"); els.forEach(e => e.classList.remove("secfold"));
+      bandJoin(h)?.classList.add("bandjoin"); refit(list, els);
+    }
     return;
   }
-  // (unfolding: the cards are laid out for their width before they are measured; a box's columns were worked out while
-  // it was hidden, and set again only once it showed, so it opened at one height and jumped to another at the end)
-  if (!f) join?.classList.add("bandjoin");
   // the band stays where the finger is: the browser's scroll anchoring would hold the content after the section still
   // and move the band and the cards up instead
   const sc = $("scroller"); if (sc) sc.style.overflowAnchor = "none";
-  const P = foldPlan(h, els, list, !f), F = foldFrames(P, h, els, f), o = { duration: ms, easing: "linear", fill: "both", id: "fold" };
-  if (P.box) P.box.style.overflow = "clip";
+  // The mark and the temporary styles do not change the fit. Observing them refitted the whole list
+  // again on the first and last animation frames.
+  const P = listQuiet(() => {
+    const plan = foldPlan(h, els, list, !f);
+    if (plan.box) plan.box.style.overflow = "clip";
+    return plan;
+  });
+  const F = foldFrames(P, h, els, f), o = { duration: ms, easing: "linear", fill: "both", id: "fold" };
   const anims = [(P.box || P.last).animate(F.last, o)];
   if (!P.box) { anims.push(h.animate(F.band, o)); els.forEach((e, i) => anims.push(e.animate(F.cards[i], o))); }
   const run = h._fold = { anims, shut: f };
   anims[0].onfinish = () => {
-    if (run.shut) { h.classList.add("bandshut"); els.forEach(e => e.classList.add("secfold")); join?.classList.remove("bandjoin"); }
+    if (run.shut) close();
     anims.forEach(a => a.cancel());
     if (P.box) P.box.style.overflow = "";
     if (sc) sc.style.overflowAnchor = "";
-    requestAnimationFrame(() => requestAnimationFrame(() => { if (!h.getAnimations().some(a => a.id === "fold")) h.style.transition = ""; }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (h._fold === run) { h._fold = null; listQuiet(() => { h.style.transition = ""; }); } }));
   };
 }
 // a search result or a part pressed in the preview whose card is in a folded section: the section opens, at once
@@ -915,25 +967,26 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   gLerp: () => gLerp, TOGGLE_PACE: () => TOGGLE_PACE, GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts,
   gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF,
   GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint,
-  settledPaint: () => settledPaint, GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy,
-  afterGlides: () => afterGlides, glideStop: () => glideStop, settled: () => settled, settledStyle: () => settledStyle,
-  settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep,
-  inkRun: () => inkRun, inkClear: () => inkClear, GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade,
-  GLIDE_WORDS_FRAMES: () => GLIDE_WORDS_FRAMES, glideWords: () => glideWords, glideRun: () => glideRun,
-  thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
-  SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
-  pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
-  optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME,
-  lockedFromAfar: () => lockedFromAfar, hideLocked: () => hideLocked, HEADS: () => HEADS, BANDS: () => BANDS,
-  folded: () => folded, bandId: () => bandId, bandBody: () => bandBody, shownEl: () => shownEl,
-  bandJoin: () => bandJoin, BAND_PILL: () => BAND_PILL, bandAttrs: () => bandAttrs, applyFolds: () => applyFolds,
-  FOLD_STEPS: () => FOLD_STEPS, foldEase: () => foldEase, px: () => px, bottomRadius: () => bottomRadius,
-  refit: () => refit, foldPlan: () => foldPlan, foldFrames: () => foldFrames, toggleBand: () => toggleBand,
-  unfoldFor: () => unfoldFor, isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads,
-  headBody: () => headBody, syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
-  mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
-  unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, relockFx: () => relockFx,
-  ulkMust: () => ulkMust, offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
+  settledPaint: () => settledPaint, GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, tapSlides: () => tapSlides,
+  glidesBusy: () => glidesBusy, afterGlides: () => afterGlides, glideStop: () => glideStop, settled: () => settled,
+  settledStyle: () => settledStyle, settledBg: () => settledBg, settledRim: () => settledRim,
+  INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep, inkRun: () => inkRun, inkClear: () => inkClear,
+  GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade, GLIDE_WORDS_FRAMES: () => GLIDE_WORDS_FRAMES,
+  glideWords: () => glideWords, glideRun: () => glideRun, thumbBox: () => thumbBox, toggleGlide: () => toggleGlide,
+  thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL, SW_GLIDE_MS: () => SW_GLIDE_MS,
+  glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons, pickSnap: () => pickSnap,
+  pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap, optGlide: () => optGlide,
+  OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, lockedFromAfar: () => lockedFromAfar,
+  hideLocked: () => hideLocked, HEADS: () => HEADS, BANDS: () => BANDS, folded: () => folded, bandId: () => bandId,
+  bandBody: () => bandBody, shownEl: () => shownEl, bandJoin: () => bandJoin, BAND_PILL: () => BAND_PILL,
+  bandAttrs: () => bandAttrs, applyFolds: () => applyFolds, FOLD_STEPS: () => FOLD_STEPS, foldEase: () => foldEase,
+  px: () => px, bottomRadius: () => bottomRadius, refit: () => refit, foldPlan: () => foldPlan,
+  foldFrames: () => foldFrames, toggleBand: () => toggleBand, unfoldFor: () => unfoldFor, isOut: () => isOut,
+  headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads,
+  syncGroups: () => syncGroups, foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview,
+  ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch,
+  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, relockFx: () => relockFx, ulkMust: () => ulkMust,
+  offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
   { optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
   fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
   gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),

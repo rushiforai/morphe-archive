@@ -207,6 +207,14 @@ final class VideoCanvas {
         return out;
     }
 
+    /** The files kept beside a video loop (its crop, its info): they are copied and deleted with it. */
+    static File[] besides(File clip) {
+        String n = clip.getAbsolutePath();
+        if (!n.endsWith(".mp4")) return new File[0];
+        n = n.substring(0, n.length() - 4);
+        return new File[]{new File(n + ".crop"), new File(n + ".info")};
+    }
+
     private static File infoFile(File clip) {
         String n = clip.getAbsolutePath();
         return new File(n.substring(0, n.length() - 4) + ".info");
@@ -372,7 +380,7 @@ final class VideoCanvas {
         return gatedVideo(songId, title, artist, durationSec, why, null);
     }
 
-    static String[] gatedVideo(String songId, String title, String artist, long durationSec, String[] why, CanvasChoices.Song ch) throws Exception {
+    static String[] gatedVideo(String songId, String title, String artist, long askedSec, String[] why, CanvasChoices.Song ch) throws Exception {
         final java.util.Set<String> rejected = ch == null ? java.util.Collections.emptySet() : ch.rejected;
         String[] artists = artists(artist);
         if (title == null || title.trim().isEmpty() || artists.length == 0) {
@@ -380,15 +388,19 @@ final class VideoCanvas {
             return null;
         }
         boolean notASong = false;
+        long length = askedSec;
         try {
             JSONObject d = musicPlayer(songId).optJSONObject("videoDetails");
             String t = d == null ? "" : d.optString("musicVideoType");
             notASong = d != null && ("MUSIC_VIDEO_TYPE_PODCAST_EPISODE".equals(t) || "MUSIC_VIDEO_TYPE_PRIVATELY_OWNED_TRACK".equals(t)
                     || d.optBoolean("isLive"));
+            // no length asked (a song still ahead in the queue): the song's own, so its video is checked against it too
+            if (length <= 0 && d != null) length = Math.max(0, d.optLong("lengthSeconds"));
         } catch (Throwable t) {
             Log.w(TAG, "canvas video: the song's type not read: " + t);
         }
         if (notASong) notSongs.add(songId);
+        final long durationSec = length;
         final java.util.Map<String, String> titles = new java.util.HashMap<>();
         final List<List<String[]>> searches = new ArrayList<>();
         String[] qs = {title + " " + artists[0], title + " " + artists[0] + " official video"};
@@ -1085,8 +1097,9 @@ final class VideoCanvas {
         }
     }
 
+    /** YouTube's visionOS app as Morphe 2.7.0 names it (ClientType.VISIONOS_1_02). */
     private static String userAgent() {
-        return "com.google.visionos.youtube/" + VISION_VERSION + "(RealityDevice14,1; U; CPU visionOS 25_6_0 like Mac OS X; US)";
+        return "com.google.visionosyoutube/" + VISION_VERSION + " (RealityDevice14,1; U; CPU visionOS 26_6_1 like Mac OS X; en_US) gzip";
     }
 
     /** The video's player answer as YouTube's visionOS app (stream URLs need no signature solving), as Prism asks it. */
@@ -1098,7 +1111,28 @@ final class VideoCanvas {
             visitor = null;
             r = visionPost("player", body, visitor());
         }
+        // Morphe 2.7.0: this visitor id's streams stop after about a minute; another id, asked for once
+        if (stopsEarly(r)) {
+            Log.i(TAG, "canvas video: the visitor id's streams stop early (pcm2), asking with another");
+            visitor = null;
+            r = visionPost("player", body, visitor());
+        }
         return r;
+    }
+
+    /** Whether the answer's stream links are marked pcm2=yes (YouTube then serves only about their first minute). */
+    static boolean stopsEarly(JSONObject player) {
+        JSONObject s = player.optJSONObject("streamingData");
+        JSONArray a = s == null ? null : s.optJSONArray("adaptiveFormats");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject f = a.optJSONObject(i);
+            if (f != null && stopsEarly(f.optString("url"))) return true;
+        }
+        return false;
+    }
+
+    static boolean stopsEarly(String url) {
+        return url.matches(".*[?&]pcm2=yes(&.*)?");
     }
 
     private static String visitor() throws Exception {
@@ -1114,7 +1148,7 @@ final class VideoCanvas {
     private static JSONObject visionPost(String endpoint, JSONObject body, String visitor) throws Exception {
         JSONObject client = new JSONObject().put("clientName", "VISIONOS").put("clientVersion", VISION_VERSION)
                 .put("clientScreen", "WATCH").put("platform", "MOBILE").put("deviceMake", "Apple").put("deviceModel", "RealityDevice14,1")
-                .put("osName", "visionOS").put("osVersion", "25.6.0.23O471").put("hl", "en").put("gl", "US").put("utcOffsetMinutes", 0);
+                .put("osName", "visionOS").put("osVersion", "26.6.1").put("hl", "en").put("gl", "US").put("utcOffsetMinutes", 0);
         if (visitor != null) client.put("visitorData", visitor);
         body.put("context", new JSONObject().put("client", client));
         HttpURLConnection c = open(VISION + endpoint + "?prettyPrint=false", userAgent());

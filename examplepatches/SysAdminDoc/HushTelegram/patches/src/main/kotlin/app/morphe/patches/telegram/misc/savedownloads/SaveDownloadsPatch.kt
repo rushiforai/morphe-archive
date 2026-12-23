@@ -127,6 +127,7 @@ val saveDownloadsPatch = bytecodePatch(
         val gallery = resolveGalleryFolder()
         requireStorageFolderRuntime()
         val storage = resolveStorageFolder()
+        val kinds = resolveStorageKinds(storage)
         requireStatusMethod("plusStorageRows")
         requirePlusStorageRuntime()
         val plusRows = resolvePlusStorageRows()
@@ -134,23 +135,39 @@ val saveDownloadsPatch = bytecodePatch(
         val olderLoads = resolveOlderLoads()
         requireKnownFilesRuntime()
         val known = resolveKnownFiles(older)
+        requireSameNameRuntime()
+        val sameName = resolveSameNameFiles()
         requireStatusMethod("fileIconsChat")
         requireStatusMethod("fileIconsShared")
         requireFileIconsRuntime()
         val chatIcons = resolveChatFileIcons()
         val sharedIcons = resolveSharedFileIcons()
+        requireStatusMethod("fileTypes")
+        requireFileTypesRuntime()
+        val types = resolveFileTypes()
         // Assembled on copies first, so a refusal leaves the app untouched.
         insertSaveDownloadsHook(MutableMethod(ImmutableMethod.of(callback.method)), callback)
         insertFoundFileHook(MutableMethod(ImmutableMethod.of(finishing)))
         if (gallery.missing == null) gallery.rehearse()
         if (storage.missing == null) storage.rehearse()
+        if (storage.missing == null && kinds.missing == null) kinds.rehearse()
         if (storage.missing == null && older.missing == null) older.rehearse()
         if (storage.missing == null && olderLoads.missing == null) olderLoads.rehearse()
         if (known.missing == null) known.rehearse()
+        if (sameName.missing == null) sameName.rehearse()
         if (plusRows != null && plusRows.missing == null) plusRows.rehearse(this)
         insertSaveDownloadsHook(callback.method, callback)
         insertFoundFileHook(finishing)
+        // Ahead of the storage folder, whose own insert in the same method sits above it. Nothing moves here.
+        if (sameName.missing == null) {
+            sameName.apply()
+            enableCapability("sameNameFiles")
+        } else {
+            patchLog.warning("Save downloaded files: ${sameName.missing}. Two files with the same name and size keep sharing one.")
+        }
         if (storage.missing == null) {
+            // First: its places all sit below the folder's own, whose index stays where it was.
+            if (kinds.missing == null) kinds.apply()
             storage.apply()
             if (older.missing == null) {
                 older.apply()
@@ -163,6 +180,11 @@ val saveDownloadsPatch = bytecodePatch(
                 patchLog.warning("Save downloaded files: ${olderLoads.missing}. Photos and videos from before the storage folder moved download again.")
             }
             enableCapability("storageFolder")
+            if (kinds.missing == null) {
+                enableCapability("storageKinds")
+            } else {
+                patchLog.warning("Save downloaded files: ${kinds.missing}. The patch goes on without Folders to keep in shared storage.")
+            }
         } else if (!storage.ownFolder) {
             patchLog.warning("Save downloaded files: ${storage.missing}. The patch goes on without the storage folder.")
         }
@@ -184,6 +206,7 @@ val saveDownloadsPatch = bytecodePatch(
         }
         writeSaveDownloadsStubs()
         writeKnownFilesStubs()
+        if (sameName.missing == null) writeSameNameStubs()
         if (gallery.missing == null) {
             gallery.apply()
             enableCapability("galleryFolder")
@@ -204,6 +227,12 @@ val saveDownloadsPatch = bytecodePatch(
             enableCapability("fileIconsShared")
         } else {
             patchLog.warning("Save downloaded files: $sharedIconsLeft. The patch goes on without file icons in Shared media.")
+        }
+        if (types.missing == null) {
+            types.apply(this)
+            enableCapability("fileTypes")
+        } else {
+            patchLog.warning("Save downloaded files: ${types.missing}. The patch goes on without file types in Shared media.")
         }
         enableStatus("saveDownloads")
     }

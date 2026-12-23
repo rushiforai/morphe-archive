@@ -632,7 +632,7 @@ public class LiquidGlassDockTest {
     }
 
     @Test
-    public void hidesDockAndDisablesSeekbarLiftOnPushedStoryReelAndPreservesPreHideVisibility() {
+    public void hidesDockOnStoryOpenedReelAndKeepsDockVisibleAndLiftedOnFeedOpenedReel() {
         SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK.key, true);
         SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key, false);
         SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_REELS_LIFT.key, true);
@@ -666,7 +666,8 @@ public class LiquidGlassDockTest {
         assertEquals(View.GONE, storyVis);
         tabBar.setVisibility(storyVis);
 
-        // Tapping "Watch full reel" pushes a Clips fragment onto the Home tab backstack
+        // Story-opened Reel: dock must stay GONE (never cover the inline "Add comment..." bar)
+        // and overlay/scrubber/inset stay at stock positions
         TestClipsFragment pushedReel = new TestClipsFragment();
         homeTabHost.getChildFragmentManager()
                 .beginTransaction()
@@ -675,22 +676,24 @@ public class LiquidGlassDockTest {
                 .commit();
         homeTabHost.getChildFragmentManager().executePendingTransactions();
 
+        assertTrue(LiquidGlassDock.isPushedReelActiveFor(activity));
         assertTrue(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertTrue(LiquidGlassDock.isDockHiddenFor(activity));
         assertEquals(View.GONE, tabBar.getVisibility());
-        // Native attempt by pushed Reel to show tabBar must be suppressed to GONE
+        // Native attempt to flash tabBar visible over Story-opened Reel must be suppressed to GONE
         assertEquals(View.GONE, LiquidGlassDock.onNativeTabBarVisibilityRequested(activity, View.VISIBLE));
-        // Seekbar, overlay, and content inset must stay at stock positions (no dock gap)
         long pxTag = 0x7ff9000000000000L;
         assertEquals(pxTag, LiquidGlassDock.adjustReelsOverlayBottomDimen(pxTag));
         assertEquals(pxTag, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
         assertEquals(180, LiquidGlassDock.adjustFloatingContentInset(activity, 180));
 
-        // Navigating back to Stories must keep tabBar GONE (does not unhide dock over Story)
+        // Navigating back to Stories keeps tabBar GONE (does not leave dock over Story)
         homeTabHost.getChildFragmentManager().popBackStackImmediate();
+        assertFalse(LiquidGlassDock.isPushedReelActiveFor(activity));
         assertFalse(LiquidGlassDock.isPushedReelHiddenFor(activity));
         assertEquals(View.GONE, tabBar.getVisibility());
 
-        // Returning from Stories to Feed allows native VISIBLE again, and pushing a Reel from Feed restores VISIBLE on pop
+        // Returning from Stories to Feed allows native VISIBLE again; Home-feed Reel keeps dock visible & lifted
         int feedVis = LiquidGlassDock.onNativeTabBarVisibilityRequested(activity, View.VISIBLE);
         assertEquals(View.VISIBLE, feedVis);
         tabBar.setVisibility(feedVis);
@@ -702,11 +705,25 @@ public class LiquidGlassDockTest {
                 .addToBackStack("feed_reel")
                 .commit();
         homeTabHost.getChildFragmentManager().executePendingTransactions();
-        assertTrue(LiquidGlassDock.isPushedReelHiddenFor(activity));
-        assertEquals(View.GONE, tabBar.getVisibility());
-        assertEquals(pxTag, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
+        assertTrue(LiquidGlassDock.isPushedReelActiveFor(activity));
+        assertFalse(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertFalse(LiquidGlassDock.isDockHiddenFor(activity));
+        assertEquals(View.VISIBLE, tabBar.getVisibility());
+        assertEquals(pxTag | 204L, LiquidGlassDock.adjustReelsOverlayBottomDimen(pxTag));
+        assertEquals(pxTag | 197L, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
+        assertEquals(200, LiquidGlassDock.adjustFloatingContentInset(activity, 180));
 
-        // Pushing an opaque fragment (e.g. Profile) stops the pushed Reel and allows the dock to show again
+        // Hidden background Reels tab root_clips_layout with bottom padding must not cancel the pushed Reel lift
+        FrameLayout backgroundRootClips = new FrameLayout(activity);
+        backgroundRootClips.setId(TestClipsFragment.ROOT_CLIPS_ID);
+        backgroundRootClips.setPadding(0, 0, 0, 196);
+        backgroundRootClips.layout(0, 0, 1080, 2400);
+        fragContainer.addView(backgroundRootClips, 0);
+        assertEquals(pxTag | 204L, LiquidGlassDock.adjustReelsOverlayBottomDimen(pxTag));
+        assertEquals(pxTag | 197L, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
+        fragContainer.removeView(backgroundRootClips);
+
+        // Opening an opaque fragment (e.g. Profile) stops the pushed Reel while keeping Feed's VISIBLE dock
         TestPlainFragment profileFrag = new TestPlainFragment();
         homeTabHost.getChildFragmentManager()
                 .beginTransaction()
@@ -714,16 +731,18 @@ public class LiquidGlassDockTest {
                 .addToBackStack("profile")
                 .commit();
         homeTabHost.getChildFragmentManager().executePendingTransactions();
-        assertFalse(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertFalse(LiquidGlassDock.isPushedReelActiveFor(activity));
         assertEquals(View.VISIBLE, tabBar.getVisibility());
 
-        // Popping Profile back to the pushed Reel hides the dock again; popping Reel restores Feed's VISIBLE dock
+        // Popping Profile back to the pushed Reel keeps dock visible & lifted; popping Reel restores Feed's VISIBLE dock
         homeTabHost.getChildFragmentManager().popBackStackImmediate();
-        assertTrue(LiquidGlassDock.isPushedReelHiddenFor(activity));
-        assertEquals(View.GONE, tabBar.getVisibility());
+        assertTrue(LiquidGlassDock.isPushedReelActiveFor(activity));
+        assertFalse(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertEquals(View.VISIBLE, tabBar.getVisibility());
+        assertEquals(pxTag | 197L, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
 
         homeTabHost.getChildFragmentManager().popBackStackImmediate();
-        assertFalse(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertFalse(LiquidGlassDock.isPushedReelActiveFor(activity));
         assertEquals(View.VISIBLE, tabBar.getVisibility());
     }
 
@@ -763,10 +782,40 @@ public class LiquidGlassDockTest {
                 .add(TestTabHostFragment.CHILD_CONTAINER_ID, rootReelsTab)
                 .commitNow();
 
-        assertFalse(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertFalse(LiquidGlassDock.isPushedReelActiveFor(activity));
         assertEquals(View.VISIBLE, tabBar.getVisibility());
         long pxTag = 0x7ff9000000000000L;
         assertEquals(pxTag | 197L, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
         assertEquals(pxTag | 204L, LiquidGlassDock.adjustReelsOverlayBottomDimen(pxTag));
+    }
+
+    @Test
+    public void premiumGlassSettingDefaultsOffAndUsesDispersionShaderAndClearerWash() {
+        assertFalse(Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS.defaultValue);
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS.key, false);
+        LiquidGlassDock.GlassConfig standard = LiquidGlassDock.readConfig();
+        assertFalse(standard.premiumGlass);
+
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS.key, true);
+        LiquidGlassDock.GlassConfig premium = LiquidGlassDock.readConfig();
+        assertTrue(premium.premiumGlass);
+        assertTrue(standard.signature() != premium.signature());
+
+        // Clearer tint when Premium Glass is enabled
+        int stdDarkAlpha = Color.alpha(LiquidGlassDock.computeDockWashColor(true, 0.2f, false));
+        int premDarkAlpha = Color.alpha(LiquidGlassDock.computeDockWashColor(true, 0.2f, true));
+        assertTrue(premDarkAlpha < stdDarkAlpha);
+
+        int stdLightAlpha = Color.alpha(LiquidGlassDock.computeDockWashColor(false, 0.2f, false));
+        int premLightAlpha = Color.alpha(LiquidGlassDock.computeDockWashColor(false, 0.2f, true));
+        assertTrue(premLightAlpha < stdLightAlpha);
+
+        // Separate shader keeps the standard shader intact while adding YouPlay dispersion + vibrancy
+        assertTrue(LiquidGlassDock.LIQUID_GLASS_PREMIUM_REFRACTION_AGSL.contains("uDispersion"));
+        assertTrue(LiquidGlassDock.LIQUID_GLASS_PREMIUM_REFRACTION_AGSL.contains("circleMap"));
+        assertTrue(LiquidGlassDock.LIQUID_GLASS_PREMIUM_REFRACTION_AGSL.contains("1.55"));
+        assertFalse(LiquidGlassDock.LIQUID_GLASS_REFRACTION_AGSL.contains("uDispersion"));
+
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS.key, false);
     }
 }

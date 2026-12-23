@@ -7,7 +7,7 @@ import java.io.File
 import java.util.zip.ZipInputStream
 
 private val extraThemesResourcesPatch = resourcePatch(
-    description = "Добавляет дополнительные темы клавиатуры SwiftKey из бандла themes.zip.",
+    description = "Adds extra SwiftKey keyboard themes from the themes.zip bundle.",
 ) {
     compatibleWith(swiftKeyCompatibility)
 
@@ -33,8 +33,8 @@ private val extraThemesResourcesPatch = resourcePatch(
 
 @Suppress("unused")
 val extraThemesPatch = bytecodePatch(
-    name = "Дополнительные темы клавиатуры",
-    description = "Добавляет полные пакеты тем SwiftKey (67 дополнительных тем, включая Black Glossy Tight) и обновляет список тем.",
+    name = "Extra keyboard themes",
+    description = "Adds full SwiftKey theme packs (67 extra themes, including Black Glossy Tight) and refreshes the theme list.",
     default = true,
 ) {
     compatibleWith(swiftKeyCompatibility)

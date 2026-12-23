@@ -33,6 +33,7 @@ import app.morphe.extension.tiktok.settings.preference.RebuildMessageSearchPrefe
 import app.morphe.extension.tiktok.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.tiktok.settings.preference.SendStreakNowPreference;
 import app.morphe.extension.tiktok.settings.preference.ShowActivityLogPreference;
+import app.morphe.extension.tiktok.settings.preference.ShowBlocksPreference;
 import app.morphe.extension.tiktok.settings.preference.TogglePreference;
 
 @SuppressWarnings("deprecation")
@@ -70,7 +71,8 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                 || SettingsStatus.dmTranslationPreviewEnabled
                 || SettingsStatus.receivedDmTranslationPreviewEnabled
                 || SettingsStatus.badgeKindsEnabled
-                || SettingsStatus.activityLogEnabled;
+                || SettingsStatus.activityLogEnabled
+                || SettingsStatus.blockNoticesEnabled;
     }
 
     @Override
@@ -123,6 +125,14 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                 addPreference(new TogglePreference(context, "Pin more chats",
                         "Lifts the app's limit on pinned chats in the Inbox, usually 5, so you can pin more.",
                         Settings.PIN_MORE_CHATS));
+            }
+            if (SettingsStatus.seenTimesEnabled) {
+                addPreference(new TogglePreference(context, "Show when messages were seen",
+                        "Seen in the Inbox shows the time your message was read, instead of counting "
+                                + "from when you sent it. Seen by 3:40 PM means it was read some time "
+                                + "before then, while TikTok was closed or in the background. Messages "
+                                + "read before you turn this on only say Seen. The times stay on this phone.",
+                        Settings.SHOW_SEEN_TIMES));
             }
         }
         if (SettingsStatus.unreadCountsEnabled) {
@@ -568,6 +578,18 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
             ));
             addPreference(new ShowActivityLogPreference(context));
             addPreference(new ClearActivityLogPreference(context));
+        }
+        if (SettingsStatus.blockNoticesEnabled) {
+            addPreference(new SectionHeadingPreference(context, "Blocks"));
+            addPreference(new TogglePreference(
+                    context,
+                    "Say when someone blocks you",
+                    "When someone you follow or chat with blocks or unblocks you, a short note says so. "
+                            + "It uses what TikTok already loads for your chats and profiles, so the note "
+                            + "can come later than the block. Account facts shows it too.",
+                    Settings.SAY_WHEN_BLOCKED
+            ));
+            addPreference(new ShowBlocksPreference(context));
         }
     }
 

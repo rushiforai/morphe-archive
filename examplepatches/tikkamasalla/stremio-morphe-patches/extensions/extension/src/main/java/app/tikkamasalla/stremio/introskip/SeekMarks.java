@@ -5,31 +5,39 @@ import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.RectF;
+import android.graphics.Region;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 
+import java.lang.reflect.Method;
+
 /**
  * Coloured skip-segment marks on the player's progress bar (Stremio Enhanced idea 4).
  * Intro and recap share one colour, credits and previews have their own. Only segments that would
- * be offered under the current settings are drawn, never on movies. The bar is the stock leanback
+ * be offered under the current settings are drawn, never on movies. Vimu's player has the same bar
+ * and uses this class too (VIMU-1). The bar is the stock leanback
  * SeekBar (TV 1.6.12): the marks live in that view's ViewOverlay, so they follow its bounds, alpha
- * and visibility, i.e. they show exactly while Stremio's controls show. Compose builds have no bar
- * view: the search finds nothing and no marks are drawn. Pure helpers first (unit tested on a PC),
+ * and visibility, i.e. they show exactly while Stremio's controls show. The Compose players have no
+ * bar view: {@link ComposeSeekMarks} draws the same marks there. Pure helpers first (unit tested on a PC),
  * Android code below. Main thread only, every Android call fail-soft.
  */
-final class SeekMarks {
-    static final int COLOR_INTRO = 0xE6FFC107;
-    static final int COLOR_CREDITS = 0xE62196F3;
-    static final int COLOR_PREVIEW = 0xE64CAF50;
+public final class SeekMarks {
+    // Muted 2026-11: same hues as the originals, HSV saturation x0.72, value x0.95, fully opaque.
+    // intro was 0xE6FFC107, credits were 0xE62196F3, preview was 0xE64CAF50 (see REPORT.md for the table).
+    // Passed ranges keep the same muted colour (2026-11-14 follow-up removed the darker passed shade).
+    static final int COLOR_INTRO = 0xFFF2C849;
+    static final int COLOR_CREDITS = 0xFF57A7E7;
+    static final int COLOR_PREVIEW = 0xFF63A665;
 
     private SeekMarks() {
     }
 
-    static final class Mark {
+    public static final class Mark {
         final double startFrac;
         final double endFrac;
         final int color;
@@ -44,7 +52,7 @@ final class SeekMarks {
     }
 
     /** Pure. Marks for the segments that would be OFFERED under the settings. */
-    static Mark[] build(double[] starts, double[] ends, String[] labels, int n, double durationSec,
+    public static Mark[] build(double[] starts, double[] ends, String[] labels, int n, double durationSec,
                         boolean enabled, boolean movie, boolean recaps, boolean creditsOff, boolean previews) {
         if (!enabled || movie || !(durationSec > 0) || Double.isInfinite(durationSec)
                 || starts == null || ends == null || labels == null) {
@@ -77,32 +85,142 @@ final class SeekMarks {
         return result;
     }
 
-    /** Pure. Pixel span {x0,x1} of a mark on a track that starts at `left` px and is `trackW` px long; x1-x0 is at least minPx. */
-    static float[] span(Mark m, float left, float trackW, float minPx) {
-        float[] out = new float[2];
-        spanInto(m, left, trackW, minPx, out);
-        return out;
+    /** Pure. Clamp v into [lo, hi]. */
+    static float clamp(float v, float lo, float hi) {
+        return v < lo ? lo : Math.min(v, hi);
     }
 
-    /** Pure, allocation free variant of span() (used while drawing). */
-    static void spanInto(Mark m, float left, float trackW, float minPx, float[] out) {
-        float x0 = left + (float) (m.startFrac * trackW);
-        float x1 = left + (float) (m.endFrac * trackW);
-        if (x1 - x0 < minPx) {
-            float center = (x0 + x1) / 2.0f;
-            x0 = center - minPx / 2.0f;
-            x1 = center + minPx / 2.0f;
+    /** Pure. Mark height = 1.5 x the current track height, centred on the track, never taller than the view. */
+    static float markHeight(float trackH, float viewH) {
+        if (!(trackH > 0) || !(viewH > 0)) return 0f;
+        float h = trackH * 1.5f;
+        return Math.min(h, viewH);
+    }
+
+    /**
+     * Pure. Time-to-x for every mark in one place (unit tested off-device). out must hold at
+     * least 2*marks.length floats; out[2i], out[2i+1] is the {x0,x1} span of marks[i] on a track
+     * running from trackL to trackR px. Marks are expected in ascending time order, as build()
+     * emits them. Each span is clamped to the track (a range reaching the end of the file ends
+     * exactly at the track end). markH is the mark height (1.5 x track height): a mark whose
+     * natural width is less than markH becomes a dot, a circle of diameter max(markH, minPx)
+     * centred on the range midpoint and clamped inside the track. minPx only floors that
+     * diameter on very thin bars. Neighbouring spans keep at least gapPx of unpainted track
+     * between them: the chapter look, implemented as transparency, never a painted line.
+     */
+    static void layoutSpans(Mark[] marks, float trackL, float trackR, float markH, float minPx, float gapPx, float[] out) {
+        float dotD = markH > minPx ? markH : minPx;
+        boolean[] isDot = new boolean[marks.length];
+        float trackW = trackR - trackL;
+        for (int i = 0; i < marks.length; i++) {
+            float x0;
+            float x1;
+            boolean dot = false;
+            if (!(trackW > 0)) {
+                x0 = trackL;
+                x1 = trackL;
+            } else {
+                Mark m = marks[i];
+                float nx0 = clamp(trackL + (float) (m.startFrac * trackW), trackL, trackR);
+                float nx1 = clamp(trackL + (float) (m.endFrac * trackW), trackL, trackR);
+                if (nx1 - nx0 < dotD) {
+                    float center = (nx0 + nx1) / 2.0f;
+                    x0 = center - dotD / 2.0f;
+                    x1 = center + dotD / 2.0f;
+                    if (x0 < trackL) {
+                        x1 += trackL - x0;
+                        x0 = trackL;
+                    }
+                    if (x1 > trackR) {
+                        x0 -= x1 - trackR;
+                        x1 = trackR;
+                    }
+                    if (x0 < trackL) x0 = trackL;
+                    dot = true;
+                } else {
+                    x0 = nx0;
+                    x1 = nx1;
+                }
+            }
+            isDot[i] = dot;
+            out[2 * i] = x0;
+            out[2 * i + 1] = x1;
         }
-        float right = left + trackW;
-        if (x0 < left) {
-            x0 = left;
-            x1 = Math.min(left + minPx, right);
-        } else if (x1 > right) {
-            x1 = right;
-            x0 = Math.max(right - minPx, left);
+        for (int i = 1; i < marks.length; i++) {
+            if (isDot[i - 1] && !isDot[i]) continue;
+            float need = out[2 * i - 1] + gapPx;
+            if (out[2 * i] < need) {
+                if (isDot[i]) {
+                    float shift = need - out[2 * i];
+                    if (out[2 * i + 1] + shift <= trackR) {
+                        out[2 * i] += shift;
+                        out[2 * i + 1] += shift;
+                    } else if (!isDot[i - 1]) {
+                        out[2 * i] = trackR - dotD;
+                        out[2 * i + 1] = trackR;
+                        float allowed = out[2 * i] - gapPx;
+                        if (allowed - out[2 * i - 2] >= dotD) out[2 * i - 1] = allowed;
+                        else out[2 * i - 1] = out[2 * i - 2] + dotD;
+                    } else {
+                        float nl0 = out[2 * i - 2] - shift;
+                        if (nl0 >= trackL) {
+                            out[2 * i - 2] = nl0;
+                            out[2 * i - 1] -= shift;
+                        } else {
+                            out[2 * i - 1] -= out[2 * i - 2] - trackL;
+                            out[2 * i - 2] = trackL;
+                        }
+                    }
+                } else {
+                    out[2 * i] = Math.min(need, trackR);
+                    if (out[2 * i + 1] - out[2 * i] < minPx) {
+                        out[2 * i + 1] = Math.min(out[2 * i] + minPx, trackR);
+                    }
+                }
+            }
         }
-        out[0] = x0;
-        out[1] = x1;
+        for (int i = marks.length - 1; i >= 1; i--) {
+            if (!(isDot[i - 1] && !isDot[i])) continue;
+            float need = out[2 * i - 1] + gapPx;
+            if (out[2 * i] < need) {
+                float deficit = need - out[2 * i];
+                float nl0 = out[2 * i - 2] - deficit;
+                if (nl0 >= trackL) {
+                    out[2 * i - 2] = nl0;
+                    out[2 * i - 1] -= deficit;
+                } else {
+                    float shift = out[2 * i - 2] - trackL;
+                    out[2 * i - 2] = trackL;
+                    out[2 * i - 1] -= shift;
+                    float nr0 = out[2 * i - 1] + gapPx;
+                    out[2 * i] = nr0;
+                    if (out[2 * i + 1] - nr0 < dotD) {
+                        out[2 * i + 1] = Math.min(nr0 + dotD, trackR);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Pure. The bar of the Compose players (Seekbar.kt): a 4 dp track over the full {@code width} and a 20 dp knob box
+     * centred on it, {@code half} = 10 dp in px. Returns {left, top, right, bottom} per mark, seen from the knob box
+     * before it is moved: that box lies at the start of the bar, which is its right end in a right-to-left layout.
+     */
+    static float[] knobRects(Mark[] marks, float width, float half, boolean rtl) {
+        if (marks == null || !(width > 0) || !(half > 0)) return new float[0];
+        float dp = half / 10f;
+        float markH = markHeight(4f * dp, 2f * half);
+        float[] spans = new float[2 * marks.length];
+        layoutSpans(marks, 0f, width, markH, 3f * dp, 1.5f * dp, spans);
+        float[] out = new float[4 * marks.length];
+        for (int i = 0; i < marks.length; i++) {
+            out[4 * i] = rtl ? 2f * half - spans[2 * i + 1] : spans[2 * i];
+            out[4 * i + 1] = half - markH / 2f;
+            out[4 * i + 2] = rtl ? 2f * half - spans[2 * i] : spans[2 * i + 1];
+            out[4 * i + 3] = half + markH / 2f;
+        }
+        return out;
     }
 
     /** Pure. Cheap content hash of the inputs of build(): the caller rebuilds only when it changes. */
@@ -142,7 +260,7 @@ final class SeekMarks {
     }
 
     /** Owns the overlay on ONE found bar view. Main thread only. */
-    static final class Controller {
+    public static final class Controller {
         private View bar;
         private MarkDrawable drawable;
         private long lastSearchMs;
@@ -155,7 +273,7 @@ final class SeekMarks {
          * marks" switch is off (read on every call, so toggling it takes effect live). Returns a
          * short note only when its state changed in a way worth one log line, else null.
          */
-        String update(View root, Mark[] allMarks, long nowMs) {
+        public String update(View root, Mark[] allMarks, long nowMs) {
             try {
                 Mark[] marks = gate(allMarks, switchOn(root));
                 if (marks == null || marks.length == 0) {
@@ -193,7 +311,7 @@ final class SeekMarks {
             return null;
         }
 
-        void clear() {
+        public void clear() {
             try {
                 if (bar != null && drawable != null) {
                     bar.getOverlay().remove(drawable);
@@ -240,16 +358,20 @@ final class SeekMarks {
         }
     }
 
-    /** Drawn inside the bar's own canvas, on top of its progress; track maths mirror leanback SeekBar.calculate(). */
+    /** Drawn in the bar's own overlay, on top of its progress; track maths mirror leanback SeekBar.calculate(). */
     private static final class MarkDrawable extends Drawable implements View.OnLayoutChangeListener {
         private final View bar;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
-        private final float[] span = new float[2];
+        private final Path knobHole = new Path();
+        private float[] spans = new float[8];
         private Mark[] marks;
         private float barH;
+        private float activeBarH;
         private float activeR;
         private float density;
+        private Method getProgress;
+        private Method getMax;
 
         MarkDrawable(View bar) {
             this.bar = bar;
@@ -258,6 +380,7 @@ final class SeekMarks {
             Resources res = ctx.getResources();
             density = res.getDisplayMetrics().density;
             barH = dimen(res, ctx, "lb_playback_transport_progressbar_bar_height", 4f * density);
+            activeBarH = dimen(res, ctx, "lb_playback_transport_progressbar_active_bar_height", barH);
             activeR = dimen(res, ctx, "lb_playback_transport_progressbar_active_radius", 6f * density);
         }
 
@@ -290,19 +413,70 @@ final class SeekMarks {
             try {
                 Mark[] list = marks;
                 if (list == null || list.length == 0) return;
-                float r = bar.isFocused() ? activeR : barH / 2f;
-                float left = r; // the knob (current time) sits at r + p*trackW in leanback SeekBar.calculate()
-                float trackW = bar.getWidth() - 2f * r;
-                if (trackW <= 0) return;
-                float half = 4f * density;
-                float cy = bar.getHeight() / 2f;
-                for (Mark m : list) {
-                    spanInto(m, left, trackW, 3f * density, span);
-                    rect.set(span[0], cy - half, span[1], cy + half);
-                    paint.setColor(m.color);
-                    canvas.drawRect(rect, paint);
+                int w = bar.getWidth();
+                int h = bar.getHeight();
+                boolean focused = bar.isFocused();
+                // Stock calculate(): the background rect is always inset by barH/2 on the sides;
+                // its height is barH idle, activeBarH focused. The mark copies that rect exactly.
+                float trackH = focused ? activeBarH : barH;
+                if (!(trackH > 0)) return;
+                float top = (h - trackH) / 2f;
+                float bottom = top + trackH;
+                // Pill/dot: 1.5 x the current track height, centred on the track
+                // (idle and focused each use their own trackH), full pill radius, never
+                // taller than the view. A span narrower than markH is a dot (circle of
+                // diameter markH, clamped inside the track). Horizontal spans stay clamped
+                // to the track, so a taller end pill/dot still never passes the track edge.
+                float markH = markHeight(trackH, (float) h);
+                if (!(markH > 0)) return;
+                float cyMark = (top + bottom) / 2f;
+                float markTop = cyMark - markH / 2f;
+                float markBottom = cyMark + markH / 2f;
+                float radius = markH / 2f;
+                float trackL = barH / 2f;
+                float trackR = w - barH / 2f;
+                if (!(trackR > trackL)) return;
+                if (spans.length < 2 * list.length) spans = new float[2 * list.length];
+                layoutSpans(list, trackL, trackR, markH, 3f * density, 1.5f * density, spans);
+                double playhead = playheadFrac();
+                // The overlay paints after the bar's own onDraw, so without a cutout the marks
+                // would cover the thumb. Clip the knob circle out using the stock knob maths:
+                // centre inset + progress * (width - 2 * inset), radius inset.
+                float inset = focused ? activeR : barH / 2f;
+                float knobX = inset + (float) (playhead * (w - 2f * inset));
+                float cy = h / 2f;
+                int saved = canvas.save();
+                knobHole.rewind();
+                knobHole.addCircle(knobX, cy, inset, Path.Direction.CW);
+                if (Build.VERSION.SDK_INT >= 26) canvas.clipOutPath(knobHole);
+                else canvas.clipPath(knobHole, Region.Op.DIFFERENCE);
+                for (int i = 0; i < list.length; i++) {
+                    float x0 = spans[2 * i];
+                    float x1 = spans[2 * i + 1];
+                    if (!(x1 > x0)) continue;
+                    rect.set(x0, markTop, x1, markBottom);
+                    paint.setColor(list[i].color);
+                    paint.setAlpha(255);
+                    canvas.drawRoundRect(rect, radius, radius, paint);
                 }
+                canvas.restoreToCount(saved);
             } catch (Throwable ignored) {
+            }
+        }
+
+        /** 0..1 playhead from the bar's own progress/max; 0 when unreadable. Never throws. */
+        private double playheadFrac() {
+            try {
+                if (getProgress == null || getMax == null) {
+                    getProgress = bar.getClass().getMethod("getProgress");
+                    getMax = bar.getClass().getMethod("getMax");
+                }
+                int p = ((Integer) getProgress.invoke(bar)).intValue();
+                int m = ((Integer) getMax.invoke(bar)).intValue();
+                if (m <= 0) return 0.0;
+                return Math.max(0.0, Math.min(1.0, p / (double) m));
+            } catch (Throwable ignored) {
+                return 0.0;
             }
         }
 

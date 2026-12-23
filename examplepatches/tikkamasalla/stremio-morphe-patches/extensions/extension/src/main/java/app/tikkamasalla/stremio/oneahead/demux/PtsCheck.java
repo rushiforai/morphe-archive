@@ -12,8 +12,16 @@ public final class PtsCheck implements AudioDecoder.Output {
 
     /** A decoder may swallow this much at a start (priming, Opus seek pre-roll). */
     static final long EDGE_TOLERANCE_US = 150_000;
-    /** A hole this long rejects the window. */
+    /** Timestamps stepping back by more than this, or samples drifting by more than this, reject the window. */
     static final long GAP_TOLERANCE_US = 50_000;
+    /**
+     * A single hole longer than this rejects the window. Half a second: small encodes (Opus above
+     * all) carry holes of 0.1-0.2 s, and at 50 ms every such file was thrown away as a reference
+     * (device 2026-11-21: three references in a row, outGap 140000). The drift rule below already
+     * accepts one percent of the span, so a hole this small never moved a result by more than the
+     * skip margins; a start that vanished (the -5.12 s case) still fails.
+     */
+    static final long HOLE_TOLERANCE_US = 500_000;
 
     /** Span against samples played may differ by this share: wrong rates and many small holes fail, muxer clock drift does not. */
     static final int DRIFT_SHARE_DIVISOR = 100;
@@ -31,7 +39,7 @@ public final class PtsCheck implements AudioDecoder.Output {
 
     @Override
     public void onDecoded(ByteBuffer pcm, int encoding, int channels, int sampleRate, long ptsUs) {
-        int width = encoding == AudioDecoder.PCM_16BIT ? 2 : 4;
+        int width = encoding == AudioDecoder.PCM_16BIT ? 2 : encoding == 21 ? 3 : 4;
         int frames = (pcm.limit() - pcm.position()) / Math.max(1, width * channels);
         if (frames == 0 || sampleRate <= 0) return;
         rate = sampleRate;
@@ -50,7 +58,6 @@ public final class PtsCheck implements AudioDecoder.Output {
         // A buffer cannot be stamped later than what has been fed so far.
         if (lastFed != Long.MIN_VALUE) maxStartAhead = Math.max(maxStartAhead, ptsUs - lastFed);
         lastStart = ptsUs;
-        outEnd = ptsUs + frames * 1_000_000L / sampleRate;
         samples += frames;
     }
 
@@ -90,7 +97,7 @@ public final class PtsCheck implements AudioDecoder.Output {
             r.status = Status.PTS_MISMATCH;
         } else if (firstOut > coveredFrom + EDGE_TOLERANCE_US) {
             r.status = Status.START_LOST;
-        } else if (maxOutGap > GAP_TOLERANCE_US
+        } else if (maxOutGap > HOLE_TOLERANCE_US
                 || Math.abs(r.sampleDriftUs) > Math.max(GAP_TOLERANCE_US, (outEnd - firstOut) / DRIFT_SHARE_DIVISOR)) {
             r.status = Status.GAP;
         } else if (outEnd < lastFed - EDGE_TOLERANCE_US) {

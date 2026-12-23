@@ -53,7 +53,7 @@ import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
  * other button is left wearing it.
  *
  * <p>The tablet rail is the same class of thing and is covered the same way. Its fifth item,
- * Settings, has no setting of ours and is left alone.
+ * Settings, has a row of its own, which the bottom bar never finds an item for.
  */
 public final class BottomNavigationItems {
     /**
@@ -70,6 +70,8 @@ public final class BottomNavigationItems {
             {"menu_actions", "sync_up_nav_actions"},
             {"menu_explore", "sync_up_nav_explore"},
             {"menu_messages", "sync_up_nav_inbox"},
+            // Only the rail has it, so on the bottom bar it is simply never found.
+            {"menu_settings", "sync_up_nav_settings"},
     };
 
     /** Where the inbox sits in the list above, since the badge is about that one. */
@@ -147,7 +149,7 @@ public final class BottomNavigationItems {
      * Every bar on the screen, against what is remembered about it. Weakly, so that a bar
      * belonging to a screen that has gone takes its note with it.
      */
-    private static final Map<NavigationBarView, Its> bars = new WeakHashMap<>();
+    private static final Map<NavigationBarView, Its> bars = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Which settings the reader is being listened to through, so as not to listen twice. */
     @Nullable
@@ -170,8 +172,114 @@ public final class BottomNavigationItems {
                 addOurItems(bar, menu);
                 apply(bar, menu);
             }
+            watchTheMark(bar);
         } catch (Exception ex) {
             Logger.printInfo(() -> "nav: could not draw the bar: " + ex);
+        }
+    }
+
+    /**
+     * Whether Material has this button drawn as the chosen one where it is not where the reader
+     * is. A button given an action of ours stands in a place Material checks as a destination:
+     * the Posts button given the inbox action is checked while the feed is on the screen, and
+     * was drawn as a chosen Inbox. Such a button is never drawn chosen, except the inbox action
+     * while the inbox is what is on the screen.
+     */
+    public static boolean markedWrongly(View item) {
+        try {
+            if (item == null || !item.isSelected()) {
+                return false;
+            }
+            int id = item.getId();
+            int action = NOTHING;
+            if (id == EXTRA_ID) {
+                action = extra();
+            } else {
+                for (int at = 0; at < OURS.length; at++) {
+                    if (id != 0 && idOf(at) == id) {
+                        int chosen = choice(at);
+                        action = chosen == SHOW || chosen == HIDE ? NOTHING : chosen;
+                        break;
+                    }
+                }
+            }
+            if (action == NOTHING || action < 0) {
+                return false;
+            }
+            return action != INBOX_ACTION || !inboxShowing(item);
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
+    /** @return Whether the inbox is what the window this view is in is showing. */
+    private static boolean inboxShowing(View view) {
+        int id = ResourceUtils.getIdentifier(ResourceType.ID, "fragment_messages_str");
+        if (id == 0) {
+            return false;
+        }
+        View inbox = view.getRootView().findViewById(id);
+        return inbox != null && inbox.isShown();
+    }
+
+    /** Each pill drawing hidden, with the alpha it had. Its values hold nothing of the key. */
+    private static final Map<Drawable, Integer> hiddenPills = new WeakHashMap<>();
+
+    /** @return Whether this pill drawing is hidden as marking a button wrongly. */
+    public static boolean pillHidden(@Nullable Drawable drawn) {
+        return drawn != null && hiddenPills.containsKey(drawn);
+    }
+
+    /** Bars already watched for a chosen mark in the wrong place. */
+    private static final java.util.Set<View> marking =
+            java.util.Collections.newSetFromMap(new app.morphe.extension.syncforreddit.ui.ScreenMap<View, Boolean>());
+
+    /** Material's pill on every button, kept away from a button {@link #markedWrongly} names. */
+    private static void watchTheMark(NavigationBarView bar) {
+        if (!marking.add(bar)) {
+            return;
+        }
+        int pill = ResourceUtils.getIdentifier(ResourceType.ID, "navigation_bar_item_active_indicator_view");
+        bar.getViewTreeObserver().addOnPreDrawListener(() -> {
+            try {
+                markItems(bar, pill, 3);
+            } catch (Throwable ignored) {
+            }
+            return true;
+        });
+    }
+
+    private static void markItems(View view, int pill, int depth) {
+        if (!(view instanceof android.view.ViewGroup) || depth < 0) {
+            return;
+        }
+        android.view.ViewGroup group = (android.view.ViewGroup) view;
+        for (int at = 0; at < group.getChildCount(); at++) {
+            View child = group.getChildAt(at);
+            String type = child.getClass().getName();
+            if (type.endsWith("ItemView")) {
+                View indicator = pill == 0 ? null : child.findViewById(pill);
+                Drawable drawn = indicator == null ? null : indicator.getBackground();
+                if (drawn != null) {
+                    // Through the drawing's own alpha, which nothing else here sets: the styles
+                    // fade and hide the pill's view through its alpha and visibility for reasons
+                    // of their own. Each button has a drawing of its own.
+                    Integer had = hiddenPills.get(drawn);
+                    if (markedWrongly(child)) {
+                        if (had == null) {
+                            hiddenPills.put(drawn, drawn.getAlpha());
+                            drawn.setAlpha(0);
+                            indicator.invalidate();
+                        }
+                    } else if (had != null) {
+                        hiddenPills.remove(drawn);
+                        drawn.setAlpha(had);
+                        indicator.invalidate();
+                    }
+                }
+            } else {
+                markItems(child, pill, depth - 1);
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 package app.yydarlinker.aicaptions;
 
+import app.yydarlinker.caption.contracts.CaptionContracts.Reason;
 import android.content.Context;
 import android.media.session.PlaybackState;
 import android.net.Uri;
@@ -63,6 +64,7 @@ public final class RebuildController {
 
     private static final AtomicLong IDS = new AtomicLong();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final ExecutorService CACHE_IO = lane("CaptionCacheIO", 1);
     private static final ExecutorService SOURCE_IO = lane("CaptionSourceIO", 1);
     private static final ExecutorService PRIORITY_IO =
             lane("CaptionPriorityIO", MAX_FOCUS_CONCURRENCY);
@@ -86,10 +88,18 @@ public final class RebuildController {
                     },
                     new ThreadPoolExecutor.AbortPolicy());
 
-    private static final RebuildClock CLOCK = new RebuildClock();
+    // Workers keep their own generation's clock even if they finish after a same-ID reopen.
+    private static volatile RebuildClock visitClock = freshClock();
+
+    private static RebuildClock freshClock() {
+        RebuildClock clock = new RebuildClock();
+        clock.reset(SystemClock.elapsedRealtime());
+        return clock;
+    }
     private static volatile Session active;
     private static volatile String video = "";
     private static volatile long publicationEpoch;
+    private static final Runnable TICK = RebuildController::tick;
     private static boolean tickPosted;
 
     private static ExecutorService lane(String name, int concurrency) {
@@ -111,6 +121,10 @@ public final class RebuildController {
         final long id = IDS.incrementAndGet();
         final Context context;
         final String owner, identity, target;
+        final long ownerEpoch = TranslationRuntime.ownerEpoch();
+        final RebuildClock clock = visitClock;
+        CaptionSourceUnits publishedUnits;
+        final java.util.Map<Integer, CompanionProjection> companions = new java.util.HashMap<>();
         final TranslationSettings config;
 
         /** Credential identity of this immutable session config; a hash, never the key itself. */
@@ -119,6 +133,7 @@ public final class RebuildController {
         final boolean sourceOnly;
         final CaptionLanguageContext languageContext;
         volatile String url;
+        volatile boolean displayReady;
         volatile boolean visible, cancelled, retired, loading, terminal;
 
         /** The source evidence kind accepted for this generation; authored cue pages use it. */
@@ -386,6 +401,10 @@ public final class RebuildController {
                 && (owner.isEmpty() || owner.equals(s.owner));
     }
 
+    public static synchronized long liveGeneration() {
+        return current(active) ? publicationEpoch : -1;
+    }
+
     public static boolean visible() {
         Session s = active;
         return current(s) && s.visible;
@@ -396,15 +415,19 @@ public final class RebuildController {
         return current(s) && !s.sourceOnly;
     }
 
-    /** Independent of page visibility, fallback text and ordinary gaps in the source. */
+    /** Keep ordinary gaps masked only after a usable caption has taken ownership. */
     public static boolean ownsCaptionDisplay() {
         Session s = active;
-        return current(s) && s.visible && !s.terminal;
+        return current(s) && s.visible && !s.terminal && s.displayReady;
     }
 
     public static void activity(Context ignored) {
+        // This immediate sample replaces the scheduled one, including a paused poll.
+        MAIN.removeCallbacks(TICK);
         tick();
     }
+
+    private static long videoEpoch = -1;
 
     public static void video(String id) {
         if (id == null || id.trim().isEmpty()) return;
@@ -413,9 +436,12 @@ public final class RebuildController {
         Session previous = null;
         long epoch;
         synchronized (RebuildController.class) {
-            changed = !id.equals(video);
+            long owner = TranslationRuntime.ownerEpoch();
+            changed = !id.equals(video) || videoEpoch != owner;
+            videoEpoch = owner;
+            if (changed) visitClock = freshClock();
             video = id;
-            if (changed && active != null && !id.equals(active.owner)) {
+            if (changed && active != null && (!id.equals(active.owner) || videoEpoch != active.ownerEpoch)) {
                 previous = active;
                 previous.publication.revoke(true);
                 active = null;
@@ -424,26 +450,37 @@ public final class RebuildController {
             epoch = publicationEpoch;
         }
         if (previous != null) {
+            markStop(previous, Reason.VIDEO_REPLACED);
             clear(epoch);
             previous.cancel();
             TranslationRuntime.sessionDisplayChanged();
         }
-        if (changed) CLOCK.reset(SystemClock.elapsedRealtime());
     }
 
     /**
      * Main: revocation/old UI invalidation only. Off-main: also the five-second physical barrier.
      */
-    public static void stop() {
+    public static void stop() { stop(Reason.EXPLICIT_STOP); }
+
+    private static void markStop(Session s, Reason reason) {
+        TranslationRuntime.mark(s.context, "SESSION_STOP",
+                "visit=" + s.ownerEpoch + ";session=" + s.id + ";reason=" + reason);
+    }
+
+    public static void stop(Reason reason) {
         Session s;
         long epoch;
         synchronized (RebuildController.class) {
             s = active;
             if (s != null) s.publication.revoke(true);
             active = null;
+            MAIN.removeCallbacks(TICK);
+            tickPosted = false;
+            visitClock = freshClock();
             epoch = ++publicationEpoch;
         }
         clear(epoch);
+        if (s != null) markStop(s, reason);
         if (s != null && s.work.slots != null) {
             int complete = 0, partial = 0, failed = 0, holes = 0;
             for (int i = 0; i < s.work.slots.length; i++) {
@@ -475,8 +512,6 @@ public final class RebuildController {
         }
         // A stopped engine has no display owner: the authority returns to the safe UNKNOWN state.
         TranslationRuntime.stopped();
-        // A stopped session must not donate a media snapshot to the next same-video session.
-        CLOCK.reset(SystemClock.elapsedRealtime());
         if (s != null) s.cancel();
         TranslationRuntime.sessionDisplayChanged();
     }
@@ -492,7 +527,7 @@ public final class RebuildController {
         String selected = previous == null ? "" : previous.url;
         boolean original = previous != null && previous.sourceOnly;
         boolean show = previous != null && previous.visible;
-        stop();
+        stop(Reason.CACHE_CLEAR);
         long epoch = publicationEpoch;
         try {
             CLEANUP.execute(
@@ -501,12 +536,13 @@ public final class RebuildController {
                         if (previous != null) previous.awaitRetirement();
                         RebuildCache.clear(context);
                         TranslationRuntime.host().clearSourceCache(context);
+                        TranslationSettings restart = selected.isEmpty() ? null : TranslationRuntime.settings(context);
                         MAIN.post(
                                 () -> {
                                     TranslationRuntime.host().cacheClearFinished(context, true);
                                     if (publicationEpoch != epoch || active != null) return;
-                                    if (!selected.isEmpty())
-                                        activate(context, selected, original, show);
+                                    if (restart != null && previous.ownerEpoch == TranslationRuntime.ownerEpoch())
+                                        activatePrepared(context, selected, original, show, restart);
                                 });
                     } catch (RuntimeException failure) {
                         TranslationRuntime.mark(
@@ -527,8 +563,16 @@ public final class RebuildController {
         if (s == null) return;
         boolean show = s.visible, original = s.sourceOnly;
         String url = s.url;
-        stop();
-        if (TranslationRuntime.settings(c).enabled) activate(c, url, original, show);
+        stop(Reason.CONFIGURATION_CHANGED);
+        long epoch = publicationEpoch;
+        long visit = TranslationRuntime.ownerEpoch();
+        CACHE_IO.execute(() -> {
+            TranslationSettings settings = TranslationRuntime.settings(c);
+            MAIN.post(() -> {
+                if (epoch == publicationEpoch && visit == TranslationRuntime.ownerEpoch() && settings.enabled)
+                    activatePrepared(c, url, original, show, settings);
+            });
+        });
     }
 
     /** The host has matched the native request to the currently committed source track. */
@@ -547,20 +591,38 @@ public final class RebuildController {
     }
 
     public static boolean activate(Context c, String url, boolean original, boolean show) {
-        if (c == null || !CaptionUrls.isTimedText(url)) return false;
-        TranslationSettings cfg = TranslationRuntime.settings(c);
-        if (!cfg.enabled) return false;
+        return activateGeneration(c, url, original, show) >= 0;
+    }
+
+    /** Returns the specific publication admitted by this call, or -1 if already revoked. */
+    public static long activateGeneration(Context c, String url, boolean original, boolean show) {
+        if (c == null || !CaptionUrls.isTimedText(url)) return -1;
+        return activatePrepared(c, url, original, show, TranslationRuntime.settings(c));
+    }
+
+    /** Same-visit track changes reuse the immutable config until a configuration change revokes it. */
+    public static long reselect(Context c, String url, boolean original, long expectedGeneration) {
+        Session session = active;
+        if (!current(session) || publicationEpoch != expectedGeneration
+                || session.ownerEpoch != TranslationRuntime.ownerEpoch()) return -1;
+        return activatePrepared(c, url, original, true, session.config);
+    }
+
+    /** The Android host resolves the configuration and credential on a worker before admission. */
+    public static long activatePrepared(Context c, String url, boolean original, boolean show,
+            TranslationSettings cfg) {
+        if (c == null || !CaptionUrls.isTimedText(url) || !cfg.enabled) return -1;
         String owner = CaptionUrls.videoId(url);
         if (owner.isEmpty()) owner = video;
-        if (owner.isEmpty() || !video.isEmpty() && !owner.equals(video)) return false;
+        if (owner.isEmpty() || !video.isEmpty() && !owner.equals(video)) return -1;
         TargetLanguage language =
                 original
                         ? TargetLanguage.fromCode(TranslationRuntime.target())
                         : TargetLanguage.fromUrl(url);
         String target = language == null ? "" : language.code;
-        if (target.isEmpty()) return false;
+        if (target.isEmpty()) return -1;
         CaptionLanguageContext languageContext = CaptionLanguageContext.observe(url, target);
-        if (!original && languageContext.targetCode.equals("UNKNOWN")) return false;
+        if (!original && languageContext.targetCode.equals("UNKNOWN")) return -1;
         // Track identity is the cache identity, not an expiring signature.
         String key =
                 TranslationRuntime.sourceKey(CaptionUrls.sourceCaptionUrl(url))
@@ -586,11 +648,13 @@ public final class RebuildController {
                         languageContext);
         boolean unavailable = !original && !cfg.ready();
         String unavailableStatus =
-                unavailable ? TranslationRuntime.message(c, "configure_api") : "";
+                unavailable ? TranslationRuntime.message(c,
+                        "configure_api") : "";
         Session s, previous = null;
         long epoch;
         synchronized (RebuildController.class) {
-            if (!video.isEmpty() && !video.equals(owner)) return false;
+            if (candidate.clock != visitClock || candidate.ownerEpoch != TranslationRuntime.ownerEpoch()
+                    || !video.isEmpty() && !video.equals(owner)) return -1;
             Session prev = active;
             if (current(prev)
                     && prev.identity.equals(key)
@@ -605,10 +669,13 @@ public final class RebuildController {
             }
             epoch = publicationEpoch;
         }
-        if (previous != null) previous.retire();
+        if (previous != null) {
+            markStop(previous, Reason.SELECTION_REPLACED);
+            previous.retire();
+        }
         long initialPosition = position(s);
         synchronized (s) {
-            if (!current(s)) return false;
+            if (!current(s)) return -1;
             s.url = url;
             s.visible |= show;
             if (s.source == null && s.sourceFailures > 0) {
@@ -625,6 +692,8 @@ public final class RebuildController {
             // A new engine session re-opens the player authority as unproven rather than
             // inheriting a closed or quarantined state from the previous session.
             TranslationRuntime.sessionOpened();
+            TranslationRuntime.mark(s.context, "SESSION_ACTIVATE",
+                    "visit=" + s.ownerEpoch + ";session=" + s.id);
             TranslationRuntime.mark(
                     s.context,
                     "LANGUAGE_PROFILE_BOUND",
@@ -670,38 +739,38 @@ public final class RebuildController {
         TranslationRuntime.sessionDisplayChanged();
         kick(s);
         scheduleTick();
-        return true;
+        return current(s) ? epoch : -1;
     }
 
     public static void time(long ms) {
         long now = SystemClock.elapsedRealtime();
         Session s = active;
         if (!current(s)) {
-            CLOCK.updateHook(ms, now);
+            if (s == null) visitClock.updateHook(ms, now);
             return;
         }
         TranslationRuntime.ClockSample nativeSample = TranslationRuntime.clock(s.owner);
         RebuildClock.Update nativeUpdate =
                 nativeSample.available
-                        ? CLOCK.acceptNative(
+                        ? s.clock.acceptNative(
                                 nativeSample.videoId,
                                 nativeSample.position,
-                                now,
+                                nativeSample.readElapsed,
                                 nativeSample.state,
                                 nativeSample.speed)
                         : new RebuildClock.Update(false, 0, "unavailable");
-        PlaybackState state = TranslationRuntime.playbackState();
-        if (state == null) CLOCK.discardMedia(now);
-        long projectedBeforeHook = CLOCK.current(now);
-        RebuildClock.Update hookUpdate = CLOCK.updateHook(ms, now);
+        PlaybackState state = nativeSample.available ? null : TranslationRuntime.playbackState();
+        if (state == null) s.clock.discardMedia(now);
+        long projectedBeforeHook = s.clock.current(now);
+        RebuildClock.Update hookUpdate = s.clock.updateHook(ms, now);
         boolean seek =
                 nativeUpdate.seek
                         || (!nativeSample.available && hookUpdate.seek)
-                        || s.playback.hasNewSeek(CLOCK.seekSerial());
+                        || s.playback.hasNewSeek(s.clock.seekSerial());
         long presentation =
                 nativeSample.available
-                        ? CLOCK.current(now)
-                        : CLOCK.position(
+                        ? s.clock.current(now)
+                        : s.clock.position(
                                 now,
                                 state == null ? -1 : state.getPosition(),
                                 state == null ? 0 : state.getLastPositionUpdateTime(),
@@ -709,11 +778,12 @@ public final class RebuildController {
                                 state == null ? 0 : state.getState());
         if (!nativeSample.available && state == null && !hookUpdate.seek) {
             presentation = Math.max(projectedBeforeHook, presentation);
-            CLOCK.preserveHookProjection(presentation);
+            s.clock.preserveHookProjection(presentation);
         }
         List<HttpURLConnection> disconnect = new ArrayList<>();
         String seekMark = null;
         int generation;
+        PlaybackRound round;
         synchronized (s) {
             if (!current(s)) return;
             if (seek)
@@ -725,8 +795,8 @@ public final class RebuildController {
                                 + ";to="
                                 + presentation
                                 + ";clock_source="
-                                + CLOCK.source();
-            RebuildClock.Observation selected = CLOCK.observation(now);
+                                + s.clock.source();
+            RebuildClock.Observation selected = s.clock.observation(now);
             presentation = s.playback.select(selected, state, TranslationRuntime.ownerEpoch(), true, ms);
             s.position = presentation;
             if (seek) {
@@ -744,14 +814,30 @@ public final class RebuildController {
                         }
                     }
             }
-            s.playback.consumeSeek(CLOCK.seekSerial());
+            s.playback.consumeSeek(s.clock.seekSerial());
             generation = s.generation;
+            round = new PlaybackRound(s, generation, selected, presentation);
         }
         if (seekMark != null) TranslationRuntime.mark(s.context, "REBUILD_SEEK", seekMark);
-        for (HttpURLConnection c : disconnect) c.disconnect();
+        if (!disconnect.isEmpty()) {
+            try {
+                CLEANUP.execute(() -> {
+                    for (HttpURLConnection connection : disconnect) {
+                        try {
+                            connection.disconnect();
+                        } catch (RuntimeException failed) {
+                            TranslationRuntime.mark(s.context, "SEEK_DISCONNECT_FAILED",
+                                    failed.getClass().getSimpleName());
+                        }
+                    }
+                });
+            } catch (RejectedExecutionException full) {
+                // Attempts are already cancelled. The worker closes its own connection on exit.
+                TranslationRuntime.mark(s.context, "SEEK_DISCONNECT_DEFERRED", "cleanup_capacity");
+            }
+        }
         if (seek) TranslationOutput.hide(() -> current(s) && s.generation == generation);
-        TranslationOutput.position(displayPosition(s), positionGuard(s));
-        kick(s);
+        dispatch(round);
         scheduleTick();
     }
 
@@ -783,31 +869,62 @@ public final class RebuildController {
         };
     }
 
+    private record PlaybackRound(Session session, int generation, RebuildClock.Observation selected,
+            long position) {
+        boolean matches(Session s) {
+            return session == s && generation == s.generation && s.playback.selected(selected);
+        }
+    }
+
+    // Only synchronous consumers of this dispatch share its sample. A guard invoked after
+    // layout, even on the same thread, must be able to discover a paused seek immediately.
+    private static final ThreadLocal<PlaybackRound> dispatching = new ThreadLocal<>();
+
+    private static void dispatch(PlaybackRound round) {
+        Session s = round.session;
+        if (!current(s) || round.generation != s.generation) return;
+        PlaybackRound outer = dispatching.get();
+        dispatching.set(round);
+        try {
+            TranslationOutput.position(displayPosition(s), positionGuard(s));
+            kick(s);
+        } finally {
+            if (outer == null) dispatching.remove();
+            else dispatching.set(outer);
+        }
+    }
+
     private static long position(Session s) {
+        return sample(s, true).position;
+    }
+
+    private static PlaybackRound sample(Session s, boolean select) {
+        RebuildClock clock = s.clock;
+        TranslationRuntime.ClockSample nativeSample = TranslationRuntime.clock(s.owner);
+        // MediaController can cross Binder. A valid native position/state pair wins outright.
+        PlaybackState state = nativeSample.available ? null : TranslationRuntime.playbackState();
         long now = SystemClock.elapsedRealtime();
-        TranslationRuntime.ClockSample nativeSample =
-                TranslationRuntime.clock(s == null ? video : s.owner);
         if (nativeSample.available)
-            CLOCK.acceptNative(
+            clock.acceptNative(
                     nativeSample.videoId,
                     nativeSample.position,
                     nativeSample.readElapsed,
                     nativeSample.state,
                     nativeSample.speed);
-        PlaybackState state = TranslationRuntime.playbackState();
         if (state != null)
-            CLOCK.acceptMedia(
+            clock.acceptMedia(
                     state.getPosition(),
                     state.getLastPositionUpdateTime(),
                     now,
                     state.getPlaybackSpeed(),
                     state.getState());
-        else CLOCK.discardMedia(now);
-        RebuildClock.Observation selected = CLOCK.observation(now);
-        if (s == null) return selected.position;
+        else clock.discardMedia(now);
         synchronized (s) {
+            RebuildClock.Observation selected = clock.observation(now);
+            if (!select) return new PlaybackRound(s, s.generation, selected, selected.position);
             observeSeek(s, selected, now);
-            return s.playback.select(selected, state, TranslationRuntime.ownerEpoch(), false, 0);
+            long at = s.playback.select(selected, state, TranslationRuntime.ownerEpoch(), false, 0);
+            return new PlaybackRound(s, s.generation, selected, at);
         }
     }
 
@@ -815,7 +932,7 @@ public final class RebuildController {
      * Native/media queries may discover a seek before its hook acknowledgement. Consume it once.
      */
     private static void observeSeek(Session s, RebuildClock.Observation selected, long now) {
-        long serial = CLOCK.seekSerial();
+        long serial = s.clock.seekSerial();
         if (s.playback.hasNewSeek(serial) && current(s)) {
             s.work.noteSeek(now);
             resetDisplay(s);
@@ -835,41 +952,45 @@ public final class RebuildController {
     }
 
     private static long displayPosition(Session s) {
+        PlaybackRound round = dispatching.get();
+        if (round != null && round.matches(s)) return round.position;
         // A current native query can expose a real paused seek after layout. Without it, project
         // only the already-selected clock; never use raw MediaSession as a second display donor.
         TranslationRuntime.ClockSample sample = TranslationRuntime.clock(s.owner);
         if (sample.available) {
-            CLOCK.acceptNative(
+            s.clock.acceptNative(
                     sample.videoId,
                     sample.position,
                     sample.readElapsed,
                     sample.state,
                     sample.speed);
             synchronized (s) {
-                RebuildClock.Observation selected = CLOCK.observation(sample.readElapsed);
+                RebuildClock.Observation selected = s.clock.observation(sample.readElapsed);
                 observeSeek(s, selected, sample.readElapsed);
                 s.playback.select(selected, null, TranslationRuntime.ownerEpoch(), false, 0);
             }
         }
         if (s.playback.frozenPosition() >= 0) return s.playback.frozenPosition();
-        long now = SystemClock.elapsedRealtime(), live = CLOCK.current(now);
-        if (!CLOCK.fresh(now)) return s.position;
+        long now = SystemClock.elapsedRealtime(), live = s.clock.current(now);
+        if (!s.clock.fresh(now)) return s.position;
         return live - s.position >= 8 ? live : s.position;
     }
 
-    private static boolean paused() {
-        Session s = active;
-        if (!current(s)) return false;
-        position(s); // A scheduler-only entry still selects the current position/state pair.
-        return s.playback.paused();
+    private static boolean paused(Session s) {
+        PlaybackRound round = dispatching.get();
+        if (round == null || !round.matches(s)) round = sample(s, true);
+        return round.selected.paused();
     }
 
     private static void scheduleTick() {
+        scheduleTick(80);
+    }
+
+    private static void scheduleTick(long delayMs) {
         synchronized (RebuildController.class) {
             if (tickPosted || active == null) return;
-            tickPosted = true;
+            tickPosted = MAIN.postDelayed(TICK, delayMs);
         }
-        MAIN.postDelayed(RebuildController::tick, 80);
     }
 
     private static void tick() {
@@ -886,14 +1007,15 @@ public final class RebuildController {
         }
         // Surface detection must also run while a former miniplayer has hidden the overlay.
         TranslationOutput.refreshSurface();
-        long observed = position(s);
+        PlaybackRound round = sample(s, true);
         synchronized (s) {
             if (!current(s)) return;
-            s.position = observed;
+            if (round.matches(s)) s.position = round.position;
         }
-        TranslationOutput.position(displayPosition(s), positionGuard(s));
-        kick(s);
-        scheduleTick();
+        dispatch(round);
+        // Keep the visible 80 ms budget even when paused: native playback may
+        // resume or seek without a callback. Hidden prefetch still needs retries.
+        scheduleTick(s.visible ? 80 : 200);
     }
 
     private static void kick(Session s) {
@@ -950,7 +1072,7 @@ public final class RebuildController {
             int[] states = new int[blocks.size()];
             boolean[] checked = new boolean[blocks.size()];
             int cacheGeneration = s.generation;
-            long focus = position(null);
+            long focus = sample(s, false).position;
             int focusIndex = 0;
             for (RebuildPlanner.Block b : blocks) if (b.start <= focus) focusIndex = b.index;
             int restored = 0;
@@ -1025,7 +1147,11 @@ public final class RebuildController {
             }
             TranslationRuntime.mark(
                     s.context, "REBUILD_SOURCE_ERROR", f.category + ";attempt=" + failureCount);
-            if (!f.retryable) TranslationRuntime.sessionDisplayChanged();
+            if (!f.retryable) {
+                TranslationRuntime.mark(s.context, "DISPLAY_DENY",
+                        "visit=" + s.ownerEpoch + ";reason=" + Reason.TERMINAL_FAILURE);
+                TranslationRuntime.sessionDisplayChanged();
+            }
             render(s);
         }
     }
@@ -1113,16 +1239,15 @@ public final class RebuildController {
                 }
             }
         }
-        for (CacheLookup lookup : lookups) {
-            if (lookup.bootstrap) {
-                // One reservation per block on the source lane: no main-thread disk wait.
-                SOURCE_IO.submit(
-                        () -> {
-                            restoreCandidate(s, lookup);
-                            if (current(s)) schedule(s);
-                        });
-            } else restoreCandidate(s, lookup);
-        }
+        if (lookups.isEmpty()) return;
+        // A reserved slot cannot dispatch a duplicate translation while its cache read is in flight.
+        CACHE_IO.execute(() -> {
+            for (CacheLookup lookup : lookups) restoreCandidate(s, lookup);
+            if (current(s)) MAIN.post(() -> {
+                if (!current(s) || !s.visible || s.terminal) return;
+                schedule(s);
+            });
+        });
     }
 
     private static void restoreCandidate(Session s, CacheLookup lookup) {
@@ -1151,6 +1276,8 @@ public final class RebuildController {
             }
         }
         if (!valid) return; // A departed scope must not publish cache outcomes.
+        // A paused player may never send another tick. Submit the restored frame immediately.
+        if (admitted && current(s)) render(s);
         if (admitted)
             TranslationRuntime.mark(
                     s.context,
@@ -1161,7 +1288,7 @@ public final class RebuildController {
     private static void schedule(Session s) {
         List<Job> start = new ArrayList<>();
         long now = SystemClock.elapsedRealtime();
-        boolean playbackAhead = !paused() && (CLOCK.fresh(now) || s.work.everReady);
+        boolean playbackAhead = !paused(s) && (s.clock.fresh(now) || s.work.everReady);
         restoreCandidates(s, now, playbackAhead);
         synchronized (s) {
             if (current(s) && s.pendingFocus != null
@@ -1579,7 +1706,11 @@ public final class RebuildController {
         if (fatal) {
             boolean newlyTerminal = !s.terminal;
             s.terminal = true;
-            if (newlyTerminal) TranslationRuntime.sessionDisplayChanged();
+            if (newlyTerminal) {
+                TranslationRuntime.mark(s.context, "DISPLAY_DENY",
+                        "visit=" + s.ownerEpoch + ";reason=" + Reason.TERMINAL_FAILURE);
+                TranslationRuntime.sessionDisplayChanged();
+            }
             s.status = String.format(Locale.ROOT,
                     TranslationRuntime.message(s.context, "api_config_error"), code);
         }
@@ -1625,6 +1756,22 @@ public final class RebuildController {
             Session s, int index, RebuildProtocol.Plan plan) {
         return s.presentation.units(index, plan, TranslationOutput.budget(),
                 projection -> markUnitMode(s, index, plan, projection));
+    }
+
+    private static CaptionSourceUnits.Unit companion(RebuildSource source, RebuildDisplayGroups.Unit unit) {
+        String text = source.text(unit.from, unit.to);
+        var words = new ArrayList<CaptionSourceUnits.Word>();
+        int offset = 0;
+        long start = unit.start;
+        for (int i = unit.from; i <= unit.to; i++) {
+            var word = source.words.get(i);
+            if (!word.text.isEmpty() && offset < text.length()
+                    && text.charAt(offset) != word.text.charAt(0)) offset++;
+            start = Math.max(start, word.start);
+            words.add(new CaptionSourceUnits.Word(start, offset));
+            offset += word.text.length();
+        }
+        return new CaptionSourceUnits.Unit(unit.id(), unit.start, unit.end, text, words);
     }
 
     private static void markUnitMode(Session s, int index, RebuildProtocol.Plan plan,
@@ -1819,6 +1966,36 @@ public final class RebuildController {
         return "session=" + s.id + ";block=" + index + ";range=" + from + "-" + to;
     }
 
+    private record CompanionProjection(List<RebuildDisplayGroups.Unit> units,
+                                       List<CaptionSourceUnits.Unit> sources) {}
+
+    /** Called under the session lock, independently of display submission and page deduplication. */
+    private static CaptionSourceUnits sourceWindow(Session s, int index,
+            List<RebuildDisplayGroups.Unit> selected) {
+        if (s.sourceOnly || s.source == null || s.work.slots == null) return null;
+        s.companions.keySet().removeIf(block -> Math.abs(block - index) > 1);
+        var sources = new ArrayList<CaptionSourceUnits.Unit>();
+        for (int i = Math.max(0, index - 1); i <= index + 1 && i < s.work.slots.length; i++) {
+            var view = s.work.block(i);
+            var plan = view.accepted() == null ? view.provisional() : view.accepted();
+            var units = i == index ? selected : plan == null ? null : displayUnits(s, i, plan);
+            if (units == null) continue;
+            var cached = s.companions.get(i);
+            if (cached == null || cached.units != units) {
+                var entries = new ArrayList<CaptionSourceUnits.Unit>(units.size());
+                for (var unit : units) entries.add(companion(s.source, unit));
+                cached = new CompanionProjection(units, List.copyOf(entries));
+                s.companions.put(i, cached);
+            }
+            sources.addAll(cached.sources);
+        }
+        var snapshot = new CaptionSourceUnits(s.owner, s.ownerEpoch, s.identity, s.id,
+                s.generation, s.languageContext.sourceCode, sources);
+        if (snapshot.equals(s.publishedUnits)) return null;
+        s.publishedUnits = snapshot;
+        return snapshot;
+    }
+
     private static void render(Session s) {
         if (!current(s) || !s.visible) return;
         String translating = TranslationRuntime.message(s.context, "caption_translating");
@@ -1827,8 +2004,10 @@ public final class RebuildController {
         PageReservation pageReservation = null;
         int generation;
         long revision, submission, selectedAt, observedAt;
+        boolean released;
         long eventStart = -1, eventEnd = -1;
         CaptionEventTimeline eventTimeline = null;
+        CaptionSourceUnits sourceUnits = null;
         synchronized (s) {
             if (!current(s) || !s.visible) return;
             generation = s.generation;
@@ -1842,10 +2021,11 @@ public final class RebuildController {
                     s.raw, s.source, s.blocks, s.languageContext, s.sourceOnly, s.terminal, s.status,
                     s.sourceOnly && s.source != null && machineMade(s), translating, selectedAt,
                     index, view);
+            List<RebuildDisplayGroups.Unit> units = null;
             if (selected.inBlock) {
                 if (s.presentation.canAdopt(index, view, selectedAt)) s.work.adoptPending(index);
                 RebuildProtocol.Plan plan = s.presentation.plan(view);
-                List<RebuildDisplayGroups.Unit> units = plan == null ? null : displayUnits(s, index, plan);
+                units = plan == null ? null : displayUnits(s, index, plan);
                 s.presentation.selectBlock(s.raw, s.source, s.blocks.get(index), view, plan,
                         units, selectedAt, translating);
                 if (selected.clearUncovered && s.work.slots != null) s.work.clearUncovered(index);
@@ -1858,6 +2038,7 @@ public final class RebuildController {
                 if (!selected.gapGate.isEmpty()) markDisplayGap(s, selected.index, selected.gapGate);
                 if (selected.repairPage) pageReservation = reservePageRepair(s, selected.index, selectedAt);
             }
+            sourceUnits = sourceWindow(s, index, units);
             // These values, not the reusable selection object, are used by queued callbacks.
             text = selected.text;
             fallbackReason = selected.fallbackReason;
@@ -1867,6 +2048,12 @@ public final class RebuildController {
             eventEnd = selected.eventEnd;
             eventTimeline = selected.timeline;
             status = selected.status;
+            // Keep native captions during startup, failed blocks and pending translation.
+            // Once ready, an ordinary timeline gap must not flash the native row.
+            boolean ready = !status && fallbackReason.isEmpty() && !s.terminal
+                    && (s.displayReady || !text.isEmpty());
+            released = s.displayReady && !ready;
+            s.displayReady = ready;
             String signature = (status ? "status:" : "caption:") + eventId + "|" + text + "|";
             if (signature.equals(s.lastShown) && s.appliedRenderRevision == s.renderRevision) {
                 revision = -1;
@@ -1879,6 +2066,23 @@ public final class RebuildController {
                 revision = s.renderRevision;
                 submission = ++s.renderSubmission;
             }
+        }
+        if (released) TranslationRuntime.sessionDisplayChanged();
+        if (sourceUnits != null) {
+            CaptionSourceUnits snapshot = sourceUnits;
+            TranslationOutput.sourceUnits(snapshot, selectedAt, new TranslationOutput.RenderGuard() {
+                @Override public boolean isValid() {
+                    synchronized (s) {
+                        return s.publishedUnits == snapshot && sourceGenerationValid();
+                    }
+                }
+
+                @Override public boolean sourceGenerationValid() {
+                    synchronized (s) {
+                        return current(s) && s.visible && s.generation == snapshot.generation();
+                    }
+                }
+            });
         }
         if (pageReservation != null) requestPageRepair(s, pageReservation);
         if (revision < 0) return;
@@ -1945,6 +2149,7 @@ public final class RebuildController {
 
                     @Override
                     public boolean sourceOnly() { return s.sourceOnly; }
+
 
                     @Override
                     public boolean onDisplayFault(boolean terminal) {

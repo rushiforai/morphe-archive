@@ -30,9 +30,10 @@ import io.github.jordanwoodson.patches.twitch.settings.twitchSettingsPatch
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
+import io.github.jordanwoodson.patches.twitch.shared.replaceInstruction
+import io.github.jordanwoodson.patches.twitch.shared.requireFreeRegister
 import io.github.jordanwoodson.patches.twitch.shared.requireNotBranchTarget
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
-import org.w3c.dom.Element
 
 /**
  * Lurk's own rewind and forward icons: Twitch's icons with the digits taken out, made from the APK at
@@ -160,6 +161,53 @@ val playerGesturesPatch = bytecodePatch(
         iconUsers.forEachIndexed { number, user -> Locators.record("twitch.player_gestures.seek_icon_${number + 1}", user) }
         if (icons != EXPECTED_ICON_USES) throw PatchException("Twitch: expected $EXPECTED_ICON_USES seek icon uses, found $icons")
 
+        // What TalkBack and the media notification call those buttons ("Rewind 10 seconds"). The notification and
+        // session read their labels from the resources; each read asks Lurk instead, which passes other labels on.
+        var labels = 0
+        val labelUsers = sortedSetOf<String>()
+        SeekLabelFingerprint.matchAll().forEach { match ->
+            val method = match.method
+            method.implementation!!.instructions.toList().forEachIndexed { index, instruction ->
+                if ((instruction as? ReferenceInstruction)?.reference?.toString() != GET_STRING) return@forEachIndexed
+                val call = instruction as? FiveRegisterInstruction ?: throw PatchException("Twitch: seek label lookup changed")
+                method.replaceInstruction(index, "invoke-static { v${call.registerC}, v${call.registerD} }, " +
+                    "$PLAYER->seekLabel(Landroid/content/res/Resources;I)Ljava/lang/String;")
+                labels++
+                labelUsers += "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+            }
+        }
+        labelUsers.forEachIndexed { number, user -> Locators.record("twitch.player_gestures.seek_label_${number + 1}", user) }
+        if (labels != EXPECTED_LABEL_READS) throw PatchException("Twitch: expected $EXPECTED_LABEL_READS seek label reads, found $labels")
+        // The vertical VOD theatre gives the label's ID to its button, which reads the text with Compose.
+        VerticalVodSeekFingerprint.twitchMatch("vertical VOD seek labels").let { match ->
+            val composable = listOf(1, 3).map { icon ->
+                val after = match.instructionMatches[icon].index + 1
+                (after..after + 5).map { match.method.getInstruction(it) }.filter { it.opcode == Opcode.INVOKE_STATIC_RANGE }
+                    .map { (it as ReferenceInstruction).reference as MethodReference }
+                    .firstOrNull { it.definingClass != PLAYER }
+            }.distinct().singleOrNull() ?: throw PatchException("Twitch: vertical VOD seek button changed")
+            val button = mutableClassDefBy(composable.definingClass).methods.single {
+                it.name == composable.name && it.parameterTypes.map(Any::toString) == composable.parameterTypes.map(Any::toString)
+            }
+            Locators.record("twitch.player_gestures.vertical_seek_button", button)
+            val code = button.implementation!!.instructions
+            val read = code.indices.singleOrNull { index ->
+                val reference = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+                code[index].opcode == Opcode.INVOKE_STATIC && reference?.returnType == "Ljava/lang/String;" &&
+                    reference.parameterTypes.size == 2 && reference.parameterTypes[1].toString() == "I"
+            } ?: throw PatchException("Twitch: vertical VOD seek button label changed")
+            val id = (code[read] as FiveRegisterInstruction).registerD
+            val text = (code[read + 1] as OneRegisterInstruction).registerA
+            if (code[read + 1].opcode != Opcode.MOVE_RESULT_OBJECT || text == id) throw PatchException("Twitch: vertical VOD seek label changed")
+            button.requireNotBranchTarget(read + 2, "vertical VOD seek label")
+            button.requireFreeRegister(read + 2, text + 1, "vertical VOD seek label")
+            button.addInstructions(read + 2, """
+                move/from16 v${text + 1}, v$id
+                invoke-static/range { v$text .. v${text + 1} }, $PLAYER->seekLabel(Ljava/lang/String;I)Ljava/lang/String;
+                move-result-object v$text
+            """)
+        }
+
         // Brightness and volume swipes on the theatre root shared by every player screen.
         listOf(TheatreInterceptFingerprint to "swipeIntercept", TheatreTouchFingerprint to "swipeTouch")
             .forEach { (fingerprint, hook) ->
@@ -190,3 +238,8 @@ val playerGesturesPatch = bytecodePatch(
 
 /** The two vertical VOD buttons, two media session actions and three in each of the two notification builders. */
 private const val EXPECTED_ICON_USES = 10
+
+private const val GET_STRING = "Landroid/content/res/Resources;->getString(I)Ljava/lang/String;"
+
+/** Two labels in the media session, and six (two of them play and pause) in each of the two notification builders. */
+private const val EXPECTED_LABEL_READS = 14

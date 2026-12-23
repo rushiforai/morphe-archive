@@ -79,7 +79,6 @@ public class MixFileTest {
             Map<String, MixOverride> saved = new HashMap<>();
             for (MixFile.Mix m : r.mixes) {
                 MixOverride s = MixOverride.fromJson(m.override.toJson());
-                s.engine = 2;
                 s.savedAt = 1764000000000L;
                 saved.put(m.key, s);
             }
@@ -167,7 +166,7 @@ public class MixFileTest {
             keys.add(m.key);
             ovs.add(m.override.copy());
         }
-        List<String> why = MixOverride.saveAllInto(saved, keys, ovs, 3, 1);
+        List<String> why = MixOverride.saveAllInto(saved, keys, ovs, 1);
         for (String w : why) assertNull(w);
         assertEquals(500, saved.size());
         for (MixFile.Mix m : r.mixes) assertTrue(m.key, saved.containsKey(m.key));
@@ -215,7 +214,6 @@ public class MixFileTest {
         assertEquals(1, r.mixes.size());
         MixOverride o = r.mixes.get(0).override;
         assertEquals("rise", o.preset);
-        assertEquals(0, o.engine);
         assertEquals(0, o.savedAt);
         assertEquals(A + ">" + B, r.mixes.get(0).key);
     }

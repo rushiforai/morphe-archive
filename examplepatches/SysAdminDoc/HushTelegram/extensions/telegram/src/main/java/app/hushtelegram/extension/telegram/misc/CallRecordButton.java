@@ -44,6 +44,9 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  *
  * <p>Voice chats and live streams get the same two buttons at the front of the row of buttons
  * in their screen's top right corner, where they move and fade with that row (#72).
+ *
+ * <p>With Record video too on, every call has the buttons, so one that's filmed always says so
+ * ({@link CallVideo}).
  */
 public final class CallRecordButton {
     private CallRecordButton() {}
@@ -123,7 +126,8 @@ public final class CallRecordButton {
 
     static boolean on() {
         try {
-            return Utils.settingsReady() && Settings.RECORD_CALL_BUTTON.get();
+            // A call that's filmed always shows that it is, and can be stopped from here (#131).
+            return Utils.settingsReady() && (Settings.RECORD_CALL_BUTTON.get() || CallVideo.on());
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "record button switch read", failure);
             return false;
@@ -198,7 +202,7 @@ public final class CallRecordButton {
             setContentDescription(L10n.t(context, "Record call"));
             setOnClickListener(clicked -> {
                 try {
-                    tap();
+                    if (tap()) CallVideo.ask(getContext());
                     refresh();
                 } catch (Throwable failure) {
                     HookStatus.threw(FAMILY, "call record button tap", failure);

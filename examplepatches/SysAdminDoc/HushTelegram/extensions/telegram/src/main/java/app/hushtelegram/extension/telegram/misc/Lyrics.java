@@ -41,10 +41,15 @@ public final class Lyrics {
 
     /** Called with the player's menu right after Telegram makes it, before its own items go in. */
     public static void menu(Object options) {
-        if (options == null || !on()) return;
+        if (options == null) return;
         ViewGroup container = sheet.get();
         View clicked = button.get();
         if (container == null || clicked == null) return;
+        if (on()) lyricsItem(options, container, clicked);
+        SleepTimer.menu(options, clicked);
+    }
+
+    private static void lyricsItem(Object options, ViewGroup container, View clicked) {
         try {
             addItem(options, icon(container.getContext()), L10n.t("Lyrics"), () -> {
                 try {

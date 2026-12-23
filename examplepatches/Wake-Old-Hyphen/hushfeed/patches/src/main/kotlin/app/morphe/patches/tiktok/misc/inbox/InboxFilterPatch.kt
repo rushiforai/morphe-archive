@@ -134,6 +134,16 @@ val inboxFilterPatch = bytecodePatch(
             println("[$PATCH_NAME] Left out the email prompt switch on ${packageMetadata.versionName}: ${problem.message}")
             null
         }
+        // The header's icons under its back arrow (#758), held the same way by InboxHeaderArrowAnchorsTest.
+        val headerIcons = try {
+            InboxHeaderIconsFingerprint.method.also {
+                inboxHeaderIds(it) ?: throw PatchException("$PATCH_NAME: the Inbox header's back arrow lookup changed.")
+            }
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out the Inbox header fix on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
         // The On this day cell in the stories tray, held the same way by InboxOnThisDayAnchorsTest.
         val onThisDay = try {
             StoryOnThisDayBindFingerprint.method
@@ -177,7 +187,7 @@ val inboxFilterPatch = bytecodePatch(
             println("[$PATCH_NAME] Left out Following story order on ${packageMetadata.versionName}: ${problem.message}")
             null
         }
-        // The viewer's own page list, which builds its pages past both of those on 48.3.2 (#449),
+        // The viewer's own page list, which builds its pages past both of those on 48.3.3 (#449),
         // held by InboxTrayCellsAnchorsTest as well.
         val storyViewerPages = try {
             StoryViewerPagesFingerprint.method
@@ -266,6 +276,22 @@ val inboxFilterPatch = bytecodePatch(
             println("[$PATCH_NAME] Left out Show message times on ${packageMetadata.versionName}: ${problem.message}")
             null
         }
+        // Show when messages were seen (#754), held the same way by SeenTimesAnchorsTest.
+        val seenTimes = try {
+            seenTimeHooks(PATCH_NAME)
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out Show when messages were seen on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+        // Say when someone blocks you (#550), held the same way by BlockNoticesAnchorsTest.
+        val blockNotices = try {
+            blockNoticeHooks(PATCH_NAME)
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out Say when someone blocks you on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
         // Keep your place in chats, held the same way by KeepChatPlaceAnchorsTest.
         val chatPlace = try {
             val hook = chatScrollHook(
@@ -332,6 +358,7 @@ val inboxFilterPatch = bytecodePatch(
         gestures.skipChatGestures(gestureRegister)
         // TikTok's own notes among a chat's messages, and the shortcuts above its message box (#681).
         ChatTipInsertFingerprint.method.hideChatTips()
+        ChatStickerHintFingerprint.method.hideStickerHints()
         ChatActionBarViewCreatedFingerprint.method.hideChatActionBar()
         if (composer.isNotEmpty()) {
             composer.forEach { (control, method) -> method.bindComposerControl(control) }
@@ -443,6 +470,9 @@ val inboxFilterPatch = bytecodePatch(
             )
         }
 
+        // Not a switch: the header's icons only move when TikTok's back arrow is drawn over them.
+        headerIcons?.clearInboxHeaderArrow(PATCH_NAME)
+
         // TikTok's own filter tabs above the chat list, which it gives creator and business
         // accounts. The Inbox is told the creator mode while the stored mode stays personal.
         if (filterTabs != null) {
@@ -487,6 +517,24 @@ val inboxFilterPatch = bytecodePatch(
             SettingsStatusLoadFingerprint.method.addInstruction(
                 0,
                 "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableMessageTimes()V",
+            )
+        }
+
+        // The time a message was read, in the Seen line under its chat (#754).
+        if (seenTimes != null) {
+            seenTimes.install(PATCH_NAME)
+            SettingsStatusLoadFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableSeenTimes()V",
+            )
+        }
+
+        // Who blocked you, from the contacts and profiles TikTok loads anyway (#550).
+        if (blockNotices != null) {
+            blockNotices.install()
+            SettingsStatusLoadFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableBlockNotices()V",
             )
         }
 

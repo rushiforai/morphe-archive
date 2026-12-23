@@ -76,6 +76,9 @@ public final class Sketches {
         // Interface: the feed's buttons, dates and banners.
         toggle("hide_feed_follow_button", FeedSketches::hideFollowButton);
         toggle("hide_feed_save_button", FeedSketches::hideSaveButton);
+        toggle("outline_feed_buttons", FeedSketches::outlineButtons);
+        toggle("paused_find_song", FeedSketches::pausedFindSong);
+        toggle("paused_translate", FeedSketches::pausedTranslate);
         toggle("always_show_publish_date", FeedSketches::alwaysShowDate);
         toggle("publish_date_exact_time", FeedSketches::exactTime);
         toggle("publish_date_time_zone", FeedSketches::timeZone);
@@ -84,7 +87,12 @@ public final class Sketches {
         toggle("video_length_on_grid", PageSketches::lengthOnGrid);
         toggle("hide_feed_search_button", FeedSketches::hideSearchButton);
         toggle("hide_bottom_search_bar", FeedSketches::hideBottomSearchBar);
+        toggle("see_through_search_bar", FeedSketches::seeThroughSearchBar);
+        toggle("hide_loading_line", FeedSketches::hideLoadingLine);
         toggle("hide_playlist_bar", FeedSketches::hidePlaylistBar);
+        toggle("hide_location_labels", FeedSketches::hidePlaceTag);
+        toggle("hide_creation_tags", FeedSketches::hideEffectTag);
+        toggle("hide_title_tags", FeedSketches::hideTitleTag);
         toggle("hide_event_badge", FeedSketches::hideEventBadge);
         toggle("hide_inserted_cards", FeedSketches::hideInsertedCards);
         toggle("hide_homepage_coin", FeedSketches::hideFloatingPromotions);
@@ -95,10 +103,16 @@ public final class Sketches {
         toggle("hide_fullscreen_button", HushfeedSketches::hideFullscreenButton);
         // Feed tabs: the names over the feed and the bottom bar.
         toggle("hide_feed_tab_strip", HushfeedSketches::hideFeedTabNames);
+        toggle("discover_bottom_tab", HushfeedSketches::discoverInBottomBar);
+        toggle("friends_top_tab", HushfeedSketches::friendsInTopTabs);
+        toggle("community_bottom_tab", HushfeedSketches::communityInBottomBar);
+        toggle("shop_bottom_tab", HushfeedSketches::shopInBottomBar);
         toggle("hide_tab_badges", HushfeedSketches::hideTabBadges);
         choice("bottom_bar_height", HushfeedSketches::bottomBarHeight,
                 () -> L10n.t("Shorter"), () -> L10n.t("Taller"));
         toggle("hide_bottom_tab_labels", HushfeedSketches::hideBottomTabLabels);
+        toggle("collapse_bottom_bar", HushfeedSketches::collapseBottomBar);
+        toggle("tab_hold_menu", HushfeedSketches::tabHoldMenu);
         toggle("hide_tako_ai", HushfeedSketches::hideTakoBubble);
         // Playback: the progress bar and how a video fills the screen.
         toggle("auto_advance_hide_panel_action", FeedSketches::hideAutoScroll);
@@ -113,6 +127,8 @@ public final class Sketches {
         toggle("show_seekbar_thumbnail", FeedSketches::seekbarThumbnail);
         toggle("fit_video_to_screen", FeedSketches::fitVideo);
         toggle("fill_video_to_screen", FeedSketches::fillVideo);
+        toggle("shift_wide_videos", FeedSketches::shiftWideVideos);
+        toggle("wide_video_backdrop", FeedSketches::wideVideoBackdrop);
         toggle("hold_speed_slide", FeedSketches::holdSpeedSlide);
         // Comments.
         toggle("comment_translate_button", PageSketches::commentTranslateButton);
@@ -121,6 +137,7 @@ public final class Sketches {
         toggle("show_commenter_handle", PageSketches::commenterHandles);
         toggle("show_commenter_region", PageSketches::commenterRegions);
         toggle("color_commenter_names", PageSketches::commenterColors);
+        toggle("find_commenter", PageSketches::onePersonsComments);
         toggle("hide_comment_quick_reactions", PageSketches::hideQuickReactions);
         toggle("hide_comment_eggs", PageSketches::hideCommentAds);
         toggle("enable_voice_comments", PageSketches::voiceComments);
@@ -139,6 +156,7 @@ public final class Sketches {
         toggle("hide_inbox_group_chat_banner", PageSketches::hideGroupChatPrompt);
         toggle("hide_inbox_suggested_accounts", PageSketches::hideSuggestedAccounts);
         toggle("expand_activity_list", PageSketches::expandActivityList);
+        toggle("show_seen_times", PageSketches::seenTimes);
         toggle("hide_chat_call_buttons", PageSketches::hideCallButtons);
         toggle("hide_chat_sticker_banner", PageSketches::hideStickerSuggestions);
         toggle("hide_message_streaks", PageSketches::hideMessageStreaks);

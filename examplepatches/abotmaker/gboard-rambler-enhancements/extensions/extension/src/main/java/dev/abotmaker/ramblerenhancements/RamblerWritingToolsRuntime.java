@@ -16,7 +16,6 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -150,11 +149,11 @@ public final class RamblerWritingToolsRuntime {
             int inLen = prompt == null ? -1 : prompt.length();
             int outLen = repaired == null ? -1 : repaired.length();
             boolean changed = prompt != null ? !prompt.equals(repaired) : repaired != null;
-            Log.i(TAG, "WT prompt prepared: inLen=" + inLen + " outLen=" + outLen
+            RamblerLog.i(TAG, "WT prompt prepared: inLen=" + inLen + " outLen=" + outLen
                     + " changed=" + changed);
             return repaired;
         } catch (Throwable err) {
-            Log.w(TAG, "prepareServerPrompt failed", err);
+            RamblerLog.w(TAG, "prepareServerPrompt failed", err);
             return prompt;
         }
     }
@@ -163,11 +162,11 @@ public final class RamblerWritingToolsRuntime {
         try {
             String normalized = RamblerWritingToolsPrompts.normalizeServerPromptModel(modelVersion);
             if (modelVersion == null ? normalized != null : !modelVersion.equals(normalized)) {
-                Log.i(TAG, "WT model normalized: in=" + modelVersion + " out=" + normalized);
+                RamblerLog.i(TAG, "WT model normalized: in=" + modelVersion + " out=" + normalized);
             }
             return normalized;
         } catch (Throwable err) {
-            Log.w(TAG, "normalizeServerPromptModel failed", err);
+            RamblerLog.w(TAG, "normalizeServerPromptModel failed", err);
             return modelVersion;
         }
     }
@@ -180,12 +179,12 @@ public final class RamblerWritingToolsRuntime {
             RamblerWritingToolsPrompts.RecoveryOutcome outcome =
                     RamblerWritingToolsPrompts.recoverParsedDraftsDetailed(
                             rawResponse, parsedDrafts);
-            Log.i(TAG, "WT response parse: "
+            RamblerLog.i(TAG, "WT response parse: "
                     + RamblerWritingToolsPrompts.describeResponseShape(
                             rawResponse, parsedDrafts, outcome));
             return outcome.drafts;
         } catch (Throwable err) {
-            Log.w(TAG, "recoverParsedDrafts failed", err);
+            RamblerLog.w(TAG, "recoverParsedDrafts failed", err);
             return parsedDrafts;
         }
     }
@@ -229,12 +228,12 @@ public final class RamblerWritingToolsRuntime {
             }
             Object executor = resolveGrpcClientExecutor(grpcClient);
             if (executor == null) {
-                Log.w(TAG, "WT BYOK: could not resolve GenAiGrpcClient executor; falling back");
+                RamblerLog.w(TAG, "WT BYOK: could not resolve GenAiGrpcClient executor; falling back");
                 return null;
             }
             Method scheduleMethod = findScheduleCallableMethod(executor.getClass());
             if (scheduleMethod == null) {
-                Log.w(TAG, "WT BYOK: could not resolve schedule(Callable,long,TimeUnit); falling back");
+                RamblerLog.w(TAG, "WT BYOK: could not resolve schedule(Callable,long,TimeUnit); falling back");
                 return null;
             }
 
@@ -244,34 +243,37 @@ public final class RamblerWritingToolsRuntime {
                 RamblerWritingToolsByokClient.CallResult result =
                         RamblerWritingToolsByokClient.executePrompt(config, rawPrompt);
                 if (result.success) {
-                    Log.i(TAG, "WT BYOK success: provider=" + config.providerLabel()
+                    RamblerLog.i(TAG, "WT BYOK success: provider=" + config.providerLabel()
                             + " model=" + config.model
                             + " ms=" + result.elapsedMs
-                            + " outLen=" + result.text.length());
+                            + " outLen=" + result.text.length()
+                            + " backup=" + result.viaBackup);
+                    if (result.viaBackup) {
+                        final String notice = RamblerText.format(
+                                toastContext,
+                                R.string.rambler_byok_via_backup,
+                                config.backup.providerLabel(toastContext));
+                        MAIN_HANDLER.post(() -> Toast.makeText(
+                                toastContext, notice, Toast.LENGTH_SHORT).show());
+                    }
                     Object responseList = buildGboardPromptResponseList(
                             gboardLoader, result.text, null);
                     if (responseList != null) {
                         return responseList;
                     }
-                    Log.w(TAG, "WT BYOK: failed to build Gboard response wrapper");
+                    RamblerLog.w(TAG, "WT BYOK: failed to build Gboard response wrapper");
                 } else {
-                    Log.w(TAG, "WT BYOK failed: provider=" + config.providerLabel()
-                            + " err=" + result.errorSummary
+                    RamblerLog.w(TAG, "WT BYOK failed: provider=" + config.providerLabel()
+                            + " err=" + RamblerLog.errorKind(result.errorSummary)
                             + " ms=" + result.elapsedMs);
                 }
 
                 if (config.fallbackToGboard) {
                     final String providerLabel = config.providerLabel(toastContext);
-                    final String fallbackToast = result.httpCode > 0
-                            ? RamblerText.format(
-                                    toastContext,
-                                    R.string.rambler_wt_runtime_fallback_http,
-                                    providerLabel,
-                                    result.httpCode)
-                            : RamblerText.format(
-                                    toastContext,
-                                    R.string.rambler_wt_runtime_fallback,
-                                    providerLabel);
+                    final String fallbackToast = RamblerText.format(
+                            toastContext,
+                            R.string.rambler_err_fallback,
+                            RamblerByokError.message(toastContext, result));
                     MAIN_HANDLER.post(() -> Toast.makeText(
                             toastContext,
                             fallbackToast,
@@ -282,9 +284,7 @@ public final class RamblerWritingToolsRuntime {
                         return fallback;
                     }
                 }
-                final String errMsg = result.errorSummary == null || result.errorSummary.isEmpty()
-                        ? RamblerText.get(toastContext, R.string.rambler_wt_runtime_request_failed)
-                        : result.errorSummary;
+                final String errMsg = RamblerByokError.message(toastContext, result);
                 final String providerLabel = config.providerLabel(toastContext);
                 MAIN_HANDLER.post(() -> Toast.makeText(
                         toastContext,
@@ -300,7 +300,7 @@ public final class RamblerWritingToolsRuntime {
             return scheduleMethod.invoke(
                     executor, task, Long.valueOf(0L), TimeUnit.MILLISECONDS);
         } catch (Throwable err) {
-            Log.w(TAG, "maybeExecuteCustomLlmPrompt failed; falling back to Gboard Server", err);
+            RamblerLog.w(TAG, "maybeExecuteCustomLlmPrompt failed; falling back to Gboard Server", err);
             return null;
         }
     }
@@ -449,7 +449,7 @@ public final class RamblerWritingToolsRuntime {
             ofMethod.setAccessible(true);
             return ofMethod.invoke(null, ovv);
         } catch (Throwable err) {
-            Log.w(TAG, "buildGboardPromptResponseList failed", err);
+            RamblerLog.w(TAG, "buildGboardPromptResponseList failed", err);
             return null;
         }
     }
@@ -471,7 +471,7 @@ public final class RamblerWritingToolsRuntime {
                 return ((Future<?>) futureObj).get(20, TimeUnit.SECONDS);
             }
         } catch (Throwable err) {
-            Log.w(TAG, "Fallback to Gboard Server failed", err);
+            RamblerLog.w(TAG, "Fallback to Gboard Server failed", err);
         }
         return null;
     }
@@ -599,7 +599,7 @@ public final class RamblerWritingToolsRuntime {
             }
             return newImmutableList;
         } catch (Throwable err) {
-            Log.w(TAG, "customizeMainPanelStyles failed", err);
+            RamblerLog.w(TAG, "customizeMainPanelStyles failed", err);
             return originalImmutableList;
         }
     }
@@ -643,7 +643,7 @@ public final class RamblerWritingToolsRuntime {
             }
             return defaultStyle;
         } catch (Throwable err) {
-            Log.w(TAG, "normalizeMainPanelDefaultStyle failed", err);
+            RamblerLog.w(TAG, "normalizeMainPanelDefaultStyle failed", err);
             return defaultStyle;
         }
     }
@@ -705,7 +705,7 @@ public final class RamblerWritingToolsRuntime {
                 chipView.setOnLongClickListener(null);
             }
         } catch (Throwable err) {
-            Log.w(TAG, "onBindMainPanelStyleChip failed", err);
+            RamblerLog.w(TAG, "onBindMainPanelStyleChip failed", err);
         }
     }
 
@@ -738,7 +738,7 @@ public final class RamblerWritingToolsRuntime {
             plan.selectedSlotIndex = -1;
             return false;
         } catch (Throwable err) {
-            Log.w(TAG, "onMainPanelBeforeChipSelect failed", err);
+            RamblerLog.w(TAG, "onMainPanelBeforeChipSelect failed", err);
             return false;
         }
     }
@@ -794,7 +794,7 @@ public final class RamblerWritingToolsRuntime {
             executeSavedPromptInMainPanel(panelController, slot.savedPrompt.instruction);
             return true;
         } catch (Throwable err) {
-            Log.w(TAG, "onMainPanelRequestStyle failed", err);
+            RamblerLog.w(TAG, "onMainPanelRequestStyle failed", err);
             return false;
         }
     }
@@ -870,7 +870,7 @@ public final class RamblerWritingToolsRuntime {
                     if ((drafts == null || drafts.isEmpty())
                             && !activeFuture.isCancelled()
                             && reqState.seq.get() == reqId) {
-                        Log.i(TAG, "Main panel saved prompt returned empty drafts; retrying once");
+                        RamblerLog.i(TAG, "Main panel saved prompt returned empty drafts; retrying once");
                         resetPromptHandlerSessionId(promptHandler);
                         Object retryFutureObj = fetchMethod.invoke(promptHandler, rcoWithPrompt);
                         if (retryFutureObj instanceof Future<?>) {
@@ -882,7 +882,7 @@ public final class RamblerWritingToolsRuntime {
                     }
                 } catch (Throwable err) {
                     if (!activeFuture.isCancelled()) {
-                        Log.w(TAG, "Main panel saved prompt request failed", err);
+                        RamblerLog.w(TAG, "Main panel saved prompt request failed", err);
                         failed = true;
                     }
                 }
@@ -908,7 +908,7 @@ public final class RamblerWritingToolsRuntime {
                 });
             });
         } catch (Throwable err) {
-            Log.w(TAG, "executeSavedPromptInMainPanel failed", err);
+            RamblerLog.w(TAG, "executeSavedPromptInMainPanel failed", err);
             deliverMainPanelError(panelController, "OTHER");
         }
     }
@@ -965,7 +965,7 @@ public final class RamblerWritingToolsRuntime {
                     delegate, RamblerDynamicConfig.WRITING_TOOLS_MAIN_DELEGATE_AFTER_METHOD);
             deliverMethod.invoke(panelController, ovvDrafts, charSeqE, charSeqF);
         } catch (Throwable err) {
-            Log.w(TAG, "deliverMainPanelDrafts failed", err);
+            RamblerLog.w(TAG, "deliverMainPanelDrafts failed", err);
         }
     }
 
@@ -996,7 +996,7 @@ public final class RamblerWritingToolsRuntime {
             }
             errorMethod.invoke(panelController, target);
         } catch (Throwable err) {
-            Log.w(TAG, "deliverMainPanelError failed", err);
+            RamblerLog.w(TAG, "deliverMainPanelError failed", err);
         }
     }
 
@@ -1095,7 +1095,7 @@ public final class RamblerWritingToolsRuntime {
                 if (text != null
                         && RamblerWritingToolsPrompts.repeatsInstruction(
                                 text.toString(), instruction)) {
-                    Log.i(TAG, "WT response rejected: verbatim instruction echo");
+                    RamblerLog.i(TAG, "WT response rejected: verbatim instruction echo");
                     return true;
                 }
             } catch (Throwable ignored) {
@@ -1340,7 +1340,7 @@ public final class RamblerWritingToolsRuntime {
                 }
             });
         } catch (Throwable err) {
-            Log.w(TAG, "onPromptPanelActivated failed", err);
+            RamblerLog.w(TAG, "onPromptPanelActivated failed", err);
         }
     }
 
@@ -1387,7 +1387,7 @@ public final class RamblerWritingToolsRuntime {
                 updateSaveButtonState(session);
             }
         } catch (Throwable err) {
-            Log.w(TAG, "onPromptPanelStateChanged failed", err);
+            RamblerLog.w(TAG, "onPromptPanelStateChanged failed", err);
         }
     }
 
@@ -1756,7 +1756,7 @@ public final class RamblerWritingToolsRuntime {
             method.invoke(controller, instruction);
             return true;
         } catch (Throwable err) {
-            Log.w(TAG, "Direct AI Write prompt submit failed, falling back to Send button", err);
+            RamblerLog.w(TAG, "Direct AI Write prompt submit failed, falling back to Send button", err);
             return false;
         }
     }
@@ -1770,7 +1770,7 @@ public final class RamblerWritingToolsRuntime {
             Intent explicit = RamblerPreferenceLauncher.buildExplicitIntent(context, source);
             context.startActivity(explicit);
         } catch (Throwable err) {
-            Log.w(TAG, "Failed to open AI Write prompt manager", err);
+            RamblerLog.w(TAG, "Failed to open AI Write prompt manager", err);
         }
     }
 

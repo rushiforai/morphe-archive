@@ -5,9 +5,9 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.string
-import app.template.patches.opera.OPERA_BETA_COMPATIBILITY
-import app.template.patches.opera.OPERA_COMPATIBILITY
-import app.template.patches.opera.OPERA_DIRECT_COMPATIBILITY
+import app.template.patches.opera.BOOT_BETA_APKM
+import app.template.patches.opera.BOOT_STABLE_APKM
+import app.template.patches.opera.BOOT_STABLE_APK
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -82,7 +82,7 @@ val operaIgnoreBootFailuresPatch = bytecodePatch(
         "keeps Opera's in-app signature reads on their vendor-build behavior.",
     default = true,
 ) {
-    compatibleWith(OPERA_COMPATIBILITY, OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY)
+    compatibleWith(BOOT_STABLE_APKM, BOOT_STABLE_APK, BOOT_BETA_APKM)
 
     execute {
         val coordinator = MainLibraryBootFailureAnnouncerFingerprint.originalClassDef

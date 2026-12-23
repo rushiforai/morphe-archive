@@ -182,7 +182,8 @@ class AnalyticsUploadsFixtureTest {
                 val report = code.indices.single { ref(it)?.name == "observeGroupCompressed" }
                 assertEquals("Lapp/morphe/extension/facebook/misc/AnalyticsUploads;", ref(report)!!.definingClass)
                 assertEquals(Opcode.IGET_OBJECT, code[report - 1].opcode)
-                assertEquals((code.first() as ReferenceInstruction).reference, (code[report - 1] as ReferenceInstruction).reference)
+                val first = code.first { (it as? ReferenceInstruction)?.reference.toString().endsWith(":Ljava/lang/String;") }
+                assertEquals((first as ReferenceInstruction).reference, (code[report - 1] as ReferenceInstruction).reference)
                 assertEquals(Opcode.RETURN, code[report + 1].opcode)
                 assertEquals(report + 2, code.lastIndex)
                 encodedField = (code[report - 1] as ReferenceInstruction).reference.toString()
@@ -222,12 +223,12 @@ class AnalyticsUploadsFixtureTest {
         }
         assertEquals(loggerSource(2), name)
         assertFalse(loggerSource(4) == name)
-        // The three-unit invoke moves the switch payload off a four-byte boundary.
-        // Dexlib inserts a single alignment nop after the last return.
-        val expected = ControlFlow.of(method).instructions.map { it.opcode }.toMutableList()
+        // The three-unit invoke moves the switch payload onto or off a four-byte boundary, so the
+        // alignment nop after the last return comes or goes (591's Android 9 build has one already).
+        val expected = ControlFlow.of(method).instructions.map { it.opcode }
         assertEquals(Opcode.PACKED_SWITCH_PAYLOAD, expected.last())
-        expected.add(expected.lastIndex, Opcode.NOP)
-        assertEquals(expected, code.filterIndexed { i, _ -> i != at }.map { it.opcode })
+        assertEquals(expected.filter { it != Opcode.NOP },
+            code.filterIndexed { i, _ -> i != at }.map { it.opcode }.filter { it != Opcode.NOP })
         assertFalse(patched.observeGroupStream())
     }
 

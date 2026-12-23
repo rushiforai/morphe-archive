@@ -7,14 +7,11 @@ import type { Option, OptionGroup } from '../../lib/kit.tsx';
 import { ANTIGRAVITY_DEFAULT_MODEL, antigravityModels } from './antigravity.ts';
 import { CODEX_DEFAULT_MODEL, CODEX_MODELS } from './codex.ts';
 import type { AiOperation } from './connections.ts';
-import { type Credential, type Provider, providerSchema } from './credentials.ts';
+import { providerSchema } from './credentials.ts';
+import type { CredentialOf, Provider } from './credentials.ts';
 import { decisionModels, decisionProviderOf } from './decide.ts';
-import {
-  type AiBudget,
-  REASONING_OVERRIDES,
-  reasoningControls,
-  type ReasoningOverride,
-} from './reasoning.ts';
+import { REASONING_OVERRIDES, reasoningControls } from './reasoning.ts';
+import type { AiBudget, ReasoningOverride } from './reasoning.ts';
 import { lineField, listById, record, textField } from './util.ts';
 
 /** A model the user added in AI settings, shown in every plugin's model picker for its provider. */
@@ -49,11 +46,11 @@ export function customModelOf(
   fields: Record<string, unknown>,
 ): CustomModel {
   // Every other field falls back to its default, so only an ID or provider the types rule out fails.
-  return v.safeParse(customModelSchema, { ...fields, id, provider }).output as CustomModel;
+  return v.parse(customModelSchema, { ...fields, id, provider });
 }
 
 /** The custom models in a stored document. One without an ID or a known provider is left out. */
-export function readCustomModels(stored: unknown): CustomModel[] {
+export function readCustomModels(stored: unknown): Array<CustomModel> {
   const result = v.safeParse(customModelsFileSchema, stored);
   return result.success ? result.output.models : [];
 }
@@ -64,7 +61,7 @@ export function customModelLabel(entry: Pick<CustomModel, 'label' | 'model'>): s
 }
 
 /** Gemini's, with an API key or through Firebase AI Logic. */
-const GEMINI: OptionGroup[] = [
+const GEMINI: Array<OptionGroup> = [
   [
     'Gemini 4',
     [
@@ -88,7 +85,7 @@ const GEMINI: OptionGroup[] = [
   ['Gemini 2.5', [['2.5 Flash Lite', 'gemini-2.5-flash-lite']]],
 ];
 
-const CLAUDE: Option[] = [
+const CLAUDE: Array<Option> = [
   ['Fable 5.2', 'claude-fable-5-2'],
   ['Opus 5.5', 'claude-opus-5-5'],
   ['Sonnet 5.5', 'claude-sonnet-5-5'],
@@ -96,7 +93,7 @@ const CLAUDE: Option[] = [
 ];
 
 /** OpenRouter's names for the models of Gemini, Claude, and ChatGPT, which name Claude's versions with a dot. */
-const OPENROUTER_MIRRORS: OptionGroup[] = [
+const OPENROUTER_MIRRORS: Array<OptionGroup> = [
   [
     'Google',
     GEMINI.flatMap(([, options]) =>
@@ -117,49 +114,54 @@ const OPENROUTER_MIRRORS: OptionGroup[] = [
 ];
 
 /** Each provider's models. An Antigravity sign-in's account may have only some of its catalog. */
-const MODELS: Record<Provider, (credential?: Pick<Credential, 'models'> | null) => OptionGroup[]> =
-  {
-    gemini: () => GEMINI,
-    firebase: () => GEMINI,
-    deepseek: () => [
+const MODELS: Record<
+  Provider,
+  (credential?: Pick<CredentialOf<'antigravity'>, 'models'> | null) => Array<OptionGroup>
+> = {
+  gemini: () => GEMINI,
+  firebase: () => GEMINI,
+  deepseek: () => [
+    [
+      'DeepSeek V4',
       [
-        'DeepSeek V4',
-        [
-          ['V4 Flash', 'deepseek-v4-flash'],
-          ['V4 Pro', 'deepseek-v4-pro'],
-        ],
+        ['V4 Flash', 'deepseek-v4-flash'],
+        ['V4 Pro', 'deepseek-v4-pro'],
       ],
     ],
-    anthropic: () => [['Claude', CLAUDE]],
-    openrouter: () => [
+  ],
+  anthropic: () => [['Claude', CLAUDE]],
+  // Codex's models are the ones OpenAI's API serves, under the same names.
+  'openai-api': () => [['OpenAI', CODEX_MODELS]],
+  openrouter: () => [
+    [
+      'OpenRouter',
       [
-        'OpenRouter',
-        [
-          ['Auto Router', 'openrouter/auto'],
-          ['Free Models Router', 'openrouter/free'],
-        ],
-      ],
-      ...OPENROUTER_MIRRORS,
-      [
-        'DeepSeek',
-        [
-          ['DeepSeek V4.1 Flash', 'deepseek/deepseek-v4.1-flash'],
-          ['DeepSeek V4 Flash', 'deepseek/deepseek-v4-flash'],
-          ['DeepSeek V4 Pro', 'deepseek/deepseek-v4-pro'],
-        ],
+        ['Auto Router', 'openrouter/auto'],
+        ['Free Models Router', 'openrouter/free'],
       ],
     ],
-    // An OpenAI-compatible server serves whatever its owner set up: the user types the name.
-    openai: () => [],
-    codex: () => [['ChatGPT (Codex)', CODEX_MODELS]],
-    antigravity: (credential) => [['Google Antigravity', antigravityModels(credential)]],
-  };
+    ...OPENROUTER_MIRRORS,
+    [
+      'DeepSeek',
+      [
+        ['DeepSeek V4.1 Flash', 'deepseek/deepseek-v4.1-flash'],
+        ['DeepSeek V4 Flash', 'deepseek/deepseek-v4-flash'],
+        ['DeepSeek V4 Pro', 'deepseek/deepseek-v4-pro'],
+      ],
+    ],
+  ],
+  // An OpenAI-compatible server serves whatever its owner set up: the user types the name.
+  openai: () => [],
+  codex: () => [['ChatGPT (Codex)', CODEX_MODELS]],
+  antigravity: (credential) => [['Google Antigravity', antigravityModels(credential)]],
+};
 
 const DEFAULT_MODEL: Record<Provider, string> = {
   gemini: 'gemini-3-flash-preview',
   firebase: 'gemini-3-flash-preview',
   deepseek: 'deepseek-v4-flash',
   anthropic: 'claude-haiku-5-5',
+  'openai-api': 'gpt-6-luna',
   openrouter: 'google/gemini-3-flash-preview',
   openai: '',
   codex: CODEX_DEFAULT_MODEL,
@@ -173,17 +175,19 @@ const DEFAULT_MODEL: Record<Provider, string> = {
  */
 export function providerModels(
   provider: Provider,
-  credential?: Pick<Credential, 'models'> | null,
-  customModels: readonly CustomModel[] = [],
-): OptionGroup[] {
+  credential?: Pick<CredentialOf<'antigravity'>, 'models'> | null,
+  customModels: ReadonlyArray<CustomModel> = [],
+): Array<OptionGroup> {
   const builtIn = MODELS[provider](credential);
   const seen = new Set(builtIn.flatMap(([, options]) => options.map(([, id]) => id)));
-  const custom: Option[] = [];
+  const custom: Array<Option> = [];
   for (const entry of customModels) {
     // Firebase AI Logic calls Gemini's models, so Gemini custom models apply to Firebase too.
     const matches =
       entry.provider === provider || (provider === 'firebase' && entry.provider === 'gemini');
-    if (!matches || !entry.model || seen.has(entry.model)) continue;
+    if (!matches || !entry.model || seen.has(entry.model)) {
+      continue;
+    }
     seen.add(entry.model);
     custom.push([customModelLabel(entry), entry.model]);
   }
@@ -193,8 +197,8 @@ export function providerModels(
 /** The names of every model of a provider, built-in and custom, whichever credential calls it. */
 export function providerModelIds(
   provider: Provider,
-  customModels: readonly CustomModel[] = [],
-): string[] {
+  customModels: ReadonlyArray<CustomModel> = [],
+): Array<string> {
   return providerModels(provider, undefined, customModels).flatMap(([, options]) =>
     options.map(([, id]) => id),
   );
@@ -206,13 +210,22 @@ export function defaultModel(provider: Provider): string {
 }
 
 /** The embedding models of the providers that list them. An OpenAI-compatible server's is a typed name. */
-const EMBEDDING_MODELS: Partial<Record<Provider, OptionGroup[]>> = {
+const EMBEDDING_MODELS: Partial<Record<Provider, Array<OptionGroup>>> = {
   gemini: [
     [
       'Gemini Embedding',
       [
         ['gemini-embedding-001', 'gemini-embedding-001'],
         ['gemini-embedding-2', 'gemini-embedding-2'],
+      ],
+    ],
+  ],
+  'openai-api': [
+    [
+      'OpenAI Embedding',
+      [
+        ['text-embedding-3-small', 'text-embedding-3-small'],
+        ['text-embedding-3-large', 'text-embedding-3-large'],
       ],
     ],
   ],
@@ -230,9 +243,9 @@ export interface AiModel {
   group: string;
   provider: Provider;
   /** The operations the provider lists it for. A typed name has the one it was described for. */
-  operations: readonly AiOperation[];
+  operations: ReadonlyArray<AiOperation>;
   /** The reasoning values a writing call may name, as the options a picker shows. Empty for a model that does not write. */
-  reasoning: Option[];
+  reasoning: Array<Option>;
   /** The limits of `reasoningBudget`, when `reasoning` has "budget". */
   budget?: AiBudget;
   /** Whether a list has it. False for a name the user typed, which the provider may serve all the same. */
@@ -241,30 +254,36 @@ export interface AiModel {
   available: boolean;
 }
 
-const idsOf = (groups: readonly OptionGroup[]): string[] =>
+const idsOf = (groups: ReadonlyArray<OptionGroup>): Array<string> =>
   groups.flatMap(([, options]) => options.map(([, id]) => id));
 
 /** The models a provider lists for an operation, whichever connection calls it. */
 function listedGroups(
   operation: AiOperation,
   provider: Provider,
-  customModels: readonly CustomModel[],
-): OptionGroup[] {
-  if (operation === 'generate') return providerModels(provider, undefined, customModels);
-  if (operation === 'embed') return EMBEDDING_MODELS[provider] ?? [];
+  customModels: ReadonlyArray<CustomModel>,
+): Array<OptionGroup> {
+  if (operation === 'generate') {
+    return providerModels(provider, undefined, customModels);
+  }
+  if (operation === 'embed') {
+    return EMBEDDING_MODELS[provider] ?? [];
+  }
   const decisions = decisionProviderOf(provider);
   return decisions ? decisionModels(decisions) : [];
 }
 
-const OPERATIONS: readonly AiOperation[] = ['generate', 'decide', 'embed'];
+const OPERATIONS: ReadonlyArray<AiOperation> = ['generate', 'decide', 'embed'];
 
 /** What a custom model says of its own reasoning, or '' for a built-in model, a typed name, and a custom model that says nothing. */
 export function reasoningOverride(
   provider: Provider,
   model: string,
-  customModels: readonly CustomModel[],
+  customModels: ReadonlyArray<CustomModel>,
 ): ReasoningOverride | '' {
-  if (idsOf(MODELS[provider]()).includes(model)) return '';
+  if (idsOf(MODELS[provider]()).includes(model)) {
+    return '';
+  }
   const entry = customModels.find(
     (each) =>
       each.model === model &&
@@ -279,7 +298,7 @@ function descriptor(
   label: string,
   group: string,
   described: AiOperation,
-  customModels: readonly CustomModel[],
+  customModels: ReadonlyArray<CustomModel>,
   listed: boolean,
   available: boolean,
 ): AiModel {
@@ -301,9 +320,9 @@ function descriptor(
 export function modelDescriptors(
   operation: AiOperation,
   provider: Provider,
-  customModels: readonly CustomModel[] = [],
-  writing?: readonly OptionGroup[],
-): AiModel[] {
+  customModels: ReadonlyArray<CustomModel> = [],
+  writing?: ReadonlyArray<OptionGroup>,
+): Array<AiModel> {
   const groups =
     operation === 'generate' && writing ? writing : listedGroups(operation, provider, customModels);
   return groups.flatMap(([group, options]) =>
@@ -321,13 +340,15 @@ export function describeModel(
   operation: AiOperation,
   provider: Provider,
   id: string,
-  customModels: readonly CustomModel[] = [],
-  writing?: readonly OptionGroup[],
+  customModels: ReadonlyArray<CustomModel> = [],
+  writing?: ReadonlyArray<OptionGroup>,
 ): AiModel {
   const offered = modelDescriptors(operation, provider, customModels, writing).find(
     (model) => model.id === id,
   );
-  if (offered) return offered;
+  if (offered) {
+    return offered;
+  }
   const elsewhere = idsOf(listedGroups(operation, provider, customModels)).includes(id);
   return descriptor(provider, id, id, '', operation, customModels, false, !elsewhere);
 }

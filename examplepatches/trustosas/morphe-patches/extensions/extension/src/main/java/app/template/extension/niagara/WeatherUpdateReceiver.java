@@ -7,12 +7,15 @@ import android.os.Build;
 
 
 import app.template.extension.bridge.BridgeConstants;
+import app.template.extension.bridge.BridgeLog;
 
 /** Receives the broadcast the patched WeatherMaster sends after it refreshed its weather. */
 public class WeatherUpdateReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        BridgeLog.init(context);
+        BridgeLog.log("broadcast received");
         if (intent == null || !BridgeConstants.ACTION_WEATHER_UPDATED.equals(intent.getAction())) {
             return;
         }

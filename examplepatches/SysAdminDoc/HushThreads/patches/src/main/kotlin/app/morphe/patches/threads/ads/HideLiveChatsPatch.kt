@@ -5,7 +5,8 @@
 package app.morphe.patches.threads.ads
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.download.postModel
 import app.morphe.patches.threads.misc.extension.enableStatus
@@ -30,7 +31,7 @@ internal const val LIVE_CHAT_WIRE_NAME = "text_app_live_chat_in_feed_unit"
  * the `Hide live chats` rule (its switch starts off).
  */
 @Suppress("unused")
-val hideLiveChatsPatch = bytecodePatch(
+val hideLiveChatsPatch = patch(
     name = PATCH,
     description = "Removes Live Chats cards from your feed before Threads shows them, leaving ordinary posts " +
         "untouched. Starts off. Turn it on in HushThreads settings > Feed.",

@@ -27,7 +27,7 @@ val tidyInteractivePostsPatch = bytecodePatch(
             "another interactive post — with one line saying what it is and a link to open it.",
     default = true,
 ) {
-    category("6. Text")
+    category("7. Text")
 
     dependsOn(sharedExtensionPatch)
 

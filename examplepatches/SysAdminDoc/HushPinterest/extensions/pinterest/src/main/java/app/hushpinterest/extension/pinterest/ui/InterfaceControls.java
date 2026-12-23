@@ -281,7 +281,7 @@ public final class InterfaceControls {
 
     /**
      * A layout pass reapplies the selection, including restoring a view when its switch is off, and
-     * then gives the names of the tabs left the room they need.
+     * then puts the Messages tab on or takes it off and gives the names of the tabs the room they need.
      */
     public static void refreshNavigation(View root) {
         try {
@@ -295,7 +295,10 @@ public final class InterfaceControls {
                 }
                 applyBadge(view);
             });
-            if (!tabs.isEmpty()) TabLabels.fit(root, tabs);
+            if (tabs.isEmpty()) return;
+            View messages = MessagesTab.refresh(root, tabs);
+            if (messages != null) tabs.add(messages);
+            TabLabels.fit(root, tabs, messages != null);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.HIDE_NAVIGATION_BUTTONS, "navigation layout", failure);
         }

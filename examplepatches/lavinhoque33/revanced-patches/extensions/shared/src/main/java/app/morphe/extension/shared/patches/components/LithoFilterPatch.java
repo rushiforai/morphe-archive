@@ -15,6 +15,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-20.
  *
  * ------------------------------------------------------------------------
@@ -51,6 +52,9 @@ package app.morphe.extension.shared.patches.components;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.google.protobuf.CodedInputStream;
+
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -62,6 +66,8 @@ import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.PackageUtils;
 import app.morphe.extension.shared.utils.StringTrieSearch;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.Element;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ElementProperties;
 
 @SuppressWarnings("unused")
 public final class LithoFilterPatch {
@@ -542,8 +548,62 @@ public final class LithoFilterPatch {
         return false;
     }
 
+    /**
+     * YouTube 21.49+. Apply whole-item filters before RenderNext takes the element into native code.
+     * Never ask Litho to draw a hidden item: even a root with no inline style can use a CSS template.
+     */
+    public static byte[] filterRenderNextRoot(byte[] element) {
+        if (element == null || element.length == 0) return element;
+
+        try {
+            String identifier = renderNextIdentifier(element);
+            if (identifier != null && !identifier.isEmpty()) {
+                String path = renderNextRootPath(identifier);
+                if (filter(identifier, null, null, path, null, null, element)) return EMPTY_BYTE_ARRAY;
+            }
+        } catch (IOException ignored) {
+            // Leave unreadable elements to YouTube's parser.
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "filterRenderNextRoot failure", ex);
+        }
+        return element;
+    }
+
+    static String renderNextRootPath(String identifier) {
+        // Whole-item filters distinguish the first cell from its children. RenderNext never visits
+        // the Litho cell, so supply the same root path here, including the template hash.
+        return identifier + "|CellType|";
+    }
+
+    @Nullable
+    static String renderNextIdentifier(byte[] element) throws IOException {
+        // Match YouTube's enable_rendernext check (field 15). Skip the model, which can be hundreds
+        // of KB, and defer reading the identifier until we know this isn't a Litho element.
+        CodedInputStream input = CodedInputStream.newInstance(element);
+        int offset = 0;
+        int length = 0;
+        boolean enabled = false;
+        for (int tag; (tag = input.readTag()) != 0; ) {
+            if (tag == (15 << 3)) {
+                if (!input.readBool()) return null;
+                enabled = true;
+            } else if (tag == ((Element.PROPERTIES_FIELD_NUMBER << 3) | 2)) {
+                length = input.readRawVarint32();
+                offset = input.getTotalBytesRead();
+                input.skipRawBytes(length);
+            } else if (!input.skipField(tag)) {
+                return null;
+            }
+            if (enabled && length > 0) {
+                return ElementProperties.parseFrom(CodedInputStream.newInstance(element, offset, length))
+                        .getIdentifierProperties().getIdentifier();
+            }
+        }
+        return null;
+    }
+
     private static boolean filter(String identifier, @Nullable String accessibilityId,
-                                  @Nullable String accessibilityText, StringBuilder pathBuilder,
+                                  @Nullable String accessibilityText, CharSequence pathBuilder,
                                   Object contextSource, @Nullable Object element, @Nullable byte[] buffer) {
         String path = pathBuilder.toString();
         String accessibility = "";

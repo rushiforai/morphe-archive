@@ -78,13 +78,12 @@ public class CategoryGridTest {
     }
 
     /**
-     * One tile per category, in the order the group cards list them, with the row's name and what
-     * its page holds on its colored tile. The group names and the rows give way to the one grid row.
+     * One tile per category, in the order the group cards list them, with the row's name alone on
+     * its colored tile. The group names and the rows give way to the one grid row.
      */
     @Test public void theGridShowsEveryCategoryInTheGroupCardsOrder() {
         List<String> ids = new ArrayList<>();
         List<String> titles = new ArrayList<>();
-        List<String> details = new ArrayList<>();
         int groupNames = 0;
         for (int i = 0; i < list().getCount(); i++) {
             Preference row = (Preference) list().getItemAtPosition(i);
@@ -92,7 +91,6 @@ public class CategoryGridTest {
             if (row.getKey() == null || !row.getKey().startsWith("section_")) continue;
             ids.add(row.getKey().substring("section_".length()));
             titles.add(String.valueOf(row.getTitle()));
-            details.add(row.getSummary() == null ? null : String.valueOf(row.getSummary()));
         }
         assertEquals(10, ids.size());
         assertEquals(5, groupNames);
@@ -121,9 +119,7 @@ public class CategoryGridTest {
         for (int i = 0; i < tiles.size(); i++) {
             View tile = tiles.get(i);
             assertEquals(titles.get(i), ((TextView) tile.findViewById(android.R.id.title)).getText().toString());
-            TextView detail = tile.findViewById(android.R.id.summary);
-            if (details.get(i) == null) assertNull(ids.get(i) + " has a line its row lacks", detail);
-            else assertEquals(details.get(i), detail.getText().toString());
+            assertNull(ids.get(i) + " has a line its row lacks", tile.findViewById(android.R.id.summary));
             ImageView icon = (ImageView) ((ViewGroup) tile).getChildAt(0);
             assertEquals(ids.get(i), CategoryTiles.colorOf(ids.get(i)),
                     ((GradientDrawable) icon.getBackground()).getColor().getDefaultColor());
@@ -209,11 +205,10 @@ public class CategoryGridTest {
         }
     }
 
-    /** A tile reads as a button with its category's name and line, and a screen reader's tap opens it. */
+    /** A tile reads as a button with its category's name, and a screen reader's tap opens it. */
     @Test public void aTileIsAButtonNamedByItsCategory() {
         Preference link = (Preference) list().getItemAtPosition(position("section_Feed"));
-        String expected = link.getSummary() == null ? String.valueOf(link.getTitle())
-                : link.getTitle() + "\n" + link.getSummary();
+        String expected = String.valueOf(link.getTitle());
         page.navigation.showAsGrid(true);
         View tile = CategoryGrid.tileOf(boundGrid(), "Feed");
         assertNotNull(tile);

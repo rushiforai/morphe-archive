@@ -24,6 +24,8 @@ v2.4.7 の実機合格済み MPP は Actions run 49057099610 の候補で、SHA-
 | v2.4.3～v2.4.4 の変更・検証 | 対象タグ・CHANGELOG・stage/overlay。スワイプシーク、Predictive Back、Cast 検出・再生クラッシュ、横画面分割幅・履歴保持とスクロール復元の回帰を確認 |
 | v2.4.5 の現行配布経路 | `.github/scripts/prepare-v2.4.5-mpp.sh` → `porting/revisions/v2.4.5-release/inputs/patches-2.4.5.mpp` と版固有の検証。固定 MPP の検証とソースからの再構築を区別する |
 | v2.4.6 の正式版候補 | `.github/scripts/prepare-v2.4.6-mpp.sh` → `.github/scripts/stage-v2.4.6-mpp.sh` → `.github/scripts/verify-v2.4.6-prepared-release.py`。実機合格済み MPP を固定ハッシュで検証し、一度限りの再公開ワークフローで公開する |
+| v2.6.1 の正式版候補 | `porting/revisions/v2.6.1-release/README.md` → v2.6.0 の固定 MPP と dev.18 までの累積実効差分から再構築。版表示以外の同一性と同一 main SHA の必須 CI を確認した後に手動公開する |
+| v2.6.0 の正式版候補 | `porting/revisions/v2.6.0-release/README.md` → v2.5.6 の固定 MPP と dev.46 までの累積実効差分から再構築。実機合格済み dev.46 と版表示以外の同一性を確認し、同一 main SHA の必須 CI 後に手動公開する |
 | v2.5.3 の正式版候補 | `porting/revisions/v2.5.3-release/README.md` → v2.5.2 の固定 MPP と累積差分から再構築し、同一 main SHA の必須 CI 後に専用の手動公開処理を使用 |
 | v2.5.2 の正式版候補 | `porting/revisions/v2.5.2-release/README.md` → v2.5.1 の固定MPPにソース差分を適用して正式版を再構築 |
 | v2.5.1-dev.3 のキャッシュ修正 | `porting/revisions/v2.5.1-dev.3/README.md` → dev.2 の固定 MPP に一覧通信とサムネイル読み込みの修正を適用 |

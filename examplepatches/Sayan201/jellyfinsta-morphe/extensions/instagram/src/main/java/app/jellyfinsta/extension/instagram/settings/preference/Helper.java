@@ -95,7 +95,8 @@ public final class Helper {
                 SharedPref.setBooleanPref(key, next);
                 SettingsRestart.markChanged(key, previous, next);
                 if (key.equals(Settings.LIQUID_GLASS_DOCK.key)
-                        || key.equals(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key)) {
+                        || key.equals(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key)
+                        || key.equals(Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS.key)) {
                     LiquidGlassDock.refreshAllControllers();
                 }
                 if (context instanceof Activity) {
@@ -112,6 +113,7 @@ public final class Helper {
     private static BooleanSetting settingForKey(String key) {
         if (Settings.LIQUID_GLASS_DOCK.key.equals(key)) return Settings.LIQUID_GLASS_DOCK;
         if (Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key.equals(key)) return Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE;
+        if (Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS.key.equals(key)) return Settings.LIQUID_GLASS_DOCK_PREMIUM_GLASS;
         if (Settings.PREVIEW_CHATS.key.equals(key)) return Settings.PREVIEW_CHATS;
         if (Settings.PREVIEW_CHATS_REPLY.key.equals(key)) return Settings.PREVIEW_CHATS_REPLY;
         if (Settings.PREVIEW_CHATS_MARK_READ.key.equals(key)) return Settings.PREVIEW_CHATS_MARK_READ;

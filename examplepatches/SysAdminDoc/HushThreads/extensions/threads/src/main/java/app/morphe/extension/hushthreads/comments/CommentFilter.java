@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.hushthreads.settings.FamilyNames;
@@ -35,6 +36,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *
  * <p>While Save replies with a video is on, the list it hands back is also kept, under the post the
  * answer is for, as the replies a saved video's text file lists ({@link LoadedReplies}).
+ *
+ * <p>Filter feed posts matches feed posts against the same saved patterns, through
+ * {@link #postText} and {@link #matchesSaved}, from the feed filter. Either patch writes the reads
+ * of a post's text in, so each works without the other.
  */
 public final class CommentFilter {
     private CommentFilter() {}
@@ -69,10 +74,11 @@ public final class CommentFilter {
      * Injected first thing where Threads parses an opened post's answer, before the reply list
      * reaches {@link #filter}. Notes which post the answer is for, so the list the filter hands back
      * can be kept for a saved video's text file ({@link LoadedReplies}). Later pages can omit the
-     * post; only this permalink loader's previous answer can supply it. Never throws.
+     * post; only the previous answer to the same loader can supply it, and [source], the function
+     * the parse is handed, is that loader's own. Never throws.
      */
-    public static void captureResponse(Object response, Object coordinator) {
-        capture(response, coordinator, CommentFilter::repliesRootId);
+    public static void captureResponse(Object response, Object source) {
+        capture(response, repliesLoader(source), CommentFilter::repliesRootId);
     }
 
     /** How the post an answer is for is read: the patch's read in the app, a stand-in in tests. */
@@ -149,15 +155,71 @@ public final class CommentFilter {
         }
     }
 
-    /** The settings' patterns: separated by lines or commas, trimmed, lower-cased, blanks dropped. */
-    static List<String> patterns(String saved) {
+    /**
+     * The settings' patterns: separated by lines or commas, trimmed, lower-cased, blanks dropped.
+     * Hide reposts reads its list of accounts the same way.
+     */
+    public static List<String> patterns(String saved) {
         if (saved == null || saved.isEmpty()) return Collections.emptyList();
         List<String> patterns = new ArrayList<>();
-        for (String line : saved.split("[,\\r\\n]+")) {
-            String pattern = line.trim().toLowerCase(Locale.ROOT);
+        int start = 0;
+        for (int at = 0; at <= saved.length(); at++) {
+            if (at < saved.length() && !separates(saved.charAt(at))) continue;
+            String pattern = trimmed(saved.substring(start, at)).toLowerCase(Locale.ROOT);
             if (!pattern.isEmpty()) patterns.add(pattern);
+            start = at + 1;
         }
         return patterns;
+    }
+
+    /** A line end, a comma, or the comma a Chinese (FF0C), Japanese (3001, FF64) or Arabic (060C) keyboard types. */
+    private static boolean separates(char c) {
+        return c == ',' || c == '\n' || c == '\r' || c == 0xFF0C || c == 0x3001 || c == 0xFF64 || c == 0x060C;
+    }
+
+    /** [text] without the spaces of any width and the invisible marks at its ends, such as the ones pasted names carry. */
+    public static String trimmed(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && blank(text.charAt(start))) start++;
+        while (end > start && blank(text.charAt(end - 1))) end--;
+        return text.substring(start, end);
+    }
+
+    private static boolean blank(char c) {
+        return c <= ' ' || Character.isSpaceChar(c) || Character.getType(c) == Character.FORMAT;
+    }
+
+    /** The saved value {@link #parsed} was read from. */
+    private static String parsedFrom;
+
+    /** The saved patterns, parsed once for each value they're saved as. */
+    private static List<String> parsed = Collections.emptyList();
+
+    /**
+     * The saved patterns, as {@link #patterns} reads them. Filter feed posts asks for them item by
+     * item, so they're parsed again only when the saved list changes.
+     */
+    static synchronized List<String> savedPatterns() {
+        String saved = CommentSettings.FILTER_COMMENT_PATTERNS.get();
+        if (!Objects.equals(saved, parsedFrom)) {
+            parsed = patterns(saved);
+            parsedFrom = saved;
+        }
+        return parsed;
+    }
+
+    /** Whether any pattern is saved: with none, Filter feed posts has nothing to look for. */
+    public static boolean hasSavedPatterns() {
+        return !savedPatterns().isEmpty();
+    }
+
+    /**
+     * Whether [text], a feed post's, holds one of the saved patterns, whatever the letter case. A
+     * web link alone doesn't count here: Hide comments with links is a rule for replies.
+     */
+    public static boolean matchesSaved(String text) {
+        return matches(text, savedPatterns(), false);
     }
 
     /** Whether [text] holds one of [patterns], or a web link ({@link #LINK}) while [byLinks] is on. */
@@ -194,15 +256,27 @@ public final class CommentFilter {
             for (Object thread : threads) {
                 Object media = itemMedia(thread);
                 if (media == null) continue;
-                append(text, mediaText(media));
-                append(text, mediaCaption(media));
-                append(text, mediaLink(media));
+                append(text, postText(media));
             }
             return text.toString();
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.FILTER_COMMENTS, "reply text", t);
             return "";
         }
+    }
+
+    /**
+     * Everything one post ({@code com.instagram.feed.media.Media}) says that a pattern is matched
+     * against: its text, its caption and the address of a link preview it carries, a line each.
+     * Empty when none of them could be read. Filter feed posts matches a feed post by it, and a
+     * failure is left to the caller to report.
+     */
+    public static String postText(Object media) {
+        StringBuilder text = new StringBuilder();
+        append(text, mediaText(media));
+        append(text, mediaCaption(media));
+        append(text, mediaLink(media));
+        return text.toString();
     }
 
     private static void append(StringBuilder text, String part) {
@@ -265,6 +339,14 @@ public final class CommentFilter {
      * null. The patch writes the reads in.
      */
     static String repliesRootId(Object response) {
+        return null;
+    }
+
+    /**
+     * The loader the function [source] belongs to, or null when it's another object's or none's.
+     * The patch writes the read in.
+     */
+    static Object repliesLoader(Object source) {
         return null;
     }
 }

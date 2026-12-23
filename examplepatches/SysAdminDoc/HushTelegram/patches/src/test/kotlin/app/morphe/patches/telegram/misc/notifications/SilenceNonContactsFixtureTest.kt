@@ -35,8 +35,10 @@ import app.morphe.util.names.tgMutableClassDefBy
 class SilenceNonContactsFixtureTest {
     private val hostTypes = setOf(NOTIFICATIONS, MESSAGE_OBJECT, TL_USER, "Lorg/telegram/messenger/MessagesController;")
 
-    private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() +
-        FixtureDex.classesWhere(build, { true }) { m -> m.origDefiningClass in hostTypes }.map(ImmutableClassDef::of))
+    /** Telegram's classes the silent check reads, plus what the read notices on the same page need (#168). */
+    private fun context(build: File) = PatchContexts.of((ExtensionDex.classes() +
+        FixtureDex.classesWhere(build, { true }) { m -> m.origDefiningClass in hostTypes }.map(ImmutableClassDef::of) +
+        readNoticesHosts(build)).distinctBy { it.type })
 
     /** A goto an insert pushed out of reach grows to goto/16; it's still the same jump. */
     private fun Opcode.kind() = if (this == Opcode.GOTO_16 || this == Opcode.GOTO_32) Opcode.GOTO else this

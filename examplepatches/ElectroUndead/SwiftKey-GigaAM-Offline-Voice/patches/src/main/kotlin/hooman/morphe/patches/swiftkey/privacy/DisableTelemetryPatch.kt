@@ -10,13 +10,14 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import hooman.morphe.patches.swiftkey.login.disableCloudSignInPromptPatch
 import hooman.morphe.patches.swiftkey.swiftKeyCompatibility
 import org.w3c.dom.Element
 
 // Keep the manifest changes internal so users get the full telemetry shutdown as one patch. FCM and
 // SwiftKeyJobService remain enabled because SwiftKey uses them for notifications and non-telemetry jobs.
 private val disableTelemetryResourcesPatch = resourcePatch(
-    description = "Отключает сбор крашей SwiftKey, сессий, атрибуции и устаревшей аналитики. Применяется автоматически вместе с патчем «Отключить телеметрию».",
+    description = "Disables SwiftKey crash, session, attribution and legacy analytics collection. Applied automatically together with the Disable telemetry patch.",
 ) {
     compatibleWith(swiftKeyCompatibility)
 
@@ -93,11 +94,11 @@ private val disableTelemetryResourcesPatch = resourcePatch(
 
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
-    name = "Отключить телеметрию",
-    description = "Останавливает записи телеметрии первого уровня и их отправку, атрибуцию Adjust, Crashlytics, Firebase Sessions, устаревшую Google Analytics и отчёты об исключениях. Push-уведомления и многоцелевая фоновая служба продолжают работать.",
+    name = "Disable telemetry and tracking",
+    description = "Stops first-level telemetry recording and upload, Adjust attribution, Crashlytics, Firebase Sessions, legacy Google Analytics and exception reports. Push notifications and the multi-purpose background service keep working.",
 ) {
     compatibleWith(swiftKeyCompatibility)
-    dependsOn(disableTelemetryResourcesPatch)
+    dependsOn(disableTelemetryResourcesPatch, disableTrackingPatch, disableCloudSignInPromptPatch)
 
     execute {
         // Drop records before the telemetry sinks can persist or upload them.

@@ -38,6 +38,7 @@ import java.io.OutputStream;
 import java.text.DateFormat;
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -170,9 +171,12 @@ public final class MessageMenu {
                 }
                 copyPhoto(context, file);
             } else {
-                String text = describe(context, facts(message));
+                Facts facts = facts(message);
+                String text = describe(context, facts);
                 Context target = context;
-                Utils.runOnMainThread(() -> show(target, text));
+                List<long[]> history = facts.earlier.isEmpty() ? null
+                        : Collections.singletonList(new long[] {selfId(account(message)), dialog(message), id(message)});
+                Utils.runOnMainThread(() -> show(target, text, history));
                 HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "message details shown");
             }
         } catch (Throwable failure) {
@@ -562,48 +566,53 @@ public final class MessageMenu {
     static void chooseRow(Context context, String title, List<String> labels, BooleanSetting guard, Consumer<Integer> pick) {
         if (!on(guard)) return;
         try {
-            LinearLayout rows = new LinearLayout(context);
-            rows.setOrientation(LinearLayout.VERTICAL);
-            Pair<Dialog, LinearLayout> dialog = CustomDialog.createWithContent(context,
-                    title, rows, () -> {});
-            Context themed = dialog.second.getContext();
-            int pad = Math.round(16 * themed.getResources().getDisplayMetrics().density);
-            for (int index = 0; index < labels.size(); index++) {
-                int position = index;
-                Button row = new Button(themed, null, 0);
-                row.setText(labels.get(index));
-                row.setAllCaps(false);
-                row.setTextSize(16f);
-                row.setTextColor(Utils.getAppForegroundColor());
-                row.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-                row.setLayoutDirection(themed.getResources().getConfiguration().getLayoutDirection());
-                row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-                row.setSingleLine(false);
-                row.setMaxLines(Integer.MAX_VALUE);
-                row.setEllipsize(null);
-                row.setPadding(pad, pad / 2, pad, pad / 2);
-                int height = Math.round(48 * themed.getResources().getDisplayMetrics().density);
-                row.setMinHeight(height);
-                row.setMinimumHeight(height);
-                row.setFocusable(true);
-                row.setBackground(destinationBackground(themed));
-                row.setOnClickListener((View view) -> {
-                    dialog.first.dismiss();
-                    pick.accept(position);
-                });
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                params.topMargin = rows.getChildCount() == 0 ? 0 : pad / 2;
-                rows.addView(row, params);
-            }
-            dialog.first.show();
+            choices(context, title, labels, pick).show();
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "choice list", failure);
-            feedback(context, L10n.t(context, "Can't forward there"));
+            feedback(context, L10n.t(context, "Couldn't open that. Try again."));
         }
     }
 
-    private static RippleDrawable destinationBackground(Context context) {
+    /** The same dialog for anyone, not shown yet. */
+    static Dialog choices(Context context, String title, List<String> labels, Consumer<Integer> pick) {
+        LinearLayout rows = new LinearLayout(context);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        Pair<Dialog, LinearLayout> dialog = CustomDialog.createWithContent(context,
+                title, rows, () -> {});
+        Context themed = dialog.second.getContext();
+        int pad = Math.round(16 * themed.getResources().getDisplayMetrics().density);
+        for (int index = 0; index < labels.size(); index++) {
+            int position = index;
+            Button row = new Button(themed, null, 0);
+            row.setText(labels.get(index));
+            row.setAllCaps(false);
+            row.setTextSize(16f);
+            row.setTextColor(Utils.getAppForegroundColor());
+            row.setTextDirection(View.TEXT_DIRECTION_LOCALE);
+            row.setLayoutDirection(themed.getResources().getConfiguration().getLayoutDirection());
+            row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            row.setSingleLine(false);
+            row.setMaxLines(Integer.MAX_VALUE);
+            row.setEllipsize(null);
+            row.setPadding(pad, pad / 2, pad, pad / 2);
+            int height = Math.round(48 * themed.getResources().getDisplayMetrics().density);
+            row.setMinHeight(height);
+            row.setMinimumHeight(height);
+            row.setFocusable(true);
+            row.setBackground(destinationBackground(themed));
+            row.setOnClickListener((View view) -> {
+                dialog.first.dismiss();
+                pick.accept(position);
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.topMargin = rows.getChildCount() == 0 ? 0 : pad / 2;
+            rows.addView(row, params);
+        }
+        return dialog.first;
+    }
+
+    static RippleDrawable destinationBackground(Context context) {
         int foreground = Utils.getAppForegroundColor();
         float density = context.getResources().getDisplayMetrics().density;
         StateListDrawable states = new StateListDrawable();
@@ -820,7 +829,9 @@ public final class MessageMenu {
             lines.add(L10n.f(context, "Bitrate: %1$s kbps", NumberFormat.getIntegerInstance(L10n.locale(context)).format(kilobits)));
         }
         for (KeepEdits.Version version : facts.earlier) {
-            lines.add(L10n.f(context, "Before the edit at %1$s: %2$s", time(context, version.replaced), L10n.isolate(version.text)));
+            String when = time(context, version.replaced);
+            if (!version.text.isEmpty()) lines.add(L10n.f(context, "Before the edit at %1$s: %2$s", when, L10n.isolate(version.text)));
+            if (version.media != null) lines.add(L10n.f(context, "Replaced at %1$s: %2$s", when, EditHistory.label(context, version.media)));
         }
         return String.join("\n", lines);
     }
@@ -843,15 +854,18 @@ public final class MessageMenu {
         return Math.round(facts.size * 8 / facts.duration / 1000);
     }
 
-    private static String time(Context context, int seconds) {
+    static String time(Context context, int seconds) {
         return DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, L10n.locale(context))
                 .format(new Date(seconds * 1000L));
     }
 
-    private static void show(Context context, String text) {
+    /** The details to copy, with a button to the message's edit history when it has one. */
+    private static void show(Context context, String text, List<long[]> history) {
         try {
-            Pair<Dialog, LinearLayout> dialog = CustomDialog.create(context, L10n.t(context, "Message details"), text, null, null,
-                    () -> {}, null, L10n.t(context, "Copy"), () -> copy(context, text), true);
+            Pair<Dialog, LinearLayout> dialog = CustomDialog.create(context, L10n.t(context, "Message details"), text, null,
+                    history == null ? null : L10n.t(context, "Edit history"),
+                    history == null ? () -> {} : () -> EditHistory.open(context, history), history == null ? null : () -> {},
+                    L10n.t(context, "Copy"), () -> copy(context, text), true);
             dialog.first.show();
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "message details dialog", failure);

@@ -899,7 +899,7 @@ final class Analyzer {
         return Pcm.open(tailFile(c, id));
     }
 
-    /** Keeps the decoded songs of the last few analyses (and those [keep]). */
+    /** Keeps the decoded songs of the last few analyses, [keep], and the playing song and the next one (playback.md, memory). */
     private static void trimPcm(Context c, String keep) {
         File[] files = pcmDir(c).listFiles();
         if (files == null) return;
@@ -922,7 +922,7 @@ final class Analyzer {
         l.sort((x, y) -> Long.compare(y.getValue(), x.getValue()));
         for (int i = KEEP_PCM; i < l.size(); i++) {
             String id = l.get(i).getKey();
-            if (id.equals(keep)) continue;
+            if (id.equals(keep) || id.equals(Automix.currentId()) || id.equals(Automix.nextId())) continue;
             //noinspection ResultOfMethodCallIgnored
             headFile(c, id).delete();
             //noinspection ResultOfMethodCallIgnored

@@ -15,13 +15,13 @@ import { stopDemo } from "./demos/engine.js";
 import { isAnimated } from "./demos/gestures.js";
 import { MEMBERS } from "./demos/more.js";
 import { PARENT_OF, sectionOf, placeLabel } from "./stories/members.js";
-import { renderBar, chooseCard, NO_PREVIEW_OK } from "./list.js";
+import { discardPendingCards, renderBar, chooseCard, NO_PREVIEW_OK } from "./list.js";
 import { setPicker, renderStage } from "./list-menu.js";
 import { sumHtml, summaryFor, typedLinesOut, cleanSum } from "./list-words.js";
 import { fmtSum } from "./list-controls.js";
 import { renderList } from "./list-render.js";
 import { snack, PROXY_K } from "./interactions.js";
-import { goToSetting } from "./select.js";
+import { cancelSwitch, goToSetting } from "./select.js";
 import { applyAppColors, applyLayout } from "./layout.js";
 
 // ------------------------------------------------------------------ search
@@ -42,9 +42,17 @@ function backToResults() {
   query = q; setSearch(true, true); searchFromMenu = menu; $("scroller").scrollTop = top;
   return true;
 }
-function setSearch(on, back = false) {
+let searchFocus;
+function setSearch(on, back = false, landing = false) {
   if (on === searching) return;
-  if (on) { searchFromMenu = pickerOpen; fromResults = null; }
+  clearTimeout(searchFocus);
+  if (on) {
+    cancelSwitch(); discardPendingCards();
+    // Search replaces the list. Closing it builds the actual destination, so an
+    // early search never needs the boot-time draw queued behind the menu.
+    ext.drawBehind = null;
+    searchFromMenu = pickerOpen; fromResults = null;
+  }
   searching = on;
   // the bar grows out of the search button to both sides, and shrinks back into it
   { const bar = $("searchBar"), b = bar.getBoundingClientRect(), r = $("btnSearch").getBoundingClientRect();
@@ -52,8 +60,16 @@ function setSearch(on, back = false) {
   $("app").classList.toggle("searching", on);
   $("btnSearch").setAttribute("aria-expanded", String(on));
   $("q").tabIndex = on ? 0 : -1; $("qClose").tabIndex = on ? 0 : -1;
-  if (on) { stopDemo(); stopScenario(); setPicker(false); $("q").value = query; if (!back) setTimeout(() => { $("q").focus(); $("q").select(); }, 60) /* a remembered search is selected, so one key replaces or clears it (back to the results: no keyboard) */; $("scroller").scrollTop = 0; renderList(); }
-  else { $("q").blur(); renderStage(); renderList(); if (searchFromMenu) { searchFromMenu = false; setPicker(true); } }
+  if (on) {
+    stopDemo(); stopScenario(); setPicker(false); $("q").value = query;
+    // Returning to results keeps the keyboard closed.
+    if (!back) searchFocus = setTimeout(() => { $("q").focus(); $("q").select(); }, 60);
+    $("scroller").scrollTop = 0; renderList();
+  } else {
+    $("q").blur();
+    if (!landing) { renderStage(); renderList(); }
+    if (searchFromMenu) { searchFromMenu = false; setPicker(true); }
+  }
 }
 const SEARCH_LITTLE = new Set(["a", "an", "the", "to", "in", "on", "of", "for", "and", "or", "into", "at", "by", "with"]);
 // words that stand for each other in a search ("volume" and "sound" should find the same settings); a
@@ -115,7 +131,7 @@ function searchMeet0(w, h) {
   return null;
 }
 // the best a typed word (its stems) does among a field's words, or null
-const searchBest = (alts, hay) => { let best = null; for (const [w, d] of alts) for (const h of hay) { const m = searchMeet(w, h); if (m != null && (best == null || m + d < best)) best = m + d; } return best; };
+const searchBest = (alts, hay) => { let best = null; for (const [w, d] of alts) for (const h of hay) { const m = searchMeet(w, h); if (m != null && (best == null || m + d < best)) { best = m + d; if (!best) return 0; } } return best; };
 let searchAll = false; // a long list of results, shown whole ("Show all")
 function renderSearch() {
   $("list").dataset.view = "search";
@@ -135,14 +151,14 @@ function renderSearch() {
   // ranked: the typed title first, then by how closely the words were met, those in the title ahead of the rest.
   const terms = searchTerms(q);
   if (!terms.length) { paint($("list"), `<div class="shint">No settings match “${esc(query)}”.</div>`); return; } // only signs ("-")
-  const hits = [];
+  const hits = [], sections = new Map(SECTIONS.map(s => [s.id, s]));
   for (const p of all) {
-    const rs = resSection(p.key), sec = SECTIONS.find(s => s.id === rs);
+    const rs = resSection(p.key), sec = sections.get(rs);
     const tHay = searchStems(`${title(p.key)} ${shownTitle(p.key)}`);
     const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(rs)} ${p.key}`);
     let near = 0, ok = true;
     for (const alts of terms) {
-      const inTitle = searchBest(alts, tHay), inRest = searchBest(alts, hay);
+      const inTitle = searchBest(alts, tHay), inRest = inTitle != null && inTitle <= 1.5 ? null : searchBest(alts, hay);
       const m = inTitle == null ? inRest == null ? null : inRest + 1.5 : inRest == null ? inTitle : Math.min(inTitle, inRest + 1.5);
       if (m == null) { ok = false; break; } near += m;
     }
@@ -181,7 +197,10 @@ $("list").addEventListener("click", e => { if (e.target.closest("[data-resall]")
 function openResult(k) {
   if (offDevice(k)) { const r = $("list").querySelector(`[data-res="${k}"] .need`); if (r) r.animate([{ opacity: .35 }, { opacity: 1 }, { opacity: .35 }, { opacity: 1 }], { duration: 700 }); return; }
   const back = { q: query, top: $("scroller").scrollTop, menu: searchFromMenu };
-  searchFromMenu = false; chooseCard(); setSearch(false); setReturnTo(null); goToSetting(k);
+  searchFromMenu = false; chooseCard();
+  // Leave the result list in place until goToSetting resolves inline controls and sub-screens.
+  // Rebuilding the previous tab here paid for two lists in a single navigation.
+  setSearch(false, false, true); setReturnTo(null); goToSetting(k);
   fromResults = back;
 }
 hook("openResult", f => { openResult = f; }); // set from another file
@@ -265,20 +284,20 @@ export { searching, setQuery, resultsBack, forgetResults, backToResults, setSear
   renderInspector, renderAll, commit, commitAnswer };
 expose({ searching: () => searching, query: () => query, setQuery: () => setQuery, searchFromMenu: () => searchFromMenu,
   fromResults: () => fromResults, resultsBack: () => resultsBack, forgetResults: () => forgetResults,
-  backToResults: () => backToResults, setSearch: () => setSearch, SEARCH_LITTLE: () => SEARCH_LITTLE,
-  SEARCH_SAME: () => SEARCH_SAME, searchStem: () => searchStem, searchFold: () => searchFold,
-  searchStems0: () => searchStems0, stemMemo: () => stemMemo, searchStems: () => searchStems,
-  searchTerms: () => searchTerms, searchEdits: () => searchEdits, meetMemo: () => meetMemo,
-  searchMeet: () => searchMeet, searchMeet0: () => searchMeet0, searchBest: () => searchBest,
+  backToResults: () => backToResults, searchFocus: () => searchFocus, setSearch: () => setSearch,
+  SEARCH_LITTLE: () => SEARCH_LITTLE, SEARCH_SAME: () => SEARCH_SAME, searchStem: () => searchStem,
+  searchFold: () => searchFold, searchStems0: () => searchStems0, stemMemo: () => stemMemo,
+  searchStems: () => searchStems, searchTerms: () => searchTerms, searchEdits: () => searchEdits,
+  meetMemo: () => meetMemo, searchMeet: () => searchMeet, searchMeet0: () => searchMeet0, searchBest: () => searchBest,
   searchAll: () => searchAll, renderSearch: () => renderSearch, openResult: () => openResult,
   resSection: () => resSection, renderInspector: () => renderInspector, selectPre: () => selectPre,
   renderAll: () => renderAll, commit: () => commit, stageDiffers: () => stageDiffers,
   commitAnswer: () => commitAnswer },
   { searching: v => (searching = v), query: v => (query = v), setQuery: v => (setQuery = v),
   searchFromMenu: v => (searchFromMenu = v), fromResults: v => (fromResults = v),
-  forgetResults: v => (forgetResults = v), backToResults: v => (backToResults = v), setSearch: v => (setSearch = v),
-  searchTerms: v => (searchTerms = v), searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v),
-  searchMeet0: v => (searchMeet0 = v), searchAll: v => (searchAll = v), renderSearch: v => (renderSearch = v),
-  openResult: v => (openResult = v), renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v),
-  renderAll: v => (renderAll = v), commit: v => (commit = v), stageDiffers: v => (stageDiffers = v),
-  commitAnswer: v => (commitAnswer = v) });
+  forgetResults: v => (forgetResults = v), backToResults: v => (backToResults = v), searchFocus: v => (searchFocus = v),
+  setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v), searchEdits: v => (searchEdits = v),
+  searchMeet: v => (searchMeet = v), searchMeet0: v => (searchMeet0 = v), searchAll: v => (searchAll = v),
+  renderSearch: v => (renderSearch = v), openResult: v => (openResult = v), renderInspector: v => (renderInspector = v),
+  selectPre: v => (selectPre = v), renderAll: v => (renderAll = v), commit: v => (commit = v),
+  stageDiffers: v => (stageDiffers = v), commitAnswer: v => (commitAnswer = v) });

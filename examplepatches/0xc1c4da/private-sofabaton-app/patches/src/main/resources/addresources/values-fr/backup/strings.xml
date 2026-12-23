@@ -1,0 +1,27 @@
+<resources>
+    <string name="x2_files">Fichiers locaux</string>
+    <string name="x2_files_info">Exportez ou restaurez manuellement des sauvegardes X2 chiffrées sur cet appareil.</string>
+    <string name="x2_local_backup">Sauvegarde et restauration locales</string>
+    <string name="x2_backup_disconnected">Connectez le hub X2 pour sauvegarder ou restaurer les réglages.</string>
+    <string name="x2_backup_interrupted">Session interrompue. Vérifiez le hub avant de recommencer.</string>
+    <string name="x2_backup_picker_error">Impossible d’ouvrir le document local. Essayez un autre fournisseur de fichiers.</string>
+    <string name="x2_backup_scope">Contenu de la sauvegarde</string>
+    <string name="x2_backup_coverage">Appareils IR, Bluetooth et RF, activités, touches apprises, ordre, alimentation, entrées, macros et affectations. Les commandes Wi-Fi, identifiants, appairages, paramètres de répétition et types inconnus sont exclus. Un nouvel appairage Bluetooth peut être nécessaire.</string>
+    <string name="x2_backup_local">Choisissez un dossier sur cet appareil. Le sélecteur demande uniquement des fichiers locaux, mais le fournisseur peut ignorer cette demande.</string>
+    <string name="x2_backup_export">Exporter la sauvegarde chiffrée</string>
+    <string name="x2_backup_merge">Restaurer par fusion</string>
+    <string name="x2_backup_review">Ouvrez un fichier .x2backup pour le comparer au hub. Vérifiez les modifications et résolvez les conflits. L’aperçu ne modifie rien. Le hub ne sera pas réinitialisé.</string>
+    <string name="x2_backup_open">Ouvrir la sauvegarde</string>
+    <string name="x2_backup_preview">Aperçu des modifications</string>
+    <string name="x2_backup_safety">Copie de sécurité</string>
+    <string name="x2_backup_safety_info">Avant d’appliquer les modifications, enregistrez les réglages actuels dans un nouveau fichier chiffré distinct du fichier ouvert.</string>
+    <string name="x2_backup_destination">Choisir où enregistrer la copie</string>
+    <string name="x2_backup_confirm">Enregistrer la copie de sécurité et appliquer les modifications au hub connecté ? Gardez le hub connecté jusqu’à la fin.</string>
+    <string name="x2_backup_apply">Enregistrer et appliquer</string>
+    <string name="x2_backup_unlock_info">Saisissez la phrase secrète utilisée pour chiffrer la sauvegarde.</string>
+    <string name="x2_backup_password_info">Choisissez une phrase secrète robuste et conservez-la en lieu sûr. Elle ne peut pas être récupérée.</string>
+    <string name="x2_backup_password">Phrase secrète</string>
+    <string name="x2_backup_repeat">Confirmer la phrase secrète</string>
+    <string name="x2_backup_required">Saisissez une phrase secrète.</string>
+    <string name="x2_backup_mismatch">Les phrases secrètes sont différentes.</string>
+</resources>

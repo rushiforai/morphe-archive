@@ -79,6 +79,17 @@ internal val PIN_PAGES = listOf(
     "Lcom/pinterest/feature/pin/closeup/view/PromotedPinCloseupFragment;",
 )
 
+internal const val LIST_PAGE_HOOK = "$AMOLED_BLACK->listPage(Landroid/view/View;)V"
+
+/** The id of Home's row of tabs, which Home's own onViewCreated looks up and no other page's does (14.47.0). */
+internal const val HOME_TABS_ID = "home_feed_view_pager_tab_layout_container"
+
+/** The two kinds of search results, one list of pins or several under headings (14.47.0). */
+internal val SEARCH_RESULTS = listOf(
+    "Lcom/pinterest/feature/search/results/view/GraphQLSearchGridFragment;",
+    "Lcom/pinterest/feature/search/results/view/SearchGridMultiSectionFragment;",
+)
+
 /** The chips over search results, such as Filter and the suggested searches. */
 internal const val SEARCH_GUIDE = "Lcom/pinterest/gestalt/searchGuide/GestaltSearchGuide;"
 
@@ -127,7 +138,9 @@ internal data class GlassWash(val draw: Method, val index: Int, val view: Int, v
  * Transparent status bar clears the status bar's color from the extension's own watch on each
  * activity as it starts. Each pin page also hands its view over first thing in its onViewCreated,
  * before Pinterest pads it for the status bar, so the pin can scroll up under the clock (#56).
- * Both pages are found before either changes, and a build without them keeps the clear bar.
+ * Both pages are found before either changes, and a build without them keeps the clear bar. Home, the
+ * Search page and search results hand their views over the same way, found together and apart from
+ * the pin pages, so their pins can scroll up behind the header.
  *
  * The other sheets are handed over where Pinterest sets each Gestalt sheet up and where each of its
  * lego menus is built, under a switch of their own, and the drawer a pin's chevron slides up joins
@@ -169,11 +182,12 @@ val amoledBlackPatch = patch(
         requireStatusMethod("transparentGestureBar")
         requireStatusMethod("transparentStatusBar")
         requireStatusMethod("pinUnderStatusBar")
+        requireStatusMethod("pagesUnderStatusBar")
         var sheets = false
         var boards = false
         val surfaces = listOf("bottom bar", "comments screen", "pin menu", "Save to sheet", "list Save to sheet", "sheets",
             "menus", "pin details", "board tool bar", "profile filters", "board header", "toasts", "button styling",
-            "search guides", "settings card", "search bubbles", "gesture bar", "pin page")
+            "search guides", "settings card", "search bubbles", "gesture bar", "pin page", "Home and Search list")
         handleTargets(PATCH, "surfaces", surfaces) { surface ->
             try {
                 when (surface) {
@@ -263,17 +277,12 @@ val amoledBlackPatch = patch(
                         enableCapability("transparentGestureBar")
                     }
                     "pin page" -> {
-                        // Each pin page's whole view, the method's second parameter, first thing,
-                        // before Pinterest pads it for the status bar (#56).
-                        val pages = pinPageViewCreated().map { mutable(it) }
-                        for (page in pages) {
-                            if ((page.implementation!!.instructions[0] as BuilderInstruction).location.labels.isNotEmpty()) {
-                                throw PatchException("${page.definingClass}->onViewCreated: its first instruction is also a branch target")
-                            }
-                            page.requireParameterIntact(PATCH, 0, listOf(0))
-                        }
-                        pages.forEach { it.addInstructions(0, "invoke-static/range { p1 .. p1 }, $PIN_PAGE_HOOK") }
+                        handOverPages(pinPageViewCreated(), PIN_PAGE_HOOK)
                         enableCapability("pinUnderStatusBar")
+                    }
+                    "Home and Search list" -> {
+                        handOverPages(listPageViewCreated(), LIST_PAGE_HOOK)
+                        enableCapability("pagesUnderStatusBar")
                     }
                     "comments screen" -> {
                         handOver(commentsScreen(), surface, COMMENTS_HOOK)
@@ -317,13 +326,43 @@ val amoledBlackPatch = patch(
     }
 }
 
+/**
+ * Hands each page's whole view, the first parameter of its onViewCreated in [created], to [hook]
+ * first thing, before Pinterest pads it for the status bar (#56). All are checked before any changes.
+ */
+private fun handOverPages(created: List<Method>, hook: String) {
+    val pages = created.map { mutable(it) }
+    for (page in pages) {
+        if ((page.implementation!!.instructions[0] as BuilderInstruction).location.labels.isNotEmpty()) {
+            throw PatchException("${page.definingClass}->onViewCreated: its first instruction is also a branch target")
+        }
+        page.requireParameterIntact(PATCH, 0, listOf(0))
+    }
+    pages.forEach { it.addInstructions(0, "invoke-static/range { p1 .. p1 }, $hook") }
+}
+
 /** Each pin page's own onViewCreated, every one found before any changes. Nothing is changed here. */
-internal fun pinPageViewCreated(): List<Method> = PIN_PAGES.map { page ->
-    val owner = classDefByOrNull(page) ?: throw PatchException("no $page")
-    owner.methods.filter {
-        it.name == "onViewCreated" && it.returnType == "V" && it.implementation != null &&
-            !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameters().joinToString(",") == VIEW_CREATED_PARAMETERS
-    }.one("$page->onViewCreated")
+internal fun pinPageViewCreated(): List<Method> = PIN_PAGES.map(::pageViewCreated)
+
+private fun pageViewCreated(page: String): Method =
+    (classDefByOrNull(page) ?: throw PatchException("no $page")).viewCreated() ?: throw PatchException("no $page->onViewCreated")
+
+/**
+ * The onViewCreated of Home, the Search page and each kind of search results, every one found before
+ * any changes. Home is the page whose own onViewCreated looks up its row of tabs. The Search page is
+ * the one that reads the id of the landing list, as Blank Search page finds it. Nothing is changed here.
+ */
+internal fun listPageViewCreated(): List<Method> {
+    val home = mutableListOf<Method>()
+    val search = mutableListOf<String>()
+    classDefForEach { owner ->
+        if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
+        owner.viewCreated()?.let { created ->
+            if (created.fields().any { it.name == HOME_TABS_ID && it.type == "I" }) home += created
+        }
+        if (owner.methods.any { method -> method.fields().any { it.name == SEARCH_LANDING_ID && it.type == "I" } }) search += owner.type
+    }
+    return listOf(home.one("Home's onViewCreated"), pageViewCreated(search.one("the Search page"))) + SEARCH_RESULTS.map(::pageViewCreated)
 }
 
 /**

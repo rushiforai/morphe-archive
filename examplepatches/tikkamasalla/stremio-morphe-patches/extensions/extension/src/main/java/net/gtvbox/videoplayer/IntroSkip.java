@@ -4,8 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -14,10 +12,9 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 
+import app.tikkamasalla.stremio.introskip.SkipButton;
 import app.tikkamasalla.stremio.diag.PlaybackDiary;
 import app.tikkamasalla.stremio.introskip.InnerBounds;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,7 +24,6 @@ import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
-import android.widget.TextView;
 
 
 import app.tikkamasalla.stremio.subs.SdhLabels;
@@ -81,6 +77,9 @@ import java.util.regex.Pattern;
 public final class IntroSkip implements Runnable {
     private static final String TAG = "VimuIntroSkip";
     private static final long POLL_MS = 200L;
+    private static final long NOTICE_MS = 2200L;
+    /** Vimu's settled progress bar has its top at y 850 of 1080: about 16 dp clear of it. */
+    private static final int LIFT_DP = 86;
     private static final int HTTP_TIMEOUT_MS = 5000;
     private static final String PREFS_NAME = "vimu_introskip_cache";
     private static final long CACHE_TTL_MS = 60L * 24L * 60L * 60L * 1000L; // 60 days
@@ -161,6 +160,19 @@ public final class IntroSkip implements Runnable {
     private static volatile int extSubIndex = -1;
     /** One-ahead hand-off from the launch intent (lowest source). */
     private static volatile app.tikkamasalla.stremio.oneahead.OneAheadShow.Handoff extOneAhead;
+    /** VIMU-1: this launch's id, the last ranges taken for it (launch extra or push), and a push the tick has not used yet. */
+    private static volatile String extLaunchId = "", extTaken = "", extPush;
+    /** Follows the launched file: once Vimu is on another one, no later push is for it. */
+    private static volatile app.tikkamasalla.stremio.oneahead.OneAheadShow.Handoff extFile;
+    private static boolean pushListening;
+    private final app.tikkamasalla.stremio.introskip.SeekMarks.Controller seekMarks =
+            new app.tikkamasalla.stremio.introskip.SeekMarks.Controller();
+    /**
+     * "Test: skip sources" mode Stremio hands over per launch ("tikka.test_sources", All when absent):
+     * Vimu's own engine withholds the same sources Stremio would. Launch-scoped, like the rest of
+     * the hand-off; All is today's behaviour.
+     */
+    private static volatile String extTestMode = "";
     /** The Intent the hand-off state was read from; any other Intent forces a fresh read. */
     private static volatile WeakReference<Intent> extSource;
 
@@ -526,7 +538,9 @@ public final class IntroSkip implements Runnable {
 
     // ---- On-screen "Skip intro (OK)" pill overlay ----
     private FrameLayout host;
-    private TextView pill;
+    private SkipButton pill;
+    /** The "Intro skipped" notice stays until then (uptime ms); it never takes a key. */
+    private long noticeUntil;
     private boolean pillShown;
     private boolean armed;
     private Seg pillSegment;
@@ -608,12 +622,14 @@ public final class IntroSkip implements Runnable {
 
         /** Online "Credits" segments, plus end-credits chapters qualified below
          * (Vimu exposes chapters natively; a chapter named "Opening Credits"
-         * is a title sequence, never this). */
+         * is a title sequence, never this). A merged text-only range carries the
+         * text source, so it counts too. */
         boolean credits() {
             return "Credits".equals(name) && rule != null
                     && (rule.startsWith("introdb") || rule.startsWith("skipdb")
                     || rule.startsWith("chapter") || rule.startsWith("aniskip") || rule.startsWith("One-ahead") || rule.startsWith("Borrowed")
-                    || rule.startsWith("Own times"));
+                    || rule.startsWith("Own times")
+                    || app.tikkamasalla.stremio.oneahead.OneAheadResult.TEXT.equals(rule));
         }
 
         /** "Preview" segments: SkipDB online ones plus qualified chapters (see loop (e)). */
@@ -627,10 +643,10 @@ public final class IntroSkip implements Runnable {
         }
 
         String buttonText() {
-            if (recap()) return "Skip recap (OK)";
-            if (credits()) return "Skip credits (OK)";
-            if (preview()) return "Skip preview (OK)";
-            return "Skip intro (OK)";
+            if (recap()) return "Skip Recap";
+            if (credits()) return "Skip Credits";
+            if (preview()) return "Skip Preview";
+            return "Skip Intro";
         }
 
         String skippedText() {
@@ -707,11 +723,20 @@ public final class IntroSkip implements Runnable {
                     Activity activity = ((PlayerFragment) fragment).getActivity();
                     Intent intent = activity == null ? null : activity.getIntent();
                     if (intent != null && !intent.hasExtra("forcedsrt")) {
-                        intent.putExtra("forcedsrt", extSubUrl);
+                        intent.putExtra("forcedsrt", VimuSubLocal.wrap(extSubUrl));
                         Log.i(TAG, "handoff: addon subtitles via forcedsrt");
                     }
                 } catch (Throwable error) {
                     Log.w(TAG, "forcedsrt", error);
+                }
+            }
+            if (fragment instanceof PlayerFragment) {
+                try {
+                    Activity activity = ((PlayerFragment) fragment).getActivity();
+                    Intent intent = activity == null ? null : activity.getIntent();
+                    VimuTracks.preloadAuto(intent);
+                } catch (Throwable error) {
+                    Log.w(TAG, "preload", error);
                 }
             }
         } catch (Throwable error) {
@@ -733,6 +758,11 @@ public final class IntroSkip implements Runnable {
         extSubId = "";
         extSubIndex = -1;
         extOneAhead = null;
+        extLaunchId = "";
+        extTaken = "";
+        extPush = null;
+        extFile = null;
+        extTestMode = "";
         extSource = null;
     }
 
@@ -782,12 +812,19 @@ public final class IntroSkip implements Runnable {
             extSubIndex = extras.getInt("sub_track_index", -1);
             extOneAhead = app.tikkamasalla.stremio.oneahead.OneAheadShow.decode(extras.getString(app.tikkamasalla.stremio.oneahead.OneAheadShow.EXTRA));
             if (extOneAhead != null) Log.i(TAG, "one-ahead hand-off: " + extOneAhead.segs.size() + " segment(s), dur " + extOneAhead.durSec + "s");
+            extTaken = safe(extras.getString(app.tikkamasalla.stremio.oneahead.OneAheadShow.EXTRA));
+            extFile = app.tikkamasalla.stremio.oneahead.OneAheadShow.fileFollower();
+            extLaunchId = safe(extras.getString(app.tikkamasalla.stremio.oneahead.OneAheadShow.LAUNCH_ID));
+            extTestMode = app.tikkamasalla.stremio.introskip.TestSources.normalize(extras.getString("tikka.test_sources"));
+            if (!app.tikkamasalla.stremio.introskip.TestSources.ALL.equals(extTestMode)) {
+                Log.i(TAG, "test-sources mode=" + extTestMode + ": Vimu engine withholds the same sources");
+            }
             extHaveMedia = extMediaType.length() > 0 || extImdbId.length() > 0 || extEpisode > 0;
             extHaveSub = extSubUrl.length() > 0 || extSubLang.length() > 0
                     || extSubLabel.length() > 0 || extSubId.length() > 0 || extSubIndex >= 0;
             Log.i(TAG, "handoff media_type=" + extMediaType + " imdb=" + extImdbId
                     + " S" + extSeason + "E" + extEpisode + " title=" + clip(extTitle)
-                    + " sub=" + (extSubUrl.length() > 0 ? extSubUrl : "")
+                    + " sub=" + subLogText(extSubUrl)
                     + (extSubLang.length() + extSubLabel.length() + extSubId.length() > 0
                     ? " embedded[" + extSubIndex + "] lang=" + extSubLang
                     + " label=" + clip(extSubLabel) + " id=" + clip(extSubId) : ""));
@@ -796,8 +833,43 @@ public final class IntroSkip implements Runnable {
         }
     }
 
+    /** VIMU-1: hears the ranges Stremio finds while this launch plays. One receiver for the life of the process. */
+    private static void listenForPushes(Activity activity) {
+        if (pushListening || activity == null) return;
+        android.content.BroadcastReceiver receiver = new android.content.BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                try {
+                    takePush(intent.getStringExtra(app.tikkamasalla.stremio.oneahead.OneAheadShow.LAUNCH_ID),
+                            intent.getStringExtra(app.tikkamasalla.stremio.oneahead.OneAheadShow.EXTRA));
+                } catch (Throwable error) {
+                    Log.w(TAG, "push", error);
+                }
+            }
+        };
+        android.content.IntentFilter filter =
+                new android.content.IntentFilter(app.tikkamasalla.stremio.oneahead.OneAheadShow.PUSH_ACTION);
+        Context app = activity.getApplicationContext();
+        if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
+        else app.registerReceiver(receiver, filter);
+        pushListening = true;
+    }
+
+    /** Keeps a push for the next tick: only for the launch that plays (its id is random and secret), only something new. */
+    static boolean takePush(String launchId, String text) {
+        if (text == null || extLaunchId.isEmpty() || !extLaunchId.equals(launchId) || text.equals(extTaken)) return false;
+        extTaken = text;
+        extPush = text;
+        return true;
+    }
+
     private static String safe(String value) {
         return value == null ? "" : value;
+    }
+
+    /** Log form of an addon address: "<url>" when there is one, never its host, path or token. */
+    static String subLogText(String url) {
+        return url == null || url.isEmpty() ? "" : "<url>";
     }
 
     private static String safeLower(String value) {
@@ -818,12 +890,14 @@ public final class IntroSkip implements Runnable {
 
     public static void start(PlayerFragment f) {
         try {
+            VimuIntroSkipPrefs.migrate(f.getActivity()); // VIMU-4: also for a build without the journal provider
             if (!VimuIntroSkipPrefs.isEnabled(f)) return;
             IntroSkip skip = ACTIVE.get(f);
             if (skip == null) {
                 skip = new IntroSkip(f);
                 ACTIVE.put(f, skip);
             }
+            listenForPushes(f.getActivity());
             if (!skip.running) {
                 skip.running = true;
                 skip.lastPos = -1;
@@ -833,7 +907,8 @@ public final class IntroSkip implements Runnable {
                 Log.i(TAG, "Settings: enabled=" + VimuIntroSkipPrefs.isEnabled(f)
                         + " anime=" + VimuIntroSkipPrefs.isAnimeEnabled(f)
                         + " mode=" + VimuIntroSkipPrefs.mode(f)
-                        + " recaps=" + VimuIntroSkipPrefs.isRecapsEnabled(f));
+                        + " recaps=" + VimuIntroSkipPrefs.isRecapsEnabled(f)
+                        + " credits=" + VimuIntroSkipPrefs.creditsMode(f));
                 MAIN.removeCallbacks(skip);
                 MAIN.post(skip);
             }
@@ -849,6 +924,7 @@ public final class IntroSkip implements Runnable {
                 skip.running = false;
                 skip.okDownConsumed = false;
                 skip.removePill();
+                skip.seekMarks.clear();
                 skip.unhookKeys();
                 MAIN.removeCallbacks(skip);
                 MAIN.removeCallbacks(skip.precise);
@@ -990,6 +1066,7 @@ public final class IntroSkip implements Runnable {
                 Activity activity = f == null ? null : f.getActivity();
                 refreshArmed(f, activity, SystemClock.uptimeMillis());
                 okDownConsumed = armed;
+                if (pill != null) pill.setPressed(armed);
             }
             return okDownConsumed;
         }
@@ -1061,6 +1138,13 @@ public final class IntroSkip implements Runnable {
                 Log.i(TAG, "movie check saw: " + describeIntent(activity.getIntent()));
             }
             diaryPlay(activity);
+            // Log-only credits-text probe (intent extra creditstext_debug): returns at once
+            // without the extra; never touches skip marks, segments or the audio detector.
+            try {
+                app.tikkamasalla.stremio.creditstext.CreditsTextDebug.maybeRun(activity);
+            } catch (Throwable ignored) {
+                // The probe is optional.
+            }
         }
         // Skipping, chapters and lookups are for episodes with the master switch on. The track carry-over
         // below (embedded subtitle, audio language) is not skipping and runs for movies and master-off too.
@@ -1142,13 +1226,31 @@ public final class IntroSkip implements Runnable {
         // Only the current generation's remote: a stale thread's late result
         // never reaches here (it is not published), never merged into the wrong episode.
         int remoteVer = remoteVersion;
-        List<Seg> fromRemote = (remoteGen == mediaGen) ? remote : null;
+        List<Seg> fromRemote = effectiveRemote();
         if ((!remoteApplied || remoteVer != remoteAppliedVer) && fromRemote != null
                 && !fromRemote.isEmpty() && chapterReads >= 1) {
             remoteApplied = true;
             remoteAppliedVer = remoteVer;
             inheritSeek = current != null && currentBySeek;
             List<Seg> usable = dropEarlyOnlineCredits(fromRemote, duration);
+            // Database sanity on container facts only: a nonsensical online-database
+            // range is dropped as if the database had no entry (later sources and the
+            // detector fill still run below). Chapters, own times and detector results
+            // are never online databases.
+            if (duration > 0) {
+                double runtimeSec = duration / 1000.0;
+                for (int i = usable.size() - 1; i >= 0; i--) {
+                    Seg s = usable.get(i);
+                    String sanity = InnerBounds.dbSanityDrop(s.rule, s.name,
+                            s.start / 1000.0, s.end / 1000.0, runtimeSec);
+                    if (sanity != null) {
+                        Log.i(TAG, "db-sanity drop src=" + s.rule + " type=" + s.name
+                                + " rule=" + sanity + " range=" + (s.start / 1000.0)
+                                + "-" + (s.end / 1000.0) + " dur=" + runtimeSec + "s");
+                        usable.remove(i);
+                    }
+                }
+            }
             List<Seg> snapped;
             try {
                 snapped = snapSegments(usable, safeChapterStarts(p), duration);
@@ -1185,7 +1287,9 @@ public final class IntroSkip implements Runnable {
             for (Seg s : snapped) {
                 s = clipPostCredit(s);
                 if (s == null) continue;
-                s = guardLongCredits(s);
+                s = edgeMerge(s, duration, posNow);
+                if (s == null) continue;
+                s = guardDifferentCut(guardLongCredits(s), duration);
                 // Chapters own the intro when they have one; online fills the
                 // types chapters never supply (Recap/Credits/Preview) plus a
                 // missing intro. Never let online wipe a chapter intro.
@@ -1247,14 +1351,19 @@ public final class IntroSkip implements Runnable {
             PlaybackDiary.ev(activity, "segments", "list", diarySegs(merged));
         }
         if (!weakIntros.isEmpty() && chapterReads >= 1 && onlineLookupDone()) {
-            // The merge block above already settles against an online intro; this is the no-intro path
-            // (the current remote is passed anyway so it can never be bypassed).
-            settleWeakIntros(remoteGen == mediaGen ? remote : null, true);
+            // The merge block above already settles against an online intro; this is the no-intro path.
+            // The withheld list (never the raw remote) decides, as in Stremio: a weak chapter counts
+            // on a database agreement only when databases act.
+            settleWeakIntros(effectiveRemote(), true);
         }
         applyOneAhead(duration, posNow);
-        // The subtitle-tail fetch only feeds Preview segments: no request while Previews are off.
+        updateSeekMarks(f, activity, duration, now);
+        // The subtitle-tail fetch only feeds Preview segments: no request while Previews are off,
+        // and none while the test mode withholds the cue source (the inferred post-ED tail is
+        // never withheld, as in Stremio).
         if (!subPreviewScanned && duration > 300000 && (remoteApplied || chapterReads >= 1)
-                && VimuIntroSkipPrefs.isPreviewsEnabled(f)) {
+                && VimuIntroSkipPrefs.isPreviewsEnabled(f)
+                && !app.tikkamasalla.stremio.introskip.TestSources.withholds(testMode(), "subtitle-cue")) {
             subPreviewScanned = true;
             maybeScanVimuSubPreview(f, duration);
         }
@@ -1273,7 +1382,7 @@ public final class IntroSkip implements Runnable {
 
         if (guardUntil != 0) {
             if (now < guardUntil && pos < guardTarget - 500) {
-                if (pillShown) hidePill(true);
+                if (pillShown && now > noticeUntil) hidePill(true);
                 return;
             }
             guardUntil = 0;
@@ -1393,8 +1502,10 @@ public final class IntroSkip implements Runnable {
             }
             refreshArmed(f, activity, now);
             updatePillPosition(f, activity);
-        } else if (pillShown) {
+        } else if (pillShown && now > noticeUntil) {
             hidePill(true);
+        } else if (pillShown) {
+            updatePillPosition(f, activity);
         }
     }
 
@@ -1411,30 +1522,7 @@ public final class IntroSkip implements Runnable {
             }
             if (!(content instanceof FrameLayout)) return;
             host = (FrameLayout) content;
-            TextView tv = new TextView(activity);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            tv.setGravity(Gravity.CENTER);
-            tv.setSingleLine(true);
-            tv.setPadding(dp(activity, 22), dp(activity, 11), dp(activity, 22), dp(activity, 11));
-            tv.setFocusable(false);
-            tv.setFocusableInTouchMode(false);
-            tv.setClickable(false);
-            if (Build.VERSION.SDK_INT >= 16) {
-                tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            }
-            tv.setVisibility(View.GONE);
-            tv.setAlpha(0f);
-            if (Build.VERSION.SDK_INT >= 21) {
-                tv.setElevation(dp(activity, 8));
-            }
-            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.BOTTOM | Gravity.END);
-            params.setMargins(0, 0, dp(activity, 48), dp(activity, 48));
-            host.addView(tv, params);
-            pill = tv;
+            pill = SkipButton.addTo(activity, host);
         } catch (Throwable error) {
             Log.w(TAG, "ensurePill", error);
             pill = null;
@@ -1442,18 +1530,19 @@ public final class IntroSkip implements Runnable {
     }
 
     private void styleArmed(Activity activity, boolean isArmed) {
-        if (pill == null || activity == null) return;
-        try {
-            if (isArmed) {
-                pill.setBackground(roundedBackground(activity, 0xF2FFFFFF, 0x00FFFFFF, dp(activity, 6)));
-                pill.setTextColor(0xFF15131A);
-            } else {
-                pill.setBackground(roundedBackground(activity, 0xCC17151C, 0x59FFFFFF, dp(activity, 6)));
-                pill.setTextColor(0xFFF2F0F5);
-            }
-        } catch (Throwable error) {
-            Log.w(TAG, "styleArmed", error);
-        }
+        if (pill != null) pill.setLook(isArmed, noticeUntil != 0);
+    }
+
+    /** The word after an automatic skip, in the button's place and family. */
+    private void showNotice(PlayerFragment f, String text) {
+        ensurePill(f.getActivity());
+        if (pill == null) return;
+        pillSegment = null;
+        armed = false;
+        noticeUntil = SystemClock.uptimeMillis() + NOTICE_MS;
+        pill.setText(text);
+        styleArmed(f.getActivity(), false);
+        fadeIn(f, f.getActivity());
     }
 
     private void showButton(PlayerFragment f, Activity activity, Seg seg) {
@@ -1461,6 +1550,7 @@ public final class IntroSkip implements Runnable {
             ensurePill(activity);
             if (pill == null) return;
             pillSegment = seg;
+            noticeUntil = 0;
             armed = !controlsVisible(f) && SystemClock.uptimeMillis() - lastOtherKeyAt > 600L;
             pill.setText(seg.buttonText());
             styleArmed(activity, armed);
@@ -1487,12 +1577,11 @@ public final class IntroSkip implements Runnable {
 
     private void fadeIn(PlayerFragment f, Activity activity) {
         try {
-            updatePillPosition(f, activity);
             if (!pillShown && pill != null) {
                 pillShown = true;
-                pill.animate().cancel();
-                pill.setVisibility(View.VISIBLE);
-                pill.animate().alpha(1f).setDuration(160L).start();
+                pill.appear(SkipButton.liftFor(controlsVisible(f), false, LIFT_DP));
+            } else {
+                updatePillPosition(f, activity);
             }
         } catch (Throwable error) {
             Log.w(TAG, "fadeIn", error);
@@ -1503,27 +1592,10 @@ public final class IntroSkip implements Runnable {
         armed = false;
         okDownConsumed = false;
         pillSegment = null;
+        noticeUntil = 0;
         if (pill == null || !pillShown) return;
         pillShown = false;
-        try {
-            pill.animate().cancel();
-            if (animate) {
-                pill.animate().alpha(0f).setDuration(160L).withEndAction(new Runnable() {
-                    @Override
-                    public void run() {
-                        try {
-                            if (!pillShown && pill != null) pill.setVisibility(View.GONE);
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                }).start();
-            } else {
-                pill.setAlpha(0f);
-                pill.setVisibility(View.GONE);
-            }
-        } catch (Throwable error) {
-            Log.w(TAG, "hidePill", error);
-        }
+        pill.leave(animate);
     }
 
     private void removePill() {
@@ -1541,10 +1613,7 @@ public final class IntroSkip implements Runnable {
     private void updatePillPosition(PlayerFragment f, Activity activity) {
         if (pill == null || !pillShown || activity == null) return;
         try {
-            float lift = controlsVisible(f) ? -dp(activity, 56) : 0f;
-            if (pill.getTranslationY() != lift) {
-                pill.animate().translationY(lift).setDuration(160L).start();
-            }
+            pill.moveTo(SkipButton.liftFor(controlsVisible(f), false, LIFT_DP));
         } catch (Throwable error) {
             Log.w(TAG, "updatePillPosition", error);
         }
@@ -1677,18 +1746,6 @@ public final class IntroSkip implements Runnable {
             }
         }
         return null;
-    }
-
-    private static int dp(Activity activity, int value) {
-        return (int) (value * activity.getResources().getDisplayMetrics().density + 0.5f);
-    }
-
-    private static GradientDrawable roundedBackground(Activity activity, int fillColor, int strokeColor, int radius) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(fillColor);
-        drawable.setCornerRadius(radius);
-        drawable.setStroke(dp(activity, 1), strokeColor);
-        return drawable;
     }
 
     // ---- Remote lookup: (1) AniSkip (AniList -> MAL id -> AniSkip), (2) IntroDB (Cinemeta -> IntroDB) ----
@@ -2764,6 +2821,21 @@ public final class IntroSkip implements Runnable {
         }
     }
 
+    /**
+     * Null-start reading for one TheIntroDB row (called only when start_ms is null).
+     * A null start with a valid positive end means "from the beginning of the file" for
+     * intro/recap: returns "zero" (the caller reads start as 0 and logs it). A null start
+     * with no usable end is invalid ("drop"); credits/preview with an unknown start stay
+     * invalid ("drop": 0..end would skip the whole episode). Pure (no Android, no IO).
+     * Mirrors the Stremio twin's nullStartReading (ms ints here, ms longs there).
+     */
+    static String nullStartReading(String kind, boolean nullEnd, int endMs) {
+        if ("intro".equals(kind) || "recap".equals(kind)) {
+            return (nullEnd || endMs <= 0) ? "drop" : "zero";
+        }
+        return "drop";
+    }
+
     /** TheIntroDB answer to segments; throws on a malformed body (counts as a failed source). */
     private static List<Seg> parseTheIntroDb(JSONObject body) throws Exception {
         List<Seg> out = new ArrayList<Seg>();
@@ -2777,11 +2849,21 @@ public final class IntroSkip implements Runnable {
             JSONArray items = body.optJSONArray(kind);
             for (int i = 0; items != null && i < items.length(); i++) {
                 JSONObject item = items.getJSONObject(i);
-                // Reject incomplete entries with null start_ms (would fabricate 0.0s; credits 0..end would skip the episode).
-                if (item.isNull("start_ms") && ("intro".equals(kind) || "recap".equals(kind)
-                        || "credits".equals(kind) || "preview".equals(kind))) {
-                    Log.i(TAG, "IntroDB: skipped " + kind + " with null start_ms");
-                    continue;
+                // A null start with a valid positive end means "from the beginning of the
+                // file" for intro/recap (the show Mouse arrives as start_ms:null with
+                // end_ms:22000): read it as 0, still subject to every check below
+                // (the 0:00 recap rule, the 10 min cap, the zero-conflict rule). Credits
+                // and preview with an unknown start stay invalid (0..end would skip the
+                // whole episode); both null is invalid for every kind.
+                if (item.isNull("start_ms")) {
+                    String reading = nullStartReading(kind, item.isNull("end_ms"),
+                            item.optInt("end_ms", -1));
+                    if ("zero".equals(reading)) {
+                        Log.i(TAG, "IntroDB: null start read as 0 (end_ms=" + item.optInt("end_ms", -1) + ")");
+                    } else {
+                        Log.i(TAG, "IntroDB: skipped " + kind + " with null start_ms");
+                        continue;
+                    }
                 }
                 // A credits/preview with a real start and no end runs to the end of the file: kept as
                 // to-end (end -1) for resolveToEnd(). The post-credit scene it could swallow is
@@ -2813,7 +2895,7 @@ public final class IntroSkip implements Runnable {
                 if (overlapsMs(out, start, end)) continue;
                 String name = "recap".equals(kind) ? "Recap" : "credits".equals(kind) ? "Credits"
                         : "preview".equals(kind) ? "Preview" : "Intro";
-                out.add(new Seg(start, end, name, "introdb"));
+                out.add(new Seg(start, end, name, "introdb", false, groupMs));
             }
         }
         return out;
@@ -3057,6 +3139,31 @@ public final class IntroSkip implements Runnable {
         }
     }
 
+    /** This launch's "Test: skip sources" mode (All when the hand-off carries none): Stremio's, per launch. */
+    static String testMode() {
+        return app.tikkamasalla.stremio.introskip.TestSources.normalize(extTestMode);
+    }
+
+    /**
+     * The hand-off segments this launch's test mode keeps (a copy; the stored hand-off is untouched).
+     * Pure, JVM-testable: All keeps everything, a part mode keeps only its part. Log-free.
+     */
+    static java.util.List<app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg> keptHandoffSegs(
+            String mode, java.util.List<app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg> segs) {
+        java.util.List<app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg> out =
+                new java.util.ArrayList<app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg>();
+        if (segs == null) return out;
+        if (app.tikkamasalla.stremio.introskip.TestSources.ALL.equals(
+                app.tikkamasalla.stremio.introskip.TestSources.normalize(mode))) {
+            out.addAll(segs);
+            return out;
+        }
+        for (app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg s : segs) {
+            if (s != null && !app.tikkamasalla.stremio.introskip.TestSources.withholds(mode, s.source)) out.add(s);
+        }
+        return out;
+    }
+
     /** The list without One-ahead entries, for anything that must see real sources only. */
     private static List<Seg> stripOneAhead(List<Seg> list) {
         List<Seg> out = new ArrayList<Seg>();
@@ -3069,11 +3176,214 @@ public final class IntroSkip implements Runnable {
     }
 
     /**
-     * One-ahead hand-off, once per tick: lowest source, otherwise like any other. It fills a type only after
-     * the real lookups finished, any real source of that type removes it, and it dies on a file change.
+     * Detector-first quorum pool for one merged winner: same-type online-database ranges
+     * from the raw lookup answers (AniSkip plus TheIntroDB/IntroDB.app/SkipDB) as
+     * {start, end, family} triples for EdgeMerge.dbQuorum. Never the winner itself:
+     * families keep copies of one feed from quoruming with each other.
+     */
+    private boolean detectorFirstQuorum(Seg s, String winnerKind) {
+        LookupState st = lookup;
+        if (st == null) return false;
+        java.util.List<double[]> ranges = new java.util.ArrayList<double[]>();
+        addQuorumRanges(ranges, st.ani, winnerKind);
+        addQuorumRanges(ranges, st.tidb, winnerKind);
+        addQuorumRanges(ranges, st.app, winnerKind);
+        addQuorumRanges(ranges, st.skip, winnerKind);
+        return app.tikkamasalla.stremio.oneahead.EdgeMerge.dbQuorum(
+                familyOf(s.rule), s.start / 1000.0, s.end / 1000.0, ranges);
+    }
+
+    private static void addQuorumRanges(java.util.List<double[]> ranges, List<Seg> raws,
+                                        String winnerKind) {
+        if (raws == null) return;
+        for (Seg r : raws) {
+            if (r == null
+                    || !app.tikkamasalla.stremio.oneahead.EdgeMerge.isOnlineDatabase(r.rule)) continue;
+            if (!winnerKind.equals(app.tikkamasalla.stremio.oneahead.EdgeMerge.kind(r.name))) continue;
+            ranges.add(new double[]{r.start / 1000.0, r.end / 1000.0, familyOf(r.rule)});
+        }
+    }
+
+    /**
+     * Edge-merge: an online-database winner takes the on-TV detector edges when a detector
+     * range of the same kind overlaps it by at least half of the shorter range. Chapters and
+     * own times never qualify, so they are untouched. Runs before guardLongCredits and the
+     * type/overlap checks, so every existing check still sees the final range.
+     *
+     * <p>Detector-first (intro/credits only, hand-off present): a same-type detector range
+     * overlapping by at least half of the shorter range wins (the agreeing case); below
+     * that the two disagree and evidence decides in order: two database families agreeing
+     * with the range keep it (db-quorum), 3+ detector references with a silence edge keep
+     * the detector range (strong-detector), else the database range stands (default). An
+     * empty detector keeps the database range. Recap/preview, chapters/own times and the
+     * theme backup are untouched.
+     */
+    private Seg edgeMerge(Seg s, int durationMs, int posMs) {
+        try {
+            app.tikkamasalla.stremio.oneahead.OneAheadShow.Handoff h = extOneAhead;
+            if (h == null || s == null
+                    || !app.tikkamasalla.stremio.oneahead.EdgeMerge.isOnlineDatabase(s.rule)) return s;
+            if (!h.stillThisFile(mediaGen, posMs, durationMs)) return s;
+            if (durationMs <= 0
+                    || !app.tikkamasalla.stremio.oneahead.OneAheadShow.durationOk(h.durSec, durationMs / 1000.0)) return s;
+            if (!app.tikkamasalla.stremio.oneahead.OneAheadShow.lookupsDone(onlineLookupDone(), chapterReads >= 1)) return s;
+            String winnerKind = app.tikkamasalla.stremio.oneahead.EdgeMerge.kind(s.name);
+            if ("intro".equals(winnerKind) || "credits".equals(winnerKind)) {
+                double runtimeSec = durationMs / 1000.0;
+                java.util.List<app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg> cands = h.segs;
+                app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg best = null;
+                double bestOverlap = 0;
+                if (cands != null) {
+                    for (app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg d : cands) {
+                        if (!app.tikkamasalla.stremio.oneahead.EdgeMerge.isDetectorExact(d.source)) continue;
+                        if (!winnerKind.equals(app.tikkamasalla.stremio.oneahead.EdgeMerge.kind(d.label))) continue;
+                        if (!app.tikkamasalla.stremio.oneahead.OneAheadShow.sane(d, runtimeSec)) continue;
+                        double from = d.start * 1000.0, to = d.end * 1000.0;
+                        double overlap = Math.min(s.end, to) - Math.max(s.start, from);
+                        if (best == null || overlap > bestOverlap) {
+                            best = d;
+                            bestOverlap = overlap;
+                        }
+                    }
+                }
+                String detLabel = best == null ? null : best.label;
+                String detSource = best == null ? null : best.source;
+                double detStart = best == null ? 0 : best.start;
+                double detEnd = best == null ? 0 : best.end;
+                // The hand-off wire carries label/start/end/source only (OneAheadShow
+                // encode/decode): no detector refs or silence edges survive it, so the
+                // strong-detector branch has nothing to fire on here (0/false).
+                String first = app.tikkamasalla.stremio.oneahead.EdgeMerge.detectorFirst(
+                        s.name, s.rule, s.start / 1000.0, s.end / 1000.0,
+                        detLabel, detSource, detStart, detEnd, true,
+                        detectorFirstQuorum(s, winnerKind), 0, false);
+                if (app.tikkamasalla.stremio.oneahead.EdgeMerge.keepsDetector(first) && best != null) {
+                    Log.i(TAG, first + " '" + s.name + "' [" + s.rule + "] " + s.start + "-" + s.end
+                            + "ms vs [" + best.source + "] " + Math.round(best.start * 1000.0)
+                            + "-" + Math.round(best.end * 1000.0) + "ms");
+                    int from = (int) Math.round(best.start * 1000.0), to = (int) Math.round(best.end * 1000.0);
+                    return new Seg(from, to, s.name, s.rule + "+detector-first", s.toEnd, s.groupMs, s.wideStart, s.wideEnd, s.buttonOnly);
+                }
+                if (app.tikkamasalla.stremio.oneahead.EdgeMerge.DETECTOR_FIRST_KEEP.equals(first)) {
+                    Log.i(TAG, first + " '" + s.name + "' [" + s.rule + "] " + s.start + "-" + s.end
+                            + "ms (detector empty)");
+                    if ("intro".equals(winnerKind) && cands != null) {
+                        app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg themeBest = null;
+                        double themeBestOverlap = 0;
+                        for (app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg d : cands) {
+                            if (!app.tikkamasalla.stremio.oneahead.EdgeMerge.isDetector(d.source)) continue;
+                            if (!"intro".equals(app.tikkamasalla.stremio.oneahead.EdgeMerge.kind(d.label))) continue;
+                            if (!app.tikkamasalla.stremio.oneahead.OneAheadShow.sane(d, runtimeSec)) continue;
+                            double from = d.start * 1000.0, to = d.end * 1000.0;
+                            double overlap = Math.min(s.end, to) - Math.max(s.start, from);
+                            if (themeBest == null || overlap > themeBestOverlap) {
+                                themeBest = d;
+                                themeBestOverlap = overlap;
+                            }
+                        }
+                        if (themeBest != null && app.tikkamasalla.stremio.oneahead.EdgeMerge.demotesContradictedDbIntro(
+                                s.name, s.rule, s.start / 1000.0, s.end / 1000.0,
+                                themeBest.label, themeBest.source, themeBest.start, themeBest.end,
+                                themeBest.provisional, runtimeSec)) {
+                            Log.i(TAG, app.tikkamasalla.stremio.oneahead.EdgeMerge.DB_CONTRADICT_BUTTON
+                                    + " '" + s.name + "' [" + s.rule + "] " + s.start + "-" + s.end
+                                    + "ms vs [" + themeBest.source + "] " + Math.round(themeBest.start * 1000.0)
+                                    + "-" + Math.round(themeBest.end * 1000.0) + "ms");
+                            return s.buttonOnlyCopy();
+                        }
+                    }
+                    return s;
+                }
+                if (first != null) {
+                    // Disagree keep-db: log the reason, keep the database range (demoted to a button
+                    // when the app's own detection contradicts a database opening it heard, SP-279).
+                    Log.i(TAG, first + " '" + s.name + "' [" + s.rule + "] " + s.start + "-" + s.end
+                            + "ms vs [" + best.source + "] " + Math.round(best.start * 1000.0)
+                            + "-" + Math.round(best.end * 1000.0) + "ms");
+                    if (best != null && app.tikkamasalla.stremio.oneahead.EdgeMerge.demotesContradictedDbIntro(
+                            s.name, s.rule, s.start / 1000.0, s.end / 1000.0,
+                            best.label, best.source, best.start, best.end,
+                            best.provisional, runtimeSec)) {
+                        Log.i(TAG, app.tikkamasalla.stremio.oneahead.EdgeMerge.DB_CONTRADICT_BUTTON
+                                + " '" + s.name + "' [" + s.rule + "] " + s.start + "-" + s.end
+                                + "ms vs [" + best.source + "] " + Math.round(best.start * 1000.0)
+                                + "-" + Math.round(best.end * 1000.0) + "ms");
+                        return s.buttonOnlyCopy();
+                    }
+                    return s;
+                }
+                // Invalid winner range: fall through to the legacy path below.
+            } else {
+                // Recap/preview untouched by detector-first.
+                return s;
+            }
+            java.util.List<app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg> cands = h.segs;
+            if (cands == null || cands.isEmpty()) return s;
+            double runtimeSec = durationMs / 1000.0;
+            String want = kindOf(s);
+            app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg best = null;
+            double bestOverlap = 0;
+            for (app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg d : cands) {
+                if (!app.tikkamasalla.stremio.oneahead.EdgeMerge.isDetector(d.source)) continue;
+                String dk = app.tikkamasalla.stremio.oneahead.EdgeMerge.kind(d.label);
+                if (dk == null || !dk.equals(want)) continue;
+                if (!app.tikkamasalla.stremio.oneahead.OneAheadShow.sane(d, runtimeSec)) continue;
+                double from = d.start * 1000.0, to = d.end * 1000.0;
+                double overlap = Math.min(s.end, to) - Math.max(s.start, from);
+                if (best == null || overlap > bestOverlap) {
+                    best = d;
+                    bestOverlap = overlap;
+                }
+            }
+            if (best == null) return s; // no detector range of this kind: unchanged
+            String word = app.tikkamasalla.stremio.oneahead.EdgeMerge.decide(
+                    s.name, s.rule, s.start / 1000.0, s.end / 1000.0,
+                    best.label, best.source, best.start, best.end);
+            if (word == null) return s;
+            Log.i(TAG, word + " '" + s.name + "' [" + s.rule + "] " + s.start + "-" + s.end
+                    + "ms vs [" + best.source + "] " + Math.round(best.start * 1000.0)
+                    + "-" + Math.round(best.end * 1000.0) + "ms");
+            if (!app.tikkamasalla.stremio.oneahead.EdgeMerge.MERGED.equals(word)) {
+                if (app.tikkamasalla.stremio.oneahead.EdgeMerge.CONFLICT.equals(word)
+                        && app.tikkamasalla.stremio.oneahead.EdgeMerge.demotesContradictedDbIntro(
+                                s.name, s.rule, s.start / 1000.0, s.end / 1000.0,
+                                best.label, best.source, best.start, best.end,
+                                best.provisional, runtimeSec)) {
+                    Log.i(TAG, app.tikkamasalla.stremio.oneahead.EdgeMerge.DB_CONTRADICT_BUTTON
+                            + " '" + s.name + "' [" + s.rule + "] " + s.start + "-" + s.end
+                            + "ms vs [" + best.source + "] " + Math.round(best.start * 1000.0)
+                            + "-" + Math.round(best.end * 1000.0) + "ms");
+                    return s.buttonOnlyCopy();
+                }
+                return s;
+            }
+            int from = (int) Math.round(best.start * 1000.0), to = (int) Math.round(best.end * 1000.0);
+            return new Seg(from, to, s.name, s.rule, s.toEnd, s.groupMs, s.wideStart, s.wideEnd, s.buttonOnly);
+        } catch (Throwable error) {
+            Log.w(TAG, "edge-merge", error);
+            return s;
+        }
+    }
+
+    /**
+     * One-ahead hand-off, once per tick: lowest source, otherwise like any other. The opening fills at once, credits
+     * after the real lookups finished; any real source of that type removes it, and it dies on a file change.
+     * VIMU-1: ranges pushed during playback replace the hand-off here. A range playback is already in skips its rest
+     * (the tick finds the playhead inside), one already passed is never entered.
      */
     private void applyOneAhead(int durationMs, int posMs) {
         try {
+            app.tikkamasalla.stremio.oneahead.OneAheadShow.Handoff file = extFile;
+            boolean launchedFile = file != null && file.stillThisFile(mediaGen, posMs, durationMs);
+            String push = extPush;
+            if (push != null) {
+                extPush = null;
+                app.tikkamasalla.stremio.oneahead.OneAheadShow.Handoff late =
+                        app.tikkamasalla.stremio.oneahead.OneAheadShow.decode(push);
+                if (late != null && launchedFile) extOneAhead = late;
+                Log.i(TAG, "one-ahead push " + (late != null && launchedFile ? "taken" : "refused") + " pos=" + posMs
+                        + "ms ranges=" + app.tikkamasalla.stremio.oneahead.OneAheadShow.rangesOf(push));
+            }
             app.tikkamasalla.stremio.oneahead.OneAheadShow.Handoff h = extOneAhead;
             if (h == null) return;
             List<Seg> real = stripOneAhead(segments);
@@ -3092,17 +3402,26 @@ public final class IntroSkip implements Runnable {
             if (hasIntroType(real)) labels.add("OP");
             if (hasCreditsSeg(real)) labels.add("credits");
             List<Seg> next = new ArrayList<Seg>(real);
-            for (app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg s : app.tikkamasalla.stremio.oneahead.OneAheadShow.fill(labels, h.segs, durationMs / 1000.0,
+            java.util.List<app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg> kept =
+                    keptHandoffSegs(testMode(), h.segs);
+            if (h != boxOf) { // the launch's ranges or a push: once each
+                boxRanges = remembered(boxMemo, kept, boxOf == null ? -1.0 : posMs / 1000.0);
+                boxOf = h;
+            }
+            kept = boxRanges;
+            for (app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg s : app.tikkamasalla.stremio.oneahead.OneAheadShow.fillVerified(labels, kept, durationMs / 1000.0,
                     app.tikkamasalla.stremio.oneahead.OneAheadShow.lookupsDone(onlineLookupDone(), chapterReads >= 1))) {
                 int from = (int) Math.round(s.start * 1000.0), to = (int) Math.round(s.end * 1000.0);
-                if (overlapsMs(real, from, to)) continue;
-                next.add(new Seg(from, to, "credits".equals(s.label) ? "Credits" : "Intro", s.source != null ? s.source : "One-ahead", false, 0));
+                Seg box = clipPostCredit(new Seg(from, to, "credits".equals(s.label) ? "Credits" : "Intro", s.source != null ? s.source : "One-ahead", false, 0));
+                if (box == null || overlapsMs(real, box.start, box.end)) continue;
+                next.add(s.auto ? guardLongCredits(box) : box.buttonOnlyCopy());
             }
             if (sameKeys(next, segments)) return;
             Collections.sort(next, new Comparator<Seg>() {
                 @Override
                 public int compare(Seg a, Seg b) { return Integer.compare(a.start, b.start); }
             });
+            seekHoldKey = carryViewer(segments, next, skipped, seekHoldKey, guardUntil != 0 ? guardTarget : posMs);
             inheritSeek = current != null && currentBySeek;
             segments = next;
             current = null;
@@ -3114,13 +3433,100 @@ public final class IntroSkip implements Runnable {
         }
     }
 
+    /** Less than this left of a range that arrives around the playhead: playing on beats a seek (LateArrival.MIN_REMAIN_S). */
+    private static final int LATE_MIN_LEFT_MS = 5000;
+
+    /**
+     * VIMU-1: a new one-ahead range keeps what happened to the one it replaces: a skip already made (the viewer who
+     * went back into it is not thrown out again) and the hold after a viewer seek, whose key is returned. The rest of
+     * a range that grew past the point our skip landed on stays open, so it is skipped too. Pure but for skipped.
+     */
+    static String carryViewer(List<Seg> old, List<Seg> next, Set<String> skipped, String hold, int pos) {
+        for (Seg n : next) {
+            if (!app.tikkamasalla.stremio.oneahead.OneAheadShow.isOneAhead(n.rule)) continue;
+            boolean littleLeft = n.end - pos < LATE_MIN_LEFT_MS;
+            if (pos >= n.start && littleLeft) skipped.add(n.key());
+            if (old == null) continue;
+            for (Seg o : old) {
+                if (!app.tikkamasalla.stremio.oneahead.OneAheadShow.isOneAhead(o.rule) || o.credits() != n.credits()
+                        || o.start >= n.end || n.start >= o.end) continue;
+                if (skipped.contains(o.key()) && (littleLeft || pos < o.end - 400)) skipped.add(n.key());
+                if (o.key().equals(hold)) hold = n.key();
+            }
+        }
+        return hold;
+    }
+
+    private app.tikkamasalla.stremio.oneahead.OneAheadShow.Handoff boxOf;
+    private List<app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg> boxRanges;
+    private final app.tikkamasalla.stremio.oneahead.PlayingMemo boxMemo = new app.tikkamasalla.stremio.oneahead.PlayingMemo();
+
+    /**
+     * VIMU-2: a corrected hand-off, the way Stremio's own player takes a later load (IntroSkipBridge.memoLoad): a detector
+     * range is replaced or dropped at once; a text or theme range whose start is behind the playhead or less than 30 s
+     * ahead stays as it was shown. That holds for every skipped one too: going back more than 2 s before a skipped range
+     * re-arms it here (rearmSkipped). Pure but for the memory.
+     */
+    static List<app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg> remembered(app.tikkamasalla.stremio.oneahead.PlayingMemo memo,
+            List<app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg> now, double posSec) {
+        List<app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg> out = new ArrayList<>(now);
+        String theme = app.tikkamasalla.stremio.oneahead.OneAheadResult.THEME;
+        for (String[] part : new String[][]{{"text", "credits", app.tikkamasalla.stremio.oneahead.OneAheadResult.TEXT},
+                {"theme|OP", "OP", theme}, {"theme|credits", "credits", theme}}) {
+            int at = -1;
+            for (int i = 0; i < out.size() && at < 0; i++) {
+                if (part[1].equals(out.get(i).label) && part[2].equals(out.get(i).source)) at = i;
+            }
+            app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg s = at < 0 ? null : out.get(at);
+            app.tikkamasalla.stremio.oneahead.PlayingMemo.Result r = memo.apply("", part[0], part[1], s != null,
+                    s == null ? Double.NaN : s.start, s == null ? Double.NaN : s.end, s != null && s.auto, Double.NaN, "none", posSec, null);
+            if (!r.found) continue;
+            s = new app.tikkamasalla.stremio.oneahead.OneAheadShow.Seg(part[1], r.start, r.end, part[2], 0, false, false, r.auto);
+            if (at < 0) out.add(s); else out.set(at, s);
+        }
+        return out;
+    }
+
+    /** VIMU-1: the coloured ranges on Vimu's progress bar, the same drawing as in Stremio's own player. */
+    private void updateSeekMarks(PlayerFragment f, Activity activity, int durationMs, long now) {
+        try {
+            List<Seg> list = segments;
+            if (list != marksOf || durationMs != marksDuration) {
+                marksOf = list;
+                marksDuration = durationMs;
+                int n = list == null ? 0 : list.size();
+                double[] from = new double[n], to = new double[n];
+                String[] label = new String[n];
+                for (int i = 0; i < n; i++) {
+                    Seg s = list.get(i);
+                    from[i] = s.start / 1000.0;
+                    to[i] = s.end / 1000.0;
+                    label[i] = s.recap() ? "recap" : s.credits() ? "credits" : s.preview() ? "preview" : "OP";
+                }
+                marks = app.tikkamasalla.stremio.introskip.SeekMarks.build(from, to, label, n, durationMs / 1000.0, true, false,
+                        VimuIntroSkipPrefs.isRecapsEnabled(f),
+                        VimuIntroSkipPrefs.CREDITS_OFF.equals(VimuIntroSkipPrefs.creditsMode(activity)),
+                        VimuIntroSkipPrefs.isPreviewsEnabled(f));
+                Log.i(TAG, "seek marks: " + marks.length + " of " + n + " segments");
+            }
+            String note = seekMarks.update(activity.getWindow().getDecorView(), marks, now);
+            if (note != null) Log.i(TAG, "seek marks: " + note);
+        } catch (Throwable error) {
+            Log.w(TAG, "seek marks", error);
+        }
+    }
+
+    private List<Seg> marksOf;
+    private int marksDuration;
+    private app.tikkamasalla.stremio.introskip.SeekMarks.Mark[] marks;
+
     private static boolean sameKeys(List<Seg> a, List<Seg> b) {
         if (b == null) return a.isEmpty();
         if (a.size() != b.size()) return false;
         java.util.Set<String> keys = new java.util.HashSet<String>();
-        for (Seg s : b) keys.add(s.key() + s.rule);
+        for (Seg s : b) keys.add(s.key() + s.rule + s.buttonOnly);
         for (Seg s : a) {
-            if (!keys.contains(s.key() + s.rule)) return false;
+            if (!keys.contains(s.key() + s.rule + s.buttonOnly)) return false;
         }
         return true;
     }
@@ -4060,6 +4466,9 @@ public final class IntroSkip implements Runnable {
         lookup = null;
         lookupRunning = false;
         remoteMerged.clear();
+        boxMemo.clear();
+        boxOf = null;
+        boxRanges = null;
         subPreviewScanned = false;
         mediaGen++;
         chapterSignature = null;
@@ -4119,7 +4528,7 @@ public final class IntroSkip implements Runnable {
                 Activity act = f == null ? null : f.getActivity();
                 Intent intent = act == null ? null : act.getIntent();
                 if (intent != null) {
-                    String forced = intent.getStringExtra("forcedsrt");
+                    String forced = VimuSubLocal.original(intent.getStringExtra("forcedsrt"));
                     if (forced != null && (forced.startsWith("http://") || forced.startsWith("https://"))) {
                         subUrl = forced;
                     } else {
@@ -4219,6 +4628,20 @@ public final class IntroSkip implements Runnable {
         if (!remoteStarted || lookupRunning) return false;
         LookupState state = lookup;
         return state == null || state.failMask == 0 || remoteRetries >= RETRY_BACKOFF_MS.length;
+    }
+
+    /**
+     * The online list this launch's test mode allows into merge and weak-intro decisions
+     * (null when stale or withheld): the merge block and the no-merge weak path share it,
+     * so a withheld database can never confirm a weak chapter. Pure except the fields.
+     */
+    private List<Seg> effectiveRemote() {
+        List<Seg> fromRemote = (remoteGen == mediaGen) ? remote : null;
+        // "Test: skip sources": databases withheld — lookups still run and log, only their
+        // segments are kept out, as in Stremio (TestSources.withholdsKind).
+        if (fromRemote != null && app.tikkamasalla.stremio.introskip.TestSources.withholdsKind(testMode(),
+                app.tikkamasalla.stremio.introskip.TestSources.DATABASE)) return null;
+        return fromRemote;
     }
 
     /**
@@ -4344,7 +4767,18 @@ public final class IntroSkip implements Runnable {
         if (pc == null) return s;
         if (pc[0] - s.start < 5000) return null;
         Log.i(TAG, "'" + s.name + "' " + s.start + "-" + s.end + "ms cut at post-credit scene " + pc[0] + "ms");
-        return new Seg(s.start, pc[0], s.name, s.rule);
+        return new Seg(s.start, pc[0], s.name, s.rule, false, s.groupMs, -1, -1, s.buttonOnly);
+    }
+
+    /**
+     * VIMU-2: online credits timed on a cut whose length differs from this file by more than 8 s become a button, as in
+     * Stremio (IntroSkipBridge.guardDifferentCut): credits skip by themselves here now.
+     */
+    static Seg guardDifferentCut(Seg s, int runtimeMs) {
+        if (s == null || s.buttonOnly || !s.credits() || s.groupMs <= 0 || runtimeMs <= 0
+                || Math.abs(s.groupMs - runtimeMs) <= TOEND_GROUP_TOLERANCE_MS) return s;
+        Log.i(TAG, "Different cut button only: [" + s.rule + "] group=" + s.groupMs + "ms file=" + runtimeMs + "ms");
+        return s.buttonOnlyCopy();
     }
 
     /** Online credits over InnerBounds.LONG_ONLINE_CREDITS_S by final length (after to-end, post-credit cut and snapping) become a button. */
@@ -4373,10 +4807,41 @@ public final class IntroSkip implements Runnable {
         return out;
     }
 
+    /** CR-27: this much of the file or less after the credits (or a preview) is its end, not something to watch. */
+    static final int END_LEFT_MS = 5000;
+
+    /**
+     * CR-27 (TV 12-22, American Horror Story S3E2: credits to 2565.5 s of a 2567.6 s file): Vimu's engine gets no picture and
+     * no end-of-file answer from a seek that close to the end, so it stayed on a black screen until Back. Pure.
+     */
+    static boolean endsPlayback(Seg seg, int durationMs) {
+        return (seg.credits() || seg.preview()) && durationMs > 0 && seg.end >= durationMs - END_LEFT_MS;
+    }
+
+    /**
+     * Vimu's own end of playback (what it runs when a file has played out): the result says playback_completion, and
+     * Stremio goes on to the next episode as after our player. The seek first: until it runs a second later Vimu reports
+     * its target as the position, so the result and Vimu's own resume point are the file's end. False = not done.
+     */
+    private boolean endPlayback(PlayerFragment f, e p, Seg seg, int pos, boolean automatic) {
+        try {
+            Log.i(TAG, (automatic ? "SKIP '" : "SKIP MANUAL '") + seg.name + "' " + pos + "ms -> end of file " + durationMs
+                    + "ms (chapter " + seg.start + "-" + seg.end + ", rule " + seg.rule + "): playback ended");
+            PlaybackDiary.ev("skip", "type", seg.name, "how", automatic ? "auto" : "button", "from", pos / 1000.0, "to", durationMs / 1000.0, "seg", PlaybackDiary.seg(seg.name, seg.start / 1000.0, seg.end / 1000.0, seg.rule));
+            p.seekTo(durationMs);
+            f.i();
+            return true;
+        } catch (Throwable error) {
+            Log.w(TAG, "end playback", error);
+            return false;
+        }
+    }
+
     private void skip(PlayerFragment f, e p, Seg seg, int pos, boolean automatic) {
         skipped.add(seg.key());
         int target = seg.end;
         if (durationMs > 0 && target > durationMs - 1000) target = Math.max(seg.start, durationMs - 1000);
+        if (endsPlayback(seg, durationMs) && postCreditAt(seg.end, durationMs) == null && endPlayback(f, p, seg, pos, automatic)) return;
         // Same call Vimu's own chapter-skip buttons use (q.D/E/G -> e.seekTo). The adapter's
         // k(long) is the scrub-preview path (e1(pos, true)) and leaves the seek bar stuck.
         p.seekTo(target);
@@ -4401,7 +4866,7 @@ public final class IntroSkip implements Runnable {
             }
         }, 1000L);
         try {
-            f.P1(seg.skippedText());
+            showNotice(f, seg.skippedText());
         } catch (Throwable error) {
             Log.w(TAG, "notice", error);
         }
@@ -4755,6 +5220,14 @@ public final class IntroSkip implements Runnable {
         });
         // c) only a real intro chapter satisfies chaptersHaveIntro; a lone recap still allows online intro fallback
         chaptersHaveIntro = hasIntroSeg;
+        // "Test: skip sources": chapters withheld — the post-credit guards stay (they only
+        // protect story), but no chapter mark becomes a skip; online sources fill in, as in Stremio.
+        if (app.tikkamasalla.stremio.introskip.TestSources.withholdsKind(testMode(),
+                app.tikkamasalla.stremio.introskip.TestSources.CHAPTER)) {
+            found.clear();
+            weakIntros.clear();
+            chaptersHaveIntro = false;
+        }
         inheritSeek = current != null && currentBySeek;
         segments = found;
         current = null;

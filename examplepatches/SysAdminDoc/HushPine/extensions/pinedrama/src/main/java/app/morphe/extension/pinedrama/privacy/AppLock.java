@@ -137,7 +137,7 @@ public final class AppLock {
 
     /**
      * From the host application's attachBaseContext, right after its call to the framework's.
-     * Nothing here reads a setting: the extension's context is set just after this.
+     * Nothing here reads a setting: that waits for the first screen.
      */
     public static void install(Context context) {
         try {

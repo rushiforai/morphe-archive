@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.analytics
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -26,9 +27,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
-private val DELETE_ACCOUNT_HOST_CACHE = ConcurrentHashMap<String, List<ClassDef>>()
+private val DELETE_ACCOUNT_HOST_CACHE = KeptClasses<String, ClassDef>()
 private const val SEND_REQUEST =
     "Lorg/telegram/tgnet/ConnectionsManager;->sendRequest(Lorg/telegram/tgnet/TLObject;${REQUEST_CALLBACK}I)I"
 

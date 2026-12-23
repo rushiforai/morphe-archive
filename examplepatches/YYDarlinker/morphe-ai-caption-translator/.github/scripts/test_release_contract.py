@@ -5,6 +5,26 @@ from datetime import datetime
 ROOT=Path(__file__).resolve().parents[2]
 SCRIPT=ROOT/".github/scripts/validate_morphe_metadata.py"
 class ReleaseContractTest(unittest.TestCase):
+    def test_version_gate_before_prepare(self):
+        workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        self.assertIn("EXPECTED_RELEASE_VERSION: ${{ inputs.expected_version }}", workflow)
+        plugins = json.loads((ROOT / ".releaserc").read_text(encoding="utf-8"))["plugins"]
+        config = next(p[1] for p in plugins if p[0] == "@semantic-release/exec")
+        self.assertEqual(config["verifyReleaseCmd"],
+                         'python3 .github/scripts/verify_expected_version.py "${nextRelease.version}"')
+        for expected, actual, ok in [
+            ("2.1.0", "2.1.0", True), ("2.1.0", "3.0.0", False),
+            ("2.1.0", "2.0.4", False), ("", "2.1.0", False),
+            ("v2.1.0", "2.1.0", False), ("2.1.0", "2.1.0-dev.1", False),
+        ]:
+            with self.subTest(expected=expected, actual=actual):
+                result = subprocess.run(
+                    [sys.executable, str(SCRIPT.with_name("verify_expected_version.py")), actual],
+                    env=dict(os.environ, EXPECTED_RELEASE_VERSION=expected), capture_output=True)
+                self.assertEqual(result.returncode, 0 if ok else 1, result.stderr)
+                if not ok:
+                    self.assertTrue(result.stdout)
+
     def validate(self, mutate=None, mutate_files=None, mode='release'):
         temporary=ROOT/'work/temp'
         temporary.mkdir(parents=True,exist_ok=True)

@@ -89,11 +89,8 @@ assert "historyBindings" in local and "if(existing!=null)existing.dispose()" in 
 assert "Cart pill mounted" in local and "Waiting for visible selected history tab" in local
 print("Seamless edge feather and native controller-based Order Again cart guards passed")
 
-assert 'c.drawText(previousLabel,start' in glow and 'c.drawText(amount,' not in glow
-assert 'finally{if(!painted)drawContent.invoke(draw);}' in glow and 'v.getOverlay().add(skin)' in glow
 
     
-assert "images.size()<4" in cart and "n==4?2:n" in glow and "ScaleType.FIT_CENTER" in glow
 
 # Execute the production pixel packer for both apps against opaque palette input.
 import re, tempfile, subprocess
@@ -123,5 +120,12 @@ for folder in [base,Path(str(base).replace("/blinkit/","/blinkitlit/"))]:
     code=(folder/"CartPillGlow.java").read_text()
     assert "AmoledTheme.currentNight()" in (folder/"SettingsStyle.java").read_text()
 
-    assert "quantity<lastQuantity" in code and "pictures(c,w,h,oldThumbs)" in code
-    assert "c.drawText(outgoingLabel" in code and "prior.indexOf(images.get(i))" in code
+
+    assert code.count("drawContent.invoke(draw)")==1
+    assert "finally{drawContent.invoke(draw);}" in code
+    for replacement in ("add(skin)", "face(", "drawText(", "setLayoutParams(", "setPadding(", "c.scale(", "fullW", "oldThumbs"):
+        assert replacement not in code, replacement
+    assert "dark?.60f:.73f" in code and "1f+x*24f" in code
+    assert "border(c,v.getWidth(),v.getHeight()" in code
+    assert "CartValuePolicy.label(" in (folder/"LiveCartValue.java").read_text()
+print("Both variants retain native content, native bounds and live price")

@@ -250,7 +250,7 @@ function Test-WalkReceipt {
     if ($receipt.appVersion -cne $artifact.packageVersion) {
         return Fail "the installed Telegram is '$($receipt.appVersion)', not the patched $($artifact.packageVersion)"
     }
-    $catalogNames = @($catalog.patches | ForEach-Object { [string]$_.name } | Sort-Object -CaseSensitive)
+    $catalogNames = @(Get-UpdatePatchNames -PatchList $catalog | Sort-Object -CaseSensitive)
     $artifactNames = @($artifact.patches | ForEach-Object { [string]$_ } | Sort-Object -CaseSensitive)
     $missingPatches = @($catalogNames | Where-Object { $artifactNames -cnotcontains $_ })
     $extraPatches = @($artifactNames | Where-Object { $catalogNames -cnotcontains $_ })

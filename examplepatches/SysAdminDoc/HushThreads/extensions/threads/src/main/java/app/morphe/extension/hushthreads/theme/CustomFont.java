@@ -257,8 +257,13 @@ public final class CustomFont {
         }
     }
 
-    /** After Threads loads Android's font family [name] into [loaded]. Never throws. */
-    public static Typeface systemFont(@Nullable Typeface loaded, @Nullable String name) {
+    /**
+     * Android's font family [name] at [style], in place of Threads' own call for it: 460 loads it
+     * over the register that held the name, so nothing after the call can say what was asked for.
+     * Android's own load runs first and is all that can throw.
+     */
+    public static Typeface systemFont(@Nullable String name, int style) {
+        Typeface loaded = Typeface.create(name, style);
         try {
             return swap(loaded, name);
         } catch (Throwable failure) {

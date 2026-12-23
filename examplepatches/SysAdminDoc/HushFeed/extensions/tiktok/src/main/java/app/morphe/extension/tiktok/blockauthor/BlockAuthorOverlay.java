@@ -391,7 +391,7 @@ public final class BlockAuthorOverlay {
     }
 
     /** Hushfeed button size (#433), in dp: the standard 48 for anything it doesn't offer. */
-    static int buttonSizeDp() {
+    public static int buttonSizeDp() {
         try {
             int dp = Integer.parseInt(Settings.VIDEO_BUTTON_SIZE.get().trim());
             if (dp >= MIN_BUTTON_SIZE_DP && dp <= MAX_BUTTON_SIZE_DP) return dp;
@@ -1363,6 +1363,12 @@ public final class BlockAuthorOverlay {
                     toastInstead(message, ranItsTime);
                     return;
                 }
+                // Android takes every tap on a small window, so its button could never be
+                // pressed, and the words beside it broke in the middle.
+                if (android.os.Build.VERSION.SDK_INT >= 24 && activity.isInPictureInPictureMode()) {
+                    toastInstead(message, ranItsTime);
+                    return;
+                }
 
                 dismissUndo();
 
@@ -1421,20 +1427,31 @@ public final class BlockAuthorOverlay {
         });
     }
 
-    /** A toast can't be replaced by the next banner, so it has run its time once it's shown. */
-    /** The live activity whose window holds {@code root}, or null. */
-    private static Activity ownerOf(View root) {
-        android.content.Context context = root.getContext();
-        while (context instanceof android.content.ContextWrapper) {
-            if (context instanceof Activity) {
-                Activity activity = (Activity) context;
-                return activity.isFinishing() || activity.isDestroyed() ? null : activity;
+    /**
+     * The live activity whose window holds {@code root}, or null. A window's outermost view runs on
+     * the app's context, so what's inside it answers for it: a LIVE's small window passed for the
+     * feed's, and a saved recording's banner went up in there, unseen.
+     */
+    public static Activity ownerOf(View root) {
+        Activity activity = activityOf(root.getContext());
+        if (activity == null && root == root.getRootView() && root instanceof ViewGroup) {
+            ViewGroup window = (ViewGroup) root;
+            for (int i = 0; activity == null && i < window.getChildCount(); i++) {
+                activity = activityOf(window.getChildAt(i).getContext());
             }
+        }
+        return activity == null || activity.isFinishing() || activity.isDestroyed() ? null : activity;
+    }
+
+    private static Activity activityOf(android.content.Context context) {
+        while (context instanceof android.content.ContextWrapper) {
+            if (context instanceof Activity) return (Activity) context;
             context = ((android.content.ContextWrapper) context).getBaseContext();
         }
         return null;
     }
 
+    /** A toast can't be replaced by the next banner, so it has run its time once it's shown. */
     private static void toastInstead(String message, Runnable ranItsTime) {
         Utils.showToastShort(message);
         if (ranItsTime != null) ranItsTime.run();

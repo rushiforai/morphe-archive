@@ -5,6 +5,54 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.5.0 — 1DM routing and offline filter tools
+
+**Signing key changed since v1.4.1.** Before accepting the update, compare the new Ed25519 public key in Morphe with `jFPhZjkDjMHsuKoiLb1fJagLsAIXo5L+/Pqr8/zL6FE=`. The previous recovery file was unavailable.
+
+- The optional Stable download patch now opens 1DM Downloader directly. Complete 1DM setup first. If its Downloader alias is missing, the patch retries once within 1DM.
+- Prepare up to eight trusted, compiled OFA v2 lists as a local overlay. The tool rejects empty and duplicate lists.
+- Compare new stock APKs against saved Stable, Mini and GX reports. All 28 catalog entries retain their existing targets and defaults.
+
+### Testing and limits
+
+The Android 16 test captured outgoing intents. Fresh real-client transfers, native ARM Stable and Beta navigation, Mini live browsing and on-device filter behavior remain unverified. ADM support is inferred. External downloads remain experimental and Stable-only.
+
+[Setup and test details](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/v1.5.0/docs/v1.5.0-testing.md) · [PR #12](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/12)
+
+## v1.4.1 — Correct Opera patch compatibility
+
+Ten optional patches now target only the builds whose settings, interface or filter catalog they use. These are Stable 105.1.5290.92006 (APK) and Beta 105.1.5290.91889 (APKM). Older and unknown versions no longer offer those ten options. The remaining 18 entries and all defaults are unchanged.
+
+- Includes the [catalog audit and regression checks](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/11) and an interactive 1DM transfer verifier.
+- Use a clean stock input. External downloads remain opt-in and limited to the two listed Stable APK builds.
+- The signing key is unchanged from v1.4.0. Verify the public key and checksums before installing.
+
+### Test coverage
+
+The build and catalog comparison passed. Earlier tests verified two transfers through 1DM using the production extension in a test activity. Direct Stable-to-1DM, a fresh native ARM64 Beta restart and Mini live connectivity remain unverified. ADM compatibility is inferred only. See the [compatibility matrix](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/v1.4.1/docs/compatibility-status.md).
+
+## v1.4.0 — Opera family compatibility and external downloads
+
+- Adds the merged Opera Stable, Beta, Mini and GX compatibility and privacy changes from [#8](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/8).
+- Adds the opt-in external download manager for supported Stable builds from [#10](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/10). Choose ADM or 1DM per origin and confirm each download. Public direct links only. No cookies or login headers are sent.
+- 28 catalog entries. Repatch clean stock APKs.
+
+### Verification and limitations
+
+- All combined host checks and the byte-for-byte DEX comparison passed.
+- Stable and GX passed prior Android 15 navigation and restart checks. Mini 99.8 passed a local navigation and restart check on Android 11 in Codespaces.
+- Beta 105.1 previously rendered HTTPS on native ARM Android 15. All 47 splits installed in Codespaces, but the x86 host blocked a fresh ARM restart.
+- Android 16 Stable 103 and 105 previously passed local save, controlled handoff and reset checks. In Codespaces the exact production download DEX handed two ZIPs to real 1DM 21.0; both files contained the expected payload, with no duplicates. Direct Stable-to-1DM tests were blocked by native startup/architecture issues. ADM compatibility is inferred only. Select 1DM in Android's chooser, complete client setup first.
+- See the [compatibility matrix](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/main/docs/compatibility-status.md) and [download manager guide](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/main/docs/external-download-manager.md).
+
+### Signing key rotation
+
+This release uses a newly rotated public verification key. Existing users may see a new trust prompt. Compare the key with the release's `morphe-signing.pub` and verify `SHA256SUMS.txt` before accepting.
+
+`dmqEQwfRQ5SFBWOwtf6e9GlWEyuP8btMyp/LJ1aG+yU=`
+
+Only patch bundles, their sources, Javadoc, public key and checksums are published. No stock or patched APKs or private signing material are included.
+
 ## v1.3.1 — Android 16 startup hotfix
 
 Fixes #4. The signature hook can now be subclassed by OperaApplication. On Android 16, Opera Stable 103.3.5234.91185 reached the welcome screen and remained in the foreground for 35 seconds with all nine applicable patches. This checks startup only. Repatch a clean Opera APK.

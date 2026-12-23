@@ -36,6 +36,11 @@ internal class LurkApp(
     val trackingPermissions: Set<String>,
     /** The `<queries>` entries Remove tracking permissions takes out with them. */
     val trackingQueries: TrackingQueries = TrackingQueries(),
+    /**
+     * SHA-1 of the app's original signing certificate in lowercase hex, which Google knows the app by. Only for
+     * an app with a patch that needs it. The SHA-256 of the same certificate is pinned in Constants.kt.
+     */
+    val certificateSha1: String? = null,
 ) {
     /** The launcher name as Constants.kt gives it ("Twitch"), for messages and the default app name. */
     val name: String = compatibility.name ?: throw IllegalArgumentException("$slug: the compatibility has no name")

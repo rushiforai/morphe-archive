@@ -78,6 +78,7 @@ import app.morphe.extension.facebook.download.CommentGifForTests;
 import app.morphe.extension.facebook.download.CommentPhotoForTests;
 import app.morphe.extension.facebook.download.CommentVideoForTests;
 import app.morphe.extension.facebook.download.FileDownloadsForTests;
+import app.morphe.extension.facebook.download.FullSizePhotosForTests;
 import app.morphe.extension.facebook.download.ListingPhotoForTests;
 import app.morphe.extension.facebook.download.MediaDownload;
 import app.morphe.extension.facebook.download.PhotoMenuItemForTests;
@@ -91,6 +92,7 @@ import app.morphe.extension.facebook.download.StoryPhoto;
 import app.morphe.extension.facebook.download.VideoMenuItemForTests;
 import app.morphe.extension.facebook.emoji.SystemEmoji;
 import app.morphe.extension.facebook.feed.AutoTranslationForTests;
+import app.morphe.extension.facebook.feed.DefaultGroupOrderForTests;
 import app.morphe.extension.facebook.feed.FeedFilter;
 import app.morphe.extension.facebook.feed.FindFriendsCard;
 import app.morphe.extension.facebook.feed.ReturnRefreshForTests;
@@ -103,6 +105,7 @@ import app.morphe.extension.facebook.feed.HomeBack;
 import app.morphe.extension.facebook.feed.PhotoCarousel;
 import app.morphe.extension.facebook.feed.PhotoUploadForTests;
 import app.morphe.extension.facebook.feed.RoundedFeedMediaForTests;
+import app.morphe.extension.facebook.feed.SensitiveCoversForTests;
 import app.morphe.extension.facebook.feed.ReturnRefresh;
 import app.morphe.extension.facebook.feed.FeedGuardForTests;
 import app.morphe.extension.facebook.feed.FullPostText;
@@ -420,6 +423,7 @@ public class PausedHooksTest {
         probes.put(Settings.SAVED_SHORTCUT, SavedShortcutTest::aStartPublishes);
         probes.put(Settings.WATCH_HISTORY_SHORTCUT, WatchHistoryShortcutTest::aStartPublishes);
         probes.put(Settings.LIKES_SHORTCUT, LikesShortcutTest::aStartPublishes);
+        probes.put(Settings.STORIES_SHORTCUT, StoriesShortcutTest::aStartPublishes);
         probes.put(Settings.FREE_STUFF_SHORTCUT, FreeStuffShortcutTest::aStartPublishes);
         // A start puts the Hushfacebook settings shortcut in the launcher icon's menu.
         probes.put(Settings.SETTINGS_SHORTCUT, SettingsEntryTest::aStartPublishes);
@@ -540,6 +544,8 @@ public class PausedHooksTest {
                 SuggestedGroupsCard::hide,
                 // So does the row of groups the Groups tab closes its feed with.
                 SuggestedGroupsCard::hideDiscoverRow,
+                // A joined group's feed draws nothing for a row of groups to join.
+                FeedGuardForTests::leavesGroupsRowOutOfAGroup,
                 // The search screen draws its For you section as an empty row.
                 PreSearchSectionsForTests::drawsForYouEmpty,
                 // So does the grid of reels it suggests there.
@@ -724,6 +730,9 @@ public class PausedHooksTest {
         probes.put(PatchFamily.PHOTO_CAROUSEL, Arrays.asList(() -> PhotoCarousel.carousel(0),
                 () -> PhotoCarousel.skipLayout("com.facebook.feedplugins.attachments.album.PhotoLayoutFramePlugin"),
                 RoundedFeedMediaForTests::roundsAFrame));
+        // A graphic post with a Learn more button loses its cover, and its older flags don't bring it back.
+        probes.put(PatchFamily.SENSITIVE_COVERS, Arrays.asList(SensitiveCoversForTests::uncoversAPost,
+                SensitiveCoversForTests::ignoresItsFlags));
         // A post marked for automatic translation reads as one to translate on request, the reels
         // footer hears a caption can't be translated by itself, so it asks for nothing, a Reels
         // query asks the server for captions as written, an auto-translated comment reads as one
@@ -750,10 +759,12 @@ public class PausedHooksTest {
         // A friend's bucket leaves and yours stays (#616).
         // With Show only watched stories on, the tray keeps only what you've watched (#340).
         // The Create story tile leaves the tray's tile list (#445).
+        // Facebook's own trip back to the row's start is held (#764).
         probes.put(PatchFamily.SUGGESTED_STORIES, Arrays.asList(allStories(SuggestedStoriesForTests::hidesSuggestions),
                 allStories(SuggestedStoriesForTests::hidesPageStories), allStories(SuggestedStoriesForTests::hidesSeenStories),
                 allStories(SuggestedStoriesForTests::hidesPeopleStories),
-                SuggestedStoriesForTests::keepsOnlyWatchedStories, SuggestedStoriesForTests::hidesCreateStory));
+                SuggestedStoriesForTests::keepsOnlyWatchedStories, SuggestedStoriesForTests::hidesCreateStory,
+                SuggestedStoriesForTests::keepsTheRowsPlace));
         // A forward tap on a bucket's last card gets the completion's reason (#380).
         probes.put(PatchFamily.STORY_AUTO_ADVANCE, Arrays.asList(StoryAdvance::waitForTap, StoryAdvance::loop,
                 () -> StoryAdvance.lastCardTap(NavigationReason.TAP_FORWARD)));
@@ -995,7 +1006,7 @@ public class PausedHooksTest {
         probes.put(PatchFamily.DOUBLE_TAP_LIKE, Arrays.asList(
                 () -> DoubleTapLike.handler(new Object()) == null,
                 () -> DoubleTapLike.heart(new Object()) == null,
-                () -> DoubleTapLike.likeKey("reel") == null,
+                DoubleTapLike::holdBackReelLike,
                 () -> DoubleTapLike.holdBackLike("DOUBLE_TAP"),
                 DoubleTapLike::holdBackTap,
                 () -> DoubleTapLike.holdBackFeedTap(null),
@@ -1146,14 +1157,16 @@ public class PausedHooksTest {
                 ClipboardLinkForTests::readsTheClipboard));
         // Every photo the viewer opens offers Save photo, a photo post's menu gets Save photo, a GIF
         // comment's sheet gets Save GIF, a photo comment's sheet gets Save photo, and a Marketplace
-        // listing's full-screen photo keeps its address for a long press to save.
+        // listing's full-screen photo keeps its address for a long press to save. A photo you open
+        // loads the CDN's own copy.
         probes.put(PatchFamily.PHOTO_DOWNLOAD, Arrays.asList(
                 () -> PhotoSave.offersSaveFor(new com.facebook.graphservice.tree.TreeJNI("Photo")
                         .holding("should_show_profile_picture_guard", false), 0),
                 PhotoMenuItemForTests::addsAnItem,
                 CommentGifForTests::addsARow,
                 CommentPhotoForTests::addsARow,
-                ListingPhotoForTests::keepsTheAddress));
+                ListingPhotoForTests::keepsTheAddress,
+                FullSizePhotosForTests::opensAtFullSize));
         // A file downloaded from a post goes to the Downloads folder.
         probes.put(PatchFamily.FILE_DOWNLOADS, Collections.singletonList(FileDownloadsForTests::movesAFile));
         // A start from the launcher icon asks Facebook for the chosen tab.
@@ -1361,7 +1374,10 @@ public class PausedHooksTest {
                 ChatListForTests::hidesAPromotion,
                 // The search row at the top of Chats loses its Meta AI button, and so does the search screen.
                 () -> ChatList.metaAiButton(new Object()) == null,
-                () -> !ChatList.showsSearchMetaAiButton(true)));
+                () -> !ChatList.showsSearchMetaAiButton(true),
+                // So do Muse's floating button and its row among the chats.
+                ChatList::hidesMuseButton,
+                () -> ChatList.hidesMuseRow(new Object())));
         // With Messenger installed, a tap on the top bar's Messenger icon opens Messenger instead of
         // Chats, and an incoming call's push, its ring and a new message, handed to the notifiers or
         // posted as a push, are left to Messenger.
@@ -1452,6 +1468,9 @@ public class PausedHooksTest {
         // A profile's search button searches inside that profile.
         probes.put(PatchFamily.SEARCH_INSIDE_PROFILES,
                 Collections.singletonList(ProfileSearchTest::aProfileSearchStaysInside));
+        // A group with no order of its own remembered is given the chosen one.
+        probes.put(PatchFamily.DEFAULT_GROUP_ORDER,
+                Collections.singletonList(DefaultGroupOrderForTests::opensAGroupInTheChosenOrder));
         // A page of search results gets its groups in member order.
         probes.put(PatchFamily.GROUP_SEARCH_ORDER,
                 Collections.singletonList(app.morphe.extension.facebook.search.GroupSearchOrderForTests::sortsAPage));

@@ -430,7 +430,7 @@ public class PatchFamilyTest {
                 + "hushtumblr_keep_reblogs_with_content=on, hushtumblr_keep_community_reblogs=on)", off.get(0));
         assertEquals("Hide posts with these words: disabled by its switch (hushtumblr_hide_posts_with_words=off, "
                 + "hushtumblr_words_current_text=on, hushtumblr_words_reblog_trail=on, hushtumblr_words_tags=on, "
-                + "hushtumblr_words_summary=on)", off.get(1));
+                + "hushtumblr_words_summary=on, hushtumblr_tag_press_to_hide=off)", off.get(1));
         Settings.HIDE_REBLOGS.save(true);
         Settings.HIDE_POSTS_WITH_WORDS.save(true);
         List<String> on = PatchFamily.reportLines(build, false);

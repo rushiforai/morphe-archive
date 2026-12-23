@@ -1,6 +1,7 @@
 package app.yydarlinker.aicaptions.settings;
 
 import app.yydarlinker.aicaptions.diagnostics.CaptionDiagnosticsDialogs;
+import app.yydarlinker.aicaptions.appearance.MorpheCaptionStyleMirror;
 import app.yydarlinker.aicaptions.host.CaptionActions;
 import app.yydarlinker.aicaptions.overlay.CaptionOverlay;
 
@@ -16,10 +17,14 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.Set;
 
 /** Standard preference rows backed by the add-on's existing configuration stores. */
 @SuppressWarnings("deprecation")
 public final class CaptionSettingsPreference extends Preference {
+    private static final String FOLLOW_OFFICIAL = "ai_caption_follow_official";
     private final String titleKey;
     private final String summaryKey;
     private final CaptionProviderDialogs provider;
@@ -70,7 +75,9 @@ public final class CaptionSettingsPreference extends Preference {
                 CaptionAppearanceDialogs.opacity(context, getTitle(), this::refreshPage);
                 break;
             case "ai_caption_reset_position":
-                CaptionAppearanceDialogs.resetPosition(context, getTitle(), this::refreshPage);
+                CaptionOverlay.resetCaptionPosition(context);
+                Toast.makeText(context, text(context, "position_restored"),
+                        Toast.LENGTH_SHORT).show();
                 break;
             case "ai_caption_clear_cache":
                 confirm(context, getTitle(), "clear_cache", "delete", () -> CaptionActions.clearCache(context));
@@ -91,6 +98,14 @@ public final class CaptionSettingsPreference extends Preference {
     }
 
     void refresh() {
+        if (FOLLOW_OFFICIAL.equals(getKey())) {
+            setSelectable(false);
+            var appearance = MorpheCaptionStyleMirror.get(getContext()).snapshot();
+            boolean system = appearance != null && appearance.usesSystemStyle();
+            localizeTitle(this, system ? "follow_android" : titleKey);
+            setSummary(text(getContext(), system ? "follow_android_summary" : summaryKey));
+            return;
+        }
         localizeTitle(this, titleKey);
         String summary;
         try {
@@ -252,13 +267,6 @@ final class CaptionAppearanceDialogs {
                             update(context, refresh);
                         }))
                 .setNegativeButton(text(context, "cancel"), null).show();
-    }
-
-    static void resetPosition(Context context, CharSequence title, Runnable refresh) {
-        confirm(context, title, "message_fd1ada5395a0", "reset_position_action", () -> {
-            AiCaptionConfig.resetCaptionPositions(context);
-            update(context, refresh);
-        });
     }
 
     private static void update(Context context, Runnable refresh) {

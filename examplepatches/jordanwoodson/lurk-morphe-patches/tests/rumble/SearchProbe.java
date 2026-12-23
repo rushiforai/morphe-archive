@@ -11,11 +11,9 @@ public final class SearchProbe {
     public static void main(String[] args) {
         ProbeSupport.run("search history use cases skip the database while on", () -> {
             // The save, update and recent-searches use cases the patch matched.
-            Method saveCall = ProbeSupport.method("rumble.no_search_history.save",
-                    "LMf/j;->a(Ljava/lang/String;LQh/c;)Ljava/lang/Object;");
-            Method updateCall = ProbeSupport.method("rumble.no_search_history.update",
-                    "LMf/m;->a(LLf/d;LQh/c;)Ljava/lang/Object;");
-            Method recentCall = ProbeSupport.method("rumble.no_search_history.recent", "LMf/h;->a(LQh/c;)Ljava/lang/Object;");
+            Method saveCall = ProbeSupport.method("rumble.no_search_history.save");
+            Method updateCall = ProbeSupport.method("rumble.no_search_history.update");
+            Method recentCall = ProbeSupport.method("rumble.no_search_history.recent");
             Object save = ProbeSupport.allocate(saveCall.getDeclaringClass());
             Object update = ProbeSupport.allocate(updateCall.getDeclaringClass());
             Object recent = ProbeSupport.allocate(recentCall.getDeclaringClass());

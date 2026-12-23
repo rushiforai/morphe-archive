@@ -6,6 +6,10 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Save Instants` is new under Messages. The Instants your friends send are listed as Instagram loads them, and a tap saves one to your phone. Rows stay up to a week. Starts off. Based on Piko and Melo.
+* `Gallery photos in Instants` is new under Messages. A gallery button on the Instants camera lets you pick a photo, frame it and send it with the shutter. Starts off. Based on vippium's work in Melo.
+* `Ask before each save` is new under Downloads. A box takes the file's name and folder before each save, for that save only. `Ask only when you hold Download` leaves a tap as it was. Starts off.
+* `Fully clear sheets` is new under Liquid glass. With `Glass share and comments sheets` on, the share sheet turns see-through over the reel, with glass buttons and a blur behind their row. Comments and menus stay as is. Starts off.
 * `Hold and slide to seek` is new under Feed. Hold a feed video and slide left or right to go back or ahead, with a picture of that moment and a tick every 10 seconds. Starts off.
 * `Keep your place in reels` is new under Playback. The reel you were watching goes on from where you left it when you come back from Messages or another tab. Starts off.
 * `Swipe through liked reels` is new under Reels. A reel opened from Likes swipes through your liked reels, newest first, the grid's ones at once. Starts off. `Expand captions` moved to Comments in Expert mode. Asked for in #1143.
@@ -74,6 +78,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* A tap where Share would be on a reel in clear mode is Instagram's again. A hidden Share button there used to take it and open the share sheet. `Invisible Share touch area` is gone from Reels.
 * The red dot on Messages for a hidden chat came only when the chat passed another one. It now also comes when the chat is already at the top, and while you're on Home or Reels.
 * With `Ask before a refresh` on, tapping the Reels tab again no longer refreshes Reels behind the question. Cancel leaves the reel where it was. Reported in #1037.
 * Photos and carousels with a song no longer show black in Reels with `Hide the cover before a reel plays` on. Reported in #1028.

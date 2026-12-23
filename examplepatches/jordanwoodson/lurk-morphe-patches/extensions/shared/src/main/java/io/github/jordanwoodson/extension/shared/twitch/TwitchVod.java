@@ -7,7 +7,6 @@ import android.content.res.Resources;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -26,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -38,10 +38,8 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  */
 @SuppressWarnings("unused")
 public final class TwitchVod {
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Handler MAIN = Guarded.handler("vod chapters");
     private static final String GQL = "https://gql.twitch.tv/gql";
-    // The Twitch Android app's public Client-ID. The "moments" query used here is public, so it is
-    // answered without an account token.
 
     private TwitchVod() {
     }
@@ -75,9 +73,11 @@ public final class TwitchVod {
                 if (owner == null || PLAYER_VIEWS.get(owner) != this) return;
                 detached = false;
             }
-            String id = vodOf(owner);
-            if (id != null) request(new Pending(owner, null, id));
-            MAIN.post(TwitchVod::refreshButtons);
+            Guarded.run("vod chapters: attached", () -> {
+                String id = vodOf(owner);
+                if (id != null) request(new Pending(owner, null, id));
+                MAIN.post(TwitchVod::refreshButtons);
+            });
         }
 
         @Override public void onViewDetachedFromWindow(View view) {
@@ -86,8 +86,12 @@ public final class TwitchVod {
                 if (owner == null || PLAYER_VIEWS.get(owner) != this) return;
                 detached = true;
             }
-            // Lifecycle callbacks run on main. Permanently retire this attachment's old demand;
-            // a reattach may request afresh, while another owner can keep a shared load alive.
+            Guarded.run("vod chapters: detached", () -> retire(owner));
+        }
+
+        /** Lifecycle callbacks run on main. Permanently retires this attachment's old demand;
+         *  a reattach may request afresh, while another owner can keep a shared load alive. */
+        private void retire(Object owner) {
             synchronized (REQUESTS) {
                 for (Load load : new ArrayList<>(LOADS.values())) {
                     for (Pending pending : load.waiters) {
@@ -123,7 +127,7 @@ public final class TwitchVod {
     private static final long REQUEST_MS = 6000, RETRY_MS = 15000;
     private static final ThreadPoolExecutor FETCHES = new ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(8), runnable -> {
-                Thread thread = new Thread(runnable, "lurk-chapters");
+                Thread thread = new Thread(Guarded.task("vod chapters: load", runnable), "lurk-chapters");
                 thread.setDaemon(true);
                 return thread;
             }, new ThreadPoolExecutor.AbortPolicy());
@@ -249,7 +253,7 @@ public final class TwitchVod {
             button.setBackground(background.getConstantState().newDrawable().mutate());
         }
         button.setVisibility(View.GONE);
-        button.setOnClickListener(TwitchVod::openChapters);
+        button.setOnClickListener(view -> Guarded.run("vod chapters: open", () -> openChapters(view)));
         return button;
     }
 

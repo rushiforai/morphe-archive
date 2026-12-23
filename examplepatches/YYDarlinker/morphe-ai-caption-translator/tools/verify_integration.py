@@ -23,12 +23,17 @@ HOST_ABI = {
     'NativeCaptionBridge': (
         'onOriginalTrackList(Ljava/util/List;)V', 'onNativeTrackApplied(Ljava/lang/Object;Ljava/lang/Object;)V',
         'onNativeAppliedEvent(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/String;)V',
-        'suppressNativeDraw()Z', 'onNativeRendererAttached(Landroid/view/View;)V', 'onCommunityCaptionOwnership(Z)V',
+        'onOfficialOutputRequested(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)V',
+        'onOfficialOutputCleared(Ljava/lang/Object;)V',
+        'suppressNativeDraw()Z',
+        'observeFont()Z', 'onFontSize(Landroid/view/View;FFZZ)V', 'onViewportMeasure(Landroid/view/View;)V', 'onViewportFont(F)V',
+        'ordinaryFonts()Z',
+        'onNativeRendererAttached(Landroid/view/View;)V', 'onCommunityCaptionOwnership(Z)V',
         'nativeModelVideo(Ljava/lang/Object;)Ljava/lang/String;',
         'nativeTracks(Ljava/lang/Object;)Ljava/util/List;', 'language(Ljava/lang/Object;)Ljava/lang/String;',
         'vss(Ljava/lang/Object;)Ljava/lang/String;', 'url(Ljava/lang/Object;)Ljava/lang/String;',
     ),
-    'CaptionAddonSupport': ('initialize(Landroid/app/Activity;)V', 'aiInstalled()Z'),
+    'CaptionAddonSupport': ('initialize(Landroid/app/Activity;)V', 'aiInstalled()Z', 'hasCaptionViewport()Z'),
     'CaptionQuickToggle': (
         'onMenu(Ljava/lang/Object;I)I', 'observeMenuPath(Ljava/lang/CharSequence;[B)V',
         'onShortsStateChanged()V', 'shortsOpen()Z', 'topMenu()Z', 'dismissNative()V',
@@ -72,7 +77,12 @@ def host_abi(dex_files):
 
         for index in range(u32(96)):
             definition = u32(100) + 32 * index
-            owner = wanted.get(descriptor(u32(definition)))
+            name = descriptor(u32(definition))
+            # OkHttp preserves the relative resource lookup on this class.
+            if name.startswith(('Lokhttp3/', 'Lokio/', 'Lkotlin/')) and not re.fullmatch(
+                    r'Lokhttp3/internal/publicsuffix/PublicSuffixDatabase(?:\$[^/;]+)?;', name):
+                errors.append('unisolated dependency in extension DEX: ' + name)
+            owner = wanted.get(name)
             if owner is None:
                 continue
             offset, counts = u32(definition + 24), []
@@ -245,6 +255,11 @@ def inspect(source_only=False,core_classes=None,mpp=None,mpe=None):
         else:
             with zipfile.ZipFile(mpp) as z:
                 names=z.namelist();embedded=[n for n in names if n.endswith('.mpe')]
+                for entry, source in (
+                        ('license/anchored-ai-captions-notice.txt', R / 'NOTICE'),
+                        ('META-INF/licenses/Apache-2.0.txt', R / 'patches/src/main/resources/META-INF/licenses/Apache-2.0.txt')):
+                    if entry not in names or z.read(entry) != source.read_bytes():
+                        errors.append('missing or stale license resource: ' + entry)
                 if 'classes.dex' not in names:errors.append('Manager root classes.dex missing from MPP')
                 if len(embedded)!=1:errors.append('expected exactly one embedded MPE')
                 else:

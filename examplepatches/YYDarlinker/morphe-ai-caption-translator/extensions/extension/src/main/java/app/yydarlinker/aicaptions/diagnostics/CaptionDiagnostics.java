@@ -1,5 +1,6 @@
 package app.yydarlinker.aicaptions.diagnostics;
 
+import app.yydarlinker.aicaptions.CaptionTranslationText;
 import app.yydarlinker.aicaptions.CaptionCredentialRef;
 import app.yydarlinker.aicaptions.settings.SecureApiKey;
 
@@ -19,26 +20,47 @@ public final class CaptionDiagnostics {
     private static final int CAPACITY = 128;
     private static final int MAX_DETAIL = 768;
     private static final Object LOCK = new Object();
+    // Separate both ingress and export so a burst cannot evict events before redaction.
+    private static final ArrayDeque<Entry> lifecyclePending = new ArrayDeque<>();
+    private static final ArrayDeque<String> lifecycle = new ArrayDeque<>();
     private static final ArrayDeque<Entry> pending = new ArrayDeque<>();
     private static final ArrayDeque<String> lines = new ArrayDeque<>();
+    private static final java.util.Map<String, String> active = new java.util.LinkedHashMap<>();
+
+    /** Fixed diagnostic fields only. Callers supply identifiers, timing and state, never caption text. */
+    public static void activeCaption(String stage, String detail) {
+        synchronized (LOCK) {
+            active.put(stage, redact(detail, "", MAX_DETAIL));
+        }
+    }
+
+    public static void clearActiveCaption() {
+        synchronized (LOCK) { active.clear(); }
+    }
     private static final ExecutorService worker = Executors.newSingleThreadExecutor(
             task -> new Thread(task, "caption-diagnostics"));
     private static final Pattern URL = Pattern.compile("(?i)https?://[^\\s\"<>]+");
     private static final Pattern SECRET = Pattern.compile(
             "(?i)(?:bearer\\s+|sk-)[^\\s;\"<>]{4,}"
-                    + "|(?:authorization|cookie|api[_-]?key|token|signature)\\s*[:=]\\s*[^\\r\\n;]+");
+                    + "|(?:authorization|cookie|api[_-]?key|token|signature|lsig|sig|pot)\\s*[:=]\\s*[^\\r\\n;]+");
     private static boolean draining;
     private static long generation;
 
     private static final class Entry {
         final long time = System.currentTimeMillis();
         final String stage, detail;
+        final boolean critical;
         final CaptionCredentialRef credential;
         final SecureApiKey.StoredCredential stored;
 
         Entry(String stage, String detail, CaptionCredentialRef credential,
               SecureApiKey.StoredCredential stored) {
             this.stage = stage;
+            critical = switch (stage) {
+                case "HOOK_FAILURE", "VISIT_OPEN", "VISIT_RETIRE", "CC_DECISION", "SESSION_ACTIVATE",
+                        "SESSION_RETIRE", "SESSION_STOP", "DISPLAY_DENY" -> true;
+                default -> false;
+            };
             this.detail = detail == null || detail.length() <= 4096 ? detail : "[detail omitted]";
             this.credential = credential;
             this.stored = stored;
@@ -55,8 +77,9 @@ public final class CaptionDiagnostics {
         if (context == null) return;
         Entry entry = new Entry(stage, detail, credential, SecureApiKey.captureCredential(context));
         synchronized (LOCK) {
-            if (pending.size() == CAPACITY) pending.removeFirst();
-            pending.addLast(entry);
+            ArrayDeque<Entry> queue = entry.critical ? lifecyclePending : pending;
+            if (queue.size() == CAPACITY) queue.removeFirst();
+            queue.addLast(entry);
             if (!draining) {
                 draining = true;
                 worker.execute(CaptionDiagnostics::drain);
@@ -70,7 +93,7 @@ public final class CaptionDiagnostics {
             Entry entry;
             long epoch;
             synchronized (LOCK) {
-                entry = pending.pollFirst();
+                entry = lifecyclePending.isEmpty() ? pending.pollFirst() : lifecyclePending.pollFirst();
                 if (entry == null) {
                     draining = false;
                     return;
@@ -90,8 +113,9 @@ public final class CaptionDiagnostics {
             String line = entry.time + " " + entry.stage + " " + detail;
             synchronized (LOCK) {
                 if (epoch != generation) continue;
-                if (lines.size() == CAPACITY) lines.removeFirst();
-                lines.addLast(line);
+                ArrayDeque<String> buffer = entry.critical ? lifecycle : lines;
+                if (buffer.size() == CAPACITY) buffer.removeFirst();
+                buffer.addLast(line);
             }
         }
     }
@@ -116,6 +140,9 @@ public final class CaptionDiagnostics {
     public static void clear(Context context) {
         synchronized (LOCK) {
             generation++;
+            CaptionTranslationText.clearDiagnostics();
+            lifecyclePending.clear();
+            lifecycle.clear();
             pending.clear();
             lines.clear();
         }
@@ -123,7 +150,14 @@ public final class CaptionDiagnostics {
 
     private static String snapshot() {
         synchronized (LOCK) {
-            return String.join("\n", lines);
+            var export = new StringBuilder();
+            if (!active.isEmpty()) {
+                export.append("ACTIVE_CAPTION\n");
+                active.forEach((stage, detail) -> export.append(stage).append(' ').append(detail).append('\n'));
+            }
+            if (!lifecycle.isEmpty())
+                export.append("LIFECYCLE\n").append(String.join("\n", lifecycle)).append('\n');
+            return export.append(CaptionTranslationText.diagnostics()).append(String.join("\n", lines)).toString();
         }
     }
 

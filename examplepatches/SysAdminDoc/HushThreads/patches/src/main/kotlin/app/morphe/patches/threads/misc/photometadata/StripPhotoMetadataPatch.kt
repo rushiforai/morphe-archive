@@ -9,11 +9,11 @@ package app.morphe.patches.threads.misc.photometadata
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
@@ -92,7 +92,7 @@ private const val HASH_MAP = "Ljava/util/HashMap;"
  * them isn't there exactly once or doesn't have the shape it reads.
  */
 @Suppress("unused")
-val stripPhotoMetadataPatch = bytecodePatch(
+val stripPhotoMetadataPatch = patch(
     name = PATCH,
     description = "Photos you post don't carry the location and camera details saved in them. Threads " +
         "uploads a copy of each JPEG without them, the picture itself unchanged. Starts off. Turn it on " +
@@ -126,7 +126,7 @@ val stripPhotoMetadataPatch = bytecodePatch(
             )
         }
         mutableClassDefBy(cameraData.definingClass).findMutableMethodOf(cameraData).run {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $SKIPS_CAMERA_DATA
@@ -166,7 +166,7 @@ private fun Method.body(): List<Instruction> = implementation?.instructions?.toL
 private fun Method.signature() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
 /** The uploader of a file: the one method that throws [NO_FILE_PATH]. */
-internal fun BytecodePatchContext.fileUploader(): Method {
+internal fun fileUploader(): Method {
     val found = classDefByStrings(NO_FILE_PATH, StringComparisonType.EQUALS)
         .flatMap { it.methods }
         .filter { it.holdsString(NO_FILE_PATH) }
@@ -202,7 +202,7 @@ internal fun Method.pathParameter(): Int {
 }
 
 /** The older image uploader: the one method that logs [PROVENANCE_FAILURE]. */
-internal fun BytecodePatchContext.imageUploader(): Method {
+internal fun imageUploader(): Method {
     val found = classDefByStrings(PROVENANCE_FAILURE, StringComparisonType.EQUALS)
         .flatMap { it.methods }
         .filter { it.holdsString(PROVENANCE_FAILURE) }
@@ -302,7 +302,7 @@ private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
  * The reader of a photo's camera details: the one static method that logs [CAMERA_DATA_FAILURE],
  * taking the photo's path first and answering a [HASH_MAP].
  */
-internal fun BytecodePatchContext.cameraDataReader(): Method {
+internal fun cameraDataReader(): Method {
     val found = classDefByStrings(CAMERA_DATA_FAILURE, StringComparisonType.EQUALS)
         .flatMap { it.methods }
         .filter { it.holdsString(CAMERA_DATA_FAILURE) }
@@ -323,7 +323,7 @@ internal fun BytecodePatchContext.cameraDataReader(): Method {
  * The reader of a photo's orientation and location: the one static void method that asks for
  * [GPS_LATITUDE] and takes an [EXIF_IMAGE_DATA] and the photo's path.
  */
-internal fun BytecodePatchContext.exifReader(): Method {
+internal fun exifReader(): Method {
     val found = classDefByStrings(GPS_LATITUDE, StringComparisonType.EQUALS)
         .flatMap { it.methods }
         .filter { method ->

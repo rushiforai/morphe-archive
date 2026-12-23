@@ -2,6 +2,14 @@
 
 Morphe patches for Android apps.
 
+Join our **[Discord server](https://discord.gg/33cqtZU7Ux)** to discuss about ZaloXposed, share ideas, exchange knowledge, and connect with other community members!
+
+<div align="center"> 
+
+[![Discord server (invite with linked roles)](https://discord.com/api/guilds/1115634791321190420/widget.png?style=banner3)](https://discord.gg/33cqtZU7Ux)
+
+</div>
+
 ## ❓ About
 
 > [!IMPORTANT]
@@ -23,11 +31,11 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.1.1](https://github.com/ElectroHeavenVN/morphe-patches/releases/tag/v1.1.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.2.0](https://github.com/ElectroHeavenVN/morphe-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**24 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Zalo**](PATCHES.md#zalo-comzingzalo) | 2 | `26.09.01`, `26.10.01`, `26.10.02`, `26.11.01`, `26.11.02` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
+| 1 | [**Zalo**](PATCHES.md#zalo-comzingzalo) | 24 | `26.09.01`, `26.10.01`, `26.10.02`, `26.11.01`, `26.11.02`, `26.12.01`, `26.12.02` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally

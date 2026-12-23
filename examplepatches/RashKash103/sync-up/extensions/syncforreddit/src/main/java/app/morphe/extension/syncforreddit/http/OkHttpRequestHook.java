@@ -186,6 +186,11 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // Answers a request Reddit no longer serves outright, so it goes before anything that
         // would read Reddit's answer.
         interceptors.add(new app.morphe.extension.syncforreddit.http.random.RandomSubredditPatch());
+        // Answers the list of a subreddit's flairs outright where Reddit refuses it.
+        interceptors.add(new app.morphe.extension.syncforreddit.http.posts.FlairListPatch());
+        // Outside everything that reads a comment's answer, so each of them, and Sync, is
+        // handed the shape Sync reads.
+        interceptors.add(new app.morphe.extension.syncforreddit.http.comments.PostedCommentPatch());
         interceptors.add(new UndeleteRedditPatch());
         interceptors.add(new PlayCommentVideoPatch());
         interceptors.add(new TappableLinksPatch());
@@ -209,6 +214,7 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // so that where no route answers the original request still reaches the archive.
         interceptors.add(new ImgurUnblock());
         interceptors.add(new RecoverThumbnailsPatch());
+        interceptors.add(new app.morphe.extension.syncforreddit.http.imgbb.ImgbbFullSizePatch());
         interceptors.add(new UndeleteImgurPatch());
         interceptors.add(RedirectGfycatPatch.get());
         interceptors.add(new WebsitePreviewImagePatch());

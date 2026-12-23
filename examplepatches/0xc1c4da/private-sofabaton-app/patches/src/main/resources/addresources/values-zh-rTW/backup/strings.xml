@@ -1,0 +1,27 @@
+<resources>
+    <string name="x2_files">本機檔案</string>
+    <string name="x2_files_info">在此裝置上手動匯出或還原加密的 X2 備份。</string>
+    <string name="x2_local_backup">本機備份與還原</string>
+    <string name="x2_backup_disconnected">請連接 X2 中樞以備份或還原設定。</string>
+    <string name="x2_backup_interrupted">備份作業已結束。請先檢查中樞，再重新開始。</string>
+    <string name="x2_backup_picker_error">無法開啟本機檔案。請嘗試其他檔案提供者。</string>
+    <string name="x2_backup_scope">備份內容</string>
+    <string name="x2_backup_coverage">包括紅外線、藍牙和射頻裝置、活動、學習的按鍵、排序、電源模式、輸入來源、巨集和對應。不含 Wi-Fi 指令、憑證、配對、重試設定和未知類型。藍牙裝置可能需要重新配對。</string>
+    <string name="x2_backup_local">請選擇本機資料夾。檔案選擇器只要求本機儲存空間，但提供者可能忽略此要求。</string>
+    <string name="x2_backup_export">匯出加密備份</string>
+    <string name="x2_backup_merge">合併還原</string>
+    <string name="x2_backup_review">開啟 .x2backup 檔案以與中樞比較。請先檢查變更並解決衝突。預覽不會變更設定，也不會重設中樞。</string>
+    <string name="x2_backup_open">開啟備份</string>
+    <string name="x2_backup_preview">預覽變更</string>
+    <string name="x2_backup_safety">安全備份</string>
+    <string name="x2_backup_safety_info">套用變更前，請將目前的中樞設定儲存至新的加密檔案。請選擇與已開啟檔案不同的檔案。</string>
+    <string name="x2_backup_destination">選擇安全備份位置</string>
+    <string name="x2_backup_confirm">儲存安全備份並將所選變更套用到已連接的中樞？完成前請保持連線。</string>
+    <string name="x2_backup_apply">儲存並套用</string>
+    <string name="x2_backup_unlock_info">請輸入加密此備份時使用的密碼。</string>
+    <string name="x2_backup_password_info">請設定高強度密碼並妥善保管。遺失密碼後無法復原。</string>
+    <string name="x2_backup_password">密碼</string>
+    <string name="x2_backup_repeat">確認密碼</string>
+    <string name="x2_backup_required">請輸入密碼。</string>
+    <string name="x2_backup_mismatch">兩次密碼不一致。</string>
+</resources>

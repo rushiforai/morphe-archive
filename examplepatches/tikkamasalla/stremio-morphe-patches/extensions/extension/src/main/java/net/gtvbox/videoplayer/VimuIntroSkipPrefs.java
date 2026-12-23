@@ -1,9 +1,12 @@
 package net.gtvbox.videoplayer;
 
+import app.tikkamasalla.stremio.introskip.SkipDefaults;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
+import android.util.Log;
 import java.util.Locale;
 
 /**
@@ -20,6 +23,8 @@ public final class VimuIntroSkipPrefs {
     public static final String KEY_RECAPS = "introskip_recaps";
     public static final String KEY_CREDITS = "introskip_credits";
     public static final String KEY_PREVIEWS = "introskip_previews";
+    /** VIMU-4: set once this install has passed {@link #migrateCredits}. */
+    public static final String KEY_CREDITS_MIGRATED = "introskip_credits_default_migrated";
     public static final String KEY_AUDIO_PRIMARY = "introskip_audio_primary";
     public static final String KEY_AUDIO_ANIME = "introskip_audio_anime";
     public static final String MODE_AUTO = "auto";
@@ -48,6 +53,41 @@ public final class VimuIntroSkipPrefs {
 
     public static SharedPreferences prefs(Context context) {
         return PreferenceManager.getDefaultSharedPreferences(context);
+    }
+
+    /**
+     * VIMU-4: a stored "button" was written by Vimu's settings screen as the old default, before Vimu skipped credits
+     * by itself. Once per install it becomes "auto"; the marker keeps every later choice. True when it was changed.
+     */
+    static boolean migrateCredits(SharedPreferences p) {
+        if (p.getBoolean(KEY_CREDITS_MIGRATED, false)) return false;
+        boolean old = CREDITS_BUTTON.equals(p.getString(KEY_CREDITS, null));
+        SharedPreferences.Editor edit = p.edit().putBoolean(KEY_CREDITS_MIGRATED, true);
+        if (old) edit.putString(KEY_CREDITS, CREDITS_AUTO);
+        return edit.commit() && old;
+    }
+
+    static void migrate(Context context) {
+        try {
+            if (context != null && migrateCredits(prefs(context))) {
+                Log.i("VimuIntroSkip", "Settings: credits migrated button -> auto (one time)");
+            }
+        } catch (Throwable ignored) {
+            // The stored value stays; the next start tries again.
+        }
+    }
+
+    /** VIMU-4: every intro-skip setting as stored, on one line, for the adb switch. */
+    static String describe(SharedPreferences p) {
+        return "enabled=" + p.getBoolean(KEY_ENABLED, true)
+                + " anime=" + p.getBoolean(KEY_ANIME, true)
+                + " mode=" + modeFrom(p.getString(KEY_MODE, MODE_AUTO))
+                + " recaps=" + p.getBoolean(KEY_RECAPS, true)
+                + " credits=" + creditsFrom(p.getString(KEY_CREDITS, null))
+                + " previews=" + p.getBoolean(KEY_PREVIEWS, false)
+                + " audio=" + langFrom(p.getString(KEY_AUDIO_PRIMARY, null), DEFAULT_AUDIO_PRIMARY)
+                + " anime-audio=" + langFrom(p.getString(KEY_AUDIO_ANIME, null), DEFAULT_AUDIO_ANIME)
+                + " migrated=" + p.getBoolean(KEY_CREDITS_MIGRATED, false);
     }
 
     /** True unless the user turned the master "Skip intros" switch off in Vimu Settings. */
@@ -100,11 +140,14 @@ public final class VimuIntroSkipPrefs {
     public static String mode(Context context) {
         try {
             if (context == null) return MODE_AUTO;
-            String raw = prefs(context).getString(KEY_MODE, MODE_AUTO);
-            return raw != null && MODE_MANUAL.equalsIgnoreCase(raw.trim()) ? MODE_MANUAL : MODE_AUTO;
+            return modeFrom(prefs(context).getString(KEY_MODE, MODE_AUTO));
         } catch (Throwable ignored) {
             return MODE_AUTO;
         }
+    }
+
+    private static String modeFrom(String raw) {
+        return raw != null && MODE_MANUAL.equalsIgnoreCase(raw.trim()) ? MODE_MANUAL : MODE_AUTO;
     }
 
     public static boolean isManualMode(PlayerFragment fragment) {
@@ -115,23 +158,21 @@ public final class VimuIntroSkipPrefs {
         return MODE_MANUAL.equals(mode(context));
     }
 
-    /** Credits behavior: "auto", "button" (default), or "off". */
+    /** Credits behavior: "auto", "button", or "off"; never set = Stremio's own default (SkipDefaults, VIMU-2). */
     public static String creditsMode(PlayerFragment fragment) {
         return creditsMode(contextOf(fragment));
     }
 
     public static String creditsMode(Context context) {
         try {
-            if (context == null) return CREDITS_BUTTON;
-            String raw = prefs(context).getString(KEY_CREDITS, CREDITS_BUTTON);
-            if (raw == null) return CREDITS_BUTTON;
-            String val = raw.trim();
-            if (CREDITS_AUTO.equalsIgnoreCase(val)) return CREDITS_AUTO;
-            if (CREDITS_OFF.equalsIgnoreCase(val)) return CREDITS_OFF;
-            return CREDITS_BUTTON;
+            return creditsFrom(context == null ? null : prefs(context).getString(KEY_CREDITS, null));
         } catch (Throwable ignored) {
-            return CREDITS_BUTTON;
+            return SkipDefaults.CREDITS;
         }
+    }
+
+    static String creditsFrom(String stored) {
+        return SkipDefaults.creditsMode(stored == null ? null : stored.trim().toLowerCase(java.util.Locale.US));
     }
 
     /** False unless the user turned "Skip previews" on in Vimu Settings. */
@@ -169,16 +210,19 @@ public final class VimuIntroSkipPrefs {
     private static String readIsoLang(Context context, String key, String fallback) {
         try {
             if (context == null) return fallback;
-            String raw = prefs(context).getString(key, fallback);
-            if (raw == null) return fallback;
-            String code = raw.trim().toLowerCase(Locale.ROOT);
-            if (code.length() == 2 && isAsciiLower(code.charAt(0)) && isAsciiLower(code.charAt(1))) {
-                return code;
-            }
-            return fallback;
+            return langFrom(prefs(context).getString(key, fallback), fallback);
         } catch (Throwable ignored) {
             return fallback;
         }
+    }
+
+    private static String langFrom(String raw, String fallback) {
+        if (raw == null) return fallback;
+        String code = raw.trim().toLowerCase(Locale.ROOT);
+        if (code.length() == 2 && isAsciiLower(code.charAt(0)) && isAsciiLower(code.charAt(1))) {
+            return code;
+        }
+        return fallback;
     }
 
     private static boolean isAsciiLower(char c) {

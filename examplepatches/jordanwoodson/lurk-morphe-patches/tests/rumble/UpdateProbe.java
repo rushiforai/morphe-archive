@@ -11,10 +11,8 @@ public final class UpdateProbe {
     public static void main(String[] args) {
         ProbeSupport.run("update checks return false with the switch on and run Rumble's code with it off", () -> {
             // ShouldForceNewAppVersionUseCase and ShouldSuggestNewAppVersionUseCase, as the patch matched them.
-            Method forceCheck = ProbeSupport.method("rumble.block_update_prompts.force_check",
-                    "LFe/l;->a(Ljava/lang/String;)Z");
-            Method suggestCheck = ProbeSupport.method("rumble.block_update_prompts.suggest_check",
-                    "LFe/m;->a(Ljava/lang/String;LQh/c;)Ljava/lang/Object;");
+            Method forceCheck = ProbeSupport.method("rumble.block_update_prompts.force_check");
+            Method suggestCheck = ProbeSupport.method("rumble.block_update_prompts.suggest_check");
             Object forceCase = ProbeSupport.allocate(forceCheck.getDeclaringClass());
             Object suggestCase = ProbeSupport.allocate(suggestCheck.getDeclaringClass());
 

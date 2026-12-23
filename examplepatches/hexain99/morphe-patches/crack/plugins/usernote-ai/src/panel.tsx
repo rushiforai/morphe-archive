@@ -2,27 +2,28 @@
 // fold open, the result, and the review. The note itself is the prompt to compress. Labels are upstream's.
 // The settings are this plugin's own: which provider to ask, with which of the ai plugin's
 // credentials, and the models. The credentials themselves are entered in the ai plugin's screen.
-import { type Ai, SETTINGS_PLACE } from '../../ai/src/api.ts';
-import { type Option, SelectRow, SliderRow } from '../../lib/kit.tsx';
-import { Fragment, h, type Node, useState } from '../../lib/react.ts';
+import { SETTINGS_PLACE } from '../../ai/src/api.ts';
+import type { Ai } from '../../ai/src/api.ts';
+import { SelectRow, SliderRow } from '../../lib/kit.tsx';
+import type { Option } from '../../lib/kit.tsx';
+import { Fragment, h, useState } from '../../lib/react.ts';
+import type { Node } from '../../lib/react.ts';
 import {
   applyToNote,
   buildPrompt,
   buildReviewPrompt,
   cleanupOutput,
   connectionChoice,
-  formatCount,
   generate,
   LEVEL_LABELS,
-  type Level,
   modelSetting,
   offeredModels,
-  type Purpose,
   REASONING_LABELS,
   RECOMMENDED,
   ratioText,
-  type Settings,
 } from './ai.ts';
+import type { Level, Purpose, Settings } from './ai.ts';
+import { formatCount } from '../../lib/util.ts';
 import { crack, findCopy } from './crack.ts';
 
 /** Crack's user note field, as the screen renders it now. */
@@ -43,11 +44,10 @@ export interface PanelProps {
   note: NoteField;
 }
 
-const LEVEL_OPTIONS: Option[] = (['low', 'medium', 'high', 'maximum'] as const).map((level) => [
-  LEVEL_LABELS[level],
-  level,
-]);
-const REASONING_OPTIONS: Option[] = (['low', 'medium', 'high'] as const).map((level) => [
+const LEVEL_OPTIONS: Array<Option<Level>> = (['low', 'medium', 'high', 'maximum'] as const).map(
+  (level) => [LEVEL_LABELS[level], level],
+);
+const REASONING_OPTIONS: Array<Option> = (['low', 'medium', 'high'] as const).map((level) => [
   REASONING_LABELS[level],
   level,
 ]);
@@ -180,12 +180,13 @@ function ProviderRows(props: {
         label="사용할 연결"
         onChange={(_choice, connection) => {
           // A model the newly chosen connection's account does not offer gives way to one it does.
-          if (connection)
+          if (connection) {
             edit({
               provider: connection.provider,
               credential: connection.id,
               ...offeredModels(draft, connection),
             });
+          }
         }}
       />
       <Help
@@ -276,20 +277,23 @@ export function UserNoteAiPanel(props: PanelProps) {
   const say = (text: string, error = false) => setStatus({ text, error });
   /** The settings to use now, stored first when they were edited here. */
   const save = () => {
-    if (!draft) return props.getSettings();
+    if (!draft) {
+      return props.getSettings();
+    }
     props.saveSettings(draft);
     return draft;
   };
 
   async function run(purpose: Purpose) {
     const target = purpose === 'review' ? result.trim() : note.value.trim();
-    if (!target)
+    if (!target) {
       return say(
         purpose === 'review'
           ? '먼저 작성/압축 결과를 만들어줘'
           : '압축할 유저노트 내용을 먼저 입력해줘',
         true,
       );
+    }
     const settings = save();
     const prompt =
       purpose === 'review'
@@ -318,7 +322,9 @@ export function UserNoteAiPanel(props: PanelProps) {
   }
 
   function apply(mode: 'append' | 'replace') {
-    if (!result.trim()) return say('적용할 결과가 없음', true);
+    if (!result.trim()) {
+      return say('적용할 결과가 없음', true);
+    }
     const next = applyToNote(note.value, result, mode);
     if (note.maxLength !== undefined && next.length > note.maxLength) {
       return say(
@@ -336,9 +342,13 @@ export function UserNoteAiPanel(props: PanelProps) {
 
   function copy(text: string, done?: () => void) {
     const copyText = findCopy();
-    if (!copyText) return say('클립보드를 찾지 못함', true);
+    if (!copyText) {
+      return say('클립보드를 찾지 못함', true);
+    }
     copyText(text);
-    if (done) done();
+    if (done) {
+      done();
+    }
   }
 
   const level = shown.compressionLevel;
@@ -374,7 +384,7 @@ export function UserNoteAiPanel(props: PanelProps) {
         label="압축 강도"
         value={level}
         options={LEVEL_OPTIONS}
-        onChange={(value) => edit({ compressionLevel: value as Level })}
+        onChange={(value) => edit({ compressionLevel: value })}
       />
       <Help text={`선택한 ${LEVEL_LABELS[level]} 단계로 압축합니다.`} />
       <Buttons>

@@ -1,8 +1,12 @@
 package io.github.jordanwoodson.patches.twitch.emotes
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.checkCast
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
@@ -13,6 +17,7 @@ import io.github.jordanwoodson.patches.twitch.chat.printedField
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -160,15 +165,18 @@ internal fun BytecodePatchContext.hookEmotePicker(emoteType: String) {
         return-object p0
     """)
     hookFavorites(picker, emoteType)
+    hookEmoteCard()
+    hookFavoritesFirst(section.returnType.toString())
 }
 
 /**
  * The base class getter ([emoteType]'s superclass) that [emoteType] implements by returning the field its
- * constructor (id, code, owner, asset type, modifications, type) stores argument [argument] in.
+ * constructor (id, code, owner, asset type, modifications, type) stores argument [argument] in. [arguments] is how
+ * many the constructor takes.
  */
-private fun BytecodePatchContext.emoteGetter(emoteType: String, argument: Int): Method {
+internal fun BytecodePatchContext.emoteGetter(emoteType: String, argument: Int, arguments: Int = 6): Method {
     val emote = classDefBy(emoteType)
-    val init = emote.methods.singleOrNull { it.name == "<init>" && it.parameterTypes.size == 6 }
+    val init = emote.methods.singleOrNull { it.name == "<init>" && it.parameterTypes.size == arguments }
         ?.takeIf { it.implementation != null } ?: throw PatchException("Twitch: the emote constructor changed")
     val register = init.argumentRegister(argument)
     val field = init.implementation!!.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }
@@ -278,6 +286,82 @@ private fun BytecodePatchContext.hookFavorites(picker: ClassDef, emoteType: Stri
         invoke-virtual { p0, p1, p2 }, ${picker.type}->${load.name}($TUID$surface)V
         return-void
     """)
+}
+
+/**
+ * Favorites above everything else. The sets hook can only order what Twitch lists after Frequently used and the
+ * channel's own emotes; one more function puts those two and the list together, and Favorites moves to the front of
+ * its result. The picker's tabs scroll to a place counted from "Frequently used comes first, then the channel", so
+ * that count goes through the extension as well.
+ */
+private fun BytecodePatchContext.hookFavoritesFirst(sectionType: String) {
+    val join = Fingerprint(
+        name = "invoke", returnType = OBJECT, parameters = listOf(OBJECT, OBJECT),
+        filters = listOf(
+            checkCast(sectionType),
+            checkCast("Lkotlin/Pair;", MatchAfterWithin(2)),
+            methodCall(smali = "Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z", location = MatchAfterWithin(24)),
+        ),
+    ).twitchMatch("emote picker sections")
+    join.method.apply {
+        val add = join.instructionMatches[2]
+        val sections = (add.instruction as FiveRegisterInstruction).registerC
+        requireNotBranchTarget(add.index + 1, "emote picker sections")
+        addInstructions(add.index + 1, invokeStatic("$FAVORITES->moveToTop(Ljava/util/List;)V", sections))
+    }
+
+    val section = EmoteUiSetFingerprint.twitchMatch("emote picker section").method
+    if (section.definingClass != sectionType) throw PatchException("Twitch: the emote picker's sections changed")
+    val header = section.printedField("EmoteUiSet(header=")
+    val named = EmoteHeaderFingerprint.twitchMatch("emote picker section header").method
+    bridge(FAVORITES, "sectionLogin", """
+        check-cast p0, $sectionType
+        iget-object p0, p0, $header
+        instance-of v0, p0, ${named.definingClass}
+        if-eqz v0, :none
+        check-cast p0, ${named.definingClass}
+        iget-object p0, p0, ${named.printedField("EmoteHeaderNamedUiModel(loginName=")}
+        return-object p0
+        :none
+        const/4 p0, 0x0
+        return-object p0
+    """, locals = 1)
+    bridge(FAVORITES, "sectionEmotes",
+        "check-cast p0, $sectionType\niget-object p0, p0, ${section.printedField(", emotes=")}\nreturn-object p0")
+
+    // The picker's state changes: a tap on a tab becomes a scroll position (an Integer), right before the tab is read.
+    val state = EmotePickerStateFingerprint.twitchMatch("emote picker state").method
+    val tab = state.printedField(", selectedEmotePickerSection=")
+    val tabs = Fingerprint(
+        name = "invoke", returnType = OBJECT, parameters = listOf(OBJECT, OBJECT),
+        filters = listOf(
+            methodCall(smali = "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;"),
+            opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+            fieldAccess(type = tab.type, opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
+            methodCall(definingClass = state.definingClass, opcode = Opcode.INVOKE_STATIC_RANGE, location = MatchAfterWithin(8)),
+        ),
+    ).twitchMatch("emote picker tabs")
+    tabs.method.apply {
+        val position = tabs.instructionMatches[0]
+        val read = tabs.instructionMatches[2].instruction as TwoRegisterInstruction
+        val current = (tabs.instructionMatches[3].instruction as RegisterRangeInstruction).startRegister
+        val tapped = (read as ReferenceInstruction).reference as FieldReference
+        requireKept(position.index, tabs.instructionMatches[3].index, current, "emote picker state")
+        replaceInstruction(position.index, invokeStatic("$FAVORITES->tabPosition(I$OBJECT$OBJECT)Ljava/lang/Integer;",
+            (position.instruction as FiveRegisterInstruction).registerC, read.registerB, current))
+        bridge(FAVORITES, "tappedTab",
+            "check-cast p0, ${tapped.definingClass}\niget-object p0, p0, $tapped\nreturn-object p0")
+        // For the probe: the adapter's list of sections, and a section's header there.
+        val before = implementation!!.instructions.toList().subList(0, position.index).takeLast(80)
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+        Locators.record("twitch.emote_picker.adapter_sections", before.lastOrNull { it.type == "Ljava/util/ArrayList;" }?.toString()
+            ?: throw PatchException("Twitch: the emote picker's tabs no longer count the adapter's sections"))
+        Locators.record("twitch.emote_picker.tapped_tab", tapped.toString())
+        Locators.record("twitch.emote_picker.adapter_header", before.lastOrNull { it.type == header.type }?.toString()
+            ?: throw PatchException("Twitch: the emote picker's tabs no longer read the sections' headers"))
+    }
+    bridge(FAVORITES, "stateSections",
+        "check-cast p0, ${state.definingClass}\niget-object p0, p0, ${state.printedField(", emoteSets=")}\nreturn-object p0")
 }
 
 /**

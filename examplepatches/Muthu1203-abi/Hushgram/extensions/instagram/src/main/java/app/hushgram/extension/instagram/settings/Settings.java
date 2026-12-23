@@ -2596,6 +2596,20 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_instants", FALSE, true);
 
     /**
+     * Lists the Instants Instagram loads, on this phone only, so one can be saved
+     * ({@link app.hushgram.extension.instagram.download.KeptInstants}). Read as each one loads, so it
+     * takes hold at once. Off to start.
+     */
+    public static final BooleanSetting SAVE_INSTANTS = new BooleanSetting("hushgram_save_instants", FALSE);
+
+    /**
+     * A gallery button on the Instants camera, whose photo the shutter sends
+     * ({@link app.hushgram.extension.instagram.direct.InstantsGallery}). Read while a camera is open.
+     * Off to start.
+     */
+    public static final BooleanSetting GALLERY_INSTANTS = new BooleanSetting("hushgram_gallery_instants", FALSE);
+
+    /**
      * The New group button beside the share sheet's search bar, whichever form Instagram gives it,
      * and the button that sends to the people you picked there as a group. Off to start.
      */
@@ -3078,6 +3092,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting GLASS_SHEETS =
             new BooleanSetting("hushgram_glass_sheets", FALSE);
+
+    /**
+     * With {@link #GLASS_SHEETS} on, the share and comments sheets turn fully see-through instead: no colour of
+     * their own, no blur and no dim behind them, so the reel shows as it plays (Muthu build). Off to start.
+     */
+    public static final BooleanSetting GLASS_SHEETS_CLEAR =
+            new BooleanSetting("hushgram_glass_sheets_clear", FALSE);
 
     /**
      * Activity, the screen the heart opens, gets the frosted fade under its top bar and over the tab bar
@@ -6768,6 +6789,27 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_save_folder_per_account", FALSE);
 
     /**
+     * A box asks for the file's name and folder before a save starts, for that save alone
+     * ({@link app.hushgram.extension.instagram.download.AskBeforeSave}). Starts off, so a tap saves
+     * at once as it always has. The four below it say when it asks.
+     */
+    public static final BooleanSetting ASK_BEFORE_SAVE =
+            new BooleanSetting("hushgram_ask_before_save", FALSE);
+
+    public static final BooleanSetting ASK_FOR_VIDEOS =
+            new BooleanSetting("hushgram_ask_before_save_videos", TRUE, parent(ASK_BEFORE_SAVE));
+
+    public static final BooleanSetting ASK_FOR_PHOTOS =
+            new BooleanSetting("hushgram_ask_before_save_photos", TRUE, parent(ASK_BEFORE_SAVE));
+
+    public static final BooleanSetting ASK_FOR_AUDIO =
+            new BooleanSetting("hushgram_ask_before_save_audio", TRUE, parent(ASK_BEFORE_SAVE));
+
+    /** The box comes only for a save that began with holding a Download icon. Starts off. */
+    public static final BooleanSetting ASK_ONLY_WHEN_HELD =
+            new BooleanSetting("hushgram_ask_before_save_held", FALSE, parent(ASK_BEFORE_SAVE));
+
+    /**
      * The folder picked with Android's folder picker that every save goes to in place of Movies
      * and Pictures, as the picker's tree address, or empty for none (#333).
      * {@link app.hushgram.extension.instagram.download.SaveTree} keeps
@@ -7032,8 +7074,6 @@ public class Settings extends BaseSettings {
     public static final StringSetting FILENAME_TEMPLATE =
             new StringSetting("hushgram_filename_template", FileNameTemplate.DEFAULT);
 
-    public static final IntegerSetting CLEAR_MODE_SHARE_TOUCH_SLOP_DP =
-            new IntegerSetting("hushgram_clear_mode_share_touch_slop_dp", 18, false).withRange(0, 48);
     public static final EnumSetting<GhostIndicatorColor> GHOST_INDICATOR_COLOR =
             new EnumSetting<>("hushgram_ghost_indicator_color", GhostIndicatorColor.INSTAGRAM, true);
     public static final BooleanSetting DEVELOPER_OPTIONS =

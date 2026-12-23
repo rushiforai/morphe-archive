@@ -5,6 +5,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import hooman.morphe.patches.swiftkey.Localized
+import hooman.morphe.patches.swiftkey.addLocalizedStrings
 import hooman.morphe.patches.swiftkey.swiftKeyCompatibility
 import org.w3c.dom.Element
 
@@ -29,18 +31,18 @@ private val macClipboardSyncResources = resourcePatch {
                     android:pathData="M16,4h-1.18C14.4,2.84 13.3,2 12,2s-2.4,0.84 -2.82,2H8C6.9,4 6,4.9 6,6v14c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2zM12,4c0.55,0 1,0.45 1,1s-0.45,1 -1,1 -1,-0.45 -1,-1 0.45,-1 1,-1zM16,20H8V6h1v2h6V6h1v14z"/>
             </vector>
         """.trimIndent())
-        document("res/values/strings.xml").use { doc ->
-            val root = doc.documentElement
-            for ((name, value) in mapOf(
-                "mac_clipboard_sync_title" to "Mac clipboard sync",
-                "mac_clipboard_sync_summary" to "Copied text appears on your Mac, and the Mac's text here",
-            )) {
-                if ((0 until root.childNodes.length).any {
-                    (root.childNodes.item(it) as? Element)?.getAttribute("name") == name
-                }) throw PatchException("Mac clipboard sync already patched: $name")
-                root.appendChild(doc.createElement("string").apply { setAttribute("name", name); textContent = value })
-            }
-        }
+        addLocalizedStrings(mapOf(
+            "mac_clipboard_sync_title" to Localized(
+                ru = "Буфер обмена с Mac",
+                en = "Mac clipboard sync",
+                es = "Portapapeles con el Mac",
+            ),
+            "mac_clipboard_sync_summary" to Localized(
+                ru = "Скопированный текст появляется на Mac, а с Mac — здесь",
+                en = "Copied text appears on your Mac, and the Mac's text here",
+                es = "Lo que copies aparece en tu Mac y lo del Mac aquí",
+            ),
+        ))
         document("AndroidManifest.xml").use { doc ->
             val apps = doc.getElementsByTagName("application")
             if (apps.length != 1) throw PatchException("Expected one SwiftKey application")
@@ -79,8 +81,8 @@ private val macClipboardSyncResources = resourcePatch {
  */
 @Suppress("unused")
 val macClipboardSyncPatch = bytecodePatch(
-    name = "Буфер обмена с Mac",
-    description = "Отправляет скопированный текст на сопряжённый Mac с SyncClipboard и кладёт текст, скопированный на Mac, в буфер телефона, пока клавиатура открыта. HTTPS с закреплённым ключом сертификата по Wi-Fi или Tailscale. Сопряжение один раз в настройках SwiftKey. Пропускает элементы, помеченные Android как конфиденциальные.",
+    name = "Clipboard with Mac",
+    description = "Sends copied text to a paired Mac running SyncClipboard and puts text copied on the Mac into the phone clipboard while the keyboard is open. HTTPS with certificate pinning over Wi-Fi or Tailscale. Pair once in SwiftKey settings. Skips items marked as sensitive by Android.",
     default = false,
 ) {
     compatibleWith(swiftKeyCompatibility)

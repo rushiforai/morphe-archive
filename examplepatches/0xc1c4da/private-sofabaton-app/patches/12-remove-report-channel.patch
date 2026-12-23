@@ -1,0 +1,13 @@
+diff --git a/decoded/smali_classes4/www/romateck/com/x/ui/activity/net/ReportChannelActivity.smali b/decoded/smali_classes4/www/romateck/com/x/ui/activity/net/ReportChannelActivity.smali
+index b75bbeb8..21717c5e 100644
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/net/ReportChannelActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/net/ReportChannelActivity.smali
+@@ -431,6 +431,8 @@
+ 
+     .line 97
+     :cond_3
++    # REPORTCHANNEL removed (privacy patch)
++    goto :cond_4
+     sget-object v3, Lwww/thl/mvp/base/Urls;->REPORTCHANNEL:Ljava/lang/String;
+ 
+     .line 98

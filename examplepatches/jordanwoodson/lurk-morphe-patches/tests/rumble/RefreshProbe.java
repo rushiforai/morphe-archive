@@ -59,17 +59,13 @@ public final class RefreshProbe {
     }
 
     private static void locate() throws Exception {
-        playerType = ProbeSupport.type("rumble.refresh_stream.player", "Lcom/rumble/videoplayer/player/a;");
-        qualitySwitch = ProbeSupport.method("rumble.refresh_stream.quality_switch",
-                "Lcom/rumble/videoplayer/player/a;->P4(LWg/m;)V");
-        videoLoad = ProbeSupport.method("rumble.refresh_stream.video_load",
-                "Lcom/rumble/videoplayer/player/a;->F4(LUg/s;)LWg/m;");
-        chooserType = ProbeSupport.method("rumble.refresh_stream.chooser", "LTg/g;->c(Ljava/util/List;IZZ)LWg/m;")
+        playerType = ProbeSupport.type("rumble.refresh_stream.player");
+        qualitySwitch = ProbeSupport.method("rumble.refresh_stream.quality_switch");
+        videoLoad = ProbeSupport.method("rumble.refresh_stream.video_load");
+        chooserType = ProbeSupport.method("rumble.refresh_stream.chooser")
                 .getDeclaringClass();
-        errorView = ProbeSupport.method("rumble.refresh_stream.error_view",
-                "LZg/M;->b(Ls1/o;LUg/s;LYg/S;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;LY0/r;II)V");
-        sourceField = ProbeSupport.fieldName("rumble.refresh_stream.current_source",
-                "Lcom/rumble/videoplayer/player/a;->y0:LWg/m;");
+        errorView = ProbeSupport.method("rumble.refresh_stream.error_view");
+        sourceField = ProbeSupport.fieldName("rumble.refresh_stream.current_source");
         videoType = videoLoad.getParameterTypes()[0];
         sourceType = qualitySwitch.getParameterTypes()[0];
     }
@@ -94,12 +90,12 @@ public final class RefreshProbe {
     private static void exceptions() throws Exception {
         Fixture f = new Fixture(123456);
         ProbeSupport.set(f.player, sourceField, null);
-        f.reload();
+        ProbeSupport.check(!f.reload(), "no source: nothing was reloaded");
         ProbeSupport.check(f.events.isEmpty() && f.logs == 0, "null source is a no-op");
         ProbeSupport.set(f.player, sourceField, f.source);
 
         f.fail = new IllegalStateException("player boundary failure");
-        f.reload();
+        ProbeSupport.check(f.reload(), "a source was reloaded");
         f.retained();
         ProbeSupport.check(f.logs == 1, "stock Exception catch control");
 
@@ -236,8 +232,8 @@ public final class RefreshProbe {
             throw new AssertionError("unexpected Exo boundary " + m);
         }
 
-        void reload() throws Exception {
-            call(playerType, "lurkReload", new Class<?>[]{Object.class}, player);
+        boolean reload() throws Exception {
+            return (Boolean) call(playerType, "lurkReload", new Class<?>[]{Object.class}, player);
         }
 
         void retained() throws Exception {

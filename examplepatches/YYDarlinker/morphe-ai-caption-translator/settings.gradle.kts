@@ -2,29 +2,20 @@ rootProject.name = "anchored-ai-captions"
 
 pluginManagement {
     repositories {
-        mavenLocal()
         gradlePluginPortal()
         google()
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/MorpheApp/registry")
-            credentials {
-                username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
-                password = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
-            }
-        }
-        maven { url = uri("https://jitpack.io") }
+        mavenCentral()
     }
 }
 
 plugins {
-    id("app.morphe.patches") version "2.2.0"
+    id("software.morphe.patches") version "2.3.1"
 }
 
 include(":caption-contracts", ":caption-shared", ":translation-core")
 
 
-settings {
+configure<app.morphe.patches.gradle.SettingsExtension> {
     extensions {
         // Shrinks the extension: unused library code (Kotlin standard library) is dropped.
         proguardFiles(rootProject.projectDir.resolve("extensions/proguard-rules.pro").toString())

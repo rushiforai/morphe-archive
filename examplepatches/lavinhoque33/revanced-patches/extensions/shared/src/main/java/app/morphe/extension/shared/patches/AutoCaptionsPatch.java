@@ -4,6 +4,8 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
+ *
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.shared.patches;
@@ -13,6 +15,9 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.PlayerType;
+import app.morphe.extension.youtube.shared.ShortsPlayerState;
+import app.morphe.extension.youtube.shared.VideoInformation;
 
 @SuppressWarnings("unused")
 public final class AutoCaptionsPatch {
@@ -24,7 +29,15 @@ public final class AutoCaptionsPatch {
         BOTH_ENABLED,
         BOTH_DISABLED,
         WITH_VOLUME_ONLY,
-        WITHOUT_VOLUME_ONLY
+        WITHOUT_VOLUME_ONLY,
+        /**
+         * Only for the Shorts: the same as the style of the regular videos.
+         */
+        INHERIT;
+
+        boolean showsCaptionsWhileMuted() {
+            return this == BOTH_ENABLED || this == WITHOUT_VOLUME_ONLY;
+        }
     }
 
     private static final AtomicLong captionGuardUntil = new AtomicLong(Long.MAX_VALUE);
@@ -36,10 +49,56 @@ public final class AutoCaptionsPatch {
     private static final int SELECTION_REASON_TRACKS_LOADED = 2;
 
     /**
+     * Reason of a caption track selection, when YouTube turns the captions on or off
+     * because the volume is muted or unmuted.
+     */
+    private static final int SELECTION_REASON_MUTE_CHANGED = 4;
+
+    /**
      * Reason of the caption track selection that is being applied, set on the main thread
      * before {@link #disableAutoCaptions(boolean)} is called for it.
      */
     private static int captionSelectionReason;
+
+    /**
+     * @param selectionReason Reason of the caption track selection the style is used for.
+     * @return The style of the player that selects the caption track.
+     */
+    private static AutoCaptionsStyle getStyle(int selectionReason) {
+        // The caption tracks of a Short can be loaded before its player is attached to the window.
+        final boolean isOpeningShort = selectionReason == SELECTION_REASON_TRACKS_LOADED
+                && VideoInformation.lastVideoIdIsShort();
+
+        if (isOpeningShort || isShortInFront()) {
+            AutoCaptionsStyle style = Settings.SHORTS_AUTO_CAPTIONS_STYLE.get();
+            if (style != AutoCaptionsStyle.INHERIT) {
+                return style;
+            }
+        }
+
+        return Settings.AUTO_CAPTIONS_STYLE.get();
+    }
+
+    /**
+     * @return If a Short is shown, and no regular video is opened over it.
+     */
+    private static boolean isShortInFront() {
+        return ShortsPlayerState.getCurrent().isOpen()
+                && !PlayerType.getCurrent().isMaximizedOrFullscreenOrPiP();
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * The Shorts player turns captions on while it is muted, also if captions while muted are turned off
+     * with {@link #disableMuteAutoCaptions()}, which is only used by the player of the regular videos.
+     *
+     * @param reason Reason of the caption track selection.
+     * @return If the selection is ignored, and the captions stay as they are.
+     */
+    public static boolean ignoreCaptionSelection(int reason) {
+        return reason == SELECTION_REASON_MUTE_CHANGED && !getStyle(reason).showsCaptionsWhileMuted();
+    }
 
     /**
      * Injection point.
@@ -52,7 +111,7 @@ public final class AutoCaptionsPatch {
      * Injection point.
      */
     public static boolean disableAutoCaptions(boolean original) {
-        AutoCaptionsStyle style = Settings.AUTO_CAPTIONS_STYLE.get();
+        AutoCaptionsStyle style = getStyle(captionSelectionReason);
 
         // 'Always show' overrides a manual caption-off, including after the guard window.
         if (style == AutoCaptionsStyle.BOTH_ENABLED) {
@@ -94,13 +153,12 @@ public final class AutoCaptionsPatch {
 
     /**
      * Injection point for YouTube's automatic captions while the device is muted.
+     * Only used by the player of the regular videos.
      *
      * @return whether muted-volume automatic captions should remain enabled
      */
     public static boolean disableMuteAutoCaptions() {
-        AutoCaptionsStyle style = Settings.AUTO_CAPTIONS_STYLE.get();
-        return style == AutoCaptionsStyle.BOTH_ENABLED ||
-                style == AutoCaptionsStyle.WITHOUT_VOLUME_ONLY;
+        return Settings.AUTO_CAPTIONS_STYLE.get().showsCaptionsWhileMuted();
     }
 
     /**
@@ -112,7 +170,7 @@ public final class AutoCaptionsPatch {
      * @return If the forced caption track is shown.
      */
     public static boolean showForcedCaptions(boolean hasForcedTrack) {
-        return hasForcedTrack && Settings.AUTO_CAPTIONS_STYLE.get() != AutoCaptionsStyle.BOTH_DISABLED;
+        return hasForcedTrack && getStyle(captionSelectionReason) != AutoCaptionsStyle.BOTH_DISABLED;
     }
 
     /**

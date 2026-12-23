@@ -9,7 +9,8 @@
 // links, and that its excerpt is in the line. Such a line becomes one more source of that row.
 import type { CueKind, NodeKind } from '../schema.ts';
 import type { Change, Confirmation, RoleDraft } from '../store/facts.ts';
-import { CLOSED_PHASES, type Known } from '../store/view.ts';
+import { CLOSED_PHASES } from '../store/view.ts';
+import type { Known } from '../store/view.ts';
 import type { Line } from './history.ts';
 import { AGENT_INSTRUCTIONS, EXTRACTION_INSTRUCTIONS } from './prompt.ts';
 import renderRequest from './request.hbs';
@@ -26,18 +27,28 @@ const VALUE_LIMIT = 40;
 const CUE_LIMIT = 40;
 const SUMMARY_LIMIT = 160;
 const CUES = 4;
-const CUE_KINDS: readonly string[] = ['alias', 'phrase', 'question', 'action', 'condition'];
+const CUE_KINDS: ReadonlySet<string> = new Set([
+  'alias',
+  'phrase',
+  'question',
+  'action',
+  'condition',
+]);
+
+const isCueKind = (value: string): value is CueKind => CUE_KINDS.has(value);
 
 interface RoleRule {
-  kinds: readonly NodeKind[];
+  kinds: ReadonlyArray<NodeKind>;
   many?: boolean;
   required?: boolean;
   /** Whether the link pins what the target said when it was made. */
   exact?: boolean;
 }
 
-const ENTITY: readonly NodeKind[] = ['entity'];
-const ANY: readonly NodeKind[] = ['entity', 'scene', 'rule', 'state', 'promise', 'report'];
+const ENTITY: ReadonlyArray<NodeKind> = ['entity'];
+const ANY: ReadonlyArray<NodeKind> = ['entity', 'scene', 'rule', 'state', 'promise', 'report'];
+
+const isNodeKind = (value: string): value is NodeKind => ANY.some((kind) => kind === value);
 
 const ROLES: Record<string, Record<string, RoleRule>> = {
   entity: {},
@@ -74,7 +85,7 @@ const ROLES: Record<string, Record<string, RoleRule>> = {
 /** The role whose target is a state's value, for the states that hold a node. */
 export const VALUE_ROLE: Record<string, string> = { held_by: 'holder', located_in: 'place' };
 /** The phases a promise may move to from each. */
-const NEXT_PHASES: Record<string, readonly string[]> = {
+const NEXT_PHASES: Record<string, ReadonlyArray<string>> = {
   open: ['due', 'fulfilled', 'abandoned'],
   due: ['fulfilled', 'abandoned'],
 };
@@ -98,21 +109,29 @@ export function locate(
 ): { lo: number; hi: number; quote: string } | null {
   const chars = Array.from(text.normalize('NFC'));
   const wanted = Array.from(quote.normalize('NFC').replace(/\s+/g, ' ').trim());
-  if (!wanted.length) return null;
+  if (!wanted.length) {
+    return null;
+  }
   const same = (a: string, b: string) => a === b || (QUOTE_MARKS.test(a) && QUOTE_MARKS.test(b));
   for (let lo = 0; lo < chars.length; lo++) {
     let at = lo;
     let index = 0;
     while (index < wanted.length && at < chars.length) {
       if (wanted[index] === ' ' && /\s/.test(chars[at])) {
-        while (at < chars.length && /\s/.test(chars[at])) at++;
+        while (at < chars.length && /\s/.test(chars[at])) {
+          at++;
+        }
         index++;
       } else if (same(wanted[index], chars[at])) {
         at++;
         index++;
-      } else break;
+      } else {
+        break;
+      }
     }
-    if (index === wanted.length) return { lo, hi: at, quote: chars.slice(lo, at).join('') };
+    if (index === wanted.length) {
+      return { lo, hi: at, quote: chars.slice(lo, at).join('') };
+    }
   }
   const unescaped = quote.replace(/\\[rn]/g, '\n');
   return unescaped === quote ? null : locate(text, unescaped);
@@ -130,14 +149,19 @@ const oneLine = (value: unknown): string =>
  * A promise and its phase are told together or not at all, whichever of them is ranked, linked
  * to, or newer: when the slots left do not hold both, neither is told and the next row is tried.
  */
-export function knownRows(known: readonly Known[], ranked: readonly number[]): readonly Known[] {
-  if (known.length <= KNOWN_LIMIT) return known;
+export function knownRows(
+  known: ReadonlyArray<Known>,
+  ranked: ReadonlyArray<number>,
+): ReadonlyArray<Known> {
+  if (known.length <= KNOWN_LIMIT) {
+    return known;
+  }
   const byNode = new Map(known.map((row) => [row.nodeId, row]));
   const byRevision = new Map(known.map((row) => [row.revision, row]));
   const subjectOf = (row: Known) =>
     byNode.get(row.roles.find((role) => role.name === 'subject')?.target || '');
   const phases = new Map(
-    known.flatMap((row): [Known, Known][] => {
+    known.flatMap((row): Array<[Known, Known]> => {
       const promise = row.predicate === 'phase' ? subjectOf(row) : undefined;
       return promise ? [[promise, row]] : [];
     }),
@@ -147,16 +171,22 @@ export function knownRows(known: readonly Known[], ranked: readonly number[]): r
   const told = new Set<Known>();
   /** Whether the row is told, with the other of its pair. */
   const tell = (row: Known | undefined): boolean => {
-    if (!row) return false;
+    if (!row) {
+      return false;
+    }
     const other = pairOf(row);
-    const missing = [row, other].filter((each) => each && !told.has(each)) as Known[];
-    if (told.size + missing.length > KNOWN_LIMIT) return false;
+    const missing = [row, other].filter((each): each is Known => !!each && !told.has(each));
+    if (told.size + missing.length > KNOWN_LIMIT) {
+      return false;
+    }
     missing.forEach((each) => told.add(each));
     return true;
   };
   for (const revision of ranked) {
     const row = byRevision.get(revision);
-    if (!row || !tell(row)) continue;
+    if (!row || !tell(row)) {
+      continue;
+    }
     // A phase says nothing without its promise, so it brings what the promise does.
     const linker = promises.get(row) || row;
     const linked = linker.roles.map((role) => byNode.get(role.target));
@@ -184,10 +214,10 @@ export function describeRow(row: Known): string {
  * than a request tells. With `tools` the model hands in its answer through the tools of agent.ts.
  */
 export function buildRequest(
-  known: readonly Known[],
-  context: readonly Line[],
-  batch: readonly Line[],
-  ranked: readonly number[] = [],
+  known: ReadonlyArray<Known>,
+  context: ReadonlyArray<Line>,
+  batch: ReadonlyArray<Line>,
+  ranked: ReadonlyArray<number> = [],
   tools = false,
 ): string {
   return renderRequest({
@@ -200,21 +230,21 @@ export function buildRequest(
 
 /** A node as the checks know it at one line: stored, or added by an earlier observation of the answer. */
 interface Held {
-  kind: NodeKind;
+  kind: string;
   predicate: string;
   title: string;
   value: string | null;
   /** The stored revision, or the index of the change that says it now. */
   said: number | { change: number };
-  roles: readonly { name: string; target: string }[];
+  roles: ReadonlyArray<{ name: string; target: string }>;
 }
 
 export interface Reading {
-  changes: Change[];
+  changes: Array<Change>;
   /** The excerpts that support a stored row again, as the model matched them. */
-  confirmations: Confirmation[];
+  confirmations: Array<Confirmation>;
   /** Why matches were not used, one text each. Their observations are stored as new. */
-  unmatched: string[];
+  unmatched: Array<string>;
   /** The model's summary of what the batch learned, in Korean, or '' when it stores nothing. */
   summary: string;
 }
@@ -234,10 +264,10 @@ function parse(answer: string): unknown {
 /** What `readObservations` makes of the answer's text, with `ranked` as the request had it. */
 export function readAnswer(
   answer: string,
-  batch: readonly Line[],
-  known: readonly Known[],
+  batch: ReadonlyArray<Line>,
+  known: ReadonlyArray<Known>,
   makeId: () => string,
-  ranked: readonly number[] = [],
+  ranked: ReadonlyArray<number> = [],
 ): Reading | { error: string } {
   return readObservations(parse(answer), batch, known, makeId, knownRows(known, ranked));
 }
@@ -256,14 +286,15 @@ export function readAnswer(
  */
 export function readObservations(
   parsed: unknown,
-  batch: readonly Line[],
-  known: readonly Known[],
+  batch: ReadonlyArray<Line>,
+  known: ReadonlyArray<Known>,
   makeId: () => string,
-  told: readonly Known[],
+  told: ReadonlyArray<Known>,
 ): Reading | { error: string } {
-  if (!isRecord(parsed) || !Array.isArray(parsed.messages))
+  if (!isRecord(parsed) || !Array.isArray(parsed.messages)) {
     return { error: 'The answer is not the JSON object asked for' };
-  const listed: unknown[] = parsed.messages;
+  }
+  const listed: Array<unknown> = parsed.messages;
   if (
     listed.length !== batch.length ||
     listed.some(
@@ -278,7 +309,7 @@ export function readObservations(
     known.map((row) => [
       row.nodeId,
       {
-        kind: row.kind as NodeKind,
+        kind: row.kind,
         predicate: row.predicate,
         title: row.title,
         value: row.value,
@@ -289,10 +320,10 @@ export function readObservations(
   );
   /** The node each name the answer chose stands for. */
   const refs = new Map<string, string>();
-  const changes: Change[] = [];
-  const confirmations: Confirmation[] = [];
-  const failed: string[] = [];
-  const unmatched: string[] = [];
+  const changes: Array<Change> = [];
+  const confirmations: Array<Confirmation> = [];
+  const failed: Array<string> = [];
+  const unmatched: Array<string> = [];
   const seen = new Set<string>();
   const supplied = new Map(told.map((row) => [row.nodeId, row]));
 
@@ -300,21 +331,35 @@ export function readObservations(
   function matchOf(
     raw: unknown,
     type: string,
-    roles: readonly RoleDraft[],
+    roles: ReadonlyArray<RoleDraft>,
   ): { id: string } | { why: string } | null {
-    if (raw === undefined || raw === null) return null;
-    if (!isRecord(raw)) return { why: 'the match is not an object' };
+    if (raw === undefined || raw === null) {
+      return null;
+    }
+    if (!isRecord(raw)) {
+      return { why: 'the match is not an object' };
+    }
     const relation = oneLine(raw.relation);
-    if (relation !== 'restatement') return { why: `unknown relation ${relation}` };
-    if (type === 'state') return { why: 'a state is found by its slot' };
+    if (relation !== 'restatement') {
+      return { why: `unknown relation ${relation}` };
+    }
+    if (type === 'state') {
+      return { why: 'a state is found by its slot' };
+    }
     const id = oneLine(raw.id);
     const row = supplied.get(id);
-    if (!row) return { why: `the match names ${id}, which the request did not tell` };
-    if (row.kind !== type) return { why: `the match names ${id}, a ${row.kind}, for a ${type}` };
+    if (!row) {
+      return { why: `the match names ${id}, which the request did not tell` };
+    }
+    if (row.kind !== type) {
+      return { why: `the match names ${id}, a ${row.kind}, for a ${type}` };
+    }
     const added = roles.find(
       (role) => !row.roles.some((each) => each.name === role.name && each.target === role.target),
     );
-    if (added) return { why: `the match names ${id}, which has no ${added.name} ${added.target}` };
+    if (added) {
+      return { why: `the match names ${id}, which has no ${added.name} ${added.target}` };
+    }
     return { id };
   }
 
@@ -332,8 +377,9 @@ export function readObservations(
         state.predicate === predicate &&
         targetOf('subject', state) === subject &&
         targetOf('qualifier', state) === qualifier
-      )
+      ) {
         return id;
+      }
     }
     return undefined;
   }
@@ -352,51 +398,70 @@ export function readObservations(
 
   batch.forEach((line, index) => {
     const item = listed[index];
-    const observations: unknown[] =
+    const observations: Array<unknown> =
       isRecord(item) && Array.isArray(item.observations) ? item.observations : [];
     observations.forEach((raw, place) => {
       const drop = (why: string) => void failed.push(`${line.id}#${place + 1}: ${why}`);
-      if (!isRecord(raw)) return drop('not an object');
+      if (!isRecord(raw)) {
+        return drop('not an object');
+      }
       const type = oneLine(raw.type);
       const predicate = type === 'state' ? oneLine(raw.predicate) : type;
       const rules = ROLES[type === 'state' ? `state:${predicate}` : type] as
         | Record<string, RoleRule>
         | undefined;
-      if (!rules) return drop(`unknown type ${type}${type === 'state' ? `:${predicate}` : ''}`);
+      if (!rules) {
+        return drop(`unknown type ${type}${type === 'state' ? `:${predicate}` : ''}`);
+      }
 
       const quoted = typeof raw.quote === 'string' ? raw.quote : '';
       const found = locate(line.text, quoted);
-      if (!found)
+      if (!found) {
         return drop(
           `the excerpt ${JSON.stringify(Array.from(quoted).slice(0, 40).join(''))} is not in the line`,
         );
+      }
       const span = { pos: line.pos, hash: line.hash, ...found };
 
       const title = oneLine(raw.title);
       const body = oneLine(raw.body);
-      if (!title || !body || size(title) > TITLE_LIMIT || size(body) > BODY_LIMIT)
+      if (!title || !body || size(title) > TITLE_LIMIT || size(body) > BODY_LIMIT) {
         return drop('no title or sentence of the length asked for');
-      if (/\[\/?기억\]/.test(title + body)) return drop('the sentence holds a reminder mark');
+      }
+      if (/\[\/?기억\]/.test(title + body)) {
+        return drop('the sentence holds a reminder mark');
+      }
 
-      const roles: RoleDraft[] = [];
-      for (const each of Array.isArray(raw.roles) ? (raw.roles as unknown[]) : []) {
-        if (!isRecord(each)) return drop('a role is not an object');
+      const roles: Array<RoleDraft> = [];
+      for (const each of Array.isArray(raw.roles) ? (raw.roles as Array<unknown>) : []) {
+        if (!isRecord(each)) {
+          return drop('a role is not an object');
+        }
         const name = oneLine(each.name);
         const rule = rules[name] as RoleRule | undefined;
         const given = oneLine(each.target);
         const target = refs.get(given) ?? given;
         const node = held.get(target);
-        if (!rule) return drop(`${type} takes no role ${name}`);
-        if (!node) return drop(`role ${name} names ${given}, which is not known at this line`);
-        if (!rule.kinds.includes(node.kind)) return drop(`role ${name} cannot be a ${node.kind}`);
-        if (roles.some((role) => role.name === name && (!rule.many || role.target === target)))
+        if (!rule) {
+          return drop(`${type} takes no role ${name}`);
+        }
+        if (!node) {
+          return drop(`role ${name} names ${given}, which is not known at this line`);
+        }
+        if (!rule.kinds.some((kind) => kind === node.kind)) {
+          return drop(`role ${name} cannot be a ${node.kind}`);
+        }
+        if (roles.some((role) => role.name === name && (!rule.many || role.target === target))) {
           return drop(`role ${name} is given twice`);
+        }
         roles.push(rule.exact ? { name, target, exact: node.said } : { name, target });
       }
       const missing = Object.keys(rules).find(
         (name) => rules[name].required && !roles.some((role) => role.name === name),
       );
-      if (missing) return drop(`role ${missing} is missing`);
+      if (missing) {
+        return drop(`role ${missing} is missing`);
+      }
 
       // A state said twice finds its slot unchanged the second time, once its value is checked.
       if (type !== 'state') {
@@ -407,17 +472,17 @@ export function readObservations(
           type,
           ...roles.map((role) => `${role.name}=${role.target}`).sort(),
         ].join('|');
-        if (seen.has(key)) return;
+        if (seen.has(key)) {
+          return;
+        }
         seen.add(key);
       }
 
-      const cues = (Array.isArray(raw.cues) ? (raw.cues as unknown[]) : [])
+      const cues = (Array.isArray(raw.cues) ? (raw.cues as Array<unknown>) : [])
         .flatMap((cue) => {
           const kind = isRecord(cue) ? oneLine(cue.kind) : '';
           const term = isRecord(cue) ? oneLine(cue.term) : '';
-          return CUE_KINDS.includes(kind) && term && size(term) <= CUE_LIMIT
-            ? [{ kind: kind as CueKind, term }]
-            : [];
+          return isCueKind(kind) && term && size(term) <= CUE_LIMIT ? [{ kind, term }] : [];
         })
         .slice(0, CUES);
       const ref = oneLine(raw.ref);
@@ -426,22 +491,30 @@ export function readObservations(
       const match = matchOf(raw.match, type, roles);
       if (match && 'id' in match) {
         const said = held.get(match.id)?.said;
-        if (typeof said === 'number') confirmations.push({ rev: said, span });
-        if (ref) refs.set(ref, match.id);
+        if (typeof said === 'number') {
+          confirmations.push({ rev: said, span });
+        }
+        if (ref) {
+          refs.set(ref, match.id);
+        }
         return;
       }
-      if (match) unmatched.push(`${line.id}#${place + 1}: ${match.why}`);
+      if (match) {
+        unmatched.push(`${line.id}#${place + 1}: ${match.why}`);
+      }
 
-      if (type !== 'state') {
+      if (type !== 'state' && isNodeKind(type)) {
         const nodeId = makeId();
         add(
-          { nodeId, create: { kind: type as NodeKind, predicate }, value: null, ...content },
-          type as NodeKind,
+          { nodeId, create: { kind: type, predicate }, value: null, ...content },
+          type,
           predicate,
         );
-        if (ref) refs.set(ref, nodeId);
+        if (ref) {
+          refs.set(ref, nodeId);
+        }
         // A promise starts open, on the excerpt that makes it.
-        if (type === 'promise')
+        if (type === 'promise') {
           add(
             {
               nodeId: makeId(),
@@ -456,6 +529,7 @@ export function readObservations(
             'state',
             'phase',
           );
+        }
         return;
       }
 
@@ -464,7 +538,9 @@ export function readObservations(
       const value = valueRole
         ? roles.find((role) => role.name === valueRole)?.target || ''
         : oneLine(raw.value);
-      if (!value || size(value) > VALUE_LIMIT) return drop('the state has no value');
+      if (!value || size(value) > VALUE_LIMIT) {
+        return drop('the state has no value');
+      }
       const existing = slot(
         predicate,
         subject,
@@ -472,15 +548,20 @@ export function readObservations(
       );
       const before = existing ? held.get(existing) : undefined;
       if (predicate === 'phase') {
-        if (!before) return drop('the promise has no phase to move from');
-        if (before.value === value) return;
+        if (!before) {
+          return drop('the promise has no phase to move from');
+        }
+        if (before.value === value) {
+          return;
+        }
         if (
           CLOSED_PHASES.includes(before.value || '') ||
-          !((NEXT_PHASES[before.value || ''] as readonly string[] | undefined) || []).includes(
+          !((NEXT_PHASES[before.value || ''] as ReadonlyArray<string> | undefined) || []).includes(
             value,
           )
-        )
+        ) {
           return drop(`a promise cannot move from ${before.value} to ${value}`);
+        }
       } else if (before?.value === value) {
         return;
       }
@@ -492,17 +573,21 @@ export function readObservations(
       add(
         {
           nodeId,
-          ...(existing ? {} : { create: { kind: 'state' as const, predicate } }),
+          ...(existing ? null : { create: { kind: 'state' as const, predicate } }),
           value,
           ...stated,
         },
         'state',
         predicate,
       );
-      if (ref) refs.set(ref, nodeId);
+      if (ref) {
+        refs.set(ref, nodeId);
+      }
     });
   });
-  if (failed.length) return { error: `Observations fail the checks: ${failed.join('; ')}` };
+  if (failed.length) {
+    return { error: `Observations fail the checks: ${failed.join('; ')}` };
+  }
   const said = Array.from(changes.length || confirmations.length ? oneLine(parsed.summary) : '');
   const summary =
     said.length > SUMMARY_LIMIT ? `${said.slice(0, SUMMARY_LIMIT - 1).join('')}…` : said.join('');

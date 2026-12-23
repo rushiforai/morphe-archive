@@ -30,6 +30,7 @@ import java.util.Set;
 
 import app.hushpinterest.extension.pinterest.settings.SettingsRows.Row;
 import app.hushpinterest.extension.pinterest.ui.PinPageArrows;
+import app.hushpinterest.extension.pinterest.ui.SplashLogo;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.Utils;
 
@@ -72,6 +73,12 @@ final class InterfacePage {
             patchToggle(ui, context, build, PatchFamily.HIDE_NAVIGATION_BUTTONS, Settings.HIDE_NAV_SEARCH,
                     L10n.t("Hide Search button"), L10n.t("Hides Search in the bottom bar. The change shows the next "
                         + "time the bar updates."), SettingsIcons.BLOCK);
+            if (build.contains(PatchFamily.HIDE_NAVIGATION_BUTTONS) && PatchFamily.Capability.MESSAGES_TAB.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.MESSAGES_TAB, L10n.t("Messages tab"),
+                        L10n.t("Adds Messages to the end of the bottom bar. It opens Pinterest's own list of "
+                            + "conversations, with a red dot on it when you have unread messages. The change shows "
+                            + "the next time the bar updates.")), SettingsIcons.MENU));
+            }
             if (build.contains(PatchFamily.HIDE_NAVIGATION_BUTTONS) && PatchFamily.Capability.HOME_TABS.installed()) {
                 ui.addPreference(mark(toggle(context, Settings.HIDE_HOME_TABS, L10n.t("Hide Home tabs"),
                         L10n.t("Takes the row of tabs, All and your board names, off the top of Home. The change "
@@ -175,18 +182,22 @@ final class InterfacePage {
                             + "clear of the gesture bar. A change applies the next time Pinterest starts.")),
                         SettingsIcons.DARK_MODE));
             }
-            // The band behind the clock, cleared the same way, with the icons kept readable, and an
-            // open pin scrolling up under it (#56). A build whose pin pages weren't found keeps pins
-            // below the status bar, and its row doesn't promise otherwise.
+            // The band behind the clock, cleared the same way, with the icons kept readable, and open
+            // pins, Home and Search scrolling up under it (#56). A build whose pages weren't found
+            // keeps them below the status bar, and its row doesn't promise otherwise.
             if (build.contains(PatchFamily.AMOLED_BLACK) && PatchFamily.Capability.TRANSPARENT_STATUS_BAR.installed()) {
                 ui.addPreference(mark(toggle(context, Settings.TRANSPARENT_STATUS_BAR, L10n.t("Transparent status bar"),
-                        PatchFamily.Capability.PIN_UNDER_STATUS_BAR.installed()
+                        !PatchFamily.Capability.PIN_UNDER_STATUS_BAR.installed()
                             ? L10n.t("Lets the page show through behind the status bar at the top of the screen, where the "
-                                + "clock sits. An open pin scrolls up under it. The clock and icons stay readable on light "
-                                + "and dark pages. A change applies the next time Pinterest starts.")
-                            : L10n.t("Lets the page show through behind the status bar at the top of the screen, where the "
                                 + "clock sits. The clock and icons stay readable on light and dark pages. A change applies "
-                                + "the next time Pinterest starts.")),
+                                + "the next time Pinterest starts.")
+                            : PatchFamily.Capability.PAGES_UNDER_STATUS_BAR.installed()
+                            ? L10n.t("Lets the page show through behind the status bar at the top of the screen, where the "
+                                + "clock sits. Open pins, Home and Search scroll up under it. The clock and icons stay "
+                                + "readable on light and dark pages. A change applies the next time Pinterest starts.")
+                            : L10n.t("Lets the page show through behind the status bar at the top of the screen, where the "
+                                + "clock sits. An open pin scrolls up under it. The clock and icons stay readable on light "
+                                + "and dark pages. A change applies the next time Pinterest starts.")),
                         SettingsIcons.DARK_MODE));
             }
             patchToggle(ui, context, build, PatchFamily.HIDE_CLOSEUP_BUTTONS, Settings.HIDE_CLOSEUP_BACK,
@@ -394,7 +405,11 @@ final class InterfacePage {
             }
             patchToggle(ui, context, build, PatchFamily.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_SPLASH_LOGO,
                     L10n.t("Custom splash logo"),
-                    L10n.t("Shows the logo picked when patching on the screen you see while Pinterest starts, "
+                    SplashLogo.pickedWhenPatching(context)
+                        ? L10n.t("Shows the logo you picked when patching on the screen you see while Pinterest starts. "
+                            + "It's part of this build, so it can show with this off too. To get Pinterest's logo "
+                            + "back, patch again without picking one.")
+                        : L10n.t("Shows the logo picked when patching on the screen you see while Pinterest starts, "
                         + "instead of Pinterest's. Android 13 and newer. It shows from the next start."),
                     SettingsIcons.OPENING);
             patchToggle(ui, context, build, PatchFamily.CUSTOM_FONT, Settings.CUSTOM_FONT,

@@ -59,8 +59,31 @@ object CaptionSettingsResourceTest {
         (0 until screen.childNodes.length).mapNotNull { screen.childNodes.item(it) as? Element }
             .forEach { check(it.getAttribute("android:iconSpaceReserved") == "false") }
         val actual = bindings(screen)
-        check(actual == inflatedFixture) {
-            "Patched XML differs from the JVM inflation fixture: ${actual.entries - inflatedFixture.entries} / ${inflatedFixture.entries - actual.entries}"
+        val expected = inflatedFixture
+        check(actual == expected) {
+            "Patched XML differs from the expected settings: ${actual.entries - expected.entries} / ${expected.entries - actual.entries}"
+        }
+        val rows = screen.getElementsByTagName("*")
+        val descendants = (0 until rows.length).map { rows.item(it) as Element }
+        for (group in (listOf(screen) + descendants).filter {
+            it.tagName == "PreferenceScreen" || it.tagName == "PreferenceCategory" || it.tagName.endsWith(".CaptionStyleCategory")
+        }) {
+            val orders = (0 until group.childNodes.length).mapNotNull { group.childNodes.item(it) as? Element }
+                .map { it.getAttribute("android:order").toInt() }
+            check(orders.zipWithNext().all { (before, after) -> before < after }) {
+                "${group.getAttribute("android:key")} has out-of-order preferences: $orders"
+            }
+        }
+        check(descendants.none { it.getAttribute("android:key") == "ai_caption_translation_source" })
+        val reset = descendants.single { it.getAttribute("android:key") == "ai_caption_reset_position" }
+        check(reset.getAttribute("android:selectable") != "false")
+        run {
+            val follow = (0 until rows.length).map { rows.item(it) as Element }.single {
+                it.getAttribute("android:key") == "ai_caption_follow_official"
+            }
+            check(follow.getAttribute("android:summary") == "@string/cap_follow_official_summary")
+            check(follow.getAttribute("android:selectable") == "false")
+            check(follow.getAttribute("android:order") == "0" && reset.getAttribute("android:order") == "3")
         }
     }
 
@@ -148,8 +171,7 @@ object CaptionSettingsResourceTest {
     private fun read(apk: File, output: File, composed: Boolean = false): Snapshot {
         var result: Snapshot? = null
         val probe = patch { execute { result = snapshot(output.resolve("decoded"), composed) } }
-        Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = output.resolve("session"),
-            targetPatcherVersion = "2.8.2")).use { patcher ->
+        Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = output.resolve("session"))).use { patcher ->
             patcher += setOf(probe)
             runBlocking { patcher().collect { check(it.exception == null) { it.exception.toString() } } }
         }

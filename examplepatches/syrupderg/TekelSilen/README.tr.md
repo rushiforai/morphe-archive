@@ -13,7 +13,7 @@ Uygulamalardaki reklamları kaldıran, kullanımlarını daha keyifli hale getir
 
 | Uygulama | Paket adı | Sürüm | Yama sayısı |
 | --- | --- | --- | --- |
-| [Vodafone Yanımda](#vodafone-yanımda) | `com.vodafone.selfservis` | 21.3.1 | 24 |
+| [Vodafone Yanımda](#vodafone-yanımda) | `com.vodafone.selfservis` | 21.3.1 | 25 |
 
 İleride başka uygulamalar da eklenecek. Yamalar yalnızca uygulamanın tabloda belirtilen sürümüyle çalışır.
 
@@ -42,7 +42,7 @@ Reklamları, açılır pencereleri, takipçileri ve TOBi asistanını kaldırır
 ### Yamalar
 
 <details>
-<summary>24 yamanın tümünü göster</summary>
+<summary>25 yamanın tümünü göster</summary>
 
 #### Reklamlar ve açılır pencereler
 
@@ -82,7 +82,8 @@ Reklamları, açılır pencereleri, takipçileri ve TOBi asistanını kaldırır
 | Ana sayfada Hediye Çarkı | Faturanın yanına Hediye Çarkı kartı ekler. Yalnızca faturalı hatlarda çalışır. |
 | Kullanılan miktarları göster | Yalnızca kalanı değil, ne kadar internet, dakika ve SMS kullandığınızı da gösterir. |
 | Kullanım renkleri | Uygulamanın, ana ekranın ve widgetın kullanım çubuklarını kullanıldıkça yeşilden kırmızıya boyar. |
-| Kullanım widgetı | Ana ekrana dört boyutta (1×1, 2×2, 4×2 ve 4×4) tarifenizden ve ek paketlerinizden kalanları, uygulamanın en son yüklediği hâliyle gösteren widgetlar ekler. Ne gösterecekleri ayarlardan seçilir. |
+| Kullanım widgetı | Ana ekrana dört boyutta (1×1, 2×2, 4×2 ve 4×4) tarifenizden ve ek paketlerinizden kalanları, uygulamanın en son yüklediği hâliyle gösteren widgetlar ekler. Ne gösterecekleri ve bir satır yüksekliğindeki widgetların halka mı göstereceği yoksa dolacağı mı ayarlardan seçilir. |
+| Fatura widgetı | Ana ekrana son faturanızın tutarını, durumunu ve son ödeme tarihini, uygulamanın en son yüklediği hâliyle gösteren bir widget ekler. O faturayı uygulamada bir kez açtıysanız büyük boyutlarda ayrıntılarını da gösterir. Yalnızca faturalı hatlar için. |
 | Vodafone Happy animasyonunu atla | Vodafone Happy veya Hediye Çarkı açılırken oynatılan animasyonu ve sesi atlar. |
 
 #### Düzeltmeler ve güncellemeler
@@ -97,7 +98,7 @@ Reklamları, açılır pencereleri, takipçileri ve TOBi asistanını kaldırır
 
 ### Ayarlar
 
-Yamalar, Hesabım menüsüne kendiliğinden bir "Tekel Silen" sayfası ekler. Temayı ve widgetların ne göstereceğini seçmek, yamaları açıp kapatmak için uygulamada **Hesabım → Yamalar → Tekel Silen** yolunu izleyin. Yamalarda yaptığınız değişiklikler, uygulama yeniden başlatıldıktan sonra geçerli olur.
+Yamalar, Hesabım menüsüne kendiliğinden bir "Tekel Silen" sayfası ekler. Temayı, widgetların ne göstereceğini ve nasıl görüneceğini seçmek, yamaları açıp kapatmak için uygulamada **Hesabım → Yamalar → Tekel Silen** yolunu izleyin. Yamalarda yaptığınız değişiklikler, uygulama yeniden başlatıldıktan sonra geçerli olur.
 
 "Paket adını değiştir", "Güncelleme isteklerini kapat" ve "Hesabım menüsünü düzelt" yamalarının ayarı yoktur. Bunları geri almak için uygulamayı bu yamalar olmadan yeniden yamalayın.
 

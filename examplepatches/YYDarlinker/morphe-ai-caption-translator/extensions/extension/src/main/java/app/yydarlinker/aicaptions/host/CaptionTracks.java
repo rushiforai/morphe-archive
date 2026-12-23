@@ -40,6 +40,19 @@ public final class CaptionTracks {
     }
 
     public static synchronized void register(String video, List<SourceSelection> tracks, boolean complete) {
+        Snapshot previous = catalog.get(video);
+        if (previous != null && previous.complete == complete && previous.tracks.size() == tracks.size()) {
+            boolean same = true;
+            for (int i = 0; i < tracks.size(); i++) {
+                SourceSelection a = previous.tracks.get(i), b = tracks.get(i);
+                if (a.kind != b.kind || !a.trackId.equals(b.trackId)
+                        || !a.url.equals(b.url) || !a.language.equals(b.language)) {
+                    same = false;
+                    break;
+                }
+            }
+            if (same) return;
+        }
         catalog.put(video, new Snapshot(complete, tracks));
         if (catalog.size() > 6) catalog.remove(catalog.keySet().iterator().next());
     }
@@ -81,11 +94,13 @@ public final class CaptionTracks {
         if (target == null) return null;
         Snapshot snapshot = snapshot(CaptionUrls.videoId(url));
         if (!snapshot.complete) return null;
-        SourceSelection best = null;
+        SourceSelection compatible = null;
         for (SourceSelection track : snapshot.tracks)
-            if (SourceSelection.sameWritingLanguage(track.language, target.code)
-                    && (best == null || kindOrder(track) < kindOrder(best))) best = track;
-        return best;
+            if (track.kind == SourceSelection.Kind.MANUAL && CaptionSecondLine.matches(track.language, target.code)) {
+                if (track.language.equalsIgnoreCase(target.code)) return track;
+                if (compatible == null) compatible = track;
+            }
+        return compatible;
     }
 
     static String preferredSource(String url) {
@@ -144,11 +159,6 @@ public final class CaptionTracks {
 
     private static String family(String code) {
         return Locale.forLanguageTag(code).getLanguage();
-    }
-
-    private static int kindOrder(SourceSelection track) {
-        return track.kind == SourceSelection.Kind.MANUAL ? 0
-                : track.kind == SourceSelection.Kind.UNKNOWN ? 1 : 2;
     }
 
     private static String descriptor(String url) {

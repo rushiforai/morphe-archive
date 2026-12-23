@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -90,7 +91,9 @@ public final class TwitchChatStyle {
      * tokens. A message Chat filters hides takes no place.
      */
     public static void onMessage(String id, Object sender, List<?> tokens) {
-        if (id != null && !TwitchChatKeywords.hiddenLive(sender, tokens)) parity(id);
+        Guarded.run("chat appearance: message", () -> {
+            if (id != null && !TwitchChatKeywords.hiddenLive(sender, tokens)) parity(id);
+        });
     }
 
     /**

@@ -115,13 +115,13 @@ private fun site(method: MutableMethod, read: Int): SavedMediaSite {
     savedMediaNeeded(flow.normal.withIndex().none { (at, to) -> at != read && read + 1 in to } && flow.exceptional.none { read + 1 in it },
         "something jumps between $where's read of View as Chats and its test")
     val site = SavedMediaSite(method, read, register)
-    // Assembled on a copy first, so a build that can't take it keeps its code. smali drops an
-    // instruction it can't build and only logs it, so count what went in.
+    // Assembled on a copy first, so a build that can't take it keeps its code. A patcher
+    // before 2.9 drops an instruction it can't build and only logs it, so count what went in.
     val copy = MutableMethod(ImmutableMethod.of(method))
     val before = copy.implementation!!.instructions.size
     try {
         site.apply(copy)
-    } catch (failed: RuntimeException) {
+    } catch (failed: Exception) {
         throw NoSavedMedia("$where doesn't take the hook (${failed.javaClass.simpleName}: ${failed.message})")
     }
     savedMediaNeeded(copy.implementation!!.instructions.size - before == 2, "$where doesn't take the whole hook")

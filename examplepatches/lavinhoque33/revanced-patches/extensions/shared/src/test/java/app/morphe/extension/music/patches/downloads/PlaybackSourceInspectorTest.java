@@ -54,6 +54,39 @@ public class PlaybackSourceInspectorTest {
         selectPlayback(coordinator, null);
     }
 
+    @Test public void theStudioRecordingRemainsPairedWhenOnlyThePictureToggles() {
+        String id = "video";
+        var audioFile = new StreamSwapSources.Served(StreamSwapSources.KIND_SONG, new File("song"),
+                251, 400, "song-digest", 1);
+        var pictureFile = new StreamSwapSources.Served(StreamSwapSources.KIND_VIDEO, new File("picture"),
+                134, 700, "video-digest", 1);
+        var track = new StreamSwapSources.Source(id, "song", audioFile, null, "song-token");
+        var picture = new StreamSwapSources.Source(id, id, pictureFile, null, "picture-token");
+        var audio = new LocalFormat(CACHED_AUDIO, 251, track);
+        var video = new LocalFormat(CACHED_VIDEO, 134, picture);
+        Playback clip = new TestPlayback("studio-pair");
+        selectPlayback(coordinator, clip);
+        selectFormats(clip, audio, null, 251, -1);
+        openLocal(clip.rvxPlaybackNonce(), audio).returned(128);
+        assertEquals(CACHED_AUDIO, snapshot().audio());
+        assertTrue(PlaybackSourceInspector.activePair(id));
+
+        selectFormats(clip, audio, video, 251, 134);
+        assertTrue(PlaybackSourceInspector.activePair(id));
+        StreamSwapSources.selectOnline(id);
+        assertEquals("song", PlaybackSourceInspector.activeAudioId(id));
+        selectFormats(clip, audio, null, 251, -1);
+        assertTrue(PlaybackSourceInspector.activePair(id));
+        assertEquals(CACHED_AUDIO, snapshot().audio());
+        assertFalse(PlaybackSourceInspector.activePair("song"));
+
+        var standalone = new StreamSwapSources.Served(StreamSwapSources.KIND_RAW, new File("song"),
+                251, 400, "song-digest", 1);
+        var unpaired = new StreamSwapSources.Source(id, "song", standalone, null, "raw-token");
+        selectFormats(clip, new LocalFormat(CACHED_AUDIO, 251, unpaired), null, 251, -1);
+        assertFalse(PlaybackSourceInspector.activePair(id));
+    }
+
     @Test public void aDeclinedResponseForTheSameVideoDoesNotClearTheActiveClipsPair() {
         String id = "active_pair";
         var served = new StreamSwapSources.Served(StreamSwapSources.KIND_VIDEO_AUDIO, new File("audio"),

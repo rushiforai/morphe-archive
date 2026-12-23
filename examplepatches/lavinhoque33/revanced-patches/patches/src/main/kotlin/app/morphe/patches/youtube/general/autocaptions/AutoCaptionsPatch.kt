@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-10-21.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.general.autocaptions
@@ -111,6 +112,21 @@ val autoCaptionsPatch = bytecodePatch(
             startVideoInformerFingerprint.method.addInstruction(
                 0,
                 "invoke-static {}, $EXTENSION_CLASS_DESCRIPTOR->videoInformationLoaded()V"
+            )
+
+            // Both players select a caption track with this method. The hook is before the hook of the
+            // preferred caption language, which would otherwise see a selection that is ignored.
+            // The first instructions of the method set v0, so the register is free here.
+            SetSubtitleTrackFingerprint.method.addInstructions(
+                0,
+                """
+                    invoke-static { p3 }, $EXTENSION_CLASS_DESCRIPTOR->ignoreCaptionSelection(I)Z
+                    move-result v0
+                    if-eqz v0, :select_track
+                    return-void
+                    :select_track
+                    nop
+                """
             )
 
             // Rematch after caption dependencies may have changed the subtitle manager method.

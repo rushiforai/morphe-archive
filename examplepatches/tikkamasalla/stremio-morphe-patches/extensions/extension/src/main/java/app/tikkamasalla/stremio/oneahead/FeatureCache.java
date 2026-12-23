@@ -23,20 +23,21 @@ public final class FeatureCache {
     /** 2: duration is the file's own (1 could hold the show's meta runtime). */
     public static final int VERSION = 2;
     private static final int FLAG_FINALE = 1;
+    private static final int FLAG_HEAD_ONLY = 2;
 
     private FeatureCache() {
     }
 
     public static void write(EpisodeFeatures e, OutputStream raw) throws IOException {
         int bits = e.head.bits();
-        if (bits == 32 || e.tail.bits() != bits) throw new IOException("only int8 or int16 tracks are cached");
+        if (bits == 32 || (e.tail != null && e.tail.bits() != bits)) throw new IOException("only int8 or int16 tracks are cached");
         CRC32 crc = new CRC32();
         CheckedOutputStream cos = new CheckedOutputStream(new BufferedOutputStream(raw, 65536), crc);
         DataOutputStream o = new DataOutputStream(cos);
         o.writeInt(MAGIC);
         o.writeShort(VERSION);
         o.writeByte(bits);
-        o.writeByte(e.finale ? FLAG_FINALE : 0);
+        o.writeByte((e.finale ? FLAG_FINALE : 0) | (e.tail == null ? FLAG_HEAD_ONLY : 0));
         o.writeLong(e.fileSize);
         o.writeLong(e.headHash);
         o.writeDouble(e.duration);
@@ -44,7 +45,7 @@ public final class FeatureCache {
         o.writeUTF(e.id == null ? "" : e.id);
         o.writeUTF(e.language == null ? "" : e.language);
         writeTrack(o, e.head);
-        writeTrack(o, e.tail);
+        if (e.tail != null) writeTrack(o, e.tail);
         o.flush();
         long v = crc.getValue();
         new DataOutputStream(cos).writeInt((int) v);
@@ -96,7 +97,7 @@ public final class FeatureCache {
         long size = in.readLong(), hash = in.readLong();
         double duration = in.readDouble(), audioEnd = in.readDouble();
         String id = in.readUTF(), lang = in.readUTF();
-        Track head = readTrack(in, bits), tail = readTrack(in, bits);
+        Track head = readTrack(in, bits), tail = (flags & FLAG_HEAD_ONLY) != 0 ? null : readTrack(in, bits);
         long want = crc.getValue() & 0xFFFFFFFFL;
         long got = in.readInt() & 0xFFFFFFFFL;
         if (want != got) throw new IOException("feature cache CRC mismatch");

@@ -32,7 +32,7 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
      `lanes` (shape names or drawings, editor.md §10), `bars`, `beatMatch`, `window`, `lock`, and
      `gridBpm`: the tempo of A that its beats count on (`bars`, and drawings with `unit: "beat"`),
      A's end grid as the writing app read it (`editorGrid(A, 'out').bpm`). Rule 4 uses it.
-     `engine` and `savedAt` belong to the app that saved it: a writer leaves them out and a reader
+     `savedAt` (and `engine`, in files from before 2026-12-22) belong to the app that saved it: a writer leaves them out and a reader
      ignores them.
    - The pair's key is `"<from.videoId>><to.videoId>"`, as the editor's (editor.md §1).
    - `window` positions may be seconds only (`{ "sec": 218.1 }`, no `bar`): a writer that doesn't
@@ -58,25 +58,6 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
        (BitChord audit 2026-11-26, 1b #7: A dipped up to 3 dB under B's silent hold. The PC builds
        it in automix.js `djShape`; BitChord's heardInto counts a held B as silent and follows its
        rise; the phone has no trim driven by B.)
-   - **[PC] B's cue jumps.** `cues: { "in": [[t, s], [t, s, l], ...] }`: at `t` seconds into the
-     mix (the mix's own clock, 0.05 to 120 s) B jumps to `s` seconds of its song (0 to 3600 s) and
-     plays on from there at its rate; with `l` (0.05 to 16 s) it repeats `[s, s + l]` until the next
-     cue. A DJ's restart, skip ahead or short loop of B, as reels play them (bigbasel #7, #8 and #10,
-     2026-12-14).
-     - Up to 16 cues, kept in time order, at least 50 ms apart (closer ones dropped), each value
-       rounded to 1 ms. The last cue never loops (its `l` is dropped). A cue at or before B's late
-       entry, or within 50 ms of the mix's end, is left out with a note.
-     - Before the first cue B plays straight from `window.in`, as without cues. The mix-in may lie
-       up to the first cue's run (at B's rate) before B's end, not the whole mix.
-     - Played only by a plain blend on the incoming deck (no shape, glide, hand-over, bridge or
-       fallback, and not the loop preset): elsewhere they are ignored with a note, and B plays
-       straight on. When the mix plays on YouTube's player instead of the deck, B plays straight on
-       from where the last cue (or the one about to come) puts it.
-     - The player, which can't jump, takes B over after the last cue only: lined up on that cue's
-       stretch, matched by ear no earlier than the usual matching time past it.
-     - No `cues`: every mix plays as before. Auto never writes them into an override; its own
-       plan may cue B to its hook (versions.md "Auto's tools" rule 6, 2026-12-15 [all]), played as these. The editor shows them in the
-       mix's list of changes ("B cues"), and keeps them as they are when the mix is edited.
      - The plan carries it as `inDelaySec` (plan.schema.json), at most the mix's length − 0.5 s
        (a longer one is shortened, with a warning).
      - Only a plain blend or crossfade plays it. A loop mix never does, and a hand-over, a
@@ -89,6 +70,37 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
      - PC: `automix.js` `plan` (`inDelaySec`); `crossfade.js` `inStartOf` (the deck and the
        player start that long into the mix) and `lateEvents` / `lateFade` (B's gain 0 until
        then); `automix-overview.js` `setLate`.
+   - **[all] B's cue jumps.** `cues: { "in": [[t, s], [t, s, l], ...] }`: at `t` seconds into the
+     mix (the mix's own clock, 0.05 to 120 s) B jumps to `s` seconds of its song (0 to 3600 s) and
+     plays on from there at its rate; with `l` (0.05 to 16 s) it repeats `[s, s + l]` until the next
+     cue. A DJ's restart, skip ahead or short loop of B, as reels play them (bigbasel #7, #8 and #10,
+     2026-12-14).
+     - Up to 16 cues, kept in time order, at least 50 ms apart (closer ones dropped), each value
+       rounded to 1 ms. The last cue never loops (its `l` is dropped). A cue at or before B's late
+       entry, or within 50 ms of the mix's end, is left out with a note.
+     - Before the first cue B plays straight from `window.in`, as without cues. The mix-in may lie
+       up to the first cue's run (at B's rate) before B's end, not the whole mix.
+     - Played only by a plain blend, or a mix with beat match Off (since 2026-12-22, bigbasel #9), on the
+       incoming deck (no shape, glide, hand-over, bridge or fallback, and not the loop preset): elsewhere they are ignored with a note, and B plays
+       straight on. When the mix plays on YouTube's player instead of the deck, B plays straight on
+       from where the last cue (or the one about to come) puts it.
+     - The player, which can't jump, takes B over after the last cue only: lined up on that cue's
+       stretch, matched by ear no earlier than the usual matching time past it.
+     - No `cues`: every mix plays as before. Auto never writes them into an override; its own
+       plan may cue B to its hook (versions.md "Auto's tools" rule 6, 2026-12-15 [all]), played as these. The editor shows them in the
+       mix's list of changes ("B cues"), and keeps them as they are when the mix is edited.
+   - **[all] A's cue jumps.** `cues: { "out": [[t, s], [t, s, l], ...] }` (2026-12-22): the same for the
+     playing song. At `t` seconds into the mix (0 to 120 s) A jumps to `s` seconds of its song and plays
+     on at its rate; with `l` it repeats `[s, s + l]`. DJs hold A this way: bigbasel #8 goes from
+     the end of a sung line to A's very first beat, again and again.
+     - The limits are those of B's jumps, with two differences: a jump may sit at 0 (the mix-out itself),
+       and the last one may loop, to the window's end, where A's fader closes (editor.md §6).
+     - They replace the Looping lane (editor.md §13) from the first jump on.
+     - Played by a plain blend or crossfade, on the stretch deck at any speed, x1.0 included; elsewhere
+       they are ignored with a note. A's copy is fetched back to the earliest place jumped to.
+     - No `cues.out`: every mix plays as before. Auto never writes them into an override; its build-up plans
+       them (versions.md "Auto's tools" rule 10). The editor lists them as "A cues".
+     - The plan carries them as `cuesOut` (plan.schema.json).
 
 3. **[all] Reading.** The whole file is refused, with nothing imported, when:
    - it isn't JSON, or `format` isn't `"vivi-mix"`: "not a Vivimusic mix file" (`format`
@@ -140,7 +152,7 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
    plays ("beat match: auto → sync").
 
 6. **[all] Saving.** Each imported override is saved per pair as the editor would save it: this app's
-   `engine`, `savedAt` now; every pair is kept (no cap, editor.md §1). The pair plays the import the next
+   `savedAt` now; every pair is kept (no cap, editor.md §1). The pair plays the import the next
    time it is planned, also when it is the pair on screen.
 
    **An imported mix beat-matches as Sync** (ruled 2026-11-26 [all]). A saved mix that carries
@@ -179,7 +191,7 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
    300 mixes).
 
 8. **[all] Export.** "This pair" (the pair on screen, when it has an edit) or "all" (every saved
-   override), written with `writeMixFile`: the override as saved without `engine` and `savedAt`, its
+   override), written with `writeMixFile`: the override as saved without `savedAt`, its
    `gridBpm` as saved, else this app's tempo for A when A is analysed, and the songs' titles and
    artists where the app knows them. The file name is
    `<from>-<to>.json` for one mix (the titles in lower case, letters and digits only, 24 at

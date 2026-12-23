@@ -17,11 +17,13 @@ import app.morphe.patches.pinedrama.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructionsWithLabels
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXACT_COUNTS_DESCRIPTOR = "Lapp/morphe/extension/pinedrama/feed/ExactCounts;"
@@ -82,6 +84,39 @@ internal object CompactCountFormatterFingerprint : Fingerprint(
 /** How many compact count formatters a build may have. */
 internal val COMPACT_COUNT_FORMATTERS = 3..5
 
+/**
+ * What the plain count formatters take, with the parameter that holds the count: a number of any
+ * kind with a style and a fallback text (a profile's followers and likes), a number alone (a
+ * sound's posts), a long given back as a CharSequence (search cards), or an int.
+ */
+private val PLAIN_COUNT_PARAMETERS = mapOf(
+    listOf("I", "Ljava/lang/Number;", "Ljava/lang/String;") to "p1",
+    listOf("Ljava/lang/Number;") to "p0",
+    listOf("J") to "p0, p1",
+    listOf("I") to "p0",
+)
+
+private fun Method.plainCountParameters() = parameterTypes.map { it.toString() }
+
+/**
+ * The plain count formatters, which hand every count to the general number formatter in its
+ * COMPACT style. 48.3.3 has five (X.05jA->LIZ, X.05j9->LIZIZ, X.0JgV->LIZ, X.05ld->LIZ and
+ * X.0JgW->LIZ). A long that comes back as a String is one of the two kinds above.
+ */
+internal object PlainCountFormatterFingerprint : Fingerprint(
+    custom = { method, _ ->
+        AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.plainCountParameters() in PLAIN_COUNT_PARAMETERS &&
+            (method.returnType == "Ljava/lang/CharSequence;" ||
+                method.returnType == "Ljava/lang/String;" && method.plainCountParameters() != listOf("J")) &&
+            method.compactNumberFormatterCalls() == 1 &&
+            method.implementation!!.instructions.any { it.getReference<FieldReference>()?.name == "COMPACT" }
+    },
+)
+
+/** How many plain count formatters a build may have. */
+internal val PLAIN_COUNT_FORMATTERS = 3..7
+
 @Suppress("unused")
 val showExactCountsPatch = bytecodePatch(
     name = "Show exact counts",
@@ -106,9 +141,17 @@ val showExactCountsPatch = bytecodePatch(
                     "${compactFormatters.map { it.originalClassDef.type }}",
             )
         }
+        val plainFormatters = PlainCountFormatterFingerprint.matchAll()
+        if (plainFormatters.size !in PLAIN_COUNT_FORMATTERS) {
+            throw PatchException(
+                "Show exact counts: ${plainFormatters.size} plain count formatters: " +
+                    "${plainFormatters.map { it.originalClassDef.type }}",
+            )
+        }
         // LIVE's own counts (gift coins, the supporters list's scores) stay as PineDrama shows
         // them: 48.2.3 has no getDisplayCountByNumberOfDigitsForCoin to find their class by.
         (formatters + compactFormatters).forEach { it.method.hookCountFormatter() }
+        plainFormatters.forEach { it.method.hookPlainCountFormatter() }
         SettingsStatusLoadFingerprint.method.addInstruction(
             0,
             "invoke-static {}, Lapp/morphe/extension/pinedrama/settings/SettingsStatus;->enableExactCounts()V",
@@ -117,12 +160,23 @@ val showExactCountsPatch = bytecodePatch(
 }
 
 /** ExactCounts' answer first in a count formatter, and PineDrama's text when it has none. */
-internal fun MutableMethod.hookCountFormatter() {
-    // p0 and p1 hold the long. v0 is a local the method writes before it reads.
+internal fun MutableMethod.hookCountFormatter() = askExactCounts("p0, p1", "J")
+
+/** The same in a plain count formatter, asked with the parameter that holds its count. */
+internal fun MutableMethod.hookPlainCountFormatter() {
+    val parameters = plainCountParameters()
+    askExactCounts(
+        PLAIN_COUNT_PARAMETERS.getValue(parameters),
+        if ("Ljava/lang/Number;" in parameters) "Ljava/lang/Number;" else parameters.single(),
+    )
+}
+
+/** [registers] hold the count, of [type]. v0 is a local the method writes before it reads. */
+private fun MutableMethod.askExactCounts(registers: String, type: String) {
     addInstructionsWithLabels(
         0,
         """
-            invoke-static {p0, p1}, $EXACT_COUNTS_DESCRIPTOR->format(J)Ljava/lang/String;
+            invoke-static {$registers}, $EXACT_COUNTS_DESCRIPTOR->format($type)Ljava/lang/String;
             move-result-object v0
             if-eqz v0, :pinedrama
             return-object v0

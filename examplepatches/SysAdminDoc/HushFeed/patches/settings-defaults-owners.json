@@ -185,6 +185,8 @@
       "COMMENT_KEYWORD_FILTER",
       "COMMENT_BLOCKED_KEYWORDS",
       "COMMENT_BLOCKED_USERS",
+      "FIND_COMMENTER",
+      "HIGHLIGHTED_COMMENTERS",
       "BLOCK_FROM_COMMENT",
       "BLOCK_FROM_COMMENT_MENU",
       "COUNTRY_FROM_COMMENT_MENU",
@@ -399,6 +401,8 @@
       "BLOCKED_SOUND_IDS",
       "BLOCKED_SOUND_NAMES",
       "HIDE_PAID_PARTNERSHIP",
+      "HIDE_CREATOR_COMMISSION",
+      "HIDE_PROMOTION_ON_PROFILES",
       "FILTER_LOCATION_VIDEOS",
       "HIDE_AI_GENERATED",
       "HIDE_VERIFIED",
@@ -433,6 +437,7 @@
       "DISCOVER_BOTTOM_TAB",
       "FRIENDS_TOP_TAB",
       "COMMUNITY_BOTTOM_TAB",
+      "SHOP_BOTTOM_TAB",
       "BOTTOM_TAB_ICON_STYLE",
       "BOTTOM_BAR_HEIGHT",
       "HIDE_TAB_BADGES",
@@ -451,6 +456,18 @@
       "PROFILE_TAB_OPENS_ACTIVITY_CENTER",
       "PROFILE_TAB_SWITCHES_ACCOUNTS",
       "INBOX_TAB_FLIPS_READ_RECEIPTS",
+      "TAB_HOLD_MENU",
+      "HOLD_HOME_SEARCH",
+      "HOLD_HOME_FOLLOWING",
+      "HOLD_HOME_FRIENDS",
+      "HOLD_HOME_OTHER_TABS",
+      "HOLD_HOME_SETTINGS",
+      "HOLD_HOME_HIDDEN_TABS",
+      "HOLD_INBOX_READ_RECEIPTS",
+      "HOLD_PROFILE_SETTINGS",
+      "HOLD_PROFILE_WATCH_HISTORY",
+      "HOLD_PROFILE_ACTIVITY_CENTER",
+      "HOLD_PROFILE_SWITCH_ACCOUNT",
       "SEARCH_INSTEAD_OF_HOME",
       "SEARCH_BOTTOM_TAB",
       "BOTTOM_SHORTCUT_TAB",
@@ -480,7 +497,9 @@
       "FILL_WIDE_VIDEOS",
       "STRETCH_VIDEO_TO_SCREEN",
       "BLEND_VIDEO_TO_SCREEN",
-      "KEEP_MIDDLE_VIDEO_TO_SCREEN"
+      "KEEP_MIDDLE_VIDEO_TO_SCREEN",
+      "SHIFT_WIDE_VIDEOS",
+      "WIDE_VIDEO_BACKDROP"
     ],
     "Foldable split comment view": [
       "FOLDABLE_SPLIT_VIEW",
@@ -592,6 +611,8 @@
       "PIN_MORE_CHATS",
       "UNREAD_COUNT_EDITS",
       "SHOW_MESSAGE_TIMES",
+      "SHOW_SEEN_TIMES",
+      "SAY_WHEN_BLOCKED",
       "KEEP_CHAT_PLACE"
     ],
     "Hide inbox stories": [
@@ -673,6 +694,7 @@
       "PAGES_UNDER_BOTTOM_BAR",
       "ONLY_FULL_VIDEOS_UNDER_BARS",
       "FLOATING_BOTTOM_BAR",
+      "COLLAPSE_BOTTOM_BAR",
       "LIQUID_GLASS_BOTTOM_BAR",
       "GLASS_TAB_LENS",
       "GLASS_SHEETS",
@@ -717,17 +739,22 @@
       "HIDE_FEED_REPORT_BUTTON",
       "HIDE_LOCATION_LABELS",
       "HIDE_CREATION_TAGS",
+      "HIDE_TITLE_TAGS",
       "HIDE_LIVE_ENTRANCE",
       "HIDE_FOLLOWING_STORY_COUNT",
       "HIDE_VIDEO_PROGRESS_BAR",
+      "HIDE_LOADING_LINE",
+      "SEE_THROUGH_SEARCH_BAR",
       "HIDE_STATUS_BAR_IN_CLEAR_DISPLAY",
       "BLACK_LIVE_BUTTON",
       "FEED_BUTTON_COLOR",
+      "OUTLINE_FEED_BUTTONS",
       "FADE_TOP_TABS_OPACITY",
       "FADE_BOTTOM_BAR_OPACITY"
     ],
     "Hold-and-slide 2x lock": [
-      "ENABLE_LONG_PRESS_SPEED_LOCK"
+      "ENABLE_LONG_PRESS_SPEED_LOCK",
+      "DISABLE_LONG_PRESS_SPEED_LOCK"
     ],
     "In-app browser privacy guard": [
       "BLOCK_WEBVIEW_JS_INTERFACES"
@@ -901,6 +928,10 @@
       "COMMENTS_FULL_HEIGHT",
       "COMMENT_SHEET_HEIGHT"
     ],
+    "Paused video buttons": [
+      "PAUSED_FIND_SONG",
+      "PAUSED_TRANSLATE"
+    ],
     "Picture-in-picture": [
       "PICTURE_IN_PICTURE",
       "PICTURE_IN_PICTURE_MENU",
@@ -983,6 +1014,7 @@
     ],
     "Resume videos after scrolling": [
       "RESUME_VIDEO_AFTER_SCROLL",
+      "KEEP_FOR_YOU_LIST",
       "DELAY_VIDEO_COVERS"
     ],
     "Sanitize sharing links": [
@@ -1224,7 +1256,9 @@
     "AUTO_STREAK_STATE": "Runtime state or legacy migration data; not a configurable feature default.",
     "AUTO_STREAK_MISSED": "Runtime state or legacy migration data; not a configurable feature default.",
     "AMOLED_SWITCH_BUILT_IN": "Runtime state or legacy migration data; not a configurable feature default.",
+    "AD_SPLIT_CARRIED": "Runtime state or legacy migration data; not a configurable feature default.",
     "LIVE_ROOM_INFO_COLLAPSED": "Runtime state or legacy migration data; not a configurable feature default.",
+    "BOTTOM_BAR_COLLAPSED": "Runtime state or legacy migration data; not a configurable feature default.",
     "FEED_NAVIGATION_OBSERVED_TABS": "Runtime state or legacy migration data; not a configurable feature default.",
     "BOTTOM_NAVIGATION_OBSERVED_TABS": "Runtime state or legacy migration data; not a configurable feature default.",
     "COMMENT_TRANSLATE_BUTTON_TURNED_ON": "Runtime state or legacy migration data; not a configurable feature default.",

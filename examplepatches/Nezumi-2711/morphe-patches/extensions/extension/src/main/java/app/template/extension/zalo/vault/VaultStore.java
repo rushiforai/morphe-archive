@@ -251,6 +251,10 @@ final class VaultStore extends SQLiteOpenHelper {
         return count("SELECT COUNT(*) FROM uploaded");
     }
 
+    long uploadedBytes() {
+        return count("SELECT COALESCE(SUM(size), 0) FROM uploaded");
+    }
+
     long pendingCount() {
         return count("SELECT COUNT(*) FROM queue WHERE state IN (0, 1, 2)");
     }

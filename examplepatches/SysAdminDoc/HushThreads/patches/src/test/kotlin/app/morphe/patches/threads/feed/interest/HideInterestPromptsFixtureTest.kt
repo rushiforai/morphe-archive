@@ -50,7 +50,7 @@ class HideInterestPromptsFixtureTest {
             val where = build.name
             val context = context(build)
             assertEquals(where, 0, status(context))
-            val found = context.interestPromptFunction()
+            val found = interestPromptFunction()
             val stock = fixture(build).classes.flatMap { it.methods }.single { it.same(found) }
             // Read apart from the note: the card's buttons default to Interested and Not interested.
             val labels = LABELS.getValue(where.substringAfterLast('-').substringBefore('.'))
@@ -86,7 +86,7 @@ class HideInterestPromptsFixtureTest {
     fun `a second function holding the note is refused before anything changes`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val found = context.interestPromptFunction()
+            val found = interestPromptFunction()
             context.mutableClassDefBy(found.definingClass).methods.add(
                 ImmutableMethod(
                     found.definingClass, "hushThreadsOther", found.parameters, found.returnType,
@@ -107,7 +107,7 @@ class HideInterestPromptsFixtureTest {
     fun `a card function that answers a value is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val found = context.interestPromptFunction()
+            val found = interestPromptFunction()
             val holder = context.mutableClassDefBy(found.definingClass)
             holder.methods.remove(found)
             holder.methods.add(
@@ -144,19 +144,16 @@ class HideInterestPromptsFixtureTest {
 
     private companion object {
         /**
-         * The card's default button labels on 459, Interested and Not interested, read by hand from each
+         * The card's default button labels on 460, Interested and Not interested, read by hand from each
          * build's assets/strings/de.frsc ("Interessiert", the first "Interessiert mich nicht"). The
-         * ARMv7 and x86 builds number them two higher.
+         * ARMv7 build numbers them two higher.
          */
-        private val LOW = 0x7f130b64 to 0x7f130dbe
-        private val HIGH = 0x7f130b66 to 0x7f130dc0
-        val LABELS = mapOf(
-            "512908289" to LOW, "512908291" to LOW, "512908293" to LOW, "512908314" to LOW, "512908316" to LOW,
-            "512908288" to HIGH, "512908290" to HIGH, "512908313" to HIGH, "512908315" to HIGH,
-        )
+        private val LOW = 0x7f130b92 to 0x7f130dfa
+        private val HIGH = 0x7f130b94 to 0x7f130dfc
+        val LABELS = mapOf("513008701" to LOW, "513008705" to LOW, "513008726" to LOW, "513008725" to HIGH)
 
-        /** The function on 512908289, read off by hand: the one holding both labels with 458's shape. */
-        val BY_HAND = mapOf("512908289" to "LX/3e6;->A00")
+        /** The function on 513008701, read off by hand: the one holding both labels with 458's shape. */
+        val BY_HAND = mapOf("513008701" to "LX/3ZZ;->A01")
 
         /** One read of each build serves every test; each test patches its own copy. */
         val fixtures = PerBuild<Fixture>()

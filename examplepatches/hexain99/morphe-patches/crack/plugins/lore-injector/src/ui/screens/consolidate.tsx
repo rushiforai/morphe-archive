@@ -1,18 +1,13 @@
 // 로어 관리 > 중복 정리: picks entries of the chat's packs and merges them into one with a model.
 // The similarity filter only narrows what is listed; what is merged is what the user checked.
-import { canonicalMergeType, type MergeCandidates, summaryText } from '../../core/consolidate.ts';
-import { chatKeyOf, type EntryDraft, type LoreEntry } from '../../types.ts';
+import { canonicalMergeType, summaryText } from '../../core/consolidate.ts';
+import type { MergeCandidates } from '../../core/consolidate.ts';
+import { chatKeyOf } from '../../types.ts';
+import type { EntryDraft, LoreEntry } from '../../types.ts';
 import { errorMessage } from '../../../../lib/util.ts';
 import { crack } from '../../../../lib/crack.ts';
-import {
-  ButtonRow,
-  Note,
-  NumberRow,
-  type Option,
-  Section,
-  SelectRow,
-  TextRow,
-} from '../../../../lib/kit.tsx';
+import { ButtonRow, Note, NumberRow, Section, SelectRow, TextRow } from '../../../../lib/kit.tsx';
+import type { Option } from '../../../../lib/kit.tsx';
 import { Fragment, h, useState } from '../../../../lib/react.ts';
 import type { Screen, Ui } from '../ui.ts';
 
@@ -29,7 +24,7 @@ function Consolidate(props: { ui: Ui }) {
   const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
   const [candidates, setCandidates] = useState<MergeCandidates | null>(null);
   const [query, setQuery] = useState('');
-  const [picked, setPicked] = useState<number[]>([]);
+  const [picked, setPicked] = useState<Array<number>>([]);
   const [targetId, setTargetId] = useState<number | null>(null);
   // The merged entry a model wrote, and the selection it was written for.
   const [preview, setPreview] = useState<{ key: string; draft: EntryDraft } | null>(null);
@@ -44,7 +39,9 @@ function Consolidate(props: { ui: Ui }) {
     (selected.length ? selected[0] : null);
   const needle = query.trim().toLowerCase();
   const visible = entries.filter((entry) => {
-    if (candidates && !candidates.ids.has(entry.id)) return false;
+    if (candidates && !candidates.ids.has(entry.id)) {
+      return false;
+    }
     return (
       !needle ||
       [entry.name, entry.type, entry.packName, summaryText(entry), ...(entry.triggers || [])]
@@ -54,7 +51,7 @@ function Consolidate(props: { ui: Ui }) {
     );
   });
 
-  function pick(ids: number[]) {
+  function pick(ids: Array<number>) {
     setPicked(ids);
     setPreview(null);
     setFailure('');
@@ -77,24 +74,30 @@ function Consolidate(props: { ui: Ui }) {
   }
 
   async function merge() {
-    if (selected.length < 2 || !target) return;
+    if (selected.length < 2 || !target) {
+      return;
+    }
     const draft = preview?.key === key ? preview.draft : await buildPreview();
-    if (!draft) return;
+    if (!draft) {
+      return;
+    }
     const kinds = new Set(selected.map((entry) => canonicalMergeType(entry.type)));
     if (
       kinds.size > 1 &&
       !(await ui.confirm(
         '서로 다른 유형의 로어가 선택되었습니다. AI가 하나의 유형으로 정리하도록 계속할까요?',
       ))
-    )
+    ) {
       return;
+    }
     if (
       !(await ui.confirm(
         `${selected.length}개 로어를 하나로 병합하고 [${target.name}] 위치에 저장할까요?`,
         '병합',
       ))
-    )
+    ) {
       return;
+    }
     setBusy('병합 저장 중...');
     try {
       merger.apply(selected, target, draft);
@@ -112,7 +115,9 @@ function Consolidate(props: { ui: Ui }) {
   }
 
   async function undo() {
-    if (!(await ui.confirm('직전 병합을 취소하고 원본 로어를 복원할까요?', '복원'))) return;
+    if (!(await ui.confirm('직전 병합을 취소하고 원본 로어를 복원할까요?', '복원'))) {
+      return;
+    }
     setBusy('복원 중...');
     try {
       const packs = merger.undo();
@@ -129,11 +134,12 @@ function Consolidate(props: { ui: Ui }) {
   function findCandidates() {
     const found = merger.candidates(entries, threshold / 100);
     setCandidates(found);
-    if (found.prepared < 2)
+    if (found.prepared < 2) {
       ui.alert('검색 준비된 로어가 2개 미만입니다. 로어팩 관리에서 검색 준비를 실행하세요.');
+    }
   }
 
-  const targetOptions: Option[] = selected.map((entry) => [
+  const targetOptions: Array<Option> = selected.map((entry) => [
     `[${entry.packName}] ${entry.name}${entry.anchor ? ' (앵커)' : ''}`,
     String(entry.id),
   ]);
@@ -151,7 +157,9 @@ function Consolidate(props: { ui: Ui }) {
           value={useThreshold}
           onValueChange={(value) => {
             setUseThreshold(value);
-            if (!value) setCandidates(null);
+            if (!value) {
+              setCandidates(null);
+            }
           }}
         />
         {useThreshold ? (

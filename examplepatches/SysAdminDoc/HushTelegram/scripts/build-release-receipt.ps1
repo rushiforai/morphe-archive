@@ -109,7 +109,7 @@ if (-not $PatchList) { $PatchList = Join-Path $Root 'patches-list.json' }
 if (-not $OutputPath) { $OutputPath = Join-Path $Root "release-receipt-$releaseVersion.json" }
 
 $catalog = Get-Content -LiteralPath $PatchList -Raw | ConvertFrom-Json
-$patchNames = @($catalog.patches | ForEach-Object { $_.name })
+$patchNames = @(Get-UpdatePatchNames -PatchList $catalog)
 if ($patchNames.Count -eq 0) { throw "No patches listed in $PatchList." }
 $dependencyNames = @(Get-PatchDependencyNames -PatchList $catalog -RequestedNames $patchNames)
 $expectedTargets = @(Get-PatchTargets -PatchList $catalog)

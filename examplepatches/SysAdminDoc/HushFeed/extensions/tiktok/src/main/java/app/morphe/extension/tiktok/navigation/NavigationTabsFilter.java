@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.tiktok.navigation;
 
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Collections;
@@ -26,6 +27,8 @@ public final class NavigationTabsFilter {
     private static String lastBottomDebugSignature;
     private static String lastBottomObservedSignature;
     private static volatile boolean loneForYouModel;
+    /** Tabs the last pass left in Home only for the menu on a held Home tab (#762). */
+    private static volatile Set<String> keptForMenu = Collections.emptySet();
     private static final Set<View> TOP_TAB_STRIPS =
             Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -170,12 +173,20 @@ public final class NavigationTabsFilter {
     }
 
     private static void recordFilteredTopTabs(List<?> tabs) {
-        boolean loneForYou = false;
-        if (tabs != null && tabs.size() == 1) {
-            loneForYou = NavigationTabOptions.HOT.equals(
-                    NavigationTabOptions.normalizeRuntimeTag(getTag(tabs.get(0))));
+        // A tab kept for the held tab's menu has no name on the strip, so it doesn't count there.
+        Set<String> forMenu = keptForMenu;
+        LinkedHashMap<String, String> inHome = new LinkedHashMap<>();
+        int named = 0;
+        if (tabs != null) {
+            for (Object tab : tabs) {
+                String tag = getTag(tab);
+                String key = NavigationTabOptions.normalizeRuntimeTag(tag);
+                if (key != null) inHome.put(key, tag);
+                if (key == null || !forMenu.contains(key)) named++;
+            }
         }
-        loneForYouModel = loneForYou;
+        FeedTabs.note(inHome, forMenu);
+        loneForYouModel = named == 1 && inHome.containsKey(NavigationTabOptions.HOT);
 
         View[] strips;
         synchronized (TOP_TAB_STRIPS) {
@@ -189,6 +200,7 @@ public final class NavigationTabsFilter {
     @SuppressWarnings({"unused", "rawtypes", "unchecked"})
     public static List<?> filterTopTabs(List<?> tabs, boolean includeChildren) {
         try {
+            keptForMenu = Collections.emptySet();
             if (tabs == null) {
                 liveTopTabHidden = false;
                 return tabs;
@@ -204,6 +216,9 @@ public final class NavigationTabsFilter {
             // Community moved to the bottom bar has to leave the top whatever the list says (#558).
             if (DiscoverTab.communityHasTheSpot()) {
                 tabs = withoutTopTab(tabs, NavigationTabOptions.EXPLORE);
+            }
+            if (DiscoverTab.shopHasTheSpot()) {
+                tabs = withoutTopTab(tabs, NavigationTabOptions.MALL);
             }
 
             if (!Settings.FEED_NAVIGATION.get()) {
@@ -221,6 +236,8 @@ public final class NavigationTabsFilter {
             boolean keepFriends = Settings.FRIENDS_TOP_TAB.get();
             CopyOnWriteArrayList filtered = new CopyOnWriteArrayList();
             Object hotTab = null;
+            int named = 0;
+            LinkedHashSet<String> forMenu = new LinkedHashSet<>();
             boolean sawLiveTopTab = false;
             boolean keptLiveTopTab = false;
 
@@ -236,13 +253,18 @@ public final class NavigationTabsFilter {
                 if ((keepFriends && NavigationTabOptions.FRIENDS.equals(key))
                         || shouldKeepTab(key, enabledKeys, previousObservedKeys, observedKeys, blockNewTabs)) {
                     filtered.add(tab);
+                    named++;
                     if (NavigationTabOptions.LIVE.equals(key)) {
                         keptLiveTopTab = true;
                     }
+                } else if (FeedTabs.keepsHiddenTab(key)) {
+                    filtered.add(tab);
+                    forMenu.add(key);
                 }
             }
 
-            if (filtered.isEmpty()) {
+            // Tabs kept for the menu have no name on the strip, so they don't count here.
+            if (named == 0) {
                 if (hotTab != null) {
                     filtered.add(hotTab);
                 } else {
@@ -252,6 +274,7 @@ public final class NavigationTabsFilter {
                 }
             }
 
+            keptForMenu = forMenu;
             liveTopTabHidden = sawLiveTopTab && !keptLiveTopTab;
             debugTabs("filtered", tabs, filtered);
             return filtered;
@@ -289,6 +312,7 @@ public final class NavigationTabsFilter {
             // on top counts too, since TikTok gives its bottom spot to Discover then.
             boolean keepDiscover = DiscoverTab.discoverHasTheSpot();
             boolean keepCommunity = DiscoverTab.communityHasTheSpot();
+            boolean keepShop = DiscoverTab.shopHasTheSpot();
             CopyOnWriteArrayList filtered = new CopyOnWriteArrayList();
             Object homeTab = null;
 
@@ -300,6 +324,7 @@ public final class NavigationTabsFilter {
 
                 if ((keepDiscover && DiscoverTab.FILTER_KEY.equals(key))
                         || (keepCommunity && DiscoverTab.COMMUNITY_FILTER_KEY.equals(key))
+                        || (keepShop && BottomNavigationTabOptions.MALL.equals(key))
                         || shouldKeepBottomTab(key, enabledKeys, previousObservedKeys, observedKeys, blockNewTabs)) {
                     filtered.add(tab);
                 }

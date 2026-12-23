@@ -1,5 +1,8 @@
 package dev.syrup.tekelsilen.extension;
 
+import static dev.syrup.tekelsilen.extension.AppResources.dp;
+import static dev.syrup.tekelsilen.extension.AppResources.id;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -103,10 +106,10 @@ public final class HomeUsage {
         // The card is also used in lists, where there is no bill to put the packages below.
         if (!(original.getParent() instanceof LinearLayout)) return null;
         LinearLayout top = (LinearLayout) original.getParent();
-        if (top.getId() != id(original, "offerBoxJoinedContainer")) return null;
+        if (top.getId() != id(original.getContext(), "id", "offerBoxJoinedContainer")) return null;
         if (!(top.getParent() instanceof LinearLayout)) return null;
         LinearLayout home = (LinearLayout) top.getParent();
-        View bill = home.findViewById(id(original, "lastInvoiceCardComponent"));
+        View bill = home.findViewById(id(original.getContext(), "id", "lastInvoiceCardComponent"));
         View billRow = childOf(home, bill);
         if (billRow == null) return null;
 
@@ -324,14 +327,6 @@ public final class HomeUsage {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.setMargins(dp(context, 16), dp(context, 8), dp(context, 16), dp(context, bottomDp));
         return params;
-    }
-
-    private static int dp(Context context, int value) {
-        return Math.round(value * context.getResources().getDisplayMetrics().density);
-    }
-
-    private static int id(View view, String name) {
-        return view.getResources().getIdentifier(name, "id", view.getContext().getPackageName());
     }
 
     // The last usages, so that the home screen does not change its layout while they load.

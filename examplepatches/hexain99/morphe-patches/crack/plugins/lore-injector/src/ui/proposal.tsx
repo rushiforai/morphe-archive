@@ -6,16 +6,12 @@
 //
 // A sheet draws into the nearest BottomSheetModalProvider, Crack's root's, above every screen, also
 // the settings' screens. Like Crack's dialog hosts, the host mounted last draws the proposal.
+import type { BottomSheetModal } from '@gorhom/bottom-sheet';
+import type { BlurEvent, FocusEvent } from 'react-native';
 import type { App } from '../app.ts';
 import type { Proposal } from '../lore/refine.ts';
-import {
-  type BottomSheet,
-  crack,
-  findBottomSheet,
-  findDesignSystem,
-  type SheetHandle,
-  useInsets,
-} from '../../../lib/crack.ts';
+import { crack, findBottomSheet, findDesignSystem, useInsets } from '../../../lib/crack.ts';
+import type { BottomSheet } from '../../../lib/crack.ts';
 import {
   h,
   native,
@@ -25,12 +21,12 @@ import {
   useSyncExternalStore,
 } from '../../../lib/react.ts';
 
-export const PROPOSAL_TITLE = 'AI 응답 교정 제안';
+const PROPOSAL_TITLE = 'AI 응답 교정 제안';
 /** The tallest the text box grows before it scrolls, so the buttons stay on screen. */
 const MAX_TEXT_HEIGHT = 280;
 
 /** The mounted hosts, oldest first. Only the last one draws. */
-const hosts: number[] = [];
+const hosts: Array<number> = [];
 const hostListeners = new Set<() => void>();
 let nextHostId = 1;
 /** Keeps the reply and closes the sheet that shows, if one does. */
@@ -41,7 +37,9 @@ let keepShown: (() => void) | null = null;
  * shows. The settings' screens ask here first, so the back button does not leave them under it.
  */
 export function closeShownProposal(): boolean {
-  if (!keepShown) return false;
+  if (!keepShown) {
+    return false;
+  }
   keepShown();
   return true;
 }
@@ -65,13 +63,14 @@ function ProposalForm(props: {
     accessibilityLabel: '수정된 응답',
     scrollEnabled: true,
     style: { maxHeight: MAX_TEXT_HEIGHT },
-    onFocus(event: { nativeEvent: { target: number } }) {
+    onFocus(event: FocusEvent) {
       const target = event.nativeEvent.target;
       animatedKeyboardState.set((state) => ({ ...state, target }));
     },
-    onBlur(event: { nativeEvent: { target: number } }) {
-      if (animatedKeyboardState.get().target === event.nativeEvent.target)
+    onBlur(event: BlurEvent) {
+      if (animatedKeyboardState.get().target === event.nativeEvent.target) {
         animatedKeyboardState.set((state) => ({ ...state, target: undefined }));
+      }
     },
   };
   return (
@@ -115,7 +114,7 @@ function ProposalSheet(props: { app: App; proposal: Proposal; sheet: BottomSheet
   const { app, sheet } = props;
   const { ThemedBottomSheetModal, BottomSheetView } = sheet;
   const insets = useInsets();
-  const ref = useRef<SheetHandle | null>(null);
+  const ref = useRef<BottomSheetModal | null>(null);
   /** The text to store as the reply, or null to keep it; read when the sheet has gone, however it went. */
   const chosen = useRef<string | null>(null);
   const [answered, setAnswered] = useState(false);
@@ -126,16 +125,22 @@ function ProposalSheet(props: { app: App; proposal: Proposal; sheet: BottomSheet
     const keep = () => answer(null);
     keepShown = keep;
     return () => {
-      if (keepShown === keep) keepShown = null;
+      if (keepShown === keep) {
+        keepShown = null;
+      }
     };
   });
 
   function answer(text: string | null) {
-    if (answered) return;
+    if (answered) {
+      return;
+    }
     setAnswered(true);
     chosen.current = text;
     const { Keyboard } = native();
-    if (Keyboard.isVisible()) Keyboard.dismiss();
+    if (Keyboard.isVisible()) {
+      Keyboard.dismiss();
+    }
     ref.current?.dismiss();
   }
 
@@ -186,7 +191,9 @@ export function ProposalHost(props: { app: App }) {
   const sheet = proposal && top && findDesignSystem() ? findBottomSheet() : undefined;
   useEffect(() => {
     // Without Crack's components there is nothing to ask with, so the reply stays as it is.
-    if (proposal && top && !sheet) void refiner.answer(null);
+    if (proposal && top && !sheet) {
+      void refiner.answer(null);
+    }
   }, [proposal, top, sheet]);
   // Keyed by the proposal, so the next one starts from its own text.
   return proposal && sheet ? (

@@ -24,10 +24,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import app.aqua.extension.glass.GlassPreviewPanel;
+import app.aqua.extension.zalo.call.CallRecorder;
 import app.aqua.extension.zalo.chat.OnlineStatus;
 import app.aqua.extension.zalo.messages.MessagesTab;
 import app.aqua.extension.zalo.shared.ZaloEnv;
+import app.aqua.extension.zalo.ui.FoldableLayout;
 import app.aqua.extension.zalo.ui.LiquidGlassNavBar;
+import app.aqua.extension.zalo.ui.ZaloAppIconSwitcher;
 import app.aqua.extension.zalo.ui.ZaloUi;
 import app.aqua.extension.zalo.update.PatchUpdateChecker;
 
@@ -56,6 +59,11 @@ public final class AquaSettingsPage {
     static final int FEATURE_DISABLE_UPDATE_POPUPS = 1 << 13;
     static final int FEATURE_PATCH_UPDATES = 1 << 14;
     static final int FEATURE_CHAT_PREVIEW = 1 << 15;
+    static final int FEATURE_ZCLOUD = 1 << 16;
+    static final int FEATURE_ZSTYLE = 1 << 17;
+    static final int FEATURE_FOLDABLE_TWO_COLUMN = 1 << 18;
+    static final int FEATURE_APP_ICON = 1 << 19;
+    static final int FEATURE_CALL_RECORDING = 1 << 20;
 
     static void attach(View root, View anchor, int feature) {
         try {
@@ -326,9 +334,11 @@ public final class AquaSettingsPage {
             || (features & (FEATURE_READ_RECEIPTS | FEATURE_TYPING_INDICATOR
                 | FEATURE_CONVERSATION_PROTECTION | FEATURE_RECALLED_MESSAGES)) != 0;
         boolean hasChatMedia = (features & (FEATURE_CHAT_PREVIEW | FEATURE_CALL_CONFIRMATION
-            | FEATURE_REACTION | FEATURE_ORIGINAL_PHOTOS)) != 0;
+            | FEATURE_CALL_RECORDING | FEATURE_REACTION | FEATURE_ORIGINAL_PHOTOS)) != 0;
         boolean hasAds = (features & (FEATURE_FEED_ADS | FEATURE_VIDEO_ADS | FEATURE_MESSAGE_ADS)) != 0;
-        boolean hasAppearance = (features & (FEATURE_LIQUID_GLASS_NAV_BAR | FEATURE_HIDE_TABS)) != 0;
+        boolean hasUnlocked = (features & (FEATURE_ZCLOUD | FEATURE_ZSTYLE)) != 0;
+        boolean hasAppearance = (features & (FEATURE_LIQUID_GLASS_NAV_BAR | FEATURE_HIDE_TABS
+            | FEATURE_FOLDABLE_TWO_COLUMN | FEATURE_APP_ICON)) != 0;
         boolean hasUpdates = (features & (FEATURE_DISABLE_UPDATE_POPUPS | FEATURE_PATCH_UPDATES)) != 0;
 
         boolean firstGroup = true;
@@ -497,6 +507,100 @@ public final class AquaSettingsPage {
                     (button, checked) -> prefs.edit().putBoolean(AquaPrefs.UNLOCK_ORIGINAL_PHOTOS, checked).apply()
                 );
             }
+
+            if ((features & FEATURE_CALL_RECORDING) != 0) {
+                ZaloUi.toggleRow(
+                    list, context,
+                    vietnamese ? "Ghi âm cuộc gọi" : "Call recording",
+                    "call",
+                    prefs.getBoolean(AquaPrefs.CALL_RECORDING_ENABLED, AquaPrefs.DEFAULT_CALL_RECORDING_ENABLED),
+                    darkMode, nativeTitle,
+                    (button, checked) -> prefs.edit().putBoolean(AquaPrefs.CALL_RECORDING_ENABLED, checked).apply()
+                );
+                ZaloUi.toggleRow(
+                    list, context,
+                    vietnamese ? "Tự động ghi âm khi có cuộc gọi" : "Auto-record calls",
+                    "call",
+                    prefs.getBoolean(AquaPrefs.CALL_RECORDING_AUTO, AquaPrefs.DEFAULT_CALL_RECORDING_AUTO),
+                    darkMode, nativeTitle,
+                    (button, checked) -> prefs.edit().putBoolean(AquaPrefs.CALL_RECORDING_AUTO, checked).apply()
+                );
+                ZaloUi.optionRow(
+                    list, context,
+                    vietnamese ? "Định dạng ghi âm" : "Recording format",
+                    "tune",
+                    new String[]{"AAC (.m4a)", "Opus (.ogg)"},
+                    prefs.getInt(AquaPrefs.CALL_RECORDING_FORMAT, AquaPrefs.DEFAULT_CALL_RECORDING_FORMAT),
+                    darkMode, nativeTitle,
+                    selected -> prefs.edit().putInt(AquaPrefs.CALL_RECORDING_FORMAT, selected).apply()
+                );
+                final int[] bitrates = {64, 96, 128, 192};
+                int currentBitrate = prefs.getInt(AquaPrefs.CALL_RECORDING_BITRATE, AquaPrefs.DEFAULT_CALL_RECORDING_BITRATE);
+                int bitrateIdx = 2;
+                for (int i = 0; i < bitrates.length; i++) {
+                    if (bitrates[i] == currentBitrate) bitrateIdx = i;
+                }
+                ZaloUi.optionRow(
+                    list, context,
+                    vietnamese ? "Chất lượng âm thanh (bitrate)" : "Audio bitrate",
+                    "tune",
+                    new String[]{"64 kbps", "96 kbps", "128 kbps", "192 kbps"},
+                    bitrateIdx,
+                    darkMode, nativeTitle,
+                    selected -> prefs.edit().putInt(AquaPrefs.CALL_RECORDING_BITRATE, bitrates[selected]).apply()
+                );
+                ZaloUi.navigationRow(
+                    list, context,
+                    vietnamese ? "Ghi âm và Ghi chú (Quản lý bản ghi)" : "Call recordings manager",
+                    "download",
+                    darkMode, nativeTitle,
+                    view -> {
+                        Activity act = ZaloEnv.activityOf(view.getContext());
+                        if (act != null) CallRecorder.showRecordingsDialog(act, darkMode, vietnamese);
+                    }
+                );
+            }
+        }
+
+        if (hasUnlocked) {
+            ZaloUi.addGroup(list, context, vietnamese ? "Mở khóa tính năng" : "Unlocked Features", darkMode, !firstGroup);
+            firstGroup = false;
+
+            if ((features & FEATURE_ZCLOUD) != 0) {
+                ZaloUi.toggleRow(
+                    list, context,
+                    vietnamese ? "Unlock zCloud (không tăng dung lượng server)" : "Unlock zCloud (client-side features)",
+                    "magic_stick",
+                    prefs.getBoolean(AquaPrefs.UNLOCK_ZCLOUD, AquaPrefs.DEFAULT_UNLOCK_ZCLOUD),
+                    darkMode, nativeTitle,
+                    (button, checked) -> {
+                        prefs.edit().putBoolean(AquaPrefs.UNLOCK_ZCLOUD, checked).apply();
+                        Toast.makeText(
+                            context,
+                            vietnamese ? "Khởi động lại Zalo để áp dụng zCloud" : "Restart Zalo to apply zCloud",
+                            Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                );
+            }
+
+            if ((features & FEATURE_ZSTYLE) != 0) {
+                ZaloUi.toggleRow(
+                    list, context,
+                    vietnamese ? "Unlock zStyle (không gồm tùy biến hồ sơ server)" : "Unlock zStyle (client-side features)",
+                    "magic_stick",
+                    prefs.getBoolean(AquaPrefs.UNLOCK_ZSTYLE, AquaPrefs.DEFAULT_UNLOCK_ZSTYLE),
+                    darkMode, nativeTitle,
+                    (button, checked) -> {
+                        prefs.edit().putBoolean(AquaPrefs.UNLOCK_ZSTYLE, checked).apply();
+                        Toast.makeText(
+                            context,
+                            vietnamese ? "Khởi động lại Zalo để áp dụng zStyle" : "Restart Zalo to apply zStyle",
+                            Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                );
+            }
         }
 
         if (hasAds) {
@@ -625,6 +729,69 @@ public final class AquaSettingsPage {
                         prefs.edit().putBoolean(AquaPrefs.HIDE_TIMELINE_TAB, checked).apply();
                         Toast.makeText(context, restartHint, Toast.LENGTH_SHORT).show();
                     }
+                );
+            }
+
+            if ((features & FEATURE_FOLDABLE_TWO_COLUMN) != 0) {
+                ZaloUi.toggleRow(
+                    list, context,
+                    vietnamese ? "Tin nhắn hai cột cho máy gập" : "Two-column messages for foldables",
+                    "tune",
+                    prefs.getBoolean(AquaPrefs.FOLDABLE_TWO_COLUMN, AquaPrefs.DEFAULT_FOLDABLE_TWO_COLUMN),
+                    darkMode, nativeTitle,
+                    (button, checked) -> {
+                        prefs.edit().putBoolean(AquaPrefs.FOLDABLE_TWO_COLUMN, checked).apply();
+                        Toast.makeText(
+                            context,
+                            vietnamese ? "Khởi động lại Zalo để áp dụng bố cục hai cột" : "Restart Zalo to apply two-column layout",
+                            Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                );
+                ZaloUi.toggleRow(
+                    list, context,
+                    vietnamese ? "Hai cột khi xoay ngang điện thoại" : "Two-column in phone landscape",
+                    "tune",
+                    prefs.getBoolean(AquaPrefs.FOLDABLE_TWO_COLUMN_LANDSCAPE, AquaPrefs.DEFAULT_FOLDABLE_TWO_COLUMN_LANDSCAPE),
+                    darkMode, nativeTitle,
+                    (button, checked) -> prefs.edit().putBoolean(AquaPrefs.FOLDABLE_TWO_COLUMN_LANDSCAPE, checked).apply()
+                );
+                final int[] ratios = {30, 38, 45, 50};
+                int currentRatio = FoldableLayout.getSplitRatio(context);
+                int ratioIdx = 1;
+                for (int i = 0; i < ratios.length; i++) {
+                    if (Math.abs(ratios[i] - currentRatio) < Math.abs(ratios[ratioIdx] - currentRatio)) {
+                        ratioIdx = i;
+                    }
+                }
+                ZaloUi.optionRow(
+                    list, context,
+                    vietnamese ? "Tỉ lệ chiều rộng cột danh sách" : "Left column width ratio",
+                    "tune",
+                    new String[]{"30%", "38%", "45%", "50%"},
+                    ratioIdx,
+                    darkMode, nativeTitle,
+                    selected -> FoldableLayout.setSplitRatio(context, ratios[selected])
+                );
+            }
+
+            if ((features & FEATURE_APP_ICON) != 0) {
+                String iconLabel = (vietnamese ? "Đổi biểu tượng Zalo: " : "Zalo app icon: ")
+                    + ZaloAppIconSwitcher.getActiveLabel(context, vietnamese);
+                ZaloUi.navigationRow(
+                    list, context, iconLabel, "magic_stick", darkMode, nativeTitle,
+                    view -> {
+                        Activity act = ZaloEnv.activityOf(view.getContext());
+                        if (act != null) ZaloAppIconSwitcher.showPickerDialog(act, darkMode, vietnamese, null);
+                    }
+                );
+                ZaloUi.toggleRow(
+                    list, context,
+                    vietnamese ? "Đồng bộ biểu tượng thông báo" : "Sync notification icon",
+                    "notif",
+                    prefs.getBoolean(AquaPrefs.ZALO_APP_ICON_SYNC_NOTIF, AquaPrefs.DEFAULT_ZALO_APP_ICON_SYNC_NOTIF),
+                    darkMode, nativeTitle,
+                    (button, checked) -> prefs.edit().putBoolean(AquaPrefs.ZALO_APP_ICON_SYNC_NOTIF, checked).apply()
                 );
             }
         }

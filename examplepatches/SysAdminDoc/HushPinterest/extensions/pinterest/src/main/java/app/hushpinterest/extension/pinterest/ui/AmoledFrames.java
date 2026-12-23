@@ -89,7 +89,7 @@ final class AmoledFrames {
     private static SharedPreferences switchStore;
 
     /**
-     * A switch that see-through bars or a keeper follows changed, or every setting was cleared. Its
+     * A switch that see-through bars, a list page or a keeper follows changed, or every setting was cleared. Its
      * new value may not be read yet when this runs, so every stopped watcher goes back to watching
      * and stops again on its next frame if nothing wants it.
      */
@@ -110,9 +110,10 @@ final class AmoledFrames {
         return false;
     }
 
-    /** Every stopped see-through window and keeper watches its frames again. */
+    /** Every stopped see-through window, list page and keeper watches its frames again. */
     private static void wake() {
         AmoledSystemBars.wake();
+        AmoledListPages.wake();
         AmoledStrip.wake();
     }
 

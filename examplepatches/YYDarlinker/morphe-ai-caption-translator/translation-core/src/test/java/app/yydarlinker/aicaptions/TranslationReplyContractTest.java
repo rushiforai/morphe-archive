@@ -93,6 +93,8 @@ public class TranslationReplyContractTest extends TranslationPlaybackFixture {
         assertNotEquals(requests.get(0).getString("source_text"), requests.get(1).getString("source_text"));
         assertTrue(requests.get(1).getString("source_text").startsWith("while"));
         await("accepted opening", () -> frames.stream().anyMatch(f -> f.text.contains(FIRST)));
+        await("bounded gap filled", () -> diagnostics.stream().anyMatch(
+                line -> line.startsWith("REBUILD_HOLE_FILLED ")));
         at(4500);
         await("restored ending", () -> frames.stream().anyMatch(f -> f.text.contains(THIRD)));
         assertEquals(2, requests.size());

@@ -1,0 +1,71 @@
+diff --git a/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali b/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali
+index c228514c..46711eef 100644
+--- a/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali
++++ b/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali
+@@ -670,65 +670,7 @@
+     .line 274
+     .line 275
+     .line 276
+-    new-instance v1, Lcom/hyphenate/chat/EMOptions;
+-
+-    .line 277
+-    .line 278
+-    invoke-direct {v1}, Lcom/hyphenate/chat/EMOptions;-><init>()V
+-
+-    .line 279
+-    .line 280
+-    .line 281
+-    new-instance v6, Lcom/hyphenate/push/EMPushConfig$Builder;
+-
+-    .line 282
+-    .line 283
+-    invoke-direct {v6, v0}, Lcom/hyphenate/push/EMPushConfig$Builder;-><init>(Landroid/content/Context;)V
+-
+-    .line 284
+-    .line 285
+-    .line 286
+-    const-string v7, "463866479284"
+-
+-    .line 287
+-    .line 288
+-    invoke-virtual {v6, v7}, Lcom/hyphenate/push/EMPushConfig$Builder;->enableFCM(Ljava/lang/String;)Lcom/hyphenate/push/EMPushConfig$Builder;
+-
+-    .line 289
+-    .line 290
+-    .line 291
+-    invoke-virtual {v6}, Lcom/hyphenate/push/EMPushConfig$Builder;->build()Lcom/hyphenate/push/EMPushConfig;
+-
+-    .line 292
+-    .line 293
+-    .line 294
+-    move-result-object v6
+-
+-    .line 295
+-    invoke-virtual {v1, v6}, Lcom/hyphenate/chat/EMOptions;->setPushConfig(Lcom/hyphenate/push/EMPushConfig;)V
+-
+-    .line 296
+-    .line 297
+-    .line 298
+-    const-string v6, "1116230829172130#sofabaton"
+-
+-    .line 299
+-    .line 300
+-    invoke-virtual {v1, v6}, Lcom/hyphenate/chat/EMOptions;->setAppKey(Ljava/lang/String;)V
+-
+-    .line 301
+-    .line 302
+-    .line 303
+-    invoke-static {}, Lcom/hyphenate/chat/EMClient;->getInstance()Lcom/hyphenate/chat/EMClient;
+-
+-    .line 304
+-    .line 305
+-    .line 306
+-    move-result-object v6
+-
+-    .line 307
+-    invoke-virtual {v6, v0, v1}, Lcom/hyphenate/chat/EMClient;->init(Landroid/content/Context;Lcom/hyphenate/chat/EMOptions;)V
+-
++    # Hyphenate EMClient init removed (privacy patch)
+     .line 308
+     .line 309
+     .line 310

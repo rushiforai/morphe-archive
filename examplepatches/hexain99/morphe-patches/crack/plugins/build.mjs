@@ -244,68 +244,17 @@ function bigIntCalls(node) {
   }
 }
 
-/** The packages whose modules get the web globals of lib/web/globals.ts that they name. */
-const WEB_PACKAGES = /\/node_modules\/(?:ai|@ai-sdk\/[^/]+)\//;
-const WEB_GLOBALS = [
-  'ReadableStream',
-  'TextDecoder',
-  'TextEncoder',
-  'TransformStream',
-  'WritableStream',
-];
-
 /**
- * The AI SDK's provider packages, each with the members of its provider that plugins call. A
- * provider is a function that makes a language model, which is all of it that stays, with these.
+ * Moves the `entityKind` that SWC sets after each lowered Drizzle class in `code` into the pure
+ * function call that makes the class, so Rolldown can drop the class when nothing uses it. Drizzle's
+ * SQL module imports one function from its PostgreSQL columns, and with the assignment outside, that
+ * import keeps every PostgreSQL column class.
  */
-const SDK_PROVIDERS = {
-  '@ai-sdk/anthropic': [],
-  '@ai-sdk/deepseek': [],
-  '@ai-sdk/google': [],
-  '@ai-sdk/openai': ['responses'],
-  '@ai-sdk/openai-compatible': [],
-};
-
-/** The package of SDK_PROVIDERS that the module `id` belongs to, or undefined. */
-const sdkProvider = (id) =>
-  Object.keys(SDK_PROVIDERS).find((name) => id.includes(`/node_modules/${name}/`));
-
-/** The member that a statement of SWC's syntax tree assigns to `provider`, as in `provider.image = ...`. */
-function providerMember(statement) {
-  const { left, operator } = statement.type === 'ExpressionStatement' ? statement.expression : {};
-  return operator === '=' &&
-    left?.type === 'MemberExpression' &&
-    left.object.type === 'Identifier' &&
-    left.object.value === 'provider' &&
-    left.property.type === 'Identifier'
-    ? left.property.value
-    : undefined;
-}
-
-/**
- * Takes out of `node`, a node of SWC's syntax tree, the members a provider is given other than
- * `keep`, and every model's `doStream` method. `found` counts what was `removed` and `kept`, and
- * the `streams`.
- */
-function trimProvider(node, keep, found) {
-  for (const [key, child] of Object.entries(node)) {
-    if (!child || typeof child !== 'object') continue;
-    if (Array.isArray(child)) {
-      node[key] = child.filter((each) => {
-        if (!each || typeof each !== 'object') return true;
-        if (each.type === 'ClassMethod' && each.key.value === 'doStream') {
-          found.streams++;
-          return false;
-        }
-        const member = providerMember(each);
-        if (member === undefined) return true;
-        if (keep.includes(member)) found.kept.add(member);
-        else found.removed++;
-        return keep.includes(member);
-      });
-    }
-    trimProvider(node[key], keep, found);
-  }
+function pureEntityKinds(code) {
+  return code.replace(
+    /^( *return (\w+);\n\}\(\w*\);)\n(_define_property\(\2, entityKind, "\w+"\);)$/gm,
+    '    $3\n$1',
+  );
 }
 
 /**
@@ -318,72 +267,40 @@ function trimProvider(node, keep, found) {
  * 2. BigInt literals become BigInt("...") calls: Hermes has BigInt, but ES2016, which the bundle is
  *    lowered to, has no literals for it. SWC has no transform for this, so it is done on its syntax
  *    tree.
- * 3. A module of WEB_PACKAGES imports the web globals it names from lib/web/globals.ts, since
- *    Crack's runtime lacks them. Other modules, and the app's globals, stay as
- *    they are.
- * 4. A provider package of the AI SDK (SDK_PROVIDERS) loses what no plugin calls: the provider's
- *    members for images, speech, embeddings, files, and the like, which hold on to the code of
- *    each, and its models' `doStream`, since plugins ask for a whole answer. The build fails when
- *    a package's code no longer has them to take out.
  *
- * Rolldown drops unused code afterwards: SWC marks a lowered class as free of side effects.
+ * Rolldown drops unused code afterwards: SWC marks a lowered class as free of side effects, though
+ * not the static fields it sets after the class (see pureEntityKinds).
  * `resolve.alias` and `transform.define` in BUNDLER do the rest of what a package written for
  * Node.js needs.
  */
 function hermesPackages() {
-  const trimmed = new Map();
   return {
     name: 'palace-hermes-packages',
     transform(code, id) {
       if (!id.includes('/node_modules/') || !/\.[cm]?js$/.test(id)) return null;
-      const provider = sdkProvider(id);
-      const globals = WEB_PACKAGES.test(id)
-        ? WEB_GLOBALS.filter((name) => new RegExp(`\\b${name}\\b`).test(code))
-        : [];
-      const imports = globals.length
-        ? `import { ${globals.join(', ')} } from ${JSON.stringify(join(root, 'lib/web/globals.ts'))};\n`
-        : '';
-      if (!provider && !/\bclass\b|\dn\b/.test(code)) return imports ? imports + code : null;
+      if (!/\bclass\b|\dn\b/.test(code)) return null;
       const program = parseSync(code, { syntax: 'ecmascript', isModule: 'unknown' });
       bigIntCalls(program);
-      if (provider) {
-        if (!trimmed.has(provider))
-          trimmed.set(provider, { removed: 0, streams: 0, kept: new Set() });
-        trimProvider(program, SDK_PROVIDERS[provider], trimmed.get(provider));
-      }
-      return (
-        imports +
-        transformSync(program, {
-          filename: id,
-          isModule: 'unknown',
-          // Node 24 runs all of a package's other syntax, so only the class transforms run. Without the
-          // ones for class members, lowering a class drops its fields. A lowered class is a function
-          // in strict mode, which may not have default parameters, so those are lowered too.
-          env: {
-            targets: 'node 24',
-            include: [
-              'transform-parameters',
-              'transform-class-properties',
-              'transform-private-methods',
-              'transform-private-property-in-object',
-              'transform-class-static-block',
-              'transform-classes',
-            ],
-          },
-          jsc: { parser: { syntax: 'ecmascript' }, externalHelpers: true },
-        }).code
-      );
-    },
-    buildEnd(error) {
-      if (error) return;
-      for (const [name, { removed, streams, kept }] of trimmed) {
-        const missing = SDK_PROVIDERS[name].filter((member) => !kept.has(member));
-        if (!removed || !streams || missing.length)
-          throw new Error(
-            `${name} is not built as SDK_PROVIDERS expects: ${removed} provider members and ${streams} doStream methods were taken out` +
-              (missing.length ? `, and the provider has no ${missing.join(', ')}` : ''),
-          );
-      }
+      const lowered = transformSync(program, {
+        filename: id,
+        isModule: 'unknown',
+        // Node 24 runs all of a package's other syntax, so only the class transforms run. Without the
+        // ones for class members, lowering a class drops its fields. A lowered class is a function
+        // in strict mode, which may not have default parameters, so those are lowered too.
+        env: {
+          targets: 'node 24',
+          include: [
+            'transform-parameters',
+            'transform-class-properties',
+            'transform-private-methods',
+            'transform-private-property-in-object',
+            'transform-class-static-block',
+            'transform-classes',
+          ],
+        },
+        jsc: { parser: { syntax: 'ecmascript' }, externalHelpers: true },
+      }).code;
+      return id.includes('/drizzle-orm/pg-core/') ? pureEntityKinds(lowered) : lowered;
     },
   };
 }
@@ -392,8 +309,7 @@ function hermesPackages() {
  * What Rolldown does for every bundle here. JSX follows tsconfig.json, as the type check does.
  *
  * `node:crypto` and `node:buffer` are replaced with lib/node/, which holds only what the packages'
- * bundled modules use; any other `node:` import fails the build. `@ai-sdk/gateway`, which the AI
- * SDK loads for models that plugins never name, is replaced with lib/web/gateway.ts. `process.platform` and
+ * bundled modules use; any other `node:` import fails the build. `process.platform` and
  * `process.arch`, which Hermes lacks, are a Mac's, and `process.env` is empty: a package that reads
  * them at all is one written for a desktop.
  */
@@ -404,7 +320,6 @@ const BUNDLER = {
     alias: {
       'node:crypto': join(root, 'lib/node/crypto.ts'),
       'node:buffer': join(root, 'lib/node/buffer.ts'),
-      '@ai-sdk/gateway': join(root, 'lib/web/gateway.ts'),
     },
   },
   transform: {

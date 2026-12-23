@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "created_at": "2026-12-21T12:48:24",
+  "description": "- fix: repair VerifyError (v2 register init) and Hyphenate NPE (logout without init)",
+  "download_url": "https://github.com/0xc1c4da/private-sofabaton-app/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "signature_download_url": "https://github.com/0xc1c4da/private-sofabaton-app/releases/download/v1.0.0/patches-1.0.0.mpp.asc",
+  "public_key": "UR/aeN+3lXilfK7f89nDtBN1N4AWFQZqAcSPeLL93rk="
+}

@@ -93,30 +93,30 @@ Test: `node scripts/best_mix_tests.mjs` (the cases in `best-mix-cases.json`).
 
 6. **[all] Checked by the planner.** The pairs next to each other in the path, where both songs have
    a saved analysis (a summary from Apple only is never planned), are planned by the app's own
-   planner the way the Spotify bench plans (spotify-benchmark.md rule 5: Auto, default settings,
+   planner the way the Spotify bench plans (spotify-benchmark.md rule 5: Automix v2, Auto, default settings,
    playhead 30 s, earliest 34.5 s). The plan's answer replaces the prediction:
 
    | The plan | Cost |
    |---|---|
-   | a beat-matched blend or filter mix with no warnings | 0 |
-   | a beat-matched blend or filter mix with warnings (shortened, a length not used, …) | 4 |
+   | a beat-matched blend with no warnings | 0 |
+   | a beat-matched blend with warnings (shortened, a length not used, …) | 4 |
    | a beatless bridge | 8 |
-   | a fade that isn't beat-matched | 12 |
+   | a fade that isn't beat-matched, a filter mix or an echo out (0 or 4 until 2026-12-22) | 12 |
    | a straight hand-over or the plain fallback fade | 20 |
    | the planner failed | 40 |
 
    The pair's cost is then that, plus the prediction's part on top of its kind (the tempo gap's
    0.5 × gap / 0.12 and the soft terms of rule 4), so pairs the planner mixes alike keep the order
-   the prediction gave them. (Classic's planner beat-matches nearly every pair; without these terms
-   every checked pair would cost the same.)
+   the prediction gave them. (Many pairs plan to the same kind; without these terms
+   they would all cost the same.)
 
    Then the search of rule 5 runs again from the current path (no new nearest neighbour), and the
    new neighbours are planned, until every pair next to another in the path that can be planned has
    been, or 3 plans per song of the run were spent (the run's last round plans only as many pairs
    as the budget has left, in path order). A pair is planned once per sort.
 
-   **[PC]** The plan's flags: `fallback` or `handoff`: 20; `bridge`: 8; style `crossfade`: 12;
-   style `blend` or `filter`: 0, or 4 with `warnings`.
+   **[PC]** The plan's flags: `fallback` or `handoff`: 20; `bridge`: 8; style `crossfade`
+   or `filter`, or shape `echo`: 12; any other `blend`: 0, or 4 with `warnings`.
 
 7. **[all] Writing the queue.** The sorted songs replace the upcoming part in one step: nothing is
    added or removed, the playing song plays on, and the songs keep everything YouTube Music knows
@@ -180,6 +180,10 @@ Test: `node scripts/best_mix_tests.mjs` (the cases in `best-mix-cases.json`).
       order after the playing song. Best Mix ends once that order is written: while Restore writes it,
       no block is added and Best Mix order is refused, and a write that fails leaves Best Mix running
       with Restore to press again (until 2026-12-16 the PC ended it first, and a failed write left the
-      sorted queue with no Restore).
+      sorted queue with no Restore). The same holds for "Best Mix order" pressed again and for "Play these
+      mixes": the running one ends only once the new queue is written. Pressed again, the playlist's order
+      stays the first press's (the queue is sorted by then), with songs new to it added at the end. When
+      YouTube Music gives no songs the queue stays as it is. With Shuffle on, Best Mix order is refused
+      and says so (audit 2026-12-22).
    7. **What it says**: rule 8's line for the first block, then "Best Mix keeps going: block N,
       Q of T songs queued".

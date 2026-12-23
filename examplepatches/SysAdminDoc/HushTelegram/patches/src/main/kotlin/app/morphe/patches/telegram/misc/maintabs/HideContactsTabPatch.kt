@@ -125,6 +125,7 @@ val hideContactsTabPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.telegram())
     execute {
         val plan = resolveMainTabs()
+        requireStatusMethod("hideNewsTab")
         requireStatusMethod("compactTabBar")
         requireStatusMethod("sideMenu")
         requireStatusMethod("hideNewMessage")
@@ -132,6 +133,7 @@ val hideContactsTabPatch = bytecodePatch(
         requireStatusMethod("hideDownloadsButton")
         requireStatusMethod("alwaysShowDownloadsButton")
         requireStatusMethod("keepSearchField")
+        val hideNews = resolveHideNewsTab(plan)
         val compact = resolveCompactBar(plan)
         val side = resolveSideMenu(plan)
         val newMessage = resolveNewMessageButton()
@@ -142,6 +144,7 @@ val hideContactsTabPatch = bytecodePatch(
         val pin = resolveSearchFieldPin()
         // Assembled on copies first, so a refusal leaves the app untouched.
         plan.insert { target, apply -> apply(MutableMethod(ImmutableMethod.of(target))) }
+        hideNews.rehearse()
         compact.rehearse()
         side.rehearse()
         newMessage.rehearse()
@@ -155,6 +158,12 @@ val hideContactsTabPatch = bytecodePatch(
         writeMainTabsStubs(plan)
         plan.insert { target, apply -> apply(target) }
         // Each extra switch's own targets: a build where one changed keeps the Contacts switch.
+        if (hideNews.missing == null) {
+            hideNews.apply()
+            enableCapability("hideNewsTab")
+        } else {
+            patchLog.warning("$PATCH: ${hideNews.missing}. The patch goes on without Hide News tab.")
+        }
         if (compact.missing == null) {
             compact.apply()
             enableCapability("compactTabBar")

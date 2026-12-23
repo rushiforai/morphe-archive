@@ -19,15 +19,17 @@ function SnapshotCard(props: { ui: Ui; snapshot: SnapshotRow }) {
   const { app } = ui;
   const { Button, Divider, Typo, View } = crack();
   // What the snapshot holds, read when it is first opened: entries, or why they cannot be read.
-  const [content, setContent] = useState<EntryDraft[] | string | null>(null);
+  const [content, setContent] = useState<Array<EntryDraft> | string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const count = snapshot.itemCount ?? snapshot.data?.length ?? '?';
 
   function toggle() {
     setExpanded(!expanded);
-    if (content !== null) return;
-    snapshotEntries(app.binary, snapshot).then(setContent, (error) =>
+    if (content !== null) {
+      return;
+    }
+    snapshotEntries(app.binary, snapshot).then(setContent, (error: unknown) =>
       setContent(`내용을 열 수 없음: ${errorMessage(error)}`),
     );
   }
@@ -38,8 +40,9 @@ function SnapshotCard(props: { ui: Ui; snapshot: SnapshotRow }) {
         `[${snapshot.packName}] 팩을 이 시점으로 복원할 것?\n기존 데이터는 덮어씌워집니다.`,
         '복원',
       ))
-    )
+    ) {
       return;
+    }
     setBusy(true);
     try {
       const restored = await restoreSnapshot(app.store, app.binary, snapshot.id);
@@ -72,7 +75,9 @@ function SnapshotCard(props: { ui: Ui; snapshot: SnapshotRow }) {
           label="삭제"
           disabled={busy}
           onPress={async () => {
-            if (!(await ui.confirm('이 복원 지점을 삭제할까요?', '삭제'))) return;
+            if (!(await ui.confirm('이 복원 지점을 삭제할까요?', '삭제'))) {
+              return;
+            }
             removeSnapshot(app.store, snapshot.id);
             ui.refresh();
           }}

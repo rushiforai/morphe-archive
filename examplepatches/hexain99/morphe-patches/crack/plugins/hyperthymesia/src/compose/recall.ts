@@ -12,7 +12,8 @@
 // promised about it, although the key's own entry answered those words. A link is followed one
 // step, and never to an entity, whose entry only describes it: who takes part in something does not
 // make everything about them relevant.
-import { fold, type Match, terms } from '../store/search.ts';
+import { fold, terms } from '../store/search.ts';
+import type { Match } from '../store/search.ts';
 import type { Entry, RoomView } from '../store/view.ts';
 
 /** A message of the chat, as far as recall reads it. */
@@ -25,21 +26,21 @@ export interface Turn {
 
 /** Crack's own memory of the chat, by kind, as texts. */
 export interface NativeMemory {
-  goal: readonly string[];
-  shortTerm: readonly string[];
-  longTerm: readonly string[];
-  relationship: readonly string[];
+  goal: ReadonlyArray<string>;
+  shortTerm: ReadonlyArray<string>;
+  longTerm: ReadonlyArray<string>;
+  relationship: ReadonlyArray<string>;
 }
 
 /** What was last read of the chat. A part that is null was not read, or is out of date. */
 export interface ChatContext {
   /** The newest messages, oldest first. */
-  recent: readonly Turn[] | null;
+  recent: ReadonlyArray<Turn> | null;
   memory: NativeMemory | null;
   /** The texts of the chat's messages that nothing was learned from yet. */
-  tail?: readonly string[];
+  tail?: ReadonlyArray<string>;
   /** The hashes of the chat's messages as the learner last read them, oldest first. */
-  hashes?: readonly string[];
+  hashes?: ReadonlyArray<string>;
 }
 
 /** How many of the draft's words an entry must hold to be recalled without being picked. */
@@ -71,16 +72,20 @@ export const sameClaim = (a: Pick<Entry, 'body'>, b: Pick<Entry, 'body'>): boole
  * was not read. A learned entry is covered also when every message it cites is one of the newest
  * `IN_CONTEXT`, which the story's model reads with the reply however the entry words it.
  */
-export function isCovered(
+function isCovered(
   entry: Pick<Entry, 'body' | 'cites'>,
   draft: string,
   context: ChatContext,
   reply = '',
 ): boolean {
   const said = claim(entry);
-  if (!said) return true;
+  if (!said) {
+    return true;
+  }
   const seen = context.hashes?.slice(-IN_CONTEXT) || [];
-  if (entry.cites?.length && entry.cites.every((hash) => seen.includes(hash))) return true;
+  if (entry.cites?.length && entry.cites.every((hash) => seen.includes(hash))) {
+    return true;
+  }
   const lastUser = context.recent
     ? context.recent.map((turn) => turn.role).lastIndexOf('user')
     : -1;
@@ -94,7 +99,7 @@ export function isCovered(
 }
 
 /** The text of the story's newest reply among the messages, or '' when they hold none. */
-export const lastReply = (recent: readonly Turn[] | null): string =>
+export const lastReply = (recent: ReadonlyArray<Turn> | null): string =>
   (recent || []).filter((turn) => turn.role === 'assistant').pop()?.content || '';
 
 const shares = (a: Match, b: Match) => a.terms.some((term) => b.terms.includes(term));
@@ -111,8 +116,8 @@ export interface Near {
  * continuity check found contradicting it.
  */
 export type Why =
-  | { by: 'words'; words: readonly string[] }
-  | { by: 'reply'; words: readonly string[] }
+  | { by: 'words'; words: ReadonlyArray<string> }
+  | { by: 'reply'; words: ReadonlyArray<string> }
   | { by: 'link'; from: Entry }
   | { by: 'meaning' }
   | { by: 'repair' };
@@ -124,7 +129,7 @@ export interface Recalled {
 }
 
 /** The draft's words that give any of the terms, without the punctuation around them, each once. */
-const wordsGiving = (draft: string, shared: readonly string[]): string[] => [
+const wordsGiving = (draft: string, shared: ReadonlyArray<string>): Array<string> => [
   ...new Set(
     draft
       .split(/\s+/)
@@ -144,13 +149,20 @@ const standing = (entry: Entry): boolean => entry.kind === 'state' || entry.kind
  * happened; of those, the ones that share more with the draft, then the ones written later. Each
  * is from the first of `spoken` that links to it.
  */
-function linkedTo(view: RoomView, spoken: readonly Entry[], matches: readonly Match[]): Recalled[] {
+function linkedTo(
+  view: RoomView,
+  spoken: ReadonlyArray<Entry>,
+  matches: ReadonlyArray<Match>,
+): Array<Recalled> {
   const score = new Map(matches.map((match) => [match.entry, match.score]));
   const from = new Map<Entry, Entry>();
-  for (const entry of spoken)
-    for (const other of view.linked(entry))
-      if (other.kind !== 'entity' && !spoken.includes(other) && !from.has(other))
+  for (const entry of spoken) {
+    for (const other of view.linked(entry)) {
+      if (other.kind !== 'entity' && !spoken.includes(other) && !from.has(other)) {
         from.set(other, entry);
+      }
+    }
+  }
   return view.entries
     .flatMap((entry) => {
       const linker = from.get(entry);
@@ -170,12 +182,14 @@ function linkedTo(view: RoomView, spoken: readonly Entry[], matches: readonly Ma
  * already `answered`, which it adds the words it answers to.
  */
 function spokenOf(
-  qualified: readonly Match[],
+  qualified: ReadonlyArray<Match>,
   answered: Set<string>,
   unsure: ReadonlySet<number>,
-): Entry[] {
+): Array<Entry> {
   return qualified.flatMap((match) => {
-    if (match.terms.some((term) => answered.has(term))) return [];
+    if (match.terms.some((term) => answered.has(term))) {
+      return [];
+    }
     match.terms.forEach((term) => answered.add(term));
     const tied = qualified.some(
       (other) => other !== match && other.score === match.score && shares(other, match),
@@ -209,8 +223,8 @@ export function recall(
   context: ChatContext,
   skip: (entry: Entry) => boolean,
   reply = '',
-  semantic?: { near: readonly Near[]; reply: readonly Near[] },
-): Recalled[] {
+  semantic?: { near: ReadonlyArray<Near>; reply: ReadonlyArray<Near> },
+): Array<Recalled> {
   const matches = semantic ? [] : view.matches(draft);
   const qualified = matches.filter((match) => match.terms.length >= WORDS_NEEDED);
   // What a message not learned from yet speaks of may have changed with it, so an entry that later turns can change waits.
@@ -242,9 +256,9 @@ export function recall(
       ? [match.entry]
       : [],
   );
-  const found: Recalled[] = semantic
+  const found: Array<Recalled> = semantic
     ? spoken.filter(passes).map((entry) => ({ entry, why: { by: 'meaning' } }))
-    : qualified.flatMap((match): Recalled[] =>
+    : qualified.flatMap((match): Array<Recalled> =>
         spoken.includes(match.entry) && passes(match.entry)
           ? [{ entry: match.entry, why: { by: 'words', words: wordsGiving(draft, match.terms) } }]
           : [],
@@ -255,7 +269,9 @@ export function recall(
       !(semantic && found.some((other) => sameClaim(other.entry, each.entry))),
   );
   const own = found.concat(linked.slice(0, LINKED));
-  if (!reply.trim()) return own;
+  if (!reply.trim()) {
+    return own;
+  }
   if (semantic) {
     const close = semantic.reply.flatMap(
       (found) => view.entries.find((entry) => entry.revision === found.revision) || [],
@@ -269,7 +285,7 @@ export function recall(
   }
   const heard = view.matches(reply).filter((match) => match.terms.length >= WORDS_NEEDED);
   const replied = spokenOf(heard, answered, unsure);
-  const byReply = heard.flatMap((match): Recalled[] =>
+  const byReply = heard.flatMap((match): Array<Recalled> =>
     replied.includes(match.entry) &&
     passes(match.entry) &&
     !own.some((found) => found.entry === match.entry || sameClaim(found.entry, match.entry))

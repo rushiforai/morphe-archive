@@ -95,6 +95,8 @@ public final class TranslationRuntime {
         public final int state;
         final float speed;
 
+        public long positionMs() { return position; }
+
         public ClockSample(
                 boolean available,
                 String videoId,

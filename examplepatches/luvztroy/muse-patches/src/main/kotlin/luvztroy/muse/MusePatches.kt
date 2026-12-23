@@ -69,15 +69,15 @@ private fun identity(value: String?): String? =
 private fun Method.id() = name + "(" + parameterTypes.joinToString("") + ")" + returnType
 private fun requireInput(metadata: PackageMetadata) {
     if (metadata.packageName != ORIGINAL ||
-        metadata.versionName != "21.0.0.16.138" ||
-        metadata.versionCode != "1062601689") {
-        throw PatchException("Requires Muse 21.0.0.16.138 (1062601689).")
+        metadata.versionName != "21.0.0.21.138" ||
+        metadata.versionCode != "1062601744") {
+        throw PatchException("Requires Muse 21.0.0.21.138 (1062601744).")
     }
 }
 private val museCompatibility = Compatibility(
     packageName = ORIGINAL, name = "Muse", apkFileType = ApkFileType.APK_REQUIRED,
     targets = listOf(
-        AppTarget(version = "21.0.0.16.138", versionCode = 1062601689, minSdk = 29)
+        AppTarget(version = "21.0.0.21.138", versionCode = 1062601744, minSdk = 29)
     )
 )
 
@@ -163,9 +163,9 @@ private object McDebugFingerprint : Fingerprint(
         val refs = method.implementation?.instructions?.mapNotNull { ref(it) } ?: emptyList()
         classDef.fields.count { it.type.startsWith("LX/") } > 50 &&
             refs.size == 4 &&
-            refs[0].endsWith("->A00:LX/6D2;") &&
+            refs[0].endsWith("->A00:LX/6Cp;") &&
             refs[2].startsWith("${classDef.type}->") &&
-            refs[3].contains("(Ljava/lang/Object;LX/AxU;)Z")
+            refs[3].contains("(Ljava/lang/Object;LX/AwN;)Z")
     }
 )
 private object OwnAppCallerFingerprint : Fingerprint(
@@ -214,7 +214,7 @@ private object HeaderButtonFingerprint : Fingerprint(
     custom = { method, _ ->
         val refs = method.implementation?.instructions?.mapNotNull { ref(it) } ?: emptyList()
         refs.any { it == "LX/16n;->A03:LX/16n;" } &&
-            refs.any { it.startsWith("LX/0T5;->A03(LX/2qv;LX/2Ug;LX/2Ug;") }
+            refs.any { it.startsWith("LX/0T5;->A03(LX/2oH;LX/2Uh;LX/2Uh;") }
     }
 )
 private object IconSurfaceFingerprint : Fingerprint(
@@ -226,7 +226,7 @@ private object IconSurfaceFingerprint : Fingerprint(
     custom = { method, classDef ->
         classDef.type == "LX/0T5;" &&
             method.implementation?.instructions?.any {
-                ref(it)?.startsWith("LX/2XN;->A01(LX/2XK;LX/2PN;LX/2Ug;LX/476;") == true
+                ref(it)?.startsWith("LX/2XO;->A01(LX/2XL;LX/2PO;LX/2Uh;LX/472;") == true
             } == true
     }
 )
@@ -467,7 +467,7 @@ private fun BytecodePatchContext.applyLongPress() {
     val headerMethod = method(header.originalClassDef.type, header.originalMethod.id())
     val headerImpl = headerMethod.implementation!!
     val surfaceCall = headerImpl.instructions.indices.singleOrNull { index ->
-        ref(headerImpl.instructions[index])?.startsWith("LX/0T5;->A03(LX/2qv;LX/2Ug;LX/2Ug;") == true
+        ref(headerImpl.instructions[index])?.startsWith("LX/0T5;->A03(LX/2oH;LX/2Uh;LX/2Uh;") == true
     } ?: throw PatchException("Side Panel icon surface call changed; unsupported build")
     val callRegisters = headerImpl.instructions[surfaceCall].registersUsed
     if (callRegisters.size != 16) throw PatchException("Side Panel icon surface registers changed")
@@ -490,7 +490,7 @@ private fun BytecodePatchContext.applyLongPress() {
         "Side Panel onClick move target changed")
     val onClickSource = onClickMove.registerB
     headerMethod.addInstructions(surfaceCall, """
-        invoke-static {v$enumRegister, v$onClickSource, v$composerRegister}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->maybeWrap(LX/16n;Lkotlin/jvm/functions/Function0;LX/2qv;)Lkotlin/jvm/functions/Function0;
+        invoke-static {v$enumRegister, v$onClickSource, v$composerRegister}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->maybeWrap(LX/16n;Lkotlin/jvm/functions/Function0;LX/2oH;)Lkotlin/jvm/functions/Function0;
         move-result-object v$onClickRegister
     """.trimIndent())
 
@@ -503,7 +503,7 @@ private fun BytecodePatchContext.applyLongPress() {
     val surfaceImpl = surfaceMethod.implementation!!
     val clickableCall = surfaceImpl.instructions.indices.singleOrNull { index ->
         ref(surfaceImpl.instructions[index])?.startsWith(
-            "LX/2XN;->A01(LX/2XK;LX/2PN;LX/2Ug;LX/476;"
+            "LX/2XO;->A01(LX/2XL;LX/2PO;LX/2Uh;LX/472;"
         ) == true
     } ?: throw PatchException("Elevated icon clickable call changed; unsupported build")
     val clickableRegisters = surfaceImpl.instructions[clickableCall].registersUsed
@@ -514,7 +514,7 @@ private fun BytecodePatchContext.applyLongPress() {
     val first = clickableRegisters.first()
     val last = clickableRegisters.last()
     surfaceMethod.replaceInstructions(clickableCall, """
-        invoke-static/range {v$first .. v$last}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->maybeCombinedClickable(LX/2XK;LX/2PN;LX/2Ug;LX/476;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Z)LX/2Ug;
+        invoke-static/range {v$first .. v$last}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->maybeCombinedClickable(LX/2XL;LX/2PO;LX/2Uh;LX/472;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Z)LX/2Uh;
         move-result-object v$resultRegister
     """.trimIndent())
     println("Debug long-press added to the Side Panel menu; tap behavior remains delegated to the original callback.")
@@ -674,7 +674,22 @@ private fun buildMuseLocalTrust() = bytecodePatch(
             """.trimIndent())
         }
 
-        Resolved.ownAppCaller!!.method.returnEarly()
+        // Caller-identity validation: relax every check except the null
+        // identity one. Stock throws SecurityException on a null identity
+        // and callers rely on it: AuraDeeplinkHandlerActivity catches that
+        // SecurityException around the identity lookup, so returning early
+        // unconditionally let a null identity through and the handler then
+        // dereferenced identity.A03 (package names) -> NPE when a Muse
+        // link was opened into the clone. Keep the null throw, skip the rest.
+        Resolved.ownAppCaller!!.method.addInstructions(0, """
+            if-nez p1, :identity_ok
+            new-instance v0, Ljava/lang/SecurityException;
+            const-string v1, "Invalid Caller Identity (null)"
+            invoke-direct {v0, v1}, Ljava/lang/SecurityException;-><init>(Ljava/lang/String;)V
+            throw v0
+            :identity_ok
+            return-void
+        """.trimIndent())
 
         applyGateSurgery()
         applyOwnPackageSurgery(trustCheck, trustStringCheck)

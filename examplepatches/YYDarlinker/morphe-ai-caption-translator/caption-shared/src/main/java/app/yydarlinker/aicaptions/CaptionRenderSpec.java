@@ -31,9 +31,10 @@ public final class CaptionRenderSpec {
     final int maxLines = 2;
     private final TextPaint measurementPaint;
     private final TextDirectionHeuristic measurementDirection;
+    private final String appearanceIdentity;
 
     public CaptionRenderSpec(String target, CaptionLanguageProfile profile, boolean chinese) {
-        this(target, profile, chinese, null, null, false);
+        this(target, profile, chinese, null, null, false, "");
     }
 
     private CaptionRenderSpec(
@@ -42,8 +43,10 @@ public final class CaptionRenderSpec {
             boolean chinese,
             TextPaint paint,
             TextDirectionHeuristic heuristic,
-            boolean authored) {
+            boolean authored,
+            String appearanceIdentity) {
         this.authored = authored;
+        this.appearanceIdentity = appearanceIdentity;
         measurementPaint = paint;
         measurementDirection = heuristic;
         targetCode = target;
@@ -58,7 +61,19 @@ public final class CaptionRenderSpec {
     }
 
     public CaptionRenderSpec withPaint(TextView view) {
+        return withPaint(view, view.getTypeface(), appearanceIdentity);
+    }
+
+    public CaptionRenderSpec withTypeface(Typeface typeface) {
+        TextPaint copy = paint(1);
+        copy.setTypeface(typeface);
+        return new CaptionRenderSpec(targetCode, profile, compactScript, copy, effectiveDirection(),
+                authored, appearanceIdentity);
+    }
+
+    public CaptionRenderSpec withPaint(TextView view, Typeface typeface, String appearanceIdentity) {
         TextPaint paint = new TextPaint(view.getPaint());
+        paint.setTypeface(typeface);
         paint.setTextSize(1); // Size is an explicit plan key and is set separately by layout().
         int direction = view.getTextDirection();
         TextDirectionHeuristic actual;
@@ -87,21 +102,24 @@ public final class CaptionRenderSpec {
                                 ? TextDirectionHeuristics.FIRSTSTRONG_RTL
                                 : TextDirectionHeuristics.FIRSTSTRONG_LTR;
         }
-        return new CaptionRenderSpec(targetCode, profile, compactScript, paint, actual, authored);
+        return new CaptionRenderSpec(targetCode, profile, compactScript, paint, actual, authored,
+                appearanceIdentity);
     }
 
     /** The same measurement contract, but pages follow a manually authored track. */
-    CaptionRenderSpec withAuthored() {
+    public CaptionRenderSpec withAuthored() {
         return authored
                 ? this
                 : new CaptionRenderSpec(
-                        targetCode, profile, compactScript, measurementPaint, measurementDirection, true);
+                        targetCode, profile, compactScript, measurementPaint, measurementDirection, true,
+                        appearanceIdentity);
     }
 
     boolean sameMeasurement(CaptionRenderSpec other) {
         return other != null
                 && targetCode.equals(other.targetCode)
                 && compactScript == other.compactScript
+                && appearanceIdentity.equals(other.appearanceIdentity)
                 && effectiveDirection() == other.effectiveDirection()
                 && paint(1).equalsForTextMeasurement(other.paint(1));
     }

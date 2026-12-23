@@ -823,6 +823,12 @@ Not used while Unlock queue or Premium-style queue is on"</string>
     <string name="morphe_replace_music_with_youtube_title">Change share links to youtube.com</string>
     <string name="morphe_restore_cast_play_queue_summary">Shows Play or Queue when you select another video while casting, without leaving the receiver session</string>
     <string name="morphe_restore_cast_play_queue_title">Restore Cast Play/Queue</string>
+    <string name="morphe_restore_home_feed_redo_description">Redo Home feed refresh</string>
+    <string name="morphe_restore_home_feed_redo_summary">Keeps the button after an undo, to bring back the feed you came from</string>
+    <string name="morphe_restore_home_feed_redo_title">Show redo button</string>
+    <string name="morphe_restore_home_feed_summary">After Home is refreshed, an undo button in the toolbar brings back the feed it replaced, as far as it was scrolled</string>
+    <string name="morphe_restore_home_feed_title">Restore Home feed</string>
+    <string name="morphe_restore_home_feed_undo_description">Undo Home feed refresh</string>
     <string name="morphe_restore_old_player_buttons_summary">Uses the older video player layout for custom overlay buttons</string>
     <string name="morphe_restore_old_player_buttons_title">Restore old player button style</string>
     <string name="morphe_restore_original_titles_loading">Loading title…</string>
@@ -1317,6 +1323,8 @@ Tap and hold to toggle the appended information type"</string>
     <string name="revanced_auto_captions_style_entry_3">Show when unmuted</string>
     <string name="revanced_auto_captions_style_entry_4">Show when muted</string>
     <string name="revanced_auto_captions_style_title">Auto captions visibility</string>
+    <string name="morphe_shorts_auto_captions_style_entry_inherit">Same as regular videos</string>
+    <string name="morphe_shorts_auto_captions_style_title">Auto captions visibility in Shorts</string>
     <string name="revanced_back_button_always_exits_feed_summary_off">Pressing back scrolls to the top of the feed</string>
     <string name="revanced_back_button_always_exits_feed_summary_on">Pressing back always exits the feed/app</string>
     <string name="revanced_back_button_always_exits_feed_title">Back press in feed</string>

@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -19,6 +20,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -47,6 +49,7 @@ public final class MoreComments {
     /** The apps' loaders and network threads share a few threads with the answer: keep each one short. */
     public static final long ANSWER_DEADLINE_MS = 15_000;
     private static final String PATH = "/api/morechildren";
+    private static final Pattern ID = Pattern.compile("[a-z0-9]+");
     // A parent's page reads its replies up to Reddit's own most per page.
     private static final int PARENT_LIMIT = 500;
     // A single comment's page reads its replies up to this.
@@ -400,13 +403,15 @@ public final class MoreComments {
 
     /** The comma-separated comment IDs, lowercased, without duplicates, skipping any that aren't base-36. */
     static List<String> ids(String children) {
-        List<String> ids = new ArrayList<>();
-        if (children == null) return ids;
-        for (String id : children.split(",")) {
-            String clean = id.trim().toLowerCase(Locale.ROOT);
-            if (clean.matches("[a-z0-9]+") && !ids.contains(clean)) ids.add(clean);
+        // A row may name many comments, so no search through the ones already found.
+        Set<String> ids = new LinkedHashSet<>();
+        if (children != null) {
+            for (String id : children.split(",")) {
+                String clean = id.trim().toLowerCase(Locale.ROOT);
+                if (ID.matcher(clean).matches()) ids.add(clean);
+            }
         }
-        return ids;
+        return new ArrayList<>(ids);
     }
 
     /** The sort for the comment pages, or null for one that isn't a plain word; "suggested" is the post's own. */

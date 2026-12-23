@@ -172,6 +172,45 @@
       "options": []
     },
     {
+      "name": "Dim seen posts",
+      "description": "Dims the posts on your dashboard that you scrolled past before, so new ones stand out, or takes them out. The list of what you've seen stays on your phone. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.6.0.109"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.6.0.109",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470600109,
+                "ARMEABI_V7A": 1470600109,
+                "X86": 1470600109,
+                "X86_64": 1470600109
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable analytics",
       "description": "Turns off Firebase and Google's analytics collection, and Tumblr's own tracking and ad measurement once it restarts. LiveRamp's identity tracker doesn't start when Tumblr launches, and Crashlytics crash reports stay off while the switch is on. The Firebase and Google analytics part stays until you patch again without it. On by default. Turn it off in Tumblr settings > HushTumblr > Privacy. Tumblr can see this one.",
       "category": "Privacy",
@@ -251,8 +290,47 @@
       "options": []
     },
     {
+      "name": "Download all photos",
+      "description": "Adds a choice to the menu you get when you long-press a photo, to save every photo in the post at once. Can also save photos and videos to a folder you pick. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
+      "category": "Downloads",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.6.0.109"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.6.0.109",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470600109,
+                "ARMEABI_V7A": 1470600109,
+                "X86": 1470600109,
+                "X86_64": 1470600109
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Filter activity notifications",
-      "description": "Hides selected likes, reblogs, replies, follows, mentions, asks and boops from the activity list as pages load. Each switch starts off. Choose them in Tumblr settings > HushTumblr > Notifications.",
+      "description": "Hides selected likes, reblogs, replies, follows, mentions, asks and boops from the activity list as pages load, everything that isn't from your mutuals, or activity on posts you've muted. Each switch starts off. Choose them in Tumblr settings > HushTumblr > Notifications.",
       "category": "Notifications",
       "use": true,
       "dependencies": [
@@ -330,7 +408,7 @@
     },
     {
       "name": "Fix hard-to-read text",
-      "description": "Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. On by default. Turn it off in Tumblr settings > HushTumblr > Interface.",
+      "description": "Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit. On by default. Turn it off in Tumblr settings > HushTumblr > Interface.",
       "category": "Appearance",
       "use": true,
       "dependencies": [
@@ -1032,7 +1110,7 @@
     },
     {
       "name": "Hide posts with these words",
-      "description": "Hides posts matching your word list. Choose whether to check current text, the reblog trail, tags or summaries. Allowed words can keep a matching post, but other enabled filters still apply. Both word editors let you type a made-up post and see what the word filter would do with it. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed.",
+      "description": "Hides posts matching your word list. Choose whether to check current text, the reblog trail, tags or summaries. Allowed words can keep a matching post, but other enabled filters still apply. Another switch adds a tag to the list when you touch and hold it under a post. Both word editors let you type a made-up post and see what the word filter would do with it. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed.",
       "category": "Filtering",
       "use": true,
       "dependencies": [
@@ -1111,6 +1189,45 @@
     {
       "name": "Hide reblogs of your posts",
       "description": "Takes other people's reblogs of your posts out of your dashboard as each page loads. Your blog and the rest of Tumblr still show them. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed.",
+      "category": "Filtering",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.6.0.109"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.6.0.109",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470600109,
+                "ARMEABI_V7A": 1470600109,
+                "X86": 1470600109,
+                "X86_64": 1470600109
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide repeated reblogs",
+      "description": "Shows a post once on your dashboard when several blogs you follow reblogged it. Reblogs with something added stay unless you hide those too. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed.",
       "category": "Filtering",
       "use": true,
       "dependencies": [
@@ -1890,7 +2007,7 @@
     },
     {
       "name": "Hide unread dots",
-      "description": "Hides the unread dots and counts on the bottom bar's Dashboard, Communities and Notifications tabs, with a switch for each tab. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
+      "description": "Hides the unread dots and counts on the bottom bar's Dashboard, Communities and Notifications tabs and their rows in the side menu, with a switch for each tab. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
       "category": "Navigation",
       "use": true,
       "dependencies": [
@@ -2165,6 +2282,123 @@
       "name": "Open replies without the keyboard",
       "description": "Opens a post's replies with the keyboard down, so you can read them first. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
       "category": "Navigation",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.6.0.109"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.6.0.109",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470600109,
+                "ARMEABI_V7A": 1470600109,
+                "X86": 1470600109,
+                "X86_64": 1470600109
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pause animated avatars",
+      "description": "Shows a still picture for blogs with a moving avatar. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
+      "category": "Appearance",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.6.0.109"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.6.0.109",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470600109,
+                "ARMEABI_V7A": 1470600109,
+                "X86": 1470600109,
+                "X86_64": 1470600109
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Plain post text",
+      "description": "Shows the text of every post in Tumblr's own font and color, or in App font's when that's on, instead of the ones its author picked. Sizes, bold, links and code stay as they are. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
+      "category": "Appearance",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.6.0.109"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.6.0.109",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470600109,
+                "ARMEABI_V7A": 1470600109,
+                "X86": 1470600109,
+                "X86_64": 1470600109
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Quick tags",
+      "description": "Adds a row of your own tag sets to the screen where you tag a post or reblog, so one tap puts a whole set on it. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
+      "category": "Posts",
       "use": true,
       "dependencies": [
         "BytecodePatch",
@@ -2561,6 +2795,45 @@
         "BytecodePatch",
         "HushTumblr settings",
         "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.6.0.109"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.6.0.109",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470600109,
+                "ARMEABI_V7A": 1470600109,
+                "X86": 1470600109,
+                "X86_64": 1470600109
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Start on another tab",
+      "description": "Opens Tumblr on the tab you pick instead of the dashboard when you start it from its icon. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
+      "category": "Navigation",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
       ],
       "compatiblePackages": {
         "com.tumblr": [

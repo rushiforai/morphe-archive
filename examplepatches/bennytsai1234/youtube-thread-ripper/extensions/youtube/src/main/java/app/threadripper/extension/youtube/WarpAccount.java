@@ -43,9 +43,10 @@ final class WarpAccount {
     final String endpointHost;
     final int endpointPort;
     final String v4;
+    /** WARP's IPv6 address for this device; not used by the VPN, see {@link WarpVpnService}. */
     final String v6;
 
-    private WarpAccount(byte[] privateKey, byte[] peerPublicKey, String endpointHost, int endpointPort, String v4, String v6) {
+    WarpAccount(byte[] privateKey, byte[] peerPublicKey, String endpointHost, int endpointPort, String v4, String v6) {
         this.privateKey = privateKey;
         this.peerPublicKey = peerPublicKey;
         this.endpointHost = endpointHost;
@@ -80,7 +81,7 @@ final class WarpAccount {
         return a;
     }
 
-    private static WarpAccount register() throws Exception {
+    static WarpAccount register() throws Exception {
         byte[] privateKey = X25519.generatePrivateKey();
         String tos = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US).format(new Date());
         JSONObject body = new JSONObject()

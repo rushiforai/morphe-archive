@@ -129,6 +129,24 @@ public final class QueueOrder {
         say("Best Mix stopped: " + why + ".");
     }
 
+    /**
+     * Another queue is being written over the running Best Mix (Play these mixes): held, not ended, until it is
+     * there (rule 9.6); a failed write leaves it going. The answer to give the write, on the main thread.
+     */
+    static Consumer<String> replacing(String why, Consumer<String> done) {
+        BestMix.Run r = run;
+        generation++;
+        busy = true;
+        return failed -> {
+            busy = false;
+            if (r != null && run == r) {
+                if (failed == null) end(why);
+                else resume(r);
+            }
+            done.accept(failed);
+        };
+    }
+
     /** YT's queue through the Jam bridge, or null when no player has made one yet. */
     private static final class Jam {
         Object access;
@@ -356,6 +374,8 @@ public final class QueueOrder {
                 } else {
                     all.addAll(q.earlier);
                     all.addAll(q.ids);
+                    // pressed again: the queue is in Best Mix's order by now, the playlist's is the first press's (rule 9.6)
+                    if (old != null && old.written.contains(q.current)) all = BestMix.inOrderOf(old.playlist, all);
                 }
                 if (pages == null) Log.i(TAG, "Best Mix: " + (PlaylistSongs.listed(list) ? "the playlist's pages not read" : "no playlist with an end") + ": the queue alone");
                 BestMix.Run r = new BestMix.Run(all, q.current);

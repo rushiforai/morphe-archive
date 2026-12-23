@@ -8,11 +8,13 @@
 package app.morphe.patches.threads.misc.screenshot
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -75,7 +77,7 @@ internal const val PATH_PARSE_FAIL = "ig_android_screenshot_path_parse_fail"
  * patch refuses rather than guessing when one of them isn't there exactly once.
  */
 @Suppress("unused")
-val disableScreenshotDetectionPatch = bytecodePatch(
+val disableScreenshotDetectionPatch = patch(
     name = PATCH,
     description = "Threads isn't told when you take a screenshot. It stops watching your photos for new " +
         "screenshots. Good if you want to screenshot without Threads noticing. Starts off. Turn it on in " +
@@ -122,7 +124,7 @@ internal fun Method.isFolderReport(): Boolean =
         parameterTypes.map { it.toString() } == listOf(definingClass, "Ljava/lang/String;", "Ljava/util/List;")
 
 /** The photo library watcher's onChange: a direct ContentObserver whose onChange queries for screenshot names. */
-internal fun BytecodePatchContext.libraryObserver(): Method {
+internal fun libraryObserver(): Method {
     val found = classDefByStrings(SCREENSHOT_SELECTION, StringComparisonType.EQUALS)
         .filter { it.superclass == CONTENT_OBSERVER }
         .flatMap { it.methods }
@@ -133,7 +135,7 @@ internal fun BytecodePatchContext.libraryObserver(): Method {
 }
 
 /** The folder watcher's report: the one method that logs both [REPORTING] and [PATH_PARSE_FAIL]. */
-internal fun BytecodePatchContext.folderReport(): Method {
+internal fun folderReport(): Method {
     val found = classDefByStrings(PATH_PARSE_FAIL, StringComparisonType.EQUALS)
         .flatMap { it.methods }
         .filter { it.holdsString(PATH_PARSE_FAIL) && it.holdsString(REPORTING) }
@@ -159,10 +161,10 @@ internal fun captureIndices(method: Method, isActivity: (String) -> Boolean): Li
     method.implementation?.instructions?.withIndex()?.filter { isCaptureCall(it.value, isActivity) }?.map { it.index }.orEmpty()
 
 /** Whether [type] is Activity or one of its subclasses, as far as the app's own classes say. */
-private fun BytecodePatchContext.extendsActivity(type: String): Boolean = extendsClass(type, ACTIVITY)
+private fun extendsActivity(type: String): Boolean = extendsClass(type, ACTIVITY)
 
 /** Every method outside the extension that asks Android to report screenshots, by its class. */
-internal fun BytecodePatchContext.captureCalls(): List<Pair<String, Method>> {
+internal fun captureCalls(): List<Pair<String, Method>> {
     val activities = HashMap<String, Boolean>()
     val isActivity = { type: String -> activities.getOrPut(type) { extendsActivity(type) } }
     val found = mutableListOf<Pair<String, Method>>()
@@ -181,7 +183,7 @@ internal fun MutableMethod.returnFirstWhen(check: String) {
     requireLocals(PATCH, 1)
     requireFreeAt(PATCH, 0, listOf(0))
     if (returnType != "V") throw PatchException("$PATCH: $definingClass->$name returns $returnType, not void")
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $check

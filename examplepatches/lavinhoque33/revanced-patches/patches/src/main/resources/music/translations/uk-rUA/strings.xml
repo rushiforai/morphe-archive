@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by lavin33, 2026-12-04 -->
 <resources>
     <string name="gms_core_dialog_continue_text">Продовжити</string>
     <string name="gms_core_dialog_dismiss_text">Не показувати знову</string>
@@ -866,6 +867,12 @@
     <string name="morphe_music_spotify_token_toast_saved">Spotify: sp_dc збережено</string>
     <string name="morphe_music_start_downloaded_in_audio_summary">Пісні з потоковим завантаженням запускаються в аудіорежимі, щоб використовувалася збережена копія. Перемикач \"Пісня/Відео\" усе одно відкриває онлайн-відео. Також застосовується до копій, збережених до зміни способу завантаження</string>
     <string name="morphe_music_start_downloaded_in_audio_title">Запускати завантажені пісні в аудіорежимі</string>
+    <string name="morphe_music_prefer_downloaded_song_title">Надавати перевагу студійному запису</string>
+    <string name="morphe_music_prefer_downloaded_song_summary">Якщо пісня і кліп збігаються за часом,
+в обох режимах звучить завантажена пісня</string>
+    <string name="morphe_music_save_download_segments_title">Зберігати сегменти SponsorBlock для завантажень</string>
+    <string name="morphe_music_save_download_segments_summary">Надсилати ID нових і попередніх потокових завантажень
+до SponsorBlock, щоб пропускати вибрані категорії без інтернету</string>
     <string name="morphe_music_stream_downloads_cancel_confirm">Зупинити завантаження</string>
     <string name="morphe_music_stream_downloads_cancel_message">Потокові завантаження, що тривають або очікують відновлення, буде скасовано, а все вже збережене ними — видалено. Пісні, збережені як файли на пристрої в Music/RVX і \"Файлах на пристрої\", не будуть зачеплені</string>
     <string name="morphe_music_stream_downloads_cancel_title">Скасувати незавершені потокові завантаження?</string>

@@ -104,17 +104,50 @@ public class DrawEditTest {
         assertEquals("128 points is the most for one line", over.refused);
     }
 
+    /** editor.md §10 (2026-12-22): it passes its neighbours, which come back when it does; a step keeps its other point. */
     @Test
-    public void aDraggedPointStaysBetweenItsNeighbours() {
-        double[][] p = pts(0, 1, 4, 0.5, 8, 0);
-        same(pts(0, 1, 8, 0.2, 8, 0), DrawEdit.move(p, 1, new double[]{11, 0.2}).pts);
-        same(pts(0, 1, 0, 0.2, 8, 0), DrawEdit.move(p, 1, new double[]{-3, 0.2}).pts);
-        // next to a step: 1 ms off it, never a third at one x
-        double[][] s = pts(0, 1, 2, 1, 4, 1, 4, 0, 8, 0);
-        same(pts(0, 1, 3.999, 0.3, 4, 1, 4, 0, 8, 0), DrawEdit.move(s, 1, new double[]{5, 0.3}).pts);
-        same(pts(0, 1, 2, 1, 4, 1, 4, 0, 4.001, 0.3), DrawEdit.move(s, 4, new double[]{2, 0.3}).pts);
-        // a step's own point dragged onto its pair stays a step
-        same(pts(0, 1, 2, 1, 4, 0.3, 4, 0, 8, 0), DrawEdit.move(s, 2, new double[]{5, 0.3}).pts);
+    public void aDraggedPointPassesItsNeighbours() {
+        double[][] p = pts(0, 1, 4, 0.8, 8, 0.5, 16, 0);
+        DrawEdit.Edit e = DrawEdit.move(p, 1, new double[]{10, 0.2});
+        same(pts(0, 1, 10, 0.2, 16, 0), e.pts);
+        assertEquals(1, e.i);
+        same(pts(0, 1, 5, 0.2, 8, 0.5, 16, 0), DrawEdit.move(p, 1, new double[]{5, 0.2}).pts);
+        double[][] step = pts(0, 1, 8, 1, 8, 0, 16, 0);
+        same(pts(0, 1, 8, 1, 8, 0.3, 16, 0), DrawEdit.move(step, 2, new double[]{6, 0.3}).pts);
+        for (double x : new double[]{-1, 0, 4, 8, 12, 16}) {
+            for (int i = 0; i < 4; i++) {
+                double[][] r = DrawEdit.move(step, i, new double[]{x, 0.5}).pts;
+                for (int k = 1; k < r.length; k++) assertTrue("in order", r[k][0] >= r[k - 1][0]);
+                for (int k = 2; k < r.length; k++) assertTrue("never three at one x", r[k][0] > r[k - 2][0]);
+            }
+        }
+    }
+
+    @Test
+    public void freehandTakesThePlaceOfThePointsUnderIt() {
+        double[][] line = pts(0, 1, 6, 0.9, 9, 0.1, 16, 0);
+        DrawEdit.Pen pen = new DrawEdit.Pen();
+        for (int k = 0; k <= 80; k++) pen.add(4 + k / 10.0, k / 80.0);
+        same(pts(0, 1, 4, 0, 12, 1, 16, 0), pen.on(line, "gain").pts);
+        // back over itself: the newest pass counts, still in order
+        for (int k = 80; k >= 40; k--) pen.add(4 + k / 10.0, 0.5);
+        double[][] r = pen.on(line, "gain").pts;
+        for (int k = 1; k < r.length; k++) assertTrue(r[k][0] > r[k - 1][0]);
+        assertEquals(0.5, r[r.length - 2][1], 1e-9);
+        // the very top and bottom are easy to hit
+        assertEquals(1, DrawEdit.edge(0.97), 0);
+        assertEquals(0, DrawEdit.edge(0.03), 0);
+        assertEquals(0.5, DrawEdit.edge(0.5), 0);
+    }
+
+    /** editor.md §6: whole beats from where the song was, inside the limits; no beat match: to 10 ms. */
+    @Test
+    public void aDraggedSongLandsOnABeat() {
+        assertEquals(101.01, MixOverride.landing(100.01, 101.2, 0.5, 0, 200), 1e-9);
+        assertEquals(100.01, MixOverride.landing(100.01, 100.2, 0.5, 0, 200), 1e-9);
+        assertEquals(101.23, MixOverride.landing(100.01, 101.2312, 0.01, 0, 200), 1e-9);
+        assertEquals("a step back inside", 100.51, MixOverride.landing(100.01, 100.9, 0.5, 0, 100.95), 1e-9);
+        assertTrue(Double.isNaN(MixOverride.landing(100, 100.4, 1, 100.2, 100.6)));
     }
 
     @Test
@@ -164,6 +197,26 @@ public class DrawEditTest {
         assertEquals(4, DrawEdit.barsToSave(0, 4, "blend"));
         assertEquals(0, DrawEdit.barsToSave(0, 6, "blend"));
         assertEquals(0, DrawEdit.barsToSave(0, 4, "crossfade"));
+    }
+
+    /** editor.md §10: Reset, and an import over the edit, come back whole. */
+    @Test
+    public void undoBringsAResetEditBackWhole() {
+        DrawEdit.Undo u = new DrawEdit.Undo();
+        MixOverride o = new MixOverride();
+        o.preset = "smooth";
+        o.bars = 8;
+        o.beatMatch = "off";
+        o.out = MixOverride.positionOf(100, 0.4, 0.5, false, false);
+        u.pushWhole("a>b", null);
+        assertTrue("nothing to bring back", !u.has("a>b"));
+        u.pushWhole("a>b", o);
+        MixOverride imported = new MixOverride();
+        imported.preset = "fade";
+        imported.bars = 16;
+        MixOverride back = u.undo("a>b", imported);
+        assertEquals(Json.write(o.toJson()), Json.write(back.toJson()));
+        assertNull(u.undo("a>b", back));
     }
 
     @Test

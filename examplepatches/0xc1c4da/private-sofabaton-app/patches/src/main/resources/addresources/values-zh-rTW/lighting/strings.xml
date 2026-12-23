@@ -1,0 +1,7 @@
+<resources>
+    <string name="x2_lighting">智慧照明設定</string>
+    <string name="x2_lighting_info">允許在設定時連線至網際網路。關閉此選項不會影響 Hub 上既有的指令。</string>
+    <string name="x2_hue">Philips Hue</string>
+    <string name="x2_govee">Govee</string>
+    <string name="x2_lifx">LIFX</string>
+</resources>

@@ -1,0 +1,795 @@
+# Korean for HushTumblr: the English key, a tab, the translation. One row per string.
+# After editing, run python scripts/gen-l10n.py from the repository root.
+%1$d item in that file isn't a setting this version of HushTumblr knows, so it'll be left out.	이 파일의 항목 %1$d개는 이 버전의 HushTumblr에 없는 설정이라 제외돼요.
+%1$d items in that file aren't settings this version of HushTumblr knows, so they'll be left out.	이 파일의 항목 %1$d개는 이 버전의 HushTumblr에 없는 설정이라 제외돼요.
+%1$d setting will change.	설정 %1$d개가 바뀌어요.
+%1$d settings will change.	설정 %1$d개가 바뀌어요.
+%1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. 패치할 때 설정된 항목이라 일시중지로 끌 수 없어요. 원인인지 확인하려면 이 패치를 빼고 다시 패치하세요.
+%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s. 패치할 때 설정된 항목들이라 일시중지로 끌 수 없어요. 원인인지 확인하려면 항목 뒤 괄호 안의 패치를 빼고 다시 패치하세요.
+A diagnostic report is already being saved.	진단 보고서를 이미 저장하고 있어요.
+A file named %1$s in %2$s paused HushTumblr.	%2$s에 있는 파일 때문에 HushTumblr가 일시중지됐어요. 파일 이름: %1$s.
+About	소개
+Android 11 and older don't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 이하에서는 어떤 링크가 여기서 열리는지 알 수 없어요. 탭해서 이 앱의 설정을 연 다음 ‘기본적으로 열기’로 이동하세요.
+Back	뒤로
+Cancel	취소
+Clear diagnostic data	진단 데이터 지우기
+Copy link	링크 복사
+Copy quick report	간단 보고서 복사
+Couldn't copy the link. Try again.	링크를 복사하지 못했어요. 다시 시도해 주세요.
+Couldn't import the settings, and couldn't put back the ones you had. Check the settings on this screen.	설정을 가져오지 못했고, 이전 설정으로 되돌리지도 못했어요. 이 화면에서 설정을 확인하세요.
+Couldn't import the settings. Nothing was changed.	설정을 가져오지 못했어요. 변경된 내용은 없어요.
+Couldn't open that file. Nothing was changed.	파일을 열지 못했어요. 변경된 내용은 없어요.
+Couldn't open the file picker. Try again.	파일 선택기를 열지 못했어요. 다시 시도해 주세요.
+Couldn't put back the diagnostic data. Try again.	진단 데이터를 되돌리지 못했어요. 다시 시도해 주세요.
+Couldn't save the settings file. Try again.	설정 파일을 저장하지 못했어요. 다시 시도해 주세요.
+Couldn't start that. Try again in a moment.	시작하지 못했어요. 잠시 후 다시 시도해 주세요.
+Couldn't start the report export. Try again shortly.	보고서 내보내기를 시작하지 못했어요. 잠시 후 다시 시도해 주세요.
+Couldn't turn HushTumblr back on. Try again.	HushTumblr를 다시 켜지 못했어요. 다시 시도해 주세요.
+Debug logging	디버그 로그
+Diagnostic data cleared. Tap again to put it back.	진단 데이터를 지웠어요. 되돌리려면 다시 탭하세요.
+Diagnostic data put back.	진단 데이터를 되돌렸어요.
+Diagnostic report copied to the clipboard.	진단 보고서를 클립보드에 복사했어요.
+Clears the saved log and patch check results that a report would include.	보고서에 포함되는 저장된 로그와 패치 확인 결과를 지워요.
+Every switch but Debug logging acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.	‘디버그 로그’를 제외한 모든 스위치가 꺼진 것처럼 작동하고, 패치할 때 설정한 내용은 그대로 남아요. 설정은 바뀌지 않아요.
+Export diagnostic report	진단 보고서 내보내기
+Export settings	설정 내보내기
+Link copied	링크 복사됨
+Turns off every HushTumblr switch except Debug logging the next time Tumblr starts. What you chose when you patched stays, and your choices are saved.	다음에 Tumblr를 시작할 때부터 ‘디버그 로그’를 제외한 모든 HushTumblr 스위치를 꺼요. 패치할 때 선택한 내용은 그대로 남고, 스위치 설정도 저장돼 있어요.
+Save your settings to a file, including word lists and tab order. These choices apply to all accounts in this Tumblr app. Pause, Debug logging and release checks aren't included.	단어 목록과 탭 순서를 포함한 설정을 파일로 저장해요. 설정은 이 Tumblr 앱의 모든 계정에 적용돼요. 일시중지, 디버그 로그, 릴리스 확인은 포함되지 않아요.
+Settings exported. The app holding the file wouldn't let HushTumblr read it back, so it wasn't checked.	설정을 내보냈어요. 파일을 보관하는 앱이 HushTumblr의 읽기를 허용하지 않아 내용은 확인하지 못했어요.
+The app holding that file is taking too long, so HushTumblr stopped waiting. Nothing was changed.	파일을 보관하는 앱의 응답이 너무 늦어서 HushTumblr가 기다리기를 중단했어요. 변경된 내용은 없어요.
+The app holding the last settings file still hasn't answered. Try again later.	지난번 설정 파일을 보관하는 앱이 아직 응답하지 않았어요. 나중에 다시 시도해 주세요.
+The app holding the settings file is taking too long, so HushTumblr stopped waiting. That app may still finish saving it, so check the file before you rely on it.	설정 파일을 보관하는 앱의 응답이 너무 늦어서 HushTumblr가 기다리기를 중단했어요. 그 앱에서 저장을 마칠 수도 있으니, 사용하기 전에 파일을 확인하세요.
+The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	파일을 삭제하지 못했어요: %1$s. %2$s에서 직접 삭제한 다음 ‘재개’를 다시 탭하세요.
+The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.	설정 파일을 저장했지만, 다시 읽어 보니 저장한 내용과 달라요. 새 파일로 다시 저장하세요.
+Until you resume, every switch but Debug logging acts as if it were off. Changes made when you patched stay in.	재개할 때까지 ‘디버그 로그’를 제외한 모든 스위치가 꺼진 것처럼 작동해요. 패치할 때 바뀐 내용은 그대로 남아요.
+Full report saved to %1$s	전체 보고서를 %1$s에 저장했어요
+GPL-3.0, with the notices of the projects this is built on	GPL-3.0(기반이 된 프로젝트의 고지 포함)
+HushTumblr is on	HushTumblr가 켜져 있어요
+HushTumblr is paused	HushTumblr가 일시중지됐어요
+HushTumblr settings	HushTumblr 설정
+HushTumblr settings couldn't open	HushTumblr 설정을 열지 못했어요
+Import	가져오기
+Import settings	설정 가져오기
+Importing settings	설정 가져오는 중
+Licenses	라이선스
+Links	링크
+OK	확인
+Pause HushTumblr	HushTumblr 일시중지
+Reading the settings file	설정 파일 읽는 중
+Retry	다시 시도
+Save full report	전체 보고서 저장
+# The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
+Check for new HushTumblr releases	새 HushTumblr 릴리스 확인
+Once a day, when Tumblr starts, checks GitHub for a newer HushTumblr and tells you at the top of these settings. Nothing is downloaded.	하루에 한 번 Tumblr가 시작될 때 GitHub에서 새 HushTumblr가 있는지 확인하고, 이 설정 맨 위에 알려 드려요. 아무것도 다운로드하지 않아요.
+Check now	지금 확인
+Asks GitHub for the newest release right now, even with the switch above off.	위 스위치가 꺼져 있어도 지금 바로 GitHub에서 최신 릴리스를 확인해요.
+Checking GitHub now.	GitHub에서 확인하고 있어요.
+HushTumblr %1$s is out. Update it in Morphe Manager.	HushTumblr %1$s 버전이 나왔어요. Morphe Manager에서 업데이트하세요.
+You have the newest HushTumblr release.	최신 HushTumblr 릴리스를 사용하고 있어요.
+The newest HushTumblr release is %1$s.	최신 HushTumblr 릴리스는 %1$s 버전이에요.
+Couldn't reach GitHub. Try again later.	GitHub에 연결하지 못했어요. 나중에 다시 시도해 주세요.
+Couldn't save the release check. Try again.	릴리스 확인 결과를 저장하지 못했어요. 다시 시도해 주세요.
+GitHub is turning away checks from this network for now. Try again later.	지금은 GitHub가 이 네트워크의 확인 요청을 거부하고 있어요. 나중에 다시 시도해 주세요.
+GitHub sent back something HushTumblr couldn't read. Try again later.	GitHub에서 보낸 응답을 HushTumblr가 읽지 못했어요. 나중에 다시 시도해 주세요.
+Saving the settings file	설정 파일 저장 중
+Set when you patched	패치할 때 설정됨
+Settings couldn't open	설정을 열지 못했어요
+Settings couldn't refresh completely. Reopen settings and try again.	설정을 완전히 새로 고치지 못했어요. 설정을 다시 열고 시도해 주세요.
+Settings exported.	설정을 내보냈어요.
+Settings imported. %1$d setting changed.	설정을 가져왔어요. 설정 %1$d개가 바뀌었어요.
+Settings imported. %1$d settings changed.	설정을 가져왔어요. 설정 %1$d개가 바뀌었어요.
+Source code and issues	소스 코드 및 문제 신고
+Stays in while paused	일시중지 중에도 유지됨
+Tap to turn it back on.	탭하면 다시 켜져요.
+That file is too large to be a settings file. Nothing was changed.	파일이 너무 커서 설정 파일이 아닌 것 같아요. 변경된 내용은 없어요.
+That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	파일을 텍스트로 읽을 수 없어요. 전송 중에 손상됐을 수 있어요. 변경된 내용은 없어요.
+That file lists a setting twice, so there's no telling which value to use. Nothing was changed.	파일에 같은 설정이 두 번 들어 있어서 어떤 값을 써야 할지 알 수 없어요. 변경된 내용은 없어요.
+That isn't a HushTumblr settings file. Nothing was changed.	HushTumblr 설정 파일이 아니에요. 변경된 내용은 없어요.
+That settings file holds a value HushTumblr can't read. Nothing was changed.	설정 파일에 HushTumblr가 읽을 수 없는 값이 있어요. 변경된 내용은 없어요.
+That settings file is damaged or only partly downloaded. Nothing was changed.	설정 파일이 손상됐거나 일부만 다운로드됐어요. 변경된 내용은 없어요.
+That settings file was written by a newer HushTumblr than this one. Nothing was changed.	지금 쓰는 것보다 새로운 HushTumblr에서 만든 설정 파일이에요. 변경된 내용은 없어요.
+The diagnostic report couldn't be saved yet. Try again in a moment.	아직 진단 보고서를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.
+The diagnostic report couldn't be saved. Try again.	진단 보고서를 저장하지 못했어요. 다시 시도해 주세요.
+The file %1$s couldn't be removed. Delete it from %2$s to turn HushTumblr back on.	파일을 삭제하지 못했어요: %1$s. HushTumblr를 다시 켜려면 %2$s에서 직접 삭제하세요.
+The setting couldn't finish updating. Its saved value is shown.	설정 업데이트를 끝내지 못했어요. 저장된 값을 표시하고 있어요.
+There's no diagnostic data to clear.	지울 진단 데이터가 없어요.
+There's no diagnostic data to put back.	되돌릴 진단 데이터가 없어요.
+This phone has no file picker, so there's no way to choose a file here.	이 기기에는 파일 선택기가 없어서 여기서 파일을 고를 수 없어요.
+Version	버전
+Record patch activity and show errors for a bug report. Leave off during normal use.	버그 신고를 위해 패치 활동을 기록하고 오류를 표시해요. 평소에는 꺼 두세요.
+You paused HushTumblr.	HushTumblr를 일시중지했어요.
+Your settings already match that file, so nothing will change.	지금 설정이 이 파일과 똑같아서 바뀌는 내용이 없어요.
+Copy a short report to the clipboard.	짧은 보고서를 클립보드에 복사해요.
+Settings imported.	설정을 가져왔어요.
+No app on this phone can open the link. The address is %1$s.	이 기기에는 링크를 열 수 있는 앱이 없어요. 주소: %1$s.
+Pause, backup and diagnostics	일시중지, 백업, 진단
+Updates	업데이트
+Jump to a section	섹션으로 이동
+Go straight to one group of settings. Back returns to where you were.	원하는 설정 그룹으로 바로 이동해요. 뒤로 가면 원래 자리로 돌아와요.
+# context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
+Support HushTumblr	HushTumblr 후원하기
+No matching settings	일치하는 설정 없음
+%1$d setting found	설정 %1$d개 찾음
+%1$d settings found	설정 %1$d개 찾음
+Try a different word or clear the search.	다른 단어로 검색하거나 검색어를 지워 보세요.
+Search settings	설정 검색
+Clear search	검색어 지우기
+Your switches are working.	스위치가 정상적으로 작동하고 있어요.
+Pause	일시중지
+Resume	재개
+Undo	실행 취소
+# context: Links section, the Supported links row. It reads Android's own per-app selection of Tumblr's web addresses (Android 12 and later) and opens Android's Open by default page for this app. Use the phone's own names for Open supported links, Open by default and App info.
+Supported links	지원되는 링크
+Opening supported links is off for this app in Android's settings. Tap to turn it on.	Android 설정에서 이 앱의 ‘지원되는 링크 열기’가 꺼져 있어요. 켜려면 탭하세요.
+Android didn't say which links open here. Tap to check in Android's settings.	어떤 링크가 여기서 열리는지 Android에서 알려 주지 않았어요. 탭해서 Android 설정에서 확인하세요.
+Selecting links by hand	링크 직접 선택하기
+Restart Tumblr to apply this change.	이 변경사항을 적용하려면 Tumblr를 다시 시작하세요.
+Android verified this app for Tumblr's web addresses, so their links open here.	Android가 이 앱을 Tumblr 웹 주소용으로 인증해서 해당 링크가 여기서 열려요.
+Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.	이 앱의 Android 설정을 열지 못했어요. Tumblr 아이콘에서 ‘앱 정보’를 연 다음 ‘기본적으로 열기’로 이동하세요.
+HushTumblr %1$s on Tumblr %2$s	HushTumblr %1$s(Tumblr %2$s)
+HushTumblr %1$s supports Tumblr %2$s.	HushTumblr %1$s에서 지원하는 버전: Tumblr %2$s.
+HushTumblr pauses when Tumblr restarts.	Tumblr를 다시 시작하면 HushTumblr가 일시중지돼요.
+HushTumblr turns back on when Tumblr restarts.	Tumblr를 다시 시작하면 HushTumblr가 다시 켜져요.
+It supports Tumblr %1$s.	지원하는 버전: Tumblr %1$s.
+None of Tumblr's web addresses are selected for this app, so their links open elsewhere. Tap to select them in Android's settings.	이 앱에 선택된 Tumblr 웹 주소가 없어서 링크가 다른 곳에서 열려요. 탭해서 Android 설정에서 선택하세요.
+Only some of Tumblr's web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.	이 앱에 Tumblr 웹 주소가 일부만 선택돼 있어서 나머지 링크는 다른 곳에서 열려요. 탭해서 Android 설정에서 선택하세요.
+Saved. Restart Tumblr to apply this change.	저장했어요. 이 변경사항을 적용하려면 Tumblr를 다시 시작하세요.
+# context: Immutable hook coverage shown when a patch has missing targets.
+This build doesn't include the parts that handle %1$s.	이 빌드에는 다음 항목을 처리하는 부분이 없어요: %1$s.
+This build handles %1$s. It's missing the parts for %2$s.	이 빌드에서 처리하는 항목: %1$s. 빠진 항목: %2$s.
+Tumblr crashed or froze within a minute of starting three times in a row, so HushTumblr paused itself.	Tumblr가 시작한 지 1분 안에 비정상 종료되거나 멈추는 일이 세 번 연속으로 일어나서 HushTumblr가 스스로 일시중지됐어요.
+Tumblr's web addresses are selected for this app in Android's settings, so their links open here.	Android 설정에서 이 앱에 Tumblr 웹 주소가 선택돼 있어서 해당 링크가 여기서 열려요.
+Try again, or go back to Tumblr.	다시 시도하거나 Tumblr로 돌아가세요.
+Release notes	릴리스 노트
+Read HushTumblr releases on GitHub. Nothing is downloaded here.	GitHub에서 HushTumblr 릴리스 내용을 읽어 보세요. 여기서는 아무것도 다운로드하지 않아요.
+Update instructions	업데이트 방법
+Open the installation steps on GitHub.	GitHub에서 설치 단계를 열어요.
+Your choices are saved. Tap Resume, then restart Tumblr.	설정이 저장돼 있어요. ‘재개’를 탭한 다음 Tumblr를 다시 시작하세요.
+No HushTumblr release is out yet.	아직 나온 HushTumblr 릴리스가 없어요.
+Accounts	계정
+Every switch here applies to all the accounts in this Tumblr app, not only the one you have open.	여기 있는 스위치는 지금 열어 둔 계정뿐 아니라 이 Tumblr 앱의 모든 계정에 적용돼요.
+Privacy	개인정보 보호
+Disable analytics	분석 사용 안 함
+Firebase and Google Analytics collection is turned off	Firebase와 Google 애널리틱스 수집이 꺼져 있어요
+Hide advertising ID	광고 ID 숨기기
+Sanitize sharing links	공유 링크에서 추적 정보 제거
+Remove ad tracking permissions	광고 추적 권한 제거
+Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.	이제 Tumblr는 Google의 광고 ID 권한이나 Android의 광고 서비스를 사용할 수 없어요. 패치할 때 설정된 항목이에요. 되돌리려면 이 패치를 빼고 다시 패치하세요.
+Tumblr's access to the ad ID and Android's ad services is removed	Tumblr가 광고 ID와 Android 광고 서비스에 접근하지 못해요
+Spoof signature for Google sign-in	Google 로그인용 서명 위장
+Tells Android this is the original Tumblr, so Google sign-in can work with microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	이 앱이 원본 Tumblr라고 Android에 알려서 microG-RE나 XSpoofSignatures 모듈로 Google 로그인을 할 수 있게 해요. 기본 Google Play 서비스에는 효과가 없어요. 패치할 때 설정된 항목이에요. 없애려면 이 패치를 빼고 다시 패치하세요.
+Tumblr's original signature is added to the app	Tumblr의 원본 서명이 앱에 추가됐어요
+%1$s (%2$s to %3$s)	%1$s(이전: %2$s, 변경: %3$s)
+Your choice is saved, but this build doesn't include the patch for it.	선택한 내용은 저장했지만, 이 빌드에는 해당 패치가 없어요.
+Undoing import	가져오기 실행 취소 중
+Import undone. Your earlier settings are back.	가져오기를 실행 취소했어요. 이전 설정으로 돌아왔어요.
+Undo ended because a saved setting changed.	저장된 설정이 바뀌어서 더는 실행 취소할 수 없어요.
+There's no import to undo.	실행 취소할 가져오기가 없어요.
+Couldn't undo the import. Your imported settings are unchanged.	가져오기를 실행 취소하지 못했어요. 가져온 설정은 그대로예요.
+Couldn't undo the import or restore the imported settings. Check the settings on this screen.	가져오기를 실행 취소하지도, 가져온 설정을 복원하지도 못했어요. 이 화면에서 설정을 확인하세요.
+Restore the settings from before the last import. Editing a setting or restarting Tumblr ends Undo.	마지막으로 가져오기 전의 설정을 복원해요. 설정을 바꾸거나 Tumblr를 다시 시작하면 실행 취소할 수 없어요.
+Undo import	가져오기 실행 취소
+Choose a settings file. Review each setting's name and old and new values before importing. Your choices apply to all accounts in this Tumblr app.	설정 파일을 선택하세요. 가져오기 전에 각 설정의 이름과 이전 값, 새 값을 확인할 수 있어요. 설정은 이 Tumblr 앱의 모든 계정에 적용돼요.
+On	켜짐
+Off	꺼짐
+Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	간단 보고서를 복사하거나 전체 보고서를 %1$s에 저장해요. 링크, ID, 쿠키, 로그인 토큰은 제외돼요. 공유하기 전에 다른 개인적인 내용이 있는지 확인하세요.
+Save the full report in %1$s.	전체 보고서를 %1$s에 저장해요.
+Fix push notifications	푸시 알림 복구
+Setup and backup guide	설치 및 백업 가이드
+Optional help with sign-in, supported links, patch choices and backups.	로그인, 지원되는 링크, 패치 선택, 백업에 관한 추가 도움말이에요.
+Installed patches and switches	설치된 패치와 스위치
+Pick the patches in Morphe Manager when you patch the app. The switches here only control patches that are in your build. Changing a switch doesn't add or remove a patch. Pause keeps your saved choices, but anything set while patching stays in the app.	패치는 앱을 패치할 때 Morphe Manager에서 골라요. 여기 있는 스위치는 이 빌드에 포함된 패치만 제어해요. 스위치를 바꿔도 패치가 추가되거나 제거되지는 않아요. 일시중지해도 저장된 설정은 유지되지만, 패치할 때 설정한 내용은 앱에 그대로 남아요.
+Sign in to your existing account	기존 계정에 로그인
+Tumblr password help	Tumblr 비밀번호 도움말
+Android may not trust a patched app's links on its own. You can choose the web addresses in Android's Open by default settings.	패치된 앱의 링크는 Android에서 자동으로 신뢰하지 않을 수 있어요. Android의 ‘기본적으로 열기’ 설정에서 웹 주소를 선택할 수 있어요.
+Open link settings	링크 설정 열기
+Back up before changing builds	빌드를 바꾸기 전에 백업하기
+An update signed with the same key keeps the app's data. A build signed with a different key can't update this one, and Android may refuse to install an older version. If an update is refused, keep the installed app and its data.	같은 키로 서명된 업데이트는 앱 데이터를 그대로 유지해요. 다른 키로 서명된 빌드로는 이 앱을 업데이트할 수 없고, 이전 버전은 Android에서 설치를 거부할 수 있어요. 업데이트가 거부되면 설치된 앱과 데이터를 그대로 두세요.
+Tumblr's data export is separate from Export settings. To get a copy of your personal data, sign in on Tumblr's website with the account you're already using and ask for it in Settings, under Privacy. Tumblr's apps can't make that request. Exporting a blog's posts is a different Tumblr feature with its own help article.	Tumblr의 데이터 내보내기는 ‘설정 내보내기’와 달라요. 개인 데이터 사본을 받으려면 지금 쓰는 계정으로 Tumblr 웹사이트에 로그인한 다음 설정의 개인정보 보호에서 요청하세요. Tumblr 앱에서는 요청할 수 없어요. 블로그 포스트 내보내기는 별도의 도움말이 있는 또 다른 Tumblr 기능이에요.
+Tumblr data export help	Tumblr 데이터 내보내기 도움말
+Couldn't open the setup guide. Try again.	설치 가이드를 열지 못했어요. 다시 시도해 주세요.
+# context: Tumblr's own settings, named on the HushTumblr page so the reader can find them.
+Tumblr's own settings	Tumblr 자체 설정
+Finding them	설정을 찾는 방법
+Notifications	알림
+In Tumblr: %1$s	Tumblr 내 위치: %1$s
+# context: a row on the Tumblr's own settings page: a short name for one of Tumblr's controls, then what it covers.
+Dashboard order and suggestions	대시보드 순서 및 추천
+Whether Following puts the best posts first, and which suggested posts Tumblr adds to your dashboard.	‘팔로잉’에서 인기 포스트를 먼저 보여 줄지, Tumblr가 대시보드에 어떤 추천 포스트를 추가할지 정해요.
+Autoplay	자동 재생
+Whether GIFs and videos play by themselves: always, only on Wi-Fi or never.	GIF와 동영상을 자동으로 재생할지 정해요. 항상, Wi-Fi 연결에서만, 사용 안 함 중에서 고를 수 있어요.
+Post dates	포스트 날짜
+Tumblr's own switch for hiding the date on every post.	모든 포스트의 날짜를 숨기는 Tumblr 자체 스위치예요.
+Filtered tags and words	필터링한 태그 및 단어
+Tags and post content Tumblr hides for your account on every device, and its mature content choices.	Tumblr가 모든 기기에서 내 계정에 숨기는 태그와 포스트 콘텐츠, 그리고 성인 콘텐츠 설정이에요.
+Color palette	색상 팔레트
+Tumblr's color themes. Dark background color only changes the dark ones.	Tumblr의 색상 테마예요. ‘다크 모드 배경색’은 어두운 테마만 바꿔요.
+Push notifications	푸시 알림
+Which activity sends you a notification, for every blog or for one.	어떤 활동에 알림을 받을지 모든 블로그 또는 블로그별로 정해요.
+# Rows added for HushTumblr.
+Ad tracking	광고 추적
+Android sends tumblr.com links to a patched Tumblr only after you select those addresses for it. Selecting them sends their links here. Your other link settings stay as they are.	Android는 패치된 Tumblr에 tumblr.com 주소를 선택해 줘야만 해당 링크를 이 앱으로 보내요. 주소를 선택하면 링크가 여기서 열려요. 다른 링크 설정은 그대로예요.
+Export settings saves HushTumblr's settings, including word lists and tab order. It doesn't include your Tumblr account, posts, downloaded files, local mute list or Morphe Manager's signing key. Keep the settings file and a backup of Manager's signing key somewhere you can find them.	‘설정 내보내기’는 단어 목록과 탭 순서를 포함한 HushTumblr 설정을 저장해요. Tumblr 계정, 포스트, 다운로드한 파일, 이 기기의 뮤트 목록, Morphe Manager의 서명 키는 포함되지 않아요. 설정 파일과 Manager의 서명 키 백업은 찾기 쉬운 곳에 보관하세요.
+If you joined through Google or don't know your Tumblr password, ask for a password reset on Tumblr's login screen. Enter the email already linked to that account, then use the reset link sent to your email to set a Tumblr password. It's separate from your Google password.	Google로 가입했거나 Tumblr 비밀번호를 모른다면 Tumblr 로그인 화면에서 비밀번호 재설정을 요청하세요. 계정에 이미 연결된 이메일을 입력한 다음, 이메일로 받은 재설정 링크에서 Tumblr 비밀번호를 만드세요. Google 비밀번호와는 별개예요.
+Lets a patched Tumblr sign up for push notifications when Google would turn it away.	Google에서 거부하는 경우에도 패치된 Tumblr가 푸시 알림에 등록할 수 있게 해요.
+Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't change any of these.	Tumblr 설정은 계정 탭의 톱니바퀴에서 열 수 있어요. HushTumblr는 이 설정들을 바꾸지 않아요.
+Push alerts	푸시 알림
+Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you deleted your ad ID in Android settings.	Android 설정에서 광고 ID를 삭제한 것처럼, Tumblr와 앱 안의 광고 회사에는 빈 광고 ID와 광고 추적 제한 상태만 보여요.
+Links you share or copy leave out the share tag Tumblr adds to them. They still open the same post.	공유하거나 복사하는 링크에서 Tumblr가 붙이는 공유 식별 정보를 빼요. 링크를 열면 똑같은 포스트가 나와요.
+Use the email on your Tumblr account and a Tumblr password. Google sign-in may not work, because this patched app is signed with a different key. Push notifications haven't been tested.	Tumblr 계정의 이메일과 Tumblr 비밀번호를 사용하세요. 패치된 앱은 다른 키로 서명돼 있어서 Google 로그인이 안 될 수 있어요. 푸시 알림은 아직 테스트하지 않았어요.
+# context: the Feed page and its Hide ads switch.
+Feed	피드
+Hide ads	광고 숨기기
+Takes ads and paid Blaze posts out of your dashboard and other feeds. Once Tumblr restarts, it stops asking for ads and its ad networks don't start.	대시보드와 다른 피드에서 광고와 유료 Blaze(불꽃) 포스트를 숨겨요. Tumblr를 다시 시작하면 광고를 요청하지 않고 광고 네트워크도 시작되지 않아요.
+Keep Blaze posts	Blaze 포스트 남기기
+When ads are hidden, keep posts people paid to promote with Blaze. Other ads and post filters still apply.	광고를 숨길 때도 Blaze(불꽃)로 유료 홍보하는 포스트는 남겨요. 다른 광고는 계속 숨기고, 포스트 필터도 그대로 적용돼요.
+# context: the Disable analytics switch on the Privacy page.
+Stops Tumblr's own tracking and ad measurement, and keeps LiveRamp's tracker from starting. Crashlytics crash reports stay off while this is on. Firebase and Google's analytics collection stay off until you patch again without it.	Tumblr의 자체 추적과 광고 측정을 막고, LiveRamp 추적기가 시작되지 않게 해요. 켜져 있는 동안에는 Crashlytics 비정상 종료 보고서도 꺼져요. Firebase와 Google의 분석 수집은 이 패치를 빼고 다시 패치할 때까지 꺼져 있어요.
+# context: the Hide the ad-free banner switch on the Feed page.
+Hide the ad-free banner	‘광고 없이 보기’ 배너 숨기기
+Hides the dashboard banner that asks you to pay for Ad-Free Browsing.	‘광고 없이 보기’ 결제를 권하는 대시보드 배너를 숨겨요.
+# context: the Interface page and its Hide Tumblr TV switch. Tumblr TV is Tumblr's product name.
+Interface	인터페이스
+Hide Tumblr TV	Tumblr TV 숨기기
+Takes the Tumblr TV tab out of the bottom bar, and keeps sign-up from sending you there.	하단 바에서 Tumblr TV 탭을 빼고, 가입할 때 Tumblr TV로 이동하지 않게 해요.
+# context: the Hide the Communities tab switch on the Interface page. Communities is Tumblr's name for its group spaces.
+Hide the Communities tab	커뮤니티 탭 숨기기
+Takes the Communities tab out of the bottom bar and stops Communities tips in the post editor.	하단 바에서 커뮤니티 탭을 빼고, 포스트 편집기에 커뮤니티 팁이 뜨지 않게 해요.
+# context: the Hide Blaze prompts switch on the Interface page. Blaze is Tumblr's paid post promotion.
+Hide Blaze prompts	Blaze 안내 숨기기
+Hides the Blaze buttons and banners, the nudge to promote a post after you share it, and Blaze in post menus and the share sheet.	Blaze(불꽃) 버튼과 배너, 포스트를 공유한 뒤 나오는 홍보 권유, 포스트 메뉴와 공유 시트의 Blaze 항목을 숨겨요.
+# context: the Skip review prompts switch on the Interface page. It stops Tumblr's rate-this-app pop-up.
+# context: the Skip review prompts switch on the Interface page. It stops Tumblr's "What do you think of the Tumblr app?" pop-up.
+Skip review prompts	리뷰 요청 건너뛰기
+# context: optional prompts on the Interface page. Subscriptions and deliberate gift purchases keep Tumblr's controls.
+Hide blog notification reminders	블로그 알림 권유 숨기기
+Hides the pop-up suggesting you turn on notifications for a blog. Your subscriptions and notification settings stay as they are.	블로그 알림을 켜라고 권하는 팝업을 숨겨요. 구독과 알림 설정은 그대로예요.
+Hide gift purchase popups	선물 구매 팝업 숨기기
+Hides the pop-up suggesting you buy a gift for a blog. You can still open gifting yourself.	블로그에 줄 선물을 사라고 권하는 팝업을 숨겨요. 선물하기는 여전히 직접 열 수 있어요.
+Line between posts	포스트 사이에 선 표시
+Draws a thin line in the gap between posts, so it's easier to see where one ends and the next begins.	포스트 사이에 얇은 선을 그어서 한 포스트가 어디서 끝나고 다음 포스트가 어디서 시작하는지 쉽게 알 수 있어요.
+# context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
+Pause animated avatars	움직이는 아바타 멈추기
+Shows a still picture for blogs with a moving avatar.	움직이는 아바타를 쓰는 블로그를 정지된 이미지로 보여 줘요.
+# context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
+Text size	텍스트 크기
+Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	기기의 글꼴 크기 설정에 따른 것보다 Tumblr 텍스트를 더 크거나 작게 만들어요. 크기는 아래에서 고르세요.
+Size	크기
+%1$s of your phone's text size. Tap to change.	기기 텍스트 크기의 %1$s예요. 변경하려면 탭하세요.
+Couldn't save the size. Try again.	크기를 저장하지 못했어요. 다시 시도해 주세요.
+# context: the More images per post switch on the Interface page (the post editor's image limit), and the name the settings backup preview gives the Text size row's percentage.
+More images per post	포스트당 이미지 더 많이 추가
+Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	포스트에 추가할 수 있는 이미지를 10장에서 Tumblr 웹사이트처럼 최대 30장까지 늘려요.
+Fix hard-to-read text	읽기 어려운 텍스트 개선
+# context: a switch on the Interface page. It takes away the fonts and colors a post's author picked.
+Plain post text	포스트 텍스트 단순하게 표시
+# context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
+Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	포스트 텍스트를 작성자가 고른 필기체, 세리프, 채팅 글꼴과 색상 대신 앱의 글꼴과 색상으로 보여 줘요. 링크와 코드는 그대로예요.
+# context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	텍스트를 크게 하면 Tumblr에서 반쯤 잘리는 인기 주제 아래의 관련 태그를 다 보이게 맞춰요. 포스트 아래 숫자는 자리가 부족하면 조금 작게 해서 한 줄로 유지하고, 끝자리가 다음 줄로 넘어가지 않게 해요. 블로그 내 검색창에도 음영을 넣어서 밝은 헤더 위에서도 글자가 보여요. 화면 위쪽의 탭 줄은 탭 이름이 다 들어가지 않으면 높아져요.
+Dark search bar and Follow button	검색창과 팔로우 버튼 어둡게
+Dark search bar	검색창 어둡게
+Turns the white search bar on Explore dark.	‘둘러보기’의 흰색 검색창을 어둡게 바꿔요.
+Hide the Search Tumblr label	‘Tumblr 검색’ 문구 숨기기
+Takes the Search Tumblr text off Explore's search bar and leaves the icon.	‘둘러보기’의 검색창에서 ‘Tumblr 검색’ 문구를 빼고 아이콘만 남겨요.
+Dark Follow button on blogs	블로그의 팔로우 버튼 어둡게
+Turns the white Follow button at the top of a blog dark.	블로그 상단의 흰색 팔로우 버튼을 어둡게 바꿔요.
+Text size percentage	텍스트 크기 비율
+App font	앱 글꼴
+Replaces Tumblr's own font with your phone's font, or a font file you choose below. Fonts a post's author picked stay as they are.	Tumblr 자체 글꼴을 기기 글꼴이나 아래에서 고른 글꼴 파일로 바꿔요. 포스트 작성자가 고른 글꼴은 그대로예요.
+Choose a font file	글꼴 파일 선택
+Choose another file	다른 파일 선택
+Uses your phone's font. Tap to pick a .ttf or .otf file.	기기 글꼴을 사용 중이에요. 탭해서 .ttf 또는 .otf 파일을 고르세요.
+Using %1$s. Tap to pick another.	사용 중인 글꼴: %1$s. 다른 글꼴을 고르려면 탭하세요.
+Use the phone's font	기기 글꼴 사용
+Forgets the chosen font file.	선택한 글꼴 파일을 해제해요.
+Font file saved.	글꼴 파일을 저장했어요.
+Font file saved. Turn on App font to use it.	글꼴 파일을 저장했어요. 사용하려면 ‘앱 글꼴’을 켜세요.
+Back to the phone's font.	기기 글꼴로 돌아왔어요.
+Couldn't change the font. Try again.	글꼴을 바꾸지 못했어요. 다시 시도해 주세요.
+Couldn't read that file. Try again.	파일을 읽지 못했어요. 다시 시도해 주세요.
+That isn't a font file. Nothing changed.	글꼴 파일이 아니에요. 변경된 내용은 없어요.
+That file is too big to be a font.	파일이 너무 커서 글꼴이 아닌 것 같아요.
+Blog notification reminder	블로그 알림 권유
+Gift purchase popup	선물 구매 팝업
+# context: a part of Hide Blaze prompts, named on the status card when a build has or lacks it. The flame under your own posts, Blaze in post menus and the share sheet, and Promote in community posts.
+Blaze buttons on posts	포스트의 Blaze 버튼
+Stops the pop-up that asks what you think of the Tumblr app and then asks for a rating or feedback.	Tumblr 앱이 어떤지 물어본 뒤 평점이나 의견을 요청하는 팝업을 막아요.
+# context: the Turn off screenshot sharing switch on the Interface page. Tumblr watches for screenshots and offers to save the post as an image.
+Turn off screenshot sharing	스크린샷 공유 끄기
+Stops Tumblr watching for screenshots and offering to save the post as an image.	Tumblr가 스크린샷을 감지해서 포스트를 이미지로 저장하라고 권하지 않게 해요.
+# context: the Disable update prompts switch on the Updates page. Tumblr asks Google Play for a newer version and opens Play's update prompt.
+Disable update prompts	업데이트 안내 사용 안 함
+Stops Tumblr asking Google Play for a newer Tumblr and showing Play's update prompt.	Tumblr가 Google Play에서 새 버전의 Tumblr를 확인하고 Play 업데이트 안내를 띄우지 않게 해요.
+# context: the three suggestion card switches on the Feed page. Watch it is the name of Tumblr TV's rows in the dashboard; keep it in English.
+Hide suggested blogs	추천 블로그 숨기기
+Takes the blogs Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Tumblr가 팔로우하라고 추천하는 블로그를 제목과 함께 대시보드와 다른 피드에서 숨겨요.
+Hide suggested communities	추천 커뮤니티 숨기기
+Takes the communities Tumblr suggests you join, and their headings, out of your dashboard and other feeds.	Tumblr가 가입하라고 추천하는 커뮤니티를 제목과 함께 대시보드와 다른 피드에서 숨겨요.
+Hide suggested tags	추천 태그 숨기기
+Takes the tags Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Tumblr가 팔로우하라고 추천하는 태그를 제목과 함께 대시보드와 다른 피드에서 숨겨요.
+# context: the Hide the followed tags row switch on the Feed page. The row is the tag cards (Changes on Tumblr, Staff Picks, Trending) Tumblr's server puts near the top of the dashboard, under a heading it words several ways (Have you seen these lately?, Need more? Try these, Find something new and others); German users see Hast du die schon gesehen?. Keep Staff Picks and Trending as Tumblr names them, and quote a heading only in the words Tumblr shows in your language.
+Hide the followed tags row	팔로우한 태그 줄 숨기기
+Takes the row of tag cards like Staff Picks and Trending, and its heading, out of your dashboard. Tumblr gives that row different headings, like Have you seen these lately?	‘스태프 추천’, ‘요즘 뜨는’ 같은 태그 카드 줄을 제목과 함께 대시보드에서 숨겨요. Tumblr가 이 줄에 붙이는 제목은 그때그때 달라요.
+Hide Watch it rows	Watch it 줄 숨기기
+Takes Tumblr TV's Watch it rows and video hub cards, and their headings, out of your dashboard and other feeds.	Tumblr TV의 ‘Watch it’ 줄과 동영상 허브 카드를 제목과 함께 대시보드와 다른 피드에서 숨겨요.
+# context: the Hide More posts like this switch on the Interface page. More posts like this is the heading Tumblr shows over related posts under a post you open; use the words Tumblr shows in your language.
+Hide More posts like this	비슷한 포스트 숨기기
+Takes the More posts like this grid out from under a post you open, along with its heading.	포스트를 열었을 때 아래에 나오는 비슷한 포스트 목록을 제목과 함께 숨겨요.
+# context: the Hide Featured posts switch on the Feed page. Featured is the header Tumblr shows over posts its own staff promote; use the word Tumblr shows in your language.
+Hide Featured posts	추천 포스트 숨기기
+Takes the posts Tumblr's staff feature under a Featured header out of your dashboard and other feeds.	Tumblr 스태프가 ‘추천’ 제목 아래에 소개하는 포스트를 대시보드와 다른 피드에서 숨겨요.
+# context: the Posts page and its two switches. Posts is the page's title in HushTumblr settings; Follow is the label on Tumblr's own button, so use the word Tumblr shows in your language.
+Posts	포스트
+Hide hashtags	해시태그 숨기기
+Hide the Follow button	팔로우 버튼 숨기기
+Takes the Follow button out of the header of posts from blogs you don't follow yet.	아직 팔로우하지 않는 블로그의 포스트 헤더에서 팔로우 버튼을 숨겨요.
+Takes the tags off the bottom of posts in your dashboard and other feeds, and keeps the source link.	대시보드와 다른 피드에서 포스트 아래의 태그를 숨기고, 출처 링크는 남겨요.
+# context: a switch on the Posts page. A tag is a hashtag under a post, and tapping it opens a search. The blog's tag search is the screen blog.tumblr.com/tagged/<tag> shows, only that blog's posts.
+Tags open the blog's tag search	태그를 탭하면 블로그 내 태그 검색 열기
+Tapping a tag under a post searches that blog's posts for the tag, in the dashboard, other feeds and a post opened by itself.	포스트 아래의 태그를 탭하면 그 블로그의 포스트에서 태그를 검색해요. 대시보드, 다른 피드, 따로 연 포스트에서 작동해요.
+# context: the switch for Tumblr's Premium diamond and TumblrMart button on the Interface page. TumblrMart and Premium are Tumblr's names; keep them. The last two are parts named in "This build handles %1$s."
+Hide the diamond and TumblrMart	다이아몬드와 TumblrMart 숨기기
+Hides the Premium diamond on your dashboard, Explore and notifications when you return to them. Open screens keep their TumblrMart button until Tumblr restarts.	대시보드, 둘러보기, 알림으로 돌아왔을 때 Premium 다이아몬드를 숨겨요. 열려 있는 화면의 TumblrMart 버튼은 Tumblr를 다시 시작할 때까지 남아 있어요.
+the Premium diamond	Premium 다이아몬드
+TumblrMart buttons	TumblrMart 버튼
+# context: the footer under a post, with its like, reblog, comment, share and Save buttons and their counts. Use the words Tumblr shows in your language for notes and for each button.
+Hide note counts	반응 수 숨기기
+Takes the like, reblog and comment counts off the footer under posts and off a post's notes, and keeps the buttons.	포스트 아래 푸터와 포스트의 반응 목록에서 좋아요, 리블로그, 코멘트 수를 숨기고 버튼은 남겨요.
+One notes count	반응 수 하나로 합치기
+Shows a post's notes as one count beside the comment button, in place of the separate reply, reblog and like counts.	댓글, 리블로그, 좋아요 수를 따로 표시하는 대신 포스트의 전체 반응 수를 코멘트 버튼 옆에 하나로 보여 줘요.
+Hide the like button	좋아요 버튼 숨기기
+Takes the like button out of the footer under posts, and the reactions off community posts.	포스트 아래 푸터에서 좋아요 버튼을, 커뮤니티 포스트에서 리액션을 숨겨요.
+Hide the reblog button	리블로그 버튼 숨기기
+Takes the reblog button out of the footer under posts.	포스트 아래 푸터에서 리블로그 버튼을 숨겨요.
+Hide the comment button	코멘트 버튼 숨기기
+Takes the comment button out of the footer under posts.	포스트 아래 푸터에서 코멘트 버튼을 숨겨요.
+Hide the share button	공유 버튼 숨기기
+Takes the share button out of the footer under posts.	포스트 아래 푸터에서 공유 버튼을 숨겨요.
+Hide the Save button	저장 버튼 숨기기
+Takes the Save button out of the footer under posts, when Tumblr shows one.	포스트 아래 푸터에 Tumblr가 저장 버튼을 표시하면 그 버튼을 숨겨요.
+# context: the bottom bar's unread badges, the small dots and numbers on the Dashboard, Communities and Notifications tabs, one switch per tab. Use Tumblr's own names for the tabs in your language.
+Hide unread dots	안 읽음 표시 숨기기
+Hide the Dashboard count	대시보드의 안 읽은 개수 숨기기
+Hides the unread count on the bottom bar's Dashboard tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	하단 바의 대시보드 탭과 사이드 메뉴의 같은 항목에서 안 읽은 개수를 숨겨요. 이미 표시된 숫자는 다음에 Tumblr가 숫자를 업데이트할 때 사라져요.
+Hide the Communities count	커뮤니티의 안 읽은 개수 숨기기
+Hides the unread count on the bottom bar's Communities tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	하단 바의 커뮤니티 탭과 사이드 메뉴의 같은 항목에서 안 읽은 개수를 숨겨요. 이미 표시된 숫자는 다음에 Tumblr가 숫자를 업데이트할 때 사라져요.
+Hide the Notifications count	알림의 안 읽은 개수 숨기기
+Hides the unread count on the bottom bar's Notifications tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	하단 바의 알림 탭과 사이드 메뉴의 같은 항목에서 안 읽은 개수를 숨겨요. 이미 표시된 숫자는 다음에 Tumblr가 숫자를 업데이트할 때 사라져요.
+# Post filters on the Feed page, and the word list
+Hide reblogs	리블로그 숨기기
+Takes reblogs out of your dashboard and other feeds, and keeps the posts people made themselves.	대시보드와 다른 피드에서 리블로그를 숨기고, 사람들이 직접 쓴 포스트는 남겨요.
+Hide video posts	동영상 포스트 숨기기
+Takes posts with a video anywhere in them, the reblogged part included, out of your dashboard and other feeds.	리블로그된 부분을 포함해 동영상이 들어 있는 포스트를 대시보드와 다른 피드에서 숨겨요.
+Hide photo posts	사진 포스트 숨기기
+Takes posts with pictures and no video, the reblogged part included, out of your dashboard and other feeds.	리블로그된 부분을 포함해 사진은 있고 동영상은 없는 포스트를 대시보드와 다른 피드에서 숨겨요.
+Hide text posts	텍스트 포스트 숨기기
+Takes posts with no pictures or video, the reblogged part included, out of your dashboard and other feeds.	리블로그된 부분을 포함해 사진도 동영상도 없는 포스트를 대시보드와 다른 피드에서 숨겨요.
+Hide posts with these words	특정 단어가 있는 포스트 숨기기
+Takes posts out of your feeds when a hidden word matches one of the selected fields below.	아래에서 선택한 항목에 숨길 단어가 있으면 그 포스트를 피드에서 숨겨요.
+Hide filtered posts	필터링된 포스트 숨기기
+Takes the posts Tumblr covers for your filtered tags and words out of your feeds.	필터링한 태그와 단어 때문에 Tumblr가 가려 놓은 포스트를 피드에서 숨겨요.
+Words to hide	숨길 단어
+One word or phrase a line	한 줄에 단어나 문구 하나씩
+Changes are saved only when you tap Save.	‘저장’을 탭해야만 변경사항이 저장돼요.
+Words saved	단어 저장됨
+Save	저장
+The list is empty. Tap to add words or phrases.	목록이 비어 있어요. 탭해서 단어나 문구를 추가하세요.
+Looks for: %1$s	찾는 단어: %1$s
+# context: Dark background color turns the background of Tumblr's Dark Mode palette (Settings > Appearance) black, or a dark color chosen when the app was patched. Use Tumblr's own name for the Dark Mode palette in your language.
+Dark background color	다크 모드 배경색
+Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.	새로 여는 다크 모드 화면을 검은색이나 패치할 때 고른 어두운 색으로 바꿔요. 열려 있는 화면의 색은 Tumblr를 다시 시작할 때까지 그대로예요.
+Match my wallpaper	내 배경화면에 맞추기
+Takes the dark background from your wallpaper's colors in place of the one picked when patching. Needs Android 12 or newer and Dark background color on. A new wallpaper shows after Tumblr restarts.	패치할 때 고른 색 대신 배경화면 색에서 어두운 배경색을 가져와요. Android 12 이상이어야 하고 ‘다크 모드 배경색’이 켜져 있어야 해요. 새 배경화면은 Tumblr를 다시 시작한 뒤에 반영돼요.
+# context: Interface page, a switch under Dark background color. A blog's header image is the wide picture a blog sets at the top of its page, above the avatar and name; use Tumblr's own word for it in your language. Dark background color is the switch above, named as it is translated here.
+Hide blog header images	블로그 헤더 이미지 숨기기
+Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.	내 블로그를 포함한 블로그 페이지 상단의 이미지를 숨기고 아바타와 이름을 위로 올려요. 그 자리에는 페이지 색상이 보이고, ‘다크 모드 배경색’이 켜져 있으면 검은색이 돼요.
+# context: the bottom bar's tabs. Hide the Explore tab and Hide the Notifications tab take one tab's button off the bar; Reorder the bottom bar puts the tabs in an order chosen in a list where a tap moves a tab one place up. Use Tumblr's own names for the tabs in your language.
+Hide the Explore tab	둘러보기 탭 숨기기
+Takes the Explore and search button off the bottom bar.	하단 바에서 둘러보기 및 검색 버튼을 빼요.
+Hide the Notifications tab	알림 탭 숨기기
+Takes the Notifications button off the bottom bar.	하단 바에서 알림 버튼을 빼요.
+Reorder the bottom bar	하단 바 순서 바꾸기
+Puts the bottom bar's tabs in the order set below.	하단 바의 탭을 아래에서 정한 순서로 배치해요.
+Start on another tab	다른 탭에서 시작
+Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	아이콘으로 Tumblr를 시작하면 아래에서 고른 탭을 열어요. 링크와 알림은 원래대로 해당 화면을 열어요.
+Start tab	시작 탭
+Couldn't save the tab. Try again.	탭을 저장하지 못했어요. 다시 시도해 주세요.
+Tab order	탭 순서
+Tap a tab to move it up	탭 이름을 누르면 한 칸 위로 이동
+Tumblr's order	Tumblr 기본 순서
+The bottom bar keeps Tumblr's order.	하단 바는 Tumblr 기본 순서를 유지해요.
+Tabs go in this order: %1$s.	탭 순서: %1$s.
+Dashboard	대시보드
+Explore	둘러보기
+Tumblr TV	Tumblr TV
+Communities	커뮤니티
+Account	계정
+# context: with Hide note counts on, these stand in for "3 comments" on a community post's comment button and for "12 notes" at the top of a post's notes, and Like is what TalkBack reads for a comment's like button in place of "5 likes". Tumblr's own word is used when the app has one; these are the fallback. Use Tumblr's own words in your language.
+Comments	코멘트
+Notes	반응
+Like	좋아요
+# context: the import preview of a settings file. The first is what an empty Words to hide list reads as; the second names Words to hide or Tab order when the file's value for it can't be used.
+None	없음
+%1$s: the value in that file can't be used, so it'll be left out.	%1$s: 파일에 있는 값을 사용할 수 없어서 제외돼요.
+Your saved lists are too large for a settings backup. Shorten them before exporting. The existing file wasn't changed.	저장된 목록이 설정 백업에 넣기에는 너무 커요. 내보내기 전에 줄여 주세요. 기존 파일은 바뀌지 않았어요.
+This list is too large for a settings backup. Shorten it before saving. Your draft is still here.	이 목록은 설정 백업에 넣기에는 너무 커요. 저장하기 전에 줄여 주세요. 작성하던 내용은 그대로 있어요.
+Couldn't save the words. Your earlier list is unchanged. Try again.	단어를 저장하지 못했어요. 이전 목록은 그대로예요. 다시 시도해 주세요.
+Couldn't save the tab order. Your earlier order is unchanged. Try again.	탭 순서를 저장하지 못했어요. 이전 순서는 그대로예요. 다시 시도해 주세요.
+%1$s moved to position %2$d of %3$d.	%1$s: %3$d개 중 %2$d번째로 이동했어요.
+%1$s is already first.	%1$s: 이미 맨 앞에 있어요.
+Filter activity notifications	활동 알림 필터링
+Hide ask notifications	질문 알림 숨기기
+Hide boop notifications	Boop 알림 숨기기
+# context: a switch on the Notifications page. Mutuals are blogs you follow that follow you back.
+Activity only from mutuals	맞팔로우의 활동만 보기
+# context: the switch above. The button is Tumblr's own filter button on the Activity screen.
+Hides likes, reblogs, replies, follows, mentions, asks and boops from everyone else. Anonymous asks go too, but they're still in your inbox. The button above the list says when this is on.	맞팔로우가 아닌 사람의 좋아요, 리블로그, 댓글, 팔로우, 멘션, 질문, Boop을 숨겨요. 익명 질문도 숨겨지지만 수신함에는 남아 있어요. 켜져 있으면 목록 위의 버튼에 표시돼요.
+# context: the next two rows are a switch on the Notifications page. Mute notifications is the choice in Tumblr's own post menu, so use the words Tumblr shows in your language.
+Hide activity on muted posts	뮤트한 포스트의 활동 숨기기
+Hides likes, reblogs, replies and reactions on posts where you've picked Tumblr's Mute notifications, and on your own posts you've muted locally. By itself, Tumblr's choice only stops push notifications.	Tumblr에서 ‘알림 뮤트’를 선택한 포스트와 이 기기에서 뮤트한 내 포스트의 좋아요, 리블로그, 댓글, 반응을 숨겨요. Tumblr의 설정만으로는 푸시 알림만 멈춰요.
+# context: on the filter button above the activity list. %1$s is Tumblr's name for the filter in use, like All activity.
+%1$s, only mutuals	%1$s, 맞팔로우만
+Hide follow notifications	팔로우 알림 숨기기
+Hide likes	좋아요 알림 숨기기
+Hide mention notifications	멘션 알림 숨기기
+Hide reblog notifications	리블로그 알림 숨기기
+Hide reply notifications	댓글 알림 숨기기
+Hides these from newly loaded activity pages. Push notifications keep Tumblr's settings.	새로 불러오는 활동 페이지에서 이 항목들을 숨겨요. 푸시 알림은 Tumblr 설정을 따라요.
+Keep tagged reblogs	태그가 있는 리블로그 남기기
+When reblogs are hidden, keep ones with tags. Other post filters still apply.	리블로그를 숨길 때 태그가 달린 것은 남겨요. 다른 포스트 필터는 그대로 적용돼요.
+Keep reblogs with added content	내용을 덧붙인 리블로그 남기기
+When reblogs are hidden, keep ones where the reblogger added something of their own. Other post filters still apply.	리블로그를 숨길 때 리블로그한 사람이 직접 내용을 덧붙인 것은 남겨요. 다른 포스트 필터는 그대로 적용돼요.
+# context: an option under Hide reblogs on the Feed page, and its summary
+Keep reblogs in communities	커뮤니티에 올린 리블로그 남기기
+When reblogs are hidden, keep ones shared to a community. Other post filters still apply.	리블로그를 숨길 때 커뮤니티에 공유된 것은 남겨요. 다른 포스트 필터는 그대로 적용돼요.
+Hide your own reblogs	내 리블로그 숨기기
+Takes the reblogs you made out of your dashboard. Your blog and the rest of Tumblr still show them.	내가 한 리블로그를 대시보드에서 숨겨요. 내 블로그와 Tumblr의 다른 곳에서는 계속 보여요.
+Hide your own posts	내 포스트 숨기기
+Takes all of your own posts, originals and reblogs, out of your dashboard. Your blog, Drafts, Queue and single-post views still show them.	원본과 리블로그를 포함한 내 포스트를 모두 대시보드에서 숨겨요. 내 블로그, 임시 저장, 대기, 개별 포스트 화면에서는 계속 보여요.
+# context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
+Hide reblogs of your posts	내 포스트의 리블로그 숨기기
+Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	다른 사람이 내 포스트를 리블로그한 것을 대시보드에서 숨겨요. 내 블로그와 Tumblr의 다른 곳에서는 계속 보여요.
+# context: a switch on the Feed page and the one under it. A repeated reblog is another blog's reblog of a post your dashboard has already shown.
+Hide repeated reblogs	중복 리블로그 숨기기
+When several blogs you follow reblog the same post, your dashboard shows the first one and skips the rest until you refresh. Reblogs with something added stay.	팔로우하는 여러 블로그가 같은 포스트를 리블로그하면 대시보드에 첫 번째만 보여 주고, 나머지는 새로 고칠 때까지 건너뛰어요. 내용을 덧붙인 리블로그는 남아요.
+Hide repeats with comments too	코멘트가 있는 중복도 숨기기
+When repeated reblogs are hidden, hide the ones where the blogger added something as well.	중복 리블로그를 숨길 때 블로거가 내용을 덧붙인 것도 함께 숨겨요.
+# context: a switch on the Feed page and the one under it. A seen post is one you scrolled past on your dashboard before.
+Dim seen posts	본 포스트 흐리게 표시
+Posts you scrolled past on your dashboard are dimmed the next time it loads. The list of what you've seen stays on this phone, for up to 30 days.	대시보드에서 스크롤해 지나간 포스트를 다음에 불러올 때 흐리게 표시해요. 본 포스트 기록은 이 기기에만 최대 30일 동안 보관돼요.
+Hide seen posts instead	흐리게 하는 대신 본 포스트 숨기기
+With Dim seen posts on, a refresh leaves them out. Posts still there from your last visit stay dimmed until you refresh.	‘본 포스트 흐리게 표시’가 켜져 있을 때 새로 고치면 본 포스트가 빠져요. 지난번 방문 때부터 남아 있는 포스트는 새로 고칠 때까지 흐리게 표시돼요.
+# context: a row under the switch above. It empties the list of posts you've seen, not the posts.
+Clear seen posts	본 포스트 기록 지우기
+Nothing to clear yet.	아직 지울 내용이 없어요.
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as seen.	이 기기에서 본 것으로 표시한 포스트 %1$s개의 기록을 지워요.
+Seen posts cleared. Tap again to put them back.	본 포스트 기록을 지웠어요. 되돌리려면 다시 탭하세요.
+Hide liked posts	좋아요한 포스트 숨기기
+Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	이미 좋아요를 누른 포스트를 대시보드에서 숨겨요. 내 좋아요 목록과 Tumblr의 다른 곳에서는 계속 보여요.
+Hide followed blogs in For you	‘내 취향’에서 팔로우하는 블로그 숨기기
+Takes posts from blogs you follow out of the For you tab. Following still shows them.	팔로우하는 블로그의 포스트를 ‘내 취향’ 탭에서 숨겨요. ‘팔로잉’에서는 계속 보여요.
+Match current post text	현재 포스트의 본문에서 찾기
+Match reblog trail text	리블로그 체인의 본문에서 찾기
+Match current post tags	현재 포스트의 태그에서 찾기
+Match post summaries	포스트 요약에서 찾기
+# context: switch under Hide posts with these words. A long press on a tag under a post adds it to the Words to hide list.
+Touch and hold a tag to hide it	태그를 길게 눌러 숨기기
+Adds the tag under a post to Words to hide, with an Undo. Works while Match current post tags is on. A tap still opens the tag.	포스트 아래의 태그를 ‘숨길 단어’에 추가하고, 실행 취소도 할 수 있어요. ‘현재 포스트의 태그에서 찾기’가 켜져 있을 때 작동해요. 짧게 탭하면 여전히 태그가 열려요.
+# context: the lines after a long press on a tag; %1$s is the tag, such as #cats
+%1$s is already in your words to hide	이미 숨길 단어에 있어요: %1$s
+Couldn't save the word. Your list may be full.	단어를 저장하지 못했어요. 목록이 가득 찼을 수 있어요.
+Hiding posts with %1$s from now on	이제부터 이 단어가 있는 포스트를 숨겨요: %1$s
+%1$s isn't hidden anymore	더 이상 숨기지 않아요: %1$s
+Couldn't undo that. Edit Words to hide instead.	실행 취소하지 못했어요. 대신 ‘숨길 단어’를 수정하세요.
+Hidden and allowed words use the same selected fields. Other post filters still apply.	숨길 단어와 허용할 단어는 선택한 항목을 똑같이 사용해요. 다른 포스트 필터는 그대로 적용돼요.
+Allowed words	허용할 단어
+Allowed words keep a post when the word filter would hide it. Other filters still apply.	허용할 단어가 있으면 단어 필터가 숨길 포스트도 남겨요. 다른 필터는 그대로 적용돼요.
+Match whole words or phrases in the fields you chose. Case doesn't matter.	선택한 항목에서 단어나 문구 전체가 일치하는 것을 찾아요. 대소문자는 구분하지 않아요.
+Show post timestamps	포스트 타임스탬프 표시
+Shows Tumblr's own timestamps on newly drawn post cards.	새로 표시되는 포스트 카드에 Tumblr 자체 타임스탬프를 보여 줘요.
+Restart Tumblr to apply these settings.	이 설정을 적용하려면 Tumblr를 다시 시작하세요.
+Visible image descriptions	이미지 설명 표시
+Shows author-provided image descriptions below images.	작성자가 입력한 이미지 설명을 이미지 아래에 보여 줘요.
+photo image descriptions	사진 이미지 설명
+gallery image descriptions	갤러리 이미지 설명
+Mute posts locally	이 기기에서 포스트 뮤트
+Add posts to a private list from their menu. Originals and their reblogs stay hidden for this account. On the dashboard, the menu can also hide one blog's reblogs or originals.	포스트 메뉴에서 나만의 비공개 목록에 포스트를 추가할 수 있어요. 이 계정에서는 원본과 그 리블로그가 계속 숨겨져요. 대시보드의 메뉴에서는 특정 블로그의 리블로그나 원본 포스트도 숨길 수 있어요.
+Mute this post locally	이 기기에서 이 포스트 뮤트
+Manage muted posts	뮤트한 포스트 관리
+Unmute posts or clear this account's private list	포스트를 언뮤트하거나 이 계정의 비공개 목록을 지워요
+Couldn't update muted posts	뮤트한 포스트를 업데이트하지 못했어요
+Post muted locally	이 기기에서 포스트를 뮤트했어요
+Muted posts restored	뮤트한 포스트를 복원했어요
+Muted posts aren't available for this account yet	이 계정에서는 아직 뮤트한 포스트를 사용할 수 없어요
+Stored only on this device for this Tumblr account. Tap a row to remove it. Up to 500 posts and blog rules are kept per account.	이 Tumblr 계정용으로 이 기기에만 저장돼요. 삭제하려면 행을 탭하세요. 계정마다 포스트와 블로그 규칙을 합쳐 최대 500개까지 보관해요.
+This device keeps muted post lists for eight accounts. When a ninth account mutes a post, the list that's gone longest without a change is deleted.	이 기기에는 계정 8개의 뮤트 목록을 보관해요. 아홉 번째 계정에서 포스트를 뮤트하면 가장 오랫동안 바뀌지 않은 목록이 삭제돼요.
+Post	포스트
+Clear muted posts	뮤트한 포스트 지우기
+Export JSON	JSON 내보내기
+Import JSON	JSON 가져오기
+Import muted posts	뮤트한 포스트 가져오기
+Paste JSON exported from Manage muted posts. Entries merge into this account's list.	‘뮤트한 포스트 관리’에서 내보낸 JSON을 붙여넣으세요. 항목은 이 계정의 목록에 합쳐져요.
+Paste exported JSON	내보낸 JSON 붙여넣기
+That doesn't look like a valid muted posts backup.	뮤트한 포스트의 올바른 백업이 아닌 것 같아요.
+Copied %1$d muted entries as JSON for this account.	이 계정의 뮤트 항목 %1$d개를 JSON으로 복사했어요.
+Couldn't copy muted posts. Try again.	뮤트한 포스트를 복사하지 못했어요. 다시 시도해 주세요.
+Imported %1$d muted entries for this account.	이 계정에 뮤트 항목 %1$d개를 가져왔어요.
+All entries in that backup are already on this account's list.	백업에 있는 항목이 모두 이미 이 계정의 목록에 있어요.
+Import would exceed the 500-entry limit for this account. Nothing was changed.	가져오면 이 계정의 한도인 500개를 넘게 돼요. 변경된 내용은 없어요.
+Post unmuted	포스트를 언뮤트했어요
+Muted posts cleared	뮤트한 포스트를 지웠어요
+Reveal allowed mature content	허용된 성인 콘텐츠 바로 보기
+Removes the tap-to-reveal blur only when Tumblr confirms this account may view the content.	이 계정으로 콘텐츠를 볼 수 있다고 Tumblr가 확인한 경우에만 탭해서 보는 흐림 효과를 없애요.
+Show mutual markers	맞팔로우 표시 보기
+Marks blogs that follow your primary blog when you follow them.	내가 팔로우하는 블로그가 내 기본 블로그를 팔로우하면 표시해 줘요.
+Mutual	맞팔로우
+Done	완료
+No muted posts or blog rules. Use a post's menu to add one on this device.	뮤트한 포스트나 블로그 규칙이 없어요. 이 기기에 추가하려면 포스트의 메뉴를 사용하세요.
+Updating muted posts	뮤트한 포스트 업데이트 중
+Couldn't restore muted posts. Try again.	뮤트한 포스트를 복원하지 못했어요. 다시 시도해 주세요.
+Couldn't read this account's muted posts. Nothing was changed or deleted.	이 계정의 뮤트한 포스트를 읽지 못했어요. 변경되거나 삭제된 내용은 없어요.
+Reading muted posts	뮤트한 포스트 읽는 중
+The active account changed. Reopen Manage muted posts to see its list.	사용 중인 계정이 바뀌었어요. 목록을 보려면 ‘뮤트한 포스트 관리’를 다시 여세요.
+Unmute post %1$s	포스트 %1$s 언뮤트
+Saving changes	변경사항 저장 중
+Saving the setting	설정 저장 중
+Clearing diagnostic data	진단 데이터 지우는 중
+Putting diagnostic data back	진단 데이터 되돌리는 중
+Couldn't clear the diagnostic data. Try again.	진단 데이터를 지우지 못했어요. 다시 시도해 주세요.
+Couldn't update this feed. The post is still muted locally.	이 피드를 업데이트하지 못했어요. 포스트는 이 기기에서 계속 뮤트돼 있어요.
+Hide reblogs from %1$s	%1$s의 리블로그 숨기기
+Hide originals from %1$s	%1$s의 원본 포스트 숨기기
+Hiding reblogs from %1$s	%1$s의 리블로그를 숨기고 있어요
+Hiding originals from %1$s	%1$s의 원본 포스트를 숨기고 있어요
+Blog rule removed	블로그 규칙을 삭제했어요
+Reblogs from %1$s	%1$s의 리블로그
+Originals from %1$s	%1$s의 원본 포스트
+Show reblogs from %1$s again	%1$s의 리블로그 다시 보기
+Show originals from %1$s again	%1$s의 원본 포스트 다시 보기
+Couldn't update this feed. The blog rule is still saved.	이 피드를 업데이트하지 못했어요. 블로그 규칙은 그대로 저장돼 있어요.
+Unmute post	포스트 언뮤트
+Status	상태
+Ads, reblogs and word filters	광고, 리블로그, 단어 필터
+Details and post actions	세부 정보 및 포스트 작업
+Tabs, counts and appearance	탭, 숫자, 모양
+Tracking and app permissions	추적 및 앱 권한
+Choose where Tumblr links open	Tumblr 링크를 열 앱 선택
+Activity filters and push alerts	활동 필터 및 푸시 알림
+Controls managed by Tumblr	Tumblr에서 관리하는 설정
+Release checks and update help	릴리스 확인 및 업데이트 도움말
+Pause, save and troubleshoot	일시중지, 저장, 문제 해결
+Version, help and project details	버전, 도움말, 프로젝트 정보
+Report a problem	문제 신고
+Opens a GitHub report with your versions and settings filled in. Add what happened.	버전과 설정이 채워진 GitHub 신고 화면을 열어요. 어떤 일이 있었는지 적어 주세요.
+Couldn't update muted posts. Try again.	뮤트한 포스트를 업데이트하지 못했어요. 다시 시도해 주세요.
+# context: the Share video links switch on the Posts page, and its summary
+Share video links	동영상 링크 공유
+Long-press a video in a post to share or copy its link, or save it.	포스트의 동영상을 길게 눌러 링크를 공유하거나 복사하고, 동영상을 저장할 수 있어요.
+# context: the Fit full-screen videos switch on the Interface page, and its summary. Tall means taller than it is wide
+Fit full-screen videos	전체 화면 동영상 맞추기
+Shows tall videos whole when you open them full screen, instead of cutting off the sides.	세로로 긴 동영상을 전체 화면으로 열 때 양옆을 자르지 않고 전체를 보여 줘요.
+# context: the Full screen stays on the blog switch on the Interface page, and its summary. Full screen is the viewer a photo or video post opens in; related posts are the ones Tumblr picks from other blogs
+Full screen stays on the blog	전체 화면에서 같은 블로그 계속 보기
+When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.	블로그의 포스트를 전체 화면으로 열고 화면을 밀면, 다른 곳의 비슷한 포스트 대신 그 블로그의 포스트가 순서대로 이어져요.
+# context: the Tap to play feed videos switch on the Interface page, and its summary. A stopped video is one not playing right now
+Tap to play feed videos	탭해서 피드 동영상 재생
+Tap a stopped video in your feed to play it right there. Tap it again while it plays to open it full screen.	피드에서 멈춰 있는 동영상을 탭하면 그 자리에서 재생돼요. 재생 중에 다시 탭하면 전체 화면으로 열려요.
+# context: the Sharper images switch on the Posts page, and its summary
+Sharper images	더 선명한 이미지
+Loads images in posts at a higher resolution. Uses more data.	포스트의 이미지를 더 높은 해상도로 불러와요. 데이터를 더 많이 사용해요.
+# context: the Collapse long posts switch on the Posts page, and its summary
+Collapse long posts	긴 포스트 접기
+Cuts long posts with a Read more row, at the length below. Tap it to open the whole post.	긴 포스트를 아래에서 정한 길이로 자르고 ‘계속 보기’ 줄을 보여 줘요. 탭하면 포스트 전체가 열려요.
+# context: the Collapsed post length row under that switch: its title, the lengths a tap moves through, its summary and the note when a save fails
+Collapsed post length	접은 포스트의 길이
+About 5 lines	약 5줄
+About 10 lines	약 10줄
+About half a screen	화면 절반 정도
+About a screen	한 화면 정도
+About two screens	두 화면 정도
+%1$s. Tap to change.	%1$s. 변경하려면 탭하세요.
+Couldn't save the length. Try again.	길이를 저장하지 못했어요. 다시 시도해 주세요.
+# context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
+Unfold long text	긴 텍스트 펼치기
+Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	‘계속 보기’나 ‘View post’ 대신 포스트 전체를 보여 줘요. 블로그 설명, Tumblr TV 캡션, 댓글 미리보기도 전체 텍스트로 보여 줘요.
+# context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
+Share video link	동영상 링크 공유
+Copy video link	동영상 링크 복사
+Video link	동영상 링크
+Video link copied	동영상 링크 복사됨
+No app can share this link	이 링크를 공유할 수 있는 앱이 없어요
+Save video	동영상 저장
+Saving to Downloads	다운로드에 저장 중
+Video saved to Downloads	동영상을 다운로드에 저장했어요
+# context: a switch on the Posts page.
+Download all photos	모든 사진 다운로드
+# context: a switch on the Posts page, named after XKit's Quick Tags. A tag set is a named list of tags the person saved.
+Quick tags	빠른 태그
+# context: the switch above.
+Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	포스트에 태그를 다는 화면에 내 태그 세트 줄을 추가해요. 한 번만 탭하면 세트 전체가 포스트에 들어가요.
+# context: the row under Quick tags that opens the list of sets.
+Your tag sets	내 태그 세트
+# context: that row's summary with nothing in it.
+The list is empty. Tap to add a set, or save one from the tag screen.	목록이 비어 있어요. 탭해서 세트를 추가하거나 태그 화면에서 저장하세요.
+# context: that row's summary. %1$s is the names of the sets with commas between them.
+Your sets: %1$s	내 세트: %1$s
+# context: the label of the box the sets are typed in, one a line. Keep the colon and the commas, since that's the form the app reads.
+Name: tag, tag, tag	이름: 태그, 태그, 태그
+# context: above that box.
+Each line is a set: its name, a colon, then its tags with commas between them.	한 줄이 세트 하나예요. 세트 이름, 콜론을 쓰고 그 뒤에 태그를 쉼표로 구분해 적으세요.
+# context: under that box when a line can't be read. The end is an example, so use words that fit your language.
+Each line needs a name, a colon and up to 30 tags, like art: my art, sketches.	각 줄에는 이름, 콜론, 최대 30개의 태그가 필요해요. 예: 그림: 내 그림, 스케치.
+# context: a toast after saving that box.
+Tag sets saved	태그 세트 저장됨
+# context: what a screen reader says for a set's button on Tumblr's tag screen. %1$s is the set's name.
+Add the tags in %1$s	%1$s의 태그 추가
+# context: the last button in that row. It keeps the post's tags as a new set.
+Save these tags	이 태그 저장
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Not every tag fit.	포스트의 태그가 가득 차서 일부 태그는 넣지 못했어요.
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Take a tag off first.	포스트의 태그가 가득 찼어요. 먼저 태그를 하나 빼세요.
+# context: a toast after tapping a set.
+The post has those tags already.	포스트에 이미 있는 태그예요.
+# context: a toast after tapping Save these tags on a post with none.
+Add a tag or two first, then save them as a set.	먼저 태그를 한두 개 추가한 다음 세트로 저장하세요.
+# context: a toast after tapping Save these tags.
+Couldn't save the tags. Your list may be full.	태그를 저장하지 못했어요. 목록이 가득 찼을 수 있어요.
+# context: a toast after tapping Save these tags. %1$s is the name of the set that has the same tags.
+You have those tags as %1$s	이미 저장된 태그예요. 세트 이름: %1$s
+# context: a toast after tapping Save these tags. %1$s is the new set's name, its first tag.
+Saved as %1$s. You can rename it in HushTumblr settings.	세트를 저장했어요. 이름: %1$s. HushTumblr 설정에서 이름을 바꿀 수 있어요.
+Adds a choice to the menu you get when you long-press a photo, to save every photo in the post at once.	사진을 길게 눌렀을 때 나오는 메뉴에 포스트의 모든 사진을 한꺼번에 저장하는 항목을 추가해요.
+Name photos after the blog and post	사진 이름에 블로그와 포스트 넣기
+# context: Download all photos is the switch above it.
+Photos saved with Download all photos get names like staff_7654321_2.png: the blog, the post's number and the photo's place in it.	‘모든 사진 다운로드’로 저장한 사진에 staff_7654321_2.png 같은 이름이 붙어요. 블로그 이름, 포스트 번호, 포스트에서 사진이 놓인 순서예요.
+# context: a row under Download all photos, and the title of its list: the phone folder saved photos and videos go to.
+Save folder	저장 폴더
+# context: %1$s is a folder's name, or Downloads.
+Download all photos and saved videos go to %1$s. Tap to change.	‘모든 사진 다운로드’의 사진과 저장한 동영상이 들어가는 폴더: %1$s. 변경하려면 탭하세요.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't save to %1$s anymore, so files go to Downloads. Tap to pick a folder again.	이제 Tumblr가 %1$s에 저장할 수 없어서 파일이 다운로드에 저장돼요. 탭해서 폴더를 다시 고르세요.
+# context: the phone's own Download folder.
+Downloads	다운로드
+Choose a folder	폴더 선택
+# context: stands in for a folder's name when the phone doesn't give one, as in Saving photos to your folder.
+your folder	내 폴더
+This phone has no folder picker, so files keep going to Downloads.	이 기기에는 폴더 선택기가 없어서 파일이 계속 다운로드에 저장돼요.
+Couldn't open the folder picker. Try again.	폴더 선택기를 열지 못했어요. 다시 시도해 주세요.
+Couldn't use that folder. Try another one.	이 폴더를 사용할 수 없었어요. 다른 폴더를 골라 보세요.
+# context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
+Download all %1$d photos	사진 %1$d장 모두 다운로드
+# context: %1$s is a folder's name.
+Saving to %1$s	%1$s에 저장 중
+# context: %1$s is a folder's name.
+Video saved to %1$s	동영상을 %1$s에 저장했어요
+Saving photos to Downloads	사진을 다운로드에 저장 중
+# context: %1$s is a folder's name.
+Saving photos to %1$s	사진을 %1$s에 저장 중
+Photos saved to Downloads	사진을 다운로드에 저장했어요
+# context: %1$s is a folder's name.
+Photos saved to %1$s	사진을 %1$s에 저장했어요
+Couldn't save the photos	사진을 저장하지 못했어요
+# context: shown when a save is tapped again while its files are still on their way.
+Already saving	이미 저장하고 있어요
+Already saved	이미 저장했어요
+# context: some of the photos couldn't be downloaded.
+Saved %1$d of %2$d photos	사진 %2$d장 중 %1$d장을 저장했어요
+Couldn't save the video	동영상을 저장하지 못했어요
+ad networks at launch	시작할 때 실행되는 광고 네트워크
+Explore's sponsored header	둘러보기의 스폰서 헤더
+long reblog trail entries	리블로그 체인의 긴 글
+# context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
+counts under a post	포스트 아래 숫자
+tabs across the top	화면 위쪽의 탭
+opening a cut post in place	잘린 포스트를 그 자리에서 펼치기
+LiveRamp at launch	시작할 때 실행되는 LiveRamp
+Crashlytics at launch	시작할 때 실행되는 Crashlytics
+# context: the Try it on a post part of the Words to hide and Allowed words editors. Post text, Reblog trail text, Tags and Summary label its fields and fill the field names in the result lines (%2$s and %4$s). %1$s in the Not matched line is a Match switch's title, %1$s and %3$s in the result lines are the matched words.
+Try it on a post	포스트로 시험해 보기
+Nothing you type here is saved.	여기에 입력한 내용은 저장되지 않아요.
+Post text	포스트 본문
+Reblog trail text	리블로그 체인 본문
+Tags	태그
+Summary	요약
+Not matched while %1$s is off	찾지 않음(꺼져 있는 스위치: %1$s)
+Split tags with commas	태그는 쉼표로 구분하세요
+Clear the example	예시 지우기
+No fields are selected to match, so the word filter keeps every post.	찾을 항목을 하나도 선택하지 않아서 단어 필터가 모든 포스트를 남겨요.
+There are no words to hide yet, so the word filter keeps every post.	아직 숨길 단어가 없어서 단어 필터가 모든 포스트를 남겨요.
+Type part of a post above to see what the word filter does with it.	위에 포스트의 일부를 입력하면 단어 필터가 어떻게 처리하는지 볼 수 있어요.
+The word filter would hide this post for “%1$s” in %2$s.	단어 필터가 이 포스트를 숨겨요. 이유: %2$s에 있는 “%1$s”.
+The word filter would keep this post. “%1$s” in %2$s would hide it, but the allowed word “%3$s” in %4$s keeps it.	단어 필터가 이 포스트를 남겨요. %2$s에 있는 “%1$s” 때문에 숨겨질 포스트지만, %4$s에 허용할 단어 “%3$s”도 있어서 남아요.
+The word filter would keep this post. None of the words to hide are in the selected fields.	단어 필터가 이 포스트를 남겨요. 선택한 항목에 숨길 단어가 없어요.
+Other filters can still hide it.	다른 필터가 숨길 수는 있어요.
+Hide posts with these words is off, so the word filter hides nothing yet.	‘특정 단어가 있는 포스트 숨기기’가 꺼져 있어서 단어 필터가 아직 아무것도 숨기지 않아요.
+HushTumblr is paused, so the word filter hides nothing right now.	HushTumblr가 일시중지돼서 지금은 단어 필터가 아무것도 숨기지 않아요.
+Hide the side menu	사이드 메뉴 숨기기
+the side menu's rows	사이드 메뉴의 항목
+Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	메뉴 버튼이 있는 새 헤더 대신 대시보드의 기존 헤더를 유지해요. 사이드 메뉴가 남아 있는 동안에는 숨긴 탭과 TumblrMart를 메뉴에서 빼요.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard, Explore, tag pages and search results; a community's own page keeps its posts. Hide community posts in the second summary is the first option's title.
+Hide community posts	커뮤니티 포스트 숨기기
+Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.	커뮤니티에 공유된 모든 포스트를 대시보드, 둘러보기, 태그 페이지, 검색 결과에서 숨겨요. 커뮤니티 자체 페이지에서는 계속 보여요.
+Hide posts from communities you haven't joined	가입하지 않은 커뮤니티의 포스트 숨기기
+Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.	가입하지 않은 커뮤니티의 포스트를 대시보드, 둘러보기, 태그 페이지, 검색 결과에서 숨기고, 가입한 커뮤니티의 포스트는 남겨요. ‘커뮤니티 포스트 숨기기’가 켜져 있으면 추가로 바뀌는 것은 없어요.
+# context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
+Text posts only from blogs you follow	팔로우하는 블로그의 텍스트 포스트만 보기
+Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	대시보드에 팔로우하는 블로그, 내 블로그, 가입한 커뮤니티의 텍스트 포스트만 남겨요. ‘텍스트 포스트 숨기기’를 켜지 않아도 작동해요.
+Hide text posts in communities	커뮤니티의 텍스트 포스트 숨기기
+Takes text posts shared to a community out of your dashboard and keeps the community's photo and video posts.	커뮤니티에 공유된 텍스트 포스트를 대시보드에서 숨기고, 커뮤니티의 사진과 동영상 포스트는 남겨요.
+# context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
+Hide Join buttons	가입 버튼 숨기기
+Takes the Join button out of the header of community posts in your feeds.	피드에 있는 커뮤니티 포스트의 헤더에서 가입 버튼을 숨겨요.
+# context: title of the notice card at the top of the settings main page
+About your Tumblr account	Tumblr 계정 안내
+# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Tumblr 약관은 이 앱처럼 변경된 버전의 사용을 허용하지 않아요. 하지만 지금까지 HushTumblr를 사용해서 Tumblr 계정이 정지되거나 차단됐다는 제보는 보지 못했어요. 빨간색 ! 표시가 있는 스위치는 앱이 Tumblr의 운영사인 Automattic에 보내는 정보를 바꾸기 때문에, 켜져 있으면 Automattic에서 알 수 있어요.
+# context: button on the warning card and in a setting's help sheet; one tap closes it
+Got it	알겠어요
+# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
+Version %1$s for Tumblr %2$s	버전 %1$s(Tumblr %2$s용)
+# context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
+Content	콘텐츠
+# context: name of a group of categories on the settings main page: how Tumblr looks
+Look	모양
+# context: name of a group of categories on the settings main page: the app itself (links, updates, backup, about)
+App	앱
+# context: row on the settings main page; a tap shows every setting in one long list instead of by category
+Show all settings as a list	모든 설정을 목록으로 보기
+# context: row at the top of the long list of settings; a tap goes back to the categories
+Show settings by category	설정을 카테고리별로 보기
+# context: row on the settings main page; a tap shows the categories as tiles, two to a row
+Show categories as a grid	카테고리를 격자로 보기
+# context: row on the settings main page; a tap shows the categories as a list again
+Show categories as rows	카테고리를 줄로 보기
+# context: row near the end of the settings main page; a tap opens steps for a suspended Tumblr account
+If your account gets suspended	계정이 정지된 경우
+# context: title over the steps for a suspended account
+What to do	대처 방법
+# context: steps for a suspended account: put the Google Play version of Tumblr back, then appeal
+Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.	Google Play의 Tumblr로 돌아간 다음, Tumblr가 보낸 이메일의 링크나 도움말 센터에서 이의를 제기하세요.
+# context: row under the steps for a suspended account; a tap opens help.tumblr.com in a browser
+Open Tumblr's help center	Tumblr 도움말 센터 열기
+# context: summary of the help center row
+Search there for suspended accounts to find how to appeal.	도움말 센터에서 계정 정지를 검색하면 이의 제기 방법을 찾을 수 있어요.
+# context: last row of a category's settings page; a tap puts that page's switches back the way they started
+Reset to defaults	기본값으로 재설정
+# context: message on the bar with Undo after Reset to defaults
+Settings on this page are back to their defaults.	이 페이지의 설정을 기본값으로 되돌렸어요.
+# context: line under Reset to defaults when nothing on the page needed to change
+Everything here is already at its default.	여기 있는 설정은 모두 이미 기본값이에요.
+# context: green button under the settings while a change waits for Tumblr to restart; a tap restarts Tumblr
+Tap to apply changes	탭해서 변경사항 적용
+# context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
+Coffee Ko-fi donate	커피 Ko-fi 후원 기부
+# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+Tumblr can see this.	Tumblr에서 이 변경을 알 수 있어요.
+# context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
+Picture: %1$s, %2$s, then %3$s	그림: %1$s, %2$s, 그다음 %3$s
+Don't count photos	사진은 길이에서 제외
+When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	긴 포스트를 접을 때 사진을 길이에 포함하지 않고 텍스트 길이만으로 잘라요.
+Open replies without the keyboard	키보드 없이 댓글 열기
+Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	키보드를 내린 상태로 포스트의 댓글을 열어요. 입력하려면 댓글 입력란을 탭하세요.
+Hide the For you tab	‘내 취향’ 탭 숨기기
+Takes For you out of the tabs at the top of your dashboard.	대시보드 상단의 탭에서 ‘내 취향’을 빼요.
+# context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.
+Hide the dashboard tab row	대시보드 탭 줄 숨기기
+Takes the row of tabs off the top of your dashboard. You can still swipe sideways from tab to tab.	대시보드 상단의 탭 줄을 숨겨요. 옆으로 밀어서 여전히 탭 사이를 이동할 수 있어요.
+Hide the HushTumblr shortcut	HushTumblr 바로가기 숨기기
+Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Tumblr 아이콘을 길게 누르면 열리는 메뉴에서 HushTumblr 설정을 빼요. 이 화면은 Tumblr 로고, 홈 탭, Tumblr 설정에서도 열 수 있어요.
+Hide people shortcuts	사람 바로가기 숨기기
+Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	Tumblr 아이콘을 길게 누르면 열리는 메뉴에서 Tumblr가 추가하는 사람을 빼요. 공유 시트의 추천에서도 사라져요.
+# context: switch under Sharper images on the Posts page that loads a still frame for animated GIFs in feeds
+Pause feed GIFs	피드 GIF 멈추기
+Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates.	피드의 움직이는 GIF 대신 Tumblr에 정지 이미지가 있으면 그것을 불러와요. 전체 화면에서는 그대로 움직여요.
+# context: row under Hide reblogs on the Feed page to keep reblogs from listed blogs
+Always show reblogs from these blogs	이 블로그들의 리블로그는 항상 표시
+One blog name a line	한 줄에 블로그 이름 하나씩
+When reblogs are hidden, keep reblogs from these blogs. Other post filters still apply.	리블로그를 숨길 때 이 블로그들의 리블로그는 남겨요. 다른 포스트 필터는 그대로 적용돼요.
+Enter valid Tumblr blog names, one a line.	올바른 Tumblr 블로그 이름을 한 줄에 하나씩 입력하세요.
+Blogs saved	블로그 저장됨
+The list is empty. Tap to add blog names.	목록이 비어 있어요. 탭해서 블로그 이름을 추가하세요.
+Always shows reblogs from: %1$s	리블로그를 항상 표시하는 블로그: %1$s

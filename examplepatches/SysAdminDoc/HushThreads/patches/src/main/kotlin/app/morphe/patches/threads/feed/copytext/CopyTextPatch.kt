@@ -7,11 +7,10 @@
 package app.morphe.patches.threads.feed.copytext
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.threads.ads.sourceOrNull
@@ -125,7 +124,7 @@ internal class SelectionFlag(val method: MutableMethod, val parameter: Int, val 
  * different ones, a check is reached other than from its read, or PostText's selection check
  * doesn't read a copy of one boolean parameter as it came in.
  */
-internal val copyTextPatch = bytecodePatch {
+internal val copyTextPatch = patch {
     dependsOn(threadsExtensionPatch)
 
     execute {
@@ -135,7 +134,7 @@ internal val copyTextPatch = bytecodePatch {
 
         // From the bottom of each method up, so a hook never moves a check still to come.
         overrides.sortedByDescending { it.guard }.forEach { override ->
-            override.method.addInstructionsWithLabels(
+            override.method.addInstructions(
                 override.guard,
                 override.hook(),
                 ExternalLabel("threads", override.method.getInstruction(override.guard)),
@@ -152,7 +151,7 @@ private fun Method.signature() = "$definingClass->$name(${parameterTypes.joinToS
 private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
 /** Every method outside the extension carrying a note that starts with [note], read through its mutable copy. */
-private fun BytecodePatchContext.noted(note: String): List<MutableMethod> =
+private fun noted(note: String): List<MutableMethod> =
     classesNoted(note)
         .flatMap { it.methods }
         .distinctBy { it.signature() }
@@ -166,7 +165,7 @@ private fun BytecodePatchContext.noted(note: String): List<MutableMethod> =
  * same override's same action, and each check is reached only by falling into it, holding nothing
  * but the lambda's own override.
  */
-internal fun BytecodePatchContext.longPressOverrides(): List<LongPressOverride> {
+internal fun longPressOverrides(): List<LongPressOverride> {
     val sites = noted(POST_ROW_NOTE).flatMap { method ->
         val flow = ControlFlow.of(method)
         flow.instructions.indices.filter { guard -> method.overrideAction(flow, guard) != null }.map { method to it }
@@ -279,7 +278,7 @@ private fun Method.readsOwnAs(body: List<Instruction>, at: Int, type: String): B
  * it, which tests a boolean parameter or one copy of one. Throws unless the copy reads the
  * parameter as it came in.
  */
-internal fun BytecodePatchContext.selectionFlag(): SelectionFlag {
+internal fun selectionFlag(): SelectionFlag {
     val method = noted(SELECTION_NOTE).singleOrPatchException("$PATCH: PostText, the method holding \"$SELECTION_NOTE\"")
     val body = method.body()
     val note = body.indexOfNote(SELECTION_NOTE)

@@ -32,7 +32,7 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
 @SuppressWarnings("unused")
 public final class TwitchPipAudio {
     private static final String KEY = "pip_audio_button";
-    /** The button's broadcast; only this app can send it (the receiver isn't exported). */
+    /** The button's broadcast. Before Android 13 the receiver is exported: another app could press the button. */
     private static final String ACTION = "io.github.jordanwoodson.lurk.twitch.PIP_AUDIO";
     private static final int REQUEST = 0x4c55;
 

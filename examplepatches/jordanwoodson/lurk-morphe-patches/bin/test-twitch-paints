@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Run 7TV name paints on ART with the patched APK's extension: paint and entitlement events, paint formats,
+# a chat line's sender span and a painted name's pixels, each with the switch on and off. ANDROID_SERIAL picks
+# the device (default emulator-5580).
+source "$(dirname "$0")/lib/common.sh"
+[[ $# == 1 && -f "$1" ]] || die "usage: bash bin/test-twitch-paints <patched.apk>"
+serial=${ANDROID_SERIAL:-emulator-5580}
+out="$WORK/twitch-paints/art-probe"
+remote=/data/local/tmp/lurk-twitch-paints
+# Start clean: a class left from an earlier probe source would be dexed with the new ones.
+rm -rf "$out/classes" "$out/dex"
+mkdir -p "$out/classes" "$out/dex" "$WORK/tmp"
+export TMPDIR="$WORK/tmp"
+android="$ANDROID_HOME/platforms/android-36/android.jar"
+javac --release 17 -classpath "$android" -d "$out/classes" "$ROOT/tests/shared/ProbeFonts.java" "$ROOT/tests/twitch/SevenTvPaintsArtProbe.java" "$ROOT/tests/twitch/ProbeLocators.java" "$ROOT/tests/twitch/ProbeRunner.java"
+"$(build_tool d8)" --min-api 29 --lib "$android" --output "$out/dex" "$out/classes/"*.class
+(cd "$out/dex" && jar cf "$out/probe.jar" classes.dex)
+adb -s "$serial" shell mkdir -p "$remote"
+trap 'adb -s "$serial" shell rm -rf "$remote" >/dev/null 2>&1 || true' EXIT
+adb -s "$serial" push "$1" "$remote/app.apk" >/dev/null
+adb -s "$serial" push "$out/probe.jar" "$remote/probe.jar" >/dev/null
+adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin ProbeRunner SevenTvPaintsArtProbe $remote/app.apk"

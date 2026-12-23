@@ -109,7 +109,8 @@ public class SettingsSearchQueryTest {
         assertEquals("a settings page disappeared from the searchable catalogue",
                 java.util.Set.of("FEED_FILTER", "INTERFACE", "PLAYBACK",
                         "COMMENTS", "DOWNLOADS", "SHARE", "INBOX", "PRIVACY",
-                        "REGION", "BEHAVIOR", "DIAGNOSTICS", "BACKUP"), sections);
+                        "REGION", "BEHAVIOR", "DIAGNOSTICS", "BACKUP",
+                        "FEED_NAVIGATION", "SCREEN_TIME"), sections);
     }
 
     @Test public void filteredSettingsExposeAndAnnounceTheirResultCount() throws Exception {

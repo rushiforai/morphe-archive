@@ -75,6 +75,21 @@ STUBS = {
         public SharedPreferences getSharedPreferences(String s,int m){throw new AssertionError("unexpected preferences "+s);} }''',
     'android/content/res/AssetManager.java': '''package android.content.res; public class AssetManager {
         public java.io.InputStream open(String name)throws java.io.IOException{throw new java.io.FileNotFoundException(name);} }''',
+    # Chat font's look at the phone's own font: not reached by Chat filters or the clock.
+    'android/R.java': '''package android; public final class R {
+        public static final class style {public static final int Theme_DeviceDefault=1,TextAppearance_DeviceDefault=2;}
+        public static final class attr {public static final int fontFamily=1;} }''',
+    'android/content/res/TypedArray.java': '''package android.content.res; public class TypedArray {
+        public String getString(int i){return null;} public void recycle(){} }''',
+    'android/view/ContextThemeWrapper.java': '''package android.view; public class ContextThemeWrapper extends android.content.Context {
+        public ContextThemeWrapper(android.content.Context c,int theme){}
+        public android.content.res.TypedArray obtainStyledAttributes(int style,int[] attrs){return new android.content.res.TypedArray();} }''',
+    # Chat font's file: only its class and method names, for the same reason.
+    'android/util/Base64.java': '''package android.util; public class Base64 {
+        public static final int NO_WRAP=2; public static String encodeToString(byte[] b,int at,int n,int f){return "";} }''',
+    PACKAGE + 'FontFile.java': '''package io.github.jordanwoodson.extension.shared; public final class FontFile {
+        public static String kept(android.content.Context c,String key){return null;}
+        public static byte[] read(android.content.Context c,String key){return null;} }''',
     'android/net/Uri.java': '''package android.net; public class Uri {
         private final java.net.URI uri; private Uri(java.net.URI u){uri=u;}
         public static Uri parse(String s){try{return new Uri(new java.net.URI(s));}catch(java.net.URISyntaxException e){throw new IllegalArgumentException(e);}}

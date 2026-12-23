@@ -12,7 +12,17 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     }
     // Shared Android runtime, compiled in from runtime/ with its tests. Smali calls only this extension's classes,
     // so R8 keeps the runtime classes they use.
-    for (leaf in listOf("net/http", "reddit/api", "reddit/media", "redgifs/api", "rifisfun/links", "rifisfun/media")) {
+    val runtimeLeaves = listOf(
+        "net/http",
+        "reddit/api",
+        "reddit/media",
+        "redgifs/api",
+        "rifisfun/api",
+        "rifisfun/imgur",
+        "rifisfun/links",
+        "rifisfun/media",
+    )
+    for (leaf in runtimeLeaves) {
         val runtime = rootDir.resolve("../../runtime/$leaf")
         sourceSets.getByName("main").java.srcDir(runtime.resolve("src/main/java"))
         sourceSets.getByName("test").java.srcDir(runtime.resolve("src/test/java"))

@@ -71,8 +71,8 @@ class DisableScreenshotDetectionFixtureTest {
 
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             assertEquals(where, 0, status(context))
-            assertEquals(where, observer.signature(), context.libraryObserver().signature())
-            assertEquals(where, report.signature(), context.folderReport().signature())
+            assertEquals(where, observer.signature(), libraryObserver().signature())
+            assertEquals(where, report.signature(), folderReport().signature())
             disableScreenshotDetectionPatch.execute(context)
 
             for ((stock, check) in listOf(observer to IGNORES_CHANGE, report to IGNORES_FILE)) {

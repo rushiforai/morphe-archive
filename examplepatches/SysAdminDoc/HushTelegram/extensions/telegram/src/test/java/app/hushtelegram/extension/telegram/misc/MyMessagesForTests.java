@@ -11,4 +11,9 @@ public final class MyMessagesForTests {
     public static boolean active() {
         return MyMessages.active();
     }
+
+    /** Whether Delete my messages here would be added to a group's menu. */
+    public static boolean deleteMine() {
+        return DeleteMine.active();
+    }
 }

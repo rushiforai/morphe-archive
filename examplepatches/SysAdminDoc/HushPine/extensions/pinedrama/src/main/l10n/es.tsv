@@ -90,8 +90,8 @@ A good place to stop, if you want one.	Un buen momento para parar, si quieres un
 A green square in the top corner while PineDrama has the camera open, and an orange diamond while it records sound. They go when the access ends.	Un cuadrado verde en la esquina superior mientras PineDrama tiene la cámara abierta, y un rombo naranja mientras graba sonido. Desaparecen cuando termina el acceso.
 Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. Leave empty to share PineDrama's own links. Only PineDrama links change, and only the website name.	Escribe un nombre de sitio web para usar en lugar de tiktok.com en los enlaces que compartes o copias, como vxtiktok.com. Déjalo vacío para compartir los enlaces propios de PineDrama. Solo cambian los enlaces de PineDrama, y solo el nombre del sitio.
 A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.	Una pequeña etiqueta en el feed muestra los minutos o videos restantes del presupuesto de hoy.
-A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.	Tocar Inicio o la pestaña Para ti mientras se muestra Para ti ya no lo recarga. El vídeo que estás viendo se queda.
-A video you paused stays paused when you come back to the app instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.	Un vídeo que pausaste sigue en pausa cuando vuelves a la app en lugar de empezar de nuevo. Uno que dejaste reproduciéndose empieza como siempre. Funciona a partir de Android 10.
+A tap on Home, or on the tab you're already on at the top of the feed, no longer reloads the feed. The video you're on stays.	Tocar Inicio, o la pestaña sobre el feed en la que ya estás, ya no recarga el feed. El vídeo que estás viendo se queda.
+A video you paused in the feed stays paused when you come back to the app instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.	Un vídeo que pausaste en el feed sigue en pausa cuando vuelves a la app en lugar de empezar de nuevo. Uno que dejaste reproduciéndose empieza como siempre. Funciona a partir de Android 10.
 AI-generated posts	Publicaciones generadas por IA
 A forced value applies to this copy of PineDrama whichever account is signed in. It can't get past a check the server makes.	Un valor forzado se aplica a esta copia de PineDrama, sea cual sea la cuenta con sesión iniciada. No puede saltarse una comprobación que haga el servidor.
 Caption languages	Idiomas de subtítulos
@@ -243,7 +243,7 @@ Choose a preset to fill the SIM details.	Elige un ajuste preestablecido para rel
 Choose a subfolder under %1$s.	Elige una subcarpeta dentro de %1$s.
 Choose what reaches your feed	Elige qué llega a tu feed
 Choose which bottom tabs stay visible.	Elige qué pestañas inferiores siguen visibles.
-Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.	Elige qué pestañas del feed siguen visibles. Si solo queda For You, se oculta el nombre de su pestaña.
+Choose which tabs above the feed stay visible. If only one is left, its name is hidden. If none would be left, they all stay.	Elige qué pestañas sobre el feed siguen visibles. Si solo queda una, se oculta su nombre. Si no quedara ninguna, se quedan todas.
 Choose which rows and controls appear	Elige qué filas y controles aparecen
 Clear all	Borrar todo
 Clear all Lab data (overrides, switch, recordings)	Borrar todos los datos del Lab (sustituciones, interruptor, grabaciones)
@@ -353,8 +353,8 @@ Diagnostic data put back	Se restauraron los datos de diagnóstico
 Diagnostic report copied to the clipboard	Informe de diagnóstico copiado al portapapeles
 Diagnostics	Diagnóstico
 Disable	Desactivar
-Keep For You on a Home tap	Mantener Para ti al tocar Inicio
-Keep For You on a pull down	Mantener Para ti al deslizar hacia abajo
+Keep the feed on a Home tap	Mantener el feed al tocar Inicio
+Keep the feed on a pull down	Mantener el feed al deslizar hacia abajo
 Keep long press from quick sharing	Que la pulsación larga no comparta rápido
 Keep long press from reposting	Que la pulsación larga no haga repost
 Confirm before following	Confirmar antes de seguir
@@ -373,7 +373,6 @@ Download original photos	Descargar las fotos originales
 Destination updated	Destino actualizado
 Downloads	Descargas
 Drag to move, release to place	Arrastra para mover, suelta para colocar
-Drama and Series	Drama y series
 Shows PineDrama's text in your phone's font instead of TikTok Sans. Icons and gift animations keep their own fonts. Restart PineDrama to see the change.	Muestra el texto de PineDrama con la fuente de tu teléfono en lugar de TikTok Sans. Los iconos y las animaciones de regalos conservan sus propias fuentes. Reinicia PineDrama para ver el cambio.
 Hide the notification saying somebody new followed you before it reaches the drawer. Every other notification is left alone, and the follower still appears in the Inbox.	Oculta la notificación que dice que alguien nuevo te ha seguido antes de que llegue al panel. Las demás notificaciones se quedan como están, y quien te siguió sigue apareciendo en la bandeja.
 Each area shows how many of the things HushPine looks for were found in this PineDrama and how many are missing.	Cada área muestra cuántas de las cosas que busca HushPine se encontraron en este PineDrama y cuántas faltan.
@@ -400,7 +399,6 @@ Entry %1$d has a field with the wrong data type.	La entrada %1$d tiene un campo 
 Entry %1$d isn't an object.	La entrada %1$d no es un objeto.
 Errors	Errores
 Expand activity list	Ampliar la lista de actividad
-Explore or Community	Explorar o Comunidad
 Export diagnostic report	Exportar el informe de diagnóstico
 Export loaded values	Exportar los valores cargados
 Exported %1$d loaded values	%1$d valores cargados exportados
@@ -432,7 +430,6 @@ Crop the video until it covers the whole window. On a tall phone the black strip
 Focus	Enfoque
 Follow probe	Comprobación de seguir
 Following	Siguiendo
-For You	Para ti
 Works only with YTDLnis (com.deniscerri.ytdl). Picks audio or video when the save button sends it a link.	Solo funciona con YTDLnis (com.deniscerri.ytdl). Elige audio o video cuando el botón de guardar le envía un enlace.
 Works only with YTDLnis (com.deniscerri.ytdl). Starts the download in the background without showing its download card.	Solo funciona con YTDLnis (com.deniscerri.ytdl). Inicia la descarga en segundo plano sin mostrar su tarjeta de descarga.
 Forced %1$d of %2$d gates	%1$d de %2$d interruptores forzados
@@ -442,7 +439,6 @@ Forced 1 gate	1 interruptor forzado
 Forced result	Resultado forzado
 Forget the %1$s seen videos.	Olvidar los %1$s vídeos vistos.
 Forget what has been counted today and end any hold. The budgets themselves are left alone.	Olvidar lo que se ha contado hoy y terminar cualquier pausa. Los presupuestos en sí se quedan como están.
-Friends	Amigos
 Full comment sort options	Opciones completas de orden de los comentarios
 Full license	Licencia completa
 Full report saved to %1$s	Informe completo guardado en %1$s
@@ -498,7 +494,7 @@ Hide every direct message conversation. Leaves the Inbox empty apart from whatev
 Hide the save button on the feed	Ocultar el botón de guardar del feed
 Hide the search button on the feed	Ocultar el botón de buscar del feed
 Hide the tab names above the feed	Ocultar los nombres de las pestañas sobre el feed
-The Following and For You names above the feed go away. Swiping between the feeds and the search button stay as they are.	Los nombres Siguiendo y Para ti sobre el feed desaparecen. Deslizar entre los feeds y el botón de búsqueda siguen igual.
+The tab names above the feed go away. Swiping between the tabs and the search button stay as they are. You can't hold a tab name to open HushPine settings then, so open them from Settings and privacy.	Los nombres de las pestañas sobre el feed desaparecen. Deslizar entre las pestañas y el botón de búsqueda siguen igual. Entonces no puedes mantener pulsado el nombre de una pestaña para abrir los ajustes de HushPine, así que ábrelos desde Ajustes y privacidad.
 Hide floating promotion badges, coins, and timer banners on the feed.	Ocultar las insignias promocionales flotantes, las monedas y los banners con cuenta atrás de la página de inicio.
 Hide floating promotions	Ocultar las promociones flotantes
 Hide inserted cards	Ocultar las tarjetas insertadas
@@ -662,12 +658,11 @@ Move down	Mover hacia abajo
 Move left	Mover hacia la izquierda
 Move right	Mover hacia la derecha
 Move up	Mover hacia arriba
-Nearby	Cerca de ti
 Never from these countries	Nunca desde estos países
 No	No
 No creator to block on this video	No hay creador para bloquear en este video
 No creator to hide on this video	No hay creador para ocultar en este video
-No creators are hidden yet. Hide one from a video, or add a handle above.	Todavia no hay creadores ocultos. Oculta uno desde un video o agrega un nombre arriba.
+No creators are hidden yet. Hide one from a video, or add a handle above.	Todavía no hay creadores ocultos. Oculta uno desde un video o agrega un nombre arriba.
 No current value	Sin valor actual
 No current value and no active override	No hay ningún valor actual ni una sobrescritura activa
 No delay	Sin retraso
@@ -675,10 +670,10 @@ No gate data is available. Refresh values from the menu to try again.	No hay dat
 No gate reads were recorded. Use a PineDrama feature while recording.	No se registró ninguna lectura de interruptores. Usa una función de PineDrama mientras grabas.
 No gates match this filter.	Ningún interruptor coincide con este filtro.
 No gates match this search and filter.	Ningún interruptor coincide con esta búsqueda y este filtro.
-No hidden creators match this search. Clear the search to see them all.	Ningun creador oculto coincide con esta busqueda. Borra la busqueda para verlos todos.
+No hidden creators match this search. Clear the search to see them all.	Ningún creador oculto coincide con esta búsqueda. Borra la búsqueda para verlos todos.
 No limit	Sin límite
 No matching comments. Try a different word, or clear the search with the X in the box.	No hay comentarios que coincidan. Prueba otra palabra o borra la búsqueda con la X del campo.
-No matching countries. Try a country name or a two-letter code.	No hay paises coincidentes. Prueba un nombre de pais o un codigo de dos letras.
+No matching countries. Try a country name or a two-letter code.	No hay países coincidentes. Prueba un nombre de país o un código de dos letras.
 No matching diagnostics found	No se encontraron diagnósticos que coincidan
 No matching settings	Ningún ajuste coincide
 No preset selected. Choose a preset above.	No hay preset seleccionado. Elige un preset arriba.
@@ -729,7 +724,6 @@ Open the feed once so HushPine can see which bottom tabs PineDrama loaded.	Abre 
 Open the feed once so HushPine can see which tabs PineDrama loaded.	Abre el feed de inicio de PineDrama para detectar las pestañas cargadas.
 Open the profile again and try once more	Abre el perfil otra vez e inténtalo de nuevo
 Open the story again and try once more	Abre la historia otra vez e inténtalo de nuevo
-Open PineDrama on	Abrir PineDrama en
 Opens github.com in your browser	Abre github.com en tu navegador
 Operator code	Código del operador
 Operator name	Nombre del operador
@@ -757,7 +751,6 @@ Playback	Reproducción
 Player	Reproductor
 Playlist posts	Publicaciones de listas de reproducción
 Subscriber-only posts	Publicaciones solo para suscriptores
-Popular	Popular
 Popups	Ventanas emergentes
 Press and hold a profile picture to save the full size original to your photo destination.	Mantén pulsada una foto de perfil para guardar el original a tamaño completo en tu destino de fotos.
 Privacy	Privacidad
@@ -766,7 +759,7 @@ Profile picture saved to %1$s	Foto de perfil guardada en %1$s
 Promotional music	Música promocional
 Proof	Prueba
 Post age	Antigüedad de la publicación
-Pulling down at the top of For You no longer reloads it.	Deslizar hacia abajo al principio de Para ti ya no lo recarga.
+Pulling down at the top of the feed no longer reloads it.	Deslizar hacia abajo al principio del feed ya no lo recarga.
 Putting the settings back to their defaults	Devolviendo los ajustes a sus valores de fábrica
 Quality	Calidad
 Quality, files, sounds and hand-off	Calidad, archivos, sonidos y traspaso
@@ -825,7 +818,6 @@ Returns %1$s	Devuelve %1$s
 Right column	Columna derecha
 Rows	Filas
 SIM country preset	País preestablecido de la SIM
-STEM	STEM
 Clean up shared links	Limpiar los enlaces compartidos
 Save	Guardar
 Save a profile picture on a long press	Guardar una foto de perfil con una pulsación larga
@@ -889,7 +881,6 @@ Settings restored. Restart PineDrama to apply all changes.	Ajustes restaurados. 
 Settings restored. The Feature Gate Lab rules were for another PineDrama version and were left out. Restart PineDrama to apply all changes.	Ajustes restaurados. Las reglas del Laboratorio de interruptores eran de otra versión de PineDrama y se dejaron fuera. Reinicia PineDrama para aplicar todos los cambios.
 Swap the website in shared links	Cambiar el sitio web en los enlaces compartidos
 Share sheet	Panel de compartir
-Shop	Tienda
 Shop posts	Publicaciones de la tienda
 Show	Mostrar
 Show search in LIVE	Mostrar búsqueda en LIVE
@@ -921,6 +912,13 @@ Show the progress bar thumbnail	Mostrar la miniatura de la barra de progreso
 Show the whole Activity and New followers lists instead of stopping at a View all button.	Mostrar las listas completas de Actividad y Nuevos seguidores en vez de pararse en un botón de Ver todo.
 Show the whole video instead of cropping it to the window. Nothing changes on a tall phone, where it already fits. On a folding phone opened up, a squarer screen or a split view the sides or the ends stop being cut off. Photo slideshows get the same treatment on a squarer screen.	Mostrar el vídeo entero en vez de recortarlo a la ventana. En un móvil alto no cambia nada, porque ya cabe. En un plegable abierto, en una pantalla más cuadrada o en vista dividida dejan de cortarse los lados o los extremos. Las presentaciones de fotos reciben el mismo trato en una pantalla más cuadrada.
 Show what is left of the budget	Mostrar lo que queda del límite
+1 min left	Queda 1 min
+%1$s min left	Quedan %1$s min
+1 video left	Queda 1 video
+%1$s videos left	Quedan %1$s videos
+Left PineDrama after no touch	Saliste de PineDrama tras un rato sin tocar
+Tap to start the feed	Toca para poner el feed en marcha
+The feed is locked until %1$s. Messages, profiles and search still work.	El feed está bloqueado hasta %1$s. Los mensajes, perfiles y la búsqueda siguen funcionando.
 Show when the camera or microphone is in use	Mostrar cuando la cámara o el micrófono estén en uso
 App lock	Bloqueo de la app
 Lock PineDrama	Bloquear PineDrama
@@ -985,6 +983,13 @@ Story saved to %1$s	Historia guardada en %1$s
 Structured value observed	Valor estructurado observado
 System	Sistema
 Feed tabs to keep	Pestañas del feed que mantener
+Short Video	Video corto
+AI fiction	Ficción con IA
+Drama	Drama
+Discover	Descubrir
+Rewards	Recompensas
+My list	Mi lista
+None picked, so they all stay	Ninguna elegida, así que se quedan todas
 Hide the streak button in a chat and the reminder message that goes with it.	Ocultar el botón de racha de un chat y el mensaje recordatorio que lo acompaña.
 Tap again to follow	Toca otra vez para seguir
 Tap again to like	Toca otra vez para dar me gusta
@@ -1195,10 +1200,10 @@ Your operator's name, like T-Mobile.	El nombre de tu operador, como T-Mobile.
 Your operator's numeric code, like 310260.	El código numérico de tu operador, como 310260.
 Zero means the way out of the hold is always there. Any other number is how many times a day it works. Once they're used up, the hold stays until the day starts over. Ignored while the budget is locked, which removes the way out.	Cero significa que la salida del bloqueo siempre está disponible. Cualquier otro número es las veces al día que funciona. Cuando se agotan, el bloqueo sigue hasta que el día empiece de nuevo. Se ignora mientras el presupuesto esté bloqueado, porque eso quita la salida.
 Zero means no limit. Counts the videos HushPine advanced past for you, not the ones you swiped yourself, and starts again when the feed is rebuilt or you change this number.	Cero significa sin límite. Cuenta los vídeos que HushPine pasó por ti, no los que deslizaste tú, y empieza de nuevo cuando el feed se reconstruye o cambias este número.
-Zero shows the notice and leaves the feed alone. Anything else covers the feed for that many minutes once a budget is reached. Messages, profiles and search keep working, and nothing in the feed is thrown away.	Cero muestra el aviso y deja el feed en paz. Cualquier otro valor cubre el feed durante esos minutos en cuanto se alcanza un límite. Los mensajes, los perfiles y la búsqueda siguen funcionando, y no se descarta nada del feed.
+Zero shows the notice and leaves the feed alone. Anything else covers the feed for that many minutes once a budget is reached. Messages, profiles, search and episodes opened from another tab keep working, and nothing in the feed is thrown away.	Cero muestra el aviso y deja el feed en paz. Cualquier otro valor cubre el feed durante esos minutos en cuanto se alcanza un límite. Los mensajes, los perfiles, la búsqueda y los episodios abiertos desde otra pestaña siguen funcionando, y no se descarta nada del feed.
 Zero switches this off. A short reminder after that many minutes of watching, and again after the same again. Time on messages, a profile or search doesn't count, and nothing is shown while the feed is on hold.	Cero lo desactiva. Un aviso breve tras esos minutos de visionado, y otra vez después de los mismos. El tiempo en mensajes, un perfil o la búsqueda no cuenta, y no se muestra nada mientras el feed está en pausa.
-Zero switches this off. Counts every video that comes up in the feed and tells you when you reach the limit. Separate from the auto-advance session limit under Playback, which counts only videos HushPine moved past for you.	Cero lo desactiva. Cuenta cada video que aparece en el feed y te avisa al llegar al límite. Es independiente del límite de sesión de avance automático de Reproducción, que solo cuenta los videos que HushPine pasó por ti.
-Zero switches this off. Count the minutes the player spends running in the feed. Time on messages, a profile or search doesn't count.	Cero lo desactiva. Cuenta los minutos que el reproductor pasa funcionando en el feed. El tiempo en mensajes, un perfil o la búsqueda no cuenta.
+Zero switches this off. Counts every video and episode that comes up and tells you when you reach the limit. Separate from the auto-advance session limit under Playback, which counts only videos HushPine moved past for you.	Cero lo desactiva. Cuenta cada video y episodio que aparece y te avisa al llegar al límite. Es independiente del límite de sesión de avance automático de Reproducción, que solo cuenta los videos que HushPine pasó por ti.
+Zero switches this off. Counts the minutes videos and episodes play. Time on messages, a profile or search doesn't count.	Cero lo desactiva. Cuenta los minutos que se reproducen videos y episodios. El tiempo en mensajes, un perfil o la búsqueda no cuenta.
 collapsed	Contraído
 expanded	Expandido
 Hide the search bar below videos	Ocultar la barra de búsqueda bajo los videos
@@ -1246,7 +1251,7 @@ Hide the Products block and product cards in search results.	Ocultar el bloque d
 Hide PineDrama's Auto scroll button	Ocultar el botón Auto scroll de PineDrama
 Takes PineDrama's own Auto scroll action out of the video panel, the round Auto scroll button over videos, and the Auto scroll switch beside videos on tablets and unfolded foldables. Works with Auto-advance off too.	Quita la acción Auto scroll de PineDrama del panel del vídeo, el botón redondo Auto scroll sobre los vídeos y el interruptor Auto scroll junto al vídeo en tabletas y plegables abiertos. Funciona también con el avance automático desactivado.
 Hide the unread badges on the bottom tabs	Ocultar las insignias de no leídos en las pestañas inferiores
-Hide the red counts and dots on every bottom tab, Inbox and Profile included, and the bubble over Inbox that counts new likes, followers, comments and who's LIVE. The inbox itself still shows what came in.	Oculta los contadores y puntos rojos de todas las pestañas inferiores, incluidas Bandeja de entrada y Perfil, y la burbuja sobre Bandeja de entrada que cuenta los nuevos me gusta, seguidores, comentarios y quién está en LIVE. La bandeja de entrada sigue mostrando lo que ha llegado.
+Hide the red counts and dots on every bottom tab. The inbox itself still shows what came in.	Oculta los contadores y puntos rojos de todas las pestañas inferiores. La bandeja de entrada sigue mostrando lo que ha llegado.
 Speed while you hold the video	Velocidad mientras mantienes pulsado el vídeo
 Slide to change the hold speed	Desliza para cambiar la velocidad al mantener
 While you hold a video, slide left or right to step through the speed menu's speeds, and a bubble shows the one you're on. Your next hold starts there. Letting go goes back to normal. A pull-down lock keeps the speed you slid to.	Mientras mantienes pulsado un vídeo, desliza a la izquierda o a la derecha para recorrer las velocidades del menú de velocidad. Una burbuja muestra la actual. La próxima vez que lo mantengas pulsado empezará ahí. Al soltar vuelve a la normal. Si lo bloqueas tirando hacia abajo, se queda la velocidad elegida.
@@ -1495,7 +1500,7 @@ Comment export failed	No se pudo exportar los comentarios
 Some of these notes are in English.	Algunas de estas notas están en inglés.
 More than %1$d comments were loaded, so the rest aren't in the file.	Había más de %1$d comentarios cargados, así que el resto no está en el archivo.
 Lock the feed	Bloquear el feed
-For You, Following and the other feed tabs stay behind a calm panel and won't swipe. Messages, profiles and search work as usual, a link to one video still opens that video, and the app opens on Inbox instead of the feed.	Para ti, Siguiendo y las demás pestañas del feed quedan tras un panel tranquilo y no se deslizan. Los mensajes, los perfiles y la búsqueda funcionan como siempre, un enlace a un vídeo sigue abriendo ese vídeo, y la app se abre en la bandeja de entrada en lugar de en el feed.
+Every tab at the top of the feed stays behind a calm panel and won't swipe. Messages, profiles and search work as usual, a link to one video still opens that video, and an episode you open from another tab still plays.	Todas las pestañas sobre el feed quedan tras un panel tranquilo y no se deslizan. Los mensajes, los perfiles y la búsqueda funcionan como siempre, un enlace a un vídeo sigue abriendo ese vídeo, y un episodio que abras desde otra pestaña se sigue reproduciendo.
 The feed is locked	El feed está bloqueado
 Store PineDrama thinks it came from	Tienda de la que PineDrama cree que viene
 Play Store	Play Store
@@ -1747,22 +1752,6 @@ Pick all	Elegir todos
 Picked %1$s. Save, then tap Pick all for more.	Elegidos %1$s. Guarda y toca Elegir todos para más.
 All loaded items are picked or saved. Scroll for more.	Todo lo cargado está elegido o guardado. Baja para más.
 
-Record LIVEs you watch	Grabar los LIVE que ves
-Record	Grabar
-Stop	Detener
-Stop recording this LIVE	Detener la grabación de este LIVE
-Record this LIVE from now	Grabar este LIVE desde ahora
-Saving the recording	Guardando la grabación
-LIVE recording saved to %1$s	Grabación del LIVE guardada en %1$s
-LIVE ended or dropped. Recording saved to %1$s	El LIVE terminó o se cortó. Grabación guardada en %1$s
-Storage almost full. Recording saved to %1$s	Almacenamiento casi lleno. Grabación guardada en %1$s
-Size limit reached. Recording saved to %1$s	Límite de tamaño alcanzado. Grabación guardada en %1$s
-PineDrama closed. What was recorded is saved to %1$s	PineDrama se cerró. Lo grabado se guardó en %1$s
-Recording stopped early. Saved to %1$s	Grabación detenida antes de tiempo. Guardada en %1$s
-This LIVE's stream can't be saved	La transmisión de este LIVE no se puede guardar
-There isn't enough room on the phone to record	No hay espacio suficiente en el teléfono para grabar
-Nothing was recorded	No se grabó nada
-The recording couldn't be saved. Try again.	No se guardó la grabación. Reintenta.
 Can't retry those photos. Save the post again.	No se reintentan esas fotos. Vuelve a guardar el post.
 Show the time zone	Mostrar la zona horaria
 Puts your time zone after the time to the second, like EDT.	Pone tu zona horaria después de la hora al segundo, como EDT.
@@ -1835,24 +1824,12 @@ Sorts a profile or Liked grid with pinned videos first. While an order is on, th
 Sort loaded videos on Liked grids	Ordenar los vídeos cargados en las cuadrículas de Me gusta
 Same as profile grids	Igual que las cuadrículas de perfil
 Sort this grid	Ordenar esta cuadrícula
-Recording this LIVE's screen	Grabando la pantalla de este LIVE
-Tap Stop or leave the room to save it.	Toca Detener o sal de la sala para guardarlo.
 Allow photo comments	Permitir comentarios con foto
 Show the gallery tab in the comment box, so you can add a photo to a comment. PineDrama turns it off for everyone, and its server still decides whether your account can post one.	Muestra la pestaña de galería en el cuadro de comentarios para que puedas añadir una foto a un comentario. PineDrama la desactiva para todos, y su servidor sigue decidiendo si tu cuenta puede publicarla.
 Lift text length limits	Quitar los límites de longitud del texto
 Let comments, repost notes and your bio run past the length PineDrama's app stops at. PineDrama's servers can still turn down a long text.	Deja que los comentarios, las notas de reposts y tu biografía pasen del largo en el que se detiene la app de PineDrama. Los servidores de PineDrama aún pueden rechazar un texto largo.
-This screen recording has no sound	Esta grabación de pantalla no tiene sonido
-Export recording files	Exportar archivos de grabación
-Delete recording files	Eliminar archivos de grabación
-The publication state of these older recording files is unknown. Export a copy or delete the retained files.	Se desconoce el estado de publicación de estos archivos de grabación antiguos. Exporta una copia o elimina los archivos conservados.
-The screen recording did not finish. Its files can be exported but may not play.	La grabación de pantalla no terminó. Sus archivos se pueden exportar, pero es posible que no se reproduzcan.
-Recording files need recovery	Los archivos de grabación necesitan recuperación
-The recovery record is damaged. Export a copy of the recording files or delete them.	El registro de recuperación está dañado. Exporta una copia de los archivos de grabación o elimínalos.
-Export may be incomplete. The recordings are kept.	Quizá no se exportó todo. Las grabaciones siguen ahí.
-Some recording files remain. Try deleting them again.	Quedan grabaciones. Bórralas de nuevo.
 
 # context: Explicit recording Retry when the original stop reason was not retained.
-Recovered recording saved to %1$s	Grabación recuperada guardada en %1$s
 
 # context: Settings search switch location action, gesture hint, and missing original row.
 Open setting location	Ir a la ubicación del ajuste
@@ -1868,6 +1845,9 @@ picture in picture PiP	imagen en imagen PiP
 search suggestions	sugerencias de búsqueda
 AI chat	chat de IA
 AI Tako	IA Tako
+telemetry statistics	telemetría estadísticas
+avatar rings	anillos del avatar
+sanitize sharing links	limpiar enlaces compartidos
 save photos	guardar fotos
 Lock the feed at set times	Bloquear el feed a ciertas horas
 The feed locks by itself during these hours, on your phone's clock. Write days and hours like Mon-Fri 21:00-07:00; Sat Sun 13:00-15:00. Leave the days out for every day. A time that ends earlier than it starts runs past midnight.	El feed se bloquea solo durante estas horas, según el reloj de tu teléfono. Escribe días y horas así: Mon-Fri 21:00-07:00; Sat Sun 13:00-15:00. Omite los días para que valga todos los días. Un horario que termina antes de empezar pasa de la medianoche.
@@ -1974,6 +1954,27 @@ Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after
 Hide CAPTCHA popups in HushPine skips these	Esto se oculta con «Ocultar las ventanas de CAPTCHA»
 # context: a toast when Hide CAPTCHA popups skipped a puzzle, naming that switch for anyone stuck
 Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	Si falla, desactiva «Ocultar las ventanas de CAPTCHA».
+# context: Inbox, the heading over the rows for messages someone unsent
+Unsent messages	Mensajes retirados
+Keep unsent messages	Conservar mensajes retirados
+When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Cuando alguien retira un mensaje, se queda en tu chat en lugar de desaparecer. Los mensajes que retiras tú mismo se siguen eliminando.
+# context: the status line under Keep unsent messages; %1$d is how many messages are kept
+Kept so far: %1$d	Conservados hasta ahora: %1$d
+Mark kept messages	Marcar los mensajes conservados
+Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Añade (retirado) después del texto de un mensaje conservado, para que lo distingas de los demás.
+# context: the mark after the text of a kept message in a chat; use the same word as in Mark kept messages' summary
+(unsent)	(retirado)
+# context: Inbox, the row that removes every kept message, and its toasts
+Clear kept messages	Borrar mensajes conservados
+Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.	Elimina todos los mensajes conservados. Cada chat muestra el aviso habitual de PineDrama de que se retiró un mensaje.
+Nothing has been kept	No se ha conservado nada
+Removing the kept messages	Eliminando los mensajes conservados
+# context: toast after Clear kept messages removed them all; %1$d is how many
+Removed: %1$d	Eliminados: %1$d
+# context: toast after Clear kept messages couldn't remove some; keep it within two short lines
+Some are still there. Open your Inbox, then try again.	Algunos siguen ahí. Abre tu bandeja y reinténtalo.
+# context: toast when Clear kept messages is tapped before PineDrama's chat service has started; keep it within two short lines
+PineDrama isn't ready. Open your Inbox first.	PineDrama aún no está listo. Abre tu bandeja primero.
 # context: the red line under a switch with a red ! whose use might get the account banned, also in its help sheet
 TikTok can see this. Using it might get your account banned.	TikTok puede ver esto. Usarlo podría hacer que bloqueen tu cuenta.
 # context: Feed screen, Around the video: the switch that stops the share button's prompt after a like
@@ -1985,13 +1986,17 @@ In full screen, hides the countdown to the next video and the title over each ne
 Captions	Subtítulos
 Caption text size	Tamaño del texto de los subtítulos
 Use 0 for PineDrama's size, or %1$d to %2$d. Applies to the next caption.	Usa 0 para el tamaño de PineDrama, o de %1$d a %2$d. Se aplica al siguiente subtítulo.
-PineDrama's size	Tamano de PineDrama
+PineDrama's size	Tamaño de PineDrama
 %1$s point	%1$s punto
 %1$s points	%1$s puntos
 Caption height	Altura de los subtítulos
 Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d.	Sube los subtítulos hablados por encima del sitio de PineDrama con el teléfono en vertical. Usa 0 para el sitio de PineDrama, o hasta %1$d.
 Caption height in landscape	Altura de los subtítulos en horizontal
 Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d.	Sube los subtítulos hablados por encima del sitio de PineDrama con el teléfono en horizontal. Usa 0 para el sitio de PineDrama, o hasta %1$d.
+Keep captions in Clear display	Mantener los subtítulos con los controles ocultos
+Show the current spoken caption while the other controls are hidden.	Mostrar el subtítulo que se está diciendo mientras los demás controles están ocultos.
+Caption height in Clear display	Altura de los subtítulos con los controles ocultos
+Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.	Sube el subtítulo que se mantiene con los controles ocultos por encima de su sitio habitual. Usa 0 para el sitio habitual, o hasta %1$d.
 Caption boldness	Grosor de los subtítulos
 Light	Fino
 Normal	Normal
@@ -2077,3 +2082,8 @@ Hide location labels	Ocultar etiquetas de ubicación
 Hide place badges on videos. Videos and your location permissions stay unchanged.	Oculta las etiquetas de ubicación de los videos. Los videos y tus permisos de ubicación no cambian.
 Keep the search button	Conservar el botón de buscar
 PineDrama can take search off the feed and Discover for some accounts. Turn this on to put it back. PineDrama may still turn down the searches themselves.	PineDrama puede quitar la búsqueda del feed y de Descubrir en algunas cuentas. Activa esto para recuperarla. Aun así, PineDrama puede rechazar las búsquedas.
+Show settings by category	Mostrar los ajustes por categoría
+Show categories as rows	Mostrar las categorías en filas
+That file turned off the %1$s switch	Ese archivo desactivó el interruptor «%1$s»
+That file changed the website in shared links to %1$s	Ese archivo cambió el sitio web de los enlaces compartidos a %1$s
+That file made the save button send links to %1$s	Con ese archivo, el botón de guardar envía los enlaces a %1$s

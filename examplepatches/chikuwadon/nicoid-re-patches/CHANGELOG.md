@@ -1,3 +1,125 @@
+## v2.6.1 (2026-12-23)
+
+### ✨ New Features
+
+* nicoid: Add playback speed, video quality, Cast, ambient mode, comment visibility, loop playback, and fullscreen controls to the video menu
+* nicoid: Add direct comment input without opening a separate dialog
+* nicoid: Add automatically expanding comment input fields
+* nicoid: Add a floating comment input panel for fullscreen playback
+* nicoid: Add a dark mode toggle to in-app WebViews
+* nicoid: Add adjustable inertial movement duration for popup playback and mini players
+* nicoid: Add more cache capacity options
+
+### 🐛 Bug Fixes
+
+* nicoid: Fix crashes when opening WebView content from My Page
+* nicoid: Fix loading failures on official Niconico service pages
+* nicoid: Fix automatic comment scrolling not being disabled when manually scrolling the comment list
+* nicoid: Fix inconsistent comment list row heights
+* nicoid: Fix double-tap seeking not working during fullscreen playback in newly opened tabs
+* nicoid: Fix incorrect display of the screen cutout area during fullscreen playback
+* nicoid: Fix incorrect playback speed displayed in the video menu
+* nicoid: Fix missing glass effects on the playback speed dialog
+* nicoid: Fix missing glass effects on the bottom tab bar during video playback
+* nicoid: Fix comment input being cleared when posting fails
+* nicoid: Fix duplicate comment submissions
+* nicoid: Fix loss of unsent comments and commands when recreating the playback screen
+* nicoid: Fix inconsistent alignment of comment input controls
+
+### 🔧 Improvements
+
+* nicoid: Redesign the video playback menu with a compact grouped layout
+* nicoid: Redesign the comment command dialog with improved selection controls and color palettes
+* nicoid: Unify comment input interfaces across normal and fullscreen playback
+* nicoid: Improve keyboard handling during fullscreen comment input
+* nicoid: Unify playback speed dialogs across playback controls and the video menu
+* nicoid: Improve playback speed and video quality state synchronization
+* nicoid: Simplify cache and media saving controls in the video menu
+* nicoid: Redesign My Page with a more compact layout
+* nicoid: Unify in-app WebView interfaces and navigation controls
+* nicoid: Improve compatibility with official Niconico web services
+* nicoid: Improve WebView loading indicators
+* nicoid: Improve sliders with default value indicators, snapping, and haptic feedback
+* nicoid: Improve comment frame rate adjustment with discrete slider values
+* nicoid: Improve shared NG level and cache capacity settings
+* nicoid: Improve setting descriptions and default value handling
+* nicoid: Enable multiple tabs by default
+* nicoid: Refine Material 3 Expressive components across the app
+* nicoid: Improve glass effects and ambient lighting consistency
+* nicoid: Unify chevron icons across the app
+* nicoid: Optimize playback control state updates
+* nicoid: Optimize internal DEX organization and capacity
+
+## v2.6.0 (2026-12-22)
+
+### ✨ New Features
+
+* nicoid: Introduce Material 3 Expressive components across settings, playback controls, dialogs, and other parts of the app
+* nicoid: Redesign My Page with a compact profile, account statistics, and organized shortcuts to libraries, notifications, and services
+* nicoid: Add direct access to personal notifications, Niconico Info, Creator Support, campaigns, and other Niconico services from My Page
+* nicoid: Open supported Niconico services in an integrated WebView using the current login session
+* nicoid: Add light and dark mode switching, reload controls, and connection diagnostics to supported in-app web pages
+* nicoid: Add dedicated tabs for followers, followed Mylists, and series from My Page
+* nicoid: Add a compact layout option to NicoRepo
+* nicoid: Add NicoRepo search by video title and creator name
+* nicoid: Add a searchable following list with multiple creator selection to NicoRepo
+* nicoid: Show relative event timestamps in both standard and compact NicoRepo layouts
+* nicoid: Allow opening creator profiles in tabs by long-pressing creator icons in NicoRepo
+* nicoid: Add a split playback button to Video Info for normal, popup, background, and fullscreen playback
+* nicoid: Add direct access to related videos from the Video Info menu
+* nicoid: Add default value indicators to supported settings sliders
+* nicoid: Allow dismissing the tab restoration bar by swiping in either direction
+
+### 🐛 Bug Fixes
+
+* nicoid: Fix a crash when opening video menus in NicoRepo
+* nicoid: Fix certain creator tabs becoming inaccessible after switching between tabs
+* nicoid: Fix adjacent video tabs becoming unresponsive while NicoRepo is open
+* nicoid: Fix closed creator tabs remaining visible after removal
+* nicoid: Restore the originating tab when closing a related videos tab
+* nicoid: Keep uploaded videos, Shorts, and series within the current creator tab
+* nicoid: Restore the previously selected creator section after restarting the app
+* nicoid: Fix unnecessary tab bar movement when switching, closing, or navigating within tabs
+* nicoid: Prevent white flashes when navigating between pages within the same tab
+* nicoid: Fix the entire tab bar disappearing when opening the side menu
+* nicoid: Prevent multi-selection controls from overlapping the bottom tab bar
+* nicoid: Fix supported My Page services failing to load due to restricted navigation and resource requests
+* nicoid: Fix links within supported Niconico web pages failing to open, including news articles and campaign pages
+* nicoid: Restore supported in-app web pages after screen rotation or activity recreation
+* nicoid: Prevent WebView loading screens from remaining visible indefinitely
+* nicoid: Fix glass blur settings not being applied correctly during normal and fullscreen playback
+* nicoid: Fix missing glass styling in dialogs, nested menus, video lists, and creator pages
+* nicoid: Fix misaligned glass backgrounds in dialogs and dropdown menus
+* nicoid: Fix playback button background flickering while scrolling through Video Info
+* nicoid: Fix inconsistent button styling and checkbox alignment in selection screens
+* nicoid: Fix ranking selection controls and loading indicators displaying incorrectly
+* nicoid: Improve text contrast in NicoRepo when using custom themes
+
+### 🔧 Improvements
+
+* nicoid: Expand Material 3 styling to sliders, switches, buttons, selection controls, and progress indicators
+* nicoid: Refine glass styling across navigation bars, playback controls, menus, dialogs, and selection bars
+* nicoid: Improve the consistency of icons, spacing, rounded corners, and accent colors throughout the app
+* nicoid: Refine slider thickness, thumb appearance, and default value markers for more precise adjustments
+* nicoid: Modernize comment display settings and playback speed controls
+* nicoid: Add swipe animations when switching between NicoRepo filters
+* nicoid: Unify NicoRepo video menus with standard video list menus
+* nicoid: Improve the layout and usability of the NicoRepo following list
+* nicoid: Improve NicoRepo and settings search by normalizing Hiragana, Katakana, and full-width and half-width characters
+* nicoid: Expand settings search to include nested settings and available options
+* nicoid: Add distinct tab icons for Video Info, playback, creator profiles, and followed content
+* nicoid: Reduce unused space in inactive tabs and improve close button placement
+* nicoid: Improve loading feedback when opening Video Info
+* nicoid: Display detected resolutions in mobile network video quality settings
+* nicoid: Refine multi-selection controls in Mylists, playlists, and watch history
+* nicoid: Unify WebView navigation controls across My Page, NicoNico Ads, and login screens
+* nicoid: Reduce bright flashes when opening web pages in dark mode
+* nicoid: Improve loading animations for Shorts, downloads, cache operations, and NicoNico Ads
+* nicoid: Improve accessibility announcements for selected tabs, display modes, and playback controls
+* nicoid: Reduce unnecessary network requests when retrieving video and series information
+* nicoid: Reduce redundant glass background rendering and animation processing
+* nicoid: Optimize live stream URL parsing, thumbnail extraction, and cache file processing
+
 ## v2.5.6 (2026-12-20)
 
 ### ✨ New Features

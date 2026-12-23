@@ -1,0 +1,26 @@
+name: Private SofaBaton tooling
+description: Load locked tooling without sharing caches or credentials between jobs
+inputs:
+  android:
+    description: Provision the approved Android SDK for an APK-free build
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: cachix/install-nix-action@a809471b5c7c913aa67bec8f459a11a0decc3fce
+      with:
+        github_access_token: ''
+    - if: inputs.android == 'true'
+      shell: bash
+      run: |
+        mkdir -p out
+        ANDROID_SDK_ACCEPT_LICENSE=yes nix build --impure .#android-sdk -o out/android-sdk
+        # Prefer the flake's SDK over the runner image.
+        echo "ANDROID_HOME=" >> "$GITHUB_ENV"
+        echo "ANDROID_SDK_ROOT=" >> "$GITHUB_ENV"
+    - shell: bash
+      run: |
+        nix develop -c nix shell --inputs-from . nixpkgs#actionlint -c actionlint
+        nix develop -c npm ci --ignore-scripts --no-audit --no-fund
+        nix develop -c npm run lint
+        nix develop -c npm test

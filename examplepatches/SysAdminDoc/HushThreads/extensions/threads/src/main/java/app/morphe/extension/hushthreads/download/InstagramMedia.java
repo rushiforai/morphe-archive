@@ -11,10 +11,8 @@ import java.util.List;
 
 /**
  * Instagram's media model, which Threads posts are built on, read for a save. Its getters have
- * shortened names that change with every release, so none is named here: each method below
- * answers null or 0 as built, and the save patch writes its body at patch time, as a call to
- * the getter it finds by the field it reads. A method whose body wasn't written answers null, and
- * a save then has nothing to go on and says so.
+ * shortened names that change with every release, so none is named here: the save patch fills
+ * in the field reads and getter calls at patch time. Unpatched reads answer null or 0.
  *
  * <p>Every argument is the app's own object, handed over as an Object, of the type the method
  * names. The written bodies cast it, so a wrong type throws, and the callers catch that.
@@ -41,6 +39,78 @@ public final class InstagramMedia {
 
     /** A Media's {@code user}: who posted it. */
     public static Object owner(Object media) {
+        return null;
+    }
+
+    /**
+     * The count already loaded for this post or reply, or -1 when hidden or unavailable.
+     * Threads checks the disabled flag for true; a missing flag does not hide a present count.
+     */
+    public static long likeCount(Object media) {
+        if (media == null) return -1;
+        try {
+            if (Boolean.TRUE.equals(likeCountsDisabled(media))) return -1;
+            Integer count = storedLikeCount(media);
+            return count == null || count < 0 ? -1L : count.longValue();
+        } catch (ClassCastException notMedia) {
+            return -1;
+        }
+    }
+
+    private static Boolean likeCountsDisabled(Object media) {
+        return null;
+    }
+
+    private static Integer storedLikeCount(Object media) {
+        return null;
+    }
+
+    /** The Threads paper-plane count on this post, not the sum of reposts and quotes. */
+    public static long forwardCount(Object media) {
+        if (media == null) return -1;
+        try {
+            if (Boolean.TRUE.equals(shareCountDisabled(media)) || Boolean.TRUE.equals(likeCountsDisabled(media))) return -1;
+            Object info = textPostInfo(media);
+            Integer count = info == null ? null : storedForwardCount(info);
+            return count == null || count < 0 ? -1L : count.longValue();
+        } catch (ClassCastException notMedia) {
+            return -1;
+        }
+    }
+
+    private static Boolean shareCountDisabled(Object media) {
+        return null;
+    }
+
+    /** text_post_app_info.reshare_count, which is separate from the outer media's reshare_count. */
+    private static Integer storedForwardCount(Object info) {
+        return null;
+    }
+
+    /**
+     * Threads' repost button combines repost_count and quote_count on this post's text_post_app_info.
+     * A single loaded component contributes the whole visible total; no components is unknown, not zero.
+     */
+    public static long repostCount(Object media) {
+        if (media == null) return -1;
+        try {
+            if (Boolean.TRUE.equals(likeCountsDisabled(media)) || Boolean.TRUE.equals(shareCountDisabled(media))) return -1;
+            Object info = textPostInfo(media);
+            if (info == null) return -1;
+            Integer reposts = storedRepostCount(info), quotes = storedQuoteCount(info);
+            if (reposts == null && quotes == null) return -1;
+            if ((reposts != null && reposts < 0) || (quotes != null && quotes < 0)) return -1;
+            return (reposts == null ? 0L : reposts.longValue()) + (quotes == null ? 0L : quotes.longValue());
+        } catch (ClassCastException notMedia) {
+            return -1;
+        }
+    }
+
+    private static Integer storedRepostCount(Object info) {
+        return null;
+    }
+
+    private static Integer storedQuoteCount(Object info) {
         return null;
     }
 
@@ -91,6 +161,56 @@ public final class InstagramMedia {
 
     /** A Media's {@code carousel_media}: the pages of a carousel post, in order, or null for any other post. */
     public static List<?> carouselMedia(Object media) {
+        return null;
+    }
+
+    /**
+     * The URL of this reply's native GIPHY animation, without requesting it. Threads builds its
+     * GifUrl from images.fixed_height.url and .webp, not from image_versions2 or the MP4 field.
+     * Prefer the provider's rendition to the first-party CDN proxy, whose link may expire.
+     */
+    public static String replyGifUrl(Object media) {
+        if (media == null) return null;
+        try {
+            Object info = giphyInfo(media);
+            if (info == null) return null;
+            for (int source = 0; source < 2; source++) {
+                Object images = source == 0 ? giphyImages(info) : proxiedGiphyImages(info);
+                if (images == null) continue;
+                Object rendition = giphyFixedHeight(images);
+                if (rendition == null) continue;
+                String url = giphyUrl(rendition);
+                if (url != null && MediaUrlPolicy.isGifLink(url)) return url;
+                String webp = giphyWebp(rendition);
+                if (webp != null && MediaUrlPolicy.isGifLink(webp)) return webp;
+            }
+        } catch (ClassCastException notMedia) {
+            return null;
+        }
+        return null;
+    }
+
+    private static Object giphyInfo(Object media) {
+        return null;
+    }
+
+    private static Object giphyImages(Object info) {
+        return null;
+    }
+
+    private static Object proxiedGiphyImages(Object info) {
+        return null;
+    }
+
+    private static Object giphyFixedHeight(Object images) {
+        return null;
+    }
+
+    private static String giphyUrl(Object rendition) {
+        return null;
+    }
+
+    private static String giphyWebp(Object rendition) {
         return null;
     }
 

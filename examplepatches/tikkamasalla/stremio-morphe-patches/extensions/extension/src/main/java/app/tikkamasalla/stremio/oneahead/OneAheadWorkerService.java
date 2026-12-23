@@ -19,10 +19,16 @@ import android.util.Log;
  * is never sent a job. Links arrive in the job message and stay in memory.
  */
 public final class OneAheadWorkerService extends Service {
-    static final int MSG_START = 1, MSG_STATE = 2, MSG_FINISHED = 3, MSG_DIARY = 4;
+    static final int MSG_START = 1, MSG_STATE = 2, MSG_FINISHED = 3, MSG_DIARY = 4, MSG_REJECTED = 5, MSG_PREWARM = 6;
 
     private boolean started;
     private final Messenger in = new Messenger(new Handler(Looper.getMainLooper(), this::onMessage));
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        app.tikkamasalla.stremio.oneahead.demux.ChipDsp.prepare(); // SPEED-2: beside the job's lookups, never in its way
+    }
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -39,9 +45,17 @@ public final class OneAheadWorkerService extends Service {
         try {
             if (m.what == MSG_STATE) {
                 OneAheadTrigger.applyPlayerState(m.getData());
+            } else if (m.what == MSG_PREWARM) {
+                OneAheadTrigger.applyPrewarmUpdate(getApplicationContext(), m.getData());
             } else if (m.what == MSG_START && !started && m.replyTo != null) {
                 started = true;
                 startJob(m.getData(), m.replyTo);
+            } else if (m.what == MSG_START && started && m.replyTo != null) {
+                // SP-41l: one job per process life; a second start is rejected at once so the
+                // app rebinds a fresh process instead of waiting for DIED. The stale instance
+                // exits shortly after so a fast rebind never re-attaches to it (CFX: no lost jobs).
+                try { m.replyTo.send(Message.obtain(null, MSG_REJECTED)); } catch (Throwable ignored) { }
+                new Handler(Looper.getMainLooper()).postDelayed(() -> Process.killProcess(Process.myPid()), 50L);
             }
         } catch (Throwable t) {
             Log.w("OneAhead", "worker message " + OneAheadGate.safeReason(t));

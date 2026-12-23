@@ -3,6 +3,8 @@ package app.tikkamasalla.stremio.introskip
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.tikkamasalla.stremio.inactive
+import app.tikkamasalla.stremio.tryHook
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val TRACKMEM = "Lapp/tikkamasalla/stremio/introskip/TrackMemory;"
@@ -52,32 +54,23 @@ val trackMemoryPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        var legacy = false
-        try {
+        val picks = tryHook("track dialog of 1.6.12") {
             TrackSelectFingerprint.method.addInstructions(
                 0,
                 "invoke-static {p0, p1}, $TRACKMEM->remember(Ljava/lang/Object;Ljava/lang/Object;)V",
             )
-            legacy = true
-        } catch (_: Exception) {
-            // Choices are not remembered on this build.
         }
-        try {
+        val tracks = tryHook("player listener of 1.6.12") {
             // After Stremio's own onTracksChanged (it applies the core's stream-state tracks), on every return path.
             val hooked = hookEveryReturn(TracksChangedFingerprint.method, Opcode.RETURN_VOID) {
                 "invoke-static {p0, p1}, $TRACKMEM->apply(Ljava/lang/Object;Ljava/lang/Object;)V"
             }
             if (hooked == 0) throw IllegalStateException("onTracksChanged has no return-void")
-            legacy = true
-        } catch (_: Exception) {
-            // Stremio defaults keep working on this build.
         }
         // 1.6.12 flow: right after startStreamPlayback stores the player (media not prepared yet) the remembered languages become
         // the preferred languages, so the first track selection already picks them and nothing switches after playback starts.
-        val startStream = try {
+        val startStream = tryHook("PlayerFragment.startStreamPlayback of 1.6.12") {
             StartStreamPlaybackFingerprint.method
-        } catch (_: Exception) {
-            null // Compose builds have no startStreamPlayback.
         }
         // Matched: a moved hook point must fail the patch visibly, so nothing below is caught.
         startStream?.addInstructions(
@@ -87,30 +80,26 @@ val trackMemoryPatch = bytecodePatch(
                 invoke-static {p0, v0}, $TRACKMEM->preSelect(Ljava/lang/Object;Ljava/lang/Object;)V
             """.trimIndent(),
         )
-        if (!legacy) {
+        if (startStream == null) inactive("Remember tracks: subtitles off, and the choice before playback starts")
+        if ((picks == null) != (tracks == null)) inactive("Remember tracks per show")
+        if (picks == null && tracks == null) {
             // Compose builds (no TrackSelectionDialog / PlayerEventListener): 1.6.12 never gets these hooks.
-            try {
+            tryHook("Core.dispatch") {
                 TrackDispatchFingerprint.method.addInstructions(
                     0,
                     "invoke-static {p1, p2}, $TRACKMEM_PORT->onDispatch(Ljava/lang/Object;Ljava/lang/Object;)V",
                 )
-            } catch (_: Exception) {
-                java.util.logging.Logger.getLogger("TrackMemoryPatch").warning("Core.dispatch not found: track picks are not remembered")
-            }
-            try {
+            } ?: inactive("Remember tracks per show")
+            tryHook("player model of the core") {
                 hookReturnObject(
                     TrackPlayerModelFingerprint.method,
                     "$TRACKMEM_PORT->onPlayerModel(Ljava/lang/Object;)V",
                     replace = false,
                 )
-            } catch (_: Exception) {
-                java.util.logging.Logger.getLogger("TrackMemoryPatch").warning("Player model decoder not found: remembered tracks are not applied")
-            }
+            } ?: inactive("Remember tracks per show")
         }
-        try {
+        tryHook("rows in the 1.6.12 settings screens") {
             hookReturnVoidWithThis(TrackPrefsFingerprint.method, "$TRACK_SETTINGS->add(Landroidx/preference/PreferenceFragmentCompat;)V")
-        } catch (_: Exception) {
-            // Settings screen moved; memory still works with its default.
         }
     }
 }

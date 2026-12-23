@@ -145,7 +145,6 @@ Your choices are saved. Tap Resume, then restart Pinterest.	Tercihlerin kayıtl�
 No HushPinterest release is out yet.	Henüz bir HushPinterest sürümü yayınlanmadı.
 Accounts	Hesaplar
 Every switch here applies to all the accounts in this Pinterest app, not only the one you have open.	Buradaki her anahtar yalnızca açık olan hesap için değil, bu Pinterest uygulamasındaki tüm hesaplar için geçerlidir.
-AI-labeled pins	Yapay zeka etiketli pinler
 AI-labeled pins in lists	listelerdeki yapay zeka etiketli pinler
 Android sends pinterest.com and pin.it links to a patched Pinterest only after you select those addresses for it. Selecting them sends their links here. Your other link settings stay as they are.	Android, pinterest.com ve pin.it bağlantılarını yamalı Pinterest'e ancak bu adresleri onun için seçtikten sonra gönderir. Adresleri seçersen bağlantıları buraya gelir. Diğer bağlantı ayarların aynı kalır.
 Feed	Akış
@@ -173,8 +172,6 @@ Muted	Sessize alındı
 Blocked account	Engellenen hesap
 # context: a short name for the two Blur ... instead switches under Muted words and Hide pins from people you've blocked, listed in the settings report among what this build covers.
 blurred muted and blocked pins	bulanıklaştırılmış sessize alınan ve engellenen pinler
-Promoted and AI-labeled pins	Reklamlı ve yapay zeka etiketli pinler
-Promoted pins	Reklamlı pinler
 Removes promoted pins from your home feed, search, related pins and boards, and hides panels that only hold ads.	Reklamlı pinleri ana akışından, aramadan, ilgili pinlerden ve panolardan kaldırır; yalnızca reklam içeren panelleri gizler.
 ad-only views	yalnızca reklam görünümleri
 Google ad SDK start	Google reklam SDK'sının başlatılması
@@ -231,6 +228,8 @@ Hide navigation buttons	Gezinme düğmelerini gizle
 Hide Create button	Oluştur düğmesini gizle
 Hide Notifications button	Bildirimler düğmesini gizle
 Hide Search button	Ara düğmesini gizle
+# context: an Interface switch from the Hide navigation buttons patch. It adds a tab named Messages at the end of Pinterest's bottom bar
+Messages tab	Mesajlar sekmesi
 Hide header buttons	Başlık düğmelerini gizle
 # context: an Interface switch right under Hide header buttons. It takes the Creator Hub button and the board suggestions card off your own profile. Use the Creator Hub name Pinterest shows in your language.
 Hide Creator Hub and board suggestions	İçerik Üretici Merkezi'ni ve pano önerilerini gizle
@@ -288,6 +287,7 @@ No tap sound when saving	Kaydederken dokunma sesi yok
 Turns off the soft tap you hear when you tap Save on a pin or pick a board to save it to. A sound you picked above still plays. The change shows on the next pins and boards that load.	Bir pinde Kaydet'e dokunduğunda veya kaydedeceğin panoyu seçtiğinde duyduğun hafif dokunma sesini kapatır. Yukarıda seçtiğin ses çalmaya devam eder. Değişiklik, bundan sonra yüklenen pinlerde ve panolarda geçerli olur.
 Custom splash logo	Özel açılış logosu
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Yamalama sırasında seçilen logoyu, Pinterest açılırken gördüğün ekranda Pinterest'inkinin yerine gösterir. Android 13 ve sonrası. Bir sonraki açılıştan itibaren görünür.
+Shows the logo you picked when patching on the screen you see while Pinterest starts. It's part of this build, so it can show with this off too. To get Pinterest's logo back, patch again without picking one.	Yamalarken seçtiğin logoyu, Pinterest açılırken gördüğün ekranda gösterir. Logo bu sürümün bir parçası olduğundan bu kapalıyken de görünebilir. Pinterest'in logosunu geri getirmek için logo seçmeden yeniden yamala.
 Disable update nag	Güncelleme uyarısını kapat
 Download pin	Pini indir
 Share pin	Pini paylaş
@@ -400,6 +400,8 @@ Hides your recent searches. It doesn't delete your account's search history. The
 Hides Create in the bottom bar and at the top of Home. The change shows the next time they update.	Alt çubuktaki ve Ana sayfanın üstündeki Oluştur'u gizler. Değişiklik bunlar bir sonraki güncellenişinde görünür.
 Hides Notifications in the bottom bar, and Notifications or Inbox at the top of Home. The change shows the next time they update.	Alt çubuktaki Bildirimler'i ve Ana sayfanın üstündeki Bildirimler'i ya da Gelen kutusu'nu gizler. Değişiklik bunlar bir sonraki güncellenişinde görünür.
 Hides Search in the bottom bar. The change shows the next time the bar updates.	Alt çubuktaki Ara'yı gizler. Değişiklik çubuk bir sonraki güncellenişinde görünür.
+# context: the summary of the Messages tab switch. Messages is the tab's name, use the word Pinterest uses for it in your language
+Adds Messages to the end of the bottom bar. It opens Pinterest's own list of conversations, with a red dot on it when you have unread messages. The change shows the next time the bar updates.	Alt çubuğun sonuna Mesajlar'ı ekler. Pinterest'in kendi sohbet listesini açar ve okunmamış mesajın varsa kırmızı bir nokta gösterir. Değişiklik çubuk bir sonraki güncellenişinde görünür.
 Hides the small icon buttons at the end of the top bar. Back, text buttons and account controls stay. The change shows the next time the bar updates.	Üst çubuğun sonundaki küçük simge düğmelerini gizler. Geri, metin düğmeleri ve hesap denetimleri kalır. Değişiklik çubuk bir sonraki güncellenişinde görünür.
 # context: the summary under Hide Creator Hub and board suggestions. The quoted title is the card's own title, so use the one Pinterest shows in your language.
 Takes the Creator Hub button and the "Keep track of what inspires you" board suggestions off your profile. Creator Hub is still in Pinterest's settings. The change shows the next time your profile loads.	İçerik Üretici Merkezi düğmesini ve "Size ilham veren şeyleri takip edin" pano önerilerini profilinden kaldırır. İçerik Üretici Merkezi, Pinterest'in ayarlarında kalır. Değişiklik profilin bir sonraki yüklenişinde görünür.
@@ -508,6 +510,10 @@ Next pin	Sonraki pin
 Long-press copy	Uzun basarak kopyalama
 Adds Copy to a grid pin's long-press menu. It puts the full-size picture on the clipboard, ready to paste into other apps. Videos don't get it.	Izgaradaki bir pine uzun basınca açılan menüye Kopyala ekler. Görseli tam boyutuyla panoya koyar, diğer uygulamalara yapıştırmaya hazır. Videolarda bu düğme olmaz.
 Copy in the long-press menu	Uzun basma menüsünde Kopyala
+# context: Long-press delete, the last button in the menu a held grid pin opens, only on the signed-in person's own pins, and its switch on the Pin actions page. The button uses Pinterest's own words, so keep them in the second line: Delete (Sil) on a pin they made and Unsave Pin (Pinin kaydını kaldır) on one they saved. Pinterest's own question comes before anything is removed. The third line names this part of the patch in a coverage summary.
+Long-press delete	Uzun basarak silme
+Adds Delete to the long-press menu on pins you made, and Unsave Pin on pins you saved. Pinterest asks before it removes one. Other people's pins don't get it.	Oluşturduğunuz pinlere uzun basınca açılan menüye Sil, kaydettiğiniz pinlerin menüsüne Pinin kaydını kaldır ekler. Pinterest bir pini kaldırmadan önce sorar. Başkalarının pinlerinde bu düğme olmaz.
+Delete in the long-press menu	Uzun basma menüsünde Sil
 # context: Keep the long-press menu open, a switch on the Pin actions page. With it on, lifting the finger off the round menu a held grid pin opens, without landing on a button, leaves the menu open so a button can be tapped. Back is the phone's Back button or gesture.
 Keep the long-press menu open	Uzun basma menüsünü açık tut
 Lifting your finger off a grid pin's long-press menu without choosing leaves it open, so you can tap a button. Tap outside it or press Back to close it.	Izgaradaki bir pinin uzun basma menüsünden bir şey seçmeden parmağını kaldırırsan menü açık kalır, böylece bir düğmeye dokunabilirsin. Kapatmak için dışına dokun ya da Geri'ye bas.
@@ -517,6 +523,7 @@ Couldn't open the image. Check your connection and try again.	Görsel açılamad
 promoted pins in feed pages	akış sayfalarındaki reklamlı pinler
 promoted pins in paged results	sayfalı sonuçlardaki reklamlı pinler
 promoted pins in bookmarked lists	yer imli listelerdeki reklamlı pinler
+promoted pins in visual search	görsel aramadaki reklamlı pinler
 text ads	metin reklamları
 ad buttons on pin closeups	Pin yakın görünümlerindeki reklam düğmeleri
 floating ad bars on pin closeups	Pin yakın görünümlerindeki kayan reklam çubukları
@@ -1083,10 +1090,14 @@ Lets the page show through behind the gesture bar or navigation buttons at the b
 # context: Transparent status bar is a switch under Interface, part of AMOLED black, right under Transparent gesture bar. The status bar is Android's own strip at the very top of the screen with the clock and the battery and signal icons. Use the word Android uses for it in this language.
 Transparent status bar	Şeffaf durum çubuğu
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. An open pin scrolls up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Ekranın üstünde saatin bulunduğu durum çubuğunun arkasında sayfanın görünmesini sağlar. Açık bir pin kaydırıldığında onun altına geçer. Saat ve simgeler açık ve koyu sayfalarda okunaklı kalır. Değişiklik, Pinterest bir sonraki açılışında geçerli olur.
+# context: the same Transparent status bar summary for a build where Home and Search scroll under the status bar too. Home and Search are the names of Pinterest's own tabs.
+Lets the page show through behind the status bar at the top of the screen, where the clock sits. Open pins, Home and Search scroll up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Ekranın üstünde saatin bulunduğu durum çubuğunun arkasında sayfanın görünmesini sağlar. Açık pinler, Ana Sayfa ve Arama kaydırıldığında onun altına geçer. Saat ve simgeler açık ve koyu sayfalarda okunaklı kalır. Değişiklik, Pinterest bir sonraki açılışında geçerli olur.
 # context: the same Transparent status bar summary for a build where an open pin doesn't scroll under the status bar.
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Ekranın üstünde saatin bulunduğu durum çubuğunun arkasında sayfanın görünmesini sağlar. Saat ve simgeler açık ve koyu sayfalarda okunaklı kalır. Değişiklik, Pinterest bir sonraki açılışında geçerli olur.
 # context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: an open pin's page scrolls up under Android's status bar.
 Pins scroll under the status bar	Pinler durum çubuğunun altına kayar
+# context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: the pins on Pinterest's Home and Search tabs scroll up under Android's status bar.
+Home and Search scroll under the status bar	Ana Sayfa ve Arama durum çubuğunun altına kayar
 # context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
 Black gesture strip	Siyah hareket şeridi
 In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	Karanlık modda hareket çubuğunun veya gezinme düğmelerinin arkasındaki şeridi, Pinterest'in açılış logosu kaybolur kaybolmaz tamamen siyaha boyar. Yalnızca Siyah alt çubuk açıkken bu şerit Pinterest'in rengini korur. Aydınlık mod olduğu gibi kalır.

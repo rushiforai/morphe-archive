@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.chatpreview
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -27,13 +28,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private val CHAT_PREVIEW_HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val CHAT_PREVIEW_HOSTS = KeptClasses<String, ClassDef>()
 
 /** The screens' base class's preview with a menu, and the stubs that open and close it. */
 class ChatPreviewFixtureTest {

@@ -43,6 +43,9 @@ export function writer(orm: Orm): Writer {
 }
 
 /** Runs the writes in one transaction. */
-export async function commit(orm: Orm, writes: Write[]): Promise<void> {
-  if (writes.length) await orm.batch(writes as [Write, ...Write[]]);
+export async function commit(orm: Orm, writes: Array<Write>): Promise<void> {
+  if (writes.length) {
+    const [first, ...rest] = writes;
+    await orm.batch([first, ...rest]);
+  }
 }

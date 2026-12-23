@@ -3,6 +3,9 @@ package app.yydarlinker.aicaptions.overlay;
 import static org.junit.Assert.*;
 
 import android.view.Choreographer;
+import android.util.DisplayMetrics;
+import app.yydarlinker.aicaptions.CaptionAuxiliaryTimeline;
+import app.yydarlinker.aicaptions.CaptionDocument;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
@@ -16,6 +19,53 @@ import org.robolectric.shadow.api.Shadow;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28, shadows = OverlayGlyphReplayTest.Frames.class)
 public class OverlayGlyphReplayTest {
+    @Test public void watchPortraitAppliesTheSpFloorBeforeTheUserScale() {
+        DisplayMetrics metrics = new DisplayMetrics();
+        metrics.density = metrics.scaledDensity = 3;
+        metrics.widthPixels = 1080;
+        metrics.heightPixels = 2400;
+        assertEquals(39.00, SubtitleStyleMetrics.officialSizePx(1080, 608, 100, metrics), .01f);
+        assertEquals(53.24, SubtitleStyleMetrics.officialSizePx(2400, 1080, 100, metrics), .01f);
+        assertEquals(50.20, SubtitleStyleMetrics.officialSizePx(1080, 2400, 100, metrics), .01f);
+        assertEquals(19.50, SubtitleStyleMetrics.officialSizePx(1080, 608, 50, metrics), .01f);
+        assertEquals(75.30, SubtitleStyleMetrics.officialSizePx(1080, 2400, 150, metrics), .01f);
+        metrics.scaledDensity = 4.5f;
+        assertEquals(58.50, SubtitleStyleMetrics.officialSizePx(1080, 608, 100, metrics), .01f);
+    }
+
+    @Test public void auxiliaryRawIntervalsRemainIndependentOfTheGlyphTransition() throws Exception {
+        byte[] vtt = """
+                WEBVTT
+
+                00:00:01.000 --> 00:00:05.000
+                Original line
+
+                00:00:02.000 --> 00:00:03.000
+                Authored
+                second line
+                """.getBytes(StandardCharsets.UTF_8);
+        CaptionAuxiliaryTimeline timeline = CaptionDocument.parse(vtt, "text/vtt").auxiliaryTimeline();
+        assertEquals("", timeline.at(999));
+        assertEquals("Original line", timeline.at(1000));
+        assertTrue(timeline.at(2000).contains("second line"));
+        assertEquals("Original line", timeline.at(3000));
+        assertEquals("", timeline.at(5000));
+        CaptionOverlay.resetGlyphForTests();
+        try {
+            CaptionOverlay.noteGlyphTargetForTests(40);
+            CaptionOverlay.noteGlyphTargetForTests(50);
+            CaptionOverlay.advanceDisplayedGlyph(0);
+            CaptionOverlay.setAuxiliaryTimeline(timeline, "en");
+            CaptionOverlay.advanceDisplayedGlyph(90_000_000);
+            assertEquals(45, CaptionOverlay.displayedGlyphPx(), .01f);
+            CaptionOverlay.setAuxiliaryTimeline(null, "");
+            CaptionOverlay.advanceDisplayedGlyph(180_000_000);
+            assertEquals(50, CaptionOverlay.displayedGlyphPx(), .01f);
+        } finally {
+            CaptionOverlay.resetGlyphForTests();
+            Frames.pending.clear();
+        }
+    }
     @Implements(Choreographer.class)
     public static class Frames {
         static final Choreographer clock = Shadow.newInstanceOf(Choreographer.class);

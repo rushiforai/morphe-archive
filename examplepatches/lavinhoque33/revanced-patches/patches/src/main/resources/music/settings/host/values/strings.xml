@@ -389,6 +389,10 @@ Logging out also removes the authorization from the authorized apps of your Disc
     <string name="morphe_music_downloaded_checkmarks_summary">Shows a green check at the right end of songs, albums and playlists that have a stream download, including copies saved before changing Download method</string>
     <string name="morphe_music_start_downloaded_in_audio_title">Start downloaded songs in audio mode</string>
     <string name="morphe_music_start_downloaded_in_audio_summary">Songs with a stream download start in audio mode, so the saved copy is used. The Song/Video switch still reaches the online video. Also applies to copies saved before changing Download method</string>
+    <string name="morphe_music_prefer_downloaded_song_title">Prefer official song audio</string>
+    <string name="morphe_music_prefer_downloaded_song_summary">Use the song in both modes if timing matches</string>
+    <string name="morphe_music_save_download_segments_title">Save SponsorBlock skips for downloads</string>
+    <string name="morphe_music_save_download_segments_summary">Send all stream download IDs to SponsorBlock</string>
     <string name="morphe_music_offline_mixes_title">Offline mixes</string>
     <string name="morphe_music_offline_mixes_summary">Shows Offline mixes at the top of the Downloads view of the Library: offline radio and smart mixes made from your stream downloads. Nothing is downloaded automatically</string>
     <string name="morphe_music_open_downloads_title">Open stream downloads</string>

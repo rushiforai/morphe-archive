@@ -109,7 +109,9 @@ final class Backup {
                     ? String.valueOf(((Number) raw).longValue()) : raw.toString();
             return entry.hasChoice(value) ? value : null;
         }
-        return raw instanceof String ? ((String) raw).trim() : null;
+        // A text its dialog would refuse is left out too, or the import would report a change that does nothing.
+        String text = raw instanceof String ? ((String) raw).trim() : null;
+        return text == null || Settings.problem(entry, text) != null ? null : text;
     }
 
     /** A value for people, in the shown language: on/off, a choice's label, or the text. */

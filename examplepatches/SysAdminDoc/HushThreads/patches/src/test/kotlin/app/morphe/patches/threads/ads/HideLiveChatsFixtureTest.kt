@@ -100,7 +100,7 @@ class HideLiveChatsFixtureTest {
     fun `an enum missing LIVE_CHAT_IN_FEED_UNIT is refused before enabling status`() {
         for (build in Fixtures.declaredBuilds()) {
             val (context, itemType) = buildContext(build)
-            val unitField = context.feedUnitTypeField(itemType)
+            val unitField = feedUnitTypeField(itemType)
             val enumType = unitField.substringAfterLast(':')
             val clinit = context.mutableClassDefBy(enumType).methods.single { it.name == "<clinit>" }
             val at = clinit.implementation!!.instructions.indexOfFirst {

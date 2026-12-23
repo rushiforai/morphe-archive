@@ -91,7 +91,7 @@ internal class ExternalVideoPlan(val edits: List<ExternalVideoEdit>, val refs: E
             val target = into(edit.method)
             val before = target.realInstructions()
             target.addInstructionsAtControlFlowLabel(edit.index, edit.code, ExternalLabel(EV_LABEL, target.getInstruction(edit.index)))
-            // smali drops an instruction it can't build and only logs it.
+            // A patcher before 2.9 drops an instruction it can't build and only logs it.
             externalFit(target.realInstructions() - before == edit.size, "the video hooks didn't compile whole")
         }
     }

@@ -21,6 +21,17 @@ object SubtitleViewSetCuesFingerprint : Fingerprint(
     parameters = listOf("Ljava/util/List;"),
 )
 
+/**
+ * Media3 CuesWithTimingSubtitle(List) (named builds: 1.6.12, 1.10.x): builds the event table of a
+ * whole subtitle file, and truncates overlapping cues there (only the later one survives).
+ * Every sideloaded addon SRT decoded on the legacy path goes through it.
+ */
+object CuesWithTimingSubtitleFingerprint : Fingerprint(
+    definingClass = "Landroidx/media3/extractor/text/CuesWithTimingSubtitle;",
+    name = "<init>",
+    parameters = listOf("Ljava/util/List;"),
+)
+
 const val SDH_PORT = "Lapp/tikkamasalla/stremio/subs/SdhPort;"
 private const val LIST = "Ljava/util/List;"
 private const val STR = "Ljava/lang/String;"

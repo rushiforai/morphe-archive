@@ -105,6 +105,19 @@ public class SettingsAccessibilityTest {
         assertNotNull("the list's item info is gone", info.getCollectionItemInfo());
     }
 
+    /** The row speaks for its switch, so a screen reader that also read the drawn one said the state twice. */
+    @Test
+    public void aSwitchRowSaysItsStateOnce() {
+        int switches = 0;
+        for (View row : rows(SettingsL10nTest.show(controller.get()))) {
+            View drawn = row.findViewById(android.R.id.switch_widget);
+            if (drawn == null) continue;
+            switches++;
+            assertFalse(item(row) + " also reads its drawn switch", drawn.isImportantForAccessibility());
+        }
+        assertTrue("only " + switches + " switches on the page", switches >= 20);
+    }
+
     /**
      * The click event is what a screen reader answers a double tap with, so it has to carry the
      * role and the state the tap left, both ways.

@@ -16,13 +16,14 @@ import app.morphe.patches.threads.misc.extension.enableStatus
 import app.morphe.patches.threads.misc.extension.requireLocals
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.threads.misc.settings.EXTENSION_ROOT
@@ -52,7 +53,7 @@ private const val OPEN_REFUSED_TILE = "Lapp/morphe/extension/hushthreads/coexist
     "openRefused(ZLandroid/content/Context;Landroid/content/Intent;)Z"
 
 @Suppress("unused")
-val restoreTrustPatch = bytecodePatch(
+val restoreTrustPatch = patch(
     name = "Restore screens on re-signed builds",
     description = "Fixes Threads screens that fail on a patched app because they check who signed it. Also lets " +
         "Threads share sign-in with an Instagram signed with this build's key, and makes the share sheet's tiles " +
@@ -70,14 +71,14 @@ val restoreTrustPatch = bytecodePatch(
         val owner = mutableClassDefBy(method.definingClass)
 
         // The package whose signers the method reads. The class holds exactly one.
-        val packageInfoFields = owner.fields.filter { it.type.toString() == PACKAGE_INFO }
+        val packageInfoFields = owner.fields.filter { it.type == PACKAGE_INFO }
         check(packageInfoFields.size == 1) {
             "Expected 1 PackageInfo field on ${method.definingClass}, found ${packageInfoFields.size}"
         }
         val packageInfo = packageInfoFields.single().name
 
         // The result holds the signer list and two flags. Its constructor states that shape.
-        val signers = method.returnType.toString()
+        val signers = method.returnType
         val constructor = mutableClassDefBy(signers).methods.singleOrNull {
             it.name == "<init>" &&
                 it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;", "Z", "Z")
@@ -128,7 +129,7 @@ internal class ShareTiles(val launcher: MethodReference, val lambdas: List<Metho
  * that launcher an intent and drops the answer. On 456 WhatsApp's link sits in a static method of the
  * tile's own class.
  */
-internal fun BytecodePatchContext.shareTiles(): ShareTiles {
+internal fun shareTiles(): ShareTiles {
     val named = mutableListOf<Pair<Method, List<String>>>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -175,7 +176,7 @@ private fun List<String>.namesMessenger() = MESSENGER in this || FACEBOOK_SHARE_
  * The launcher [helper] calls, when it is one Redex outlined from the tiles: static, it hands its
  * context and intent to the launcher as its last act and drops the answer, launching nothing else.
  */
-private fun BytecodePatchContext.outlinedLauncher(helper: MethodReference): MethodReference? {
+private fun outlinedLauncher(helper: MethodReference): MethodReference? {
     val method = classDefByOrNull(helper.definingClass)?.methods?.singleOrNull { it.matches(helper) } ?: return null
     val body = method.body()
     val launch = body.getOrNull(body.size - 2) ?: return null
@@ -191,7 +192,7 @@ private fun BytecodePatchContext.outlinedLauncher(helper: MethodReference): Meth
  * Adds beside the outlined [helper] a copy that hands back the launcher's answer instead of dropping
  * it, and answers the copy. The helper itself stays as it was, since the rest of Threads calls it too.
  */
-internal fun BytecodePatchContext.answeringTwin(helper: MethodReference): MethodReference {
+internal fun answeringTwin(helper: MethodReference): MethodReference {
     val owner = mutableClassDefBy(helper.definingClass)
     val name = "${helper.name}Answer"
     if (owner.methods.any { it.name == name }) throw PatchException("$PATCH: ${helper.definingClass} already has a $name")
@@ -205,7 +206,7 @@ internal fun BytecodePatchContext.answeringTwin(helper: MethodReference): Method
 }
 
 /** The editable copy of [tile]. */
-internal fun BytecodePatchContext.mutableTile(tile: Method): MutableMethod =
+internal fun mutableTile(tile: Method): MutableMethod =
     mutableClassDefBy(tile.definingClass).methods.single {
         it.name == tile.name && it.returnType == tile.returnType &&
             it.parameterTypes.map(CharSequence::toString) == tile.parameterTypes.map(CharSequence::toString)
@@ -304,7 +305,7 @@ private fun Method.strings() = body().mapNotNull { ((it as? ReferenceInstruction
  */
 internal fun MutableMethod.answerOriginalSigners(packageInfo: String, signers: String) {
     requireLocals(PATCH, 3)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, p0

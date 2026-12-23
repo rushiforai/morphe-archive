@@ -30,7 +30,7 @@ function VersionRow(props: {
   // The version's entry, or why it cannot be read: one from a backup may be stored gzipped.
   const [entry, setEntry] = useState<EntryDraft | string | null>(null);
   useEffect(() => {
-    entryVersionData(ui.app.binary, version).then(setEntry, (error) =>
+    entryVersionData(ui.app.binary, version).then(setEntry, (error: unknown) =>
       setEntry(errorMessage(error)),
     );
   }, []);
@@ -72,7 +72,9 @@ export function entryHistoryScreen(entryId: number): Screen {
     const versions = listEntryVersions(app.store, entryId);
 
     async function restore(version: EntryVersionRow) {
-      if (!(await ui.confirm('이 버전으로 복원? 현재 상태는 이력에 자동 저장됨.', '복원'))) return;
+      if (!(await ui.confirm('이 버전으로 복원? 현재 상태는 이력에 자동 저장됨.', '복원'))) {
+        return;
+      }
       setBusy(true);
       try {
         const restored = await restoreEntryVersion(app.store, app.binary, version.id);

@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.LurkHttp;
 
 /** Bounded Twitch I/O. A caller can leave even when a platform provider ignores interruption. */
@@ -25,7 +26,7 @@ final class TwitchRequest {
     static final int MAX_BYTES = 1024 * 1024;
     private static final ThreadPoolExecutor IO = new ThreadPoolExecutor(3, 3, 30, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(8), runnable -> {
-                Thread thread = new Thread(runnable, "lurk-twitch-io");
+                Thread thread = new Thread(Guarded.task("request", runnable), "lurk-twitch-io");
                 thread.setDaemon(true);
                 return thread;
             }, new ThreadPoolExecutor.AbortPolicy());

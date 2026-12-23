@@ -557,6 +557,26 @@ fun main(args: Array<String>) {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { r -> r.definingClass == "Landroid/app/Service;" && r.name == "startForeground" } == true } == true }
         check(promoters == listOf(source)) { "Other foreground service promoters: ${promoters.map { it.definingClass + "->" + it.name }}" }
     }
+    // Videos: a player released during a resume's seek ends the resume. Only the null checks are added.
+    run {
+        for ((name, count) in listOf("updateResumePosition" to 4, "onHostResume" to 1)) {
+            val source = venus(VIDEO_VIEW, name, "V", listOf())
+            val method = MutableMethod(source)
+            val at = if (name == "onHostResume") guardVideoResume(method) else { guardResumePosition(method); 0 }
+            val before = source.implementation!!.instructions.toList()
+            val after = method.implementation!!.instructions.toList()
+            check(after.size == before.size + count && method.implementation!!.registerCount == source.implementation!!.registerCount)
+            check((after.take(at) + after.drop(at + count)).map { it.opcode } == before.map { it.opcode }) { "$name: Discord's code changed" }
+            val guard = after.subList(at, at + count)
+            if (name == "onHostResume") {
+                val address = after.take(at).sumOf { it.codeUnits.toInt() } + (guard[0] as OffsetInstruction).codeOffset
+                var pc = 0
+                val target = after.first { val here = pc == address; pc += it.codeUnits; here }
+                check(guard[0].opcode == Opcode.IF_EQZ && target.opcode == Opcode.RETURN_VOID) { "$name: bad guard" }
+            } else check(guard.map { it.opcode } == listOf(Opcode.IGET_OBJECT, Opcode.IF_NEZ, Opcode.RETURN_VOID, Opcode.NOP)) { "$name: bad guard" }
+            checkBranches(method, name)
+        }
+    }
     // Icons from the web: setReactIcon's coroutine connects and reads through RemoteIcons with the same registers, nothing
     // else moves, and it's the only method that matches.
     run {

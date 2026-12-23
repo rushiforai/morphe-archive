@@ -64,7 +64,7 @@ class DisableVideoLoopingFixtureTest {
 
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             assertEquals(where, 0, status(context))
-            assertEquals(where, stock.signature(), context.heroSetLooping().signature())
+            assertEquals(where, stock.signature(), heroSetLooping().signature())
             disableVideoLoopingPatch.execute(context)
 
             val patched = context.mutableClassDefBy(stock.definingClass).methods.single { it.signature() == stock.signature() }

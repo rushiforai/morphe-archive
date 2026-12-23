@@ -145,7 +145,6 @@ Your choices are saved. Tap Resume, then restart Pinterest.	Tus preferencias est
 No HushPinterest release is out yet.	Todavía no hay ninguna versión de HushPinterest.
 Accounts	Cuentas
 Every switch here applies to all the accounts in this Pinterest app, not only the one you have open.	Cada interruptor de aquí se aplica a todas las cuentas de esta app de Pinterest, no solo a la que tienes abierta.
-AI-labeled pins	Pines con etiqueta de IA
 AI-labeled pins in lists	pines con etiqueta de IA en las listas
 Android sends pinterest.com and pin.it links to a patched Pinterest only after you select those addresses for it. Selecting them sends their links here. Your other link settings stay as they are.	Android envía los enlaces de pinterest.com y pin.it a un Pinterest parcheado solo después de que selecciones esas direcciones para él. Al seleccionarlas, sus enlaces llegan aquí. Tus otros ajustes de enlaces no cambian.
 Feed	Feed
@@ -173,8 +172,6 @@ Muted	Silenciado
 Blocked account	Cuenta bloqueada
 # context: a short name for the two Blur ... instead switches under Muted words and Hide pins from people you've blocked, listed in the settings report among what this build covers.
 blurred muted and blocked pins	pines silenciados y bloqueados difuminados
-Promoted and AI-labeled pins	Pines promocionados y con etiqueta de IA
-Promoted pins	Pines promocionados
 Removes promoted pins from your home feed, search, related pins and boards, and hides panels that only hold ads.	Quita los pines promocionados de tu feed de inicio, la búsqueda, los pines relacionados y los tableros, y oculta los paneles que solo tienen anuncios.
 ad-only views	vistas solo de anuncios
 Google ad SDK start	inicio del SDK de anuncios de Google
@@ -231,6 +228,8 @@ Hide navigation buttons	Ocultar botones de navegación
 Hide Create button	Ocultar botón Crear
 Hide Notifications button	Ocultar botón Notificaciones
 Hide Search button	Ocultar botón Buscar
+# context: an Interface switch from the Hide navigation buttons patch. It adds a tab named Messages at the end of Pinterest's bottom bar
+Messages tab	Pestaña Mensajes
 Hide header buttons	Ocultar botones del encabezado
 # context: an Interface switch right under Hide header buttons. It takes the Creator Hub button and the board suggestions card off your own profile. Use the Creator Hub name Pinterest shows in your language.
 Hide Creator Hub and board suggestions	Ocultar Espacio para creadores y sugerencias de tableros
@@ -288,6 +287,7 @@ No tap sound when saving	Sin sonido de toque al guardar
 Turns off the soft tap you hear when you tap Save on a pin or pick a board to save it to. A sound you picked above still plays. The change shows on the next pins and boards that load.	Quita el toque suave que oyes al tocar Guardar en un pin o al elegir el tablero donde guardarlo. El sonido que elegiste arriba sigue sonando. El cambio se ve en los próximos pines y tableros que se carguen.
 Custom splash logo	Logo de inicio personalizado
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Muestra el logo elegido al parchear en la pantalla que ves mientras Pinterest se inicia, en lugar del de Pinterest. Android 13 y posteriores. Se ve desde el próximo inicio.
+Shows the logo you picked when patching on the screen you see while Pinterest starts. It's part of this build, so it can show with this off too. To get Pinterest's logo back, patch again without picking one.	Muestra el logo que elegiste al parchear en la pantalla que ves mientras Pinterest se inicia. Forma parte de esta versión, así que puede verse aunque esto esté desactivado. Para recuperar el logo de Pinterest, vuelve a parchear sin elegir ninguno.
 Disable update nag	Ocultar aviso de actualización
 Download pin	Descargar pin
 Share pin	Compartir pin
@@ -400,6 +400,8 @@ Hides your recent searches. It doesn't delete your account's search history. The
 Hides Create in the bottom bar and at the top of Home. The change shows the next time they update.	Oculta Crear en la barra inferior y en la parte superior de Inicio. El cambio se ve la próxima vez que se actualicen.
 Hides Notifications in the bottom bar, and Notifications or Inbox at the top of Home. The change shows the next time they update.	Oculta Notificaciones en la barra inferior, y Notificaciones o Bandeja de entrada en la parte superior de Inicio. El cambio se ve la próxima vez que se actualicen.
 Hides Search in the bottom bar. The change shows the next time the bar updates.	Oculta Buscar en la barra inferior. El cambio se ve la próxima vez que se actualice la barra.
+# context: the summary of the Messages tab switch. Messages is the tab's name, use the word Pinterest uses for it in your language
+Adds Messages to the end of the bottom bar. It opens Pinterest's own list of conversations, with a red dot on it when you have unread messages. The change shows the next time the bar updates.	Añade Mensajes al final de la barra inferior. Abre la lista de conversaciones de Pinterest y muestra un punto rojo cuando tienes mensajes sin leer. El cambio se ve la próxima vez que se actualice la barra.
 Hides the small icon buttons at the end of the top bar. Back, text buttons and account controls stay. The change shows the next time the bar updates.	Oculta los botones pequeños con icono al final de la barra superior. Atrás, los botones de texto y los controles de la cuenta se quedan. El cambio se ve la próxima vez que se actualice la barra.
 # context: the summary under Hide Creator Hub and board suggestions. The quoted title is the card's own title, so use the one Pinterest shows in your language.
 Takes the Creator Hub button and the "Keep track of what inspires you" board suggestions off your profile. Creator Hub is still in Pinterest's settings. The change shows the next time your profile loads.	Quita de tu perfil el botón Espacio para creadores y las sugerencias de tableros «Lleva un registro de lo que te inspira». Espacio para creadores sigue en la configuración de Pinterest. El cambio se ve la próxima vez que se cargue tu perfil.
@@ -508,6 +510,10 @@ Next pin	Pin siguiente
 Long-press copy	Copiar con pulsación larga
 Adds Copy to a grid pin's long-press menu. It puts the full-size picture on the clipboard, ready to paste into other apps. Videos don't get it.	Añade Copiar al menú que se abre al mantener pulsado un pin de la cuadrícula. Pone la imagen a tamaño completo en el portapapeles, lista para pegar en otras apps. Los vídeos no lo tienen.
 Copy in the long-press menu	Copiar en el menú al mantener pulsado
+# context: Long-press delete, the last button in the menu a held grid pin opens, only on the signed-in person's own pins, and its switch on the Pin actions page. The button uses Pinterest's own words, so keep them in the second line: Delete (Eliminar) on a pin they made and Unsave Pin (Eliminar Pin) on one they saved. Pinterest's own question comes before anything is removed. The third line names this part of the patch in a coverage summary.
+Long-press delete	Eliminar con pulsación larga
+Adds Delete to the long-press menu on pins you made, and Unsave Pin on pins you saved. Pinterest asks before it removes one. Other people's pins don't get it.	Añade Eliminar al menú que se abre al mantener pulsado un pin que creaste, y Eliminar Pin en los que guardaste. Pinterest pregunta antes de quitar uno. Los pines de otras personas no lo tienen.
+Delete in the long-press menu	Eliminar en el menú al mantener pulsado
 # context: Keep the long-press menu open, a switch on the Pin actions page. With it on, lifting the finger off the round menu a held grid pin opens, without landing on a button, leaves the menu open so a button can be tapped. Back is the phone's Back button or gesture.
 Keep the long-press menu open	Mantener abierto el menú al mantener pulsado
 Lifting your finger off a grid pin's long-press menu without choosing leaves it open, so you can tap a button. Tap outside it or press Back to close it.	Si levantas el dedo del menú al mantener pulsado un pin de la cuadrícula sin elegir nada, se queda abierto para que puedas tocar un botón. Toca fuera o pulsa Atrás para cerrarlo.
@@ -517,6 +523,7 @@ Couldn't open the image. Check your connection and try again.	No se pudo abrir l
 promoted pins in feed pages	pines promocionados en las páginas del feed
 promoted pins in paged results	pines promocionados en los resultados por páginas
 promoted pins in bookmarked lists	pines promocionados en las listas con marcador
+promoted pins in visual search	pines promocionados en la búsqueda visual
 text ads	anuncios de texto
 ad buttons on pin closeups	botones de anuncio en las vistas ampliadas de pines
 floating ad bars on pin closeups	barras flotantes de anuncios en las vistas ampliadas de pines
@@ -1083,10 +1090,14 @@ Lets the page show through behind the gesture bar or navigation buttons at the b
 # context: Transparent status bar is a switch under Interface, part of AMOLED black, right under Transparent gesture bar. The status bar is Android's own strip at the very top of the screen with the clock and the battery and signal icons. Use the word Android uses for it in this language.
 Transparent status bar	Barra de estado transparente
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. An open pin scrolls up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Deja que la página se vea por detrás de la barra de estado en la parte superior de la pantalla, donde está el reloj. Un pin abierto se desplaza por debajo de ella. El reloj y los iconos siguen siendo legibles en páginas claras y oscuras. Un cambio se aplica la próxima vez que Pinterest se inicie.
+# context: the same Transparent status bar summary for a build where Home and Search scroll under the status bar too. Home and Search are the names of Pinterest's own tabs.
+Lets the page show through behind the status bar at the top of the screen, where the clock sits. Open pins, Home and Search scroll up under it. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Deja que la página se vea por detrás de la barra de estado en la parte superior de la pantalla, donde está el reloj. Los pines abiertos, Inicio y Búsqueda se desplazan por debajo de ella. El reloj y los iconos siguen siendo legibles en páginas claras y oscuras. Un cambio se aplica la próxima vez que Pinterest se inicie.
 # context: the same Transparent status bar summary for a build where an open pin doesn't scroll under the status bar.
 Lets the page show through behind the status bar at the top of the screen, where the clock sits. The clock and icons stay readable on light and dark pages. A change applies the next time Pinterest starts.	Deja que la página se vea por detrás de la barra de estado en la parte superior de la pantalla, donde está el reloj. El reloj y los iconos siguen siendo legibles en páginas claras y oscuras. Un cambio se aplica la próxima vez que Pinterest se inicie.
 # context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: an open pin's page scrolls up under Android's status bar.
 Pins scroll under the status bar	Los pines se desplazan bajo la barra de estado
+# context: one part of AMOLED black, named in the settings line that lists what a build handles or is missing: the pins on Pinterest's Home and Search tabs scroll up under Android's status bar.
+Home and Search scroll under the status bar	Inicio y Búsqueda se desplazan bajo la barra de estado
 # context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
 Black gesture strip	Franja de gestos negra
 In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	En modo oscuro, pinta de negro puro la franja detrás de la barra de gestos o de los botones de navegación, en cuanto desaparece el logo de inicio de Pinterest. Con solo Barra inferior negra activada, esa franja conserva el color de Pinterest. El modo claro se queda como está.

@@ -1,0 +1,80 @@
+{
+  "name": "Udemy",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/udemy",
+  "docs": "docs/udemy/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Interface",
+      "Privacy"
+    ],
+    "intro": {
+      "Interface": "What pops up in the app.",
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.udemy.android",
+  "package": "com.udemy.android",
+  "summary": "Stop the rating prompts, turn off trackers and remove the advertising ID.",
+  "owners": [
+    "Udemy"
+  ],
+  "apk": {
+    "release": "udemy",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "udemy.apks"
+  },
+  "android": {
+    "note": "Udemy 9.77.1 needs Android 12L (minSdk 32). The tested file has ARM code, which the emulator translates.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Take Video Courses"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py udemy \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "9.77.1",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "20dc3be31d810de547876ac025c8509ea2c3b4fde59e90fd1a55778dc05ea1ba",
+    "signer": "Udemy",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try signing in and a lecture on a phone: the emulator test only starts the app.",
+    "more_cert_sha256": [
+      "58f3560071e26e56a5e5c0c1a35f6b4491288c720b118ca8b0213d77128e3435"
+    ]
+  }
+}

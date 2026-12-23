@@ -28,13 +28,21 @@ public final class PatchSettings {
     public static final int EAR_CONDOM_DEFAULT_DB = -20;
     /** The Interface page's changes to Twitch's own screens, each off until switched on. */
     public static final String HIDE_STORIES = "hide_stories";
-    public static final String OPEN_FOLLOWING = "open_following";
     public static final String HIDE_PLAYER_GIFTS = "hide_player_gifts";
     public static final String HIDE_CHAT_TOP = "hide_chat_top";
     public static final String HIDE_CELEBRATIONS = "hide_celebrations";
     public static final String HIDE_CHAT_MODE_MESSAGE = "hide_chat_mode_message";
     public static final java.util.List<String> INTERFACE = java.util.Collections.unmodifiableList(java.util.Arrays.asList(
-            HIDE_STORIES, OPEN_FOLLOWING, HIDE_PLAYER_GIFTS, HIDE_CHAT_TOP, HIDE_CELEBRATIONS, HIDE_CHAT_MODE_MESSAGE));
+            HIDE_STORIES, HIDE_PLAYER_GIFTS, HIDE_CHAT_TOP, HIDE_CELEBRATIONS, HIDE_CHAT_MODE_MESSAGE));
+    /** The Behaviour page's switches: what Twitch does by itself, each off until switched on. */
+    public static final String OPEN_FOLLOWING = "open_following";
+    public static final String OPEN_FULL_SCREEN = "open_full_screen";
+    public static final java.util.List<String> BEHAVIOUR = java.util.Collections.unmodifiableList(java.util.Arrays.asList(
+            OPEN_FOLLOWING, OPEN_FULL_SCREEN));
+
+    private static boolean onPage(String key) {
+        return INTERFACE.contains(key) || BEHAVIOUR.contains(key);
+    }
 
     public interface Listener {
         void changed(String key, boolean on);
@@ -48,7 +56,7 @@ public final class PatchSettings {
     private static volatile boolean highestQuality = false;
     private static volatile boolean earCondom = false;
     private static volatile int earCondomDb = EAR_CONDOM_DEFAULT_DB;
-    private static volatile Set<String> interfaceOn = new HashSet<>(); // copied on change
+    private static volatile Set<String> pagesOn = new HashSet<>(); // (Interface and Behaviour) copied on change
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
 
     private PatchSettings() {
@@ -69,10 +77,12 @@ public final class PatchSettings {
             earCondom = preferences.getBoolean(EAR_CONDOM, false);
             earCondomDb = preferences.getInt(EAR_CONDOM_DB, EAR_CONDOM_DEFAULT_DB);
             Set<String> on = new HashSet<>();
-            for (String key : INTERFACE) {
-                if (preferences.getBoolean(key, false)) on.add(key);
+            for (java.util.List<String> page : java.util.Arrays.asList(INTERFACE, BEHAVIOUR)) {
+                for (String key : page) {
+                    if (preferences.getBoolean(key, false)) on.add(key);
+                }
             }
-            interfaceOn = on;
+            pagesOn = on;
             loaded = true;
         }
     }
@@ -156,9 +166,9 @@ public final class PatchSettings {
             case HIGHEST_QUALITY: return highestQuality();
             case EAR_CONDOM: return earCondom();
             default:
-                if (!INTERFACE.contains(key)) throw new IllegalArgumentException(key);
+                if (!onPage(key)) throw new IllegalArgumentException(key);
                 load();
-                return interfaceOn.contains(key);
+                return pagesOn.contains(key);
         }
     }
 
@@ -192,11 +202,11 @@ public final class PatchSettings {
             case HIGHEST_QUALITY: highestQuality = on; break;
             case EAR_CONDOM: earCondom = on; break;
             default: {
-                if (!INTERFACE.contains(key)) throw new IllegalArgumentException(key);
-                Set<String> next = new HashSet<>(interfaceOn);
+                if (!onPage(key)) throw new IllegalArgumentException(key);
+                Set<String> next = new HashSet<>(pagesOn);
                 if (on) next.add(key);
                 else next.remove(key);
-                interfaceOn = next;
+                pagesOn = next;
                 break;
             }
         }
@@ -231,7 +241,7 @@ public final class PatchSettings {
         watching = null;
         earCondom = false;
         earCondomDb = EAR_CONDOM_DEFAULT_DB;
-        interfaceOn = new HashSet<>();
+        pagesOn = new HashSet<>();
         loaded = true;
     }
 }

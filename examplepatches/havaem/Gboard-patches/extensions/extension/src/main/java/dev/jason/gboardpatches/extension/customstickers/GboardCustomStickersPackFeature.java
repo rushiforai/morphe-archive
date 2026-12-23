@@ -79,6 +79,15 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
                                 ui.text(R.string.gboard_patches_custom_stickers_photo, "Photo"),
                                 ui.text(R.string.gboard_patches_custom_stickers_selected,
                                         "Selected"));
+                if (selection == null && pack.stickers.size() > 1) {
+                    stickerRows.add(new GboardPatchesSettingsContract.ActionRow(
+                            ui.text(R.string.gboard_patches_custom_stickers_select,
+                                    "Select stickers"),
+                            "", true, () -> runSafely("start selecting", () -> {
+                                selection = new LinkedHashSet<>();
+                                GboardPatchesSettingsContract.refresh(host);
+                            })));
+                }
                 Set<String> selected = selection;
                 stickerRows.add(new GboardPatchesSettingsContract.CustomViewRow(viewHost ->
                         GboardCustomStickersViews.createStickerGrid(viewHost.getContext(),
@@ -105,22 +114,17 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
                                     }
                                     GboardPatchesSettingsContract.refresh(host);
                                 }))));
-                if (selection == null) {
-                    stickerRows.add(new GboardPatchesSettingsContract.ActionRow(
-                            ui.text(R.string.gboard_patches_custom_stickers_select,
-                                    "Select stickers"),
-                            "", true, () -> runSafely("start selecting", () -> {
-                                selection = new LinkedHashSet<>();
-                                GboardPatchesSettingsContract.refresh(host);
-                            })));
-                }
             }
+            // Above the grid, so the actions stay in reach however long the pack is.
+            if (selection != null) sections.add(selectionSection(host, hostContext, pack));
             sections.add(new GboardPatchesSettingsContract.Section(
                     ui.text(R.string.gboard_patches_custom_stickers_section_stickers, "Stickers"),
                     pack.stickers.isEmpty() ? null
                             : ui.text(R.string.gboard_patches_custom_stickers_grid_hint, ""),
                     GboardPatchesSettingsContract.SectionStyle.DEFAULT, stickerRows));
-            if (selection != null) sections.add(selectionSection(host, hostContext, pack));
+            if (selection != null) {
+                return screen(pack, sections, editSelected(host, pack));
+            }
 
             List<GboardPatchesSettingsContract.Row> packRows = new ArrayList<>();
             Boolean shown = GboardCustomStickersRuntime.isShownInKeyboard(hostContext, packId);
@@ -136,42 +140,47 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
                             }
                         }));
             }
-            packRows.add(new GboardPatchesSettingsContract.NavigationRow(
-                    ui.text(R.string.gboard_patches_custom_stickers_defaults,
-                            "Default edits for new stickers"),
-                    pack.defaults.isEmpty()
-                            ? ui.text(R.string.gboard_patches_custom_stickers_defaults_off,
-                                    "Off")
-                            : ui.text(R.string.gboard_patches_custom_stickers_defaults_on,
-                                    "Applied automatically to stickers you add"),
-                    !pack.stickers.isEmpty(),
-                    () -> runSafely("open default edits",
-                            () -> GboardPatchesSettingsContract.openFeature(host,
-                                    new GboardCustomStickersEditorFeature(ui, packId,
-                                            Collections.emptyList(), true)))));
-            int tagged = 0;
-            for (String sticker : pack.stickers) {
-                if (!pack.tagsOf(sticker).isEmpty()) tagged++;
+            if (!pack.stickers.isEmpty()) {
+                packRows.add(new GboardPatchesSettingsContract.NavigationRow(
+                        ui.text(R.string.gboard_patches_custom_stickers_defaults,
+                                "Default edits for new stickers"),
+                        pack.defaults.isEmpty()
+                                ? ui.text(R.string.gboard_patches_custom_stickers_defaults_off,
+                                        "Off")
+                                : ui.text(R.string.gboard_patches_custom_stickers_defaults_on,
+                                        "Applied automatically to stickers you add"),
+                        true,
+                        () -> runSafely("open default edits",
+                                () -> GboardPatchesSettingsContract.openFeature(host,
+                                        new GboardCustomStickersEditorFeature(ui, packId,
+                                                Collections.emptyList(), true)))));
+                int tagged = 0;
+                for (String sticker : pack.stickers) {
+                    if (!pack.tagsOf(sticker).isEmpty()) tagged++;
+                }
+                packRows.add(new GboardPatchesSettingsContract.NavigationRow(
+                        ui.text(R.string.gboard_patches_custom_stickers_tag_stickers,
+                                "Tag stickers"),
+                        String.format(Locale.ROOT, ui.text(
+                                R.string.gboard_patches_custom_stickers_tagged_count,
+                                "%1$d of %2$d stickers have tags"), tagged, pack.stickers.size()),
+                        true,
+                        () -> runSafely("open sticker tags",
+                                () -> GboardPatchesSettingsContract.openFeature(host,
+                                        new GboardCustomStickersTagListFeature(ui, packId)))));
             }
-            packRows.add(new GboardPatchesSettingsContract.NavigationRow(
-                    ui.text(R.string.gboard_patches_custom_stickers_tag_stickers, "Tag stickers"),
-                    String.format(Locale.ROOT, ui.text(
-                            R.string.gboard_patches_custom_stickers_tagged_count,
-                            "%1$d of %2$d stickers have tags"), tagged, pack.stickers.size()),
-                    !pack.stickers.isEmpty(),
-                    () -> runSafely("open sticker tags",
-                            () -> GboardPatchesSettingsContract.openFeature(host,
-                                    new GboardCustomStickersTagListFeature(ui, packId)))));
             packRows.add(new GboardPatchesSettingsContract.ActionRow(
                     ui.text(R.string.gboard_patches_custom_stickers_rename, "Rename pack"),
-                    pack.name, true,
+                    "", true,
                     () -> runSafely("rename sticker pack", () -> rename(host, hostContext, pack))));
-            packRows.add(new GboardPatchesSettingsContract.ActionRow(
-                    ui.text(R.string.gboard_patches_custom_stickers_export_pack, "Export pack"),
-                    ui.text(R.string.gboard_patches_custom_stickers_export_pack_summary, ""),
-                    !pack.stickers.isEmpty(),
-                    () -> runSafely("export sticker pack",
-                            () -> exportPack(host, hostContext, pack))));
+            if (!pack.stickers.isEmpty()) {
+                packRows.add(new GboardPatchesSettingsContract.ActionRow(
+                        ui.text(R.string.gboard_patches_custom_stickers_export_pack, "Export pack"),
+                        ui.text(R.string.gboard_patches_custom_stickers_export_pack_summary, ""),
+                        true,
+                        () -> runSafely("export sticker pack",
+                                () -> exportPack(host, hostContext, pack))));
+            }
             packRows.add(new GboardPatchesSettingsContract.DangerRow(
                     ui.text(R.string.gboard_patches_custom_stickers_delete_pack, "Delete pack"),
                     "", true, () -> runSafely("delete sticker pack", () -> {
@@ -179,6 +188,7 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
                             GboardCustomStickersStore.deletePack(hostContext, packId);
                             GboardCustomStickersRuntime.setShownInKeyboard(
                                     hostContext, packId, false);
+                            GboardPatchesSettingsContract.closeFeature(host);
                         } catch (Throwable failure) {
                             Log.w(TAG, "Failed to delete sticker pack", failure);
                             ui.showSaveFailed(host);
@@ -191,40 +201,51 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
                     ui.text(R.string.gboard_patches_custom_stickers_section_pack, "Pack"),
                     packRows));
 
-            String progress = busy;
-            return new GboardPatchesSettingsContract.Screen(
-                    pack.name, ui.headerBadge, pack.name, ui.stickerCount(pack.stickers.size()),
-                    ui.progressBlocks(progress), sections,
-                    GboardPatchesSettingsContract.RefreshPolicy.none(),
-                    GboardPatchesSettingsContract.PanelStyle.FLAT,
-                    new GboardPatchesSettingsContract.CommandRow(
-                            ui.text(R.string.gboard_patches_custom_stickers_add, "Add stickers"),
-                            "", progress == null,
-                            () -> runSafely("add stickers",
-                                    () -> addStickers(host, hostContext))));
+            return screen(pack, sections, new GboardPatchesSettingsContract.CommandRow(
+                    ui.text(R.string.gboard_patches_custom_stickers_add, "Add stickers"),
+                    "", busy == null,
+                    () -> runSafely("add stickers", () -> addStickers(host, hostContext))));
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to render sticker pack settings", throwable);
             return ui.errorScreen();
         }
     }
 
-    private GboardPatchesSettingsContract.Section selectionSection(
-            GboardPatchesSettingsContract.FeatureHost host, Context hostContext,
-            GboardCustomStickersStore.Pack pack) {
-        List<String> picked = new ArrayList<>();
-        for (String sticker : pack.stickers) {
-            if (selection.contains(sticker)) picked.add(sticker);
-        }
-        boolean any = !picked.isEmpty();
-        boolean all = picked.size() == pack.stickers.size();
-        List<GboardPatchesSettingsContract.Row> rows = new ArrayList<>();
-        rows.add(new GboardPatchesSettingsContract.ActionRow(
+    private GboardPatchesSettingsContract.Screen screen(GboardCustomStickersStore.Pack pack,
+            List<GboardPatchesSettingsContract.Section> sections,
+            GboardPatchesSettingsContract.CommandRow primaryAction) {
+        return new GboardPatchesSettingsContract.Screen(
+                pack.name, ui.headerBadge, pack.name, ui.stickerCount(pack.stickers.size()),
+                ui.progressBlocks(busy), sections,
+                GboardPatchesSettingsContract.RefreshPolicy.none(),
+                GboardPatchesSettingsContract.PanelStyle.FLAT, primaryAction);
+    }
+
+    private List<String> picked(GboardCustomStickersStore.Pack pack) {
+        List<String> picked = new ArrayList<>(pack.stickers);
+        picked.retainAll(selection);
+        return picked;
+    }
+
+    private GboardPatchesSettingsContract.CommandRow editSelected(
+            GboardPatchesSettingsContract.FeatureHost host, GboardCustomStickersStore.Pack pack) {
+        List<String> picked = picked(pack);
+        return new GboardPatchesSettingsContract.CommandRow(
                 ui.text(R.string.gboard_patches_custom_stickers_edit_selected, "Edit selected"),
-                "", any, () -> runSafely("edit selected stickers", () -> {
+                "", !picked.isEmpty(), () -> runSafely("edit selected stickers", () -> {
                     selection = null;
                     GboardPatchesSettingsContract.openFeature(host,
                             new GboardCustomStickersEditorFeature(ui, packId, picked, false));
-                })));
+                }));
+    }
+
+    private GboardPatchesSettingsContract.Section selectionSection(
+            GboardPatchesSettingsContract.FeatureHost host, Context hostContext,
+            GboardCustomStickersStore.Pack pack) {
+        List<String> picked = picked(pack);
+        boolean any = !picked.isEmpty();
+        boolean all = picked.size() == pack.stickers.size();
+        List<GboardPatchesSettingsContract.Row> rows = new ArrayList<>();
         rows.add(new GboardPatchesSettingsContract.ActionRow(
                 all ? ui.text(R.string.gboard_patches_custom_stickers_clear_selection,
                                 "Clear selection")

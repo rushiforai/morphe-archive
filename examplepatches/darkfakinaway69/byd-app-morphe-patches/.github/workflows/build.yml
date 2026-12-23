@@ -125,6 +125,46 @@ jobs:
             git push origin "HEAD:$GITHUB_REF_NAME"
           fi
 
+          # Keep dev's Morphe metadata in sync with a newer stable release, so beta-channel users don't see an older beta.
+          if [ "$GITHUB_REF_NAME" = "main" ] && git ls-remote --exit-code --heads origin dev >/dev/null 2>&1; then
+            git fetch origin dev
+            git show origin/dev:patches-bundle.json > dev-bundle.json 2>/dev/null || true
+            if python3 - "$version" dev-bundle.json <<'PY'
+          import json, re, sys
+          def parse(v):
+              m = re.match(r'^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$', v or '')
+              if not m: return (0, 0, 0, 0, ())
+              core = tuple(int(x) for x in m.groups()[:3])
+              pre = m.group(4)
+              if not pre: return (*core, 1, ())
+              parts = tuple((0, int(p)) if p.isdigit() else (1, p) for p in pre.split('.'))
+              return (*core, 0, parts)
+          main_v = sys.argv[1]
+          try:
+              dev_v = json.load(open(sys.argv[2])).get('version', '')
+          except Exception:
+              dev_v = ''
+          sys.exit(0 if parse(main_v) >= parse(dev_v) else 1)
+          PY
+            then
+              git worktree add /tmp/dev-sync origin/dev
+              cp patches-bundle.json patches-list.json /tmp/dev-sync/
+              [ -f CHANGELOG.md ] && cp CHANGELOG.md /tmp/dev-sync/
+              (
+                cd /tmp/dev-sync
+                git config user.name "github-actions[bot]"
+                git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+                git add patches-bundle.json patches-list.json
+                [ -f CHANGELOG.md ] && git add CHANGELOG.md
+                if ! git diff --cached --quiet; then
+                  git commit -m "Sync dev metadata to $tag [skip ci]"
+                  git push origin HEAD:dev
+                fi
+              )
+              git worktree remove /tmp/dev-sync
+            fi
+          fi
+
   # The README's Car info pictures, drawn by the card's own code after each regular release (owner, 2026-12-18).
   screenshots:
     needs: build

@@ -86,7 +86,7 @@
     },
     {
       "name": "Add Repeat to the message menu",
-      "description": "Adds Repeat, Copy photo, Message details and Quick forward to a message's press-and-hold menu, for resending, copying and forwarding faster. All four start off. Turn them on in HushTelegram settings > Conversations.",
+      "description": "Adds Repeat, Copy photo, Message details and Quick forward to a message's press-and-hold menu, for resending, copying and forwarding faster. Read as text writes a voice message out on your phone, and Ask assistant runs your own prompts on a message with an AI service you set up. With several messages selected, Combine puts their text in your message box as one draft. All seven start off. Turn them on in HushTelegram settings > Conversations.",
       "category": "Conversations",
       "use": true,
       "dependencies": [
@@ -532,7 +532,7 @@
     },
     {
       "name": "Bypass channel restrictions",
-      "description": "Lets you forward, copy and save from channels and chats that turn those off. A second switch, Open restricted channels, opens channels, groups and messages Telegram marks unavailable for copyright or local law, as long as Telegram still sends them, and offers a channel that banned you on the web. Both start off. Turn them on in HushTelegram settings > Privacy.",
+      "description": "Lets you forward, copy and save from channels and chats that turn those off. A second switch, Open restricted channels, opens channels, groups and messages Telegram marks unavailable for copyright or local law, as long as Telegram still sends them, and offers a channel that banned you on the web. Both start off. Turn them on in HushTelegram settings > Privacy. Telegram can see both.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -610,7 +610,7 @@
     },
     {
       "name": "Bypass integrity check",
-      "description": "Makes Telegram's two emulator checks always say your phone isn't an emulator. Starts off. Turn it on in HushTelegram settings > Privacy.",
+      "description": "Makes Telegram's two emulator checks always say your phone isn't an emulator. Starts off. Turn it on in HushTelegram settings > Privacy. Telegram can see this one.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -844,7 +844,7 @@
     },
     {
       "name": "Disable analytics",
-      "description": "Stops Telegram from reporting how you use the app, like how long you read channel posts and what you tap on Premium screens, and keeps the camera from reporting your phone's maker and model. Messages, calls and notifications work as before. On by default. Turn it off in HushTelegram settings > Privacy, where Receive only mode, Power off accounts, Instant lock, Don't notify contacts and Duress passcode also live, all off by default.",
+      "description": "Stops Telegram from reporting how you use the app, like how long you read channel posts and what you tap on Premium screens, and keeps the camera from reporting your phone's maker and model. Messages, calls and notifications work as before. On by default. Turn it off in HushTelegram settings > Privacy, where Receive only mode, Power off accounts, Instant lock, Don't notify contacts, Duress passcode with its Decoy accounts, and Clean photos sent as files also live, all off by default. Telegram can see most of these, and those have a red ! in settings.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -922,7 +922,7 @@
     },
     {
       "name": "Disable call debug upload",
-      "description": "Stops your phone from sending call problem reports and log files to Telegram when its server asks for them. On by default. Turn it off in HushTelegram settings > Privacy.",
+      "description": "Stops your phone from sending call problem reports and log files to Telegram when its server asks for them. On by default. Turn it off in HushTelegram settings > Privacy. Telegram can see this one. Record calls and Change my voice in calls come with this patch too, and both start off.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -1156,7 +1156,7 @@
     },
     {
       "name": "Disable draft link previews",
-      "description": "Keeps Telegram from looking up a link's preview before you send the message. Sent messages still get a preview. The same page has Keep drafts on this phone, so unsent drafts stop syncing to your other devices, and Keep searches on this phone, so what you type in the main search isn't sent to Telegram. Each starts off. Turn them on in HushTelegram settings > Privacy.",
+      "description": "Keeps Telegram from looking up a link's preview before you send the message. Sent messages still get a preview. The same page has Keep drafts on this phone, so unsent drafts stop syncing to your other devices, and Keep searches on this phone, so what you type in the main search isn't sent to Telegram. Search operators and regex adds from:, type:, dates and patterns to message search. Each starts off. Turn them on in HushTelegram settings > Privacy. Telegram can see the first three.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -1312,7 +1312,7 @@
     },
     {
       "name": "Disable pull to next channel",
-      "description": "Stops pulling up at the bottom of a channel from jumping to the next channel. A second switch does the same for forum topics. The channel switch starts on and the topic switch starts off. Find them in HushTelegram settings > Conversations.",
+      "description": "Stops pulling up at the bottom of a channel from jumping to the next channel. A second switch does the same for forum topics, and a third lets Back return to where you were after a tap on the pinned message. The channel switch starts on and the others start off. Find them in HushTelegram settings > Conversations.",
       "category": "Conversations",
       "use": true,
       "dependencies": [
@@ -1390,7 +1390,7 @@
     },
     {
       "name": "Disable update checks",
-      "description": "Stops Telegram from offering its own updates from telegram.org, which can't install over a patched app. Patch each new version in Morphe Manager instead. On by default. Turn it off in HushTelegram settings > More settings > Updates.",
+      "description": "Stops Telegram from offering its own updates from telegram.org, which can't install over a patched app. Patch each new version in Morphe Manager instead. On by default. Turn it off in HushTelegram settings > Updates.",
       "category": "Updates",
       "use": true,
       "dependencies": [
@@ -1459,6 +1459,63 @@
               "experimental": false,
               "versionCodes": {
                 "ARM64_V8A": 22790
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Dynamic colors",
+      "description": "Gives Telegram's built-in themes the colors your phone takes from its wallpaper, on Android 12 and up. Text stays as easy to read as before, and themes you installed keep their own colors. Starts off. Turn it on in HushTelegram settings > Look and feel, then restart Telegram.",
+      "category": "Theme",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTelegram settings"
+      ],
+      "compatiblePackages": {
+        "org.telegram.messenger": [
+          "13.4.6"
+        ],
+        "org.telegram.messenger.web": [
+          "13.4.6"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Telegram",
+          "packageName": "org.telegram.messenger",
+          "description": null,
+          "appIconColor": 2796526,
+          "signatures": [
+            "49c1522548ebacd46ce322b6fd47f6092bb745d0f88082145caf35e14dcc38e1"
+          ],
+          "targets": [
+            {
+              "version": "13.4.6",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 74211
+              }
+            }
+          ]
+        },
+        {
+          "name": "Telegram (telegram.org)",
+          "packageName": "org.telegram.messenger.web",
+          "description": null,
+          "appIconColor": 2796526,
+          "signatures": [
+            "49c1522548ebacd46ce322b6fd47f6092bb745d0f88082145caf35e14dcc38e1"
+          ],
+          "targets": [
+            {
+              "version": "13.4.6",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 74219
               }
             }
           ]
@@ -1546,7 +1603,7 @@
     },
     {
       "name": "Faster downloads",
-      "description": "Downloads files in 512 KB pieces, 8 at a time, the way Telegram already does for accounts its servers pick, instead of 128 KB pieces 4 at a time. If a big piece fails, Telegram still drops back to small ones. A second switch, Hold automatic downloads on Data Saver, keeps Telegram from downloading media on its own while Android's Data Saver is on and the network is metered. A third, Faster uploads, keeps four times as many upload pieces in flight. A fourth, Download manager, runs downloads one at a time in the order you asked and adds a Downloads row to the side menu. A fifth, Send photos and videos in the best quality, sends photos in HD and videos at their own size unless you lower one first. All five start off. Turn them on in HushTelegram settings > Playback.",
+      "description": "Downloads files in 512 KB pieces, 8 at a time, the way Telegram already does for accounts its servers pick, instead of 128 KB pieces 4 at a time. If a big piece fails, Telegram still drops back to small ones. A second switch, Hold automatic downloads on Data Saver, keeps Telegram from downloading media on its own while Android's Data Saver is on and the network is metered. A third, Faster uploads, keeps four times as many upload pieces in flight. A fourth, Download manager, runs downloads one at a time in the order you asked and adds a Downloads row to the side menu. A fifth, Send photos and videos in the best quality, sends photos in HD and videos at their own size unless you lower one first. A sixth, Watch stories in the best quality, keeps Telegram from dropping to a smaller copy of a story on a slow or roaming connection. A seventh, Post stories in the best quality, sends your stories at the highest settings Telegram already uses. An eighth, Ultra lite mode, keeps pictures and automatic downloads waiting for a tap, with channel updates and notifications only from the chats you pick as essential. There's also a download speed limit, one for Wi-Fi and one for mobile data. All of it starts off. Turn it on in HushTelegram settings > Playback.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -1702,7 +1759,7 @@
     },
     {
       "name": "Free proxies",
-      "description": "Downloads a public list of MTProto proxies, times them and keeps the 10 fastest in Telegram's proxy list, refreshed every 6 hours. Telegram connects through them unless you use a proxy of your own. The phone number screen also always has the proxy button, so you can add one before you sign in, and Proxy order puts Telegram's proxy list in an order of your own, with pinned proxies on top. V2Ray-style servers routes Telegram through your own VMess, VLESS, Trojan and Shadowsocks servers by way of a proxy that runs inside Telegram. Finding proxies and V2Ray-style servers start off. Turn them on in HushTelegram settings > Chat list.",
+      "description": "Downloads a public list of MTProto proxies, times them and keeps the 10 fastest in Telegram's proxy list, refreshed every 6 hours. Telegram connects through them unless you use a proxy of your own. The phone number screen also always has the proxy button, so you can add one before you sign in, and Proxy order puts Telegram's proxy list in an order of your own, with pinned proxies on top. IPv4 or IPv6 sets which of the two Telegram connects over first. V2Ray-style servers routes Telegram through your own VMess, VLESS, Trojan and Shadowsocks servers by way of a proxy that runs inside Telegram. Finding proxies and V2Ray-style servers start off. Turn them on in HushTelegram settings > Chat list.",
       "category": "Chats",
       "use": true,
       "dependencies": [
@@ -2326,7 +2383,7 @@
     },
     {
       "name": "Hide blocked users in groups",
-      "description": "Leaves messages from people you've blocked out of groups and supergroups you open, and keeps them from notifying you. Nothing is deleted. Starts off. Turn it on in HushTelegram settings > Conversations.",
+      "description": "Leaves messages from people you've blocked out of groups and supergroups you open, and keeps them from notifying you. A second switch leaves out other people's replies to them too. Nothing is deleted. Another switch adds Unblock all to Telegram's list of blocked users. Starts off. Turn it on in HushTelegram settings > Conversations.",
       "category": "Conversations",
       "use": true,
       "dependencies": [
@@ -2872,7 +2929,7 @@
     },
     {
       "name": "Hide messages by keyword",
-      "description": "Leaves messages that match your own words or regular expressions out of the groups and channels you open, with one list for groups and one for channels. Private chats and your own messages stay. Nothing is deleted, and the filters stay on the phone. Starts off. Turn it on in HushTelegram settings > Conversations.",
+      "description": "Leaves messages that match your own words or regular expressions out of the groups and channels you open, with one list for groups and one for channels. A filter that's just an account's username with its @ also hides messages with a link or button that opens it. Private chats and your own messages stay. Nothing is deleted, and the filters stay on the phone. Starts off. Turn it on in HushTelegram settings > Conversations.",
       "category": "Conversations",
       "use": true,
       "dependencies": [
@@ -3553,7 +3610,7 @@
     },
     {
       "name": "Holiday look all year",
-      "description": "Shows Telegram's Santa hat and New Year snow all year, not just around New Year. Starts off. Turn it on in HushTelegram settings > Look and feel. The same page has Emoji next to the chat list title, which puts an emoji or a few letters of your choice after Telegram's name, on this phone only.",
+      "description": "Shows Telegram's Santa hat and New Year snow all year, not just around New Year. Starts off. Turn it on in HushTelegram settings > Look and feel. The same page has Emoji next to the chat list title, which puts an emoji or a few letters of your choice after Telegram's name, on this phone only. Plus Messenger writes its own title there, so it gets the hat, the snow and the banner.",
       "category": "Theme",
       "use": true,
       "dependencies": [
@@ -3566,6 +3623,9 @@
         ],
         "org.telegram.messenger.web": [
           "13.4.6"
+        ],
+        "org.telegram.plus": [
+          "13.4.3.0"
         ]
       },
       "compatibility": [
@@ -3604,13 +3664,31 @@
               }
             }
           ]
+        },
+        {
+          "name": "Plus Messenger",
+          "packageName": "org.telegram.plus",
+          "description": null,
+          "appIconColor": 38536,
+          "signatures": [
+            "6ebb622268aad319dbe8a1f414837d2843a9b35856aefb7dee2971a3d493f276"
+          ],
+          "targets": [
+            {
+              "version": "13.4.3.0",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 22790
+              }
+            }
+          ]
         }
       ],
       "options": []
     },
     {
       "name": "HushTelegram icon and name",
-      "description": "Gives your patched Telegram HushTelegram's own home screen icon, with a themed version on Android 13 and up, and can change the name under it. Pick Telegram's own icon as the icon style to keep Telegram's icon and change only the name. An alternate icon picked in Telegram's settings keeps its own look. It isn't selected by default. Turn on Expert mode in Morphe Manager to pick it and name the app. Only patching again without it puts Telegram's icon back.",
+      "description": "Gives your patched Telegram HushTelegram's own home screen icon, with a themed version on Android 13 and up, and can change the name under it. Pick Telegram's own icon as the icon style to have Telegram's icon instead. On Plus Messenger that brings Telegram's home screen and notification icons in place of Plus's. An alternate icon picked in the app's settings keeps its own look. It isn't selected by default. Turn on Expert mode in Morphe Manager to pick it and name the app. Only patching again without it puts the app's first icon back.",
       "category": "Interface",
       "use": false,
       "dependencies": [],
@@ -3694,7 +3772,7 @@
         {
           "key": "iconStyle",
           "title": "Icon style",
-          "description": "HushTelegram colors is the blue badge. The plain styles draw just the H and plane, white on black or black on white, on Android 8 and up. Every style keeps the themed icon on Android 13. Telegram's own icon leaves Telegram's icon as it is, so only the app name changes.",
+          "description": "HushTelegram colors is the blue badge. The plain styles draw just the H and plane, white on black or black on white, on Android 8 and up. Every style keeps the themed icon on Android 13. Telegram's own icon is Telegram's blue plane, on Plus Messenger in the notifications too. The icon the app came with changes nothing but the app name.",
           "required": true,
           "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "hushtelegram",
@@ -3702,7 +3780,8 @@
             "HushTelegram colors": "hushtelegram",
             "White on black": "white-on-black",
             "Black on white": "black-on-white",
-            "Telegram's own icon": "telegram"
+            "Telegram's own icon": "telegram",
+            "The icon the app came with": "keep"
           }
         }
       ]
@@ -3864,6 +3943,102 @@
       "options": []
     },
     {
+      "name": "Install as a separate app",
+      "description": "Installs your patched Telegram or Plus Messenger next to the one you already have, as an app of its own with its own name, sign-in and files. The original stays as it is, so there's nothing to uninstall. Google's push service may not reach the copy. If messages come late, turn on Telegram's Keep-Alive Service or use UnifiedPush notifications. It isn't selected by default. Turn on Expert mode in Morphe Manager to pick it and name the copy.",
+      "category": "Settings",
+      "use": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "org.telegram.messenger": [
+          "13.4.6"
+        ],
+        "org.telegram.messenger.web": [
+          "13.4.6"
+        ],
+        "org.telegram.plus": [
+          "13.4.3.0"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Telegram",
+          "packageName": "org.telegram.messenger",
+          "description": null,
+          "appIconColor": 2796526,
+          "signatures": [
+            "49c1522548ebacd46ce322b6fd47f6092bb745d0f88082145caf35e14dcc38e1"
+          ],
+          "targets": [
+            {
+              "version": "13.4.6",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 74211
+              }
+            }
+          ]
+        },
+        {
+          "name": "Telegram (telegram.org)",
+          "packageName": "org.telegram.messenger.web",
+          "description": null,
+          "appIconColor": 2796526,
+          "signatures": [
+            "49c1522548ebacd46ce322b6fd47f6092bb745d0f88082145caf35e14dcc38e1"
+          ],
+          "targets": [
+            {
+              "version": "13.4.6",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 74219
+              }
+            }
+          ]
+        },
+        {
+          "name": "Plus Messenger",
+          "packageName": "org.telegram.plus",
+          "description": null,
+          "appIconColor": 38536,
+          "signatures": [
+            "6ebb622268aad319dbe8a1f414837d2843a9b35856aefb7dee2971a3d493f276"
+          ],
+          "targets": [
+            {
+              "version": "13.4.3.0",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 22790
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "App ID",
+          "description": "What Android knows the copy by. Default adds .hush to the app's own ID, such as org.telegram.plus.hush. For more copies, give each one its own ID: words joined by dots, each starting with a letter.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Default",
+          "values": null
+        },
+        {
+          "key": "cloneAppName",
+          "title": "App name",
+          "description": "The name under the copy's icon, up to 30 characters. Leave it empty for Telegram Clone or Plus Clone.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Keep captions with their photos",
       "description": "When you remove or reorder photos that each have a caption in the attach menu, every caption stays with its own photo instead of moving to the new first photo. On by default. Turn it off in HushTelegram settings > Conversations.",
       "category": "Fixes",
@@ -3943,7 +4118,7 @@
     },
     {
       "name": "Keep deleted messages",
-      "description": "Keeps a message on your phone when someone else deletes it, and marks it deleted next to the time. Your own deletes still work normally. Starts off. Turn it on in HushTelegram settings > Conversations.",
+      "description": "Keeps a message on your phone when someone else deletes it, and marks it deleted next to the time. Your own deletes still work normally. Starts off. Turn it on in HushTelegram settings > Conversations. The same page has Keep view-once and timed media, which Telegram can see.",
       "category": "Conversations",
       "use": true,
       "dependencies": [
@@ -4100,7 +4275,7 @@
     },
     {
       "name": "Lyrics and song dates",
-      "description": "Adds Lyrics to the music player's menu, found on lrclib.net and scrolling along with the song, and shows when you added each song to your profile. Starts off. Turn it on in HushTelegram settings > Playback.",
+      "description": "Adds Lyrics to the music player's menu, found on lrclib.net and scrolling along with the song, a sleep timer that pauses the player, and the day you added each song to your profile. Everything starts off. Turn it on in HushTelegram settings > Playback.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -4255,8 +4430,86 @@
       "options": []
     },
     {
+      "name": "More app icons",
+      "description": "Adds HushTelegram's icon in ten colors to Telegram's own App Icon picker, under Chat Settings, with a themed version on Android 13 and up. Telegram's icons stay as they are. It isn't selected by default, since it has Morphe rebuild Telegram's resources. Turn on Expert mode in Morphe Manager to pick it. Before you patch again without it, go back to one of Telegram's icons, or the app has no home screen icon until it next starts.",
+      "category": "Theme",
+      "use": false,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "org.telegram.messenger": [
+          "13.4.6"
+        ],
+        "org.telegram.messenger.web": [
+          "13.4.6"
+        ],
+        "org.telegram.plus": [
+          "13.4.3.0"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Telegram",
+          "packageName": "org.telegram.messenger",
+          "description": null,
+          "appIconColor": 2796526,
+          "signatures": [
+            "49c1522548ebacd46ce322b6fd47f6092bb745d0f88082145caf35e14dcc38e1"
+          ],
+          "targets": [
+            {
+              "version": "13.4.6",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 74211
+              }
+            }
+          ]
+        },
+        {
+          "name": "Telegram (telegram.org)",
+          "packageName": "org.telegram.messenger.web",
+          "description": null,
+          "appIconColor": 2796526,
+          "signatures": [
+            "49c1522548ebacd46ce322b6fd47f6092bb745d0f88082145caf35e14dcc38e1"
+          ],
+          "targets": [
+            {
+              "version": "13.4.6",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 74219
+              }
+            }
+          ]
+        },
+        {
+          "name": "Plus Messenger",
+          "packageName": "org.telegram.plus",
+          "description": null,
+          "appIconColor": 38536,
+          "signatures": [
+            "6ebb622268aad319dbe8a1f414837d2843a9b35856aefb7dee2971a3d493f276"
+          ],
+          "targets": [
+            {
+              "version": "13.4.3.0",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 22790
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "My messages",
-      "description": "Adds My messages to a group's menu at the top, which searches the group for the messages you sent. Starts off. Turn it on in HushTelegram settings > Conversations.",
+      "description": "Adds My messages to a group's menu at the top, which searches the group for the messages you sent. Another switch adds Delete my messages here, which deletes them for everyone once you agree. Starts off. Turn it on in HushTelegram settings > Conversations.",
       "category": "Search",
       "use": true,
       "dependencies": [
@@ -4412,7 +4665,7 @@
     },
     {
       "name": "Open links externally",
-      "description": "Opens ordinary web links in your browser instead of inside Telegram. Telegram links, sign-in and payment pages work as before. On by default. Turn it off in HushTelegram settings > More settings > Links. A second switch there, Keep your location from Mini Apps, starts off. With it on, Mini Apps and web pages opened in Telegram are told your location isn't available.",
+      "description": "Opens ordinary web links in your browser instead of inside Telegram. Telegram links, sign-in and payment pages work as before. On by default. Turn it off in HushTelegram settings > Links. A second switch there, Keep your location from Mini Apps, starts off. With it on, Mini Apps and web pages opened in Telegram are told your location isn't available. Open links in Instant View, off too, turns articles you open in Telegram's own browser into Instant Views instead.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -5194,7 +5447,7 @@
     },
     {
       "name": "Strip link tracking",
-      "description": "Removes tracking tags like utm_source, gclid and fbclid from links you open or share. Links with any other extra part stay unchanged. A second switch, Clean links when you copy or paste, does the same for a link you copy or paste into the message box. A third, No automatic sign-in on Telegram's sites, opens links to Telegram's own websites without the sign-in token Telegram adds for your account. All start off. Turn them on in HushTelegram settings > More settings > Links.",
+      "description": "Removes tracking tags like utm_source, gclid and fbclid from links you open or share. Links with any other extra part stay unchanged. A second switch, Clean links when you copy or paste, does the same for a link you copy or paste into the message box. A third, No automatic sign-in on Telegram's sites, opens links to Telegram's own websites without the sign-in token Telegram adds for your account. All start off. Turn them on in HushTelegram settings > Links.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -5272,7 +5525,7 @@
     },
     {
       "name": "Suppress screenshot notification",
-      "description": "Stops Telegram from telling the other person you took a screenshot, in regular and secret chats. Starts off. Turn it on in HushTelegram settings > Privacy.",
+      "description": "Stops Telegram from telling the other person you took a screenshot, in regular and secret chats. A second switch, Hide Telegram from screenshots, keeps all of Telegram out of screenshots, screen recordings, casts and the recent apps list. Both start off. Turn them on in HushTelegram settings > Privacy. Telegram can see the first one.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -5584,7 +5837,7 @@
     },
     {
       "name": "Translate with an outside service",
-      "description": "Adds Translate here to a message's menu and Translate this chat to a chat's menu. Text you turn on goes to Google's web translate, or to an AI service with your own key if you set one, one message at a time, and nothing is sent before that. With an AI service, a How to translate box lets you say how you want it done. Telegram's own translation and its Premium checks stay as they are. Starts off. Turn it on in HushTelegram settings > Conversations.",
+      "description": "Adds Translate here to a message's menu and Translate this chat to a chat's menu. Text you turn on goes to Google's web translate, to an AI service with your own key if you set one, or to the Translator app on your phone if you pick it, one message at a time, and nothing is sent before that. With an AI service, a How to translate box lets you say how you want it done. Translate what I type adds the same service to the message box's text menu and shows you the translation before it replaces your text. Telegram's own translation and its Premium checks stay as they are. Starts off. Turn it on in HushTelegram settings > Conversations.",
       "category": "Conversations",
       "use": true,
       "dependencies": [
@@ -5818,7 +6071,7 @@
     },
     {
       "name": "UnifiedPush notifications",
-      "description": "Lets Telegram get its notifications through a UnifiedPush app like ntfy, for phones where Firebase notifications don't arrive. Telegram's servers wake it through the app, and the messages still come from Telegram. It also turns on Telegram's own Keep-Alive Service and Background Connection, unless you've set either one yourself, so messages keep coming while Telegram is closed. Starts off. Turn it on in HushTelegram settings > Notifications.",
+      "description": "Lets Telegram get its notifications through a UnifiedPush app like ntfy, for phones where Firebase notifications don't arrive. Telegram's servers wake it through the app, and the messages still come from Telegram. It also turns on Telegram's own Keep-Alive Service and Background Connection, unless you've set either one yourself, so messages keep coming while Telegram is closed. Starts off. Turn it on in HushTelegram settings > Notifications. Telegram can see this one.",
       "category": "Notifications",
       "use": true,
       "dependencies": [
@@ -5897,7 +6150,7 @@
     },
     {
       "name": "Use normal paste",
-      "description": "Pastes text exactly as you copied it, without Telegram adding formatting, tables or code styling. A second switch, Mention by ID, turns @ and a user ID typed in the message box into a real mention of people the app has already seen. Both start off. Turn them on in HushTelegram settings > Conversations.",
+      "description": "Pastes text exactly as you copied it, without Telegram adding formatting, tables or code styling. Four more switches work as you type a message. Mention by ID turns @ and a user ID into a real mention of people the app has already seen. Text replacements turns short texts from your own list into longer ones. Count characters from the start shows how much of a message or caption you've used before Telegram's own countdown does. Undo and redo in the text menu bring back what you typed, deleted or sent, formatting included. All start off. Turn them on in HushTelegram settings > Conversations.",
       "category": "Writing",
       "use": true,
       "dependencies": [

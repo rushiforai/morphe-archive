@@ -158,7 +158,11 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
                 || item instanceof SettingsSearchEntryPreference
                 || item instanceof SettingsHeader
                 || item instanceof RiskNoticePreference
-                || item instanceof SettingsMenuPreference && ((SettingsMenuPreference) item).isHero();
+                || item instanceof SettingsMenuPreference && ((SettingsMenuPreference) item).isHero()
+                // The chips run on the page's background, not on a card, and the grid's tiles
+                // are cards of their own.
+                || item instanceof CategoryStrip.Row
+                || item instanceof CategoryGrid;
     }
 
     /**
@@ -294,10 +298,26 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
                     AbstractPreferenceFragment.INITIALIZATION_RETRY_KEY.equals(key));
         }
         TextView summary = row.findViewById(android.R.id.summary);
-        if (summary != null && (preference instanceof ListPreference
+        if (summary != null && preference instanceof ListPreference && preference.isEnabled()) {
+            // The chosen value is the accent; a note or a restart line under it reads as any
+            // row's description does. The whole summary in the accent printed the description
+            // in pink on Video text color.
+            summary.setTextColor(colors.summary);
+            summary.setText(valueInAccent(summary.getText(), SettingsUi.accent()));
+        } else if (summary != null && (preference instanceof ListPreference
                 || preference instanceof DownloadPathPreference)) {
             summary.setTextColor(preference.isEnabled() ? SettingsUi.accent() : SettingsUi.textDisabled());
         }
         return row;
+    }
+
+    /** [text] with its first line, a choice's value, in [accent], and the rest as it was. */
+    static CharSequence valueInAccent(CharSequence text, int accent) {
+        if (text == null || text.length() == 0) return text;
+        android.text.SpannableString painted = new android.text.SpannableString(text);
+        int end = text.toString().indexOf('\n');
+        painted.setSpan(new android.text.style.ForegroundColorSpan(accent), 0, end < 0 ? text.length() : end,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return painted;
     }
 }

@@ -688,11 +688,12 @@ $unchanged = Get-ManifestDelta -Stock $facts -Patched $facts
 Assert-True (@(ConvertTo-ManifestDeltaEntries -Delta $unchanged).Count -eq 0) `
     'An unchanged manifest produced a delta.'
 
-# The checked-in allowlist approves five changes and nothing else: HushTelegram settings exports an
+# The checked-in allowlist approves these changes and nothing else: HushTelegram settings exports an
 # alias of Telegram's launcher activity for Android's App info page, UnifiedPush notifications
 # exports the receiver and service a UnifiedPush app talks to, Save downloaded files asks for
 # All files access for its storage folder switch, and the Keep-Alive Service's remote messaging
-# type asks for its foreground permission on the Play build.
+# type asks for its foreground permission on the Play build. More app icons exports a launcher
+# alias for each color, as Telegram's own icons are.
 $checkedInAllowlist = @(Read-ManifestDeltaAllowlist -Path (Join-Path $PSScriptRoot 'manifest-delta-allowlist.txt') |
     Where-Object { $_ })
 $settingsAlias = 'activity-alias:app.hushtelegram.extension.telegram.settings.OpenSettings'
@@ -701,10 +702,13 @@ $approvedEntries = @("exported-added $settingsAlias",
     'exported-added service:app.hushtelegram.extension.telegram.misc.UnifiedPushRaise',
     'permission-added android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING',
     'permission-added android.permission.MANAGE_EXTERNAL_STORAGE')
+$addedIconEntries = @('Black', 'Blue', 'Cyan', 'Green', 'Orange', 'Pink', 'Red', 'Violet', 'White', 'Yellow' |
+    ForEach-Object { "org.telegram.messenger.Hush${_}Icon" })
+$approvedEntries += @($addedIconEntries | ForEach-Object { "exported-added activity-alias:$_" })
 Assert-True ((@($checkedInAllowlist | Sort-Object -CaseSensitive) -join "`n") -ceq
         (@($approvedEntries | Sort-Object -CaseSensitive) -join "`n")) `
     ('The checked-in manifest delta allowlist approves something besides the settings alias, the UnifiedPush ' +
-     "receiver and service, All files access and the Keep-Alive remote messaging permission, or leaves one out: $($checkedInAllowlist -join ', ')")
+     "receiver and service, All files access, the Keep-Alive remote messaging permission and the added icons, or leaves one out: $($checkedInAllowlist -join ', ')")
 
 $allowlistRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("receipt-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $allowlistRoot | Out-Null
@@ -1131,7 +1135,8 @@ try {
         foreach ($target in $r.targets) {
             $target.manifestDelta.exportedComponentsAdded = @($settingsAlias,
                 'receiver:app.hushtelegram.extension.telegram.misc.UnifiedPushReceiver',
-                'service:app.hushtelegram.extension.telegram.misc.UnifiedPushRaise')
+                'service:app.hushtelegram.extension.telegram.misc.UnifiedPushRaise') +
+                @($addedIconEntries | ForEach-Object { "activity-alias:$_" })
             $target.manifestDelta.permissionsAdded = @('android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING', 'android.permission.MANAGE_EXTERNAL_STORAGE')
         }
     }
@@ -1526,7 +1531,7 @@ try {
     # the unanchored pattern also matched PackageVersions[0], the newest build alone; the release
     # root section below runs the check on a receipt of its own as well.
     $factsSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'validate-release-facts.ps1') -Raw
-    Assert-True ($factsSource -match '-ExpectedPatchNames @\(\$resolvedList\.PatchList\.patches' -and
+    Assert-True ($factsSource -match '-ExpectedPatchNames @\(Get-UpdatePatchNames -PatchList \$resolvedList\.PatchList\)' -and
         $factsSource -match '\$receiptTargets = @\(Get-PatchTargets -PatchList \$resolvedList\.PatchList\)' -and
         $factsSource -match '-ExpectedPackageTargets \$receiptTargets(?![\w.\[])') `
         ('validate-release-facts.ps1 no longer holds the receipt to the patch list its own commit ' +
@@ -2137,7 +2142,8 @@ try {
             -replace 'alt="Version \d+(?:\.\d+)+"', "alt=`"Version $fixtureVersion`"" `
             -replace '(latest (?:published )?release is (?:still )?\[?v)\d+(?:\.\d+)+', "`${1}$fixtureVersion" `
             -replace '(latest release is \[v[^\]]*\]\([^)\s]*/tag/v)\d+(?:\.\d+)+', "`${1}$fixtureVersion" `
-            -replace '(latest release is \[v[^\]]*\]\([^)\s]*\), with )\d+( patches)', "`${1}$count`${2}"
+            -replace '(latest release is \[v[^\]]*\]\([^)\s]*\), with )\d+( patches)', "`${1}$count`${2}" `
+            -replace '(current release has )\d+( patches)', "`${1}$count`${2}"
         if ($synced -ceq $text) { return }
         Set-FactsFile 'README.md' { param($unused) $synced }
     }
@@ -2686,8 +2692,6 @@ $routingFixtures = $null
 $savedSkip = $env:HUSHTELEGRAM_SKIP_PRE_PUSH
 $savedRoutingWrapper = $env:HUSHTELEGRAM_BUILD_WRAPPER
 $savedRoutingFixtures = $env:HUSHTELEGRAM_FIXTURE_DIR
-$savedRoutingActor = $env:GITHUB_ACTOR
-$savedRoutingToken = $env:GITHUB_TOKEN
 $savedHookGit = @{}
 # These cases invoke another hook against a foreign repository. Git's own hook environment
 # must not leak into that repository or its local bare transport, including GIT_EXEC_PATH.
@@ -2749,8 +2753,9 @@ try {
         'exit 0')
     # The runtime tests start through HUSHTELEGRAM_BUILD_WRAPPER, which the hook reads from the
     # user's environment when this process lacks it, so a stub stands in for it here: it records
-    # that the tests were asked for and builds nothing. The credentials the build path wants first
-    # are dummies. The build sections further down put stubs of their own in its place.
+    # that the tests were asked for and builds nothing. The build sections further down put stubs of
+    # their own in its place, and a case that must see the build branch reached uses the second one,
+    # which stops the hook by name the moment the build starts.
     $buildMarker = Join-Path $hookRoot 'build-ran.txt'
     $routingBuild = Join-Path $hookRoot 'routing-build.ps1'
     Set-Content -LiteralPath $routingBuild -Encoding UTF8 -Value @(
@@ -2758,8 +2763,10 @@ try {
         "Set-Content -LiteralPath '$buildMarker' -Value 'ran'",
         'exit 0')
     $env:HUSHTELEGRAM_BUILD_WRAPPER = $routingBuild
-    $env:GITHUB_ACTOR = 'contract'
-    $env:GITHUB_TOKEN = 'contract'
+    $stoppingBuild = Join-Path $hookRoot 'stopping-build.ps1'
+    Set-Content -LiteralPath $stoppingBuild -Encoding UTF8 -Value @(
+        'param([string]$ProjectDir, [string[]]$Tasks)',
+        "throw 'The stand-in build started.'")
 
     function Invoke-Hook {
         param([string[]]$Paths)
@@ -3153,21 +3160,13 @@ try {
     # that commit from a new branch push. The destination advertises this branch as new.
     & git -C $hookRoot update-ref refs/remotes/origin/stale $firstCommit
     $newBranchRefs = "refs/heads/new $newBranchHead refs/heads/new $('0' * 40)"
-    $savedNewBranchPath = $env:PATH
-    $savedNewBranchActor = $env:GITHUB_ACTOR
-    $savedNewBranchToken = $env:GITHUB_TOKEN
     try {
-        $env:PATH = Split-Path -Parent (Get-Command git).Source
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHTELEGRAM_BUILD_WRAPPER = $stoppingBuild
         Assert-Throws { & $prePushScript -Root $hookRoot -PushedRefs $newBranchRefs 6> $null } `
-            '*GITHUB_ACTOR*' 'A new branch checked only its documentation tip and skipped earlier code.'
+            '*stand-in build started*' 'A new branch checked only its documentation tip and skipped earlier code.'
     } finally {
-        $env:PATH = $savedNewBranchPath
-        $env:GITHUB_ACTOR = $savedNewBranchActor
-        $env:GITHUB_TOKEN = $savedNewBranchToken
+        $env:HUSHTELEGRAM_BUILD_WRAPPER = $routingBuild
     }
-
 
     # A release tag can name the exact tree already on a remote branch. It adds a pointer,
     # not a new index: treating it as a first branch push creates a publication deadlock.
@@ -3177,19 +3176,8 @@ try {
     & git -C $hookRoot tag -a release-same-tree -m 'release' $newBranchHead
     $tagObject = (& git -C $hookRoot rev-parse refs/tags/release-same-tree).Trim()
     $tagRefs = "refs/tags/release-same-tree $tagObject refs/tags/release-same-tree $('0' * 40)"
-    # Git hooks put git-core first. Keeping only that directory breaks Windows Git's local
-    # transport because its runtime DLLs live elsewhere. Hide gh, not Git's dependencies.
-    $pathWithoutGh = (@($savedNewBranchPath -split [IO.Path]::PathSeparator | Where-Object {
-        $directory = $_.Trim('"')
-        $directory -and -not (@('gh', 'gh.exe', 'gh.cmd', 'gh.bat') | Where-Object {
-            Test-Path -LiteralPath (Join-Path $directory $_) -PathType Leaf
-        })
-    }) -join [IO.Path]::PathSeparator)
     try {
-        $env:PATH = $pathWithoutGh
-        Assert-True (-not (Get-Command gh -ErrorAction SilentlyContinue)) 'The tag fixture still exposes gh.'
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHTELEGRAM_BUILD_WRAPPER = $stoppingBuild
         & $prePushScript -Root $hookRoot -RemoteUrl $tagRemote -PushedRefs $tagRefs 6> $null
         Assert-True ($LASTEXITCODE -eq 0) 'An annotated tag of the advertised remote tree reran file-change gates.'
         $lightTagRefs = "refs/tags/light $newBranchHead refs/tags/light $('0' * 40)"
@@ -3200,15 +3188,13 @@ try {
         # remote advertisement above can qualify; unknown targets retain the full-tree gate.
         $unknownTagRefs = "refs/tags/unknown $firstCommit refs/tags/unknown $('0' * 40)"
         Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl $tagRemote -PushedRefs $unknownTagRefs 6> $null } `
-            '*GITHUB_ACTOR*' 'A tag not matching an advertised remote branch skipped code checks.'
+            '*stand-in build started*' 'A tag not matching an advertised remote branch skipped code checks.'
         Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl $tagRemote -PushedRefs "$tagRefs`n$newBranchRefs" 6> $null } `
-            '*GITHUB_ACTOR*' 'A known tag suppressed checks for a new branch in the same push.'
+            '*stand-in build started*' 'A known tag suppressed checks for a new branch in the same push.'
         Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl (Join-Path $hookRoot 'missing-remote.git') -PushedRefs $tagRefs 6> $null } `
             '*remote branches*' 'An unavailable remote was treated as proof that a tag target was already hosted.'
     } finally {
-        $env:PATH = $savedNewBranchPath
-        $env:GITHUB_ACTOR = $savedNewBranchActor
-        $env:GITHUB_TOKEN = $savedNewBranchToken
+        $env:HUSHTELEGRAM_BUILD_WRAPPER = $routingBuild
     }
 
     # A record that isn't one git writes stops the hook before it asks git anything. A line of
@@ -3350,14 +3336,9 @@ try {
         }
     }
     # A new branch is checked from its whole tree, code included, so a scan that let it through
-    # would reach the build gates. With no credentials and no gh they refuse by name instead.
-    $savedScanPath = $env:PATH
-    $savedScanActor = $env:GITHUB_ACTOR
-    $savedScanToken = $env:GITHUB_TOKEN
+    # would reach the build gates. The stand-in build stops those by another name.
     try {
-        $env:PATH = $pathWithoutGh
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHTELEGRAM_BUILD_WRAPPER = $stoppingBuild
         foreach ($refs in @("refs/heads/main $droppedSerial refs/heads/main $cleanCommit",
                 "refs/heads/topic $droppedSerial refs/heads/topic $('0' * 40)")) {
             Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl $scanRemote -PushedRefs $refs 6> $null } `
@@ -3365,9 +3346,7 @@ try {
                 "A push went through with a phone serial in an earlier commit than its tip: $refs"
         }
     } finally {
-        $env:PATH = $savedScanPath
-        $env:GITHUB_ACTOR = $savedScanActor
-        $env:GITHUB_TOKEN = $savedScanToken
+        $env:HUSHTELEGRAM_BUILD_WRAPPER = $routingBuild
     }
 
     # Commits that cancel each other out change no file, and each still goes out. The scan runs
@@ -3387,7 +3366,7 @@ try {
     # A remote-tracking ref can outlive its branch on the remote, deleted there and never pruned
     # here, and a commit only it held is still published by a new branch that reaches it. What the
     # remote holds is read off the remote. The whole tree of a new branch reaches the build gates,
-    # so they refuse by name again if the scan ever lets it through. The remote's main moves on by
+    # so the stand-in build stops it by another name if the scan ever lets it through. The remote's main moves on by
     # its ref file, since only what the remote advertises is read and git won't push to a remote
     # whose other branches name commits it doesn't have.
     [IO.File]::WriteAllText((Join-Path $scanRemote 'refs/heads/main'), "$cancelledOut`n")
@@ -3401,17 +3380,13 @@ try {
     & git -C $hookRoot commit --quiet -m 'takes it out on a new branch'
     $staleDropped = (& git -C $hookRoot rev-parse HEAD).Trim()
     try {
-        $env:PATH = $pathWithoutGh
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHTELEGRAM_BUILD_WRAPPER = $stoppingBuild
         Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl $scanRemote `
                 -PushedRefs "refs/heads/topic2 $staleDropped refs/heads/topic2 $('0' * 40)" 6> $null } `
             "*commit $staleNamed name*${staleNamed}:docs/phone.md:1:*" `
             'A new branch went through with a commit only a stale remote-tracking ref held.'
     } finally {
-        $env:PATH = $savedScanPath
-        $env:GITHUB_ACTOR = $savedScanActor
-        $env:GITHUB_TOKEN = $savedScanToken
+        $env:HUSHTELEGRAM_BUILD_WRAPPER = $routingBuild
     }
 
     # The scan hands git grep its commits a batch at a time. Batches of two over five commits
@@ -3480,42 +3455,29 @@ try {
     & git -C $hookRoot commit --quiet -m 'takes the wide text out'
 
     # The build branch, which runs the Gradle gates that hold the Bouncy Castle graphs to the
-    # reviewed release. Starting a real build from a contract test would be absurd, so the case
-    # reads the first thing that branch does instead: with no GitHub credentials and no gh on
-    # the path, it refuses by name, and nothing else in the hook says that. A push that moved
-    # only a pin used to take the release path and never reach this. Git stays on the path for
-    # the scan every push makes; only gh goes.
-    $savedPath = $env:PATH
-    $savedActor = $env:GITHUB_ACTOR
-    $savedToken = $env:GITHUB_TOKEN
+    # reviewed release. Starting a real build from a contract test would be absurd, so a stand-in
+    # stops the hook by name when that branch starts one, and nothing else in the hook says that.
+    # A push that moved only a pin used to take the release path and never reach this.
     try {
-        $env:PATH = $pathWithoutGh
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHTELEGRAM_BUILD_WRAPPER = $stoppingBuild
         foreach ($pin in @('gradle/libs.versions.toml', 'gradle/verification-metadata.xml',
                 'settings.gradle.kts', 'build.gradle.kts', 'patches/build.gradle.kts')) {
             Assert-Throws { & $prePushScript -Root $hookRoot -ChangedPaths @($pin) 6> $null } `
-                '*GITHUB_ACTOR*' "A push that changed $pin did not reach the build gates."
+                '*stand-in build started*' "A push that changed $pin did not reach the build gates."
         }
         # And the control: a file the build branch has no interest in must not reach it.
         & $prePushScript -Root $hookRoot -ChangedPaths @('CONTRIBUTING.md') 6> $null
         Assert-True ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE) `
             'A file no gate reads was routed into the build gates.'
     } finally {
-        $env:PATH = $savedPath
-        $env:GITHUB_ACTOR = $savedActor
-        $env:GITHUB_TOKEN = $savedToken
+        $env:HUSHTELEGRAM_BUILD_WRAPPER = $routingBuild
     }
 
     # The build wrapper. HUSHTELEGRAM_BUILD_WRAPPER names the script that runs Gradle on this
     # machine, and the hook hands it the repository and the tasks. A stub stands in for it and
     # records what it was given, so no build starts.
     $savedWrapper = $env:HUSHTELEGRAM_BUILD_WRAPPER
-    $savedActor = $env:GITHUB_ACTOR
-    $savedToken = $env:GITHUB_TOKEN
     try {
-        $env:GITHUB_ACTOR = 'contract'
-        $env:GITHUB_TOKEN = 'contract'
         $wrapperMarker = Join-Path $hookRoot 'wrapper-ran.txt'
         $wrapperStub = Join-Path $hookRoot 'build-wrapper.ps1'
         Set-Content -LiteralPath $wrapperStub -Encoding UTF8 -Value @(
@@ -3860,15 +3822,11 @@ try {
         }
     } finally {
         $env:HUSHTELEGRAM_BUILD_WRAPPER = $savedWrapper
-        $env:GITHUB_ACTOR = $savedActor
-        $env:GITHUB_TOKEN = $savedToken
     }
 } finally {
     $env:HUSHTELEGRAM_SKIP_PRE_PUSH = $savedSkip
     $env:HUSHTELEGRAM_BUILD_WRAPPER = $savedRoutingWrapper
     $env:HUSHTELEGRAM_FIXTURE_DIR = $savedRoutingFixtures
-    $env:GITHUB_ACTOR = $savedRoutingActor
-    $env:GITHUB_TOKEN = $savedRoutingToken
     foreach ($name in $savedHookGit.Keys) { Set-Item -LiteralPath ('Env:\' + $name) -Value $savedHookGit[$name] }
     Remove-Item -LiteralPath $hookRoot -Recurse -Force -ErrorAction SilentlyContinue
     if ($routingFixtures) { Remove-Item -LiteralPath $routingFixtures -Recurse -Force -ErrorAction SilentlyContinue }
@@ -4592,7 +4550,8 @@ try {
         'alt="Version \d+(?:\.\d+)+"', "alt=`"Version $releaseVersionForIndex`"" -replace
         '(latest (?:published )?release is (?:still )?\[?v)\d+(?:\.\d+)+', "`${1}$releaseVersionForIndex" -replace
         '(latest release is \[v[^\]]*\]\([^)\s]*/tag/v)\d+(?:\.\d+)+', "`${1}$releaseVersionForIndex" -replace
-        '(latest release is \[v[^\]]*\]\([^)\s]*\), with )\d+( patches)', "`${1}$releasePatchCountForIndex`${2}"
+        '(latest release is \[v[^\]]*\]\([^)\s]*\), with )\d+( patches)', "`${1}$releasePatchCountForIndex`${2}" -replace
+        '(current release has )\d+( patches)', "`${1}$releasePatchCountForIndex`${2}"
     Set-Content -LiteralPath $releaseReadmePath -Encoding UTF8 -NoNewline -Value $releaseReadmeText
     # Through Invoke-FixtureGit, with the git directory proved before anything is written, for
     # the reason the toolchain fixture above gives.
@@ -4620,6 +4579,8 @@ try {
     $releaseTarget = Get-PatchTarget -PatchList $releaseCatalog
     $releaseTargets = @(Get-PatchTargets -PatchList $releaseCatalog)
     $releaseNames = @($releaseCatalog.patches | ForEach-Object { [string]$_.name })
+    # A receipt is for the build that goes on over the app, so the patch that installs a copy is not in it.
+    $receiptNames = @(Get-UpdatePatchNames -PatchList $releaseCatalog)
     $releaseToolchain = Read-CatalogToolchain -Source 'the release fixture catalog' `
         -Text (Get-Content -LiteralPath (Join-Path $releaseRepo 'gradle/libs.versions.toml') -Raw)
     $releaseReceipt = Join-Path $releaseRepo "release-receipt-$releaseVersionHere.json"
@@ -4663,7 +4624,7 @@ try {
                     package = $packageTarget.PackageName; versionName = $version; versionCode = $code
                     signerSha256 = $packageTarget.PackageSignatures
                     sha256 = ([string]'ABCDEF'[$i % 6] * 64); forced = $false }
-                patches       = @($releaseNames | ForEach-Object { [ordered]@{ name = $_; applied = $true; reason = $null } })
+                patches       = @($receiptNames | ForEach-Object { [ordered]@{ name = $_; applied = $true; reason = $null } })
                 sdk           = [ordered]@{ stockMinSdk = 21; patchedMinSdk = 28 }
                 manifestDelta = $approvedDelta
             }
@@ -4678,7 +4639,7 @@ try {
         $document = [ordered]@{
             schemaVersion = $Schema
             release   = [ordered]@{ version = $releaseVersionHere; tag = "v$releaseVersionHere"; commit = $Commit
-                commitTimestamp = $Seconds; patchCount = $releaseNames.Count }
+                commitTimestamp = $Seconds; patchCount = $receiptNames.Count }
             bundle    = [ordered]@{ file = "patches-$releaseVersionHere.mpp"; sizeBytes = 10; sha256 = ('E' * 64)
                 timestamp = $Seconds * 1000 }
             sbom      = [ordered]@{ file = "patches-$releaseVersionHere.cdx.json"; sha256 = ('D' * 64); components = 3 }
@@ -4713,7 +4674,7 @@ try {
             "$($packageTarget.PackageName) $version ($($packageTarget.PackageVersionCodes[$version][0]))"
         }
     })
-    $proved = "the receipt proves $($releaseNames.Count) patches on $($provedBuilds -join ', ') " +
+    $proved = "the receipt proves $($receiptNames.Count) patches on $($provedBuilds -join ', ') " +
         "from commit $($releaseCommit.Substring(0, 8))"
     Assert-True ($said -like "*$proved*") "The release check did not compare the receipt it was given: $said"
     Assert-True ($said -like "*the index asks for Morphe Manager $releaseFloor or newer, as tag v$indexVersionHere pins*") `
@@ -4911,8 +4872,8 @@ class AlignmentFixture {
     $androidName = 'http://schemas.android.com/apk/res/android:name(0x01010003)='
     $androidExported = '          A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true'
     # Telegram asks for internet access and exports its launcher activity, on every build. The patched
-    # build exports the settings alias beside the launcher, and the UnifiedPush receiver and service,
-    # and asks for All files access and the remote messaging foreground type's permission: the changes
+    # build exports the settings alias beside the launcher, and the UnifiedPush receiver and service
+    # and the added icons' launcher aliases, and asks for All files access and the remote messaging foreground type's permission: the changes
     # the checked-in allowlist approves, and the only ones
     # the patches make here.
     function Get-FixtureManifest([string]$Build, [string]$Code, [switch]$WithSplit, [switch]$Patched,
@@ -4953,10 +4914,13 @@ class AlignmentFixture {
                 '        E: service (line=80)',
                 "          A: $androidName`"app.hushtelegram.extension.telegram.misc.UnifiedPushRaise`" (Raw: `"app.hushtelegram.extension.telegram.misc.UnifiedPushRaise`")",
                 $androidExported)
+            foreach ($icon in $addedIconEntries) {
+                $lines += @('        E: activity-alias (line=90)', "          A: $androidName`"$icon`" (Raw: `"$icon`")", $androidExported)
+            }
         }
         return ($lines -join "`n") + "`n"
     }
-    $dependencyNamesHere = @(Get-PatchDependencyNames -PatchList $releaseCatalog -RequestedNames $releaseNames)
+    $dependencyNamesHere = @(Get-PatchDependencyNames -PatchList $releaseCatalog -RequestedNames $receiptNames)
     # A fixture is found by its package and version, as telegram.org's build and the Play build
     # declare the same version (13.0.3 both): keyed by the version alone, one took the other's
     # place and the web build had no fixture. The release target's keep the bare version, which
@@ -4999,7 +4963,7 @@ class AlignmentFixture {
         Set-Content -LiteralPath "$apkm.result.json" -Encoding ASCII -Value ([ordered]@{
             success = $true
             stepResults = @([ordered]@{ step = 'PATCHING'; success = $true }, [ordered]@{ step = 'REBUILDING'; success = $true })
-            appliedPatches = @(@($releaseNames) + @($dependencyNamesHere))
+            appliedPatches = @(@($receiptNames) + @($dependencyNamesHere))
             failedPatches = @()
             packageName = $package
             packageVersion = $build } | ConvertTo-Json -Depth 6)
@@ -5082,7 +5046,7 @@ class AlignmentFixture {
             "The receipt says $label was $(if ($builtTarget.source.forced) { 'forced' } else { 'not forced' })."
         Assert-True ($builtTarget.source.sha256 -eq (Get-Sha256Hex -Path $fixturePaths[$label])) `
             "The receipt does not hash the $label fixture it was given."
-        Assert-True (@($builtTarget.patches | Where-Object { $_.applied }).Count -eq $releaseNames.Count) `
+        Assert-True (@($builtTarget.patches | Where-Object { $_.applied }).Count -eq $receiptNames.Count) `
             "The receipt does not record every patch applied to $label."
         $stockMinSdk = if ($label -eq $newerBuild) { 36 } else { 21 }
         Assert-True ($builtTarget.sdk.stockMinSdk -eq $stockMinSdk -and
@@ -5118,7 +5082,7 @@ class AlignmentFixture {
     # And the receipt the builder writes is one the release check accepts.
     $said = Invoke-ReleaseCheck
     $builtProofLabels = @($builtTargets | ForEach-Object { "$($_.source.package) $($_.source.versionName) ($($_.source.versionCode))" })
-    $builtProved = "the receipt proves $($releaseNames.Count) patches on $($builtProofLabels -join ', ') " +
+    $builtProved = "the receipt proves $($receiptNames.Count) patches on $($builtProofLabels -join ', ') " +
         "from commit $($releaseCommit.Substring(0, 8))"
     Assert-True ($said -like "*$builtProved*") "The release check did not accept the receipt the builder wrote: $said"
 
@@ -6314,7 +6278,7 @@ function Invoke-InBuildQueue {
                 $transportState = [ordered]@{ servedBundle = $servedBundle; servedSbom = $servedSbom;
                     servedSums = $servedSums; servedReceipt = $servedReceipt; releaseReceipt = $releaseReceipt;
                     indexVersionHere = $indexVersionHere; releaseVersionHere = $releaseVersionHere;
-                    releaseNames = $releaseNames; releaseTarget = @{ PackageVersion = $releaseTarget.PackageVersion };
+                    releaseNames = $releaseNames; receiptNames = $receiptNames; releaseTarget = @{ PackageVersion = $releaseTarget.PackageVersion };
                     osvAnswers = $osvAnswers }
                 $transportState | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath (Join-Path $releaseRepo 'scripts/index-test-state.json') -Encoding UTF8
                 $global:LASTEXITCODE = 0
@@ -6387,7 +6351,7 @@ function Invoke-InBuildQueue {
                     'the published bundle carries classes.dex',
                     "the published bundle carries $($releaseNames.Count) patches, as described",
                     "the bundle stamps patcher $($releaseToolchain.PatcherVersion), as the catalog pins",
-                    "the receipt proves $($releaseNames.Count) patches on",
+                    "the receipt proves $($receiptNames.Count) patches on",
                     "the hosted patches-$indexVersionHere.cdx.json is the SBOM the receipt names",
                     "OSV has no advisory for the libraries patches-$indexVersionHere.cdx.json lists")) {
                 Assert-True ($said -like "*$line*") "An index push with no bundle built here left the hosted one unchecked ($line): $said"
@@ -6419,7 +6383,7 @@ function Invoke-InBuildQueue {
             $said = Invoke-IndexPushHook
             Assert-True ($said -like "*found 2 bundles, so the hosted asset is compared with the owned copy of patches-$indexVersionHere.mpp*" -and
                 $said -like "*the hosted patches-$indexVersionHere.mpp matches the bundle built here byte for byte*" -and
-                $said -like "*the receipt proves $($releaseNames.Count) patches on*") `
+                $said -like "*the receipt proves $($receiptNames.Count) patches on*") `
                 "An index push with several bundles did not compare the hosted one with the bundle for its version: $said"
             Assert-LeftAlone 'comparison with the bundle built here' @("patches-$releaseVersionHere.mpp", "patches-$releaseVersionHere.cdx.json",
                 'patches-9.9.8.mpp')
@@ -6430,7 +6394,7 @@ function Invoke-InBuildQueue {
             $said = Invoke-IndexPushHook
             Assert-True ($said -like "*found 2 bundles and none is patches-$indexVersionHere.mpp, so the hosted asset is downloaded and checked on its own*" -and
                 $said -like "*no bundle built here is compared with the hosted patches-$indexVersionHere.mpp byte for byte*" -and
-                $said -like "*the receipt proves $($releaseNames.Count) patches on*") `
+                $said -like "*the receipt proves $($receiptNames.Count) patches on*") `
                 "An index push with several bundles, none for its version, left the hosted one unchecked: $said"
             Assert-LeftAlone 'hosted check' @('patches-9.9.8.mpp', 'patches-9.9.9.mpp')
         } finally {
@@ -6501,7 +6465,7 @@ function Invoke-InBuildQueue {
         Save-ReleaseReceipt -Builds $releaseTarget.PackageVersions -Commit $schemaOneCommit -Seconds $schemaOneSeconds -Schema 1
         $said = Invoke-ReleaseCheck
         Assert-True ($said -like "*the receipt is held to schema 1, which its own commit $($schemaOneCommit.Substring(0, 8)) wrote*" -and
-            $said -like "*the receipt proves $($releaseNames.Count) patches on*from commit $($schemaOneCommit.Substring(0, 8))*") `
+            $said -like "*the receipt proves $($receiptNames.Count) patches on*from commit $($schemaOneCommit.Substring(0, 8))*") `
             "A receipt cut before the SBOM was not read as its own commit wrote it: $said"
         Save-ReleaseReceipt -Builds $releaseTarget.PackageVersions -Commit $schemaOneCommit -Seconds $schemaOneSeconds -Schema 2
         Assert-Throws { Invoke-ReleaseCheck } '*schema version 2; its release is read at version 1*' `
@@ -6529,7 +6493,7 @@ function Invoke-InBuildQueue {
         $said = Invoke-ReleaseCheck
         Assert-True ($said -like "*the receipt is held to schema 2, which its own commit $($schemaTwoCommit.Substring(0, 8)) wrote*" -and
                 $said -like '*it names no binary SDK facts*' -and
-                $said -like "*the receipt proves $($releaseNames.Count) patches on*from commit $($schemaTwoCommit.Substring(0, 8))*") `
+                $said -like "*the receipt proves $($receiptNames.Count) patches on*from commit $($schemaTwoCommit.Substring(0, 8))*") `
             "A shipped receipt with no binary SDK facts was not read at its own schema: $said"
         Save-ReleaseReceipt -Builds $releaseTarget.PackageVersions -Commit $schemaTwoCommit -Seconds $schemaTwoSeconds
         Assert-Throws { Invoke-ReleaseCheck } "*schema version $(Get-ReleaseReceiptSchemaVersion); its release is read at version 2*" `

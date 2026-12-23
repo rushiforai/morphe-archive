@@ -384,7 +384,7 @@ class TikTokPatchAnchorsMatchFixturesTest {
             val classes = container.dexEntryNames.asSequence()
                 .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
                 .filter { it.type in listOf(fixed, cell, opt) }.associateBy { it.type }
-            val expected = setOf(fixed, if (Fixtures.versionOf(apk) == "48.3.2") opt else cell)
+            val expected = setOf(fixed, if (Fixtures.versionOf(apk) == "48.3.3") opt else cell)
             assertEquals("${apk.name}: bottom right Tako entrances", expected, classes.keys)
             val variants = takoRightBottomVariants(classes::containsKey)
             assertEquals(expected.size, variants.size)
@@ -929,7 +929,7 @@ class TikTokPatchAnchorsMatchFixturesTest {
             assertEquals("profile grid binds", 1, binds.size)
             val bind = binds.single()
             val site = runCatching { bind.gridCountSite() }.getOrElse { throw AssertionError(it.message, it) }
-            assertEquals("text and item registers", 8 to 11, site.textRegister to site.itemRegister)
+            assertEquals("text and item registers", 7 to 11, site.textRegister to site.itemRegister)
             val instructions = bind.implementation!!.instructions.toList()
             val result = instructions[site.insertAt - 1]
             assertEquals(Opcode.MOVE_RESULT_OBJECT, result.opcode)

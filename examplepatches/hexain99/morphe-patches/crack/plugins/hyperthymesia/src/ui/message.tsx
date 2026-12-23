@@ -24,20 +24,19 @@ import type { Flag } from '../check/continuity.ts';
 import { statement } from '../compose/recall.ts';
 import type { Reminder } from '../store/delivery.ts';
 import { inspectSent } from './composer.tsx';
-import { crackExport, useChatIdOfScreen } from '../../../lib/chat-screen.ts';
+import { crackHook, useChatIdOfScreen } from '../../../lib/chat-screen.ts';
 import { crack, findDesignSystem, showToast } from '../../../lib/crack.ts';
 import {
-  type Component,
-  type Context,
   createContext,
+  ErrorBoundary,
   Fragment,
   h,
   isFunctionComponent,
-  type Node,
   useContext,
   useEffect,
   useSyncExternalStore,
 } from '../../../lib/react.ts';
+import type { Component, Node } from '../../../lib/react.ts';
 import { errorMessage, isRecord } from '../../../lib/util.ts';
 
 /** The props of EpisodeChatMessage the wrapper reads. Crack passes more, which the wrapper passes on. */
@@ -47,7 +46,9 @@ interface MessageRowProps {
 
 /** The player's message in a row, or null for a row of the story's. */
 function userMessage(messageGroup: unknown): { _id: string; content: string } | null {
-  if (!Array.isArray(messageGroup)) return null;
+  if (!Array.isArray(messageGroup)) {
+    return null;
+  }
   const message: unknown = messageGroup.find(
     (each: unknown) => isRecord(each) && each.role === 'user',
   );
@@ -58,11 +59,17 @@ function userMessage(messageGroup: unknown): { _id: string; content: string } | 
 
 /** The row's reply that the continuity check flagged, as long as it still reads as it was checked. */
 function flagged(app: App, chatId: string | null, messageGroup: unknown): Flag | undefined {
-  if (chatId === null || !app.continuity || !Array.isArray(messageGroup)) return undefined;
-  for (const each of messageGroup as unknown[]) {
-    if (!isRecord(each) || typeof each._id !== 'string') continue;
+  if (chatId === null || !app.continuity || !Array.isArray(messageGroup)) {
+    return undefined;
+  }
+  for (const each of messageGroup as Array<unknown>) {
+    if (!isRecord(each) || typeof each._id !== 'string') {
+      continue;
+    }
     const flag = app.continuity.flag(chatId, each._id);
-    if (flag && each.content === flag.reply) return flag;
+    if (flag && each.content === flag.reply) {
+      return flag;
+    }
   }
   return undefined;
 }
@@ -81,16 +88,9 @@ type Reroll = (options: Record<string, boolean>) => void;
 
 /** A hook: Crack's reroll of the story chat being drawn, or undefined when it cannot be found. */
 function useReroll(): Reroll | undefined {
-  const useSocketAction = crackExport<() => unknown>('useEpisodeChatSocketAction');
-  if (!useSocketAction) return undefined;
-  try {
-    const action = useSocketAction();
-    return isRecord(action) && typeof action.handleReroll === 'function'
-      ? (action.handleReroll as Reroll)
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  const useSocketAction = crackHook<{ handleReroll?: Reroll } | null>('useEpisodeChatSocketAction');
+  const reroll = useSocketAction()?.handleReroll;
+  return typeof reroll === 'function' ? reroll : undefined;
 }
 
 /**
@@ -131,9 +131,15 @@ function inspectFlag(
     secondaryLabel: '무시',
   }).then(
     (answer) => {
-      if (answer === 'secondary') app.continuity?.dismiss(chatId);
-      if (answer !== 'primary' || !repairs) return;
-      if (replies >= REPLIES_PER_MESSAGE) return showToast(TOO_MANY_REPLIES, 'error');
+      if (answer === 'secondary') {
+        app.continuity?.dismiss(chatId);
+      }
+      if (answer !== 'primary' || !repairs) {
+        return;
+      }
+      if (replies >= REPLIES_PER_MESSAGE) {
+        return showToast(TOO_MANY_REPLIES, 'error');
+      }
       app.delivery.repair(chatId, [flag.entry.nodeId]);
       reroll({
         hasPressedSituationalPrompt: false,
@@ -156,18 +162,13 @@ interface MessageWrapperProps {
 /** The row being drawn: its chat, and the reminders its message went out with. */
 interface SentRow {
   chatId: string | null;
-  reminders: readonly Reminder[];
+  reminders: ReadonlyArray<Reminder>;
   /** Opens the flag on the row's reply. */
   inspect?: () => void;
 }
 
 const NONE: SentRow = { chatId: null, reminders: [] };
-const NO_REMINDERS: readonly Reminder[] = [];
-
-/** A context as React makes it: with the component that provides its value. */
-interface ProvidingContext<T> extends Context<T> {
-  Provider: Component<{ value: T; children?: Node }>;
-}
+const NO_REMINDERS: ReadonlyArray<Reminder> = [];
 
 /** The props of ChatBubble the wrapper reads. */
 interface ChatBubbleProps {
@@ -176,11 +177,13 @@ interface ChatBubbleProps {
 
 /** Wraps Crack's EpisodeChatMessage, MessageWrapper, and ChatBubble. Returns the undo. */
 export function installMessageUi(app: App): () => void {
-  const Sent = createContext<SentRow>(NONE) as ProvidingContext<SentRow>;
+  const Sent = createContext<SentRow>(NONE);
   const unwrapRow = palace.react.wrapComponent<unknown>('EpisodeChatMessage', (Original) => {
-    if (!isFunctionComponent<MessageRowProps>(Original)) return Original;
+    if (!isFunctionComponent<MessageRowProps>(Original)) {
+      return Original;
+    }
     const EpisodeChatMessage = Original;
-    return function HyperthymesiaChatMessage(props: MessageRowProps) {
+    function HyperthymesiaChatMessage(props: MessageRowProps) {
       const chatId = useChatIdOfScreen();
       const message = userMessage(props.messageGroup);
       const messageId = message ? message._id : null;
@@ -208,7 +211,9 @@ export function installMessageUi(app: App): () => void {
       );
       const reroll = useReroll();
       useEffect(() => {
-        if (chatId !== null && messageId !== null) app.deliveries.open(chatId);
+        if (chatId !== null && messageId !== null) {
+          app.deliveries.open(chatId);
+        }
       }, [chatId, messageId]);
       const inspect =
         flag && chatId !== null
@@ -230,10 +235,20 @@ export function installMessageUi(app: App): () => void {
           <EpisodeChatMessage {...props} messageGroup={messageGroup} />
         </Sent.Provider>
       );
+    }
+    // A row whose story chat state cannot be read is drawn as Crack draws it.
+    return function GuardedChatMessage(props: MessageRowProps) {
+      return (
+        <ErrorBoundary fallback={<EpisodeChatMessage {...props} />}>
+          <HyperthymesiaChatMessage {...props} />
+        </ErrorBoundary>
+      );
     };
   });
   const unwrapParts = palace.react.wrapComponent<unknown>('MessageWrapper', (Original) => {
-    if (!isFunctionComponent<MessageWrapperProps>(Original)) return Original;
+    if (!isFunctionComponent<MessageWrapperProps>(Original)) {
+      return Original;
+    }
     const MessageWrapper: Component<MessageWrapperProps> = Original;
     return function HyperthymesiaMessageWrapper(props: MessageWrapperProps) {
       const { chatId, reminders, inspect } = useContext(Sent);
@@ -245,8 +260,9 @@ export function installMessageUi(app: App): () => void {
           </MessageWrapper>
         );
       }
-      if (props.role !== 'user' || chatId === null || !reminders.length || !findDesignSystem())
+      if (props.role !== 'user' || chatId === null || !reminders.length || !findDesignSystem()) {
         return <MessageWrapper {...props} />;
+      }
       return (
         <MessageWrapper {...props}>
           <Pills
@@ -260,12 +276,15 @@ export function installMessageUi(app: App): () => void {
     };
   });
   const unwrapBubble = palace.react.wrapComponent<unknown>('ChatBubble', (Original) => {
-    if (!isFunctionComponent<ChatBubbleProps>(Original)) return Original;
+    if (!isFunctionComponent<ChatBubbleProps>(Original)) {
+      return Original;
+    }
     const ChatBubble: Component<ChatBubbleProps> = Original;
     return function HyperthymesiaChatBubble(props: ChatBubbleProps) {
       const { chatId, reminders, inspect } = useContext(Sent);
-      if (chatId === null || (!reminders.length && !inspect) || !findDesignSystem())
+      if (chatId === null || (!reminders.length && !inspect) || !findDesignSystem()) {
         return <ChatBubble {...props} />;
+      }
       return (
         <Fragment>
           {reminders.length ? (
@@ -313,7 +332,7 @@ function FlagPill(props: { bubble?: boolean; onPress(): void }) {
 
 function Pills(props: {
   bubble?: boolean;
-  reminders: readonly Reminder[];
+  reminders: ReadonlyArray<Reminder>;
   onPress(reminder: Reminder): void;
 }) {
   const { Pressable, Typo, View } = crack();

@@ -1,0 +1,75 @@
+{
+  "name": "Via Browser",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/via",
+  "docs": "docs/via/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Privacy"
+    ],
+    "intro": {
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=mark.via.gp",
+  "package": "mark.via.gp",
+  "summary": "Turn off trackers and remove the advertising ID.",
+  "owners": [
+    "Tu Yafeng"
+  ],
+  "apk": {
+    "release": "via",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "via.apks"
+  },
+  "android": {
+    "note": "Via Browser 7.6.1 needs Android 5 (minSdk 21). The tested file has no native code.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Terms of use"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py via \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "7.6.1",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "3df7f89d3b8d1315f05710c914fccbcf3a4e24980afddccb8dcebde90836a390",
+    "signer": "Tu Yafeng",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try some pages and a download on a phone: the emulator test only starts the app."
+  }
+}

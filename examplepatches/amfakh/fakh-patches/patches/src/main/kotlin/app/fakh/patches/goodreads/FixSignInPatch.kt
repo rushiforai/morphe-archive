@@ -6,6 +6,7 @@
 package app.fakh.patches.goodreads
 
 import app.fakh.patches.goodreads.shared.Constants.COMPATIBILITY_GOODREADS
+import app.fakh.patches.shared.offOnMount
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.patch
@@ -26,6 +27,7 @@ val fixSignInPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_GOODREADS)
     category("Fix")
+    availability(offOnMount)
     extendWith("extensions/extension.mpe")
 
     execute {

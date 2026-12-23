@@ -108,7 +108,7 @@ internal class HomeTabs(val bundle: HermesBundle, val bytes: ByteArray, val tabs
     /** The tabs module, run from its entry: FEED_TAB_INDEX, TABS and useFeedTabs as it exports them. */
     fun model() {
         exports = JsObject()
-        machine.invoke(bundle.feedTabModel(), Env(label = "global"), Opaque("global"), Opaque("require"), Opaque("importDefault"),
+        machine.invoke(bundle.feedTabModel().function, Env(label = "global"), Opaque("global"), Opaque("require"), Opaque("importDefault"),
             Opaque("importAll"), Opaque("module"), exports, Opaque("dependencyMap"))
         val feedTabIndex = (exports["FEED_TAB_INDEX"] as JsObject).props.mapValues { machine.number(it.value).toInt() }
         check(feedTabIndex == index) { "FEED_TAB_INDEX $feedTabIndex" }
@@ -185,7 +185,7 @@ internal class HomeTabs(val bundle: HermesBundle, val bytes: ByteArray, val tabs
         machine.names["darkTheme"] = "dark"
         for (page in tabs.indices) {
             // r0 holds 2 and r1 holds 1 here ([constantsHold]).
-            val r = machine.opaqueRegisters(content).also { it[0] = 2; it[1] = 1 }
+            val r = machine.opaqueRegisters(content).also { it[flags.two] = 2; it[flags.one] = 1 }
             r[themes.register] = Fn("showsDarkVideo") { _, a -> machine.same(a[0], page) }
             machine.run(content, themes.pages[0], dark.offset + HermesMachine.length(dark.opcode), r, null)
             for ((name, register) in pageTheme) {
@@ -234,39 +234,39 @@ internal class HomeTabs(val bundle: HermesBundle, val bytes: ByteArray, val tabs
             val live = tabs[page] == "live"
             val clips = tabs[page] == "clips"
             for (at in bundle.liveOnlyChecks(content, flags)) {
-                val a = machine.opaqueRegisters(content).also { it[flags.index] = page; it[1] = 7 }
+                val a = machine.opaqueRegisters(content).also { it[flags.index] = page; it[flags.one] = 7 }
                 machine.run(content, at, at + 7, a, null)
-                check(a[u8(content, at + 4)] == live && a[1] == 1) { "Live-only flag at ${at.toString(16)} on ${tabs[page]}" }
+                check(a[u8(content, at + 4)] == live && a[flags.one] == 1) { "Live-only flag at ${at.toString(16)} on ${tabs[page]}" }
             }
-            val b = machine.opaqueRegisters(content).also { it[0] = 2; it[1] = 7; it[flags.index] = page; it[environment] = Env() }
+            val b = machine.opaqueRegisters(content).also { it[flags.two] = 2; it[flags.one] = 7; it[flags.index] = page; it[environment] = Env() }
             machine.run(content, flags.at, flags.at + 30, b, null)
             check(b[flags.clipsActive] == clips) { "clipsActive on ${tabs[page]}" }
             check(b[flags.liveActive] == live) { "liveActive on ${tabs[page]}" }
-            check(b[1] == 1 && b[0] == 2) { "r0/r1 changed" }
-            // From here on r0 holds 2 and r1 holds 1 ([constantsHold]).
-            val c = machine.opaqueRegisters(content).also { it[0] = 2; it[1] = 1; it[u8(content, mounted + 2)] = page }
+            check(b[flags.one] == 1 && b[flags.two] == 2) { "the registers of 1 and 2 changed" }
+            // From here on the two registers hold 2 and 1 ([constantsHold]).
+            val c = machine.opaqueRegisters(content).also { it[flags.two] = 2; it[flags.one] = 1; it[u8(content, mounted + 2)] = page }
             machine.run(content, mounted, mounted + 4, c, null)
             check(c[u8(content, mounted + 1)] == clips) { "Clips page mounted with ${tabs[page]} the initial tab" }
-            val d = machine.opaqueRegisters(content).also { it[0] = 2; it[1] = 1; it[flags.index] = page }
+            val d = machine.opaqueRegisters(content).also { it[flags.two] = 2; it[flags.one] = 1; it[flags.index] = page }
             machine.run(content, notClips, notClips + 4, d, null)
             check(d[u8(content, notClips + 1)] == !clips) { "activeIndex !== Clips on ${tabs[page]}" }
         }
     }
 
     /**
-     * The edited comparisons read r1 where Twitch's read r0. The patch checks that nothing writes r1 between
+     * The edited comparisons read [ActiveTabFlags.one] where Twitch's read [ActiveTabFlags.two]. The patch checks that nothing writes the former between
      * `liveActive`'s load of 1 and each of them; this checks that the code in between is only reached through that
      * load: nothing outside jumps into it.
      */
     fun constantsHold() {
         val flow = bundle.controlFlow(content)
         val load = flags.oneLoaded - 3
-        check(u8(content, load) == 0x8b && u8(content, load + 1) == 1 && u8(content, load + 2) == 1)
+        check(u8(content, load) == 0x8b && u8(content, load + 1) == flags.one && u8(content, load + 2) == 1)
         (bundle.clipsIndexChecks(content, flags) + bundle.pageThemes(content, flags).clipsPage).forEach { use ->
             val entries = flow.filter { (at, targets) -> (at < load || at > use) && targets.any { it > load && it <= use } }
-            check(entries.isEmpty()) { "r1 may not hold 1 at ${use.toString(16)}: jumps from ${entries.map { it.first.toString(16) }}" }
+            check(entries.isEmpty()) { "1 may not be loaded at ${use.toString(16)}: jumps from ${entries.map { it.first.toString(16) }}" }
         }
-        println("ok   r1 holds 1 at the edited index comparisons: no jump into the code between its load and them")
+        println("ok   1 is loaded at the edited index comparisons: no jump into the code between its load and them")
     }
 
     /** The pager's visible pages (first, last) mount the Clips page once it is the last visible one. */
@@ -424,7 +424,7 @@ internal class HomeTabs(val bundle: HermesBundle, val bytes: ByteArray, val tabs
         val four = (a[u8(following, back + 1)] as JsArray).items
         check(four.take(3) == (0..2).map { a[u8(following, back + 6 + 4 * it)] } &&
             four[3] === if (live) a[u8(following, back + 18)] else Hole) { "They'll be back! children $four" }
-        val empty = bundle.find(following, hex(LETS_GO_PARENT))
+        val empty = bundle.letsGoParent(following).at + 20
         val b = machine.opaqueRegisters(following)
         val eight = JsArray(MutableList(8) { Hole })
         b[u8(following, empty + 1)] = eight

@@ -74,6 +74,12 @@ internal class ChannelMuteBar(
         if (update != null && visibility != null && bubble != null) swap(update, visibility, bubble.draw)
     }
 
+    /** How many instructions [apply] inserts into [update] at or before [originalIndex]. */
+    fun updateShift(originalIndex: Int): Int {
+        if (missing != null || update == null) return 0
+        return 1 + labelled.count { it <= originalIndex } + if (finishAt <= originalIndex) 1 else 0
+    }
+
     /** Each insert goes in from the highest original index down, so none moves the next. */
     private fun swap(update: MutableMethod, visibility: MutableMethod, draw: MutableMethod) {
         val barCall = if (bar <= 15) "invoke-static {v$bar}, $MUTE_FINISH" else "invoke-static/range {v$bar .. v$bar}, $MUTE_FINISH"

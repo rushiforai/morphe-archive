@@ -6,6 +6,21 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-22 · performance: drawing a card's list, tricks without gain
+- **Tried:** (1) reading the pills' and the toggles' sizes in one pass before writing either; (2) handing the browser the
+  whole list's markup at once instead of one `innerHTML` per card (Feed has 131).
+- **What happened:** no difference in 5 paired runs (Feed 14.2 ms before, 14.5 and 14.9 with them; Watch page and Player the
+  same within .2 ms). Both taken out.
+- **Not tried, on purpose:** keeping each card's finished markup from one visit to the next. It could save about 3 ms on Feed
+  and App, but a card's text depends on a dozen things besides its value; one forgotten, and it shows an old state.
+
+## 2026-12-22 · performance: timings that said nothing
+- **Tried:** timing card openings with six runs at once, or without pinning the browser to cores.
+- **Why it failed:** the PC has fast and slow cores; the same build came out in two groups of times, further apart than
+  the change measured. Pin to the fast cores, at most three runs at once, and interleave the two builds.
+- **Also dropped (Codex, Dec 21 and 22):** promoting clip paths to layers, promoting the cards after a folding section,
+  and drawing larger batches near the bottom of the page: no gain.
+
 ## 2026-12-19 · catalogue: a renamed setting takes the place of the setting it replaced
 - **Tried:** in `extract_catalogue.py`, the four `morphe_translate_*` rows of Morphe 2.7 (merged from live chat, flying
   comments and post translation) took the reviewed place of the first key they replaced, the Live chat translation

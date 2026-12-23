@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Play ad breaks with the patched app's own IVS player and Avoid stitched ads, on a recorded live channel: whether
+# the player gets through a break, back to the stream and out of the app's ad mode. It takes about eight minutes.
+# Usage: bash bin/test-twitch-ad-player <patched.apk> [scenario...]   (LURK_AD_RECORDING=DIR reuses a recording)
+# The APK must include the patch and native libraries for the device. ANDROID_SERIAL picks the device.
+source "$(dirname "$0")/lib/common.sh"
+[[ $# -ge 1 && -f "$1" ]] || die "usage: bash bin/test-twitch-ad-player <patched.apk> [scenario...]"
+apk=$1
+shift
+serial=${ANDROID_SERIAL:-emulator-5580}
+out="$WORK/twitch-ads/ad-player-probe"
+remote=/data/local/tmp/lurk-twitch-ad-player
+rm -rf "$out/classes" "$out/dex" "$out/libs"
+mkdir -p "$out/classes" "$out/stubs" "$out/dex" "$out/libs" "$WORK/tmp"
+export TMPDIR="$WORK/tmp"
+recording=${LURK_AD_RECORDING:-$out/recording}
+if [[ -z "${LURK_AD_RECORDING:-}" ]]; then
+    rm -rf "$recording"
+    python3 -I "$ROOT/tests/twitch/record_ad_player.py" "$recording"
+fi
+[[ -f "$recording/manifest.json" ]] || die "no recording in $recording"
+abi=$(adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r')
+unzip -qoj "$apk" "lib/$abi/libplayercore.so" "lib/$abi/libc++_shared.so" -d "$out/libs" ||
+    die "$(basename "$apk") has no $abi player library: patch the variant that has (bin/patch twitch --abi=$abi)"
+android="$ANDROID_HOME/platforms/android-36/android.jar"
+# The player's classes are the app's own: the stubs only let the probe compile.
+javac --release 17 -classpath "$android" -d "$out/stubs" "$ROOT"/tests/twitch/ivs/com/amazonaws/ivs/player/*.java
+javac --release 17 -classpath "$android:$out/stubs" -d "$out/classes" "$ROOT/tests/twitch/AdPlayerProbe.java" "$ROOT/tests/twitch/ProbeRunner.java"
+"$(build_tool d8)" --min-api 30 --lib "$android" --classpath "$out/stubs" --output "$out/dex" "$out/classes/"*.class
+(cd "$out/dex" && jar cf "$out/probe.jar" classes.dex)
+adb -s "$serial" shell "rm -rf $remote; mkdir -p $remote"
+trap 'adb -s "$serial" shell rm -rf "$remote" >/dev/null 2>&1 || true' EXIT
+adb -s "$serial" push "$apk" "$remote/app.apk" >/dev/null
+adb -s "$serial" push "$out/probe.jar" "$out/libs" "$recording" "$remote/" >/dev/null
+adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process -Djava.library.path=$remote/libs /system/bin ProbeRunner AdPlayerProbe $remote/$(basename "$recording") $*"

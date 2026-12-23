@@ -12,7 +12,8 @@
 //
 // Analytics and feature flags call isInternalEmail from the same module instead, so they still see
 // the account as it is.
-import { ownFunction } from '../../lib/modules.ts';
+import { defines } from '../../lib/modules.ts';
+import { isFunction } from '../../lib/util.ts';
 
 palace.plugin({
   id: 'developer-tools',
@@ -24,12 +25,14 @@ palace.plugin({
 
     onCleanup(
       getModules(
-        (exports) =>
-          !!ownFunction(exports, 'useIsInternalUser') && !!ownFunction(exports, 'isInternalEmail'),
+        defines<{ useIsInternalUser: () => boolean }>({
+          useIsInternalUser: isFunction,
+          isInternalEmail: isFunction,
+        }),
         (exports, id) => {
           // After, not instead: the original's hooks still run, so stopping the plugin keeps every
           // component's hook order.
-          onCleanup(after(exports as object, 'useIsInternalUser', () => true));
+          onCleanup(after(exports, 'useIsInternalUser', () => true));
           logger.log(`Showing developer tools through module ${id}`);
         },
         { max: 1 },

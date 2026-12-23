@@ -10,7 +10,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -84,7 +83,7 @@ class ThreadsSettingsRowFixtureTest {
             val composer = (stock[start] as FiveRegisterInstruction).registerC
 
             val context = context(fixture)
-            context.addThreadsSettingsRow()
+            addThreadsSettingsRow()
 
             val patched = context.list(fixture).body()
             // The hook is three code units, so the patcher may add or drop the nop that aligns the
@@ -162,7 +161,7 @@ class ThreadsSettingsRowFixtureTest {
                 "branches into its MORE case" to { context ->
                     // A branch from the top of the method to the instruction after the case's first.
                     val list = context.list(fixture)
-                    list.addInstructionsWithLabels(0, "if-eqz v0, :inside", ExternalLabel("inside", list.getInstruction(more.case + 1)))
+                    list.addInstructions(0, "if-eqz v0, :inside", ExternalLabel("inside", list.getInstruction(more.case + 1)))
                 },
                 "has no MORE entry" to { context ->
                     val enum = context.mutableClassDefBy(fixture.entries).methods.single { it.name == "<clinit>" }
@@ -178,7 +177,7 @@ class ThreadsSettingsRowFixtureTest {
             for ((expected, mutate) in cases) {
                 val context = context(fixture)
                 mutate(context)
-                val error = assertThrows("${build.name}: $expected", PatchException::class.java) { context.settingsRowSite() }
+                val error = assertThrows("${build.name}: $expected", PatchException::class.java) { settingsRowSite() }
                     .message.orEmpty()
                 assertTrue("${build.name}: $error", error.contains(expected))
             }
@@ -197,7 +196,7 @@ class ThreadsSettingsRowFixtureTest {
                     method.definingClass, "copyOf${method.name}", method.parameters, method.returnType,
                     method.accessFlags, null, null, ImmutableMethodImplementation.of(method.implementation),
                 )))
-                val error = assertThrows("${build.name}: $what", PatchException::class.java) { context.settingsRowSite() }.message.orEmpty()
+                val error = assertThrows("${build.name}: $what", PatchException::class.java) { settingsRowSite() }.message.orEmpty()
                 assertTrue("${build.name}: $error", error.contains("Threads' $what") && error.contains("found 2"))
             }
         }

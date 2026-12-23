@@ -38,7 +38,8 @@ import java.lang.reflect.Method;
  *                this much video is buffered instead of the app's 5000 ms (1600 ms when enabled:
  *                the app's own threshold for the first start); 0 = off. Never above 5000
  * warp           tr_warp_enabled                         false  route the app through Cloudflare
- *                WARP while it is in the foreground, see {@link Warp}
+ *                WARP while it is in the foreground on Wi-Fi, see {@link Warp}
+ * warp_mobile    -                                       false  ...also on mobile data, for tests
  * </pre>
  */
 final class Config {
@@ -54,6 +55,7 @@ final class Config {
     final long preloadCapBytes;
     final long rebufferUs;
     final boolean warp;
+    final boolean warpMobile;
 
     private static volatile Config last;
     private static volatile long lastReadMs;
@@ -74,6 +76,7 @@ final class Config {
         int rebufferMs = bool(null, p, "tr_rebuffer_enabled", false) ? integer(null, p, "tr_rebuffer_ms", 1600) : 0;
         rebufferUs = clamp(integer("rebuffer_ms", null, null, rebufferMs), 0, 5000) * 1000L;
         warp = bool("warp", p, "tr_warp_enabled", false);
+        warpMobile = bool("warp_mobile", null, null, false);
     }
 
     /**
@@ -105,7 +108,7 @@ final class Config {
         return enabled == c.enabled && threads == c.threads && chunkBytes == c.chunkBytes
                 && minSplitBytes == c.minSplitBytes && earlyRetryMs == c.earlyRetryMs && log == c.log
                 && preloadUs == c.preloadUs && preloadCapBytes == c.preloadCapBytes
-                && rebufferUs == c.rebufferUs && warp == c.warp;
+                && rebufferUs == c.rebufferUs && warp == c.warp && warpMobile == c.warpMobile;
     }
 
     @Override
@@ -118,7 +121,7 @@ final class Config {
         return "enabled=" + enabled + " threads=" + threads + " chunk=" + (chunkBytes / 1024)
                 + "KiB minSplit=" + (minSplitBytes / 1024) + "KiB earlyRetry=" + earlyRetryMs + "ms log=" + log
                 + " preload=" + (preloadUs / 1_000_000) + "s/" + (preloadCapBytes >> 20) + "MiB"
-                + " rebuffer=" + (rebufferUs / 1000) + "ms warp=" + warp;
+                + " rebuffer=" + (rebufferUs / 1000) + "ms warp=" + warp + (warpMobile ? " (mobile too)" : "");
     }
 
     private static final Method GET;

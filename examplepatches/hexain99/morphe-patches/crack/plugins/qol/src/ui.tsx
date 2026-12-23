@@ -1,0 +1,97 @@
+// A row in Crack's settings that opens a screen with a switch for each feature.
+import { crack } from '../../lib/crack.ts';
+import { Section } from '../../lib/kit.tsx';
+import { h } from '../../lib/react.ts';
+import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
+import type { ScreenProps } from '../../lib/screen.tsx';
+import { registerSettingRow } from '../../lib/setting-list.ts';
+import { useOn } from './settings.ts';
+import type { Feature } from './settings.ts';
+
+const TITLE = '편의 기능';
+
+type SetOn = (feature: Feature, on: boolean) => void;
+
+interface FeatureText {
+  feature: Feature;
+  label: string;
+  desc: string;
+}
+
+const GROUPS: Array<{ title: string; features: Array<FeatureText> }> = [
+  {
+    title: '하단 탭',
+    features: [
+      {
+        feature: 'homeSwitch',
+        label: '홈 탭 전환 막기',
+        desc: '홈 탭을 다시 눌러도 스토리 홈과 캐릭터 홈이 바뀌지 않습니다.',
+      },
+      {
+        feature: 'myContentTab',
+        label: '쿠지 탭 대신 내 작품 탭',
+        desc: '하단의 쿠지 탭 자리에 내 작품 탭을 놓습니다.',
+      },
+    ],
+  },
+  {
+    title: '스토리 페이지',
+    features: [
+      {
+        feature: 'unsafetyBadge',
+        label: '언세이프티 배지 표시',
+        desc: '언세이프티 스토리의 썸네일과 정보 탭의 스토리 목록에 방패 배지를 표시합니다.',
+      },
+      {
+        feature: 'thumbnailPreview',
+        label: '썸네일 크게 보기',
+        desc: '스토리나 캐릭터 페이지의 썸네일을 누르면 원본 크기로 엽니다.',
+      },
+    ],
+  },
+  {
+    title: '앱',
+    features: [
+      {
+        feature: 'crackerShop',
+        label: '크래커 상점을 웹으로 열기',
+        desc: '앱 안의 크래커 상점 대신 브라우저에서 웹 상점을 엽니다.',
+      },
+      {
+        feature: 'seasonalIcons',
+        label: '시즌 앱 아이콘 막기',
+        desc: '크리스마스나 핼러윈에도 기본 앱 아이콘을 유지합니다. 바꾼 설정은 앱을 다시 시작하면 적용됩니다.',
+      },
+    ],
+  },
+];
+
+function FeatureSwitch(props: FeatureText & { setOn: SetOn }) {
+  const { Switch } = crack();
+  const on = useOn(props.feature);
+  return (
+    <Switch
+      accessibilityLabel={props.label}
+      label={props.label}
+      description={props.desc}
+      value={on}
+      onValueChange={(next) => props.setOn(props.feature, next)}
+    />
+  );
+}
+
+export function installSettingsUi(setOn: SetOn, onCleanup: PalacePluginApi['onCleanup']) {
+  const screen = defineScreen('qol/settings', (props: ScreenProps<undefined>) => (
+    <ScreenPage title={TITLE} navigation={props.navigation}>
+      {GROUPS.map((group) => (
+        <Section key={group.title} title={group.title}>
+          {group.features.map((text) => (
+            <FeatureSwitch key={text.feature} {...text} setOn={setOn} />
+          ))}
+        </Section>
+      ))}
+    </ScreenPage>
+  ));
+  onCleanup(screen.register());
+  onCleanup(registerSettingRow(TITLE, () => screen.open()));
+}

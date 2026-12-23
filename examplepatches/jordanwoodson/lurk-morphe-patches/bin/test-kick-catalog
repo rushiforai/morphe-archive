@@ -16,6 +16,7 @@ adb -s "$serial" shell mkdir -p "$remote"
 trap 'adb -s "$serial" shell rm -rf "$remote" >/dev/null 2>&1 || true' EXIT
 adb -s "$serial" push "$1" "$remote/app.apk" >/dev/null
 adb -s "$serial" push "$out/probe.jar" "$remote/probe.jar" >/dev/null
-result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin CatalogProbe")
+result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin CatalogProbe" 2>&1) ||
+    true # Its output says what failed; the check below fails the run.
 printf '%s\n' "$result"
 [[ "$result" == *"PASS: native catalog"* ]] || die "catalog probe did not pass"

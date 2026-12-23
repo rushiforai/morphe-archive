@@ -1,6 +1,14 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.4.0** (`main`) · **4 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.5.0** (`main`) · **5 patches** across **4 apps** · back to [README](README.md)
+
+---
+
+## Just (Video) Player (com.brouken.player)
+
+| Patch | Details |
+|---|---|
+| **Use title tag instead of filename** | Reads the title from the media's embedded tags instead of forcing the filename, so media session consumers such as scrobblers get the real track title. |
 
 ---
 

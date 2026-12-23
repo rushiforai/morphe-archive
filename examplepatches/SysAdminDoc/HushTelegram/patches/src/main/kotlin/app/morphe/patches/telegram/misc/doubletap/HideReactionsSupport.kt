@@ -6,11 +6,14 @@ package app.morphe.patches.telegram.misc.doubletap
 
 import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.addInstructions
+import app.morphe.util.names.addInstructionsWithLabels
 import app.morphe.util.names.origName
 import app.morphe.util.names.origReturnType
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.telegram.misc.extension.localRegisterCount
-import app.morphe.patches.telegram.misc.extension.returnEarlyWhen
 import app.morphe.patches.telegram.misc.localcontrols.Mention
 import app.morphe.patches.telegram.misc.localcontrols.classDefsMentioning
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
@@ -18,6 +21,8 @@ import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.localcontrols.controlString
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.namedRegisters
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -25,6 +30,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import app.morphe.util.names.tgMutableClassDefBy
 import app.morphe.util.names.tgMutableClassDefByOrNull
@@ -37,8 +43,14 @@ internal const val MESSAGE_GROUP_ID = "$MESSAGE_OBJECT->getGroupId()J"
 internal const val PREMIUM_BLOCKED = "Lorg/telegram/messenger/MessagesController;->premiumFeaturesBlocked()Z"
 internal const val EMOJI_PACK_PLURAL = "MessageContainsEmojiPacks"
 
-/** A hook that goes in once [missing] is null, so the patch can collect both plans before changing anything. */
-internal abstract class ReactionPlan(val missing: String?) {
+internal const val ABOUT_HOOK = "$EXTENSION_PACKAGE/misc/ReactionChats;->about(Ljava/lang/Object;)V"
+
+/**
+ * A hook that goes in once [missing] is null, so the patch can collect both plans before changing
+ * anything. [blind] says why a hook that goes in can't name the message it asks about: it then
+ * hides in every chat.
+ */
+internal abstract class ReactionPlan(val missing: String?, val blind: String? = null) {
     abstract fun apply()
 }
 
@@ -160,8 +172,17 @@ internal fun BytecodePatchContext.resolveReactionEffect(): ReactionPlan {
     }?.singleOrNull() ?: return nothing("MessageObject no longer has one getRandomUnreadReaction method")
     if (method.implementation == null || method.localRegisterCount() < 1) return nothing("getRandomUnreadReaction has no local for the hook")
     return object : ReactionPlan(null) {
-        override fun apply() = method.returnEarlyWhen("Disable double-tap reactions",
-            "$DOUBLE_TAP_REACTIONS->hideEffect()Z", "const/4 v0, 0x0\nreturn-object v0")
+        override fun apply() = method.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range {p0 .. p0}, $DOUBLE_TAP_REACTIONS->hideEffect(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :hush_keep
+                const/4 v0, 0x0
+                return-object v0
+            """,
+            ExternalLabel("hush_keep", method.getInstruction(0)),
+        )
     }
 }
 
@@ -177,6 +198,7 @@ internal fun Method.isSpokenBuilder() = name == "createAccessibilityNodeInfo" &&
  * A chat message's accessibility node builds what TalkBack reads from the message's stored
  * reactions, not from the row, so a hidden row still read "X reacted with". Its reaction text
  * sits behind one null test of those reactions, and the hook filters the value that test reads.
+ * The read may put the reactions over the message, so the message is handed over before it.
  */
 internal fun BytecodePatchContext.resolveReactionSpeech(): ReactionPlan {
     val found = classDefsMentioning(Mention.reference(STORED_REACTIONS) and Mention.string(REACTED_WITH)).flatMap { cls ->
@@ -188,6 +210,7 @@ internal fun BytecodePatchContext.resolveReactionSpeech(): ReactionPlan {
     val read = body.indexOfFirst { it.controlRef() == STORED_REACTIONS }
     val test = body.getOrNull(read + 1)
     val register = (body[read] as OneRegisterInstruction).registerA
+    val message = (body[read] as TwoRegisterInstruction).registerB
     if (test?.opcode != Opcode.IF_EQZ || (test as OneRegisterInstruction).registerA != register) {
         return nothing("the chat message's TalkBack text no longer checks its reactions before reading them")
     }
@@ -210,6 +233,7 @@ internal fun BytecodePatchContext.resolveReactionSpeech(): ReactionPlan {
                     check-cast v$register, $SPOKEN_REACTIONS
                 """,
             )
+            method.addInstructionsAtControlFlowLabel(read, "invoke-static/range {v$message .. v$message}, $ABOUT_HOOK")
         }
     }
 }
@@ -227,6 +251,8 @@ internal fun Method.isMenuBuilder() =!AccessFlags.STATIC.isSet(accessFlags) && r
  * The chat's long-press menu builder decides whether the reaction strip exists in one boolean that
  * its if/else merges after Telegram's checks: a 1 on one path, a 0 on the other, then the code
  * that reads it. The hook filters that register right at the merge, so every path in is covered.
+ * The builder asks its message whether reactions are available, so the hook names that message when
+ * the same one is still in its register on every path into the merge.
  */
 internal fun BytecodePatchContext.resolveReactionPicker(): ReactionPlan {
     val found = classDefsMentioning(MENU_BUILDER_MENTION).flatMap { cls ->
@@ -259,11 +285,18 @@ internal fun BytecodePatchContext.resolveReactionPicker(): ReactionPlan {
     if (readers < 2) return nothing("the chat's message menu builder no longer reads the reaction answer more than once")
     val at = merge
     val reg = register
-    return object : ReactionPlan(null) {
+    val calls = body.indices.filter { body[it].controlRef() == REACTIONS_AVAILABLE }
+    val message = calls.map { body[it].namedRegisters().first() }.distinct().singleOrNull()?.takeIf { asked ->
+        val held = flow.writesReaching(at, asked)
+        -1 !in held && calls.all { flow.writesReaching(it, asked) == held }
+    }
+    val about = if (message == null) "" else "invoke-static/range {v$message .. v$message}, $ABOUT_HOOK"
+    return object : ReactionPlan(null, if (message == null) "the chat's message menu builder no longer keeps its message to its reaction check" else null) {
         override fun apply() {
             method.addInstructionsAtControlFlowLabel(
                 at,
                 """
+                    $about
                     invoke-static/range {v$reg .. v$reg}, $DOUBLE_TAP_REACTIONS->picker(Z)Z
                     move-result v$reg
                 """,

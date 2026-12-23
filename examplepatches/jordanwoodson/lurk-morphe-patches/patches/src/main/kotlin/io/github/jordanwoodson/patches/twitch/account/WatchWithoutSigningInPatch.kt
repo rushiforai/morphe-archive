@@ -1,6 +1,7 @@
 package io.github.jordanwoodson.patches.twitch.account
 
 import io.github.jordanwoodson.patches.twitch.shared.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -61,6 +62,19 @@ val watchWithoutSigningInPatch = bytecodePatch(
                     move-result v$register
                 """)
             }
+        }
+
+        // Home for a guest: on a phone Twitch picks its React Native Home, which only asks to log in.
+        val home = HomeDestinationFingerprint.twitchMatch("home destination")
+        home.method.apply {
+            val chosen = home.instructionMatches.first().index + 1
+            val register = getInstruction<OneRegisterInstruction>(chosen).also {
+                if (it.opcode != Opcode.MOVE_RESULT) throw PatchException("Twitch: the Home choice is not read")
+            }.registerA
+            addInstructions(chosen + 1, """
+                invoke-static/range { v$register .. v$register }, $PRIVACY->opensReactHome(Z)Z
+                move-result v$register
+            """)
         }
 
         twitchSettings.add(SwitchSetting(KEY, "Watch without signing in",

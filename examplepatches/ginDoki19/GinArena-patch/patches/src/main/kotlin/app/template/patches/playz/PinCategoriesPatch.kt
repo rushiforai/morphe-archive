@@ -121,15 +121,30 @@ val pinCategoriesPatch = bytecodePatch(
         ) { "Unsupported PlayZ TV build for the category pinning patch." }
 
         // ---- 0. entry point + no-op on a second application --------------------------------
-        // In this build `onCreate` has no dex body, so the once-per-process init lives in an
-        // attachBaseContext override that this patch adds. Its existence is the evidence that
-        // this patch has run here before: re-running a bundle over its own output, and adding
-        // one patch to an already-patched APK, are both normal workflows and neither should
-        // abort over work that is already done.
+        // PlayZ 2.6 builds differ in whether ProApplication.onCreate is Java or native. This
+        // patch does not edit onCreate: it initializes Pins from an attachBaseContext override,
+        // which runs first in either variant. Treat that exact method as the idempotency marker,
+        // but only when both of our calls are present; an unrelated app override must not silently
+        // turn this patch into a no-op.
         val owner = mutableClassDefBy("Lcom/playz/tv/app/ProApplication;")
-        if (owner.methods.any { it.name == "attachBaseContext" }) return@execute
-        check(PlayZAppCreateFingerprint.method.implementation == null) {
-            "ProApplication.onCreate unexpectedly has a Java body; refusing to guess an entry."
+        val existingEntry = owner.methods.firstOrNull {
+            it.name == "attachBaseContext" && it.returnType == "V" &&
+                it.parameterTypes == listOf("Landroid/content/Context;")
+        }
+        if (existingEntry != null) {
+            val refs = existingEntry.implementation?.instructions.orEmpty().mapNotNull {
+                (it as? ReferenceInstruction)?.reference as? MethodReference
+            }
+            val hasInit = refs.any {
+                it.definingClass == "Lapp/template/extension/playfy/Pins;" &&
+                    it.name == "init" && it.parameterTypes == listOf("Landroid/content/Context;")
+            }
+            val hasProfile = refs.any {
+                it.definingClass == "Lapp/template/extension/playfy/Pins;" &&
+                    it.name == "useProfile" && it.parameterTypes == listOf("I")
+            }
+            if (hasInit && hasProfile) return@execute
+            error("ProApplication already defines attachBaseContext without the Pins marker; refusing to skip or guess.")
         }
 
         // ---- 1. init + profile, once per process -------------------------------------------

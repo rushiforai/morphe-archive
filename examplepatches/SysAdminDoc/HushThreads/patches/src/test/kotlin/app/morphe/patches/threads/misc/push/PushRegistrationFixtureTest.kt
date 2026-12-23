@@ -66,7 +66,7 @@ class PushRegistrationFixtureTest {
 
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             assertEquals(where, 0, status(context))
-            assertEquals(where, call, context.pushSignUpBroadcast().call)
+            assertEquals(where, call, pushSignUpBroadcast().call)
             fixPushRegistrationPatch.execute(context)
 
             val patched = context.mutableClassDefBy(stock.definingClass).methods.single { it.signature() == stock.signature() }

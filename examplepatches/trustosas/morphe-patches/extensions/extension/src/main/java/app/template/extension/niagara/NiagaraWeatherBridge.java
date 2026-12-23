@@ -16,6 +16,7 @@ import android.util.Log;
 
 
 import app.template.extension.bridge.BridgeConstants;
+import app.template.extension.bridge.BridgeLog;
 import app.template.extension.bridge.IWeatherBridge;
 
 import java.util.concurrent.CountDownLatch;
@@ -74,6 +75,7 @@ public final class NiagaraWeatherBridge {
             return;
         }
         repository = repo;
+        BridgeLog.log("weather repository registered");
     }
 
     /** Same, with a context, which also starts the stale data watcher. */
@@ -93,6 +95,8 @@ public final class NiagaraWeatherBridge {
         if (watching || context == null) {
             return;
         }
+        BridgeLog.init(context);
+        BridgeLog.log("stale data watcher started");
         watching = true;
         final Context app = context.getApplicationContext() != null
             ? context.getApplicationContext() : context;
@@ -100,7 +104,7 @@ public final class NiagaraWeatherBridge {
         main.postDelayed(new Runnable() {
             @Override
             public void run() {
-                checkStale(app);
+                checkStale(app, "timer");
                 main.postDelayed(this, CHECK_INTERVAL_MS);
             }
         }, FIRST_CHECK_DELAY_MS);
@@ -112,7 +116,7 @@ public final class NiagaraWeatherBridge {
                 @Override
                 public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
                     if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
-                        checkStale(app);
+                        checkStale(app, "network");
                     }
                 }
             });
@@ -123,7 +127,7 @@ public final class NiagaraWeatherBridge {
             app.registerReceiver(new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context c, Intent intent) {
-                    checkStale(app);
+                    checkStale(app, "unlock");
                 }
             }, new IntentFilter(Intent.ACTION_USER_PRESENT));
         } catch (Throwable t) {
@@ -132,7 +136,7 @@ public final class NiagaraWeatherBridge {
     }
 
     /** Cheap when nothing is due: a few comparisons on the calling thread. */
-    private static void checkStale(final Context app) {
+    private static void checkStale(final Context app, final String source) {
         long now = System.currentTimeMillis();
         if (now < nextAutoPullAt) {
             return;
@@ -144,6 +148,8 @@ public final class NiagaraWeatherBridge {
         if (!isOnline(app) || !autoPulling.compareAndSet(false, true)) {
             return;
         }
+        BridgeLog.log("auto refresh starting (" + source + "), cached data age "
+            + (cached == null ? "none" : (now - payloadTimeMillis(cached)) / 1000L + " s"));
         BACKGROUND.execute(() -> {
             try {
                 String before = lastGood;
@@ -152,6 +158,8 @@ public final class NiagaraWeatherBridge {
                     && System.currentTimeMillis() - payloadTimeMillis(after) < REFRESH_AFTER_MS;
                 nextAutoPullAt = fresh
                     ? 0L : System.currentTimeMillis() + RETRY_AFTER_NO_PROGRESS_MS;
+                BridgeLog.log("auto refresh (" + source + ") done: " + (after == null ? "nothing"
+                    : (fresh ? "fresh data" : "data still old")));
                 if (after != null && !after.equals(before)) {
                     final String json = after;
                     new Handler(Looper.getMainLooper()).post(() -> applyWeather(json));
@@ -196,6 +204,9 @@ public final class NiagaraWeatherBridge {
      * refresh again when it brings something new.
      */
     public static String pull(Context context) {
+        BridgeLog.init(context);
+        BridgeLog.log("Niagara fetch hook on "
+            + (Looper.myLooper() == Looper.getMainLooper() ? "the main thread" : "a background thread"));
         try {
             if (context == null) {
                 return reuse();
@@ -222,14 +233,19 @@ public final class NiagaraWeatherBridge {
      *     broadcast, or each publish would trigger another refresh.
      */
     private static String pullBlocking(Context app, boolean refresh) {
+        long started = System.currentTimeMillis();
+        BridgeLog.log("pull start, refresh=" + refresh);
         for (String packageName : BridgeConstants.WEATHERMASTER_PACKAGES) {
             String json = pullFrom(app, packageName, refresh);
             if (json != null && !json.isEmpty()) {
                 lastGood = json;
                 lastGoodAt = System.currentTimeMillis();
+                BridgeLog.log("pull end after " + (lastGoodAt - started) + " ms: data age "
+                    + (lastGoodAt - payloadTimeMillis(json)) / 1000L + " s");
                 return json;
             }
         }
+        BridgeLog.log("pull end after " + (System.currentTimeMillis() - started) + " ms: nothing");
         return null;
     }
 
@@ -291,6 +307,7 @@ public final class NiagaraWeatherBridge {
         Intent intent = new Intent(BridgeConstants.ACTION_BIND)
             .setClassName(packageName, BridgeConstants.SERVICE_CLASS);
         try {
+            long bindStarted = System.currentTimeMillis();
             if (!context.bindService(intent, connection, Context.BIND_AUTO_CREATE)) {
                 return null;
             }
@@ -302,6 +319,8 @@ public final class NiagaraWeatherBridge {
             if (bridge == null) {
                 return null;
             }
+            BridgeLog.log("bound to " + packageName + " after "
+                + (System.currentTimeMillis() - bindStarted) + " ms");
             if (refresh) {
                 try {
                     return bridge.refreshAndGetWeatherJson(REFRESH_AFTER_MS);
@@ -320,6 +339,7 @@ public final class NiagaraWeatherBridge {
         } finally {
             try {
                 context.unbindService(connection);
+                BridgeLog.log("unbound from " + packageName);
             } catch (Exception ignored) {
                 // Not bound.
             }
@@ -367,6 +387,7 @@ public final class NiagaraWeatherBridge {
         try {
             if (repo instanceof WeatherRepositoryBridge) {
                 ((WeatherRepositoryBridge) repo).patch_applyWeather(json);
+                BridgeLog.log("applied to Niagara");
             } else {
                 java.lang.reflect.Method method =
                     repo.getClass().getMethod("patch_applyWeather", String.class);

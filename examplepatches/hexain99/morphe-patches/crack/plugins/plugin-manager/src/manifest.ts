@@ -24,7 +24,7 @@ import { isRecord } from '../../lib/util.ts';
 /** The manifest format this build reads. */
 const FORMAT = 1;
 /** Plugin IDs that are directories of the loader under files/crack-inject/, where a plugin keeps its data under its ID. */
-const RESERVED_IDS = ['preloads', 'url-plugins'];
+const RESERVED_IDS = new Set(['preloads', 'url-plugins']);
 
 export function isHttps(url: string): boolean {
   return /^https:\/\/[^/?#\s]+/.test(url);
@@ -100,7 +100,7 @@ function manifestSchema(manifestUrl: string) {
       id: v.pipe(
         text('id'),
         v.check(
-          (id) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(id) && !RESERVED_IDS.includes(id),
+          (id) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(id) && !RESERVED_IDS.has(id),
           (issue) => `사용할 수 없는 플러그인 ID: ${issue.input}`,
         ),
       ),
@@ -126,6 +126,8 @@ export type Build = Manifest['builds'][number];
 export function readManifest(value: unknown, manifestUrl: string): Manifest {
   // safeParse, because parse would bring Valibot's error class, which Hermes cannot run, into the bundle.
   const result = v.safeParse(manifestSchema(manifestUrl), value, { abortEarly: true });
-  if (!result.success) throw new Error(result.issues[0].message);
+  if (!result.success) {
+    throw new Error(result.issues[0].message);
+  }
   return result.output;
 }

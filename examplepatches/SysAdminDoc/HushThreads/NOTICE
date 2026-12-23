@@ -28,7 +28,8 @@ and Licenses.
 Saving photos and videos comes from HushGram, the Instagram sibling, which
 took Hushfacebook's save engine and fitted it to Meta's media model that
 Threads shares. Don't save recent searches was ported from HushGram's patch
-of the same name, since Threads runs Instagram's search code.
+of the same name, since Threads runs Instagram's search code. Hide that
+you're typing is HushGram's as well, fitted to Threads' own messages.
 
 The count of changes waiting on a restart, and the way Threads reopens on the
 same settings page after it, come from HushPinterest, the Pinterest sibling.
@@ -41,7 +42,10 @@ were ported straight from HushGram.
 
 The Traditional Chinese translation started from the one NikolaJyun made in
 their HushThreads fork. Rows HushThreads shares with HushGram came from
-HushGram's Italian, Korean and Chinese tables.
+HushGram's Italian, Korean and Chinese tables. The French, Vietnamese and
+Simplified Chinese tables take the rows they share with Hushfacebook and
+HushGram from those projects. HushGram's Simplified Chinese table is
+converted from the Traditional Chinese translation JhouHank contributed there.
 
 The Hide the Create group button patch was contributed by NikolaJyun in
 pull request #31, with the idea taken from HushGram's share sheet group
@@ -55,17 +59,23 @@ The text file a saved video can take, with the poster, the post's text and
 the replies Threads already loaded (including later pages loaded as you scroll),
 was contributed by kuro1337WStuff in pull requests #41 and #44.
 Skip analytics batch alarm was contributed by johnjheejin in pull request #47.
+The Saved posts page, and the dates and counts a text file can keep, were
+contributed by kuro1337WStuff in pull request #45.
 The Copy username and Copy bio buttons on a full size profile picture take
 their idea from gnadgnaoh's NexAlloy-XES, which offers both next to its own
-full size view. None of its code is used.
+full size view. None of its code is used. Hide that you've seen messages has
+its idea from HushGram's Instagram switch and from NexAlloy-XES, which offers
+one for Threads. It's written here and uses neither's code.
 
 Fix notification setup crash follows Reseam's Fix push registration crash,
 which found that Threads' old notification sign-up makes its PendingIntent
 with no mutability flag. None of Reseam's code is used.
 Disable video looping is forked from KazeXor's patch of the same name in
 Threads X0R, which found the video player's setLooping and asks about it
-first thing. Strip photo location and camera data takes only its idea from
-KazeXor's patches. None of that code is used.
+first thing. Strip photo location and camera data and Filter feed posts take
+only their ideas from KazeXor's patches, and Hide trends and promo cards takes
+only the two places it stops the trends ticker and the welcome card from
+KazeXor's Hide feed trends & promo cards. None of that code is used.
 
   HushThreads                 https://github.com/SysAdminDoc/HushThreads
   HushThreads (NikolaJyun)    https://github.com/NikolaJyun/HushThreads

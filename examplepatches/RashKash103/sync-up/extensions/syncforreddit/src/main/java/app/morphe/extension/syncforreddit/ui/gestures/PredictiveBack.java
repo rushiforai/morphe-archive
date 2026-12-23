@@ -434,7 +434,7 @@ public final class PredictiveBack {
          * is: the peek is added to that rather than written over it, or the pill was thrown to
          * the corner during the gesture and left at nought after it.
          */
-        private final java.util.Map<View, float[]> before = new java.util.WeakHashMap<>();
+        private final java.util.Map<View, float[]> before = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
         /** Moves every pane as one, about the middle of the window. */
         private void placePanes(float scale, float x, float y, float alpha) {

@@ -41,6 +41,16 @@ def inspect_bundle(path, version, build_id, mode="release", mpe=None):
         assert "extensions/extension.mpe" in names, "missing extension"
         assert len([n for n in names if n.endswith('.mpe')]) == 1, "expected one MPE"
         assert not any(n.startswith("validation/") for n in names), "test harness leaked into bundle"
+        index_path = "META-INF/morphe/patch-classes"
+        assert index_path in names, "missing Morphe patch class index"
+        index = z.read(index_path).decode("utf-8").splitlines()
+        assert len(index) >= 3 and index[0] == "version=1", "invalid Morphe patch class index"
+        assert re.fullmatch(r"max-class-file-version=\d+", index[1]), "invalid indexed class file version"
+        patch_classes = index[2:]
+        assert len(set(patch_classes)) == len(patch_classes), "duplicate indexed patch classes"
+        for patch_class in patch_classes:
+            assert re.fullmatch(r"[\w$]+(?:\.[\w$]+)*", patch_class), f"invalid indexed class: {patch_class}"
+            assert patch_class.replace(".", "/") + ".class" in names, f"indexed class missing: {patch_class}"
         mf = z.read("META-INF/MANIFEST.MF").decode().replace("\r\n", "\n").replace("\n ", "")
         assert "YYDarlinker/morphe-ai-caption-translator" in mf, "wrong repository identity"
         assert "YYDarlinker/morphe-ai-captions\n" not in mf, "old repository identity"
@@ -77,7 +87,8 @@ def inspect_bundle(path, version, build_id, mode="release", mpe=None):
             assert mpe.read_bytes() == dex, "embedded MPE differs from specified standalone MPE"
     return dict(path=str(path.resolve()), version=version, build_id=build_id, mode=mode,
                 bytes=path.stat().st_size, sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                root_dex=True, extension=True, locales=len(locales), embedded_mpe_sha256=embedded_hash,
+                root_dex=True, extension=True, indexed_patch_classes=len(patch_classes),
+                locales=len(locales), embedded_mpe_sha256=embedded_hash,
                 standalone_mpe=str(mpe.resolve()) if mpe else None,
                 embedded_mpe_equal_to_standalone=True if mpe else None)
 

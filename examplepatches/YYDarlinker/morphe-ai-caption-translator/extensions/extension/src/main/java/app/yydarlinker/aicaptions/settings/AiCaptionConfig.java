@@ -14,6 +14,8 @@ import android.content.SharedPreferences;
  * from the store of the active profile; everything else is global.
  */
 public final class AiCaptionConfig {
+    private static final String TRANSLATION_SOURCE = "translation_source";
+
     private static final String ENABLED = "enabled";
     private static final String BASE_URL = "base_url";
     private static final String MODEL = "model";
@@ -24,6 +26,7 @@ public final class AiCaptionConfig {
     private static final String GLYPH_HEIGHT_RATIO_BPS = "caption_glyph_height_ratio_bps";
 
     private static final String BACKGROUND_OPACITY = "background_opacity";
+    private static final String POSITION_WATCH_Y = "position_watch_y";
     private static final String POSITION_PORTRAIT_Y = "position_portrait_y";
     private static final String POSITION_LANDSCAPE_Y = "position_landscape_y";
     private static final String POSITION_SHORTS_Y = "shorts_y";
@@ -57,14 +60,22 @@ public final class AiCaptionConfig {
 
     public static boolean enabled(Context context) {
         try {
-            return ConfigRead.bool(prefs(context), ENABLED, false);
+            return readEnabled(prefs(context));
         } catch (ConfigRead.Failure unreadable) {
             return false;
         }
     }
 
+    // Missing source could mean implicit free mode. Only explicit API consent survives.
+    private static boolean readEnabled(SharedPreferences settings) {
+        return ConfigRead.bool(settings, ENABLED, false)
+                && "custom_api".equals(ConfigRead.string(settings, TRANSLATION_SOURCE, ""));
+    }
+
     public static void saveEnabled(Context context, boolean enabled) {
-        prefs(context).edit().putBoolean(ENABLED, enabled).apply();
+        SharedPreferences.Editor edit = prefs(context).edit().putBoolean(ENABLED, enabled);
+        if (enabled) edit.putString(TRANSLATION_SOURCE, "custom_api");
+        edit.apply();
     }
 
     static boolean flyoutMenuEnabled(Context context) {
@@ -108,7 +119,7 @@ public final class AiCaptionConfig {
             // No prompt is a default that follows the language, not a text frozen into the profile.
             boolean programDefault = isDefaultPrompt(prompt);
             boolean enabled = userEnabled != null ? userEnabled
-                    : ConfigRead.bool(prefs(context), ENABLED, false);
+                    : readEnabled(prefs(context));
             String endpoint = baseUrl(context), model = model(context);
             String effectivePrompt = programDefault ? defaultPrompt(context) : prompt;
             String key = SecureApiKey.loadChecked(context);
@@ -234,32 +245,52 @@ public final class AiCaptionConfig {
         return Math.max(0, Math.min(100, value));
     }
 
+    public static float savedCaptionPosition(Context context, boolean shorts) {
+        SharedPreferences store = prefs(context);
+        if (shorts) return readPosition(store, POSITION_SHORTS_Y);
+        // Legacy saves predate timestamps. Prefer portrait when both old slots exist.
+        float watch = readPosition(store, POSITION_WATCH_Y);
+        if (Float.isFinite(watch)) return watch;
+        float portrait = readPosition(store, POSITION_PORTRAIT_Y);
+        return Float.isFinite(portrait) ? portrait : readPosition(store, POSITION_LANDSCAPE_Y);
+    }
+
+    private static float readPosition(SharedPreferences store, String key) {
+        try {
+            float value = store.getFloat(key, Float.NaN);
+            return Float.isFinite(value) ? clampPosition(value) : Float.NaN;
+        } catch (ClassCastException unreadable) {
+            return Float.NaN;
+        }
+    }
+
     public static float captionPositionY(Context context, boolean landscape) {
-        return clampPosition(
-                prefs(context)
-                        .getFloat(
-                                landscape ? POSITION_LANDSCAPE_Y : POSITION_PORTRAIT_Y,
-                                landscape ? 0.80f : 0.82f));
+        float saved = savedCaptionPosition(context, false);
+        return Float.isFinite(saved) ? saved : landscape ? .80f : .82f;
     }
 
     public static void saveCaptionPosition(Context context, boolean landscape, float y) {
-        prefs(context)
-                .edit()
-                .putFloat(landscape ? POSITION_LANDSCAPE_Y : POSITION_PORTRAIT_Y, clampPosition(y))
-                .apply();
+        saveDragPosition(context, false, y);
     }
 
     public static float shortsPosition(Context context) {
-        return clampPosition(prefs(context).getFloat(POSITION_SHORTS_Y, .72f));
+        float saved = savedCaptionPosition(context, true);
+        return Float.isFinite(saved) ? saved : .72f;
     }
 
-    public static void saveShortsPosition(Context context, float value) {
-        prefs(context).edit().putFloat(POSITION_SHORTS_Y, clampPosition(value)).apply();
+    public static void saveShortsPosition(Context context, float y) {
+        saveDragPosition(context, true, y);
     }
 
-    static void resetCaptionPositions(Context context) {
-        prefs(context)
-                .edit()
+    public static void saveDragPosition(Context context, boolean shorts, float y) {
+        if (!Float.isFinite(y)) return;
+        prefs(context).edit().putFloat(shorts ? POSITION_SHORTS_Y : POSITION_WATCH_Y,
+                clampPosition(y)).apply();
+    }
+
+    public static void resetCaptionPositions(Context context) {
+        prefs(context).edit()
+                .remove(POSITION_WATCH_Y)
                 .remove(POSITION_SHORTS_Y)
                 .remove(POSITION_PORTRAIT_Y)
                 .remove(POSITION_LANDSCAPE_Y)

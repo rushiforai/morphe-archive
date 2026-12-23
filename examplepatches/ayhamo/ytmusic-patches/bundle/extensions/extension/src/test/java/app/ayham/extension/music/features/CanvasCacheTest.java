@@ -77,6 +77,25 @@ public class CanvasCacheTest {
         assertNull(AnimatedCover.savedClip("vid1", p, ch));
     }
 
+    /** A downloaded song's saved music-video loop comes in the listener's order too (since 2026-12-22). */
+    @Test
+    public void aSavedVideoLoopPlaysInTheListenersOrder() throws Exception {
+        File spotify = new File(dir, "sp2.mp4"), loop = new File(dir, "mv_vid2.mp4");
+        Files.write(spotify.toPath(), new byte[]{1});
+        Files.write(loop.toPath(), new byte[]{1});
+        spotify.deleteOnExit();
+        loop.deleteOnExit();
+        CanvasCache.put(CanvasCache.spotifyIdKey("vid2"), spotify.getAbsolutePath());
+        CanvasCache.put(CanvasCache.videoIdKey("vid2"), loop.getAbsolutePath());
+        java.util.Properties p = new java.util.Properties();
+        CanvasChoices.Song ch = new CanvasChoices.Song();
+        assertEquals(loop.getAbsolutePath(), AnimatedCover.savedClip("vid2", p, ch));
+        ch.off.add(CanvasSettings.VIDEO);
+        assertEquals(spotify.getAbsolutePath(), AnimatedCover.savedClip("vid2", p, ch));
+        p.setProperty("canvasSpotify", "0"); // Canvas off: neither
+        assertNull(AnimatedCover.savedClip("vid2", p, new CanvasChoices.Song()));
+    }
+
     @Test
     public void damagedEntriesReadAsUnknownInsteadOfThrowing() {
         assertNull(CanvasCache.lookup("noBar"));

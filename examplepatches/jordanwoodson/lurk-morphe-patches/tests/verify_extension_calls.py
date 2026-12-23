@@ -8,6 +8,7 @@ counts, for each method, the calls from classes outside the extension package.
 Usage: python3 -I tests/verify_extension_calls.py <patched.apk> Class.method [Class.method ...]
        python3 -I tests/verify_extension_calls.py <patched.apk> --list <ClassName> [...]
        python3 -I tests/verify_extension_calls.py <patched.apk> --expected tests/<app>/expected-hooks.txt
+       python3 -I tests/verify_extension_calls.py <patched.apk> --has-extension   (exit 1 when it has none of Lurk's code)
 Class is the simple name of a class under io.github.jordanwoodson.extension (RumbleChat, Settings, ...).
 
 --expected reads an app's list and checks it both ways:
@@ -125,6 +126,13 @@ def registry_keys(apk):
     return set()
 
 
+def has_extension(apk):
+    """Whether any dex file of the APK names a class of Lurk's extension. A few patches (Rename app, Clone app)
+    only change the manifest and resources and bring neither the extension nor the settings."""
+    with zipfile.ZipFile(apk) as z:
+        return any(EXTENSION.encode() in z.read(name) for name in z.namelist() if re.fullmatch(r"classes\d*\.dex", name))
+
+
 def check_expected(apk, path):
     hooks = listed_hooks(path)
     if not hooks:
@@ -172,6 +180,8 @@ def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     apk, names = sys.argv[1], sys.argv[2:]
+    if names[0] == "--has-extension":
+        sys.exit(0 if has_extension(apk) else 1)
     if names[0] == "--expected":
         if len(names) != 2:
             sys.exit(__doc__)

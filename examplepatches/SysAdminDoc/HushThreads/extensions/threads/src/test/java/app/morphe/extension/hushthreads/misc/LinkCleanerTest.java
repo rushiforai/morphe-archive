@@ -45,6 +45,7 @@ public class LinkCleanerTest {
     public void restore() {
         ThrowingSettingsRead.fail = false;
         Settings.SANITIZE_SHARING_LINKS.resetToDefault();
+        ShareDomain.DOMAIN.resetToDefault();
         HookStatus.clear();
     }
 
@@ -89,6 +90,95 @@ public class LinkCleanerTest {
                 LinkCleaner.ownLink("http://WWW.Threads.com/share/abc?xmt=AQ&keep=1&igsh=z", "u", "C"));
         assertEquals(Collections.singletonList("Sanitize sharing links: invoked 1, 0 found, 0 missing. "
                 + "Counted: short links replaced 1"), HookStatus.report());
+    }
+
+    @Test
+    public void aLinkThatLeavesOpensOnYourWebsiteAndOneInsideMetasAppsStays() throws Exception {
+        String own = "https://www.threads.com/@threads/post/Dd9gVqImmyx";
+        String shortLink = "https://www.threads.com/share/BAXudaEdTE/";
+        ShareDomain.DOMAIN.save("example.com");
+        assertEquals("https://example.com/@threads/post/Dd9gVqImmyx", LinkCleaner.postLink(own, "threads", "Dd9gVqImmyx"));
+        assertEquals("https://example.com/@threads/post/Dd9gVqImmyx", LinkCleaner.postLink(shortLink, "threads", "Dd9gVqImmyx"));
+        // A short link the post couldn't be read for opens nowhere else, so it stays on Threads.
+        assertSame(shortLink, LinkCleaner.postLink(shortLink, null, "Dd9gVqImmyx"));
+        assertSame(own, LinkCleaner.inAppLink(own, "threads", "Dd9gVqImmyx"));
+        assertEquals(own, LinkCleaner.inAppLink(shortLink, "threads", "Dd9gVqImmyx"));
+        assertNull(LinkCleaner.postLink(null, "threads", "C"));
+        assertEquals(Collections.singletonList("Sanitize sharing links: invoked 6, 0 found, 0 missing. Counted: "
+                + "links moved to your website 2, short links replaced 2, short links kept, no author or code 1"), HookStatus.report());
+
+        Settings.SANITIZE_SHARING_LINKS.save(false);
+        assertSame(own, LinkCleaner.postLink(own, "threads", "Dd9gVqImmyx"));
+        assertSame(shortLink, LinkCleaner.inAppLink(shortLink, "threads", "Dd9gVqImmyx"));
+        Settings.SANITIZE_SHARING_LINKS.save(true);
+        java.lang.reflect.Method pause = Setting.class.getDeclaredMethod("setPausedForProcess", boolean.class);
+        pause.setAccessible(true);
+        try {
+            pause.invoke(null, true);
+            assertSame(own, LinkCleaner.postLink(own, "threads", "Dd9gVqImmyx"));
+        } finally {
+            pause.invoke(null, false);
+        }
+    }
+
+    /** The ID and code of one public post, read off its own page: 4055147588488597719 is DhGxz8jpRDX. */
+    @Test
+    public void aPostOpenedInAnInstagramStoryGetsThePlainLinkForItsId() throws Exception {
+        String shortLink = "https://www.threads.com/share/BAXudaEdTE/";
+        Object coroutine = new Object();
+        LinkCleaner.rememberPost(coroutine, "4055147588488597719");
+        assertEquals("https://www.threads.com/t/DhGxz8jpRDX", LinkCleaner.storyLink(shortLink, coroutine));
+        // The server's ID can carry the author's number too, and Instagram gets Threads' address whatever website is set.
+        ShareDomain.DOMAIN.save("example.com");
+        LinkCleaner.rememberPost(coroutine, "4055147588488597719_63055343223");
+        assertEquals("http://Threads.net/t/DhGxz8jpRDX?keep=1#top",
+                LinkCleaner.storyLink("http://Threads.net/share/abc?xmt=AQ&keep=1#top", coroutine));
+        assertEquals(Collections.singletonList("Sanitize sharing links: invoked 2, 0 found, 0 missing. "
+                + "Counted: story links replaced 2"), HookStatus.report());
+    }
+
+    @Test
+    public void aPostCodeIsThePostsNumberSixBitsToACharacter() {
+        assertEquals("B", LinkCleaner.codeOf("1"));
+        assertEquals("_", LinkCleaner.codeOf("63"));
+        assertEquals("BA", LinkCleaner.codeOf("64"));
+        assertEquals("H__________", LinkCleaner.codeOf("9223372036854775807"));
+        Object[] none = {null, "", "0", "-5", "9223372036854775808", "99999999999999999999", "12a", "12_", "_12", "1_2_3", " 12", 12L, new Object()};
+        for (Object id : none) assertNull(String.valueOf(id), LinkCleaner.codeOf(id));
+    }
+
+    @Test
+    public void aStoryLinkWithNoIdOrNotShortStaysAsItCame() throws Exception {
+        String shortLink = "https://www.threads.com/share/BAXudaEdTE/";
+        assertSame(shortLink, LinkCleaner.storyLink(shortLink, new Object()));
+        assertSame(shortLink, LinkCleaner.storyLink(shortLink, null));
+        Object odd = new Object();
+        LinkCleaner.rememberPost(odd, new Object());
+        assertSame(shortLink, LinkCleaner.storyLink(shortLink, odd));
+
+        Object coroutine = new Object();
+        LinkCleaner.rememberPost(coroutine, "4055147588488597719");
+        String own = "https://www.threads.com/@threads/post/Dd9gVqImmyx";
+        assertSame(own, LinkCleaner.storyLink(own, coroutine));
+        String other = "https://www.instagram.com/share/abc/";
+        assertSame(other, LinkCleaner.storyLink(other, coroutine));
+        assertNull(LinkCleaner.storyLink(null, coroutine));
+        assertEquals(Collections.singletonList("Sanitize sharing links: invoked 6, 0 found, 0 missing. "
+                + "Counted: story links kept, no post ID 3"), HookStatus.report());
+
+        Settings.SANITIZE_SHARING_LINKS.save(false);
+        assertSame(shortLink, LinkCleaner.storyLink(shortLink, coroutine));
+        Settings.SANITIZE_SHARING_LINKS.save(true);
+        SettingsContextRule.withoutContext(() -> assertSame(shortLink, LinkCleaner.storyLink(shortLink, coroutine)));
+        java.lang.reflect.Method pause = Setting.class.getDeclaredMethod("setPausedForProcess", boolean.class);
+        pause.setAccessible(true);
+        try {
+            pause.invoke(null, true);
+            assertSame(shortLink, LinkCleaner.storyLink(shortLink, coroutine));
+        } finally {
+            pause.invoke(null, false);
+        }
+        assertEquals("https://www.threads.com/t/DhGxz8jpRDX", LinkCleaner.storyLink(shortLink, coroutine));
     }
 
     @Test

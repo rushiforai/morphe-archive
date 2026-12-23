@@ -191,7 +191,7 @@ class PostFiltersFixtureTest {
 
     @Test
     fun `Hide posts with these words bridges the post model and turns its switch on`() =
-        check(hidePostsWithWordsPatch, "hidePostsWithWords", "postWords")
+        check(hidePostsWithWordsPatch, "hidePostsWithWords", "postWords", "tagPress")
 
     @Test
     fun `Hide filtered posts bridges the post's filtered note and turns its switch on`() {
@@ -360,7 +360,7 @@ class PostFiltersFixtureTest {
         }
     }
 
-    private fun check(patch: BytecodePatch, status: String, capability: String) {
+    private fun check(patch: BytecodePatch, status: String, vararg capabilities: String) {
         for (build in Fixtures.declaredBuilds()) {
             val types = POST_BRIDGES.flatMap { listOf(it.model, it.adapter) }.toSet()
             val classes = FixtureDex.classes(build, types)
@@ -392,7 +392,7 @@ class PostFiltersFixtureTest {
                         })
                 }
             }
-            for (flag in listOf(status, capability)) {
+            for (flag in listOf(status, *capabilities)) {
                 val first = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == flag }
                     .implementation!!.instructions.first()
                 assertEquals("${build.name}: $flag", 1, (first as NarrowLiteralInstruction).narrowLiteral)

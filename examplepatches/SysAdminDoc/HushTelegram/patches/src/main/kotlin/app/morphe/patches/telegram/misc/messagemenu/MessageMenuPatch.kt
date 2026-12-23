@@ -110,20 +110,22 @@ private const val FILE_LOADER = "Lorg/telegram/messenger/FileLoader;"
 internal const val APPLICATION_ID = "Lorg/telegram/messenger/ApplicationLoader;->getApplicationId()Ljava/lang/String;"
 private const val NAME = "Add Repeat to the message menu"
 
-/** The extension's option numbers, Repeat, Message details, Copy photo and Quick forward, which Telegram's own may never use. */
-internal val MENU_OPTIONS = listOf(0x48544d01, 0x48544d02, 0x48544d03, 0x48544d04, 0x48544d05, 0x48544d06, 0x48544d07, 0x48544d08, 0x48544d09, 0x48544d0a, 0x48544d0b, 0x48544d0c, 0x48544d0d, 0x48544d0e, 0x48544d0f)
+/** The extension's option numbers, from Repeat, Message details, Copy photo and Quick forward to More, Filter these words, Reload this message and Remind me, which Telegram's own may never use. */
+internal val MENU_OPTIONS = listOf(0x48544d01, 0x48544d02, 0x48544d03, 0x48544d04, 0x48544d05, 0x48544d06, 0x48544d07, 0x48544d08, 0x48544d09, 0x48544d0a, 0x48544d0b, 0x48544d0c, 0x48544d0d, 0x48544d0e, 0x48544d0f, 0x48544d10, 0x48544d11, 0x48544d12, 0x48544d13, 0x48544d14, 0x48544d15, 0x48544d16, 0x48544d17, 0x48544d18, 0x48544d19, 0x48544d1a, 0x48544d1b, 0x48544d1c, 0x48544d1f)
 private val MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16)
 
 @Suppress("unused")
 val messageMenuPatch = bytecodePatch(
     name = NAME,
     description = "Adds Repeat, Copy photo, Message details and Quick forward to a message's press-and-hold menu, for " +
-        "resending, copying and forwarding faster. All four start off. Turn them on in HushTelegram settings " +
-        "> Conversations.",
+        "resending, copying and forwarding faster. Read as text writes a voice message out on your phone, " +
+        "and Ask assistant runs your own prompts on a message with an AI service you set up. With several messages " +
+        "selected, Combine puts their text in your message box as one draft. All seven start off. " +
+        "Turn them on in HushTelegram settings > Conversations.",
     default = true,
 ) {
     category("Conversations")
-    dependsOn(settingsPatch, telegramExtensionPatch)
+    dependsOn(settingsPatch, telegramExtensionPatch, speechVisibilityPatch)
     compatibleWith(*AppCompatibilities.telegram())
     execute {
         val site = resolveMessageMenu()
@@ -163,6 +165,13 @@ val messageMenuPatch = bytecodePatch(
             if (shot.missing == null) {
                 shot.apply(this)
                 enableCapability("selectionScreenshot")
+                val redaction = resolveSelectionRedaction(site.chat, shot.cell)
+                if (redaction.missing == null) {
+                    redaction.apply(this)
+                    enableCapability("selectionRedaction")
+                } else {
+                    patchLog.warning("Add Repeat to the message menu: ${redaction.missing}. The patch goes on without hiding names in the Screenshot button's pictures.")
+                }
             } else {
                 patchLog.warning("Add Repeat to the message menu: ${shot.missing}. The patch goes on without the Screenshot button.")
             }
@@ -207,12 +216,26 @@ val messageMenuPatch = bytecodePatch(
         } else {
             patchLog.warning("Add Repeat to the message menu: ${bookmarks.missing}. The patch goes on without Bookmark.")
         }
+        val reminder = resolveReminder()
+        if (reminder.missing == null) {
+            reminder.apply(this)
+            enableCapability("remindMe")
+        } else {
+            patchLog.warning("Add Repeat to the message menu: ${reminder.missing}. The patch goes on without Remind me.")
+        }
         val photoEdit = resolvePhotoEdit(site.chat)
         if (photoEdit.missing == null) {
             photoEdit.apply(this)
             enableCapability("photoEdit")
         } else {
             patchLog.warning("Add Repeat to the message menu: ${photoEdit.missing}. The patch goes on without Edit a copy.")
+        }
+        val voiceText = resolveVoiceText(site.chat)
+        if (voiceText.missing == null) {
+            voiceText.apply(this)
+            enableCapability("readAsText")
+        } else {
+            patchLog.warning("Add Repeat to the message menu: ${voiceText.missing}. The patch goes on without Read as text.")
         }
         val linkPreviewPhoto = resolveLinkPreviewPhoto(site.chat)
         if (linkPreviewPhoto.missing == null) {
@@ -228,6 +251,36 @@ val messageMenuPatch = bytecodePatch(
         } else {
             patchLog.warning("Add Repeat to the message menu: ${viewJson.missing}. The patch goes on without View JSON.")
         }
+        val reload = resolveReloadMessage()
+        if (reload.missing == null) {
+            reload.apply(this)
+            enableCapability("reloadMessage")
+        } else {
+            patchLog.warning("Add Repeat to the message menu: ${reload.missing}. The patch goes on without Reload this message.")
+        }
+        val assistant = resolveAssistant(site.chat)
+        if (assistant.missing == null) {
+            assistant.apply(this)
+            enableCapability("assistant")
+        } else {
+            patchLog.warning("Add Repeat to the message menu: ${assistant.missing}. The patch goes on without Ask assistant.")
+        }
+        // Its item sits in the chat list's long press menu, which Hide folder tab counters hooks. The settings row waits for both.
+        val unread = resolveAssistantUnread()
+        if (unread == null) {
+            enableCapability("assistantUnread")
+        } else {
+            patchLog.warning("Add Repeat to the message menu: $unread. The patch goes on without Ask assistant about unread messages.")
+        }
+        // It's a button in the selection bar, and reads and fills the box through Ask assistant's stubs.
+        val combine = resolveMessageCombine(site.chat)
+        val combineMissing = combine.missing ?: assistant.missing ?: between.missing
+        if (combineMissing == null) {
+            combine.apply(this)
+            enableCapability("messageCombine")
+        } else {
+            patchLog.warning("Add Repeat to the message menu: $combineMissing. The patch goes on without Combine into my message box.")
+        }
         val viewThread = resolveViewThread(site.fill, site.choose, site.chat)
         if (viewThread.missing == null) {
             viewThread.apply()
@@ -241,6 +294,13 @@ val messageMenuPatch = bytecodePatch(
             enableCapability("chatButtons")
         } else {
             patchLog.warning("Add Repeat to the message menu: ${chatButtons.missing}. The patch goes on without the Search and Media buttons in chats.")
+        }
+        val menuGroup = resolveMessageMenuGroup(site.fill, site.choose, site.chat)
+        if (menuGroup.missing == null) {
+            menuGroup.apply(this)
+            enableCapability("messageMenuGroup")
+        } else {
+            patchLog.warning("Add Repeat to the message menu: ${menuGroup.missing}. The patch goes on without grouping its items under More.")
         }
         enableStatus("messageMenuRepeat")
     }

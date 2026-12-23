@@ -1,7 +1,7 @@
-// How requests go out for a ChatGPT or Antigravity sign-in. The SDK's provider
-// writes a request of the OpenAI Responses or the Gemini format for an address of its own; here it
-// is sent as the sign-in's CLI sends it, with the sign-in's access token, and the stream that
-// answers is given back as the one JSON answer the provider reads.
+// How requests go out for a ChatGPT or Antigravity sign-in. provider.ts writes a request of the
+// OpenAI Responses or the Gemini format; here it is sent as the sign-in's CLI sends it, with the
+// sign-in's access token, and the stream that answers is given back as the one JSON answer the
+// format reads.
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { errorMessage, isRecord } from '../../lib/util.ts';
 import {
@@ -10,9 +10,10 @@ import {
   ANTIGRAVITY_MODELS,
   modelUnavailable,
 } from './antigravity.ts';
-import { type Answered, isError, logged, post } from './call.ts';
-import type { Credential } from './credentials.ts';
-import { needsRenewal, type Renew } from './renew.ts';
+import { isError, logged, post } from './call.ts';
+import type { Answered } from './call.ts';
+import type { CredentialOf, SignInCredential } from './credentials.ts';
+import { needsRenewal } from './renew.ts';
 import type { AiError } from './result.ts';
 import { sseData } from './util.ts';
 import {
@@ -21,23 +22,24 @@ import {
   joinAntigravityStream,
 } from './antigravity-request.ts';
 
-/** A request of an SDK provider: always a POST. */
-export interface SdkRequest {
+/** A request to a model: always a POST. */
+export interface Outgoing {
   url: string;
   headers: Record<string, string>;
   body: string;
 }
 
-/** Sends one request of an SDK provider, and resolves to its answer or to why there is none. Never rejects. */
-export type Send = (request: SdkRequest) => Promise<Answered | AiError>;
+/** Sends one request, and resolves to its answer or to why there is none. Never rejects. */
+export type Send = (request: Outgoing) => Promise<Answered | AiError>;
 
-export interface SignIn {
+export interface SignIn<C extends SignInCredential> {
   fetch: typeof globalThis.fetch;
   /** Per request. */
   timeoutMs: number;
   signal?: AbortSignalLike | null;
-  credential: Credential;
-  renew: Renew;
+  credential: C;
+  /** The sign-in with a new access token. Rejects when the provider turns the refresh token away. */
+  renew: (credential: C) => Promise<C>;
   /** Told what the result of a call leaves out: what a provider wrote, and why a renewal failed. */
   warn: (message: string) => void;
   /** Told each time a request is sent again with a renewed token or to another host. */
@@ -57,15 +59,17 @@ function parse(body: string): Record<string, unknown> {
  * Sends with the sign-in's access token: renewed first when it is about to expire, and once more,
  * with the request sent again, when the server turns it away.
  */
-function signedSend(
-  signIn: SignIn,
-  attempt: (signedIn: Credential, request: SdkRequest) => Promise<Answered | AiError>,
+function signedSend<C extends SignInCredential>(
+  signIn: SignIn<C>,
+  attempt: (signedIn: C, request: Outgoing) => Promise<Answered | AiError>,
   renewalFailed: string,
 ): Send {
   let signedIn = signIn.credential;
   return async (request) => {
     try {
-      if (needsRenewal(signedIn)) signedIn = await signIn.renew(signedIn);
+      if (needsRenewal(signedIn)) {
+        signedIn = await signIn.renew(signedIn);
+      }
       let response = await attempt(signedIn, request);
       if (!isError(response) && response.status === 401) {
         signedIn = await signIn.renew(signedIn);
@@ -87,17 +91,18 @@ function signedSend(
  */
 export function readCodexResponse(body: string): Record<string, unknown> {
   let response: Record<string, unknown> | null = null;
-  const items: unknown[] = [];
+  const items: Array<unknown> = [];
   for (const data of sseData(body)) {
     const event = parse(data);
     const { type } = event;
-    if (type === 'response.output_item.done' && isRecord(event.item)) items.push(event.item);
-    else if (
+    if (type === 'response.output_item.done' && isRecord(event.item)) {
+      items.push(event.item);
+    } else if (
       (type === 'response.completed' || type === 'response.incomplete') &&
       isRecord(event.response)
-    )
+    ) {
       response = event.response;
-    else if (type === 'response.failed' || type === 'error') {
+    } else if (type === 'response.failed' || type === 'error') {
       const failed =
         isRecord(event.response) && isRecord(event.response.error) ? event.response.error : event;
       throw new Error(
@@ -106,14 +111,16 @@ export function readCodexResponse(body: string): Record<string, unknown> {
     }
   }
   // A server that answered with plain JSON.
-  if (!response) response = items.length ? {} : parse(body);
+  if (!response) {
+    response = items.length ? {} : parse(body);
+  }
   return Array.isArray(response.output) && response.output.length
     ? response
     : { ...response, output: items };
 }
 
 /** A ChatGPT sign-in: the Responses request, streamed as Codex's backend requires, with the Codex CLI's headers. */
-export function codexSend(signIn: SignIn): Send {
+export function codexSend(signIn: SignIn<CredentialOf<'codex'>>): Send {
   return signedSend(
     signIn,
     async (tokens, request) => {
@@ -123,7 +130,9 @@ export function codexSend(signIn: SignIn): Send {
         Authorization: `Bearer ${tokens.accessToken}`,
         originator: 'codex_cli_rs',
       };
-      if (tokens.accountId) headers['ChatGPT-Account-ID'] = tokens.accountId;
+      if (tokens.accountId) {
+        headers['ChatGPT-Account-ID'] = tokens.accountId;
+      }
       const body = JSON.stringify({ ...parse(request.body), stream: true });
       const response = await post(
         signIn.fetch,
@@ -131,7 +140,9 @@ export function codexSend(signIn: SignIn): Send {
         signIn.timeoutMs,
         signIn.signal,
       );
-      if (isError(response) || !response.ok) return response;
+      if (isError(response) || !response.ok) {
+        return response;
+      }
       try {
         return { ...response, text: JSON.stringify(readCodexResponse(response.text)) };
       } catch (error) {
@@ -153,7 +164,11 @@ export function codexSend(signIn: SignIn): Send {
  * the route `model`, to the daily host and then, when that is out of capacity, down, or out of
  * reach, to production. One Send is one conversation.
  */
-export function antigravitySend(signIn: SignIn, model: string, requested: string): Send {
+export function antigravitySend(
+  signIn: SignIn<CredentialOf<'antigravity'>>,
+  model: string,
+  requested: string,
+): Send {
   const session = antigravitySession();
   return signedSend(
     signIn,
@@ -185,7 +200,9 @@ export function antigravitySend(signIn: SignIn, model: string, requested: string
         signIn.resent();
         response = await at(prod);
       }
-      if (isError(response)) return response;
+      if (isError(response)) {
+        return response;
+      }
       if (modelUnavailable(response.status, response.text)) {
         const label = ANTIGRAVITY_MODELS.find(([, id]) => id === requested)?.[0] ?? requested;
         return {

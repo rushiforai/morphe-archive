@@ -19,11 +19,13 @@ import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.shared.settings.HushTelegramPause;
 import app.hushtelegram.extension.shared.settings.PauseForTests;
+import app.hushtelegram.extension.shared.ui.DialogThemeForTests;
 import app.hushtelegram.extension.telegram.settings.PatchFamily;
 import app.hushtelegram.extension.telegram.settings.PatchFamilyForTests;
 import app.hushtelegram.extension.telegram.settings.Settings;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -180,6 +182,26 @@ public class AdminListTest {
         LocalIds.addToProfile(again, 0, 900);
         assertEquals("Administrators (3)", rowText(again));
         assertTrue(report().contains("administrators shown 1"));
+    }
+
+    @Test public void overADarkTelegramTheListAndItsRowsReadOnDark() throws Exception {
+        DialogThemeForTests.lightWindow(controller.get());
+        supergroup(900, false, 0);
+        FrameLayout menu = menu();
+        LocalIds.addToProfile(menu, 0, 900);
+        assertTrue(Utils.buildDark(() -> menu.getChildAt(0).performClick()));
+        AlertDialog list = shown();
+        assertEquals(Collections.emptyList(), DialogThemeForTests.notDark(list));
+        answer(0, participants(creator(5, "Founder", rights("change_info"))), user(5, "Ada", "Lovelace", null));
+        List<String> dark = new ArrayList<>();
+        DialogThemeForTests.words(list(list).getAdapter().getView(0, null, list(list)), dark);
+        assertEquals(Collections.emptyList(), dark);
+        Utils.buildDark(() -> {
+            clickRow(list, 0);
+            return null;
+        });
+        assertEquals("Ada Lovelace", title(shown()));
+        assertEquals(Collections.emptyList(), DialogThemeForTests.notDark(shown()));
     }
 
     @Test public void aChannelsRightsReadAsTelegramsChannelScreenLabelsThem() throws Exception {

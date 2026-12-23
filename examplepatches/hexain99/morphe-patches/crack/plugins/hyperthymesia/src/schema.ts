@@ -1,13 +1,12 @@
 // The plugin's tables, from which migrations.mjs writes its migrations.
 //
-// `opt_in` is the per-room choice of memory plugin, `setting` what every room shares, and
-// `chat_override` a room's own value of the switches it may set for itself. `delivery` records the addition
+// `opt_in` is the per-room choice of whether to use the plugin, `setting` what every room shares, and
+// `chat_override` a room's own value of the switches it may set for itself. `delivery` records the reminders
 // the newest reply to a message was written with. The rest is the memory graph: checkpoints form chains, one per room and one per collection, and every change is
 // a revision that belongs to one checkpoint and is never updated. A room reads the changes along
 // its own chain plus those of the collection releases its chain pins (store/view.ts).
 import { sql } from 'drizzle-orm/sql';
 import {
-  type AnySQLiteColumn,
   check,
   foreignKey,
   index,
@@ -17,8 +16,9 @@ import {
   text,
   unique,
 } from 'drizzle-orm/sqlite-core';
+import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
-/** The rooms whose player chose a memory plugin: this one when `on`, else the lore injector. A room without a row follows the `opt_in.default` setting. */
+/** The rooms whose player chose whether they use this plugin, which they do when `on`. A room without a row follows the `opt_in.default` setting. */
 export const optIn = sqliteTable('opt_in', {
   chatId: text('chat_id').primaryKey(),
   on: integer('on', { mode: 'boolean' }).notNull().default(true),
@@ -35,29 +35,27 @@ export const chatOverride = sqliteTable(
   (table) => [primaryKey({ columns: [table.chatId, table.name] })],
 );
 
-export type DeliveryState = 'sent' | 'cleaned';
-
 /**
- * The exact addition the newest reply to a stored message was written with, by the room that is open
- * and the message's ID: what it was sent with, or what a reroll gave it since. 'sent' while the message may still hold it, and 'cleaned' once the message was edited back to
- * what the player typed.
+ * The reminders the newest reply to a stored message was written with, by the room that is open and
+ * the message's ID: what it was sent with, or what a reroll gave it since. What the message itself
+ * holds is the chat plugin's record.
  */
 export const delivery = sqliteTable(
   'delivery',
   {
     chatId: text('chat_id').notNull(),
     messageId: text('message_id').notNull(),
-    addition: text('addition').notNull(),
-    state: text('state').$type<DeliveryState>().notNull(),
+    /**
+     * The exact text versions before the chat plugin's record added to the message, which a failed
+     * edit may have left in it. Empty in rows written since.
+     */
+    addition: text('addition').notNull().default(''),
     /** The reminders the addition was made of, in its order: a JSON list of their entries' node IDs and titles and how each was recalled. */
     reminders: text('reminders').notNull().default('[]'),
     /** The node IDs of the entries the player took out while editing the message, which a reroll of its reply leaves out: a JSON list. */
     excluded: text('excluded').notNull().default('[]'),
   },
-  (table) => [
-    primaryKey({ columns: [table.chatId, table.messageId] }),
-    check('delivery_state', sql`${table.state} IN ('sent','cleaned')`),
-  ],
+  (table) => [primaryKey({ columns: [table.chatId, table.messageId] })],
 );
 
 /**

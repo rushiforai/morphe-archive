@@ -8,7 +8,6 @@ package app.morphe.extension.tiktok.feed;
 
 import android.app.Activity;
 import android.app.Application;
-import android.content.res.ColorStateList;
 import android.graphics.Paint;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -71,8 +70,7 @@ public final class FeedTextSize {
         /** The post date beside the name: sized with it, never rebinds the row itself. */
         boolean date;
         boolean hiddenName;
-        ColorStateList nativeColors;
-        int writtenColor;
+        final FeedTextStyle.Tint tint = new FeedTextStyle.Tint();
         final FeedTextStyle.Band band = new FeedTextStyle.Band();
         WeakReference<Object> owner = new WeakReference<>(null);
         WeakReference<Object> item = new WeakReference<>(null);
@@ -261,17 +259,7 @@ public final class FeedTextSize {
         } else {
             restoreName(text, state);
         }
-        int color = FeedTextStyle.color();
-        if (color == 0) {
-            restoreColor(text, state);
-        } else {
-            // A native write between bind/layout callbacks becomes the next restoration baseline.
-            if (state.writtenColor == 0 || text.getCurrentTextColor() != state.writtenColor) {
-                state.nativeColors = text.getTextColors();
-            }
-            if (text.getCurrentTextColor() != color) text.setTextColor(color);
-            state.writtenColor = color;
-        }
+        state.tint.apply(text);
         state.band.apply(text);
     }
 
@@ -282,15 +270,8 @@ public final class FeedTextSize {
 
     private static void restoreStyle(TextView text, AuthorSize state) {
         restoreName(text, state);
-        restoreColor(text, state);
+        state.tint.restore(text);
         state.band.restore(text);
-    }
-
-    private static void restoreColor(TextView text, AuthorSize state) {
-        if (state.writtenColor == 0) return;
-        if (text.getCurrentTextColor() == state.writtenColor) text.setTextColor(state.nativeColors);
-        state.nativeColors = null;
-        state.writtenColor = 0;
     }
 
     private static float authorPixels(TextView text) {
@@ -371,14 +352,15 @@ public final class FeedTextSize {
                 // A feed window coming to the front is FRONT's; anything else gives the sizes back.
                 @Override public void onActivityResumed(Activity resumed) {
                     if (FRONT.follows(resumed)) return;
-                    restoreAll();
+                    // The full screen player shows the same rows, and nothing binds them again here.
+                    restoreAll(resumed.getWindow().peekDecorView());
                     LAYOUT_HOOK.detach();
                     activityReference = new WeakReference<>(null);
                 }
 
                 @Override public void onActivityDestroyed(Activity destroyed) {
                     if (activityReference.get() == destroyed) {
-                        restoreAll();
+                        restoreAll(null);
                         LAYOUT_HOOK.detach();
                         activityReference = new WeakReference<>(null);
                     }
@@ -422,6 +404,7 @@ public final class FeedTextSize {
                 View view = state == null ? null : state.view.get();
                 if (view != null && view.isAttachedToWindow()) refresh(owner, state, view);
             }
+            LandscapeDescription.refresh();
         });
     }
 
@@ -443,8 +426,10 @@ public final class FeedTextSize {
         }
     }
 
-    private static void restoreAll() {
+    /** Gives every row back but the ones in {@code spared}, a window's own view. */
+    private static void restoreAll(View spared) {
         for (Map.Entry<TextView, AuthorSize> entry : AUTHORS.entrySet()) {
+            if (spared != null && entry.getKey().getRootView() == spared) continue;
             restore(entry.getKey(), entry.getValue());
             restoreStyle(entry.getKey(), entry.getValue());
         }
@@ -455,7 +440,8 @@ public final class FeedTextSize {
     }
 
     static void resetForTests() {
-        restoreAll();
+        restoreAll(null);
+        LandscapeDescription.resetForTests();
         AUTHORS.clear();
         DESCRIPTIONS.clear();
         BUILDERS.clear();

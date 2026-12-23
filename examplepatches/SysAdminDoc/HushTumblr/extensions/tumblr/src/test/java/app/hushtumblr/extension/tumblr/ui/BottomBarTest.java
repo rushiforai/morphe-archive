@@ -92,6 +92,34 @@ public class BottomBarTest {
         assertTrue(report, report.contains("notifications count hidden 2"));
     }
 
+    /** The counts the side menu gets for Home, Communities and Activity when each has [count] waiting. */
+    private static String menuCounts(int count) {
+        return BottomBar.menuHomeCount(count) + " " + BottomBar.menuCommunitiesCount(count) + " " + BottomBar.menuActivityCount(count);
+    }
+
+    /** Accounts with the side menu see their counts there, and Communities has no tab at all. */
+    @Test
+    public void eachSwitchHidesItsTabsCountInTheSideMenuToo() {
+        assertEquals("the switches start off", "6 6 6", menuCounts(6));
+        Settings.HIDE_COMMUNITIES_COUNT.save(true);
+        assertEquals("6 0 6", menuCounts(6));
+        assertEquals("nothing waiting", "0 0 0", menuCounts(0));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains("side menu count hidden 1"));
+
+        Settings.HIDE_DASHBOARD_COUNT.save(true);
+        assertEquals("0 0 6", menuCounts(6));
+        Settings.HIDE_NOTIFICATIONS_COUNT.save(true);
+        assertEquals("0 0 0", menuCounts(6));
+
+        PauseForTests.pause(HushTumblrPause.Reason.SWITCH);
+        assertEquals("paused", "6 6 6", menuCounts(6));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertEquals("a cold start", "6 6 6", menuCounts(6)));
+        PatchFamilyForTests.capabilities(EnumSet.noneOf(PatchFamily.Capability.class));
+        assertEquals("its hook isn't in this build", "6 6 6", menuCounts(6));
+    }
+
     @Test
     public void theSwitchesStartOffSoTumblrGetsItsBadges() {
         for (String name : BottomBar.BADGES.keySet()) {

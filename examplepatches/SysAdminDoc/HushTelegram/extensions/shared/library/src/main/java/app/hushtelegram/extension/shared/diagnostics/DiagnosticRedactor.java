@@ -100,7 +100,7 @@ public final class DiagnosticRedactor {
      */
     private static final String CREDENTIAL_NAMES =
             "[a-z0-9_-]*(?:token|session|sessionid|secret|password|passwd|passphrase|passcode|signature"
-                    + "|cookie|credential|api_?key|access_?key|private_?key|device[_-]?id|install[_-]?id"
+                    + "|cookie|credential|api[_-]?key|access_?key|private_?key|device[_-]?id|install[_-]?id"
                     + "|openudid|android[_-]?id|ds_user_id|ig_did|machine[_-]?id|advertiser[_-]?id"
                     + "|advertising[_-]?id|adid)[a-z0-9_-]*"
                     + "|(?!" + ORDINARY_WORDS + "(?![a-z0-9_]|-(?!>)))[a-z0-9_-]*(?:sid|uid|iid|auth)[a-z0-9_-]*"

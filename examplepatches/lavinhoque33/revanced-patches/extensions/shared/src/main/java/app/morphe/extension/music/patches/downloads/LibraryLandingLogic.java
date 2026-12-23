@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.WeakHashMap;
 import java.util.concurrent.CancellationException;
 
+import app.morphe.extension.music.patches.downloads.DownloadsPageLogic.Layout;
+
 /**
  * Native Library and shelf wire shapes. The exact native message/companion pair can be replaced without
  * discarding a populated cached section list; an inserted shelf carries its own stable provenance.
@@ -52,16 +54,25 @@ final class LibraryLandingLogic {
 
     enum Target { OTHER, PLAIN, ELEMENTS_PLAIN }
 
-    /** Elements exposes the clear icon followed by one named chip when Songs alone is selected. */
-    static boolean songsFilter(int buttons, boolean clearIcon, @Nullable CharSequence description, String songs) {
-        return buttons == 2 && clearIcon && description != null && songLabel(description, songs);
+    /** A lone selected filter has two actions: clear and the filter itself. */
+    static boolean plainHeader(int buttons, boolean clearIcon) {
+        return buttons > 2 && !clearIcon;
     }
 
-    static boolean songLabel(CharSequence description, String songs) {
-        if (songs.isEmpty()) return false;
+    /** A standalone filter shows just the clear icon and one named action. Downloads owns its subchips. */
+    static Layout selectedFilter(int buttons, boolean clearIcon, @Nullable CharSequence action,
+                                 String songs, String playlists) {
+        if (buttons != 2 || !clearIcon) return Layout.NONE;
+        if (matchesLabel(action, songs)) return Layout.SONGS;
+        if (matchesLabel(action, playlists)) return Layout.PLAYLISTS;
+        return Layout.NONE;
+    }
+
+    static boolean matchesLabel(@Nullable CharSequence description, String title) {
+        if (description == null || title.isEmpty()) return false;
         String action = description.toString();
-        for (int i = 0; i <= action.length() - songs.length(); i++) {
-            if (action.regionMatches(true, i, songs, 0, songs.length())) return true;
+        for (int i = 0; i <= action.length() - title.length(); i++) {
+            if (action.regionMatches(true, i, title, 0, title.length())) return true;
         }
         return false;
     }

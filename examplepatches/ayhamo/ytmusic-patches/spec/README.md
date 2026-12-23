@@ -10,8 +10,8 @@ spec/
     analysis.schema.json   one song's analysis (beats, downbeats, key, energy, vocals, sections, loudness)
     plan.schema.json       one transition plan (loop mix and blend/filter/crossfade)
     pairs/*.json           5 real song pairs, captured from the extension
-    golden/*.json          the planner's plans for those pairs: Classic (key v2) and Automix v2 (key v3)
-    versions.md            how the engines differ, and Automix v2's rules
+    golden/*.json          the planner's plans for those pairs: v3, and with lyrics v3lyrics and v3lrc
+    versions.md            Automix v2's rules
     analysis-cases.md      the analysis rules: two layers (the analysers agree, the mixes agree), real songs kept local
     analysis-cases.json    the synthetic songs with their checks, the real-song list and the planner thresholds
     playback.md            what every mix must sound like (splice, cuts, lock, fades), each platform by its own means
@@ -59,7 +59,7 @@ Every plan carries `curves`: each song's fader, filters, bass and high shelves a
 
 Each song's loudness: `loudness20Hz` (optional in the analysis, used by the overview's waveform; the pair files carry it beside the analysis) and `ytLoudnessDb` (YouTube's own `loudnessDb`, which both decks level against; see analysis.schema.json for where each app reads it and when `perceptualLoudnessDb` is preferred).
 
-Golden plans today (Classic / Automix v2): pair 1 loop / loop, pair 2 loop / blend with Auto's tools (the curator blend, an echo tail), pair 3 blend / echo out, pair 4 blend / glide blend, pair 5 blend / echo out. Two rules are hard and checked by the script: pair 1 must stay a loop under Automix v2 (the user's favourite), and pair 2 must never loop under it (a 2-bar outgoing loop checked only by the vocal mask, tempos 11% apart).
+Golden plans today: pair 1 loop, pair 2 blend with Auto's tools (the curator blend, an echo tail), pair 3 echo out, pair 4 glide blend, pair 5 echo out. Two rules are hard and checked by the script: pair 1 must stay a loop (the user's favourite), and pair 2 must never loop (a 2-bar outgoing loop checked only by the vocal mask, tempos 11% apart).
 
 ### Recapturing a pair
 

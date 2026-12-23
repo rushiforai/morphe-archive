@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 
+import app.morphe.extension.facebook.ads.MarketplaceSellers;
 import app.morphe.extension.facebook.coexist.FamilySignatureTrust;
 import app.morphe.extension.facebook.comments.CommentOrder;
 import app.morphe.extension.facebook.comments.CommentsHeight;
@@ -113,6 +114,7 @@ import app.morphe.extension.facebook.settings.SettingsRows.SaveRow;
 import app.morphe.extension.facebook.settings.SettingsRows.Subheading;
 import app.morphe.extension.facebook.settings.SettingsRows.Toggle;
 import app.morphe.extension.facebook.settings.ValueRows.CommentOrderRow;
+import app.morphe.extension.facebook.settings.ValueRows.GroupOrderRow;
 import app.morphe.extension.facebook.settings.ValueRows.ReelsOrderRow;
 import app.morphe.extension.facebook.settings.ValueRows.LockAfterRow;
 import app.morphe.extension.facebook.settings.ValueRows.SeenKeepRow;
@@ -137,6 +139,7 @@ import app.morphe.extension.facebook.settings.ValueRows.HeaderTextRow;
 import app.morphe.extension.facebook.settings.ValueRows.MarkColorRow;
 import app.morphe.extension.facebook.settings.ValueRows.ChatColorRow;
 import app.morphe.extension.facebook.chats.ChatBackground;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.settings.ValueRows.PostAgeRow;
 import app.morphe.extension.facebook.settings.ValueRows.ReactionCeilingRow;
 import app.morphe.extension.facebook.settings.ValueRows.RefreshRateRow;
@@ -283,6 +286,9 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         // The tab bar switches have no rows of their own: each pair is one choice row.
         TabBarChoices.Pair pair = TabBarChoices.Pair.forKey(key);
         if (target == null && pair != null) target = findPreference(pair.rowKey);
+        // Nor do the places a post filter works in: each filter has one row that lists them.
+        PostPlaces places = PostPlaces.forKey(key);
+        if (target == null && places != null) target = findPreference(places.rowKey);
         if (target != null) jumpTo(target);
     }
 
@@ -709,8 +715,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         if (!IconDensity.patchSharper(context)) return null;
         Preference row = info(context, L10n.t("Icons look soft on this screen"),
                 L10n.t("The Facebook you patched has no images made for this screen, so some icons are enlarged. "
-                        + "Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has "
-                        + "images for every screen."));
+                        + "Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every "
+                        + "screen."));
         row.setKey(SOFT_ICONS);
         return row;
     }
@@ -947,10 +953,17 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     @Override
     protected void updateUIAvailability() {
         super.updateUIAvailability();
+        showPostPlaces();
         showMarketplaceSettings();
         showSaveFolder();
         noteSeeThroughRestart();
         if (refreshWaysIn != null) refreshWaysIn.run();
+    }
+
+    /** No setting is behind a filter's places row, so its summary and greying are redone here. */
+    private void showPostPlaces() {
+        if (getPreferenceScreen() == null) return;
+        for (PostPlaces places : PostPlaces.values()) places.showSaved(findPreference(places.rowKey));
     }
 
     /**
@@ -969,9 +982,11 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     @Override
     protected void updateUIToSettingValues() {
         super.updateUIToSettingValues();
+        showPostPlaces();
         showMarketplaceSettings();
         showSaveFolder();
         showShareItemsSummary();
+        showMarketplaceSellersSummary();
         showMenuTilesSummary();
         showFeedTypesSummary();
         showPostMenuItemsSummary();
@@ -1021,6 +1036,13 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         if (getPreferenceScreen() == null) return;
         Preference row = findPreference(FeedPages.POST_MENU_ITEMS_ROW);
         if (row != null) row.setSummary(FeedPages.postMenuItemsSummary(PostMenuItems.hidden()));
+    }
+
+    /** No setting is behind the Marketplace sellers row's key, so its summary is redone here after an import. */
+    private void showMarketplaceSellersSummary() {
+        if (getPreferenceScreen() == null) return;
+        Preference row = findPreference(AppPages.MARKETPLACE_SELLERS_ROW);
+        if (row != null) row.setSummary(AppPages.marketplaceSellersSummary(MarketplaceSellers.hidden()));
     }
 
     /** No setting is behind the share sheet row's key, so its summary is redone here after an import. */
@@ -1372,6 +1394,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
                 return L10n.t("Notifications");
             case MENU:
                 return L10n.t("Menu");
+            case STORIES:
+                return L10n.t("Stories");
             case EVENTS:
                 return L10n.t("Events");
             default:
@@ -1384,9 +1408,10 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
      * account's tab bar hasn't got, so the summary says so rather than promise the tab. A Reels tab
      * Hide the Reels tab keeps off the bar is asked for as Home, and the summary says that instead.
      * Feeds is the exception: off the bar, for either reason, its own page opens over Home
-     * (StartTabRoute's openFeedsPage).
+     * (StartTabRoute's openFeedsPage). Stories is no tab at all, so its page always does.
      */
     static String startTabSummary(StartTab tab) {
+        if (tab == StartTab.STORIES) return L10n.t("Facebook opens on a page with only stories. Back goes to Home.");
         if (tab == StartTab.FEEDS) {
             return L10n.t("Facebook opens on Feeds. If your tab bar doesn't have it, the Feeds page opens over Home.");
         }
@@ -1610,6 +1635,53 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         }
         return L10n.f("A post's comments open with %1$s picked in their sort menu, where the post offers it.",
                 commentOrderLabel(order));
+    }
+
+    /**
+     * The order groups open in (D#763), built like the comment order row. Facebook's choice is the
+     * default, so any other pick turns the switch on.
+     */
+    static GroupOrderRow groupOrderRow(Context context) {
+        GroupOrderRow row = new GroupOrderRow(context);
+        row.setKey(Settings.GROUP_ORDER.key);
+        row.setTitle(L10n.t("Group order"));
+        row.setDialogTitle(L10n.t("Group order"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        GroupOrder[] orders = GroupOrder.values();
+        CharSequence[] entries = new CharSequence[orders.length];
+        CharSequence[] values = new CharSequence[orders.length];
+        for (int i = 0; i < orders.length; i++) {
+            entries[i] = groupOrderLabel(orders[i]);
+            values[i] = orders[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.GROUP_ORDER.savedValue().name());
+        pickTurnsOn(row, Settings.GROUP_ORDER, Settings.DEFAULT_GROUP_ORDER);
+        return row;
+    }
+
+    /** What the list and its summary call [order]: the name a group's own sort menu gives it. */
+    static String groupOrderLabel(GroupOrder order) {
+        switch (order) {
+            case MOST_RELEVANT:
+                return L10n.t("Most relevant");
+            case RECENT_ACTIVITY:
+                return L10n.t("Recent activity");
+            case NEW_POSTS:
+                return L10n.t("New posts");
+            default:
+                return L10n.t("Facebook's choice");
+        }
+    }
+
+    /**
+     * What a group does with [order], for the row's summary. Some groups' menus don't offer every
+     * order, and Facebook ignores one the group doesn't have, so the summary says so.
+     */
+    static String groupOrderSummary(GroupOrder order) {
+        if (order == GroupOrder.FACEBOOK) return L10n.t("Groups open in the order Facebook picks.");
+        return L10n.f("Groups open sorted by %1$s, where the group offers it.", groupOrderLabel(order));
     }
 
     /**
@@ -3806,6 +3878,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             ((CommentOrderRow) listPreference).showSummary();
         } else if (listPreference instanceof ReelsOrderRow) {
             ((ReelsOrderRow) listPreference).showSummary();
+        } else if (listPreference instanceof GroupOrderRow) {
+            ((GroupOrderRow) listPreference).showSummary();
         } else if (listPreference instanceof LockAfterRow) {
             ((LockAfterRow) listPreference).showSummary();
         } else if (listPreference instanceof SeenKeepRow) {

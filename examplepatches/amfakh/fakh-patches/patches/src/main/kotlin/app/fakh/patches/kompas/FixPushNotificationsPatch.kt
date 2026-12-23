@@ -7,6 +7,7 @@ package app.fakh.patches.kompas
 
 import app.fakh.patches.kompas.shared.Constants.COMPATIBILITY_KOMPAS
 import app.fakh.patches.shared.gms.spoofFirebaseCertificate
+import app.fakh.patches.shared.offOnMount
 import app.morphe.patcher.patch.bytecodePatch
 
 /**
@@ -23,6 +24,7 @@ val fixPushNotificationsPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_KOMPAS)
     category("Fix")
+    availability(offOnMount)
 
     execute {
         spoofFirebaseCertificate(KOMPAS_SIGNATURE.uppercase())

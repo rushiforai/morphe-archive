@@ -245,6 +245,11 @@ val voiceoverFilterPatch = bytecodePatch(
                 invoke-virtual {v0, v1}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
                 move-result-object v0
                 array-length v1, v0
+                # In strict chain (allowFallback=false), only accept the #1 preferred keyword
+                # so the player waits for the highest priority voiceover across async providers.
+                if-nez p1, :cond_loop_all
+                const/4 v1, 0x1
+                :cond_loop_all
                 const/4 v2, 0x0
                 :goto_kws
                 if-ge v2, v1, :cond_no_match

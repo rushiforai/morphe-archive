@@ -7,9 +7,12 @@
 package app.morphe.patches.threads.tabs
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.ads.descriptor
 import app.morphe.patches.threads.feed.reaching
@@ -138,7 +141,7 @@ internal class FloatingTabBarSites(
  * changes.
  */
 @Suppress("unused")
-val floatingTabBarPatch = bytecodePatch(
+val floatingTabBarPatch = patch(
     name = FLOATING_PATCH,
     description = "Turns the tab bar at the bottom into a rounded, see-through bar that floats over your feed, with " +
         "the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. " +
@@ -295,7 +298,7 @@ private class OverlayBranch(
 )
 
 /** Finds and checks everything the hooks and stubs need, changing nothing. */
-internal fun BytecodePatchContext.floatingTabBarSites(): FloatingTabBarSites {
+internal fun floatingTabBarSites(): FloatingTabBarSites {
     val tagged = mutableListOf<Method>()
     val noneReaders = mutableListOf<Method>()
     classDefForEach { classDef ->
@@ -444,7 +447,7 @@ private fun Method.spacingPadding(modifier: String): MethodReference {
  * The layer's own body has to default its sixth size with [SHADOW_DEFAULT], the bit Compose gives
  * the shadow's elevation, and the clip has to pass that bit, a shape and true for clipping.
  */
-private fun BytecodePatchContext.shadowLayer(clip: MethodReference, modifier: String, shape: String): Pair<MethodReference, Int> {
+private fun shadowLayer(clip: MethodReference, modifier: String, shape: String): Pair<MethodReference, Int> {
     val body = classDefBy(clip.definingClass).methods.singleOrNull { it.same(clip) }
         ?: throw PatchException("$FLOATING_PATCH: ${clip.descriptor()} isn't in its class")
     val code = body.code()
@@ -554,13 +557,14 @@ private fun Method.requireUnreadAfter(index: Int, registers: Set<Int>, what: Str
 /**
  * The tabs screen's check that makes the bar's hiding state, or leaves it null: a static call
  * answering that state, a null loaded, an `if-eqz` on Threads' flag over a move of the state. The
- * state's type is one the screen hands the lambda it makes of [content], the overlaid bar's own
- * (458 merges the screen's smaller lambdas into shared classes, so their types say nothing).
+ * state's type is one the lambda [content] is made with, the overlaid bar's own, which the screen
+ * makes itself or, in 460, through a lambda of its own (458 merges the screen's smaller lambdas
+ * into shared classes, so their types say nothing).
  * The flag also has to reach the screen's content unchanged, where it lays the bar over the screen.
  */
-private fun BytecodePatchContext.collapseGate(content: Method): Pair<Method, Int> {
+private fun collapseGate(content: Method): Pair<Method, Int> {
     val screens = classesNoted(TABS_NOTE).flatMap { it.methods }.distinctBy { it.descriptor() }.filter { it.holdsNote(TABS_NOTE) }
-    val gates = screens.flatMap { screen -> screen.collapseGates(content.definingClass).map { screen to it } }
+    val gates = screens.flatMap { screen -> collapseGates(screen, content.definingClass).map { screen to it } }
     val (screen, gate) = gates.singleOrPatchException("$FLOATING_PATCH: the tabs screen's check that makes the bar's hiding state")
     screen.requireStraightInto(gate, "the check of the bar's hiding state")
     val code = screen.code()
@@ -580,16 +584,16 @@ private fun BytecodePatchContext.collapseGate(content: Method): Pair<Method, Int
     return screen to gate
 }
 
-/** The `if-eqz` instructions in this tabs screen that keep the bar's hiding state or leave it null. */
-private fun Method.collapseGates(content: String): List<Int> {
-    val code = code()
-    val states = code.flatMap { instruction ->
-        val made = instruction.takeIf { it.opcode == Opcode.INVOKE_DIRECT || it.opcode == Opcode.INVOKE_DIRECT_RANGE }
-            ?.getReference<MethodReference>()
-        if (made == null || made.name != "<init>" || made.definingClass != content) emptyList() else made.parameters()
-    }.toSet()
+/** The `if-eqz` instructions in the tabs [screen] that keep the bar's hiding state or leave it null. */
+private fun collapseGates(screen: Method, content: String): List<Int> {
+    val code = screen.code()
+    val made = screen.makes()
+    val makesContent = content in made ||
+        made.any { type -> classDefByOrNull(type)?.methods?.any { content in it.makes() } == true }
+    if (!makesContent) return emptyList()
+    val states = classDefByOrNull(content)?.methods?.filter { it.name == "<init>" }.orEmpty().flatMap { it.parameters() }.toSet()
     if (states.isEmpty()) return emptyList()
-    val flow = ControlFlow.of(this)
+    val flow = ControlFlow.of(screen)
     return (3 until code.size - 1).filter { at ->
         val test = code[at]
         val empty = code[at - 1]
@@ -601,6 +605,10 @@ private fun Method.collapseGates(content: String): List<Int> {
             flow.normal[at].toSet() == setOf(at + 1, at + 2)
     }
 }
+
+/** The types this method makes. */
+private fun Method.makes(): Set<String> =
+    code().filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { it.getReference<TypeReference>()?.type }.toSet()
 
 internal const val BUTTON_HOOK = "$FLOATING_TAB_BAR->button(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 
@@ -640,7 +648,7 @@ internal class ComposeButtonSites(
  * puts outside everything else. The graphics layer the fade calls has to default both scales and
  * the alpha to 1 with the mask bits Compose gives them, and the clip has to pass those bits.
  */
-internal fun BytecodePatchContext.composeButtonSites(sites: FloatingTabBarSites): ComposeButtonSites {
+internal fun composeButtonSites(sites: FloatingTabBarSites): ComposeButtonSites {
     if ((sites.layerMask and FADE_DEFAULTS) != FADE_DEFAULTS) {
         throw PatchException("$FLOATING_PATCH: the clip's mask ${Integer.toHexString(sites.layerMask)} doesn't leave the scales and the alpha to their defaults")
     }
@@ -777,7 +785,7 @@ private val INT_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
  * leads to counts, read straight from the case up to its first branch (459's slide is case 0x17 of
  * one on 288, and another case of a class merged the same way answers it for something else).
  */
-private fun BytecodePatchContext.answersSlide(made: MadeLambda, getter: MethodReference): Boolean {
+private fun answersSlide(made: MadeLambda, getter: MethodReference): Boolean {
     val classDef = classDefByOrNull(made.type) ?: return false
     val invoke = classDef.methods.singleOrNull {
         it.name == "invoke" && it.parameterTypes.isEmpty() && it.returnType == JAVA_OBJECT && it.implementation != null
@@ -909,7 +917,7 @@ private class TabLoop(
  * parameter has to be whether it's the tab you're on, worked out only by Kotlin's `areEqual` or,
  * as 458 does, by `Object.equals`.
  */
-private fun BytecodePatchContext.tabLoop(bar: Method, modifier: String): TabLoop {
+private fun tabLoop(bar: Method, modifier: String): TabLoop {
     val button = classesNoted(BDS_TAB_BAR_BUTTON)
         .flatMap { it.methods }
         .filter { it.holdsNote(BDS_TAB_BAR_BUTTON) }

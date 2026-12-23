@@ -207,7 +207,7 @@ internal class HiddenChatsPlan(val sort: MutableMethod?, val at: Int, val contro
         // At a label: the paths that skip the forward list's own entry come in here too.
         method.addInstructionsAtControlFlowLabel(at,
             "invoke-static/range {v$controller .. v$controller}, $HIDDEN_CHATS->prune($HIDDEN_OBJECT)V")
-        // smali drops an instruction it can't build and only logs it.
+        // A patcher before 2.9 drops an instruction it can't build and only logs it.
         hiddenFits(method.implementation!!.instructions.size - before == HIDDEN_CHATS_SIZE, "the hidden chats call didn't compile whole")
         val pin = pins ?: return
         val reorder = into(pin.method)
@@ -248,7 +248,9 @@ internal class HiddenChatsPlan(val sort: MutableMethod?, val at: Int, val contro
     /** The same edit on a copy, so a smali problem shows before the app is touched. */
     fun rehearse() = try {
         apply { MutableMethod(ImmutableMethod.of(it)) }
-    } catch (failed: RuntimeException) {
+    } catch (unfit: Unhidden) {
+        throw unfit
+    } catch (failed: Exception) {
         throw Unhidden("the hidden chats call doesn't compile (${failed.javaClass.simpleName}: ${failed.message})")
     }
 }
@@ -715,7 +717,7 @@ internal class UnreadCountsPlan(val skips: List<CountSkip>, val missing: String?
                 """, ExternalLabel("hush_counted", method.getInstruction(skip.at)),
                     ExternalLabel("hush_uncounted", method.getInstruction(skip.to)))
             }
-            // smali drops an instruction it can't build and only logs it.
+            // A patcher before 2.9 drops an instruction it can't build and only logs it.
             hiddenFits(method.implementation!!.instructions.count { it.opcode != Opcode.NOP } - stock == skip.size,
                 "the unread count's skip didn't compile whole")
         }
@@ -724,7 +726,9 @@ internal class UnreadCountsPlan(val skips: List<CountSkip>, val missing: String?
     /** The same edits on copies, so a smali problem shows before the app is touched. */
     fun rehearse() = try {
         apply { MutableMethod(ImmutableMethod.of(it)) }
-    } catch (failed: RuntimeException) {
+    } catch (unfit: Unhidden) {
+        throw unfit
+    } catch (failed: Exception) {
         throw Unhidden("the unread count's skip doesn't compile (${failed.javaClass.simpleName}: ${failed.message})")
     }
 }
@@ -1011,14 +1015,16 @@ internal class HideMenuPlan(
     private fun edit(method: MutableMethod, what: String, size: Int, change: (MutableMethod) -> Unit) {
         val stock = method.implementation!!.instructions.count { it.opcode != Opcode.NOP }
         change(method)
-        // smali drops an instruction it can't build and only logs it.
+        // A patcher before 2.9 drops an instruction it can't build and only logs it.
         hiddenFits(method.implementation!!.instructions.count { it.opcode != Opcode.NOP } - stock == size, "$what didn't compile whole")
     }
 
     /** The same edits on copies, so a smali problem shows before the app is touched. */
     fun rehearse() = try {
         apply { MutableMethod(ImmutableMethod.of(it)) }
-    } catch (failed: RuntimeException) {
+    } catch (unfit: Unhidden) {
+        throw unfit
+    } catch (failed: Exception) {
         throw Unhidden("the long press item doesn't compile (${failed.javaClass.simpleName}: ${failed.message})")
     }
 }

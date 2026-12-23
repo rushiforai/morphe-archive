@@ -39,6 +39,7 @@ import java.util.Locale;
 public final class SBrowserXUpdateDialog {
     private static final String LATEST_RELEASE_API = "https://api.github.com/repos/vortexnode/SBrowserX/releases/latest";
     private static final String RELEASES_FALLBACK_URL = "https://github.com/vortexnode/SBrowserX/releases/latest";
+    private static final String I18N_RAW_URL = "https://raw.githubusercontent.com/vortexnode/SBrowserX/main/release-notes-i18n.json";
     private static final long CHECK_INTERVAL_MS = 4L * 60L * 60L * 1000L; // 4 hours
     private static final String KEY_CACHED_TAG = "sbrowserx_update_cached_tag";
     private static final String KEY_CACHED_URL = "sbrowserx_update_cached_url";
@@ -69,7 +70,10 @@ public final class SBrowserXUpdateDialog {
 
     public static void checkAndShowIfNeeded(Activity act) {
         if (act == null || act.isFinishing() || act.isDestroyed()) return;
-        if (sCheckedThisProcess || sShowing || SBrowserXChangelogDialog.isShowing()) return;
+        if (sShowing || SBrowserXChangelogDialog.isShowing()) return;
+        long lastCheck = SBrowserXPrefs.getUpdateCheckLastMs(act.getApplicationContext());
+        boolean intervalElapsed = lastCheck <= 0L || (System.currentTimeMillis() - lastCheck) >= CHECK_INTERVAL_MS;
+        if (sCheckedThisProcess && !intervalElapsed) return;
         runUpdateCheck(act, false);
     }
 
@@ -444,33 +448,43 @@ public final class SBrowserXUpdateDialog {
         }
     }
 
+    private static String fetchUrlText(String targetUrl) {
+        if (targetUrl == null || targetUrl.isEmpty()) return "";
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(targetUrl).openConnection();
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(5000);
+            c.setRequestProperty("User-Agent", "SBrowserX-Updater");
+            if (c.getResponseCode() != 200) return "";
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    sb.append(line);
+                }
+            }
+            return sb.toString();
+        } catch (Throwable ignored) {
+            return "";
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     private static String fetchReleaseI18nAsset(org.json.JSONArray assets) {
+        // Primary: read from raw.githubusercontent.com so release download stats count only the .mpp bundle.
+        String fromRaw = fetchUrlText(I18N_RAW_URL);
+        if (!fromRaw.isEmpty()) return fromRaw;
+        // Fallback: legacy release asset (for older releases before raw hosting).
         if (assets == null) return "";
         for (int i = 0; i < assets.length(); i++) {
             JSONObject a = assets.optJSONObject(i);
             if (a == null) continue;
             if (!"release-notes-i18n.json".equals(a.optString("name", ""))) continue;
             String dlUrl = a.optString("browser_download_url", "");
-            if (dlUrl.isEmpty()) continue;
-            HttpURLConnection c = null;
-            try {
-                c = (HttpURLConnection) new URL(dlUrl).openConnection();
-                c.setConnectTimeout(5000);
-                c.setReadTimeout(5000);
-                c.setRequestProperty("User-Agent", "SBrowserX-Updater");
-                if (c.getResponseCode() != 200) return "";
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) {
-                    String line;
-                    while ((line = br.readLine()) != null) {
-                        sb.append(line);
-                    }
-                }
-                return sb.toString();
-            } catch (Throwable ignored) {
-                return "";
-            } finally {
-                if (c != null) c.disconnect();
+            if (!dlUrl.isEmpty()) {
+                return fetchUrlText(dlUrl);
             }
         }
         return "";
@@ -719,14 +733,14 @@ public final class SBrowserXUpdateDialog {
                     "Cập nhật"
             };
         }
-        if ("th".equals(lang)) {
+        if ("sw".equals(lang)) {
             return new String[] {
-                    "มีแพตช์ใหม่พร้อมใช้งาน",
-                    "SBrowserX %s (ปัจจุบัน: %s)",
-                    "มีอะไรใหม่",
-                    "...และอีก %d รายการ",
-                    "ปิด",
-                    "อัปเดต"
+                    "Viraka vipya vinapatikana",
+                    "SBrowserX %s (ya sasa: %s)",
+                    "Kilicho kipya",
+                    "...na %d zaidi",
+                    "Funga",
+                    "Sasisha"
             };
         }
         if ("id".equals(lang)) {

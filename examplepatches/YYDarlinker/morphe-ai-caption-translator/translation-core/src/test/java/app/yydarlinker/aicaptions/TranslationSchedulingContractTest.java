@@ -2,6 +2,8 @@ package app.yydarlinker.aicaptions;
 
 import static org.junit.Assert.*;
 
+import android.media.session.PlaybackState;
+import android.os.SystemClock;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -18,6 +20,86 @@ import org.robolectric.annotation.LooperMode;
 @Config(sdk = 28, manifest = Config.NONE)
 @LooperMode(LooperMode.Mode.PAUSED)
 public class TranslationSchedulingContractTest extends TranslationPlaybackFixture {
+    @Test public void playbackRoundBudget() throws Exception {
+        activate();
+        awaitText(TRANSLATION);
+        measuring = true;
+        for (String mode : List.of("paused", "playing", "hook", "fallback")) {
+            clockReads = mediaReads = surfaces = positions = 0;
+            playing = mode.equals("playing");
+            missingNative = mode.equals("fallback");
+            if (mode.equals("hook")) {
+                for (int i = 0; i < 10; i++) at(i * 40);
+            } else idle(800);
+            System.out.println("CLOCK_BUDGET " + mode + " native=" + clockReads + " media=" + mediaReads
+                    + " surfaces=" + surfaces + " positions=" + positions);
+            assertEquals(10, positions);
+            assertEquals(10, clockReads);
+            assertEquals(missingNative ? 10 : 0, mediaReads);
+            assertEquals(mode.equals("hook") ? 0 : 10, surfaces);
+        }
+    }
+
+    @Test public void delayedGuardResamplesPausedScrubbingAfterDispatch() throws Exception {
+        activate();
+        awaitText(TRANSLATION);
+        measuring = true;
+        for (long seek : new long[] {420, 1700, 650, 660}) {
+            at(seek);
+            assertEquals(seek, lastDisplay);
+        }
+        assertEquals(4, clockReads);
+        position = 1250;
+        assertEquals(1250, guard.displayPosition(lastDisplay));
+        assertEquals(5, clockReads);
+        assertEquals(0, mediaReads);
+    }
+
+    @Test public void missingNativeFallsBackToMediaThenYieldsToNative() throws Exception {
+        missingNative = true;
+        activate();
+        awaitText(TRANSLATION);
+        media = new PlaybackState.Builder().setState(PlaybackState.STATE_PAUSED, 1200, 0,
+                SystemClock.elapsedRealtime()).build();
+        measuring = true;
+        idle(80);
+        assertEquals(1200, lastDisplay);
+        missingNative = false;
+        position = 650;
+        idle(80);
+        assertEquals(650, lastDisplay);
+        assertEquals(1, mediaReads);
+    }
+
+    @Test public void speedSwitchUpdatesProjectionOnNextRound() throws Exception {
+        activate();
+        awaitText(TRANSLATION);
+        playing = true;
+        measuring = true;
+        for (float rate : new float[] {1.25f, 1.5f, 2f, 1f}) {
+            playbackSpeed = rate;
+            missingNative = false;
+            at(position + 200);
+            assertEquals(position, lastDisplay);
+            missingNative = true;
+            idle(80);
+            long projected = guard.displayPosition(lastDisplay);
+            assertEquals(position + Math.round(80 * rate), projected);
+        }
+        assertEquals(12, clockReads);
+        assertEquals(4, mediaReads);
+    }
+
+    @Test public void lateNativeReadCannotRewindOrFabricateASeek() {
+        var clock = new RebuildClock();
+        clock.acceptNative(VIDEO, 2400, 100, PlaybackState.STATE_PAUSED, 1);
+        long serial = clock.seekSerial();
+        clock.acceptNative(VIDEO, 300, 90, PlaybackState.STATE_PLAYING, 2);
+        assertEquals(serial, clock.seekSerial());
+        assertEquals(2400, clock.observation(110).position);
+        assertTrue(clock.observation(110).paused());
+    }
+
     static final String RUNNING = "预算每年都在增长，而军队变化缓慢。";
     static final String LANDING = "新的播放位置。";
 
@@ -63,8 +145,12 @@ public class TranslationSchedulingContractTest extends TranslationPlaybackFixtur
         activate();
         awaitText(RUNNING);
         var old = guard;
+        var priorWindow = sourceOwner;
+        assertTrue(priorWindow.sourceGenerationValid());
         at(80_000);
         awaitText(LANDING);
+        assertFalse(priorWindow.sourceGenerationValid());
+        assertTrue(sourceOwner.sourceGenerationValid());
         assertFalse(old.isValid());
         assertTrue(guard.isValid());
     }
@@ -110,19 +196,33 @@ public class TranslationSchedulingContractTest extends TranslationPlaybackFixtur
     }
 
     @Test public void permanentlyBadPaidRepliesReachAnAbandonmentBudget() throws Exception {
-        reply = (http, payload) -> new MockResponse().setResponseCode(503);
+        // Give each failure a framed response and close the connection. Empty 503 responses
+        // on a persistent connection can leave the JDK and MockWebServer racing over reuse.
+        reply = (http, payload) -> new MockResponse().setResponseCode(503)
+                .setHeader("Content-Type", "application/json")
+                .setHeader("Connection", "close")
+                .setBody("{\"error\":{\"message\":\"Service unavailable\"}}");
         activate();
         for (int attempt = 1; attempt <= 5; attempt++) {
             final int posted = attempt;
-            await("provider completed attempt " + posted, () -> diagnostics.stream()
-                    .filter(line -> line.startsWith("REBUILD_EVENTS_REJECTED ")).count() >= posted);
-            idle(20_000);
+            await("provider completed HTTP 503 attempt " + posted, () -> diagnostics.stream()
+                    .filter(line -> line.startsWith("REBUILD_EVENTS_REJECTED ") && line.contains(";reason=http_503;"))
+                    .count() >= posted);
+            assertEquals(posted, requests.size());
+            // Cross one 503 cooldown plus one tick, even if the next reply arrives immediately.
+            idle(5_080);
             at(position);
         }
         await("bounded budget exhausted", () -> diagnostics.stream().anyMatch(line -> line.startsWith("REBUILD_BLOCK_ABANDONED ")));
         assertEquals(5, requests.size());
+        assertEquals(5, server.getRequestCount());
         idle(120_000);
+        for (int i = 0; i < 3; i++) {
+            at(position);
+            idle(80);
+        }
         assertEquals(5, requests.size());
+        assertEquals(5, server.getRequestCount());
     }
 
     @Test public void rejectedGapRepairCannotSpendTheWholeBlockBudget() throws Exception {

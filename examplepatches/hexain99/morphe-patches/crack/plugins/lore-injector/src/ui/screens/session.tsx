@@ -1,6 +1,7 @@
 // 활동 > 현재 대화 상태: where each entry stands in this chat (cooldown, turns since it was last
 // injected, how much it needs injecting again), and forgetting that for one entry or the whole chat.
-import { resetSession, sessionRows, type SessionRow } from '../../lore/session.ts';
+import { resetSession, sessionRows } from '../../lore/session.ts';
+import type { SessionRow } from '../../lore/session.ts';
 import { chatKeyOf } from '../../types.ts';
 import { crack } from '../../../../lib/crack.ts';
 import { Note, Section } from '../../../../lib/kit.tsx';
@@ -8,13 +9,17 @@ import { Fragment, h } from '../../../../lib/react.ts';
 import type { Screen, Ui } from '../ui.ts';
 
 /** One entry's state as lines. `decay` is whether entries lose relevance over turns. */
-export function sessionLines(row: SessionRow, decay: boolean): string[] {
+function sessionLines(row: SessionRow, decay: boolean): Array<string> {
   const lines = [row.cooldownLeft > 0 ? `쿨다운 ${row.cooldownLeft}턴 남음` : '쿨다운 완료'];
-  if (decay)
+  if (decay) {
     lines.push(`망각: ${row.turnsSince}턴 경과 (재주입 점수: ${Math.round(100 * row.score)}%)`);
-  if (row.eventTurn)
+  }
+  if (row.eventTurn) {
     lines.push(`사건: t${row.eventTurn}${row.gap === null ? '' : ` / gap ${row.gap}턴`}`);
-  if (row.entities.length) lines.push(`엔티티: ${row.entities.join(', ')}`);
+  }
+  if (row.entities.length) {
+    lines.push(`엔티티: ${row.entities.join(', ')}`);
+  }
   return lines;
 }
 
@@ -43,8 +48,9 @@ function Session(props: { ui: Ui }) {
                 '이 채팅방의 모든 쿨다운, 시간감쇠(망각) 점수 및 턴 수를 초기화할 것?',
                 '초기화',
               ))
-            )
+            ) {
               return;
+            }
             resetSession(app.store, app.state, chatKey);
             ui.refresh();
           }}

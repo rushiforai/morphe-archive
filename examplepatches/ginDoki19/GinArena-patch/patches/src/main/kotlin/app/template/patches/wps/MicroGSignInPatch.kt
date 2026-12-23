@@ -53,7 +53,7 @@ import org.w3c.dom.Element
 //     - the account type is `app.revanced`;
 //     - it exports the `app.revanced.*` service actions, permissions and provider
 //       authorities this patch routes to (checked one by one in its manifest).
-//   WPS Office 26.11.2 b1653, APK sha256-verified against the audited stock
+//   WPS Office 26.12.1 b1661, APK sha256-verified against the audited stock
 //     bundle; the signing certificate SHA-256 matches WPS_OFFICE_SIGNER_SHA256.
 // ============================================================================
 
@@ -118,7 +118,7 @@ internal val addMicrogQueriesOption = booleanOption(
     description = "Lets WPS find Google services and MicroG on Android 11 and later.",
 )
 
-private const val WPS_MICROG_MARKER = "ginWpsMicrog1653Options"
+private const val WPS_MICROG_MARKER = "ginWpsMicrog1661Options"
 private const val WPS_MICROG_MANIFEST_MARKER = "app.ginarena.wps.MICROG_OPTIONS"
 private const val WPS_MICROG_OWNER = "Lcom/google/android/gms/common/GooglePlayServicesUtilLight;"
 private fun wpsMicrogOptionBits() = "v" + listOf(spoofOriginalIdentityOption.value, routeGoogleServicesOption.value,
@@ -346,7 +346,7 @@ internal val wpsMicroGSignInPatch = bytecodePatch(
             WpsPlayServicesAvailabilityFingerprint.methodOrNull
                 ?: throw PatchException(
                     "WPS MicroG patch: GooglePlayServicesUtilLight.isGooglePlayServicesAvailable " +
-                        "not found. Supported build: WPS 26.11.2 (b1653).",
+                        "not found. Supported build: WPS 26.12.1 (b1661).",
                 )
         } else {
             null
@@ -355,7 +355,7 @@ internal val wpsMicroGSignInPatch = bytecodePatch(
             WpsPlayServicesEnsureFingerprint.methodOrNull
                 ?: throw PatchException(
                     "WPS MicroG patch: ensurePlayServicesAvailable not found. " +
-                        "Supported build: WPS 26.11.2 (b1653).",
+                        "Supported build: WPS 26.12.1 (b1661).",
                 )
         } else {
             null

@@ -14,6 +14,7 @@ import app.hushtelegram.extension.shared.settings.SettingReadsForTests;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
 import app.hushtelegram.extension.telegram.settings.Settings;
 import app.hushtelegram.extension.telegram.settings.SettingsEntry;
+import app.hushtelegram.extension.telegram.settings.SettingsLockForTests;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -106,6 +107,7 @@ public class OutsideTranslateTest {
         PauseForTests.resume();
         SettingReadsForTests.mend(Settings.OUTSIDE_TRANSLATE);
         Settings.OUTSIDE_TRANSLATE.resetToDefault();
+        Settings.TRANSLATE_MARK.resetToDefault();
         HookStatus.clear();
         OutsideTranslate.resetForTests();
         HeaderHost.refreshed = 0;
@@ -116,6 +118,7 @@ public class OutsideTranslateTest {
         PauseForTests.resume();
         SettingReadsForTests.mend(Settings.OUTSIDE_TRANSLATE);
         Settings.OUTSIDE_TRANSLATE.resetToDefault();
+        Settings.TRANSLATE_MARK.resetToDefault();
         HookStatus.clear();
         if (originalFetcher != null) OutsideTranslate.fetcher = originalFetcher;
         if (originalExecutor != null) OutsideTranslate.executor = originalExecutor;
@@ -142,8 +145,7 @@ public class OutsideTranslateTest {
         assertEquals("The chat is told to draw the message again", 1, message.refreshed);
         assertTrue(OutsideTranslate.showMessage(message, message));
         assertEquals(1, message.applied);
-        assertTrue(message.shown.startsWith("Hello, world\n\n"));
-        assertTrue(message.shown.endsWith("(Translated. Open the message menu for the original.)"));
+        assertEquals("Hello, world\n\nTranslated", message.shown);
         // A message already showing it isn't laid out again, and its answer still skips Telegram's own check.
         assertTrue(OutsideTranslate.showMessage(message, message));
         assertEquals(1, message.applied);
@@ -610,6 +612,26 @@ public class OutsideTranslateTest {
         } finally {
             app.hushtelegram.extension.shared.Utils.setActivity(previous);
             Settings.TRANSLATE_TARGET.resetToDefault();
+        }
+    }
+
+    @Test public void whileSettingsAreLockedTheLanguageListStaysShut() {
+        Settings.OUTSIDE_TRANSLATE.save(true);
+        SettingsEntry.OpenWhenResumed watcher = new SettingsEntry.OpenWhenResumed();
+        try (org.robolectric.android.controller.ActivityController<android.app.Activity> controller =
+                     org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup()) {
+            watcher.onActivityResumed(controller.get());
+            org.robolectric.shadows.ShadowAlertDialog.reset();
+            org.robolectric.shadows.ShadowToast.reset();
+            assertTrue(SettingsLockForTests.lock());
+            assertTrue("the tap is still ours", OutsideTranslate.headerClick(new Chat(42), OutsideTranslate.HEADER_LANGUAGE));
+            ShadowLooper.idleMainLooper();
+            assertNull(org.robolectric.shadows.ShadowAlertDialog.getLatestDialog());
+            String said = org.robolectric.shadows.ShadowToast.getTextOfLatestToast();
+            assertTrue(said, said.startsWith("Settings are locked."));
+            watcher.onActivityPaused(controller.get());
+        } finally {
+            SettingsLockForTests.forget();
         }
     }
 
@@ -1287,8 +1309,8 @@ public class OutsideTranslateTest {
         assertEquals("the spoiler's words stay on the phone", Collections.singletonList("The winner is <x1/>, <b0>congratulations</b0>!"), sent);
         assertTrue(OutsideTranslate.showMessage(message, message));
         String text = "Der Gewinner ist John, herzlichen Glückwunsch!";
-        assertTrue(message.shown, message.shown.startsWith(text + "\n\n"));
-        assertEquals(2, message.shownEntities.size());
+        assertEquals(text + "\n\nTranslated", message.shown);
+        assertEquals(3, message.shownEntities.size());
         TranslateMarkupTest.Entity covered = (TranslateMarkupTest.Entity) message.shownEntities.get(0);
         assertTrue(covered instanceof TranslateMarkupTest.TL_messageEntitySpoiler);
         assertEquals(text.indexOf("John"), covered.offset);
@@ -1298,6 +1320,54 @@ public class OutsideTranslateTest {
         assertEquals(text.indexOf("herzlichen"), bold.offset);
         assertEquals("herzlichen Glückwunsch".length(), bold.length);
         assertEquals("the message's own spoiler stays where it was", 14, spoiler.offset);
+        assertNote(message, 2);
+    }
+
+    /** The note is the last thing in the message, in Telegram's own italics, whatever else is formatted (#8). */
+    @Test public void aTranslationIsMarkedWithAShortItalicNote() {
+        assertTrue("marked unless switched off", Settings.TRANSLATE_MARK.get());
+        Fake message = translated();
+        assertEquals("Hello, world\n\nTranslated", message.shown);
+        assertEquals("the note's italics and nothing else", 1, message.shownEntities.size());
+        assertNote(message, 0);
+    }
+
+    @Test public void theNoteGoesAndComesBackWithItsSwitchAndTheOriginalStaysOneTapAway() {
+        Settings.TRANSLATE_MARK.save(false);
+        Fake message = translated();
+        assertEquals("the translation alone", "Hello, world", message.shown);
+        assertEquals(Collections.emptyList(), message.shownEntities);
+
+        // The message it's already on takes the change the next time Telegram asks what to show.
+        Settings.TRANSLATE_MARK.save(true);
+        assertTrue(OutsideTranslate.showMessage(message, message));
+        assertEquals("Hello, world\n\nTranslated", message.shown);
+        assertNote(message, 0);
+        Settings.TRANSLATE_MARK.save(false);
+        assertTrue(OutsideTranslate.showMessage(message, message));
+        assertEquals("Hello, world", message.shown);
+        assertEquals("asked for once through it all", 1, fetches.get());
+
+        List<Object> items = new ArrayList<>(Arrays.asList("Reply", "Translate", "Delete"));
+        OutsideTranslate.offer(new ArrayList<>(Arrays.asList(1, 2, 3)), items, new ArrayList<>(Arrays.asList(8, 29, 1)), true);
+        assertTrue(items.toString(), items.contains("Show original"));
+    }
+
+    private Fake translated() {
+        Settings.OUTSIDE_TRANSLATE.save(true);
+        OutsideTranslate.toggleChat(OWNER, 10);
+        Fake message = new Fake();
+        assertFalse(OutsideTranslate.showMessage(message, message));
+        assertTrue(OutsideTranslate.showMessage(message, message));
+        return message;
+    }
+
+    private static void assertNote(Fake message, int at) {
+        Object note = message.shownEntities.get(at);
+        assertEquals(org.telegram.tgnet.TLRPC.TL_messageEntityItalic.class, note.getClass());
+        org.telegram.tgnet.TLRPC.TL_messageEntityItalic italic = (org.telegram.tgnet.TLRPC.TL_messageEntityItalic) note;
+        assertEquals("Translated", message.shown.substring(italic.offset, italic.offset + italic.length));
+        assertEquals("the end of the message", message.shown.length(), italic.offset + italic.length);
     }
 
     @Test public void aServiceThatLosesASpoilersPlaceLeavesTheMessageAsWritten() {

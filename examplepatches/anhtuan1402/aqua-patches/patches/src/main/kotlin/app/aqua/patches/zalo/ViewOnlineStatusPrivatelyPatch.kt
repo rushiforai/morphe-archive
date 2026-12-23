@@ -65,7 +65,7 @@ private object ChatOnlineListRefresh : Fingerprint(
         methodCall(definingClass = "Ljava/lang/System;", name = "currentTimeMillis"),
         literal(60000),
         methodCall(definingClass = "Lcom/zing/zalo/ui/maintab/MainTabView;"),
-        methodCall(name = "H0", parameters = listOf("Ljava/lang/String;"), returnType = "V"),
+        methodCall(parameters = listOf("Ljava/lang/String;"), returnType = "V"),
     ),
 )
 
@@ -284,7 +284,9 @@ val viewOnlineStatusPrivatelyPatch = patch(
         check(networkIndex > tabIndex)
         val dispatchIndex = refreshInstructions.indices.single { index ->
             val call = (refreshInstructions[index] as? ReferenceInstruction)?.reference as? MethodReference
-            call?.name == "H0" && call.parameterTypes == listOf("Ljava/lang/String;") &&
+            index > networkIndex &&
+                refreshInstructions[index].opcode == Opcode.INVOKE_VIRTUAL &&
+                call?.parameterTypes == listOf("Ljava/lang/String;") &&
                 call.returnType == "V"
         }
         check(dispatchIndex > networkIndex)

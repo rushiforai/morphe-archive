@@ -68,9 +68,8 @@ public final class LyricTiming {
             Object m = getInstance.invoke(null);
             Object lyr = current.get(m);
             if (lyr == null || (Boolean) isEmpty.invoke(lyr) || !(Boolean) synced.invoke(lyr)) return null;
-            // Morphe's id can be empty: unknown, not another song's
             Object lv = lyricsVideo == null ? null : lyricsVideo.get(m);
-            if (lv != null && !String.valueOf(lv).isEmpty() && videoId != null && !videoId.equals(String.valueOf(lv))) {
+            if (!isFor(videoId, lv == null ? "" : String.valueOf(lv), app.ayham.extension.music.automix.Automix.currentId())) {
                 // once per pair: asked every second for a whole song, it was logged every second
                 if (otherSongSaid.first(videoId + ">" + lv)) Log.i(TAG, "synced lines for " + videoId + ": Morphe's are for " + lv);
                 return null;
@@ -87,6 +86,15 @@ public final class LyricTiming {
             Log.i(TAG, "synced lines for " + videoId + ": unreadable: " + t);
             return null;
         }
+    }
+
+    /**
+     * Whether Morphe's lyrics are [videoId]'s. Morphe's id can be empty: they are the playing song's then,
+     * never those of a song ahead in the queue or one being downloaded (until 2026-12-22 they were taken for it).
+     */
+    static boolean isFor(String videoId, String lyricsId, String playing) {
+        if (videoId == null) return true;
+        return videoId.equals(lyricsId.isEmpty() ? playing : lyricsId);
     }
 
     // ---- the lyrics clock during a mix ----

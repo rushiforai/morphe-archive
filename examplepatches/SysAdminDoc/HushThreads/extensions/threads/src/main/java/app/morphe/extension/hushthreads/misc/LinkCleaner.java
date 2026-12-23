@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.hushthreads.settings.FamilyNames;
@@ -70,8 +71,8 @@ public final class LinkCleaner {
     /** Threads' and Instagram's hosts, each with its subdomains. */
     private static final String[] META_HOSTS = {"threads.com", "threads.net", "instagram.com"};
 
-    /** The hosts Threads' short /share/ links come from. */
-    private static final Set<String> SHORT_LINK_HOSTS = keys("threads.com", "www.threads.com", "threads.net", "www.threads.net");
+    /** The hosts Threads hands out a post's links on, short /share/ ones included. */
+    static final Set<String> THREADS_HOSTS = keys("threads.com", "www.threads.com", "threads.net", "www.threads.net");
 
     /** A short link's path: one code, with or without the closing slash. */
     private static final Pattern SHORT_PATH = Pattern.compile("/share/[A-Za-z0-9_-]+/?");
@@ -81,6 +82,12 @@ public final class LinkCleaner {
 
     /** A post code, the last part of a post's own link. */
     private static final Pattern POST_CODE = Pattern.compile("[A-Za-z0-9_-]{1,64}");
+
+    /** A post's ID as Threads' server gives it: the post's number, and its author's after an underscore. */
+    private static final Pattern POST_ID = Pattern.compile("([0-9]{1,19})(?:_[0-9]+)?");
+
+    /** What a post code is written in: the post's number, six bits to a character, the high ones first. */
+    private static final String CODE_DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
     /**
      * Injected where Threads reads a post link it hands out when someone copies or shares. Answers the link
@@ -107,16 +114,69 @@ public final class LinkCleaner {
      * ({@code Object} because the patch hands over whatever the author's name read gave, null
      * included) and code. Answers the post's own link in place of a short /share/ one, or the link
      * as it came while the switch is off, HushThreads is paused or the settings aren't ready yet.
+     * A link that is the post's own then moves to the website in {@link ShareDomain}, if there is one.
      * Never throws.
      */
     public static String postLink(String url, Object author, String code) {
+        return on() ? ShareDomain.moved(longLink(url, author, code)) : url;
+    }
+
+    /**
+     * {@link #postLink} for a link that goes into Meta's own apps: Send to a Threads chat, Share to
+     * Instagram, and an Instagram story or WhatsApp status. Those know the post by Threads' address,
+     * so the link keeps it whatever website is set. Never throws.
+     */
+    public static String inAppLink(String url, Object author, String code) {
+        return on() ? longLink(url, author, code) : url;
+    }
+
+    /**
+     * Injected where opening a post in an Instagram story reads the link it hands Instagram. That
+     * route has the post's ID and no author's name, so a short /share/ link becomes
+     * {@code https://www.threads.com/t/code}, which opens the same post. The ID is the one
+     * {@link #rememberPost} kept for this {@code coroutine} before the wait. Instagram knows the post
+     * by Threads' address, so the link keeps it whatever website is set. Answers the link as it came
+     * when it isn't a short one, when there's no ID to build from, or while the switch is off,
+     * HushThreads is paused or the settings aren't ready yet. Never throws.
+     */
+    public static String storyLink(String url, Object coroutine) {
+        if (!on() || !isShortLink(url)) return url;
+        String code = codeOf(rememberedPost(coroutine));
+        HookStatus.counted(FamilyNames.SANITIZE_SHARING_LINKS,
+                code == null ? "story links kept, no post ID" : "story links replaced");
+        return code == null ? url : withPath(url, "/t/" + code);
+    }
+
+    /** The code Threads writes the post with this ID as, or null for anything that isn't a post's ID. */
+    static String codeOf(Object id) {
+        if (!(id instanceof String)) return null;
+        Matcher parts = POST_ID.matcher((String) id);
+        if (!parts.matches()) return null;
+        long number;
+        try {
+            number = Long.parseLong(parts.group(1));
+        } catch (NumberFormatException tooLong) {
+            return null;
+        }
+        if (number == 0) return null;
+        StringBuilder code = new StringBuilder();
+        for (; number > 0; number >>= 6) code.append(CODE_DIGITS.charAt((int) (number & 63)));
+        return code.reverse().toString();
+    }
+
+    /** Counts the call, and answers whether links are to be cleaned right now. */
+    private static boolean on() {
         HookStatus.invoked(FamilyNames.SANITIZE_SHARING_LINKS);
         try {
-            if (!Utils.settingsReady() || !Settings.SANITIZE_SHARING_LINKS.get()) return url;
+            return Utils.settingsReady() && Settings.SANITIZE_SHARING_LINKS.get();
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.SANITIZE_SHARING_LINKS, "switch read", t);
-            return url;
+            return false;
         }
+    }
+
+    /** The post's own link in place of a short one, counted, or {@code url} itself when it isn't short. */
+    private static String longLink(String url, Object author, String code) {
         if (!isShortLink(url)) return url;
         String own = ownLink(url, author instanceof String ? (String) author : null, code);
         HookStatus.counted(FamilyNames.SANITIZE_SHARING_LINKS,
@@ -128,14 +188,15 @@ public final class LinkCleaner {
      * The post each share coroutine fetched a link for, by the coroutine. Send, WhatsApp status and
      * Instagram story, and WhatsApp quick sends let go of the post while they wait for its link,
      * then come back as the same coroutine object, so the post waits here against that object for
-     * as long as it lives.
+     * as long as it lives. Opening a post in an Instagram story never holds the post itself, so
+     * what waits there is the post's ID.
      */
     private static final Map<Object, Object> POSTS = Collections.synchronizedMap(new WeakHashMap<>());
 
     /**
      * Injected just before a share coroutine waits for a post's link, with the coroutine and the
-     * post. Keeps nothing for a null post, or while the switch is off, HushThreads is paused or the
-     * settings aren't ready yet. Never throws.
+     * post, or the post's ID for {@link #storyLink}. Keeps nothing for a null post, or while the
+     * switch is off, HushThreads is paused or the settings aren't ready yet. Never throws.
      */
     public static void rememberPost(Object coroutine, Object post) {
         if (coroutine == null || post == null) return;
@@ -148,7 +209,7 @@ public final class LinkCleaner {
     }
 
     /**
-     * Injected where that coroutine reads the link, before {@link #postLink}: the post kept for it,
+     * Injected where that coroutine reads the link, before {@link #postLink} or {@link #inAppLink}: the post kept for it,
      * or null, which leaves the link as it came. Never throws.
      */
     public static Object rememberedPost(Object coroutine) {
@@ -170,33 +231,38 @@ public final class LinkCleaner {
     public static String ownLink(String url, String author, String code) {
         if (!isShortLink(url) || author == null || code == null
                 || !USERNAME.matcher(author).matches() || !POST_CODE.matcher(code).matches()) return url;
-        int path = url.indexOf('/', url.indexOf(':') + 3);
-        int end = pathEnd(url, path);
-        return clean(url.substring(0, path) + "/@" + author + "/post/" + code + url.substring(end));
+        return withPath(url, "/@" + author + "/post/" + code);
+    }
+
+    /** {@code url}, a short link, with {@code own} for its path, and the tracking keys taken out of what follows. */
+    private static String withPath(String url, String own) {
+        int path = threadsPath(url);
+        return clean(url.substring(0, path) + own + url.substring(pathEnd(url, path)));
     }
 
     /** Whether {@code url} is a short /share/ link on Threads' own host, as Threads hands them out. */
     private static boolean isShortLink(String url) {
-        if (url == null) return false;
-        try {
-            int colon = url.indexOf(':');
-            if (colon <= 0) return false;
-            String scheme = url.substring(0, colon).toLowerCase(Locale.ROOT);
-            if (!scheme.equals("http") && !scheme.equals("https")) return false;
-            if (!url.startsWith("//", colon + 1)) return false;
-            int path = url.indexOf('/', colon + 3);
-            if (path < 0) return false;
-            // No user, port or other host: the whole authority is one of Threads' hosts.
-            String authority = url.substring(colon + 3, path);
-            if (!SHORT_LINK_HOSTS.contains(authority.toLowerCase(Locale.ROOT))) return false;
-            return SHORT_PATH.matcher(url.substring(path, pathEnd(url, path))).matches();
-        } catch (Throwable t) {
-            return false;
-        }
+        int path = threadsPath(url);
+        return path >= 0 && SHORT_PATH.matcher(url.substring(path, pathEnd(url, path))).matches();
+    }
+
+    /** Where the path starts in an http or https link on Threads' own host, or -1 for any other text. */
+    static int threadsPath(String url) {
+        if (url == null) return -1;
+        int colon = url.indexOf(':');
+        if (colon <= 0) return -1;
+        String scheme = url.substring(0, colon).toLowerCase(Locale.ROOT);
+        if (!scheme.equals("http") && !scheme.equals("https")) return -1;
+        if (!url.startsWith("//", colon + 1)) return -1;
+        int path = url.indexOf('/', colon + 3);
+        if (path < 0) return -1;
+        // No user, port or other host: the whole authority is one of Threads' hosts.
+        String authority = url.substring(colon + 3, path);
+        return THREADS_HOSTS.contains(authority.toLowerCase(Locale.ROOT)) ? path : -1;
     }
 
     /** Where the path that starts at {@code path} ends: the query, the fragment or the link's end. */
-    private static int pathEnd(String url, int path) {
+    static int pathEnd(String url, int path) {
         int end = url.length();
         int query = url.indexOf('?', path);
         int fragment = url.indexOf('#', path);

@@ -108,13 +108,13 @@ public final class FeedMute {
      */
     private static volatile boolean focusOwed;
     /**
-     * Let other apps play until a video starts (#283). TikTok's page helper asks for the focus on
-     * every resume, its inbox and a DM chat included, and that paused another app's music with
-     * nothing playing. Requests made before a video plays are turned down and kept here, newest
-     * of each kind, and asked for again when one does. Written under OWED.
+     * Don't start the first video holds the feed for a tap, and the page and the player both ask
+     * for the sound meanwhile, which stopped another app's music with nothing playing. Those
+     * requests are turned down and kept here, newest of each kind, until the tap asks again.
+     * Written under OWED.
      */
     private static final Object OWED = new Object();
-    private static volatile boolean videoPlayed;
+    private static volatile boolean firstTapPending;
     private static volatile WeakReference<Object> owedSession = new WeakReference<>(null);
     private static volatile WeakReference<Object> owedPage = new WeakReference<>(null);
     private static WeakReference<Application> followed = new WeakReference<>(null);
@@ -162,13 +162,9 @@ public final class FeedMute {
                 if (isFeedHost(started)) feedInFront = true;
             }
             @Override public void onActivityStopped(Activity stopped) {
-                boolean left;
                 synchronized (STARTED) {
                     STARTED.remove(stopped);
-                    left = STARTED.isEmpty();
                 }
-                // The next return waits for a video again; PineDrama gave its focus up as it left.
-                if (left) forgetPlayedVideo();
             }
             @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
             @Override public void onActivityDestroyed(Activity destroyed) {
@@ -347,12 +343,56 @@ public final class FeedMute {
         }
     }
 
-    private static void forgetPlayedVideo() {
+    /** Screen time holds the first video, whether or not Mute feed videos was picked. */
+    static void holdForFirstTap() {
         synchronized (OWED) {
-            videoPlayed = false;
+            firstTapPending = true;
+        }
+    }
+
+    /** Another page or a trip away drops what the held video asked for. */
+    static void cancelFirstTap() {
+        if (!firstTapPending) return;
+        synchronized (OWED) {
+            firstTapPending = false;
             owedSession = new WeakReference<>(null);
             owedPage = new WeakReference<>(null);
         }
+    }
+
+    /** The tap starts the feed, so what it asked for while it waited goes through. Main thread. */
+    static void onFirstTap() {
+        if (!firstTapPending) return;
+        Object session;
+        Object page;
+        synchronized (OWED) {
+            firstTapPending = false;
+            session = owedSession.get();
+            page = owedPage.get();
+            owedSession = new WeakReference<>(null);
+            owedPage = new WeakReference<>(null);
+        }
+        if (isMuted()) {
+            // A muted feed takes no focus. Turning the sound on later still needs these two.
+            if (session != null) lastSessionHelper = new WeakReference<>(session);
+            if (page != null) lastPageHelper = new WeakReference<>(page);
+            return;
+        }
+        if (session != null) requestSessionFocus(session);
+        Context context = Utils.getContext();
+        if (page != null && context != null) requestPageFocus(page, context);
+    }
+
+    /** Keeps a request made while the first video waits for its tap. True turns it down. */
+    private static boolean keepForFirstTap(Object helper, boolean page) {
+        if (!firstTapPending) return false;
+        synchronized (OWED) {
+            if (!firstTapPending) return false;
+            if (page) owedPage = new WeakReference<>(helper);
+            else owedSession = new WeakReference<>(helper);
+        }
+        FOCUS_HELD.incrementAndGet();
+        return true;
     }
 
     /** Story aweme types, as Ghost mode reads them. */
@@ -467,16 +507,18 @@ public final class FeedMute {
     }
 
     /**
-     * The daily hold waits for PineDrama's focus before resuming; while muted it never comes, and
-     * while it waits for a video only the hold's resume brings it.
+     * The daily hold waits for PineDrama's focus before resuming. While muted it never comes, and
+     * while the first video waits for its tap only the tap brings it.
      */
     public static boolean isHoldingFocus() {
-        return (feedInFront && lastPlayFeed && isMuted()) || owedPage.get() != null;
+        return firstTapPending || (feedInFront && lastPlayFeed && isMuted());
     }
 
     /** SimAudioFocusManager's per-session request. True turns it down. Any thread. */
     public static boolean holdSessionFocus(Object helper) {
-        if (helper == null || !SettingsStatus.feedMuteEnabled) return false;
+        if (helper == null) return false;
+        if (keepForFirstTap(helper, false)) return true;
+        if (!SettingsStatus.feedMuteEnabled) return false;
         if (!feedInFront || !lastPlayFeed) return false;
         synchronized (SESSION_HELPERS) {
             SESSION_HELPERS.put(helper, Boolean.TRUE);
@@ -487,7 +529,9 @@ public final class FeedMute {
 
     /** The page helper's transient request, made on each resume. True turns it down. Any thread. */
     public static boolean holdPageFocus(Object helper) {
-        if (helper == null || !SettingsStatus.feedMuteEnabled) return false;
+        if (helper == null) return false;
+        if (keepForFirstTap(helper, true)) return true;
+        if (!SettingsStatus.feedMuteEnabled) return false;
         if (!feedInFront || !lastPlayFeed) return false;
         synchronized (PAGE_HELPERS) {
             PAGE_HELPERS.put(helper, Boolean.TRUE);
@@ -529,7 +573,6 @@ public final class FeedMute {
             // The saved choice, like the line above: Pause reads every switch as off, which would
             // report a button the reader never turned off.
             lines.add("Mute button on the feed: " + (Settings.FEED_MUTE_BUTTON.savedValue() ? "shown" : "turned off"));
-            lines.add("Other apps play until a video starts: " + (Settings.FOCUS_WAITS_FOR_VIDEO.savedValue() ? "on" : "off"));
             // One player plays many videos, so this counts players, not videos.
             lines.add("Feed players muted since PineDrama started: " + SILENCED.get());
             lines.add("Audio focus requests turned down: " + FOCUS_HELD.get());
@@ -608,7 +651,7 @@ public final class FeedMute {
         lastPlayFeed = false;
         refreshOwed = false;
         focusOwed = false;
-        forgetPlayedVideo();
+        cancelFirstTap();
         feedActivity = null;
         nativeForTests = null;
         SILENCED.set(0);

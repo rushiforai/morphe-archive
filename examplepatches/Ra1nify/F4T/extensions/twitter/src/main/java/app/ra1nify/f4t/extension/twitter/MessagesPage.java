@@ -1,0 +1,1275 @@
+package app.ra1nify.f4t.extension.twitter;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
+import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
+import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
+
+/**
+ * Harpy-styled Direct Messages inbox & requests page (3to_design/02-dm-messages).
+ *
+ * Follows Harpy visual DNA: floating lowercase header with 44dp square action cards,
+ * dual inbox/requests capsule cards, 12dp translucent ConversationCards, shimmer
+ * loading, and an honest empty state with Open in X fallback until Phase 2 DM capture.
+ */
+final class MessagesPage implements HarpyPage {
+
+    interface Host {
+        void onMessagesBack();
+
+        void onOpenConversation(MessagesModel.Conversation conversation);
+
+        void openKeySecurity();
+
+        /** True when the tablet split-pane inbox+chat layout should be used. */
+        default boolean isTwoPaneEnabled() {
+            return false;
+        }
+
+        default ChatPage.Host chatHost() {
+            return null;
+        }
+    }
+
+    private static final String MESSAGES_URL = "https://x.com/messages";
+    private static final String COMPOSE_DM_URL = "https://x.com/messages/compose";
+    private static final long SKELETON_DELAY_MS = 1000L;
+    private static final int PLACEHOLDER_COUNT = 6;
+
+    private final Activity activity;
+    private final Host host;
+    private final int topInsetPx;
+    private final boolean showBack;
+    private HarpyTheme theme;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final List<MessagesModel.Conversation> allConversations = new ArrayList<>();
+    private boolean showRequests;
+    private boolean loading = true;
+    private boolean destroyed;
+
+    private LinearLayout rootView;
+    private LinearLayout listPane;
+    private FrameLayout detailPane;
+    private ChatPage detailChatPage;
+    private MessagesModel.Conversation activeConversation;
+    private boolean twoPaneLayout;
+    private int listPaneWidthDp = 320;
+    private TextView inboxTab;
+    private TextView requestsTab;
+    private LinearLayout securityBanner;
+    private TextView securityBannerText;
+    private View requestsDot;
+    private ListView listView;
+    private ConversationAdapter adapter;
+    private HarpyPullToRefreshLayout pullRefresh;
+    private LinearLayout loadingColumn;
+    private LinearLayout emptyBox;
+    private TextView emptyText;
+    private final PageTopActions topActions;
+
+    private final Runnable finishSkeletonTask = new Runnable() {
+        @Override
+        public void run() {
+            if (destroyed) return;
+            loading = false;
+            if (pullRefresh != null) pullRefresh.setRefreshing(false);
+            applyState();
+        }
+    };
+
+    private final BackendServices.DmService.ConversationsListener storeListener = new BackendServices.DmService.ConversationsListener() {
+        @Override
+        public void onConversationsChanged(final List<MessagesModel.Conversation> conversations) {
+            activity.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (destroyed) return;
+                    allConversations.clear();
+                    if (conversations != null) allConversations.addAll(conversations);
+                    loading = false;
+                    if (pullRefresh != null) pullRefresh.setRefreshing(false);
+                    handler.removeCallbacks(finishSkeletonTask);
+                    applyState();
+                }
+            });
+        }
+    };
+
+    MessagesPage(Activity activity, Host host, HarpyTheme theme, int topInsetPx) {
+        this(activity, host, theme, topInsetPx, true);
+    }
+
+    MessagesPage(Activity activity, Host host, HarpyTheme theme, int topInsetPx,
+                 boolean showBack) {
+        this.activity = activity;
+        this.host = host;
+        this.theme = theme;
+        this.topInsetPx = topInsetPx;
+        this.showBack = showBack;
+        this.topActions = new PageTopActions(activity, theme, "messages",
+                new PageTopActions.Provider() {
+                    @Override
+                    public List<PageAction> actions() {
+                        return buildPageActions();
+                    }
+                });
+        HarpyBackend.get().dm().addConversationsListener(storeListener);
+    }
+
+    private List<PageAction> buildPageActions() {
+        List<PageAction> actions = new ArrayList<>();
+        actions.add(new PageAction(HarpyIcons.Icon.KEY,
+                HarpyI18n.t("xchat.security_title", "encryption & key backup"),
+                false, false, new Runnable() {
+            @Override
+            public void run() {
+                if (host != null) host.openKeySecurity();
+            }
+        }));
+        actions.add(new PageAction(HarpyIcons.Icon.REFRESH,
+                HarpyI18n.t("common.refresh", "refresh"), false, false, new Runnable() {
+            @Override
+            public void run() {
+                triggerRefresh();
+            }
+        }));
+        actions.add(new PageAction(HarpyIcons.Icon.FEATHER,
+                HarpyI18n.t("fab.new_message", "new message"), false, false, new Runnable() {
+            @Override
+            public void run() {
+                showNewConversationDialog();
+            }
+        }));
+        return actions;
+    }
+
+    @Override
+    public List<PageAction> pageActions() {
+        return topActions.actions();
+    }
+
+    @Override
+    public String pageActionsOwnerTag() {
+        return topActions.ownerTag();
+    }
+
+    @Override
+    public boolean pageActionsBadgeVisible() {
+        return false;
+    }
+
+    @Override
+    public void onTopActionsModeChanged(boolean floating) {
+        topActions.setFloatingMode(floating);
+    }
+
+    @Override
+    public void onShow() {
+        topActions.notifyChanged();
+        refreshSecurityBanner();
+        if (detailChatPage != null) detailChatPage.onShow();
+    }
+
+    @Override
+    public View onCreateView() {
+        if (rootView != null) return rootView;
+
+        rootView = new LinearLayout(activity);
+        rootView.setOrientation(LinearLayout.HORIZONTAL);
+        setupPanes();
+        buildContent();
+
+        List<MessagesModel.Conversation> cached = HarpyBackend.get().dm().getConversations();
+        if (!cached.isEmpty()) {
+            allConversations.clear();
+            allConversations.addAll(cached);
+            loading = false;
+            applyState();
+        } else {
+            startSkeletonCycle();
+        }
+        HarpyBackend.get().dm().triggerSync();
+        HarpyBackend.get().dm().refresh(activity);
+        refreshSecurityBanner();
+        return rootView;
+    }
+
+    private void setupPanes() {
+        if (rootView == null) return;
+        twoPaneLayout = host != null && host.isTwoPaneEnabled();
+        listPaneWidthDp = resolveListPaneWidthDp();
+        rootView.removeAllViews();
+        listPane = new LinearLayout(activity);
+        listPane.setOrientation(LinearLayout.VERTICAL);
+        if (twoPaneLayout) {
+            rootView.addView(listPane, new LinearLayout.LayoutParams(
+                    dp(listPaneWidthDp), LinearLayout.LayoutParams.MATCH_PARENT));
+            View divider = new View(activity);
+            divider.setBackgroundColor(theme.divider);
+            rootView.addView(divider, new LinearLayout.LayoutParams(
+                    Math.max(1, dp(1)), LinearLayout.LayoutParams.MATCH_PARENT));
+            detailPane = new FrameLayout(activity);
+            rootView.addView(detailPane, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+            showDetailPlaceholder();
+        } else {
+            detailPane = null;
+            rootView.addView(listPane, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.MATCH_PARENT));
+        }
+    }
+
+    private int resolveListPaneWidthDp() {
+        HarpyLayout layout = HarpyLayout.active(activity);
+        return layout != null && layout.isBookPosture() ? 280 : 320;
+    }
+
+    private void buildContent() {
+        if (listPane == null) return;
+        topActions.clearContainers();
+        listPane.removeAllViews();
+
+        View topSpacer = new View(activity);
+        listPane.addView(topSpacer, new LinearLayout.LayoutParams(-1, topInsetPx));
+
+        LinearLayout headerWrap = new LinearLayout(activity);
+        headerWrap.setOrientation(LinearLayout.VERTICAL);
+        headerWrap.setPadding(dp(16), 0, dp(16), 0);
+        headerWrap.addView(buildHeader(), topMarginParams(8));
+        headerWrap.addView(buildFilterCapsules(), topMarginParams(12));
+        securityBanner = buildSecurityBanner();
+        headerWrap.addView(securityBanner, topMarginParams(10));
+        listPane.addView(headerWrap, new LinearLayout.LayoutParams(-1, -2));
+
+        FrameLayout body = new FrameLayout(activity);
+
+        listView = new ListView(activity);
+        listView.setDivider(null);
+        listView.setDividerHeight(0);
+        listView.setCacheColorHint(Color.TRANSPARENT);
+        listView.setSelector(android.R.color.transparent);
+        listView.setClipToPadding(false);
+        listView.setPadding(dp(16), dp(12), dp(16), dp(24));
+        adapter = new ConversationAdapter();
+        listView.setAdapter(adapter);
+        body.addView(listView, new FrameLayout.LayoutParams(-1, -1));
+
+        loadingColumn = new LinearLayout(activity);
+        loadingColumn.setOrientation(LinearLayout.VERTICAL);
+        loadingColumn.setPadding(dp(16), dp(12), dp(16), dp(24));
+        for (int i = 0; i < PLACEHOLDER_COUNT; i++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            if (i > 0) lp.topMargin = dp(12);
+            loadingColumn.addView(Shimmer.userPlaceholder(activity, theme), lp);
+        }
+        body.addView(loadingColumn, new FrameLayout.LayoutParams(-1, -1));
+
+        emptyBox = buildEmptyBox();
+        body.addView(emptyBox, new FrameLayout.LayoutParams(-1, -1));
+
+        pullRefresh = new HarpyPullToRefreshLayout(activity, theme);
+        pullRefresh.setTopOffsetPx(0);
+        pullRefresh.setScrollTarget(listView);
+        pullRefresh.setOnRefreshListener(new HarpyPullToRefreshLayout.OnRefreshListener() {
+            @Override
+            public void onRefresh() {
+                triggerRefresh();
+            }
+        });
+        pullRefresh.addView(body, new FrameLayout.LayoutParams(-1, -1));
+        listPane.addView(pullRefresh, new LinearLayout.LayoutParams(-1, 0, 1f));
+        restyleCapsules();
+    }
+
+    private void showDetailPlaceholder() {
+        if (detailPane == null) return;
+        detailPane.removeAllViews();
+        TextView placeholder = new TextView(activity);
+        placeholder.setText(HarpyI18n.t("messages.select_conversation",
+                "select a conversation"));
+        placeholder.setTextSize(16 + theme.fontDelta);
+        placeholder.setTypeface(Fonts.comfortaaLight(activity));
+        placeholder.setTextColor(theme.subtext);
+        placeholder.setGravity(Gravity.CENTER);
+        placeholder.setPadding(dp(24), dp(24), dp(24), dp(24));
+        detailPane.addView(placeholder, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void destroyDetailChat() {
+        if (detailChatPage != null) {
+            try {
+                detailChatPage.onHide();
+                detailChatPage.onDestroy();
+            } catch (Throwable ignored) {
+            }
+            detailChatPage = null;
+        }
+        if (detailPane != null) detailPane.removeAllViews();
+    }
+
+    private void openConversationInDetail(final MessagesModel.Conversation conv) {
+        if (detailPane == null || host == null || host.chatHost() == null || conv == null) {
+            return;
+        }
+        destroyDetailChat();
+        activeConversation = conv;
+        ChatPage page = new ChatPage(activity, host.chatHost(), theme, topInsetPx, conv);
+        page.setInlineBackHandler(new Runnable() {
+            @Override
+            public void run() {
+                closeDetailPane();
+            }
+        });
+        detailChatPage = page;
+        detailPane.addView(page.onCreateView(), new FrameLayout.LayoutParams(-1, -1));
+        page.onShow();
+        if (adapter != null) adapter.notifyDataSetChanged();
+    }
+
+    private void closeDetailPane() {
+        destroyDetailChat();
+        activeConversation = null;
+        showDetailPlaceholder();
+        if (adapter != null) adapter.notifyDataSetChanged();
+    }
+
+    MessagesModel.Conversation getActiveConversation() {
+        return activeConversation;
+    }
+
+    void restoreActiveConversation(MessagesModel.Conversation conv) {
+        if (conv == null) return;
+        activeConversation = conv;
+        if (rootView == null) return;
+        boolean twoPaneNow = host != null && host.isTwoPaneEnabled();
+        if (twoPaneNow && !twoPaneLayout) {
+            destroyDetailChat();
+            setupPanes();
+            buildContent();
+            applyState();
+        }
+        if (twoPaneNow && detailPane != null && host != null && host.chatHost() != null) {
+            openConversationInDetail(conv);
+        } else if (adapter != null) {
+            adapter.notifyDataSetChanged();
+        }
+    }
+
+    private void handleConversationOpen(final MessagesModel.Conversation conv) {
+        if (conv == null) return;
+        if (detailPane != null && host != null && host.isTwoPaneEnabled()
+                && host.chatHost() != null) {
+            openConversationInDetail(conv);
+        } else if (host != null) {
+            host.onOpenConversation(conv);
+        }
+    }
+
+    @Override
+    public void onWindowSizeChanged(HarpyLayout layout) {
+        if (rootView == null) return;
+        boolean twoPaneNow = host != null && host.isTwoPaneEnabled();
+        if (twoPaneNow == twoPaneLayout) {
+            int nextWidthDp = twoPaneNow ? resolveListPaneWidthDp() : listPaneWidthDp;
+            if (twoPaneNow && nextWidthDp != listPaneWidthDp) {
+                MessagesModel.Conversation conv = activeConversation;
+                destroyDetailChat();
+                setupPanes();
+                buildContent();
+                applyState();
+                if (conv != null) restoreActiveConversation(conv);
+            } else if (detailChatPage != null) {
+                detailChatPage.onWindowSizeChanged(layout);
+            }
+            return;
+        }
+        if (!twoPaneNow && detailChatPage != null) {
+            final MessagesModel.Conversation conv = activeConversation;
+            destroyDetailChat();
+            activeConversation = null;
+            setupPanes();
+            buildContent();
+            applyState();
+            if (conv != null && host != null) {
+                host.onOpenConversation(conv);
+            }
+            return;
+        }
+        destroyDetailChat();
+        setupPanes();
+        buildContent();
+        applyState();
+        if (twoPaneLayout && activeConversation != null && host != null
+                && host.chatHost() != null) {
+            openConversationInDetail(activeConversation);
+        }
+    }
+
+    private void triggerRefresh() {
+        if (allConversations.isEmpty()) {
+            startSkeletonCycle();
+        } else {
+            if (pullRefresh != null) pullRefresh.setRefreshing(true);
+            applyState();
+        }
+        HarpyBackend.get().dm().triggerSync();
+        HarpyBackend.get().dm().refresh(activity);
+        refreshSecurityBanner();
+    }
+
+    private LinearLayout buildSecurityBanner() {
+        LinearLayout banner = new LinearLayout(activity);
+        banner.setOrientation(LinearLayout.HORIZONTAL);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setPadding(dp(12), dp(10), dp(12), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(HarpyTheme.withAlpha(0xFFF39C12, 0x1F));
+        bg.setCornerRadius(dp(12));
+        bg.setStroke(Math.max(1, dp(1)), HarpyTheme.withAlpha(0xFFF39C12, 0x66));
+        banner.setBackground(bg);
+        banner.addView(HarpyIcons.create(activity, HarpyIcons.Icon.KEY, dp(16), 0xFFF39C12),
+                new LinearLayout.LayoutParams(dp(16), dp(16)));
+        securityBannerText = new TextView(activity);
+        securityBannerText.setTextSize(12.5f + theme.fontDelta);
+        securityBannerText.setTypeface(Fonts.comfortaa(activity, true));
+        securityBannerText.setTextColor(theme.text);
+        securityBannerText.setSingleLine(true);
+        securityBannerText.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tlp.leftMargin = dp(8);
+        banner.addView(securityBannerText, tlp);
+        banner.setVisibility(View.GONE);
+        banner.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (host != null) host.openKeySecurity();
+            }
+        });
+        return banner;
+    }
+
+    private void refreshSecurityBanner() {
+        if (securityBanner == null || !HarpyBackend.isInstalled()) return;
+        HarpyBackend.get().dm().fetchSecurityStatus(activity,
+                new BackendTypes.Callback<MessagesModel.SecurityStatus>() {
+                    @Override
+                    public void onSuccess(MessagesModel.SecurityStatus status) {
+                        if (destroyed || securityBanner == null || status == null) return;
+                        boolean needsAttention = !status.hasLocalKeypair
+                                || status.blockedConversationCount > 0;
+                        if (!needsAttention) {
+                            securityBanner.setVisibility(View.GONE);
+                            return;
+                        }
+                        if (securityBannerText != null) {
+                            securityBannerText.setText(!status.hasLocalKeypair
+                                    ? HarpyI18n.t("xchat.banner_missing",
+                                    "no local XChat keys — tap to unlock backup")
+                                    : HarpyI18n.tf("xchat.banner_blocked",
+                                    "%d chat(s) locked — tap to unlock key backup",
+                                    status.blockedConversationCount));
+                        }
+                        securityBanner.setVisibility(View.VISIBLE);
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error error) {
+                    }
+                });
+    }
+
+    private View buildHeader() {
+        LinearLayout header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        if (showBack) {
+            ImageView back = HarpyIcons.create(activity,
+                    HarpyIcons.Icon.BACK_CHEVRON, dp(20), theme.text);
+            back.setPadding(dp(10), dp(10), dp(10), dp(10));
+            back.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
+            back.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    host.onMessagesBack();
+                }
+            });
+            header.addView(back);
+        }
+
+        TextView title = new TextView(activity);
+        title.setText(HarpyI18n.t("messages.title", "messages"));
+        title.setTextSize(20);
+        title.setTypeface(Fonts.comfortaaLight(activity));
+        title.setTextColor(theme.text);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        if (showBack) tp.leftMargin = dp(4);
+        header.addView(title, tp);
+
+        LinearLayout strip = topActions.createActionStrip();
+        LinearLayout.LayoutParams stripParams = new LinearLayout.LayoutParams(-2, -2);
+        stripParams.leftMargin = dp(8);
+        header.addView(strip, stripParams);
+        return header;
+    }
+
+    private View buildFilterCapsules() {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        inboxTab = capsuleText(HarpyI18n.t("messages.inbox", "inbox"));
+        inboxTab.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (showRequests) {
+                    showRequests = false;
+                    restyleCapsules();
+                    applyState();
+                }
+            }
+        });
+        row.addView(inboxTab, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        FrameLayout reqWrap = new FrameLayout(activity);
+        requestsTab = capsuleText(HarpyI18n.t("messages.requests", "requests"));
+        requestsTab.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (!showRequests) {
+                    showRequests = true;
+                    restyleCapsules();
+                    applyState();
+                }
+            }
+        });
+        reqWrap.addView(requestsTab, new FrameLayout.LayoutParams(-1, -2));
+
+        requestsDot = new View(activity);
+        GradientDrawable dotBg = new GradientDrawable();
+        dotBg.setShape(GradientDrawable.OVAL);
+        dotBg.setColor(theme.primary);
+        requestsDot.setBackground(dotBg);
+        FrameLayout.LayoutParams dpParams = new FrameLayout.LayoutParams(dp(10), dp(10));
+        dpParams.gravity = Gravity.TOP | Gravity.START;
+        dpParams.leftMargin = dp(8);
+        dpParams.topMargin = dp(8);
+        requestsDot.setVisibility(View.GONE);
+        reqWrap.addView(requestsDot, dpParams);
+
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -2, 1f);
+        rp.leftMargin = dp(12);
+        row.addView(reqWrap, rp);
+        return row;
+    }
+
+    private TextView capsuleText(String label) {
+        TextView view = new TextView(activity);
+        view.setText(label);
+        view.setTextSize(15);
+        view.setTypeface(Fonts.comfortaa(activity, false));
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(dp(12), dp(12), dp(12), dp(12));
+        return view;
+    }
+
+    private void restyleCapsules() {
+        if (inboxTab != null) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(!showRequests ? theme.alternateCard : theme.card);
+            bg.setCornerRadius(dp(12));
+            inboxTab.setBackground(bg);
+            inboxTab.setTextColor(!showRequests ? theme.primary : theme.text);
+        }
+        if (requestsTab != null) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(showRequests ? theme.alternateCard : theme.card);
+            bg.setCornerRadius(dp(12));
+            requestsTab.setBackground(bg);
+            requestsTab.setTextColor(showRequests ? theme.primary : theme.text);
+        }
+        if (requestsDot != null) {
+            boolean unreadReq = false;
+            for (MessagesModel.Conversation c : allConversations) {
+                boolean effReq = c.isRequest
+                        && !DmLocalPrefs.isRequestAccepted(activity, c.conversationId);
+                if (effReq && !DmLocalPrefs.isRequestBlocked(activity, c.conversationId)
+                        && c.unread) {
+                    unreadReq = true;
+                    break;
+                }
+            }
+            requestsDot.setVisibility(unreadReq ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private LinearLayout buildEmptyBox() {
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(24), dp(24), dp(24), dp(24));
+
+        emptyText = new TextView(activity);
+        emptyText.setText(HarpyI18n.t("messages.no_messages", "no messages found"));
+        emptyText.setTextSize(18);
+        emptyText.setTypeface(Fonts.comfortaaLight(activity));
+        emptyText.setTextColor(theme.subtext);
+        emptyText.setGravity(Gravity.CENTER);
+        box.addView(emptyText);
+
+        TextView openBtn = new TextView(activity);
+        openBtn.setText(HarpyI18n.t("common.open_in_x", "open in X"));
+        openBtn.setTextSize(15);
+        openBtn.setTypeface(Fonts.comfortaa(activity, false));
+        openBtn.setTextColor(theme.onPrimary);
+        openBtn.setGravity(Gravity.CENTER);
+        openBtn.setPadding(dp(20), dp(10), dp(20), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(theme.accent);
+        bg.setCornerRadius(dp(16));
+        openBtn.setBackground(bg);
+        openBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                NavIntents.openUrl(activity, MESSAGES_URL);
+            }
+        });
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
+        bp.topMargin = dp(16);
+        box.addView(openBtn, bp);
+        return box;
+    }
+
+    private void startSkeletonCycle() {
+        handler.removeCallbacks(finishSkeletonTask);
+        loading = true;
+        applyState();
+        if (!destroyed) {
+            handler.postDelayed(finishSkeletonTask, SKELETON_DELAY_MS);
+        }
+    }
+
+    private void applyState() {
+        List<MessagesModel.Conversation> pinned = new ArrayList<>();
+        List<MessagesModel.Conversation> normal = new ArrayList<>();
+        for (MessagesModel.Conversation c : allConversations) {
+            if (DmLocalPrefs.isRequestBlocked(activity, c.conversationId)) continue;
+            boolean effReq = c.isRequest
+                    && !DmLocalPrefs.isRequestAccepted(activity, c.conversationId);
+            if (effReq != showRequests) continue;
+            if (DmLocalPrefs.isConversationPinned(activity, c.conversationId)) {
+                pinned.add(c);
+            } else {
+                normal.add(c);
+            }
+        }
+        List<MessagesModel.Conversation> filtered = new ArrayList<>(pinned.size() + normal.size());
+        filtered.addAll(pinned);
+        filtered.addAll(normal);
+        if (adapter != null) adapter.setItems(filtered);
+        restyleCapsules();
+        boolean hasItems = !filtered.isEmpty();
+        if (loadingColumn != null) {
+            loadingColumn.setVisibility(!hasItems && loading ? View.VISIBLE : View.GONE);
+        }
+        if (emptyBox != null) {
+            if (emptyText != null) {
+                emptyText.setText(showRequests
+                            ? HarpyI18n.t("messages.no_requests", "no message requests")
+                            : HarpyI18n.t("messages.no_messages", "no messages found"));
+            }
+            emptyBox.setVisibility(!hasItems && !loading ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private View buildConversationCard(final MessagesModel.Conversation conv) {
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        boolean selected = twoPaneLayout && activeConversation != null
+                && conv.conversationId != null
+                && conv.conversationId.equals(activeConversation.conversationId);
+        if (selected) {
+            bg.setColor(theme.alternateCard);
+            bg.setStroke(Math.max(1, dp(1)), theme.primary);
+        } else {
+            bg.setColor(theme.card);
+        }
+        bg.setCornerRadius(dp(12));
+        card.setBackground(bg);
+
+        FrameLayout avatarSlot = new FrameLayout(activity);
+        int avatarSize = dp(44);
+        GradientDrawable avatarBg = new GradientDrawable();
+        avatarBg.setShape(GradientDrawable.OVAL);
+        avatarBg.setColor(HarpyTheme.withAlpha(theme.accent, 0x33));
+        avatarSlot.setBackground(avatarBg);
+
+        if (conv.avatarUrl != null && !conv.avatarUrl.isEmpty()) {
+            ImageView avatar = new ImageView(activity);
+            avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            avatar.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setOval(0, 0, view.getWidth(), view.getHeight());
+                }
+            });
+            avatar.setClipToOutline(true);
+            avatarSlot.addView(avatar, new FrameLayout.LayoutParams(avatarSize, avatarSize));
+            ImageLoader.load(conv.avatarUrl, avatar);
+        } else {
+            TextView initial = new TextView(activity);
+            String first = !conv.title.isEmpty()
+                    ? conv.title.substring(0, 1).toUpperCase(Locale.ROOT) : "M";
+            initial.setText(first);
+            initial.setTextSize(18);
+            initial.setTypeface(Fonts.comfortaa(activity, false));
+            initial.setTextColor(theme.accent);
+            initial.setGravity(Gravity.CENTER);
+            avatarSlot.addView(initial, new FrameLayout.LayoutParams(avatarSize, avatarSize));
+        }
+        card.addView(avatarSlot, new LinearLayout.LayoutParams(avatarSize, avatarSize));
+
+        LinearLayout texts = new LinearLayout(activity);
+        texts.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout topRow = new LinearLayout(activity);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView nameView = new TextView(activity);
+        nameView.setText(conv.title.isEmpty() ? "@" + conv.handle : conv.title);
+        nameView.setTextSize(16 + theme.fontDelta);
+        nameView.setTypeface(Fonts.comfortaa(activity, conv.unread));
+        nameView.setTextColor(theme.text);
+        nameView.setSingleLine(true);
+        nameView.setEllipsize(TextUtils.TruncateAt.END);
+        topRow.addView(nameView, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        if (DmLocalPrefs.isConversationPinned(activity, conv.conversationId)) {
+            ImageView pinIcon = HarpyIcons.create(activity, HarpyIcons.Icon.PIN,
+                    dp(13), theme.primary);
+            LinearLayout.LayoutParams pip = new LinearLayout.LayoutParams(dp(13), dp(13));
+            pip.leftMargin = dp(6);
+            topRow.addView(pinIcon, pip);
+        }
+        if (DmLocalPrefs.isConversationMuted(activity, conv.conversationId)) {
+            ImageView muteIcon = HarpyIcons.create(activity, HarpyIcons.Icon.VOLUME_OFF,
+                    dp(13), theme.subtext);
+            LinearLayout.LayoutParams mip = new LinearLayout.LayoutParams(dp(13), dp(13));
+            mip.leftMargin = dp(6);
+            topRow.addView(muteIcon, mip);
+        }
+
+        String when = formatTime(conv.lastTimestampMs);
+        if (!when.isEmpty()) {
+            TextView timeView = new TextView(activity);
+            timeView.setText(when);
+            timeView.setTextSize(12);
+            timeView.setTypeface(Fonts.openSans(activity, false));
+            timeView.setTextColor(theme.subtext);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+            tp.leftMargin = dp(8);
+            topRow.addView(timeView, tp);
+        }
+        texts.addView(topRow);
+
+        LinearLayout bottomRow = new LinearLayout(activity);
+        bottomRow.setOrientation(LinearLayout.HORIZONTAL);
+        bottomRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView preview = new TextView(activity);
+        preview.setText(conv.lastMessage);
+        preview.setTextSize(14 + theme.fontDelta);
+        preview.setTypeface(Fonts.openSans(activity, conv.unread));
+        preview.setTextColor(conv.unread ? theme.text : theme.subtext);
+        preview.setSingleLine(true);
+        preview.setEllipsize(TextUtils.TruncateAt.END);
+        bottomRow.addView(preview, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        if (conv.unread) {
+            View dot = new View(activity);
+            GradientDrawable dotBg = new GradientDrawable();
+            dotBg.setShape(GradientDrawable.OVAL);
+            dotBg.setColor(theme.primary);
+            dot.setBackground(dotBg);
+            LinearLayout.LayoutParams dpParams = new LinearLayout.LayoutParams(dp(10), dp(10));
+            dpParams.leftMargin = dp(8);
+            bottomRow.addView(dot, dpParams);
+        }
+
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.topMargin = dp(4);
+        texts.addView(bottomRow, bp);
+
+        boolean effRequest = conv.isRequest
+                && !DmLocalPrefs.isRequestAccepted(activity, conv.conversationId);
+        if (effRequest) {
+            LinearLayout reqRow = new LinearLayout(activity);
+            reqRow.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rrp = new LinearLayout.LayoutParams(-1, -2);
+            rrp.topMargin = dp(8);
+
+            TextView acceptBtn = new TextView(activity);
+            acceptBtn.setText(HarpyI18n.t("dm.accept", "accept"));
+            acceptBtn.setTextSize(12);
+            acceptBtn.setTypeface(Fonts.openSans(activity, true));
+            acceptBtn.setTextColor(theme.onPrimary);
+            acceptBtn.setPadding(dp(12), dp(5), dp(12), dp(5));
+            GradientDrawable aBg = new GradientDrawable();
+            aBg.setColor(theme.primary);
+            aBg.setCornerRadius(dp(10));
+            acceptBtn.setBackground(aBg);
+            acceptBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    DmLocalPrefs.markRequestAccepted(activity, conv.conversationId);
+                    HarpyToast.show(activity, theme,
+                            HarpyI18n.t("dm.request_accepted", "request accepted"), false);
+                    applyState();
+                }
+            });
+            reqRow.addView(acceptBtn);
+
+            TextView blockBtn = new TextView(activity);
+            blockBtn.setText(HarpyI18n.t("dm.block", "block"));
+            blockBtn.setTextSize(12);
+            blockBtn.setTypeface(Fonts.openSans(activity, false));
+            blockBtn.setTextColor(theme.error);
+            blockBtn.setPadding(dp(12), dp(5), dp(12), dp(5));
+            GradientDrawable bBg = new GradientDrawable();
+            bBg.setColor(HarpyTheme.withAlpha(theme.error, 0x1A));
+            bBg.setCornerRadius(dp(10));
+            blockBtn.setBackground(bBg);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
+            blp.leftMargin = dp(8);
+            blockBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    blockConversationRequest(conv);
+                }
+            });
+            reqRow.addView(blockBtn, blp);
+            texts.addView(reqRow, rrp);
+        }
+
+        LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        textsParams.leftMargin = dp(12);
+        card.addView(texts, textsParams);
+
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (conv.conversationId != null && !conv.conversationId.isEmpty()) {
+                    HarpyBackend.get().dm().markRead(conv.conversationId);
+                } else {
+                    conv.unread = false;
+                }
+                handleConversationOpen(conv);
+            }
+        });
+        card.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                showConversationActionsDialog(conv);
+                return true;
+            }
+        });
+        return card;
+    }
+
+    private void blockConversationRequest(final MessagesModel.Conversation conv) {
+        if (conv == null || conv.conversationId == null) return;
+        if (conv.peerUserId != null && !conv.peerUserId.isEmpty()) {
+            HarpyBackend.get().users().setBlocking(conv.peerUserId, true, null);
+        }
+        DmLocalPrefs.markRequestBlocked(activity, conv.conversationId);
+        HarpyToast.show(activity, theme,
+                HarpyI18n.t("dm.request_blocked", "blocked & removed"), false);
+        applyState();
+    }
+
+    private void showConversationActionsDialog(final MessagesModel.Conversation conv) {
+        if (conv == null || conv.conversationId == null) return;
+        LinearLayout list = new LinearLayout(activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+        final HarpyDialog[] holder = new HarpyDialog[1];
+        final boolean isPinned = DmLocalPrefs.isConversationPinned(activity, conv.conversationId);
+        final boolean isMuted = DmLocalPrefs.isConversationMuted(activity, conv.conversationId);
+
+        list.addView(dmMenuRow(
+                isPinned ? HarpyI18n.t("dm.unpin_conv", "unpin conversation")
+                        : HarpyI18n.t("dm.pin_conv", "pin conversation"),
+                theme.text,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (holder[0] != null) holder[0].dismiss();
+                        DmLocalPrefs.toggleConversationPinned(activity, conv.conversationId);
+                        applyState();
+                    }
+                }));
+        list.addView(dmMenuRow(
+                isMuted ? HarpyI18n.t("dm.unmute_conv", "unmute conversation")
+                        : HarpyI18n.t("dm.mute_conv", "mute conversation"),
+                theme.text,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (holder[0] != null) holder[0].dismiss();
+                        DmLocalPrefs.toggleConversationMuted(activity, conv.conversationId);
+                        applyState();
+                    }
+                }));
+        if (conv.isRequest && !DmLocalPrefs.isRequestAccepted(activity, conv.conversationId)) {
+            list.addView(dmMenuRow(
+                    HarpyI18n.t("dm.accept", "accept"),
+                    theme.primary,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            if (holder[0] != null) holder[0].dismiss();
+                            DmLocalPrefs.markRequestAccepted(activity, conv.conversationId);
+                            applyState();
+                        }
+                    }));
+            list.addView(dmMenuRow(
+                    HarpyI18n.t("dm.block", "block"),
+                    theme.error,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            if (holder[0] != null) holder[0].dismiss();
+                            blockConversationRequest(conv);
+                        }
+                    }));
+        }
+        list.addView(dmMenuRow(
+                HarpyI18n.t("dm.report", "report conversation"),
+                theme.error,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (holder[0] != null) holder[0].dismiss();
+                        NavIntents.openLink(activity,
+                                "https://x.com/i/safety/report_story?source=dm&conversation_id="
+                                        + conv.conversationId);
+                    }
+                }));
+
+        holder[0] = new HarpyDialog.Builder(activity, theme)
+                .title(conv.title.isEmpty() ? "@" + conv.handle : conv.title)
+                .view(list)
+                .negativeButton(HarpyI18n.t("common.close", "close"), null)
+                .show();
+    }
+
+    private TextView dmMenuRow(String label, int color, View.OnClickListener click) {
+        TextView tv = new TextView(activity);
+        tv.setText(label);
+        tv.setTextSize(15);
+        tv.setTypeface(Fonts.openSans(activity, false));
+        tv.setTextColor(color);
+        tv.setPadding(dp(8), dp(12), dp(8), dp(12));
+        tv.setOnClickListener(click);
+        return tv;
+    }
+
+    private final class ConversationAdapter extends BaseAdapter {
+        private final List<MessagesModel.Conversation> items = new ArrayList<>();
+
+        void setItems(List<MessagesModel.Conversation> next) {
+            items.clear();
+            if (next != null) items.addAll(next);
+            notifyDataSetChanged();
+        }
+
+        @Override
+        public int getCount() {
+            return items.size();
+        }
+
+        @Override
+        public MessagesModel.Conversation getItem(int position) {
+            return items.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            MessagesModel.Conversation c = items.get(position);
+            if (c.conversationId != null && !c.conversationId.isEmpty()) {
+                return c.conversationId.hashCode() & 0xFFFFFFFFL;
+            }
+            return position;
+        }
+
+        @Override
+        public boolean hasStableIds() {
+            return true;
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            FrameLayout wrapper = new FrameLayout(activity);
+            wrapper.setPadding(0, 0, 0, dp(12));
+            wrapper.addView(buildConversationCard(items.get(position)),
+                    new FrameLayout.LayoutParams(-1, -2));
+            return wrapper;
+        }
+    }
+
+    private static String formatTime(long millis) {
+        if (millis <= 0) return "";
+        long diff = System.currentTimeMillis() - millis;
+        if (diff < 60_000) return HarpyI18n.t("messages.now", "now");
+        if (diff < 3_600_000) return (diff / 60_000) + "m";
+        if (diff < 86_400_000) return (diff / 3_600_000) + "h";
+        if (diff < 7 * 86_400_000L) return (diff / 86_400_000L) + "d";
+        return new SimpleDateFormat("MMM d", Locale.US).format(new Date(millis));
+    }
+
+    @Override
+    public void onHide() {
+        if (detailChatPage != null) detailChatPage.onHide();
+    }
+
+    @Override
+    public void onThemeChanged(HarpyTheme newTheme) {
+        theme = newTheme;
+        topActions.setTheme(newTheme);
+        if (rootView == null) return;
+        if (detailChatPage != null) detailChatPage.onThemeChanged(newTheme);
+        if (detailPane != null && detailChatPage == null) showDetailPlaceholder();
+        buildContent();
+        applyState();
+    }
+
+    @Override
+    public boolean onBackPressed() {
+        if (detailChatPage != null) {
+            closeDetailPane();
+            return true;
+        }
+        if (!showBack) return false;
+        host.onMessagesBack();
+        return true;
+    }
+
+    @Override
+    public void onDestroy() {
+        destroyed = true;
+        destroyDetailChat();
+        HarpyBackend.get().dm().removeConversationsListener(storeListener);
+        handler.removeCallbacks(finishSkeletonTask);
+    }
+
+    private void showNewConversationDialog() {
+        if (!HarpyBackend.isReady()) {
+            NavIntents.openUrl(activity, COMPOSE_DM_URL);
+            return;
+        }
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+
+        TextView groupRow = new TextView(activity);
+        groupRow.setText(HarpyI18n.t("dm.create_group_in_x", "+ create group chat (in X)"));
+        groupRow.setTextSize(13);
+        groupRow.setTypeface(Fonts.openSans(activity, true));
+        groupRow.setTextColor(theme.primary);
+        groupRow.setPadding(dp(6), dp(4), dp(6), dp(10));
+        groupRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                NavIntents.openUrl(activity, COMPOSE_DM_URL);
+            }
+        });
+        box.addView(groupRow);
+
+        final android.widget.EditText searchBox = new android.widget.EditText(activity);
+        searchBox.setHint(HarpyI18n.t("messages.new_dm_hint", "search people by @handle or name"));
+        searchBox.setTextSize(15);
+        searchBox.setTypeface(Fonts.openSans(activity, false));
+        searchBox.setSingleLine(true);
+        LinearLayout searchWrap = HarpyInputs.wrapClearable(activity, searchBox, theme, null);
+        box.addView(searchWrap, new LinearLayout.LayoutParams(-1, -2));
+
+        final LinearLayout resultsList = new LinearLayout(activity);
+        resultsList.setOrientation(LinearLayout.VERTICAL);
+        android.widget.ScrollView scroller = new android.widget.ScrollView(activity);
+        scroller.addView(resultsList, new android.widget.ScrollView.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, dp(240));
+        sp.topMargin = dp(10);
+        box.addView(scroller, sp);
+
+        final HarpyDialog dialog = new HarpyDialog.Builder(activity, theme)
+                .tag("f4t_new_dm_dialog")
+                .title(HarpyI18n.t("messages.new_dm_title", "new message"))
+                .view(box)
+                .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
+                .show();
+
+        final Runnable[] pendingSearch = new Runnable[1];
+        searchBox.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                if (pendingSearch[0] != null) handler.removeCallbacks(pendingSearch[0]);
+                final String q = s != null ? s.toString().trim() : "";
+                if (q.length() < 2) {
+                    resultsList.removeAllViews();
+                    return;
+                }
+                pendingSearch[0] = new Runnable() {
+                    @Override
+                    public void run() {
+                        HarpyBackend.get().search().searchUsers(q, null, new BackendTypes.Callback<BackendTypes.PageResult<UserModel>>() {
+                    @Override
+                    public void onSuccess(final BackendTypes.PageResult<UserModel> result) {
+                        final java.util.List<UserModel> users = result.items;
+
+                                activity.runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (destroyed || !dialog.isShowing()) return;
+                                        resultsList.removeAllViews();
+                                        if (users == null || users.isEmpty()) return;
+                                        for (int i = 0; i < users.size() && i < 10; i++) {
+                                            final UserModel u = users.get(i);
+                                            if (u == null || u.id == null || u.id.isEmpty()) continue;
+                                            resultsList.addView(buildNewDmUserRow(u, dialog));
+                                        }
+                                    }
+                                });
+                            
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        final java.util.List<UserModel> users = java.util.Collections.<UserModel>emptyList();
+
+                                activity.runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (destroyed || !dialog.isShowing()) return;
+                                        resultsList.removeAllViews();
+                                        if (users == null || users.isEmpty()) return;
+                                        for (int i = 0; i < users.size() && i < 10; i++) {
+                                            final UserModel u = users.get(i);
+                                            if (u == null || u.id == null || u.id.isEmpty()) continue;
+                                            resultsList.addView(buildNewDmUserRow(u, dialog));
+                                        }
+                                    }
+                                });
+                            
+                    }
+                });
+                    }
+                };
+                handler.postDelayed(pendingSearch[0], 350L);
+            }
+        });
+    }
+
+    private View buildNewDmUserRow(final UserModel user, final HarpyDialog dialog) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(10), dp(8), dp(10));
+        row.setBackground(HarpyButtons.transparentRipple(activity, theme, 12));
+
+        ImageView avatar = new ImageView(activity);
+        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        row.addView(avatar, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        if (user.avatarUrl != null && !user.avatarUrl.isEmpty()) {
+            ImageLoader.load(user.avatarUrl, avatar);
+        }
+
+        LinearLayout texts = new LinearLayout(activity);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView name = new TextView(activity);
+        name.setText(!user.name.isEmpty() ? user.name : user.screenName);
+        name.setTextSize(15);
+        name.setTypeface(Fonts.openSans(activity, true));
+        name.setTextColor(theme.text);
+        name.setSingleLine(true);
+        texts.addView(name);
+
+        if (!user.screenName.isEmpty()) {
+            TextView handle = new TextView(activity);
+            handle.setText("@" + user.screenName);
+            handle.setTextSize(12);
+            handle.setTypeface(Fonts.openSans(activity, false));
+            handle.setTextColor(theme.subtext);
+            handle.setSingleLine(true);
+            texts.addView(handle);
+        }
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tp.leftMargin = dp(10);
+        row.addView(texts, tp);
+
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                String myId = HarpyBackend.get().dm().resolveUserId(activity);
+                String convId = HarpyBackend.get().dm().canonicalOneToOneId(myId, user.id);
+                if (convId.isEmpty()) {
+                    NavIntents.openUrl(activity, COMPOSE_DM_URL);
+                    return;
+                }
+                MessagesModel.Conversation seed = new MessagesModel.Conversation();
+                seed.conversationId = convId;
+                seed.peerUserId = user.id;
+                seed.title = !user.name.isEmpty() ? user.name : user.screenName;
+                seed.handle = user.screenName;
+                seed.avatarUrl = user.avatarUrl;
+                seed.lastTimestampMs = System.currentTimeMillis();
+                MessagesModel.Conversation conv = HarpyBackend.get().dm().ensureConversation(seed);
+                handleConversationOpen(conv);
+            }
+        });
+        return row;
+    }
+
+    private LinearLayout.LayoutParams topMarginParams(int dpValue) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(dpValue);
+        return params;
+    }
+
+    private int dp(float value) {
+        return HarpySpacing.dp(activity, value);
+    }
+}

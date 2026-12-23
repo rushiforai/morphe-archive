@@ -264,6 +264,68 @@ private object ChatThreadListFingerprint : Fingerprint(
     ),
 )
 
+/** Message backup, `u17.S(offset, limit, newestFirst, owner)`: rows of one conversation, every type, by time. */
+private object MessagePageFingerprint : Fingerprint(
+    returnType = "Ljava/util/ArrayList;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("I", "I", "Z", "Ljava/lang/String;"),
+    filters = listOf(string("fromLast="), string("loadMessages->getChatContentAPI")),
+)
+
+/** `u17.e(message)`: deletes one message; every single-message delete and recall goes through it. */
+private object MessageDeleteFingerprint : Fingerprint(
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("L"),
+    filters = listOf(methodCall(definingClass = ZADB, name = "delMsg")),
+)
+
+/** `u17.f(owner, messageIds)`: deletes several messages of one conversation. */
+private object MessagesDeleteFingerprint : Fingerprint(
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("Ljava/lang/String;", "Ljava/util/List;"),
+    filters = listOf(methodCall(definingClass = ZADB, name = "deleteMsgs")),
+)
+
+/** `u17.P(messages, mode)`: inserts several messages of one conversation. */
+private object MessagesInsertFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "L",
+    parameters = listOf("Ljava/util/List;", "L"),
+    filters = listOf(string("InsertMessage"), string("Success msgIds | ")),
+)
+
+/** `m6q.t()`: Zalo's own restore has inserted every message and refreshes the chats. */
+private object RestoreDoneFingerprint : Fingerprint(
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf(),
+    filters = listOf(
+        string("SMLBackup"),
+        methodCall(parameters = listOf("Z", "Z"), returnType = "V"),
+        string("DURATION_TIME_RESTORE_MSG_PROCESSED"),
+    ),
+)
+
+/**
+ * `k6q.a()`: Zalo's own restore ends with it. Gives every conversation in the message database that is missing from
+ * the conversation table, or older there, its last message.
+ */
+private object RebuildConversationsFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(string("SyncHandlerThread#resetNewMessageData")),
+)
+
+/** Static `bf7.c0(owner)`: deletes a whole conversation. */
+private object ThreadDeleteFingerprint : Fingerprint(
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(methodCall(definingClass = ZADB, name = "deleteThread")),
+)
+
 private fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 private fun FieldReference.smali() = "$definingClass->$name:$type"
 private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -783,6 +845,53 @@ val mediaVaultPatch = patch(
             it.opcode == Opcode.INVOKE_VIRTUAL && it.methodRef()?.smali() == ready.smali()
         }) { "chat database getter does not check S()" }
 
+        // Message backup: paged reads, the message-to-row mapper and the delete functions.
+        check(MessagePageFingerprint.matchAll(1..1).size == 1)
+        val messagePage = MessagePageFingerprint.originalMethod
+        check(messagePage.definingClass == chatDb) { "u17.S is not on the chat database class" }
+        // uty.j(row, Z), the call that turns rows into messages, names the row class.
+        val rowType = sinceBody.firstNotNullOf { instruction ->
+            instruction.methodRef()?.takeIf {
+                instruction.opcode == Opcode.INVOKE_STATIC && it.returnType == message && it.parameterTypes.size == 2
+            }
+        }.parameterTypes[0].toString()
+        val rowMapperFingerprint = object : Fingerprint(
+            returnType = rowType,
+            accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+            parameters = listOf(message, "Ljava/lang/String;"),
+        ) {}
+        check(rowMapperFingerprint.matchAll(1..1).size == 1)
+        val rowMapper = rowMapperFingerprint.originalMethod
+        val rowClass = classDefBy(rowType)
+        val rowSerializer = rowClass.methods.single { it.parameterTypes.isEmpty() && it.returnType == "[B" }
+        val mapperBody = rowMapper.implementation!!.instructions.toList()
+        // Longs copied straight from message to row, in order: time, h04.e2, self-destruct time (h04.B).
+        val rowLongs = mapperBody.zipWithNext().filter { (read, write) ->
+            read.opcode == Opcode.IGET_WIDE && read.fieldRef()!!.definingClass == message &&
+                write.opcode == Opcode.IPUT_WIDE && write.fieldRef()!!.definingClass == rowType
+        }.map { (read, write) -> read.fieldRef()!! to write.fieldRef()!! }
+        check(rowLongs.size == 3 && rowLongs[0].first.name == timestampField.name) { "nuy.a long fields changed" }
+        val rowTtl = rowLongs[2].second
+        // Sent/received state: the byte after "status=" in toString(). Read mark: the byte nuy.a writes twice (1 becomes 2).
+        val rowToString = rowClass.methods.single { it.name == "toString" }.implementation!!.instructions.toList()
+        val statusLabel = rowToString.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "\n  status="
+        }
+        check(statusLabel >= 0) { "w84.toString has no status" }
+        val rowStatus = rowToString.drop(statusLabel).first { it.opcode == Opcode.IGET_BYTE }.fieldRef()!!
+        val rowReadMark = mapperBody.filter { it.opcode == Opcode.IPUT_BYTE && it.fieldRef()!!.definingClass == rowType }
+            .groupBy { it.fieldRef()!!.name }.values.single { it.size == 2 }[0].fieldRef()!!
+        check(rowReadMark.name != rowStatus.name)
+
+        check(MessageDeleteFingerprint.matchAll(1..1).size == 1)
+        val messageDelete = MessageDeleteFingerprint.method
+        check(messageDelete.definingClass == chatDb && messageDelete.parameterTypes[0].toString() == message)
+        check(MessagesDeleteFingerprint.matchAll(1..1).size == 1)
+        val messagesDelete = MessagesDeleteFingerprint.method
+        check(messagesDelete.definingClass == chatDb)
+        check(ThreadDeleteFingerprint.matchAll(1..1).size == 1)
+        val threadDelete = ThreadDeleteFingerprint.method
+
         // ---------- bridges ----------
         rewriteBridge("messageId", 1, """
             check-cast p0, $message
@@ -1038,6 +1147,142 @@ val mediaVaultPatch = patch(
             iget-object v0, p0, ${pairFields[1].smali()}
             return-object v0
         """)
+        // Restore. Bytes to row, w84.b(table): the row's only one-parameter method taking a FlatBuffers table, whose
+        // superclass holds the (int, ByteBuffer) initialiser and, since R8 dropped the subclass's, the constructor.
+        val rowMessage = sinceBody.firstNotNullOf { instruction ->
+            instruction.methodRef()?.takeIf {
+                instruction.opcode == Opcode.INVOKE_STATIC && it.returnType == message && it.parameterTypes.size == 2
+            }
+        }
+        val rowReader = rowClass.methods.single {
+            it.returnType == "V" && it.name != "<init>" && it.parameterTypes.size == 1 && it.parameterTypes[0].startsWith("L")
+        }
+        val rowTable = rowReader.parameterTypes[0].toString()
+        val tableBase = classDefBy(classDefBy(rowTable).superclass!!)
+        val tableInit = tableBase.methods.single {
+            it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/nio/ByteBuffer;")
+        }
+        check(classDefBy(rowTable).methods.none { it.name == "<init>" }) { "$rowTable has its own constructor" }
+        check(tableBase.methods.any { it.name == "<init>" && it.parameterTypes.isEmpty() })
+        check(rowClass.methods.any { it.name == "<init>" && it.parameterTypes.isEmpty() })
+        check(MessagesInsertFingerprint.matchAll(1..1).size == 1)
+        val messagesInsert = MessagesInsertFingerprint.originalMethod
+        check(messagesInsert.definingClass == chatDb) { "u17.P is not on the chat database class" }
+        // qo.a, the "BackupRestore" mode: u17.P compares its mode with it.
+        val restoreMode = messagesInsert.implementation!!.instructions.mapNotNull { instruction ->
+            instruction.fieldRef()?.takeIf { field ->
+                instruction.opcode == Opcode.SGET_OBJECT && field.type == field.definingClass &&
+                    messagesInsert.parameterTypes[1].toString() in classDefBy(field.type).interfaces
+            }
+        }.distinctBy { it.smali() }.single()
+        check(classDefBy(restoreMode.type).methods.single { it.name == "toString" }.implementation!!.instructions.any {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "BackupRestore"
+        }) { "u17.P restore mode changed" }
+        val insertResult = classDefBy(messagesInsert.returnType)
+        val insertedList = insertResult.fields.single { it.type == "Ljava/util/LinkedList;" }
+        // m6q.t: xng.closeAllChats(false, true), then gng.M(), which rebuilds the conversation list.
+        check(RestoreDoneFingerprint.matchAll(1..1).size == 1)
+        val restoreDone = RestoreDoneFingerprint.method
+        val restoreDoneBody = restoreDone.implementation!!.instructions.toList()
+        val closeChatsIndex = restoreDoneBody.indexOfFirst {
+            it.opcode == Opcode.INVOKE_VIRTUAL && it.methodRef()!!.parameterTypes.joinToString("") == "ZZ"
+        }
+        check(closeChatsIndex >= 0) { "m6q.t no longer closes the chats" }
+        val closeChats = restoreDoneBody[closeChatsIndex].methodRef()!!
+        val chatsGetter = restoreDoneBody.take(closeChatsIndex).last { it.opcode == Opcode.INVOKE_STATIC }.methodRef()!!
+        val conversationsGetterIndex = (closeChatsIndex until restoreDoneBody.size)
+            .first { restoreDoneBody[it].opcode == Opcode.INVOKE_STATIC }
+        val conversationsGetter = restoreDoneBody[conversationsGetterIndex].methodRef()!!
+        val rebuildIndex = conversationsGetterIndex + 2
+        val rebuild = restoreDoneBody[rebuildIndex].methodRef()
+        check(chatsGetter.parameterTypes.isEmpty() && chatsGetter.returnType == closeChats.definingClass)
+        check(conversationsGetter.parameterTypes.isEmpty() && rebuild != null && rebuild.returnType == "V" &&
+            rebuild.parameterTypes.isEmpty() && rebuild.definingClass == conversationsGetter.returnType) {
+            "m6q.t no longer rebuilds the conversation list"
+        }
+        check(RebuildConversationsFingerprint.matchAll(1..1).size == 1)
+        val rebuildConversations = RebuildConversationsFingerprint.originalMethod
+        val rebuilder = restoreDoneBody.firstNotNullOf { instruction ->
+            instruction.fieldRef()?.takeIf {
+                instruction.opcode == Opcode.SGET_OBJECT && it.type == rebuildConversations.definingClass
+            }
+        }
+        rewriteBridge("parseRow", 3, """
+            new-instance v0, $rowTable
+            invoke-direct {v0}, ${tableBase.type}-><init>()V
+            invoke-virtual {v0, p0, p1}, ${tableInit.smali()}
+            new-instance v1, $rowType
+            invoke-direct {v1}, $rowType-><init>()V
+            invoke-virtual {v1, v0}, ${rowReader.smali()}
+            const/4 v2, 0x0
+            invoke-static {v1, v2}, ${rowMessage.smali()}
+            move-result-object v0
+            return-object v0
+        """)
+        rewriteBridge("insertRestored", 2, """
+            invoke-static {}, ${chatDbGetter.smali()}
+            move-result-object v0
+            sget-object v1, ${restoreMode.smali()}
+            invoke-virtual {v0, p0, v1}, ${messagesInsert.smali()}
+            move-result-object v0
+            iget-object v0, v0, ${insertResult.type}->${insertedList.name}:${insertedList.type}
+            return-object v0
+        """)
+        rewriteBridge("refreshChats", 3, """
+            sget-object v0, ${rebuilder.smali()}
+            invoke-virtual {v0}, ${rebuildConversations.smali()}
+            invoke-static {}, ${chatsGetter.smali()}
+            move-result-object v0
+            const/4 v1, 0x0
+            const/4 v2, 0x1
+            invoke-virtual {v0, v1, v2}, ${closeChats.smali()}
+            invoke-static {}, ${conversationsGetter.smali()}
+            move-result-object v0
+            invoke-virtual {v0}, ${rebuild.smali()}
+            return-void
+        """)
+        restoreDone.addInstructions(rebuildIndex + 1, "invoke-static {}, $ZVAULT->onZaloRestored()V")
+
+        rewriteBridge("newestMessages", 5, """
+            invoke-static {}, ${chatDbGetter.smali()}
+            move-result-object v0
+            move v1, p1
+            move v2, p2
+            const/4 v3, 0x1
+            move-object v4, p0
+            invoke-virtual/range {v0 .. v4}, ${messagePage.smali()}
+            move-result-object v0
+            return-object v0
+        """)
+        rewriteBridge("messageRow", 1, """
+            check-cast p0, $message
+            invoke-static {p0, p1}, ${rowMapper.smali()}
+            move-result-object v0
+            return-object v0
+        """)
+        rewriteBridge("rowBytes", 1, """
+            check-cast p0, $rowType
+            invoke-virtual {p0}, ${rowSerializer.smali()}
+            move-result-object v0
+            return-object v0
+        """)
+        rewriteBridge("rowTtl", 2, """
+            check-cast p0, $rowType
+            iget-wide v0, p0, ${rowTtl.smali()}
+            return-wide v0
+        """)
+        rewriteBridge("rowStatus", 1, """
+            check-cast p0, $rowType
+            iget-byte v0, p0, ${rowStatus.smali()}
+            return v0
+        """)
+        rewriteBridge("clearRowState", 1, """
+            check-cast p0, $rowType
+            const/4 v0, 0x0
+            iput-byte v0, p0, ${rowStatus.smali()}
+            iput-byte v0, p0, ${rowReadMark.smali()}
+            return-void
+        """)
         // 8 locals + 6 parameter registers (p4/p5 = sinceTs) = 14, so plain moves reach every parameter.
         rewriteBridge("messagesSince", 8, """
             invoke-static {}, ${chatDbGetter.smali()}
@@ -1243,6 +1488,14 @@ val mediaVaultPatch = patch(
         trackerMethod.addInstructions(0,
             "invoke-static {p1, p2}, $ZVAULT->onMediaEvent(Ljava/lang/Object;Ljava/lang/Object;)V")
 
+        // Message backup: deletions, so a restore does not bring them back.
+        messageDelete.addInstructions(0,
+            "invoke-static/range {p1 .. p1}, $ZVAULT->onMessageDeleted(Ljava/lang/Object;)V")
+        messagesDelete.addInstructions(0,
+            "invoke-static/range {p1 .. p2}, $ZVAULT->onMessagesDeleted(Ljava/lang/String;Ljava/util/List;)V")
+        threadDelete.addInstructions(0,
+            "invoke-static/range {p0 .. p0}, $ZVAULT->onChatDeleted(Ljava/lang/String;)V")
+
         // Startup: after everything else in attachBaseContext.
         val attach = mainApplicationAttachBaseContext()
         val attachReturn = attach.implementation!!.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
@@ -1251,7 +1504,8 @@ val mediaVaultPatch = patch(
         registerTouched(PatchId.CHAT_FILE_KEEPER, attach)
 
         registerHooks(PatchId.CHAT_FILE_KEEPER, dispatch, videoDispatch, rolledCheck, serverRolled, markRolled, incoming,
-            trackerMethod, mediaOpen, videoOpen, viewerPrepare, inlineTask)
+            trackerMethod, mediaOpen, videoOpen, viewerPrepare, inlineTask, messageDelete, messagesDelete, threadDelete,
+            restoreDone)
         registerTouched(PatchId.CHAT_FILE_KEEPER, zCloudThumb)
 
         // Per-conversation switch in the conversation's ChatInfo list (shared rows hook).

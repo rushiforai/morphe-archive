@@ -9,8 +9,10 @@ package app.morphe.patches.threads.misc.versioncode
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.parameterRegisterNumber
@@ -147,8 +149,8 @@ internal fun realVersionCode(text: String?): Int {
  * copy or a small helper that hands its one name argument to getPackageInfo. Anything else stays
  * as it is: another app's version, or one this can't trace.
  */
-internal fun BytecodePatchContext.versionCodeReads(ownPackage: String): List<VersionRead> {
-    val proof = Proof(this, ownPackage)
+internal fun versionCodeReads(ownPackage: String): List<VersionRead> {
+    val proof = Proof(ownPackage)
     val reads = mutableListOf<VersionRead>()
     for (classDef in classesCalling(PACKAGE_MANAGER, "getPackageInfo")) {
         for (method in classDef.methods) {
@@ -180,7 +182,7 @@ internal fun BytecodePatchContext.versionCodeReads(ownPackage: String): List<Ver
  * Finds the reads, holds them to Threads' two checks against the code built into its dex, and
  * finds the extension's hooks and stubs. Changes nothing.
  */
-internal fun BytecodePatchContext.prepareVersionCode(ownPackage: String, real: Int): PreparedVersionCode {
+internal fun prepareVersionCode(ownPackage: String, real: Int): PreparedVersionCode {
     requireStatusMethod("versionCode")
     val helper = classDefByOrNull(VERSION_CODE_HELPER) ?: refuse("the extension has no VersionCode class")
     for (hook in listOf(READ, READ_LONG)) {
@@ -217,7 +219,7 @@ internal fun BytecodePatchContext.prepareVersionCode(ownPackage: String, real: I
  * a long read's call is swapped for the hook's, and its move-result-wide stays. The call keeps the
  * read's place, so a branch or a try block that held the read holds the call.
  */
-internal fun BytecodePatchContext.applyVersionCode(prepared: PreparedVersionCode) {
+internal fun applyVersionCode(prepared: PreparedVersionCode) {
     prepared.reads.groupBy { it.method }.forEach { (method, reads) ->
         val target = mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.returnType == method.returnType &&
@@ -295,7 +297,7 @@ private class Flow(method: Method) {
     }
 }
 
-private class Proof(private val context: BytecodePatchContext, private val ownPackage: String) {
+private class Proof(private val ownPackage: String) {
     private val contexts = HashMap<String, Boolean>()
     private val helpers = HashMap<String, Boolean>()
     private val wrappers = HashMap<String, Boolean>()
@@ -391,7 +393,7 @@ private class Proof(private val context: BytecodePatchContext, private val ownPa
         var steps = 0
         while (current != null && steps++ < 32) {
             if (current in CONTEXT_TYPES) return@getOrPut true
-            current = context.classDefByOrNull(current)?.superclass
+            current = classDefByOrNull(current)?.superclass
         }
         false
     }
@@ -401,7 +403,7 @@ private class Proof(private val context: BytecodePatchContext, private val ownPa
      * getPackageInfo and returns what comes back, or null.
      */
     private fun asksForItsArgument(reference: MethodReference, static: Boolean): Boolean = helpers.getOrPut(reference.toString()) {
-        val helper = context.classDefByOrNull(reference.definingClass)?.methods?.singleOrNull {
+        val helper = classDefByOrNull(reference.definingClass)?.methods?.singleOrNull {
             it.name == reference.name && it.returnType == PACKAGE_INFO && it.implementation != null &&
                 it.parameterTypes.map(Any::toString) == listOf(STRING) && AccessFlags.STATIC.isSet(it.accessFlags) == static
         } ?: return@getOrPut false
@@ -431,7 +433,7 @@ private class Proof(private val context: BytecodePatchContext, private val ownPa
     /** Whether [reference] is a static method of the app that only returns its PackageInfo's getLongVersionCode(). */
     private fun wrapsLongRead(reference: MethodReference): Boolean = wrappers.getOrPut(reference.toString()) {
         if (reference.returnType != "J" || reference.parameterTypes.map(Any::toString) != listOf(PACKAGE_INFO)) return@getOrPut false
-        val wrapper = context.classDefByOrNull(reference.definingClass)?.methods?.singleOrNull {
+        val wrapper = classDefByOrNull(reference.definingClass)?.methods?.singleOrNull {
             it.name == reference.name && it.returnType == "J" && AccessFlags.STATIC.isSet(it.accessFlags) &&
                 it.parameterTypes.map(Any::toString) == listOf(PACKAGE_INFO)
         } ?: return@getOrPut false
@@ -463,7 +465,7 @@ private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.re
 private fun Method.strings(): List<String> = implementation?.instructions?.mapNotNull { it.string() }.orEmpty()
 
 /** The classes outside the extension with a method that calls [definingClass]'s [name], in the app's order. */
-private fun BytecodePatchContext.classesCalling(definingClass: String, name: String): List<ClassDef> {
+private fun classesCalling(definingClass: String, name: String): List<ClassDef> {
     val found = mutableListOf<ClassDef>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach

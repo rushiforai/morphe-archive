@@ -1,6 +1,8 @@
 // Crack's design system as far as the AI panel uses it, found by export name. The props were read
 // from Crack 2.2.12's bundle (module 2523) and match the lore injector's use of the same components.
-import { type Component, type Node, type Style } from '../../lib/react.ts';
+import type Clipboard from '@react-native-clipboard/clipboard';
+import type { TextInputProps } from 'react-native';
+import type { Component, Node, Style } from '../../lib/react.ts';
 import { isRecord } from '../../lib/util.ts';
 
 interface Spacing {
@@ -67,22 +69,11 @@ interface DesignSystem {
     onChangeText(text: string): void;
     placeholder: string;
     minHeight?: number;
-    textInputProps?: {
-      accessibilityLabel?: string;
-      multiline?: boolean;
-      autoCapitalize?: 'none';
-      autoCorrect?: boolean;
-    };
+    textInputProps?: TextInputProps;
   }>;
-  Input: Component<{
-    value: string;
-    onChangeText(text: string): void;
-    placeholder?: string;
-    accessibilityLabel?: string;
-    secureTextEntry?: boolean;
-    autoCapitalize?: 'none';
-    autoCorrect?: boolean;
-  }>;
+  Input: Component<
+    TextInputProps & { value: string; onChangeText: (text: string) => void; placeholder?: string }
+  >;
   Select: {
     Root: Component<{
       currentOption: SelectOption | null;
@@ -111,7 +102,9 @@ const EXPORTS = [
 ] as const;
 
 function isDesignSystem(exports: unknown): exports is DesignSystem {
-  if (!isRecord(exports) || !EXPORTS.every((name) => exports[name] != null)) return false;
+  if (!isRecord(exports) || !EXPORTS.every((name) => exports[name] != null)) {
+    return false;
+  }
   const select = exports.Select;
   return isRecord(select) && SELECT_PARTS.every((part) => select[part] != null);
 }
@@ -122,7 +115,9 @@ let designSystem: DesignSystem | undefined;
 export function findDesignSystem(): DesignSystem | undefined {
   if (!designSystem) {
     const [exports] = palace.modules.lookupModule(palace.modules.withProps(...EXPORTS));
-    if (isDesignSystem(exports)) designSystem = exports;
+    if (isDesignSystem(exports)) {
+      designSystem = exports;
+    }
   }
   return designSystem;
 }
@@ -130,30 +125,32 @@ export function findDesignSystem(): DesignSystem | undefined {
 /** Crack's design system. The panel is offered only when it was found. */
 export function crack(): DesignSystem {
   const found = findDesignSystem();
-  if (!found) throw new Error("Crack's design system was not found");
+  if (!found) {
+    throw new Error("Crack's design system was not found");
+  }
   return found;
 }
+
+type Copy = (text: string) => void;
 
 /**
  * Copies text with Crack's own clipboard: its useCopyClipboard helper, or the clipboard library it
  * wraps. Undefined when neither has loaded.
  */
-export function findCopy(): ((text: string) => void) | undefined {
-  const [helper] = palace.modules.lookupModule(palace.modules.withProps('useCopyClipboard'));
-  if (isRecord(helper) && typeof helper.useCopyClipboard === 'function') {
-    // Not a hook despite its name: it returns the same function every time.
-    const copy: unknown = (helper.useCopyClipboard as () => unknown)();
-    if (typeof copy === 'function') return (text) => (copy as (text: string) => void)(text);
+export function findCopy(): Copy | undefined {
+  const [helper] = palace.modules.lookupModule(
+    palace.modules.withProps<{ useCopyClipboard: () => Copy | undefined }>('useCopyClipboard'),
+  );
+  // Not a hook despite its name: it returns the same function every time.
+  const copy = helper?.useCopyClipboard();
+  if (typeof copy === 'function') {
+    return (text) => copy(text);
   }
   const [library] = palace.modules.lookupModule(
-    (exports) =>
+    (exports): exports is { Clipboard: typeof Clipboard } =>
       isRecord(exports) &&
       isRecord(exports.Clipboard) &&
       typeof exports.Clipboard.setString === 'function',
   );
-  if (isRecord(library) && isRecord(library.Clipboard)) {
-    const clipboard = library.Clipboard as { setString(text: string): void };
-    return (text) => clipboard.setString(text);
-  }
-  return undefined;
+  return library && ((text) => library.Clipboard.setString(text));
 }

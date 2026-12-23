@@ -140,12 +140,14 @@ public class GeneratedCatalogShapeTest {
      * are ones older builds had otherwise: a default that moved, a gate added and one dropped.
      */
     @Test public void theRunningBuildsCatalogIsTheOneShown() throws Exception {
-        BuildNames.setRunningBuildForTests("48.2.4");
-        assertEquals("48.2.4", FeatureGateCatalog.catalogBuild());
+        BuildNames.setRunningBuildForTests("48.3.3");
+        assertEquals("48.3.3", FeatureGateCatalog.catalogBuild());
         FeatureGateCatalog.Snapshot shown = load();
         entry(shown, "abmock", "low_memory_kill_monitor", "INT", "89");
         entry(shown, "abmock", "4710_lifecycle_job_next_day_fixed", "INT", "0");
         assertNull(shown.byIdentity.get("abmock\ncomment_cell_badge_dedup"));
+        // 48.2.4 still had this one, and a preset that names a dropped gate can't be turned on.
+        assertNull(shown.byIdentity.get("abmock\ntt_comment_hate_animation_opt"));
     }
 
     @Test public void aBuildWithNoCatalogIsShownTheNewestOne() {

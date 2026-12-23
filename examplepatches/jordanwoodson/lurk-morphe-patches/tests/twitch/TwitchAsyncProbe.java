@@ -24,7 +24,6 @@ public class TwitchAsyncProbe {
     static Object make(String name,Object... args)throws Exception{Class<?> c=Class.forName(TYPE.getName()+"$"+name);for(Constructor<?> ctor:c.getDeclaredConstructors())if(ctor.getParameterCount()==args.length){ctor.setAccessible(true);return ctor.newInstance(args);}throw new AssertionError(name);}
     static String playlist(long first,String prefix){return "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:"+first+"\n#EXTINF:2,live\n"+prefix+"1.ts\n#EXTINF:2,live\n"+prefix+"2.ts\n";}
     static long now(){return System.nanoTime()/1000000;}
-    static boolean modern(){try{Class.forName(TYPE.getPackageName()+".TwitchRequest");return true;}catch(Exception e){return false;}}
     static void http(String scenario)throws Exception{
         HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         server.setExecutor(Executors.newCachedThreadPool(r->{Thread t=new Thread(r);t.setDaemon(true);return t;}));
@@ -39,7 +38,7 @@ public class TwitchAsyncProbe {
         }catch(Exception ignored){}finally{exchange.close();}});server.start();
         try {
             if(scenario.equals("cancel-http")){Thread cancel=new Thread(()->{try{Thread.sleep(100);}catch(Exception ignored){}Settings.values.put("avoid_stitched_ads","false");});cancel.start();}
-            long start=now();long deadline=(modern()?now():System.currentTimeMillis())+300;
+            long start=now();long deadline=now()+300;
             Object result=call(TYPE,"http","http://127.0.0.1:"+server.getAddress().getPort()+"/",null,deadline);
             long took=now()-start;
             check(result==null,"unbounded "+scenario+" response accepted after "+took+" ms");
@@ -117,8 +116,8 @@ public class TwitchAsyncProbe {
             check(((String)call(trimmed,"text")).contains("#EXT-X-MEDIA-SEQUENCE:100\n"),"entirely stale playlist regressed sequence");
             check(!((String)call(trimmed,"text")).contains("old1.ts"),"entirely stale segments retained");return;
         }
-        Object current=make("Source",variants,0L,null,true,"backup");set(stream,"current",current);set(known,"lastSource",current);
-        if(scenario.equals("first-stale")) {set(known,"servedFirst",-1L);set(known,"servedLast",-1L);try{set(known,"lastPlaylist",null);}catch(NoSuchFieldException ignored){}}
+        Object current=make("Source",variants,0L,null,true,"backup");set(stream,"current",current);set(get(stream,"timeline"),"source",current);
+        if(scenario.equals("first-stale")) {set(get(stream,"timeline"),"last",-1L);set(known,"servedFirst",-1L);set(known,"servedLast",-1L);try{set(known,"lastPlaylist",null);}catch(NoSuchFieldException ignored){}}
         if(scenario.equals("disabled")){
             Field f=TYPE.getDeclaredField("media");f.setAccessible(true);((Map)f.get(null)).put("http://own/a.m3u8",known);
             Settings.values.put("avoid_stitched_ads","false");
@@ -154,7 +153,7 @@ public class TwitchAsyncProbe {
             return;
         }
         String result=(String)call(TYPE,"onMedia",known,own,playlist(90,"late"));
-        check(get(known,"lastSource")==current,"delayed clean old-source response changed served source");
+        check(get(get(stream,"timeline"),"source")==current,"delayed clean old-source response changed served source");
         check(result!=null&&!result.contains("late1.ts"),"delayed old-source body leaked after source transition");
     }
     public interface Provider {int writeTo(ByteBuffer buffer)throws IOException;}
@@ -260,13 +259,177 @@ public class TwitchAsyncProbe {
             if(scenario.equals("stream-generation"))check(delivered.size()==0&&failures[0]==1,"first retired response delivered a manufactured empty instead of onError");
         } finally { release.countDown(); callers.shutdownNow(); }
     }
+    // Shapes of Twitch's mid-rolls ----------------------------------------------------------------
+
+    static String time(long segment) { return String.format("2026-01-01T00:%02d:%02d.000Z", segment * 2 / 60 % 60, segment * 2 % 60); }
+    static String adCue(long at) {
+        return "#EXT-X-DATERANGE:ID=\"stitched-ad-1\",CLASS=\"twitch-stitched-ad\",START-DATE=\"" + time(at) + "\",DURATION=4.0\n";
+    }
+
+    /** Segments from [first] on, two seconds each: "l" one of the stream, "a" an ad. The time of number n is n's in every session. */
+    static String window(long first, String kinds, String prefix, long shift) {
+        StringBuilder out = new StringBuilder("#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:" + (first + shift) + "\n");
+        out.append("#EXT-X-MAP:URI=\"").append(prefix).append(".mp4\"\n");
+        for (int i = 0; i < kinds.length(); i++) {
+            boolean ad = kinds.charAt(i) == 'a';
+            if (i > 0 && kinds.charAt(i) != kinds.charAt(i - 1)) out.append(ad ? adCue(first + i) : "").append("#EXT-X-DISCONTINUITY\n");
+            out.append("#EXT-X-PROGRAM-DATE-TIME:").append(time(first + i)).append("\n#EXTINF:2.000,").append(ad ? "Amazon|1" : "live")
+                    .append('\n').append(prefix).append(first + i).append(".mp4s\n");
+        }
+        return out.toString();
+    }
+
+    static String tagsOf(String playlist, String uri) {
+        String before = playlist.substring(0, playlist.indexOf(uri + "\n"));
+        return before.substring(before.lastIndexOf(".mp4s\n") + 1);
+    }
+
+    static final String LIVE = "X-TV-TWITCH-STREAM-SOURCE=\"live\"";
+
+    static void midrolls(String scenario) throws Exception {
+        Map<String, Object> variants = new HashMap<>();
+        Object high = make("Rendition", "v", "http://own/a.m3u8", 720, 1000L), low = make("Rendition", "w", "http://own/b.m3u8", 160, 100L);
+        Object sound = make("Rendition", "s", "http://own/s.m3u8", 0, 10L);
+        variants.put("v", high);
+        variants.put("w", low);
+        Map<String, Object> pictures = new HashMap<>();
+        pictures.put("p", make("Rendition", "p", "http://backup/p.m3u8", 360, 300L));
+        Object stream = make("Stream", "https://usher.ttvnw.net/api/channel/hls/a.m3u8", "a", variants), own = get(stream, "own");
+        Object known = make("Media", stream, high), other = make("Media", stream, low), audio = make("Media", stream, sound);
+        Field field = TYPE.getDeclaredField("media");
+        field.setAccessible(true);
+        Map<Object, Object> media = (Map<Object, Object>) field.get(null);
+        media.put("http://own/a.m3u8", known);
+        media.put("http://own/b.m3u8", other);
+        media.put("http://own/s.m3u8", audio);
+        Object backup = make("Source", pictures, -4900L, null, true, "backup");
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        LurkHttp.exchange = request -> {
+            asked.incrementAndGet();
+            return new LurkHttp.Response(503, new ByteArrayInputStream(new byte[0]));
+        };
+        Class<?> type = Class.forName(TYPE.getName() + "$Playlist");
+        if (scenario.equals("init-section")) {
+            String kept = (String) call(call(call(type, "parse", window(100, "llll", "own", 0)), "trimmedBelow", 102L), "text");
+            check(tagsOf(kept, "own102.mp4s").contains("#EXT-X-MAP:URI=\"own.mp4\"") && kept.split("#EXT-X-MAP").length == 2,
+                    "the segments kept lost their initialization section:\n" + kept);
+        } else if (scenario.equals("announced")) {
+            String live = window(100, "lll", "own", 0);
+            String mark = "#EXT-X-PROGRAM-DATE-TIME:" + time(101);
+            check((Boolean) call(call(type, "parse", live.replace(mark, adCue(103) + mark)), "hasAdAfter", 102L),
+                    "a break announced before one of the stream's segments was missed");
+            check(!(Boolean) call(call(type, "parse", live.replace(mark, adCue(90) + mark)), "hasAdAfter", 102L),
+                    "the cue of a break long over started another one");
+        } else if (scenario.equals("quality")) {
+            // The break played, and the player changes its quality while the ads are still listed.
+            set(stream, "retryAfter", Long.MAX_VALUE);
+            call(TYPE, "onMedia", known, own, window(100, "ll", "own", 0));
+            call(TYPE, "onMedia", known, own, window(100, "llaa", "own", 0));
+            call(TYPE, "onMedia", known, own, window(100, "llaall", "own", 0));
+            set(stream, "retryAfter", 0L);
+            check(call(TYPE, "onMedia", other, own, window(100, "llaall", "low", 0)) == null && asked.get() == 0,
+                    "ads the player got past in one quality started a break in the next");
+        } else if (scenario.equals("ad-mode")) {
+            // Ads played first, then a session without them takes over: only a cue of its own ends the app's ad mode.
+            set(stream, "retryAfter", Long.MAX_VALUE);
+            call(TYPE, "onMedia", known, own, window(100, "lla", "own", 0));
+            String served = (String) call(TYPE, "serve", known, call(type, "parse", window(100, "llllll", "backup", 4900)), backup);
+            check(tagsOf(served, "backup103.mp4s").contains(LIVE), "nothing tells the app that the ad is over:\n" + served);
+            check(tagsOf(served, "backup105.mp4s").contains(LIVE), "a segment loaded ahead hides that the ad is over");
+            check(!tagsOf(served, "backup102.mp4s").contains(LIVE), "a segment the player has was changed");
+            String next = (String) call(TYPE, "serve", known, call(type, "parse", window(102, "lllll", "backup", 4900)), backup);
+            check(tagsOf(next, "backup103.mp4s").contains(LIVE), "the cue was gone at the next refresh");
+            // The usual case: the new session's next segments are only announced, and the player loads them from there.
+            Object back = make("Source", variants, 0L, null, false, "main");
+            String announced = (String) call(TYPE, "serve", known, call(type, "parse", window(103, "llll", "main", 0)
+                    + "#EXT-X-TWITCH-PREFETCH:main107\n#EXT-X-TWITCH-PREFETCH:main108\n"), back);
+            String[] ahead = announced.substring(announced.indexOf("main106.mp4s\n") + 13).split("#EXT-X-TWITCH-PREFETCH:");
+            check(ahead[0].startsWith("#EXT-X-DISCONTINUITY\n") && ahead[0].contains(LIVE) && ahead[0].contains(time(107))
+                    && !ahead[1].contains(LIVE) && !ahead[1].contains("DISCONTINUITY"), "announced segments lack what they get later:\n" + announced);
+            String listed = (String) call(TYPE, "serve", known, call(type, "parse", window(103, "llllll", "main", 0)
+                    + "#EXT-X-TWITCH-PREFETCH:main109\n"), back);
+            String same = tagsOf(listed, "main107.mp4s");
+            check(same.contains("#EXT-X-DISCONTINUITY\n") && same.contains(ahead[0].substring(ahead[0].indexOf("#EXT-X-DATERANGE"))),
+                    "an announced segment changed when it was listed:\n" + listed);
+            check(listed.substring(listed.indexOf("main108.mp4s")).contains(LIVE), "the second cue was not announced");
+        } else if (scenario.equals("backup-cues")) {
+            call(TYPE, "onMedia", known, own, window(100, "ll", "own", 0));
+            String text = window(100, "lll", "backup", 4900).replace("#EXT-X-PROGRAM-DATE-TIME:" + time(102),
+                    adCue(102) + "#EXT-X-PROGRAM-DATE-TIME:" + time(102));
+            check(!((String) call(TYPE, "serve", known, call(type, "parse", text), backup)).contains("twitch-stitched-ad"),
+                    "a cue without ads put the app in its ad mode");
+        } else if (scenario.equals("sound-only")) {
+            set(stream, "current", backup);
+            set(stream, "main", own);
+            Request request = new Request();
+            check(TwitchBackupStream.requestUrl(request, "http://own/s.m3u8").equals("http://own/s.m3u8") && get(stream, "current") == own,
+                    "sound only kept waiting for a session that has none");
+            String sounds = window(100, "llaa", "sound", 0);
+            check(call(TYPE, "onMedia", audio, own, sounds) == null, "sound only did not get its own playlist");
+        } else if (scenario.equals("expired-return")) {
+            // Back from a break on other numbers, the next switch takes too long: Twitch's numbers would be a jump.
+            Object back = make("Source", variants, -50L, null, false, "main");
+            set(stream, "current", back);
+            set(stream, "main", back);
+            String served = (String) call(TYPE, "serve", known, call(type, "parse", window(100, "lll", "own", 50)), back);
+            LurkHttp.exchange = request -> { while (true) try { Thread.sleep(60000); } catch (InterruptedException ignored) { } };
+            Request request = new Request() { public String getUrl() { return "http://own/a.m3u8"; } };
+            check(TwitchBackupStream.requestUrl(request, "http://own/a.m3u8") != null, "no address");
+            byte[] bytes = window(100, "lllaa", "own", 50).getBytes(StandardCharsets.UTF_8);
+            int[] at = {0};
+            ByteArrayOutputStream delivered = new ByteArrayOutputStream();
+            Callback callback = new Callback() {
+                public void onData(ByteBuffer b, boolean last) { while (b.hasRemaining()) delivered.write(b.get()); }
+                public void onError(Exception e) { throw new AssertionError(e); }
+            };
+            check(TwitchBackupStream.consume(new Consumer(b -> { if (at[0]++ > 0) return -1; b.put(bytes); return bytes.length; }),
+                    request, callback), "not consumed");
+            check(delivered.toString("UTF-8").equals(served), "an expired switch served another session's numbers:\n" + delivered);
+        } else if (scenario.equals("no-worker")) {
+            CountDownLatch entered = new CountDownLatch(3), release = new CountDownLatch(1);
+            ExecutorService callers = Executors.newFixedThreadPool(11, r -> { Thread t = new Thread(r); t.setDaemon(true); return t; });
+            int[] errors = {0};
+            Callback callback = new Callback() {
+                public void onData(ByteBuffer b, boolean last) { }
+                public void onError(Exception e) { errors[0]++; }
+            };
+            try {
+                for (int i = 0; i < 11; i++) callers.submit(() -> TwitchBackupStream.consume(new Consumer(b -> {
+                    entered.countDown();
+                    while (true) try { release.await(); break; } catch (InterruptedException ignored) { }
+                    return -1;
+                }), new Request(), new Callback() { public void onData(ByteBuffer b, boolean last) { } public void onError(Exception e) { } }));
+                check(entered.await(2, TimeUnit.SECONDS), "workers did not start");
+                Thread.sleep(200);
+                Consumer untouched = new Consumer(b -> { throw new AssertionError("read twice"); });
+                Request request = new Request() { public String getUrl() { return "http://own/a.m3u8"; } };
+                check(!TwitchBackupStream.consume(untouched, request, callback) && errors[0] == 0,
+                        "with every worker busy the stream's own playlist failed instead of passing");
+                check(!TwitchBackupStream.consume(untouched, new Request(), callback) && errors[0] == 0,
+                        "with every worker busy a stream could not start");
+                // Not once its numbers are Lurk's.
+                set(stream, "current", backup);
+                check(TwitchBackupStream.consume(untouched, request, callback) && errors[0] == 1,
+                        "with every worker busy the player got another session's numbers");
+            } finally {
+                release.countDown();
+                callers.shutdownNow();
+            }
+        }
+    }
+    static final List<String> MIDROLLS = List.of("init-section", "announced", "quality", "ad-mode", "backup-cues", "sound-only",
+            "expired-return", "no-worker");
+
     public static void main(String[] args)throws Exception{
         Settings.values.put("avoid_stitched_ads","true");String s=args[0];
         if(s.equals("stream-lock")||s.equals("stream-generation"))subsequentHook(s);
         else if(Arrays.asList("headers","trickle","oversize","cancel-http").contains(s))http(s);
         else if(s.equals("saturation"))saturatedProviders();
         else if(s.equals("ad-timeout")||s.equals("cancel-chain"))adTimeout(s);
-        else if(s.endsWith("provider"))provider(s);else stale(s);
+        else if(Arrays.asList("blocked-provider","cancel-provider").contains(s))provider(s);
+        else if(Arrays.asList("stale-source","first-stale","same-stale","timeline","midroll","partial-stale","all-stale","disabled","proxy").contains(s))stale(s);
+        else if(MIDROLLS.contains(s))midrolls(s);
+        else throw new AssertionError("unknown scenario "+s);
         System.out.println("PASS: Twitch async "+s);
     }
 }

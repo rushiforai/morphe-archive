@@ -1,41 +1,49 @@
-package io.github.jordanwoodson.patches.twitch.shared
+package io.github.jordanwoodson.patches.twitch.analytics
 
+import io.github.jordanwoodson.patches.twitch.shared.Env
+import io.github.jordanwoodson.patches.twitch.shared.HermesBundle
+import io.github.jordanwoodson.patches.twitch.shared.HermesMachine
+import io.github.jordanwoodson.patches.twitch.shared.JsObject
+import io.github.jordanwoodson.patches.twitch.shared.Undefined
 import java.io.File
 import java.security.MessageDigest
 
-/** Real Twitch v99 headers and native/RN privacy sink edits, including negative controls. */
+/**
+ * The React Native half of Disable analytics on the pinned stock bundle: the Spade reporter's queue and its sender
+ * return undefined without reading anything, and turning the edits back restores the bundle byte for byte. Before that,
+ * the damaged bundles and the edits HermesBundle has to refuse.
+ *
+ * Usage: PrivacyHermesProbeKt <stock index.android.bundle>
+ */
 fun main(args: Array<String>) {
-    val original = File(args[0]).readBytes()
-    val bundle = HermesBundle(original)
-    check(bundle.function("createSpadeReporter").offset == 0x13a1c43)
-    check(bundle.function("createSpadeReporter").body.size == 769)
-    check(bundle.stringId("nativeSpadeEnabled") >= 0)
-    fun rejects(block: () -> Unit) = check(runCatching(block).isFailure)
-    rejects { HermesBundle(original.copyOf(100)) }
-    rejects { HermesBundle(original.copyOf().also { it[8] = 98 }) }
-    rejects { HermesBundle(original.copyOf().also { it[500] = (it[500].toInt() xor 1).toByte() }) }
-    rejects { bundle.function("missing") }
-    rejects { bundle.function("get") }
-    val enqueue = bundle.matchingFunction(hex("34 05 00 89 08 01 34 06 01 3b 09 06"))
-    val flush = bundle.matchingFunction(hex("34 03 00 93 00 93 0c 93 05 3b 01 03"))
-    check(enqueue.name == "enqueue" && enqueue.offset == 0x198ee6d && enqueue.body.size == 1097)
-    check(flush.name == "flush" && flush.offset == 0x198f2b6 && flush.body.size == 344)
-    rejects { bundle.replace(enqueue, "invalid", byteArrayOf(52), byteArrayOf(1, 2)) }
-    bundle.returnUndefined(enqueue, "disable_analytics")
-    bundle.returnUndefined(flush, "disable_analytics")
-    rejects { bundle.returnUndefined(enqueue, "overlap") }
+    val stock = File(args[0]).readBytes()
+    val bundle = HermesBundle(stock)
+    fun rejects(what: String, block: () -> Unit) = check(runCatching(block).isFailure) { "accepted $what" }
+    rejects("a truncated bundle") { HermesBundle(stock.copyOf(100)) }
+    rejects("another bytecode version") { HermesBundle(stock.copyOf().also { it[8] = 98 }) }
+    rejects("a changed byte") { HermesBundle(stock.copyOf().also { it[500] = (it[500].toInt() xor 1).toByte() }) }
+    rejects("a missing function name") { bundle.function("missing") }
+    rejects("an ambiguous function name") { bundle.function("get") }
+
+    val sinks = bundle.spadeSinks()
+    rejects("a replacement of another length") {
+        bundle.replace(sinks.first(), "invalid", sinks.first().body.copyOf(1), byteArrayOf(1, 2))
+    }
+    bundle.stopSpadeReporter("disable_analytics")
+    rejects("two edits of the same bytes") { bundle.returnUndefined(sinks.first(), "overlap") }
+    check(bundle.edits.size == 2 && bundle.edits.all { it.key == "disable_analytics" })
+
+    // Twitch's functions read the reporter's environment, which the machine has none of; the edited ones don't.
+    for (sink in sinks) {
+        val event = JsObject("name" to "minute-watched")
+        rejects("Twitch's ${sink.name} without the reporter") { HermesMachine(bundle, stock).invoke(sink, Env(), event) }
+        check(HermesMachine(bundle, bundle.preview()).invoke(sink, Env(), event) === Undefined) { "${sink.name} still runs" }
+    }
+
     val patched = bundle.preview()
-    check(patched.size == original.size)
-    check(MessageDigest.getInstance("SHA-1").digest(patched.copyOfRange(0, patched.size - 20))
-        .contentEquals(patched.copyOfRange(patched.size - 20, patched.size)))
-    val restored = patched.copyOf()
-    bundle.edits.forEach { it.original.copyInto(restored, it.offset) }
-    MessageDigest.getInstance("SHA-1").digest(restored.copyOfRange(0, restored.size - 20))
-        .copyInto(restored, restored.size - 20)
-    check(restored.contentEquals(original))
-    check(bundle.replacements().size == 2)
-    check(bundle.manifest().contains("\"version\":99"))
-    File(args[1]).writeBytes(patched)
-    File(args[2]).writeText(bundle.manifest())
-    println("PASS: actual Twitch v99 headers, negative inputs, unique sink edits, footer, exact all-off restoration")
+    fun footer(bytes: ByteArray) = MessageDigest.getInstance("SHA-1").digest(bytes.copyOfRange(0, bytes.size - 20))
+    check(patched.size == stock.size && footer(patched).contentEquals(patched.copyOfRange(patched.size - 20, patched.size)))
+    bundle.edits.forEach { it.original.copyInto(patched, it.offset) }
+    check(footer(patched).copyInto(patched, patched.size - 20).contentEquals(stock)) { "the edits don't turn back" }
+    println("PASS: Disable analytics: Spade's enqueue and flush return at once; damaged bundles and unsafe edits are refused")
 }

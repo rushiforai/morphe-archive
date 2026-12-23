@@ -13,7 +13,7 @@
 > - `## Screens` designs pages as trees of elements, indented two spaces per level. Rows, columns and grids lay out their children and adapt to the width; `size` is fill, fit or a share of the row or column.
 > - In a screen, `-> P5` goes to page P5, or opens it if it is a dialog, sheet or pop-up; `=> P7` sends to part P7; `-> close` closes the dialog it is on.
 
-Status: v4.10.1 released (2026-12-17) on main: a stream that goes on in its preview's player (the one opened right after Twitch starts) is ad-blocked, has its songs removed and can be unlocked, tested on the phone; v4.10.0 (2026-12-14): the Interface patch hides the chat layout message, the quality unlock reloads the stream when switched on and moves to another VPN server when one is too slow, and the backup label goes once the ad is past; v4.9.1 (2026-12-12): a stitched playlist never goes backwards; v4.9.0 (2026-12-10) brought the Interface patch (changes to Twitch's own screens, each off until switched on), tested on the phone; hiding on-screen celebrations is unconfirmed, as no cheer has played in a test. Written from the code on 2026-12-10. Supported Twitch versions: 32.4.0 and 31.8.0. Testing is on a real phone through the dev pre-release channel: Twitch's login sends a Google Play Integrity token to its login server (PassportPlayIntegrityAttestationRequest), which emulators fail.
+Status: v4.11.0 (2026-12-22): a Behaviour page with Open on Following and Open streams in full screen, Home's lists no longer pulled back to the top just after a start, no ad message over Home; v4.10.3 (2026-12-18): switching the quality unlock off loads an unlocked stream again with Twitch's own qualities; v4.10.2 (2026-12-18): switching it on asks for the stream through the VPN while it plays and reloads it only when that offers more, and Twitch's host names are looked up for the VPN's place, every address tried; v4.10.1 (2026-12-17): a stream that goes on in its preview's player (the one opened right after Twitch starts) is ad-blocked, has its songs removed and can be unlocked, tested on the phone; v4.10.0 (2026-12-14): the Interface patch hides the chat layout message, the quality unlock reloads the stream when switched on and moves to another VPN server when one is too slow, and the backup label goes once the ad is past; v4.9.1 (2026-12-12): a stitched playlist never goes backwards; v4.9.0 (2026-12-10) brought the Interface patch (changes to Twitch's own screens, each off until switched on), tested on the phone; hiding on-screen celebrations is unconfirmed, as no cheer has played in a test. Written from the code on 2026-12-10. Supported Twitch versions: 32.4.0 and 31.8.0. Testing is on a real phone through the dev pre-release channel: Twitch's login sends a Google Play Integrity token to its login server (PassportPlayIntegrityAttestationRequest), which emulators fail.
 
 ## Overview
 Patches for the Twitch Android app, applied with Morphe. They block the ads Twitch stitches into live streams and its banner and feed ads, take recorded songs out of a stream's sound, unlock the higher qualities Twitch offers only in some countries through the viewer's own WireGuard server, start every stream at its highest quality, and add a screen lock in full screen. Each feature is switched in the video player's Options, says what it is doing or what went wrong, and Debug mode writes a log for problem reports.
@@ -37,7 +37,7 @@ Patches for the Twitch Android app, applied with Morphe. They block the ads Twit
 - kind: group (groups parts that belong together, such as a subsystem; the parts are inside it)
 - in: -
 - does: The Java code bundled into the patched app that does the work the inserted calls ask for
-- tech.stack: Java, compiled against stubs of the Amazon IVS player (extensions/twitch/stub), no third-party libraries
+- tech.stack: Java, compiled against stubs of the Amazon IVS player (extensions/twitch/stub); one third-party library, Concentus (Opus decoding)
 
 ### P4: Twitch servers
 - kind: external (a third-party API or platform the software uses but does not build, such as payments, email, maps, AI or sign-in)
@@ -91,7 +91,7 @@ Patches for the Twitch Android app, applied with Morphe. They block the ads Twit
 - kind: database (structured persistent data the software stores and queries)
 - in: -
 - does: The patches' switches and settings
-- records: Switch: feature, on or off (song removal per channel)\nEar condom: on or off, limit in dB (-20 by default)\nAd breaks blocked since install: a count\nVPN server: name, WireGuard config (files/vpn)\nInterface: each change on or off (off by default)\nDebug mode: on or off, log window position and folding
+- records: Switch: feature, on or off (song removal per channel)\nEar condom: on or off, limit in dB (-20 by default)\nAd breaks blocked since install: a count\nVPN server: name, WireGuard config (files/vpn)\nInterface: each change on or off (off by default)\nBehaviour: each switch on or off (off by default)\nDebug mode: on or off, log window position and folding
 - lifetime: As long as the app is installed
 - access: The extension; the viewer through Options and Patch settings
 - tech.storage: Android SharedPreferences
@@ -140,15 +140,22 @@ Patches for the Twitch Android app, applied with Morphe. They block the ads Twit
 - kind: page (one page, screen or window of a frontend)
 - in: P2 [Patched Twitch app]
 - does: The Patch settings group added to the app's Settings
-- shows: VPN servers, Interface (how many of its switches are on, or why its changes couldn't be made), Debug mode
-- actions: Open the VPN servers, open Interface, switch Debug mode
+- shows: VPN servers, Interface (how many of its switches are on, or why its changes couldn't be made), Behaviour (the same), Debug mode; each row with an icon no other row of the Settings page has: a shield, a screen's layout, a bolt, a bug
+- actions: Open the VPN servers, open Interface, open Behaviour, switch Debug mode
 
 ### P31: Interface
 - kind: page (one page, screen or window of a frontend)
 - in: P2 [Patched Twitch app]
-- does: Changes to Twitch's own screens, each off until switched on; added by a patch of its own (Interface), which can be left out in Morphe. Home and the stream screen are React Native: a script loaded before Twitch's own leaves out elements by their test id before layout, so nothing leaves a gap (the chat layout message by its text, as an element and as a ToastAndroid toast, with the snackbar box drawn within 8 elements after it, other snackbars kept), and closing the page after a change restarts those screens with it. The gift and subscribe buttons over the video are an element of full screen's layout with chat beside it, left out the same way. React Native's JS thread is held from the script until Twitch's own is queued, so the calls it buffered at its start reach Twitch's script; with every change off no script is loaded. Home's Following tab is tapped once a start of those screens, within 15 s of Home itself first being in front, looked for again whenever it comes back to the front (a minute at most), only when no stream's screen lies over the tab (a mini player beside it doesn't count) and not while a finger is on the screen. What goes wrong shows on the page's row in Patch settings: a start that couldn't take the script, a slow start, a restart that failed, a missing Following tab, or an element meant to be left out that still shows (cleared once its own screen shows without it).
-- shows: Switches: Hide stories, Open on Following, Hide gift and subscribe beside full screen chat, Hide banners above chat (top gifters, hype train, predictions, polls, the pinned message; upright and in full screen), Hide on-screen celebrations (and power-up message effects), Hide chat mode messages ("Changed to No Chat" and the other layouts, as a double tap switches them); each with a line under its name saying what it does
+- does: Changes to Twitch's own screens, each off until switched on; added by a patch of its own (Interface), which can be left out in Morphe. Home and the stream screen are React Native: a script loaded before Twitch's own leaves out elements by their test id before layout, so nothing leaves a gap (the chat layout message by its text, as an element and as a ToastAndroid toast, with the snackbar box drawn within 8 elements after it, other snackbars kept), and closing the page after a change restarts those screens with it. The gift and subscribe buttons over the video are an element of full screen's layout with chat beside it, left out the same way. React Native's JS thread is held from the script until Twitch's own is queued, so the calls it buffered at its start reach Twitch's script; with every change off no script is loaded. What goes wrong shows on the page's row in Patch settings: a start that couldn't take the script, a slow start, a restart that failed, or an element meant to be left out that still shows (cleared once its own screen shows without it).
+- shows: Switches: Hide stories, Hide gift and subscribe beside full screen chat, Hide banners above chat (top gifters, hype train, predictions, polls, the pinned message; upright and in full screen), Hide on-screen celebrations (and power-up message effects), Hide chat mode messages ("Changed to No Chat" and the other layouts, as a double tap switches them); each with a line under its name saying what it does
 - actions: Switch each change on or off
+
+### P32: Behaviour
+- kind: page (one page, screen or window of a frontend)
+- in: P2 [Patched Twitch app]
+- does: What Twitch does by itself, each off until switched on; added by the Interface patch. Home's Following tab is tapped once a start of React Native's screens, within 15 s of Home itself first being in front, looked for again whenever it comes back to the front (a minute at most), only when no stream's screen lies over the tab (a mini player beside it doesn't count) and not while a finger is on the screen. A stream that is opened (from a list, a profile or the mini player) starts in full screen: its screen is told from the mini player by its height, and once Twitch lets go of its upright hold and the stream's first picture shows (waited for 2.5 s at most: a turn while the player sets up its decoder makes it fail) the function behind the player's rotate button is called, again if Twitch sets its own orientation right after (3 calls, 4 s at most). Turned back upright, the stream stays upright until it is opened again; picture in picture and split screen are left alone. The same patch keeps Home's lists steady, with no switch: just after a start, Twitch's script answers each scroll of a list there with a jump to the top, and such a jump (not animated) is dropped while the list is moving. What goes wrong shows on the page's row in Patch settings, until the switch works or is off.
+- shows: Switches: Open on Following, Open streams in full screen; each with a line under its name saying what it does
+- actions: Switch each on or off
 
 ### P17: VPN servers
 - kind: page (one page, screen or window of a frontend)
@@ -168,7 +175,7 @@ Patches for the Twitch Android app, applied with Morphe. They block the ads Twit
 - kind: page (one page, screen or window of a frontend)
 - in: P2 [Patched Twitch app]
 - does: Views added into the React Native and native player controls, following them on every frame
-- shows: Ad label ("Blocking ads (480p)", "Ad blocked"), "No ad-free feed found, ad ends in 1:23" while an ad with no ad-free copy is served empty and the stream holds its last picture (counted by the clock, only ever down; past its end, "ad ending, the stream is coming back"), "Waiting for ad-free feed, ad ends in 1:23" while a search for a copy still runs; the label takes no touches and nothing covers the player, song pill beside the viewer count ("Listening", "Removing song", "Retrying 6 s" or the problem), padlock in full screen
+- shows: Ad label ("Blocking ads (480p)", "Ad blocked"), "No ad-free feed found, ad ends in 1:23" while an ad with no ad-free copy is served empty and the stream holds its last picture (counted by the clock, only ever down; past its end, "ad ending, the stream is coming back"), "Waiting for ad-free feed, ad ends in 1:23" while a search for a copy still runs; the label takes no touches and nothing covers the player, and with no video of the stream on screen (Home, audio only) or only the mini player nothing is shown, never a toast; song pill beside the viewer count ("Listening", "Removing song", "Retrying 6 s" or the problem), padlock in full screen
 - actions: Lock the screen with the padlock; tap three times to unlock
 
 ### P20: Player HTTP hook
@@ -298,6 +305,7 @@ Patches for the Twitch Android app, applied with Morphe. They block the ads Twit
 - L25: P25 [Ad server block] -> P29 [Debug mode]: blocked hosts
 - L26: P24 [Song removal] -> P30 [Ear condom]: the filtered sound
 - L27: P16 [Patch settings] -> P31 [Interface]: opens the Interface switches
+- L28: P16 [Patch settings] -> P32 [Behaviour]: opens the Behaviour switches
 
 ## Flows
 ### F1: Watch a stream with a stitched ad
@@ -341,4 +349,4 @@ Patches for the Twitch Android app, applied with Morphe. They block the ads Twit
 - S22 step by P12 [Morphe]: Morphe downloads the bundle and patches Twitch 32.4.0
 - S23 end by P1 [Viewer]: Viewer installs the patched app and tests it on the phone
 
-<!-- ante-layout {"P1":[0,0],"P10":[460,-220],"P11":[0,440],"P12":[460,440],"P13":[0,660],"P14":[460,660],"P15":[0,0],"P16":[460,0],"P17":[920,0],"P18":[460,220],"P19":[0,220],"P2":[460,0],"P20":[0,0],"P21":[460,0],"P22":[460,220],"P23":[920,220],"P24":[1380,0],"P25":[0,440],"P26":[1380,-220],"P27":[920,-220],"P28":[920,0],"P29":[0,220],"P3":[920,0],"P30":[1380,220],"P31":[920,220],"P4":[1380,0],"P5":[1380,220],"P6":[1380,440],"P7":[1380,-220],"P8":[920,-220],"P9":[920,220]} -->
+<!-- ante-layout {"P1":[0,0],"P10":[460,-220],"P11":[0,440],"P12":[460,440],"P13":[0,660],"P14":[460,660],"P15":[0,0],"P16":[460,0],"P17":[920,0],"P18":[460,220],"P19":[0,220],"P2":[460,0],"P20":[0,0],"P21":[460,0],"P22":[460,220],"P23":[920,220],"P24":[1380,0],"P25":[0,440],"P26":[1380,-220],"P27":[920,-220],"P28":[920,0],"P29":[0,220],"P3":[920,0],"P30":[1380,220],"P31":[920,220],"P32":[920,-220],"P4":[1380,0],"P5":[1380,220],"P6":[1380,440],"P7":[1380,-220],"P8":[920,-220],"P9":[920,220]} -->

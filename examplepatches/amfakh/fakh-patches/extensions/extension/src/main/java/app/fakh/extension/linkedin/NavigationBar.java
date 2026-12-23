@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 
+import app.fakh.extension.shared.IconDrawable;
 import app.fakh.extension.shared.SwipeTabs;
 
 import java.lang.ref.WeakReference;

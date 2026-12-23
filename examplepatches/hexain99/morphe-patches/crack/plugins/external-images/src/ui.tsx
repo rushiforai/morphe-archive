@@ -4,10 +4,12 @@
 // The screens that show a story chat's images are blanked in Recents as the chat's own screen is,
 // when the hide-adult-recents plugin is in the app and the story is for adults.
 import type { Ai } from '../../ai/src/api.ts';
-import { registerChatSettingRow, type ScreenChat } from '../../lib/chat-screen.ts';
+import { registerChatSettingRow } from '../../lib/chat-screen.ts';
+import type { ScreenChat } from '../../lib/chat-screen.ts';
 import { crackIcon } from '../../lib/crack.ts';
-import { Fragment, h, type Node } from '../../lib/react.ts';
-import { useHideAdultRecents } from '../../hide-adult-recents/src/api.ts';
+import { Fragment, h } from '../../lib/react.ts';
+import type { Node } from '../../lib/react.ts';
+import { getHideAdultRecents } from '../../hide-adult-recents/src/api.ts';
 import { defineScreen } from '../../lib/screen.tsx';
 import type { CrackGet } from './comments.ts';
 import { DraftScreen } from './draft-screen.tsx';
@@ -34,7 +36,7 @@ const RowIcon = crackIcon([
  * plugin as the screen renders, so one that has stopped watches nothing.
  */
 function watched(room: ScreenChat, screen: Node): Node {
-  const recents = room.kind === 'episode' ? useHideAdultRecents() : undefined;
+  const recents = room.kind === 'episode' ? getHideAdultRecents() : undefined;
   return recents ? (
     <Fragment>
       {screen}

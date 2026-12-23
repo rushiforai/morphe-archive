@@ -3,6 +3,7 @@ package dev.jason.gboardpatches.extension.appsuggestions;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -83,7 +84,9 @@ public final class GboardAppSuggestionsSettingsFeature
         boolean[] selected = new boolean[packages.length];
         for (int i = 0; i < packages.length; i++) {
             String label = options.get(packages[i]);
-            labels[i] = label.equals(packages[i]) ? label : label + "\n" + packages[i];
+            // The package name only helps when two apps share a name.
+            labels[i] = Collections.frequency(options.values(), label) > 1
+                    ? label + "\n" + packages[i] : label;
             selected[i] = chosen.containsKey(packages[i]);
         }
         GboardPatchesSettingsContract.showMultiChoiceDialog(host, title, labels, packages,

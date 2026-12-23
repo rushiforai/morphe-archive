@@ -116,10 +116,9 @@ class FrontendContract(unittest.TestCase):
         self.assertNotEqual(0, r.returncode)
         self.assertIn('Robolectric SDK jar missing', r.stdout + r.stderr)
 
-    def test_missing_package_settings_have_readable_error(self):
+    def test_package_credentials_are_optional(self):
         r = self.run_entry('dev.cmd', overrides={'GITHUB_ACTOR': '', 'GITHUB_TOKEN': ''})
-        self.assertNotEqual(0, r.returncode)
-        self.assertIn('Morphe package settings missing', r.stdout + r.stderr)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
 
     def test_writable_cache_on_c_refused(self):
         r = self.run_entry('dev.cmd', overrides={'GRADLE_USER_HOME': 'C:/must-not-create-m7a'})

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-05.
  */
 package app.morphe.extension.youtube.patches.components;
@@ -30,6 +31,7 @@ import app.morphe.extension.shared.patches.components.LazyBufferFilter.Buffer;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.ShortsPlayerState;
 
 /**
  * Hide Lens button, Hide Trends button and Hide paused overlay buttons (issue 117).
@@ -92,6 +94,30 @@ public class ShortsButtonFilterTest {
         filter = new ShortsButtonFilter();
         pausedStateGroup = pathGroup("shorts_paused_state");
         lensPillGroup = pathGroup("lens_paused_state");
+    }
+
+    @Test
+    public void productPanelCommandBelongsToBothPlayers() throws Exception {
+        var group = pathGroup("suggested_action.e");
+        String action = "suggested_action.eml-fe|ContainerType|";
+        String products = "PAproduct_listZ";
+        var previous = ShortsPlayerState.getCurrent();
+        boolean hide = Settings.HIDE_SHORTS_TAGGED_PRODUCTS.get();
+        try {
+            Settings.HIDE_SHORTS_TAGGED_PRODUCTS.save(true);
+            ShortsPlayerState.set(ShortsPlayerState.CLOSED);
+            assertFalse(isFiltered(group, action, products));
+            assertFalse(isFiltered(group, "products_in_video.eml|" + action, products));
+            assertTrue(isFiltered(group, "reel_player_overlay.eml|" + action, products));
+
+            ShortsPlayerState.set(ShortsPlayerState.OPEN);
+            assertTrue(isFiltered(group, action, products));
+            Settings.HIDE_SHORTS_TAGGED_PRODUCTS.save(false);
+            assertFalse(isFiltered(group, action, products));
+        } finally {
+            ShortsPlayerState.set(previous);
+            Settings.HIDE_SHORTS_TAGGED_PRODUCTS.save(hide);
+        }
     }
 
     @Test

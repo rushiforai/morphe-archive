@@ -53,7 +53,7 @@ public final class FoldProbe {
         ProbeLocators.load(args[0]);
         if (!ProbeLocators.has("twitch.match.is_portrait")) {
             System.out.println("SKIP: Tabletop mode (not in this APK)");
-            return;
+            System.exit(77);
         }
         Method upright = ProbeLocators.typeClass("twitch.match.is_portrait")
                 .getDeclaredMethod(ProbeLocators.method("twitch.match.is_portrait"), Context.class);

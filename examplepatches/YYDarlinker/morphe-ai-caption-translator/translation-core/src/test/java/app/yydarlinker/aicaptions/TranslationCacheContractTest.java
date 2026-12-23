@@ -37,6 +37,21 @@ public class TranslationCacheContractTest extends TranslationPlaybackFixture {
         activate();
     }
 
+    @Test public void formattedApiReplyAndLegacyCacheReplayAsPlainText() throws Exception {
+        reply = (http, payload) -> envelope(response(payload, "<b>" + TRANSLATION + "</b>"));
+        activate();
+        awaitText(TRANSLATION);
+        Path file = persisted();
+        String raw = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertTrue(raw.contains(TRANSLATION));
+        assertFalse(raw.contains("<b>"));
+        Files.write(file, raw.replace(TRANSLATION, "&lt;i&gt;" + TRANSLATION + "&lt;/i&gt;")
+                .getBytes(StandardCharsets.UTF_8));
+        restart();
+        awaitText(TRANSLATION);
+        assertEquals(1, requests.size());
+    }
+
     @Test public void currentCacheReplaysWithoutAnotherPost() throws Exception {
         activate();
         awaitText(TRANSLATION);

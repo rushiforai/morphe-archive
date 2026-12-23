@@ -2,13 +2,11 @@
 
 package app.edbfi.patches.syncforreddit.layout.gfycat
 
+import app.edbfi.extension.syncforreddit.gfycat.bindings.Gfycat
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
-import app.reseam.patch.CodeScope
 import app.reseam.patch.FieldTarget
 import app.reseam.patch.Type
-import app.reseam.patch.ValueRef
-import app.reseam.patch.after
 import app.reseam.patch.before
 import app.reseam.patch.dex.AccessFlags
 import app.reseam.patch.dex.Opcode
@@ -25,16 +23,11 @@ import app.reseam.patch.method
 import app.reseam.patch.methodTarget
 import app.reseam.patch.patch
 import app.reseam.patch.points
+import app.reseam.patch.redirectTo
+import app.reseam.patch.replace
 import app.reseam.patch.types.Instruction
 import app.reseam.patch.types.MethodRef
 
-// Sync 23033's RedditLinkPreview constructor (wa.e) assigns 3 to its inherited media type.
-private const val PLAIN_LINK = 3
-// Sync 23033's link type helper (c8.e.h) gives a Gfycat link type 4, a video link, which the post media parser
-// (c8.b.a) shows with a thumbs.gfycat.com poster, Reddit's preview or the link itself as its image.
-private const val VIDEO_LINK = 4
-// The stock PostPreviewHelper changes a plain link's type to 9 when it reads a Reddit preview.
-private const val LINK_WITH_PREVIEW = 9
 private const val STRING_BUILDER = "Ljava/lang/StringBuilder;"
 private const val JSON_OBJECT = "Lorg/json/JSONObject;"
 private const val CURSOR = "Landroid/database/Cursor;"
@@ -77,9 +70,6 @@ private val postListType = method("Vertical post adapter item type") {
     calls(MethodRef(CURSOR, "moveToPosition", "(I)Z"))
     calls(MethodRef(CURSOR, "getInt", "(I)I"))
 }
-
-private fun CodeScope.isEmpty(value: ValueRef): ValueRef =
-    callStatic("android.text.TextUtils", "isEmpty", "(Ljava/lang/CharSequence;)Z", value)
 
 private val commentLink = method("Comment link renderer") {
     strings("tenor.com", ".jpeg", "Is user link: ")
@@ -168,34 +158,17 @@ val hideGfycatLinkPreviews = patch(SyncPatchStrings.hideGfycatLinkPreviews) {
         commentPreviewBranch.index
         postMedia.method
 
-        val cursorTypeRead = postListType.points("Vertical post adapter cursor type read") {
+        // `cursor.getInt(cursor.getColumnIndex("sync_type"))`: the extension reads the row's type instead.
+        val rowType = postListType.points("Vertical post adapter cursor type read") {
             invokeInterface { owner(CURSOR); name("getColumnIndex"); params(Type.String); returns(Type.Int) }
             argument(1) { string("sync_type") }
             then { resultOf(Type.Int) }
-            then { invokeInterface { owner(CURSOR); name("getInt"); params(Type.Int); returns(Type.Int) } }
+            then {
+                invokeInterface { owner(CURSOR); name("getInt"); params(Type.Int); returns(Type.Int) }
+                argument(1) { resultOf(Type.Int) }
+            }
         }.single()
-        val cursorTypeResult = cursorTypeRead.next { resultOf(Type.Int) }.captureAs("rowType", Type.Int)
-        val cursorReceiver = cursorTypeRead.writer(0, "Vertical post adapter cursor receiver")
-        val cursorCall = cursorReceiver.previous {
-            invokeVirtual { owner(postListType.method.owner); params(); returns(CURSOR) }
-        }
-        val cursorGetter = cursorCall.callee("Vertical post adapter cursor getter")
-        val getter = cursorGetter.method
-        val adapter = postListType.method
-        val readIndex = cursorTypeRead.index
-        check(
-            cursorTypeResult.index == readIndex + 1 &&
-                cursorCall.index + 1 == cursorReceiver.index &&
-                cursorReceiver.instruction.opcode == Opcode.MOVE_RESULT_OBJECT &&
-                cursorCall.instruction.invokeRegisters == listOf(adapter.registersSize - adapter.insSize) &&
-                getter.instructions.let { body ->
-                    body.size == 2 && body[0].opcode == Opcode.IGET_OBJECT &&
-                        body[0].fieldRef?.definingClass == adapter.owner && body[0].fieldRef?.fieldType == CURSOR &&
-                        body[1].opcode == Opcode.RETURN_OBJECT && body[0].regB == getter.registersSize - getter.insSize &&
-                        body[0].regA == body[1].regA
-                } &&
-                cursorTypeRead.instruction.invokeRegisters?.getOrNull(1) == adapter.instructions[readIndex - 1].regA,
-        ) { "Expected the vertical post adapter to read sync_type from its current cursor" }
+        rowType.index
 
         check(setOf(rawUrl.ref, syncType.ref, previewUrl.ref).size == 3) {
             "Post model labels must refer to distinct fields"
@@ -203,66 +176,24 @@ val hideGfycatLinkPreviews = patch(SyncPatchStrings.hideGfycatLinkPreviews) {
         postType.method
         postPreview.method
 
-        fun CodeScope.whenGfycat(url: ValueRef, block: CodeScope.() -> Unit) = whenTrue(call(isGfycatLink, url), block)
+        Gfycat.isGfycat.implement { returnValue(call(isGfycatLink, param(0))) }
 
-        // Sync saved a Gfycat link post's preview as the link itself, or as its own thumbs.gfycat.com poster for a
-        // mixed-case link: both are Gfycat links, so neither is a preview. Reddit's own previews never are. A refresh
-        // keeps a saved row's type when the new one is 3 and its preview when there is no new one.
-        fun CodeScope.whenPreview(image: ValueRef, block: CodeScope.() -> Unit) =
-            whenFalse(isEmpty(image)) { whenFalse(call(isGfycatLink, image), block) }
-
-        postMedia.before {
-            // Sync's plain link path keeps an independent Reddit preview as type 9, or shows the bare link as type 3.
-            whenNotNull(param(0)) {
-                val destination =
-                    param(0).callVirtual(JSON_OBJECT, "optString", "(Ljava/lang/String;)Ljava/lang/String;", string("url"))
-                whenGfycat(destination) { param(1).assign(int(PLAIN_LINK)) }
-            }
-        }
+        // Sync's plain link path keeps an independent Reddit preview as type 9, or shows the bare link as type 3.
+        postMedia.before { param(1).assign(Gfycat.parsedType(param(0), param(1))) }
         commentPreviewBranch.before {
-            whenGfycat(capture("url")) {
-                capture("showPreview").assign(bool(false))
-            }
+            capture("showPreview").assign(Gfycat.showsPreview(capture("url"), capture("showPreview")))
         }
 
-        // The vertical adapter reads the persisted type instead of calling the model getter.
+        // The vertical adapter reads the saved type instead of calling the model getter.
         // Correct its choice of holder for posts Sync saved before the patch without rewriting them.
-        cursorTypeResult.after {
-            val rowType = capture("rowType")
-            val fixType: CodeScope.() -> Unit = {
-                val cursor = thisObject.call(cursorGetter)
-                fun column(name: String): ValueRef = cursor.callInterface(
-                    CURSOR, "getColumnIndex", "(Ljava/lang/String;)I", string(name),
-                )
-                fun value(index: ValueRef): ValueRef = cursor.callInterface(
-                    CURSOR, "getString", "(I)Ljava/lang/String;", index,
-                )
-                val destinationIndex = column("raw_url")
-                whenNotEqual(destinationIndex, int(-1)) {
-                    whenGfycat(value(destinationIndex)) {
-                        rowType.assign(int(PLAIN_LINK))
-                        val previewIndex = column("preview_url")
-                        whenNotEqual(previewIndex, int(-1)) {
-                            whenPreview(value(previewIndex)) { rowType.assign(int(LINK_WITH_PREVIEW)) }
-                        }
-                    }
-                }
-            }
-            whenEqual(rowType, int(VIDEO_LINK), fixType) otherwise {
-                whenEqual(rowType, int(LINK_WITH_PREVIEW), fixType)
-            }
-        }
-
+        rowType.redirectTo(Gfycat.rowType)
         // A post's model reads the same saved row: the card reads its type and preview from it, and cached comment
         // threads can supply it without going through the media parser.
-        postType.before {
-            whenGfycat(thisObject.field(rawUrl)) {
-                whenPreview(thisObject.field(previewUrl)) { returnValue(int(LINK_WITH_PREVIEW)) }
-                returnValue(int(PLAIN_LINK))
-            }
+        postType.replace {
+            returnValue(Gfycat.type(thisObject.field(syncType), thisObject.field(rawUrl), thisObject.field(previewUrl)))
         }
-        postPreview.before {
-            whenGfycat(thisObject.field(rawUrl)) { whenGfycat(thisObject.field(previewUrl)) { returnNull() } }
+        postPreview.replace {
+            returnValue(Gfycat.preview(thisObject.field(syncType), thisObject.field(rawUrl), thisObject.field(previewUrl)))
         }
     }
 }

@@ -45,13 +45,13 @@ class ExtensionHostsTest {
     }
 
     @Test
-    fun `only the release check, the two translators, the proxy features and lyrics open a connection themselves`() {
+    fun `only the release check, the two translators, the assistant, the proxy features and lyrics open a connection themselves`() {
         val openers = sources().filter { (_, source) -> NETWORK.containsMatchIn(split(source).second) }
             .map { it.first }.filter { it != FIREBASE_HEADER }.toSortedSet()
         assertEquals(
             "The README says the extension goes online itself only to ask GitHub for the newest " +
                 "release, to send text the person turned on to Google's translate or the AI service they set " +
-                "up, for Free proxies to download a proxy list and time a connect to each proxy, for V2Ray-style " +
+                "up, for Ask assistant to send the messages they picked to the service they set up for it, for Free proxies to download a proxy list and time a connect to each proxy, for V2Ray-style " +
                 "servers to reach the person's own servers, and for Lyrics to look a song up on lrclib.net. " +
                 "These files open connections",
             (TRANSPORTS + TUNNELS + VIDEO_STREAM).toSortedSet(),
@@ -116,6 +116,15 @@ class ExtensionHostsTest {
         val translator = sources().single { it.first == AI_TRANSLATOR }.second
         val hosts = split(translator).first.flatMap { literal -> URL.findAll(literal).map { it.groupValues[1] }.toList() }
         assertEquals(listOf("api.openai.com"), hosts)
+    }
+
+    @Test
+    fun `the assistant names no address at all`() {
+        val client = sources().filter { it.first == ASSISTANT || it.first.contains("/Assistant") }
+        assertTrue("the assistant's files moved", client.any { it.first == ASSISTANT } && client.size >= 5)
+        val hosts = client.flatMap { split(it.second).first }
+            .flatMap { literal -> URL.findAll(literal).map { it.groupValues[1] }.toList() }
+        assertEquals(emptyList<String>(), hosts)
     }
 
     @Test
@@ -201,10 +210,12 @@ class ExtensionHostsTest {
          * ko-fi.com is the Support HushTelegram row, opened in the browser. raw.githubusercontent.com
          * and cdn.jsdelivr.net are where Free proxies downloads its public proxy lists. lrclib.net is
          * where Lyrics looks a song up. t.me is the channel page Open on the web opens in the browser.
+         * telegram.org is Telegram's own help page that If your account gets suspended opens in the
+         * browser.
          */
         val ALLOWED_HOSTS = setOf("github.com", "api.github.com", "gitlab.com", "www.gnu.org", "127.0.0.1",
             "translate.googleapis.com", "api.openai.com", "ko-fi.com", "raw.githubusercontent.com", "cdn.jsdelivr.net",
-            "lrclib.net", "t.me")
+            "lrclib.net", "t.me", "telegram.org")
         const val RELEASE_CHECK =
             "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/settings/ReleaseCheck.java"
         const val FIREBASE_HEADER =
@@ -213,6 +224,7 @@ class ExtensionHostsTest {
             "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/settings/ReleaseTransport.java",
             TRANSLATOR,
             AI_TRANSLATOR,
+            ASSISTANT,
             "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/FreeProxyTransport.java",
             LYRICS,
         )
@@ -234,6 +246,9 @@ class ExtensionHostsTest {
             "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/GoogleTranslate.java"
         const val AI_TRANSLATOR =
             "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/AiTranslate.java"
+        /** Ask assistant: the address is whatever the person types, and there's none in the code. */
+        const val ASSISTANT =
+            "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/AssistantClient.java"
         const val LYRICS =
             "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/LyricsSource.java"
         const val FREE_PROXIES =

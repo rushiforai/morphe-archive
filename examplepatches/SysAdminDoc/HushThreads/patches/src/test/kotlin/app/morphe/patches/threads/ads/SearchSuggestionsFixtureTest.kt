@@ -10,7 +10,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -93,7 +92,7 @@ class SearchSuggestionsFixtureTest {
             val where = build.name
             val classes = SearchSuggestionsFixture.classes(build)
             val context = context(build)
-            val targets = context.searchSuggestionTargets()
+            val targets = searchSuggestionTargets()
 
             // Search calls the row twice, each under its own note. The carousel's call is the one in
             // the lambda the keyed item draws; the other draws suggestions mixed into the trends list.
@@ -171,10 +170,10 @@ class SearchSuggestionsFixtureTest {
     @Test
     fun `a second method holding the carousel's key is refused`() {
         for (build in Fixtures.declaredBuilds()) {
-            val builder = context(build).searchSuggestionTargets().method
+            val builder = context(build).run { searchSuggestionTargets() }.method
             val stock = SearchSuggestionsFixture.classes(build).single { it.type == builder.definingClass }
             val context = context(build, copy(stock, "Lapp/morphe/patches/threads/ads/DecoySearchList;"))
-            val error = assertThrows(build.name, PatchException::class.java) { context.searchSuggestionTargets() }
+            val error = assertThrows(build.name, PatchException::class.java) { searchSuggestionTargets() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("expected exactly one match, found 2"))
         }
     }
@@ -183,10 +182,10 @@ class SearchSuggestionsFixtureTest {
     fun `a jump onto the carousel's path past its check is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val targets = context.searchSuggestionTargets()
+            val targets = searchSuggestionTargets()
             val method = targets.method
-            method.addInstructionsWithLabels(0, "goto/32 :carousel", ExternalLabel("carousel", method.getInstruction(targets.start)))
-            val error = assertThrows(build.name, PatchException::class.java) { context.searchSuggestionTargets() }
+            method.addInstructions(0, "goto/32 :carousel", ExternalLabel("carousel", method.getInstruction(targets.start)))
+            val error = assertThrows(build.name, PatchException::class.java) { searchSuggestionTargets() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("not through one check"))
             assertFalse(build.name, method.body().any { it.calls(SHOW_SEARCH_CAROUSEL) })
         }
@@ -197,19 +196,19 @@ class SearchSuggestionsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val where = build.name
             val context = context(build)
-            val stock = context.searchSuggestionTargets()
+            val stock = searchSuggestionTargets()
             val method = stock.method
             // 451's check turned around, the other way D8 lays out the same test: an if-eqz that
             // jumps onto the carousel's path for a list that isn't empty, and a goto to the empty
             // side right below it.
             val compared = (method.body()[stock.guard] as OneRegisterInstruction).registerA
-            method.addInstructionsWithLabels(stock.guard, """
+            method.addInstructions(stock.guard, """
                 if-eqz v$compared, :carousel
                 goto/32 :empty
             """, ExternalLabel("carousel", method.getInstruction(stock.start)), ExternalLabel("empty", method.getInstruction(stock.away)))
             method.removeInstruction(stock.guard + 2)
             val turned = method.body()
-            val targets = context.searchSuggestionTargets()
+            val targets = searchSuggestionTargets()
             assertEquals(where, stock.guard, targets.guard)
             assertEquals(where, Opcode.IF_EQZ, turned[targets.guard].opcode)
             assertEquals(where, stock.start + 1, targets.start)
@@ -237,10 +236,10 @@ class SearchSuggestionsFixtureTest {
     fun `a check that isn't whether the list is empty is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val targets = context.searchSuggestionTargets()
+            val targets = searchSuggestionTargets()
             val compared = (targets.method.body()[targets.guard] as OneRegisterInstruction).registerA
             targets.method.addInstructions(targets.guard, "const/16 v$compared, 0x0")
-            val error = assertThrows(build.name, PatchException::class.java) { context.searchSuggestionTargets() }
+            val error = assertThrows(build.name, PatchException::class.java) { searchSuggestionTargets() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("only past a check that the list it reads isn't empty"))
         }
     }
@@ -249,13 +248,13 @@ class SearchSuggestionsFixtureTest {
     fun `a carousel built from a list other than the one checked is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val targets = context.searchSuggestionTargets()
+            val targets = searchSuggestionTargets()
             val body = targets.method.body()
             val copy = (0 until targets.init).last { at ->
                 (body[at] as? TwoRegisterInstruction)?.registerB == targets.list
             }
             targets.method.addInstructions(copy, "const/16 v${targets.list}, 0x0")
-            val error = assertThrows(build.name, PatchException::class.java) { context.searchSuggestionTargets() }
+            val error = assertThrows(build.name, PatchException::class.java) { searchSuggestionTargets() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("the one ${targets.method.descriptor()} checks"))
         }
     }
@@ -264,7 +263,7 @@ class SearchSuggestionsFixtureTest {
     fun `a row handed a list the lambda wasn't built with is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val targets = context.searchSuggestionTargets()
+            val targets = searchSuggestionTargets()
             val row = targets.row
             val listType = (targets.method.body()[targets.read].getReference<FieldReference>())!!.type
             val lambda = context.mutableClassDefBy(targets.lambda).findMutableMethodOf(row.method)
@@ -273,7 +272,7 @@ class SearchSuggestionsFixtureTest {
                 .map { call.argumentRegister(row.callee.wordOffset(it))!! }
             assertTrue(build.name, lists.isNotEmpty())
             lambda.addInstructions(row.call, lists.joinToString("\n") { "const/16 v$it, 0x0" })
-            val error = assertThrows(build.name, PatchException::class.java) { context.searchSuggestionTargets() }
+            val error = assertThrows(build.name, PatchException::class.java) { searchSuggestionTargets() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("the list ${targets.lambda} hands the row"))
         }
     }
@@ -282,13 +281,13 @@ class SearchSuggestionsFixtureTest {
     fun `a carousel lambda that draws the row under another screen's note is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val targets = context.searchSuggestionTargets()
+            val targets = searchSuggestionTargets()
             val lambda = context.mutableClassDefBy(targets.lambda).findMutableMethodOf(targets.row.method)
             val body = lambda.body()
             val note = (targets.row.call - 1 downTo 0).first { body.noteAt(it) == targets.row.note }
             val register = (body[note] as OneRegisterInstruction).registerA
             lambda.replaceInstruction(note, "const v$register, ${composeNoteKeys(PROFILE_UI).first()}")
-            val error = assertThrows(build.name, PatchException::class.java) { context.searchSuggestionTargets() }
+            val error = assertThrows(build.name, PatchException::class.java) { searchSuggestionTargets() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("draws under a $DISCOVERY_FILE note"))
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("found 0"))
         }
@@ -298,10 +297,10 @@ class SearchSuggestionsFixtureTest {
     fun `a check whose registers are read where it leads is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val targets = context.searchSuggestionTargets()
+            val targets = searchSuggestionTargets()
             val compared = targets.method.body()[targets.guard].namedRegisters().last()
             targets.method.addInstructionsAtControlFlowLabel(targets.away, "move/16 v$compared, v$compared")
-            val error = assertThrows(build.name, PatchException::class.java) { context.searchSuggestionTargets() }
+            val error = assertThrows(build.name, PatchException::class.java) { searchSuggestionTargets() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("again past its check"))
         }
     }
@@ -351,14 +350,13 @@ class SearchSuggestionsFixtureTest {
     private data class SearchOffsets(val read: Int, val guard: Int, val start: Int, val init: Int, val key: Int, val away: Int)
 
     private companion object {
-        /** The ARM64 and x86_64 builds share one layout; the ARMv7 and x86 builds share another. */
-        private val ARM64 = SearchOffsets(read = 268, guard = 271, start = 272, init = 288, key = 292, away = 294)
-        private val ARMV7_X86 = SearchOffsets(read = 276, guard = 279, start = 280, init = 301, key = 305, away = 307)
+        /** The three ARM64 builds share one layout; the ARMv7 build has another. */
+        private val ARM64 = SearchOffsets(read = 300, guard = 303, start = 304, init = 326, key = 330, away = 332)
+        private val ARMV7 = SearchOffsets(read = 302, guard = 305, start = 306, init = 328, key = 332, away = 334)
 
-        /** Read by hand off each 459 build's dump of the list builder, by version code. */
+        /** Read by hand off each 460 build's dump of the list builder, by version code. */
         val BUILD_OFFSETS = mapOf(
-            "512908289" to ARM64, "512908291" to ARM64, "512908293" to ARM64, "512908314" to ARM64, "512908316" to ARM64,
-            "512908288" to ARMV7_X86, "512908313" to ARMV7_X86, "512908290" to ARMV7_X86, "512908315" to ARMV7_X86,
+            "513008701" to ARM64, "513008705" to ARM64, "513008726" to ARM64, "513008725" to ARMV7,
         )
     }
 }

@@ -4,8 +4,10 @@ package app.tikkamasalla.stremio.tuning;
  * The silent frame-rate switch, without any Android or Stremio type: one playback at a time, main thread only.
  * The frame rate comes from the file header (early, so the switch runs during Stremio's own media probe) or from that
  * probe. The display mode is requested on the activity window, and Stremio's playback start is held until the display
- * reports the mode plus a settle time. Nothing is prepared before that, so Stremio's loading screen stays up. After a
- * close the mode is kept for a while, so the next episode does not re-sync the TV twice. Host is the build's glue.
+ * reports the mode plus a settle time. The matcher builds (1.10.4 / 1.12.0) replay a stashed paused
+ * Exo prepare as soon as the display reports the new mode, so buffering overlaps the settle and the
+ * TV lock; mpv/VLC loads start presenting at once, so they stay held until the release. After a close the mode is kept for a while, so the next
+ * episode does not re-sync the TV twice. Host is the build's glue.
  */
 final class FrameRateCore {
     /** The display reports the mode when the source side is done; the TV locks on the new HDMI signal 1-3 s later. */
@@ -14,7 +16,17 @@ final class FrameRateCore {
     static final long NO_CHANGE_MS = 3500L;
     /** Upper limit of a hold when the display changes late. */
     static final long MAX_HOLD_MS = 5000L;
-    static final long REVERT_MS = 5000L;
+    static final long REVERT_MS = 12000L;
+
+    /**
+     * Optional: a host whose start is split into load and presentation replays the load here. The core
+     * calls it when the display reports the new mode (the HDMI re-sync is underway), while the release
+     * (presentation) still waits for the settle. Best-effort and idempotent: a host without split starts
+     * simply does not implement this and keeps today's hold-everything behaviour.
+     */
+    interface Preloader {
+        void preload();
+    }
 
     interface Host {
         long now();
@@ -153,10 +165,17 @@ final class FrameRateCore {
     }
 
     /**
-     * The player closed (Stremio would clear the mode now). True: keep the mode for REVERT_MS, skip Stremio's reset.
+     * The player closed (Stremio would clear the mode now). endedWithNext: the closing playback had
+     * reached its end and a next episode is available, so the next stream may start within the grace
+     * window. True: keep the mode for REVERT_MS, skip Stremio's reset. False (viewer Back or any other
+     * exit): restore immediately like stock, so no blanking lands on the episode list.
      * A close that arrives after the next playback began belongs to the old player: the window is the new one's.
      */
     boolean onClose(Host host, Object key) {
+        return onClose(host, key, false);
+    }
+
+    boolean onClose(Host host, Object key, boolean endedWithNext) {
         Session session = current;
         if (session != null && session.key != key) return owned;
         if (session != null) {
@@ -164,10 +183,45 @@ final class FrameRateCore {
             current = null;
         }
         if (!owned) return false;
+        if (endedWithNext) {
+            cancelRevert();
+            revertHost = host;
+            host.post(revert, REVERT_MS);
+            return true;
+        }
+        restoreNow(host, "user-back");
+        return false;
+    }
+
+    /**
+     * The app left the foreground while a restore was pending: restore immediately instead of firing
+     * the delayed revert later onto whatever screen is showing. A still-open session is dropped too:
+     * its late close then finds nothing owned and takes the stock path.
+     */
+    void onForegroundLost() {
+        Session session = current;
+        Host host = revertHost;
+        revertHost = null;
+        if (host != null) host.cancel(revert);
+        if (session != null) {
+            session.host.cancel(session.check);
+            stopListening(session);
+            current = null;
+        }
+        if (!owned) return;
+        Host target = host != null ? host : (session != null ? session.host : null);
+        if (target == null) return;
+        restoreNow(target, "background");
+    }
+
+    /** Immediate restore on the given host: cancel anything pending and release ownership. */
+    private void restoreNow(Host host, String why) {
         cancelRevert();
-        revertHost = host;
-        host.post(revert, REVERT_MS);
-        return true;
+        revertHost = null;
+        owned = false;
+        originalMode = FrameRateModes.NONE;
+        host.setPreferred(0);
+        host.event("fr.revert", "why", why);
     }
 
     private void apply(Session session, float fps, boolean last) {
@@ -193,7 +247,32 @@ final class FrameRateCore {
         session.decided = true;
         if (pick == mode.id) {
             int preferred = host.preferred();
-            if (preferred != 0 && preferred != pick) host.setPreferred(pick);
+            if (!FrameRateModes.isMultiple(mode.hz, fps)) {
+                // The stay rides a seamless alternative rate only: a pinned preferredDisplayModeId
+                // would lock the physical rate and block the Surface.setFrameRate hint, so release it.
+                // A base-rate stay keeps today's pinning (same-fps binges hold the mode).
+                // But pinned on a non-default mode, a bare unpin reverts to the default mode with no
+                // hold (an HDMI re-sync black-screens the next episode's opening): switch to a fitting
+                // base-rate mode, or revert to the original with a hold, instead.
+                if (owned && mode.id != originalMode) {
+                    int base = FrameRateModes.pickBase(host.modes(), mode, fps);
+                    if (base != FrameRateModes.NONE) {
+                        request(session, base, base);
+                        host.event("fr.req", "fps", fps, "from", mode.hz, "to", hzOf(host.modes(), base),
+                                "src", last ? "probe" : "header", "why", "seamless-pinned");
+                    } else {
+                        request(session, originalMode, 0);
+                        host.event("fr.revert", "why", "seamless-pinned", "fps", fps, "hz", mode.hz);
+                    }
+                    return;
+                }
+                if (preferred != 0) {
+                    owned = false;
+                    host.setPreferred(0);
+                }
+            } else if (preferred != 0 && preferred != pick) {
+                host.setPreferred(pick);
+            }
             host.event("fr.stay", "fps", fps, "hz", mode.hz);
             return;
         }
@@ -228,6 +307,14 @@ final class FrameRateCore {
         session.changedAt = session.host.now();
         session.host.event("fr.changed", "ms", session.changedAt - session.requestedAt);
         stopListening(session);
+        // The source side is done: the re-sync runs now. Let a split host buffer during it.
+        if (session.host instanceof Preloader) {
+            try {
+                ((Preloader) session.host).preload();
+            } catch (Throwable ignored) {
+                // Best-effort: the settle timer still releases the start.
+            }
+        }
     }
 
     private long delay(Session session) {

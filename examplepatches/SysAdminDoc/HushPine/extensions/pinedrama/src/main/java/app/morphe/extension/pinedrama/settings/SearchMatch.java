@@ -16,7 +16,12 @@ import java.util.List;
  * group in page order: "counts" listed Hide verified accounts and Blocked creators, where it
  * sits inside "accounts", above the rows that are about counts. Inside each group a hit in the
  * title comes before one only in the description: "original photos" listed Photo filename, whose
- * description names Download original photos, above that switch.
+ * description names Download original photos, above that switch. A title typed whole comes before
+ * all of them: "default playback speed" listed Use a default playback speed above the row itself.
+ *
+ * <p>A row's other name (its English title, in a translated language) isn't on the screen, so the
+ * rows found only by it come after every row whose own text has the query: "arch" in German listed
+ * eight rows for the "search" in their English names above Archiv ausblenden.
  */
 public final class SearchMatch {
     private SearchMatch() {
@@ -29,28 +34,47 @@ public final class SearchMatch {
 
         /** The title alone, folded. */
         String titleText();
+
+        /** A name the row answers to without showing it, folded, or "" when it has none. */
+        String otherNameText();
     }
 
     /** The rows {@code query} finds, best first. A query that folds to nothing finds nothing. */
     public static <T extends Row> List<T> rank(List<T> rows, String query) {
         String folded = SearchText.normalize(query == null ? "" : query);
+        List<T> found = new ArrayList<>();
+        if (folded.isEmpty()) return found;
         List<T> titleWords = new ArrayList<>();
-        if (folded.isEmpty()) return titleWords;
         List<T> words = new ArrayList<>();
         List<T> insideTitle = new ArrayList<>();
         List<T> inside = new ArrayList<>();
+        List<T> wholeOther = new ArrayList<>();
+        List<T> otherWords = new ArrayList<>();
+        List<T> insideOther = new ArrayList<>();
         for (T row : rows) {
             String searched = row.searchedText();
-            if (!searched.contains(folded)) continue;
-            if (SearchText.containsWord(searched, folded)) {
+            if (!searched.contains(folded)) {
+                String other = row.otherNameText();
+                if (other.equals(folded)) wholeOther.add(row);
+                else if (SearchText.containsWord(other, folded)) otherWords.add(row);
+                else if (other.contains(folded)) insideOther.add(row);
+                continue;
+            }
+            if (row.titleText().equals(folded)) {
+                found.add(row);
+            } else if (SearchText.containsWord(searched, folded)) {
                 (SearchText.containsWord(row.titleText(), folded) ? titleWords : words).add(row);
             } else {
                 (row.titleText().contains(folded) ? insideTitle : inside).add(row);
             }
         }
-        titleWords.addAll(words);
-        titleWords.addAll(insideTitle);
-        titleWords.addAll(inside);
-        return titleWords;
+        found.addAll(titleWords);
+        found.addAll(words);
+        found.addAll(insideTitle);
+        found.addAll(inside);
+        found.addAll(wholeOther);
+        found.addAll(otherWords);
+        found.addAll(insideOther);
+        return found;
     }
 }

@@ -13,5 +13,5 @@ declare module 'palace:notices' {
     /** The license file as the package ships it. */
     text: string;
   }
-  export const NOTICES: Notice[];
+  export const NOTICES: Array<Notice>;
 }

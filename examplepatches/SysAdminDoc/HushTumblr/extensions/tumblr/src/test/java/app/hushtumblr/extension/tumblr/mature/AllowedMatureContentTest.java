@@ -354,6 +354,36 @@ public class AllowedMatureContentTest {
         }
     }
 
+    @Test public void turningMatureContentOffInTumblrErasesTheSavedAnswerAtOnce() {
+        for (boolean hushOn : new boolean[] {true, false}) {
+            enabledAdult();
+            AllowedMatureContent.restartForTests();
+            AllowedMatureContent.service((HushMatureService) tickets::add);
+            AllowedMatureContent.received(last(), response(200, permission(true, true)));
+            assertFalse(AllowedMatureContent.cover(true));
+
+            // Tumblr's own settings page saves the choice and parses the server's answer, with no check of ours out.
+            Settings.REVEAL_ALLOWED_MATURE_CONTENT.save(hushOn);
+            permission(false, true);
+            if (hushOn) assertTrue(AllowedMatureContent.cover(true));
+
+            AllowedMatureContent.restartForTests();
+            Settings.REVEAL_ALLOWED_MATURE_CONTENT.save(true);
+            assertTrue(AllowedMatureContent.cover(true));
+        }
+    }
+
+    @Test public void anAllowingOrPartialObjectFromTumblrLeavesTheSavedAnswerAlone() {
+        enabledAdult();
+        assertTrue(AllowedMatureContent.cover(true));
+        AllowedMatureContent.received(last(), response(200, permission(true, true)));
+        permission(true, true);
+        AllowedMatureContent.permissionParsed(permission(null, null), 0x30);
+        assertFalse(AllowedMatureContent.cover(true));
+        AllowedMatureContent.restartForTests();
+        assertFalse(AllowedMatureContent.cover(true));
+    }
+
     @Test public void failedUnexpectedAndTimedOutRequestsBackOffWithoutAReadPerCard() {
         enabledAdult();
         for (Object result : new Object[] {null, new Object(), response(403, permission(true, true)), response(200, new Object())}) {

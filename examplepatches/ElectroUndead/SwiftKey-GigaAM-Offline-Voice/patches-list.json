@@ -1,10 +1,91 @@
 {
   "NOTE": "Generated from the compiled MPP by :catalog:generatePatchesList. Do not edit manually.",
-  "version": "0.7.16",
+  "version": "0.7.24",
   "patches": [
     {
-      "name": "English (US) по умолчанию",
-      "description": "По умолчанию при чистой установке добавляет English (US) рядом с языком телефона, чтобы сразу переключаться свайпом по пробелу. Текущая раскладка остаётся стоковой (язык телефона).",
+      "name": "Capital I",
+      "description": "Adds an optional i / I button to capitalise the English pronoun I.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clipboard with Mac",
+      "description": "Sends copied text to a paired Mac running SyncClipboard and puts text copied on the Mac into the phone clipboard while the keyboard is open. HTTPS with certificate pinning over Wi-Fi or Tailscale. Pair once in SwiftKey settings. Skips items marked as sensitive by Android.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Custom layouts (Tanh / Kirhe / space arrows)",
+      "description": "Author: ElectroUndead · source: https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice\n\nAdds 29 custom layouts from the Tanh and 4PDA mod (17 Russian + 12 English: Kirhe RU, Kirhe (RU+EN), Kirhe EN, Kirhe (EN+RU) and variants with cursor arrows < > next to the space bar, Jazzuri, Kureichyk 9 keys, Llerik 8 keys, 4-row, symbols row, PC, as well as arrow versions, including stock Russian and QWERTY) as separate items in the SwiftKey layouts list, without replacing the stock ones.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry and tracking",
+      "description": "Stops first-level telemetry recording and upload, Adjust attribution, Crashlytics, Firebase Sessions, legacy Google Analytics and exception reports. Push notifications and the multi-purpose background service keep working.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -30,116 +111,8 @@
       "options": []
     },
     {
-      "name": "Буфер обмена с Mac",
-      "description": "Отправляет скопированный текст на сопряжённый Mac с SyncClipboard и кладёт текст, скопированный на Mac, в буфер телефона, пока клавиатура открыта. HTTPS с закреплённым ключом сертификата по Wi-Fi или Tailscale. Сопряжение один раз в настройках SwiftKey. Пропускает элементы, помеченные Android как конфиденциальные.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Ввод двумя пальцами",
-      "description": "Режим ввода двумя пальцами: ввод в стиле Nintype (порт его декодера) на буквенных клавишах SwiftKey — нажатия и свайпы любым большим пальцем, включается и выключается кнопкой на панели или в меню Настройки → Настройки мода. Выключенный режим — штатный SwiftKey.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Включить резервное копирование",
-      "description": "Разрешает Android делать резервные копии настроек и выученных слов (бэкап Google, перенос на другое устройство). Языковые пакеты и модели GigaAM исключены и скачиваются снова после восстановления.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Водяные знаки подсказок",
-      "description": "Рисует символ долгого нажатия каждой клавиши крупным полупрозрачным водяным знаком за буквой с обрезкой по клавише вместо маленькой угловой подсказки. Работает с любой темой и заменяет настройку «Символы по долгому нажатию».",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Вход в Microsoft без проверки браузера",
-      "description": "Пропускает собственную проверку SwiftKey на браузер из белого списка MSAL, из-за которой вход в аккаунт Microsoft обрывался до обращения к Microsoft. Дальше решает уже сервер Microsoft.",
+      "name": "Extra keyboard themes",
+      "description": "Adds full SwiftKey theme packs (67 extra themes, including Black Glossy Tight) and refreshes the theme list.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -165,35 +138,8 @@
       "options": []
     },
     {
-      "name": "Голосовой ввод GigaAM v4 без сети",
-      "description": "Добавляет офлайн-голосовой ввод GigaAM v4 (sherpa-onnx) в SwiftKey с переключателем между GigaAM и штатным системным голосовым вводом.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Дополнительные символы на раскладках",
-      "description": "Добавляет дополнительные символы по долгому нажатию на стандартных раскладках, чтобы не приходилось переключаться на цифро-символьную панель. Русская: С — «», П — — –, Б — /, Ю — …, М — апостроф и ударение, К — © ®, Г и Ш — стрелки, Р — ±, Й — °, О — ≈ ≠, А — • ✓. Английская (US): C — «», G — — –, V — апостроф и ударение, R — © ®, U и I — стрелки, H — ±, Q — °, J — ≈ ≠, F — • ✓.",
+      "name": "Extra symbols on layouts",
+      "description": "Adds extra long-press symbols to the standard layouts so you do not have to switch to the number/symbol panel. Russian: С — «», П — — –, Б — /, Ю — …, М — apostrophe and stress mark, К — © ®, Г and Ш — arrows, Р — ±, Й — °, О — ≈ ≠, А — • ✓. English (US): C — «», G — — –, V — apostrophe and stress mark, R — © ®, U and I — arrows, H — ±, Q — °, J — ≈ ≠, F — • ✓.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -219,35 +165,8 @@
       "options": []
     },
     {
-      "name": "Дополнительные темы клавиатуры",
-      "description": "Добавляет полные пакеты тем SwiftKey (67 дополнительных тем, включая Black Glossy Tight) и обновляет список тем.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Заглавная I",
-      "description": "Добавляет необязательную кнопку i / I для заглавной буквы в английском местоимении.",
+      "name": "Hide space bar logo",
+      "description": "Removes the Microsoft SwiftKey wordmark on the space bar when fewer than two languages are installed (the usual case). The space bar stays empty; the language name on the space bar with two or more languages is untouched.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -273,8 +192,8 @@
       "options": []
     },
     {
-      "name": "Закреплённое из буфера — сверху",
-      "description": "Держит закреплённые элементы буфера выше новых копий в буфере SwiftKey. Порядок внутри каждой группы можно менять. Работает независимо от бесконечной истории.",
+      "name": "Hint watermarks",
+      "description": "Draws each key's long-press symbol as a large translucent watermark behind the letter, clipped to the key, instead of a small corner hint. Works with any theme and replaces the Long-press symbols setting.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -300,305 +219,8 @@
       "options": []
     },
     {
-      "name": "Звук клавиш iOS",
-      "description": "Заменяет звуковой профиль «Блип» в Настройки → Звук и вибрация → Профиль звука на звуки нажатия клавиш в стиле iOS (из мода mihz на 4PDA).",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Исправление пробелов тире и дефиса",
-      "description": "Исправляет авторасстановку пробелов в SwiftKey: тире (— и –) окружается пробелами с обеих сторон без двойного пробела, а дефис (-) приклеивается к словам без лишних пробелов (удаляя автопробел после слова).",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Кастомные раскладки (Tanh / Kirhe / стрелки у пробела)",
-      "description": "Добавляет 25 кастомных раскладок из мода Tanh и 4PDA (15 русских + 10 английских: Kirhe только парными RU+EN/EN+RU в двух видах — обычная и со стрелками курсора < > у пробела, Jazzuri, Kureichyk 9 кл., Llerik 8 кл., 4-рядная, с рядом символов, PC, а также версии со стрелками, включая штатные Русскую и QWERTY) отдельными пунктами в списке раскладок SwiftKey, не заменяя штатные.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Настройка панели инструментов",
-      "description": "Добавляет локальный редактор панели инструментов в настройки SwiftKey. Выбирайте и меняйте порядок ярлыков; кнопка перестановки элементов открывает его. Можно выбрать меньше или больше ярлыков: штатная раскладка распределяет видимые значки, а пункт «Ещё» остаётся доступен.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Отключить запрос входа в облако",
-      "description": "Не даёт необязательному онбордингу входа в облако Microsoft заменить главный экран SwiftKey: локальная настройка клавиатуры и параметров работает без аккаунта. Вход в облако и синхронизация это не включает.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Отключить отслеживание",
-      "description": "Отключает атрибуцию Adjust и отчёты Firebase Crashlytics. Дополняет патч «Отключить телеметрию»: точки входа Adjust и Crashlytics сами возвращаются сразу, поэтому запустить их не сможет никакой путь кода.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Отключить телеметрию",
-      "description": "Останавливает записи телеметрии первого уровня и их отправку, атрибуцию Adjust, Crashlytics, Firebase Sessions, устаревшую Google Analytics и отчёты об исключениях. Push-уведомления и многоцелевая фоновая служба продолжают работать.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Радужный след свайпа",
-      "description": "След ввода свайпом (Flow) переливается всеми цветами радуги по всей длине, независимо от темы.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Рябь при нажатии клавиш",
-      "description": "Отправляет тонкое радужное кольцо наружу от края каждой нажатой клавиши.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Скрыть логотип на пробеле",
-      "description": "Убирает вордмарк «Microsoft SwiftKey» на пробеле, когда установлено меньше двух языков (обычный случай). Пробел остаётся пустым; название языка на пробеле при двух и более языках не трогается.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Старая раскладка арабских цифр 123",
-      "description": "Возвращает старую арабскую раскладку 123: буква و третья в нижнем ряду, отдельной клавиши ؤ нет. Текущие раскладки и выбор по умолчанию сохранены. Восстановленную раскладку выберите в языках SwiftKey.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Установка рядом с оригиналом",
-      "description": "Меняет имя пакета и название приложения, чтобы пропатченная версия ставилась рядом с версией из Play Store.",
+      "name": "Install alongside the original",
+      "description": "Changes the package name and app name so the patched version installs alongside the Play Store version.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -624,8 +246,8 @@
       "options": [
         {
           "key": "packageName",
-          "title": "Имя пакета",
-          "description": "Имя пакета для пропатченной версии. Должно отличаться от оригинала, чтобы обе версии стояли рядом.",
+          "title": "Package name",
+          "description": "Package name for the patched version. Must differ from the original so both versions can be installed side by side.",
           "required": true,
           "type": "kotlin.String",
           "default": "com.touchtype.swiftkey.modded",
@@ -633,18 +255,18 @@
         },
         {
           "key": "appName",
-          "title": "Название приложения",
-          "description": "Название в лаунчере и меню выбора клавиатуры.",
+          "title": "App name",
+          "description": "Name shown in the launcher and the keyboard picker.",
           "required": true,
           "type": "kotlin.String",
-          "default": "SwiftKey (мод)",
+          "default": "SwiftKey (mod)",
           "values": null
         }
       ]
     },
     {
-      "name": "Хранить историю буфера обмена всегда",
-      "description": "Хранит локальные записи буфера обмена дольше одного часа, пока вы сами их не удалите. Закрепление и ручное удаление сохранены, сортировка записей спустя недели исправлена. Искусственного лимита числа записей не добавляется; хранилище и память конечны. Облачную историю буфера не продлевает и уже истёкшие записи не восстанавливает.",
+      "name": "Keep clipboard history forever",
+      "description": "Keeps local clipboard entries for longer than one hour until you delete them yourself. Pinning and manual deletion are preserved, and sorting of entries after weeks is fixed. No artificial limit on the number of entries is added; storage and memory are finite. It does not extend cloud clipboard history or restore already expired entries.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -670,8 +292,224 @@
       "options": []
     },
     {
-      "name": "Экран настроек мода",
-      "description": "Добавляет экран настроек мода в настройки SwiftKey: переключатели радужного следа, ряби клавиш, водяных подсказок, заглавной I и ввода двумя пальцами.",
+      "name": "Key press ripple",
+      "description": "Sends a thin rainbow ring outwards from the edge of every pressed key.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Legacy Arabic 123 layout",
+      "description": "Restores the legacy Arabic 123 layout: the letter و is third in the bottom row, and there is no separate ؤ key. Current layouts and the default selection are preserved. Select the restored layout in SwiftKey languages.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Offline GigaAM v4 voice input",
+      "description": "Author: ElectroUndead · source: https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice\n\nAdds offline GigaAM v4 voice input (sherpa-onnx) to SwiftKey with a switch between GigaAM and the stock system voice input.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pinned clipboard items on top",
+      "description": "Keeps pinned clipboard items above new copies in the SwiftKey clipboard. The order within each group can be changed. Works independently of infinite history.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Rainbow swipe trail",
+      "description": "The Flow swipe trail shimmers in all rainbow colours along its entire length, regardless of the theme.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Text editing panel",
+      "description": "Adds a 5x6 text editing overlay (cursor joystick, selection mode, copy/paste, case toggle) opened by swiping down on the spacebar, with a toggle in Mod settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Toolbar settings",
+      "description": "Adds a local toolbar editor to SwiftKey settings. Choose and reorder shortcuts; the item reorder button opens it. You can pick fewer or more shortcuts: the stock layout distributes the visible icons, and the More item stays available.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Two-finger input",
+      "description": "Two-finger input mode: Nintype-style input (a port of its decoder) on SwiftKey letter keys — taps and swipes with either thumb, toggled by a button on the toolbar or in Settings → Mod settings. When off, stock SwiftKey.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "iOS key sounds",
+      "description": "Replaces the Blip sound profile in Settings → Sound & vibration → Sound profile with iOS-style key press sounds (from the mihz mod on 4PDA).",
       "default": false,
       "category": null,
       "compatiblePackages": [

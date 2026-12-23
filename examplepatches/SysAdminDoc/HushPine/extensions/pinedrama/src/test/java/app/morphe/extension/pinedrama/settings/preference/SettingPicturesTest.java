@@ -27,7 +27,8 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.preference.Preference;
 import android.preference.TwoStatePreference;
-import android.text.TextUtils;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -60,6 +61,7 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowAlertDialog;
 
 import app.morphe.extension.pinedrama.SettingsContextRule;
+import app.morphe.extension.pinedrama.settings.Settings;
 import app.morphe.extension.pinedrama.settings.SettingsPagesTest;
 import app.morphe.extension.pinedrama.settings.SettingsStatus;
 import app.morphe.extension.pinedrama.settings.preference.pictures.PicturePair;
@@ -72,7 +74,8 @@ import app.morphe.extension.shared.settings.Setting;
  * The help sheet's pictures of what a visual setting changes (HushGram's SettingPicturesTest):
  * each one is a real row on its page with a "?" that opens it, every sketch draws in each look
  * with its two frames different, right to left mirrors it, and a sketch that fails leaves the
- * sheet as it was.
+ * sheet as it was. Also what a page keeps in sight under a row: a greyed row only what to turn
+ * on first, and a choice only its value, in the accent.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28, qualifiers = "w480dp-h960dp-night-mdpi")
@@ -134,6 +137,34 @@ public class SettingPicturesTest {
         return row;
     }
 
+    private static int positionOf(ListView list, String key) {
+        for (int position = 0; position < list.getAdapter().getCount(); position++) {
+            Object item = list.getAdapter().getItem(position);
+            if (item instanceof Preference && key.equals(((Preference) item).getKey())) return position;
+        }
+        throw new AssertionError("no row for " + key);
+    }
+
+    /** Saves [setting] on, or off, until the test ends. */
+    private void set(BooleanSetting setting, boolean on) {
+        setting.save(on);
+        turnedOn.add(setting);
+    }
+
+    /** Taps the "?" at [title]'s end and gives the sheet it opens. */
+    private static AlertDialog openedFrom(TextView title) {
+        assertTrue(title.getText() + " has no ?", badged(title));
+        assertTrue(title.getText() + "'s ? takes no tap", press(title, title.getWidth() - 2));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(sheet);
+        return sheet;
+    }
+
+    private static String message(AlertDialog sheet) {
+        return String.valueOf(((TextView) sheet.findViewById(android.R.id.message)).getText());
+    }
+
     private static boolean press(TextView title, float x) {
         long now = SystemClock.uptimeMillis();
         float y = title.getHeight() / 2f;
@@ -163,6 +194,31 @@ public class SettingPicturesTest {
                 }
             }
         }
+    }
+
+    /** What [row]'s sheet says: a switch's own text, with the ban warning under it on a row that carries one. */
+    private static String expectedText(Activity activity, Preference row) {
+        String text = described(row);
+        if (!RowMarks.mightBan(row)) return text;
+        String line = RowMarks.line(activity, row);
+        return text == null ? line : text + "\n" + line;
+    }
+
+    /**
+     * What [row]'s sheet says under its picture, from the row's own summary: a switch's description
+     * without the line saying what to turn on first, a choice's note under its value, or nothing.
+     */
+    private static String described(Preference row) {
+        if (row.getSummary() == null) return null;
+        String text = String.valueOf(row.getSummary());
+        String waiting = row.isEnabled() ? null : RowMarks.waiting(row);
+        if (waiting != null && text.endsWith(waiting)) text = text.substring(0, text.length() - waiting.length()).trim();
+        if (row instanceof TwoStatePreference) {
+            boolean state = row instanceof TogglePreference && ((TogglePreference) row).summaryIsStatus();
+            return state || text.isEmpty() ? null : text;
+        }
+        int end = text.indexOf('\n');
+        return end < 0 || end + 1 >= text.length() ? null : text.substring(end + 1);
     }
 
     /**
@@ -195,9 +251,7 @@ public class SettingPicturesTest {
                     Shadows.shadowOf(Looper.getMainLooper()).idle();
                     AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
                     assertNotNull(name + "'s ? opens the sheet", sheet);
-                    assertSheet(sheet, String.valueOf(row.getTitle()),
-                            row instanceof TwoStatePreference && !TextUtils.isEmpty(row.getSummary())
-                                    ? String.valueOf(row.getSummary()) : null);
+                    assertSheet(sheet, String.valueOf(row.getTitle()), expectedText(activity, row));
                     sheet.dismiss();
                     ShadowAlertDialog.reset();
                     opened.add(key);
@@ -228,7 +282,7 @@ public class SettingPicturesTest {
         assertSame("the picture sits in the sheet with the text", column, body.getParent());
         assertTrue("over the text", column.indexOfChild(picture) < column.indexOfChild(body));
         if (text == null) {
-            assertEquals(title + ": a row of choices has no text of its own", View.GONE, body.getVisibility());
+            assertEquals(title + ": no text of its own to tell", View.GONE, body.getVisibility());
         } else {
             assertEquals(View.VISIBLE, body.getVisibility());
             assertEquals(text, String.valueOf(body.getText()));
@@ -422,5 +476,102 @@ public class SettingPicturesTest {
         assertTrue(sheet.isShowing());
         assertEquals(DESCRIPTION, String.valueOf(((TextView) sheet.findViewById(android.R.id.message)).getText()));
         sheet.dismiss();
+    }
+
+    /** A greyed switch says only what to turn on first, and its "?" still tells what it does. */
+    @Test public void aGreyedRowShowsWhatToTurnOnFirstAndItsDescriptionWaitsBehindTheQuestionMark() {
+        set(Settings.DOWNLOAD_DETAILS, false);
+        PineDramaPreferenceFragment page = attach(activity(), "DOWNLOADS");
+        ListView list = page.getView().findViewById(android.R.id.list);
+        int position = positionOf(list, Settings.DOWNLOAD_DETAILS_JSON.key);
+        assertFalse("the JSON switch isn't greyed with the details off",
+                ((Preference) list.getAdapter().getItem(position)).isEnabled());
+        View row = rendered(list, position);
+        TextView summary = row.findViewById(android.R.id.summary);
+        assertEquals(View.VISIBLE, summary.getVisibility());
+        assertEquals("Turn on Save details beside the video first.", String.valueOf(summary.getText()));
+        AlertDialog sheet = openedFrom(row.findViewById(android.R.id.title));
+        assertEquals("Saves the details file in JSON format instead of plain text. Useful if another tool will read it.",
+                message(sheet));
+        sheet.dismiss();
+    }
+
+    /** A choice keeps its value in sight and its note behind its "?", greyed or not. */
+    @Test public void aChoiceKeepsItsValueInSightAndItsNoteBehindTheQuestionMark() {
+        String note = "Above moves the caption and the buttons up a little so the time fits over the right end of "
+                + "the bar. When something else is in the way, the time goes beside the bar.";
+        for (boolean usable : new boolean[]{true, false}) {
+            set(Settings.SEEKBAR_TIME, usable);
+            PineDramaPreferenceFragment page = attach(activity(), "PLAYBACK");
+            ListView list = page.getView().findViewById(android.R.id.list);
+            int position = positionOf(list, Settings.SEEKBAR_TIME_PLACEMENT.key);
+            assertEquals(usable, ((Preference) list.getAdapter().getItem(position)).isEnabled());
+            View row = rendered(list, position);
+            TextView summary = row.findViewById(android.R.id.summary);
+            assertEquals(usable ? "Beside the bar"
+                            : "Beside the bar\nTurn on Show the time beside the progress bar first.",
+                    String.valueOf(summary.getText()));
+            AlertDialog sheet = openedFrom(row.findViewById(android.R.id.title));
+            assertEquals(note, message(sheet));
+            sheet.dismiss();
+            controller.close();
+            controller = null;
+        }
+    }
+
+    /** Where a choice's note stays in sight, under a screen reader, only the value is the accent. */
+    @Test public void onlyTheChoicesValueIsTheAccent() {
+        Spanned spans = (Spanned) SettingsListAdapter.valueInAccent("White\nColors the description.", 0xFFFF0050);
+        ForegroundColorSpan[] value = spans.getSpans(0, 5, ForegroundColorSpan.class);
+        assertEquals(1, value.length);
+        assertEquals(0xFFFF0050, value[0].getForegroundColor());
+        assertEquals(5, spans.getSpanEnd(value[0]));
+        assertEquals("the note took the accent", 0, spans.getSpans(6, spans.length(), ForegroundColorSpan.class).length);
+        Spanned alone = (Spanned) SettingsListAdapter.valueInAccent("White", 0xFFFF0050);
+        assertEquals(5, alone.getSpanEnd(alone.getSpans(0, 5, ForegroundColorSpan.class)[0]));
+    }
+
+    /** The "?" is drawn small but answers a 48 dp square, so a near miss doesn't flip the switch. */
+    @Test public void aTouchJustUnderTheQuestionMarkOpensItsSheetAndLeavesTheSwitch() {
+        set(Settings.DOWNLOAD_DETAILS, true);
+        boolean before = Settings.DOWNLOAD_DETAILS_JSON.get();
+        Activity activity = activity();
+        PineDramaPreferenceFragment page = attach(activity, "DOWNLOADS");
+        ListView list = page.getView().findViewById(android.R.id.list);
+        int position = positionOf(list, Settings.DOWNLOAD_DETAILS_JSON.key);
+        View row = rendered(list, position);
+        TextView title = row.findViewById(android.R.id.title);
+        assertTrue("the switch has no ?", badged(title));
+
+        float left = 0;
+        float top = 0;
+        for (View at = title; at != row; at = (View) at.getParent()) {
+            left += at.getLeft();
+            top += at.getTop();
+        }
+        Drawable mark = title.getCompoundDrawablesRelative()[2];
+        float x = left + title.getWidth() - title.getPaddingRight() - mark.getBounds().width() / 2f;
+        float y = top + title.getHeight() + SettingsUi.dp(activity, 2);
+        float middle = top + title.getHeight() / 2f;
+        assertTrue("the touch isn't inside the 48 dp square", y - middle <= SettingsUi.dp(activity, RowMarks.TARGET_DP / 2));
+        assertTrue("the row ends above the touch", y < row.getHeight());
+        assertTrue(RowMarks.nearMark(row, title, x, y));
+        assertFalse("a touch at the row's start counts as the ?", RowMarks.nearMark(row, title, left + 1, y));
+
+        long now = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, row.getLeft() + x, row.getTop() + y, 0);
+        MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, row.getLeft() + x, row.getTop() + y, 0);
+        list.dispatchTouchEvent(down);
+        list.dispatchTouchEvent(up);
+        down.recycle();
+        up.recycle();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull("the near miss opened nothing", sheet);
+        assertTrue(message(sheet).startsWith("Saves the details file in JSON format"));
+        sheet.dismiss();
+        assertEquals("the near miss flipped the switch", before, Settings.DOWNLOAD_DETAILS_JSON.get());
+        assertEquals(before, ((TwoStatePreference) list.getAdapter().getItem(position)).isChecked());
     }
 }

@@ -23,7 +23,7 @@ properties.write_text("\n".join(lines + [f"patchRepository={url}"]) + "\n")
 metadata = {
     "created_at": datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, microsecond=0).isoformat(),
     "page_url": f"{url}/releases/tag/v{version}",
-    "description": "Офлайн-голосовой ввод GigaAM (ONNX/GGUF), долгая диктовка и патчи настройки SwiftKey 9.13.19.3: 66 тем клавиатуры, дополнительные символы по долгому нажатию, вход в Microsoft без проверки браузера, буфер обмена с Mac, редактор панели инструментов, экспорт логов и возможности swiftkey-mods.",
+    "description": "Offline GigaAM voice input (ONNX/GGUF), long dictation and SwiftKey setup patches: extra keyboard themes, long-press symbols, Microsoft sign-in without browser check, Mac clipboard sync, toolbar editor, log export and swiftkey-mods features.",
     "download_url": f"{url}/releases/download/v{version}/swiftkey-clipboard-patches-{version}.mpp",
     "signature_download_url": "",
     "version": version,

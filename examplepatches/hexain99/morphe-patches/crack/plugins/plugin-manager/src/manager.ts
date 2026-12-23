@@ -12,11 +12,13 @@
 import * as v from 'valibot';
 import { timeoutSignal } from '../../lib/timeout.ts';
 import { errorMessage } from '../../lib/util.ts';
-import { type Cached, cachedAfter, isFresh, readCached, revalidationHeaders } from './cache.ts';
-import { type Build, isHttps, type Manifest, readManifest } from './manifest.ts';
+import { cachedAfter, isFresh, readCached, revalidationHeaders } from './cache.ts';
+import type { Cached } from './cache.ts';
+import { isHttps, readManifest } from './manifest.ts';
+import type { Build, Manifest } from './manifest.ts';
 
 const DIRECTORY = 'crack-inject/url-plugins';
-export const INDEX_FILE = `${DIRECTORY}/index.json`;
+const INDEX_FILE = `${DIRECTORY}/index.json`;
 /** How long a plugin run in the running app gets to register, checked every POLL_MS. */
 const REGISTER_MS = 3000;
 const POLL_MS = 100;
@@ -82,7 +84,7 @@ export interface ManagerPlatform {
 export interface Manager {
   /** Resolves when the index has loaded. */
   ready: Promise<void>;
-  installed(): readonly Installed[];
+  installed(): ReadonlyArray<Installed>;
   /** Whether the plugin runs in the app right now. */
   running(id: string): boolean;
   /** Whether a newer build than the one that runs was downloaded, which runs from the next launch on. */
@@ -104,9 +106,11 @@ export interface Manager {
   onChange(listener: () => void): () => void;
 }
 
-function readIndex(value: unknown): Installed[] {
+function readIndex(value: unknown): Array<Installed> {
   const index = v.safeParse(indexSchema, value);
-  if (!index.success) return [];
+  if (!index.success) {
+    return [];
+  }
   return index.output.plugins.flatMap((plugin) => {
     const result = v.safeParse(installedSchema, plugin);
     return result.success ? [result.output] : [];
@@ -117,7 +121,7 @@ export function createManager(platform: ManagerPlatform): Manager {
   const { files, fetch, loader, plugins, log, warn, wait } = platform;
   /** Plugins whose newer build was downloaded in this launch and has not run. */
   const updated = new Set<string>();
-  let installed: readonly Installed[] = [];
+  let installed: ReadonlyArray<Installed> = [];
   /** Why the index could not be read. Saving then would forget every plugin it lists. */
   let unreadable: string | null = null;
   let writing: Promise<void> = Promise.resolve();
@@ -136,7 +140,9 @@ export function createManager(platform: ManagerPlatform): Manager {
   async function load(): Promise<void> {
     try {
       const text = await files.read(INDEX_FILE);
-      if (text == null) return;
+      if (text == null) {
+        return;
+      }
       installed = readIndex(JSON.parse(text));
       changed();
     } catch (error) {
@@ -149,14 +155,15 @@ export function createManager(platform: ManagerPlatform): Manager {
   /** Waits for the index, and refuses a change when it could not be read. */
   async function loaded(): Promise<void> {
     await ready;
-    if (unreadable)
+    if (unreadable) {
       throw new Error(
         `설치된 플러그인 목록을 읽지 못해 바꿀 수 없음 (${unreadable}). 앱을 다시 시작할 것.`,
       );
+    }
   }
 
   /** Resolves when the index is on disk, where the loader reads it. Rejects, putting the list back, when it is not. */
-  async function save(next: readonly Installed[]): Promise<void> {
+  async function save(next: ReadonlyArray<Installed>): Promise<void> {
     const previous = installed;
     installed = next;
     changed();
@@ -199,13 +206,16 @@ export function createManager(platform: ManagerPlatform): Manager {
 
   /** The build of the manifest that this app runs. Throws when the app cannot run the plugin. */
   async function chooseBuild(manifest: Manifest): Promise<Build> {
-    const present = plugins.list().map((plugin) => plugin.id);
-    const missing = manifest.requires.filter((id) => !present.includes(id));
-    if (missing.length) throw new Error(`이 앱에 없는 플러그인이 필요함: ${missing.join(', ')}`);
+    const present = new Set(plugins.list().map((plugin) => plugin.id));
+    const missing = manifest.requires.filter((id) => !present.has(id));
+    if (missing.length) {
+      throw new Error(`이 앱에 없는 플러그인이 필요함: ${missing.join(', ')}`);
+    }
     const version = await loader.bytecodeVersion();
     const build = manifest.builds.find((candidate) => candidate.hermes === version);
-    if (!build)
+    if (!build) {
       throw new Error(`이 앱의 Hermes 바이트코드 버전(${version})용 빌드가 매니페스트에 없음.`);
+    }
     return build;
   }
 
@@ -217,8 +227,9 @@ export function createManager(platform: ManagerPlatform): Manager {
       !plugin.enabled ||
       !isHttps(plugin.manifestUrl) ||
       isFresh(plugin.manifestUrl, plugin.cache)
-    )
+    ) {
       return;
+    }
     const response = await fetch(plugin.manifestUrl, {
       headers: revalidationHeaders(plugin.manifestUrl, plugin.cache),
       signal: timeoutSignal(20_000),
@@ -233,11 +244,17 @@ export function createManager(platform: ManagerPlatform): Manager {
         cache: cachedAfter(plugin.manifestUrl, response, plugin.cache),
       };
     } else {
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
       const manifest = parseManifest(await response.text(), plugin.manifestUrl);
-      if (manifest.id !== id) throw new Error(`the manifest is now of the plugin ${manifest.id}`);
+      if (manifest.id !== id) {
+        throw new Error(`the manifest is now of the plugin ${manifest.id}`);
+      }
       const build = await chooseBuild(manifest);
-      if (build.sha256 !== plugin.sha256) await loader.download(build.url, build.sha256, id);
+      if (build.sha256 !== plugin.sha256) {
+        await loader.download(build.url, build.sha256, id);
+      }
       next = {
         name: manifest.name,
         version: manifest.version,
@@ -248,7 +265,9 @@ export function createManager(platform: ManagerPlatform): Manager {
 
     // The user may have removed the plugin while this waited.
     if (!installed.some((candidate) => candidate.id === id && candidate.sha256 === plugin.sha256)) {
-      if (next.sha256 !== plugin.sha256) await deleteFile(id, next.sha256);
+      if (next.sha256 !== plugin.sha256) {
+        await deleteFile(id, next.sha256);
+      }
       return;
     }
     try {
@@ -257,10 +276,14 @@ export function createManager(platform: ManagerPlatform): Manager {
       );
     } catch (error) {
       // The index still names the build that runs, so the one just downloaded has no record.
-      if (next.sha256 !== plugin.sha256) await deleteFile(id, next.sha256);
+      if (next.sha256 !== plugin.sha256) {
+        await deleteFile(id, next.sha256);
+      }
       throw error;
     }
-    if (next.sha256 === plugin.sha256) return;
+    if (next.sha256 === plugin.sha256) {
+      return;
+    }
     updated.add(id);
     // The build that runs was read into memory when it started.
     await deleteFile(id, plugin.sha256);
@@ -275,8 +298,9 @@ export function createManager(platform: ManagerPlatform): Manager {
     await loader.run(id);
     // The loader ran the build that the index names, which is the newest.
     updated.delete(id);
-    for (let waited = 0; waited < REGISTER_MS && !running(id); waited += POLL_MS)
+    for (let waited = 0; waited < REGISTER_MS && !running(id); waited += POLL_MS) {
       await wait(POLL_MS);
+    }
     changed();
   }
 
@@ -301,16 +325,22 @@ export function createManager(platform: ManagerPlatform): Manager {
 
     async offer(typed) {
       const manifestUrl = typed.trim();
-      if (!isHttps(manifestUrl)) throw new Error('https:// 로 시작하는 주소를 입력할 것.');
+      if (!isHttps(manifestUrl)) {
+        throw new Error('https:// 로 시작하는 주소를 입력할 것.');
+      }
       const response = await fetch(manifestUrl, { signal: timeoutSignal(20_000) });
-      if (!response.ok) throw new Error(`매니페스트를 받지 못함 (HTTP ${response.status}).`);
+      if (!response.ok) {
+        throw new Error(`매니페스트를 받지 못함 (HTTP ${response.status}).`);
+      }
       const manifest = parseManifest(await response.text(), manifestUrl);
 
-      if (installed.some((plugin) => plugin.id === manifest.id))
+      if (installed.some((plugin) => plugin.id === manifest.id)) {
         throw new Error(`이미 설치된 플러그인: ${manifest.id}. 다시 설치하려면 먼저 삭제할 것.`);
-      const present = plugins.list().map((plugin) => plugin.id);
-      if (present.includes(manifest.id))
+      }
+      const present = new Set(plugins.list().map((plugin) => plugin.id));
+      if (present.has(manifest.id)) {
         throw new Error(`앱에 들어 있는 플러그인과 ID가 같음: ${manifest.id}`);
+      }
       return {
         manifestUrl,
         manifest,
@@ -321,8 +351,9 @@ export function createManager(platform: ManagerPlatform): Manager {
 
     async install({ manifestUrl, manifest, build, cache }) {
       await loaded();
-      if (installed.some((plugin) => plugin.id === manifest.id))
+      if (installed.some((plugin) => plugin.id === manifest.id)) {
         throw new Error(`이미 설치된 플러그인: ${manifest.id}`);
+      }
       try {
         await loader.download(build.url, build.sha256, manifest.id);
       } catch (error) {
@@ -347,17 +378,24 @@ export function createManager(platform: ManagerPlatform): Manager {
 
     async setEnabled(id, enabled) {
       await loaded();
-      if (!installed.some((plugin) => plugin.id === id)) return;
+      if (!installed.some((plugin) => plugin.id === id)) {
+        return;
+      }
       await save(installed.map((plugin) => (plugin.id === id ? { ...plugin, enabled } : plugin)));
-      if (enabled) await run(id);
-      else plugins.stop(id);
+      if (enabled) {
+        await run(id);
+      } else {
+        plugins.stop(id);
+      }
       changed();
     },
 
     async remove(id) {
       await loaded();
       const plugin = installed.find((candidate) => candidate.id === id);
-      if (!plugin) return;
+      if (!plugin) {
+        return;
+      }
       await save(installed.filter((candidate) => candidate.id !== id));
       plugins.remove(id);
       updated.delete(id);

@@ -3,15 +3,15 @@
 // injector's own settings. The connections themselves are the ai plugin's, and so is the requester
 // the calls go through. That requester sends every call at once, so the injector's calls wait for
 // each other here, as the userscript's do (callGeminiApi).
-import {
-  type Ai,
-  type AiChoice,
-  type AiErrorCode,
-  type AiFeatureRef,
-  aiHelpers,
-  type GenerateOptions,
-  type Provider,
-  type Usage,
+import { aiHelpers } from '../../../ai/src/api.ts';
+import type {
+  Ai,
+  AiChoice,
+  AiErrorCode,
+  AiFeatureRef,
+  GenerateOptions,
+  Provider,
+  Usage,
 } from '../../../ai/src/api.ts';
 import type { Config, ThinkingFeature } from '../defaults.ts';
 import { serial } from '../util.ts';
@@ -54,6 +54,7 @@ const PROVIDER_OF: Partial<Record<string, Provider>> = {
   key: 'gemini',
   deepseek: 'deepseek',
   anthropic: 'anthropic',
+  'openai-api': 'openai-api',
   openrouter: 'openrouter',
   openai: 'openai',
   firebase: 'firebase',
@@ -99,13 +100,13 @@ export const featureRef = (
 ): AiFeatureRef => ({ plugin: PLUGIN.id, feature: REGISTERED[context?.feature ?? ''] ?? fallback });
 
 const UNSUPPORTED_API =
-  '앱 버전은 Vertex 모드를 지원하지 않음. API 설정에서 Gemini API 키, DeepSeek, Anthropic API, OpenRouter, OpenAI 호환, Firebase AI Logic, ChatGPT (Codex), Google Antigravity 중 하나를 선택할 것.';
+  '앱 버전은 Vertex 모드를 지원하지 않음. API 설정에서 Gemini API 키, DeepSeek, Anthropic API, OpenAI API, OpenRouter, OpenAI 호환, Firebase AI Logic, ChatGPT (Codex), Google Antigravity 중 하나를 선택할 것.';
 
 const unsent = (error: string, code?: AiErrorCode): GenerationResult => ({
   text: null,
   status: 0,
   error,
-  ...(code ? { code } : {}),
+  ...(code ? { code } : null),
   retries: 0,
 });
 
@@ -151,10 +152,14 @@ export function createGenerate(
     } = opts;
     const provider = providerOf(apiType);
     // A backup from the userscript can name its Vertex mode.
-    if (!provider) return unsent(UNSUPPORTED_API);
+    if (!provider) {
+      return unsent(UNSUPPORTED_API);
+    }
     // Asked when the call leaves the queue, so a connection removed while it waited is not called, and no other is.
     const connection = ai.resolve('generate', connectionChoice(provider, chosen));
-    if (!connection.ok) return unsent(connection.reason);
+    if (!connection.ok) {
+      return unsent(connection.reason);
+    }
     const answer = await ai.generate(prompt, {
       ...options,
       credential: connection.connection.id,
@@ -163,7 +168,7 @@ export function createGenerate(
       feature: featureRef(costContext, 'extract'),
     });
     const logged = answer.usage.map((usage) => record(usage, costContext));
-    if (!answer.ok)
+    if (!answer.ok) {
       return {
         text: null,
         status: answer.error.status ?? 0,
@@ -171,6 +176,7 @@ export function createGenerate(
         code: answer.error.code,
         retries: answer.retries,
       };
+    }
     return {
       text: answer.value.text,
       status: 200,
@@ -182,11 +188,17 @@ export function createGenerate(
   }
 
   return (prompt, opts = {}) => {
-    if (opts.skipGenerationQueue) return callNow(prompt, opts);
+    if (opts.skipGenerationQueue) {
+      return callNow(prompt, opts);
+    }
     return queue(async () => {
       const waitMs = lastEndedAt + gapMs - Date.now();
-      if (waitMs > 0) await sleep(waitMs);
-      if (opts.signal?.aborted) return unsent('취소됨', 'cancelled');
+      if (waitMs > 0) {
+        await sleep(waitMs);
+      }
+      if (opts.signal?.aborted) {
+        return unsent('취소됨', 'cancelled');
+      }
       try {
         return await callNow(prompt, opts);
       } finally {
@@ -206,7 +218,7 @@ export const CUSTOM_MODEL_SETTING = {
   refinerModel: 'refinerCustomModel',
 } as const;
 export type ModelSetting = keyof typeof CUSTOM_MODEL_SETTING;
-export const MODEL_SETTINGS: ModelSetting[] = [
+export const MODEL_SETTINGS: Array<ModelSetting> = [
   'autoExtModel',
   'rerankModel',
   'temporalRecallJudgeModel',
@@ -225,13 +237,32 @@ export function generationFallbackModel(config: Config): string {
 
 /** The settings prefix that holds a feature's reasoning options. */
 function featureThinkingKey(feature: string | undefined): ThinkingFeature {
-  if (feature === 'batchExtract' || feature === 'batchExtractRetry') return 'batchExt';
-  if (feature === 'temporalExtract') return 'temporalExtract';
-  if (feature === 'urlImport' || feature === 'textImport' || feature === 'import') return 'import';
-  if (feature === 'merge') return 'merge';
-  if (feature === 'rerank') return 'rerank';
-  if (feature === 'judge') return 'temporalRecallJudge';
-  if (feature === 'refine') return 'refiner';
+  if (feature === 'batchExtract' || feature === 'batchExtractRetry') {
+    return 'batchExt';
+  }
+  if (feature === 'temporalExtract') {
+    return 'temporalExtract';
+  }
+  if (
+    feature === 'urlImport' ||
+    feature === 'wikiImport' ||
+    feature === 'textImport' ||
+    feature === 'import'
+  ) {
+    return 'import';
+  }
+  if (feature === 'merge') {
+    return 'merge';
+  }
+  if (feature === 'rerank') {
+    return 'rerank';
+  }
+  if (feature === 'judge') {
+    return 'temporalRecallJudge';
+  }
+  if (feature === 'refine') {
+    return 'refiner';
+  }
   return 'autoExt';
 }
 
@@ -239,17 +270,17 @@ function featureThinkingKey(feature: string | undefined): ThinkingFeature {
  * A feature's reasoning setting for an OpenAI-compatible API. A feature without one of its own
  * uses the extraction's. The settings screen shows this value, and requests are built from it.
  */
-export function openAIReasoningSetting(config: Config, feature: ThinkingFeature): string {
+function openAIReasoningSetting(config: Config, feature: ThinkingFeature): string {
   return (config[`${feature}OpenAIReasoning`] || config.autoExtOpenAIReasoning).trim() || 'off';
 }
 
 /** A feature's reasoning setting for Gemini, with the same fallback to the extraction's. */
-export function geminiReasoningSetting(config: Config, feature: ThinkingFeature): string {
+function geminiReasoningSetting(config: Config, feature: ThinkingFeature): string {
   return config[`${feature}Reasoning`] || config.autoExtReasoning || 'default';
 }
 
 /** A feature's thinking budget for Gemini 2.5, with the same fallback. */
-export function geminiBudgetSetting(config: Config, feature: ThinkingFeature): number {
+function geminiBudgetSetting(config: Config, feature: ThinkingFeature): number {
   return config[`${feature}Budget`] || config.autoExtBudget || 2048;
 }
 
@@ -263,6 +294,7 @@ const REASONING_SETTINGS: Record<Provider, 'Reasoning' | 'DeepSeekReasoning' | '
     firebase: 'Reasoning',
     deepseek: 'DeepSeekReasoning',
     anthropic: 'OpenAIReasoning',
+    'openai-api': 'OpenAIReasoning',
     openrouter: 'OpenAIReasoning',
     openai: 'OpenAIReasoning',
     codex: 'OpenAIReasoning',
@@ -312,7 +344,9 @@ export function savedReasoning(config: Config, feature: ThinkingFeature): SavedR
       shown: main,
       set(target, value) {
         target.autoExtDeepSeekThinking = value !== 'off';
-        if (value === 'high' || value === 'max') target.autoExtDeepSeekReasoning = value;
+        if (value === 'high' || value === 'max') {
+          target.autoExtDeepSeekReasoning = value;
+        }
       },
     };
   }
@@ -336,7 +370,7 @@ export function buildGenerationOpts(
     apiType: config.autoExtApiType || 'key',
     credential: config.autoExtCredential,
     reasoning: saved.reasoning,
-    ...(saved.budget === undefined ? {} : { reasoningBudget: saved.budget }),
+    ...(saved.budget === undefined ? null : { reasoningBudget: saved.budget }),
     deepSeekJsonSystemPrompt: config.deepSeekJsonSystemPrompt || '',
     deepSeekPromptOverridesEnabled: config.deepSeekPromptOverridesEnabled,
     model: configuredModel(config, 'autoExtModel') || generationFallbackModel(config),
@@ -365,9 +399,13 @@ export function apiMissingReason(
     return embedder.ok ? '' : embedder.reason;
   }
   const provider = providerOf(config.autoExtApiType);
-  if (!provider) return UNSUPPORTED_API;
+  if (!provider) {
+    return UNSUPPORTED_API;
+  }
   const writer = resolve('generate', connectionChoice(provider, config.autoExtCredential));
-  if (!writer.ok) return writer.reason;
+  if (!writer.ok) {
+    return writer.reason;
+  }
   return provider === 'openai' && !configuredModel(config, 'autoExtModel')
     ? 'OpenAI 호환 모델명 필요.'
     : '';

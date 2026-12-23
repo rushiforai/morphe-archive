@@ -16,7 +16,7 @@ val tappableLinksPatch = bytecodePatch(
     description = "Draws a bare address in a post's body as a link.",
     default = true
 ) {
-    category("6. Text")
+    category("7. Text")
 
     dependsOn(sharedExtensionPatch, interceptHttpRequests)
 

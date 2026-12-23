@@ -51,7 +51,7 @@ public class SettingsUpgradeLoadOrderTest {
         assertFalse("Settings loaded before this test, so it can't show a start that comes first",
                 earlierDefaultsSaved());
         Map<String, Boolean> earlier = Collections.singletonMap(HIDE_ADS, false);
-        String written = SettingsUpgrade.Receipt.write(Collections.singletonList("HIDE_ADS"), earlier);
+        String written = SettingsUpgrade.Receipt.write(Collections.singletonList("HIDE_ADS"), earlier, Collections.emptyMap());
         store().edit().putString(SettingsUpgrade.RECEIPT, written).commit();
 
         SettingsUpgrade.onThreadsStarted();

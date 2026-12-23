@@ -4,6 +4,8 @@ extension {
 
 android {
     namespace = "io.github.jordanwoodson.extension.shared"
+    // Morphe's plugin asks for platform 37. The probes in bin/ and tests/ compile against 36 too.
+    compileSdk = 36
 }
 
 // AGP's built-in Kotlin adds kotlin-stdlib to every module. The extension is plain Java, and the patcher

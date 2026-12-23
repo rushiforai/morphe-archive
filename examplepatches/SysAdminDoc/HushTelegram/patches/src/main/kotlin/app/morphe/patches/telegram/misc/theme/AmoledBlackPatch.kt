@@ -105,6 +105,26 @@ val amoledBlackPatch = bytecodePatch(
             patchLog.warning("AMOLED black: ${unfit.message}. The picture behind the lists shows with Telegram's bar fades.")
             null
         }
+        // And without the headers' blur checks, with dark shapes where rows scroll under a header.
+        val headers = if (lists == null) emptyList() else try {
+            resolveGlassHeaders().onEach { it.rehearse() }
+        } catch (unfit: PatchException) {
+            patchLog.warning("AMOLED black: ${unfit.message}. The picture behind the lists shows with Telegram's blurred headers.")
+            emptyList()
+        }
+        // So does leaving out wallpapers other people set, or the colors on their replies.
+        val chats = try {
+            resolveChatWallpapers().also { it.rehearse() }
+        } catch (unfit: Exception) {
+            patchLog.warning("AMOLED black: ${unfit.message}. The patch goes on without Ignore wallpapers others set.")
+            null
+        }
+        val replies = try {
+            resolvePlainReplies().also { it.rehearse() }
+        } catch (unfit: Exception) {
+            patchLog.warning("AMOLED black: ${unfit.message}. The patch goes on without Plain replies and quotes.")
+            null
+        }
         // Assembled on a copy first, so a refusal leaves the app untouched.
         site.insert(MutableMethod(ImmutableMethod.of(site.method)))
         site.insertPattern(MutableMethod(ImmutableMethod.of(site.wallpaper)))
@@ -118,7 +138,16 @@ val amoledBlackPatch = bytecodePatch(
         if (lists != null) {
             lists.apply(this)
             fade?.insert()
+            headers.forEach { it.insert() }
             enableCapability("listBackground")
+        }
+        if (chats != null) {
+            chats.apply()
+            enableCapability("ignoreChatWallpapers")
+        }
+        if (replies != null) {
+            replies.apply()
+            enableCapability("plainReplies")
         }
         enableStatus("amoledBlack")
     }

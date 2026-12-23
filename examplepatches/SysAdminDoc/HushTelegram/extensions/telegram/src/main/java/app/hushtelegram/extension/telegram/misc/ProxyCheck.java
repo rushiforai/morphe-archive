@@ -5,23 +5,14 @@
 package app.hushtelegram.extension.telegram.misc;
 
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
-import android.view.WindowInsets;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 import androidx.annotation.Nullable;
 import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
-import app.hushtelegram.extension.shared.ui.Dim;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
 import app.hushtelegram.extension.telegram.settings.PatchFamily;
 import app.hushtelegram.extension.telegram.settings.Settings;
@@ -57,6 +48,9 @@ public final class ProxyCheck {
 
         /** Has the screen update its rows, which times every proxy that's due. */
         void update(Object screen);
+
+        /** Has [view] show its proxy's state now, when it's one of the screen's proxy rows. */
+        boolean refresh(View view);
     }
 
     static final Host TELEGRAM = new Host() {
@@ -80,6 +74,10 @@ public final class ProxyCheck {
 
         @Override public void update(Object screen) {
             updateRows(screen);
+        }
+
+        @Override public boolean refresh(View view) {
+            return refreshRow(view);
         }
     };
 
@@ -118,8 +116,7 @@ public final class ProxyCheck {
             if (button == null) {
                 if (!on()) return;
                 button = new CheckAll(frame.getContext(), screen);
-                frame.addView(button, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END));
+                button.into(frame);
                 HookStatus.counted(FamilyNames.FREE_PROXIES, "Check all now shown on the proxy screen");
             }
             button.update();
@@ -151,108 +148,53 @@ public final class ProxyCheck {
             if (entry != null) host.checkedAt(entry, due);
         }
         host.update(screen);
+        // The row update starts each check, but a row writes its state only when it comes on screen or its answer lands.
+        int shown = refreshRows(host.viewOf(screen));
+        if (shown == 0) HookStatus.counted(FamilyNames.FREE_PROXIES, "Check all now found no proxy row on screen");
         HookStatus.counted(FamilyNames.FREE_PROXIES, "every proxy checked again");
         return true;
     }
 
-    /** The button, bottom right, above the navigation bar. It dims while proxies are being checked. */
-    static final class CheckAll extends TextView implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
-        private final Object screen;
-        private final GradientDrawable shape = new GradientDrawable();
-        @Nullable
-        private Boolean dark;
+    /** Has every proxy row under [view] show its state now, and says how many there were. */
+    private static int refreshRows(@Nullable View view) {
+        if (view == null) return 0;
+        if (host.refresh(view)) return 1;
+        if (!(view instanceof ViewGroup)) return 0;
+        ViewGroup group = (ViewGroup) view;
+        int shown = 0;
+        for (int i = 0; i < group.getChildCount(); i++) shown += refreshRows(group.getChildAt(i));
+        return shown;
+    }
+
+    /** The button, bottom right, above the navigation bar. It turns gray while proxies are being checked. */
+    static final class CheckAll extends CornerButton {
         @Nullable
         private Boolean busy;
 
         CheckAll(Context context, Object screen) {
-            super(context);
-            this.screen = screen;
-            setTag(TAG);
-            setText(L10n.t("Check all now"));
-            setContentDescription(L10n.t("Check all proxies now"));
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            setGravity(Gravity.CENTER);
-            setSingleLine(true);
-            setMinHeight(Dim.dp(40));
-            setPadding(Dim.dp(18), Dim.dp(10), Dim.dp(18), Dim.dp(10));
-            shape.setCornerRadius(Dim.dp(20));
-            setBackground(shape);
-            setElevation(Dim.dp(4));
-            setClickable(true);
-            setFocusable(true);
+            super(context, TAG, L10n.t("Check all now"), L10n.t("Check all proxies now"));
             setOnClickListener(tapped -> {
-                if (checkAll(this.screen)) update();
+                if (checkAll(screen)) update();
             });
-            addOnAttachStateChangeListener(this);
-            if (isAttachedToWindow()) onViewAttachedToWindow(this);
         }
 
-        @Override public void onViewAttachedToWindow(View view) {
-            getViewTreeObserver().addOnPreDrawListener(this);
-        }
-
-        @Override public void onViewDetachedFromWindow(View view) {
-            getViewTreeObserver().removeOnPreDrawListener(this);
-        }
-
-        @Override public boolean onPreDraw() {
-            update();
-            return true;
-        }
-
-        /** Shown while the switch is on and a proxy is saved; dimmed while one is being checked. */
-        void update() {
+        /** Shown while the switch is on and a proxy is saved; gray while one is being checked. */
+        @Override void update() {
             try {
                 List<?> entries = host.entries();
                 boolean show = on() && entries != null && !entries.isEmpty();
-                int visibility = show ? VISIBLE : GONE;
-                if (getVisibility() != visibility) setVisibility(visibility);
+                visible(show);
                 if (!show) return;
-                boolean nowDark = Utils.isDarkModeEnabled();
-                if (dark == null || dark != nowDark) {
-                    dark = nowDark;
-                    shape.setColor(nowDark ? 0xFF2F6EA5 : 0xFF3390EC);
-                    setTextColor(Color.WHITE);
-                }
                 boolean nowBusy = running(entries);
                 if (busy == null || busy != nowBusy) {
                     busy = nowBusy;
                     setText(nowBusy ? L10n.t("Checking proxies") : L10n.t("Check all now"));
-                    setAlpha(nowBusy ? 0.6f : 1f);
                 }
-                position();
+                paint(nowBusy);
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.FREE_PROXIES, "Check all now button", failure);
                 setVisibility(GONE);
             }
-        }
-
-        /** 16 dp in from the screen's corner, and above the navigation bar where the screen reaches under it. */
-        private void position() {
-            ViewGroup.LayoutParams params = getLayoutParams();
-            if (!(params instanceof FrameLayout.LayoutParams)) return;
-            FrameLayout.LayoutParams frame = (FrameLayout.LayoutParams) params;
-            int margin = Dim.dp(16);
-            int bottom = margin + underNavigation();
-            if (frame.bottomMargin == bottom && frame.getMarginEnd() == margin && frame.rightMargin == margin) return;
-            frame.bottomMargin = bottom;
-            frame.rightMargin = margin;
-            frame.setMarginEnd(margin);
-            setLayoutParams(frame);
-        }
-
-        /** How far the screen's view reaches under the navigation bar. */
-        private int underNavigation() {
-            View parent = (View) getParent();
-            if (parent == null) return 0;
-            WindowInsets insets = parent.getRootWindowInsets();
-            if (insets == null) return 0;
-            int[] at = new int[2];
-            parent.getLocationInWindow(at);
-            int windowHeight = parent.getRootView().getHeight();
-            @SuppressWarnings("deprecation") int navigation = insets.getSystemWindowInsetBottom();
-            return Math.max(0, at[1] + parent.getHeight() - (windowHeight - navigation));
         }
     }
 
@@ -275,5 +217,10 @@ public final class ProxyCheck {
 
     /** The proxy screen's own row update, which times every proxy that's due and redraws the rows. */
     public static void updateRows(Object screen) {
+    }
+
+    /** Has [view] show its proxy's state now, when it's one of the proxy screen's rows. */
+    public static boolean refreshRow(Object view) {
+        return false;
     }
 }

@@ -1,0 +1,21 @@
+diff --git a/decoded/smali_classes4/www/romateck/com/u1/ChooseProductActivity.smali b/decoded/smali_classes4/www/romateck/com/u1/ChooseProductActivity.smali
+index d07ad8b5..c7bbba8d 100644
+--- a/decoded/smali_classes4/www/romateck/com/u1/ChooseProductActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/u1/ChooseProductActivity.smali
+@@ -1241,6 +1241,8 @@
+     .line 26
+     .line 27
+     :goto_1
++    # APPUPDATELOG automatic check removed (privacy patch)
++    goto :skip_appupdate
+     sget-object v0, Lwww/thl/mvp/base/Urls;->APPUPDATELOG:Ljava/lang/String;
+ 
+     .line 28
+@@ -1333,6 +1335,7 @@
+     .line 71
+     .line 72
+     .line 73
++    :skip_appupdate
+     const/4 p1, 0x1
+ 
+     .line 74

@@ -1,4 +1,30 @@
 # Russian for HushThreads: the English key, a tab, the translation. One row per string.
+Saved posts	Сохранённые публикации
+Open saved videos and their comments.	Открыть сохранённые видео и комментарии к ним.
+Couldn't read saved videos.	Не удалось прочитать сохранённые видео.
+No saved videos yet. Use Save video on a post to add one here.	Сохранённых видео пока нет. Выберите «Сохранить видео» в меню публикации, чтобы добавить его сюда.
+Saved post	Сохранённая публикация
+Unknown author	Автор неизвестен
+No post text was saved.	Текст публикации не был сохранён.
+No comments were saved.	Комментарии не были сохранены.
+Saved text is unavailable.	Сохранённый текст недоступен.
+Video unavailable	Видео недоступно
+Play	Воспроизвести
+Video position	Позиция воспроизведения
+Saved reposts: %1$d	Сохранённое число репостов: %1$d
+Saved forwards: %1$d	Сохранённое число пересылок: %1$d
+Saved comment	Сохранённый комментарий
+No replies were saved.	Нет сохранённых ответов.
+Open saved comment	Открыть сохранённый комментарий
+Saved likes: %1$d	Сохранённые отметки «Нравится»: %1$d
+Collapse replies to %1$s	Свернуть ответы на комментарий %1$s
+Expand replies to %1$s	Развернуть ответы на комментарий %1$s
+View %1$d reply	Показать %1$d ответ
+View %1$d replies	Показать %1$d ответа
+Save dates and counts with a video	Сохранять даты и счётчики вместе с видео
+Saving a video also writes when each reply was posted and the likes, reposts and forwards Threads has loaded into a text file. They aren't updated later.	При сохранении видео время публикации каждого ответа и число лайков, репостов и пересылок, которые загрузил Threads, тоже записываются в текстовый файл. Позже они не обновляются.
+View %1$d replies|few	Показать %1$d ответа
+View %1$d replies|many	Показать %1$d ответов
 # Plural rows for few and many hang off the other form's key: key|few, key|many.
 # After editing, run python scripts/gen-l10n.py from the repository root.
 Build %1$s	Сборка %1$s
@@ -196,6 +222,9 @@ Hide the Instagram button	Скрывать кнопку Instagram
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	Убирает кнопку Instagram вверху профилей, вашего и чужих. Перезапустите Threads, чтобы увидеть изменение.
 Hide the Create group button	Скрывать кнопку «Создать группу»
 Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	Если выбрать двух или больше человек в меню «Поделиться», останется только «Отправить по отдельности», без «Создать группу». Группу по-прежнему можно создать в сообщениях.
+# context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
+Hide suggested people when sharing	Скрыть рекомендуемых людей при отправке
+The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	В меню «Поделиться» остаются только ваши чаты, без людей, которых предлагает Threads. Через поиск по-прежнему можно найти любого.
 Hide ghost post bubbles	Скрывать пузыри исчезающих публикаций
 Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	Убирает пузыри исчезающих публикаций с фото профиля, в профилях и в ряду вверху ленты. Перезапустите Threads, чтобы увидеть изменение.
 Full size profile pictures	Фото профиля в полном размере
@@ -208,12 +237,12 @@ Username copied	Имя пользователя скопировано
 Bio copied	Описание скопировано
 Turn features on or off	Включение и отключение функций
 %1$d saved in lower quality than on Threads.	Сохранено в качестве ниже, чем в Threads: %1$d.
-%1$d saves stopped. Reopen the post and save again.	Остановлено сохранений: %1$d. Откройте публикацию и повторите.
+%1$d saves stopped. Reopen the post and save again.	Прервано сохранений: %1$d. Повторите из публикации.
 %1$d saves were interrupted	Прервано сохранений: %1$d
 %1$s becomes the date and time of the save, %2$s the video's number on Threads, %3$s who posted it and %4$s the day it was posted. What a save doesn't know is left out, and a name with none of these gets the date added. When the name is already in the folder, the time of the save goes on the end. Invalid characters become underscores. Leave it blank to use the default, %5$s.	%1$s заменяется датой и временем сохранения, %2$s номером видео в Threads, %3$s автором публикации, %4$s днем публикации. Неизвестные при сохранении данные пропускаются, а к имени без этих элементов добавляется дата. Если такое имя уже есть в папке, в конец добавляется время сохранения. Недопустимые символы заменяются подчеркиваниями. Оставьте поле пустым, чтобы использовать значение по умолчанию, %5$s.
 %1$s of %2$s	%1$s из %2$s
 %1$s so far	Пока: %1$s
-A save stopped. Reopen the post and save again.	Сохранение остановлено. Откройте публикацию и повторите.
+A save stopped. Reopen the post and save again.	Сохранение прервано. Повторите из публикации.
 A save was interrupted	Сохранение прервано
 Adds Save to a post's menu. A post with several photos or videos saves them all. Off or paused, you get Threads' normal menu.	Добавляет «Сохранить» в меню публикации. Если в публикации несколько фото или видео, сохраняются все. Когда функция выключена или на паузе, меню Threads обычное.
 Best	Наилучшее
@@ -240,8 +269,8 @@ How far a photo or video you're saving has got, with a button to cancel it	Хо�
 HushThreads saves	Сохранения HushThreads
 Joining the picture and sound	Объединение изображения и звука
 Last carousel save	Последнее сохранение карусели
-Link expired. Reopen the post and try again	Ссылка устарела. Откройте публикацию заново и повторите
-Not saved: a carousel can have at most %1$d pages	Не сохранено: в карусели слишком много страниц (максимум %1$d)
+Link expired. Reopen the post and try again	Ссылка устарела. Откройте публикацию и повторите
+Not saved: a carousel can have at most %1$d pages	Не сохранено: в карусели больше %1$d страниц
 Not saved: that isn't a Threads photo or video	Не сохранено: это не фото и не видео из Threads
 Not saved: the file is over 512 MB	Не сохранено: размер файла превышает 512 МБ
 Page %1$d of %2$d	Страница %1$d из %2$d
@@ -264,7 +293,7 @@ Saving a carousel	Сохранение карусели
 Saving a photo	Сохранение фото
 Saving a video	Сохранение видео
 Saving...	Сохранение...
-Saving... To cancel, open Downloads in HushThreads settings.	Сохранение... Отменить можно в «Загрузках» настроек HushThreads.
+Saving... You can cancel in HushThreads settings.	Сохранение... Отменить можно в настройках HushThreads.
 Smallest	Минимальный размер
 Video file name	Имя файла видео
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	Видео называются %1$s. Фото всегда называются %2$s с датой и временем в конце.
@@ -307,6 +336,12 @@ Threads sees your SIM and network as the region picked below. Meta can still go 
 # context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
 Don't save recent searches	Не сохранять недавние запросы
 Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	Аккаунты и слова, которые вы ищете, не попадают в список недавних запросов ни в поиске, ни в сообщениях. Запросы, которые там уже есть, остаются, пока вы их не очистите.
+# context: Hide that you're typing: the Privacy switch and its summary, about chats in Threads' messages
+Hide that you're typing	Скрыть, что вы печатаете
+The people you're chatting with don't see when you're typing. You still see when they type.	Люди, с которыми вы переписываетесь, не видят, когда вы печатаете. Вы по-прежнему видите, когда печатают они.
+# context: "Seen" is the small line under a message in a chat that says the other person has read it. The switch keeps yours from being sent.
+Hide that you've seen messages	Скрыть, что вы просмотрели сообщения
+People don't see that you've seen their messages. You still see when they've seen yours. A chat you've read can show as unread again later.	Собеседники не видят, что вы просмотрели их сообщения. Вы по-прежнему видите, когда они просмотрели ваши. Прочитанный чат позже может снова отображаться как непрочитанный.
 SIM region	Регион SIM
 Full size photos	Фото в полном размере
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	Фото загружаются в самом большом размере, который есть у Threads, а не в подобранном под экран. Они четче, но расходуют больше трафика.
@@ -336,12 +371,12 @@ Instagram won't open posts here	Instagram не открывает публика
 Your Instagram is signed by Meta, and it only opens Threads posts and profiles in a Threads signed by Meta. Tapping one in Instagram shows an error saying it couldn't load the website. Posts you open in Threads itself work as usual. Patch Instagram with HushGram, signed with the same key as HushThreads, and it opens them here.	Ваш Instagram подписан Meta и открывает публикации и профили Threads только в Threads с подписью Meta. При нажатии на них в Instagram появляется ошибка о том, что не удалось загрузить сайт. Публикации, открытые в самом Threads, работают как обычно. Пропатчите Instagram через HushGram тем же ключом, что и HushThreads, и он будет открывать их здесь.
 Not saved: Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Не сохранено: для сохранения на Android 9 приложению Threads нужно разрешение «Хранилище». Включите его в сведениях о приложении Threads в разделе «Разрешения», затем сохраните еще раз.
 Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Для сохранения на Android 9 приложению Threads нужно разрешение «Хранилище». Включите его в сведениях о приложении Threads в разделе «Разрешения», затем сохраните еще раз.
-Not saved: the download was too slow. Try a faster connection.	Не сохранено: слишком медленная загрузка. Попробуйте другую сеть.
+Not saved: the download was too slow. Try a faster connection.	Не сохранено: медленная загрузка. Смените сеть.
 Hide follow suggestions in Search	Скрывать рекомендации подписок в поиске
 Takes the Follow suggestions row off the Search screen. Your searches and topics stay.	Убирает ряд рекомендаций подписок с экрана поиска. Ваши запросы и темы остаются.
 Hide suggested threads	Скрывать рекомендуемые ветки
 Takes the suggested threads off the bottom of a post you open. The post and its replies stay.	Убирает рекомендуемые ветки внизу открытой публикации. Сама публикация и ответы остаются.
-Not saved: the proxy wants a password. Try another network.	Не сохранено: прокси требует пароль. Попробуйте другую сеть.
+Not saved: the proxy wants a password. Try another network.	Не сохранено: прокси требует пароль. Смените сеть.
 The proxy wants a password. Try another network.	Прокси требует пароль. Попробуйте другую сеть.
 Settings shortcut on the app icon	Ярлык настроек на значке приложения
 Puts HushThreads settings in the menu you get by holding Threads' icon. Off, it leaves that menu.	Добавляет настройки HushThreads в меню, которое открывается долгим нажатием на значок Threads. Если выключено, пункт из меню убирается.
@@ -365,6 +400,9 @@ Spam replies by words or links	Спам-ответы по словам или с
 Filter comments	Фильтр комментариев
 Replies matching the patterns below are left out of a post's replies, so a spam reply never shows. A reply and the replies shown under it are checked and left out as one. Normal replies keep their order.	Ответы, совпадающие с шаблонами ниже, убираются из ответов к публикации, поэтому спам не появляется. Ответ и показанные под ним ответы проверяются и убираются вместе. Обычные ответы сохраняют свой порядок.
 Blocked words and domains	Заблокированные слова и домены
+# context: Filter feed posts: the Comments page switch and its summary. It matches feed posts against the same list as Filter comments, the row titled Blocked words and domains. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Filter feed posts	Фильтр публикаций в ленте
+Posts in For you and Following that match your blocked words and domains are left out before Threads shows them. The posts that stay keep their order.	Публикации в «Для вас» и «Подписках», совпадающие с заблокированными словами и доменами, убираются до того, как Threads их покажет. Остальные публикации сохраняют свой порядок.
 One pattern a line, or separated by commas. A shop's domain such as shopee.vn takes out the replies linking to it.	По одному шаблону в строке или через запятую. Домен магазина, например shopee.vn, убирает ответы со ссылками на него.
 One pattern a line, or separated by commas. Matched whatever the letter case.	По одному шаблону в строке или через запятую. Регистр букв не учитывается.
 Hide comments with links	Скрывать комментарии со ссылками
@@ -398,11 +436,29 @@ Font file saved. Restart Threads to see it.	Файл шрифта сохране
 Font file saved. Turn on Custom font to use it.	Файл шрифта сохранен. Включите «Свой шрифт», чтобы использовать его.
 That file is too large to be a font. Nothing was changed.	Файл слишком большой для шрифта. Ничего не изменено.
 That isn't a font file Android can use. Nothing was changed.	Это не файл шрифта, который может использовать Android. Ничего не изменено.
-Font file removed. Restart Threads to see the change.	Файл шрифта удален. Перезапустите Threads, чтобы увидеть изменения.
+Font file removed. Restart Threads to see the change.	Файл шрифта удален. Перезапустите Threads.
 Font file removed.	Файл шрифта удален.
 Couldn't remove the font file. Try again.	Не удалось удалить файл шрифта. Попробуйте еще раз.
 Hide interest prompts	Скрывать вопросы об интересе
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Убирает карточки с вопросом, интересна ли вам публикация или подошли ли результаты поиска. За вас ничего не отвечается.
+# context: Hide reposts: the Feed switch and its summary, then the row under it that lists accounts (its title, its dialog's message and its summary). A repost is a post someone shares to their followers unchanged with Threads' Repost button; a quote adds their own text and stays. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide reposts	Скрывать репосты
+Reposts come out of For you and Following, every one or only those by the accounts below. Original posts and quotes stay.	Репосты убираются из «Для вас» и «Подписок»: все или только от аккаунтов ниже. Оригинальные публикации и цитаты остаются.
+Only reposts by	Только репосты от
+One username a line, or separated by commas. Leave it empty to hide every repost.	Одно имя пользователя на строку или через запятую. Оставьте пустым, чтобы скрывать все репосты.
+Leave it empty to hide every repost, or list the usernames whose reposts you don't want.	Оставьте пустым, чтобы скрывать все репосты, или перечислите имена пользователей, чьи репосты вам не нужны.
+# context: Hide AI-labeled posts: the Feed switch and its summary. The label is the small "AI info" line Threads puts on a post made with AI, set by its author, by a tag in the file or by Meta. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide AI-labeled posts	Скрывать публикации с меткой ИИ
+Posts with an AI label, and reposts of them, come out of For you and Following. One nobody labeled still shows.	Публикации с меткой ИИ и их репосты убираются из «Для вас» и «Подписок». Публикация, которую никто не пометил, остаётся.
+# context: Hide Meta AI: the Feed switch and its summary. Ask Meta AI is Threads' own label for the button and the menu row that open a chat with Meta AI, Meta's assistant: use the label Threads shows in this language (the post menu's Ask Meta AI row). Meta AI is a name and stays as it is. An empty inbox is the Messages screen before you have any conversations.
+Hide Meta AI	Скрывать Meta AI
+Takes away Ask Meta AI in search, in an empty inbox, on a post's page and in a post's menu. Search, your messages and the post stay as they are.	Убирает «Спросить Meta AI» из поиска, пустой папки «Входящие», страницы публикации и её меню. Поиск, ваши сообщения и сама публикация остаются прежними.
+# context: "trends" are the topics Threads says people are talking about now (its string 0x7f14150f, "What's trending"). The ticker is the scrolling row of them at the top of For you, and the welcome card is the card Threads shows there to people new to it.
+Hide trends and promo cards	Скрывать тренды и промокарточки
+Takes the trends ticker and the welcome card off the top of For you, and trending topic cards out of your feed. Restart Threads to see the change.	Убирает строку трендов и приветственную карточку вверху «Для вас», а также карточки трендовых тем из ленты. Перезапустите Threads, чтобы увидеть изменение.
+# context: "Activity" is the name of the tab with your likes, replies and follows, written the way the app shows it. The suggestions are accounts to follow and threads by people you don't follow, which Threads mixes into that list.
+Hide Activity suggestions	Скрывать рекомендации в «Активности»
+Takes accounts to follow and suggested threads out of your Activity list. Likes, replies, follows and requests stay. Pull down in Activity to see the change.	Убирает рекомендуемые аккаунты и ветки из списка «Активность». Отметки «Нравится», ответы, подписки и запросы остаются. Потяните список «Активность» вниз, чтобы увидеть изменения.
 Hide the Activity badge	Скрыть значок «Активность»
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Убирает красную точку или число с вкладки «Активность», чтобы новые ответы и отметки «Нравится» не показывали значок. У сообщений значок остаётся. Перезапустите Threads, чтобы увидеть изменение.
 # context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
@@ -448,6 +504,8 @@ Threads' older way of signing up for notifications could crash on Android 12 and
 the notification setup fix	исправление настройки уведомлений
 # context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
 Interest prompts in your feed	Вопросы об интересе в ленте
+Trends and promo cards in your feed	Тренды и промокарточки в ленте
+Suggestions in your Activity list	Рекомендации в списке «Активность»
 Full size photos in your feed	Фото в полном размере в ленте
 Swiping from your feed into Search	Свайп из ленты в поиск
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
@@ -456,3 +514,17 @@ Copy text and the buttons on posts	Копирование текста и кно
 Hide live chats	Скрыть прямые чаты
 Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Карточки прямых чатов удаляются из ленты до показа в Threads, обычные публикации остаются на месте.
 Live Chats cards in your feed	Карточки прямых чатов в ленте
+# context: the Feed heading's line on the main page when the build's only feed switches are Hide reposts or Hide Meta AI (Ask Meta AI is Threads' own button name).
+Reposts in your feed	Репосты в ленте
+AI-labeled posts in your feed	Публикации с меткой ИИ в ленте
+Ask Meta AI in search and on posts	«Спросить Meta AI» в поиске и в публикациях
+# context: the Comments heading's line on the main page when the build has Filter feed posts and not Filter comments: the list of blocked words and domains also filters feed posts.
+Feed posts by words or domains	Публикации в ленте по словам или доменам
+# context: a settings row that opens a box for one website address, for example example.com. Post links the person copies or shares outside Meta's apps then open on that website.
+Website for shared links	Сайт для ссылок, которыми вы делитесь
+Post links you copy or share keep Threads' address. Type a website to use instead.	Ссылки на публикации, которые вы копируете или отправляете, сохраняют адрес Threads. Введите сайт, чтобы использовать его вместо этого адреса.
+# context: %1$s is the website the person typed, for example example.com
+Post links you copy or share open on %1$s instead of Threads.	Ссылки на публикации, которые вы копируете или отправляете, открываются на %1$s вместо Threads.
+Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Введите сайт, который умеет показывать публикации Threads, и ссылки на публикации, которые вы копируете или отправляете, будут открываться на нём. Этот сайт видит каждую публикацию, открытую через него. Чтобы получить исходную ссылку, верните в неё threads.com. Ссылки в чатах Threads, в Instagram и в вашем статусе WhatsApp по-прежнему ведут на Threads. Оставьте пустым, чтобы везде сохранялся адрес Threads.
+# context: a short message after typing something that isn't a website address
+That isn't a website address.	Это не адрес сайта.

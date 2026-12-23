@@ -30,7 +30,8 @@ internal const val TEXT = "$TL_MESSAGE->message:Ljava/lang/String;"
 val hideByKeywordPatch = bytecodePatch(
     name = "Hide messages by keyword",
     description = "Leaves messages that match your own words or regular expressions out of the groups and channels " +
-        "you open, with one list for groups and one for channels. Private chats and your own messages stay. Nothing " +
+        "you open, with one list for groups and one for channels. A filter that's just an account's username " +
+        "with its @ also hides messages with a link or button that opens it. Private chats and your own messages stay. Nothing " +
         "is deleted, and the filters stay on the phone. Starts off. Turn it on in HushTelegram settings > Conversations.",
     default = true,
 ) {
@@ -65,6 +66,11 @@ val hideByKeywordPatch = bytecodePatch(
             iget-object v0, v0, $TEXT
             return-object v0
         """)
+        writeStub(MESSAGE_FILTERS, "owner", 2, """
+            check-cast p0, $MESSAGE_OBJECT
+            iget-object v0, p0, $MESSAGE_OBJECT->messageOwner:$TL_MESSAGE
+            return-object v0
+        """)
         sites.forEach { (method, indices) -> insertTypeChecks(method, indices, FILTER_TYPE) }
         enableStatus("hideByKeyword")
     }
@@ -81,5 +87,6 @@ internal fun BytecodePatchContext.resolveHideByKeyword(): List<Pair<MutableMetho
     controlHook(MESSAGE_FILTERS, "chat", listOf("Ljava/lang/Object;"), "J")
     for (stub in listOf("out", "post")) controlHook(MESSAGE_FILTERS, stub, listOf("Ljava/lang/Object;"), "Z")
     controlHook(MESSAGE_FILTERS, "text", listOf("Ljava/lang/Object;"), "Ljava/lang/String;")
+    controlHook(MESSAGE_FILTERS, "owner", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;")
     return resolveOpenChatTypeReads()
 }

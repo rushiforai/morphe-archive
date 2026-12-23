@@ -1,56 +1,47 @@
 // The ai plugin, assembled. What it needs from outside comes in as a platform, so the same
 // assembly runs on the device (index.ts) and on fakes in tests.
 import { uid } from 'uid/single';
-import { AbortError, type AbortSignalLike } from '@azure/abort-controller';
+import { AbortError } from '@azure/abort-controller';
+import type { AbortSignalLike } from '@azure/abort-controller';
 import {
-  type Authorization,
   authorize,
   completeLogin,
-  type Crypto,
   fetchAntigravityQuota,
-  type QuotaReading,
   refreshAntigravityTokens,
 } from './antigravity.ts';
-import { type AgentTranscript, createAgent } from './agent.ts';
+import type { Authorization, Crypto, QuotaReading } from './antigravity.ts';
+import { createAgent } from './agent.ts';
+import type { AgentTranscript } from './agent.ts';
 import type { Ai, AiHelpers, AiPicker } from './api.ts';
-import {
-  type AiConnection,
-  connectionOf,
-  modelOf,
-  modelsOf,
-  offeredModel,
-  resolveConnection,
-} from './connections.ts';
+import { connectionOf, modelOf, modelsOf, offeredModel, resolveConnection } from './connections.ts';
+import type { AiConnection } from './connections.ts';
 import { createDecide } from './decide.ts';
 import { createEmbed } from './embed.ts';
-import { type AiFeatureRef, createFeatures, type RegisteredFeature } from './features.ts';
-import { completeDeviceLogin, type DeviceCode, requestDeviceCode } from './codex.ts';
+import { createFeatures } from './features.ts';
+import type { AiFeatureRef, RegisteredFeature } from './features.ts';
+import { completeDeviceLogin, requestDeviceCode } from './codex.ts';
+import type { DeviceCode } from './codex.ts';
 import {
-  type Credential,
   credentialLabel,
   credentialOf,
   CREDENTIALS_DOCUMENT,
-  type Provider,
   providerLabel,
   readCredentials,
 } from './credentials.ts';
+import type { Credential, CredentialOf, Provider } from './credentials.ts';
 import { createGenerate } from './generate.ts';
-import {
-  type CustomModel,
-  customModelOf,
-  CUSTOM_MODELS_DOCUMENT,
-  readCustomModels,
-} from './models.ts';
+import { customModelOf, CUSTOM_MODELS_DOCUMENT, readCustomModels } from './models.ts';
+import type { CustomModel } from './models.ts';
 import { createRenew, needsRenewal } from './renew.ts';
 import type { AiResult } from './result.ts';
-import { createUsageSummary, type UsageRow } from './usage.ts';
-import {
-  exchangeOpenRouterCode,
-  type OpenRouterAuthorization,
-  openRouterAuthorize,
-} from './openrouter.ts';
-import { type AgeBinary, decrypt, encrypt, isAgeArmor } from '../../lib/age.ts';
-import { type Binary, fromBytes, toBytes } from '../../lib/binary.ts';
+import { createUsageSummary } from './usage.ts';
+import type { UsageRow } from './usage.ts';
+import { exchangeOpenRouterCode, openRouterAuthorize } from './openrouter.ts';
+import type { OpenRouterAuthorization } from './openrouter.ts';
+import { decrypt, encrypt, isAgeArmor } from '../../lib/age.ts';
+import type { AgeBinary } from '../../lib/age.ts';
+import { fromBytes, toBytes } from '../../lib/binary.ts';
+import type { Binary } from '../../lib/binary.ts';
 import type { Documents } from '../../lib/documents.ts';
 import type { UserFiles } from '../../lib/user-files.ts';
 import { errorMessage, isRecord, sleep } from '../../lib/util.ts';
@@ -85,15 +76,19 @@ const KEPT_RUNS = 20;
 export interface CredentialsExport {
   /** When it was exported, in milliseconds since 1970, or 0 when the file does not say. */
   exportedAt: number;
-  credentials: Credential[];
+  credentials: Array<Credential>;
 }
 
 /** What other plugins get (Ai) apart from the helpers, and what only this plugin's own settings screen gets: the credentials and the means to change them. */
 export interface AiStore extends Omit<Ai, keyof AiHelpers | keyof AiPicker> {
+  /** Calls back each time a tool run starts, its transcript grows, or it ends. Returns the unsubscribe. */
+  onRunsChange: (listener: () => void) => () => void;
+  /** Another number after each such change. The transcripts themselves change in place. */
+  runsRevision: () => number;
   /** The credentials as they are now, with what a request is made with. Other plugins get `connections()`. */
-  credentials(): readonly Credential[];
+  credentials(): ReadonlyArray<Credential>;
   /** Adds an empty credential for the provider, named after it, and returns it. */
-  add(provider: Provider): Credential;
+  add<P extends Provider>(provider: P): CredentialOf<P>;
   /** Stores a changed credential in place of the one with its ID. */
   change(credential: Credential): void;
   remove(id: string): void;
@@ -114,13 +109,13 @@ export interface AiStore extends Omit<Ai, keyof AiHelpers | keyof AiPicker> {
    * that chose it keep it, and the rest after the ones there are now. Resolves to how many were
    * added and how many replaced.
    */
-  importCredentials(imported: readonly Credential[]): { added: number; replaced: number };
+  importCredentials(imported: ReadonlyArray<Credential>): { added: number; replaced: number };
   /** The features the running plugins registered, each as its plugin describes it now. */
-  features(): RegisteredFeature[];
+  features(): Array<RegisteredFeature>;
   /** What the answers since the plugin started took, by connection, model, and feature. */
-  usage(): readonly UsageRow[];
+  usage(): ReadonlyArray<UsageRow>;
   /** The user-defined custom models as they are now. */
-  customModels(): readonly CustomModel[];
+  customModels(): ReadonlyArray<CustomModel>;
   /** Adds an empty custom model definition for the provider and returns it. */
   addModel(provider: Provider): CustomModel;
   /** Stores a changed custom model definition in place of the one with its ID. */
@@ -151,7 +146,7 @@ export interface AiStore extends Omit<Ai, keyof AiHelpers | keyof AiPicker> {
    * What remains of a signed-in Antigravity credential's quota, renewing its access token when it
    * needs to. Rejects with a message for the user, or "aborted".
    */
-  antigravityQuota(id: string, signal: AbortSignalLike): Promise<QuotaReading[]>;
+  antigravityQuota(id: string, signal: AbortSignalLike): Promise<Array<QuotaReading>>;
   /** Starts an OpenRouter sign-in: the page to open, and the verifier finishing it proves the sign-in with. */
   openRouterAuthorize(): Promise<OpenRouterAuthorization>;
   /**
@@ -169,16 +164,16 @@ export interface AiStore extends Omit<Ai, keyof AiHelpers | keyof AiPicker> {
 export function createAi(platform: AiPlatform): AiStore {
   const { documents, fetch, crypto, warn } = platform;
   const wait = platform.wait || sleep;
-  let credentials: readonly Credential[] = [];
+  let credentials: ReadonlyArray<Credential> = [];
   let saved = false;
-  let customModels: readonly CustomModel[] = [];
+  let customModels: ReadonlyArray<CustomModel> = [];
   let savedModels = false;
   let writing: Promise<unknown> = Promise.resolve();
   const listeners = new Set<() => void>();
   /** The credentials as other plugins see them, made when first asked for after a change. */
-  let connections: readonly AiConnection[] | undefined;
+  let connections: ReadonlyArray<AiConnection> | undefined;
 
-  function currentConnections(): readonly AiConnection[] {
+  function currentConnections(): ReadonlyArray<AiConnection> {
     connections ??= Object.freeze(
       credentials.map((credential) => connectionOf(credential, customModels)),
     );
@@ -200,7 +195,9 @@ export function createAi(platform: AiPlatform): AiStore {
     try {
       const text = await documents.read(CREDENTIALS_DOCUMENT);
       // Credentials saved while the file was being read are newer than the file.
-      if (saved || text == null) return;
+      if (saved || text == null) {
+        return;
+      }
       credentials = readCredentials(JSON.parse(text));
       changed();
     } catch (error) {
@@ -211,7 +208,9 @@ export function createAi(platform: AiPlatform): AiStore {
   async function loadCustomModels(): Promise<void> {
     try {
       const text = await documents.read(CUSTOM_MODELS_DOCUMENT);
-      if (savedModels || text == null) return;
+      if (savedModels || text == null) {
+        return;
+      }
       customModels = readCustomModels(JSON.parse(text));
       changed();
     } catch (error) {
@@ -219,7 +218,7 @@ export function createAi(platform: AiPlatform): AiStore {
     }
   }
 
-  function save(next: readonly Credential[]): void {
+  function save(next: ReadonlyArray<Credential>): void {
     saved = true;
     credentials = next;
     const text = JSON.stringify({ credentials });
@@ -229,7 +228,7 @@ export function createAi(platform: AiPlatform): AiStore {
     changed();
   }
 
-  function saveModels(next: readonly CustomModel[]): void {
+  function saveModels(next: ReadonlyArray<CustomModel>): void {
     savedModels = true;
     customModels = next;
     const text = JSON.stringify({ models: customModels });
@@ -243,7 +242,9 @@ export function createAi(platform: AiPlatform): AiStore {
   function signedIn(id: string, tokens: Partial<Credential>): void {
     save(
       credentials.map((credential) =>
-        credential.id === id ? { ...credential, ...tokens } : credential,
+        credential.id === id
+          ? credentialOf(credential.id, credential.provider, { ...credential, ...tokens })
+          : credential,
       ),
     );
   }
@@ -252,10 +253,12 @@ export function createAi(platform: AiPlatform): AiStore {
   const renewSignIn = createRenew(fetch, signedIn);
 
   /** An ID not used by any item in `existing`. */
-  function uniqueId(existing: readonly { id: string }[]): string {
+  function uniqueId(existing: ReadonlyArray<{ id: string }>): string {
     for (;;) {
       const id = uid(8);
-      if (!existing.some((item) => item.id === id)) return id;
+      if (!existing.some((item) => item.id === id)) {
+        return id;
+      }
     }
   }
 
@@ -272,36 +275,44 @@ export function createAi(platform: AiPlatform): AiStore {
     const label = providerLabel(provider);
     for (let n = 1; ; n++) {
       const name = n === 1 ? label : `${label} ${n}`;
-      if (!names.has(name)) return name;
+      if (!names.has(name)) {
+        return name;
+      }
     }
   }
 
   const stored = (id: string) => credentials.find((credential) => credential.id === id);
   const features = createFeatures(warn);
   const usage = createUsageSummary();
-  const transcripts: AgentTranscript[] = [];
+  const transcripts: Array<AgentTranscript> = [];
+  const runListeners = new Set<() => void>();
+  let runsRevision = 0;
+  function runsChanged() {
+    runsRevision++;
+    for (const listener of runListeners) {
+      listener();
+    }
+  }
 
   /**
    * A call as plugins make it: the answers the provider billed are counted, under the connection as
    * it is when the call starts and the feature the call names.
    */
-  function counted<
-    Args extends unknown[],
-    Options extends { credential: string; feature?: AiFeatureRef },
-    Value,
-  >(
-    call: (...args: [...Args, Options]) => Promise<AiResult<Value>>,
-  ): (...args: [...Args, Options]) => Promise<AiResult<Value>> {
+  function counted<Args extends Array<unknown>, Value>(
+    call: (...args: Args) => Promise<AiResult<Value>>,
+    optionsOf: (...args: Args) => { credential: string; feature?: AiFeatureRef },
+  ): (...args: Args) => Promise<AiResult<Value>> {
     return async (...args) => {
-      const options = args[args.length - 1] as Options;
+      const options = optionsOf(...args);
       const credential = stored(options.credential);
       const result = await call(...args);
-      if (credential)
+      if (credential) {
         usage.record(
           { id: credential.id, name: credentialLabel(credential) },
           options.feature,
           result.usage,
         );
+      }
       return result;
     };
   }
@@ -335,8 +346,12 @@ export function createAi(platform: AiPlatform): AiStore {
     canExport: !!platform.files,
     async exportCredentials(password) {
       const { files } = platform;
-      if (!files) throw new Error('이 앱에서는 파일을 저장할 수 없음');
-      if (!password) throw new Error('비밀번호 필요');
+      if (!files) {
+        throw new Error('이 앱에서는 파일을 저장할 수 없음');
+      }
+      if (!password) {
+        throw new Error('비밀번호 필요');
+      }
       await ready;
       const exported = credentials;
       const now = new Date();
@@ -364,11 +379,19 @@ export function createAi(platform: AiPlatform): AiStore {
     },
     async openExport(password) {
       const { files } = platform;
-      if (!files) throw new Error('이 앱에서는 파일을 열 수 없음');
-      if (!password) throw new Error('비밀번호 필요');
+      if (!files) {
+        throw new Error('이 앱에서는 파일을 열 수 없음');
+      }
+      if (!password) {
+        throw new Error('비밀번호 필요');
+      }
       const picked = await files.userFiles.openText();
-      if (!picked) return null;
-      if (!isAgeArmor(picked.text)) throw new Error(NOT_AN_EXPORT);
+      if (!picked) {
+        return null;
+      }
+      if (!isAgeArmor(picked.text)) {
+        throw new Error(NOT_AN_EXPORT);
+      }
       const plain = await decrypt(
         files.binary,
         toBytes(await files.binary.utf8Encode(password)),
@@ -380,9 +403,12 @@ export function createAi(platform: AiPlatform): AiStore {
       } catch {
         throw new Error(NOT_AN_EXPORT);
       }
-      if (!isRecord(raw) || raw.format !== EXPORT_FORMAT) throw new Error(NOT_AN_EXPORT);
-      if (raw.version !== EXPORT_VERSION)
+      if (!isRecord(raw) || raw.format !== EXPORT_FORMAT) {
+        throw new Error(NOT_AN_EXPORT);
+      }
+      if (raw.version !== EXPORT_VERSION) {
         throw new Error(`이 버전에서 읽을 수 없는 파일 (버전 ${String(raw.version)})`);
+      }
       return {
         name: picked.name,
         exportedAt: typeof raw.exportedAt === 'number' ? raw.exportedAt : 0,
@@ -426,21 +452,28 @@ export function createAi(platform: AiPlatform): AiStore {
       );
     },
     async antigravityQuota(id, signal) {
-      let credential = credentials.find((stored) => stored.id === id);
-      if (!credential?.refreshToken) throw new Error('Google 로그인 필요');
-      const renew = async (from: Credential): Promise<Credential> => {
+      const found = stored(id);
+      if (found?.provider !== 'antigravity' || !found.refreshToken) {
+        throw new Error('Google 로그인 필요');
+      }
+      let credential = found;
+      const renew = async (from: typeof found): Promise<typeof found> => {
         const tokens = await refreshAntigravityTokens(fetch, from).catch((error: unknown) => {
           throw new Error(`Google 로그인 갱신 실패. 다시 로그인할 것: ${errorMessage(error)}`);
         });
         signedIn(id, tokens);
         return { ...from, ...tokens };
       };
-      if (needsRenewal(credential)) credential = await renew(credential);
+      if (needsRenewal(credential)) {
+        credential = await renew(credential);
+      }
       // An access token Antigravity no longer takes: renewed once, and asked again.
       const readings =
         (await fetchAntigravityQuota(fetch, credential, signal)) ||
         (await fetchAntigravityQuota(fetch, await renew(credential), signal));
-      if (!readings) throw new Error('Google이 로그인을 받지 않음. 다시 로그인할 것');
+      if (!readings) {
+        throw new Error('Google이 로그인을 받지 않음. 다시 로그인할 것');
+      }
       return readings;
     },
     openRouterAuthorize: () => openRouterAuthorize(crypto),
@@ -466,19 +499,36 @@ export function createAi(platform: AiPlatform): AiStore {
         customModels: () => customModels,
         warn,
       }),
+      (_prompt, options) => options,
     ),
-    decide: counted(createDecide(fetch, stored, { warn })),
-    embed: counted(createEmbed(fetch, stored, { backoffMs: platform.backoffMs, warn })),
+    decide: counted(
+      createDecide(fetch, stored, { warn }),
+      (_state, _questions, options) => options,
+    ),
+    embed: counted(
+      createEmbed(fetch, stored, { backoffMs: platform.backoffMs, warn }),
+      (_texts, options) => options,
+    ),
     agent: counted(
       createAgent(fetch, stored, renewSignIn, {
         customModels: () => customModels,
         warn,
         record(transcript) {
           transcripts.push(transcript);
-          if (transcripts.length > KEPT_RUNS) transcripts.shift();
+          if (transcripts.length > KEPT_RUNS) {
+            transcripts.shift();
+          }
+          runsChanged();
         },
+        changed: runsChanged,
       }),
+      (_prompt, options) => options,
     ),
     transcripts: () => [...transcripts],
+    runsRevision: () => runsRevision,
+    onRunsChange(listener) {
+      runListeners.add(listener);
+      return () => runListeners.delete(listener);
+    },
   };
 }

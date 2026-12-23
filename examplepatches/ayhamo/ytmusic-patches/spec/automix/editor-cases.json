@@ -1,5 +1,5 @@
 {
- "notes": "editor.md: every preset and lane shape at a window of D seconds and a beat of beatSec (null: beat match Off) → the curves both engines play (plan.schema.json curves; seconds from the window start). windows: a saved position (override.schema.json $defs.position) on a song grid {downbeatSec, beatSec} → song seconds. expect null: the override is refused (Auto plays). plans: an override (pick) on two steady songs {bpm, sec, downbeatSec} (every beat sure, flat energy, intro 0, outro 20 s before the end), planned at pos with earliest = pos + 4.5 s (a fixture input every runner passes as given, not the platform's own lead: editor.md §6) on Automix engine 2 (Classic) or 3 (v2) → the window played and glide (the plan carries one) and kickLock (Automix v2 only, kickLockAllowed: may its kick lock move the mix-in). An override with a speed (spotify-mixes.md rule 10) is planned with that speed, and its expect adds outRate, rate, speedOut and speedIn.",
+ "notes": "editor.md: every preset and lane shape at a window of D seconds and a beat of beatSec (null: beat match Off) → the curves both engines play (plan.schema.json curves; seconds from the window start). windows: a saved position (override.schema.json $defs.position) on a song grid {downbeatSec, beatSec} → song seconds. expect null: the override is refused (Auto plays). plans: an override (pick) on two steady songs {bpm, sec, downbeatSec} (every beat sure, flat energy, intro 0, outro 20 s before the end), planned at pos with earliest = pos + 4.5 s (a fixture input every runner passes as given, not the platform's own lead: editor.md §6) → the window played and glide (the plan carries one) and kickLock (kickLockAllowed: may its kick lock move the mix-in). An override with a speed (spotify-mixes.md rule 10) is planned with that speed, and its expect adds outRate, rate, speedOut and speedIn.",
  "curves": [
   {
    "name": "preset smooth, 8 bars at 120 BPM",
@@ -3505,7 +3505,6 @@
  "plans": [
   {
    "name": "Slam with beat match Off: the pair's own length (no preset sets one)",
-   "engine": 3,
    "out": {
     "bpm": 120,
     "sec": 200,
@@ -3535,7 +3534,6 @@
   },
   {
    "name": "Off with 8 bars: songs at their own speed",
-   "engine": 3,
    "out": {
     "bpm": 120,
     "sec": 200,
@@ -3565,7 +3563,6 @@
   },
   {
    "name": "a preset with no window: the kick lock may move the mix-in",
-   "engine": 3,
    "out": {
     "bpm": 120,
     "sec": 200,
@@ -3597,7 +3594,6 @@
   },
   {
    "name": "a saved window: played where saved, the kick lock leaves the mix-in",
-   "engine": 3,
    "out": {
     "bpm": 120,
     "sec": 200,
@@ -3638,7 +3634,6 @@
   },
   {
    "name": "a saved mix-out whose window runs past A's end: as placed, A plays out inside the mix (Spotify's Sorry -> One Dance, 2026-12-08)",
-   "engine": 3,
    "out": {
     "bpm": 120,
     "sec": 200,
@@ -3678,7 +3673,6 @@
   },
   {
    "name": "a saved mix-out in A's last bar: back onto the last downbeat a bar before A's end",
-   "engine": 3,
    "out": {
     "bpm": 120,
     "sec": 200,
@@ -3720,7 +3714,6 @@
   },
   {
    "name": "Sync, B faster (Sorry -> One Dance, 2026-12-08): A at its own tempo, B slowed to it, 8 bars at A's tempo",
-   "engine": 3,
    "out": {
     "bpm": 100,
     "sec": 240,
@@ -3761,7 +3754,6 @@
   },
   {
    "name": "a saved mix-out already played: the planner's own",
-   "engine": 3,
    "out": {
     "bpm": 120,
     "sec": 200,
@@ -3802,8 +3794,7 @@
    }
   },
   {
-   "name": "Glide on Classic: the plan carries the glide",
-   "engine": 2,
+   "name": "Glide picked: the plan carries the glide",
    "out": {
     "bpm": 120,
     "sec": 200,
@@ -3828,13 +3819,14 @@
     "mixOutTrackTime": 180.4,
     "mixInTrackTime": 0.4,
     "glide": true,
-    "kickLock": false,
-    "warnings": []
+    "kickLock": true,
+    "warnings": [
+     "no intro in the next song to blend over"
+    ]
    }
   },
   {
    "name": "a Filter pick from before the editor with a saved window: the window is said to be unused",
-   "engine": 3,
    "out": {
     "bpm": 120,
     "sec": 200,
@@ -3876,7 +3868,6 @@
   },
   {
    "name": "a length alone on a pair with no intro (v2): Automix's drop-in, at the length picked (ruled 2026-11-26: a length picked is kept)",
-   "engine": 3,
    "out": {
     "bpm": 120,
     "sec": 200,
@@ -3905,7 +3896,6 @@
   },
   {
    "name": "songs at a speed (BUDGET #5, Stay x0.97057 -> Cold Water x1.03228, BitChord's BPMs): 10% apart raw, 3.4% as they play, so it beat-matches; B at A's played tempo",
-   "engine": 3,
    "out": {
     "bpm": 102.3,
     "sec": 220,
@@ -3950,7 +3940,6 @@
   },
   {
    "name": "the same pair with no speeds: 10% apart, a glide (no beat match under the 8% cap before 2026-12-01)",
-   "engine": 3,
    "out": {
     "bpm": 102.3,
     "sec": 220,

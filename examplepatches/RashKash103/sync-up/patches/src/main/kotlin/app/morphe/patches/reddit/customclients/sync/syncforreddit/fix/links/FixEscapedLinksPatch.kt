@@ -19,7 +19,7 @@ val fixEscapedLinksPatch = bytecodePatch(
             "backslashes still in it, so the link leads nowhere.",
     default = true,
 ) {
-    category("6. Text")
+    category("7. Text")
 
     dependsOn(sharedExtensionPatch)
 

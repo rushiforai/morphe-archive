@@ -6,10 +6,7 @@ package app.hushgram.extension.instagram.reels;
 
 import android.graphics.Rect;
 import android.os.SystemClock;
-import android.app.Activity;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
@@ -20,9 +17,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
-import java.util.Locale;
 import java.util.Objects;
-import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -420,13 +415,6 @@ public final class ReelClearMode {
 
     /** The reel pages whose buttons {@link #chrome} hid for clear mode, weakly, oldest first (#740). */
     private static final ArrayDeque<WeakReference<Object>> HIDDEN = new ArrayDeque<>();
-    /** Pages Instagram has faded out in its own clear mode, including when Keep clear mode is off. */
-    private static final WeakHashMap<Object, Boolean> CLEAR_MODE_PAGES = new WeakHashMap<>();
-    private static WeakReference<View> sharePressed = new WeakReference<>(null);
-    private static final Rect sharePressedBounds = new Rect();
-    /** Returned by the hit test when a higher, non-Share control owns the point. */
-    private static final Object SHARE_TOUCH_OCCLUDED = new Object();
-    private static boolean shareGesture;
 
     /** How many pages {@link #HIDDEN} holds, read without its lock on every alpha write. */
     private static volatile int hiddenCount;
@@ -809,13 +797,6 @@ public final class ReelClearMode {
      * Instagram's again. Anything else, or a failure here, keeps what was asked for.
      */
     public static float chrome(@Nullable Object page, float asked, float now) {
-        if (page != null) {
-            // Instagram sets this alpha to zero for clear mode. Keep the page even when the
-            // carry-to-next-reel switch is off, so a tap on its invisible Share target can route
-            // to Share instead of falling through to the video player's pause handler.
-            if (asked <= 0f) CLEAR_MODE_PAGES.put(page, Boolean.TRUE);
-            else CLEAR_MODE_PAGES.remove(page);
-        }
         if (!wanted) {
             if (hiddenCount != 0 && page != null) released(page);
             return asked;
@@ -841,129 +822,6 @@ public final class ReelClearMode {
             HookStatus.threw(FAMILY, "clear mode buttons", failure);
             return asked;
         }
-    }
-
-    /**
-     * Handles a tap on the invisible Share button in clear mode. The actual button remains in
-     * Instagram's view tree, but its clear-mode alpha makes Instagram's own touch handling send the
-     * tap to the video. Find the Share-labelled clickable view through transparent ancestors and
-     * invoke its existing click listener. Expand its invisible touch target by the amount selected
-     * in Reels settings, without changing how taps anywhere else are handled. A missing target leaves
-     * the event alone.
-     */
-    public static boolean shareTouch(@Nullable Activity activity, @Nullable MotionEvent event) {
-        try {
-            if (activity == null || event == null || CLEAR_MODE_PAGES.isEmpty()) {
-                sharePressed = new WeakReference<>(null);
-                sharePressedBounds.setEmpty();
-                shareGesture = false;
-                return false;
-            }
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                sharePressed = new WeakReference<>(null);
-                sharePressedBounds.setEmpty();
-                shareGesture = false;
-                View decor = activity.getWindow() == null ? null : activity.getWindow().peekDecorView();
-                if (decor == null) return false;
-                int[] rootAt = new int[2];
-                decor.getLocationOnScreen(rootAt);
-                float relativeX = (event.getRawX() - rootAt[0]) / Math.max(1, decor.getWidth());
-                float relativeY = (event.getRawY() - rootAt[1]) / Math.max(1, decor.getHeight());
-                // Share sits on the Reels action rail at the right. The Liquid Glass bar lifts a reel's
-                // buttons above its pill, so Share can sit well above the screen's middle: 0.55 left it
-                // out on those reels, and the tap paused the video. A sheet's own Share label is kept
-                // out by the hit test, where its visible controls own the point.
-                if (relativeX < 0.6f || relativeY < 0.3f || relativeY > 0.97f) return false;
-                int touchSlop = Math.round(Settings.CLEAR_MODE_SHARE_TOUCH_SLOP_DP.get()
-                        * activity.getResources().getDisplayMetrics().density);
-                Object hit = shareTarget(decor, event.getRawX(), event.getRawY(), false, touchSlop);
-                // A popup or bottom sheet can cover the hidden Share view. Its visible controls
-                // must keep their own touch stream instead of being mistaken for the Share below.
-                if (!(hit instanceof View)) return false;
-                View target = (View) hit;
-                int[] at = new int[2];
-                target.getLocationOnScreen(at);
-                sharePressedBounds.set(at[0] - touchSlop, at[1] - touchSlop,
-                        at[0] + target.getWidth() + touchSlop, at[1] + target.getHeight() + touchSlop);
-                sharePressed = new WeakReference<>(target);
-                shareGesture = true;
-                return true;
-            }
-            if (!shareGesture) return false;
-            View pressed = sharePressed.get();
-            if (action == MotionEvent.ACTION_UP) {
-                boolean hit = sharePressedBounds.contains((int) event.getRawX(), (int) event.getRawY());
-                sharePressed = new WeakReference<>(null);
-                sharePressedBounds.setEmpty();
-                shareGesture = false;
-                if (hit && pressed != null && pressed.isEnabled()) pressed.performClick();
-                return true;
-            }
-            if (action == MotionEvent.ACTION_CANCEL) {
-                sharePressed = new WeakReference<>(null);
-                sharePressedBounds.setEmpty();
-                shareGesture = false;
-                return true;
-            }
-            if (action == MotionEvent.ACTION_POINTER_DOWN) {
-                // A multi-touch gesture isn't a Share tap, but keep consuming the stream that
-                // started on the hidden target so it can't fall through and pause the reel.
-                sharePressed = new WeakReference<>(null);
-                sharePressedBounds.setEmpty();
-                return true;
-            }
-            return true;
-        } catch (Throwable failure) {
-            sharePressed = new WeakReference<>(null);
-            sharePressedBounds.setEmpty();
-            shareGesture = false;
-            HookStatus.threw(FAMILY, "clear mode Share touch", failure);
-            return false;
-        }
-    }
-
-    /** Finds the topmost clickable Share view, or reports a higher non-Share control at that point. */
-    @Nullable
-    private static Object shareTarget(View view, float x, float y, boolean shareAncestor, int touchSlop) {
-        if (view.getVisibility() != View.VISIBLE || !view.isEnabled()) return null;
-        boolean share = shareAncestor || namesShare(view);
-        int slop = share ? touchSlop : 0;
-        int[] at = new int[2];
-        view.getLocationOnScreen(at);
-        if (x < at[0] - slop || x >= at[0] + view.getWidth() + slop ||
-                y < at[1] - slop || y >= at[1] + view.getHeight() + slop) return null;
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = group.getChildCount() - 1; i >= 0; i--) {
-                Object hit = shareTarget(group.getChildAt(i), x, y, share, touchSlop);
-                if (hit != null) return hit;
-            }
-        }
-        if (share && view.isClickable()) return view;
-        // Activity.dispatchTouchEvent runs before Android dispatches to child views. A later
-        // clickable/long-clickable sibling (for example, a reel options sheet) is above the
-        // hidden Share button in drawing order and owns this point. Don't continue into siblings
-        // behind it and steal that popup's touch.
-        return !share && (view.isClickable() || view.isLongClickable()) ? SHARE_TOUCH_OCCLUDED : null;
-    }
-
-    /** The Android view id or accessibility label Instagram gives the Reels Share action. */
-    private static boolean namesShare(View view) {
-        StringBuilder names = new StringBuilder();
-        CharSequence description = view.getContentDescription();
-        if (description != null) names.append(description).append(' ');
-        CharSequence transition = view.getTransitionName();
-        if (transition != null) names.append(transition).append(' ');
-        names.append(view.getClass().getName()).append(' ');
-        Object tag = view.getTag();
-        if (tag instanceof CharSequence) names.append(tag).append(' ');
-        if (view.getId() != View.NO_ID) {
-            try {
-                names.append(view.getResources().getResourceEntryName(view.getId())).append(' ');
-            } catch (Throwable ignored) { }
-        }
-        return names.toString().toLowerCase(Locale.ROOT).contains("share");
     }
 
     // ------------------------------------------------------------------ the Full screen icon (#480)
@@ -1501,10 +1359,6 @@ public final class ReelClearMode {
         onReel = null;
         heardLeft = false;
         access = PATCHED;
-        CLEAR_MODE_PAGES.clear();
-        sharePressed = new WeakReference<>(null);
-        sharePressedBounds.setEmpty();
-        shareGesture = false;
     }
 
     /** How many reel pages are hidden for clear mode, waiting to get their buttons back. For tests. */

@@ -33,8 +33,12 @@ import app.morphe.extension.shared.settings.PauseForTests;
 public class PostButtonsTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
-    private static final List<BooleanSetting> SWITCHES = Arrays.asList(Settings.HIDE_LIKE_BUTTON,
-            Settings.HIDE_REPLY_BUTTON, Settings.HIDE_REPOST_BUTTON, Settings.HIDE_SHARE_BUTTON, Settings.HIDE_SAVE_BUTTON);
+    /** Asked for inside a test only: naming a switch loads every setting, which needs the rule's context first. */
+    private static List<BooleanSetting> switches() {
+        return Arrays.asList(Settings.HIDE_LIKE_BUTTON, Settings.HIDE_REPLY_BUTTON, Settings.HIDE_REPOST_BUTTON,
+                Settings.HIDE_SHARE_BUTTON, Settings.HIDE_SAVE_BUTTON);
+    }
+
     private static final List<BooleanSupplier> SHOWS = Arrays.asList(PostButtons::showLike, PostButtons::showReply,
             PostButtons::showRepost, PostButtons::showShare, PostButtons::showSave);
     private static final List<String> NAMES = Arrays.asList(PostButtons.LIKE, PostButtons.REPLY, PostButtons.REPOST,
@@ -47,14 +51,14 @@ public class PostButtonsTest {
 
     @After public void restore() {
         PauseForTests.resume();
-        for (BooleanSetting setting : SWITCHES) setting.resetToDefault();
+        for (BooleanSetting setting : switches()) setting.resetToDefault();
         HookStatus.clear();
     }
 
     /** Every switch starts off, so a default build draws every button until one is turned on. */
     @Test public void everyButtonStartsShowing() {
-        for (int i = 0; i < SWITCHES.size(); i++) {
-            assertFalse(SWITCHES.get(i).key + " starts on", SWITCHES.get(i).defaultValue);
+        for (int i = 0; i < switches().size(); i++) {
+            assertFalse(switches().get(i).key + " starts on", switches().get(i).defaultValue);
             assertTrue(NAMES.get(i), SHOWS.get(i).getAsBoolean());
         }
         String report = String.join("\n", HookStatus.report());
@@ -64,11 +68,11 @@ public class PostButtonsTest {
 
     /** Each switch hides its own button and no other. */
     @Test public void eachSwitchHidesOnlyItsOwnButton() {
-        for (int on = 0; on < SWITCHES.size(); on++) {
-            for (BooleanSetting setting : SWITCHES) setting.resetToDefault();
-            SWITCHES.get(on).save(true);
+        for (int on = 0; on < switches().size(); on++) {
+            for (BooleanSetting setting : switches()) setting.resetToDefault();
+            switches().get(on).save(true);
             for (int i = 0; i < SHOWS.size(); i++) {
-                assertEquals(SWITCHES.get(on).key + " on, " + NAMES.get(i), i != on, SHOWS.get(i).getAsBoolean());
+                assertEquals(switches().get(on).key + " on, " + NAMES.get(i), i != on, SHOWS.get(i).getAsBoolean());
             }
         }
         String report = String.join("\n", HookStatus.report());
@@ -77,12 +81,12 @@ public class PostButtonsTest {
 
     /** Paused or in safe mode, the saved switches stay on and Threads draws every button. */
     @Test public void pauseAndSafeModeLeaveTheButtonsToThreads() {
-        for (BooleanSetting setting : SWITCHES) setting.save(true);
+        for (BooleanSetting setting : switches()) setting.save(true);
         for (BooleanSupplier show : SHOWS) assertFalse(show.getAsBoolean());
 
         PauseForTests.pause(HushThreadsPause.Reason.SWITCH);
         for (BooleanSupplier show : SHOWS) assertTrue(show.getAsBoolean());
-        for (BooleanSetting setting : SWITCHES) assertTrue(setting.key, setting.savedValue());
+        for (BooleanSetting setting : switches()) assertTrue(setting.key, setting.savedValue());
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, report.contains(PostButtons.LEFT_TO_THREADS + "HushThreads paused 5"));
         PauseForTests.resume();
@@ -90,11 +94,11 @@ public class PostButtonsTest {
         // Safe mode is the pause a crash loop starts.
         PauseForTests.pause(HushThreadsPause.Reason.CRASH_LOOP);
         for (BooleanSupplier show : SHOWS) assertTrue(show.getAsBoolean());
-        for (BooleanSetting setting : SWITCHES) assertTrue(setting.key, setting.savedValue());
+        for (BooleanSetting setting : switches()) assertTrue(setting.key, setting.savedValue());
     }
 
     /** Threads keeps a row it has drawn, so each switch asks for a restart when it changes. */
     @Test public void aChangeWaitsForARestart() {
-        for (BooleanSetting setting : SWITCHES) assertTrue(setting.key, setting.rebootApp);
+        for (BooleanSetting setting : switches()) assertTrue(setting.key, setting.rebootApp);
     }
 }

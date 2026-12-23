@@ -53,6 +53,10 @@ internal const val CROP_GUARD_NOT_MADE = "$CROP_GUARD->notMade(Landroid/graphics
 internal const val CROP_GUARD_STILL_UNREAD = "$CROP_GUARD->stillUnread(Landroid/graphics/Bitmap;)Z"
 internal const val CROP_GUARD_HELD = "$CROP_GUARD->held()Z"
 internal const val CROP_GUARD_DROP_COPY = "$CROP_GUARD->dropCopy(Ljava/lang/String;)V"
+internal const val CROP_GUARD_CROPPING = "$CROP_GUARD->cropping()V"
+internal const val CROP_GUARD_SET_ASIDE = "$CROP_GUARD->setAside(Ljava/lang/Object;Landroid/graphics/Bitmap;[I)V"
+internal const val CROP_GUARD_KEEP_EDITS = "$CROP_GUARD->keepEdits(Ljava/lang/Object;)V"
+internal const val CROP_GUARD_UNTINT = "$CROP_GUARD->untint(Landroid/widget/ImageView;)V"
 internal const val CROP_VIEWER = "Lorg/telegram/ui/PhotoViewer;"
 internal const val CROP_AREA_VIEW = "Lorg/telegram/ui/Components/Crop/CropAreaView;"
 private const val BITMAP = "Landroid/graphics/Bitmap;"
@@ -116,12 +120,19 @@ val cropGuardPatch = bytecodePatch(
  * ([photoState]), with the drawing and stickers cropped to it, and the copy check also after Telegram
  * has deleted the photo's earlier edited copy and handed all of that to the viewer's edit state
  * ([viewState], read off [viewField]). A failure at either takes it back ([takeBack]): it deletes the
- * cropped drawing's file, which Telegram would otherwise have deleted on the next crop, and at a
- * still's read also the earlier edited copy and its thumbnail, as Telegram would have before drawing
- * the new one. It takes the crop, drawing and stickers back off both edit states and clears the
- * photo's cropped flag, which an earlier crop may have left set, so the photo reads as uncropped, the
- * way it would now be sent, even when the editor is cancelled next. The editor is still open, and the
- * next Done runs the crop again from the start.
+ * cropped drawing's file, which Telegram would otherwise have deleted on the next crop, takes the
+ * crop, drawing and stickers back off both edit states and clears the photo's cropped flag, which an
+ * earlier crop may have left set, so the photo reads as uncropped, the way it would now be sent. The
+ * editor is still open, and the next Done runs the crop again from the start.
+ *
+ * Cancelling it instead puts the view back to how it was turned, mirrored and cropped when the crop
+ * view opened, which switchToEditMode copied to the viewer ([earlierFlags], [earlierTurn]). That was
+ * an earlier crop's, so those are cleared as well, and the crop button ([cropButton]) loses the tint
+ * that says cropped.
+ *
+ * The photo's drawing and filter are only in its earlier edited copy, so that copy and its thumbnail
+ * are set aside in front of Telegram's deletes ([deletes]) with the photo ([shown]) and how it's
+ * turned ([turn]), and a failure gives them back, or draws them again whole when that copy was cropped.
  */
 internal class CropGuardSites(
     val apply: MutableMethod,
@@ -146,6 +157,13 @@ internal class CropGuardSites(
     val doneFree: Int,
     val sendAt: Int,
     val sendFree: Int,
+    val deletes: Int,
+    val deletesFree: Int,
+    val shown: Int,
+    val turn: Int,
+    val earlierFlags: List<String>,
+    val earlierTurn: String,
+    val cropButton: String,
 ) {
     fun insert(apply: MutableMethod, done: MutableMethod, send: MutableMethod) {
         // Highest index first, so the ones still to come keep their place.
@@ -159,8 +177,19 @@ internal class CropGuardSites(
             invoke-static/range {v$cropped .. v$cropped}, $CROP_GUARD_NOT_MADE
             move-result v$bakeFree
             if-eqz v$bakeFree, :hush_baked
-            ${takeBack(photoState, viewState, bakeFree, BAKE_FILES)}
+            ${takeBack(photoState, viewState, bakeFree)}
             :hush_baked
+            nop
+        """)
+        apply.addInstructionsAtControlFlowLabel(deletes, """
+            iget-boolean v$deletesFree, v$self, $video
+            if-eqz v$deletesFree, :hush_aside
+            invoke-virtual {v$photoState}, $IS_LIVE_PHOTO
+            move-result v$deletesFree
+            if-eqz v$deletesFree, :hush_deletes
+            :hush_aside
+            invoke-static {v$photoState, v$shown, v$turn}, $CROP_GUARD_SET_ASIDE
+            :hush_deletes
             nop
         """)
         for (read in reads.sortedByDescending { it.at }) apply.addInstructionsAtControlFlowLabel(read.at, """
@@ -171,11 +200,12 @@ internal class CropGuardSites(
             move-result v${read.free}
             if-eqz v${read.free}, :hush_read
             iget-object v${read.view}, v$self, $viewField
-            ${takeBack(read.owner, read.view, read.free, READ_FILES)}
+            ${takeBack(read.owner, read.view, read.free)}
             :hush_read
             nop
         """)
         apply.addInstructionsAtControlFlowLabel(entry, """
+            invoke-static {}, $CROP_GUARD_CROPPING
             iget-boolean v$entryFree, v$self, $video
             if-nez v$entryFree, :hush_crop
             iget-object v$entryFree, v$self, $photo
@@ -203,26 +233,30 @@ internal class CropGuardSites(
 
     /**
      * Takes a failed crop back off the photo's edit state in [state] and the viewer's in [view], then
-     * returns: deletes the photo's [files] and clears them with the crop, the cropped stickers and
-     * the cropped flag, and clears the viewer's crop, cropped drawing and cropped stickers.
+     * returns: gives the photo its earlier edits back, deletes its cropped drawing, clears that with
+     * the crop, the cropped stickers and the cropped flag, clears the viewer's crop, cropped drawing
+     * and cropped stickers, clears the earlier crop Cancel would bring back and takes the tint off
+     * the crop button.
      */
-    private fun takeBack(state: Int, view: Int, free: Int, files: List<String>) = """
-        ${files.joinToString("\n") { "iget-object v$free, v$state, $it\ninvoke-static/range {v$free .. v$free}, $CROP_GUARD_DROP_COPY" }}
+    private fun takeBack(state: Int, view: Int, free: Int) = """
+        invoke-static {v$state}, $CROP_GUARD_KEEP_EDITS
+        iget-object v$free, v$state, $CROPPED_PAINT_PATH
+        invoke-static/range {v$free .. v$free}, $CROP_GUARD_DROP_COPY
         const/4 v$free, 0x0
-        ${(listOf(CROP_STATE_WRITE, CROPPED_ENTITIES) + files).joinToString("\n") { "iput-object v$free, v$state, $it" }}
+        iput-object v$free, v$state, $CROP_STATE_WRITE
+        iput-object v$free, v$state, $CROPPED_ENTITIES
+        iput-object v$free, v$state, $CROPPED_PAINT_PATH
         iput-boolean v$free, v$state, $IS_CROPPED
         iput-object v$free, v$view, $viewCrop
         iput-object v$free, v$view, $viewPaint
         iput-object v$free, v$view, $viewEntities
+        ${earlierFlags.joinToString("\n") { "iput-boolean v$free, v$self, $it" }}
+        iput v$free, v$self, $earlierTurn
+        iget-object v$free, v$self, $cropButton
+        invoke-static/range {v$free .. v$free}, $CROP_GUARD_UNTINT
         return-void
     """
 }
-
-/** What a failed copy deletes: Telegram has already deleted the earlier edited copy and its thumbnail. */
-private val BAKE_FILES = listOf(CROPPED_PAINT_PATH)
-
-/** What a failed still read deletes: Telegram deletes the earlier edited copy and its thumbnail only after the read. */
-private val READ_FILES = listOf(THUMB_PATH, IMAGE_PATH, CROPPED_PAINT_PATH)
 
 /**
  * A read of a live photo's still in applyCurrentEditMode's video branch. The check goes in front of
@@ -240,6 +274,10 @@ internal fun BytecodePatchContext.resolveCropGuard(): CropGuardSites {
     controlHook(CROP_GUARD, "stillUnread", listOf(BITMAP), "Z")
     controlHook(CROP_GUARD, "held", emptyList(), "Z")
     controlHook(CROP_GUARD, "dropCopy", listOf("Ljava/lang/String;"), "V")
+    controlHook(CROP_GUARD, "cropping", emptyList(), "V")
+    controlHook(CROP_GUARD, "setAside", listOf("Ljava/lang/Object;", BITMAP, "[I"), "V")
+    controlHook(CROP_GUARD, "keepEdits", listOf("Ljava/lang/Object;"), "V")
+    controlHook(CROP_GUARD, "untint", listOf("Landroid/widget/ImageView;"), "V")
     val viewer = tgMutableClassDefByOrNull(CROP_VIEWER)
     controlShape(viewer != null, "the photo viewer is missing")
 
@@ -336,13 +374,34 @@ internal fun BytecodePatchContext.resolveCropGuard(): CropGuardSites {
     // The reads take the still's path off the edit state the crop is set on and the copy is drawn with.
     controlShape(reads.all { it!!.owner == photoState } && (entry!!..bake).none { body[it].writes(photoState) },
         "the photo editor reads a live photo's still off another edit state")
-    // Telegram deletes the earlier edited copy and its thumbnail after the reads; a failed read deletes them itself.
-    controlShape(listOf(THUMB_PATH, IMAGE_PATH).all { field ->
-        (bitmap until cropRead).any { body[it].opcode == Opcode.IPUT_OBJECT && body[it].controlRef() == field && body[it].reads(photoState) }
-    }, "the photo editor no longer drops the photo's earlier edited copy before drawing the new one")
+    // Telegram deletes the earlier edited copy and its thumbnail after the reads, so both are set aside in front of that.
+    val drops = listOf(THUMB_PATH, IMAGE_PATH).map { field ->
+        (bitmap until cropRead).firstOrNull { body[it].opcode == Opcode.IPUT_OBJECT && body[it].controlRef() == field && body[it].reads(photoState) }
+    }
+    controlShape(drops.all { it != null }, "the photo editor no longer drops the photo's earlier edited copy before drawing the new one")
+    val deletes = (bitmap until drops.minOf { it!! }).firstOrNull { at ->
+        body[at].opcode == Opcode.IGET_OBJECT && body[at].reads(photoState) && body[at].controlRef() in listOf(THUMB_PATH, IMAGE_PATH)
+    }
+    controlShape(deletes != null && (bitmap until deletes).none { body[it].isFileDelete() },
+        "the photo editor no longer reads the photo's earlier edited copy before deleting it")
+    // The photo and how it's turned are what the copy is drawn from, so the redrawn one takes them from the same registers.
+    val copyOf = { at: Int -> (body[bake] as? FiveRegisterInstruction)?.let { listOf(it.registerC, it.registerE)[at] }
+        ?: ((body[bake] as RegisterRangeInstruction).startRegister + 2 * at) }
+    val shown = copyOf(0)
+    val turn = copyOf(1)
+    controlShape(listOf(shown, turn).all { register ->
+        register <= 15 && flow.writesReaching(bake, register).let { it.isNotEmpty() && it == flow.writesReaching(deletes!!, register) }
+    }, "the photo editor draws its cropped copy from something it read after the earlier copy was deleted")
 
-    controlShape((listOf(entry!!, bitmap - 1, video, viewLoad!!, bake + 2) + reads.map { it!!.at }).all(keepsThis),
+    controlShape((listOf(entry!!, bitmap - 1, video, viewLoad!!, bake + 2, deletes!!) + reads.map { it!!.at }).all(keepsThis),
         "the photo editor's apply writes over its copy of this")
+
+    // The crop button takes its tint right after the photo is marked cropped.
+    val cropButton = body.indices.filter { at ->
+        body[at].opcode == Opcode.IPUT_BOOLEAN && body[at].controlRef() == IS_CROPPED && body.getOrNull(at + 1)?.let {
+            it.opcode == Opcode.IGET_OBJECT && it.controlField()?.definingClass == CROP_VIEWER && it.controlField()?.type == "Landroid/widget/ImageView;"
+        } == true
+    }.controlSingle("the editor's crop button").let { body[it + 1].controlRef()!! }
 
     val applyRef = "$CROP_VIEWER->${apply.origName}()V"
     val doneSites = mutableListOf<Triple<ClassDef, Method, Int>>()
@@ -368,6 +427,11 @@ internal fun BytecodePatchContext.resolveCropGuard(): CropGuardSites {
     }
     controlShape(done.returnType == "V", "the crop view's Done button returns a value")
 
+    // Done goes on to switchToEditMode, which copies the view's earlier crop to the viewer for Cancel to put back.
+    val switchRef = done.controlBody()[doneCall + 1].controlRef()!!
+    val earlier = viewer.methods.single { "$CROP_VIEWER->${it.origName}(I)V" == switchRef && it.origParameterTypes == listOf("I") && it.origReturnType == "V" }.earlierCrop()
+    controlShape(earlier != null, "the photo editor no longer remembers the earlier crop when the crop view opens")
+
     val sendCalls = viewer.methods.filter { it.origParameterTypes == SEND_PRESSED_PARAMETERS && it.origReturnType == "V" }
         .map { it to it.controlBody().indices.filter { at -> it.controlBody()[at].controlRef() == applyRef } }
         .filter { (_, calls) -> calls.size == 1 }
@@ -384,8 +448,37 @@ internal fun BytecodePatchContext.resolveCropGuard(): CropGuardSites {
         body[video].controlRef()!!, photo,
         doneCall + 1, done.freeLocalsAt("Never send an uncropped photo", doneCall + 1, 1, highest = 255).single(),
         sendCall + 1, send.freeLocalsAt("Never send an uncropped photo", sendCall + 1, 1, highest = 255).single(),
+        deletes, apply.freeLocalsAt("Never send an uncropped photo", deletes, 1).single(), shown, turn,
+        earlier!!.first, earlier.second, cropButton,
     )
 }
+
+/**
+ * The viewer's fields switchToEditMode copies the view's transform to as the crop view opens: the
+ * two flags (that there's a crop, that it's mirrored) and the quarter turns. The rest are numbers
+ * that mean nothing once those are cleared. Null unless they're copied in one unbroken run.
+ */
+private fun Method.earlierCrop(): Pair<List<String>, String>? {
+    val body = controlBody()
+    val copies = { at: Int ->
+        val from = body.getOrNull(at)
+        val to = body.getOrNull(at + 1)
+        val source = from?.controlField()
+        val target = to?.controlField()
+        val kinds = mapOf(Opcode.IGET_BOOLEAN to Opcode.IPUT_BOOLEAN, Opcode.IGET to Opcode.IPUT)
+        if (source != null && target != null && kinds[from.opcode] == to.opcode && target.definingClass == CROP_VIEWER &&
+            source.definingClass != CROP_VIEWER && source.type == target.type &&
+            (from as OneRegisterInstruction).registerA == (to as OneRegisterInstruction).registerA) source to to.controlRef()!! else null
+    }
+    val runs = body.indices.filter { copies(it) != null && copies(it - 2) == null }.map { start ->
+        generateSequence(start) { it + 2 }.map { copies(it) }.takeWhile { it != null }.map { it!! }.toList()
+    }
+    return runs.filter { run ->
+        run.map { it.first.definingClass }.distinct().size == 1 && run.count { it.first.type == "Z" } == 2 && run.count { it.first.type == "I" } == 1
+    }.singleOrNull()?.let { run -> run.filter { it.first.type == "Z" }.map { it.second } to run.single { it.first.type == "I" }.second }
+}
+
+private fun Instruction.isFileDelete() = opcode == Opcode.INVOKE_VIRTUAL && controlRef() == "Ljava/io/File;->delete()Z"
 
 /**
  * The still read at [at], or null unless its path comes straight off an edit state, a field of it or

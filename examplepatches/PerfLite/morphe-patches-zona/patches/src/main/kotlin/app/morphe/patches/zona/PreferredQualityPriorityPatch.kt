@@ -7,7 +7,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.intOption
+import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22t
@@ -138,13 +138,13 @@ val preferredQualityPriorityPatch = bytecodePatch(
 ) {
     compatibleWith(ZONA_COMPATIBILITY)
 
-    val waitTimeoutSecondsOption = intOption(
+    val waitTimeoutSecondsOption = stringOption(
         key = "waitTimeoutSeconds",
-        default = 5,
+        default = "",
         title = "Wait timeout for preferred quality (1-30 sec)",
-        description = "Time to wait for slow 1080p stream providers (torrents/mirrors) before falling back to lower quality. If 1080p is found earlier, playback starts immediately. Allowed range: 1 to 30 seconds.",
-        required = true,
-    ) { it != null && it in 1..30 }
+        description = "Time to wait for slow 1080p stream providers (torrents/mirrors) before falling back to lower quality. Allowed range: 1 to 30 seconds. Default: 5.",
+        required = false,
+    )
 
     execute {
         // 1. Force the strict filter chain to demand the resolution from the "Preferred quality" setting.
@@ -187,7 +187,7 @@ val preferredQualityPriorityPatch = bytecodePatch(
         }
 
         // 3. Customize the timeout duration in Fg.o.<clinit>/zg.l.<clinit>/Cg.n.<clinit> for how long to wait for 1080p before fallback.
-        val timeoutSec = waitTimeoutSecondsOption.value!!
+        val timeoutSec = (waitTimeoutSecondsOption.value?.trim()?.toIntOrNull() ?: 5).coerceIn(1, 30)
         StreamSelectionFingerprint.classDef.methods.first { it.name == "<clinit>" }.apply {
             for (index in implementation!!.instructions.indices) {
                 val instruction = implementation!!.instructions[index]

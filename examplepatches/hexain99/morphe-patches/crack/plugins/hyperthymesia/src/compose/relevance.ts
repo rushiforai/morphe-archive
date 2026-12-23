@@ -7,12 +7,13 @@
 import type { AbortSignalLike } from '@azure/abort-controller';
 import type { Ai, NoulQuestion } from '../../../ai/src/api.ts';
 import renderQuestion from './question.hbs';
-import { type Recalled, statement } from './recall.ts';
+import { statement } from './recall.ts';
+import type { Recalled } from './recall.ts';
 
 /** The probability from which a linked entry counts as what the draft is about. */
 const RELEVANT = 0.5;
 /** A check that takes longer than this would come after the player sent the draft. */
-const TIMEOUT_MS = 10000;
+const TIMEOUT_MS = 10_000;
 
 /**
  * The revisions of the linked entries the draft is about. Null when the model could not say, so
@@ -21,7 +22,7 @@ const TIMEOUT_MS = 10000;
 export type CheckLinks = (
   chatId: string,
   draft: string,
-  linked: readonly Recalled[],
+  linked: ReadonlyArray<Recalled>,
   signal: AbortSignalLike,
 ) => Promise<ReadonlySet<number> | null>;
 
@@ -50,7 +51,9 @@ function question(found: Recalled): NoulQuestion {
 export function createCheckLinks(deps: RelevanceDeps): CheckLinks {
   return async (chatId, draft, linked, signal) => {
     const credential = deps.credential(chatId);
-    if (!credential || !linked.length) return null;
+    if (!credential || !linked.length) {
+      return null;
+    }
     const questions = Object.fromEntries(
       linked.map((found, index) => [`memory_${index}`, question(found)]),
     );
@@ -60,16 +63,18 @@ export function createCheckLinks(deps: RelevanceDeps): CheckLinks {
       signal,
     });
     if (!answer.ok) {
-      if (answer.error.code !== 'cancelled')
+      if (answer.error.code !== 'cancelled') {
         deps.warn(
           `Cannot check which linked reminders chat ${chatId}'s draft is about, so none is added: ${answer.error.message}`,
         );
+      }
       return null;
     }
-    for (const usage of answer.usage)
+    for (const usage of answer.usage) {
       deps.log(
         `Link check for chat ${chatId}: ${linked.length} reminders, ${usage.inTok} in, ${usage.outTok} out`,
       );
+    }
     return new Set(
       linked.flatMap((found, index) =>
         answer.value.probabilities[`memory_${index}`] >= RELEVANT ? [found.entry.revision] : [],

@@ -10,7 +10,6 @@
 package app.hushpinterest.extension.pinterest.settings;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -46,13 +45,11 @@ final class CategoryStrip extends HorizontalScrollView {
         final String id;
         final CharSequence title;
         final String glyph;
-        final int color;
 
-        Chip(String id, CharSequence title, String glyph, int color) {
+        Chip(String id, CharSequence title, String glyph) {
             this.id = id;
             this.title = title;
             this.glyph = glyph;
-            this.color = color;
         }
     }
 
@@ -78,7 +75,7 @@ final class CategoryStrip extends HorizontalScrollView {
         row.removeAllViews();
         shown = current;
         for (Chip chip : chips) row.addView(chip(chip, chip.id.equals(current), pick));
-        // The open one in the middle of the strip, once it's laid out.
+        // The open one in view, once it's laid out.
         post(this::centreShown);
     }
 
@@ -87,10 +84,20 @@ final class CategoryStrip extends HorizontalScrollView {
         return shown;
     }
 
+    /** The chips are in another language now, so the next page draws them again, on the same category too. */
+    void outdate() {
+        shown = "";
+    }
+
+    /** The open chip in the middle, or from its beginning when large text makes it wider than the strip. */
     private void centreShown() {
         View open = row.findViewWithTag(CHIP + shown);
         if (open == null || getWidth() == 0) return;
         int target = open.getLeft() + open.getWidth() / 2 - getWidth() / 2;
+        if (open.getWidth() > getWidth()) {
+            boolean rightToLeft = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+            target = rightToLeft ? open.getRight() + dp(14) - getWidth() : open.getLeft() - dp(14);
+        }
         scrollTo(Math.max(0, target), 0);
     }
 
@@ -124,14 +131,14 @@ final class CategoryStrip extends HorizontalScrollView {
         view.setPaddingRelative(dp(12), 0, dp(14), 0);
         GradientDrawable surface = new GradientDrawable();
         surface.setCornerRadius(dp(20));
-        surface.setColor(open ? blend(colors.accent, colors.card, 0.15f) : colors.card);
-        surface.setStroke(dp(open ? 2 : 1), open ? ColorStateList.valueOf(colors.heading) : colors.rowOutline());
+        // The page shows through a closed chip's outline, and the open one is filled as well.
+        surface.setColor(open ? blend(colors.accent, colors.background, 0.15f) : colors.background);
+        surface.setStroke(dp(open ? 2 : 1), open ? colors.accent : colors.outline);
         view.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), surface, null));
         view.setFocusable(true);
         view.setClickable(true);
         ImageView icon = new ImageView(context);
-        icon.setImageDrawable(SettingsIcons.icon(context, chip.glyph, chip.color));
-        icon.setImageTintList(ColorStateList.valueOf(chip.color));
+        icon.setImageDrawable(SettingsIcons.icon(context, chip.glyph, open ? colors.accent : colors.heading));
         icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(dp(18), dp(18));
         iconSpace.setMarginEnd(dp(8));
@@ -154,8 +161,6 @@ final class CategoryStrip extends HorizontalScrollView {
         });
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
         place.setMarginEnd(dp(8));
-        place.topMargin = dp(4);
-        place.bottomMargin = dp(4);
         view.setLayoutParams(place);
         return view;
     }

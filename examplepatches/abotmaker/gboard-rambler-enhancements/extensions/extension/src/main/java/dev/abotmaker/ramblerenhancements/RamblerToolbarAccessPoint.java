@@ -9,8 +9,9 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Icon;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.DisplayMetrics;
-import android.util.Log;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -35,6 +36,9 @@ public final class RamblerToolbarAccessPoint {
     private static final String TAG = "RamblerEnhancements";
     public static final String TOKEN = "rambler_enhancements";
     public static final String LABEL = "Rambler";
+    public static final String QUICK_ACTIONS_TOKEN = "rambler_quick_actions";
+    public static final String QUICK_ACTIONS_LABEL = "Quick Actions";
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     private static final Map<Object, WeakReference<Context>> CONTROLLERS =
             Collections.synchronizedMap(new WeakHashMap<Object, WeakReference<Context>>());
@@ -57,11 +61,20 @@ public final class RamblerToolbarAccessPoint {
             if (context == null || !(original instanceof Collection<?> collection)) {
                 return original;
             }
-            if (!RamblerEnhancementsSettings.readToolbarButtonEnabled(context)) {
+            boolean ramblerEnabled = RamblerEnhancementsSettings.readToolbarButtonEnabled(context);
+            boolean quickEnabled = RamblerEnhancementsSettings.readPostActionChipsEnabled(context);
+            if (!ramblerEnabled && !quickEnabled) {
                 return original;
             }
-            List<String> values = appendToken(collection);
-            if (values.size() == collection.size()) {
+            List<String> values = collectUniqueStrings(collection);
+            int beforeSize = values.size();
+            if (ramblerEnabled) {
+                values = appendToken(values, TOKEN);
+            }
+            if (quickEnabled) {
+                values = appendToken(values, QUICK_ACTIONS_TOKEN);
+            }
+            if (values.size() == beforeSize) {
                 return original;
             }
             ClassLoader loader = original.getClass().getClassLoader();
@@ -127,45 +140,91 @@ public final class RamblerToolbarAccessPoint {
             return;
         }
 
-        boolean enabled = RamblerEnhancementsSettings.readToolbarButtonEnabled(context);
+        boolean ramblerEnabled = RamblerEnhancementsSettings.readToolbarButtonEnabled(context);
+        boolean quickEnabled = RamblerEnhancementsSettings.readPostActionChipsEnabled(context);
         Object orderHelper = handles.controllerOrderHelperField.get(controller);
         if (orderHelper != null) {
-            syncOrderHelperCatalog(handles, orderHelper, enabled);
+            syncOrderHelperCatalog(handles, orderHelper, ramblerEnabled, quickEnabled);
         }
-        if (!enabled) {
-            return;
+        if (ramblerEnabled) {
+            registerDescriptor(
+                    handles,
+                    controller,
+                    TOKEN,
+                    LABEL,
+                    createRamblerToolbarIcon(context),
+                    new OpenRamblerAction(context));
         }
+        if (quickEnabled) {
+            String quickLabel = resolveQuickActionsLabel(context);
+            registerDescriptor(
+                    handles,
+                    controller,
+                    QUICK_ACTIONS_TOKEN,
+                    quickLabel,
+                    createQuickActionsToolbarIcon(context),
+                    new ToggleQuickActionsAction(context));
+        }
+    }
 
+    private static void registerDescriptor(
+            Handles handles,
+            Object controller,
+            String token,
+            String label,
+            Icon icon,
+            Runnable action) throws Throwable {
         Object builder = handles.descriptorBuilderFactory.invoke(null);
-        handles.builderTokenMethod.invoke(builder, TOKEN);
-        Icon icon = createRamblerToolbarIcon(context);
+        handles.builderTokenMethod.invoke(builder, token);
         if (icon != null) {
             handles.builderIconField.set(builder, icon);
         }
-        handles.builderLabelField.set(builder, LABEL);
-        handles.builderRunnableMethod.invoke(builder, new OpenRamblerAction(context));
+        handles.builderLabelField.set(builder, label);
+        handles.builderRunnableMethod.invoke(builder, action);
         Object descriptor = handles.builderBuildMethod.invoke(builder);
         handles.controllerRegisterMethod.invoke(controller, descriptor, Boolean.FALSE);
     }
 
+    private static String resolveQuickActionsLabel(Context context) {
+        try {
+            String localized = RamblerText.get(context, R.string.rambler_pd_chips_toolbar_label);
+            if (localized != null && !localized.trim().isEmpty()) {
+                return localized.trim();
+            }
+        } catch (Throwable ignored) {
+            // Fall back to default English label.
+        }
+        return QUICK_ACTIONS_LABEL;
+    }
+
     private static void syncOrderHelperCatalog(
-            Handles handles, Object orderHelper, boolean present) throws Throwable {
+            Handles handles,
+            Object orderHelper,
+            boolean ramblerPresent,
+            boolean quickPresent) throws Throwable {
         Object original = handles.orderHelperCatalogField.get(orderHelper);
         if (!(original instanceof Collection<?> collection)) {
             return;
         }
-        boolean currentlyPresent = collection.contains(TOKEN);
-        if (currentlyPresent == present) {
+        boolean hasRambler = collection.contains(TOKEN);
+        boolean hasQuick = collection.contains(QUICK_ACTIONS_TOKEN);
+        if (hasRambler == ramblerPresent && hasQuick == quickPresent) {
             return;
         }
-        List<String> updated = present ? appendToken(collection) : removeToken(collection);
+        List<String> updated = collectUniqueStrings(collection);
+        updated = ramblerPresent
+                ? appendToken(updated, TOKEN)
+                : removeToken(updated, TOKEN);
+        updated = quickPresent
+                ? appendToken(updated, QUICK_ACTIONS_TOKEN)
+                : removeToken(updated, QUICK_ACTIONS_TOKEN);
         Object replacement = handles.immutableSetCopyMethod.invoke(null, updated);
         if (replacement instanceof Set<?>) {
             handles.orderHelperCatalogField.set(orderHelper, replacement);
         }
     }
 
-    static List<String> appendToken(Collection<?> original) {
+    private static List<String> collectUniqueStrings(Collection<?> original) {
         List<String> result = new ArrayList<String>();
         if (original != null) {
             for (Object value : original) {
@@ -174,18 +233,31 @@ public final class RamblerToolbarAccessPoint {
                 }
             }
         }
-        if (!result.contains(TOKEN)) {
-            result.add(TOKEN);
+        return result;
+    }
+
+    static List<String> appendToken(Collection<?> original) {
+        return appendToken(original, TOKEN);
+    }
+
+    static List<String> appendToken(Collection<?> original, String token) {
+        List<String> result = collectUniqueStrings(original);
+        if (token != null && !token.isEmpty() && !result.contains(token)) {
+            result.add(token);
         }
         return result;
     }
 
     static List<String> removeToken(Collection<?> original) {
+        return removeToken(original, TOKEN);
+    }
+
+    static List<String> removeToken(Collection<?> original, String token) {
         List<String> result = new ArrayList<String>();
         if (original != null) {
             for (Object value : original) {
                 if (value instanceof String str
-                        && !TOKEN.equals(str)
+                        && !str.equals(token)
                         && !result.contains(str)) {
                     result.add(str);
                 }
@@ -251,10 +323,82 @@ public final class RamblerToolbarAccessPoint {
         }
     }
 
+    /**
+     * Draws a crisp 24dp monochrome sparkle cluster in pure white so Gboard's toolbar ImageView
+     * tints it automatically for Light, Dark, Material You, and custom zip themes.
+     */
+    static Icon createQuickActionsToolbarIcon(Context context) {
+        try {
+            DisplayMetrics dm = context.getResources().getDisplayMetrics();
+            float density = dm.density > 0f ? dm.density : 2.0f;
+            int sizePx = Math.max(24, Math.round(24f * density));
+            Bitmap bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+            bitmap.setDensity(dm.densityDpi);
+
+            Canvas canvas = new Canvas(bitmap);
+            float scale = sizePx / 24.0f;
+
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(Color.WHITE);
+            paint.setStyle(Paint.Style.FILL);
+
+            // Primary 4-point AI sparkle + two smaller accent sparkles balanced on 24x24dp grid
+            drawFourPointStar(canvas, paint, 10.2f * scale, 12.6f * scale, 6.8f * scale, 2.05f * scale);
+            drawFourPointStar(canvas, paint, 18.2f * scale, 6.6f * scale, 3.3f * scale, 1.0f * scale);
+            drawFourPointStar(canvas, paint, 18.5f * scale, 17.5f * scale, 2.15f * scale, 0.7f * scale);
+
+            return Icon.createWithBitmap(bitmap);
+        } catch (Throwable err) {
+            logWarningSafely("Failed to render Quick Actions toolbar icon", err);
+            return null;
+        }
+    }
+
+    private static void drawFourPointStar(
+            Canvas canvas, Paint paint, float cx, float cy, float outerR, float innerR) {
+        Path star = new Path();
+        star.moveTo(cx, cy - outerR);
+        star.lineTo(cx + innerR, cy - innerR);
+        star.lineTo(cx + outerR, cy);
+        star.lineTo(cx + innerR, cy + innerR);
+        star.lineTo(cx, cy + outerR);
+        star.lineTo(cx - innerR, cy + innerR);
+        star.lineTo(cx - outerR, cy);
+        star.lineTo(cx - innerR, cy - innerR);
+        star.close();
+        canvas.drawPath(star, paint);
+    }
+
     static Intent buildLaunchIntent(Context context) {
         Intent intent = new Intent(context, RamblerEnhancementsActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return intent;
+    }
+
+    private static final class ToggleQuickActionsAction implements Runnable {
+        private final WeakReference<Context> contextRef;
+
+        ToggleQuickActionsAction(Context context) {
+            this.contextRef = new WeakReference<Context>(context);
+        }
+
+        @Override
+        public void run() {
+            try {
+                final Context context = contextRef.get();
+                if (context == null) {
+                    return;
+                }
+                Runnable toggle = () -> RamblerPostDictationByok.toggleFromToolbar(context);
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    toggle.run();
+                } else {
+                    MAIN_HANDLER.post(toggle);
+                }
+            } catch (Throwable err) {
+                logWarningSafely("Failed to toggle Quick Actions from toolbar", err);
+            }
+        }
     }
 
     private static final class OpenRamblerAction implements Runnable {
@@ -477,7 +621,7 @@ public final class RamblerToolbarAccessPoint {
 
     private static void logWarningSafely(String message, Throwable err) {
         try {
-            Log.w(TAG, message, err);
+            RamblerLog.w(TAG, message, err);
         } catch (Throwable ignored) {
             // Never propagate logging failures on Gboard's hot toolbar path.
         }

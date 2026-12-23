@@ -86,7 +86,7 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
             addPreference(new InputTextPreference(
                     context,
                     "Comment translation languages",
-                    "Enter codes like am, en. Tap Translate under a comment or reply to see each language. "
+                    "Enter codes like es, en. Tap Translate under a comment or reply to see each language. "
                             + "Leave blank to turn it off.",
                     Settings.COMMENT_TRANSLATION_LANGUAGES)
                     .withCheck(app.morphe.extension.tiktok.translation.CommentLanguages::problem)
@@ -309,6 +309,20 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
             ));
             addPreference(new TogglePreference(
                     context,
+                    "Find one person's comments",
+                    "Press and hold a comment, then tap Only comments by that person. It covers the "
+                            + "comments that have loaded, so open a thread to include its replies. "
+                            + "Highlight, in the same menu, marks their comments on every video.",
+                    Settings.FIND_COMMENTER
+            ));
+            addPreference(new InputTextPreference(
+                    context,
+                    "Highlighted commenters",
+                    "Separate usernames with commas. Their comments and replies get a colored edge on every video.",
+                    Settings.HIGHLIGHTED_COMMENTERS
+            ).withNameKeyboard());
+            addPreference(new TogglePreference(
+                    context,
                     "Share any comment",
                     "Share a comment or send it in a chat even when TikTok says it can't be shared.",
                     Settings.SHARE_ANY_COMMENT
@@ -316,8 +330,8 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
             addPreference(new TogglePreference(
                     context,
                     "Hold a comment to share",
-                    "Open TikTok's share panel instead of the usual menu. Turn this off to use Block "
-                            + "or Show account country.",
+                    "Always open TikTok's full menu when you hold a comment, so you can send it to a "
+                            + "chat. The rows Hushfeed adds stay there.",
                     Settings.COMMENT_SHARE_PANEL
             ));
             addPreference(new TogglePreference(

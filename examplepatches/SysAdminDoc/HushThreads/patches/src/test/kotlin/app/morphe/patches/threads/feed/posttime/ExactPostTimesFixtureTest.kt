@@ -10,7 +10,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -140,8 +139,8 @@ class ExactPostTimesFixtureTest {
 
             val context = context(build)
             assertEquals(where, 0, status(context))
-            assertEquals(where, composable.signature(), context.postTimestampComposable().signature())
-            assertEquals(where, stock.signature(), context.postTimeFormatter().signature())
+            assertEquals(where, composable.signature(), postTimestampComposable().signature())
+            assertEquals(where, stock.signature(), postTimeFormatter().signature())
             exactPostTimesPatch.execute(context)
 
             val patched = context.mutable(stock)
@@ -209,7 +208,7 @@ class ExactPostTimesFixtureTest {
     fun `a second spoken time call is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val composable = context.mutable(context.postTimestampComposable())
+            val composable = context.mutable(postTimestampComposable())
             composable.addInstructions(
                 0,
                 "invoke-virtual { v0, v1, v2, v3 }, LX/HushThreadsOther;->other(Landroid/content/Context;D)Ljava/lang/String;",
@@ -217,7 +216,7 @@ class ExactPostTimesFixtureTest {
             val error = assertThrows(build.name, PatchException::class.java) { exactPostTimesPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("spoken time: expected exactly one match, found 2"))
             assertEquals(build.name, 0, status(context))
-            assertFalse(build.name, context.postTimeFormatter().body().any { it.getReference<MethodReference>()?.toString() == EXACT })
+            assertFalse(build.name, postTimeFormatter().body().any { it.getReference<MethodReference>()?.toString() == EXACT })
             assertFalse(build.name, composable.body().any { it.getReference<MethodReference>()?.toString() == SPOKEN })
         }
     }
@@ -226,7 +225,7 @@ class ExactPostTimesFixtureTest {
     fun `a second time call of the composable's own is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val composable = context.mutable(context.postTimestampComposable())
+            val composable = context.mutable(postTimestampComposable())
             composable.addInstructions(
                 0,
                 "invoke-static { v0, v1, v2 }, ${composable.definingClass}->other(Landroid/content/Context;D)Ljava/lang/String;",
@@ -241,7 +240,7 @@ class ExactPostTimesFixtureTest {
     fun `a second holder of the note is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val formatter = context.mutable(context.postTimeFormatter())
+            val formatter = context.mutable(postTimeFormatter())
             formatter.addInstructions(0, noteSmali(POST_TIMESTAMP_NOTE))
             val error = assertThrows(build.name, PatchException::class.java) { exactPostTimesPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("expected exactly one match, found 2"))
@@ -254,7 +253,7 @@ class ExactPostTimesFixtureTest {
     fun `a function that builds no date is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val formatter = context.mutable(context.postTimeFormatter())
+            val formatter = context.mutable(postTimeFormatter())
             val date = formatter.body().indexOfFirst { it.getReference<MethodReference>()?.toString() == DATE_FROM_MILLIS }
             assertTrue(build.name, date >= 0)
             formatter.removeInstruction(date)
@@ -269,10 +268,10 @@ class ExactPostTimesFixtureTest {
     fun `a jump onto one of Threads' returns is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val formatter = context.mutable(context.postTimeFormatter())
+            val formatter = context.mutable(postTimeFormatter())
             val back = formatter.body().indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
             assertTrue(build.name, back >= 0)
-            formatter.addInstructionsWithLabels(0, "if-eqz p0, :back", ExternalLabel("back", formatter.getInstruction(back)))
+            formatter.addInstructions(0, "if-eqz p0, :back", ExternalLabel("back", formatter.getInstruction(back)))
             val error = assertThrows(build.name, PatchException::class.java) { exactPostTimesPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("jumps onto"))
             assertEquals(build.name, 0, status(context))
@@ -284,7 +283,7 @@ class ExactPostTimesFixtureTest {
     fun `a return that isn't a call's text is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val formatter = context.mutable(context.postTimeFormatter())
+            val formatter = context.mutable(postTimeFormatter())
             formatter.addInstructions(
                 0,
                 """

@@ -10,7 +10,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -18,12 +17,12 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.threads.comments.COMMENTS
 import app.morphe.patches.threads.comments.FILTER_COMMENTS_TYPES
-import app.morphe.patches.threads.comments.PERMALINK_SCREEN
 import app.morphe.patches.threads.comments.REPLIES_RESPONSE
 import app.morphe.patches.threads.comments.RepliesParseFingerprint
 import app.morphe.patches.threads.comments.THREAD
 import app.morphe.patches.threads.comments.filterCommentsClasses
 import app.morphe.patches.threads.comments.filterCommentsPatch
+import app.morphe.patches.threads.comments.parsesReplies
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -73,7 +72,7 @@ class RelatedThreadsFixtureTest {
             val list = (stockBody[read + 1] as OneRegisterInstruction).registerA
 
             val context = context(build)
-            val found = context.relatedThreadsRead()
+            val found = relatedThreadsRead()
             assertEquals(where, read, found.read)
             assertEquals(where, list, found.list)
             hookRelatedThreads(found)
@@ -104,7 +103,7 @@ class RelatedThreadsFixtureTest {
                 val stock = stockParse(build)
                 val context = context(build)
                 if (filterFirst) filterCommentsPatch.execute(context)
-                hookRelatedThreads(context.relatedThreadsRead())
+                hookRelatedThreads(relatedThreadsRead())
                 if (!filterFirst) filterCommentsPatch.execute(context)
 
                 val patched = context.mutable(stock).body()
@@ -142,7 +141,7 @@ class RelatedThreadsFixtureTest {
                     check-cast v2, $RELATED_THREAD
                 """,
             )
-            val error = assertThrows(build.name, PatchException::class.java) { context.relatedThreadsRead() }
+            val error = assertThrows(build.name, PatchException::class.java) { relatedThreadsRead() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("suggested threads") &&
                 error.message.orEmpty().contains("expected exactly one match, found 2"))
             assertFalse(build.name, parse.body().any { it.calls(RELATED_THREADS_CALL) })
@@ -159,8 +158,8 @@ class RelatedThreadsFixtureTest {
             val parse = context.mutable(stockParse(build))
             val body = parse.body()
             val read = body.answerLists().single { body.castsEntriesTo(it + 1) == RELATED_THREAD }
-            parse.addInstructionsWithLabels(0, "goto/32 :after", ExternalLabel("after", parse.getInstruction(read + 2)))
-            val error = assertThrows(build.name, PatchException::class.java) { context.relatedThreadsRead() }
+            parse.addInstructions(0, "goto/32 :after", ExternalLabel("after", parse.getInstruction(read + 2)))
+            val error = assertThrows(build.name, PatchException::class.java) { relatedThreadsRead() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("lands right after the suggested threads"))
             assertFalse(build.name, parse.body().any { it.calls(RELATED_THREADS_CALL) })
         }
@@ -189,7 +188,7 @@ class RelatedThreadsFixtureTest {
             val list = (stockBody[read] as OneRegisterInstruction).registerA
 
             val context = context(build)
-            val found = context.relatedThreadsFetch()
+            val found = relatedThreadsFetch()
             assertEquals(where, stock.toString(), found.method.toString())
             assertEquals(where, read, found.read)
             assertEquals(where, list, found.list)
@@ -216,7 +215,7 @@ class RelatedThreadsFixtureTest {
     fun `a second collector building suggested thread rows is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             RepliesParseFingerprint.clearMatch()
-            val type = context(build).relatedThreadsFetch().method.definingClass
+            val type = context(build).run { relatedThreadsFetch() }.method.definingClass
             val stock = RelatedThreadsFetchFixture.classes(build).single { it.type == type }
             val copy = "Lapp/morphe/hushthreads/test/SecondCollector;"
             val second = ImmutableClassDef(
@@ -231,7 +230,7 @@ class RelatedThreadsFixtureTest {
             val doubled = PatchContexts.of(
                 (ExtensionDex.classes() + classes(build).values + RelatedThreadsFetchFixture.classes(build) + second).distinctBy { it.type },
             )
-            val error = assertThrows(build.name, PatchException::class.java) { doubled.relatedThreadsFetch() }
+            val error = assertThrows(build.name, PatchException::class.java) { doubled.run { relatedThreadsFetch() } }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("fetched suggested threads") &&
                 error.message.orEmpty().contains("expected exactly one match, found 2"))
         }
@@ -242,11 +241,11 @@ class RelatedThreadsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             RepliesParseFingerprint.clearMatch()
             val context = context(build)
-            val found = context.relatedThreadsFetch()
+            val found = relatedThreadsFetch()
             val collector = found.method
-            collector.addInstructionsWithLabels(0, "goto/32 :after", ExternalLabel("after", collector.getInstruction(found.read + 1)))
+            collector.addInstructions(0, "goto/32 :after", ExternalLabel("after", collector.getInstruction(found.read + 1)))
             RepliesParseFingerprint.clearMatch()
-            val error = assertThrows(build.name, PatchException::class.java) { context.relatedThreadsFetch() }
+            val error = assertThrows(build.name, PatchException::class.java) { relatedThreadsFetch() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("lands right after the fetched suggested threads"))
             assertFalse(build.name, collector.body().any { it.calls(RELATED_THREADS_CALL) })
         }
@@ -257,12 +256,12 @@ class RelatedThreadsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             RepliesParseFingerprint.clearMatch()
             val context = context(build)
-            val found = context.relatedThreadsFetch()
+            val found = relatedThreadsFetch()
             val collector = found.method
             // Asked for its size where the collector asked whether it's empty.
             collector.replaceInstruction(found.read + 1, "invoke-interface/range { v${found.list} .. v${found.list} }, $LIST->size()I")
             RepliesParseFingerprint.clearMatch()
-            val error = assertThrows(build.name, PatchException::class.java) { context.relatedThreadsFetch() }
+            val error = assertThrows(build.name, PatchException::class.java) { relatedThreadsFetch() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("doesn't ask whether the fetched suggested threads are empty"))
             assertFalse(build.name, collector.body().any { it.calls(RELATED_THREADS_CALL) })
         }
@@ -273,7 +272,7 @@ class RelatedThreadsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             RepliesParseFingerprint.clearMatch()
             val context = context(build)
-            val found = context.relatedThreadsFetch()
+            val found = relatedThreadsFetch()
             val collector = found.method
             val body = collector.body()
             // The post's state built from the list becomes a static call taking the same registers.
@@ -292,7 +291,7 @@ class RelatedThreadsFixtureTest {
             }
             collector.replaceInstruction(made, "$passed, Lapp/morphe/hushthreads/test/State;->keep($params)V")
             RepliesParseFingerprint.clearMatch()
-            val error = assertThrows(build.name, PatchException::class.java) { context.relatedThreadsFetch() }
+            val error = assertThrows(build.name, PatchException::class.java) { relatedThreadsFetch() }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("never hands the fetched suggested threads to a constructor"))
             assertFalse(build.name, collector.body().any { it.calls(RELATED_THREADS_CALL) })
         }
@@ -342,7 +341,7 @@ class RelatedThreadsFixtureTest {
         else -> emptyList()
     }
 
-    private fun stockParse(build: File): Method = classes(build).getValue(PERMALINK_SCREEN).methods.single { it.isParse() }
+    private fun stockParse(build: File): Method = classes(build).values.flatMap { it.methods }.single { it.parsesReplies() }
 
     private fun Method.body(): List<Instruction> = implementation!!.instructions.toList()
 
@@ -371,17 +370,6 @@ class RelatedThreadsFixtureTest {
         /** One read of each build serves every test; each test patches its own copy. */
         val fixtures = PerBuild<Map<String, ClassDef>>()
     }
-}
-
-/**
- * A method taking the answer, the coordinator, two objects and two flags, in whatever order Redex
- * gives them (458 puts the two objects ahead of the coordinator), and answering an object.
- */
-private fun Method.isParse(): Boolean {
-    val types = parameterTypes.map { it.toString() }
-    return returnType.startsWith("L") && types.size == 6 && types.count { it == REPLIES_RESPONSE } == 1 &&
-        types.count { it == PERMALINK_SCREEN } == 1 && types.count { it == "Z" } == 2 &&
-        types.count { it.startsWith("L") } == 4
 }
 
 /**

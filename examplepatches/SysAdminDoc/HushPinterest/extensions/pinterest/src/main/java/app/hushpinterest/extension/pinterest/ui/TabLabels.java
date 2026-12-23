@@ -12,7 +12,10 @@ import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.TextView;
+
+import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -111,49 +114,95 @@ final class TabLabels {
      * The bottom bar is about to measure itself, with [tabs] the ones it shows. Every measure works
      * from Pinterest's own sizes, so a tab hidden or shown, another language and a pause each settle
      * on the next one.
+     *
+     * [added] says one of [tabs] is the Messages tab. Pinterest's own tabs fit their row, but one
+     * more can push the last past the edge of a narrow screen, so then they all get narrower.
      */
-    static void fit(View bar, List<View> tabs) {
-        if (boxId < 0) boxId = id(bar, BOX);
-        if (nameId < 0) nameId = id(bar, NAME);
-        if (boxId == 0 || nameId == 0) return;
+    static void fit(View bar, List<View> tabs, boolean added) {
+        if (!ids(bar)) return;
         List<Named> named = new ArrayList<>(tabs.size());
-        int widest = 0;
+        int widest = 0, box = 0;
         boolean cut = false;
         for (View tab : tabs) {
-            View box = tab.findViewById(boxId), name = tab.findViewById(nameId);
-            if (box == null || !(name instanceof TextView) || box.getLayoutParams() == null) continue;
-            Named one = new Named(box, (TextView) name);
-            if (one.width <= 0 || one.size <= 0f) continue;
+            Named one = named(tab);
+            if (one == null) continue;
             named.add(one);
-            if (name.getVisibility() != View.VISIBLE || one.name.length() == 0) continue;
+            box = Math.max(box, one.width);
+            TextView name = one.name;
+            if (name.getVisibility() != View.VISIBLE || name.length() == 0) continue;
             int need = one.need();
             widest = Math.max(widest, need);
             cut |= need > one.width;
         }
-        if (!cut || HushPinterestPause.isPaused()) {
+        DisplayMetrics screen = bar.getResources().getDisplayMetrics();
+        int share = cut || added ? share(bar, tabs, screen.widthPixels) : 0;
+        boolean crowded = added && share > 0 && share < box;
+        if (!cut && !crowded || HushPinterestPause.isPaused()) {
             for (Named one : named) one.set(one.width, one.size);
             return;
         }
-        DisplayMetrics screen = bar.getResources().getDisplayMetrics();
         int edges = 2 * Math.round(EDGE_DP * screen.density);
-        int most = Math.min(Math.round(WIDEST_DP * screen.density), share(bar, tabs, screen.widthPixels));
-        int room = Math.min(widest + edges, most);
-        float scale = Math.max(SMALLEST, Math.min(1f, (room - edges) / (float) widest));
+        int most = Math.min(Math.round(WIDEST_DP * screen.density), share);
+        int room = crowded ? most : Math.min(widest + edges, most);
+        float scale = widest == 0 ? 1f : Math.max(SMALLEST, Math.min(1f, (room - edges) / (float) widest));
         boolean changed = false;
         for (Named one : named) {
-            int width = Math.max(one.width, room);
+            int width = crowded ? Math.min(one.width, room) : Math.max(one.width, room);
             float size = one.size * scale;
             changed |= one.box.getLayoutParams().width != width || one.name.getTextSize() != size;
             one.set(width, size);
         }
-        if (changed) HookStatus.counted(FamilyNames.HIDE_NAVIGATION_BUTTONS, COUNTED);
+        if (changed && !crowded) HookStatus.counted(FamilyNames.HIDE_NAVIGATION_BUTTONS, COUNTED);
     }
 
-    /** The most each of [tabs] can take with the row's other views, margins and padding left as they are. */
+    /** [tab] as the names see it, or null when its layout has no box and name with a size. */
+    @Nullable
+    private static Named named(View tab) {
+        View box = tab.findViewById(boxId), name = tab.findViewById(nameId);
+        if (box == null || !(name instanceof TextView) || box.getLayoutParams() == null) return null;
+        Named one = new Named(box, (TextView) name);
+        return one.width <= 0 || one.size <= 0f ? null : one;
+    }
+
+    /** Whether [tab] has a name at all, on show or not. */
+    static boolean hasName(View tab) {
+        return ids(tab) && tab.findViewById(nameId) instanceof TextView;
+    }
+
+    static boolean showsName(View tab) {
+        return hasName(tab) && tab.findViewById(nameId).getVisibility() == View.VISIBLE;
+    }
+
+    /** Gives [tab]'s box the size Pinterest gave [like]'s, whatever either was fitted to since. */
+    static void sizeLike(View like, View tab) {
+        Named theirs = ids(like) ? named(like) : null, ours = theirs == null ? null : named(tab);
+        if (ours == null) return;
+        ViewGroup.LayoutParams params = ours.box.getLayoutParams();
+        int height = theirs.box.getLayoutParams().height;
+        if (ours.width == theirs.width && params.height == height) return;
+        FITS.remove(ours.box);
+        params.width = theirs.width;
+        params.height = height;
+        ours.box.setLayoutParams(params);
+    }
+
+    private static boolean ids(View view) {
+        if (boxId < 0) boxId = id(view, BOX);
+        if (nameId < 0) nameId = id(view, NAME);
+        return nameId != 0 && boxId != 0;
+    }
+
+    /**
+     * The most each of [tabs] can take with the row's other views, margins and padding left as they
+     * are. Pinterest keeps its tabs in a row of their own inside the bar, so what's beside them is
+     * looked up there. Counted against the bar's children, that row's own width came off the room
+     * from the second layout on, and the names were cut again.
+     */
     private static int share(View bar, List<View> tabs, int screen) {
-        int left = screen - margins(bar) - bar.getPaddingLeft() - bar.getPaddingRight();
-        if (bar instanceof ViewGroup) {
-            ViewGroup row = (ViewGroup) bar;
+        int left = screen;
+        ViewParent holder = tabs.get(0).getParent();
+        if (holder instanceof ViewGroup) {
+            ViewGroup row = (ViewGroup) holder;
             for (int index = 0; index < row.getChildCount(); index++) {
                 View child = row.getChildAt(index);
                 if (child.getVisibility() == View.GONE) continue;
@@ -161,7 +210,12 @@ final class TabLabels {
                 if (!tabs.contains(child)) left -= child.getWidth();
             }
         }
-        return left / Math.max(1, tabs.size());
+        for (; holder instanceof View; holder = holder.getParent()) {
+            View view = (View) holder;
+            left -= margins(view) + view.getPaddingLeft() + view.getPaddingRight();
+            if (view == bar) break;
+        }
+        return left / tabs.size();
     }
 
     private static int margins(View view) {

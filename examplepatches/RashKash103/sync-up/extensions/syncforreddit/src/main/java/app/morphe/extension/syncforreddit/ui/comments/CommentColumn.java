@@ -36,7 +36,7 @@ import app.morphe.extension.shared.Logger;
  */
 public final class CommentColumn {
     /** Each row built, and the list it was built for. Weak both ways, since rows come and go. */
-    private static final Map<View, WeakReference<ViewGroup>> builtFor = new WeakHashMap<>();
+    private static final Map<View, WeakReference<ViewGroup>> builtFor = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** The list a row is being built for, between its being asked for and its being made. */
     @Nullable

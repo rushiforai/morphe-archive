@@ -32,7 +32,8 @@ public final class FeedOverlayControls {
             Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     public static void bindFullscreen(View view) {
-        VideoOverlayHider.noteFullscreenEntry(view);
+        VideoOverlayHider.noteControl(view);
+        FullScreenEntry.note(view);
         bind(view, Settings.HIDE_FULLSCREEN_BUTTON, false, "full screen entry");
     }
 
@@ -68,6 +69,16 @@ public final class FeedOverlayControls {
     public static boolean shouldHideMayKnowTag() {
         boolean hide = Settings.HIDE_MAY_KNOW_TAG.get();
         HookStatus.bound("may know tag", hide ? "gate closed" : "gate left");
+        return hide;
+    }
+
+    /**
+     * Whether the Nearby feed's own place tag is withheld (#773). Asked in front of the check both
+     * of the tag's triggers make, so a false there is what a video with no place already gets.
+     */
+    public static boolean shouldHideNearbyPlaceTag() {
+        boolean hide = Settings.HIDE_LOCATION_LABELS.get();
+        HookStatus.bound("nearby place tag", hide ? "gate closed" : "gate left");
         return hide;
     }
 

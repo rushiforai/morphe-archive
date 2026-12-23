@@ -265,8 +265,12 @@ public final class ScreenColors {
         // Android's own row pulls its frame 4 dp toward the edge, off the line the text starts on.
         boolean pulled = room instanceof ViewGroup.MarginLayoutParams
                 && ((ViewGroup.MarginLayoutParams) room).getMarginStart() != 0;
-        if (room.width != size + dp(icon, 14) || pulled) {
+        // A category's row fixes its frame at the 24 dp a plain glyph takes, which cut the 30 dp
+        // tile's rounded top and bottom off (S22, 12-21). Android's own row wraps its icon.
+        boolean cut = room.height >= 0 && room.height != size;
+        if (room.width != size + dp(icon, 14) || cut || pulled) {
             room.width = size + dp(icon, 14);
+            if (cut) room.height = size;
             if (pulled) ((ViewGroup.MarginLayoutParams) room).setMarginStart(0);
             frame.setLayoutParams(room);
         }

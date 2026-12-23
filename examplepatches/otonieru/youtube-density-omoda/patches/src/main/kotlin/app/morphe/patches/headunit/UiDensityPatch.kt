@@ -51,7 +51,7 @@ private val youtube = Compatibility(
     targets = listOf(AppTarget(version = "21.35.448", minSdk = 26)),
 )
 
-private val youtubeMusic = Compatibility(
+internal val youtubeMusic = Compatibility(
     name = "YouTube Music",
     packageName = "com.google.android.apps.youtube.music",
     apkFileType = ApkFileType.APK_REQUIRED,

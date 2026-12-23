@@ -4,8 +4,8 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.util.Log;
 import android.view.MotionEvent;
+import android.view.ViewGroup;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -66,6 +66,20 @@ public final class RamblerSpacebarTrigger {
     private static volatile long pendingTriggerElapsedMs;
     private static volatile int pendingTriggerGeneration;
 
+    // Directional gesture state (active only when Spacebar directional gestures are enabled).
+    private static volatile boolean gestureAnchorCaptured;
+    private static volatile boolean gestureConsumingMoves;
+    private static volatile float gestureStartX;
+    private static volatile float gestureStartY;
+    private static volatile int gestureArmedState;
+    private static volatile int gesturePointerId = MotionEvent.INVALID_POINTER_ID;
+    private static volatile RamblerSpacebarGestureOverlay activeOverlay;
+    private static final float GESTURE_SLOP_DP = 12f;
+    private static final float GESTURE_CANCEL_MIN_DP = 56f;
+    private static final float GESTURE_CANCEL_MAX_DP = 96f;
+    private static final float GESTURE_LOCK_MIN_DP = 44f;
+    private static final float GESTURE_LOCK_MAX_DP = 80f;
+
     private static volatile Class<?> cachedEventClass;
     private static volatile Method cachedEventGetKeyData;
     private static volatile Class<?> cachedEventActionClass;
@@ -79,6 +93,7 @@ public final class RamblerSpacebarTrigger {
     private static volatile Field cachedAgenticContextField;
     private static volatile Method cachedAgenticIsActive;
     private static volatile Method cachedAgenticTrigger;
+    private static volatile Method cachedAgenticAbort;
     private static volatile Field cachedAgenticUiManagerField;
     private static volatile Class<?> cachedUiManagerClass;
     private static volatile Method cachedUiManagerGetState;
@@ -90,6 +105,46 @@ public final class RamblerSpacebarTrigger {
         clock = testClock == null ? SYSTEM_CLOCK : testClock;
     }
 
+    static Object activeAgenticOrNull() {
+        WeakReference<Object> ref = agenticExtensionRef;
+        return ref == null ? null : ref.get();
+    }
+
+    /** WAITING until the server hears speech, then LISTENING. Null when that can't be told. */
+    static String activeStateNameOrNull() {
+        Object agentic = activeAgenticOrNull();
+        return agentic == null ? null : readAgenticUiStateName(agentic);
+    }
+
+    static boolean isActiveAgenticBusy() {
+        String state = activeStateNameOrNull();
+        return "WAITING".equals(state)
+                || "LISTENING".equals(state)
+                || "PROCESSING".equals(state)
+                || "RETRYING".equals(state);
+    }
+
+    static boolean abortActiveAgentic() {
+        Object agentic = activeAgenticOrNull();
+        return agentic != null && invokeAbortOrStop(agentic);
+    }
+
+    static boolean triggerActiveAgentic(Context context) {
+        try {
+            Object agentic = activeAgenticOrNull();
+            if (agentic == null && context != null) {
+                agentic = resolveAgenticExtension(context);
+            }
+            if (agentic == null || !invokeIsActive(agentic)) {
+                return false;
+            }
+            return invokeTrigger(agentic);
+        } catch (Throwable err) {
+            logWarningSafely("Failed to trigger active AgenticDictationExtension", err);
+            return false;
+        }
+    }
+
     public static void resetForTesting() {
         clock = SYSTEM_CLOCK;
         agenticExtensionRef = null;
@@ -97,6 +152,7 @@ public final class RamblerSpacebarTrigger {
         pendingHoldRelease = false;
         pendingTriggerElapsedMs = 0L;
         pendingTriggerGeneration = 0;
+        clearGestureState(true);
         cachedEventClass = null;
         cachedEventGetKeyData = null;
         cachedEventActionClass = null;
@@ -110,6 +166,7 @@ public final class RamblerSpacebarTrigger {
         cachedAgenticContextField = null;
         cachedAgenticIsActive = null;
         cachedAgenticTrigger = null;
+        cachedAgenticAbort = null;
         cachedAgenticUiManagerField = null;
         cachedUiManagerClass = null;
         cachedUiManagerGetState = null;
@@ -218,17 +275,31 @@ public final class RamblerSpacebarTrigger {
                 return false;
             }
 
+            RamblerPauseResumeRuntime.State pauseState = RamblerPauseResumeRuntime.getState();
+            if (pauseState == RamblerPauseResumeRuntime.State.PAUSING_SEGMENT) {
+                // Segment 1 is still finalizing; queue automatic resume instead of aborting it.
+                RamblerPauseResumeRuntime.resumeLiveSession(ctx);
+                return true;
+            }
+            boolean resumingPaused = pauseState == RamblerPauseResumeRuntime.State.PAUSED
+                    && RamblerPauseResumeRuntime.prepareResumeForExternalTrigger();
             String stateBefore = readAgenticUiStateName(agentic);
             boolean handled = invokeTrigger(agentic);
+            RamblerLog.i("Spacebar", "long press: handled=" + handled);
+            if (!handled && resumingPaused) {
+                RamblerPauseResumeRuntime.revertFailedExternalResume();
+            }
             if (handled) {
                 boolean startedNewSession = !isActivelyListeningState(stateBefore);
                 String mode = RamblerEnhancementsSettings.readSpacebarLongPressMode(ctx);
                 if (startedNewSession
                         && !RamblerEnhancementsSettings.SPACEBAR_MODE_TOGGLE.equals(mode)) {
+                    clearGestureState(true);
                     pendingTriggerGeneration++;
                     pendingTriggerElapsedMs = clock.elapsedRealtime();
                     pendingHoldRelease = true;
                 } else {
+                    clearGestureState(true);
                     pendingHoldRelease = false;
                 }
             }
@@ -247,42 +318,131 @@ public final class RamblerSpacebarTrigger {
      * modes and stops Rambler listening cleanly to trigger transcription.
      */
     public static void onKeyboardTouchEvent(MotionEvent event) {
+        onKeyboardTouchEvent(null, event);
+    }
+
+    /**
+     * Touch observer/interceptor installed at entry of
+     * {@code SoftKeyboardView.dispatchTouchEvent(MotionEvent)}. Returns {@code true} only when an
+     * enabled Spacebar directional gesture actively consumes a drag or release event (so sliding
+     * left to cancel or up to lock never triggers cursor glide or stray key presses).
+     */
+    public static boolean onKeyboardTouchEvent(ViewGroup keyboardView, MotionEvent event) {
+        if (keyboardView != null && event != null
+                && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            RamblerPostDictationUndoChip.rememberKeyboardView(keyboardView);
+            RamblerPostDictationUndoChip.onKeyboardKeyTouchDown(keyboardView, event);
+        } else if (event != null && event.getActionMasked() == MotionEvent.ACTION_UP) {
+            RamblerPostDictationByok.onKeyboardKeyTouchUp();
+        }
         if (event == null || !pendingHoldRelease) {
-            return;
+            if (activeOverlay != null) {
+                clearGestureState(true);
+            }
+            return false;
         }
         try {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
                 // A brand-new touch sequence started; any previous spacebar hold is over.
                 pendingHoldRelease = false;
-                return;
+                clearGestureState(true);
+                return false;
             }
-            if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) {
-                return;
-            }
-            final long triggerElapsed = pendingTriggerElapsedMs;
-            final int generation = pendingTriggerGeneration;
-            pendingHoldRelease = false;
 
             Context ctx = resolveContext(null);
             if (ctx == null
                     || !RamblerEnhancementsSettings.readSpacebarLongPressRamblerEnabled(ctx)) {
-                return;
+                pendingHoldRelease = false;
+                clearGestureState(true);
+                return false;
             }
             String mode = RamblerEnhancementsSettings.readSpacebarLongPressMode(ctx);
             if (RamblerEnhancementsSettings.SPACEBAR_MODE_TOGGLE.equals(mode)) {
-                return;
+                pendingHoldRelease = false;
+                clearGestureState(true);
+                return false;
             }
+
+            boolean gesturesEnabled = RamblerEnhancementsSettings.readSpacebarGesturesEnabled(ctx);
+            if (action == MotionEvent.ACTION_MOVE) {
+                if (!gesturesEnabled) {
+                    return false;
+                }
+                return handleGestureMove(ctx, keyboardView, event);
+            }
+
+            if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) {
+                return false;
+            }
+
+            final int armedAtRelease = gesturesEnabled ? gestureArmedState : RamblerSpacebarGestureOverlay.ARMED_NONE;
+            final boolean consumedDrag = gestureConsumingMoves;
+            final long triggerElapsed = pendingTriggerElapsedMs;
+            final int generation = pendingTriggerGeneration;
+            pendingHoldRelease = false;
+
+            if (action == MotionEvent.ACTION_CANCEL) {
+                // Android took the touch away, so the real release will never be seen. Finish the
+                // hold as a release would, keeping the words, and ignore a half-made swipe.
+                clearGestureState(false);
+                long heldMs = Math.max(0L, clock.elapsedRealtime() - triggerElapsed);
+                boolean quickHandsFreeStart =
+                        RamblerEnhancementsSettings.SPACEBAR_MODE_HYBRID.equals(mode)
+                                && heldMs < HYBRID_HOLD_THRESHOLD_MS;
+                RamblerLog.i("Spacebar", "hold interrupted: stopping=" + !quickHandsFreeStart);
+                if (!quickHandsFreeStart) {
+                    Object agentic = resolveAgenticExtension(ctx);
+                    if (agentic != null) {
+                        // Posted, because a cancel can arrive while the keyboard view is rebuilt.
+                        scheduleDeferredHoldStop(agentic, generation);
+                    }
+                }
+                return false;
+            }
+
+            if (gesturesEnabled && armedAtRelease == RamblerSpacebarGestureOverlay.ARMED_CANCEL) {
+                dismissOverlayConfirmed();
+                RamblerLog.i("Spacebar", "gesture: cancel");
+                RamblerPauseResumeRuntime.cancelAndDiscard();
+                Object agentic = resolveAgenticExtension(ctx);
+                if (agentic != null && invokeIsActive(agentic)) {
+                    String abortMethod = RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_ABORT_METHOD;
+                    if (abortMethod == null || abortMethod.isEmpty()) {
+                        RamblerDictationHaptics.playCue(ctx, RamblerDictationHaptics.Cue.CANCEL);
+                    }
+                    invokeAbortOrStop(agentic);
+                }
+                return true;
+            }
+
+            if (gesturesEnabled && armedAtRelease == RamblerSpacebarGestureOverlay.ARMED_LOCK) {
+                dismissOverlayConfirmed();
+                RamblerLog.i("Spacebar", "gesture: lock");
+                // Keep Rambler listening hands-free until user taps stop/mic or long-presses Spacebar again.
+                RamblerDictationHaptics.playCue(ctx, RamblerDictationHaptics.Cue.START);
+                return true;
+            }
+
+            if (gesturesEnabled && armedAtRelease == RamblerSpacebarGestureOverlay.ARMED_PAUSE) {
+                dismissOverlayConfirmed();
+                RamblerLog.i("Spacebar", "gesture: pause");
+                RamblerPauseButton.triggerPauseFromGesture(ctx);
+                return true;
+            }
+
+            clearGestureState(false);
+
             long heldAfterTriggerMs = Math.max(0L, clock.elapsedRealtime() - triggerElapsed);
             if (RamblerEnhancementsSettings.SPACEBAR_MODE_HYBRID.equals(mode)
                     && heldAfterTriggerMs < HYBRID_HOLD_THRESHOLD_MS) {
                 // Quick release in Smart Hybrid mode -> stay hands-free.
-                return;
+                return consumedDrag;
             }
 
             Object agentic = resolveAgenticExtension(ctx);
             if (agentic == null || !invokeIsActive(agentic)) {
-                return;
+                return consumedDrag;
             }
             String stateNow = readAgenticUiStateName(agentic);
             if (stateNow == null || isActivelyListeningState(stateNow)) {
@@ -295,9 +455,158 @@ public final class RamblerSpacebarTrigger {
                 // once on the main looper and stop if listening started.
                 scheduleDeferredHoldStop(agentic, generation);
             }
+            return consumedDrag;
         } catch (Throwable err) {
+            clearGestureState(true);
             logWarningSafely("Failed to handle spacebar release for Rambler", err);
+            return false;
         }
+    }
+
+    private static boolean handleGestureMove(
+            Context ctx, ViewGroup keyboardView, MotionEvent event) {
+        int pointerIndex = 0;
+        if (gesturePointerId != MotionEvent.INVALID_POINTER_ID) {
+            int found = event.findPointerIndex(gesturePointerId);
+            if (found >= 0) {
+                pointerIndex = found;
+            }
+        }
+        float x = event.getX(pointerIndex);
+        float y = event.getY(pointerIndex);
+
+        if (!gestureAnchorCaptured) {
+            gestureAnchorCaptured = true;
+            gesturePointerId = event.getPointerId(pointerIndex);
+            gestureStartX = x;
+            gestureStartY = y;
+            gestureArmedState = RamblerSpacebarGestureOverlay.ARMED_NONE;
+            gestureConsumingMoves = false;
+            if (keyboardView != null) {
+                clearOverlay(true);
+                activeOverlay = RamblerSpacebarGestureOverlay.attach(keyboardView, x, y);
+            }
+            return false;
+        }
+
+        if (keyboardView != null && (activeOverlay == null || !activeOverlay.matchesHost(keyboardView))) {
+            clearOverlay(true);
+            activeOverlay = RamblerSpacebarGestureOverlay.attach(
+                    keyboardView, gestureStartX, gestureStartY);
+        }
+
+        float density = (ctx.getResources() != null && ctx.getResources().getDisplayMetrics() != null)
+                ? Math.max(1f, ctx.getResources().getDisplayMetrics().density)
+                : 3f;
+        boolean pauseEnabled = RamblerDynamicConfig.FEATURE_PAUSE_RESUME
+                && RamblerEnhancementsSettings.readPauseResumeEnabled(ctx);
+        float dx = x - gestureStartX;
+        float dy = y - gestureStartY;
+        float leftDist = Math.max(0f, -dx);
+        float rightDist = pauseEnabled ? Math.max(0f, dx) : 0f;
+        float upDist = Math.max(0f, -dy);
+
+        float width = keyboardView != null ? keyboardView.getWidth() : 0f;
+        float height = keyboardView != null ? keyboardView.getHeight() : 0f;
+        float cancelThreshold = clampThreshold(
+                width > 0f ? width * 0.22f : 68f * density,
+                GESTURE_CANCEL_MIN_DP * density,
+                GESTURE_CANCEL_MAX_DP * density);
+        float lockThreshold = clampThreshold(
+                height > 0f ? height * 0.26f : 54f * density,
+                GESTURE_LOCK_MIN_DP * density,
+                GESTURE_LOCK_MAX_DP * density);
+
+        float cancelProgress = Math.min(1f, leftDist / cancelThreshold);
+        float lockProgress = Math.min(1f, upDist / lockThreshold);
+        float pauseProgress = pauseEnabled ? Math.min(1f, rightDist / cancelThreshold) : 0f;
+
+        int newArmed = evaluateArmedGesture(
+                leftDist, upDist, rightDist, cancelThreshold, lockThreshold, cancelThreshold);
+        if (newArmed != gestureArmedState) {
+            gestureArmedState = newArmed;
+            if (newArmed != RamblerSpacebarGestureOverlay.ARMED_NONE) {
+                RamblerDictationHaptics.playDetentCue(ctx);
+            }
+        }
+
+        RamblerSpacebarGestureOverlay overlay = activeOverlay;
+        if (overlay != null) {
+            overlay.update(cancelProgress, lockProgress, pauseProgress, gestureArmedState, dx, dy);
+        }
+
+        float slop = GESTURE_SLOP_DP * density;
+        if (!gestureConsumingMoves && (Math.abs(dx) >= slop || Math.abs(dy) >= slop)) {
+            gestureConsumingMoves = true;
+        }
+        return gestureConsumingMoves;
+    }
+
+    static int evaluateArmedGesture(
+            float leftDist, float upDist, float cancelThreshold, float lockThreshold) {
+        return evaluateArmedGesture(leftDist, upDist, 0f, cancelThreshold, lockThreshold, cancelThreshold);
+    }
+
+    static int evaluateArmedGesture(
+            float leftDist,
+            float upDist,
+            float rightDist,
+            float cancelThreshold,
+            float lockThreshold,
+            float pauseThreshold) {
+        float cancelRatio = leftDist >= cancelThreshold ? (leftDist / cancelThreshold) : 0f;
+        float lockRatio = upDist >= lockThreshold ? (upDist / lockThreshold) : 0f;
+        float pauseRatio = rightDist >= pauseThreshold ? (rightDist / pauseThreshold) : 0f;
+        float best = Math.max(cancelRatio, Math.max(lockRatio, pauseRatio));
+        if (best <= 0f) {
+            return RamblerSpacebarGestureOverlay.ARMED_NONE;
+        }
+        if (cancelRatio >= lockRatio && cancelRatio >= pauseRatio) {
+            return RamblerSpacebarGestureOverlay.ARMED_CANCEL;
+        }
+        if (pauseRatio >= lockRatio) {
+            return RamblerSpacebarGestureOverlay.ARMED_PAUSE;
+        }
+        return RamblerSpacebarGestureOverlay.ARMED_LOCK;
+    }
+
+    private static float clampThreshold(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static void dismissOverlayConfirmed() {
+        RamblerSpacebarGestureOverlay overlay = activeOverlay;
+        activeOverlay = null;
+        resetGestureScalars();
+        if (overlay != null) {
+            overlay.dismiss(true);
+        }
+    }
+
+    private static void clearGestureState(boolean immediate) {
+        clearOverlay(immediate);
+        resetGestureScalars();
+    }
+
+    private static void clearOverlay(boolean immediate) {
+        RamblerSpacebarGestureOverlay overlay = activeOverlay;
+        activeOverlay = null;
+        if (overlay != null) {
+            if (immediate) {
+                overlay.removeImmediately();
+            } else {
+                overlay.dismiss(false);
+            }
+        }
+    }
+
+    private static void resetGestureScalars() {
+        gestureAnchorCaptured = false;
+        gestureConsumingMoves = false;
+        gestureStartX = 0f;
+        gestureStartY = 0f;
+        gestureArmedState = RamblerSpacebarGestureOverlay.ARMED_NONE;
+        gesturePointerId = MotionEvent.INVALID_POINTER_ID;
     }
 
     private static void scheduleDeferredHoldStop(final Object agentic, final int generation) {
@@ -317,7 +626,7 @@ public final class RamblerSpacebarTrigger {
                             return;
                         }
                         String state = readAgenticUiStateName(agentic);
-                        if (isActivelyListeningState(state)) {
+                        if (state == null || isActivelyListeningState(state)) {
                             invokeTrigger(agentic);
                         }
                     } catch (Throwable err) {
@@ -475,6 +784,7 @@ public final class RamblerSpacebarTrigger {
             cachedAgenticContextField = null;
             cachedAgenticIsActive = null;
             cachedAgenticTrigger = null;
+            cachedAgenticAbort = null;
             cachedAgenticUiManagerField = null;
             cachedUiManagerClass = null;
             cachedUiManagerGetState = null;
@@ -599,6 +909,29 @@ public final class RamblerSpacebarTrigger {
         return Boolean.TRUE.equals(trigger.invoke(agentic));
     }
 
+    private static boolean invokeAbortOrStop(Object agentic) {
+        try {
+            Class<?> cls = agentic.getClass();
+            ensureAgenticCacheForClass(cls);
+            Method abort = cachedAgenticAbort;
+            if (abort == null) {
+                String abortName = RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_ABORT_METHOD;
+                if (abortName != null && !abortName.isEmpty()) {
+                    abort = findMethod(cls, abortName);
+                    cachedAgenticAbort = abort;
+                }
+            }
+            if (abort != null) {
+                abort.invoke(agentic);
+                return true;
+            }
+            return invokeTrigger(agentic);
+        } catch (Throwable err) {
+            logWarningSafely("Failed to abort Rambler session from spacebar cancel gesture", err);
+            return false;
+        }
+    }
+
     private static Field findField(Class<?> cls, String name) {
         if (cls == null || name == null || name.isEmpty()) {
             return null;
@@ -635,7 +968,7 @@ public final class RamblerSpacebarTrigger {
 
     private static void logWarningSafely(String message, Throwable err) {
         try {
-            Log.w(TAG, message, err);
+            RamblerLog.w(TAG, message, err);
         } catch (Throwable ignored) {
             // Never propagate logging errors on Gboard's hot input-event path.
         }

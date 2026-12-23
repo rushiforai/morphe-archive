@@ -74,6 +74,20 @@ def anchor(name):
     return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", name.lower())).strip("-")
 
 
+def is_experimental_only(p):
+    """True only when every compatible target is an experimental Waze version.
+
+    Morphe's default category is "Experimental" even for stable-tested patches, so category
+    alone must not mark a patch experimental on the README.
+    """
+    ts = [
+        t
+        for c in (p.get("compatiblePackages") or [])
+        for t in (c.get("targets") or [])
+    ]
+    return bool(ts) and all(t.get("isExperimental") for t in ts)
+
+
 def patches_table(patches):
     """Render a sorted markdown table of patches with name, description, and options."""
     rows = [
@@ -90,32 +104,11 @@ def patches_table(patches):
         else:
             opts_cell = ""
         desc = (p.get("description") or "").replace("\n", "<br>")
-        # Mark the patcher's Experimental category, plus rows that only exist for an experimental
-        # Waze target, so readers can see which patches may break or change.
-        targets = [
-            t
-            for c in (p.get("compatiblePackages") or [])
-            for t in (c.get("targets") or [])
-        ]
-        experimental_only = bool(targets) and all(t.get("isExperimental") for t in targets)
-        experimental = (p.get("category") or "").lower() == "experimental" or experimental_only
-        marker = "🧪 " if experimental else ""
+        marker = "🧪 " if is_experimental_only(p) else ""
         rows.append(f"| **{marker}{p['name']}** | {desc} | {opts_cell} |")
-    if any(
-        (p.get("category") or "").lower() == "experimental"
-        or (
-            targets
-            and all(t.get("isExperimental") for t in targets)
-        )
-        for p in patches
-        for targets in [[
-            t
-            for c in (p.get("compatiblePackages") or [])
-            for t in (c.get("targets") or [])
-        ]]
-    ):
+    if any(is_experimental_only(p) for p in patches):
         rows.append("")
-        rows.append("🧪 = experimental: it works, but may break, misbehave or change.")
+        rows.append("🧪 next to a patch name = only runs on an experimental Waze version. 🧪 in Supported versions = that Waze version is experimental (turn on Experimental app versions for the source).")
     return "\n".join(rows)
 
 

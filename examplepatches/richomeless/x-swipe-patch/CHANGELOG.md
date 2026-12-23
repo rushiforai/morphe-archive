@@ -1,3 +1,27 @@
+## [1.9.3](https://github.com/richomeless/x-swipe-patch/compare/v1.9.2...v1.9.3) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Drawer swipe guard stricter gate and logging ([4cb2500](https://github.com/richomeless/x-swipe-patch/commit/4cb250094b26b993b304bd4bb1e9603c9a789dad))
+
+## [1.9.2](https://github.com/richomeless/x-swipe-patch/compare/v1.9.1...v1.9.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Drawer swipe guard also blocks flings ([066a9c8](https://github.com/richomeless/x-swipe-patch/commit/066a9c899926a558ed828daf9707f459a9a374bd))
+
+## [1.9.1](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0...v1.9.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** stable release with Spaces patches and patch sections ([c6443d8](https://github.com/richomeless/x-swipe-patch/commit/c6443d8ba1254bcbbe52ed25a00df469ff692c6f))
+
+## [1.9.0](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7...v1.9.0) (2026-12-22)
+
+### ✨ New Features
+
+* **Twitter:** Drawer swipe guard, side menu opens by swipe only from the left 40% and near-horizontal ([9f83f52](https://github.com/richomeless/x-swipe-patch/commit/9f83f5212ffb72abe40874376ba614f87edef4a9))
+
 ## [1.8.7](https://github.com/richomeless/x-swipe-patch/compare/v1.8.6...v1.8.7) (2026-12-21)
 
 ### 🐛 Bug Fixes

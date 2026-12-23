@@ -30,6 +30,16 @@ public class SettingsSearchHistoryTest {
         assertEquals(List.of("speed", "comment"), SettingsSearchHistory.recent());
     }
 
+    /** The search ignores case, and a history saved before this could already hold both. */
+    @Test public void theSameSearchInAnotherCaseIsKeptOnce() {
+        SettingsSearchHistory.add("clean");
+        SettingsSearchHistory.add("speed");
+        SettingsSearchHistory.add("Clean");
+        assertEquals(List.of("Clean", "speed"), SettingsSearchHistory.recent());
+        Settings.RECENT_SETTINGS_SEARCHES.save("[\"Sort\",\"speed\",\"sort\"]");
+        assertEquals(List.of("Sort", "speed"), SettingsSearchHistory.recent());
+    }
+
     @Test public void blankSearchesAreNotKept() {
         SettingsSearchHistory.add("");
         SettingsSearchHistory.add("   ");

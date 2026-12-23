@@ -301,17 +301,18 @@ public class DexDiff {
             "once-call", "once-call <method reference>");
 
     private static final Map<String, Integer> MUTATION_COLUMNS = Map.ofEntries(
-            Map.entry("answers", 4), Map.entry("settings", 3), Map.entry("firebaseCertificate", 1), Map.entry("activityNotifications", 7),
+            Map.entry("answers", 4), Map.entry("settings", 3), Map.entry("firebaseCertificate", 1), Map.entry("activityNotifications", 7), Map.entry("mutualActivity", 4), Map.entry("activityPaging", 3),
             Map.entry("settingsRow", 3), Map.entry("featureSwitch", 4), Map.entry("timelineList", 7), Map.entry("timelinePaging", 5),
             Map.entry("timelineCarousel", 3), Map.entry("paidPostBridge", 7), Map.entry("postJsonPresence", 3), Map.entry("imageDescriptions", 10), Map.entry("reviewPrompt", 3),
             Map.entry("crashReports", 3), Map.entry("blogNotificationReminder", 2), Map.entry("giftMessagePopup", 3), Map.entry("postLine", 6), Map.entry("videoLinkPress", 6), Map.entry("feedVideoTap", 4), Map.entry("fullScreenVideoFit", 2), Map.entry("imageSizes", 4), Map.entry("longPostRows", 6), Map.entry("exploreHeaderAd", 4), Map.entry("shareLinkTag", 5), Map.entry("longTrailRows", 4), Map.entry("longPostExpand", 17), Map.entry("fontChoice", 6),
             Map.entry("followButton", 7), Map.entry("tagBlogLinks", 8), Map.entry("footerButton", 3), Map.entry("postTags", 6),
-            Map.entry("noteCounts", 9), Map.entry("notesTotal", 7), Map.entry("unreadDots", 2), Map.entry("nativeTimestamps", 6), Map.entry("bottomBarTabs", 3),
+            Map.entry("noteCounts", 9), Map.entry("notesTotal", 7), Map.entry("unreadDots", 8), Map.entry("nativeTimestamps", 6), Map.entry("bottomBarTabs", 3), Map.entry("startTab", 3), Map.entry("tagPress", 3), Map.entry("photoMenu", 10), Map.entry("seenPostRows", 3),
             Map.entry("darkBackground", 9), Map.entry("storeButtons", 5), Map.entry("blazeButtons", 8), Map.entry("accountIdentity", 10),
             Map.entry("matureContent", 12), Map.entry("rootPostMutes", 9), Map.entry("dashboardPage", 9), Map.entry("mutualMarkers", 13),
             Map.entry("reblogSources", 5), Map.entry("imageLimit", 4), Map.entry("blogViewer", 5), Map.entry("textScale", 4),
             Map.entry("readableText", 6), Map.entry("readableCounts", 7), Map.entry("darkControls", 5), Map.entry("longText", 12), Map.entry("sideMenuRows", 11),
-            Map.entry("blogHeaderImages", 1), Map.entry("forYouTab", 3), Map.entry("dashboardTabRow", 4), Map.entry("replyKeyboard", 2));
+            Map.entry("blogHeaderImages", 1), Map.entry("forYouTab", 3), Map.entry("dashboardTabRow", 4), Map.entry("replyKeyboard", 2),
+            Map.entry("readableTabs", 2), Map.entry("plainPostText", 3), Map.entry("quickTags", 2));
 
     /**
      * A start-call, next-call, sole-call or once-call line: its method reference, the next-call's
@@ -2437,6 +2438,14 @@ public class DexDiff {
         return out;
     }
 
+    /** Whether [i] reads or writes [register]. */
+    private static boolean usesRegister(Instruction i, int register) {
+        if (reference(i) instanceof MethodReference) return arguments(i).contains(register);
+        return i instanceof OneRegisterInstruction one && one.getRegisterA() == register
+                || i instanceof TwoRegisterInstruction two && two.getRegisterB() == register
+                || i instanceof ThreeRegisterInstruction three && three.getRegisterC() == register;
+    }
+
     private static String descriptor(MethodReference m) {
         StringBuilder b = new StringBuilder("(");
         for (CharSequence p : m.getParameterTypes()) b.append(p);
@@ -4521,7 +4530,8 @@ public class DexDiff {
         void dashboardPages(Contract c) {
             if (users(c).stream().noneMatch(this::flag)) return;
             String root = c.strings.get(0), menu = c.strings.get(1), post = c.strings.get(2), wrapper = c.strings.get(3),
-                    timeline = c.strings.get(4), timelineObject = c.strings.get(5), factsHook = c.strings.get(6), factsFace = c.strings.get(7);
+                    timeline = c.strings.get(4), timelineObject = c.strings.get(5), factsHook = c.strings.get(6), factsFace = c.strings.get(7),
+                    note = factsHook.substring(factsHook.indexOf(')') + 1);
             String list = "Ljava/util/List;", payload = "Lcom/tumblr/rumblr/model/Timelineable;";
             String pageReason = "root dashboard page hook changed", cardReason = "root callback bridge changed", factsReason = "dashboard post facts changed";
             for (String type : List.of(post, wrapper, timeline, timelineObject, "Lwjk;")) preserveClass(type);
@@ -4530,18 +4540,18 @@ public class DexDiff {
             if (!dashboardPage(timeline, root, list)) fail(pageReason);
             if (!rootCardStub(menu, timelineObject, payload)) fail(cardReason);
 
-            String factsField = wrapper + "->hushPostFacts:I";
-            Method getter = actual(wrapper + "->hushPostFacts()I");
+            String factsField = wrapper + "->hushPostFacts:" + note;
+            Method getter = actual(wrapper + "->hushPostFacts()" + note);
             List<Instruction> gb = getter == null ? List.of() : instructions(getter);
             boolean facts = implementsBridge(wrapper, factsFace)
-                    && hasField(patched, wrapper, "hushPostFacts", "I", AccessFlags.PRIVATE.getValue() | AccessFlags.FINAL.getValue(), AccessFlags.STATIC.getValue())
-                    && !hasField(clean, wrapper, "hushPostFacts", "I", 0, 0) && getter != null && !isStatic(getter) && AccessFlags.PUBLIC.isSet(getter.getAccessFlags())
-                    && gb.size() == 2 && fieldIs(gb.get(0), Opcode.IGET, factsField, 0, parameter(getter, -1)) && movesTo(gb.get(1), 0, Opcode.RETURN);
+                    && hasField(patched, wrapper, "hushPostFacts", note, AccessFlags.PRIVATE.getValue() | AccessFlags.FINAL.getValue(), AccessFlags.STATIC.getValue())
+                    && !hasField(clean, wrapper, "hushPostFacts", note, 0, 0) && getter != null && !isStatic(getter) && AccessFlags.PUBLIC.isSet(getter.getAccessFlags())
+                    && gb.size() == 2 && fieldIs(gb.get(0), Opcode.IGET_OBJECT, factsField, 0, parameter(getter, -1)) && movesTo(gb.get(1), 0, Opcode.RETURN_OBJECT);
             Method constructor = nativeMethod(wrapper + "-><init>(" + post + ")V", factsReason);
             if (constructor == null) facts = false;
             else {
                 Method m = actual(constructor);
-                // The facts read only the post they're handed. The switches are read where the page is filtered.
+                // The note reads only the post they're handed. The switches are read where the page is filtered.
                 featureControls = false;
                 List<Integer> sites = calls(m, factsHook, 1);
                 featureControls = true;
@@ -4550,26 +4560,26 @@ public class DexDiff {
                 boolean injected = at >= 1 && !isStatic(constructor) && constructor.getImplementation().getRegisterCount() == 9
                         && callIs(get(instructions(constructor), 0), Opcode.INVOKE_DIRECT, "Ljava/lang/Object;-><init>()V", 7)
                         && callIs(get(body, at), Opcode.INVOKE_STATIC, factsHook, 8)
-                        && movesTo(get(body, at + 1), scratch, Opcode.MOVE_RESULT) && scratch >= 0 && scratch < 7 && deadAt(constructor, 1, scratch)
-                        && fieldIs(get(body, at + 2), Opcode.IPUT, factsField, scratch, 7);
+                        && movesTo(get(body, at + 1), scratch, Opcode.MOVE_RESULT_OBJECT) && scratch >= 0 && scratch < 7 && deadAt(constructor, 1, scratch)
+                        && fieldIs(get(body, at + 2), Opcode.IPUT_OBJECT, factsField, scratch, 7);
                 if (injected) { remove(m, at, at + 3); anchor(m, at, 1, factsReason); fallthroughOnly(constructor, 1, factsReason); }
                 facts &= injected;
             }
             ClassDef wrapperClass = patched.classes.get(wrapper);
             if (wrapperClass != null) for (Method m : wrapperClass.getMethods()) for (Instruction i : instructions(m))
-                if (i.getOpcode() == Opcode.IPUT && factsField.equals(String.valueOf(reference(i)))
+                if (i.getOpcode() == Opcode.IPUT_OBJECT && factsField.equals(String.valueOf(reference(i)))
                         && (constructor == null || !m.toString().equals(constructor.toString()))) facts = false;
             if (!facts) fail(factsReason);
         }
 
         /**
          * Blog rules hide posts on the dashboard only, and parsing can't tell which screen a page is
-         * for. So the page delivery hands each page and its fragment to the extension first thing and
+         * for. So the page delivery hands each page, its load type and its fragment to the extension first thing and
          * goes on with the list it gets back. Nothing of Tumblr's runs before it, and no branch of
          * Tumblr's lands past it.
          */
         boolean dashboardPage(String timeline, String root, String list) {
-            String hook = root + "->dashboardPage(Ljava/lang/Object;" + list + ")" + list, reason = "root dashboard page hook";
+            String hook = root + "->dashboardPage(Ljava/lang/Object;Ljava/lang/Object;" + list + ")" + list, reason = "root dashboard page hook";
             ClassDef owner = clean.classes.get(timeline);
             List<Method> deliveries = new ArrayList<>();
             if (owner != null) for (Method candidate : owner.getMethods()) {
@@ -4580,12 +4590,12 @@ public class DexDiff {
             }
             Method old = unique(deliveries, "timeline page delivery");
             if (old == null) return false;
-            int self = parameter(old, -1), items = parameter(old, 1);
+            int self = parameter(old, -1), load = parameter(old, 0), items = parameter(old, 1);
             Method m = actual(old);
             List<Integer> sites = calls(m, hook, 1);
             if (m == null || sites.size() != 1) return false;
             List<Instruction> body = instructions(m);
-            boolean injected = sites.get(0) == 0 && callIs(get(body, 0), Opcode.INVOKE_STATIC, hook, self, items)
+            boolean injected = sites.get(0) == 0 && callIs(get(body, 0), Opcode.INVOKE_STATIC, hook, self, load, items)
                     && movesTo(get(body, 1), items, Opcode.MOVE_RESULT_OBJECT);
             if (!injected) return false;
             remove(m, 0, 2);
@@ -5238,6 +5248,96 @@ public class DexDiff {
             capability(c.callee, found && declares);
         }
 
+        /**
+         * The activity screen's state asking about its empty list, then about the link to the next
+         * page, right after its one isEmpty() lands. By then the link is stored, and all that's left
+         * to read of it is whether it's there and how long it is.
+         */
+        void activityPaging(Contract c) {
+            Method text = unique(clean.holding(c.strings.get(2)), "the activity screen's state");
+            Method state = null;
+            if (text != null) {
+                List<Method> made = new ArrayList<>();
+                for (Method m : clean.classes.get(text.getDefiningClass()).getMethods())
+                    if (m.getName().equals("<init>") && !AccessFlags.SYNTHETIC.isSet(m.getAccessFlags())) made.add(m);
+                state = unique(made, "the activity state's constructor");
+            }
+            boolean found = false;
+            if (state != null) {
+                List<Instruction> was = instructions(state);
+                List<Integer> links = new ArrayList<>(), asks = new ArrayList<>();
+                for (int k = 0; k < state.getParameterTypes().size(); k++) if (state.getParameterTypes().get(k).toString().equals(STRING_TYPE)) links.add(parameter(state, k));
+                for (int at = 0; at < was.size(); at++) {
+                    MethodReference to = called(was.get(at));
+                    if (to != null && to.getName().equals("isEmpty") && descriptor(to).equals("()Z")) asks.add(at);
+                }
+                int next = links.size() == 1 ? links.get(0) : -1, at = asks.size() == 1 ? asks.get(0) + 2 : -1;
+                Instruction answer = at < 0 ? null : get(was, at - 1);
+                boolean shaped = next >= 0 && answer != null && answer.getOpcode() == Opcode.MOVE_RESULT && firstRegister(answer) != next;
+                for (int k = Math.max(at, 0); shaped && k < was.size(); k++) {
+                    MethodReference to = called(was.get(k));
+                    shaped = !usesRegister(was.get(k), next) || was.get(k).getOpcode() == Opcode.IF_EQZ || to != null && to.getName().equals("length");
+                }
+                if (!shaped) fail("the activity state doesn't check its list once and then only that it has a next link in " + state);
+                else {
+                    int empty = firstRegister(answer);
+                    Method now = actual(state);
+                    // The later call comes out first, so the earlier one's place still counts from the clean code.
+                    boolean linked = hookAt(state, now, at, c.strings.get(1), List.of(next), next, List.of(next));
+                    found = hookAt(state, now, at, c.strings.get(0), List.of(empty, next), empty, List.of(empty, next)) && linked;
+                }
+            }
+            capability(c.callee, found);
+        }
+
+        /**
+         * The one call that asks for the activity list's first page taking its options from the hook,
+         * and the filter button above the list handing over its text right after reading it.
+         */
+        void mutualActivity(Contract c) {
+            List<Method> asking = new ArrayList<>();
+            for (Method m : tumblrMethods()) if (!sends(m, c.strings.get(2)).isEmpty()) asking.add(m);
+            Method asks = unique(asking, "the method that asks for the activity list");
+            boolean asked = false;
+            if (asks != null) {
+                List<Instruction> was = instructions(asks);
+                List<Integer> sends = sends(asks, c.strings.get(2));
+                int send = sends.get(0), options = arguments(was.get(send)).get(2);
+                boolean spent = sends.size() == 1;
+                for (int at = send + 1; at < was.size(); at++) spent &= !usesRegister(was.get(at), options);
+                if (!spent) fail("the activity request is sent more than once or still needs its options in " + asks);
+                else asked = hookAt(asks, actual(asks), send, c.strings.get(0), List.of(options), options, List.of(options));
+            }
+            List<Method> drawn = new ArrayList<>();
+            for (Method m : tumblrMethods()) if (clean.texts.get(m.toString()).stream().anyMatch(t -> t.startsWith(c.strings.get(3)))) drawn.add(m);
+            Method button = unique(drawn, "the activity list's filter button");
+            boolean labeled = false;
+            if (button != null) {
+                List<Instruction> was = instructions(button);
+                List<Integer> reads = new ArrayList<>();
+                for (int at = 0; at < was.size(); at++) {
+                    MethodReference to = was.get(at).getOpcode() == Opcode.INVOKE_STATIC ? called(was.get(at)) : null;
+                    if (to != null && to.getReturnType().equals(STRING_TYPE) && to.getParameterTypes().size() == 3
+                            && to.getParameterTypes().get(0).toString().equals("I") && to.getParameterTypes().get(2).toString().equals("I")) reads.add(at);
+                }
+                Instruction kept = reads.size() == 1 ? get(was, reads.get(0) + 1) : null;
+                if (kept == null || kept.getOpcode() != Opcode.MOVE_RESULT_OBJECT) fail("the filter button doesn't read its text once and keep it in " + button);
+                else labeled = hookAt(button, actual(button), reads.get(0) + 2, c.strings.get(1), List.of(firstRegister(kept)), firstRegister(kept), List.of(firstRegister(kept)));
+            }
+            capability(c.callee, asked && labeled);
+        }
+
+        /** Where [m] calls a method whose whole reference starts with [start]. */
+        private List<Integer> sends(Method m, String start) {
+            List<Integer> sites = new ArrayList<>();
+            List<Instruction> body = instructions(m);
+            for (int at = 0; at < body.size(); at++) {
+                MethodReference to = called(body.get(at));
+                if (to != null && to.getName().length() < start.length() && start.contains(to.getName()) && to.toString().startsWith(start)) sites.add(at);
+            }
+            return sites;
+        }
+
         /** The one instance method taking a Context that names the rating prompt and saves when it was shown, asking the hook first. */
         void reviewPrompt(Contract c) {
             String activity = c.strings.get(2);
@@ -5873,6 +5973,110 @@ public class DexDiff {
             found &= searchBoxHook(c.strings.get(4), boxHook, "the blog search results screen");
             found &= searchBoxHook(c.strings.get(5), boxHook, "the blog search typing screen");
             capability(c.callee, found);
+        }
+
+        /**
+         * The tab host's one method that takes its row of tabs and keeps it in a field hands that
+         * row to the hook before anything else.
+         */
+        void readableTabs(Contract c) {
+            ClassDef host = clean.classes.get(c.strings.get(1));
+            List<Method> setters = new ArrayList<>();
+            if (host != null) for (Method m : host.getMethods())
+                if (!isStatic(m) && m.getImplementation() != null && descriptor(m).equals("(" + TAB_LAYOUT + ")V")
+                        && instructions(m).stream().anyMatch(i -> i.getOpcode() == Opcode.IPUT_OBJECT && firstRegister(i) == parameter(m, 0)
+                                && TAB_LAYOUT.equals(field(i).getType()))) setters.add(m);
+            Method old = unique(setters, "the tab host's setter for its row of tabs");
+            boolean found = false;
+            if (old != null) {
+                List<Integer> row = List.of(parameter(old, 0));
+                found = hookAt(old, actual(old), 0, c.strings.get(0), row, -1, row);
+            }
+            capability(c.callee, found);
+        }
+
+        /**
+         * Quick tags. One method takes the tag screen's views and reads the gap between its
+         * suggestions, and it hands the first three views to the hook before anything else.
+         */
+        void quickTags(Contract c) {
+            String views = "(Landroid/widget/EditText;Landroidx/recyclerview/widget/RecyclerView;Landroid/view/ViewGroup;Landroid/widget/TextView;Landroid/view/ViewGroup;";
+            List<Method> setups = new ArrayList<>();
+            for (Method m : tumblrMethods())
+                if (!isStatic(m) && m.getImplementation() != null && descriptor(m).startsWith(views) && m.getReturnType().equals("V")
+                        && instructions(m).stream().anyMatch(i -> field(i) != null && field(i).getName().equals(c.strings.get(1)))) setups.add(m);
+            Method old = unique(setups, "the method that sets up the tag screen");
+            boolean found = false;
+            if (old != null) {
+                List<Integer> shown = List.of(parameter(old, 0), parameter(old, 1), parameter(old, 2));
+                found = hookAt(old, actual(old), 0, c.strings.get(0), shown, -1, shown);
+            }
+            capability(c.callee, found);
+        }
+
+        /**
+         * Plain post text. The rule's text is in one method, the one that puts a paragraph's formats
+         * on its text, and that method's one list goes through the formats hook first thing. The
+         * class it's in makes a typeface in two methods, each right after a paragraph's style
+         * answers its font, and both hand the style and the font to the font hook in between, its
+         * answer cast back to the font.
+         */
+        void plainPostText(Contract c) {
+            String fontHook = c.strings.get(0), formatsHook = c.strings.get(1), failure = c.strings.get(2), list = "Ljava/util/List;";
+            List<Method> formatters = new ArrayList<>();
+            for (Method m : tumblrMethods()) if (clean.texts.getOrDefault(m.toString(), Set.of()).stream().anyMatch(t -> t.startsWith(failure))) formatters.add(m);
+            Method formatter = unique(formatters, "the method that puts formats on post text");
+            if (formatter == null) { capability(c.callee, false); return; }
+            List<Integer> lists = new ArrayList<>();
+            for (int k = 0; k < formatter.getParameterTypes().size(); k++) if (list.contentEquals(formatter.getParameterTypes().get(k))) lists.add(parameter(formatter, k));
+            boolean found = lists.size() == 1;
+            if (!found) fail("the post text formatter " + formatter + " takes " + lists.size() + " lists, expected 1");
+            else found = hookAt(formatter, actual(formatter), 0, formatsHook, lists, lists.get(0), lists);
+
+            Set<String> drawers = new HashSet<>();
+            int typefaces = 0;
+            for (Method m : clean.classes.get(formatter.getDefiningClass()).getMethods()) {
+                if (m.getImplementation() == null) continue;
+                List<Instruction> was = instructions(m);
+                for (int k = 0; k < was.size(); k++) {
+                    MethodReference made = called(was.get(k));
+                    if (was.get(k).getOpcode() != Opcode.INVOKE_STATIC || made == null || !made.getReturnType().equals("Landroid/graphics/Typeface;")
+                            || made.getParameterTypes().size() != 2 || !"Landroid/content/Context;".contentEquals(made.getParameterTypes().get(0))
+                            || !made.getParameterTypes().get(1).toString().startsWith("Lcom/tumblr/font/")) continue;
+                    typefaces++;
+                    drawers.add(m.toString());
+                    found &= paragraphFont(m, k, made.getParameterTypes().get(1).toString(), fontHook);
+                }
+            }
+            if (typefaces != 2 || drawers.size() != 2) {
+                fail("post text makes " + typefaces + " typefaces in " + drawers.size() + " methods, expected 2 in 2");
+                found = false;
+            }
+            capability(c.callee, found);
+        }
+
+        /** One of [plainPostText]'s fonts: the typeface call [make] of [old] takes a font of [type] its paragraph's style just answered, through [hook]. */
+        boolean paragraphFont(Method old, int make, String type, String hook) {
+            List<Instruction> was = instructions(old);
+            Instruction asked = get(was, make - 2), landed = get(was, make - 1);
+            MethodReference answers = called(asked);
+            int font = landed != null && landed.getOpcode() == Opcode.MOVE_RESULT_OBJECT ? firstRegister(landed) : -1;
+            int style = answers != null && asked.getOpcode() == Opcode.INVOKE_VIRTUAL && descriptor(answers).equals("()" + type)
+                    ? arguments(asked).get(0) : -1;
+            if (font < 0 || style < 0 || style == font || font > 15 || style > 15 || arguments(was.get(make)).get(1) != font) {
+                fail(hook + ": a paragraph's typeface isn't made of the font its style answers in " + old);
+                return false;
+            }
+            Method m = actual(old);
+            if (!hookAt(old, m, make, hook, List.of(style, font), font, List.of(style, font))) return false;
+            int at = callSites(instructions(m), hook).get(0);
+            Instruction cast = get(instructions(m), at + 2);
+            if (!movesTo(cast, font, Opcode.CHECK_CAST) || !type.equals(String.valueOf(reference(cast)))) {
+                fail(hook + "'s answer isn't cast back to " + type + " in " + m);
+                return false;
+            }
+            remove(m, at + 2, at + 3);
+            return true;
         }
 
         /**
@@ -7724,7 +7928,11 @@ public class DexDiff {
             return uniqueClass(classesWith(i -> i.getOpcode() == Opcode.SGET && names(field(i), badge)), "the bottom bar that looks up " + badge);
         }
 
-        /** The bar's badge pop-in, which starts an animation only on a hidden view, handed its badge through the hook first thing. */
+        /**
+         * The bar's badge pop-in, which starts an animation only on a hidden view, handed its badge
+         * through the hook first thing (s0, by the badge s1), and the side menu's counts for Home,
+         * Communities and Activity (s2 to s4, by their labels s5 to s7).
+         */
         void unreadDots(Contract c) {
             ClassDef bar = badgeBar(c.strings.get(1));
             Method old = null;
@@ -7741,7 +7949,59 @@ public class DexDiff {
                 if (first.getOpcode() != Opcode.IF_EQZ || firstRegister(first) != badge) fail("the bottom bar's badge pop-in doesn't start by checking it has a badge");
                 else found = hookAt(old, actual(old), 0, c.strings.get(0), List.of(badge), badge, List.of());
             }
+            found &= menuCounts(c.strings.subList(2, 5), c.strings.subList(5, 8));
             capability(c.callee, found);
+        }
+
+        /**
+         * Each of the side menu's rows built with [labels] has its count go through its hook right
+         * after Tumblr answers it. The menu's builder reads a row's place right before its label, and
+         * the one method of its class that takes a place compares it with each place in turn and asks
+         * that place's count before it reads the next.
+         */
+        boolean menuCounts(List<String> hooks, List<String> labels) {
+            List<Method> builders = new ArrayList<>();
+            for (Method m : tumblrMethods()) if (!isStatic(m) && descriptor(m).equals("()Ljava/util/List;")
+                    && instructions(m).stream().anyMatch(i -> i.getOpcode() == Opcode.SGET && names(field(i), labels.get(0)))) builders.add(m);
+            Method builder = unique(builders, "the side menu's builder");
+            if (builder == null) return false;
+            List<Instruction> rows = instructions(builder);
+            List<String> places = new ArrayList<>();
+            for (String label : labels) {
+                int read = firstIndex(rows, 0, i -> i.getOpcode() == Opcode.SGET && names(field(i), label));
+                Instruction before = read < 1 ? null : rows.get(read - 1);
+                if (before == null || before.getOpcode() != Opcode.SGET_OBJECT) {
+                    fail("the side menu's builder " + builder + " doesn't read a place right before " + label);
+                    return false;
+                }
+                places.add(field(before).toString());
+            }
+            List<Method> counters = new ArrayList<>();
+            for (Method m : clean.classes.get(builder.getDefiningClass()).getMethods()) {
+                if (isStatic(m) || m.getImplementation() == null || m.getParameterTypes().size() != 1) continue;
+                Set<String> read = new HashSet<>();
+                for (Instruction i : instructions(m)) if (i.getOpcode() == Opcode.SGET_OBJECT) read.add(field(i).toString());
+                if (read.containsAll(places)) counters.add(m);
+            }
+            Method old = unique(counters, "the method that answers the side menu's counts");
+            if (old == null) return false;
+            List<Instruction> was = instructions(old);
+            boolean found = true;
+            for (int n = 0; n < hooks.size(); n++) {
+                String place = places.get(n);
+                int read = firstIndex(was, 0, i -> i.getOpcode() == Opcode.SGET_OBJECT && field(i).toString().equals(place));
+                int next = firstIndex(was, read + 1, i -> i.getOpcode() == Opcode.SGET_OBJECT);
+                int asked = firstIndex(was, read + 1, i -> i.getOpcode() == Opcode.INVOKE_INTERFACE && descriptor(called(i)).equals("()I"));
+                Instruction answer = asked < 0 || next >= 0 && asked > next ? null : get(was, asked + 1);
+                if (answer == null || answer.getOpcode() != Opcode.MOVE_RESULT) {
+                    fail("the side menu's counts " + old + " no longer ask one for " + labels.get(n));
+                    found = false;
+                    continue;
+                }
+                int count = firstRegister(answer);
+                found &= hookAt(old, actual(old), asked + 2, hooks.get(n), List.of(count), count, List.of(count));
+            }
+            return found;
         }
 
         static boolean popsInHidden(List<Instruction> body) {
@@ -7784,6 +8044,183 @@ public class DexDiff {
                 barred = hookAt(maker, actual(maker), made.get(0) + 1, c.strings.get(1), view, -1, view);
             }
             capability(c.callee, found && barred);
+        }
+
+        /**
+         * The main screen's method that logs a start tab missing from its list hands the screen and
+         * the dashboard's place over as soon as it knows that place, and keeps the answer in its register.
+         */
+        void startTab(Contract c) {
+            List<Method> starts = new ArrayList<>();
+            for (Method m : tumblrMethods())
+                if (m.getDefiningClass().equals(c.strings.get(1)) && !isStatic(m) && descriptor(m).equals("(Landroid/os/Bundle;)I")
+                        && instructions(m).stream().anyMatch(i -> reference(i) instanceof StringReference s && s.getString().startsWith(c.strings.get(2)))) starts.add(m);
+            Method old = unique(starts, "the main screen's start tab");
+            boolean found = false;
+            if (old != null) {
+                List<Instruction> was = instructions(old);
+                FieldReference tab = field(get(was, 0));
+                MethodReference place = called(get(was, 1));
+                Instruction kept = get(was, 2);
+                if (tab == null || !tab.getName().equals("Dashboard") || place == null || !place.getReturnType().equals("I")
+                        || kept == null || kept.getOpcode() != Opcode.MOVE_RESULT)
+                    fail("the main screen's start tab doesn't begin with the dashboard's place in " + old);
+                else {
+                    int register = firstRegister(kept);
+                    found = hookAt(old, actual(old), 3, c.strings.get(0), List.of(parameter(old, -1), register), register, List.of(parameter(old, -1), register));
+                }
+            }
+            capability(c.callee, found);
+        }
+
+        /**
+         * The tags row's method that builds a tag's chip hands the chip and the tag over right after
+         * the chip's one (String, int) call wrote the tag on it.
+         */
+        void tagPress(Contract c) {
+            List<Method> builders = new ArrayList<>();
+            List<Integer> writes = new ArrayList<>();
+            for (Method m : tumblrMethods()) {
+                if (!m.getDefiningClass().equals(c.strings.get(1)) || isStatic(m) || !extendsClass(m.getReturnType(), "Landroidx/appcompat/widget/AppCompatTextView;")
+                        || m.getParameterTypes().stream().noneMatch(t -> t.toString().equals(c.strings.get(2)))) continue;
+                List<Instruction> body = instructions(m);
+                List<Integer> at = new ArrayList<>();
+                for (int i = 0; i < body.size(); i++) if (body.get(i).getOpcode() == Opcode.INVOKE_VIRTUAL && called(body.get(i)) != null
+                        && called(body.get(i)).getDefiningClass().equals(m.getReturnType())
+                        && called(body.get(i)).getParameterTypes().stream().map(Object::toString).toList().equals(List.of(STRING_TYPE, "I"))) at.add(i);
+                if (at.size() == 1) { builders.add(m); writes.add(at.get(0)); }
+            }
+            Method old = unique(builders, "the method that builds a tag's chip");
+            boolean found = false;
+            if (old != null) {
+                List<Integer> chip = arguments(instructions(old).get(writes.get(0)));
+                List<Integer> written = chip.subList(0, 2);
+                found = hookAt(old, actual(old), writes.get(0) + 1, c.strings.get(0), written, -1, written);
+            }
+            capability(c.callee, found);
+        }
+
+        /**
+         * The timeline's photo long press reads its card's post and hands the photo and the post over
+         * before anything else. The two menus it can open each hand their list of choices and the
+         * menu's arguments over right after reading the list, keep the list that comes back, and ask
+         * about a tapped choice first. The block post hands back the post it was made from.
+         */
+        void photoMenu(Contract c) {
+            String pressed = c.strings.get(0), fragment = c.strings.get(4), card = c.strings.get(5), composed = c.strings.get(7);
+            Method press = unique(tumblrMethods().stream().filter(m -> m.getDefiningClass().equals(fragment) && !isStatic(m)
+                    && descriptor(m).equals("(Landroid/view/View;" + card + ")Z") && instructions(m).stream().anyMatch(i ->
+                            reference(i) instanceof StringReference s && s.getString().equals(c.strings.get(6)))).toList(), "the timeline's photo long press");
+            Method payload = publicGetterOf(card, "Lcom/tumblr/rumblr/model/Timelineable;"), post = publicGetterOf(composed, c.strings.get(8));
+            boolean found = press != null && payload != null && post != null;
+            if (found) {
+                Method m = actual(press);
+                List<Integer> sites = calls(m, pressed, 1);
+                List<Instruction> body = m == null ? List.of() : instructions(m);
+                int scratch = sites.size() == 1 ? firstRegister(get(body, 1)) : -1;
+                boolean first = scratch >= 0 && sites.get(0) == 2 && scratch < parameter(m, -1) && deadAt(press, 0, scratch)
+                        && callIs(body.get(0), Opcode.INVOKE_VIRTUAL, payload.toString(), parameter(m, 1))
+                        && movesTo(body.get(1), scratch, Opcode.MOVE_RESULT_OBJECT)
+                        && callIs(body.get(2), Opcode.INVOKE_STATIC, pressed, parameter(m, 0), scratch);
+                if (first) { remove(m, 0, 3); vouch(m, 2, List.of(scratch)); }
+                else if (sites.size() == 1) fail("the photo long press doesn't hand over the photo and its card's post first in " + m);
+                found = first;
+                if (!covariantBridge(composed, c.strings.get(3), "hushBlockPost", "Ljava/lang/Object;", post)) {
+                    fail(composed + " doesn't hand back " + post);
+                    found = false;
+                }
+                List<String> menus = photoMenus(press);
+                String[] lists = c.strings.get(9).split(",");
+                if (menus.size() != lists.length) { fail("the photo long press doesn't open two photo menus in " + press); found = false; }
+                else for (int k = 0; k < lists.length; k++) found &= photoMenu(menus.get(k), lists[k], c.strings.get(1), c.strings.get(2));
+            }
+            capability(c.callee, found);
+        }
+
+        /**
+         * The post lists' adapter fills a row in its parent class, then reads the row's card once.
+         * Right after that the row and its card go over, the row read from the view its holder keeps
+         * into a free local.
+         */
+        void seenPostRows(Contract c) {
+            String row = c.strings.get(0), holder = c.strings.get(1), card = c.strings.get(2), list = "Ljava/util/List;", view = "Landroid/view/View;";
+            String base = holder;
+            for (ClassDef cd; (cd = clean.classes.get(base)) != null && clean.classes.containsKey(cd.getSuperclass()); ) base = cd.getSuperclass();
+            String parent = "(" + base + "I" + list + ")V";
+            List<Method> fills = tumblrMethods().stream().filter(m -> !isStatic(m) && descriptor(m).equals("(" + holder + "I" + list + ")V")
+                    && instructions(m).stream().anyMatch(i -> i.getOpcode() == Opcode.INVOKE_SUPER && called(i) != null && descriptor(called(i)).equals(parent))).toList();
+            Method old = unique(fills, "the method that fills a post list's row");
+            String kept = null;
+            if (clean.classes.get(base) != null) for (Field f : clean.classes.get(base).getFields())
+                if (f.getType().equals(view) && AccessFlags.PUBLIC.isSet(f.getAccessFlags()) && AccessFlags.FINAL.isSet(f.getAccessFlags()))
+                    kept = kept == null ? f.getDefiningClass() + "->" + f.getName() + ":" + view : "";
+            boolean found = false;
+            if (old != null && kept != null && !kept.isEmpty()) {
+                List<Instruction> was = instructions(old);
+                List<Integer> reads = new ArrayList<>();
+                int filled = firstIndex(was, 0, i -> i.getOpcode() == Opcode.INVOKE_SUPER);
+                for (int i = 0; i < was.size(); i++) if (called(was.get(i)) != null && descriptor(called(was.get(i))).equals("(I)" + card)) reads.add(i);
+                Instruction read = reads.size() == 1 ? get(was, reads.get(0) + 1) : null;
+                if (read == null || read.getOpcode() != Opcode.MOVE_RESULT_OBJECT || filled > reads.get(0)) fail("a filled row's card isn't read once and kept in " + old);
+                else {
+                    Method m = actual(old);
+                    int cleanAt = reads.get(0) + 2, shown = parameter(old, 0);
+                    List<Integer> sites = calls(m, row, 1);
+                    if (sites.size() == 1) {
+                        List<Instruction> body = instructions(m);
+                        int at = sites.get(0), scratch = at > 0 ? firstRegister(body.get(at - 1)) : -1;
+                        found = scratch >= 0 && scratch < parameter(m, -1) && scratch != firstRegister(read) && deadAt(old, cleanAt, scratch)
+                                && !writtenBetween(was, 0, cleanAt, shown)
+                                && fieldIs(body.get(at - 1), Opcode.IGET_OBJECT, kept, scratch, shown)
+                                && callIs(body.get(at), Opcode.INVOKE_STATIC, row, scratch, firstRegister(read));
+                        if (!found) fail("a filled row doesn't hand over its own view and card in " + m);
+                        else {
+                            remove(m, at - 1, at + 1);
+                            anchor(m, at - 1, cleanAt, row);
+                            fallthroughOnly(old, cleanAt, row);
+                            vouch(m, at - 1, List.of(shown));
+                            vouch(m, at, List.of(scratch, firstRegister(read)));
+                        }
+                    }
+                }
+            } else if (old != null) fail("a row's holder doesn't keep one view of its own in " + base);
+            capability(c.callee, found);
+        }
+
+        /** The menu the press calls, then the one it makes on top of it. Empty unless there's one of each. */
+        List<String> photoMenus(Method press) {
+            Set<String> called = new HashSet<>(), made = new HashSet<>();
+            for (Instruction i : instructions(press)) {
+                MethodReference to = called(i);
+                if (to != null && to.getName().equals("onLongClick") && descriptor(to).equals("(Landroid/view/View;)Z")) called.add(to.getDefiningClass());
+            }
+            for (Instruction i : instructions(press)) if (i.getOpcode() == Opcode.NEW_INSTANCE) {
+                ClassDef type = clean.classes.get(String.valueOf(reference(i)));
+                if (type != null && called.contains(type.getSuperclass())) made.add(type.getType());
+            }
+            return called.size() == 1 && made.size() == 1 ? List.of(called.iterator().next(), made.iterator().next()) : List.of();
+        }
+
+        boolean photoMenu(String menu, String list, String choices, String picked) {
+            String bundle = "Landroid/os/Bundle;", field = "Lcom/tumblr/R$array;->" + list + ":I", read = "Landroid/content/res/Resources;->getStringArray(I)[Ljava/lang/String;";
+            List<Method> own = tumblrMethods().stream().filter(m -> m.getDefiningClass().equals(menu) && !isStatic(m)).toList();
+            Method builder = unique(own.stream().filter(m -> m.getParameterTypes().size() == 3 && m.getParameterTypes().get(2).toString().equals(bundle)
+                    && instructions(m).stream().anyMatch(i -> field.equals(String.valueOf(reference(i))))).toList(), "the photo menu's " + list);
+            Method tapped = unique(own.stream().filter(m -> AccessFlags.PUBLIC.isSet(m.getAccessFlags())
+                    && descriptor(m).equals("(ILjava/lang/String;" + bundle + ")V")).toList(), "the method a tapped choice in " + list + " reaches");
+            if (builder == null || tapped == null) return false;
+            List<Integer> reads = callSites(instructions(builder), read);
+            Instruction kept = reads.size() == 1 ? get(instructions(builder), reads.get(0) + 1) : null;
+            if (kept == null || kept.getOpcode() != Opcode.MOVE_RESULT_OBJECT) { fail(list + " isn't read once and kept in " + builder); return false; }
+            int register = firstRegister(kept);
+            boolean offered = hookAt(builder, actual(builder), reads.get(0) + 2, choices, List.of(register, parameter(builder, 2)), register, List.of(register));
+            return guardFirst(tapped, picked, List.of(parameter(tapped, 0), parameter(tapped, 2)), 1, RETURN_NOTHING) && offered;
+        }
+
+        /** [type]'s only public method that takes nothing and answers [result]. */
+        Method publicGetterOf(String type, String result) {
+            return unique(tumblrMethods().stream().filter(m -> m.getDefiningClass().equals(type) && !isStatic(m)
+                    && AccessFlags.PUBLIC.isSet(m.getAccessFlags()) && descriptor(m).equals("()" + result)).toList(), type + "'s getter for " + result);
         }
 
         /** A static ()List adding the Dashboard and Account tabs to a new ArrayList and returning a static (Collection) copy. */
@@ -8725,6 +9162,8 @@ public class DexDiff {
                     case "paidPostBridge": paidPostBridge(c); break;
                     case "imageDescriptions": imageDescriptions(c); break;
                     case "activityNotifications": activityNotifications(c); break;
+                    case "mutualActivity": mutualActivity(c); break;
+                    case "activityPaging": activityPaging(c); break;
                     case "accountIdentity": accountIdentity(c); break;
                     case "postJsonPresence": postJsonPresence(c); break;
                     case "matureContent": matureContent(c); break;
@@ -8743,6 +9182,9 @@ public class DexDiff {
                     case "blogViewer": blogViewer(c); break;
                     case "readableText": readableText(c); break;
                     case "readableCounts": readableCounts(c); break;
+                    case "readableTabs": readableTabs(c); break;
+                    case "plainPostText": plainPostText(c); break;
+                    case "quickTags": quickTags(c); break;
                     case "darkControls": darkControls(c); break;
                     case "longText": longText(c); break;
                     case "sideMenuRows": sideMenuRows(c); break;
@@ -8763,6 +9205,10 @@ public class DexDiff {
                     case "notesTotal": notesTotal(c); break;
                     case "unreadDots": unreadDots(c); break;
                     case "bottomBarTabs": bottomBarTabs(c); break;
+                    case "startTab": startTab(c); break;
+                    case "tagPress": tagPress(c); break;
+                    case "photoMenu": photoMenu(c); break;
+                    case "seenPostRows": seenPostRows(c); break;
                     case "darkBackground": darkBackground(c); break;
                     case "blogHeaderImages": blogHeaderImages(c); break;
                     case "forYouTab": forYouTab(c); break;

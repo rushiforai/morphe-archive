@@ -1,6 +1,7 @@
 // Opens the plugin's database: foreign keys on, then the migrations.
 import { migrations } from '../migrations.ts';
-import { type Orm, openDatabase } from '../../../lib/database.ts';
+import { openDatabase } from '../../../lib/database.ts';
+import type { Orm } from '../../../lib/database.ts';
 
 /**
  * Drizzle on the database, and a promise that resolves once it can be used. The tables rely on
@@ -13,8 +14,9 @@ export function openStore(db: PalaceDatabase): { orm: Orm; ready: Promise<void> 
     .query('PRAGMA foreign_keys = ON')
     .then(() => db.values('PRAGMA foreign_keys'))
     .then((rows) => {
-      if (rows[0]?.[0] !== 1)
+      if (rows[0]?.[0] !== 1) {
         throw new Error('SQLite does not check foreign keys on this connection');
+      }
     });
   const { orm, ready } = openDatabase(db, migrations);
   return { orm, ready: Promise.all([enabled, ready]).then(() => {}) };

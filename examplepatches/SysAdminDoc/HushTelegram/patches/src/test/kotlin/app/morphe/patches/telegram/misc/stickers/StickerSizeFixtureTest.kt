@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.stickers
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
@@ -52,7 +53,7 @@ class StickerSizeFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
             val context = PatchContexts.of((ExtensionDex.classes() + sizeHosts(build) + cacheHosts(build) + panelHosts(build) +
-                recentHosts(build)).distinctBy { it.type })
+                recentHosts(build) + cacheLimitHosts(build)).distinctBy { it.type })
             val plan = context.resolveStickerSize()
             val old = ImmutableMethod.of(plan.method)
             assertEquals(emptyList<String>(), PatchLogCapture.warnings { stickerSizePatch.execute(context) })
@@ -89,6 +90,7 @@ class StickerSizeFixtureTest {
             assertEquals(1L, statusOf(context, "keepStickerCache"))
             assertEquals(1L, statusOf(context, "stickerPanelSize"))
             assertEquals(1L, statusOf(context, "recentStickers"))
+            assertEquals(1L, statusOf(context, "cacheSizeLimit"))
         }
     }
 
@@ -187,7 +189,7 @@ class StickerSizeFixtureTest {
     @Test fun `a sticker cell that no longer caps its sticker leaves only Sticker panel size out`() {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
-            val others = sizeHosts(build) + cacheHosts(build) + recentHosts(build)
+            val others = sizeHosts(build) + cacheHosts(build) + recentHosts(build) + cacheLimitHosts(build)
             // The bubble that sizes chat stickers also sizes things with dp(72) on some builds, and its hook still goes in.
             val hosts = panelHosts(build).filter { cls -> others.none { it.type == cls.type } }
             val context = PatchContexts.of((ExtensionDex.classes() + others + hosts).distinctBy { it.type })
@@ -205,6 +207,7 @@ class StickerSizeFixtureTest {
             assertEquals(1L, statusOf(context, "keepStickerCache"))
             assertEquals(0L, statusOf(context, "stickerPanelSize"))
             assertEquals(1L, statusOf(context, "recentStickers"))
+            assertEquals(1L, statusOf(context, "cacheSizeLimit"))
             for (cls in hosts) {
                 assertEquals("$name: ${cls.type} stays as it was", stock.getValue(cls.type),
                     context.tgMutableClassDefBy(cls.type).methods.map { m -> m.controlBody().map(::operands) })
@@ -253,13 +256,13 @@ class StickerSizeFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
             val hosts = cacheHosts(build)
-            val context = PatchContexts.of((ExtensionDex.classes() + sizeHosts(build) + hosts + panelHosts(build) + recentHosts(build))
-                .distinctBy { it.type })
+            val context = PatchContexts.of((ExtensionDex.classes() + sizeHosts(build) + hosts + panelHosts(build) + recentHosts(build) +
+                cacheLimitHosts(build)).distinctBy { it.type })
             val walk =hosts.flatMap { cls -> context.tgMutableClassDefBy(cls.type).methods.filter { it.isWalk() } }.single()
             val ask = walk.controlBody().indexOfFirst { it.controlRef() == SET_CONTAINS_REF }
             val (set, path) = walk.controlBody()[ask].namedRegisters()
             walk.replaceInstruction(ask, "invoke-interface {v$set, v$path}, Ljava/util/Collection;->contains(Ljava/lang/Object;)Z")
-            val stock = hosts.associate { cls -> cls.type to context.tgMutableClassDefBy(cls.type).methods.map { m -> m.controlBody().map(::operands) } }
+            val stock = hosts.associate { cls -> cls.type to context.tgMutableClassDefBy(cls.type).methods.map { m -> m.withoutCacheLimit() } }
 
             assertEquals(name, listOf("Change sticker size: the cache cleanup's walk no longer asks once whether a file is in use (0). " +
                 "The patch goes on without Keep downloaded stickers."), PatchLogCapture.warnings { stickerSizePatch.execute(context) })
@@ -267,9 +270,11 @@ class StickerSizeFixtureTest {
             assertEquals(0L, statusOf(context, "keepStickerCache"))
             assertEquals(1L, statusOf(context, "stickerPanelSize"))
             assertEquals(1L, statusOf(context, "recentStickers"))
+            assertEquals(1L, statusOf(context, "cacheSizeLimit"))
+            // The cleanup still takes Cache size limit's hooks, which ride along in the same method.
             for (cls in hosts) {
                 assertEquals("$name: ${cls.type} stays as it was", stock.getValue(cls.type),
-                    context.tgMutableClassDefBy(cls.type).methods.map { m -> m.controlBody().map(::operands) })
+                    context.tgMutableClassDefBy(cls.type).methods.map { m -> m.withoutCacheLimit() })
             }
         }
     }
@@ -365,7 +370,7 @@ class StickerSizeFixtureTest {
     @Test fun `a Recently Used list no longer cut at 20 leaves only Recent stickers to keep out`() {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
-            val others = sizeHosts(build) + cacheHosts(build) + panelHosts(build)
+            val others = sizeHosts(build) + cacheHosts(build) + panelHosts(build) + cacheLimitHosts(build)
             val hosts = recentHosts(build).filter { cls -> others.none { it.type == cls.type } }
             val context = PatchContexts.of((ExtensionDex.classes() + others + hosts).distinctBy { it.type })
             val getter = context.tgMutableClassDefBy(RECENT_MEDIA_DATA).methods.single { it.origName == "getRecentStickers" }
@@ -380,11 +385,155 @@ class StickerSizeFixtureTest {
             assertEquals(1L, statusOf(context, "keepStickerCache"))
             assertEquals(1L, statusOf(context, "stickerPanelSize"))
             assertEquals(0L, statusOf(context, "recentStickers"))
+            assertEquals(1L, statusOf(context, "cacheSizeLimit"))
             for (cls in hosts) {
                 assertEquals("$name: ${cls.type} stays as it was", stock.getValue(cls.type),
                     context.tgMutableClassDefBy(cls.type).methods.map { m -> m.controlBody().map(::operands) })
             }
         }
+    }
+
+    @Test fun `the cache cleanup, Storage Usage's cache slider and the slider's save ask the runtime for the cache size limit`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = PatchContexts.of((ExtensionDex.classes() + cacheLimitHosts(build)).distinctBy { it.type })
+            val plan = context.resolveCacheLimit()
+            assertNull("$name: ${plan.missing}", plan.missing)
+            val methods = plan.edits.map { it.method }.distinct()
+            assertEquals("$name: the cleanup, the slider and its callback", 3, methods.size)
+            val stockBodies = methods.associateWith { it.controlBody() }
+            val stock = methods.associateWith { m -> m.controlBody().map(::operands) }
+            val stockFlow = methods.associateWith { ControlFlow.of(it) }
+            plan.rehearse()
+            for (m in methods) assertEquals("$name: a rehearsal edits nothing", stock.getValue(m), m.controlBody().map(::operands))
+            plan.apply()
+
+            val seen = mutableListOf<String>()
+            for (m in methods) {
+                val after = m.controlBody()
+                val added = cacheLimitAdded(after)
+                val stockReal = stockBodies.getValue(m).indices.filter { stockBodies.getValue(m)[it].opcode != Opcode.NOP }
+                val kept = after.indices.filter { it !in added && after[it].opcode != Opcode.NOP }
+                assertEquals("$name: ${m.definingClass}->${m.name} keeps Telegram's code in order",
+                    stockReal.map { kind(stockBodies.getValue(m)[it]) }, kept.map { kind(after[it]) })
+                val moved = stockReal.zip(kept).toMap()
+                val hooks = after.indices.filter { after[it].controlRef() in CACHE_LIMIT_HOOKS }
+                for (at in hooks) {
+                    val registers = after[at].namedRegisters()
+                    seen += after[at].controlRef()!!
+                    when (after[at].controlRef()) {
+                        CACHE_CODE -> {
+                            // Right after Telegram reads its code, before it tests the code for no limit.
+                            assertEquals("$name: after the read", PREFS_GET_INT, after[at - 2].controlRef())
+                            assertEquals(name, CACHE_KEY, after.subList(at - 5, at - 2).single { it.controlString() != null }.controlString())
+                            assertEquals(name, listOf(Opcode.MOVE_RESULT, registers), listOf(after[at - 1].opcode, after[at - 1].namedRegisters()))
+                            assertEquals(name, listOf(Opcode.MOVE_RESULT, registers), listOf(after[at + 1].opcode, after[at + 1].namedRegisters()))
+                            assertTrue("$name: the test of the code reads the answer", registers.single() in after[at + 2].namedRegisters())
+                        }
+                        CACHE_BYTES -> {
+                            val load = after[at - 1]
+                            assertEquals("$name: right after Telegram's 300 MB", STOCK_300_MB, (load as WideLiteralInstruction).wideLiteral)
+                            val bytes = load.namedRegisters().single()
+                            assertEquals(name, listOf(bytes, bytes + 1), registers)
+                            assertEquals(name, listOf(Opcode.MOVE_RESULT_WIDE, listOf(bytes)), listOf(after[at + 1].opcode, after[at + 1].namedRegisters()))
+                        }
+                        CACHE_LABELS -> {
+                            val options = after[at + 4]
+                            assertEquals("$name: right before the slider gets its sizes", SLIDER_OPTIONS,
+                                ((options as ReferenceInstruction).reference as MethodReference).parameterTypes.map(CharSequence::toString))
+                            val (_, index, _, labels) = options.namedRegisters()
+                            val list = registers[0]
+                            assertEquals(name, listOf(list, labels), registers)
+                            assertEquals(name, listOf(Opcode.MOVE_RESULT_OBJECT, listOf(labels)), listOf(after[at + 1].opcode, after[at + 1].namedRegisters()))
+                            assertEquals(name, listOf(CACHE_INDEX, listOf(list, index)), listOf(after[at + 2].controlRef(), after[at + 2].namedRegisters()))
+                            assertEquals(name, listOf(Opcode.MOVE_RESULT, listOf(index)), listOf(after[at + 3].opcode, after[at + 3].namedRegisters()))
+                            // The list is the one Telegram looked its code up in and handed the callback.
+                            val lookup = after.subList(0, at).last { it.controlRef() == LIST_INDEX_OF }
+                            assertEquals(name, list, lookup.namedRegisters()[0])
+                            assertTrue(name, after.subList(0, at).any { call ->
+                                ((call as? ReferenceInstruction)?.reference as? MethodReference)?.name == "<init>" && call.namedRegisters().getOrNull(1) == list
+                            })
+                        }
+                        CACHE_INDEX -> assertEquals(name, CACHE_LABELS, after[at - 2].controlRef())
+                        CACHE_PICKED -> {
+                            assertEquals("$name: first thing in the callback", 1, at)
+                            val read = after[0]
+                            val self = m.localRegisterCount()
+                            assertEquals(name, listOf(Opcode.IGET_OBJECT, m.definingClass), listOf(read.opcode, read.controlField()?.definingClass))
+                            assertEquals("$name: the list from the callback's own field", listOf(0, self), read.namedRegisters())
+                            assertEquals("$name: and the stop picked", listOf(0, self + 1), registers)
+                            assertEquals(name, listOf(Opcode.MOVE_RESULT, listOf(0)), listOf(after[2].opcode, after[2].namedRegisters()))
+                            assertEquals(name, listOf(Opcode.IF_EQZ, listOf(0)), listOf(after[3].opcode, after[3].namedRegisters()))
+                            assertEquals(name, Opcode.RETURN_VOID, after[4].opcode)
+                            assertEquals("$name: no skips Telegram's own save", listOf(4, 5), ControlFlow.of(m).normal[3].sorted())
+                            assertTrue("$name: which saves under cache_limit", after.any { it.controlString() == CACHE_KEY })
+                        }
+                    }
+                }
+                // A hook runs on every way Telegram reached the instruction it's put in front of: the
+                // cleanup's two only on the way from the instruction before, the slider's from its jump too.
+                val flow = ControlFlow.of(m)
+                val before = stockFlow.getValue(m)
+                for (p in before.normal.indices) for (s in before.normal[p]) {
+                    val from = moved[p] ?: continue
+                    val to = moved[s] ?: continue
+                    var start = to
+                    while (start - 1 in added) start--
+                    if (start == to) {
+                        assertTrue("$name: ${m.name} $p still goes to $s", to in flow.normal[from])
+                    } else {
+                        assertTrue("$name: ${m.name} $p goes through the hook before $s", start in flow.normal[from] && to !in flow.normal[from])
+                    }
+                }
+            }
+            assertEquals(name, listOf(CACHE_BYTES, CACHE_CODE, CACHE_INDEX, CACHE_LABELS, CACHE_PICKED), seen.sorted())
+        }
+    }
+
+    @Test fun `a cache cleanup that no longer loads 300 MB leaves only Cache size limit out`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val limitHosts = cacheLimitHosts(build)
+            val context = PatchContexts.of((ExtensionDex.classes() + sizeHosts(build) + cacheHosts(build) + panelHosts(build) +
+                recentHosts(build) + limitHosts).distinctBy { it.type })
+            fun Instruction.is300Mb() = opcode == Opcode.CONST_WIDE_32 && (this as WideLiteralInstruction).wideLiteral == STOCK_300_MB
+            val users = limitHosts.flatMap { cls -> context.tgMutableClassDefBy(cls.type).methods.filter { m -> m.controlBody().any { it.controlString() == CACHE_KEY } } }
+            val cleanup = users.single { m -> m.controlBody().any { it.is300Mb() } }
+            val small = cleanup.controlBody().indexOfFirst { it.is300Mb() }
+            cleanup.replaceInstruction(small, "const-wide/32 v${cleanup.controlBody()[small].namedRegisters().single()}, 0x12c00001")
+            val untouched = users.filter { it !== cleanup }
+            val stock = untouched.associateWith { m -> m.controlBody().map(::operands) }
+
+            assertEquals(name, listOf("Change sticker size: Telegram's cache cleanup no longer holds the cache to 300 MB in one place (0). " +
+                "The patch goes on without Cache size limit."), PatchLogCapture.warnings { stickerSizePatch.execute(context) })
+            assertEquals(1L, statusOf(context, "stickerSize"))
+            assertEquals(1L, statusOf(context, "keepStickerCache"))
+            assertEquals(1L, statusOf(context, "stickerPanelSize"))
+            assertEquals(1L, statusOf(context, "recentStickers"))
+            assertEquals(0L, statusOf(context, "cacheSizeLimit"))
+            assertEquals("$name: the slider and its callback", 2, untouched.size)
+            for (m in untouched) {
+                assertEquals("$name: ${m.definingClass}->${m.name} stays as it was", stock.getValue(m), m.controlBody().map(::operands))
+            }
+            assertTrue("$name: the cleanup takes none of its hooks", cleanup.controlBody().none { it.origRef()?.startsWith(CACHE_LIMIT) == true })
+        }
+    }
+
+    /** The indices of [body] that Cache size limit's hooks put there: each call with the results it hands back, and the callback's start. */
+    private fun cacheLimitAdded(body: List<Instruction>): Set<Int> = body.indices.filter { body[it].controlRef() in CACHE_LIMIT_HOOKS }.flatMap { at ->
+        if (body[at].controlRef() == CACHE_PICKED) listOf(at - 1, at, at + 1, at + 2, at + 3) else listOf(at, at + 1)
+    }.toSet()
+
+    /** [operands] of this method's body without what Cache size limit added, the same before and after its hooks go in. */
+    private fun Method.withoutCacheLimit(): List<List<Any?>> {
+        val body = controlBody()
+        val added = cacheLimitAdded(body)
+        return body.indices.filter { it !in added }.map { operands(body[it]) }
+    }
+
+    /** The cache cleanup, Storage Usage and the slider's callback: every class with a method that names "cache_limit". */
+    private fun cacheLimitHosts(build: File): List<ClassDef> = cacheLimitSlices.hostsOf(build) {
+        FixtureDex.classesWhere(build, { true }) { m -> m.controlBody().any { it.controlString() == CACHE_KEY } }.map(ImmutableClassDef::of)
     }
 
     private fun sizeHosts(build: File) = FixtureDex.classesWhere(build, { true }) { m ->
@@ -466,8 +615,10 @@ class StickerSizeFixtureTest {
         const val MEASURED_HEIGHT_REF = "Landroid/view/View;->getMeasuredHeight()I"
         val PANEL_LITERALS = listOf(COLUMN_DP, HEIGHT_DP, CAP_DP)
         val PANEL_HOOKS = setOf(PANEL_COLUMN, PANEL_CELL, PANEL_HEIGHT, PANEL_CAP)
-        val panelSlices = mutableMapOf<File, List<ClassDef>>()
-        val recentSlices = mutableMapOf<File, List<ClassDef>>()
+        val panelSlices = KeptClasses<File, ClassDef>()
+        val recentSlices = KeptClasses<File, ClassDef>()
+        val cacheLimitSlices = KeptClasses<File, ClassDef>()
         val RECENT_HOOKS = setOf(RECENT_KIND, RECENT_SHOWN, RECENT_KEPT)
+        val CACHE_LIMIT_HOOKS = setOf(CACHE_CODE, CACHE_BYTES, CACHE_LABELS, CACHE_INDEX, CACHE_PICKED)
     }
 }

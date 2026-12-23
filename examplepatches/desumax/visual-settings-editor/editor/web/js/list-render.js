@@ -11,7 +11,7 @@ import { OFF_LIST } from "./stories/version.js";
 import { sbColor, inkOn } from "./stories/sponsorblock.js";
 import { MEMBERS } from "./demos/more.js";
 import { DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, sectionOf, placeLabel } from "./stories/members.js";
-import { cardOf, listNote, fitLinesSoon, listSeen, listQuiet, growTrim, paintList } from "./list.js";
+import { cardOf, listNote, fitLinesSoon, listSeen, listQuiet, growTrim, fitCards, paintList } from "./list.js";
 import { sumHtml, DYN_SUMMARY, summaryFor } from "./list-words.js";
 import { fmtSum, pickControl, controlFor, isListBox, listItems, inlineSwOf, listNames,
   wwToggle } from "./list-controls.js";
@@ -118,7 +118,16 @@ function rowHTML(k, live) {
 // Morphe groups this way gets it (shareCards), wherever its rows land; a lone row keeps its small title.
 // Rows Morphe tells apart only by the category heading above them ("Hide videos in Home" under Blocklist and
 // again under Warnlist: titles repeated) carry that heading the same way.
-const twinTitled = k => { const p = PREF[k]; return !!p && !!p.categoryTitle && Object.values(PREF).some(q => q !== p && q.subScreen === p.subScreen && q.screen === p.screen && q.categoryTitle && q.categoryTitle !== p.categoryTitle && q.title === p.title); };
+// (asked for every card drawn and it read every setting each time: worked out once for the catalogue)
+let titleTwins = null, titleTwinsOf = null;
+const twinTitled = k => {
+  if (titleTwinsOf !== PREF) {
+    titleTwinsOf = PREF; titleTwins = new Set(); const by = {};
+    for (const [q, p] of Object.entries(PREF)) if (p.categoryTitle) (by[JSON.stringify([p.screen, p.subScreen, p.title])] ||= []).push(q);
+    for (const ks of Object.values(by)) if (new Set(ks.map(q => PREF[q].categoryTitle)).size > 1) ks.forEach(q => titleTwins.add(q));
+  }
+  return titleTwins.has(k);
+};
 // (Shorts' "Hide in Home feed & related videos" sits in Feed > Home, away from the other Shorts places: it says "Shorts")
 const OVER_AWAY = { morphe_hide_shorts_home: "Shorts" };
 // SponsorBlock's categories all said "What SponsorBlock does with this kind of segment": once, over the first (Dec 11, Max, UX review)
@@ -164,7 +173,14 @@ const overRaw = k => OVER_AWAY[k] || (/^(hide|show) in /i.test(title(k)) && PREF
 // The line over a title says where a setting acts when another card has the same title ("Toolbar" over Toolbar's
 // Notifications button). A card inside a parent of that very name doesn't repeat it ("Navigation bar"
 // over Notifications button and Settings button, under the Navigation bar card).
-const overOf = k => { const o = overRaw(k); if (!o) return ""; for (let p = DIRECT_PARENT[k] || PARENT_OF[k], n = 0; p && n < 6; p = DIRECT_PARENT[p] || PARENT_OF[p], n++) if (shownTitle(p) === o || title(p) === o) return ""; return o; };
+// (a title's place never changes while the editor is open: worked out once per design, not three times per card drawn)
+const overMemo = new Map(); let overMemoOf = "";
+const overOf = k => {
+  if (overMemoOf !== design) { overMemoOf = design; overMemo.clear(); }
+  let o = overMemo.get(k); if (o === undefined) overMemo.set(k, o = overFor(k));
+  return o;
+};
+const overFor = k => { const o = overRaw(k); if (!o) return ""; for (let p = DIRECT_PARENT[k] || PARENT_OF[k], n = 0; p && n < 6; p = DIRECT_PARENT[p] || PARENT_OF[p], n++) if (shownTitle(p) === o || title(p) === o) return ""; return o; };
 // A run of cards under one heading (shareCards) says the part word most of their titles end in once, as a card's
 // sub-settings do (kidWord): "Home tab", "Subscriptions tab", "Search tab" under DeArrow thumbnails read Home,
 // Subscriptions, Search (Max, Dec 9: the clean design drops a word repeated across a group). Worked out on the keys
@@ -211,10 +227,14 @@ function stagePositions() {
   if (posCache.sec === section || st.dataset.sec !== section) return posCache.pos;
   const pos = {}, sr = st.getBoundingClientRect();
   st.classList.add("measure");
+  const scroll = new Map();
   st.querySelectorAll("[data-k], [data-also]").forEach(e => {
     const k = e.dataset.k || (e.dataset.also || "").split(" ")[0], r = e.getBoundingClientRect(); if (!r.width && !r.height) return;
     let y = r.top - sr.top, x = r.left - sr.left;
-    for (let q = e.parentElement; q && q !== st; q = q.parentElement) { y += q.scrollTop; x += q.scrollLeft; }
+    for (let q = e.parentElement; q && q !== st; q = q.parentElement) {
+      if (!scroll.has(q)) scroll.set(q, [q.scrollTop, q.scrollLeft]);
+      const delta = scroll.get(q); y += delta[0]; x += delta[1];
+    }
     const v = Math.round(y / 14) * 10000 + Math.max(0, Math.round(x));
     if (pos[k] === undefined || v < pos[k]) pos[k] = v;
     if (e.dataset.also && e.dataset.k && (pos[e.dataset.k] === undefined || v < pos[e.dataset.k])) pos[e.dataset.k] = v;
@@ -226,7 +246,9 @@ function stagePositions() {
   return pos;
 }
 // pos: the preview's places, when already measured (planList)
-function byPosition(keys, pos = stagePositions()) {
+function byPosition(keys, pos) {
+  if (keys.length < 2) return keys.slice();
+  if (pos === undefined) pos = stagePositions();
   const idx = new Map(keys.map((k, i) => [k, i]));
   const at = k => pos[k] !== undefined ? pos[k] : null;
   const placed = keys.filter(k => at(k) !== null).sort((a, b) => at(a) - at(b) || idx.get(a) - idx.get(b));
@@ -257,7 +279,8 @@ function keepTogether(list) {
 // after the setting it depends on. Not at the top or the bottom of the screen. One rule for every tab,
 // the captioned ones and sub-options included.
 // lists: the arrays the rows are placed into (changed in place); returns the rows with nothing related.
-const condOf = k => !PREF[k] ? "@" : String(PREF[k].availability || "") + "|" + (PREF[k].parents || []).map(x => x.key + x.mode).join(","); // (an area box, "@area:<n>", is no setting)
+const condMemo = new Map(); // (compared for every pair of cards on a tab)
+const condOf = k => { if (!PREF[k]) return "@"; let c = condMemo.get(k); if (c === undefined) condMemo.set(k, c = String(PREF[k].availability || "") + "|" + (PREF[k].parents || []).map(x => x.key + x.mode).join(",")); return c; }; // (an area box, "@area:<n>", is no setting)
 const alike = (a, b) => { let n = 0; while (n < a.length && a[n] === b[n]) n++; return n; };
 function placeDependents(lists, movable) {
   const rest = [];
@@ -354,7 +377,8 @@ function planList(sec, unreviewed, pos) {
 // sub-screen, or the most words of their keys in common (Default Shorts quality under Default video quality); a card
 // related to nothing on the tab goes at the end. list: the screen's ordered cards (keys, "@area:<n>", { cap }).
 const KEY_SKIP = new Set(["morphe", "hide", "show", "disable", "enable", "enabled", "button", "the", "in", "of", "on", "to", "change", "custom", "default", "remember", "force", "restore", "use", "open", "set", "auto", "about", "info"]);
-const keyWords = k => new Set(String(k).replace(/:.*/, "").split("_").filter(w => w && !KEY_SKIP.has(w)));
+const keyWordsOf = new Map(); // key -> its words: relatedness compares each card without a preview with every card of the tab
+const keyWords = k => keyWordsOf.get(k) || (keyWordsOf.set(k, new Set(String(k).replace(/:.*/, "").split("_").filter(w => w && !KEY_SKIP.has(w)))), keyWordsOf.get(k));
 function relatedness(a, b) {
   if (!PREF[a] || !PREF[b]) return 0;
   const sa = PREF[a].subScreenTitle, sb = PREF[b].subScreenTitle;
@@ -443,6 +467,8 @@ function renderList() {
   const parts = []; // a heading's markup, or a group as an array of its cards' markup (see paintList)
   const isLive = k => m.live.includes(k);
   const wantOpen = new Set();
+  // (a screen drawn new has its sub-settings open from the start; on the same screen they unfold from how they were)
+  const isOpen = k => (lastVis.sec === section ? lastOpen : wantOpen).has(k);
   const withKids = k => {
     if (k.startsWith("@area:")) return areaCard(+k.slice(6), isLive, withKids);
     let out = rowHTML(k, isLive(k));
@@ -459,7 +485,7 @@ function renderList() {
       flat.forEach(put); ks.forEach(x => { if (!order.includes(x) && !inlineSwOf(x)) order.push(x); });
       // (sub-settings under one heading show it once, over the first: Home, Subscriptions, Search results and Channel
       // pages under "Show the toggle and filter on"; shareCards does the same for cards)
-      out = `<div class="unit">${out}<div class="kids ${lastOpen.has(k) ? "open" : ""}" data-kids-of="${k}"><div class="kin${compactWord(k) ? " duo2" : ""}">${groupNotice(k, order)}${order.map((x, i) => { let h = (sbColor(x) && !order.slice(0, i).some(sbColor) ? `<div class="subhead kidcap${bandAttrs(SB_SAYS)}">${esc(SB_SAYS)}${BAND_PILL}</div>` : "") + rowHTML(x, isLive(x)); const o = overOf(x); if (o && i && overOf(order[i - 1]) === o) h = h.replace(`<div class="over">${esc(o)}</div>`, ""); return deep(x) ? h.replace('class="row ', 'class="row deep ') : h; }).join("")}</div></div></div>`;
+      out = `<div class="unit">${out}<div class="kids ${isOpen(k) ? "open" : ""}" data-kids-of="${k}"><div class="kin${compactWord(k) ? " duo2" : ""}">${groupNotice(k, order)}${order.map((x, i) => { let h = (sbColor(x) && !order.slice(0, i).some(sbColor) ? `<div class="subhead kidcap${bandAttrs(SB_SAYS)}">${esc(SB_SAYS)}${BAND_PILL}</div>` : "") + rowHTML(x, isLive(x)); const o = overOf(x); if (o && i && overOf(order[i - 1]) === o) h = h.replace(`<div class="over">${esc(o)}</div>`, ""); return deep(x) ? h.replace('class="row ', 'class="row deep ') : h; }).join("")}</div></div></div>`;
     }
     return out;
   };
@@ -489,14 +515,16 @@ function renderList() {
   // on it) keeps its old look for a frame, so its change eases like the count pill of a parent that is on
   const kidWas = new Map(); if (lastVis.sec === section) list.querySelectorAll("[data-row] .kidbtn.kidoff[data-kidpeek]").forEach(x => kidWas.set(x.dataset.kidpeek, [x.getAttribute("aria-expanded"), getComputedStyle(x).opacity]));
   // switches keep their old position for a frame so the change slides instead of snapping
-  const swWas = new Map(); list.querySelectorAll("[data-sw], [data-lch]").forEach(x => swWas.set(swKey(x), [x.getAttribute("aria-checked"), x.dataset.at, x.dataset.tone]));
+  // (only of the same screen: another screen's cards are thrown away, and reading their sizes laid them out once more)
+  const shownHere = list.dataset.view === section;
+  const swWas = new Map(); if (shownHere) list.querySelectorAll("[data-sw], [data-lch]").forEach(x => swWas.set(swKey(x), [x.getAttribute("aria-checked"), x.dataset.at, x.dataset.tone]));
   // groups caught mid-fold by this render: their new box carries on from the height it had
-  const midFold = new Map(); list.querySelectorAll(".kids:not(.open)").forEach(b => { const h = b.getBoundingClientRect().height; if (h > .5 && foldingKids.has(b.dataset.kidsOf)) midFold.set(b.dataset.kidsOf, h); });
+  const midFold = new Map(); if (foldingKids.size) list.querySelectorAll(".kids:not(.open)").forEach(b => { const h = b.getBoundingClientRect().height; if (h > .5 && foldingKids.has(b.dataset.kidsOf)) midFold.set(b.dataset.kidsOf, h); });
   // descriptions that were unfolded stay unfolded through the redraw, without playing the unfold again
   // (one caught mid-unfold, e.g. by the switch tap that selected its card, carries on from its height)
   // a sub-option that folds away inside a group that stays open keeps its old look while it folds:
   // drawn in its new state it showed a lock and its "Needs ..." line, grew, then shrank
-  const oldKidRows = new Map(); list.querySelectorAll(".kids .row:not(.hide)").forEach(r => oldKidRows.set(r.dataset.row, r.outerHTML));
+  const oldKidRows = new Map(); if (shownHere) list.querySelectorAll(".kids .row:not(.hide)").forEach(r => oldKidRows.set(r.dataset.row, r.outerHTML));
   const wasOpen = new Map([...list.querySelectorAll(".row > .txt > .sum.open")].map(e => [e.closest(".row").dataset.row, e.getBoundingClientRect().height]));
   const headsWere = list.dataset.view === section ? shownHeads(list) : null;
   // a locked card that unlocks loses its "Take me there" and its "needs ..." line: the card eases to its new
@@ -521,7 +549,10 @@ function renderList() {
   if (textsWere) requestAnimationFrame(() => { if (list.dataset.view === section) swapRowTexts(list, textsWere); });
   // (on the screen already shown only the cards just drawn are fitted here; the whole list is fitted once more before this
   // frame is shown, fitLinesSoon, as after any change: both passes went over every card at every tap)
-  const goneNow = listQuiet(() => { fitOpts(fresh); fitLines(headsWere ? { querySelectorAll: q => fresh.flatMap(n => [...n.querySelectorAll(q)]) } : list); return hideLocked(list); });
+  // Hidden cards are fitted by growShow at their real width. Reading
+  // their pill and description sizes now would only measure zeroes.
+  const visibleFresh = fresh.filter(n => !n.closest(".growwait"));
+  const goneNow = listQuiet(() => { fitOpts(visibleFresh); if (headsWere) fitCards(fresh); else fitLines(list); return hideLocked(list); });
   if (headsWere) fitLinesSoon();
   growTrim(list);
   midFold.forEach((h, grp) => {
@@ -561,7 +592,7 @@ function renderList() {
   });
   const keepOpen = [...list.querySelectorAll(".row > .txt > .sum")].filter(e => wasOpen.has(e.closest(".row").dataset.row));
   keepOpen.forEach(e => { e.style.transition = "none"; e.style.maxHeight = wasOpen.get(e.closest(".row").dataset.row) + "px"; });
-  listQuiet(() => fitSums(fresh, new Set(keepOpen)));
+  listQuiet(() => fitSums(visibleFresh, new Set(keepOpen)));
   // the unfold carries on once the redraw and everything after it is done (two frames on), so it
   // doesn't start inside that busy stretch and skip its first frames
   if (keepOpen.length) { void list.offsetHeight; afterBusy(() => keepOpen.forEach(e => { e.style.transition = ""; e.style.maxHeight = ""; })); }
@@ -593,7 +624,7 @@ function renderList() {
     const k = e.dataset.kidsOf, on = wantOpen.has(k);
     if (!sameSec && on !== e.classList.contains("open")) { e.style.transition = "none"; still.push(e); }
     e.classList.toggle("open", on);
-    const c = cardOf(e); if (c && drawnNow.has(c)) c.__src = c.__src.replace(`<div class="kids ${lastOpen.has(k) ? "open" : ""}" data-kids-of="${k}"`, `<div class="kids ${on ? "open" : ""}" data-kids-of="${k}"`);
+    const c = cardOf(e); if (c && drawnNow.has(c)) c.__src = c.__src.replace(`<div class="kids ${isOpen(k) ? "open" : ""}" data-kids-of="${k}"`, `<div class="kids ${on ? "open" : ""}" data-kids-of="${k}"`);
   });
   if (still.length) { void list.offsetHeight; still.forEach(e => (e.style.transition = "")); } // (in place before the transition comes back)
   lastOpen = wantOpen; lastVis = { sec: section, keys: nowVis };
@@ -693,26 +724,29 @@ function syncLocked(k) {
 export { rowHTML, overOf, pickedFiles, peekKid, peekPar, lastOpen, setPeekKid, setPeekPar, collapsed, renderList,
   syncLocked };
 expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
-  twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, SB_SUM: () => SB_SUM, SB_SAYS: () => SB_SAYS,
-  GROUP_MIN: () => GROUP_MIN, parentNeed: () => parentNeed, lockedByParent: () => lockedByParent,
-  groupLocked: () => groupLocked, groupNotice: () => groupNotice, subTwins: () => subTwins,
-  subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, PLACE_WORDS: () => PLACE_WORDS, barePlace: () => barePlace,
-  placeContext: () => placeContext, overRaw: () => overRaw, overOf: () => overOf, SHARE_WORD: () => SHARE_WORD,
-  shareWords: () => shareWords, shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache,
-  stagePositions: () => stagePositions, byPosition: () => byPosition, relate: () => relate,
-  keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents,
-  swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
-  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
-  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
-  byPlaceOf: () => byPlaceOf, planNew: () => planNew, planList: () => planList, KEY_SKIP: () => KEY_SKIP,
-  keyWords: () => keyWords, relatedness: () => relatedness, REL_MIN: () => REL_MIN, entryKeys: () => entryKeys,
-  noteEntry: () => noteEntry, mergeRest: () => mergeRest, notesFirst: () => notesFirst, relockHold: () => relockHold,
-  relockRedraw: () => relockRedraw, relockHeld: () => relockHeld, holdRelocks: () => holdRelocks,
-  relockFold: () => relockFold, relockQuiet: () => relockQuiet, relockWoke: () => relockWoke,
-  renderList: () => renderList, unlockMorph: () => unlockMorph, relockMorph: () => relockMorph,
-  lastGone: () => lastGone, syncLocked: () => syncLocked },
-  { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), groupNotice: v => (groupNotice = v),
-  subTwins: v => (subTwins = v), subTwinsOf: v => (subTwinsOf = v), SHARE_WORD: v => (SHARE_WORD = v),
+  titleTwins: () => titleTwins, titleTwinsOf: () => titleTwinsOf, twinTitled: () => twinTitled,
+  OVER_AWAY: () => OVER_AWAY, SB_SUM: () => SB_SUM, SB_SAYS: () => SB_SAYS, GROUP_MIN: () => GROUP_MIN,
+  parentNeed: () => parentNeed, lockedByParent: () => lockedByParent, groupLocked: () => groupLocked,
+  groupNotice: () => groupNotice, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
+  PLACE_WORDS: () => PLACE_WORDS, barePlace: () => barePlace, placeContext: () => placeContext, overRaw: () => overRaw,
+  overMemo: () => overMemo, overMemoOf: () => overMemoOf, overOf: () => overOf, overFor: () => overFor,
+  SHARE_WORD: () => SHARE_WORD, shareWords: () => shareWords, shareCards: () => shareCards, ttlHTML: () => ttlHTML,
+  posCache: () => posCache, stagePositions: () => stagePositions, byPosition: () => byPosition, relate: () => relate,
+  keepTogether: () => keepTogether, condMemo: () => condMemo, condOf: () => condOf, alike: () => alike,
+  placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
+  KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
+  lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
+  collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, planNew: () => planNew, planList: () => planList,
+  KEY_SKIP: () => KEY_SKIP, keyWordsOf: () => keyWordsOf, keyWords: () => keyWords, relatedness: () => relatedness,
+  REL_MIN: () => REL_MIN, entryKeys: () => entryKeys, noteEntry: () => noteEntry, mergeRest: () => mergeRest,
+  notesFirst: () => notesFirst, relockHold: () => relockHold, relockRedraw: () => relockRedraw,
+  relockHeld: () => relockHeld, holdRelocks: () => holdRelocks, relockFold: () => relockFold,
+  relockQuiet: () => relockQuiet, relockWoke: () => relockWoke, renderList: () => renderList,
+  unlockMorph: () => unlockMorph, relockMorph: () => relockMorph, lastGone: () => lastGone,
+  syncLocked: () => syncLocked },
+  { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), titleTwins: v => (titleTwins = v),
+  titleTwinsOf: v => (titleTwinsOf = v), groupNotice: v => (groupNotice = v), subTwins: v => (subTwins = v),
+  subTwinsOf: v => (subTwinsOf = v), overMemoOf: v => (overMemoOf = v), SHARE_WORD: v => (SHARE_WORD = v),
   shareWords: v => (shareWords = v), shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v),
   posCache: v => (posCache = v), stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v),
   relate: v => (relate = v), keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v),

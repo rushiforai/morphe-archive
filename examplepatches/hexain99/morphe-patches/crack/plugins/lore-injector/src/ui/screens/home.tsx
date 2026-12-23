@@ -4,9 +4,11 @@ import type { Config } from '../../defaults.ts';
 import { applyPreset, PRESETS, resetSettings } from '../../lore/presets.ts';
 import { apiMissingReason } from '../../providers/generate.ts';
 import { embeddingModels } from '../../providers/models.ts';
-import { chatKeyOf, type ChatRef } from '../../types.ts';
+import { chatKeyOf } from '../../types.ts';
+import type { ChatRef } from '../../types.ts';
 import { OOC_FORMATS } from '../../upstream/prompts.ts';
-import { type FieldSection, Fields, number, select, toggle } from '../fields.tsx';
+import { Fields, number, select, toggle } from '../fields.tsx';
+import type { FieldSection } from '../fields.tsx';
 import { crack } from '../../../../lib/crack.ts';
 import { Note, Section, Stat } from '../../../../lib/kit.tsx';
 import { Fragment, h } from '../../../../lib/react.ts';
@@ -20,10 +22,10 @@ export interface StatusChip {
 }
 
 /** The overview at the top, of what the chat uses. */
-export function homeStatus(app: App, chat: ChatRef): StatusChip[] {
+function homeStatus(app: App, chat: ChatRef): Array<StatusChip> {
   const { settings, db } = app.store;
   const config = settings.config;
-  const chips: StatusChip[] = [];
+  const chips: Array<StatusChip> = [];
   const apiReady = !apiMissingReason(config, app.ai.resolve, 'generate');
   chips.push({ label: 'API', value: apiReady ? '설정됨' : '미설정', ok: apiReady });
 
@@ -31,33 +33,37 @@ export function homeStatus(app: App, chat: ChatRef): StatusChip[] {
   const chatKey = chatKeyOf(chat.chatId);
   const active = app.state.activePacks(chatKey);
   const usable = db.entries.filter((entry) => active.includes(entry.packName)).length;
-  chips.push({
-    label: '활성 로어팩',
-    value: active.length ? active.join(', ') : '없음',
-    ok: active.length > 0,
-  });
-  chips.push({ label: '사용 가능한 로어', value: `${usable}개`, ok: usable > 0 });
+  chips.push(
+    {
+      label: '활성 로어팩',
+      value: active.length ? active.join(', ') : '없음',
+      ok: active.length > 0,
+    },
+    { label: '사용 가능한 로어', value: `${usable}개`, ok: usable > 0 },
+  );
   const remainder = ((app.state.turn(chatKey) % interval) + interval) % interval;
   const remaining = remainder === 0 ? interval : interval - remainder;
-  chips.push({
-    label: '자동 로어 추출',
-    value: config.autoExtEnabled ? `${interval}턴마다 · ${remaining}턴 남음` : '꺼짐',
-    ok: config.autoExtEnabled,
-  });
-  chips.push({
-    label: '로어 자동 삽입',
-    value: config.enabled ? '켜짐' : '꺼짐',
-    ok: config.enabled,
-  });
-  chips.push({
-    label: '의미 검색',
-    value: config.embeddingEnabled ? (config.autoEmbedOnExtract ? '켜짐' : '수동 준비') : '꺼짐',
-    ok: config.embeddingEnabled,
-  });
+  chips.push(
+    {
+      label: '자동 로어 추출',
+      value: config.autoExtEnabled ? `${interval}턴마다 · ${remaining}턴 남음` : '꺼짐',
+      ok: config.autoExtEnabled,
+    },
+    {
+      label: '로어 자동 삽입',
+      value: config.enabled ? '켜짐' : '꺼짐',
+      ok: config.enabled,
+    },
+    {
+      label: '의미 검색',
+      value: config.embeddingEnabled ? (config.autoEmbedOnExtract ? '켜짐' : '수동 준비') : '꺼짐',
+      ok: config.embeddingEnabled,
+    },
+  );
   return chips;
 }
 
-export function homeSections(config: Config): FieldSection[] {
+function homeSections(config: Config): Array<FieldSection> {
   const customFormat = (config.oocFormat || 'custom') === 'custom';
   return [
     {
@@ -137,7 +143,7 @@ export function homeSections(config: Config): FieldSection[] {
           '플랫폼이 이미 기억할 대화량을 추정해 같은 로어의 재주입 시점을 조절함.',
           'adaptiveAiMemory',
         ),
-        number('최근 문맥 추정(토큰)', 'nativeContextTokenBudget', { min: 1000, max: 100000 }),
+        number('최근 문맥 추정(토큰)', 'nativeContextTokenBudget', { min: 1000, max: 100_000 }),
       ],
     },
     {
@@ -213,7 +219,9 @@ function Home(props: { ui: Ui }) {
             accessibilityRole="button"
             accessibilityLabel={preset.name}
             onPress={async () => {
-              if (!(await ui.confirm(`[${preset.name}] 설정을 적용할까요?`))) return;
+              if (!(await ui.confirm(`[${preset.name}] 설정을 적용할까요?`))) {
+                return;
+              }
               applyPreset(app.store, preset);
               ui.refresh();
               ui.alert('설정이 적용되었습니다.');
@@ -235,8 +243,9 @@ function Home(props: { ui: Ui }) {
           fullWidth
           label="삽입 흔적 전체 정리"
           onPress={async () => {
-            if (!(await ui.confirm('이 채팅의 모든 메시지에서 주입된 로어를 지울까요?', '정리')))
+            if (!(await ui.confirm('이 채팅의 모든 메시지에서 주입된 로어를 지울까요?', '정리'))) {
               return;
+            }
             try {
               const { cleaned, failed } = await app.cleanup.clearAll(ui.chat);
               ui.alert(
@@ -261,8 +270,9 @@ function Home(props: { ui: Ui }) {
               !(await ui.confirm(
                 '일반 설정을 초기화할까요? API 연결, 로어, 로어팩 활성 상태는 유지됩니다.',
               ))
-            )
+            ) {
               return;
+            }
             resetSettings(app.store);
             ui.refresh();
           }}

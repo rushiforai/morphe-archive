@@ -49,7 +49,10 @@ html.inapp .appbar > .baroff { margin-left: 0; } /* Disable redesign right of th
    arrow, the Back swipe), the preview and the list (tab slides, base.css) are layers at rest too. */
 html.inapp .editor, html.inapp #picker { will-change: transform; }
 html.inapp #stage { will-change: opacity, transform; }
-html.inapp.peekreset #picker, html.inapp.peekreset #picker *, html.inapp.peekreset .editor { transition: none !important; }
+/* (what lies in the menu is reached from the menu, [data-still], not from <html>: a rule for "everything" under a class of
+   <html> makes the browser work out the style of every element of the page each time that class comes or goes, 1766
+   elements twice at the end of each Back, 11 ms and 7 ms headless) */
+html.inapp #picker[data-still], html.inapp #picker[data-still] *, html.inapp.peekreset .editor { transition: none !important; }
 html.inapp.peekback #picker { z-index: 20; transition: none; pointer-events: none; will-change: transform; }
 html.inapp.peekback #pickScrim { display: none; }
 html.inapp.peekback .editor { z-index: 25; overflow: hidden; background: var(--m-bg); will-change: transform; }
@@ -74,9 +77,9 @@ html.inapp.cardgrow .growlater { visibility: hidden; }
 #list .growwait { display: none; } /* the parts of a new screen below its first page, until its card's growth ends (list.js growHold) */
 /* below Full glass the glass lenses of the moving screen and the top bar rest while a card grows (cardGrow growLevel):
    a lens bends what is under it again at every frame of a moving screen; the parts keep their tint and come back
-   bent as it lands */
-html.inapp.cardgrow .app[data-grow]:not([data-grow="full"]) :is(.editor, .appbar), html.inapp.cardgrow .app[data-grow]:not([data-grow="full"]) :is(.editor, .appbar) :is(*, *::before, *::after) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html.inapp.cardgrow .app[data-grow]:not([data-grow="full"]) :is(.editor, .appbar) .lenscopy { visibility: hidden !important; }
+   bent as it lands. Its own mark (data-lite, never set at Full), for the reason given at peekreset */
+html.inapp .app[data-lite] :is(.editor, .appbar), html.inapp .app[data-lite] :is(.editor, .appbar) :is(*, *::before, *::after) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.inapp .app[data-lite] :is(.editor, .appbar) .lenscopy { visibility: hidden !important; }
 html.inapp.menupage.menupop .editor { visibility: visible; } /* under the menu growing out of the Back arrow (setMenu) */
 /* the bar between the screen's and the menu's (barMorph, app-post.js): the screen's layout, Reset order at its menu place */
 html.inapp .appbar.barmorph > :is(.barord, .baroff) { display: inline-flex; position: absolute; }

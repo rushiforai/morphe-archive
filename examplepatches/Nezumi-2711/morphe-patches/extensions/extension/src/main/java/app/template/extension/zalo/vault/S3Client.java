@@ -92,6 +92,10 @@ final class S3Client {
 
     /** Small object GET; null on 404. */
     byte[] getBytes(String key) throws IOException {
+        return getBytes(key, 1 << 20);
+    }
+
+    byte[] getBytes(String key, int limit) throws IOException {
         Download download = get(key);
         if (download == null) return null;
         try (InputStream in = download.stream) {
@@ -100,7 +104,7 @@ final class S3Client {
             int count;
             while ((count = in.read(buffer)) >= 0) {
                 out.write(buffer, 0, count);
-                if (out.size() > 1 << 20) throw new IOException("object too large");
+                if (out.size() > limit) throw new IOException("object too large");
             }
             return out.toByteArray();
         }

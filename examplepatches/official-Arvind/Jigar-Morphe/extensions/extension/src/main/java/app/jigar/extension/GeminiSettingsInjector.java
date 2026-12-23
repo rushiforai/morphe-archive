@@ -25,6 +25,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Handler;
@@ -317,9 +318,9 @@ public final class GeminiSettingsInjector {
         addHiddenScreenRow(context, root, dialogHolder, "Debug Options", "Internal DebugSettings screen", "u", -1);
         addHiddenScreenRow(context, root, dialogHolder, "Gemini Labs", "Experimental LabsSettings screen", "M", -1);
         addHiddenScreenRow(context, root, dialogHolder, "Remote Execution", "Hidden remote execution settings", "ae", -1);
-        addHiddenScreenRow(context, root, dialogHolder, "Offline Mode", "Hidden offline caching settings", "Y", -1);
         addHiddenScreenRow(context, root, dialogHolder, "Gems Manager", "Manage custom Gems", null, 7);
         addHiddenScreenRow(context, root, dialogHolder, "Daily Brief", "Hidden Daily Brief submenu", null, 13);
+        addWebShortcutRow(context, root, dialogHolder, "Add Custom MCP (Web)", "Open gemini.google.com/apps to add MCP servers", "https://gemini.google.com/apps");
 
         // Section 2: Live GeminiFlags groups
         addSectionHeader(context, root, "CAPABILITY FLAGS");
@@ -439,6 +440,71 @@ public final class GeminiSettingsInjector {
                         launchHiddenScreen(context, title, navMethod, cknaCaseId);
                     }
                 });
+            }
+        });
+        parent.addView(row);
+    }
+
+    private static void addWebShortcutRow(
+            final Context context,
+            LinearLayout parent,
+            final AlertDialog[] dialogHolder,
+            final String title,
+            final String subtitle,
+            final String url) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(context, 4), dp(context, 10), dp(context, 4), dp(context, 10));
+        row.setClickable(true);
+        row.setFocusable(true);
+        TypedValue outValue = new TypedValue();
+        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)) {
+            row.setBackgroundResource(outValue.resourceId);
+        }
+
+        LinearLayout textCol = new LinearLayout(context);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        textCol.setLayoutParams(new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView titleView = new TextView(context);
+        titleView.setText(title);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        titleView.setTypeface(titleView.getTypeface(), Typeface.BOLD);
+        textCol.addView(titleView);
+
+        TextView subView = new TextView(context);
+        subView.setText(subtitle);
+        subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        subView.setAlpha(0.72f);
+        textCol.addView(subView);
+
+        TextView chevron = new TextView(context);
+        chevron.setText("↗");
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        chevron.setAlpha(0.6f);
+        chevron.setPadding(dp(context, 8), 0, 0, 0);
+
+        row.addView(textCol);
+        row.addView(chevron);
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (dialogHolder[0] != null) {
+                    try {
+                        dialogHolder[0].dismiss();
+                    } catch (Throwable ignored) {
+                    }
+                }
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(intent);
+                } catch (Throwable error) {
+                    JigarLog.note("gemini web shortcut: failed to open " + url + ": " + error);
+                    Toast.makeText(context, "Could not open browser", Toast.LENGTH_SHORT).show();
+                }
             }
         });
         parent.addView(row);

@@ -50,7 +50,7 @@ public final class ControlFlowFixture {
                     parameters.stream().map(type -> new ImmutableMethodParameter(type, Set.of(), null)).toList(), "V",
                     AccessFlags.PUBLIC.getValue() | AccessFlags.STATIC.getValue(), Set.of(), Set.of(),
                     new ImmutableMethodImplementation(registers, body, List.of(), List.of()));
-            Class<?> flow = Class.forName("DexDiff$FeatureFlow");
+            Class<?> flow = Class.forName("dexdiff.FeatureFlow");
             var constructor = flow.getDeclaredConstructor(Method.class);
             constructor.setAccessible(true);
             var afterControl = flow.getDeclaredMethod("afterControl", int.class);

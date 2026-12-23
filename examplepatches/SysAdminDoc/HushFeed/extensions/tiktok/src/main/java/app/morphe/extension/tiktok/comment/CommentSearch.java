@@ -110,6 +110,7 @@ public final class CommentSearch {
 
     static final String FIELD_TAG = "comment_search_field";
     static final String STATUS_TAG = "comment_search_status";
+    static final String MORE_TAG = "comment_search_more";
     static final String EXPORT_TAG = "comment_export_row";
     static final String EXPORT_COUNT_TAG = "comment_export_count";
     static final String TOGGLE_TAG = "comment_search_toggle";
@@ -145,6 +146,14 @@ public final class CommentSearch {
         return Settings.COMMENT_SEARCH.get();
     }
 
+    /**
+     * Whether comment rows are followed at all: for the box, or for narrowing the section to one
+     * person from a comment's menu ({@link OneCommenter}), which hides rows the same way.
+     */
+    static boolean watching() {
+        return enabled() || OneCommenter.offered();
+    }
+
     /** Whether the box waits behind a search button until it is wanted (#254). */
     static boolean folded() {
         return Settings.COMMENT_SEARCH_FOLDED.get();
@@ -158,6 +167,7 @@ public final class CommentSearch {
     /** The settings page calls this after saving, including when the comment sheet is cached. */
     public static void onSettingChanged() {
         try {
+            if (!OneCommenter.offered()) OneCommenter.clear();
             if (enabled()) {
                 trackBoundRowAttachments();
                 ViewGroup listView = shown.get();
@@ -176,6 +186,11 @@ public final class CommentSearch {
             for (WeakReference<SearchField> reference : new ArrayList<>(DECORATED.values())) {
                 SearchField field = reference.get();
                 if (field != null) field.remove(false);
+            }
+            if (watching()) {
+                trackBoundRowAttachments();
+                narrowShownRows();
+                return;
             }
             for (View row : new ArrayList<>(ROW_ATTACH_LISTENERS.keySet())) {
                 untrackRowAttachments(row);
@@ -213,8 +228,15 @@ public final class CommentSearch {
         if (contains(text, wanted)) return true;
 
         Object user = Reflect.property(comment, "getUser", "user");
-        return contains(Reflect.string(user, "getUniqueId", "uniqueId"), wanted)
+        String handle = Reflect.string(user, "getUniqueId", "uniqueId");
+        // Typed the way TikTok writes a handle, @name finds its owner too, not only mentions.
+        return contains(handle == null ? null : "@" + handle, wanted)
                 || contains(Reflect.string(user, "getNickname", "nickname"), wanted);
+    }
+
+    /** Whether a comment stays on screen under both the box and the one person picked. */
+    private static boolean stays(Object comment) {
+        return OneCommenter.keeps(comment) && (!enabled() || matches(comment, query));
     }
 
     private static boolean contains(String haystack, String wanted) {
@@ -225,7 +247,7 @@ public final class CommentSearch {
     public static void onCellBound(View itemView, Object comment) {
         if (itemView == null) return;
         try {
-            if (!enabled()) {
+            if (!watching()) {
                 untrackRowAttachments(itemView);
                 if (ROW_COMMENTS.containsKey(itemView)) {
                     // Body binding leaves the root height that search collapsed in place.
@@ -237,7 +259,8 @@ public final class CommentSearch {
             }
             trackRowAttachments(itemView);
             ROW_COMMENTS.put(itemView, comment);
-            setRowHidden(itemView, !matches(comment, query));
+            OneCommenter.onCellBound(comment);
+            setRowHidden(itemView, !stays(comment));
             // A list binds a row before putting it in place, and detaches one it is about to
             // rebind, so the sheet is not reachable from the row while this runs. Waiting for
             // the row to be attached is the only time the list can be found.
@@ -250,7 +273,7 @@ public final class CommentSearch {
     /** Called after the native reply control binds its parent and computes its render state. */
     public static void onReplyControlBound(View itemView, Object parentComment, int nativeState) {
         if (itemView == null) return;
-        if (!enabled()) {
+        if (!watching()) {
             untrackRowAttachments(itemView);
             if (COLLAPSED_REPLY_ROWS.remove(itemView) != null) {
                 ROW_COMMENTS.remove(itemView);
@@ -268,19 +291,12 @@ public final class CommentSearch {
     /** Runs once the bound row is in place, which is the first moment the list can be read. */
     private static void decorate(View itemView) {
         try {
-            if (!enabled()) return;
+            if (!watching()) return;
             ViewParent parent = itemView.getParent();
             if (!(parent instanceof ViewGroup)) return;
             ViewGroup listView = (ViewGroup) parent;
-            if (shown.get() != listView) {
-                // A different sheet. Whatever was typed into the last one was about that
-                // video's comments, so it does not follow the reader to this one.
-                SearchField previous = searchFieldFor(shown.get());
-                shown = new WeakReference<>(listView);
-                setQuery("");
-                if (previous != null) previous.clearForSheetChange();
-            }
-            addSearchField(listView);
+            openList(listView);
+            if (enabled()) addSearchField(listView);
             narrowShownRows();
         } catch (Throwable exception) {
             Logger.printException(() -> "Could not put a box above the comments", exception);
@@ -288,21 +304,102 @@ public final class CommentSearch {
     }
 
     /**
-     * Puts the box above the comments, once per list. Something above the list has to lay its
-     * children out one under another for a box added there to land above the list rather than
-     * across it, so the nearest few ancestors are tried and anything else is left alone.
+     * Makes a list the open one. Whatever was typed into the last one was about that video's
+     * comments, so it does not follow the reader to this one.
      */
-    private static void addSearchField(ViewGroup listView) {
+    static void openList(ViewGroup listView) {
+        if (shown.get() == listView) return;
+        SearchField previous = searchFieldFor(shown.get());
+        shown = new WeakReference<>(listView);
+        setQuery("");
+        if (previous != null) previous.clearForSheetChange();
+        OneCommenter.onListChanged(listView);
+    }
+
+    /**
+     * TikTok moved the panel a list is in on to another video. Nothing about the list tells: it is
+     * the same view, and its rows keep the last video's comments until each is bound again. What
+     * was typed, who was picked and what had loaded were all about the last one.
+     */
+    static void onListReused(ViewGroup listView, String post) {
+        if (post != null && post.equals(postIn(listView))) return;
+        OneCommenter.onListReused(listView);
+        SearchField field = searchFieldFor(listView);
+        if (shown.get() == listView) {
+            setQuery("");
+            if (field != null) field.clearForSheetChange();
+            narrowShownRows();
+        }
+        for (View row : new ArrayList<>(ROW_COMMENTS.keySet())) {
+            if (row != null && row.getParent() == listView) ROW_COMMENTS.remove(row);
+        }
+        LOADED_COMMENTS.remove(listView);
+        if (field != null) field.updateExportCount(null);
+    }
+
+    /** Which video's comments a list has loaded, or null before the first one. */
+    private static String postIn(ViewGroup listView) {
+        LoadedComments loaded = LOADED_COMMENTS.get(listView);
+        if (loaded == null) return null;
+        for (Object comment : loaded.byId.values()) {
+            String post = OneCommenter.postOf(comment);
+            if (post != null) return post;
+        }
+        return null;
+    }
+
+    /**
+     * The panel closed. TikTok only hides it, so the box would keep the focus and the keyboard
+     * would stay up over the video, typing into a box nobody can see.
+     */
+    static void onListDismissed(ViewGroup listView) {
+        SearchField field = searchFieldFor(listView);
+        if (field != null) field.releaseKeyboard();
+    }
+
+    /**
+     * What a view has to go in front of to land above the list rather than across it: the list,
+     * or whichever of its nearest few ancestors sits in something that lays its children out one
+     * under another. Null when nothing that close does.
+     */
+    static View anchorAbove(ViewGroup listView) {
         View anchor = listView;
-        ViewParent parent = listView.getParent();
+        ViewParent parent = listView == null ? null : listView.getParent();
         for (int level = 0; level < MAX_COLUMN_LEVELS && parent instanceof ViewGroup; level++) {
             if (parent instanceof LinearLayout
-                    && ((LinearLayout) parent).getOrientation() == LinearLayout.VERTICAL) {
-                insertBox((LinearLayout) parent, anchor, listView);
-                return;
-            }
+                    && ((LinearLayout) parent).getOrientation() == LinearLayout.VERTICAL) return anchor;
             anchor = (View) parent;
             parent = parent.getParent();
+        }
+        return null;
+    }
+
+    /**
+     * The list on screen that is showing a comment, which is the one its menu was opened from.
+     * One video's comments can be open twice, one sheet under another, and then it is the sheet
+     * that bound a row last.
+     */
+    static ViewGroup listShowing(Object comment) {
+        String wanted = commentId(comment);
+        ViewGroup last = shown.get();
+        if (last != null && !last.isAttachedToWindow()) last = null;
+        ViewGroup other = null;
+        for (Map.Entry<View, Object> row : new ArrayList<>(ROW_COMMENTS.entrySet())) {
+            View view = row.getKey();
+            if (view == null || !(view.getParent() instanceof ViewGroup) || !view.isAttachedToWindow()) continue;
+            if (wanted == null || !wanted.equals(commentId(row.getValue()))) continue;
+            if (view.getParent() == last) return last;
+            other = (ViewGroup) view.getParent();
+        }
+        return other != null ? other : last;
+    }
+
+    /** Puts the box above the comments, once per list, or leaves a list it can't stack over alone. */
+    private static void addSearchField(ViewGroup listView) {
+        View anchor = anchorAbove(listView);
+        if (anchor != null) {
+            insertBox((LinearLayout) anchor.getParent(), anchor, listView);
+            return;
         }
         if (!warnedNoColumn) {
             warnedNoColumn = true;
@@ -562,11 +659,20 @@ public final class CommentSearch {
         status.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         status.setVisibility(View.GONE);
         status.setPadding(padding, 0, padding, SettingsUi.dp(context, 4));
-        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+        // A list narrowed shorter than the screen can't be scrolled for more, so the line that
+        // counts what has loaded carries the button that loads the rest.
+        TextView more = CommentListScreen.moreButton(context, dark, MORE_TAG, listView);
+        LinearLayout results = new LinearLayout(context);
+        results.setOrientation(LinearLayout.HORIZONTAL);
+        results.setGravity(Gravity.CENTER_VERTICAL);
+        results.setVisibility(View.GONE);
+        results.addView(status, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        results.addView(more);
+        LinearLayout.LayoutParams resultsParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        statusParams.setMargins(sideMargin, 0, sideMargin, SettingsUi.dp(context, 8));
-        status.setLayoutParams(statusParams);
+        resultsParams.setMargins(sideMargin, 0, sideMargin, SettingsUi.dp(context, 8));
+        results.setLayoutParams(resultsParams);
         LinearLayout exports = CommentExport.enabled()
                 ? exportRow(context, dark, listView, padding, sideMargin) : null;
         box.setText(query);
@@ -609,11 +715,11 @@ public final class CommentSearch {
             column.addView(toggle, insertionIndex++, toggleParams);
         }
         column.addView(box, insertionIndex);
-        column.addView(status, insertionIndex + 1);
+        column.addView(results, insertionIndex + 1);
         if (exports != null) column.addView(exports, insertionIndex + 2);
         // Only once it is really in. Marking the column first would blacklist it for good if
         // anything above threw, and the sheet would never get a box again.
-        SearchField field = new SearchField(column, listView, box, status,
+        SearchField field = new SearchField(column, listView, box, results, status, more,
                 new SettingsUi.ClearGlyphDrawable(context, SettingsUi.textSecondaryOn(dark)), exports,
                 toggle, dark);
         field.wireClearControl();
@@ -629,7 +735,10 @@ public final class CommentSearch {
         private final LinearLayout column;
         private final ViewGroup listView;
         private final EditText box;
+        /** The line under the box: the count, and Load more beside it. */
+        private final LinearLayout results;
         private final TextView status;
+        private final TextView more;
         private final Drawable clearIcon;
         /** The export buttons, or null while their switch is off. */
         private final LinearLayout exports;
@@ -637,13 +746,16 @@ public final class CommentSearch {
         final ImageView toggle;
         private final boolean dark;
 
-        SearchField(LinearLayout column, ViewGroup listView, EditText box, TextView status,
-                Drawable clearIcon, LinearLayout exports, ImageView toggle, boolean dark) {
+        SearchField(LinearLayout column, ViewGroup listView, EditText box, LinearLayout results,
+                TextView status, TextView more, Drawable clearIcon, LinearLayout exports,
+                ImageView toggle, boolean dark) {
             this.exports = exports;
             this.column = column;
             this.listView = listView;
             this.box = box;
+            this.results = results;
             this.status = status;
+            this.more = more;
             this.clearIcon = clearIcon;
             this.toggle = toggle;
             this.dark = dark;
@@ -672,13 +784,16 @@ public final class CommentSearch {
             });
         }
 
+        void releaseKeyboard() {
+            if (!box.hasFocus()) return;
+            InputMethodManager keyboard = (InputMethodManager)
+                    box.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (keyboard != null) keyboard.hideSoftInputFromWindow(box.getWindowToken(), 0);
+            box.clearFocus();
+        }
+
         void fold() {
-            if (box.hasFocus()) {
-                InputMethodManager keyboard = (InputMethodManager)
-                        box.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (keyboard != null) keyboard.hideSoftInputFromWindow(box.getWindowToken(), 0);
-                box.clearFocus();
-            }
+            releaseKeyboard();
             box.setVisibility(View.GONE);
             if (exports != null) exports.setVisibility(View.GONE);
             updateToggle();
@@ -768,13 +883,13 @@ public final class CommentSearch {
             if (detaching) {
                 column.post(() -> {
                     column.removeView(box);
-                    column.removeView(status);
+                    column.removeView(results);
                     if (exports != null) column.removeView(exports);
                     removeToggle();
                 });
             } else {
                 column.removeView(box);
-                column.removeView(status);
+                column.removeView(results);
                 if (exports != null) column.removeView(exports);
                 removeToggle();
             }
@@ -810,6 +925,7 @@ public final class CommentSearch {
                 return;
             }
             status.setVisibility(View.VISIBLE);
+            results.setVisibility(View.VISIBLE);
             Context context = status.getContext();
             String next;
             if (matches.found == 0) {
@@ -829,6 +945,12 @@ public final class CommentSearch {
             if (!TextUtils.equals(status.getText(), next)) status.setText(next);
         }
 
+        /** The bar over a list narrowed to one person has its own button, so one is enough. */
+        void refreshMore() {
+            CommentListScreen.showMore(more, listView,
+                    enabled() && !query.isEmpty() && !OneCommenter.narrows(listView));
+        }
+
         /** The X inside the box, which only exists while there is something to clear. */
         private void showClearControl(boolean wanted) {
             Drawable clear = wanted ? clearIcon : null;
@@ -845,6 +967,7 @@ public final class CommentSearch {
         private void clearStatus() {
             if (status.length() != 0) status.setText("");
             if (status.getVisibility() != View.GONE) status.setVisibility(View.GONE);
+            if (results.getVisibility() != View.GONE) results.setVisibility(View.GONE);
         }
 
         @Override public void onViewAttachedToWindow(View view) {
@@ -874,22 +997,29 @@ public final class CommentSearch {
     static void narrowShownRows() {
         ViewGroup listView = shown.get();
         if (listView == null) return;
-        boolean filtering = enabled();
-        String wanted = query;
         for (int index = 0; index < listView.getChildCount(); index++) {
             View row = listView.getChildAt(index);
             if (!ROW_COMMENTS.containsKey(row)) continue;
             Object comment = ROW_COMMENTS.get(row);
             rememberLoadedComment(listView, comment);
-            boolean rowMatches = !filtering || matches(comment, wanted);
-            setRowHidden(row, filtering && !rowMatches);
+            setRowHidden(row, !stays(comment));
         }
+        Matches matches = countLoadedMatches(listView);
+        OneCommenter.updateCount(matches.found);
         SearchField field = searchFieldFor(listView);
         if (field != null) {
-            field.updateResult(filtering ? wanted : "", countLoadedMatches(listView, wanted));
+            field.updateResult(enabled() ? query : "", matches);
             LoadedComments loaded = LOADED_COMMENTS.get(listView);
             field.updateExportCount(loaded);
         }
+        refreshMore();
+    }
+
+    /** Brings Load more in line with what TikTok has left to load, wherever it is showing. */
+    static void refreshMore() {
+        OneCommenter.refreshMore();
+        SearchField field = searchFieldFor(shown.get());
+        if (field != null) field.refreshMore();
     }
 
     /** Adds a comment to what this sheet has loaded, keyed by its own id so a rebind is free. */
@@ -922,13 +1052,13 @@ public final class CommentSearch {
         return "model:" + System.identityHashCode(comment);
     }
 
-    /** How many of the comments loaded on this sheet match, and whether more are uncounted. */
-    private static Matches countLoadedMatches(ViewGroup listView, String wanted) {
+    /** How many of the comments loaded on this sheet stay, and whether more are uncounted. */
+    private static Matches countLoadedMatches(ViewGroup listView) {
         LoadedComments loaded = LOADED_COMMENTS.get(listView);
         if (loaded == null) return new Matches(0, false);
         int found = 0;
         for (Object comment : loaded.byId.values()) {
-            if (matches(comment, wanted)) found++;
+            if (stays(comment)) found++;
         }
         return new Matches(found, loaded.truncated);
     }

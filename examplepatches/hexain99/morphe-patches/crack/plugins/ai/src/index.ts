@@ -1,6 +1,6 @@
 // The Palace plugin: the credentials of the model providers, which the user enters in this plugin's
 // own settings, and the requester that calls a provider with the one a call names. Plugins reach it
-// with useAi() (api.ts); the patches that embed such a plugin embed this one too.
+// with getAi() (api.ts); the patches that embed such a plugin embed this one too.
 import { keepRunning } from '../../lib/background.ts';
 import { nativeBinary } from '../../lib/binary.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
@@ -38,7 +38,7 @@ palace.plugin({
     const settings = installSettingsUi(ai);
     /** A model call keeps the app running, so leaving the app does not cut off the answer. However the call ends, it lets go. */
     const held =
-      <Args extends unknown[], Result>(call: (...args: Args) => Promise<Result>) =>
+      <Args extends Array<unknown>, Result>(call: (...args: Args) => Promise<Result>) =>
       async (...args: Args): Promise<Result> => {
         const hold = keepRunning('AI 응답을 기다리는 중');
         try {

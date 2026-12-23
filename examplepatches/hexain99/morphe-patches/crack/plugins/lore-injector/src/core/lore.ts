@@ -4,17 +4,20 @@
 import { TIMELINE_EVENT_TYPE } from '../defaults.ts';
 import type { CallTerm, SummaryLevels } from '../types.ts';
 import { cloneJson } from '../util.ts';
-import { type Entry, normalizeTimelineEvent } from './memory.ts';
+import { normalizeTimelineEvent } from './memory.ts';
+import type { Entry } from './memory.ts';
 
 function clampText(text: string, max: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
-  if (clean.length <= max) return clean;
+  if (clean.length <= max) {
+    return clean;
+  }
   return `${clean.slice(0, Math.max(0, max - 1)).trim()}…`;
 }
 
 export type Summary = Required<SummaryLevels>;
 
-export function normalizeSummaryValue(
+function normalizeSummaryValue(
   summary: string | SummaryLevels | undefined,
   name = '',
   state = '',
@@ -33,8 +36,12 @@ export function normalizeSummaryValue(
 }
 
 function mergeText(a: string, b: string, max: number): string {
-  if (!a) return b;
-  if (!b || a.includes(b)) return a;
+  if (!a) {
+    return b;
+  }
+  if (!b || a.includes(b)) {
+    return a;
+  }
   return clampText(`${a} / ${b}`, max);
 }
 
@@ -68,7 +75,9 @@ function normalizeCallState(
     out[key] = state;
   }
   for (const delta of entry.callDelta || []) {
-    if (!delta.from || !delta.to || !delta.term) continue;
+    if (!delta.from || !delta.to || !delta.term) {
+      continue;
+    }
     out[`${delta.from}→${delta.to}`] = {
       currentTerm: delta.term,
       previousTerms: delta.prevTerm ? [delta.prevTerm] : [],
@@ -82,7 +91,8 @@ function normalizeCallState(
   return Object.keys(out).length ? out : undefined;
 }
 
-const joined = (...lists: (string[] | undefined)[]) => lists.map((list) => (list || []).join(' '));
+const joined = (...lists: Array<Array<string> | undefined>) =>
+  lists.map((list) => (list || []).join(' '));
 
 /** Returns a copy of the entry with its summary, inject text, search text, call state, timeline, and entities filled in. */
 export function normalizeLoreEntry<T extends Entry>(
@@ -92,8 +102,9 @@ export function normalizeLoreEntry<T extends Entry>(
   let e: T = { ...entry };
   const turn = opts.turn || e.timeline?.eventTurn || e.eventTurn || 0;
   const type = (e.type || '').toLowerCase();
-  if (type === TIMELINE_EVENT_TYPE)
+  if (type === TIMELINE_EVENT_TYPE) {
     e = normalizeTimelineEvent(e, { turn, currentTurn: opts.currentTurn || turn, now: opts.now });
+  }
   const summary = normalizeSummaryValue(e.summary, e.name, e.state);
   e.summary = summary;
   e.inject = {
@@ -125,7 +136,9 @@ export function normalizeLoreEntry<T extends Entry>(
     );
   }
   const callState = normalizeCallState(e, turn);
-  if (callState) e.callState = callState;
+  if (callState) {
+    e.callState = callState;
+  }
   e.timeline = {
     ...e.timeline,
     eventTurn: e.timeline?.eventTurn || turn,
@@ -145,7 +158,7 @@ export function normalizeLoreEntry<T extends Entry>(
   return e;
 }
 
-const union = (...lists: (string[] | undefined)[]) =>
+const union = (...lists: Array<Array<string> | undefined>) =>
   Array.from(new Set(lists.flatMap((list) => list || []).filter(Boolean)));
 
 /**
@@ -154,10 +167,12 @@ const union = (...lists: (string[] | undefined)[]) =>
  * merged level by level, the later piece's state wins, and each score is the higher one.
  * Entries without a name are dropped. As mergeImportedEntries in the userscript's importer.
  */
-export function mergeImportedEntries(entries: Entry[]): Entry[] {
+export function mergeImportedEntries(entries: Array<Entry>): Array<Entry> {
   const merged = new Map<string, Entry>();
   for (const raw of entries) {
-    if (!raw.name) continue;
+    if (!raw.name) {
+      continue;
+    }
     const type = (raw.type || 'concept').toLowerCase();
     const key = `${type === 'relationship' ? 'rel' : type === 'promise' ? 'prom' : type}|${raw.name.trim().toLowerCase()}`;
     const existing = merged.get(key);
@@ -186,8 +201,9 @@ export function mergeImportedEntries(entries: Entry[]): Entry[] {
     existing.detail = { ...existing.detail, ...raw.detail };
     existing.callState = { ...existing.callState, ...raw.callState };
     existing.timeline = { ...existing.timeline, ...raw.timeline };
-    for (const score of ['imp', 'sur', 'emo'] as const)
+    for (const score of ['imp', 'sur', 'emo'] as const) {
       existing[score] = Math.max(existing[score] || 0, raw[score] || 0);
+    }
   }
   return Array.from(merged.values());
 }

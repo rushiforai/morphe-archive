@@ -16,7 +16,7 @@ val fixNotificationsPatch = patch(
     default = true
 ) {
     compatibleWith(DIVYABHASKAR_COMPATIBILITY)
-    extendWith("extensions/extension.mpe")
+    extendWith("extensions/divyabhaskar.mpe")
 
     execute {
         // 1. Spoof X-Android-Package (v3) and X-Android-Cert (v0) in Lgi4.c

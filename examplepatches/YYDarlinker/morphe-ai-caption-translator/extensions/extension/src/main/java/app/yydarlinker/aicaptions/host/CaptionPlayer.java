@@ -1,16 +1,19 @@
 package app.yydarlinker.aicaptions.host;
 
+import app.yydarlinker.caption.contracts.CaptionContracts.Reason;
 import app.yydarlinker.aicaptions.TranslationRuntime;
+import app.yydarlinker.aicaptions.appearance.MorpheCaptionStyleMirror;
 import app.yydarlinker.aicaptions.overlay.CaptionOverlay;
 
 import android.app.Activity;
-import android.graphics.Rect;
 import android.media.session.PlaybackState;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
-import android.util.DisplayMetrics;
-import android.view.Choreographer;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewTreeObserver;
+import android.view.Window;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -19,17 +22,32 @@ import java.util.Locale;
 
 /** Player ownership, display permission, transition geometry and the official clock. */
 public final class CaptionPlayer {
-    public static final int UNKNOWN = 0, COMPACT = 1, TRANSITIONING_TO_REGULAR = 2, REGULAR = 3, CLOSED = 4;
-    private static WeakReference<Activity> activity = new WeakReference<>(null);
-    private static String video = "", playerType = "";
-    private static volatile long epoch;
-    private static int state = UNKNOWN;
+    public static final int UNKNOWN = 0, COMPACT = 1, TRANSITIONING_TO_REGULAR = 2,
+            REGULAR = 3, CLOSED = 4, MINIPLAYER = 5;
+    private static final String MINIMIZED = "WATCH_WHILE_MINIMIZED";
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Runnable WATCH_WINDOW = CaptionPlayer::watchWindow;
+    private static volatile WeakReference<Activity> activity = new WeakReference<>(null);
+    private static volatile String playerType = "";
+    private static volatile int state = UNKNOWN;
     private static boolean surfaceDirty, shortsKnown, shortsOpen, shortsOwner, layoutHidden;
-    private static Probe probe;
-    private static View layoutWatch;
+    private static MorpheCaptionStyleMirror mirror;
+    private static ViewTreeObserver playerLayouts;
+    private static boolean androidPip, shortsWatchRequested;
     private static ViewTreeObserver shortsLayouts;
-    private static final View.OnLayoutChangeListener ON_LAYOUT = (v, l, t, r, b, ol, ot, or, ob) -> {
-        if (state == TRANSITIONING_TO_REGULAR) startProbe();
+    private static final ViewTreeObserver.OnPreDrawListener ON_PLAYER_DRAW = () -> {
+        Activity owner = activity();
+        if (owner != null) {
+            boolean pip = isActivityInPip(owner);
+            if (androidPip != pip) {
+                androidPip = pip;
+                onNotification(playerType);
+            } else if (MINIMIZED.equals(playerType)) reconcileMiniplayer(false);
+        }
+        return true;
+    };
+    private static final ViewTreeObserver.OnGlobalLayoutListener ON_PLAYER_LAYOUT = () -> {
+        if (MINIMIZED.equals(playerType) && state != MINIPLAYER) reconcileMiniplayer(true);
     };
     private static final ViewTreeObserver.OnGlobalLayoutListener ON_SHORTS_LAYOUT =
             () -> CaptionSession.onReady(true);
@@ -37,34 +55,36 @@ public final class CaptionPlayer {
     private CaptionPlayer() {}
 
     static Activity activity() { return activity.get(); }
-    public static long ownerEpoch() { return epoch; }
+    public static long ownerEpoch() { return CaptionSession.visitId(); }
     public static int state() { return state; }
     public static String playerType() { return playerType; }
-    public static String shortId() { return "video=" + video + ";authority_epoch=" + epoch; }
+    public static String shortId() { return "video=" + CaptionSession.video() + ";authority_epoch=" + ownerEpoch(); }
 
     public static String stateName() {
         switch (state) {
             case COMPACT: return "COMPACT";
             case TRANSITIONING_TO_REGULAR: return "TRANSITIONING_TO_REGULAR";
             case REGULAR: return "REGULAR";
+            case MINIPLAYER: return "MINIPLAYER";
             case CLOSED: return "CLOSED";
             default: return "UNKNOWN";
         }
     }
 
     public static boolean displayPermitted() {
-        return state == REGULAR && ownerValid() && !inPip()
+        return (state == REGULAR || state == MINIPLAYER) && ownerValid() && !inPip()
                 && (!shortsOwner || CaptionSurface.isShorts());
     }
 
     static boolean maskPermitted() {
         return ownerValid() && !inPip()
-                && (state == REGULAR || state == TRANSITIONING_TO_REGULAR || layoutHidden);
+                && (state == REGULAR || layoutHidden
+                        || state == MINIPLAYER && CaptionOverlay.miniplayerContentReady());
     }
 
     private static boolean inPip() {
         return "WATCH_WHILE_PICTURE_IN_PICTURE".equals(playerType)
-                || ownerValid() && activity().isInPictureInPictureMode();
+                || isActivityInPip(activity());
     }
 
     static boolean transitioning() {
@@ -82,31 +102,40 @@ public final class CaptionPlayer {
         return owner != null && !owner.isFinishing() && !owner.isDestroyed() && owner.getWindow() != null;
     }
 
+    private static boolean isActivityInPip(Activity owner) {
+        if (owner == null || owner.isFinishing() || owner.isDestroyed()) return false;
+        Window window = owner.getWindow();
+        if (window == null || window.peekDecorView() == null) return false;
+        try {
+            return owner.isInPictureInPictureMode();
+        } catch (RuntimeException | LinkageError unavailable) {
+            return false;
+        }
+    }
+
     public static void setOwner(Activity owner) {
         if (activity() == owner && state != CLOSED) return;
+        stopPlayerWatch();
         activity = new WeakReference<>(owner);
-        video = "";
+        if (owner == null) mirror = null;
+        // The owner hook can run before Activity.onCreate calls super.
+        androidPip = false;
+        CaptionSession.close(Reason.ACTIVITY_REPLACED);
         shortsKnown = shortsOpen = false;
-        newVisit(owner == null ? CLOSED : UNKNOWN);
+        resetSurface(owner == null ? CLOSED : UNKNOWN);
+        if (owner != null && AiCaptionHook.enabled()) MAIN.post(WATCH_WINDOW);
     }
 
-    static void setVideo(String next) {
-        if (video.equals(next)) return;
-        video = next;
-        newVisit(UNKNOWN);
-    }
-
-    private static void newVisit(int next) {
-        epoch++;
+    static void resetSurface(int next) {
         playerType = "";
         shortsOwner = layoutHidden = false;
         resetClock();
-        cancelProbe();
         stopWaitingForShorts();
+        if (AiCaptionHook.enabled()) NativeCaptionBridge.resetFonts();
         state = next;
         NativeCaptionBridge.setOverlayOwnsDraw(false);
         surfaceDirty = true;
-        if (AiCaptionHook.enabled()) CaptionOverlay.denyDisplay(epoch);
+        if (AiCaptionHook.enabled()) CaptionOverlay.denyDisplay(ownerEpoch(), Reason.PLAYER_TRANSITION);
     }
 
     static boolean shortsSurfaceAllowed() { return !shortsKnown || shortsOpen; }
@@ -121,12 +150,12 @@ public final class CaptionPlayer {
     static void onShortsStateChanged(boolean open) {
         if (shortsKnown && shortsOpen == open) return;
         boolean leaving = shortsOwner || shortsOpen && (playerType.isEmpty() || isCompactType(playerType));
+        if (AiCaptionHook.enabled()) NativeCaptionBridge.resetFonts();
         shortsKnown = true;
         shortsOpen = open;
         CaptionSurface.shortsStateChanged();
         surfaceDirty = true;
         if (!open && leaving) {
-            newVisit(COMPACT);
             CaptionSession.onShortsClosed();
         } else if (open) CaptionSession.onReady(true);
     }
@@ -140,27 +169,69 @@ public final class CaptionPlayer {
     }
 
     static void waitForShortsLayout() {
-        if (shortsLayouts != null || !ownerValid() || !AiCaptionHook.enabled()
-                || !shortsRecoveryCandidate()) return;
-        shortsLayouts = activity().getWindow().getDecorView().getViewTreeObserver();
-        shortsLayouts.addOnGlobalLayoutListener(ON_SHORTS_LAYOUT);
+        if (!shortsRecoveryCandidate()) return;
+        shortsWatchRequested = true;
+        watchWindow();
     }
 
     static void stopWaitingForShorts() {
+        shortsWatchRequested = false;
         if (shortsLayouts != null && shortsLayouts.isAlive())
             shortsLayouts.removeOnGlobalLayoutListener(ON_SHORTS_LAYOUT);
         shortsLayouts = null;
     }
 
+    static void observeMiniplayer(MorpheCaptionStyleMirror styles) {
+        mirror = styles;
+        mirror.observeMiniplayer(() -> reconcileMiniplayer(true));
+    }
+
     static void pauseObservers() {
-        cancelProbe();
+        mirror = null;
+        stopPlayerWatch();
         stopWaitingForShorts();
     }
 
     static void resumeObservers() {
         reconcileCurrentPlayerType();
         reconcileCurrentPlayerTypeIfUnsettled();
-        if (state == TRANSITIONING_TO_REGULAR) startProbe();
+    }
+
+    private static void watchWindow() {
+        if (!AiCaptionHook.enabled() || !ownerValid()
+                || playerLayouts != null && playerLayouts.isAlive()
+                && (!shortsWatchRequested || shortsLayouts != null && shortsLayouts.isAlive())) return;
+        try {
+            Window window = activity().getWindow();
+            View decor = window.peekDecorView();
+            if (decor == null || !decor.isAttachedToWindow()) return;
+            ViewTreeObserver layouts = decor.getViewTreeObserver();
+            if (playerLayouts != layouts) {
+                stopPlayerWatch();
+                layouts.addOnGlobalLayoutListener(ON_PLAYER_LAYOUT);
+                playerLayouts = layouts;
+                layouts.addOnPreDrawListener(ON_PLAYER_DRAW);
+            }
+            if (shortsWatchRequested && shortsLayouts != layouts) {
+                stopWaitingForShorts();
+                shortsWatchRequested = true;
+                layouts.addOnGlobalLayoutListener(ON_SHORTS_LAYOUT);
+                shortsLayouts = layouts;
+            }
+        } catch (RuntimeException | LinkageError unavailable) {
+            stopPlayerWatch();
+            Log.w("AiCaptions", "Player window observation failed: "
+                    + unavailable.getClass().getSimpleName());
+        }
+    }
+
+    private static void stopPlayerWatch() {
+        MAIN.removeCallbacks(WATCH_WINDOW);
+        if (playerLayouts != null && playerLayouts.isAlive()) {
+            playerLayouts.removeOnPreDrawListener(ON_PLAYER_DRAW);
+            playerLayouts.removeOnGlobalLayoutListener(ON_PLAYER_LAYOUT);
+        }
+        playerLayouts = null;
     }
 
     public static void noteShortsSurface() {
@@ -175,23 +246,34 @@ public final class CaptionPlayer {
     public static void onNotification(String type) {
         String next = type == null ? "" : type.trim().toUpperCase(Locale.ROOT);
         if (next.isEmpty()) return;
+        watchWindow();
         boolean changed = !next.equals(playerType);
+        boolean sliding = next.startsWith("WATCH_WHILE_SLIDING_");
+        if (changed && AiCaptionHook.enabled()) NativeCaptionBridge.resetFonts();
         playerType = next;
         surfaceDirty = true;
         // During an in-player relayout the overlay can be hidden while the window stays masked.
         boolean pip = inPip();
-        layoutHidden = !pip && ("HIDDEN".equals(next) || "NONE".equals(next)) && maskPermitted();
-        if (!ownerValid()) moveTo(CLOSED);
+        layoutHidden = !pip && state != MINIPLAYER
+                && ("HIDDEN".equals(next) || "NONE".equals(next)
+                        || sliding && !next.endsWith("_DISMISSED")) && maskPermitted();
+        boolean closed = !ownerValid() || "CLOSED".equals(next);
+        if (closed || CaptionSession.watchExit(next, shortsOwner || shortsOpen)) {
+            CaptionSession.close(Reason.VISIT_EXIT);
+            layoutHidden = false;
+            moveTo(closed ? CLOSED : COMPACT);
+        }
         else if (pip) moveTo(COMPACT);
+        else if (MINIMIZED.equals(next)) reconcileMiniplayer(changed);
+        else if (sliding) moveTo(next.endsWith("_DISMISSED") ? COMPACT : TRANSITIONING_TO_REGULAR);
         else if (shortsSurfaceAllowed() && (CaptionSurface.isShorts()
                 || "NONE".equals(next) && CaptionSurface.shortsSurfaceNow())) noteShortsSurface();
         else if (isCompactType(next)) moveTo(COMPACT);
         else {
             shortsOwner = false;
             stopWaitingForShorts();
-            if ((state == COMPACT || state == TRANSITIONING_TO_REGULAR)
-                    && next.startsWith("WATCH_WHILE_SLIDING_")) moveTo(TRANSITIONING_TO_REGULAR);
-            else if (state != REGULAR) moveTo(REGULAR);
+            CaptionSession.resumeVisit();
+            if (state != REGULAR) moveTo(REGULAR);
             else if (changed) {
                 CaptionButton.playerUnsettled();
                 CaptionButton.playerStable();
@@ -200,15 +282,22 @@ public final class CaptionPlayer {
         }
     }
 
+    private static void reconcileMiniplayer(boolean discover) {
+        if (!MINIMIZED.equals(playerType)) return;
+        boolean visible = AiCaptionHook.enabled() && ownerValid() && !inPip() && !CaptionSession.video().isEmpty()
+                && mirror != null && mirror.miniplayerAllowed()
+                && CaptionSurface.miniplayerSurfaceVisible(discover) && !CaptionSurface.isShorts();
+        moveTo(visible ? MINIPLAYER : COMPACT);
+    }
+
     static boolean isCompactType(String type) {
+        if (type.startsWith("WATCH_WHILE_SLIDING_")) return true;
         switch (type) {
             case "NONE":
             case "HIDDEN":
             case "INLINE_MINIMAL":
             case "WATCH_WHILE_MINIMIZED":
             case "WATCH_WHILE_PICTURE_IN_PICTURE":
-            case "WATCH_WHILE_SLIDING_MINIMIZED_DISMISSED":
-            case "WATCH_WHILE_SLIDING_FULLSCREEN_DISMISSED":
                 return true;
             default:
                 return false;
@@ -217,99 +306,63 @@ public final class CaptionPlayer {
 
     private static void moveTo(int next) {
         int previous = state;
+        if (previous == next) {
+            NativeCaptionBridge.syncDrawOwnership();
+            return;
+        }
+        if (AiCaptionHook.enabled()) NativeCaptionBridge.resetFonts();
         state = next;
+        surfaceDirty = true;
+        if (next != REGULAR || previous == MINIPLAYER) CaptionOverlay.denyDisplay(ownerEpoch(), Reason.PLAYER_TRANSITION);
         NativeCaptionBridge.syncDrawOwnership();
-        if (previous == next) return;
-        cancelProbe();
         if (next == REGULAR) {
             CaptionOverlay.requestPlayerRender();
             CaptionButton.playerStable();
             CaptionSession.onReady(true);
         } else {
-            CaptionOverlay.denyDisplay(epoch);
             CaptionButton.playerUnsettled();
-            if (next == TRANSITIONING_TO_REGULAR) startProbe();
+            if (next == MINIPLAYER) CaptionOverlay.requestPlayerRender();
         }
-    }
-
-    private static void startProbe() {
-        if (probe != null || !ownerValid()) return;
-        probe = new Probe(epoch);
-        Choreographer.getInstance().postFrameCallback(probe);
-    }
-
-    private static void cancelProbe() {
-        if (probe != null) Choreographer.getInstance().removeFrameCallback(probe);
-        if (layoutWatch != null) layoutWatch.removeOnLayoutChangeListener(ON_LAYOUT);
-        probe = null;
-        layoutWatch = null;
-    }
-
-    private static final class Probe implements Choreographer.FrameCallback {
-        final long owner;
-        int frames, stable;
-        Rect last;
-
-        Probe(long owner) { this.owner = owner; }
-
-        public void doFrame(long frameTimeNanos) {
-            if (probe != this) return;
-            if (epoch != owner || state != TRANSITIONING_TO_REGULAR || !ownerValid()) {
-                cancelProbe();
-                return;
-            }
-            Rect current = playerRect();
-            stable = current != null && last != null
-                    && Math.abs(current.left - last.left) <= 1 && Math.abs(current.top - last.top) <= 1
-                    && Math.abs(current.right - last.right) <= 1 && Math.abs(current.bottom - last.bottom) <= 1
-                    ? stable + 1 : 0;
-            last = current;
-            if (stable >= 2) moveTo(REGULAR);
-            else if (++frames < 12) Choreographer.getInstance().postFrameCallback(this);
-            else {
-                cancelProbe();
-                View player = CaptionSurface.player();
-                layoutWatch = player == null ? activity().getWindow().getDecorView() : player;
-                layoutWatch.addOnLayoutChangeListener(ON_LAYOUT);
-            }
-        }
-    }
-
-    private static Rect playerRect() {
-        View player = CaptionSurface.player();
-        Rect rect = new Rect();
-        return CaptionSurface.visible(player) && player.getGlobalVisibleRect(rect) ? rect : null;
     }
 
     public static void reconcileCurrentPlayerType() {
+        watchWindow();
         if (!ownerValid()) {
+            CaptionSession.close(Reason.VISIT_EXIT);
             moveTo(CLOSED);
             return;
         }
-        if (activity().isInPictureInPictureMode()) {
+        if (isActivityInPip(activity())) {
             layoutHidden = false;
             moveTo(COMPACT);
             return;
         }
         String type = Official.playerType();
-        if (!type.isEmpty() && !"NONE".equals(type)
+        if (!type.isEmpty()
                 && (!playerType.equals(type) || state == COMPACT && !isCompactType(type)))
             onNotification(type);
     }
 
     static void reconcileCurrentPlayerTypeIfUnsettled() {
-        if (state == REGULAR || state == CLOSED || !ownerValid()) return;
+        if (state == CLOSED || !ownerValid()) return;
+        watchWindow();
+        if (state == REGULAR && !inPip()) return;
         reconcileCurrentPlayerType();
-        if (state != COMPACT || !"WATCH_WHILE_MINIMIZED".equals(playerType)
-                || CaptionSurface.isShorts()) return;
-        Rect rect = playerRect();
-        DisplayMetrics screen = activity().getResources().getDisplayMetrics();
-        float minHeight = screen.widthPixels <= screen.heightPixels ? .15f : .40f;
-        if (rect != null && rect.height() >= screen.heightPixels * minHeight
-                && rect.width() >= screen.widthPixels * .35f) moveTo(REGULAR);
+        if (MINIMIZED.equals(playerType)) reconcileMiniplayer(false);
+    }
+
+    static String officialVideo() {
+        try {
+            Object id = Official.read(Official.ID);
+            return id instanceof String ? ((String) id).trim() : "";
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+            AiCaptionHook.failure("official_video", unavailable);
+            return "";
+        }
     }
 
     static TranslationRuntime.ClockSample clock(String expectedVideo) {
+        long epoch = clockEpoch;
         long now = SystemClock.elapsedRealtime();
         try {
             Object id = Official.read(Official.ID);
@@ -324,24 +377,40 @@ public final class CaptionPlayer {
                 return TranslationRuntime.ClockSample.UNAVAILABLE;
             long at = ((Number) position).longValue();
             int state = playbackState(Official.read(Official.STATE));
-            return new TranslationRuntime.ClockSample(true, expectedVideo, at, now,
-                    observedPlayback(expectedVideo, at, now, speed, state), speed);
+            if (!expectedVideo.equals(Official.read(Official.ID)))
+                return TranslationRuntime.ClockSample.UNAVAILABLE;
+            synchronized (MOVEMENT) {
+                if (epoch != clockEpoch || now < lastReadAt)
+                    return TranslationRuntime.ClockSample.UNAVAILABLE;
+                lastReadAt = now;
+                state = observedPlayback(expectedVideo, at, now, speed, state);
+            }
+            return new TranslationRuntime.ClockSample(true, expectedVideo, at, now, state, speed);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+            AiCaptionHook.failure("clock", unavailable);
             return TranslationRuntime.ClockSample.UNAVAILABLE;
         }
     }
 
+    // Only movement inference is shared. No host reflection or callbacks under this lock.
+    private static final Object MOVEMENT = new Object();
+    private static volatile long clockEpoch;
+    private static long lastReadAt;
     private static String clockVideo = "";
     private static long lastPosition, lastMovementAt;
     private static boolean advancing;
 
-    private static synchronized void resetClock() {
-        clockVideo = "";
-        advancing = false;
+    static void resetClock() {
+        synchronized (MOVEMENT) {
+            clockEpoch++;
+            clockVideo = "";
+            lastReadAt = lastPosition = lastMovementAt = 0;
+            advancing = false;
+        }
     }
 
     // The regular watch player's PAUSED state can remain set while the Short advances.
-    private static synchronized int observedPlayback(String owner, long position, long now,
+    private static int observedPlayback(String owner, long position, long now,
             float speed, int state) {
         long elapsed = now - lastMovementAt, moved = position - lastPosition;
         boolean same = owner.equals(clockVideo) && elapsed >= 0 && elapsed <= 1500;
@@ -379,12 +448,14 @@ public final class CaptionPlayer {
             try {
                 return Class.forName(owner).getMethod(name);
             } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+                if (!TYPE.equals(owner)) AiCaptionHook.failure("lookup_" + name, unavailable);
                 return null;
             }
         }
 
         private static Method typeGetter() {
-            Method getter = method(TYPE, "access$getCurrentPlayerType$cp");
+            Method getter = method(TYPE, "getCurrent");
+            if (getter == null) getter = method(TYPE, "access$getCurrentPlayerType$cp");
             return getter == null ? method(TYPE, "getCurrentPlayerType") : getter;
         }
 
@@ -413,12 +484,14 @@ public final class CaptionPlayer {
     }
 
     static void resetForTests() {
-        cancelProbe();
+        stopPlayerWatch();
         stopWaitingForShorts();
         activity.clear();
-        video = playerType = clockVideo = "";
-        epoch = lastPosition = lastMovementAt = 0;
+        playerType = clockVideo = "";
+        lastPosition = lastMovementAt = 0;
         state = UNKNOWN;
+        mirror = null;
+        androidPip = false;
         surfaceDirty = shortsKnown = shortsOpen = shortsOwner = layoutHidden = advancing = false;
     }
 }

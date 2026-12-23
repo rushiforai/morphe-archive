@@ -24,6 +24,10 @@ import app.morphe.patches.tumblr.misc.extension.parameterRegisterNumber
 import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.patches.tumblr.timeline.BridgeGetter
+import app.morphe.patches.tumblr.timeline.ModelBridge
+import app.morphe.patches.tumblr.timeline.addBridge
+import app.morphe.patches.tumblr.timeline.resolveBridges
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -41,13 +45,24 @@ internal const val ACTIVITY_FILTER_HOOK = "$ACTIVITY_FILTER->filter(Ljava/util/L
 private const val LIST = "Ljava/util/List;"
 private const val LINKS = "Lcom/tumblr/rumblr/model/PaginationLink;"
 private const val STRING = "Ljava/lang/String;"
+internal const val HUSH_MUTED_ACTIVITY = "$EXTENSION_PACKAGE/notifications/HushMutedActivity;"
+
+/** The kinds of activity item about one post that Tumblr lets the reader mute, grouped ones included. */
+internal val MUTED_ACTIVITY_BRIDGES = listOf(
+    "Like", "Reblog", "ReblogNaked", "Reply", "ReplyToComment", "LikeRollup", "ReblogNakedRollup", "CommunityReactionCount",
+).map { kind ->
+    ModelBridge(
+        "Lcom/tumblr/rumblr/model/activity/${kind}ActivityNotification;", HUSH_MUTED_ACTIVITY,
+        listOf(BridgeGetter("hushPostMuted", "muted", "Z"), BridgeGetter("hushTargetPost", "target_post_id", STRING)),
+    )
+}
 
 /** The in-app response is distinct from NotificationsResponse, which is also used for push. */
 @Suppress("unused")
 val filterActivityNotificationsPatch = bytecodePatch(
     name = PATCH,
     description = "Hides selected likes, reblogs, replies, follows, mentions, asks and boops from the activity list " +
-        "as pages load. Each switch starts off. Choose them in Tumblr settings > HushTumblr > Notifications.",
+        "as pages load, everything that isn't from your mutuals, or activity on posts you've muted. Each switch starts off. Choose them in Tumblr settings > HushTumblr > Notifications.",
     default = true,
 ) {
     category("Notifications")
@@ -57,7 +72,12 @@ val filterActivityNotificationsPatch = bytecodePatch(
     execute {
         requireStatusMethod("filterActivityNotifications")
         requireStatusMethod("activityNotificationList")
+        requireStatusMethod("mutualActivity")
+        requireStatusMethod("mutedActivity")
         val plan = resolveActivityNotifications()
+        val mutuals = resolveMutualActivity()
+        val muted = resolveBridges(MUTED_ACTIVITY_BRIDGES)
+        val paging = resolveActivityPaging()
         val model = mutableClassDefBy(ACTIVITY_MODEL)
         model.interfaces.add(HUSH_ACTIVITY)
         model.methods.add(plan.bridge)
@@ -66,7 +86,12 @@ val filterActivityNotificationsPatch = bytecodePatch(
             invoke-static/range { $items .. $items }, $ACTIVITY_FILTER_HOOK
             move-result-object $items
         """)
+        addMutualActivity(mutuals)
+        muted.forEach { addBridge(it) }
+        addActivityPaging(paging)
         enableCapability("activityNotificationList")
+        enableCapability("mutualActivity")
+        enableCapability("mutedActivity")
         enableStatus("filterActivityNotifications")
     }
 }

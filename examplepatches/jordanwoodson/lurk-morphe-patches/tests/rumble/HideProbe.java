@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Hide Shorts, Hide Premium upsells and Hide tipping and Rants: runs the DTO getters and parsers they change,
+ * Hide Shorts, Hide Premium upsells, Hide tipping and Rants and Hide streams: runs the DTO getters and parsers they change,
  * the composables they empty (called with a null Composer: a hooked composable returns before touching it,
  * Rumble's own code fails on it) and the action button filter, with each switch on and off.
  */
@@ -22,6 +22,85 @@ public final class HideProbe {
         tipping();
         if (ProbeSupport.registered("hide_comments")) commentsAndRelated();
         if (ProbeSupport.registered("hide_premium_only")) premiumOnly();
+        if (ProbeSupport.registered("stream_filter")) streams();
+    }
+
+    /** Hide streams: by channel, words in the title or a tag, category; in every kind of list it covers. */
+    private static void streams() throws Exception {
+        Object kept = video("Chess Club", "Endgames for beginners", "chess");
+        Object byChannel = video("Loud Channel", "Good morning", "news");
+        Object byTitle = video("Chess Club", "A SPOILER for the final", "chess");
+        Object byTag = video("Chess Club", "The final", "spoiler");
+        Object repost = ProbeSupport.allocate(Class.forName(DTO + "repost.Repost"));
+        ProbeSupport.set(repost, "video", byChannel);
+        Object keptRepost = ProbeSupport.allocate(repost.getClass());
+        ProbeSupport.set(keptRepost, "video", kept);
+        Object politics = category("Politics");
+        Object games = category("Games");
+
+        // Each list: a DTO, its field, what it holds and what is left of that.
+        Object[][] lists = {
+                {"video.FollowingFeedData", "items", Arrays.asList(repost, kept, byChannel, keptRepost), Arrays.asList(kept, keptRepost)},
+                {"home.HomeSectionDto", "items", Arrays.asList(kept, byTitle), Arrays.asList(kept)},
+                {"home.HomeSectionDto", "videos", Arrays.asList(byTag, kept), Arrays.asList(kept)},
+                {"home.HomeSectionDto", "categories", Arrays.asList(politics, games), Arrays.asList(games)},
+                {"discover.CategoryListData", "items", Arrays.asList(games, politics), Arrays.asList(games)},
+                {"discover.CategoryData", "items", Arrays.asList(politics), Arrays.asList()},
+                {"discover.CategoryVideoListData", "items", Arrays.asList(byChannel, kept), Arrays.asList(kept)},
+                {"search.VideoItems", "items", Arrays.asList(byChannel, byTitle, byTag, kept), Arrays.asList(kept)},
+                {"video.RelatedVideoData", "videos", Arrays.asList(kept, byChannel), Arrays.asList(kept)},
+        };
+        Object[][] getters = new Object[lists.length][];
+        for (int i = 0; i < lists.length; i++) {
+            Object data = ProbeSupport.allocate(Class.forName(DTO + lists[i][0]));
+            ProbeSupport.set(data, (String) lists[i][1], lists[i][2]);
+            getters[i] = new Object[]{getterOf(data, (String) lists[i][1]), data};
+        }
+        ProbeSupport.setting("stream_blocked_channels", "loud channel");
+        ProbeSupport.setting("stream_blocked_words", "spoiler");
+        ProbeSupport.setting("stream_blocked_categories", "politics");
+        for (int i = 0; i < lists.length; i++) {
+            ProbeSupport.check(((Method) getters[i][0]).invoke(getters[i][1]) == lists[i][2],
+                    "off: " + lists[i][0] + "." + lists[i][1] + " is Rumble's list");
+        }
+        ProbeSupport.setting("stream_filter", "true");
+        for (int i = 0; i < lists.length; i++) {
+            Object left = ((Method) getters[i][0]).invoke(getters[i][1]);
+            ProbeSupport.check(left.equals(lists[i][3]), "on: " + lists[i][0] + "." + lists[i][1] + " has " + left);
+        }
+
+        // A Home section that loads after the page. Rumble's mapper fails on the bare video it gets here, so it only
+        // returns when the video was left out before.
+        Class<?> gson = Class.forName("com.google.gson.Gson");
+        Object json = gson.getConstructor().newInstance();
+        Object items = ProbeSupport.outcome(ProbeSupport.bySignature(gson, Object.class, String.class, Class.class), json,
+                "[{\"title\":\"Spoiler\"}]", Class.forName("com.google.gson.f"));
+        Object section = ProbeSupport.allocate(Class.forName(DTO + "home.ClaimResponseDto"));
+        ProbeSupport.set(section, "kind", "videos");
+        ProbeSupport.set(section, "items", items);
+        Method map = ProbeSupport.method("rumble.match.claimed_section");
+        ProbeSupport.check(!(ProbeSupport.outcome(map, null, section, json, false) instanceof Throwable),
+                "on: a claimed Home section keeps the video");
+        ProbeSupport.setting("stream_filter", "false");
+        ProbeSupport.check(ProbeSupport.outcome(map, null, section, json, false) instanceof Throwable,
+                "off: a claimed Home section lost the video");
+    }
+
+    private static Object video(String channel, String title, String tag) throws Exception {
+        Object source = ProbeSupport.allocate(Class.forName(DTO + "video.VideoSource"));
+        ProbeSupport.set(source, "name", channel);
+        ProbeSupport.set(source, "title", channel);
+        Object video = ProbeSupport.allocate(Class.forName(DTO + "video.Video"));
+        ProbeSupport.set(video, "videoSource", source);
+        ProbeSupport.set(video, "title", title);
+        ProbeSupport.set(video, "tags", Arrays.asList(tag));
+        return video;
+    }
+
+    private static Object category(String title) throws Exception {
+        Object category = ProbeSupport.allocate(Class.forName(DTO + "discover.Category"));
+        ProbeSupport.set(category, "title", title);
+        return category;
     }
 
     private static void premiumOnly() throws Exception {
@@ -144,7 +223,7 @@ public final class HideProbe {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void tipping() throws Exception {
-        Class buttonType = ProbeSupport.type("rumble.hide_tipping.button_type", "Lxb/a;");
+        Class buttonType = ProbeSupport.type("rumble.hide_tipping.button_type");
         Object follow = Enum.valueOf(buttonType, "Follow");
         Object join = Enum.valueOf(buttonType, "Join");
         Object tip = Enum.valueOf(buttonType, "Tip");

@@ -30,6 +30,7 @@ export const workingMemory = keyValueTable('workingMemory', 'text');
 export const encounters = keyValueTable('encounters', 'integer');
 export const entryVersions = keyValueTable('entryVersions', 'integer');
 export const snapshots = keyValueTable('snapshots', 'integer');
+/** Never read or written. */
 export const cleanupQueue = keyValueTable('cleanupQueue', 'text');
 export const state = keyValueTable('state', 'text');
 export const kv = keyValueTable('kv', 'text');

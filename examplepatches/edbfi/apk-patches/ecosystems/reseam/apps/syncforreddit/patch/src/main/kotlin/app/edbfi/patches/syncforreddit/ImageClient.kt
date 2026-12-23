@@ -21,6 +21,9 @@ private const val BUILDER = "okhttp3.OkHttpClient\$Builder"
  * `https://ap.syncforreddit.com/image?url=<link>`, and passes the rest on: [imageClient] fails what none answered.
  */
 internal enum class ImageClientPart {
+    /** Fix Imgur: album previews, `imgur-album-<id>`. */
+    IMGUR,
+
     /** Fix Tenor previews: Tenor links. */
     TENOR,
 
@@ -53,8 +56,7 @@ private val imageClientBuild = imageClientMethod.points("Build the image client"
 /**
  * Adds the parts patches register with [addToImageClient] to Sync's image client, in [ImageClientPart]'s order, just
  * before it is built, then `ImageServer`, which fails the image server links none of them answered: that server
- * refuses them, and the links people scroll past never leave the phone. `ImageServer` is added whenever a patch
- * depends on this one, even one that adds no part: Fix Imgur relies on it to fail an album preview without a cover.
+ * refuses them, and the links people scroll past never leave the phone.
  * Both branches of the DNS-over-HTTPS setting land on the build call, so both reach them.
  */
 val imageClient = patch {

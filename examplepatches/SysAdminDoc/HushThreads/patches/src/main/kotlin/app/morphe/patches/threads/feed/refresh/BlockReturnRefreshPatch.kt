@@ -9,11 +9,13 @@
 package app.morphe.patches.threads.feed.refresh
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -80,7 +82,7 @@ internal const val BADGE_DECISION = "badge_decision"
  * No time limit switch carry over.
  */
 @Suppress("unused")
-val blockReturnRefreshPatch = bytecodePatch(
+val blockReturnRefreshPatch = patch(
     name = PATCH,
     description = "Keeps your place in your feed when you leave Threads and come back within ten minutes. Pulling " +
         "down to refresh still loads new posts. Good if you hate losing the post you were reading. Starts" +
@@ -104,12 +106,12 @@ internal fun Method.holdsString(value: String): Boolean = implementation?.instru
     it.getReference<StringReference>()?.string == value
 } == true
 
-private fun BytecodePatchContext.methodsHolding(vararg values: String, where: (Method) -> Boolean): List<Method> =
+private fun methodsHolding(vararg values: String, where: (Method) -> Boolean): List<Method> =
     classDefByStrings(values.first(), StringComparisonType.EQUALS).flatMap { it.methods }
         .filter { method -> values.all { method.holdsString(it) } && where(method) }
         .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}${it.returnType}" }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
 
 /** The warm-start check: the register its refresh answer sits in, and where that answer is stored. */
@@ -206,7 +208,7 @@ private fun List<Instruction>.literal(index: Int, value: Int) = getOrNull(index)
     it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == value
 } == true
 
-private fun BytecodePatchContext.holdWarmStart(): MutableMethod {
+private fun holdWarmStart(): MutableMethod {
     val check = methodsHolding(TOO_SHORT, WALL_CLOCK) { it.parameterTypes.lastOrNull()?.toString() == "Z" }
         .singleOrPatchException("$PATCH: warm-start check holding \"$TOO_SHORT\" and \"$WALL_CLOCK\"")
         .let { mutable(it) }
@@ -341,7 +343,7 @@ private fun Method.reachingWrites(index: Int, registers: Set<Int>): Set<Int>? =
  * 449 makes this comparison in the warm-start check's sibling that handles a skipped reload, and 448
  * later in the warm-start check itself. Either way it sits in the warm-start check's class.
  */
-private fun BytecodePatchContext.holdCachedPosts(warm: MutableMethod) {
+private fun holdCachedPosts(warm: MutableMethod) {
     val threshold = warm.warmStartThreshold()
     val site = mutableClassDefBy(warm.definingClass).methods.flatMap { it.cachedPostsSites(threshold) }
         .singleOrPatchException("$PATCH: For you's swap to posts fetched in the background, past the warm-start threshold")
@@ -354,7 +356,7 @@ private fun BytecodePatchContext.holdCachedPosts(warm: MutableMethod) {
     )
 }
 
-private fun BytecodePatchContext.holdResetToFeed() {
+private fun holdResetToFeed() {
     val reset = methodsHolding(RESET_TO_MAIN_FEED, RESET_TO_HOME_FEED) {
         it.definingClass == BARCELONA_ACTIVITY && it.returnType == "Z"
     }.singleOrPatchException("$PATCH: BarcelonaActivity's reset to main feed holding \"$RESET_TO_MAIN_FEED\"")
@@ -387,7 +389,7 @@ internal class HotStartStore(val method: Method, val store: Int, val register: I
  * no such method or more than one, when that method stores the decision twice, or when anything but
  * the instruction before it leads into the store.
  */
-internal fun BytecodePatchContext.hotStartStore(): HotStartStore {
+internal fun hotStartStore(): HotStartStore {
     val handler = methodsHolding(BADGE_DECISION) {
         it.definingClass == BARCELONA_ACTIVITY && it.returnType == "V" && it.parameterTypes.size == 1
     }.singleOrPatchException("$PATCH: BarcelonaActivity's hot-start handler holding \"$BADGE_DECISION\"")
@@ -432,11 +434,11 @@ internal fun Method.decisionStores(type: String): List<Int> = implementation?.in
  * what the helper stores itself when no stop time was recorded: no background refresh of For you
  * and no home-tab badge.
  */
-private fun BytecodePatchContext.holdHotStart() {
+private fun holdHotStart() {
     val site = hotStartStore()
     val method = site.method as MutableMethod
     val clear = if (site.register < 16) "const/4" else "const/16"
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         site.store,
         """
             invoke-static { }, $RETURN_REFRESH->holdHotStart()Z

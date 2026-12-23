@@ -7,6 +7,7 @@ package app.edbfi.patches.syncforreddit.layout.hidegfycatpreviews
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.isCallTo
 import app.edbfi.patches.syncforreddit.declaredIn
+import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -71,4 +72,13 @@ internal object PostModelFingerprint : Fingerprint(
     parameters = listOf(),
     strings = listOf("Post{id=", ", sync_type=", ", raw_url=", ", preview_url="),
     custom = { method, _ -> !method.hasFlags(AccessFlags.STATIC) },
+)
+
+/** The extension's stand-in for Sync's check. */
+internal object ExtensionIsGfycatFingerprint : Fingerprint(
+    definingClass = "$EXTENSION/Gfycat;",
+    name = "isGfycat",
+    returnType = "Z",
+    parameters = listOf("Ljava/lang/String;"),
+    custom = { method, _ -> method.hasFlags(AccessFlags.STATIC) },
 )

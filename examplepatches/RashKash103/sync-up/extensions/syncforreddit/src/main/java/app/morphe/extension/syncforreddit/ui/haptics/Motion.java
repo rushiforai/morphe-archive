@@ -45,8 +45,8 @@ public final class Motion {
         long lastAt;
     }
 
-    private static final Map<ViewGroup, Boolean> DRAGGABLE = new WeakHashMap<>();
-    private static final Map<ViewGroup, Drag> DRAGS = new WeakHashMap<>();
+    private static final Map<ViewGroup, Boolean> DRAGGABLE = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<ViewGroup, Drag> DRAGS = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * One of Sync's drag-to-close layouts, as it is made: its first child is what is dragged,
@@ -228,11 +228,11 @@ public final class Motion {
         WeakReference<View> under = new WeakReference<>(null);
     }
 
-    private static final Map<View, Passing> LISTS = new WeakHashMap<>();
-    private static final Map<View, Boolean> WATCHED_WINDOWS = new WeakHashMap<>();
+    private static final Map<View, Passing> LISTS = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<View, Boolean> WATCHED_WINDOWS = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** When each window last looked for lists it had none of, so that looking stays cheap. */
-    private static final Map<View, Long> LOOKED = new WeakHashMap<>();
+    private static final Map<View, Long> LOOKED = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Watches a window's feeds and threads, so each post or comment passed is felt. */
     static void watchWindow(View decor) {
@@ -316,9 +316,9 @@ public final class Motion {
 
     // ---- The video gestures: seeking sideways, and the volume up and down ----
 
-    private static final Map<View, Long> SOUGHT_NOTCH = new WeakHashMap<>();
-    private static final Map<View, Float> SOUGHT_PRECISION = new WeakHashMap<>();
-    private static final Map<View, Integer> VOLUME_AT = new WeakHashMap<>();
+    private static final Map<View, Long> SOUGHT_NOTCH = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<View, Float> SOUGHT_PRECISION = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
+    private static final Map<View, Integer> VOLUME_AT = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * A sideways drag seeking to this point, at this precision: how much of the video the same
@@ -385,7 +385,7 @@ public final class Motion {
 
     // ---- Scrubbing through a video ----
 
-    private static final Map<View, Integer> SCRUBBED_TO = new WeakHashMap<>();
+    private static final Map<View, Integer> SCRUBBED_TO = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** The video's position bar moved, by a finger or by playback. */
     public static void scrubbed(@Nullable View bar, int progress, boolean byFinger) {

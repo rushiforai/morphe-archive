@@ -633,7 +633,7 @@ try {
         'scripts/verify-injected-registers.ps1'
     )
     $touchesInjectedRegisterVerifier = @($paths | Where-Object {
-        $_ -in $injectedRegisterVerifierPaths
+        $_ -in $injectedRegisterVerifierPaths -or $_ -like 'scripts/dexdiff/*'
     }).Count -gt 0
     $resourceTableCheckPaths = @(
         'scripts/MergeSplits.java',

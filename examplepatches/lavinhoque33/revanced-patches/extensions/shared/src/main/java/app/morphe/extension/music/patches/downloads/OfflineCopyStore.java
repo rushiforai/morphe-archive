@@ -572,8 +572,14 @@ final class OfflineCopyStore {
             Storage.copies.retainOnly(copyIds, copyIdsReadAt);
             Set<String> retained = new HashSet<>(copyIds);
             retained.addAll(RawAudioStore.aliases().keySet());
+            boolean removed;
             synchronized (PlaylistSync.MUTATION) {
-                Storage.sources.retainWithCopies(retained, DownloadedMarkers.pendingPlaylistIds());
+                removed = Storage.sources.retainWithCopies(retained, DownloadedMarkers.pendingPlaylistIds());
+            }
+            if (removed) {
+                // A playlist can lose its last file even when no playable track was in the marker registry.
+                DownloadsPage.onCopiesChanged();
+                AndroidAutoPatch.onPlaylistsChanged();
             }
             OfflineBrowsePages.retainOnly(Storage.sources.ids());
         } catch (Exception ex) {

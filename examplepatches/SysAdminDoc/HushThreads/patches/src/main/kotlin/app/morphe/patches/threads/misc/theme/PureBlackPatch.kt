@@ -7,9 +7,10 @@
 package app.morphe.patches.threads.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.ads.wordOffset
@@ -72,7 +73,7 @@ private const val SCHEME_COLORS = 20
  * Threads reads the first, and the second only shows for a moment as a screen opens.
  */
 @Suppress("unused")
-val pureBlackPatch = bytecodePatch(
+val pureBlackPatch = patch(
     name = PATCH,
     description = "Makes Threads' dark mode truly black instead of dark gray behind your feed and posts. It looks " +
         "deeper and can save battery on OLED screens. Starts off. Turn it on in HushThreads settings > Appearance.",
@@ -86,7 +87,7 @@ val pureBlackPatch = bytecodePatch(
         requireStatusMethod("pureBlack")
         val theme = theme()
         val scheme = darkScheme(theme)
-        val helpers = themeHelpers(theme)
+        val helpers = mutableThemeHelpers(theme)
         val builders = (listOf(theme) + helpers).map { it to it.darkLoads() }.filter { it.second.isNotEmpty() }
         if (builders.isEmpty() && !schemeOnlyTheme(theme, helpers, scheme)) {
             throw PatchException("$PATCH: Threads' theme no longer loads #101010 or copies a known dark background")
@@ -159,7 +160,7 @@ internal fun Method.themeHelpers(): List<MethodReference> {
         .distinctBy { it.toString() }
 }
 
-private fun BytecodePatchContext.themeHelpers(theme: Method): List<MutableMethod> = theme.themeHelpers().mapNotNull { reference ->
+private fun mutableThemeHelpers(theme: Method): List<MutableMethod> = theme.themeHelpers().mapNotNull { reference ->
     classDefByOrNull(reference.definingClass)?.let { mutableClassDefBy(reference.definingClass).findMutableMethodOf(reference) }
 }
 
@@ -168,7 +169,7 @@ private fun BytecodePatchContext.themeHelpers(theme: Method): List<MutableMethod
  * loading dark literals in a helper. Permit that layout only when every identified background
  * reaches a color constructor unchanged. Hooks on the dark scheme then cover the copied colors too.
  */
-private fun BytecodePatchContext.schemeOnlyTheme(theme: Method, helpers: List<Method>, scheme: DarkScheme): Boolean {
+private fun schemeOnlyTheme(theme: Method, helpers: List<Method>, scheme: DarkScheme): Boolean {
     if (helpers.singleOrNull()?.holdsNote(IG_PALETTE_GETTER) != true) return false
     val constructor = mutableClassDefBy(scheme.type).methods.singleOrNull { method ->
         method.name == "<init>" && method.parameterTypes.size >= SCHEME_COLORS && method.parameterTypes.all { it.toString() == "J" }
@@ -258,7 +259,7 @@ private fun <T> MutableMap<Int, T>.forgetWide(register: Int, wide: Boolean) {
     if (wide) remove(register + 1)
 }
 
-private fun BytecodePatchContext.theme(): MutableMethod {
+private fun theme(): MutableMethod {
     val method = classesNoted(BDS_THEME).flatMap { it.methods }
         .filter { it.holdsNote(BDS_THEME) }
         .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}${it.returnType}" }
@@ -267,7 +268,7 @@ private fun BytecodePatchContext.theme(): MutableMethod {
 }
 
 /** Whether [type] is a color scheme: a class whose constructor takes colors and nothing else. */
-private fun BytecodePatchContext.isScheme(type: String): Boolean = classDefByOrNull(type)?.methods?.any { method ->
+private fun isScheme(type: String): Boolean = classDefByOrNull(type)?.methods?.any { method ->
     method.name == "<init>" && method.parameterTypes.size >= SCHEME_COLORS && method.parameterTypes.all { it.toString() == "J" }
 } == true
 
@@ -276,7 +277,7 @@ private fun BytecodePatchContext.isScheme(type: String): Boolean = classDefByOrN
  * once each in its static initializer, from code that runs straight through, so the colors each
  * gets can be read off the literals. The darker of the two is the dark one.
  */
-internal fun BytecodePatchContext.darkScheme(theme: Method): DarkScheme {
+internal fun darkScheme(theme: Method): DarkScheme {
     val read = theme.implementation!!.instructions.filter { it.opcode == Opcode.SGET_OBJECT }
         .mapNotNull { it.getReference<FieldReference>() }
         .filter { isScheme(it.type) }

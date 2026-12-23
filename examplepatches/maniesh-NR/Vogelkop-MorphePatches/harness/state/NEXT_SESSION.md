@@ -1,5 +1,33 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-23 v1.6.0 development
+
+- v1.5.0 is published at ffb4e778. Keep the signed descriptor and checksums at the published release until a new signing run.
+- See [v1.6.0 checks](../../docs/v1.6.0-testing.md) for the standalone APK audit, target boundaries and named offline OFA profiles.
+- Native ARM64 Stable-to-1DM transfers, Beta restart, live Mini browsing and filter-engine behavior still require device evidence.
+
+## 2026-12-23 compatibility audit
+
+- v1.4.0 is published at 238fffc. The signed catalog stays at the release version until the next release.
+- Ten experimental patches now target only measured Stable and Beta 105.1 inputs on this branch. The offline Gradle build and full generated catalog check passed. See [audit](../../docs/v1.4.0-audit.md).
+- Native ARM64 Beta restart and direct Stable to 1DM still need device coverage. Check live Mini transport separately. Do not count simulated fixtures as device tests.
+
+## 2026-12-19 official APK compatibility pilot (separate experimental branch)
+
+- The owner-authorized private stock APK store holds three signed direct
+  downloads: stable 105.1.5290.92006, Mini 99.8.2254.3041, GX 3.3.19.
+  All three were read back and hash-checked. Current Beta direct APK remains
+  unavailable; the official archive is historical. Do not use an old build
+  as the latest Beta.
+- See `docs/official-apk-compatibility.md` for static evidence, variant-specific
+  experimental changes and acceptance gates; private release contains the
+  original bytes, checksums and detailed provenance. No device PASS claimed.
+- Continue on `compat/official-opera-snapshot`, based on PR #5. Run production
+  Kotlin DOM tests, compile the Morphe bundle, single-patch apply and device
+  matrix before promoting any target. PR #5 and #6 remain unmerged.
+
+---
+
 Updated: 2026-11-16 (v14 session: bo3 VerifyError root cause + fix, UTC)
 
 ## Current state

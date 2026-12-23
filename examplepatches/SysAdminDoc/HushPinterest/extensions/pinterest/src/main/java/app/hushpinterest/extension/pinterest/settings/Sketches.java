@@ -102,6 +102,7 @@ final class Sketches {
         put(sketches, Settings.LONG_PRESS_DOWNLOAD, Sketches::longPressAdded);
         put(sketches, Settings.LONG_PRESS_VIEW, Sketches::longPressAdded);
         put(sketches, Settings.LONG_PRESS_COPY, Sketches::longPressAdded);
+        put(sketches, Settings.LONG_PRESS_DELETE, Sketches::longPressAdded);
         put(sketches, Settings.SYSTEM_SHARE, Sketches::shareSheet);
         put(sketches, Settings.COPY_IMAGE, (p, on) -> pinMenu(p, on ? 6 : 5, on ? 2 : -1, 1));
         put(sketches, Settings.SHARE_IMAGE, (p, on) -> pinMenu(p, on ? 6 : 5, on ? 3 : -1, 1));
@@ -122,6 +123,7 @@ final class Sketches {
         put(sketches, Settings.HIDE_NAV_CREATE, (p, on) -> navButton(p, on, 2));
         put(sketches, Settings.HIDE_NAV_NOTIFICATIONS, (p, on) -> navButton(p, on, 3));
         put(sketches, Settings.HIDE_NAV_SEARCH, (p, on) -> navButton(p, on, 1));
+        put(sketches, Settings.MESSAGES_TAB, Sketches::messagesTab);
         put(sketches, Settings.HIDE_HOME_TABS, Sketches::homeTabs);
         put(sketches, Settings.HIDE_NAV_BADGE, Sketches::navBadge);
         choice(sketches, "action_nav_badge_color", () -> L10n.t("Pinterest's red"), () -> L10n.t("Your color"),
@@ -564,6 +566,22 @@ final class Sketches {
         homeTabsRow(p, p.palette.quiet);
         grid(p, 0.09f);
         bottomBar(p, on ? icon : -1, on ? -1 : icon, p.palette.screen);
+    }
+
+    /** The bottom bar's five buttons, closing up while on for a speech bubble after the last. */
+    private static void messagesTab(PicturePair.Pen p, boolean on) {
+        homeTabsRow(p, p.palette.quiet);
+        grid(p, 0.09f);
+        if (!on) {
+            bottomBar(p, -1, -1, p.palette.screen);
+            return;
+        }
+        p.box(0, BAR, 1, 1 - BAR, 0, p.palette.screen);
+        float y = BAR + 0.042f;
+        for (int icon = 0; icon < 5; icon++) navIcon(p, icon, (icon + 0.5f) / 6, y, p.palette.quiet);
+        float x = 5.5f / 6;
+        p.box(x - 0.045f, y - 0.022f, 0.09f, 0.036f, 0.035f, p.palette.changed);
+        p.dot(x - 0.025f, y + 0.02f, 0.012f, p.palette.changed);
     }
 
     /** Home's tabs at the top while off, the pins moving up into their place while on. */

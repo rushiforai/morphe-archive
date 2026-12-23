@@ -153,6 +153,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting DISABLE_TOPIC_PULL =
             new BooleanSetting("hushtelegram_disable_topic_pull", FALSE);
 
+    /** After the pinned bar jumps a chat, Back goes to where the reader was once, and so does the down button. */
+    public static final BooleanSetting PINNED_RETURN =
+            new BooleanSetting("hushtelegram_pinned_return", FALSE);
+
     public static final BooleanSetting NORMAL_PASTE =
             new BooleanSetting("hushtelegram_normal_paste", FALSE);
 
@@ -162,6 +166,31 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting MENTION_BY_ID =
             new BooleanSetting("hushtelegram_mention_by_id", FALSE);
+
+    /**
+     * A short text from {@link #TEXT_REPLACEMENT_LIST}, typed in the message box or a caption, turns
+     * into the longer one once a space, a new line or punctuation follows it
+     * ({@link app.hushtelegram.extension.telegram.misc.TextReplacements}).
+     */
+    public static final BooleanSetting TEXT_REPLACEMENTS =
+            new BooleanSetting("hushtelegram_text_replacements", FALSE);
+
+    /** The list Text replacements follows, one {@code short -> longer} a line. Empty until someone adds to it. */
+    public static final StringSetting TEXT_REPLACEMENT_LIST = new StringSetting("hushtelegram_text_replacement_list", "");
+
+    /**
+     * Telegram's own counter shows how many characters a message or a caption uses from the first
+     * one on, not only near the limit ({@link app.hushtelegram.extension.telegram.misc.LengthCounter}).
+     */
+    public static final BooleanSetting LENGTH_COUNTER =
+            new BooleanSetting("hushtelegram_length_counter", FALSE);
+
+    /**
+     * Undo and Redo in the text menu of the message box and captions, formatting and custom emoji
+     * included ({@link app.hushtelegram.extension.telegram.misc.MessageBox}).
+     */
+    public static final BooleanSetting MESSAGE_UNDO =
+            new BooleanSetting("hushtelegram_message_undo", FALSE);
 
     public static final BooleanSetting SHOW_LOCAL_IDS =
             new BooleanSetting("hushtelegram_show_local_ids", FALSE);
@@ -182,6 +211,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting FORWARD_DATES =
             new BooleanSetting("hushtelegram_forward_dates", FALSE);
 
+    /** File sizes on photos, videos and GIFs, and after the length of voice messages, round videos and music ({@link app.hushtelegram.extension.telegram.misc.MediaSizes}, #169). */
+    public static final BooleanSetting MEDIA_SIZES =
+            new BooleanSetting("hushtelegram_media_sizes", FALSE);
+
+    /** The same label on stickers, with {@link #MEDIA_SIZES} on (#169). */
+    public static final BooleanSetting STICKER_SIZES =
+            new BooleanSetting("hushtelegram_media_sizes_stickers", FALSE);
+
     /** A profile menu offers Track this user, and the people tracked get a history of what Telegram shows of them. */
     public static final BooleanSetting SPECIAL_CONTACTS =
             new BooleanSetting("hushtelegram_special_contacts", FALSE);
@@ -195,12 +232,30 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_local_names", FALSE);
 
     /**
+     * A person's profile menu gets Hide profile picture, which puts Telegram's own letter picture
+     * where theirs would be, on this phone only ({@link app.hushtelegram.extension.telegram.misc.HiddenPhotos}).
+     */
+    public static final BooleanSetting HIDE_PROFILE_PICTURES =
+            new BooleanSetting("hushtelegram_hide_profile_pictures", FALSE);
+
+    /** Whose picture is hidden, as account:person pairs of user IDs, comma separated, in the order they were added. */
+    public static final StringSetting HIDDEN_PROFILE_PICTURES =
+            new StringSetting("hushtelegram_hidden_profile_pictures", "");
+
+    /**
      * A group's or channel's profile menu also gets Administrators, the chat's admins with their
      * titles and rights as Telegram reports them, for members who aren't admins too (#143; {@link
      * app.hushtelegram.extension.telegram.misc.AdminList}).
      */
     public static final BooleanSetting ADMIN_LIST =
             new BooleanSetting("hushtelegram_admin_list", FALSE);
+
+    /**
+     * A sticker or emoji pack's menu gets Pack creator, a chat with the account that made it when this
+     * phone knows them, or their ID ({@link app.hushtelegram.extension.telegram.misc.PackCreator}).
+     */
+    public static final BooleanSetting SHOW_PACK_CREATOR =
+            new BooleanSetting("hushtelegram_show_pack_creator", FALSE);
 
     /** The names Rename on this phone gave, one "dialog id, tab, name" line each, the same on every account. */
     public static final StringSetting LOCAL_NAME_LIST =
@@ -223,6 +278,14 @@ public class Settings extends BaseSettings {
     /** The reaction strip at the top of the long-press menu, and the panel it expands into, never open. */
     public static final BooleanSetting HIDE_REACTION_PICKER =
             new BooleanSetting("hushtelegram_hide_reaction_picker", FALSE);
+
+    /**
+     * The kinds of chats those two switches leave alone, as ReactionChats.Kind names. Empty, the
+     * default, hides reactions in every chat. Read each time, so it needs no restart.
+     */
+    public static final StringSetting REACTION_CHATS_LEFT_OUT =
+            new StringSetting("hushtelegram_reaction_chats_left_out", "");
+
     public static final BooleanSetting HIDE_EMOJI_PACK_NOTE =
             new BooleanSetting("hushtelegram_hide_emoji_pack_note", FALSE);
 
@@ -296,11 +359,27 @@ public class Settings extends BaseSettings {
             new StringSetting("hushtelegram_custom_font", "", true);
 
     /**
+     * What code in messages is drawn in while {@link #USE_SYSTEM_FONT} is on: one of
+     * {@link app.hushtelegram.extension.telegram.misc.SystemFont#CODE_FONTS}. Telegram keeps the
+     * face it loaded, so a change waits for a restart.
+     */
+    public static final StringSetting CODE_FONT =
+            new StringSetting("hushtelegram_code_font", "", true);
+
+    /**
      * Pure black backgrounds for Telegram's built-in Night and Dark themes. Telegram keeps the colors
      * it loaded until it applies a theme again, so a change waits for a restart.
      */
     public static final BooleanSetting AMOLED_BLACK =
             new BooleanSetting("hushtelegram_amoled_black", FALSE, true);
+
+    /**
+     * Telegram's built-in themes in the colors Android 12 and up take from the phone's wallpaper
+     * ({@link app.hushtelegram.extension.telegram.misc.DynamicColors}). Views keep the colors they were
+     * made with, so a change waits for a restart.
+     */
+    public static final BooleanSetting DYNAMIC_COLORS =
+            new BooleanSetting("hushtelegram_dynamic_colors", FALSE, true);
 
     /**
      * A picture from the gallery behind Telegram's list pages, with their fills see-through over it
@@ -313,6 +392,14 @@ public class Settings extends BaseSettings {
     /** How much of the theme's page color lies over {@link #LIST_BACKGROUND}'s picture, in percent. */
     public static final IntegerSetting LIST_BACKGROUND_DIM =
             new IntegerSetting("hushtelegram_list_background_dim", 40).withRange(0, 90);
+
+    /** Chats draw your own wallpaper where the other person, or an admin of a group or channel, picked another one. */
+    public static final BooleanSetting IGNORE_CHAT_WALLPAPERS =
+            new BooleanSetting("hushtelegram_ignore_chat_wallpapers", FALSE);
+
+    /** Replies, quotes and link previews take the theme's color instead of the one a person or channel picked. */
+    public static final BooleanSetting PLAIN_REPLIES =
+            new BooleanSetting("hushtelegram_plain_replies", FALSE);
 
     /** No translate bar at the top of a chat in another language unless the chat is being translated. */
     public static final BooleanSetting HIDE_TRANSLATE_BAR =
@@ -365,6 +452,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting REVEAL_TIMED_MEDIA =
             new BooleanSetting("hushtelegram_reveal_timed_media", FALSE);
 
+    /** Letters other people stack marks on keep the ones a written language uses and lose the rest. */
+    public static final BooleanSetting FILTER_ZALGO =
+            new BooleanSetting("hushtelegram_filter_zalgo", FALSE);
+
     /**
      * The keyboard closes when a finger starts scrolling through a chat, not only during a search.
      */
@@ -391,6 +482,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_video_only_from_button", FALSE);
 
     /**
+     * A round video, or a video playing with sound in a chat, pauses once Telegram is left and waits
+     * for a tap ({@link app.hushtelegram.extension.telegram.misc.BackgroundVideo}). Telegram pauses
+     * the one in its viewer itself.
+     */
+    public static final BooleanSetting PAUSE_BACKGROUND_VIDEO =
+            new BooleanSetting("hushtelegram_pause_background_video", FALSE);
+
+    /**
      * Videos open in the viewer without sound until a volume key gives that video its sound (#61).
      */
     public static final BooleanSetting VIDEO_STARTS_SILENT =
@@ -409,6 +508,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting EXTERNAL_PLAYER =
             new BooleanSetting("hushtelegram_external_player", FALSE);
+
+    /**
+     * A video sent as a file (mp4, mov, mkv or webm) shows as a video and plays in Telegram's own
+     * player, streaming while it loads, instead of downloading first (#121).
+     */
+    public static final BooleanSetting VIDEO_FILES =
+            new BooleanSetting("hushtelegram_video_files", FALSE);
 
     /**
      * How many seconds a double tap at either side of a playing video skips (#160). 10 is
@@ -448,6 +554,21 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting ALLOW_CHAT_BLUR =
             new BooleanSetting("hushtelegram_allow_chat_blur", FALSE);
+
+    /**
+     * Treat this phone as a slower one (#166): Telegram's rating of the phone's speed answers low,
+     * so Telegram takes the lighter choices it makes for slow phones wherever it asks. Telegram reads
+     * it as it starts, so it needs a restart. {@link #ALLOW_CHAT_BLUR} still decides the chat blur.
+     */
+    public static final BooleanSetting SLOWER_PHONE =
+            new BooleanSetting("hushtelegram_slower_phone", FALSE, true);
+
+    /**
+     * Limit the screen to 60 Hz (#166): Telegram's windows ask Android for a 60 Hz mode of the
+     * screen instead of its highest rate. A window keeps the rate it opened with, so it needs a restart.
+     */
+    public static final BooleanSetting LIMIT_60_HZ =
+            new BooleanSetting("hushtelegram_limit_60_hz", FALSE, true);
 
     /**
      * A voice or video message stops when it ends instead of playing the next one.
@@ -611,6 +732,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SELECTION_SCREENSHOT =
             new BooleanSetting("hushtelegram_selection_screenshot", FALSE);
 
+    /** That picture shows Person 1, Person 2 and Me for names, plain circles for photos and blocks over numbers and usernames (#130). */
+    public static final BooleanSetting SELECTION_REDACTION =
+            new BooleanSetting("hushtelegram_selection_redaction", FALSE);
+
     /** A Select all button in the same bar, in chats and in a chat's shared media, that selects everything loaded (#73). */
     public static final BooleanSetting SELECT_ALL =
             new BooleanSetting("hushtelegram_select_all", FALSE);
@@ -648,10 +773,32 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_song_dates", FALSE);
 
     /**
+     * The music player's menu has a sleep timer that pauses the player after 5 to 60 minutes, or when
+     * the track playing ends. Off by default.
+     */
+    public static final BooleanSetting SLEEP_TIMER =
+            new BooleanSetting("hushtelegram_sleep_timer", FALSE);
+
+    /**
      * A private message from someone outside your contacts notifies without sound or vibration.
      */
     public static final BooleanSetting SILENCE_NON_CONTACTS =
             new BooleanSetting("hushtelegram_silence_non_contacts", FALSE);
+
+    /**
+     * A quiet notification when someone reads your message in a private chat
+     * ({@link app.hushtelegram.extension.telegram.misc.ReadNotices}, #168).
+     */
+    public static final BooleanSetting READ_NOTICES =
+            new BooleanSetting("hushtelegram_read_notices", FALSE);
+
+    /** The same in groups, at the first reader, with {@link #READ_NOTICES} on (#168). */
+    public static final BooleanSetting READ_NOTICES_GROUPS =
+            new BooleanSetting("hushtelegram_read_notices_groups", FALSE);
+
+    /** Only in chats picked from their own menu at the top, with {@link #READ_NOTICES} on (#168). */
+    public static final BooleanSetting READ_NOTICES_PICKED =
+            new BooleanSetting("hushtelegram_read_notices_picked", FALSE);
 
     /**
      * A hidden archive stays out of the chat list, so pulling down doesn't bring it up. The chat
@@ -665,6 +812,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting REAR_CAMERA_FIRST =
             new BooleanSetting("hushtelegram_rear_camera_first", FALSE);
+
+    /**
+     * Photos taken with Telegram's camera skip Android's shutter sound where the phone lets an app
+     * turn it off (#165, {@link app.hushtelegram.extension.telegram.misc.CameraShutter}).
+     */
+    public static final BooleanSetting MUTE_CAMERA_SHUTTER =
+            new BooleanSetting("hushtelegram_mute_camera_shutter", FALSE);
 
     /**
      * The attachment menu's photo grid starts with your photos, without the live camera tile.
@@ -713,6 +867,14 @@ public class Settings extends BaseSettings {
             new IntegerSetting("hushtelegram_recent_stickers", 20).withRange(20, 200);
 
     /**
+     * The most Telegram's media cache may hold, in Telegram's megabytes, or Integer.MAX_VALUE for no
+     * limit: one of CacheLimit.CHOICES. 0 leaves Telegram's own Storage Usage slider in charge
+     * ({@link app.hushtelegram.extension.telegram.misc.CacheLimit}).
+     */
+    public static final IntegerSetting CACHE_SIZE_LIMIT =
+            new IntegerSetting("hushtelegram_cache_size_limit", 0).withRange(0, Integer.MAX_VALUE);
+
+    /**
      * A mention or a reply to you in a muted group or channel stays as quiet as the rest of the chat.
      */
     public static final BooleanSetting IGNORE_MUTED_MENTIONS =
@@ -731,9 +893,32 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting IGNORE_LIST =
             new BooleanSetting("hushtelegram_ignore_list", FALSE);
 
+    /** What others write in a group in answer to someone left out of it is left out too. */
+    public static final BooleanSetting HIDE_BLOCKED_REPLIES =
+            new BooleanSetting("hushtelegram_hide_blocked_replies", FALSE);
+
+    /** Telegram's list of blocked users has Unblock all, which asks first ({@link app.hushtelegram.extension.telegram.misc.UnblockAll}). Off by default. */
+    public static final BooleanSetting UNBLOCK_ALL =
+            new BooleanSetting("hushtelegram_unblock_all", FALSE);
+
     /** The ignore list's user IDs, comma separated, in the order they were added, the same on every account. */
     public static final StringSetting IGNORED_USERS =
             new StringSetting("hushtelegram_ignored_users", "");
+
+    /**
+     * People ignored in one group only, as group:person pairs (the group's dialog ID, which is
+     * negative, then the user ID), comma separated, in the order they were added.
+     */
+    public static final StringSetting IGNORED_IN_GROUPS =
+            new StringSetting("hushtelegram_ignored_in_groups", "");
+
+    /**
+     * People whose voice messages and round videos are hidden in one group, the rest of what they
+     * write staying (#177), as group:person pairs like {@link #IGNORED_IN_GROUPS}, in the order they
+     * were added.
+     */
+    public static final StringSetting HIDDEN_VOICES =
+            new StringSetting("hushtelegram_hidden_voices", "");
 
     /**
      * Messages that match one of your filters are left out of the groups and channels you open
@@ -775,11 +960,30 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_red_deleted_label", FALSE);
 
     /**
+     * A kept message's whole bubble shows at half strength
+     * ({@link app.hushtelegram.extension.telegram.misc.KeptLook}).
+     */
+    public static final BooleanSetting FADE_DELETED =
+            new BooleanSetting("hushtelegram_fade_deleted", FALSE);
+
+    /** The word a kept message carries next to its time. Empty keeps "deleted". */
+    public static final StringSetting DELETED_MARK =
+            new StringSetting("hushtelegram_deleted_mark", "");
+
+    /** The word an edited message carries next to its time, on this phone only. Empty keeps Telegram's. */
+    public static final StringSetting EDITED_MARK =
+            new StringSetting("hushtelegram_edited_mark", "");
+
+    /**
      * With {@link #KEEP_DELETED_MESSAGES} on, your own messages stay too when their deletion comes from
      * the server, such as the other person deleting the whole chat for both of you (#82).
      */
     public static final BooleanSetting KEEP_OWN_DELETED =
             new BooleanSetting("hushtelegram_keep_own_deleted", FALSE);
+
+    /** With {@link #KEEP_DELETED_MESSAGES} on, a message a bot sent still goes when it's deleted. */
+    public static final BooleanSetting KEEP_DELETED_SKIP_BOTS =
+            new BooleanSetting("hushtelegram_keep_deleted_skip_bots", FALSE);
 
     /**
      * Days a kept deleted message stays before it goes to Telegram's own deletion, 0 to keep them
@@ -789,10 +993,30 @@ public class Settings extends BaseSettings {
             new IntegerSetting("hushtelegram_keep_deleted_days", 0).withRange(0, 365);
 
     /**
-     * When someone else edits a message, this phone keeps the text it had before, shown in Message details.
+     * When someone else edits a message, this phone keeps the text and the photo it had before, shown
+     * from a bar under the message and in Message details (#137).
      */
     public static final BooleanSetting KEEP_EDIT_HISTORY =
             new BooleanSetting("hushtelegram_keep_edit_history", FALSE);
+
+    /**
+     * With {@link #KEEP_EDIT_HISTORY} on, the biggest replaced video or file this phone keeps a copy
+     * of, in megabytes, 0 for photos only (#137).
+     */
+    public static final IntegerSetting KEEP_EDIT_FILES_MB =
+            new IntegerSetting("hushtelegram_keep_edit_files_mb", 0).withRange(0, 100);
+
+    /**
+     * With {@link #KEEP_EDIT_HISTORY} on, the kinds of chats it leaves out, as comma-separated
+     * {@link app.hushtelegram.extension.telegram.misc.KeepEdits.Kind} names (#137). Empty covers every
+     * chat, and a chat picked to always keep or to leave out goes by its pick.
+     */
+    public static final StringSetting KEEP_EDIT_KINDS_LEFT_OUT =
+            new StringSetting("hushtelegram_keep_edit_kinds_left_out", "");
+
+    /** Hours an earlier version stays after the edit that replaced it, 0 to keep it until Clear edit history (#137). */
+    public static final IntegerSetting KEEP_EDIT_HOURS =
+            new IntegerSetting("hushtelegram_keep_edit_hours", 0).withRange(0, 720);
 
     /**
      * View-once and timed media someone sends you in an ordinary chat stays after you open it, with no
@@ -888,6 +1112,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_proxy_check_all", FALSE);
 
     /**
+     * Which kind of address Telegram connects over first: "" for Telegram's own pick, "ipv4" or
+     * "ipv6" ({@link app.hushtelegram.extension.telegram.misc.IpFirst}). A network without that kind
+     * keeps Telegram's own pick. Telegram's own at first.
+     */
+    public static final StringSetting IP_FIRST = new StringSetting("hushtelegram_ip_first", "");
+
+    /**
      * A group's menu at the top has My messages, which searches the group for the messages you
      * sent the way Telegram's search does once you pick yourself as the sender. Off by default.
      */
@@ -901,6 +1132,33 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting ADMIN_TOOLS =
             new BooleanSetting("hushtelegram_admin_tools", FALSE);
+
+    /**
+     * A group's menu at the top has Delete my messages here, which finds the messages this account
+     * sent there and deletes them for everyone once you've agreed to it
+     * ({@link app.hushtelegram.extension.telegram.misc.DeleteMine}). Off by default.
+     */
+    public static final BooleanSetting DELETE_MY_MESSAGES =
+            new BooleanSetting("hushtelegram_delete_my_messages", FALSE);
+
+    /**
+     * A bot with topics opens on Telegram's full list of them instead of its chat, and the chat's
+     * menu at the top has View as topics (#134). A bot you picked View as messages for in the list
+     * is kept in {@link #BOT_TOPICS_AS_CHAT} and opens as a chat. Off by default.
+     */
+    public static final BooleanSetting BOT_TOPICS =
+            new BooleanSetting("hushtelegram_bot_topics", FALSE);
+
+    /**
+     * A chat's menu at the top gets Jump to first message, which goes to the oldest message there the
+     * server hands out ({@link app.hushtelegram.extension.telegram.misc.FirstMessage}). Off by default.
+     */
+    public static final BooleanSetting FIRST_MESSAGE =
+            new BooleanSetting("hushtelegram_first_message", FALSE);
+
+    /** The bots that open as a chat, by user ID, comma separated, the last pick at the end. It stays on this phone. */
+    public static final StringSetting BOT_TOPICS_AS_CHAT =
+            new StringSetting("hushtelegram_bot_topics_as_chat", "");
 
     /**
      * An Admin folder with every group and channel you own or administer, made as Telegram's own
@@ -942,6 +1200,22 @@ public class Settings extends BaseSettings {
     public static final StringSetting TRANSLATE_TARGET =
             new StringSetting("hushtelegram_translate_target", "");
 
+    /** A short "Translated" in italics under each message the outside translate shows. On by default (#8). */
+    public static final BooleanSetting TRANSLATE_MARK =
+            new BooleanSetting("hushtelegram_translate_mark", TRUE);
+
+    /** The message box's text menu translates what's typed, shown first and swapped in on a tap. Off by default. */
+    public static final BooleanSetting TRANSLATE_TYPED =
+            new BooleanSetting("hushtelegram_translate_typed", FALSE);
+
+    /**
+     * The language what's typed is translated into, one of
+     * {@link app.hushtelegram.extension.telegram.misc.TranslateTarget#LANGUAGES}. Empty until the
+     * person picks one, which the first use asks for.
+     */
+    public static final StringSetting TRANSLATE_TYPED_TARGET =
+            new StringSetting("hushtelegram_translate_typed_target", "");
+
     /** Search, Direct messages and Info leave the bar at the bottom of a channel. Mute and Join stay. */
     public static final BooleanSetting HIDE_CHANNEL_BUTTONS =
             new BooleanSetting("hushtelegram_hide_channel_buttons", FALSE);
@@ -954,9 +1228,32 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_CHANNEL_SHARE =
             new BooleanSetting("hushtelegram_hide_channel_share", FALSE);
 
+    /**
+     * Channels show the classic Join and Mute bottom bar instead of Telegram 13.4's News menu,
+     * keeping Add to News / Remove from News in the chat's three-dot menu.
+     */
+    public static final BooleanSetting CLASSIC_CHANNEL_BAR =
+            new BooleanSetting("hushtelegram_classic_channel_bar", FALSE);
+
     /** The Send as picture next to the message box is left out while you'd post as yourself. */
     public static final BooleanSetting HIDE_SEND_AS =
             new BooleanSetting("hushtelegram_hide_send_as", FALSE);
+
+    /** The gift Telegram puts next to the message box in some private chats is left out. */
+    public static final BooleanSetting HIDE_GIFT_BUTTON =
+            new BooleanSetting("hushtelegram_hide_gift_button", FALSE);
+
+    /** The slash button that lists bot commands or quick replies is left out, a bot's keyboard button stays. */
+    public static final BooleanSetting HIDE_COMMANDS_BUTTON =
+            new BooleanSetting("hushtelegram_hide_commands_button", FALSE);
+
+    /** The bell next to the message box is left out in channels you post in, whatever it's set to. */
+    public static final BooleanSetting HIDE_SILENT_BELL =
+            new BooleanSetting("hushtelegram_hide_silent_bell", FALSE);
+
+    /** Telegram's AI buttons are left out of the message box, captions, the format editor and dictation. */
+    public static final BooleanSetting HIDE_AI_BUTTONS =
+            new BooleanSetting("hushtelegram_hide_ai_buttons", FALSE);
 
     /**
      * The Contacts tab leaves the bar at the bottom of the main screen, and a swipe doesn't land on
@@ -964,6 +1261,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_CONTACTS_TAB =
             new BooleanSetting("hushtelegram_hide_contacts_tab", FALSE, true);
+
+    /**
+     * Telegram 13.4's News tab leaves the bottom bar of the main screen and Chats returns to page 0,
+     * restoring Side menu swipes and the Calls tab option. A restart shows the change.
+     */
+    public static final BooleanSetting HIDE_NEWS_TAB =
+            new BooleanSetting("hushtelegram_hide_news_tab", FALSE, true);
 
     /**
      * The bar at the bottom of the main screen is shorter and only as wide as its tabs need. Each tab
@@ -1025,6 +1329,17 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting FASTER_DOWNLOADS =
             new BooleanSetting("hushtelegram_faster_downloads", FALSE);
 
+    /**
+     * How fast downloads may go on Wi-Fi, all of them together, in KB a second: one of SpeedLimit.CHOICES.
+     * 0 is no limit ({@link app.hushtelegram.extension.telegram.misc.SpeedLimit}).
+     */
+    public static final IntegerSetting DOWNLOAD_LIMIT_WIFI =
+            new IntegerSetting("hushtelegram_download_limit_wifi", 0).withRange(0, 10240);
+
+    /** The same limit for mobile data. */
+    public static final IntegerSetting DOWNLOAD_LIMIT_MOBILE =
+            new IntegerSetting("hushtelegram_download_limit_mobile", 0).withRange(0, 10240);
+
     /** An upload keeps four times as many pieces in flight. */
     public static final BooleanSetting FASTER_UPLOADS =
             new BooleanSetting("hushtelegram_faster_uploads", FALSE);
@@ -1033,6 +1348,17 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting DATA_SAVER_DOWNLOADS =
             new BooleanSetting("hushtelegram_data_saver_downloads", FALSE);
 
+    /**
+     * For a slow or costly connection: pictures and downloads wait for a tap, and only the essential
+     * chats update in the background and notify ({@link app.hushtelegram.extension.telegram.misc.UltraLite}, #138).
+     */
+    public static final BooleanSetting ULTRA_LITE =
+            new BooleanSetting("hushtelegram_ultra_lite", FALSE);
+
+    /** A leaf on the chat list's top bar turns {@link #ULTRA_LITE} on and off. */
+    public static final BooleanSetting ULTRA_LITE_BUTTON =
+            new BooleanSetting("hushtelegram_ultra_lite_button", FALSE);
+
     /** Downloads run one at a time in the order asked, and the side menu lists them. */
     public static final BooleanSetting DOWNLOAD_MANAGER =
             new BooleanSetting("hushtelegram_download_manager", FALSE);
@@ -1040,6 +1366,14 @@ public class Settings extends BaseSettings {
     /** Photos go out in HD and videos at their own size unless one is changed before sending (#63). */
     public static final BooleanSetting BEST_QUALITY_MEDIA =
             new BooleanSetting("hushtelegram_best_quality_media", FALSE);
+
+    /** A story video plays in the best copy the account is offered, whatever the connection (#179). */
+    public static final BooleanSetting BEST_QUALITY_STORIES =
+            new BooleanSetting("hushtelegram_best_quality_stories", FALSE);
+
+    /** A posted story uses the highest bitrate and the largest canvas Telegram has for stories (#179). */
+    public static final BooleanSetting BEST_QUALITY_STORY_POSTS =
+            new BooleanSetting("hushtelegram_best_quality_story_posts", FALSE);
 
     /** A file or song that finishes downloading gets a copy in Download/Telegram, unless saving it isn't allowed. */
     public static final BooleanSetting SAVE_DOWNLOADS =
@@ -1111,6 +1445,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_file_icons", FALSE);
 
     /**
+     * File types and search (#103): shared media's Files tab gets a search box and a chip for each
+     * kind of file. Starts off, which leaves the tab as Telegram draws it, and is read when a chat's
+     * shared media opens.
+     */
+    public static final BooleanSetting FILE_TYPES =
+            new BooleanSetting("hushtelegram_file_types", FALSE);
+
+    /**
      * Files you already have (#79): a named file, or a photo or video from a chat that allows
      * saving, shows as downloaded when Telegram's folders already hold one with the same name and
      * size, even though this account has no record of downloading it. That covers another
@@ -1121,12 +1463,30 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_known_files", FALSE);
 
     /**
+     * Keep files with the same name apart: a document with the name and size of one that's already
+     * there downloads under its own numbered name, instead of opening the other document's file the
+     * way Telegram does. Costs a download when the two really are the same file. Starts off.
+     */
+    public static final BooleanSetting SAME_NAME_FILES =
+            new BooleanSetting("hushtelegram_same_name_files", FALSE);
+
+    /**
      * The folder under Internal storage that {@link #STORAGE_FOLDER} moves Telegram's files to, one
      * {@link app.hushtelegram.extension.telegram.misc.StorageFolder#allowedName} takes. Empty is
      * Internal storage/Telegram (#7). Read once with the folder, so it needs a restart too.
      */
     public static final StringSetting STORAGE_FOLDER_NAME =
             new StringSetting("hushtelegram_storage_folder_name", "", true);
+
+    /**
+     * Folders to keep in shared storage (#164): with {@link #STORAGE_FOLDER} on, Telegram's folders
+     * that stay in Android/data, as comma-separated
+     * {@link app.hushtelegram.extension.telegram.misc.StorageFolder.Kind} names. Empty moves every
+     * folder, so a folder added later starts ticked, and a settings file from before has none. Read
+     * once with the folder, so it needs a restart too.
+     */
+    public static final StringSetting STORAGE_KINDS_LEFT_OUT =
+            new StringSetting("hushtelegram_storage_kinds_left_out", "", true);
 
     /**
      * Which folders Telegram's Save to gallery puts photos and videos in, one of
@@ -1174,6 +1534,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting ASK_BEFORE_MESSAGE =
             new BooleanSetting("hushtelegram_ask_before_message", FALSE);
 
+    /** A /command tapped in a message asks Send or Cancel before Telegram sends it. */
+    public static final BooleanSetting ASK_BEFORE_COMMAND =
+            new BooleanSetting("hushtelegram_ask_before_command", FALSE);
+
     /** Joining a voice chat or a live stream asks Join or Cancel first. */
     public static final BooleanSetting ASK_BEFORE_JOIN =
             new BooleanSetting("hushtelegram_ask_before_join_call", FALSE);
@@ -1195,6 +1559,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting RECORD_ROUND_ONLY =
             new BooleanSetting("hushtelegram_record_round_only", FALSE);
+
+    /**
+     * Every message, forward and game goes out the way Telegram's own Send without sound sends it.
+     * A channel whose bell was ever tapped keeps what the bell says.
+     */
+    public static final BooleanSetting SEND_SILENTLY =
+            new BooleanSetting("hushtelegram_send_silently", FALSE);
 
     /** Stored once {@link #ASK_BEFORE_ROUND_VIDEO} has taken the voice message switch's value. */
     static final String ROUND_VIDEO_CARRIED = "hushtelegram_round_video_carried";
@@ -1249,6 +1620,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting MESSAGE_MENU_FORWARD_COPY =
             new BooleanSetting("hushtelegram_message_menu_forward_copy", FALSE);
 
+    /** HushTelegram's message menu items share one More row that opens them as a second page ({@link app.hushtelegram.extension.telegram.misc.MessageMenuGroup}, #171). */
+    public static final BooleanSetting MESSAGE_MENU_GROUP =
+            new BooleanSetting("hushtelegram_message_menu_group", FALSE);
+
     /** Fast forward in the message menu (#53): forward with the sender's name or the captions left off, then pick a chat. */
     public static final BooleanSetting MESSAGE_MENU_FAST_FORWARD =
             new BooleanSetting("hushtelegram_message_menu_fast_forward", FALSE);
@@ -1289,9 +1664,25 @@ public class Settings extends BaseSettings {
     public static final StringSetting BOOKMARKS =
             new StringSetting("hushtelegram_bookmarks", "");
 
+    /** Remind me in the message menu: the message comes back in Saved Messages at a time you pick, through Telegram's own scheduled messages ({@link app.hushtelegram.extension.telegram.misc.Reminder}). */
+    public static final BooleanSetting MESSAGE_MENU_REMIND =
+            new BooleanSetting("hushtelegram_message_menu_remind", FALSE);
+
     /** Edit a copy in the message menu (#79): a photo opened in Telegram's photo editor, the edited copy sent to the chat ({@link app.hushtelegram.extension.telegram.misc.PhotoEdit}). */
     public static final BooleanSetting MESSAGE_MENU_EDIT_COPY =
             new BooleanSetting("hushtelegram_message_menu_edit_copy", FALSE);
+
+    /** Read as text in the message menu (#124): a voice message or round video written out under its bubble by the phone's own offline speech recognizer ({@link app.hushtelegram.extension.telegram.misc.VoiceText}). */
+    public static final BooleanSetting MESSAGE_MENU_READ_AS_TEXT =
+            new BooleanSetting("hushtelegram_message_menu_read_as_text", FALSE);
+
+    /** The language Read as text asks the recognizer for, as a language tag. Empty is the phone's. */
+    public static final StringSetting READ_AS_TEXT_LANGUAGE =
+            new StringSetting("hushtelegram_read_as_text_language", "");
+
+    /** Read as text sends the sound to the AI service set up for Ask assistant, in place of the phone's recognizer. */
+    public static final BooleanSetting READ_AS_TEXT_SERVICE =
+            new BooleanSetting("hushtelegram_read_as_text_service", FALSE);
 
     /** Send photo in the link preview menu (#101): the preview's picture sent to the chat ({@link app.hushtelegram.extension.telegram.misc.LinkPreviewPhoto}). */
     public static final BooleanSetting LINK_PREVIEW_PHOTO =
@@ -1300,6 +1691,22 @@ public class Settings extends BaseSettings {
     /** View JSON in the message menu and a profile's menu (#144): the TL object behind it as JSON ({@link app.hushtelegram.extension.telegram.misc.ViewJson}). */
     public static final BooleanSetting VIEW_JSON =
             new BooleanSetting("hushtelegram_view_json", FALSE);
+
+    /** Ask assistant in the message menu and the selection bar (#133): the person's own prompts, answered by the service they set up ({@link app.hushtelegram.extension.telegram.misc.Assistant}). */
+    public static final BooleanSetting MESSAGE_MENU_ASSISTANT =
+            new BooleanSetting("hushtelegram_message_menu_assistant", FALSE);
+
+    /** Pictures and text files go along with a question to the assistant ({@link app.hushtelegram.extension.telegram.misc.AssistantFiles}). */
+    public static final BooleanSetting MESSAGE_MENU_ASSISTANT_FILES =
+            new BooleanSetting("hushtelegram_message_menu_assistant_files", FALSE);
+
+    /** Ask assistant about everything unread in a chat, from a long press in the chat list ({@link app.hushtelegram.extension.telegram.misc.AssistantUnread}). */
+    public static final BooleanSetting MESSAGE_MENU_ASSISTANT_UNREAD =
+            new BooleanSetting("hushtelegram_message_menu_assistant_unread", FALSE);
+
+    /** Combine into my message box in the selection bar: the picked messages' text as one draft ({@link app.hushtelegram.extension.telegram.misc.MessageCombine}). */
+    public static final BooleanSetting MESSAGE_COMBINE =
+            new BooleanSetting("hushtelegram_message_combine", FALSE);
 
     /** View Thread on any reply in a group without a linked channel (#161): Telegram's own menu row and thread view ({@link app.hushtelegram.extension.telegram.misc.ViewThread}). */
     public static final BooleanSetting MESSAGE_MENU_VIEW_THREAD =
@@ -1320,6 +1727,17 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_PICKED =
             new BooleanSetting("hushtelegram_hide_picked", FALSE);
+
+    /**
+     * Filter these words in a group's or channel's message menu: a keyword filter made from the message's
+     * text, for {@link #HIDE_BY_KEYWORD} ({@link app.hushtelegram.extension.telegram.misc.MessageMenuTools}).
+     */
+    public static final BooleanSetting MESSAGE_MENU_ADD_FILTER =
+            new BooleanSetting("hushtelegram_message_menu_add_filter", FALSE);
+
+    /** Reload this message in the message menu: the message asked for again from the server, for an edit, views or reactions the app missed ({@link app.hushtelegram.extension.telegram.misc.MessageReload}). */
+    public static final BooleanSetting MESSAGE_MENU_RELOAD =
+            new BooleanSetting("hushtelegram_message_menu_reload", FALSE);
 
     /** What Hide this sticker and the items beside it picked, one "kind, ID, label" line each, newest last. */
     public static final StringSetting PICKED_FILTERS =
@@ -1431,6 +1849,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_instant_lock", FALSE);
 
     /**
+     * A JPEG, PNG, WebP or HEIC photo sent as a file goes out as a copy without its place, time and
+     * camera. One whose parts can't be followed isn't sent.
+     */
+    public static final BooleanSetting CLEAN_SENT_PHOTOS =
+            new BooleanSetting("hushtelegram_clean_sent_photos", FALSE);
+
+    /**
      * Duress passcode: a second passcode, typed where Telegram asks for its own, logs out or deletes
      * the accounts on the phone and clears what HushTelegram kept (#79). Only a salted hash of it is
      * kept, by {@link app.hushtelegram.extension.telegram.misc.DuressWipe}, outside settings files.
@@ -1445,6 +1870,15 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting DURESS_ACTION =
             new StringSetting("hushtelegram_duress_action", "");
+
+    /**
+     * Decoy accounts: the duress passcode opens Telegram on the accounts picked to keep showing, and
+     * the others stay hidden until Telegram's own is typed (#136). The picks are kept beside the
+     * duress passcode by {@link app.hushtelegram.extension.telegram.misc.DecoyAccounts}, outside
+     * settings files.
+     */
+    public static final BooleanSetting DECOY_ACCOUNTS =
+            new BooleanSetting("hushtelegram_decoy_accounts", FALSE);
 
     /**
      * Don't notify contacts: a sign-up for a phone number new to Telegram asks the server not to tell
@@ -1512,12 +1946,37 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_record_calls_opus", FALSE);
 
     /**
+     * The video of a call that's recorded goes in its file too (#131): the one on stage, or the one
+     * picked, in an .mp4 with AAC sound. The record button shows on every call while this is on, so
+     * a filmed call always says so. Read as each recording starts and every second of it. Off by
+     * default.
+     */
+    public static final BooleanSetting RECORD_CALLS_VIDEO =
+            new BooleanSetting("hushtelegram_record_calls_video", FALSE);
+
+    /**
      * The folder picked for call recordings (#72), as the address Android's folder picker gave, or
      * empty for the usual one. Telegram's lasting permission for it belongs to this phone, so it
      * stays out of settings files.
      */
     public static final StringSetting RECORD_CALLS_FOLDER =
             new StringSetting("hushtelegram_record_calls_folder", "", false, false);
+
+    /**
+     * What you say in calls, voice chats and live streams goes out in {@link #CALL_VOICE} (#132).
+     * Read on every block of microphone audio, so turning it off gives the call your own voice
+     * back at once. Off by default.
+     */
+    public static final BooleanSetting CALL_VOICE_CHANGER =
+            new BooleanSetting("hushtelegram_call_voice_changer", FALSE);
+
+    /** The voice for calls, one of {@link app.hushtelegram.extension.telegram.misc.CallVoice#voices}. */
+    public static final StringSetting CALL_VOICE =
+            new StringSetting("hushtelegram_call_voice", "man");
+
+    /** Semitones on top of the call voice's own pitch, below zero for a lower one. */
+    public static final IntegerSetting CALL_VOICE_PITCH =
+            new IntegerSetting("hushtelegram_call_voice_pitch", 0).withRange(-6, 6);
 
     /** Link previews for unsent messages only; sent messages and received previews stay stock. */
     public static final BooleanSetting DISABLE_DRAFT_PREVIEWS =
@@ -1537,6 +1996,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting LOCAL_SEARCH =
             new BooleanSetting("hushtelegram_local_search", FALSE);
+
+    /**
+     * Message search takes {@code from:}, {@code type:}, {@code ext:}, {@code after:}, {@code before:},
+     * {@code -word} and quoted phrases, and its bars get a Regex and a Match case button
+     * ({@link app.hushtelegram.extension.telegram.misc.AdvancedSearch}).
+     */
+    public static final BooleanSetting ADVANCED_SEARCH =
+            new BooleanSetting("hushtelegram_advanced_search", FALSE);
 
     /**
      * A sent message's link preview only: a link one of {@link #LINK_PREVIEW_RULE_LIST}'s rules
@@ -1571,6 +2038,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting SKIP_LINK_CONFIRM =
             new BooleanSetting("hushtelegram_skip_link_confirm", FALSE);
+
+    /**
+     * An article opened in Telegram's in-app browser turns into an Instant View built on the phone
+     * ({@link app.hushtelegram.extension.telegram.misc.InstantViewLinks}). Its row and
+     * {@link #OPEN_EXTERNAL_LINKS}'s turn each other off. A backup can still bring both on: the link
+     * leaves Telegram then, and this has nothing to do.
+     */
+    public static final BooleanSetting INSTANT_VIEW_LINKS =
+            new BooleanSetting("hushtelegram_instant_view_links", FALSE);
 
     /** Optional local URL cleaning at verified open/share sinks; unknown query keys preserve the URL. */
     public static final BooleanSetting STRIP_LINK_TRACKING =
@@ -1680,6 +2156,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting SUPPRESS_SCREENSHOT_NOTIFICATION =
             new BooleanSetting("hushtelegram_suppress_screenshot_notification", FALSE);
+
+    /**
+     * Every Telegram window is marked secure, so a screenshot, a recording or a cast never shows it
+     * ({@link app.hushtelegram.extension.telegram.misc.SecureWindows}). Read once as Telegram starts.
+     */
+    public static final BooleanSetting HIDE_FROM_SCREENSHOTS =
+            new BooleanSetting("hushtelegram_hide_from_screenshots", FALSE, true);
 
     /**
      * Content restrictions on channels and chats (no forwards, no saving) are bypassed locally.

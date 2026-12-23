@@ -54,7 +54,7 @@ The key is stored in the patched app, so don't share that app.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.15.0, 12 patches. Supported Steam versions: 3.10.14.
+Version 1.17.1, 13 patches. Supported Steam versions: 3.10.14.
 
 <details>
 <summary><b>Store</b> (7)</summary>
@@ -74,12 +74,13 @@ More about each game, and less of what you didn't ask for.
 </details>
 
 <details>
-<summary><b>Reading</b> (4)</summary>
+<summary><b>Reading</b> (5)</summary>
 
 How the store and community pages look and work.
 
 | Patch | Default | What it does |
 | --- | --- | --- |
+| Back gesture | on | The back gesture goes back a page on store and community pages, like the arrow at the top left, instead of closing the app. On the first page it leaves the app without closing it, so it opens where you were. |
 | Black theme | on | Makes the background of the store and community pages black. The app's own screens, such as the library and Steam Guard, keep their colors. |
 | Custom CSS and JavaScript | off | Runs your own CSS and JavaScript, set in the patch's options, on the store and community pages. JavaScript there can act as you on Steam: never paste any you don't understand. Options: CSS, JavaScript. |
 | Direct links | off | Opens links to other sites directly, without Steam's page that says you are leaving. That page also warns about known scam sites, so this is off by default. |

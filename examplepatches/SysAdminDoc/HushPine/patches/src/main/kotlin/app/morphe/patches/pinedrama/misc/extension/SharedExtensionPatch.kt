@@ -15,12 +15,16 @@
 package app.morphe.patches.pinedrama.misc.extension
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.misc.extension.ExtensionHook
 import app.morphe.patches.shared.misc.extension.sharedExtensionPatch as extendShared
 import app.morphe.patches.pinedrama.misc.diagnostics.buildDetailsPatch
 import app.morphe.util.getReference
+import app.morphe.util.indexOfFirstInstruction
 import app.morphe.util.indexOfFirstInstructionOrThrow
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val MAIN_ACTIVITY_CLASS = "Lcom/ss/android/ugc/aweme/main/MainActivity;"
@@ -42,6 +46,28 @@ internal object HostApplicationAttachBaseContextFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/content/Context;"),
 )
+
+/**
+ * Where a hook that has to be there before any screen starts from: just past the host application's
+ * call to the framework's attachBaseContext, with p0 the application itself. The shared extension
+ * hook anchors on the same call, so a build that moved it fails there too.
+ */
+internal fun Method.afterHostAttach(patchName: String): Int {
+    if (AccessFlags.STATIC.isSet(accessFlags)) {
+        throw PatchException("$patchName: the host application's attachBaseContext is static, so it has no application to follow.")
+    }
+    val superCall = indexOfFirstInstruction {
+        getReference<MethodReference>()?.let { reference ->
+            reference.definingClass == "Landroid/app/Application;" &&
+                reference.name == "attachBaseContext" &&
+                reference.parameterTypes.map { it.toString() } == listOf("Landroid/content/Context;")
+        } == true
+    }
+    if (superCall < 0) {
+        throw PatchException("$patchName: the host application no longer calls Application.attachBaseContext, so there is nowhere to start from.")
+    }
+    return superCall + 1
+}
 
 internal object JatoInitTaskRunFingerprint : Fingerprint(
     definingClass = JATO_INIT_TASK_CLASS,

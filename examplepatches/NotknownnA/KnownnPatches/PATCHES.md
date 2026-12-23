@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.9.0** (`main`) · **23 patches** across **6 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.12.0** (`main`) · **22 patches** across **6 apps** · back to [README](README.md)
 
 ---
 
@@ -18,21 +18,20 @@
 
 ## Battery Guru (com.paget96.batteryguru)
 
-**Supported versions:** `2.5.1.3`
+**Supported versions:** `2.5.1.5`
 
 | Patch | Details |
 |---|---|
 | **Disable ads** | Disables banner and interstitial ads. |
-| **Disable rewarded ads** | Also blocks user-initiated rewarded video ads (opt-in). |
-| **Enable premium** | Unlocks premium features and removes the premium entry points. |
-| **Remove privacy policy checkbox** | Skips the onboarding privacy-policy acceptance row and keeps Next enabled. |
+| **Disable rewarded ads** | Blocks user-initiated rewarded video ads (opt-in). |
+| **Enable premium** | Unlocks premium features. |
 | **Skip consent prompt** | Skips UMP consent gathering on startup. |
 
 ---
 
 ## Fing (com.overlook.android.fing)
 
-**Supported versions:** `12.13.6`
+**Supported versions:** `12.13.7`
 
 | Patch | Details |
 |---|---|
@@ -56,11 +55,11 @@
 
 ## Smart Launcher (ginlemon.flowerfree)
 
-**Supported versions:** `6.6 build 030`
+**Supported versions:** `6.6 build 033`
 
 | Patch | Details |
 |---|---|
-| **Disable signature check** | Spoofs the certificate hash and disables the anti-tamper System.exit kill switch. |
+| **Disable signature check** | Spoofs the certificate SHA-1 helper output so the anti-tamper check accepts the re-signed build. |
 | **Disable telemetry** | Disables analytics and Crashlytics collection. |
 | **Enable premium** | Unlocks premium features. |
 | **Hide promotions** | Removes promotion rows, screens and promo push handling. |

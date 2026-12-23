@@ -68,7 +68,7 @@ val disableAnalyticsPatch = patch(
         // The app's lifecycle callbacks report to TDDiag, which now throws because it was never set up.
         val guard = tdDiagContextFingerprint.method
         val tdDiagCallers = methodsWith(methodCall(definingClass = guard.definingClass, name = guard.name)) { method, classDef ->
-            method.returnType == "V" && !classDef.type.startsWith("Lw10/")
+            method.returnType == "V" && !classDef.type.startsWith(guard.definingClass.substringBeforeLast('/') + "/")
         }
         if (tdDiagCallers.isEmpty()) throw PatchException("APKPure: no TDDiag callers found.")
         tdDiagCallers.forEach { (classDef, method) ->

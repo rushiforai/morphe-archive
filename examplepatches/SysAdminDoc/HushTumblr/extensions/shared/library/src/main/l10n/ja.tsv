@@ -1,0 +1,795 @@
+# Japanese for HushTumblr: the English key, a tab, the translation. One row per string.
+# After editing, run python scripts/gen-l10n.py from the repository root.
+%1$d item in that file isn't a setting this version of HushTumblr knows, so it'll be left out.	このファイルの%1$d件の項目は、このバージョンのHushTumblrにない設定のため、取り込まれません.
+%1$d items in that file aren't settings this version of HushTumblr knows, so they'll be left out.	このファイルの%1$d件の項目は、このバージョンのHushTumblrにない設定のため、取り込まれません.
+%1$d setting will change.	%1$d件の設定が変わります.
+%1$d settings will change.	%1$d件の設定が変わります.
+%1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s。これはパッチ適用時に設定されたため、「一時停止」ではオフにできません。原因かどうかを確かめるには、このパッチを外して、アプリにパッチを適用し直してください.
+%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s。これらはパッチ適用時に設定されたため、「一時停止」ではオフにできません。原因かどうかを確かめるには、項目の後ろのかっこ内にあるパッチを外して、アプリにパッチを適用し直してください.
+A diagnostic report is already being saved.	診断レポートはすでに保存中です.
+A file named %1$s in %2$s paused HushTumblr.	%2$sに「%1$s」というファイルがあるため、HushTumblrは一時停止しました.
+About	詳細
+Android 11 and older don't say which links open here. Tap to open this app's settings, then Open by default.	Android 11以前では、どのリンクがこのアプリで開くかを確認できません。タップしてこのアプリの設定を開き、「デフォルトで開く」に進んでください.
+Back	戻る
+Cancel	キャンセル
+Clear diagnostic data	診断データを消去
+Copy link	リンクをコピー
+Copy quick report	簡易レポートをコピー
+Couldn't copy the link. Try again.	リンクをコピーできませんでした。もう一度お試しください.
+Couldn't import the settings, and couldn't put back the ones you had. Check the settings on this screen.	設定をインポートできず、元の設定にも戻せませんでした。この画面で設定を確認してください.
+Couldn't import the settings. Nothing was changed.	設定をインポートできませんでした。何も変更されていません.
+Couldn't open that file. Nothing was changed.	ファイルを開けませんでした。何も変更されていません.
+Couldn't open the file picker. Try again.	ファイルの選択画面を開けませんでした。もう一度お試しください.
+Couldn't put back the diagnostic data. Try again.	診断データを元に戻せませんでした。もう一度お試しください.
+Couldn't save the settings file. Try again.	設定ファイルを保存できませんでした。もう一度お試しください.
+Couldn't start that. Try again in a moment.	開始できませんでした。少し待ってからもう一度お試しください.
+Couldn't start the report export. Try again shortly.	レポートのエクスポートを開始できませんでした。しばらくしてからもう一度お試しください.
+Couldn't turn HushTumblr back on. Try again.	HushTumblrをオンに戻せませんでした。もう一度お試しください.
+Debug logging	デバッグログ
+Diagnostic data cleared. Tap again to put it back.	診断データを消去しました。もう一度タップすると元に戻せます.
+Diagnostic data put back.	診断データを元に戻しました.
+Diagnostic report copied to the clipboard.	診断レポートをクリップボードにコピーしました.
+Clears the saved log and patch check results that a report would include.	レポートに含まれる保存済みのログとパッチの確認結果を消去します.
+Every switch but Debug logging acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.	「デバッグログ」以外のスイッチはすべてオフとして動作し、パッチ適用時に設定した内容はそのまま残ります。設定は変わりません.
+Export diagnostic report	診断レポートをエクスポート
+Export settings	設定をエクスポート
+Link copied	リンクをコピーしました
+Turns off every HushTumblr switch except Debug logging the next time Tumblr starts. What you chose when you patched stays, and your choices are saved.	次にTumblrを起動したときから、「デバッグログ」以外のHushTumblrのスイッチをすべてオフにします。パッチ適用時に選んだ内容はそのまま残り、スイッチの設定も保存されています.
+Save your settings to a file, including word lists and tab order. These choices apply to all accounts in this Tumblr app. Pause, Debug logging and release checks aren't included.	ワードリストやタブの順序を含む設定をファイルに保存します。設定はこのTumblrアプリのすべてのアカウントに適用されます。「一時停止」「デバッグログ」とリリースの確認は含まれません.
+Settings exported. The app holding the file wouldn't let HushTumblr read it back, so it wasn't checked.	設定をエクスポートしました。保存先のアプリがHushTumblrによる読み込みを許可しなかったため、内容は確認できていません.
+The app holding that file is taking too long, so HushTumblr stopped waiting. Nothing was changed.	そのファイルを管理しているアプリの応答に時間がかかりすぎたため、HushTumblrは待機を中止しました。何も変更されていません.
+The app holding the last settings file still hasn't answered. Try again later.	前回の設定ファイルを管理しているアプリがまだ応答していません。後でもう一度お試しください.
+The app holding the settings file is taking too long, so HushTumblr stopped waiting. That app may still finish saving it, so check the file before you rely on it.	設定ファイルを管理しているアプリの応答に時間がかかりすぎたため、HushTumblrは待機を中止しました。アプリ側で保存が完了する可能性もあるので、使う前にファイルを確認してください.
+The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	ファイル「%1$s」を削除できませんでした。%2$sから削除して、もう一度「再開」をタップしてください.
+The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.	設定ファイルは保存されましたが、読み込むと書き込んだ内容と一致しません。新しいファイルとして保存し直してください.
+Until you resume, every switch but Debug logging acts as if it were off. Changes made when you patched stay in.	再開するまで、「デバッグログ」以外のスイッチはすべてオフとして動作します。パッチ適用時の変更はそのまま残ります.
+Full report saved to %1$s	詳細レポートを%1$sに保存しました
+GPL-3.0, with the notices of the projects this is built on	GPL-3.0（元になったプロジェクトの表記を含む）
+HushTumblr is on	HushTumblrはオンです
+HushTumblr is paused	HushTumblrは一時停止中です
+HushTumblr settings	HushTumblrの設定
+HushTumblr settings couldn't open	HushTumblrの設定を開けませんでした
+Import	インポート
+Import settings	設定をインポート
+Importing settings	設定をインポートしています
+Licenses	ライセンス
+Links	リンク
+OK	OK
+Pause HushTumblr	HushTumblrを一時停止
+Reading the settings file	設定ファイルを読み込んでいます
+Retry	再試行
+Save full report	詳細レポートを保存
+# The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
+Check for new HushTumblr releases	HushTumblrの新しいリリースを確認
+Once a day, when Tumblr starts, checks GitHub for a newer HushTumblr and tells you at the top of these settings. Nothing is downloaded.	1日1回、Tumblrの起動時にGitHubでHushTumblrの新しいリリースを確認し、あればこの設定の一番上でお知らせします。ダウンロードは行いません.
+Check now	今すぐ確認
+Asks GitHub for the newest release right now, even with the switch above off.	上のスイッチがオフでも、GitHubで最新リリースを今すぐ確認します.
+Checking GitHub now.	GitHubで確認しています.
+HushTumblr %1$s is out. Update it in Morphe Manager.	HushTumblr %1$sが公開されました。Morphe Managerで更新してください.
+You have the newest HushTumblr release.	お使いのHushTumblrは最新リリースです.
+The newest HushTumblr release is %1$s.	HushTumblrの最新リリースは%1$sです.
+Couldn't reach GitHub. Try again later.	GitHubに接続できませんでした。後でもう一度お試しください.
+Couldn't save the release check. Try again.	リリースの確認結果を保存できませんでした。もう一度お試しください.
+GitHub is turning away checks from this network for now. Try again later.	このネットワークからの確認は、現在GitHubに制限されています。後でもう一度お試しください.
+GitHub sent back something HushTumblr couldn't read. Try again later.	GitHubからの応答をHushTumblrが読み取れませんでした。後でもう一度お試しください.
+Saving the settings file	設定ファイルを保存しています
+Set when you patched	パッチ適用時に設定
+Settings couldn't open	設定を開けませんでした
+Settings couldn't refresh completely. Reopen settings and try again.	設定を完全には更新できませんでした。設定を開き直して、もう一度お試しください.
+Settings exported.	設定をエクスポートしました.
+Settings imported. %1$d setting changed.	設定をインポートしました。%1$d件の設定が変わりました.
+Settings imported. %1$d settings changed.	設定をインポートしました。%1$d件の設定が変わりました.
+Source code and issues	ソースコードと問題の報告
+Stays in while paused	一時停止中も有効
+Tap to turn it back on.	タップするとオンに戻ります.
+That file is too large to be a settings file. Nothing was changed.	ファイルが大きすぎるため、設定ファイルではないようです。何も変更されていません.
+That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	ファイルをテキストとして読み取れません。途中で破損した可能性があります。何も変更されていません.
+That file lists a setting twice, so there's no telling which value to use. Nothing was changed.	ファイルに同じ設定が2回含まれていて、どちらの値を使うべきか判断できません。何も変更されていません.
+That isn't a HushTumblr settings file. Nothing was changed.	HushTumblrの設定ファイルではありません。何も変更されていません.
+That settings file holds a value HushTumblr can't read. Nothing was changed.	設定ファイルに、HushTumblrが読み取れない値が含まれています。何も変更されていません.
+That settings file is damaged or only partly downloaded. Nothing was changed.	設定ファイルが破損しているか、一部しかダウンロードされていません。何も変更されていません.
+That settings file was written by a newer HushTumblr than this one. Nothing was changed.	この設定ファイルは、お使いのものより新しいHushTumblrで作成されています。何も変更されていません.
+The diagnostic report couldn't be saved yet. Try again in a moment.	診断レポートをまだ保存できませんでした。少し待ってからもう一度お試しください.
+The diagnostic report couldn't be saved. Try again.	診断レポートを保存できませんでした。もう一度お試しください.
+The file %1$s couldn't be removed. Delete it from %2$s to turn HushTumblr back on.	ファイル「%1$s」を削除できませんでした。HushTumblrをオンに戻すには、%2$sから削除してください.
+The setting couldn't finish updating. Its saved value is shown.	設定の更新を完了できませんでした。保存されている値を表示しています.
+There's no diagnostic data to clear.	消去する診断データはありません.
+There's no diagnostic data to put back.	元に戻す診断データはありません.
+This phone has no file picker, so there's no way to choose a file here.	この端末にはファイルの選択画面がないため、ここでファイルを選べません.
+Version	バージョン
+Record patch activity and show errors for a bug report. Leave off during normal use.	不具合の報告用に、パッチの動作を記録してエラーを表示します。普段はオフにしておいてください.
+You paused HushTumblr.	HushTumblrを一時停止しています.
+Your settings already match that file, so nothing will change.	現在の設定はこのファイルと同じなので、何も変わりません.
+Copy a short report to the clipboard.	短いレポートをクリップボードにコピーします.
+Settings imported.	設定をインポートしました.
+No app on this phone can open the link. The address is %1$s.	この端末にはリンクを開けるアプリがありません。アドレスは%1$sです.
+Pause, backup and diagnostics	一時停止、バックアップ、診断
+Updates	アップデート
+Jump to a section	セクションに移動
+Go straight to one group of settings. Back returns to where you were.	設定のグループに直接移動します。「戻る」で元の場所に戻ります.
+# context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
+Support HushTumblr	HushTumblrを支援
+No matching settings	一致する設定はありません
+%1$d setting found	%1$d件の設定が見つかりました
+%1$d settings found	%1$d件の設定が見つかりました
+Try a different word or clear the search.	別の言葉で試すか、検索をクリアしてください.
+Search settings	設定を検索
+Clear search	検索をクリア
+Your switches are working.	スイッチは正常に動作しています.
+Pause	一時停止
+Resume	再開
+Undo	元に戻す
+# context: Links section, the Supported links row. It reads Android's own per-app selection of Tumblr's web addresses (Android 12 and later) and opens Android's Open by default page for this app. Use the phone's own names for Open supported links, Open by default and App info.
+Supported links	対応リンク
+Opening supported links is off for this app in Android's settings. Tap to turn it on.	Androidの設定で、このアプリの「対応リンクを開く」がオフになっています。タップしてオンにしてください.
+Android didn't say which links open here. Tap to check in Android's settings.	このアプリで開くリンクの情報をAndroidから取得できませんでした。タップしてAndroidの設定で確認してください.
+Selecting links by hand	リンクを手動で選択
+Restart Tumblr to apply this change.	この変更を反映するには、Tumblrを再起動してください.
+Android verified this app for Tumblr's web addresses, so their links open here.	AndroidがこのアプリをTumblrのウェブアドレス用として確認済みのため、リンクはこのアプリで開きます.
+Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.	このアプリのAndroid設定を開けませんでした。Tumblrのアイコンから「アプリ情報」を開き、「デフォルトで開く」に進んでください.
+HushTumblr %1$s on Tumblr %2$s	HushTumblr %1$s（Tumblr %2$s）
+HushTumblr %1$s supports Tumblr %2$s.	HushTumblr %1$sはTumblr %2$sに対応しています.
+HushTumblr pauses when Tumblr restarts.	Tumblrを再起動すると、HushTumblrは一時停止します.
+HushTumblr turns back on when Tumblr restarts.	Tumblrを再起動すると、HushTumblrはオンに戻ります.
+It supports Tumblr %1$s.	Tumblr %1$sに対応しています.
+None of Tumblr's web addresses are selected for this app, so their links open elsewhere. Tap to select them in Android's settings.	このアプリにはTumblrのウェブアドレスが1つも選択されていないため、リンクは別のアプリで開きます。タップしてAndroidの設定で選択してください.
+Only some of Tumblr's web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.	このアプリにはTumblrのウェブアドレスが一部しか選択されておらず、残りのリンクは別のアプリで開きます。タップしてAndroidの設定で選択してください.
+Saved. Restart Tumblr to apply this change.	保存しました。この変更を反映するには、Tumblrを再起動してください.
+# context: Immutable hook coverage shown when a patch has missing targets.
+This build doesn't include the parts that handle %1$s.	このビルドには、%1$sに対応する部分が含まれていません.
+This build handles %1$s. It's missing the parts for %2$s.	このビルドは%1$sに対応しています。%2$sに対応する部分は含まれていません.
+Tumblr crashed or froze within a minute of starting three times in a row, so HushTumblr paused itself.	起動後1分以内にTumblrがクラッシュまたはフリーズすることが3回続いたため、HushTumblrは自動的に一時停止しました.
+Tumblr's web addresses are selected for this app in Android's settings, so their links open here.	Androidの設定でTumblrのウェブアドレスがこのアプリに選択されているため、リンクはこのアプリで開きます.
+Try again, or go back to Tumblr.	もう一度試すか、Tumblrに戻ってください.
+Release notes	リリースノート
+Read HushTumblr releases on GitHub. Nothing is downloaded here.	GitHubでHushTumblrのリリース内容を確認できます。ここではダウンロードは行いません.
+Update instructions	アップデート手順
+Open the installation steps on GitHub.	GitHubでインストール手順を開きます.
+Your choices are saved. Tap Resume, then restart Tumblr.	設定は保存されています。「再開」をタップしてから、Tumblrを再起動してください.
+No HushTumblr release is out yet.	HushTumblrのリリースはまだありません.
+Accounts	アカウント
+Every switch here applies to all the accounts in this Tumblr app, not only the one you have open.	ここのスイッチは、現在開いているアカウントだけでなく、このTumblrアプリのすべてのアカウントに適用されます.
+Privacy	プライバシー
+Disable analytics	アナリティクスを無効化
+Firebase and Google Analytics collection is turned off	FirebaseとGoogleアナリティクスの収集をオフにしています
+Hide advertising ID	広告IDを隠す
+Sanitize sharing links	共有リンクから追跡情報を削除
+Remove ad tracking permissions	広告トラッキングの権限を削除
+Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.	TumblrはGoogleの広告IDの権限やAndroidの広告サービスを使えなくなっています。これはパッチ適用時に設定されました。元に戻すには、このパッチを外して、アプリにパッチを適用し直してください.
+Tumblr's access to the ad ID and Android's ad services is removed	Tumblrが広告IDとAndroidの広告サービスを使えないようにしています
+Spoof signature for Google sign-in	Googleログイン用に署名を偽装
+Tells Android this is the original Tumblr, so Google sign-in can work with microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	このアプリが公式のTumblrであるとAndroidに伝え、microG-REまたはXSpoofSignaturesモジュールでGoogleログインを使えるようにします。標準のGoogle Play開発者サービスには効果がありません。これはパッチ適用時に設定されました。取り除くには、このパッチを外して、アプリにパッチを適用し直してください.
+Tumblr's original signature is added to the app	Tumblrの元の署名をアプリに追加しています
+%1$s (%2$s to %3$s)	%1$s（%2$sから%3$sに変更）
+Your choice is saved, but this build doesn't include the patch for it.	設定は保存されましたが、このビルドには対応するパッチが含まれていません.
+Undoing import	インポートを元に戻しています
+Import undone. Your earlier settings are back.	インポートを元に戻しました。以前の設定に戻っています.
+Undo ended because a saved setting changed.	保存済みの設定が変更されたため、元に戻せなくなりました.
+There's no import to undo.	元に戻すインポートはありません.
+Couldn't undo the import. Your imported settings are unchanged.	インポートを元に戻せませんでした。インポートした設定はそのままです.
+Couldn't undo the import or restore the imported settings. Check the settings on this screen.	インポートを元に戻すことも、インポートした設定を復元することもできませんでした。この画面で設定を確認してください.
+Restore the settings from before the last import. Editing a setting or restarting Tumblr ends Undo.	最後にインポートする前の設定に戻します。設定を変更するかTumblrを再起動すると、元に戻せなくなります.
+Undo import	インポートを元に戻す
+Choose a settings file. Review each setting's name and old and new values before importing. Your choices apply to all accounts in this Tumblr app.	設定ファイルを選んでください。インポートする前に、各設定の名前と変更前後の値を確認できます。設定はこのTumblrアプリのすべてのアカウントに適用されます.
+On	オン
+Off	オフ
+Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	簡易レポートをコピーするか、詳細レポートを%1$sに保存します。リンク、ID、Cookie、ログイントークンは含まれません。共有する前に、ほかに個人的な内容がないか確認してください.
+Save the full report in %1$s.	詳細レポートを%1$sに保存します.
+Fix push notifications	プッシュ通知を修復
+Setup and backup guide	セットアップとバックアップのガイド
+Optional help with sign-in, supported links, patch choices and backups.	ログイン、対応リンク、パッチの選択、バックアップについての補足ガイドです.
+Installed patches and switches	適用済みのパッチとスイッチ
+Pick the patches in Morphe Manager when you patch the app. The switches here only control patches that are in your build. Changing a switch doesn't add or remove a patch. Pause keeps your saved choices, but anything set while patching stays in the app.	パッチは、アプリにパッチを適用するときにMorphe Managerで選びます。ここのスイッチで操作できるのは、お使いのビルドに含まれるパッチだけです。スイッチを切り替えても、パッチが追加または削除されることはありません。「一時停止」しても設定は保存されますが、パッチ適用時に設定した内容はアプリに残ります.
+Sign in to your existing account	既存のアカウントにログイン
+Tumblr password help	Tumblrのパスワードのヘルプ
+Android may not trust a patched app's links on its own. You can choose the web addresses in Android's Open by default settings.	パッチを適用したアプリのリンクは、Androidに自動では信頼されないことがあります。Androidの「デフォルトで開く」の設定で、ウェブアドレスを選択できます.
+Open link settings	リンクの設定を開く
+Back up before changing builds	ビルドを変える前にバックアップ
+An update signed with the same key keeps the app's data. A build signed with a different key can't update this one, and Android may refuse to install an older version. If an update is refused, keep the installed app and its data.	同じ鍵で署名されたアップデートなら、アプリのデータはそのまま残ります。別の鍵で署名されたビルドでは更新できず、古いバージョンはAndroidにインストールを拒否されることがあります。更新が拒否された場合は、インストール済みのアプリとデータを消さずに残しておいてください.
+Tumblr's data export is separate from Export settings. To get a copy of your personal data, sign in on Tumblr's website with the account you're already using and ask for it in Settings, under Privacy. Tumblr's apps can't make that request. Exporting a blog's posts is a different Tumblr feature with its own help article.	Tumblrのデータエクスポートは「設定をエクスポート」とは別のものです。個人データのコピーを受け取るには、お使いのアカウントでTumblrのウェブサイトにログインし、設定の「プライバシー」から申請してください。Tumblrのアプリからは申請できません。ブログの投稿のエクスポートは、専用のヘルプ記事がある別のTumblr機能です.
+Tumblr data export help	Tumblrのデータエクスポートのヘルプ
+Couldn't open the setup guide. Try again.	セットアップガイドを開けませんでした。もう一度お試しください.
+# context: Tumblr's own settings, named on the HushTumblr page so the reader can find them.
+Tumblr's own settings	Tumblr本体の設定
+Finding them	設定の場所
+Notifications	通知
+In Tumblr: %1$s	Tumblr内の場所: %1$s
+# context: a row on the Tumblr's own settings page: a short name for one of Tumblr's controls, then what it covers.
+Dashboard order and suggestions	ダッシュボードの表示順とおすすめ
+Whether Following puts the best posts first, and which suggested posts Tumblr adds to your dashboard.	「フォロー中」で人気の投稿を先に表示するかどうかと、Tumblrがダッシュボードに追加するおすすめ投稿の種類を設定します.
+Autoplay	自動再生
+Whether GIFs and videos play by themselves: always, only on Wi-Fi or never.	GIFと動画を自動再生するかどうか。常に再生、Wi-Fi接続時のみ、再生しないから選べます.
+Post dates	投稿の日付
+Tumblr's own switch for hiding the date on every post.	すべての投稿の日付を非表示にする、Tumblr本体のスイッチです.
+Filtered tags and words	フィルタリングされたタグとワード
+Tags and post content Tumblr hides for your account on every device, and its mature content choices.	お使いのアカウントで、Tumblrがすべての端末で非表示にするタグと投稿コンテンツ、および成人向けコンテンツの設定です.
+Color palette	カラーパレット
+Tumblr's color themes. Dark background color only changes the dark ones.	Tumblrのカラーテーマです。「ダークモードの背景色」は暗いテーマだけに反映されます.
+Push notifications	プッシュ通知
+Which activity sends you a notification, for every blog or for one.	どのアクティビティで通知を受け取るかを、すべてのブログまたはブログごとに設定します.
+# Rows added for HushTumblr.
+Ad tracking	広告トラッキング
+Android sends tumblr.com links to a patched Tumblr only after you select those addresses for it. Selecting them sends their links here. Your other link settings stay as they are.	Androidがtumblr.comのリンクをパッチ適用済みのTumblrで開くのは、そのアドレスをこのアプリに選択した後だけです。選択すると、リンクがこのアプリで開くようになります。ほかのリンク設定は変わりません.
+Export settings saves HushTumblr's settings, including word lists and tab order. It doesn't include your Tumblr account, posts, downloaded files, local mute list or Morphe Manager's signing key. Keep the settings file and a backup of Manager's signing key somewhere you can find them.	「設定をエクスポート」では、ワードリストやタブの順序を含むHushTumblrの設定が保存されます。Tumblrのアカウント、投稿、ダウンロードしたファイル、この端末のミュートリスト、Morphe Managerの署名鍵は含まれません。設定ファイルとManagerの署名鍵のバックアップは、すぐ見つかる場所に保管してください.
+If you joined through Google or don't know your Tumblr password, ask for a password reset on Tumblr's login screen. Enter the email already linked to that account, then use the reset link sent to your email to set a Tumblr password. It's separate from your Google password.	Googleで登録した場合や、Tumblrのパスワードがわからない場合は、Tumblrのログイン画面でパスワードのリセットを申請してください。アカウントに登録済みのメールアドレスを入力し、メールで届くリセットリンクからTumblrのパスワードを設定します。これはGoogleのパスワードとは別のものです.
+Lets a patched Tumblr sign up for push notifications when Google would turn it away.	パッチを適用したTumblrがGoogleに拒否される場合でも、プッシュ通知に登録できるようにします.
+Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't change any of these.	Tumblrの設定は、アカウントタブの歯車アイコンから開けます。HushTumblrがこれらの設定を変更することはありません.
+Push alerts	プッシュ通知
+Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you deleted your ad ID in Android settings.	Androidの設定で広告IDを削除したときと同じように、Tumblrとアプリ内の広告会社には、空の広告IDと、広告トラッキングが制限された状態だけが見えるようになります.
+Links you share or copy leave out the share tag Tumblr adds to them. They still open the same post.	共有またはコピーするリンクから、Tumblrが付ける共有用の識別情報を取り除きます。開く投稿は変わりません.
+Use the email on your Tumblr account and a Tumblr password. Google sign-in may not work, because this patched app is signed with a different key. Push notifications haven't been tested.	Tumblrアカウントのメールアドレスと、Tumblrのパスワードを使ってください。このアプリは別の鍵で署名されているため、Googleログインは使えないことがあります。プッシュ通知の動作は未確認です.
+# context: the Feed page and its Hide ads switch.
+Feed	フィード
+Hide ads	広告を非表示
+Takes ads and paid Blaze posts out of your dashboard and other feeds. Once Tumblr restarts, it stops asking for ads and its ad networks don't start.	ダッシュボードなどのフィードから、広告と有料のBlaze（ブースト）投稿を取り除きます。Tumblrを再起動すると広告の読み込みが止まり、広告ネットワークも起動しなくなります.
+Keep Blaze posts	Blazeの投稿を残す
+When ads are hidden, keep posts people paid to promote with Blaze. Other ads and post filters still apply.	広告を非表示にしているときも、Blaze（ブースト）で有料プロモートされた投稿は残します。ほかの広告は非表示のままで、投稿フィルターも引き続き適用されます.
+# context: the Disable analytics switch on the Privacy page.
+Stops Tumblr's own tracking and ad measurement, and keeps LiveRamp's tracker from starting. Crashlytics crash reports stay off while this is on. Firebase and Google's analytics collection stay off until you patch again without it.	Tumblr独自のトラッキングと広告の効果測定を止め、LiveRampのトラッカーが起動しないようにします。オンの間は、Crashlyticsのクラッシュレポートもオフになります。FirebaseとGoogleのアナリティクス収集は、このパッチを外してアプリにパッチを適用し直すまで、オフのままです.
+# context: the Hide the ad-free banner switch on the Feed page.
+Hide the ad-free banner	無広告ブラウジングのバナーを非表示
+Hides the dashboard banner that asks you to pay for Ad-Free Browsing.	無広告ブラウジングの購入をすすめる、ダッシュボードのバナーを非表示にします.
+# context: the Interface page and its Hide Tumblr TV switch. Tumblr TV is Tumblr's product name.
+Interface	インターフェース
+Hide Tumblr TV	Tumblr TVを非表示
+Takes the Tumblr TV tab out of the bottom bar, and keeps sign-up from sending you there.	下部バーからTumblr TVのタブを取り除き、登録時にTumblr TVへ移動しないようにします.
+# context: the Hide the Communities tab switch on the Interface page. Communities is Tumblr's name for its group spaces.
+Hide the Communities tab	コミュニティタブを非表示
+Takes the Communities tab out of the bottom bar and stops Communities tips in the post editor.	下部バーからコミュニティタブを取り除き、投稿エディタにコミュニティのヒントを表示しないようにします.
+# context: the Hide Blaze prompts switch on the Interface page. Blaze is Tumblr's paid post promotion.
+Hide Blaze prompts	Blazeの案内を非表示
+Hides the Blaze buttons and banners, the nudge to promote a post after you share it, and Blaze in post menus and the share sheet.	Blaze（ブースト）のボタンとバナー、投稿を共有した後に出るプロモートのすすめ、投稿メニューと共有シートのBlazeを非表示にします.
+# context: the Skip review prompts switch on the Interface page. It stops Tumblr's rate-this-app pop-up.
+# context: the Skip review prompts switch on the Interface page. It stops Tumblr's "What do you think of the Tumblr app?" pop-up.
+Skip review prompts	レビューのお願いを表示しない
+# context: optional prompts on the Interface page. Subscriptions and deliberate gift purchases keep Tumblr's controls.
+Hide blog notification reminders	ブログの通知のおすすめを非表示
+Hides the pop-up suggesting you turn on notifications for a blog. Your subscriptions and notification settings stay as they are.	ブログの通知をオンにするようすすめるポップアップを非表示にします。登録済みのブログと通知の設定は変わりません.
+Hide gift purchase popups	プレゼント購入のポップアップを非表示
+Hides the pop-up suggesting you buy a gift for a blog. You can still open gifting yourself.	ブログにプレゼントを買うようすすめるポップアップを非表示にします。プレゼントの画面は自分で開けます.
+Line between posts	投稿の間に線を表示
+Draws a thin line in the gap between posts, so it's easier to see where one ends and the next begins.	投稿と投稿の間に細い線を引き、区切りをわかりやすくします.
+# context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
+Pause animated avatars	動くプロフィール画像を停止
+Shows a still picture for blogs with a moving avatar.	動くプロフィール画像を使っているブログで、静止画を表示します.
+# context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
+Text size	文字サイズ
+Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Tumblrの文字を、端末のフォントサイズ設定による大きさよりも大きく、または小さくします。大きさは下で選べます.
+Size	サイズ
+%1$s of your phone's text size. Tap to change.	端末の文字サイズの%1$sです。タップして変更できます.
+Couldn't save the size. Try again.	サイズを保存できませんでした。もう一度お試しください.
+# context: the More images per post switch on the Interface page (the post editor's image limit), and the name the settings backup preview gives the Text size row's percentage.
+More images per post	1つの投稿に追加できる画像を増やす
+Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	投稿に追加できる画像を、10枚からTumblrのウェブサイトと同じ30枚までに増やします.
+Fix hard-to-read text	読みにくい文字を見やすくする
+# context: a switch on the Interface page. It takes away the fonts and colors a post's author picked.
+Plain post text	投稿の文字をシンプルに表示
+# context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
+Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	投稿の文字を、投稿者が選んだ筆記体、セリフ体、チャット用のフォントや色ではなく、アプリのフォントと色で表示します。リンクとコードはそのままです.
+# context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	文字サイズを大きくするとTumblrで半分に切れてしまう、人気のトピックの下の関連タグを収まるようにします。投稿の下の数字は、入りきらないときに少し小さくして1行に収め、最後の桁が2行目にはみ出さないようにします。ブログ内検索の入力欄にも影を付け、明るいヘッダーの上でも文字が見えるようにします。画面上部のタブの列は、タブ名が入りきらないときに高くなります.
+Dark search bar and Follow button	検索バーとフォローボタンをダークにする
+Dark search bar	検索バーをダークにする
+Turns the white search bar on Explore dark.	「探索」の白い検索バーをダークにします.
+Hide the Search Tumblr label	「Tumblrを検索」の文字を非表示
+Takes the Search Tumblr text off Explore's search bar and leaves the icon.	「探索」の検索バーから「Tumblrを検索」の文字を取り除き、アイコンだけを残します.
+Dark Follow button on blogs	ブログのフォローボタンをダークにする
+Turns the white Follow button at the top of a blog dark.	ブログの上部にある白いフォローボタンをダークにします.
+Text size percentage	文字サイズの割合
+App font	アプリのフォント
+Replaces Tumblr's own font with your phone's font, or a font file you choose below. Fonts a post's author picked stay as they are.	Tumblr独自のフォントを、端末のフォントまたは下で選んだフォントファイルに置き換えます。投稿者が選んだフォントはそのままです.
+Choose a font file	フォントファイルを選択
+Choose another file	別のファイルを選択
+Uses your phone's font. Tap to pick a .ttf or .otf file.	端末のフォントを使用しています。タップして.ttfまたは.otfファイルを選べます.
+Using %1$s. Tap to pick another.	%1$sを使用しています。タップして別のファイルを選べます.
+Use the phone's font	端末のフォントを使う
+Forgets the chosen font file.	選んだフォントファイルの設定を解除します.
+Font file saved.	フォントファイルを保存しました.
+Font file saved. Turn on App font to use it.	フォントファイルを保存しました。使うには「アプリのフォント」をオンにしてください.
+Back to the phone's font.	端末のフォントに戻しました.
+Couldn't change the font. Try again.	フォントを変更できませんでした。もう一度お試しください.
+Couldn't read that file. Try again.	ファイルを読み取れませんでした。もう一度お試しください.
+That isn't a font file. Nothing changed.	フォントファイルではありません。何も変更されていません.
+That file is too big to be a font.	ファイルが大きすぎるため、フォントではないようです.
+Blog notification reminder	ブログの通知のおすすめ
+Gift purchase popup	プレゼント購入のポップアップ
+# context: a part of Hide Blaze prompts, named on the status card when a build has or lacks it. The flame under your own posts, Blaze in post menus and the share sheet, and Promote in community posts.
+Blaze buttons on posts	投稿のBlazeボタン
+Stops the pop-up that asks what you think of the Tumblr app and then asks for a rating or feedback.	Tumblrアプリの感想を聞いてから、評価やフィードバックを求めるポップアップを表示しないようにします.
+# context: the Turn off screenshot sharing switch on the Interface page. Tumblr watches for screenshots and offers to save the post as an image.
+Turn off screenshot sharing	スクリーンショットの共有をオフ
+Stops Tumblr watching for screenshots and offering to save the post as an image.	Tumblrがスクリーンショットを検知して、投稿を画像として保存するようすすめるのを止めます.
+# context: the Disable update prompts switch on the Updates page. Tumblr asks Google Play for a newer version and opens Play's update prompt.
+Disable update prompts	アップデートの案内を無効化
+Stops Tumblr asking Google Play for a newer Tumblr and showing Play's update prompt.	Tumblrが新しいバージョンをGoogle Playに確認して、Playのアップデート画面を表示するのを止めます.
+# context: the three suggestion card switches on the Feed page. Watch it is the name of Tumblr TV's rows in the dashboard; keep it in English.
+Hide suggested blogs	おすすめのブログを非表示
+Takes the blogs Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Tumblrがフォローをすすめるブログを、見出しごとダッシュボードなどのフィードから取り除きます.
+Hide suggested communities	おすすめのコミュニティを非表示
+Takes the communities Tumblr suggests you join, and their headings, out of your dashboard and other feeds.	Tumblrが参加をすすめるコミュニティを、見出しごとダッシュボードなどのフィードから取り除きます.
+Hide suggested tags	おすすめのタグを非表示
+Takes the tags Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Tumblrがフォローをすすめるタグを、見出しごとダッシュボードなどのフィードから取り除きます.
+# context: the Hide the followed tags row switch on the Feed page. The row is the tag cards (Changes on Tumblr, Staff Picks, Trending) Tumblr's server puts near the top of the dashboard, under a heading it words several ways (Have you seen these lately?, Need more? Try these, Find something new and others); German users see Hast du die schon gesehen?. Keep Staff Picks and Trending as Tumblr names them, and quote a heading only in the words Tumblr shows in your language.
+Hide the followed tags row	フォロー中のタグの列を非表示
+Takes the row of tag cards like Staff Picks and Trending, and its heading, out of your dashboard. Tumblr gives that row different headings, like Have you seen these lately?	「スタッフのオススメ」や「人気」などのタグカードの列を、見出しごとダッシュボードから取り除きます。Tumblrがこの列に付ける見出しはそのときどきで変わります.
+Hide Watch it rows	Watch itの列を非表示
+Takes Tumblr TV's Watch it rows and video hub cards, and their headings, out of your dashboard and other feeds.	Tumblr TVの「Watch it」の列と動画ハブのカードを、見出しごとダッシュボードなどのフィードから取り除きます.
+# context: the Hide More posts like this switch on the Interface page. More posts like this is the heading Tumblr shows over related posts under a post you open; use the words Tumblr shows in your language.
+Hide More posts like this	関連投稿を非表示
+Takes the More posts like this grid out from under a post you open, along with its heading.	開いた投稿の下に並ぶ関連投稿を、見出しごと取り除きます.
+# context: the Hide Featured posts switch on the Feed page. Featured is the header Tumblr shows over posts its own staff promote; use the word Tumblr shows in your language.
+Hide Featured posts	注目の投稿を非表示
+Takes the posts Tumblr's staff feature under a Featured header out of your dashboard and other feeds.	Tumblrのスタッフが「注目」の見出しで紹介する投稿を、ダッシュボードなどのフィードから取り除きます.
+# context: the Posts page and its two switches. Posts is the page's title in HushTumblr settings; Follow is the label on Tumblr's own button, so use the word Tumblr shows in your language.
+Posts	投稿
+Hide hashtags	ハッシュタグを非表示
+Hide the Follow button	フォローボタンを非表示
+Takes the Follow button out of the header of posts from blogs you don't follow yet.	まだフォローしていないブログの投稿ヘッダーから、フォローボタンを取り除きます.
+Takes the tags off the bottom of posts in your dashboard and other feeds, and keeps the source link.	ダッシュボードなどのフィードで、投稿の下のタグを取り除きます。ソースのリンクは残ります.
+# context: a switch on the Posts page. A tag is a hashtag under a post, and tapping it opens a search. The blog's tag search is the screen blog.tumblr.com/tagged/<tag> shows, only that blog's posts.
+Tags open the blog's tag search	タグからブログ内のタグ検索を開く
+Tapping a tag under a post searches that blog's posts for the tag, in the dashboard, other feeds and a post opened by itself.	投稿の下のタグをタップすると、そのブログの投稿からタグを検索します。ダッシュボードなどのフィードと、単独で開いた投稿で使えます.
+# context: the switch for Tumblr's Premium diamond and TumblrMart button on the Interface page. TumblrMart and Premium are Tumblr's names; keep them. The last two are parts named in "This build handles %1$s."
+Hide the diamond and TumblrMart	ダイヤモンドとTumblrMartを非表示
+Hides the Premium diamond on your dashboard, Explore and notifications when you return to them. Open screens keep their TumblrMart button until Tumblr restarts.	ダッシュボード、探索、通知に戻ったときに、Premiumのダイヤモンドを非表示にします。開いている画面のTumblrMartボタンは、Tumblrを再起動するまで残ります.
+the Premium diamond	Premiumのダイヤモンド
+TumblrMart buttons	TumblrMartのボタン
+# context: the footer under a post, with its like, reblog, comment, share and Save buttons and their counts. Use the words Tumblr shows in your language for notes and for each button.
+Hide note counts	リアクション数を非表示
+Takes the like, reblog and comment counts off the footer under posts and off a post's notes, and keeps the buttons.	投稿の下のフッターとリアクションの一覧から、「スキ!」、リブログ、コメントの数を取り除きます。ボタンは残ります.
+One notes count	リアクション数を1つにまとめる
+Shows a post's notes as one count beside the comment button, in place of the separate reply, reblog and like counts.	返信、リブログ、「スキ!」の数を別々に表示する代わりに、投稿のリアクション数をコメントボタンの横に1つにまとめて表示します.
+Hide the like button	「スキ!」ボタンを非表示
+Takes the like button out of the footer under posts, and the reactions off community posts.	投稿の下のフッターから「スキ!」ボタンを、コミュニティの投稿からは絵文字のリアクションを取り除きます.
+Hide the reblog button	リブログボタンを非表示
+Takes the reblog button out of the footer under posts.	投稿の下のフッターから、リブログボタンを取り除きます.
+Hide the comment button	コメントボタンを非表示
+Takes the comment button out of the footer under posts.	投稿の下のフッターから、コメントボタンを取り除きます.
+Hide the share button	共有ボタンを非表示
+Takes the share button out of the footer under posts.	投稿の下のフッターから、共有ボタンを取り除きます.
+Hide the Save button	保存ボタンを非表示
+Takes the Save button out of the footer under posts, when Tumblr shows one.	投稿の下のフッターにTumblrが保存ボタンを表示する場合、そのボタンを取り除きます.
+# context: the bottom bar's unread badges, the small dots and numbers on the Dashboard, Communities and Notifications tabs, one switch per tab. Use Tumblr's own names for the tabs in your language.
+Hide unread dots	未読バッジを非表示
+Hide the Dashboard count	ダッシュボードの未読数を非表示
+Hides the unread count on the bottom bar's Dashboard tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	下部バーのダッシュボードタブと、サイドメニューの同じ項目の未読数を非表示にします。すでに表示されている数は、次にTumblrが数を更新したときに消えます.
+Hide the Communities count	コミュニティの未読数を非表示
+Hides the unread count on the bottom bar's Communities tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	下部バーのコミュニティタブと、サイドメニューの同じ項目の未読数を非表示にします。すでに表示されている数は、次にTumblrが数を更新したときに消えます.
+Hide the Notifications count	通知の未読数を非表示
+Hides the unread count on the bottom bar's Notifications tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	下部バーの通知タブと、サイドメニューの同じ項目の未読数を非表示にします。すでに表示されている数は、次にTumblrが数を更新したときに消えます.
+# Post filters on the Feed page, and the word list
+Hide reblogs	リブログを非表示
+Takes reblogs out of your dashboard and other feeds, and keeps the posts people made themselves.	ダッシュボードなどのフィードからリブログを取り除き、ユーザー自身が作成した投稿を残します.
+Hide video posts	動画投稿を非表示
+Takes posts with a video anywhere in them, the reblogged part included, out of your dashboard and other feeds.	リブログ元も含め、どこかに動画がある投稿をダッシュボードなどのフィードから取り除きます.
+Hide photo posts	画像投稿を非表示
+Takes posts with pictures and no video, the reblogged part included, out of your dashboard and other feeds.	リブログ元も含め、画像があって動画がない投稿をダッシュボードなどのフィードから取り除きます.
+Hide text posts	テキスト投稿を非表示
+Takes posts with no pictures or video, the reblogged part included, out of your dashboard and other feeds.	リブログ元も含め、画像も動画もない投稿をダッシュボードなどのフィードから取り除きます.
+Hide posts with these words	特定のワードを含む投稿を非表示
+Takes posts out of your feeds when a hidden word matches one of the selected fields below.	下で選んだ項目に非表示のワードと一致するものがあれば、その投稿をフィードから取り除きます.
+Hide filtered posts	フィルタリングされた投稿を非表示
+Takes the posts Tumblr covers for your filtered tags and words out of your feeds.	フィルタリングしたタグやワードのためにTumblrが覆い隠す投稿を、フィードから取り除きます.
+Words to hide	非表示にするワード
+One word or phrase a line	1行に1つのワードまたはフレーズ
+Changes are saved only when you tap Save.	変更は「保存」をタップしたときだけ保存されます.
+Words saved	ワードを保存しました
+Save	保存
+The list is empty. Tap to add words or phrases.	リストは空です。タップしてワードまたはフレーズを追加できます.
+Looks for: %1$s	対象のワード: %1$s
+# context: Dark background color turns the background of Tumblr's Dark Mode palette (Settings > Appearance) black, or a dark color chosen when the app was patched. Use Tumblr's own name for the Dark Mode palette in your language.
+Dark background color	ダークモードの背景色
+Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.	新しく開くダークモードの画面を、黒またはパッチ適用時に選んだ暗い色にします。開いている画面の色は、Tumblrを再起動するまで変わりません.
+Match my wallpaper	壁紙に合わせる
+Takes the dark background from your wallpaper's colors in place of the one picked when patching. Needs Android 12 or newer and Dark background color on. A new wallpaper shows after Tumblr restarts.	暗い背景色を、パッチ適用時に選んだ色ではなく壁紙の色から決めます。Android 12以降で、「ダークモードの背景色」がオンになっている必要があります。新しい壁紙の色は、Tumblrを再起動すると反映されます.
+# context: Interface page, a switch under Dark background color. A blog's header image is the wide picture a blog sets at the top of its page, above the avatar and name; use Tumblr's own word for it in your language. Dark background color is the switch above, named as it is translated here.
+Hide blog header images	ブログのヘッダー画像を非表示
+Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.	自分のブログも含め、ブログページ上部の画像を非表示にして、プロフィール画像と名前を上に詰めます。画像があった場所にはページの色が表示され、「ダークモードの背景色」がオンなら黒になります.
+# context: the bottom bar's tabs. Hide the Explore tab and Hide the Notifications tab take one tab's button off the bar; Reorder the bottom bar puts the tabs in an order chosen in a list where a tap moves a tab one place up. Use Tumblr's own names for the tabs in your language.
+Hide the Explore tab	探索タブを非表示
+Takes the Explore and search button off the bottom bar.	下部バーから、探索と検索のボタンを取り除きます.
+Hide the Notifications tab	通知タブを非表示
+Takes the Notifications button off the bottom bar.	下部バーから、通知ボタンを取り除きます.
+Reorder the bottom bar	下部バーを並べ替え
+Puts the bottom bar's tabs in the order set below.	下部バーのタブを、下で設定した順序に並べます.
+Start on another tab	別のタブから始める
+Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	アイコンからTumblrを起動したときに、下で選んだタブを開きます。リンクや通知からは、これまでどおりそれぞれの画面が開きます.
+Start tab	開始タブ
+Couldn't save the tab. Try again.	タブを保存できませんでした。もう一度お試しください.
+Tab order	タブの順序
+Tap a tab to move it up	タブをタップすると1つ上に移動します
+Tumblr's order	Tumblrの順序
+The bottom bar keeps Tumblr's order.	下部バーはTumblrの順序のままです.
+Tabs go in this order: %1$s.	タブの順序: %1$s.
+Dashboard	ダッシュボード
+Explore	探索
+Tumblr TV	Tumblr TV
+Communities	コミュニティ
+Account	アカウント
+# context: with Hide note counts on, these stand in for "3 comments" on a community post's comment button and for "12 notes" at the top of a post's notes, and Like is what TalkBack reads for a comment's like button in place of "5 likes". Tumblr's own word is used when the app has one; these are the fallback. Use Tumblr's own words in your language.
+Comments	コメント
+Notes	リアクション
+Like	スキ!
+# context: the import preview of a settings file. The first is what an empty Words to hide list reads as; the second names Words to hide or Tab order when the file's value for it can't be used.
+None	なし
+%1$s: the value in that file can't be used, so it'll be left out.	%1$s: ファイル内の値を使用できないため、取り込まれません.
+Your saved lists are too large for a settings backup. Shorten them before exporting. The existing file wasn't changed.	保存済みのリストが大きすぎるため、設定のバックアップに含められません。短くしてからエクスポートしてください。既存のファイルは変更されていません.
+This list is too large for a settings backup. Shorten it before saving. Your draft is still here.	このリストは大きすぎるため、設定のバックアップに含められません。短くしてから保存してください。入力中の内容は残っています.
+Couldn't save the words. Your earlier list is unchanged. Try again.	ワードを保存できませんでした。以前のリストは変わっていません。もう一度お試しください.
+Couldn't save the tab order. Your earlier order is unchanged. Try again.	タブの順序を保存できませんでした。以前の順序は変わっていません。もう一度お試しください.
+%1$s moved to position %2$d of %3$d.	%1$sを%3$d個中%2$d番目に移動しました.
+%1$s is already first.	%1$sはすでに先頭にあります.
+Filter activity notifications	アクティビティの通知をフィルター
+Hide ask notifications	質問の通知を非表示
+Hide boop notifications	Boopの通知を非表示
+# context: a switch on the Notifications page. Mutuals are blogs you follow that follow you back.
+Activity only from mutuals	相互フォローのアクティビティのみ
+# context: the switch above. The button is Tumblr's own filter button on the Activity screen.
+Hides likes, reblogs, replies, follows, mentions, asks and boops from everyone else. Anonymous asks go too, but they're still in your inbox. The button above the list says when this is on.	相互フォロー以外からの「スキ!」、リブログ、返信、フォロー、言及、質問、Boopを非表示にします。匿名の質問も非表示になりますが、受信ボックスには残ります。オンのときは、リストの上のボタンに表示されます.
+# context: the next two rows are a switch on the Notifications page. Mute notifications is the choice in Tumblr's own post menu, so use the words Tumblr shows in your language.
+Hide activity on muted posts	ミュートした投稿のアクティビティを非表示
+Hides likes, reblogs, replies and reactions on posts where you've picked Tumblr's Mute notifications, and on your own posts you've muted locally. By itself, Tumblr's choice only stops push notifications.	Tumblrで「通知のミュート」を選んだ投稿と、この端末でミュートした自分の投稿への「スキ!」、リブログ、返信、リアクションを非表示にします。Tumblrの設定だけでは、プッシュ通知しか止まりません.
+# context: on the filter button above the activity list. %1$s is Tumblr's name for the filter in use, like All activity.
+%1$s, only mutuals	%1$s、相互フォローのみ
+Hide follow notifications	フォローの通知を非表示
+Hide likes	「スキ!」の通知を非表示
+Hide mention notifications	言及の通知を非表示
+Hide reblog notifications	リブログの通知を非表示
+Hide reply notifications	返信の通知を非表示
+Hides these from newly loaded activity pages. Push notifications keep Tumblr's settings.	新しく読み込んだアクティビティのページで、これらを非表示にします。プッシュ通知はTumblrの設定に従います.
+Keep tagged reblogs	タグ付きのリブログを残す
+When reblogs are hidden, keep ones with tags. Other post filters still apply.	リブログを非表示にしているときも、タグが付いたものは残します。ほかの投稿フィルターは引き続き適用されます.
+Keep reblogs with added content	追記のあるリブログを残す
+When reblogs are hidden, keep ones where the reblogger added something of their own. Other post filters still apply.	リブログを非表示にしているときも、リブログした人が自分で何かを書き加えたものは残します。ほかの投稿フィルターは引き続き適用されます.
+# context: an option under Hide reblogs on the Feed page, and its summary
+Keep reblogs in communities	コミュニティへのリブログを残す
+When reblogs are hidden, keep ones shared to a community. Other post filters still apply.	リブログを非表示にしているときも、コミュニティに共有されたものは残します。ほかの投稿フィルターは引き続き適用されます.
+Hide your own reblogs	自分のリブログを非表示
+Takes the reblogs you made out of your dashboard. Your blog and the rest of Tumblr still show them.	自分がしたリブログをダッシュボードから取り除きます。自分のブログやTumblrのほかの場所には引き続き表示されます.
+Hide your own posts	自分の投稿を非表示
+Takes all of your own posts, originals and reblogs, out of your dashboard. Your blog, Drafts, Queue and single-post views still show them.	オリジナルもリブログも含め、自分の投稿をすべてダッシュボードから取り除きます。自分のブログ、下書き、予約投稿、投稿の個別表示には引き続き表示されます.
+# context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
+Hide reblogs of your posts	自分の投稿のリブログを非表示
+Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	自分の投稿をほかの人がリブログしたものを、ダッシュボードから取り除きます。自分のブログやTumblrのほかの場所には引き続き表示されます.
+# context: a switch on the Feed page and the one under it. A repeated reblog is another blog's reblog of a post your dashboard has already shown.
+Hide repeated reblogs	重複するリブログを非表示
+When several blogs you follow reblog the same post, your dashboard shows the first one and skips the rest until you refresh. Reblogs with something added stay.	フォロー中の複数のブログが同じ投稿をリブログした場合、ダッシュボードには最初の1件だけを表示し、残りは更新するまで省きます。何かを書き加えたリブログは残ります.
+Hide repeats with comments too	コメント付きの重複も非表示
+When repeated reblogs are hidden, hide the ones where the blogger added something as well.	重複するリブログを非表示にしているとき、リブログした人が何かを書き加えたものも非表示にします.
+# context: a switch on the Feed page and the one under it. A seen post is one you scrolled past on your dashboard before.
+Dim seen posts	既読の投稿を薄く表示
+Posts you scrolled past on your dashboard are dimmed the next time it loads. The list of what you've seen stays on this phone, for up to 30 days.	ダッシュボードでスクロールして通り過ぎた投稿を、次に読み込んだときに薄く表示します。既読の記録はこの端末だけに最長30日間保存されます.
+Hide seen posts instead	薄くせずに既読の投稿を非表示
+With Dim seen posts on, a refresh leaves them out. Posts still there from your last visit stay dimmed until you refresh.	「既読の投稿を薄く表示」がオンのとき、更新すると既読の投稿が表示されなくなります。前回から残っている投稿は、更新するまで薄く表示されます.
+# context: a row under the switch above. It empties the list of posts you've seen, not the posts.
+Clear seen posts	既読の記録を消去
+Nothing to clear yet.	消去するものはまだありません.
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as seen.	この端末に既読として記録された投稿%1$s件の記録を消去します.
+Seen posts cleared. Tap again to put them back.	既読の記録を消去しました。もう一度タップすると元に戻せます.
+Hide liked posts	「スキ!」した投稿を非表示
+Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	すでに「スキ!」をつけた投稿をダッシュボードから取り除きます。「スキ!」の一覧やTumblrのほかの場所には引き続き表示されます.
+Hide followed blogs in For you	「あなたへのオススメ」でフォロー中のブログを非表示
+Takes posts from blogs you follow out of the For you tab. Following still shows them.	フォローしているブログの投稿を「あなたへのオススメ」タブから取り除きます。「フォロー中」には引き続き表示されます.
+Match current post text	現在の投稿の本文を対象にする
+Match reblog trail text	リブログトレールの本文を対象にする
+Match current post tags	現在の投稿のタグを対象にする
+Match post summaries	投稿の概要を対象にする
+# context: switch under Hide posts with these words. A long press on a tag under a post adds it to the Words to hide list.
+Touch and hold a tag to hide it	タグを長押しして非表示
+Adds the tag under a post to Words to hide, with an Undo. Works while Match current post tags is on. A tap still opens the tag.	投稿の下のタグを「非表示にするワード」に追加します。追加した直後なら元に戻せます。「現在の投稿のタグを対象にする」がオンのときに機能します。タップすれば、これまでどおりタグが開きます.
+# context: the lines after a long press on a tag; %1$s is the tag, such as #cats
+%1$s is already in your words to hide	%1$sはすでに非表示にするワードに含まれています
+Couldn't save the word. Your list may be full.	ワードを保存できませんでした。リストがいっぱいの可能性があります.
+Hiding posts with %1$s from now on	今後、%1$sを含む投稿を非表示にします
+%1$s isn't hidden anymore	%1$sの非表示を解除しました
+Couldn't undo that. Edit Words to hide instead.	元に戻せませんでした。代わりに「非表示にするワード」を編集してください.
+Hidden and allowed words use the same selected fields. Other post filters still apply.	非表示にするワードと許可するワードは、どちらも選択した同じ項目を対象にします。ほかの投稿フィルターは引き続き適用されます.
+Allowed words	許可するワード
+Allowed words keep a post when the word filter would hide it. Other filters still apply.	許可するワードがあると、ワードフィルターで非表示になる投稿も残します。ほかのフィルターは引き続き適用されます.
+Match whole words or phrases in the fields you chose. Case doesn't matter.	選んだ項目の中で、ワードまたはフレーズ全体が一致するものを探します。大文字と小文字は区別しません.
+Show post timestamps	投稿のタイムスタンプを表示
+Shows Tumblr's own timestamps on newly drawn post cards.	新しく表示される投稿カードに、Tumblr本体のタイムスタンプを表示します.
+Restart Tumblr to apply these settings.	これらの設定を反映するには、Tumblrを再起動してください.
+Visible image descriptions	画像の説明を表示
+Shows author-provided image descriptions below images.	投稿者が付けた画像の説明を、画像の下に表示します.
+photo image descriptions	単体の画像の説明
+gallery image descriptions	ギャラリーの画像の説明
+Mute posts locally	投稿をこの端末でミュート
+Add posts to a private list from their menu. Originals and their reblogs stay hidden for this account. On the dashboard, the menu can also hide one blog's reblogs or originals.	投稿のメニューから、自分専用のリストに投稿を追加できます。元の投稿とそのリブログは、このアカウントで非表示のままになります。ダッシュボードのメニューでは、特定のブログのリブログまたはオリジナル投稿も非表示にできます.
+Mute this post locally	この投稿をこの端末でミュート
+Manage muted posts	ミュートした投稿を管理
+Unmute posts or clear this account's private list	投稿のミュートを解除するか、このアカウントの専用リストを消去します
+Couldn't update muted posts	ミュートした投稿を更新できませんでした
+Post muted locally	投稿をこの端末でミュートしました
+Muted posts restored	ミュートした投稿を復元しました
+Muted posts aren't available for this account yet	このアカウントでは、ミュートした投稿をまだ利用できません
+Stored only on this device for this Tumblr account. Tap a row to remove it. Up to 500 posts and blog rules are kept per account.	このTumblrアカウント用に、この端末だけに保存されます。行をタップすると削除できます。アカウントごとに、投稿とブログのルールを合わせて500件まで保存できます.
+This device keeps muted post lists for eight accounts. When a ninth account mutes a post, the list that's gone longest without a change is deleted.	この端末には、8つのアカウントのミュートリストを保存できます。9つ目のアカウントが投稿をミュートすると、最も長く変更されていないリストが削除されます.
+Post	投稿
+Clear muted posts	ミュートした投稿を消去
+Export JSON	JSONをエクスポート
+Import JSON	JSONをインポート
+Import muted posts	ミュートした投稿をインポート
+Paste JSON exported from Manage muted posts. Entries merge into this account's list.	「ミュートした投稿を管理」からエクスポートしたJSONを貼り付けてください。内容はこのアカウントのリストに追加されます.
+Paste exported JSON	エクスポートしたJSONを貼り付け
+That doesn't look like a valid muted posts backup.	ミュートした投稿の有効なバックアップではないようです.
+Copied %1$d muted entries as JSON for this account.	このアカウントのミュート項目%1$d件をJSONとしてコピーしました.
+Couldn't copy muted posts. Try again.	ミュートした投稿をコピーできませんでした。もう一度お試しください.
+Imported %1$d muted entries for this account.	このアカウントにミュート項目%1$d件をインポートしました.
+All entries in that backup are already on this account's list.	バックアップの項目は、すべてこのアカウントのリストに含まれています.
+Import would exceed the 500-entry limit for this account. Nothing was changed.	インポートすると、このアカウントの上限の500件を超えてしまいます。何も変更されていません.
+Post unmuted	投稿のミュートを解除しました
+Muted posts cleared	ミュートした投稿を消去しました
+Reveal allowed mature content	許可された成人向けコンテンツをぼかさず表示
+Removes the tap-to-reveal blur only when Tumblr confirms this account may view the content.	このアカウントでコンテンツを閲覧できるとTumblrが確認した場合にのみ、タップで解除するぼかしを取り除きます.
+Show mutual markers	相互フォローの印を表示
+Marks blogs that follow your primary blog when you follow them.	フォローしているブログがあなたのメインブログもフォローしている場合に、印を付けます.
+Mutual	相互フォロー
+Done	完了
+No muted posts or blog rules. Use a post's menu to add one on this device.	ミュートした投稿やブログのルールはありません。この端末に追加するには、投稿のメニューを使ってください.
+Updating muted posts	ミュートした投稿を更新しています
+Couldn't restore muted posts. Try again.	ミュートした投稿を復元できませんでした。もう一度お試しください.
+Couldn't read this account's muted posts. Nothing was changed or deleted.	このアカウントのミュートした投稿を読み取れませんでした。変更も削除もされていません.
+Reading muted posts	ミュートした投稿を読み込んでいます
+The active account changed. Reopen Manage muted posts to see its list.	使用中のアカウントが変わりました。リストを見るには「ミュートした投稿を管理」を開き直してください.
+Unmute post %1$s	投稿%1$sのミュートを解除
+Saving changes	変更を保存しています
+Saving the setting	設定を保存しています
+Clearing diagnostic data	診断データを消去しています
+Putting diagnostic data back	診断データを元に戻しています
+Couldn't clear the diagnostic data. Try again.	診断データを消去できませんでした。もう一度お試しください.
+Couldn't update this feed. The post is still muted locally.	このフィードを更新できませんでした。投稿はこの端末でミュートされたままです.
+Hide reblogs from %1$s	%1$sのリブログを非表示
+Hide originals from %1$s	%1$sのオリジナル投稿を非表示
+Hiding reblogs from %1$s	%1$sのリブログを非表示にしています
+Hiding originals from %1$s	%1$sのオリジナル投稿を非表示にしています
+Blog rule removed	ブログのルールを削除しました
+Reblogs from %1$s	%1$sのリブログ
+Originals from %1$s	%1$sのオリジナル投稿
+Show reblogs from %1$s again	%1$sのリブログを再び表示
+Show originals from %1$s again	%1$sのオリジナル投稿を再び表示
+Couldn't update this feed. The blog rule is still saved.	このフィードを更新できませんでした。ブログのルールは保存されたままです.
+Unmute post	投稿のミュートを解除
+Status	ステータス
+Ads, reblogs and word filters	広告、リブログ、ワードフィルター
+Details and post actions	表示内容と投稿の操作
+Tabs, counts and appearance	タブ、カウント、外観
+Tracking and app permissions	トラッキングとアプリの権限
+Choose where Tumblr links open	Tumblrのリンクを開くアプリを選択
+Activity filters and push alerts	アクティビティのフィルターとプッシュ通知
+Controls managed by Tumblr	Tumblrが管理する設定
+Release checks and update help	リリースの確認とアップデートのヘルプ
+Pause, save and troubleshoot	一時停止、保存、トラブルシューティング
+Version, help and project details	バージョン、ヘルプ、プロジェクトの詳細
+Report a problem	問題を報告
+Opens a GitHub report with your versions and settings filled in. Add what happened.	お使いのバージョンと設定が入力された状態で、GitHubの報告画面を開きます。何が起きたかを書き加えてください.
+Couldn't update muted posts. Try again.	ミュートした投稿を更新できませんでした。もう一度お試しください.
+# context: the Share video links switch on the Posts page, and its summary
+Share video links	動画のリンクを共有
+Long-press a video in a post to share or copy its link, or save it.	投稿内の動画を長押しすると、リンクの共有やコピー、動画の保存ができます.
+# context: the Fit full-screen videos switch on the Interface page, and its summary. Tall means taller than it is wide
+Fit full-screen videos	全画面の動画を画面に収める
+Shows tall videos whole when you open them full screen, instead of cutting off the sides.	縦長の動画を全画面で開いたとき、左右を切り取らずに全体を表示します.
+# context: the Full screen stays on the blog switch on the Interface page, and its summary. Full screen is the viewer a photo or video post opens in; related posts are the ones Tumblr picks from other blogs
+Full screen stays on the blog	全画面表示で同じブログを見続ける
+When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.	ブログの投稿を全画面で開いてスワイプすると、ほかのブログの関連投稿ではなく、そのブログの投稿が順番に表示されます.
+# context: the Tap to play feed videos switch on the Interface page, and its summary. A stopped video is one not playing right now
+Tap to play feed videos	フィードの動画をタップで再生
+Tap a stopped video in your feed to play it right there. Tap it again while it plays to open it full screen.	フィードで止まっている動画をタップすると、その場で再生します。再生中にもう一度タップすると、全画面で開きます.
+# context: the Sharper images switch on the Posts page, and its summary
+Sharper images	画像をより鮮明に表示
+Loads images in posts at a higher resolution. Uses more data.	投稿の画像をより高い解像度で読み込みます。データ使用量が増えます.
+# context: the Collapse long posts switch on the Posts page, and its summary
+Collapse long posts	長い投稿を折りたたむ
+Cuts long posts with a Read more row, at the length below. Tap it to open the whole post.	長い投稿を下で選んだ長さで区切り、「もっと読む」の行を表示します。タップすると投稿全体が開きます.
+# context: the Collapsed post length row under that switch: its title, the lengths a tap moves through, its summary and the note when a save fails
+Collapsed post length	折りたたんだ投稿の長さ
+About 5 lines	約5行
+About 10 lines	約10行
+About half a screen	画面の約半分
+About a screen	約1画面分
+About two screens	約2画面分
+%1$s. Tap to change.	%1$s。タップして変更できます.
+Couldn't save the length. Try again.	長さを保存できませんでした。もう一度お試しください.
+# context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
+Unfold long text	長い文章を展開
+Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	「もっと読む」や「投稿を表示」の代わりに、投稿全体を表示します。ブログの説明、Tumblr TVのキャプション、返信のプレビューも全文を表示します.
+# context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
+Share video link	動画のリンクを共有
+Copy video link	動画のリンクをコピー
+Video link	動画のリンク
+Video link copied	動画のリンクをコピーしました
+No app can share this link	このリンクを共有できるアプリがありません
+Save video	動画を保存
+Saving to Downloads	ダウンロードに保存しています
+Video saved to Downloads	動画をダウンロードに保存しました
+# context: a switch on the Posts page.
+Download all photos	すべての画像をダウンロード
+# context: a switch on the Posts page, named after XKit's Quick Tags. A tag set is a named list of tags the person saved.
+Quick tags	クイックタグ
+# context: the switch above.
+Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	投稿にタグを付ける画面に、自分のタグセットの列を追加します。1回タップするだけで、セットのタグをまとめて付けられます.
+# context: the row under Quick tags that opens the list of sets.
+Your tag sets	タグセット
+# context: that row's summary with nothing in it.
+The list is empty. Tap to add a set, or save one from the tag screen.	リストは空です。タップしてセットを追加するか、タグの画面から保存してください.
+# context: that row's summary. %1$s is the names of the sets with commas between them.
+Your sets: %1$s	タグセット: %1$s
+# context: the label of the box the sets are typed in, one a line. Keep the colon and the commas, since that's the form the app reads.
+Name: tag, tag, tag	名前: タグ, タグ, タグ
+# context: above that box.
+Each line is a set: its name, a colon, then its tags with commas between them.	1行が1つのセットです。セットの名前、コロンに続けて、タグをコンマで区切って入力します.
+# context: under that box when a line can't be read. The end is an example, so use words that fit your language.
+Each line needs a name, a colon and up to 30 tags, like art: my art, sketches.	各行には名前とコロン、最大30個のタグが必要です。例: 絵: 自分の絵, スケッチ.
+# context: a toast after saving that box.
+Tag sets saved	タグセットを保存しました
+# context: what a screen reader says for a set's button on Tumblr's tag screen. %1$s is the set's name.
+Add the tags in %1$s	%1$sのタグを追加
+# context: the last button in that row. It keeps the post's tags as a new set.
+Save these tags	これらのタグを保存
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Not every tag fit.	投稿のタグがいっぱいになり、一部のタグは追加できませんでした.
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Take a tag off first.	投稿のタグがいっぱいです。先にタグを1つ外してください.
+# context: a toast after tapping a set.
+The post has those tags already.	それらのタグはすでに投稿に付いています.
+# context: a toast after tapping Save these tags on a post with none.
+Add a tag or two first, then save them as a set.	先にタグをいくつか追加してから、セットとして保存してください.
+# context: a toast after tapping Save these tags.
+Couldn't save the tags. Your list may be full.	タグを保存できませんでした。リストがいっぱいの可能性があります.
+# context: a toast after tapping Save these tags. %1$s is the name of the set that has the same tags.
+You have those tags as %1$s	それらのタグは%1$sとして保存済みです
+# context: a toast after tapping Save these tags. %1$s is the new set's name, its first tag.
+Saved as %1$s. You can rename it in HushTumblr settings.	%1$sとして保存しました。名前はHushTumblrの設定で変更できます.
+Adds a choice to the menu you get when you long-press a photo, to save every photo in the post at once.	画像を長押ししたときに出るメニューに、投稿内のすべての画像をまとめて保存する項目を追加します.
+Name photos after the blog and post	画像のファイル名をブログと投稿から付ける
+# context: Download all photos is the switch above it.
+Photos saved with Download all photos get names like staff_7654321_2.png: the blog, the post's number and the photo's place in it.	「すべての画像をダウンロード」で保存した画像に、staff_7654321_2.pngのような名前を付けます。ブログ名、投稿の番号、投稿内での画像の順番を組み合わせた名前です.
+# context: a row under Download all photos, and the title of its list: the phone folder saved photos and videos go to.
+Save folder	保存先フォルダ
+# context: %1$s is a folder's name, or Downloads.
+Download all photos and saved videos go to %1$s. Tap to change.	「すべての画像をダウンロード」の画像と保存した動画の保存先は%1$sです。タップして変更できます.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't save to %1$s anymore, so files go to Downloads. Tap to pick a folder again.	Tumblrが%1$sに保存できなくなったため、ファイルはダウンロードに保存されます。タップしてフォルダを選び直してください.
+# context: the phone's own Download folder.
+Downloads	ダウンロード
+Choose a folder	フォルダを選択
+# context: stands in for a folder's name when the phone doesn't give one, as in Saving photos to your folder.
+your folder	選択したフォルダ
+This phone has no folder picker, so files keep going to Downloads.	この端末にはフォルダの選択画面がないため、ファイルは引き続きダウンロードに保存されます.
+Couldn't open the folder picker. Try again.	フォルダの選択画面を開けませんでした。もう一度お試しください.
+Couldn't use that folder. Try another one.	このフォルダは使用できませんでした。別のフォルダをお試しください.
+# context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
+Download all %1$d photos	%1$d枚の画像をすべてダウンロード
+# context: %1$s is a folder's name.
+Saving to %1$s	%1$sに保存しています
+# context: %1$s is a folder's name.
+Video saved to %1$s	動画を%1$sに保存しました
+Saving photos to Downloads	画像をダウンロードに保存しています
+# context: %1$s is a folder's name.
+Saving photos to %1$s	画像を%1$sに保存しています
+Photos saved to Downloads	画像をダウンロードに保存しました
+# context: %1$s is a folder's name.
+Photos saved to %1$s	画像を%1$sに保存しました
+Couldn't save the photos	画像を保存できませんでした
+# context: shown when a save is tapped again while its files are still on their way.
+Already saving	すでに保存中です
+Already saved	すでに保存済みです
+# context: some of the photos couldn't be downloaded.
+Saved %1$d of %2$d photos	画像%2$d枚のうち%1$d枚を保存しました
+Couldn't save the video	動画を保存できませんでした
+ad networks at launch	起動時の広告ネットワーク
+Explore's sponsored header	「探索」のスポンサー付きヘッダー
+long reblog trail entries	リブログトレールの長い投稿
+# context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
+counts under a post	投稿の下の数字
+tabs across the top	画面上部のタブ
+opening a cut post in place	省略された投稿をその場で開く機能
+LiveRamp at launch	起動時のLiveRamp
+Crashlytics at launch	起動時のCrashlytics
+# context: the Try it on a post part of the Words to hide and Allowed words editors. Post text, Reblog trail text, Tags and Summary label its fields and fill the field names in the result lines (%2$s and %4$s). %1$s in the Not matched line is a Match switch's title, %1$s and %3$s in the result lines are the matched words.
+Try it on a post	投稿の例で試す
+Nothing you type here is saved.	ここに入力した内容は保存されません.
+Post text	投稿の本文
+Reblog trail text	リブログトレールの本文
+Tags	タグ
+Summary	概要
+Not matched while %1$s is off	「%1$s」がオフのため対象外です
+Split tags with commas	タグはコンマで区切ってください
+Clear the example	例を消去
+No fields are selected to match, so the word filter keeps every post.	対象の項目が選択されていないため、ワードフィルターはすべての投稿を残します.
+There are no words to hide yet, so the word filter keeps every post.	非表示にするワードがまだないため、ワードフィルターはすべての投稿を残します.
+Type part of a post above to see what the word filter does with it.	上に投稿の一部を入力すると、ワードフィルターの結果を確認できます.
+The word filter would hide this post for “%1$s” in %2$s.	%2$sに「%1$s」があるため、ワードフィルターはこの投稿を非表示にします.
+The word filter would keep this post. “%1$s” in %2$s would hide it, but the allowed word “%3$s” in %4$s keeps it.	ワードフィルターはこの投稿を残します。%2$sの「%1$s」は非表示の対象ですが、%4$sに許可するワード「%3$s」があるため残ります.
+The word filter would keep this post. None of the words to hide are in the selected fields.	ワードフィルターはこの投稿を残します。選んだ項目に、非表示にするワードは含まれていません.
+Other filters can still hide it.	ほかのフィルターによって非表示になることはあります.
+Hide posts with these words is off, so the word filter hides nothing yet.	「特定のワードを含む投稿を非表示」がオフのため、ワードフィルターはまだ何も非表示にしません.
+HushTumblr is paused, so the word filter hides nothing right now.	HushTumblrが一時停止中のため、ワードフィルターは現在何も非表示にしません.
+Hide the side menu	サイドメニューを非表示
+the side menu's rows	サイドメニューの項目
+Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	メニューボタン付きの新しいヘッダーの代わりに、ダッシュボードの従来のヘッダーを使います。サイドメニューを表示している間は、非表示にしたタブとTumblrMartがメニューから省かれます.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard, Explore, tag pages and search results; a community's own page keeps its posts. Hide community posts in the second summary is the first option's title.
+Hide community posts	コミュニティの投稿を非表示
+Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.	コミュニティに共有された投稿をすべて、ダッシュボード、探索、タグページ、検索結果から取り除きます。コミュニティ自体のページには引き続き表示されます.
+Hide posts from communities you haven't joined	参加していないコミュニティの投稿を非表示
+Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.	参加していないコミュニティの投稿を、ダッシュボード、探索、タグページ、検索結果から取り除き、参加しているコミュニティの投稿は残します。「コミュニティの投稿を非表示」がオンの間は効果がありません.
+# context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
+Text posts only from blogs you follow	テキスト投稿はフォロー中のブログのみ
+Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	ダッシュボードのテキスト投稿を、フォロー中のブログ、自分のブログ、参加しているコミュニティのものだけにします。「テキスト投稿を非表示」がオフでも機能します.
+Hide text posts in communities	コミュニティのテキスト投稿を非表示
+Takes text posts shared to a community out of your dashboard and keeps the community's photo and video posts.	コミュニティに共有されたテキスト投稿をダッシュボードから取り除き、コミュニティの画像と動画の投稿は残します.
+# context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
+Hide Join buttons	参加ボタンを非表示
+Takes the Join button out of the header of community posts in your feeds.	フィードに表示されるコミュニティの投稿のヘッダーから、参加ボタンを取り除きます.
+# context: title of the notice card at the top of the settings main page
+About your Tumblr account	Tumblrアカウントについて
+# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Tumblrの規約では、このような改変版アプリの使用は認められていません。ただし、HushTumblrの使用を理由にTumblrアカウントが停止または利用禁止になったという報告は、今のところ確認していません。赤い「!」が付いたスイッチは、Tumblrの運営会社であるAutomatticにアプリが送る情報を変えるため、オンにしていることが先方にわかります.
+# context: button on the warning card and in a setting's help sheet; one tap closes it
+Got it	OK
+# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
+Version %1$s for Tumblr %2$s	バージョン%1$s（Tumblr %2$s用）
+# context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
+Content	コンテンツ
+# context: name of a group of categories on the settings main page: how Tumblr looks
+Look	外観
+# context: name of a group of categories on the settings main page: the app itself (links, updates, backup, about)
+App	アプリ
+# context: row on the settings main page; a tap shows every setting in one long list instead of by category
+Show all settings as a list	すべての設定をリストで表示
+# context: row at the top of the long list of settings; a tap goes back to the categories
+Show settings by category	設定をカテゴリ別に表示
+# context: row on the settings main page; a tap shows the categories as tiles, two to a row
+Show categories as a grid	カテゴリをグリッドで表示
+# context: row on the settings main page; a tap shows the categories as a list again
+Show categories as rows	カテゴリを行で表示
+# context: row near the end of the settings main page; a tap opens steps for a suspended Tumblr account
+If your account gets suspended	アカウントが停止された場合
+# context: title over the steps for a suspended account
+What to do	対処方法
+# context: steps for a suspended account: put the Google Play version of Tumblr back, then appeal
+Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.	Google Play版のTumblrに戻してから、Tumblrのメールにあるリンクまたはヘルプセンターから異議を申し立ててください.
+# context: row under the steps for a suspended account; a tap opens help.tumblr.com in a browser
+Open Tumblr's help center	Tumblrのヘルプセンターを開く
+# context: summary of the help center row
+Search there for suspended accounts to find how to appeal.	ヘルプセンターでアカウントの停止について検索すると、異議申し立ての方法を確認できます.
+# context: last row of a category's settings page; a tap puts that page's switches back the way they started
+Reset to defaults	デフォルトに戻す
+# context: message on the bar with Undo after Reset to defaults
+Settings on this page are back to their defaults.	このページの設定をデフォルトに戻しました.
+# context: line under Reset to defaults when nothing on the page needed to change
+Everything here is already at its default.	このページの設定はすべてデフォルトのままです.
+# context: green button under the settings while a change waits for Tumblr to restart; a tap restarts Tumblr
+Tap to apply changes	タップして変更を適用
+# context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
+Coffee Ko-fi donate	コーヒー Ko-fi 寄付 支援
+# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+Tumblr can see this.	この変更はTumblr側にわかります.
+# context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
+Picture: %1$s, %2$s, then %3$s	図: %1$s、%2$s、次に%3$s
+Don't count photos	画像を長さに含めない
+When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	長い投稿を折りたたむとき、画像を長さに含めず、文章の長さだけで判断します.
+Open replies without the keyboard	キーボードを出さずに返信を開く
+Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	キーボードを閉じたまま投稿の返信を開きます。入力するときは返信欄をタップしてください.
+Hide the For you tab	「あなたへのオススメ」タブを非表示
+Takes For you out of the tabs at the top of your dashboard.	ダッシュボード上部のタブから「あなたへのオススメ」を取り除きます.
+# context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.
+Hide the dashboard tab row	ダッシュボードのタブの列を非表示
+Takes the row of tabs off the top of your dashboard. You can still swipe sideways from tab to tab.	ダッシュボードの上部からタブの列を取り除きます。横にスワイプすれば、これまでどおりタブを切り替えられます.
+Hide the HushTumblr shortcut	HushTumblrのショートカットを非表示
+Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Tumblrのアイコンを長押ししたときに開くメニューから、HushTumblrの設定を取り除きます。この画面は、Tumblrのロゴ、ホームタブ、Tumblrの設定からも開けます.
+Hide people shortcuts	ユーザーのショートカットを非表示
+Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	Tumblrのアイコンを長押ししたときに開くメニューから、Tumblrが追加するユーザーを取り除きます。共有シートの候補にも表示されなくなります.
+# context: switch under Sharper images on the Posts page that loads a still frame for animated GIFs in feeds
+Pause feed GIFs	フィードのGIFを停止
+Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates.	フィードの動くGIFで、Tumblrに静止画があればそれを読み込みます。全画面表示では動きます.
+# context: row under Hide reblogs on the Feed page to keep reblogs from listed blogs
+Always show reblogs from these blogs	次のブログのリブログは常に表示
+One blog name a line	1行に1つのブログ名
+When reblogs are hidden, keep reblogs from these blogs. Other post filters still apply.	リブログを非表示にしているときも、これらのブログのリブログは残します。ほかの投稿フィルターは引き続き適用されます.
+Enter valid Tumblr blog names, one a line.	有効なTumblrのブログ名を1行に1つずつ入力してください.
+Blogs saved	ブログを保存しました
+The list is empty. Tap to add blog names.	リストは空です。タップしてブログ名を追加できます.
+Always shows reblogs from: %1$s	リブログを常に表示するブログ: %1$s

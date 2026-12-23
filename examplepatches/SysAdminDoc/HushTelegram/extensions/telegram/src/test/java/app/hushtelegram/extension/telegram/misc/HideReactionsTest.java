@@ -96,16 +96,17 @@ public class HideReactionsTest {
     }
 
     @Test public void theReactionEffectIsSkippedOnlyWhileRowsAreHidden() {
-        assertFalse(DoubleTapReactions.hideEffect());
+        MessageObject message = reacted(true);
+        assertFalse(DoubleTapReactions.hideEffect(message));
         Settings.HIDE_REACTION_PICKER.save(true);
-        assertFalse("the picker is its own switch", DoubleTapReactions.hideEffect());
+        assertFalse("the picker is its own switch", DoubleTapReactions.hideEffect(message));
         Settings.HIDE_REACTION_ROWS.save(true);
-        assertTrue(DoubleTapReactions.hideEffect());
+        assertTrue(DoubleTapReactions.hideEffect(message));
         PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
-        assertFalse(DoubleTapReactions.hideEffect());
+        assertFalse(DoubleTapReactions.hideEffect(message));
         PauseForTests.resume();
         SettingReadsForTests.breakReads(Settings.HIDE_REACTION_ROWS);
-        assertFalse(DoubleTapReactions.hideEffect());
+        assertFalse(DoubleTapReactions.hideEffect(message));
     }
 
     @Test public void talkBackSkipsReactionsOnlyWhileTheRowIsHidden() {

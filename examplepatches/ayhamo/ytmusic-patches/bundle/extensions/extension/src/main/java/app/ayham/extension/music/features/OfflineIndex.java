@@ -15,14 +15,16 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * What was saved with each downloaded song, by video id: its lyrics (Morphe's lyrics file and our
- * copy, which Morphe's trim can't reach), its animated art and its canvas. Deleting the song in YT
- * deletes all of it with the lossless file; YT's offline database is the truth (a song still in
- * another downloaded playlist keeps its things). The three Clear rows of Fork settings empty one kind.
+ * What was saved with each downloaded song, by video id: its animated art and its canvas (its lyrics
+ * are in Morphe's own store, MorpheLyrics). Deleting the song in YT deletes all of it with the
+ * lossless file; YT's offline database is the truth (a song still in another downloaded playlist
+ * keeps its things). The two Clear rows of Fork settings empty one kind.
  */
 public final class OfflineIndex {
     private static final String TAG = "AyhamDownloads";
-    public static final String LYRICS = "lyr", ART = "art", CANVAS = "cv";
+    public static final String ART = "art", CANVAS = "cv";
+    /** Lyrics saved before Morphe 2.7.0 kept them itself: Morphe's cache file|our copy. */
+    private static final String OLD_LYRICS = "lyr";
     /** A record this new may not be in YT's database yet (YT writes it after the save). */
     private static final long SETTLE_MS = 3 * 60_000L;
     private static File file;
@@ -62,7 +64,7 @@ public final class OfflineIndex {
         if (!tmp.renameTo(file)) Log.w(TAG, "offline index: could not replace " + file);
     }
 
-    /** Notes a saved thing of a song: kind LYRICS (Morphe's file|our copy), ART or CANVAS (the clip path). */
+    /** Notes a saved thing of a song: kind ART or CANVAS (the clip path). */
     static synchronized void note(Context c, String videoId, String kind, String value) {
         init(c);
         props.setProperty(kind + "." + videoId, value);
@@ -77,25 +79,12 @@ public final class OfflineIndex {
         save();
     }
 
-    /** At start: lyrics Morphe's cache trimmed away come back from our copy; then the database check. */
+    /** At start: lyrics we saved ourselves go to Morphe's store; then the database check. */
     public static void start(Context c) {
         new Thread(() -> {
             try {
                 init(c);
-                int back = 0;
-                synchronized (OfflineIndex.class) {
-                    for (String k : props.stringPropertyNames()) {
-                        if (!k.startsWith(LYRICS + ".")) continue;
-                        String[] v = props.getProperty(k).split("\\|", 2);
-                        if (v.length == 2 && !new File(v[0]).exists() && new File(v[1]).exists()) {
-                            copy(new File(v[1]), new File(v[0]));
-                            File raw = new File(v[1] + ".raw");
-                            if (raw.exists()) copy(raw, new File(v[0] + ".raw"));
-                            back++;
-                        }
-                    }
-                }
-                if (back > 0) Log.i(TAG, back + " downloaded songs' lyrics put back in Morphe's cache");
+                moveOldLyrics();
                 watch(c);
                 reconcile(c, null);
                 app.ayham.extension.music.addons.AddonDownloads.resume(c);
@@ -103,6 +92,63 @@ public final class OfflineIndex {
                 Log.w(TAG, "offline start failed", t);
             }
         }, "ayham-offline-start").start();
+    }
+
+    /**
+     * Our copies of downloaded songs' lyrics go to Morphe's store of them (the same file format, so
+     * no network is needed), once each: a copy is deleted only when Morphe has the song's lyrics.
+     */
+    private static synchronized void moveOldLyrics() {
+        int moved = 0, left = 0;
+        for (String k : props.stringPropertyNames()) {
+            if (!k.startsWith(OLD_LYRICS + ".")) continue;
+            String id = k.substring(OLD_LYRICS.length() + 1);
+            if (moveLyrics(oldCopy(id), MorpheLyrics.file(id))) {
+                props.remove(k);
+                moved++;
+            } else left++;
+        }
+        if (moved + left == 0) return;
+        if (moved > 0) {
+            save();
+            MorpheLyrics.turnOn();
+        }
+        Log.i(TAG, "downloaded lyrics: " + moved + " songs' handed to Morphe, " + left + " left for the next start");
+    }
+
+    private static File oldCopy(String id) {
+        String v = props.getProperty(OLD_LYRICS + "." + id, "");
+        return new File(v.substring(v.indexOf('|') + 1));
+    }
+
+    /**
+     * One song's lyrics file and its .raw (the provider's own format) to Morphe's place; lyrics
+     * already there win. False: kept as it was (Morphe's store unreachable, or the copy failed).
+     */
+    static boolean moveLyrics(File copy, File morphe) {
+        if (morphe == null) return false;
+        File raw = new File(copy.getPath() + ".raw");
+        try {
+            if (copy.length() > 0 && !(morphe.length() > 0)) {
+                if (raw.exists()) copy(raw, new File(morphe.getPath() + ".raw"));
+                // the lyrics last, and whole: a cut-short copy must not count as the song's lyrics
+                File part = new File(morphe.getPath() + ".part");
+                copy(copy, part);
+                if (!part.renameTo(morphe)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    part.delete();
+                    return false;
+                }
+            }
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "lyrics not handed to Morphe: " + e);
+            return false;
+        }
+        //noinspection ResultOfMethodCallIgnored
+        copy.delete();
+        //noinspection ResultOfMethodCallIgnored
+        raw.delete();
+        return true;
     }
 
     private static android.os.FileObserver observer;
@@ -137,10 +183,22 @@ public final class OfflineIndex {
         observer.startWatching();
     }
 
-    /** Injection point: Morphe's offlineVideoRemoved (YT removed a song). The database decides a moment later. */
+    private static String removedLast;
+    private static long removedAt;
+
+    /**
+     * Injection point: Morphe's offlineVideoRemoved (YT removed a song); Morphe's lyrics hook at the
+     * same place says it too (MorpheLyrics.removes). The database decides a moment later.
+     */
     public static void removed(String videoId) {
         Context c = Features.appContext;
         if (c == null) return;
+        synchronized (CHECK) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (videoId.equals(removedLast) && now - removedAt < 1000) return;
+            removedLast = videoId;
+            removedAt = now;
+        }
         Log.i(TAG, "YT removed " + videoId + ": checking its downloads");
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
                 () -> new Thread(() -> reconcile(c, videoId), "ayham-offline-check").start(), 3000);
@@ -204,16 +262,6 @@ public final class OfflineIndex {
         return listed ? false : null;
     }
 
-    /** Our copy of the song's saved lyrics (LRC), or null. */
-    static synchronized File lyricsFile(Context c, String videoId) {
-        init(c);
-        String v = props.getProperty(LYRICS + "." + videoId);
-        if (v == null) return null;
-        String[] p = v.split("\\|", 2);
-        File f = new File(p[p.length - 1]);
-        return f.length() > 0 ? f : null;
-    }
-
     /**
      * Songs no longer in YT's downloads lose what was saved with them. removed: a song YT just
      * removed, checked however new its record is.
@@ -228,9 +276,10 @@ public final class OfflineIndex {
             return;
         }
         // every account's database is read, so a switched account keeps its songs
-        if (removed != null && ours.contains(removed) && !yt.contains(removed)) {
-            deleteAll(c, removed);
-            ours.remove(removed);
+        if (removed != null && !yt.contains(removed)) {
+            // (saved without the popup: only Morphe's lyrics are kept with it)
+            if (ours.remove(removed)) deleteAll(c, removed);
+            else MorpheLyrics.delete(removed);
         }
         long now = System.currentTimeMillis();
         int gone = 0;
@@ -262,7 +311,16 @@ public final class OfflineIndex {
     /** Deletes everything saved with the song. */
     static synchronized long deleteAll(Context c, String id) {
         long freed = app.ayham.extension.music.addons.AddonDownloads.delete(c, id);
-        for (String kind : new String[]{LYRICS, ART, CANVAS}) freed += drop(c, kind, id);
+        for (String kind : new String[]{ART, CANVAS}) freed += drop(c, kind, id);
+        MorpheLyrics.delete(id);
+        if (props.containsKey(OLD_LYRICS + "." + id)) {
+            File old = oldCopy(id);
+            //noinspection ResultOfMethodCallIgnored
+            old.delete();
+            //noinspection ResultOfMethodCallIgnored
+            new File(old.getPath() + ".raw").delete();
+            props.remove(OLD_LYRICS + "." + id);
+        }
         props.remove("at." + id);
         save();
         OfflineExtras.forget(id);
@@ -275,28 +333,17 @@ public final class OfflineIndex {
         String v = props.getProperty(kind + "." + id);
         if (v == null) return 0;
         props.remove(kind + "." + id);
-        long freed = 0;
-        if (kind.equals(LYRICS)) {
-            for (String p : v.split("\\|")) {
-                for (File f : new File[]{new File(p), new File(p + ".raw")}) {
-                    if (f.exists()) {
-                        freed += f.length();
-                        //noinspection ResultOfMethodCallIgnored
-                        f.delete();
-                    }
-                }
-            }
-        } else {
-            CanvasCache.init(c.getFilesDir());
-            CanvasCache.remove(kind.equals(ART) ? CanvasCache.idKey(id) : CanvasCache.spotifyIdKey(id));
-            File f = new File(v);
-            // a clip shared by two songs of one album stays while another uses it
-            if (f.exists() && !usedElsewhere(kind, v)) {
-                freed += f.length();
-                //noinspection ResultOfMethodCallIgnored
-                f.delete();
-            }
-        }
+        CanvasCache.init(c.getFilesDir());
+        CanvasCache.remove(kind.equals(ART) ? CanvasCache.idKey(id) : CanvasCache.spotifyIdKey(id));
+        if (kind.equals(CANVAS)) CanvasCache.remove(CanvasCache.videoIdKey(id));
+        File f = new File(v);
+        // a clip shared by two songs of one album stays while another uses it
+        if (!f.exists() || usedElsewhere(kind, v)) return 0;
+        long freed = f.length();
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+        for (File side : VideoCanvas.besides(f)) //noinspection ResultOfMethodCallIgnored
+            side.delete();
         return freed;
     }
 
@@ -311,7 +358,7 @@ public final class OfflineIndex {
         long freed = 0;
         for (String k : props.stringPropertyNames()) if (k.startsWith(kind + ".")) freed += drop(c, kind, k.substring(kind.length() + 1));
         // anything left in our folder of that kind (a copy not in the index)
-        File sub = new File(dir(c), kind.equals(LYRICS) ? "lyrics" : kind.equals(ART) ? "canvas" : "spotify/canvas");
+        File sub = new File(dir(c), kind.equals(ART) ? "canvas" : "spotify/canvas");
         File[] fs = sub.listFiles();
         if (fs != null) for (File f : fs) {
             freed += f.length();
@@ -329,11 +376,8 @@ public final class OfflineIndex {
         long n = 0;
         Set<String> seen = new HashSet<>();
         for (String k : props.stringPropertyNames()) {
-            if (!k.startsWith(kind + ".")) continue;
-            for (String p : props.getProperty(k).split("\\|")) {
-                if (!seen.add(p)) continue;
-                n += new File(p).length() + (kind.equals(LYRICS) ? new File(p + ".raw").length() : 0);
-            }
+            String p = props.getProperty(k);
+            if (k.startsWith(kind + ".") && seen.add(p)) n += new File(p).length();
         }
         return n;
     }

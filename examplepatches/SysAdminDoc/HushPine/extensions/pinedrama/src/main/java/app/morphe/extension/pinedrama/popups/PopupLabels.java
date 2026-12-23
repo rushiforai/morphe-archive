@@ -29,7 +29,9 @@ import app.morphe.extension.pinedrama.settings.Settings;
  *
  * <p>Nothing is blocked until a label is ticked. A prompt the account has to answer, such as a
  * CAPTCHA, verification, sign-in, age, ban or appeal screen or a consent the law asks for, is
- * never recorded and never dropped, even if its label was typed into the saved list by hand.
+ * never recorded and never dropped, even if its label was typed into the saved list by hand. The
+ * id of what raised the popup counts there as much as its label: global_gradient_punish_warning
+ * says little by itself, but pns_compliance_gradient_punish_warning_trigger raises it.
  */
 public final class PopupLabels {
     static final int MAX_LABELS = 40;
@@ -47,7 +49,7 @@ public final class PopupLabels {
     private static final Set<String> SAFETY_WORD = new HashSet<>(Arrays.asList(
             "age", "ban", "pin", "tos", "dsa", "coppa", "pns"));
 
-    private static volatile Method labelGetter;
+    private static volatile Method labelGetter, triggerGetter;
     private static final Set<String> seen = new HashSet<>();
 
     private PopupLabels() {
@@ -68,7 +70,11 @@ public final class PopupLabels {
     public static boolean shouldDrop(@Nullable Object task) {
         if (task == null) return false;
         try {
-            return shouldDrop(labelOf(task), task.getClass().getName());
+            triggerGetter = getter(triggerGetter, task, "getTriggerId");
+            Object raised = triggerGetter.invoke(task);
+            String trigger = raised instanceof String ? (String) raised : "";
+            if (isSafety(trigger)) return false;
+            return shouldDrop(labelOf(task, trigger), task.getClass().getName());
         } catch (Throwable error) {
             Logger.printException(() -> "Popup labels: could not read a popup's label", error);
             return false;
@@ -89,15 +95,34 @@ public final class PopupLabels {
         return picked().contains(key);
     }
 
-    /** What PineDrama calls the popup, or empty when it names none. */
-    static String labelOf(Object task) throws ReflectiveOperationException {
-        Method getter = labelGetter;
-        if (getter == null || !getter.getDeclaringClass().isInstance(task)) {
-            getter = task.getClass().getMethod("getElementLabel");
-            labelGetter = getter;
+    /**
+     * What PineDrama calls the popup, or empty when it names none. The id of what raised it is a
+     * name of the same kind (drama_inner_feed_entry_prompt_trigger), so that stands in for a label
+     * that's missing or only a number.
+     */
+    private static String labelOf(Object task, String trigger) throws ReflectiveOperationException {
+        if (PopupSwitches.isWidgetPrompt(task)) return PopupSwitches.WIDGET_PROMPT;
+        labelGetter = getter(labelGetter, task, "getElementLabel");
+        Object label = labelGetter.invoke(task);
+        if (label instanceof String && namesAPopup((String) label)) return (String) label;
+        return namesAPopup(trigger) ? trigger : "";
+    }
+
+    private static Method getter(@Nullable Method known, Object task, String name) throws NoSuchMethodException {
+        return known != null && known.getDeclaringClass().isInstance(task) ? known : task.getClass().getMethod(name);
+    }
+
+    /**
+     * Whether a label or trigger id says anything about its popup. On 48.3.3 two labels are only a
+     * number (91, the offer to save your sign-in info, and 101, the sheet that has you link an
+     * account), and profile_view_did_appear is the moment a sheet waits for, not a sheet.
+     */
+    private static boolean namesAPopup(String name) {
+        if (name.contains("did_appear")) return false;
+        for (int index = 0; index < name.length(); index++) {
+            if (Character.isLetter(name.charAt(index))) return true;
         }
-        Object value = getter.invoke(task);
-        return value instanceof String ? (String) value : "";
+        return false;
     }
 
     /** Whether the label, or the class that raised it, belongs to a prompt that is never blocked. */
@@ -185,12 +210,5 @@ public final class PopupLabels {
     public static String key(@Nullable String label) {
         if (label == null) return "";
         return label.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
-    }
-
-    /** For tests: forget which labels this process has recorded. */
-    static void forgetSeen() {
-        synchronized (seen) {
-            seen.clear();
-        }
     }
 }

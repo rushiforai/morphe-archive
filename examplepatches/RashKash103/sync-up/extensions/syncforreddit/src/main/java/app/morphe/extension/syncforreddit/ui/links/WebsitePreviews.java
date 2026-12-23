@@ -418,6 +418,12 @@ public final class WebsitePreviews {
         WebsitePreviews.number = number;
         WebsitePreviews.words = words;
         WebsitePreviews.panel = panel;
+        try {
+            WebsitePreviews.panel =
+                    app.morphe.extension.syncforreddit.ui.expressive.Threads.previewPanel(panel);
+        } catch (Throwable ex) {
+            // Expressive is not in the build.
+        }
     }
 
     /**

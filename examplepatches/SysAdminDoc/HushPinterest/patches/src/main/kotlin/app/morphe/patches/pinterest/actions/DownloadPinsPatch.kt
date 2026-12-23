@@ -329,7 +329,10 @@ val downloadPinsPatch = patch(
         // come in with that hook.
         enableCapability("copyImage")
         enableCapability("shareImage")
-        optionalTarget(PATCH, "Back from a pin to the download list") { installHistoryReturn(PATCH, "downloadReturn") }
+        optionalTarget(PATCH, "Back from a pin to the download list") {
+            installHistoryReturn(PATCH)
+            enableCapability("downloadReturn")
+        }
         enableStatus("downloadPins")
     }
 }

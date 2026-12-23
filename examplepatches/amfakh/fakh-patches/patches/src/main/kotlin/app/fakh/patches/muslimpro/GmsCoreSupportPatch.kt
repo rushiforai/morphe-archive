@@ -9,6 +9,7 @@ import app.fakh.patches.muslimpro.shared.Constants.COMPATIBILITY_MUSLIMPRO
 import app.fakh.patches.muslimpro.shared.duplicateApplicationNamePatch
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
+import app.fakh.patches.shared.offOnMount
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
@@ -42,6 +43,7 @@ val gmsCoreSupportPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_MUSLIMPRO)
     category("Feature")
+    availability(offOnMount)
     extendWith("extensions/extension.mpe")
     dependsOn(duplicateApplicationNamePatch, gmsCoreSupportResourcePatch(MUSLIMPRO_PACKAGE, MUSLIMPRO_SIGNATURE))
 

@@ -1,0 +1,75 @@
+{
+  "name": "Obsidian",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/obsidian",
+  "docs": "docs/obsidian/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Interface"
+    ],
+    "intro": {
+      "Interface": "What pops up in the app."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=md.obsidian",
+  "package": "md.obsidian",
+  "summary": "Stop the rating prompts.",
+  "owners": [
+    "Dynalist"
+  ],
+  "apk": {
+    "release": "obsidian",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "obsidian.apks"
+  },
+  "android": {
+    "note": "Obsidian 1.15.1 needs Android 6 (minSdk 23). The tested file has ARM code, which the emulator translates.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Create a vault"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py obsidian \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "1.15.1",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+    "signer": "Dynalist",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try a vault and its sync on a phone: the emulator test only starts the app."
+  }
+}

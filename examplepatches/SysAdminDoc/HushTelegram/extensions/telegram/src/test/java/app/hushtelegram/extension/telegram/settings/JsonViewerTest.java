@@ -8,6 +8,7 @@ import static org.junit.Assert.*;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.view.View;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -69,6 +70,27 @@ public class JsonViewerTest {
             ShadowLooper.idleMainLooper();
             assertFalse("Close closes it", dialog.isShowing());
         }
+    }
+
+    /** Turning the phone with the text open leaves it most of the new height, not of the old one. */
+    @Test @Config(qualifiers = "w411dp-h891dp-mdpi") public void theTextFollowsTheScreensHeight() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            AlertDialog dialog = JsonViewer.show(controller.get(), "View JSON", lines(3_000), null,
+                    (whole, query) -> whole, copied -> { }, shared -> { });
+            View text = dialog.findViewById(android.R.id.list);
+            assertEquals((int) (891 * 0.6f), measured(text));
+            text.getResources().getDisplayMetrics().heightPixels = 411;
+            text.requestLayout();
+            assertEquals((int) (411 * 0.6f), measured(text));
+            dialog.dismiss();
+        }
+    }
+
+    /** The height [view] gets when the column it sits in is laid out. */
+    private static int measured(View view) {
+        ((View) view.getParent()).measure(View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        return view.getMeasuredHeight();
     }
 
     @Test public void theBoxShowsTheHiddenKeysForCopyShareAndSearch() {

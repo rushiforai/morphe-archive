@@ -37,13 +37,12 @@ public final class MixOverride {
 
     /**
      * One pair's edit into [saved] as Automix.setOverride saves it (editor.md §1): normalized, stamped
-     * with [engine] and [now], kept (keep). Returns why it was refused (nothing is refused since the
+     * with [now], kept (keep). Returns why it was refused (nothing is refused since the
      * caps went, 2026-12-11; callers still read it), or null. Not stored: the caller writes [saved] once.
      */
-    static String saveInto(LinkedHashMap<String, MixOverride> saved, String key, MixOverride ov, int engine, long now) {
+    static String saveInto(LinkedHashMap<String, MixOverride> saved, String key, MixOverride ov, long now) {
         ov = normalize(ov);
         if (ov != null) {
-            ov.engine = engine;
             ov.savedAt = now;
         }
         keep(saved, key, ov);
@@ -51,9 +50,9 @@ public final class MixOverride {
     }
 
     /** Many pairs' edits into [saved] in order (a mix file's import): why each was refused, null where saved. */
-    static List<String> saveAllInto(LinkedHashMap<String, MixOverride> saved, List<String> keys, List<MixOverride> ovs, int engine, long now) {
+    static List<String> saveAllInto(LinkedHashMap<String, MixOverride> saved, List<String> keys, List<MixOverride> ovs, long now) {
         List<String> why = new ArrayList<>(keys.size());
-        for (int i = 0; i < keys.size(); i++) why.add(saveInto(saved, keys.get(i), ovs.get(i), engine, now));
+        for (int i = 0; i < keys.size(); i++) why.add(saveInto(saved, keys.get(i), ovs.get(i), now));
         return why;
     }
 
@@ -139,9 +138,13 @@ public final class MixOverride {
      * never writes them; an edit keeps them (copy).
      */
     public double[][] cuesIn;
+    /**
+     * A's cue jumps (cues.out, 2026-12-22): as B's, but the first may be at 0 s (the mix's start) and
+     * the last may loop, to the mix's end; null: none.
+     */
+    public double[][] cuesOut;
     /** Only in picks migrated from {style, bars}: blend | filter, the planner's own mix forced. */
     public String family;
-    public int engine;
     public long savedAt;
 
     /** A window position on a song's grid (override.schema.json $defs.position). */
@@ -213,8 +216,8 @@ public final class MixOverride {
         o.lock = lock;
         o.gridBpm = gridBpm;
         o.cuesIn = cuesIn;   // (never changed in place: a new array when edited)
+        o.cuesOut = cuesOut;
         o.family = family;
-        o.engine = engine;
         o.savedAt = savedAt;
         o.migrated = migrated;
         o.retiredPreset = retiredPreset;
@@ -407,26 +410,13 @@ public final class MixOverride {
             if (si instanceof Number) o.speedIn = ((Number) si).doubleValue();
         }
         Object cues = m.get("cues");
-        if (cues instanceof Map && ((Map<String, Object>) cues).get("in") instanceof List) {
-            // each cue as read (a non-number NaN, so normalizeCues drops it)
-            List<Object> l = (List<Object>) ((Map<String, Object>) cues).get("in");
-            List<double[]> r = new ArrayList<>();
-            for (Object x : l) {
-                if (!(x instanceof List)) {
-                    r.add(new double[]{Double.NaN, Double.NaN});
-                    continue;
-                }
-                List<Object> q = (List<Object>) x;
-                double[] c = new double[Math.min(3, Math.max(2, q.size()))];
-                for (int k = 0; k < c.length; k++) c[k] = k < q.size() && q.get(k) instanceof Number ? ((Number) q.get(k)).doubleValue() : Double.NaN;
-                r.add(c);
-            }
-            o.cuesIn = r.toArray(new double[0][]);
+        if (cues instanceof Map) {
+            o.cuesOut = readCues(((Map<String, Object>) cues).get("out"));
+            o.cuesIn = readCues(((Map<String, Object>) cues).get("in"));
         }
         o.lock = Boolean.TRUE.equals(m.get("lock"));
         o.gridBpm = m.get("gridBpm") instanceof Number ? ((Number) m.get("gridBpm")).doubleValue() : 0;
         o.family = str(m.get("family"));
-        o.engine = intOf(m.get("engine"), 0);
         o.savedAt = m.get("savedAt") instanceof Number ? ((Number) m.get("savedAt")).longValue() : 0;
         return normalize(o);
     }
@@ -496,31 +486,32 @@ public final class MixOverride {
             else if ("auto".equals(o.beatMatch) && o.gridBpm >= 20 && o.gridBpm <= 400) n.beatMatch = "auto";
             // B's cue jumps (mix-file.md rule 2). (The PC's normalizeOverride of dd10463 chains them
             // to the line above with an else, dropping an imported mix's Auto when it has cues: kept here.)
-            n.cuesIn = normalizeCues(o.cuesIn);
+            n.cuesIn = normalizeCues(o.cuesIn, 0.05, false);
+            n.cuesOut = normalizeCues(o.cuesOut, 0, true);
         }
         // each song's speed in the playlist it came from (editor.md §1, spotify-mixes.md rule 10)
         n.speedOut = speed(o.speedOut);
         n.speedIn = speed(o.speedIn);
         if (n.preset == null && n.family == null && n.bars == 0 && n.out == null && n.in == null && n.beatMatch == null && n.retiredPreset == null
-                && !n.hasSpeed() && n.cuesIn == null) return null;
+                && !n.hasSpeed() && n.cuesIn == null && n.cuesOut == null) return null;
         n.lock = o.lock;
         // the tempo of A the beats count on (mix-file.md rule 2): not an edit on its own
         if (o.gridBpm >= 20 && o.gridBpm <= 400) n.gridBpm = Math.round(o.gridBpm * 100) / 100.0;
-        n.engine = o.engine;
         n.savedAt = o.savedAt;
         return n;
     }
 
     /**
-     * B's cue jumps as saved (mix-file.md rule 2, automix.js normalizeCues): each t 0.05..120 s, s
-     * 0..3600 s, l 0.05..16 s (else no loop), to the ms; in time order, one under 50 ms after the cue
-     * before it dropped, at most 16, the last without its loop. null: none left.
+     * One side's cue jumps as saved (mix-file.md rule 2, automix.js normalizeCues): each t [first]
+     * (B 0.05, A 0) to 120 s, s 0..3600 s, l 0.05..16 s (else no loop), to the ms; in time order, one
+     * under 50 ms after the cue before it dropped, at most 16, the last without its loop unless
+     * [lastLoops] (A). null: none left.
      */
-    static double[][] normalizeCues(double[][] list) {
+    static double[][] normalizeCues(double[][] list, double first, boolean lastLoops) {
         if (list == null) return null;
         List<double[]> r = new ArrayList<>();
         for (double[] x : list) {
-            if (x == null || x.length < 2 || !finite(x[0]) || !finite(x[1]) || x[0] < 0.05 || x[0] > 120 || x[1] < 0 || x[1] > 3600) continue;
+            if (x == null || x.length < 2 || !finite(x[0]) || !finite(x[1]) || x[0] < first || x[0] > 120 || x[1] < 0 || x[1] > 3600) continue;
             boolean loop = x.length > 2 && finite(x[2]) && x[2] >= 0.05 && x[2] <= 16;
             r.add(loop ? new double[]{r3(x[0]), r3(x[1]), r3(x[2])} : new double[]{r3(x[0]), r3(x[1])});
         }
@@ -529,21 +520,50 @@ public final class MixOverride {
         for (int i = 0; i < r.size() && out.size() < 16; i++) if (i == 0 || r.get(i)[0] - r.get(i - 1)[0] >= 0.05) out.add(r.get(i));
         if (out.isEmpty()) return null;
         double[] last = out.get(out.size() - 1);
-        if (last.length > 2) out.set(out.size() - 1, new double[]{last[0], last[1]});
+        if (!lastLoops && last.length > 2) out.set(out.size() - 1, new double[]{last[0], last[1]});
         return out.toArray(new double[0][]);
+    }
+
+    /** One side's cues as read (a non-number NaN, so normalizeCues drops it); null: no list. */
+    @SuppressWarnings("unchecked")
+    private static double[][] readCues(Object list) {
+        if (!(list instanceof List)) return null;
+        List<double[]> r = new ArrayList<>();
+        for (Object x : (List<Object>) list) {
+            if (!(x instanceof List)) {
+                r.add(new double[]{Double.NaN, Double.NaN});
+                continue;
+            }
+            List<Object> q = (List<Object>) x;
+            double[] c = new double[Math.min(3, Math.max(2, q.size()))];
+            for (int k = 0; k < c.length; k++) c[k] = k < q.size() && q.get(k) instanceof Number ? ((Number) q.get(k)).doubleValue() : Double.NaN;
+            r.add(c);
+        }
+        return r.toArray(new double[0][]);
+    }
+
+    private static void putCues(Map<String, Object> m, String side, double[][] cues) {
+        if (cues == null || cues.length == 0) return;
+        List<Object> l = new ArrayList<>();
+        for (double[] q : cues) {
+            List<Object> c = new ArrayList<>();
+            for (double v : q) c.add(v);
+            l.add(c);
+        }
+        m.put(side, l);
     }
 
     private static boolean finite(double v) {
         return !Double.isNaN(v) && !Double.isInfinite(v);
     }
 
-    /** automix.js cueText: "0.5 s: B 145.8 s looping 1.714 s, 13 s: B 37 s", or "none". */
-    public static String cueText(double[][] c) {
+    /** automix.js cueText: "0.5 s: B 145.8 s looping 1.714 s, 13 s: B 37 s", or "none"; [song]: A or B. */
+    public static String cueText(double[][] c, String song) {
         if (c == null || c.length == 0) return "none";
         StringBuilder b = new StringBuilder();
         for (double[] q : c) {
             if (b.length() > 0) b.append(", ");
-            b.append(MixFile.jsNumber(q[0])).append(" s: B ").append(MixFile.jsNumber(q[1])).append(" s");
+            b.append(MixFile.jsNumber(q[0])).append(" s: ").append(song).append(' ').append(MixFile.jsNumber(q[1])).append(" s");
             if (q.length > 2 && q[2] > 0) b.append(" looping ").append(MixFile.jsNumber(q[2])).append(" s");
         }
         return b.toString();
@@ -606,18 +626,11 @@ public final class MixOverride {
             if (in != null) w.put("in", positionJson(in));
             m.put("window", w);
         }
-        if (cuesIn != null && cuesIn.length > 0) {
-            // (mix-file.md rule 2: {"in": [[t, s], [t, s, l]]})
-            List<Object> l = new ArrayList<>();
-            for (double[] q : cuesIn) {
-                List<Object> c = new ArrayList<>();
-                for (double v : q) c.add(v);
-                l.add(c);
-            }
-            Map<String, Object> c = new LinkedHashMap<>();
-            c.put("in", l);
-            m.put("cues", c);
-        }
+        // (mix-file.md rule 2: {"out": [[t, s, l]], "in": [[t, s], [t, s, l]]})
+        Map<String, Object> cues = new LinkedHashMap<>();
+        putCues(cues, "out", cuesOut);
+        putCues(cues, "in", cuesIn);
+        if (!cues.isEmpty()) m.put("cues", cues);
         if (hasSpeed()) {
             Map<String, Object> sp = new LinkedHashMap<>();
             if (!Double.isNaN(speedOut)) sp.put("out", speedOut);
@@ -627,7 +640,6 @@ public final class MixOverride {
         if (lock) m.put("lock", true);
         if (gridBpm > 0) m.put("gridBpm", gridBpm);
         if (family != null) m.put("family", family);
-        if (engine > 0) m.put("engine", engine);
         if (savedAt > 0) m.put("savedAt", savedAt);
         return m;
     }
@@ -1302,6 +1314,18 @@ public final class MixOverride {
     /** A position at song seconds [sec] snapped to a grid's nearest downbeat (or beat): snap() of positionOf. */
     public static Position snap(double sec, double downbeatSec, double beatSec, boolean toBeats) {
         return positionOf(sec, downbeatSec, beatSec, true, toBeats);
+    }
+
+    /**
+     * Where a dragged song lands (automix-overview.js dragMove): the whole step from [base] nearest to [sec], one
+     * step back inside the limits when it lies past one; NaN when none fits.
+     */
+    public static double landing(double base, double sec, double step, double lo, double hi) {
+        double t = base + Math.round((sec - base) / step) * step;
+        if (t < lo - 1e-6) t += step;
+        else if (t > hi + 1e-6) t -= step;
+        t = Math.round(t * 1e3) / 1e3;
+        return t >= lo - 1e-6 && t <= hi + 1e-6 ? t : Double.NaN;
     }
 
     /**

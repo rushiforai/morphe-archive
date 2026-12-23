@@ -176,6 +176,8 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
         if (list != null) {
             list.setDivider(null);
             list.setDividerHeight(0);
+            // Pinterest's style for lists reads left to right in every language, so the rows did too.
+            list.setLayoutDirection(View.LAYOUT_DIRECTION_INHERIT);
             // Set here rather than in initialize(), so a page whose initialize() failed, the
             // recovery page, is drawn on the same black.
             list.setBackgroundColor(ScreenColors.DEFAULT.background);

@@ -19,9 +19,10 @@ package app.morphe.patches.threads.feed.looping
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.enableStatus
@@ -62,7 +63,7 @@ internal const val SET_LOOPING_NOTE = "Set Looping"
  * and returning nothing, and the patch refuses rather than guessing when there isn't exactly one.
  */
 @Suppress("unused")
-val disableVideoLoopingPatch = bytecodePatch(
+val disableVideoLoopingPatch = patch(
     name = PATCH,
     description = "Videos play once and stop at the end instead of starting over, which saves data and battery on " +
         "long ones. Starts off. Turn it on in HushThreads settings > Feed.",
@@ -91,7 +92,7 @@ val disableVideoLoopingPatch = bytecodePatch(
 }
 
 /** The video player's setLooping: the one instance method taking a boolean that holds both of its strings. */
-internal fun BytecodePatchContext.heroSetLooping(): Method =
+internal fun heroSetLooping(): Method =
     classDefByStrings(SET_LOOPING_TRACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
         .flatMap { it.methods }

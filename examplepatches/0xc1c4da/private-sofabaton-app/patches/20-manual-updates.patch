@@ -1,0 +1,910 @@
+--- a/decoded/smali_classes4/cv.smali
++++ b/decoded/smali_classes4/cv.smali
+@@ -150,6 +150,13 @@
+ 
+     .line 53
+     .line 54
++    const-string p1, "firmware"
++    invoke-static {p0, p1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :manual_firmware
++    return-void
++
++    :manual_firmware
+     iget-boolean p1, v1, Lwww/romateck/com/x/bean/HubBean;->isOnline:Z
+ 
+     .line 55
+--- a/decoded/smali_classes4/dv.smali
++++ b/decoded/smali_classes4/dv.smali
+@@ -154,6 +154,13 @@
+ 
+     .line 55
+     .line 56
++    const-string p1, "firmware"
++    invoke-static {p0, p1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :manual_firmware
++    return-void
++
++    :manual_firmware
+     iget-boolean p1, v1, Lwww/romateck/com/x/bean/HubBean;->isOnline:Z
+ 
+     .line 57
+--- a/decoded/smali_classes4/ev.smali
++++ b/decoded/smali_classes4/ev.smali
+@@ -154,6 +154,13 @@
+ 
+     .line 55
+     .line 56
++    const-string p1, "firmware"
++    invoke-static {p0, p1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :manual_firmware
++    return-void
++
++    :manual_firmware
+     iget-boolean p1, v2, Lwww/romateck/com/x/bean/HubBean;->isOnline:Z
+ 
+     .line 57
+--- a/decoded/smali_classes4/fv.smali
++++ b/decoded/smali_classes4/fv.smali
+@@ -96,11 +96,10 @@
+     .line 28
+     invoke-virtual {v0, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+-    .line 29
+-    .line 30
+-    .line 31
+-    iget v3, v1, Lwww/romateck/com/x/bean/HubBean;->id:I
++    # Refresh only the local list. Release lookup belongs to the manual check.
++    goto :goto_0
+ 
++    iget v3, v1, Lwww/romateck/com/x/bean/HubBean;->id:I
+     .line 32
+     .line 33
+     iget v4, v2, Lwww/romateck/com/x/ui/activity/x2setting/PairedRemoteListActivity;->OooO0Oo:I
+--- a/decoded/smali_classes4/gv.smali
++++ b/decoded/smali_classes4/gv.smali
+@@ -124,6 +124,9 @@
+     .line 41
+     invoke-virtual {v0, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
++    # Refresh only the local list. Release lookup belongs to the manual check.
++    goto :goto_0
++
+     .line 42
+     .line 43
+     .line 44
+--- a/decoded/smali_classes4/i20.smali
++++ b/decoded/smali_classes4/i20.smali
+@@ -309,6 +309,14 @@
+     .line 13
+     check-cast p0, Lwww/romateck/com/x/ui/activity/x2setting/wb/WbFirmwaresActivity;
+ 
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_WbFirmwaresActivity
++    return-void
++
++    :manual_WbFirmwaresActivity
++
+     .line 14
+     .line 15
+     iget-object v0, p0, Lwww/romateck/com/x/ui/activity/x2setting/wb/WbFirmwaresActivity;->OooO0O0:Lwww/romateck/com/x/bean/HubBean;
+@@ -2665,6 +2673,14 @@
+ 
+     .line 141
+     :cond_1
++    const-string p1, "ir"
++    invoke-static {p0, p1}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :catalogue_active
++    return-void
++
++    :catalogue_active
++
+     sget p1, Lwww/romateck/com/x/ui/activity/device/add/remotetec/TecTestActivity;->OooO0oo:I
+ 
+     .line 142
+--- a/decoded/smali_classes4/o0Oo0oo.smali
++++ b/decoded/smali_classes4/o0Oo0oo.smali
+@@ -2327,6 +2327,9 @@
+     .line 44
+     invoke-virtual {v0, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
++    # Refresh only the local list. Release lookup belongs to the manual check.
++    goto :goto_0
++
+     .line 45
+     .line 46
+     .line 47
+--- a/decoded/smali_classes4/oO00OO0O.smali
++++ b/decoded/smali_classes4/oO00OO0O.smali
+@@ -36,99 +36,9 @@
+ 
+ # virtual methods
+ .method public final onClick(Landroid/view/View;)V
+-    .locals 2
++    .locals 0
+ 
+-    .line 1
+-    iget p1, p0, LoO00OO0O;->OooO0O0:I
+-
+-    .line 2
+-    .line 3
+     iget-object p0, p0, LoO00OO0O;->OooO0OO:Lwww/romateck/com/x/ui/dialog/AppUpdateLogDialog;
+-
+-    .line 4
+-    .line 5
+-    packed-switch p1, :pswitch_data_0
+-
+-    .line 6
+-    .line 7
+-    .line 8
+-    invoke-virtual {p0}, Landroidx/fragment/app/DialogFragment;->dismiss()V
+-
+-    .line 9
+-    .line 10
+-    .line 11
+-    return-void
+-
+-    .line 12
+-    :pswitch_0
+-    const-string p1, "market://details?id=www.romateck.com.x"
+-
+-    .line 13
+-    .line 14
+-    invoke-static {p1}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
+-
+-    .line 15
+-    .line 16
+-    .line 17
+-    move-result-object p1
+-
+-    .line 18
+-    new-instance v0, Landroid/content/Intent;
+-
+-    .line 19
+-    .line 20
+-    const-string v1, "android.intent.action.VIEW"
+-
+-    .line 21
+-    .line 22
+-    invoke-direct {v0, v1, p1}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V
+-
+-    .line 23
+-    .line 24
+-    .line 25
+-    const/high16 p1, 0x48080000    # 139264.0f
+-
+-    .line 26
+-    .line 27
+-    invoke-virtual {v0, p1}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+-
+-    .line 28
+-    .line 29
+-    .line 30
+-    :try_start_0
+-    invoke-virtual {p0, v0}, Landroidx/fragment/app/Fragment;->startActivity(Landroid/content/Intent;)V
+-    :try_end_0
+-    .catch Landroid/content/ActivityNotFoundException; {:try_start_0 .. :try_end_0} :catch_0
+-
+-    .line 31
+-    .line 32
+-    .line 33
+-    goto :goto_0
+-
+-    .line 34
+-    :catch_0
+-    move-exception p1
+-
+-    .line 35
+-    invoke-virtual {p1}, Ljava/lang/Throwable;->printStackTrace()V
+-
+-    .line 36
+-    .line 37
+-    .line 38
+-    :goto_0
+     invoke-virtual {p0}, Landroidx/fragment/app/DialogFragment;->dismiss()V
+-
+-    .line 39
+-    .line 40
+-    .line 41
+     return-void
+-
+-    .line 42
+-    nop
+-
+-    .line 43
+-    :pswitch_data_0
+-    .packed-switch 0x0
+-        :pswitch_0
+-    .end packed-switch
+ .end method
+--- a/decoded/smali_classes4/so.smali
++++ b/decoded/smali_classes4/so.smali
+@@ -516,6 +516,14 @@
+     .line 69
+     check-cast p0, Lwww/romateck/com/x/ui/activity/x2setting/repeater/RepeaterFirmwaresActivity;
+ 
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_RepeaterFirmwaresActivity
++    return-void
++
++    :manual_RepeaterFirmwaresActivity
++
+     .line 70
+     .line 71
+     iget-object v0, p0, Lwww/romateck/com/x/ui/activity/x2setting/repeater/RepeaterFirmwaresActivity;->OooO0O0:Lwww/romateck/com/x/bean/HubBean;
+@@ -579,6 +587,14 @@
+     .line 101
+     check-cast p0, Lwww/romateck/com/x/ui/activity/x2setting/remote/RemoteFirmwaresActivity;
+ 
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_RemoteFirmwaresActivity
++    return-void
++
++    :manual_RemoteFirmwaresActivity
++
+     .line 102
+     .line 103
+     iget-object v0, p0, Lwww/romateck/com/x/ui/activity/x2setting/remote/RemoteFirmwaresActivity;->OooO0O0:Lwww/romateck/com/x/bean/HubBean;
+--- a/decoded/smali_classes4/u2.smali
++++ b/decoded/smali_classes4/u2.smali
+@@ -1346,6 +1346,14 @@
+     .line 19
+     check-cast p0, Lwww/romateck/com/x/ui/activity/FirmwaresActivity;
+ 
++    const-string v3, "firmware"
++    invoke-static {p0, v3}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v3
++    if-nez v3, :manual_FirmwaresActivity
++    return-void
++
++    :manual_FirmwaresActivity
++
+     .line 20
+     .line 21
+     const/4 v2, 0x1
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/FirmwaresActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/FirmwaresActivity.smali
+@@ -73,6 +73,14 @@
+ .method public final OooOoO(Lwww/romateck/com/x/bean/UpdataFirmare;)V
+     .locals 8
+ 
++    # The legacy selection callback may complete after the preference changed.
++    const-string v0, "firmware"
++    invoke-static {v0}, Lorg/local/x2/FeaturePolicy;->enabled(Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :start_download
++    return-void
++
++    :start_download
+     .line 1
+     const-string v0, "bin"
+ 
+@@ -174,8 +182,54 @@
+     return-void
+ .end method
+ 
++# Local version discovery never initiates a cloud lookup, including on recreation.
+ .method public final OooOoO0()V
++    .locals 0
++    invoke-static {p0, p0}, Lwww/romateck/com/x/ui/activity/FirmwaresActivity;->bindManualCheck(Landroid/app/Activity;Landroid/view/View$OnClickListener;)V
++    return-void
++.end method
++
++# The four list screens share x_activity_firmware. Keep the version card's
++# beta gesture and put a localized Search button directly above the results.
++.method public static bindManualCheck(Landroid/app/Activity;Landroid/view/View$OnClickListener;)V
++    .locals 4
++
++    sget v0, Lwww/romateck/com/x/R$id;->tv_check:I
++    invoke-virtual {p0, v0}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
++    move-result-object v1
++    if-nez v1, :done
++
++    new-instance v1, Landroid/widget/Button;
++    invoke-direct {v1, p0}, Landroid/widget/Button;-><init>(Landroid/content/Context;)V
++    invoke-virtual {v1, v0}, Landroid/view/View;->setId(I)V
++    sget v0, Landroidx/appcompat/R$string;->search_menu_title:I
++    invoke-virtual {v1, v0}, Landroid/widget/TextView;->setText(I)V
++    invoke-virtual {v1, p1}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
++
++    # The results pane is wrapped by StateLayout; anchor to the card instead.
++    sget v0, Lwww/romateck/com/x/R$id;->cv_banben:I
++    invoke-virtual {p0, v0}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
++    move-result-object v0
++    invoke-virtual {v0}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
++    move-result-object v2
++    check-cast v2, Landroid/view/ViewGroup;
++    invoke-virtual {v2, v0}, Landroid/view/ViewGroup;->indexOfChild(Landroid/view/View;)I
++    move-result v3
++    add-int/lit8 v3, v3, 0x1
++    invoke-virtual {v2, v1, v3}, Landroid/view/ViewGroup;->addView(Landroid/view/View;I)V
++    :done
++    return-void
++.end method
++
++.method private requestReleases()V
+     .locals 5
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_firmware
++    return-void
++
++    :manual_firmware
+ 
+     .line 1
+     sget-object v0, Ld5;->OooO00o:Ls10;
+@@ -942,6 +996,12 @@
+     move-result p1
+ 
+     .line 5
++    sget v0, Lwww/romateck/com/x/R$id;->tv_check:I
++    if-ne p1, v0, :version_card
++    invoke-direct {p0}, Lwww/romateck/com/x/ui/activity/FirmwaresActivity;->requestReleases()V
++    return-void
++
++    :version_card
+     sget v0, Lwww/romateck/com/x/R$id;->cv_banben:I
+ 
+     .line 6
+@@ -950,6 +1010,13 @@
+ 
+     .line 8
+     .line 9
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_beta
++    return-void
++
++    :manual_beta
+     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+ 
+     .line 10
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/upgrade/X2RemoteTipActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/upgrade/X2RemoteTipActivity.smali
+@@ -286,6 +286,13 @@
+ 
+     .line 21
+     .line 22
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_firmware
++    return-void
++
++    :manual_firmware
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+ 
+     .line 23
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/x2setting/remote/RemoteFirmwaresActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/x2setting/remote/RemoteFirmwaresActivity.smali
+@@ -48,6 +48,14 @@
+ .method public static OooOoO0(Lwww/romateck/com/x/ui/activity/x2setting/remote/RemoteFirmwaresActivity;Lwww/romateck/com/x/bean/UpdataFirmare;Lwww/romateck/com/x/bean/UpdataFirmare;Lwww/romateck/com/x/bean/UpdataFirmare;)V
+     .locals 1
+ 
++    const-string v0, "firmware"
++    invoke-static {v0}, Lorg/local/x2/FeaturePolicy;->enabled(Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_firmware
++    return-void
++
++    :manual_firmware
++
+     .line 1
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+ 
+@@ -105,6 +113,14 @@
+ .method public final OooOoO(Lwww/romateck/com/x/bean/UpdataFirmare;Lwww/romateck/com/x/bean/UpdataFirmare;)V
+     .locals 5
+ 
++    const-string v0, "firmware"
++    invoke-static {v0}, Lorg/local/x2/FeaturePolicy;->enabled(Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_firmware
++    return-void
++
++    :manual_firmware
++
+     .line 1
+     sget-boolean v0, Lwww/thl/mvp/base/Urls;->isOtaTest:Z
+ 
+@@ -559,16 +575,29 @@
+     .line 44
+     .line 45
+     .line 46
++    invoke-static {p0, p0}, Lwww/romateck/com/x/ui/activity/FirmwaresActivity;->bindManualCheck(Landroid/app/Activity;Landroid/view/View$OnClickListener;)V
+     :cond_0
+-    sget-boolean p1, Lwww/thl/mvp/base/Urls;->isOtaTest:Z
++    return-void
++.end method
++
++.method private requestReleases()V
++    .locals 5
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_firmware
++    return-void
++
++    :manual_firmware
++    sget-boolean v4, Lwww/thl/mvp/base/Urls;->isOtaTest:Z
+ 
+     .line 47
+     .line 48
+-    if-eqz p1, :cond_1
++    if-eqz v4, :cond_1
+ 
+     .line 49
+     .line 50
+-    const-string p1, "test-remote2_release"
++    const-string v4, "test-remote2_release"
+ 
+     .line 51
+     .line 52
+@@ -576,7 +605,7 @@
+ 
+     .line 53
+     :cond_1
+-    const-string p1, "remote2_release"
++    const-string v4, "remote2_release"
+ 
+     .line 54
+     .line 55
+@@ -616,15 +645,15 @@
+ 
+     .line 71
+     .line 72
+-    invoke-virtual {v0, v1, p1, v3}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;Ljava/lang/String;[Z)Lcom/lzy/okgo/request/base/Request;
++    invoke-virtual {v0, v1, v4, v3}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;Ljava/lang/String;[Z)Lcom/lzy/okgo/request/base/Request;
+ 
+     .line 73
+     .line 74
+     .line 75
+-    move-result-object p1
++    move-result-object v4
+ 
+     .line 76
+-    check-cast p1, Lcom/lzy/okgo/request/PostRequest;
++    check-cast v4, Lcom/lzy/okgo/request/PostRequest;
+ 
+     .line 77
+     .line 78
+@@ -644,15 +673,15 @@
+ 
+     .line 85
+     .line 86
+-    invoke-virtual {p1, v3, v0, v1}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;I[Z)Lcom/lzy/okgo/request/base/Request;
++    invoke-virtual {v4, v3, v0, v1}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;I[Z)Lcom/lzy/okgo/request/base/Request;
+ 
+     .line 87
+     .line 88
+     .line 89
+-    move-result-object p1
++    move-result-object v4
+ 
+     .line 90
+-    check-cast p1, Lcom/lzy/okgo/request/PostRequest;
++    check-cast v4, Lcom/lzy/okgo/request/PostRequest;
+ 
+     .line 91
+     .line 92
+@@ -672,15 +701,15 @@
+ 
+     .line 99
+     .line 100
+-    invoke-virtual {p1, v3, v0, v1}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;I[Z)Lcom/lzy/okgo/request/base/Request;
++    invoke-virtual {v4, v3, v0, v1}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;I[Z)Lcom/lzy/okgo/request/base/Request;
+ 
+     .line 101
+     .line 102
+     .line 103
+-    move-result-object p1
++    move-result-object v4
+ 
+     .line 104
+-    check-cast p1, Lcom/lzy/okgo/request/PostRequest;
++    check-cast v4, Lcom/lzy/okgo/request/PostRequest;
+ 
+     .line 105
+     .line 106
+@@ -700,15 +729,15 @@
+ 
+     .line 113
+     .line 114
+-    invoke-virtual {p1, v3, v0, v1}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;Ljava/lang/String;[Z)Lcom/lzy/okgo/request/base/Request;
++    invoke-virtual {v4, v3, v0, v1}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;Ljava/lang/String;[Z)Lcom/lzy/okgo/request/base/Request;
+ 
+     .line 115
+     .line 116
+     .line 117
+-    move-result-object p1
++    move-result-object v4
+ 
+     .line 118
+-    check-cast p1, Lcom/lzy/okgo/request/PostRequest;
++    check-cast v4, Lcom/lzy/okgo/request/PostRequest;
+ 
+     .line 119
+     .line 120
+@@ -721,7 +750,7 @@
+     .line 123
+     .line 124
+     .line 125
+-    invoke-virtual {p1, v0}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-virtual {v4, v0}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 126
+     .line 127
+@@ -741,6 +770,12 @@
+     move-result p1
+ 
+     .line 5
++    sget v0, Lwww/romateck/com/x/R$id;->tv_check:I
++    if-ne p1, v0, :version_card
++    invoke-direct {p0}, Lwww/romateck/com/x/ui/activity/x2setting/remote/RemoteFirmwaresActivity;->requestReleases()V
++    return-void
++
++    :version_card
+     sget v0, Lwww/romateck/com/x/R$id;->cv_banben:I
+ 
+     .line 6
+@@ -749,6 +784,13 @@
+ 
+     .line 8
+     .line 9
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_beta
++    return-void
++
++    :manual_beta
+     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+ 
+     .line 10
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/x2setting/repeater/RepeaterFirmwaresActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/x2setting/repeater/RepeaterFirmwaresActivity.smali
+@@ -332,15 +332,29 @@
+     .line 46
+     .line 47
+     .line 48
+-    sget-boolean p1, Lwww/thl/mvp/base/Urls;->isOtaTest:Z
++    invoke-static {p0, p0}, Lwww/romateck/com/x/ui/activity/FirmwaresActivity;->bindManualCheck(Landroid/app/Activity;Landroid/view/View$OnClickListener;)V
++    :cond_1
++    return-void
++.end method
++
++.method private requestReleases()V
++    .locals 5
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_firmware
++    return-void
++
++    :manual_firmware
++    sget-boolean v4, Lwww/thl/mvp/base/Urls;->isOtaTest:Z
+ 
+     .line 49
+     .line 50
+-    if-eqz p1, :cond_0
++    if-eqz v4, :cond_0
+ 
+     .line 51
+     .line 52
+-    const-string p1, "test-repeater_release"
++    const-string v4, "test-repeater_release"
+ 
+     .line 53
+     .line 54
+@@ -348,7 +362,7 @@
+ 
+     .line 55
+     :cond_0
+-    const-string p1, "repeater_release"
++    const-string v4, "repeater_release"
+ 
+     .line 56
+     .line 57
+@@ -388,15 +402,15 @@
+ 
+     .line 73
+     .line 74
+-    invoke-virtual {v0, v1, p1, v3}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;Ljava/lang/String;[Z)Lcom/lzy/okgo/request/base/Request;
++    invoke-virtual {v0, v1, v4, v3}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;Ljava/lang/String;[Z)Lcom/lzy/okgo/request/base/Request;
+ 
+     .line 75
+     .line 76
+     .line 77
+-    move-result-object p1
++    move-result-object v4
+ 
+     .line 78
+-    check-cast p1, Lcom/lzy/okgo/request/PostRequest;
++    check-cast v4, Lcom/lzy/okgo/request/PostRequest;
+ 
+     .line 79
+     .line 80
+@@ -412,15 +426,15 @@
+ 
+     .line 85
+     .line 86
+-    invoke-virtual {p1, v3, v0, v1}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;I[Z)Lcom/lzy/okgo/request/base/Request;
++    invoke-virtual {v4, v3, v0, v1}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;I[Z)Lcom/lzy/okgo/request/base/Request;
+ 
+     .line 87
+     .line 88
+     .line 89
+-    move-result-object p1
++    move-result-object v4
+ 
+     .line 90
+-    check-cast p1, Lcom/lzy/okgo/request/PostRequest;
++    check-cast v4, Lcom/lzy/okgo/request/PostRequest;
+ 
+     .line 91
+     .line 92
+@@ -433,12 +447,11 @@
+     .line 95
+     .line 96
+     .line 97
+-    invoke-virtual {p1, v0}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-virtual {v4, v0}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 98
+     .line 99
+     .line 100
+-    :cond_1
+     return-void
+ .end method
+ 
+@@ -454,6 +467,12 @@
+     move-result p1
+ 
+     .line 5
++    sget v0, Lwww/romateck/com/x/R$id;->tv_check:I
++    if-ne p1, v0, :version_card
++    invoke-direct {p0}, Lwww/romateck/com/x/ui/activity/x2setting/repeater/RepeaterFirmwaresActivity;->requestReleases()V
++    return-void
++
++    :version_card
+     sget v0, Lwww/romateck/com/x/R$id;->cv_banben:I
+ 
+     .line 6
+@@ -462,6 +481,13 @@
+ 
+     .line 8
+     .line 9
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_beta
++    return-void
++
++    :manual_beta
+     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+ 
+     .line 10
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/x2setting/wb/WbFirmwaresActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/x2setting/wb/WbFirmwaresActivity.smali
+@@ -332,15 +332,29 @@
+     .line 46
+     .line 47
+     .line 48
+-    sget-boolean p1, Lwww/thl/mvp/base/Urls;->isOtaTest:Z
++    invoke-static {p0, p0}, Lwww/romateck/com/x/ui/activity/FirmwaresActivity;->bindManualCheck(Landroid/app/Activity;Landroid/view/View$OnClickListener;)V
++    :cond_1
++    return-void
++.end method
++
++.method private requestReleases()V
++    .locals 5
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_firmware
++    return-void
++
++    :manual_firmware
++    sget-boolean v4, Lwww/thl/mvp/base/Urls;->isOtaTest:Z
+ 
+     .line 49
+     .line 50
+-    if-eqz p1, :cond_0
++    if-eqz v4, :cond_0
+ 
+     .line 51
+     .line 52
+-    const-string p1, "test-button_release"
++    const-string v4, "test-button_release"
+ 
+     .line 53
+     .line 54
+@@ -348,7 +362,7 @@
+ 
+     .line 55
+     :cond_0
+-    const-string p1, "button_release"
++    const-string v4, "button_release"
+ 
+     .line 56
+     .line 57
+@@ -388,15 +402,15 @@
+ 
+     .line 73
+     .line 74
+-    invoke-virtual {v0, v1, p1, v3}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;Ljava/lang/String;[Z)Lcom/lzy/okgo/request/base/Request;
++    invoke-virtual {v0, v1, v4, v3}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;Ljava/lang/String;[Z)Lcom/lzy/okgo/request/base/Request;
+ 
+     .line 75
+     .line 76
+     .line 77
+-    move-result-object p1
++    move-result-object v4
+ 
+     .line 78
+-    check-cast p1, Lcom/lzy/okgo/request/PostRequest;
++    check-cast v4, Lcom/lzy/okgo/request/PostRequest;
+ 
+     .line 79
+     .line 80
+@@ -412,15 +426,15 @@
+ 
+     .line 85
+     .line 86
+-    invoke-virtual {p1, v3, v0, v1}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;I[Z)Lcom/lzy/okgo/request/base/Request;
++    invoke-virtual {v4, v3, v0, v1}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;I[Z)Lcom/lzy/okgo/request/base/Request;
+ 
+     .line 87
+     .line 88
+     .line 89
+-    move-result-object p1
++    move-result-object v4
+ 
+     .line 90
+-    check-cast p1, Lcom/lzy/okgo/request/PostRequest;
++    check-cast v4, Lcom/lzy/okgo/request/PostRequest;
+ 
+     .line 91
+     .line 92
+@@ -433,12 +447,11 @@
+     .line 95
+     .line 96
+     .line 97
+-    invoke-virtual {p1, v0}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-virtual {v4, v0}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 98
+     .line 99
+     .line 100
+-    :cond_1
+     return-void
+ .end method
+ 
+@@ -454,6 +467,12 @@
+     move-result p1
+ 
+     .line 5
++    sget v0, Lwww/romateck/com/x/R$id;->tv_check:I
++    if-ne p1, v0, :version_card
++    invoke-direct {p0}, Lwww/romateck/com/x/ui/activity/x2setting/wb/WbFirmwaresActivity;->requestReleases()V
++    return-void
++
++    :version_card
+     sget v0, Lwww/romateck/com/x/R$id;->cv_banben:I
+ 
+     .line 6
+@@ -462,6 +481,13 @@
+ 
+     .line 8
+     .line 9
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_beta
++    return-void
++
++    :manual_beta
+     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+ 
+     .line 10
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/x2setting/wb/ota/WbUpradeTipActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/x2setting/wb/ota/WbUpradeTipActivity.smali
+@@ -164,6 +164,13 @@
+ 
+     .line 8
+     .line 9
++    const-string v0, "firmware"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :manual_firmware
++    return-void
++
++    :manual_firmware
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+ 
+     .line 10
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/dialog/AppUpdateLogDialog.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/dialog/AppUpdateLogDialog.smali
+@@ -265,6 +265,11 @@
+     .line 105
+     move-result-object v0
+ 
++    # This build is separately signed. Show release notes with a single OK action.
++    check-cast v0, Landroid/widget/TextView;
++    sget v2, Landroid/R$string;->ok:I
++    invoke-virtual {v0, v2}, Landroid/widget/TextView;->setText(I)V
++
+     .line 106
+     new-instance v2, LoO00OO0O;
+ 
+@@ -291,47 +296,7 @@
+     .line 119
+     move-result-object p1
+ 
+-    .line 120
+-    iget-boolean v0, p0, Lwww/romateck/com/x/ui/dialog/AppUpdateLogDialog;->OooO0o0:Z
+-
+-    .line 121
+-    .line 122
+-    if-eqz v0, :cond_1
+-
+-    .line 123
+-    .line 124
+     const/16 p2, 0x8
+-
+-    .line 125
+-    .line 126
+     invoke-virtual {p1, p2}, Landroid/view/View;->setVisibility(I)V
+-
+-    .line 127
+-    .line 128
+-    .line 129
+-    goto :goto_0
+-
+-    .line 130
+-    :cond_1
+-    invoke-virtual {p1, p2}, Landroid/view/View;->setVisibility(I)V
+-
+-    .line 131
+-    .line 132
+-    .line 133
+-    :goto_0
+-    new-instance p2, LoO00OO0O;
+-
+-    .line 134
+-    .line 135
+-    invoke-direct {p2, p0, v1}, LoO00OO0O;-><init>(Lwww/romateck/com/x/ui/dialog/AppUpdateLogDialog;I)V
+-
+-    .line 136
+-    .line 137
+-    .line 138
+-    invoke-virtual {p1, p2}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+-
+-    .line 139
+-    .line 140
+-    .line 141
+     return-void
+ .end method
+--- a/decoded/smali_classes4/www/romateck/com/x/utils/upgrade2/CheckUpgradeX2Utils.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/utils/upgrade2/CheckUpgradeX2Utils.smali
+@@ -90,6 +90,9 @@
+ 
+     .line 10
+     .line 11
++    # Patch 05 never starts check(). A later activity result must not resume
++    # an uninitialized automatic check via ScanActivity.continueUpdate().
++    const/4 v0, 0x1
+     iput-boolean v0, p0, Lwww/romateck/com/x/utils/upgrade2/CheckUpgradeX2Utils;->isStop:Z
+ 
+     .line 12

@@ -1,3 +1,7 @@
+## 1.0.4 (2026-12-22)
+
+Update the Pure Black dark mode patch target to Signal Android **8.39.5**.
+
 ## 1.0.3 (2026-12-16)
 
 ### ✨ Changes

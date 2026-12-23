@@ -14,6 +14,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.LurkHttp;
 
@@ -47,7 +48,7 @@ final class TwitchThirdParty {
     static ThreadPoolExecutor lane(String name, int threads, int queue) {
         ThreadPoolExecutor lane = new ThreadPoolExecutor(threads, threads, 30, TimeUnit.SECONDS,
                 new LinkedBlockingQueue<>(queue), runnable -> {
-                    Thread thread = new Thread(runnable, "lurk-" + name);
+                    Thread thread = new Thread(Guarded.task("third-party: " + name, runnable), "lurk-" + name);
                     thread.setDaemon(true);
                     return thread;
                 });

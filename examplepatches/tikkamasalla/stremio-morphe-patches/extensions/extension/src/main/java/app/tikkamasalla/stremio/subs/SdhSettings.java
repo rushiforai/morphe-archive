@@ -51,7 +51,7 @@ public final class SdhSettings {
                 "Pick full dialogue subtitles instead of hearing-impaired tracks",
                 SdhPrefs.isAvoidEnabled(context));
         addSwitch(section, context, SdhPrefs.KEY_CLEAN,
-                "Clean SDH text when no other subtitles",
+                "Clean SDH text: sound descriptions and speaker names",
                 "Strip sound notes and speaker labels from the shown cues",
                 SdhPrefs.isCleanEnabled(context));
     }

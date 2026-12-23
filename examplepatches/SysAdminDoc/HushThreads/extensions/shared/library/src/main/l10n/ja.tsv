@@ -1,0 +1,537 @@
+# Japanese for HushThreads: the English key, a tab, the translation. One row per string.
+# After editing, run python scripts/gen-l10n.py from the repository root.
+Saved posts	保存した投稿
+Open saved videos and their comments.	保存した動画とそのコメントを開きます。
+Couldn't read saved videos.	保存した動画を読み込めませんでした。
+No saved videos yet. Use Save video on a post to add one here.	保存した動画はまだありません。投稿で「動画を保存」を使うと、ここに追加されます。
+Saved post	保存した投稿
+Unknown author	投稿者不明
+No post text was saved.	投稿の本文は保存されていません。
+No comments were saved.	コメントは保存されていません。
+Saved text is unavailable.	保存したテキストを利用できません。
+Video unavailable	動画を再生できません
+Play	再生
+Video position	動画の再生位置
+Saved reposts: %1$d	保存した再投稿数: %1$d
+Saved forwards: %1$d	保存した転送数: %1$d
+Saved comment	保存したコメント
+No replies were saved.	返信は保存されていません。
+Open saved comment	保存したコメントを開く
+Saved likes: %1$d	保存した「いいね！」数: %1$d
+Collapse replies to %1$s	%1$sへの返信をたたむ
+Expand replies to %1$s	%1$sへの返信を表示
+View %1$d reply	返信を%1$d件表示
+View %1$d replies	返信を%1$d件表示
+Save dates and counts with a video	動画と一緒に日時と件数を保存
+Saving a video also writes when each reply was posted and the likes, reposts and forwards Threads has loaded into a text file. They aren't updated later.	動画を保存すると、各返信の投稿日時と、Threadsが読み込み済みの「いいね！」、再投稿、転送の数もテキストファイルに書き込みます。あとから更新されることはありません。
+Build %1$s	ビルド %1$s
+%1$d item in that file isn't a setting this version of HushThreads knows, so it'll be left out.	そのファイルの%1$d項目はこのバージョンのHushThreadsにない設定のため、読み込みません。
+%1$d items in that file aren't settings this version of HushThreads knows, so they'll be left out.	そのファイルの%1$d項目はこのバージョンのHushThreadsにない設定のため、読み込みません。
+%1$d switch will change.	%1$d個のスイッチが変わります。
+%1$d switches will change.	%1$d個のスイッチが変わります。
+%1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s。パッチ適用時に設定されたもので、一時停止ではオフにできません。原因から外すには、このパッチを外してもう一度パッチを適用してください。
+%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s。パッチ適用時に設定されたもので、一時停止ではオフにできません。どれかを原因から外すには、後ろのかっこ内のパッチを外してもう一度パッチを適用してください。
+A diagnostic report is already being saved.	診断レポートはすでに保存中です。
+A file named %1$s in %2$s paused HushThreads.	%2$sにある%1$sというファイルがHushThreadsを一時停止しました。
+About	このアプリについて
+Advertising ID removed	広告IDを削除済み
+Android 11 and older don't say which links open here. Tap to open this app's settings, then Open by default.	Android 11以前では、どのリンクがここで開くかを確認できません。タップしてこのアプリの設定を開き、「デフォルトで開く」を選んでください。
+Android only sends Threads links to an app signed by Meta. Selecting the addresses sends their links here instead. Your other link settings stay as they are.	AndroidはMetaが署名したアプリにしかThreadsのリンクを渡しません。アドレスを選択すると、代わりにここで開くようになります。ほかのリンク設定はそのままです。
+Android verified this app for Threads' web addresses, so their links open here.	AndroidがこのアプリをThreadsのウェブアドレス用に確認済みなので、リンクはここで開きます。
+Android's settings for this app didn't open. Open App info from Threads' icon, then Open by default.	このアプリのAndroid設定を開けませんでした。Threadsのアイコンからアプリ情報を開き、「デフォルトで開く」を選んでください。
+Back	戻る
+Cancel	キャンセル
+Changing these	変更するには
+Choose a settings file. Before anything is imported, you'll see how many switches it changes.	設定ファイルを選びます。読み込む前に、いくつのスイッチが変わるかを確認できます。
+Clear diagnostic data	診断データを消去
+Copy a quick report or save the full one to Download/Morphe. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	簡易レポートをコピーするか、完全なレポートをDownload/Morpheに保存します。リンク、ID、Cookie、ログイントークンは含まれません。共有する前に、ほかに個人的な内容がないか確認してください。
+Copy quick report	簡易レポートをコピー
+Couldn't import the settings, and couldn't put back the ones you had. Check the switches on this screen.	設定を読み込めず、元の設定にも戻せませんでした。この画面のスイッチを確認してください。
+Couldn't import the settings. Nothing was changed.	設定を読み込めませんでした。何も変更していません。
+Couldn't open that file. Nothing was changed.	そのファイルを開けませんでした。何も変更していません。
+Couldn't open the file picker. Try again.	ファイル選択画面を開けませんでした。もう一度お試しください。
+Couldn't put back the diagnostic data. Try again.	診断データを元に戻せませんでした。もう一度お試しください。
+Couldn't save the settings file. Try again.	設定ファイルを保存できませんでした。もう一度お試しください。
+Couldn't start that. Try again in a moment.	開始できませんでした。しばらくしてからお試しください。
+Couldn't start the report export. Try again shortly.	レポートの書き出しを開始できませんでした。少し待ってからお試しください。
+Couldn't turn HushThreads back on. Try again.	HushThreadsをオンに戻せませんでした。もう一度お試しください。
+Debug logging	デバッグログ
+Diagnostic data cleared. Tap again to put it back.	診断データを消去しました。もう一度タップすると元に戻ります。
+Diagnostic data put back.	診断データを元に戻しました。
+Diagnostic report copied to the clipboard.	診断レポートをクリップボードにコピーしました。
+Clears the saved log, patch check results and any kept crash that a report would include.	レポートに含まれる保存済みのログ、パッチの確認結果、クラッシュの記録を消去します。
+Every switch but Debug logging acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.	デバッグログ以外のすべてのスイッチがオフの扱いになります。パッチ適用時に設定した内容は残り、設定もそのまま保たれます。
+Export diagnostic report	診断レポートを書き出す
+Export settings	設定を書き出す
+Feed	フィード
+Turns off every HushThreads switch except Debug logging the next time Threads starts. What you chose when you patched stays, and your choices are saved.	次にThreadsが起動したときから、デバッグログ以外のHushThreadsのスイッチをすべてオフにします。パッチ適用時に選んだ内容は残り、選択内容も保存されます。
+Hide ads	広告を隠す
+HushThreads %1$s on Threads %2$s	HushThreads %1$s、Threads %2$s
+HushThreads %1$s targets Threads %2$s.	HushThreads %1$sはThreads %2$s向けです。
+HushThreads pauses when Threads restarts.	Threadsを再起動するとHushThreadsが一時停止します。
+HushThreads turns back on when Threads restarts.	Threadsを再起動するとHushThreadsがオンに戻ります。
+It targets Threads %1$s.	Threads %1$s向けです。
+None of Threads' web addresses are selected for this app, so their links open elsewhere. Tap to select them in Android's settings.	このアプリにはThreadsのウェブアドレスが選択されていないため、リンクは別の場所で開きます。タップしてAndroidの設定で選択してください。
+Only some of Threads' web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.	このアプリにはThreadsのウェブアドレスの一部しか選択されておらず、残りのリンクは別の場所で開きます。タップしてAndroidの設定で選択してください。
+Privacy	プライバシー
+Save your switches to a file. Pause and Debug logging aren't included, and neither is the release check.	スイッチの設定をファイルに保存します。一時停止、デバッグログ、リリースの確認は含まれません。
+Saved. Restart Threads to apply this change.	保存しました。変更を反映するにはThreadsを再起動してください。
+Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.	Threadsの一部の画面はアプリの署名者を確認し、パッチ適用版では失敗します。この修正でまた開けるようになります。
+Settings exported. The app holding the file wouldn't let HushThreads read it back, so it wasn't checked.	設定を書き出しました。ファイルを持つアプリがHushThreadsに読み取りを許可しなかったため、内容は確認していません。
+# context: summary of the Hide ads switch; For you and Following are the names of Threads' two feeds, written as the app shows them in this language
+Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.	おすすめ、フォロー中、開いた投稿の広告を、Threadsが表示する前に取り除くので、空白は残りません。
+# context: summary of the Feed section link on the overview; the same two feed names as the Hide ads switch
+Sponsored posts in For you and Following	おすすめとフォロー中の広告
+# context: Feed overview summaries when suggestions alone, or both feed rules, are selected
+Suggested accounts in your feed	フィードのおすすめアカウント
+Ads and suggested accounts in your feed	フィードの広告とおすすめアカウント
+Stop analytics uploads	分析データの送信を止める
+# context: xmt and slof are the tags' own names in the link and stay as they are
+Takes tracking tags such as xmt and slof off the post links you copy or share. A short share link becomes the post's own link.	コピーや共有する投稿リンクから、xmtやslofなどの追跡タグを取り除きます。短い共有リンクは投稿本来のリンクになります。
+The app holding that file is taking too long, so HushThreads stopped waiting. Nothing was changed.	そのファイルを持つアプリの応答に時間がかかりすぎたため、HushThreadsは待つのをやめました。何も変更していません。
+The app holding the last settings file still hasn't answered. Try again later.	前回の設定ファイルを持つアプリからまだ応答がありません。あとでお試しください。
+The app holding the settings file is taking too long, so HushThreads stopped waiting. That app may still finish saving it, so check the file before you rely on it.	設定ファイルを持つアプリの応答に時間がかかりすぎたため、HushThreadsは待つのをやめました。そのアプリが保存を終える場合もあるので、使う前にファイルを確認してください。
+The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	ファイル%1$sを削除できませんでした。%2$sから削除して、もう一度「再開」をタップしてください。
+The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.	設定ファイルは保存されましたが、書き込んだ内容と一致しません。新しいファイルとして保存し直してください。
+Stops most usage reports from reaching Meta. Some may still get through. Turn this off to send them as before.	利用状況レポートのほとんどをMetaに届かないようにします。一部は届くことがあります。オフにすると、これまでどおり送信されます。
+Analytics address coverage	分析用アドレスの対応状況
+Blocked: %1$s. Not found in this build: %2$s.	ブロック済み: %1$s。このビルドで見つからないもの: %2$s。
+This build didn't record which report types it covers. Patch again to see them.	このビルドには、対応しているレポートの種類が記録されていません。確認するにはもう一度パッチを適用してください。
+none	なし
+Threads can't read your phone's advertising ID. The permission for it is gone from this build.	Threadsはスマートフォンの広告IDを読み取れません。その権限はこのビルドから取り除かれています。
+Threads crashed or froze within a minute of starting three times in a row, so HushThreads paused itself.	起動から1分以内にThreadsが3回続けてクラッシュまたは停止したため、HushThreadsは自動で一時停止しました。
+Threads' web addresses are selected for this app in Android's settings, so their links open here.	Androidの設定でThreadsのウェブアドレスがこのアプリに選択されているため、リンクはここで開きます。
+Tracking in links and analytics uploads	リンクの追跡と分析データの送信
+Try again, or go back to Threads.	もう一度試すか、Threadsに戻ってください。
+Until you resume, every switch but Debug logging acts as if it were off. Changes made when you patched stay in.	再開するまで、デバッグログ以外のすべてのスイッチがオフの扱いになります。パッチ適用時の変更は残ります。
+Full report saved to %1$s	完全なレポートを%1$sに保存しました
+GPL-3.0, with the notices of the projects this is built on	GPL-3.0、元になったプロジェクトの著作権表示つき
+HushThreads is on	HushThreadsはオンです
+HushThreads is paused	HushThreadsは一時停止中です
+HushThreads settings	HushThreadsの設定
+HushThreads settings couldn't open	HushThreadsの設定を開けませんでした
+Import	読み込む
+Import settings	設定を読み込む
+Importing settings	設定を読み込んでいます
+Licenses	ライセンス
+Links	リンク
+OK	OK
+Pause HushThreads	HushThreadsを一時停止
+Re-signed build fix	再署名ビルドの修正
+Reading the settings file	設定ファイルを読み取っています
+Remove tracking from shared links	共有リンクから追跡情報を取り除く
+Retry	再試行
+Save full report	完全なレポートを保存
+# The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
+Check for new HushThreads releases	HushThreadsの新しいリリースを確認
+Once a day, when Threads starts, checks GitHub for a newer HushThreads and tells you here. Nothing is downloaded.	1日1回、Threadsの起動時にGitHubで新しいHushThreadsがあるか確認し、ここでお知らせします。何もダウンロードしません。
+Check now	今すぐ確認
+Asks GitHub for the newest release right now, even with the switch above off.	上のスイッチがオフでも、今すぐGitHubで最新リリースを確認します。
+Checking GitHub now.	GitHubを確認しています。
+HushThreads %1$s is out. Update it in Morphe Manager.	HushThreads %1$sが公開されています。Morphe Managerで更新してください。
+Version %1$s for Threads %2$s	バージョン%1$s、Threads %2$s向け
+You have the newest HushThreads release.	HushThreadsは最新のリリースです。
+The newest HushThreads release is %1$s.	最新のHushThreadsリリースは%1$sです。
+Couldn't reach GitHub. Try again later.	GitHubに接続できませんでした。あとでお試しください。
+GitHub is turning away checks from this network for now. Try again later.	現在、このネットワークからの確認をGitHubが受け付けていません。あとでお試しください。
+GitHub sent back something HushThreads couldn't read. Try again later.	GitHubからの応答をHushThreadsが読み取れませんでした。あとでお試しください。
+Saving the settings file	設定ファイルを保存しています
+Set when you patched	パッチ適用時の設定
+Settings couldn't open	設定を開けませんでした
+Settings couldn't refresh completely. Reopen settings and try again.	設定をすべて更新できませんでした。設定を開き直してお試しください。
+Settings exported.	設定を書き出しました。
+Settings imported. %1$d switch changed.	設定を読み込みました。%1$d個のスイッチが変わりました。
+Settings imported. %1$d switches changed.	設定を読み込みました。%1$d個のスイッチが変わりました。
+Source code and issues	ソースコードと問題の報告
+Stays in while paused	一時停止中も有効
+Tap to turn it back on.	タップするとオンに戻ります。
+That file is too large to be a settings file. Nothing was changed.	そのファイルは設定ファイルとしては大きすぎます。何も変更していません。
+That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	そのファイルは読み取れるテキストではなく、途中で壊れた可能性があります。何も変更していません。
+That file lists a setting twice, so there's no telling which value to use. Nothing was changed.	そのファイルには同じ設定が2回あり、どちらの値を使うべきか判断できません。何も変更していません。
+That isn't a HushThreads settings file. Nothing was changed.	HushThreadsの設定ファイルではありません。何も変更していません。
+That settings file holds a value HushThreads can't read. Nothing was changed.	その設定ファイルにはHushThreadsが読み取れない値があります。何も変更していません。
+That settings file is damaged or only partly downloaded. Nothing was changed.	その設定ファイルは壊れているか、ダウンロードが途中で終わっています。何も変更していません。
+That settings file was written by a newer HushThreads than this one. Nothing was changed.	その設定ファイルは、これより新しいHushThreadsで作られています。何も変更していません。
+The diagnostic report couldn't be saved yet. Try again in a moment.	診断レポートをまだ保存できませんでした。しばらくしてからお試しください。
+The diagnostic report couldn't be saved. Try again.	診断レポートを保存できませんでした。もう一度お試しください。
+The file %1$s couldn't be removed. Delete it from %2$s to turn HushThreads back on.	ファイル%1$sを削除できませんでした。HushThreadsをオンに戻すには、%2$sから削除してください。
+Your choices are saved. Tap Resume, then restart Threads.	選択内容は保存されています。「再開」をタップしてから、Threadsを再起動してください。
+the re-signed build fix	再署名ビルド用の修正
+The setting couldn't finish updating. Its saved value is shown.	設定の更新を完了できませんでした。保存されている値を表示しています。
+There's no diagnostic data to clear.	消去する診断データはありません。
+There's no diagnostic data to put back.	元に戻す診断データはありません。
+They're chosen in Morphe Manager when you patch, and Pause doesn't turn them off. Patch again to change them.	パッチ適用時にMorphe Managerで選ぶ項目で、一時停止ではオフになりません。変更するにはもう一度パッチを適用してください。
+This phone has no file picker, so there's no way to choose a file here.	このスマートフォンにはファイル選択画面がないため、ここでファイルを選べません。
+Version	バージョン
+Record patch activity and show errors for a bug report. Leave off during normal use.	不具合報告のためにパッチの動作を記録し、エラーを表示します。普段はオフにしておいてください。
+You paused HushThreads.	HushThreadsを一時停止しました。
+Your switches already match that file, so nothing will change.	スイッチはすでにそのファイルと同じなので、何も変わりません。
+Copy a short report to the clipboard.	短いレポートをクリップボードにコピーします。
+Save the full report in Download/Morphe.	完全なレポートをDownload/Morpheに保存します。
+Settings imported.	設定を読み込みました。
+No app on this phone can open the link. The address is %1$s.	このスマートフォンにはリンクを開けるアプリがありません。アドレスは%1$sです。
+Pause, backup and diagnostics	一時停止、バックアップ、診断
+Updates	更新
+Jump to a section	セクションへ移動
+Go straight to one group of settings. Back returns to where you were.	設定グループに直接移動します。「戻る」で元の場所に戻ります。
+No matching settings	一致する設定はありません
+%1$d setting found	設定が%1$d件見つかりました
+%1$d settings found	設定が%1$d件見つかりました
+Try a different word or clear the search.	別の言葉を試すか、検索を消去してください。
+Search settings	設定を検索
+Clear search	検索を消去
+Saves	保存
+No saves in progress.	進行中の保存はありません。
+Pause	一時停止
+Resume	再開
+Undo	元に戻す
+# context: Links section, the Supported links row. It reads Android's own per-app selection of Threads' web addresses (Android 12 and later) and opens Android's Open by default page for this app. Use the phone's own names for Open supported links, Open by default and App info.
+Supported links	対応リンク
+Opening supported links is off for this app in Android's settings. Tap to turn it on.	このアプリでは、Androidの設定で対応リンクを開く機能がオフになっています。タップしてオンにしてください。
+Android didn't say which links open here. Tap to check in Android's settings.	どのリンクがここで開くか、Androidから情報を得られませんでした。タップしてAndroidの設定で確認してください。
+Selecting links by hand	リンクを手動で選択する
+# context: an item in the sentence about what Pause can't turn off; the patch name Remove the advertising ID follows it in brackets, so it mustn't repeat that name
+the removed advertising ID permission	取り除かれた広告IDの権限
+# context: optional feed rule and its scope
+Hide suggested users	おすすめユーザーを隠す
+Removes the cards that suggest accounts to follow, in your feed and on profiles. Normal posts and reposts stay.	フィードとプロフィールに出る、フォローをすすめるカードを取り除きます。通常の投稿と再投稿は残ります。
+Keep feed position on return	戻ったときにフィードの位置を保つ
+Returning to Threads within ten minutes keeps your place. Pull to refresh still works.	10分以内にThreadsに戻ると、見ていた位置が保たれます。引っ張って更新はこれまでどおり使えます。
+No time limit	時間制限なし
+With the switch above on, your place stays however long you're away. Pull to refresh and a fresh start still load new posts.	上のスイッチがオンなら、どれだけ離れていても位置が保たれます。引っ張って更新と新規起動では、新しい投稿が読み込まれます。
+Where you left off in your feed	フィードで見ていた位置
+Open links in your browser	リンクをブラウザで開く
+Links you tap open in your browser or the site's app, skipping Threads' link tracking. Threads and Instagram pages still open in Threads.	タップしたリンクは、Threadsのリンク追跡を通らずに、ブラウザまたはそのサイトのアプリで開きます。ThreadsとInstagramのページはこれまでどおりThreadsで開きます。
+Tap to play videos	タップして動画を再生
+Videos in your feed wait for a tap instead of playing as you scroll.	フィードの動画はスクロールしても再生されず、タップするまで待ちます。
+Videos in your feed	フィードの動画
+# context: overview disclosure for default patches omitted from this build (Hushfacebook 814acd23)
+Tap to see which.	タップすると内訳を確認できます。
+%1$d default patch isn't in this build	既定のパッチ%1$d個がこのビルドにありません
+%1$d default patches aren't in this build	既定のパッチ%1$d個がこのビルドにありません
+Not in this build: %1$s. Morphe Manager selects it by default. Patch again with it selected to get what it does.	このビルドにないもの: %1$s。Morphe Managerでは既定で選択されています。使うには、選択した状態でもう一度パッチを適用してください。
+Not in this build: %1$s. Morphe Manager selects them by default. Patch again with them selected to get what they do.	このビルドにないもの: %1$s。Morphe Managerでは既定で選択されています。使うには、選択した状態でもう一度パッチを適用してください。
+Appearance	外観
+Pure black dark mode	真っ黒なダークモード
+Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to see it. Restart Threads to see the change.	ダークモードが濃いグレーではなく真っ黒になります。Threadsのダークモードをオンにすると確認できます。変更を見るにはThreadsを再起動してください。
+Hide the Instagram button	Instagramボタンを隠す
+Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	自分とほかの人のプロフィール上部からInstagramボタンを取り除きます。変更を見るにはThreadsを再起動してください。
+Hide the Create group button	「グループを作成」ボタンを隠す
+Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	共有シートで2人以上を選ぶと「個別に送信」だけが表示され、「グループを作成」は出なくなります。メッセージからはこれまでどおりグループを作れます。
+# context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
+Hide suggested people when sharing	共有時におすすめの人を隠す
+The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	共有シートには、すでにあるチャットだけが表示され、Threadsがおすすめする人は出なくなります。検索すればこれまでどおり誰でも見つけられます。
+Hide ghost post bubbles	ゴースト投稿の吹き出しを隠す
+Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	プロフィールとフィード上部の列にあるプロフィール写真から、ゴースト投稿の吹き出しを取り除きます。変更を見るにはThreadsを再起動してください。
+Full size profile pictures	プロフィール写真を原寸で表示
+A profile picture you open on a profile shows full size, where you can zoom in and save it, instead of the small circle.	プロフィールで開いた写真が小さな円ではなく原寸で表示され、拡大や保存ができます。
+Close	閉じる
+Couldn't load the picture. Try again in a moment.	写真を読み込めませんでした。しばらくしてからお試しください。
+Copy username	ユーザーネームをコピー
+Copy bio	自己紹介をコピー
+Username copied	ユーザーネームをコピーしました
+Bio copied	自己紹介をコピーしました
+Turn features on or off	機能のオンとオフを切り替えます
+%1$d saved in lower quality than on Threads.	%1$d件をThreadsより低い画質で保存しました。
+%1$d saves stopped. Reopen the post and save again.	%1$d件の保存が停止。投稿を開き直して保存し直してください。
+%1$d saves were interrupted	%1$d件の保存が中断されました
+%1$s becomes the date and time of the save, %2$s the video's number on Threads, %3$s who posted it and %4$s the day it was posted. What a save doesn't know is left out, and a name with none of these gets the date added. When the name is already in the folder, the time of the save goes on the end. Invalid characters become underscores. Leave it blank to use the default, %5$s.	%1$sは保存した日時、%2$sはThreadsでの動画の番号、%3$sは投稿者、%4$sは投稿日になります。保存時にわからない項目は省かれ、どれも含まない名前には日付が付きます。同じ名前がすでにフォルダーにあるときは、末尾に保存時刻が付きます。使えない文字はアンダースコアになります。空欄にすると既定の%5$sを使います。
+%1$s of %2$s	%2$s中%1$s
+%1$s so far	現在%1$s
+A save stopped. Reopen the post and save again.	保存が止まりました。投稿を開き直して保存し直してください。
+A save was interrupted	保存が中断されました
+Adds Save to a post's menu. A post with several photos or videos saves them all. Off or paused, you get Threads' normal menu.	投稿のメニューに「保存」を追加します。写真や動画が複数ある投稿は、すべて保存します。オフや一時停止中は、Threads本来のメニューになります。
+Best	最高
+Cancel saving this carousel	このカルーセルの保存をキャンセル
+Cancel saving this photo	この写真の保存をキャンセル
+Cancel saving this video	この動画の保存をキャンセル
+Carousel cancelled. Saved %1$d. Failed %2$d. Skipped %3$d.	カルーセルを中止。保存%1$d件、失敗%2$d件、スキップ%3$d件。
+Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s.	MoviesとPicturesの中のフォルダー名を決めます。使えない文字はアンダースコアになります。空欄にすると既定のフォルダー%1$sを使います。
+Copying to the gallery	ギャラリーにコピー中
+Download failed. Try again in a moment.	ダウンロードに失敗しました。しばらくしてからお試しください。
+Download quality	ダウンロードの画質
+Downloading	ダウンロード中
+Downloads	ダウンロード
+Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	どの動画も%1$sか、それより低い中で最も近い画質で保存します。そこまで低い画質がない動画は、それより高い中で最も近い画質で保存します。
+Each video saves at its lowest quality, for the smallest file.	どの動画も最も低い画質で保存し、ファイルを最小にします。
+Each video saves at the best quality the player streams.	どの動画も、プレーヤーが配信する最高の画質で保存します。
+Example without post details	投稿の情報がない場合の例
+File name	ファイル名
+File name set to %1$s.	ファイル名を%1$sに設定しました。
+Folder name	フォルダー名
+Folder set to %1$s.	フォルダーを%1$sに設定しました。
+Helps if WhatsApp, an editor like CapCut or InShot, or a gallery plays your saved video without sound. May lower quality.	保存した動画がWhatsApp、CapCutやInShotなどの編集アプリ、ギャラリーで音なしになるときに役立ちます。画質が下がることがあります。
+How far a photo or video you're saving has got, with a button to cancel it	保存中の写真や動画の進み具合と、キャンセル用のボタンを表示します
+HushThreads saves	HushThreadsの保存
+Joining the picture and sound	映像と音声を結合中
+Last carousel save	前回のカルーセル保存
+Link expired. Reopen the post and try again	リンクの期限切れです。投稿を開き直してお試しください
+Not saved: a carousel can have at most %1$d pages	保存していません: カルーセルは最大%1$dページです
+Not saved: that isn't a Threads photo or video	保存していません: Threadsの写真や動画ではありません
+Not saved: the file is over 512 MB	保存していません: ファイルが512 MBを超えています
+Page %1$d of %2$d	%2$dページ中%1$dページ目
+Photos and videos you save from posts	投稿から保存した写真と動画
+Reopen the post and save again.	投稿を開き直して保存し直してください。
+Save	保存
+Save all	すべて保存
+Save cancelled	保存をキャンセルしました
+Save folder	保存先フォルダー
+Save photo	写真を保存
+Save photos and videos	写真と動画を保存
+Save video	動画を保存
+Save videos other apps can open	ほかのアプリで開ける動画として保存
+Saved %1$d. Failed %2$d. Skipped %3$d.	保存%1$d件、失敗%2$d件、スキップ%3$d件。
+Saved to %1$s	%1$sに保存しました
+Saved to %1$s in lower quality than on Threads	Threadsより低い画質で%1$sに保存しました
+Saved to the gallery	ギャラリーに保存しました
+Saved to the gallery in lower quality than on Threads	Threadsより低い画質でギャラリーに保存しました
+Saving a carousel	カルーセルを保存中
+Saving a photo	写真を保存中
+Saving a video	動画を保存中
+Saving...	保存中...
+Saving... You can cancel in HushThreads settings.	保存中... 中止はHushThreadsの設定から行えます。
+Smallest	最小
+Video file name	動画のファイル名
+Videos are named %1$s. Photos are always named %2$s followed by the date and time.	動画の名前は%1$sになります。写真の名前は常に%2$sのあとに日時が付きます。
+Videos go to %1$s and photos to %2$s.	動画は%1$sに、写真は%2$sに保存します。
+Save the author with a video	動画と一緒に投稿者を保存
+Save the post's text with a video	動画と一緒に投稿の本文を保存
+Saving a video also writes the poster's username into a text file.	動画を保存すると、投稿者のユーザーネームもテキストファイルに書き込みます。
+Saving a video also writes the post's text and caption into a text file.	動画を保存すると、投稿の本文とキャプションもテキストファイルに書き込みます。
+The text file goes to %1$s and takes the video's name.	テキストファイルは%1$sに、動画と同じ名前で保存されます。
+Save replies with a video	動画と一緒に返信を保存
+Saving a video also writes the replies Threads has already loaded into a text file. Open the post before you save it, so its replies are loaded.	動画を保存すると、Threadsが読み込み済みの返信もテキストファイルに書き込みます。返信が読み込まれるように、保存する前に投稿を開いてください。
+Needs %1$s, which isn't in this build. Patch again with it selected to save replies.	%1$sが必要ですが、このビルドにありません。返信を保存するには、選択した状態でもう一度パッチを適用してください。
+Maximum replies	返信の最大数
+The text file lists at most %1$s of the replies Threads has already loaded, in Threads' order.	Threadsが読み込み済みの返信から最大%1$s件を、Threadsの表示順でテキストファイルに書き込みます。
+Reply depth	返信の階層
+Replies to the post only	投稿への返信のみ
+Only replies to the post go in the text file.	投稿への返信だけをテキストファイルに書き込みます。
+Replies to the post, and the replies under them down to level %1$s. A reply's own replies are there only if you opened it in Threads.	投稿への返信と、その下の返信をレベル%1$sまで書き込みます。返信に付いた返信は、Threadsで開いた場合だけ含まれます。
+Version code raised	バージョンコードを引き上げ済み
+The version number is set as high as Android allows, so Google Play won't offer Meta's updates over this build. Threads still sees its real version. To go back to stock Threads, uninstall this one first, which deletes Threads' data on this phone. Later HushThreads builds need Change version code too, or they won't install over this one.	バージョン番号をAndroidの上限にしているため、Google PlayがこのビルドにMetaの更新をすすめることはありません。Threadsには実際のバージョンが見えています。通常のThreadsに戻すには先にこのアプリをアンインストールする必要があり、このスマートフォンのThreadsのデータは消えます。今後のHushThreadsビルドにもChange version codeが必要で、ないと上書きインストールできません。
+the raised version code	引き上げたバージョンコード
+Share sheet entry removed	共有シートの項目を削除済み
+Threads doesn't show up when you share from other apps. Sharing from Threads to other apps still works.	ほかのアプリから共有するときにThreadsは表示されません。Threadsからほかのアプリへの共有はこれまでどおり使えます。
+the removed share sheet entry	取り除かれた共有シートの項目
+User certificates trusted	ユーザー証明書を信頼
+Threads accepts security certificates you added to your phone. Its own checks on Meta's certificates are unchanged, so a proxy still can't read most of its traffic.	Threadsは、スマートフォンに追加したセキュリティ証明書を受け入れます。Metaの証明書に対する独自の確認は変わらないため、プロキシは通信のほとんどを読み取れないままです。
+the user certificate trust	ユーザー証明書への信頼
+Own package name	独自のパッケージ名
+This copy installs beside Threads as an app of its own, with its own sign-in.	このアプリはThreadsとは別のアプリとしてインストールされ、ログインも別になります。
+the new package name	新しいパッケージ名
+Own app name	独自のアプリ名
+The name under the app's icon.	アプリのアイコンの下に出る名前です。
+the new app name	新しいアプリ名
+Hide screenshots from Threads	スクリーンショットをThreadsに知らせない
+Threads isn't told when you take a screenshot, so it can't log it or react to it.	スクリーンショットを撮ってもThreadsに伝わらないため、記録や反応ができなくなります。
+Remove location from photos	写真から位置情報を取り除く
+Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.	投稿する写真から、中に保存されたGPSの位置情報とカメラの詳細を取り除きます。写真そのものは変わりません。
+Spoof SIM region	SIMの地域を偽装
+Threads sees your SIM and network as the region picked below. Meta can still go by your connection and your account. Restart Threads to see the change.	Threadsには、SIMとネットワークが下で選んだ地域のものに見えます。Metaは接続やアカウントから判断することもあります。変更を見るにはThreadsを再起動してください。
+# context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
+Don't save recent searches	最近の検索を保存しない
+Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	検索したアカウントや言葉が、検索でもメッセージでも「最近」の一覧に残りません。すでにある検索は、消去するまで残ります。
+# context: Hide that you're typing: the Privacy switch and its summary, about chats in Threads' messages
+Hide that you're typing	入力中の表示を隠す
+The people you're chatting with don't see when you're typing. You still see when they type.	チャット相手には、入力中であることが表示されません。相手の入力中の表示はこれまでどおり見えます。
+# context: "Seen" is the small line under a message in a chat that says the other person has read it. The switch keeps yours from being sent.
+Hide that you've seen messages	メッセージを見たことを隠す
+People don't see that you've seen their messages. You still see when they've seen yours. A chat you've read can show as unread again later.	相手には、あなたがメッセージを見たことが表示されません。相手があなたのメッセージを見たことはこれまでどおり分かります。読んだチャットが後でまた未読と表示されることがあります。
+SIM region	SIMの地域
+Full size photos	写真を原寸で表示
+Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	画面に合わせたサイズではなく、Threadsにある最大のサイズで写真を読み込みます。よりくっきり見えますが、データ使用量が増えます。
+No swipe into Search	スワイプで検索を開かない
+A sideways swipe on your feed no longer slides into Search. The Search button still opens it. Restart Threads to see the change.	フィードを横にスワイプしても検索に移動しなくなります。検索ボタンではこれまでどおり開けます。変更を見るにはThreadsを再起動してください。
+# context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
+Support HushThreads	HushThreadsを支援
+# context: reports use the app's own Downloads folder on Android 9, where the shared Downloads collection isn't available
+Copy a quick report or save the full one in Threads' own Downloads folder. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	簡易レポートをコピーするか、完全なレポートをThreads専用のDownloadsフォルダーに保存します。リンク、ID、Cookie、ログイントークンは含まれません。共有する前に、ほかに個人的な内容がないか確認してください。
+Save the full report in Threads' own Downloads folder.	完全なレポートをThreads専用のDownloadsフォルダーに保存します。
+# context: diagnostic clear row's title when its next tap restores what was cleared
+Restore diagnostic data	診断データを元に戻す
+# context: disabled backup row. The placeholder names the file action that is running on the other row
+%1$s. This action will be available when it finishes.	%1$s。終わるとこの操作を使えます。
+# context: TalkBack action for a long press on the Threads logo in the feed header
+Open HushThreads settings	HushThreadsの設定を開く
+# context: what a screen reader announces while one change waits for a restart; the Tap to apply changes button under the settings restarts Threads
+Restart Threads to apply this change	Threadsを再起動して変更を反映
+# context: the same with several changes waiting; %1$d is how many
+Restart Threads to apply %1$d changes	Threadsを再起動して%1$d件の変更を反映
+Posts	投稿
+Copy text when you hold a post	投稿を長押ししてテキストをコピー
+Copy text on long press	長押しでテキストをコピー
+Holding a post's text opens Copy text, on an opened post too, so you get the whole post with its links instead of picking out words.	投稿の本文を長押しすると「テキストをコピー」が開きます。開いた投稿でも同じで、単語を選ばなくてもリンクを含む投稿全体をコピーできます。
+Copy text and exact post times	テキストのコピーと正確な投稿日時
+Show the date and time	日付と時刻を表示
+Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	投稿と返信に「3時間」や「2日」ではなく、投稿された日時を表示します。時刻はスマートフォンの12時間または24時間表示に合わせます。
+# context: Show exact post times, second switch: its title and summary, under Show the date and time. 3h and 2d stand for the short "how long ago" Threads shows on a post; say it the way this language's Threads does, or describe it.
+Keep 3h or 2d too	「3時間」や「2日」も残す
+With the switch above on, posts from the past week show 3h or 2d next to the date and time. Older posts show just the date and time.	上のスイッチがオンなら、過去1週間の投稿には日時の横に「3時間」や「2日」も表示します。それより古い投稿は日時だけになります。
+Report a problem	問題を報告
+Opens a GitHub report with your versions and settings filled in. Add what happened.	バージョンと設定を入力済みのGitHubの報告画面を開きます。何が起きたかを書き足してください。
+Instagram won't open posts here	Instagramから投稿をここで開けない場合
+Your Instagram is signed by Meta, and it only opens Threads posts and profiles in a Threads signed by Meta. Tapping one in Instagram shows an error saying it couldn't load the website. Posts you open in Threads itself work as usual. Patch Instagram with HushGram, signed with the same key as HushThreads, and it opens them here.	お使いのInstagramはMetaが署名しており、Metaが署名したThreadsでしか投稿やプロフィールを開きません。Instagramでタップすると、ウェブサイトを読み込めなかったというエラーが出ます。Threads内で開く投稿には影響しません。HushThreadsと同じ鍵で署名したHushGramをInstagramに適用すると、ここで開けるようになります。
+Not saved: Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	保存していません: Android 9で保存するには、Threadsにストレージの権限が必要です。Threadsのアプリ情報にある「権限」でオンにして、保存し直してください。
+Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Android 9で保存するには、Threadsにストレージの権限が必要です。Threadsのアプリ情報にある「権限」でオンにして、保存し直してください。
+Not saved: the download was too slow. Try a faster connection.	未保存: 通信が遅すぎます。別の接続をお試しください。
+Hide follow suggestions in Search	検索のフォローのおすすめを隠す
+Takes the Follow suggestions row off the Search screen. Your searches and topics stay.	検索画面から「フォローのおすすめ」の列を取り除きます。検索履歴とトピックは残ります。
+Hide suggested threads	おすすめのスレッドを隠す
+Takes the suggested threads off the bottom of a post you open. The post and its replies stay.	開いた投稿の下部から、おすすめのスレッドを取り除きます。投稿とその返信は残ります。
+Not saved: the proxy wants a password. Try another network.	未保存: プロキシに認証が必要です。別の回線でお試しを。
+The proxy wants a password. Try another network.	プロキシにパスワードが必要です。別の回線でお試しください。
+Settings shortcut on the app icon	アプリアイコンの設定ショートカット
+Puts HushThreads settings in the menu you get by holding Threads' icon. Off, it leaves that menu.	Threadsのアイコンを長押しすると出るメニューに、HushThreadsの設定を追加します。オフにするとメニューから消えます。
+Settings row in Threads' settings	Threadsの設定にある設定項目
+Adds a HushThreads row just above More settings in Threads' settings. Off, the row is gone the next time you open Threads' settings.	Threadsの設定で「その他の設定」のすぐ上にHushThreadsの項目を追加します。オフにすると、次にThreadsの設定を開いたときに消えます。
+Open settings from the logo	ロゴから設定を開く
+A long press on the Threads logo at the top of the feed opens these settings. Off, the long press does nothing.	フィード上部のThreadsロゴを長押しすると、この設定が開きます。オフにすると、長押ししても何も起きません。
+Stays on, since it's the only way left into these settings.	この設定を開く唯一の方法なので、オンのままになります。
+# context: a row near the bottom of the main page that shows every category's rows on one page
+Show all settings as a list	すべての設定を一覧で表示
+# context: the button under search while that list shows, back to the category cards
+Show settings by category	設定をカテゴリ別に表示
+# context: a row on the main page's small card, under Show all settings as a list, that shows the categories as tiles
+Show categories as a grid	カテゴリをグリッドで表示
+# context: the same row while the tiles show, back to one row per category on the group cards
+Show categories as rows	カテゴリを行で表示
+# context: what a screen reader says about the If your account gets suspended row while its steps show
+Expanded	展開中
+# context: what a screen reader says about the If your account gets suspended row while its steps are hidden
+Collapsed	折りたたみ中
+Version %1$s	バージョン %1$s
+Build %1$s (modified)	ビルド %1$s（変更あり）
+Build %1$s (source known)	ビルド %1$s（ソース確認済み）
+Build %1$s (source unknown)	ビルド %1$s（ソース不明）
+Comments	コメント
+Spam replies by words or links	言葉やリンクによるスパム返信
+Filter comments	コメントをフィルター
+Replies matching the patterns below are left out of a post's replies, so a spam reply never shows. A reply and the replies shown under it are checked and left out as one. Normal replies keep their order.	下のパターンに一致する返信を投稿の返信から除くので、スパム返信は表示されません。返信とその下に表示される返信は、まとめて確認し、まとめて除きます。通常の返信の順番は変わりません。
+Blocked words and domains	ブロックする言葉とドメイン
+# context: Filter feed posts: the Comments page switch and its summary. It matches feed posts against the same list as Filter comments, the row titled Blocked words and domains. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Filter feed posts	フィードの投稿をフィルター
+Posts in For you and Following that match your blocked words and domains are left out before Threads shows them. The posts that stay keep their order.	おすすめとフォロー中の投稿のうち、ブロックする言葉やドメインに一致するものを、Threadsが表示する前に除きます。残る投稿の順番は変わりません。
+One pattern a line, or separated by commas. A shop's domain such as shopee.vn takes out the replies linking to it.	パターンは1行に1つ、またはコンマで区切ります。shopee.vnのようなショップのドメインを入れると、そこへのリンクがある返信を除きます。
+One pattern a line, or separated by commas. Matched whatever the letter case.	パターンは1行に1つ、またはコンマで区切ります。大文字と小文字は区別しません。
+Hide comments with links	リンク付きコメントを隠す
+Replies with a web link are left out, whatever the patterns say. Add a bare site name such as shopee.vn as a pattern.	パターンに関係なく、ウェブリンクのある返信を除きます。shopee.vnのようなサイト名だけのものは、パターンに追加してください。
+Hide the like button	「いいね！」ボタンを隠す
+Takes the like button off posts and replies, with its count. Restart Threads to see the change.	投稿と返信から「いいね！」ボタンとその数を取り除きます。変更を見るにはThreadsを再起動してください。
+Hide the reply button	返信ボタンを隠す
+Takes the reply button off posts and replies, with its count. Restart Threads to see the change.	投稿と返信から返信ボタンとその数を取り除きます。変更を見るにはThreadsを再起動してください。
+Hide the repost button	再投稿ボタンを隠す
+Takes the repost button off posts and replies, with its count. Restart Threads to see the change.	投稿と返信から再投稿ボタンとその数を取り除きます。変更を見るにはThreadsを再起動してください。
+Hide the share button	シェアボタンを隠す
+Takes the share button off posts and replies. Restart Threads to see the change.	投稿と返信からシェアボタンを取り除きます。変更を見るにはThreadsを再起動してください。
+Hide the save button	保存ボタンを隠す
+Takes the save button off posts and replies, so you can't tap it by mistake. Restart Threads to see the change.	投稿と返信から保存ボタンを取り除き、誤ってタップすることを防ぎます。変更を見るにはThreadsを再起動してください。
+# context: Hold to repost: the Posts switch and its summary. Holding (a long press on) the repost button under a post reposts it at once instead of opening the quote composer; a tap still opens the repost menu.
+Hold to repost	長押しで再投稿
+Holding the repost button reposts right away instead of starting a quote. Tapping it works as before.	再投稿ボタンを長押しすると、引用を始めずにすぐ再投稿します。タップの動作はこれまでどおりです。
+Use the HushThreads logo	HushThreadsのロゴを使う
+Shows the HushThreads logo at the top of your feed in place of the Threads logo. It doesn't spin while the feed refreshes. Restart Threads to see the change.	フィード上部のThreadsロゴの代わりにHushThreadsのロゴを表示します。フィードの更新中も回転しません。変更を見るにはThreadsを再起動してください。
+HushThreads icon	HushThreadsのアイコン
+The app's icon on your home screen is the HushThreads logo.	ホーム画面のアプリアイコンがHushThreadsのロゴになっています。
+the HushThreads icon	HushThreadsのアイコン
+Custom font	カスタムフォント
+Shows Threads' text in the font file you pick below. Icons keep their own font. Restart Threads to see the change.	Threadsの文字を、下で選んだフォントファイルで表示します。アイコンのフォントは変わりません。変更を見るにはThreadsを再起動してください。
+Font file	フォントファイル
+No font picked yet. Pick a .ttf or .otf file.	フォントはまだ選ばれていません。.ttfまたは.otfファイルを選んでください。
+A font file is picked. Tap to pick another, or hold to remove it.	フォントファイルを選択済みです。タップで選び直し、長押しで削除できます。
+%1$s is picked. Tap to pick another, or hold to remove it.	%1$sを選択済みです。タップで選び直し、長押しで削除できます。
+Copying the font file	フォントファイルをコピー中
+Font file saved. Restart Threads to see it.	フォントを保存しました。Threadsを再起動すると表示されます。
+Font file saved. Turn on Custom font to use it.	保存しました。「カスタムフォント」をオンにすると使えます。
+That file is too large to be a font. Nothing was changed.	そのファイルはフォントとしては大きすぎます。何も変更していません。
+That isn't a font file Android can use. Nothing was changed.	Androidで使えないフォントです。何も変更していません。
+Font file removed. Restart Threads to see the change.	フォントを削除しました。Threadsを再起動してください。
+Font file removed.	フォントを削除しました。
+Couldn't remove the font file. Try again.	フォントを削除できませんでした。もう一度お試しください。
+Hide interest prompts	興味を尋ねる表示を隠す
+Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	投稿に興味があるか、検索結果が役に立ったかを尋ねるカードを取り除きます。代わりに回答することはありません。
+# context: Hide reposts: the Feed switch and its summary, then the row under it that lists accounts (its title, its dialog's message and its summary). A repost is a post someone shares to their followers unchanged with Threads' Repost button; a quote adds their own text and stays. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide reposts	再投稿を隠す
+Reposts come out of For you and Following, every one or only those by the accounts below. Original posts and quotes stay.	おすすめとフォロー中から、すべての再投稿、または下のアカウントによる再投稿だけを取り除きます。元の投稿と引用は残ります。
+Only reposts by	この人の再投稿だけ
+One username a line, or separated by commas. Leave it empty to hide every repost.	ユーザーネームは1行に1つ、またはコンマで区切ります。空欄にするとすべての再投稿を隠します。
+Leave it empty to hide every repost, or list the usernames whose reposts you don't want.	空欄にするとすべての再投稿を隠します。再投稿を見たくない人だけを隠すには、ユーザーネームを入力してください。
+# context: Hide AI-labeled posts: the Feed switch and its summary. The label is the small "AI info" line Threads puts on a post made with AI, set by its author, by a tag in the file or by Meta. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide AI-labeled posts	AIラベル付きの投稿を隠す
+Posts with an AI label, and reposts of them, come out of For you and Following. One nobody labeled still shows.	AIラベルの付いた投稿とその再投稿を、おすすめとフォロー中から取り除きます。ラベルのない投稿は表示されます。
+# context: Hide Meta AI: the Feed switch and its summary. Ask Meta AI is Threads' own label for the button and the menu row that open a chat with Meta AI, Meta's assistant: use the label Threads shows in this language (the post menu's Ask Meta AI row). Meta AI is a name and stays as it is. An empty inbox is the Messages screen before you have any conversations.
+Hide Meta AI	Meta AIを隠す
+Takes away Ask Meta AI in search, in an empty inbox, on a post's page and in a post's menu. Search, your messages and the post stay as they are.	検索、空の受信箱、投稿のページ、投稿のメニューから「Meta AIに質問」を取り除きます。検索、メッセージ、投稿はそのままです。
+# context: "trends" are the topics Threads says people are talking about now (its string 0x7f14150f, "What's trending"). The ticker is the scrolling row of them at the top of For you, and the welcome card is the card Threads shows there to people new to it.
+Hide trends and promo cards	トレンドと宣伝カードを隠す
+Takes the trends ticker and the welcome card off the top of For you, and trending topic cards out of your feed. Restart Threads to see the change.	おすすめの上部からトレンドの帯とウェルカムカードを、フィードからトレンドトピックのカードを取り除きます。変更を見るにはThreadsを再起動してください。
+# context: "Activity" is the name of the tab with your likes, replies and follows, written the way the app shows it. The suggestions are accounts to follow and threads by people you don't follow, which Threads mixes into that list.
+Hide Activity suggestions	アクティビティのおすすめを隠す
+Takes accounts to follow and suggested threads out of your Activity list. Likes, replies, follows and requests stay. Pull down in Activity to see the change.	アクティビティの一覧から、おすすめのアカウントとスレッドを取り除きます。「いいね！」、返信、フォロー、リクエストは残ります。変更を見るにはアクティビティで下に引いて更新してください。
+Hide the Activity badge	アクティビティのバッジを隠す
+Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	アクティビティのタブから赤い点や数字を取り除き、新しい返信や「いいね！」でバッジが出ないようにします。メッセージのバッジは残ります。変更を見るにはThreadsを再起動してください。
+# context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
+Hide notification prompts	通知の案内を隠す
+Threads stops asking you to turn on notifications, in Activity and in your messages. Your notification settings stay as they are.	Threadsが、アクティビティやメッセージで通知をオンにするようすすめなくなります。通知の設定はそのままです。
+Floating tab bar	フローティングタブバー
+The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	タブバーが角の丸い半透明のバーとしてフィードの上に浮かび、今いるタブが強調されます。下にスクロールすると隠れ、上にスクロールすると戻ります。変更を見るにはThreadsを再起動してください。
+About your account	アカウントについて
+Threads doesn't allow changed versions of its app. So far we haven't seen any reports of Threads accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Threadsは改変版アプリの利用を認めていません。これまでのところ、このパッチを使ってThreadsのアカウントが停止されたという報告は確認していません。赤い ! が付いたスイッチはアプリがMetaに伝える内容を変えるため、オンにするとMetaにわかります。知られたくない場合はオフのままにしてください。
+Got it	わかりました
+Content	コンテンツ
+Media and storage	メディアとストレージ
+Look	見た目
+App	アプリ
+# context: the last row on a category page, which puts that page's switches back the way they started, then what it says after, with Undo, and after Undo
+Reset to defaults	既定に戻す
+This page is already at its defaults.	このページはすでに既定の状態です。
+This page is back to its defaults.	このページを既定の状態に戻しました。
+Settings restored.	設定を元に戻しました。
+# context: the green button pinned under the settings while a change waits for Threads to restart; a tap restarts Threads and comes back to the same page
+Tap to apply changes	タップして変更を反映
+# context: the red line under a switch that changes what the app tells Meta, beside the red ! mark
+Meta can see this.	Metaにはこれが見えます。
+# context: the screen reader action on a switch row that opens the sheet with its description, the same sheet the ? button opens
+Show description	説明を表示
+# context: the labels under the two pictures in that sheet, then what a screen reader says about them: %1$s is the setting's name, %2$s and %3$s are the Off and On labels
+Off	オフ
+On	オン
+Picture: %1$s, %2$s, then %3$s	画像: %1$s、%2$s、続いて%3$s
+If your account gets suspended	アカウントが停止されたら
+What to do and how to appeal	対処のしかたと異議申し立ての方法
+Open Threads or threads.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Threadsまたはthreads.comを開いてログインし、停止画面の手順に従ってください。異議申し立ての期限もそこに表示されます。
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	自撮り動画や身分証の写真を求められることがあります。Metaの通常の確認です。
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	待っている間に新しいアカウントを作らないでください。お金を払えばアカウントを取り戻すと持ちかける人は無視してください。
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	利用を再開できたら、同じことを避けたい場合は赤い ! の付いたスイッチをオフにしてください。
+Open Threads' help page	Threadsのヘルプページを開く
+Play videos once	動画を1回だけ再生
+Videos stop at the end instead of starting over.	動画は最初に戻らず、最後まで再生すると止まります。
+Notification setup fix	通知設定の修正
+Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	Threadsの古い通知登録方法は、Android 12以降でクラッシュすることがありました。この修正でそのクラッシュを防ぎます。
+the notification setup fix	通知登録の修正
+# context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
+Interest prompts in your feed	フィードで興味を尋ねる表示
+Trends and promo cards in your feed	フィードのトレンドと宣伝カード
+Suggestions in your Activity list	アクティビティの一覧にあるおすすめ
+Full size photos in your feed	フィードの写真を原寸で表示
+Swiping from your feed into Search	フィードから検索へのスワイプ
+# context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
+Copy text, post times and post buttons	テキストのコピー、投稿日時、投稿のボタン
+Copy text and the buttons on posts	テキストのコピーと投稿のボタン
+Hide live chats	ライブチャットを隠す
+Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	ライブチャットのカードを、Threadsが表示する前にフィードから取り除きます。通常の投稿には影響しません。
+Live Chats cards in your feed	フィードのライブチャットカード
+# context: the Feed heading's line on the main page when the build's only feed switches are Hide reposts or Hide Meta AI (Ask Meta AI is Threads' own button name).
+Reposts in your feed	フィードの再投稿
+AI-labeled posts in your feed	フィードのAIラベル付き投稿
+Ask Meta AI in search and on posts	検索と投稿の「Meta AIに質問」
+# context: the Comments heading's line on the main page when the build has Filter feed posts and not Filter comments: the list of blocked words and domains also filters feed posts.
+Feed posts by words or domains	言葉やドメインによるフィードの投稿
+# context: a settings row that opens a box for one website address, for example example.com. Post links the person copies or shares outside Meta's apps then open on that website.
+Website for shared links	共有リンクに使うウェブサイト
+Post links you copy or share keep Threads' address. Type a website to use instead.	コピーまたは共有する投稿リンクは、Threadsのアドレスのままです。代わりに使うウェブサイトを入力できます。
+# context: %1$s is the website the person typed, for example example.com
+Post links you copy or share open on %1$s instead of Threads.	コピーまたは共有する投稿リンクは、Threadsではなく%1$sで開きます。
+Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Threadsの投稿を表示できるウェブサイトを入力すると、コピーまたは共有する投稿リンクがそこで開くようになります。そのウェブサイトには、そこを通して開かれたすべての投稿が見えます。元のリンクに戻すには、リンクにthreads.comを入れ直してください。Threadsのチャット、Instagram、WhatsAppのステータスのリンクはThreadsのままです。空欄にすると、どこでもThreadsのアドレスのままになります。
+# context: a short message after typing something that isn't a website address
+That isn't a website address.	ウェブサイトのアドレスではありません。

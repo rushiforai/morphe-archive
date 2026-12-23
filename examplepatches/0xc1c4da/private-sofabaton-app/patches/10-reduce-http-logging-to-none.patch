@@ -1,0 +1,28 @@
+diff --git a/decoded/smali_classes4/l5.smali b/decoded/smali_classes4/l5.smali
+index e17df85b..2d1225ea 100644
+--- a/decoded/smali_classes4/l5.smali
++++ b/decoded/smali_classes4/l5.smali
+@@ -260,7 +260,8 @@
+     .line 71
+     .line 72
+     .line 73
+-    sget-object v3, Lcom/lzy/okgo/interceptor/HttpLoggingInterceptor$Level;->BODY:Lcom/lzy/okgo/interceptor/HttpLoggingInterceptor$Level;
++    # HttpLoggingInterceptor: BODY -> NONE (privacy patch)
++    sget-object v3, Lcom/lzy/okgo/interceptor/HttpLoggingInterceptor$Level;->NONE:Lcom/lzy/okgo/interceptor/HttpLoggingInterceptor$Level;
+ 
+     .line 74
+     .line 75
+diff --git a/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali b/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali
+index 46711eef..ed274729 100644
+--- a/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali
++++ b/decoded/smali_classes4/www/romateck/com/u1/SofabatonApp.smali
+@@ -240,7 +240,8 @@
+     .line 48
+     .line 49
+     .line 50
+-    sget-object v6, Lcom/lzy/okgo/interceptor/HttpLoggingInterceptor$Level;->BODY:Lcom/lzy/okgo/interceptor/HttpLoggingInterceptor$Level;
++    # HttpLoggingInterceptor: BODY -> NONE (privacy patch — stops logcat leak of tokens/emails/IR codes)
++    sget-object v6, Lcom/lzy/okgo/interceptor/HttpLoggingInterceptor$Level;->NONE:Lcom/lzy/okgo/interceptor/HttpLoggingInterceptor$Level;
+ 
+     .line 51
+     .line 52

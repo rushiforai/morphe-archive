@@ -7,7 +7,7 @@ import java.io.File
 import java.util.zip.ZipInputStream
 
 private val extraSymbolsResourcesPatch = resourcePatch(
-    description = "Заменяет стандартные раскладки и правила пунктуации из бандла extra-symbols.zip.",
+    description = "Replaces the stock layouts and punctuation rules from the extra-symbols.zip bundle.",
 ) {
     compatibleWith(swiftKeyCompatibility)
 
@@ -33,8 +33,8 @@ private val extraSymbolsResourcesPatch = resourcePatch(
 
 @Suppress("unused")
 val extraSymbolsPatch = bytecodePatch(
-    name = "Дополнительные символы на раскладках",
-    description = "Добавляет дополнительные символы по долгому нажатию на стандартных раскладках, чтобы не приходилось переключаться на цифро-символьную панель. Русская: С — «», П — — –, Б — /, Ю — …, М — апостроф и ударение, К — © ®, Г и Ш — стрелки, Р — ±, Й — °, О — ≈ ≠, А — • ✓. Английская (US): C — «», G — — –, V — апостроф и ударение, R — © ®, U и I — стрелки, H — ±, Q — °, J — ≈ ≠, F — • ✓.",
+    name = "Extra symbols on layouts",
+    description = "Adds extra long-press symbols to the standard layouts so you do not have to switch to the number/symbol panel. Russian: С — «», П — — –, Б — /, Ю — …, М — apostrophe and stress mark, К — © ®, Г and Ш — arrows, Р — ±, Й — °, О — ≈ ≠, А — • ✓. English (US): C — «», G — — –, V — apostrophe and stress mark, R — © ®, U and I — arrows, H — ±, Q — °, J — ≈ ≠, F — • ✓.",
     default = false,
 ) {
     compatibleWith(swiftKeyCompatibility)

@@ -85,7 +85,7 @@ public class VideoSavesTest {
         PatchFamilyForTests.capabilities(null);
         PauseForTests.resume();
         HookStatus.clear();
-        VideoSaves.forgetForTests();
+        MediaSaves.forgetForTests();
     }
 
     @Test public void theMenuOffersSaveForAWebAddressOnly() {
@@ -120,7 +120,7 @@ public class VideoSavesTest {
         long first = saveFromMenu(ADDRESS);
         long second = saveFromMenu("https://va.media.tumblr.com/tumblr_s3c0nd_720.mp4");
         ShadowApplication.Wrapper listener = completionListener();
-        assertEquals(VideoSaves.SENDER_PERMISSION, listener.broadcastPermission);
+        assertEquals(MediaSaves.SENDER_PERMISSION, listener.broadcastPermission);
 
         ShadowToast.reset();
         listener.broadcastReceiver.onReceive(application(), finished(12345));
@@ -144,7 +144,7 @@ public class VideoSavesTest {
     public void android13AndNewerHearTheDownloadServiceFromOutsideTheApp() {
         saveFromMenu(ADDRESS);
         assertEquals(Context.RECEIVER_EXPORTED, completionListener().flags);
-        assertEquals(VideoSaves.SENDER_PERMISSION, completionListener().broadcastPermission);
+        assertEquals(MediaSaves.SENDER_PERMISSION, completionListener().broadcastPermission);
     }
 
     @Test @Config(sdk = Build.VERSION_CODES.P)
@@ -219,9 +219,9 @@ public class VideoSavesTest {
         assertTrue(VideoSaves.fileName("https://example.com/" + new String(new char[300]).replace('\0', 'x')).length() <= 104);
         String ys = new String(new char[95]).replace('\0', 'y');
         assertEquals("a long name cut at a dot isn't hidden", ys + ".mp4", VideoSaves.fileName("https://example.com/x." + ys + ".mp4"));
-        assertFalse(VideoSaves.savable(null));
-        assertFalse(VideoSaves.savable("file:///sdcard/v.mp4"));
-        assertTrue(VideoSaves.savable("HTTPS://va.media.tumblr.com/x.mp4"));
+        assertFalse(MediaSaves.savable(null));
+        assertFalse(MediaSaves.savable("file:///sdcard/v.mp4"));
+        assertTrue(MediaSaves.savable("HTTPS://va.media.tumblr.com/x.mp4"));
     }
 
     private void tapSave(String address) {

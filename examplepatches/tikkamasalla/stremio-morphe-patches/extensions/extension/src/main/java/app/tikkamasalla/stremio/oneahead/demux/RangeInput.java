@@ -15,6 +15,11 @@ final class RangeInput {
     private long pos;
     private int chunk;
     private long softEnd = -1;
+    /** SPEED-1: where the bytes come from while a window's sound is fetched ahead; null reads the source. */
+    SparseReads sparse;
+    /** Fetch-level read ceiling: abort the walk once fetched bytes past fetchStart exceed it. -1 disables. */
+    private volatile long fetchStart;
+    private volatile long fetchCeiling = -1;
 
     RangeInput(RangeSource source, int chunk) {
         this.source = source;
@@ -31,9 +36,27 @@ final class RangeInput {
         }
     }
 
-    /** A read does not ask past this position (it may still pass it when more is really needed). */
     void setSoftEnd(long position) {
         softEnd = position;
+    }
+
+    long softEnd() {
+        return softEnd;
+    }
+
+    /** Start (in source.bytesFetched()) the current read's ceiling is measured from. */
+    long fetchStart() {
+        return fetchStart;
+    }
+
+    /** Max bytes the current read may fetch past fetchStart(); -1 disables. */
+    long fetchCeiling() {
+        return fetchCeiling;
+    }
+
+    void setFetchCeiling(long startBytes, long ceilingBytes) {
+        fetchStart = startBytes;
+        fetchCeiling = ceilingBytes;
     }
 
     long pos() {
@@ -79,9 +102,13 @@ final class RangeInput {
             long at = bufPos + bufLen;
             int want = Math.min(Math.max(n - bufLen, chunk), buf.length - bufLen);
             if (softEnd > at) want = (int) Math.min(want, Math.max(n - bufLen, softEnd - at));
-            int got = source.read(at, buf, bufLen, want);
+            int got = sparse != null ? sparse.read(at, buf, bufLen, want) : source.read(at, buf, bufLen, want);
             if (got <= 0) return false;
             bufLen += got;
+            if (fetchCeiling > 0 && source.bytesFetched() - fetchStart > fetchCeiling) {
+                throw new DemuxException(DemuxException.Kind.BUDGET,
+                        "read ceiling: fetched over " + fetchCeiling);
+            }
         }
         return true;
     }
@@ -95,6 +122,10 @@ final class RangeInput {
             int got = source.read(pos + done, out, done, n - done);
             if (got <= 0) return null;
             done += got;
+            if (fetchCeiling > 0 && source.bytesFetched() - fetchStart > fetchCeiling) {
+                throw new DemuxException(DemuxException.Kind.BUDGET,
+                        "read ceiling: fetched over " + fetchCeiling);
+            }
         }
         pos += n;
         return out;

@@ -9,7 +9,6 @@ import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -43,17 +42,12 @@ class PermalinkAdsFixtureTest {
     private val feedAds = "$EXTENSION_PACKAGE/ads/FeedAds;"
     /** Reads the fetcher's result since 458; through 457 the post's ad use case did. */
     private val reader = "Lcom/instagram/barcelona/permalink/viewmodel/ads/PermalinkAdsStateHolder;"
-    /** The result type each 459 build makes, by version code. */
+    /** The result type each 460 build makes, by version code. */
     private val adResults = mapOf(
-        "512908288" to "LX/5Gq;",
-        "512908289" to "LX/5HL;",
-        "512908290" to "LX/5IK;",
-        "512908291" to "LX/5HL;",
-        "512908293" to "LX/5HL;",
-        "512908313" to "LX/5Gq;",
-        "512908314" to "LX/5HL;",
-        "512908315" to "LX/5IK;",
-        "512908316" to "LX/5HL;",
+        "513008701" to "LX/5Nn;",
+        "513008705" to "LX/05PB;",
+        "513008725" to "LX/05Ou;",
+        "513008726" to "LX/5Nn;",
     )
 
     @Test
@@ -67,11 +61,11 @@ class PermalinkAdsFixtureTest {
             val body = stock.single().instructions()
             val at = stock.single().permalinkAdResult()
 
-            // Read off each 459 build apart from the patch: the loop adds each ad it reads to v6, the
-            // size of what the server sent is read at 124 and 125, and the result is made at 126 and 127.
+            // Read off each 460 build apart from the patch: the loop adds each ad it reads to v5, the
+            // size of what the server sent is read at 142 and 143, and the result is made at 144 and 145.
             val expectedResult = adResults.entries.single { build.name.contains("-${it.key}.") }.value
-            assertEquals(where, 126, at.index)
-            assertEquals(where, 6, at.list)
+            assertEquals(where, 144, at.index)
+            assertEquals(where, 5, at.list)
             assertEquals(where, expectedResult, at.result)
             assertTrue("$where: the loop adds each ad to v${at.list}", body.any {
                 it.opcode == Opcode.INVOKE_VIRTUAL && it.referenceText() == "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z" &&
@@ -125,7 +119,7 @@ class PermalinkAdsFixtureTest {
             PermalinkAdFetchFingerprint.clearMatch()
             var context = PatchContexts.of(ExtensionDex.classes() + fetcher)
             var method = fetch(context)
-            method.addInstructionsWithLabels(0, "goto/32 :result", ExternalLabel("result", method.getInstruction(at.index)))
+            method.addInstructions(0, "goto/32 :result", ExternalLabel("result", method.getInstruction(at.index)))
             var error = assertThrows(PatchException::class.java) { permalinkAdsPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("not only from the instruction before it"))
 

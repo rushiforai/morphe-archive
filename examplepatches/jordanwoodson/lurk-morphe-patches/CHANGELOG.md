@@ -1,3 +1,332 @@
+## [1.29.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.28.0...v1.29.0) (2026-12-23)
+
+### Twitch
+
+#### 🐛 Bug Fixes
+
+* open native Home for guests on phones ([df78a23](https://github.com/jordanwoodson/lurk-morphe-patches/commit/df78a23cdf5d54a703c9257f491c689b35135af5))
+
+### Shared
+
+#### ✨ New Features
+
+* sign in with Google through MicroG RE in Twitch and Kick ([63d9387](https://github.com/jordanwoodson/lurk-morphe-patches/commit/63d93876587d224190d932c2d7f0947252b5b545))
+
+## [1.29.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.28.0...v1.29.0-dev.1) (2026-12-23)
+
+### Twitch
+
+#### 🐛 Bug Fixes
+
+* open native Home for guests on phones ([df78a23](https://github.com/jordanwoodson/lurk-morphe-patches/commit/df78a23cdf5d54a703c9257f491c689b35135af5))
+
+### Shared
+
+#### ✨ New Features
+
+* sign in with Google through MicroG RE in Twitch and Kick ([63d9387](https://github.com/jordanwoodson/lurk-morphe-patches/commit/63d93876587d224190d932c2d7f0947252b5b545))
+
+## [1.28.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.27.0...v1.28.0) (2026-12-23)
+
+### Twitch
+
+#### ✨ New Features
+
+* **compact stream info** in the newer player ([548df34](https://github.com/jordanwoodson/lurk-morphe-patches/commit/548df34771c2cc05598a4d7fe98b545c040bbbce))
+
+#### 🐛 Bug Fixes
+
+* apply landscape chat width and background in the newer player ([533509c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/533509c3e339c325d4969705cc7d442040295575))
+
+## [1.28.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.27.0...v1.28.0-dev.1) (2026-12-23)
+
+### Twitch
+
+#### ✨ New Features
+
+* **compact stream info** in the newer player ([548df34](https://github.com/jordanwoodson/lurk-morphe-patches/commit/548df34771c2cc05598a4d7fe98b545c040bbbce))
+
+#### 🐛 Bug Fixes
+
+* apply landscape chat width and background in the newer player ([533509c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/533509c3e339c325d4969705cc7d442040295575))
+
+## [1.27.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.26.0...v1.27.0) (2026-12-23)
+
+### Kick
+
+#### ✨ New Features
+
+* use your own font file in chat ([c060a47](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c060a47d650d61ca0a3261a19c047899ec686fd0))
+
+## [1.27.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.26.0...v1.27.0-dev.1) (2026-12-23)
+
+### Kick
+
+#### ✨ New Features
+
+* use your own font file in chat ([c060a47](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c060a47d650d61ca0a3261a19c047899ec686fd0))
+
+## [1.26.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.3...v1.26.0) (2026-12-23)
+
+### Kick
+
+#### ✨ New Features
+
+* add **Audio interruptions** ([da76c1c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/da76c1cc5e1a5b0f6c9d5d01a69483da54f961b1))
+* add Default and **Remember playback speed** ([3a64294](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3a64294e27ed3c6b7c7d8bea324c98899c1cfe64))
+* add **Force landscape** ([c4a0074](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c4a00741c38da80cc22fa3084accb3a8d2ee370b))
+* add **Hold for 2x speed** ([e404042](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e404042886f29062f2850bdd1a5a5406cea4e157))
+* add **Keep the chosen quality** ([c03d56d](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c03d56df0ed2160230701c179d72cebb11b261a3))
+* choose the font of live chat ([1310d70](https://github.com/jordanwoodson/lurk-morphe-patches/commit/1310d70f083328c95b864287d16d45c08602ddb3))
+* hide streams by channel, category or word ([d1c34b2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/d1c34b2116eb5cdff117967188eab301efefd1cd))
+* keep lists as they were when you come back ([6040b1e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6040b1e9b0dcf7fdedc1ec8abed7a0d5e1b39de5))
+* log how Kick answers sign-in and account requests ([b7f1d1d](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b7f1d1de38404816039ff0ac29bccbaee96f85de))
+* **Reconnect after an outage** ([6ed127f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6ed127f6f6b08ff293d0a9aedc07b0a1c407a00a))
+
+#### 🐛 Bug Fixes
+
+* give each player back its own mute after a live ad ([7dd8730](https://github.com/jordanwoodson/lurk-morphe-patches/commit/7dd87307a27f0140c7fc09f60a2ff5b189571e8b))
+* keep a live ad muted when Kick unmutes the player ([05741e4](https://github.com/jordanwoodson/lurk-morphe-patches/commit/05741e4221a85e57c0d3594b5c06ff77cafa7808))
+* keep the **system navigation bar** style when Kick comes back to the front ([99fb8b6](https://github.com/jordanwoodson/lurk-morphe-patches/commit/99fb8b6182e0ada155354a712972deee7ddecfc6))
+* leave touches on a sheet over the video to Kick ([77bc14b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/77bc14b3860f28a8a0894463c22a0e14b117cee8))
+* leave touches on and beside the mini player alone ([152e5b6](https://github.com/jordanwoodson/lurk-morphe-patches/commit/152e5b695c3818a117d07f77bf22918f37f2f758))
+* load the 7TV emotes of channels with very large sets ([a560ccc](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a560cccc43083cd54c3722dee471dcbfc82a1e30))
+* refresh a live stream that has played for over ten minutes ([668986c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/668986c6ebeb16faeee7a36c8e6f8c7183c706b4))
+* say when Highlight mentions and the navigation bar choice do nothing ([dd6b733](https://github.com/jordanwoodson/lurk-morphe-patches/commit/dd6b733afb29a95b8c14521c8eabfda57d815e8b))
+* show a typed 7TV emote in your own message at once ([0e909fe](https://github.com/jordanwoodson/lurk-morphe-patches/commit/0e909fe784ee6c2be324c003f79a307cd01dee1c))
+* show Lurk's icon on Android 7 ([6e952e8](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6e952e83f5c10a3b87b55d788a25ed0366eb2f78))
+* translate the video stats labels ([d252a13](https://github.com/jordanwoodson/lurk-morphe-patches/commit/d252a13904f8728f672c7246c5b54fc0b0454715))
+* vibrate on highlights without crashing on Android 7 ([91d4cf4](https://github.com/jordanwoodson/lurk-morphe-patches/commit/91d4cf47f68eaec71485585da164af3e3118979a))
+
+### Rumble
+
+#### ✨ New Features
+
+* add a list view to My Feed ([842c9cd](https://github.com/jordanwoodson/lurk-morphe-patches/commit/842c9cd62b7ea56bc503be785e5e05aa2ff7e561))
+* add **Black video bars** ([e477e46](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e477e4683a7e10f4d4e46fc1ed83c28d21fcc1f3))
+* add **Force landscape** ([e94c18f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e94c18fd2cfe9da459e3df39fec91605e22e1bb0))
+* add Hide streams ([5761732](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5761732f2bc82af77fb5be24561be5959bf4a913))
+* add **Hold for 2x speed** ([6157dd3](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6157dd3462dd905fbb0bc1341a5611ba87ab6d51))
+* show the paused video's info after a mouse click too ([b2c069b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b2c069b125dd11e0bf7005c30ce66f10a35bf36b))
+
+#### 🐛 Bug Fixes
+
+* keep feed previews at 1x and tidy up small player problems ([96cb8ae](https://github.com/jordanwoodson/lurk-morphe-patches/commit/96cb8ae4e528c56b25f7031b24795340c8963847))
+* keep the video stats clear of the Collapse arrow ([ef763dd](https://github.com/jordanwoodson/lurk-morphe-patches/commit/ef763dde801d4bc69b2365d5a1cdf8ccf252a2a1))
+* leave Boosted and premium-only videos out of Home's main list too ([a5e9666](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a5e9666dc9580d0c4e4190ed2fe64ade4161382a))
+* let Back leave the video on a display that stays in landscape ([db87a52](https://github.com/jordanwoodson/lurk-morphe-patches/commit/db87a525e2453468b62de2b10f22d627b082b4ed))
+* let the **sleep timer** pause the TV Rumble casts to ([e933074](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e933074346b18db888927d85254081ec1dc6d035))
+* pause for a call that comes after an ignored interruption ([39cf5d4](https://github.com/jordanwoodson/lurk-morphe-patches/commit/39cf5d40f1a82de88f76d75c5e0c9d47846de913))
+
+### Twitch
+
+#### ✨ New Features
+
+* add **Hide shared chat label** ([b0bd761](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b0bd761a2dce434b7eecde9389f2d977e8db2da2))
+* add Twitch's own emotes to favorites from their card in chat ([c7b1ff0](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c7b1ff076806d200051fda70b7de722652a0fa05))
+* choose whether other apps' sound pauses playback ([cf3d54c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/cf3d54ccab13b67821ff190a72a9aa4fd99ad261))
+* default and remembered playback speed for past broadcasts ([acb7a5f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/acb7a5ff63375b0be4ef7a59d10ebff7e758a863))
+* delete a whole emote with one tap of the picker's backspace ([7237964](https://github.com/jordanwoodson/lurk-morphe-patches/commit/7237964fb821348a7995a6f1f10c7a3df71fe020))
+* **double tap to seek** in past broadcasts ([19b5a81](https://github.com/jordanwoodson/lurk-morphe-patches/commit/19b5a8183f7b28150f73b319a9afd3f9fce7cf4e))
+* draw zero-width emotes on top of the previous emote ([82c8eba](https://github.com/jordanwoodson/lurk-morphe-patches/commit/82c8ebad52276c62c30d6ff188f294fbc29d4de3))
+* **Hide Home's tab row** ([74e479f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/74e479f81f0506145b49bb4ecebc0a9f9f674194))
+* hide streams by channel, category or word ([c5dfa35](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c5dfa35ae1ca77060e3e4edbf4faa2c1c054895e))
+* hide the chat mode button, chat header and message box in the React Native theatre too ([6be4052](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6be405206572f957272c42fbb53578f25784fac6))
+* keep home and browse as you left them ([9c24a8e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9c24a8e5909833d259de2a6932415ef3ea5f50cf))
+* let video use the strip beside the camera ([2d504a3](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2d504a31f2e57430bdf55023404fddda0ff0905b))
+* put favorite emotes first in the emote picker ([7a1ca89](https://github.com/jordanwoodson/lurk-morphe-patches/commit/7a1ca891dec7951d1b37d67ed8552a8da35a7668))
+* show 7TV name paints in native chat ([2ab74c3](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2ab74c35f36ea7d37c7fa64b44fc75520bf5ed00))
+* stay on the channel when it raids another ([f89434d](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f89434d549cbba43d8a881f7c75b7eb7eb968626))
+
+#### 🐛 Bug Fixes
+
+* end the ad banner with the first picture after a switch ([243b652](https://github.com/jordanwoodson/lurk-morphe-patches/commit/243b6522c6abdec8ca9c0183d657bf83fdc362be))
+* hide your 7TV badge as soon as My 7TV badge is turned off ([602dca9](https://github.com/jordanwoodson/lurk-morphe-patches/commit/602dca94dabb19b2b751b48efab60760f227ea1f))
+* keep 7TV badges on the open channel in a shared chat ([a811a5b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a811a5b4d9a59d241d9108f0097552bafe61184b))
+* keep a failure in the 7TV paint lookup from closing Twitch ([3160d0c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3160d0c479900106fa3f431e57a0687b292e147c))
+* keep a failure of Lurk's in the native player from closing Twitch ([2b60f3b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2b60f3bb2155792800c9122e924229ae509d85f8))
+* keep a list Hide streams can't read out of the log ([0dfa841](https://github.com/jordanwoodson/lurk-morphe-patches/commit/0dfa8413cd0947709f43db9acdc2c91e93c6c5ea))
+* keep a proxy's address out of Lurk's messages ([8ef9280](https://github.com/jordanwoodson/lurk-morphe-patches/commit/8ef9280c2d7a6521c10cdbddcb4378ff322dbb6c))
+* keep Home loading when Hide streams would empty a page ([785ca12](https://github.com/jordanwoodson/lurk-morphe-patches/commit/785ca12dacd8af85313939d70f26aa55a8d0547d))
+* leave Twitch's ad mode when a break ends on another feed ([149e646](https://github.com/jordanwoodson/lurk-morphe-patches/commit/149e646a068015ff972b805be3eefdf100fc7773))
+* load an offline channel's recent messages again each time its Chat section opens ([5e66197](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5e6619791b1ea932f2e66c3657dc2ca8500cde99))
+* load missing emotes in a quiet offline chat after a failed request ([a2f841a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a2f841a8233f5e11116d13b22666ce9dd21a2305))
+* name FrankerFaceZ and Chatterino badges by their title in TalkBack ([1f689c7](https://github.com/jordanwoodson/lurk-morphe-patches/commit/1f689c72a4b3bf82badbc6bb1ca86baf2e5b38d7))
+* name the number of player layouts when **Show video stats** can't be added ([84c3154](https://github.com/jordanwoodson/lurk-morphe-patches/commit/84c3154dffc1fbeaa20b9a8d419b2c69df6865be))
+* name the video stats button in Lurk's language ([647ac69](https://github.com/jordanwoodson/lurk-morphe-patches/commit/647ac696c80e687588aa0f385ab67b935066cfab))
+* open Home when a twitch.app.link link gets no answer ([e2731df](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e2731df57ffcace5232adb14670f1311b82261d4))
+* play live streams about 10 seconds behind with **Force ExoPlayer**, not 20 ([3c84df4](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3c84df4aaa18c69a9aafa23693703ca65690b732))
+* recognize a FrankerFaceZ favorite from either of its two sources ([cf0d185](https://github.com/jordanwoodson/lurk-morphe-patches/commit/cf0d18540cf2b07f941696f024b059f79fd3c666))
+* say the chosen VOD skip interval in TalkBack and the media controls ([4c9b009](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4c9b0091f2b0d08d590ab32cac8a0b4d10cb4bd7))
+* show 7TV name paints that have no still image ([d791a95](https://github.com/jordanwoodson/lurk-morphe-patches/commit/d791a952e3d2df52018c2929e37d65e40ff9798e))
+* translate the "2x speed" label ([dabcd4c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/dabcd4cf84c0e98477c90d7b35e806371aaf044b))
+* try FrankerFaceZ badges again when an image doesn't load ([3a35f02](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3a35f02733b2a14577e4fca196ea38c898b9a181))
+* unlock follower emotes in the native emote picker for followers ([0f74de2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/0f74de2ca4f9697665459b1f530875a37761ca0d))
+* wait longer each time 7TV ends the badge connection at once ([f92daea](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f92daea369818308ab881ae07bb3a883ee2f6ae8))
+
+### Shared
+
+#### ✨ New Features
+
+* add Simplified Chinese ([15995ba](https://github.com/jordanwoodson/lurk-morphe-patches/commit/15995ba0b68ad1b6bea881e31d04617766b58e73))
+* complete the French texts and register the contributed settings ([27f698f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/27f698f988a45b55d1da4f6add8c072aa1ea3857))
+* fill the last crash into a problem report ([1d1fa30](https://github.com/jordanwoodson/lurk-morphe-patches/commit/1d1fa30bfc07e3f58df1aae1b0131ca2c602a6b6))
+* show what's new in Lurk settings after an update ([8d4dea5](https://github.com/jordanwoodson/lurk-morphe-patches/commit/8d4dea5aea9d6e4ee8b92e63ab8fcb088cf1edc7))
+
+#### 🐛 Bug Fixes
+
+* find filter words inside Chinese and Japanese sentences ([5f8340c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5f8340ca5159e78f71b1945dcd974ea01fc211d3))
+* find settings by Chinese words typed next to Latin letters or digits ([db791df](https://github.com/jordanwoodson/lurk-morphe-patches/commit/db791dfdff51a18cf1b3ec9aea8792052e0b7bbc))
+* follow the language you chose when the app has no translation for it ([b708e4f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b708e4f7806562ec7ae6a7195832182a7e32e2c6))
+* keep Lurk settings open after a theme change on a root mount install ([857794b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/857794bd8e9665503b9e26d0af2a775b3a041a7f))
+* keep the focus in Lurk settings after a switch when using a remote ([3d86915](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3d86915d1f3a6078c1a571777242d403001cb44c))
+* keep the place in Lurk settings when the screen turns ([384322b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/384322b569f0c9dbc1ad63f704796d2abf8af5cd))
+* keep the place in Lurk settings when two changes follow each other ([ddc4e41](https://github.com/jordanwoodson/lurk-morphe-patches/commit/ddc4e41ffe320b232cfbc5a476e9821ad0098b2e))
+* show the last line of a setting's text after scrolling ([c1000fe](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c1000fe047c654f9feca780b991ed592ee661497))
+* show What's new in Lurk settings without Markdown marks ([95e9f6b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/95e9f6b554cee45a3a8f73088d9e8e4548cbceed))
+
+#### 🔧 Improvements
+
+* read the Hermes bundle once for every patch's search ([f392aec](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f392aec39fffd6bb5e2721d00b6c76b88fc59b5d))
+
+#### 📦 Dependencies
+
+* move to Morphe's 2.x tools, which need Manager 2.11.0 or later ([3265878](https://github.com/jordanwoodson/lurk-morphe-patches/commit/32658782a1bd5aac7ddf437adf6d497da161a6db))
+
+## [1.26.0-dev.2](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.26.0-dev.1...v1.26.0-dev.2) (2026-12-23)
+
+### Shared
+
+#### 🐛 Bug Fixes
+
+* show What's new in Lurk settings without Markdown marks ([95e9f6b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/95e9f6b554cee45a3a8f73088d9e8e4548cbceed))
+
+## [1.26.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.3...v1.26.0-dev.1) (2026-12-23)
+
+### Kick
+
+#### ✨ New Features
+
+* add **Audio interruptions** ([da76c1c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/da76c1cc5e1a5b0f6c9d5d01a69483da54f961b1))
+* add Default and **Remember playback speed** ([3a64294](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3a64294e27ed3c6b7c7d8bea324c98899c1cfe64))
+* add **Force landscape** ([c4a0074](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c4a00741c38da80cc22fa3084accb3a8d2ee370b))
+* add **Hold for 2x speed** ([e404042](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e404042886f29062f2850bdd1a5a5406cea4e157))
+* add **Keep the chosen quality** ([c03d56d](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c03d56df0ed2160230701c179d72cebb11b261a3))
+* choose the font of live chat ([1310d70](https://github.com/jordanwoodson/lurk-morphe-patches/commit/1310d70f083328c95b864287d16d45c08602ddb3))
+* hide streams by channel, category or word ([d1c34b2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/d1c34b2116eb5cdff117967188eab301efefd1cd))
+* keep lists as they were when you come back ([6040b1e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6040b1e9b0dcf7fdedc1ec8abed7a0d5e1b39de5))
+* log how Kick answers sign-in and account requests ([b7f1d1d](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b7f1d1de38404816039ff0ac29bccbaee96f85de))
+* **Reconnect after an outage** ([6ed127f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6ed127f6f6b08ff293d0a9aedc07b0a1c407a00a))
+
+#### 🐛 Bug Fixes
+
+* give each player back its own mute after a live ad ([7dd8730](https://github.com/jordanwoodson/lurk-morphe-patches/commit/7dd87307a27f0140c7fc09f60a2ff5b189571e8b))
+* keep a live ad muted when Kick unmutes the player ([05741e4](https://github.com/jordanwoodson/lurk-morphe-patches/commit/05741e4221a85e57c0d3594b5c06ff77cafa7808))
+* keep the **system navigation bar** style when Kick comes back to the front ([99fb8b6](https://github.com/jordanwoodson/lurk-morphe-patches/commit/99fb8b6182e0ada155354a712972deee7ddecfc6))
+* leave touches on a sheet over the video to Kick ([77bc14b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/77bc14b3860f28a8a0894463c22a0e14b117cee8))
+* leave touches on and beside the mini player alone ([152e5b6](https://github.com/jordanwoodson/lurk-morphe-patches/commit/152e5b695c3818a117d07f77bf22918f37f2f758))
+* load the 7TV emotes of channels with very large sets ([a560ccc](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a560cccc43083cd54c3722dee471dcbfc82a1e30))
+* refresh a live stream that has played for over ten minutes ([668986c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/668986c6ebeb16faeee7a36c8e6f8c7183c706b4))
+* say when Highlight mentions and the navigation bar choice do nothing ([dd6b733](https://github.com/jordanwoodson/lurk-morphe-patches/commit/dd6b733afb29a95b8c14521c8eabfda57d815e8b))
+* show a typed 7TV emote in your own message at once ([0e909fe](https://github.com/jordanwoodson/lurk-morphe-patches/commit/0e909fe784ee6c2be324c003f79a307cd01dee1c))
+* show Lurk's icon on Android 7 ([6e952e8](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6e952e83f5c10a3b87b55d788a25ed0366eb2f78))
+* translate the video stats labels ([d252a13](https://github.com/jordanwoodson/lurk-morphe-patches/commit/d252a13904f8728f672c7246c5b54fc0b0454715))
+* vibrate on highlights without crashing on Android 7 ([91d4cf4](https://github.com/jordanwoodson/lurk-morphe-patches/commit/91d4cf47f68eaec71485585da164af3e3118979a))
+
+### Rumble
+
+#### ✨ New Features
+
+* add a list view to My Feed ([842c9cd](https://github.com/jordanwoodson/lurk-morphe-patches/commit/842c9cd62b7ea56bc503be785e5e05aa2ff7e561))
+* add **Black video bars** ([e477e46](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e477e4683a7e10f4d4e46fc1ed83c28d21fcc1f3))
+* add **Force landscape** ([e94c18f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e94c18fd2cfe9da459e3df39fec91605e22e1bb0))
+* add Hide streams ([5761732](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5761732f2bc82af77fb5be24561be5959bf4a913))
+* add **Hold for 2x speed** ([6157dd3](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6157dd3462dd905fbb0bc1341a5611ba87ab6d51))
+* show the paused video's info after a mouse click too ([b2c069b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b2c069b125dd11e0bf7005c30ce66f10a35bf36b))
+
+#### 🐛 Bug Fixes
+
+* keep feed previews at 1x and tidy up small player problems ([96cb8ae](https://github.com/jordanwoodson/lurk-morphe-patches/commit/96cb8ae4e528c56b25f7031b24795340c8963847))
+* keep the video stats clear of the Collapse arrow ([ef763dd](https://github.com/jordanwoodson/lurk-morphe-patches/commit/ef763dde801d4bc69b2365d5a1cdf8ccf252a2a1))
+* leave Boosted and premium-only videos out of Home's main list too ([a5e9666](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a5e9666dc9580d0c4e4190ed2fe64ade4161382a))
+* let Back leave the video on a display that stays in landscape ([db87a52](https://github.com/jordanwoodson/lurk-morphe-patches/commit/db87a525e2453468b62de2b10f22d627b082b4ed))
+* let the **sleep timer** pause the TV Rumble casts to ([e933074](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e933074346b18db888927d85254081ec1dc6d035))
+* pause for a call that comes after an ignored interruption ([39cf5d4](https://github.com/jordanwoodson/lurk-morphe-patches/commit/39cf5d40f1a82de88f76d75c5e0c9d47846de913))
+
+### Twitch
+
+#### ✨ New Features
+
+* add **Hide shared chat label** ([b0bd761](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b0bd761a2dce434b7eecde9389f2d977e8db2da2))
+* add Twitch's own emotes to favorites from their card in chat ([c7b1ff0](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c7b1ff076806d200051fda70b7de722652a0fa05))
+* choose whether other apps' sound pauses playback ([cf3d54c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/cf3d54ccab13b67821ff190a72a9aa4fd99ad261))
+* default and remembered playback speed for past broadcasts ([acb7a5f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/acb7a5ff63375b0be4ef7a59d10ebff7e758a863))
+* delete a whole emote with one tap of the picker's backspace ([7237964](https://github.com/jordanwoodson/lurk-morphe-patches/commit/7237964fb821348a7995a6f1f10c7a3df71fe020))
+* **double tap to seek** in past broadcasts ([19b5a81](https://github.com/jordanwoodson/lurk-morphe-patches/commit/19b5a8183f7b28150f73b319a9afd3f9fce7cf4e))
+* draw zero-width emotes on top of the previous emote ([82c8eba](https://github.com/jordanwoodson/lurk-morphe-patches/commit/82c8ebad52276c62c30d6ff188f294fbc29d4de3))
+* **Hide Home's tab row** ([74e479f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/74e479f81f0506145b49bb4ecebc0a9f9f674194))
+* hide streams by channel, category or word ([c5dfa35](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c5dfa35ae1ca77060e3e4edbf4faa2c1c054895e))
+* hide the chat mode button, chat header and message box in the React Native theatre too ([6be4052](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6be405206572f957272c42fbb53578f25784fac6))
+* keep home and browse as you left them ([9c24a8e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9c24a8e5909833d259de2a6932415ef3ea5f50cf))
+* let video use the strip beside the camera ([2d504a3](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2d504a31f2e57430bdf55023404fddda0ff0905b))
+* put favorite emotes first in the emote picker ([7a1ca89](https://github.com/jordanwoodson/lurk-morphe-patches/commit/7a1ca891dec7951d1b37d67ed8552a8da35a7668))
+* show 7TV name paints in native chat ([2ab74c3](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2ab74c35f36ea7d37c7fa64b44fc75520bf5ed00))
+* stay on the channel when it raids another ([f89434d](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f89434d549cbba43d8a881f7c75b7eb7eb968626))
+
+#### 🐛 Bug Fixes
+
+* end the ad banner with the first picture after a switch ([243b652](https://github.com/jordanwoodson/lurk-morphe-patches/commit/243b6522c6abdec8ca9c0183d657bf83fdc362be))
+* hide your 7TV badge as soon as My 7TV badge is turned off ([602dca9](https://github.com/jordanwoodson/lurk-morphe-patches/commit/602dca94dabb19b2b751b48efab60760f227ea1f))
+* keep 7TV badges on the open channel in a shared chat ([a811a5b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a811a5b4d9a59d241d9108f0097552bafe61184b))
+* keep a failure in the 7TV paint lookup from closing Twitch ([3160d0c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3160d0c479900106fa3f431e57a0687b292e147c))
+* keep a failure of Lurk's in the native player from closing Twitch ([2b60f3b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2b60f3bb2155792800c9122e924229ae509d85f8))
+* keep a list Hide streams can't read out of the log ([0dfa841](https://github.com/jordanwoodson/lurk-morphe-patches/commit/0dfa8413cd0947709f43db9acdc2c91e93c6c5ea))
+* keep a proxy's address out of Lurk's messages ([8ef9280](https://github.com/jordanwoodson/lurk-morphe-patches/commit/8ef9280c2d7a6521c10cdbddcb4378ff322dbb6c))
+* keep Home loading when Hide streams would empty a page ([785ca12](https://github.com/jordanwoodson/lurk-morphe-patches/commit/785ca12dacd8af85313939d70f26aa55a8d0547d))
+* leave Twitch's ad mode when a break ends on another feed ([149e646](https://github.com/jordanwoodson/lurk-morphe-patches/commit/149e646a068015ff972b805be3eefdf100fc7773))
+* load an offline channel's recent messages again each time its Chat section opens ([5e66197](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5e6619791b1ea932f2e66c3657dc2ca8500cde99))
+* load missing emotes in a quiet offline chat after a failed request ([a2f841a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a2f841a8233f5e11116d13b22666ce9dd21a2305))
+* name FrankerFaceZ and Chatterino badges by their title in TalkBack ([1f689c7](https://github.com/jordanwoodson/lurk-morphe-patches/commit/1f689c72a4b3bf82badbc6bb1ca86baf2e5b38d7))
+* name the number of player layouts when **Show video stats** can't be added ([84c3154](https://github.com/jordanwoodson/lurk-morphe-patches/commit/84c3154dffc1fbeaa20b9a8d419b2c69df6865be))
+* name the video stats button in Lurk's language ([647ac69](https://github.com/jordanwoodson/lurk-morphe-patches/commit/647ac696c80e687588aa0f385ab67b935066cfab))
+* open Home when a twitch.app.link link gets no answer ([e2731df](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e2731df57ffcace5232adb14670f1311b82261d4))
+* play live streams about 10 seconds behind with **Force ExoPlayer**, not 20 ([3c84df4](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3c84df4aaa18c69a9aafa23693703ca65690b732))
+* recognize a FrankerFaceZ favorite from either of its two sources ([cf0d185](https://github.com/jordanwoodson/lurk-morphe-patches/commit/cf0d18540cf2b07f941696f024b059f79fd3c666))
+* say the chosen VOD skip interval in TalkBack and the media controls ([4c9b009](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4c9b0091f2b0d08d590ab32cac8a0b4d10cb4bd7))
+* show 7TV name paints that have no still image ([d791a95](https://github.com/jordanwoodson/lurk-morphe-patches/commit/d791a952e3d2df52018c2929e37d65e40ff9798e))
+* translate the "2x speed" label ([dabcd4c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/dabcd4cf84c0e98477c90d7b35e806371aaf044b))
+* try FrankerFaceZ badges again when an image doesn't load ([3a35f02](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3a35f02733b2a14577e4fca196ea38c898b9a181))
+* unlock follower emotes in the native emote picker for followers ([0f74de2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/0f74de2ca4f9697665459b1f530875a37761ca0d))
+* wait longer each time 7TV ends the badge connection at once ([f92daea](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f92daea369818308ab881ae07bb3a883ee2f6ae8))
+
+### Shared
+
+#### ✨ New Features
+
+* add Simplified Chinese ([15995ba](https://github.com/jordanwoodson/lurk-morphe-patches/commit/15995ba0b68ad1b6bea881e31d04617766b58e73))
+* complete the French texts and register the contributed settings ([27f698f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/27f698f988a45b55d1da4f6add8c072aa1ea3857))
+* fill the last crash into a problem report ([1d1fa30](https://github.com/jordanwoodson/lurk-morphe-patches/commit/1d1fa30bfc07e3f58df1aae1b0131ca2c602a6b6))
+* show what's new in Lurk settings after an update ([8d4dea5](https://github.com/jordanwoodson/lurk-morphe-patches/commit/8d4dea5aea9d6e4ee8b92e63ab8fcb088cf1edc7))
+
+#### 🐛 Bug Fixes
+
+* find filter words inside Chinese and Japanese sentences ([5f8340c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5f8340ca5159e78f71b1945dcd974ea01fc211d3))
+* find settings by Chinese words typed next to Latin letters or digits ([db791df](https://github.com/jordanwoodson/lurk-morphe-patches/commit/db791dfdff51a18cf1b3ec9aea8792052e0b7bbc))
+* follow the language you chose when the app has no translation for it ([b708e4f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b708e4f7806562ec7ae6a7195832182a7e32e2c6))
+* keep Lurk settings open after a theme change on a root mount install ([857794b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/857794bd8e9665503b9e26d0af2a775b3a041a7f))
+* keep the focus in Lurk settings after a switch when using a remote ([3d86915](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3d86915d1f3a6078c1a571777242d403001cb44c))
+* keep the place in Lurk settings when the screen turns ([384322b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/384322b569f0c9dbc1ad63f704796d2abf8af5cd))
+* keep the place in Lurk settings when two changes follow each other ([ddc4e41](https://github.com/jordanwoodson/lurk-morphe-patches/commit/ddc4e41ffe320b232cfbc5a476e9821ad0098b2e))
+* show the last line of a setting's text after scrolling ([c1000fe](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c1000fe047c654f9feca780b991ed592ee661497))
+
+#### 🔧 Improvements
+
+* read the Hermes bundle once for every patch's search ([f392aec](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f392aec39fffd6bb5e2721d00b6c76b88fc59b5d))
+
+#### 📦 Dependencies
+
+* move to Morphe's 2.x tools, which need Manager 2.11.0 or later ([3265878](https://github.com/jordanwoodson/lurk-morphe-patches/commit/32658782a1bd5aac7ddf437adf6d497da161a6db))
+
 ## [1.25.3](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.2...v1.25.3) (2026-12-19)
 
 ### Kick

@@ -159,6 +159,29 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
 
         val targetPkg = SBrowserPackageRenameTarget.packageName ?: manifestPkg
 
+        // Copy What's New WebP screenshots into APK assets (keeps them out of DEX bytecode).
+        val changelogAssetNames = listOf(
+            "oneglass_icon", "webapk_patches", "webapk_youtube",
+            "va_bar", "va_speed", "va_menu_light", "va_menu_dark",
+            "va_stream_light", "va_stream_dark", "va_sleep_light", "va_sleep_dark",
+            "va_dtap_light", "va_dtap_dark", "va_settings_light", "va_settings_dark",
+            "v160_pill_gray", "v160_pill_blue", "v160_va_settings",
+            "v160_bing_gallery", "v160_debug_logs", "v160_sp_longpress",
+            "v161_va_mute", "v161_tabs_longpress", "v161_pip_audio", "v161_shortcuts_anim",
+            "v164_tile_row", "v164_tile_dialog",
+        )
+        val resCl = SBrowserPackageRenameTarget::class.java.classLoader
+        for (name in changelogAssetNames) {
+            val resPath = "sbrowserx/changelog/$name.webp"
+            val stream = resCl?.getResourceAsStream(resPath)
+                ?: error("Missing bundled changelog asset: $resPath")
+            val target = get("assets/sbrowserx_changelog/$name.webp")
+            target.parentFile?.mkdirs()
+            stream.use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            }
+        }
+
         // 1. Main Settings: Unified SBrowserX top card (Hub, Extensions, Assist, Backup, Bookmarks)
         //    + clean bottom About card (About Samsung Browser + SBrowserX v1.3.7 + Morphe source)
         document("res/xml/settings_fragment.xml").use { xml ->

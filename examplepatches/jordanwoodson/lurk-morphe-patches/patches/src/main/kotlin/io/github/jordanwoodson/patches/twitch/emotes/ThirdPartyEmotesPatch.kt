@@ -1,5 +1,9 @@
 package io.github.jordanwoodson.patches.twitch.emotes
 
+import io.github.jordanwoodson.patches.shared.invokeStatic
+import io.github.jordanwoodson.patches.twitch.chat.bridgePlaceholder
+import io.github.jordanwoodson.patches.twitch.chat.chatLineBuilder
+import io.github.jordanwoodson.patches.twitch.chat.spanGroupConstructor
 import io.github.jordanwoodson.patches.twitch.chat.twitchRNChatPatch
 
 import io.github.jordanwoodson.patches.twitch.shared.addInstructions
@@ -24,7 +28,6 @@ import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettings
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettingsPatch
-import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.twitch.shared.freeRegister
 import io.github.jordanwoodson.patches.twitch.shared.requireFreeRegister
@@ -34,6 +37,7 @@ import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWI
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 
 private const val EMOTES = "Lio/github/jordanwoodson/extension/shared/twitch/TwitchEmotes;"
+private const val OVERLAYS = "Lio/github/jordanwoodson/extension/shared/twitch/TwitchOverlayEmotes;"
 
 @Suppress("unused")
 val thirdPartyEmotesPatch = bytecodePatch(
@@ -49,6 +53,7 @@ val thirdPartyEmotesPatch = bytecodePatch(
         hookEmoteUrl()
         hookEmoteClick()
         hookReactNative()
+        hookOverlays()
         hookEmotePicker(ClientEmoteFingerprint.twitchMatch("client emote class").classDef.type)
         ChatConnectFingerprint.twitchMatch("chat connect").method.apply {
             val channel = parameterRegister(1)
@@ -65,6 +70,9 @@ val thirdPartyEmotesPatch = bytecodePatch(
                 "Loads emotes for the current channel from FrankerFaceZ. If unavailable, sends the channel ID to " +
                     "BetterTTV for its copy.",
                 Section.CHAT, default = false),
+            SwitchSetting("emotes_overlay", "Overlay emotes",
+                "Shows zero-width 7TV and BetterTTV emotes over the emote before them in native chat.",
+                Section.CHAT, default = false),
             SwitchSetting("emotes_picker", "Emotes in the picker",
                 "Adds enabled providers to the picker and suggests their emotes when you type a colon.",
                 Section.CHAT, default = false),
@@ -78,11 +86,26 @@ val thirdPartyEmotesPatch = bytecodePatch(
                 listOf("Start of the name" to "0", "Anywhere in the name" to "1"),
                 parent = "emotes_autocomplete_bare"),
             SwitchSetting("emotes_favorites", "Favorite emotes",
-                "Hold an emote in the picker to add or remove a favorite. Third-party emotes can also be saved " +
-                    "from their info sheet. Favorites stay on this device.",
+                "Hold an emote in the picker to add or remove a favorite. Twitch emotes can also be saved from their " +
+                    "card in chat, third-party emotes from their info sheet. Favorites stay on this device.",
                 Section.CHAT, default = false),
         )
     }
+}
+
+/**
+ * Overlay emotes in native chat: in a chat line's message span, right before the line's spans are put together,
+ * each zero-width emote goes over the emote before it.
+ */
+private fun BytecodePatchContext.hookOverlays() {
+    val method = chatLineBuilder()
+    val (init, start) = method.spanGroupConstructor()
+    val message = start + 5
+    method.addInstructions(init, """
+        ${invokeStatic("$OVERLAYS->message(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;", message)}
+        move-result-object v$message
+    """)
+    bridgePlaceholder(OVERLAYS)
 }
 
 /** The instruction index whose string constant is [value]. */

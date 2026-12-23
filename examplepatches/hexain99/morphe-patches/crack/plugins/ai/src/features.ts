@@ -3,9 +3,10 @@
 // settings screen lists them under the connections they choose, and names them before the user
 // removes a connection. Only running plugins register, so the list says nothing about a plugin
 // that is off. A call names the feature it is made for, and usage.ts counts its answers under it.
-import { isRecord } from '../../lib/util.ts';
+import { isFunction, isRecord } from '../../lib/util.ts';
 import type { AiChoice, AiConnection, AiOperation, AiResolution } from './connections.ts';
 import { resolveConnection } from './connections.ts';
+import { isProvider } from './credentials.ts';
 
 /** The plugin that registers features: its Palace ID, and the name its user knows it by. */
 export interface AiPluginRef {
@@ -33,7 +34,7 @@ export interface AiFeature {
   /** The model asked, or '' for the connection's default. */
   model?: string;
   /** The kinds of data a call sends, each in a few words for the user, such as "the reply's last lines". */
-  sends: readonly string[];
+  sends: ReadonlyArray<string>;
   /** False while the feature's own switch is off: the destination is configured and nothing is sent. Default true. */
   enabled?: boolean;
   /**
@@ -55,7 +56,7 @@ export interface AiFeature {
  */
 export type RegisterFeatures = (
   plugin: AiPluginRef,
-  features: () => readonly AiFeature[],
+  features: () => ReadonlyArray<AiFeature>,
 ) => () => void;
 
 /** A feature with the plugin that registered it. */
@@ -69,16 +70,21 @@ export interface FeatureUse {
   resolution: AiResolution;
 }
 
-const OPERATIONS: readonly unknown[] = ['generate', 'decide', 'embed'];
+const isOperation = (value: unknown): value is AiOperation =>
+  value === 'generate' || value === 'decide' || value === 'embed';
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 
 function choiceOf(value: unknown): AiChoice | null {
-  if (!isRecord(value)) return null;
-  const provider = text(value.provider)
-    ? { provider: value.provider as AiConnection['provider'] }
-    : {};
-  if (value.kind === 'unselected') return { kind: 'unselected' };
-  if (value.kind === 'automatic') return { kind: 'automatic', ...provider };
+  if (!isRecord(value)) {
+    return null;
+  }
+  const provider = isProvider(value.provider) ? { provider: value.provider } : {};
+  if (value.kind === 'unselected') {
+    return { kind: 'unselected' };
+  }
+  if (value.kind === 'automatic') {
+    return { kind: 'automatic', ...provider };
+  }
   return value.kind === 'explicit' && text(value.id)
     ? { kind: 'explicit', id: text(value.id), ...provider }
     : null;
@@ -86,9 +92,13 @@ function choiceOf(value: unknown): AiChoice | null {
 
 /** What a plugin gave as a feature, with only the members a feature has, or null when it is none. */
 function featureOf(plugin: AiPluginRef, value: unknown): RegisteredFeature | null {
-  if (!isRecord(value)) return null;
+  if (!isRecord(value)) {
+    return null;
+  }
   const choice = choiceOf(value.choice);
-  if (!text(value.id) || !OPERATIONS.includes(value.operation) || !choice) return null;
+  if (!text(value.id) || !isOperation(value.operation) || !choice) {
+    return null;
+  }
   const chats = isRecord(value.chats)
     ? { chats: typeof value.chats.enabled === 'number' ? { enabled: value.chats.enabled } : {} }
     : {};
@@ -98,18 +108,18 @@ function featureOf(plugin: AiPluginRef, value: unknown): RegisteredFeature | nul
     plugin,
     id: text(value.id),
     label: text(value.label) || text(value.id),
-    operation: value.operation as AiOperation,
+    operation: value.operation,
     choice,
-    ...(text(value.inherited) ? { inherited: text(value.inherited) } : {}),
+    ...(text(value.inherited) ? { inherited: text(value.inherited) } : null),
     model: text(value.model),
     sends: Array.isArray(value.sends)
       ? value.sends.filter((each): each is string => typeof each === 'string' && !!each)
       : [],
-    ...(value.enabled === false ? { enabled: false } : {}),
+    ...(value.enabled === false ? { enabled: false } : null),
     ...chats,
     settings: {
-      ...(text(settings.place) ? { place: text(settings.place) } : {}),
-      ...(typeof open === 'function' ? { open: () => void (open as () => unknown)() } : {}),
+      ...(text(settings.place) ? { place: text(settings.place) } : null),
+      ...(isFunction(open) ? { open: () => open() } : null),
     },
   };
 }
@@ -117,29 +127,32 @@ function featureOf(plugin: AiPluginRef, value: unknown): RegisteredFeature | nul
 export interface Features {
   register: RegisterFeatures;
   /** Every registered feature as its plugin describes it now, in the order the plugins registered. */
-  all: () => RegisteredFeature[];
+  all: () => Array<RegisteredFeature>;
 }
 
 /** The registrations of one running ai plugin. `warn` is told of a plugin whose features cannot be read. */
 export function createFeatures(warn: (message: string) => void): Features {
   const registered = new Map<
     string,
-    { plugin: AiPluginRef; features: () => readonly AiFeature[] }
+    { plugin: AiPluginRef; features: () => ReadonlyArray<AiFeature> }
   >();
 
   return {
     register(plugin, features) {
       const id = text((plugin as AiPluginRef | undefined)?.id);
-      if (!id || typeof features !== 'function')
+      if (!id || typeof features !== 'function') {
         throw new Error(
           'registerFeatures takes a plugin with an ID and a function that returns its features',
         );
+      }
       const entry = { plugin: { id, name: text(plugin.name) || id }, features };
       // Registered again, a plugin moves to the end, as one that started again does.
       registered.delete(id);
       registered.set(id, entry);
       return () => {
-        if (registered.get(id) === entry) registered.delete(id);
+        if (registered.get(id) === entry) {
+          registered.delete(id);
+        }
       };
     },
     all() {
@@ -162,9 +175,9 @@ export function createFeatures(warn: (message: string) => void): Features {
 
 /** Each feature with the connection among `connections` that its choice stands for. */
 export function featureUses(
-  connections: readonly AiConnection[],
-  features: readonly RegisteredFeature[],
-): FeatureUse[] {
+  connections: ReadonlyArray<AiConnection>,
+  features: ReadonlyArray<RegisteredFeature>,
+): Array<FeatureUse> {
   return features.map((feature) => ({
     feature,
     resolution: resolveConnection(connections, feature.operation, feature.choice),
@@ -177,10 +190,10 @@ export function featureUses(
  * one to move to, and otherwise none.
  */
 export function affectedBy(
-  connections: readonly AiConnection[],
-  features: readonly RegisteredFeature[],
+  connections: ReadonlyArray<AiConnection>,
+  features: ReadonlyArray<RegisteredFeature>,
   id: string,
-): { feature: RegisteredFeature; after: AiResolution }[] {
+): Array<{ feature: RegisteredFeature; after: AiResolution }> {
   const rest = connections.filter((connection) => connection.id !== id);
   return featureUses(connections, features)
     .filter(({ resolution }) => resolution.connection?.id === id)

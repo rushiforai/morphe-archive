@@ -12,6 +12,7 @@ import com.google.gson.JsonObject
 import java.io.File
 import java.net.URLClassLoader
 import java.util.jar.Manifest
+import kotlin.reflect.KClass
 
 fun main() {
     val patchFiles = setOf(
@@ -37,7 +38,7 @@ fun main() {
 }
 
 @Suppress("DEPRECATION")
-private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
+private fun generatePatchList(version: String, patches: Set<Patch>) {
     val listJson = File("../patches-list.json")
 
     val patchesMap = patches.sortedBy { it.name }.map { patch ->
@@ -74,7 +75,9 @@ private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
                     title = option.title,
                     description = option.description,
                     required = option.required,
-                    type = option.type.toString(),
+                    // KType.toString() says "(Kotlin reflection is not available)": the patcher no longer ships kotlin-reflect.
+                    // Lurk's options are strings and switches, whose type has no arguments.
+                    type = (option.type.classifier as KClass<*>).qualifiedName!!,
                     default = option.default,
                     values = option.values,
                 )

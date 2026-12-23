@@ -17,6 +17,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlShape
 import app.morphe.patches.telegram.misc.localcontrols.controlSingle
 import app.morphe.util.ControlFlow
 import app.morphe.util.names.addInstruction
+import app.morphe.util.names.origName
 import app.morphe.util.names.tgClassDefByOrNull
 import app.morphe.util.names.tgMutableClassDefByOrNull
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -32,9 +33,10 @@ private const val VIEW = "Landroid/view/View;"
 /**
  * Check all now on the proxy screen (#163): [resume], the screen's onResume, hands the screen to
  * the extension first, and [stubs] reach the screen's view, each entry's checking state and last
- * check time, and [update], the screen's row update that times every proxy that's due.
+ * check time, [update], the screen's row update that times every proxy that's due, and [row], what
+ * has one row show its proxy's state.
  */
-internal class ProxyCheckPlan(val resume: MutableMethod, val update: Method, val stubs: List<Triple<String, Int, String>>) {
+internal class ProxyCheckPlan(val resume: MutableMethod, val update: Method, val row: String, val stubs: List<Triple<String, Int, String>>) {
     fun apply(context: BytecodePatchContext) {
         stubs.forEach { (name, registers, smali) -> context.writeStub(PROXY_CHECK, name, registers, smali) }
         resume.addInstruction(0, "invoke-static {p0}, $PROXY_CHECK_RESUMED")
@@ -78,6 +80,20 @@ internal fun BytecodePatchContext.resolveProxyCheck(): ProxyCheckPlan {
     controlShape(fragment != null && fragment.methods.any {
         it.name == "getFragmentView" && it.instance() && it.takes() && it.returnType == VIEW && AccessFlags.PUBLIC.isSet(it.accessFlags)
     }, "the proxy screen's base no longer hands out its view")
+    // Telegram's own answer to a finished check: it has the proxy's row write its state again.
+    val told = screen.methods.filter { it.name == "didReceivedNotification" }.controlSingle("the proxy screen's notifications")
+    val row = told.controlBody().mapNotNull { it.controlRef() }.distinct().mapNotNull { ref ->
+        val owner = ref.substringBefore("->").takeIf { ref.endsWith("()V") && it != PROXY_LIST_SCREEN }?.let { tgClassDefByOrNull(it) }
+        val name = ref.substringAfter("->").substringBefore('(')
+        owner?.methods?.singleOrNull { it.origName == name && it.takes() && it.returnType == "V" }?.takeIf { method ->
+            method.instance() && method.controlBody().any { it.controlRef() == PROXY_CHECKING }
+        }?.let { Triple(ref, owner, it) }
+    }.controlSingle("the proxy row's own state").let { (ref, owner, method) ->
+        controlShape(AccessFlags.PUBLIC.isSet(owner.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags),
+            "the proxy row's own state is no longer public")
+        ref
+    }
+    val rowType = row.substringBefore("->")
     val stubs = listOf(
         Triple("screenView", 2, """
             check-cast p0, $PROXY_LIST_SCREEN
@@ -101,6 +117,14 @@ internal fun BytecodePatchContext.resolveProxyCheck(): ProxyCheckPlan {
             invoke-virtual { p0, v0 }, $PROXY_LIST_SCREEN->${update.name}(Z)V
             return-void
         """),
+        Triple("refreshRow", 2, """
+            instance-of v0, p0, $rowType
+            if-eqz v0, :hush_other
+            check-cast p0, $rowType
+            invoke-virtual { p0 }, $row
+            :hush_other
+            return v0
+        """),
     )
     for ((name, registers, smali) in stubs) {
         try {
@@ -109,5 +133,5 @@ internal fun BytecodePatchContext.resolveProxyCheck(): ProxyCheckPlan {
             throw PatchException("Check all now's $name: ${refused.message}")
         }
     }
-    return ProxyCheckPlan(resume, update, stubs)
+    return ProxyCheckPlan(resume, update, row, stubs)
 }

@@ -266,6 +266,27 @@ public class FeedFilterTest {
         }
     }
 
+    /** Shaped like 14.47.0's PinItem and StructuredFeedCarouselItemVMState: a newer screen's own object around what it draws. */
+    static final class ScreenItem {
+        final boolean saved = false;
+        final Object model;
+
+        ScreenItem(Object model) {
+            this.model = model;
+        }
+
+        @Override public String toString() {
+            return "item " + model;
+        }
+    }
+
+    /** A newer page of [models], each in the screen's own object. */
+    private static List<Object> screen(Object... models) {
+        List<Object> items = new ArrayList<>();
+        for (Object model : models) items.add(new ScreenItem(model));
+        return items;
+    }
+
     /** A module whose list can't be swapped for a copy. */
     static final class FixedModule {
         @Json("story_type") String storyType = "ideas_for_you";
@@ -319,6 +340,7 @@ public class FeedFilterTest {
         Settings.HIDE_SHOPPING.resetToDefault();
         ModelFields.clearForTests();
         ModuleItems.clearForTests();
+        FeedFilter.clearForTests();
         HookStatus.clear();
         signedIn(null);
     }
@@ -899,6 +921,170 @@ public class FeedFilterTest {
         assertEquals("[wrapped]", FeedFilter.filter(new ArrayList<>(Arrays.asList(module))).toString());
         assertEquals("[plain, ideas, null]", module.objects.toString());
         assertEquals("[1, 2, 3]", module.contentIds.toString());
+    }
+
+    /** Visual search holds each pin and module in an object of its own, so what's judged is the model inside it. */
+    @Test
+    public void aNewerPageIsJudgedByThePinOrModuleInsideEachItem() {
+        Module row = new Module("row", promoted, plain);
+        List<Object> items = screen(thirdParty, plain, spotlight, row, adData, ideas, promotionId);
+        items.add(2, "a heading");
+        items.add(null);
+        List<?> kept = FeedFilter.filterPage(items);
+        assertEquals("[item plain, a heading, item row, item ideas, null]", kept.toString());
+        assertSame("the screen's own object stays, not the pin inside it", items.get(1), kept.get(0));
+        assertEquals("[plain]", row.objects.toString());
+        assertTrue(report(), report().contains("promoted pin removed 4"));
+        assertTrue(report(), report().contains("promoted pin removed from a module 1"));
+    }
+
+    @Test
+    public void aNewerPageWithNothingToTakeOrHideAdsOffOrPausedComesBackAsItself() {
+        Settings.HIDE_AI_PINS.save(false);
+        List<Object> clean = screen(plain, labeled, ideas);
+        assertSame(clean, FeedFilter.filterPage(clean));
+        List<Object> none = new ArrayList<>();
+        assertSame(none, FeedFilter.filterPage(none));
+        assertNull(FeedFilter.filterPage(null));
+
+        List<Object> ads = screen(promoted, plain);
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertSame(ads, FeedFilter.filterPage(ads));
+        PauseForTests.resume();
+        Settings.HIDE_ADS.save(false);
+        assertSame(ads, FeedFilter.filterPage(ads));
+        Settings.HIDE_ADS.save(true);
+        assertEquals("[item plain]", FeedFilter.filterPage(ads).toString());
+    }
+
+    @Test
+    public void aNewerPageOfNothingButAdsComesBackEmpty() {
+        assertEquals("[]", FeedFilter.filterPage(screen(promoted, adData)).toString());
+    }
+
+    /** Half of the newer pages are made from a list that already went through, so nothing on it is counted twice. */
+    @Test
+    public void aNewerPageLeavesWhatAnotherListAlreadyJudged() {
+        signedIn("me");
+        Pin mine = labeledOn("mine", new OwnedBoard(new User("me"), false));
+        List<?> judged = FeedFilter.filter(new ArrayList<Object>(Arrays.asList(mine, promoted, plain)));
+        assertEquals("[mine, plain]", judged.toString());
+        assertTrue(report(), report().contains("pin of yours left in 1"));
+
+        List<Object> items = screen(judged.toArray());
+        assertSame(items, FeedFilter.filterPage(items));
+        assertTrue(report(), report().contains("pin of yours left in 1"));
+        assertTrue(report(), report().contains("promoted pin removed 1"));
+        // A pin the first list never saw is judged beside them.
+        items.add(1, new ScreenItem(adData));
+        assertEquals("[item mine, item plain]", FeedFilter.filterPage(items).toString());
+        assertTrue(report(), report().contains("pin of yours left in 1"));
+        assertTrue(report(), report().contains("promoted pin removed 2"));
+    }
+
+    /** The ones a module kept count too, since a newer page can be made from a module's own pins. */
+    @Test
+    public void aNewerPageMadeFromAModulesPinsCountsThemOnce() {
+        signedIn("me");
+        Pin mine = labeledOn("mine", new OwnedBoard(new User("me"), false));
+        FeedFilter.filter(new ArrayList<Object>(Arrays.asList(new Module("row", mine, promoted))));
+        assertTrue(report(), report().contains("pin of yours left in 1"));
+        List<Object> items = screen(mine);
+        assertSame(items, FeedFilter.filterPage(items));
+        assertTrue(report(), report().contains("pin of yours left in 1"));
+    }
+
+    /** A module inside another is never opened, so a newer page that shows it on its own still opens it. */
+    @Test
+    public void aNewerPageOpensAModuleAnotherModuleHeld() {
+        signedIn("me");
+        Pin mine = labeledOn("mine", new OwnedBoard(new User("me"), false));
+        Module inner = new Module("inner", promoted, plain, mine);
+        FeedFilter.filter(new ArrayList<Object>(Arrays.asList(new Module("outer", plain, inner))));
+        assertEquals("[promoted, plain, mine]", inner.objects.toString());
+        List<Object> items = screen(inner);
+        assertSame(items, FeedFilter.filterPage(items));
+        assertEquals("[plain, mine]", inner.objects.toString());
+        assertTrue(report(), report().contains("promoted pin removed from a module 1"));
+        assertTrue(report(), report().contains("pin of yours left in 1"));
+        // Opened now, so a second page of it opens nothing again and counts nothing more.
+        FeedFilter.filterPage(screen(inner));
+        assertTrue(report(), report().contains("promoted pin removed from a module 1"));
+        assertTrue(report(), report().contains("pin of yours left in 1"));
+    }
+
+    /** A module Pinterest was changing while it was read keeps its ads that once, and the next page tries again. */
+    @Test
+    public void aModuleThatCouldNotBeReadIsOpenedByTheNextNewerPage() {
+        Module module = new Module("module");
+        boolean[] changing = {true};
+        module.objects = new ArrayList<Object>(Arrays.asList(plain, promoted)) {
+            @Override public Object get(int index) {
+                if (changing[0]) throw new IndexOutOfBoundsException("changed while read");
+                return super.get(index);
+            }
+        };
+        List<Object> list = new ArrayList<>(Arrays.asList(module, plain));
+        assertSame(list, FeedFilter.filter(list));
+        assertTrue(report(), report().contains("module filter"));
+        changing[0] = false;
+        FeedFilter.filterPage(screen(module, plain));
+        assertEquals("[plain]", module.objects.toString());
+    }
+
+    /** A pin left in for being yours isn't yours on the next account. */
+    @Test
+    public void aPinOfYoursIsJudgedAgainOnAnotherAccount() {
+        signedIn("me");
+        Pin mine = labeledOn("mine", new OwnedBoard(new User("me"), false));
+        FeedFilter.filter(new ArrayList<Object>(Arrays.asList(mine, plain)));
+        assertEquals("[item mine, item plain]", FeedFilter.filterPage(screen(mine, plain)).toString());
+        signedIn("someone else");
+        assertEquals("[item plain]", FeedFilter.filterPage(screen(mine, plain)).toString());
+    }
+
+    /** What another list kept holds only for the switches it was kept under, and only for the last pages. */
+    @Test
+    public void aKeptPinIsJudgedAgainAfterASwitchChangesOrManyPagesLater() {
+        Settings.HIDE_AI_PINS.save(false);
+        FeedFilter.filter(new ArrayList<Object>(Arrays.asList(labeled, plain)));
+        assertEquals("[item labeled, item plain]", FeedFilter.filterPage(screen(labeled, plain)).toString());
+        Settings.HIDE_AI_PINS.save(true);
+        assertEquals("[item plain]", FeedFilter.filterPage(screen(labeled, plain)).toString());
+
+        signedIn("me");
+        Pin mine = labeledOn("mine", new OwnedBoard(new User("me"), false));
+        FeedFilter.filter(new ArrayList<Object>(Arrays.asList(mine)));
+        FeedFilter.filterPage(screen(mine));
+        assertTrue(report(), report().contains("pin of yours left in 1"));
+        List<Object> later = new ArrayList<>();
+        for (int i = 0; i < FeedFilter.JUDGED_LIMIT; i++) later.add(new Pin("later" + i));
+        FeedFilter.filter(later);
+        FeedFilter.filterPage(screen(mine));
+        assertTrue(report(), report().contains("pin of yours left in 2"));
+    }
+
+    @Test
+    public void hideShoppingTakesAProductStoryOffANewerPage() {
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.FEED_ADS, PatchFamily.Capability.FEED_SHOPPING));
+        List<Object> items = screen(new Story("products", "search_1p_related_products_module"),
+                new Story("articles", "search_article_landing_page_header"), plain);
+        assertSame(items, FeedFilter.filterPage(items));
+        Settings.HIDE_SHOPPING.save(true);
+        assertEquals("[item articles, item plain]", FeedFilter.filterPage(items).toString());
+    }
+
+    @Test
+    public void aNewerPageThatFailsPartwayIsShownAsItWas() {
+        List<Object> items = new ArrayList<Object>(screen(plain, promoted, adData)) {
+            @Override public Object get(int index) {
+                if (index == 2) throw new IllegalStateException("unreadable");
+                return super.get(index);
+            }
+        };
+        assertSame(items, FeedFilter.filterPage(items));
+        assertFalse(report(), report().contains("promoted pin removed"));
+        assertTrue(report(), report().contains("page filter"));
     }
 
     @Test

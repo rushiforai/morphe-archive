@@ -42,7 +42,7 @@ internal class NameFoldPlan(val translit: MutableMethod?, val missing: String?) 
         val method = translit?.let(into) ?: return
         val before = method.implementation!!.instructions.size
         method.addInstructions(0, NAME_FOLD_CODE)
-        // smali drops an instruction it can't build, a register out of reach among them, and only logs it.
+        // A patcher before 2.9 drops an instruction it can't build, a register out of reach among them, and only logs it.
         fits(method.implementation!!.instructions.size - before == NAME_FOLD_SIZE, "the name fold didn't compile whole")
     }
 
@@ -53,7 +53,9 @@ internal class NameFoldPlan(val translit: MutableMethod?, val missing: String?) 
      */
     fun rehearse() = try {
         apply { MutableMethod(ImmutableMethod.of(it)) }
-    } catch (failed: RuntimeException) {
+    } catch (unfit: Unfit) {
+        throw unfit
+    } catch (failed: Exception) {
         throw Unfit("the name fold doesn't compile (${failed.javaClass.simpleName}: ${failed.message})")
     }
 }

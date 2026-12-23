@@ -52,6 +52,12 @@ public final class DeliveryPromotionPolicyTest {
         BVImageTextSnippetType68Data unknown=card(null,"See information");
         BVImageTextSnippetType68Data control=card("Ad","Add more items");
         BVImageTextSnippetType68Data toggle=card("Ad",null);toggle.rightToggleButton=new Object();
+        // Unbadged rotating shop and scratch-card slides on the tracking screen.
+        BViewPagerData shopScratch=pager(card(null,"Shop now"),card(null,"Scratch now"));
+        Object trackingStatus=row("Packing your order","Arriving in 12 minutes");
+        expect(DeliveryPromotionPolicy.filterHeader(List.of(shopScratch,trackingStatus)).equals(List.of(trackingStatus)),"Tracking ad and scratch carousel");
+        expect(DeliveryPromotionPolicy.filterHeader(List.of(pager(card(null,"Scratch now"),control),trackingStatus)).size()==2,"Keep order controls");
+        expect(DeliveryPromotionPolicy.filterHeader(List.of(pager(card(null,"Shop now"),unknown),trackingStatus)).size()==2,"Keep unknown actions");
         BViewPagerData adPager=pager(tata,promo);
         BViewPagerData mixedPager=pager(tata,status);
         BViewPagerData promoAndControl=pager(tata,control);

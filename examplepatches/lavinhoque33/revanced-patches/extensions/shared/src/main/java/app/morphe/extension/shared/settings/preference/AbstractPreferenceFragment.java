@@ -473,8 +473,8 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
                 Setting.privateSetValueFromString(setting, listPref.getValue());
             }
             updateListPreferenceSummary(listPref, setting);
-        } else if (pref instanceof SeekBarPreference) {
-            // The dialog reads and saves its Setting directly, so there is no UI value to sync.
+        } else if (pref instanceof SeekBarPreference || pref instanceof CustomFontFilePreference) {
+            // These controls read and save their own setting, including the selected font's file name.
         } else if (pref.getClass().equals(Preference.class)) {
             updatePreferenceSummary(pref, setting);
         } else {

@@ -23,7 +23,7 @@ public class ChatHeaderNumbersTest {
     private static int[] numbers() {
         return new int[] {
             OutsideTranslate.HEADER_ITEM, OutsideTranslate.HEADER_LANGUAGE, MyMessages.ITEM, ChatReveal.SPOILERS_ITEM,
-            ChatReveal.QUOTES_ITEM, ReadsMenu.ITEM, AdminTools.ITEM,
+            ChatReveal.QUOTES_ITEM, ReadsMenu.ITEM, AdminTools.ITEM, IgnoredUsers.ITEM,
         };
     }
 

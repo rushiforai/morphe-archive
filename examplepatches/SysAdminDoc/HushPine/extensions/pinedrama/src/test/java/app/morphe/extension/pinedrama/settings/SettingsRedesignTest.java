@@ -2,6 +2,7 @@ package app.morphe.extension.pinedrama.settings;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -242,6 +243,7 @@ public class SettingsRedesignTest {
         String[][] rows = {
                 {"PRIVACY", Settings.DISABLE_ANALYTICS.key, "Stop analytics and tracking"},
                 {"INTERFACE", Settings.HIDE_CAPTCHA_POPUPS.key, "Hide CAPTCHA popups"},
+                {"INBOX", Settings.KEEP_UNSENT_MESSAGES.key, "Keep unsent messages"},
         };
         try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
             Activity activity = owner.get();
@@ -263,8 +265,15 @@ public class SettingsRedesignTest {
                 android.app.AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
                 assertNotNull(row[2] + "'s ? opened nothing", sheet);
                 String said = String.valueOf(Shadows.shadowOf(sheet).getMessage());
-                assertTrue(row[2] + "'s help sheet: " + said,
-                        said.startsWith(String.valueOf(preference.getSummary())) && said.endsWith("\n" + BAN_LINE));
+                // Keep unsent messages says how many it kept, so its description stays in the row
+                // and the sheet has the line alone, under the picture.
+                String description = String.valueOf(preference.getSummary());
+                TextView line = shown.findViewById(android.R.id.summary);
+                boolean inSight = line != null && String.valueOf(line.getText()).startsWith(description);
+                assertEquals(row[2] + "'s description in the row",
+                        row[1].equals(Settings.KEEP_UNSENT_MESSAGES.key), inSight);
+                assertEquals(row[2] + "'s help sheet",
+                        inSight ? BAN_LINE : description + "\n" + BAN_LINE, said);
                 sheet.dismiss();
                 ShadowAlertDialog.reset();
                 sheets++;
@@ -471,6 +480,41 @@ public class SettingsRedesignTest {
         }
     }
 
+    /** Reset covers the tabs to keep and a checklist's ticks too (S22, 12-22: Rewards stayed left out). */
+    @Test public void resetPutsPickedTabsAndTickedPopupsBackToo() throws Exception {
+        try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            Settings.BOTTOM_NAVIGATION_TABS.save("HOME,DISCOVER,PROFILE");
+            PineDramaPreferenceFragment tabs = attach(activity, "FEED_NAVIGATION");
+            Preference reset = tabs.findPreference("action_reset_page");
+            assertTrue(reset.getOnPreferenceClickListener().onPreferenceClick(reset));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("the reset left a tab out", Settings.BOTTOM_NAVIGATION_TABS.defaultValue,
+                    Settings.BOTTOM_NAVIGATION_TABS.savedValue());
+            assertUndoBringsBack(activity, Settings.BOTTOM_NAVIGATION_TABS, "HOME,DISCOVER,PROFILE");
+
+            Settings.POPUP_LABEL_PICKS.save("update app");
+            PineDramaPreferenceFragment screen = attach(activity, "INTERFACE");
+            reset = screen.findPreference("action_reset_page");
+            assertTrue(reset.getOnPreferenceClickListener().onPreferenceClick(reset));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("the reset left a popup ticked", "", Settings.POPUP_LABEL_PICKS.savedValue());
+            assertUndoBringsBack(activity, Settings.POPUP_LABEL_PICKS, "update app");
+        } finally {
+            Settings.BOTTOM_NAVIGATION_TABS.resetToDefault();
+            Settings.POPUP_LABEL_PICKS.resetToDefault();
+        }
+    }
+
+    private static void assertUndoBringsBack(Activity activity, Setting<?> setting, Object value) {
+        View undo = activity.getWindow().getDecorView().findViewWithTag("hushpine_settings_action_button");
+        assertNotNull("the reset offers no Undo", undo);
+        assertTrue(undo.performClick());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Undo didn't bring " + setting.key + " back", value, setting.savedValue());
+    }
+
     /**
      * A restart-gated switch flipped shows the green button pinned under the page, and flipped
      * back it goes away. A press restarts PineDrama.
@@ -497,6 +541,10 @@ public class SettingsRedesignTest {
             TextView button = page.getView().findViewWithTag(RestartPendingPreference.ROW_TAG);
             assertNotNull(button);
             assertTrue("the button isn't under the list", isAfter(page.getView(), list, button));
+            // The button is the restart: no white bar with one of its own comes up beside it.
+            View banner = activity.getWindow().getDecorView().findViewWithTag("hushpine_settings_action_button");
+            assertTrue("a second restart button came up: " + (banner == null ? "" : ((TextView) banner).getText()),
+                    banner == null || !banner.isShown());
             assertEquals("Tap to apply changes", String.valueOf(button.getText()));
             Drawable background = button.getBackground();
             assertTrue("the button has no ripple", background instanceof RippleDrawable);
@@ -557,6 +605,116 @@ public class SettingsRedesignTest {
             Settings.AUTO_ADVANCE.resetToDefault();
             Setting.preferences.preferences.edit()
                     .remove(SettingsReturn.PAGE_KEY).remove(SettingsReturn.AT_KEY).commit();
+        }
+    }
+
+    /**
+     * The risk card wears the red ! its words point at, and the "!" in its words is red too
+     * (S22, 12-12: no mark showed, and the "!" in the sentence was plain grey).
+     */
+    @Test public void theRiskNoticeShowsTheRedMarkItsWordsPointAt() throws Exception {
+        try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            PineDramaPreferenceFragment home = attach(activity, null);
+            ListView list = list(home);
+            View card = rendered(list, positionOf(list, RISK_NOTICE));
+            ImageView bang = card.findViewById(android.R.id.icon);
+            assertNotNull("the card has no mark", bang == null ? null : bang.getDrawable());
+            assertEquals("the card's red ! is hidden", View.VISIBLE, bang.getVisibility());
+            assertTrue("the mark has no room", bang.getWidth() > 0 && bang.getHeight() > 0);
+            TextView words = card.findViewById(android.R.id.summary);
+            CharSequence text = words.getText();
+            int mark = String.valueOf(text).indexOf('!');
+            assertTrue("the card's words name no red !: " + text, mark >= 0);
+            assertTrue("the words carry no color of their own", text instanceof android.text.Spanned);
+            android.text.style.ForegroundColorSpan[] colors = ((android.text.Spanned) text)
+                    .getSpans(mark, mark + 1, android.text.style.ForegroundColorSpan.class);
+            assertEquals("the ! in the words is plain grey", 1, colors.length);
+            int red = colors[0].getForegroundColor();
+            assertTrue("the ! isn't red: " + Integer.toHexString(red),
+                    android.graphics.Color.red(red) > 180 && android.graphics.Color.green(red) < 120);
+            assertNotEquals(words.getCurrentTextColor(), red);
+
+            // Its words keep as much room at the card's end as at its start (S22, 12-22: they ran
+            // to within a few dp of the edge).
+            int start = words.getLeft();
+            int end = card.getWidth() - words.getRight();
+            assertTrue("the words sit " + start + " px in at one side and " + end + " at the other",
+                    start > 0 && Math.abs(start - end) <= 1);
+            // The title's line stops at the same edge, for the languages it fills.
+            View title = card.findViewById(android.R.id.title);
+            android.graphics.Rect line = new android.graphics.Rect(0, 0, title.getWidth(), title.getHeight());
+            ((ViewGroup) card).offsetDescendantRectToMyCoords(title, line);
+            assertTrue("the title ends " + (card.getWidth() - line.right) + " px in and the words " + end,
+                    Math.abs(card.getWidth() - line.right - end) <= 1);
+        }
+    }
+
+    /** A category's page has the back arrow alone in its bar, however far it scrolls. */
+    @Test public void aPagesBarIsTheBackArrowAlone() throws Exception {
+        try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            PineDramaPreferenceFragment page = attach(activity, "PLAYBACK");
+            ListView list = list(page);
+            assertTrue(positionOf(list, Settings.AUTO_ADVANCE.key) >= 0);
+            TextView title = page.getView().findViewWithTag("hushpine_page_title");
+            assertNotNull(title);
+            assertNotEquals("the page's bar names it " + title.getText(), View.VISIBLE, title.getVisibility());
+            rendered(list, list.getAdapter().getCount() - 1);
+            assertNotEquals("the bar named the page once it scrolled: " + title.getText(),
+                    View.VISIBLE, title.getVisibility());
+            ViewGroup toolbar = page.getView().findViewWithTag("hushpine_toolbar");
+            assertTrue("the bar has no back arrow", toolbar.getChildAt(0).isShown());
+
+            PineDramaPreferenceFragment home = attach(activity, null);
+            rendered(list(home), list(home).getAdapter().getCount() - 1);
+            assertEquals("the main page's bar lost its name", View.VISIBLE,
+                    ((TextView) home.getView().findViewWithTag("hushpine_page_title")).getVisibility());
+        }
+    }
+
+    /**
+     * On a page, Search comes first and the chips right under it, as a row of the page; once they
+     * scroll away a copy with a hairline under it stays pinned over the rows (S22, 12-12: the
+     * chips sat above Search).
+     */
+    @Test public void aPageShowsSearchThenItsChipsAndPinsThemOnceTheyScrollAway() throws Exception {
+        try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            PineDramaPreferenceFragment page = attach(activity, "PLAYBACK");
+            ListView list = list(page);
+            int search = positionOf(list, "action_search_settings");
+            int chips = positionOf(list, "hushpine_category_chips");
+            assertTrue("the page has no Search", search >= 0);
+            assertEquals("the chips aren't right under Search", search + 1, chips);
+            View strip = rendered(list, chips).findViewWithTag("hushpine_category_strip");
+            assertNotNull("the chips' row shows no chips", strip);
+            assertTrue(strip.findViewWithTag("section_playback").isSelected());
+            assertNull("the row under Search has a hairline", strip.findViewWithTag("hushpine_category_strip_hairline"));
+            ViewGroup pinned = page.getView().findViewWithTag("hushpine_pinned_chips");
+            assertNotNull(pinned);
+            assertEquals("a pinned copy shows while the chips are in sight", 0, pinned.getChildCount());
+
+            rendered(list, list.getAdapter().getCount() - 1);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue("the chips scrolled away and nothing pinned them", pinned.getChildCount() > 0);
+            View copy = pinned.getChildAt(0);
+            // A jump to a row pins them inside the list's own layout pass (S22, 12-22: no height).
+            assertTrue("the pinned copy takes no room", copy.getHeight() > 0 && pinned.getHeight() > 0);
+            assertNotNull("the pinned copy has no hairline", copy.findViewWithTag("hushpine_category_strip_hairline"));
+            assertNotNull(copy.findViewWithTag("section_downloads"));
+            int[] listAt = new int[2];
+            int[] copyAt = new int[2];
+            list.getLocationInWindow(listAt);
+            copy.getLocationInWindow(copyAt);
+            assertEquals("the copy isn't over the list's top", listAt[1], copyAt[1]);
+
+            rendered(list, 0);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("the copy stayed with the chips back in sight", 0, pinned.getChildCount());
         }
     }
 

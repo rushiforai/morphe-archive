@@ -69,7 +69,7 @@ internal class FolderReadsSite(
         val before = target.implementation!!.instructions.size
         target.addInstruction(at, if (options <= 15) "invoke-static {v$options}, $TAB_MENU"
         else "invoke-static/range {v$options .. v$options}, $TAB_MENU")
-        // smali drops an instruction it can't build and only logs it.
+        // A patcher before 2.9 drops an instruction it can't build and only logs it.
         controlShape(target.implementation!!.instructions.size - before == TAB_MENU_SIZE,
             "the folder tab item didn't compile whole")
     }

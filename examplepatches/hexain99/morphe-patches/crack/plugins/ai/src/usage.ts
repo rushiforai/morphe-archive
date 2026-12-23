@@ -35,10 +35,10 @@ export interface UsageSummary {
   record: (
     connection: { id: string; name: string },
     feature: AiFeatureRef | undefined,
-    usage: readonly Usage[],
+    usage: ReadonlyArray<Usage>,
   ) => void;
   /** The rows in the order their first answers came. */
-  rows: () => readonly UsageRow[];
+  rows: () => ReadonlyArray<UsageRow>;
 }
 
 export function createUsageSummary(): UsageSummary {
@@ -89,7 +89,7 @@ export function createUsageSummary(): UsageSummary {
 }
 
 /** The sum of rows, under the first one's connection, model, and feature. */
-export function sumUsage(rows: readonly UsageRow[]): UsageRow {
+export function sumUsage(rows: ReadonlyArray<UsageRow>): UsageRow {
   const sum = { ...rows[0] };
   for (const row of rows.slice(1)) {
     for (const key of [
@@ -102,15 +102,16 @@ export function sumUsage(rows: readonly UsageRow[]): UsageRow {
       'unknownAnswers',
       'pricedAnswers',
       'cost',
-    ] as const)
+    ] as const) {
       sum[key] += row[key];
+    }
   }
   return sum;
 }
 
 /** The rows of each connection and model, in the order their first answers came. */
-export function usageByModel(rows: readonly UsageRow[]): UsageRow[][] {
-  const groups = new Map<string, UsageRow[]>();
+export function usageByModel(rows: ReadonlyArray<UsageRow>): Array<Array<UsageRow>> {
+  const groups = new Map<string, Array<UsageRow>>();
   for (const row of rows) {
     const key = JSON.stringify([row.connection, row.model]);
     groups.set(key, [...(groups.get(key) ?? []), row]);

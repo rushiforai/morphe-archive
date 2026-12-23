@@ -17,6 +17,7 @@ import app.morphe.extension.facebook.download.SaveFolder;
 import app.morphe.extension.facebook.download.SaveTo;
 import app.morphe.extension.facebook.download.SendLink;
 import app.morphe.extension.facebook.feed.FoldLines;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.media.BufferSize;
 import app.morphe.extension.facebook.menu.MenuBloks;
@@ -267,6 +268,20 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_AI_LABELLED_POSTS =
             new BooleanSetting("hushfacebook_hide_ai_labelled_posts", FALSE);
+
+    /**
+     * Where the two switches above hide posts (#769): the News feed, which they did before, and
+     * groups, profiles and Pages, and search results, which start off. Reels and Watch have
+     * {@link #HIDE_AI_DETECTED_REELS}, which works without either.
+     */
+    public static final BooleanSetting AI_POSTS_ON_FEED = new BooleanSetting("hushfacebook_ai_posts_on_feed", TRUE,
+            Setting.parentsAny(HIDE_AI_DETECTED_POSTS, HIDE_AI_LABELLED_POSTS));
+    public static final BooleanSetting AI_POSTS_IN_GROUPS = new BooleanSetting("hushfacebook_ai_posts_in_groups", FALSE,
+            Setting.parentsAny(HIDE_AI_DETECTED_POSTS, HIDE_AI_LABELLED_POSTS));
+    public static final BooleanSetting AI_POSTS_ON_TIMELINES = new BooleanSetting("hushfacebook_ai_posts_on_timelines", FALSE,
+            Setting.parentsAny(HIDE_AI_DETECTED_POSTS, HIDE_AI_LABELLED_POSTS));
+    public static final BooleanSetting AI_POSTS_IN_SEARCH = new BooleanSetting("hushfacebook_ai_posts_in_search", FALSE,
+            Setting.parentsAny(HIDE_AI_DETECTED_POSTS, HIDE_AI_LABELLED_POSTS));
 
     /**
      * The Meta AI cards Facebook adds to the feed between posts, known by their GraphQL type name
@@ -535,6 +550,13 @@ public class Settings extends BaseSettings {
     /** Keep visible stories in order as background pages arrive (#715). */
     public static final BooleanSetting KEEP_STORY_ORDER =
             new BooleanSetting("hushfacebook_keep_story_order", FALSE);
+
+    /**
+     * Home's stories row stays where you left it when a story closes, where Facebook goes back to
+     * the row's start on its own (#764). A tap on Home and a pull to refresh still go there.
+     */
+    public static final BooleanSetting KEEP_STORIES_PLACE =
+            new BooleanSetting("hushfacebook_keep_stories_place", FALSE);
 
     /**
      * The other way round from {@link #HIDE_SEEN_STORIES} (#340): the Stories tray keeps only the
@@ -1015,6 +1037,39 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_ebay_marketplace_listings", FALSE);
 
     /**
+     * Listings whose price only stands in for one, $1, $123, $1,234, $1,111 and the like, leave
+     * Marketplace's home feed and search results, known by {@link
+     * app.morphe.extension.facebook.ads.MarketplacePrices}. Free ones stay. Read as each answer
+     * starts, so a change shows the next time the feed or a search loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_MADE_UP_MARKETPLACE_PRICES =
+            new BooleanSetting("hushfacebook_hide_made_up_marketplace_prices", FALSE);
+
+    /**
+     * Free listings leave Marketplace's home feed and search results. A search that asks for them,
+     * by a top price of zero, by Facebook's free category or by the word free, keeps them ({@link
+     * app.morphe.extension.facebook.ads.MarketplacePrices#searched}). Read as each answer starts, so
+     * a change shows the next time the feed or a search loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_FREE_MARKETPLACE_LISTINGS =
+            new BooleanSetting("hushfacebook_hide_free_marketplace_listings", FALSE);
+
+    /**
+     * Listings with a phrase from {@link #HIDDEN_WORDS} and none from {@link #KEPT_WORDS} in their
+     * title leave Marketplace's home feed and search results, matched as posts are. It doesn't wait
+     * for {@link #HIDE_POSTS_WITH_WORDS}. Off by default.
+     */
+    public static final BooleanSetting MARKETPLACE_WORDS =
+            new BooleanSetting("hushfacebook_marketplace_words", FALSE);
+
+    /**
+     * The sellers whose listings leave Marketplace's home feed and search results, a line each: the
+     * number Facebook gives them, a space and the name they had when picked. Empty, everyone's show.
+     */
+    public static final StringSetting HIDDEN_MARKETPLACE_SELLERS =
+            new StringSetting("hushfacebook_hidden_marketplace_sellers", "");
+
+    /**
      * A seller's Marketplace page always offers View profile, which opens the seller's regular
      * Facebook profile ({@link app.morphe.extension.facebook.navigation.MarketplaceSellerProfile}).
      * Off or paused, the page asks Facebook's experiment flag again, which shows it to some accounts.
@@ -1099,8 +1154,9 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_reel_threads_cards", FALSE);
 
     /**
-     * The carousel of posts between reels, like Groups, "Catch up on conversations" (#441), a
-     * mid-card Facebook types NEWS_FEED_MIDCARD. It comes off each batch of reels as it arrives.
+     * The carousels of posts between reels: Groups, "Catch up on conversations" (#441), a mid-card
+     * Facebook types NEWS_FEED_MIDCARD, and group posts on one topic, typed
+     * GROUPS_SINGLE_TOPIC_CONVERSATIONS. They come off each batch of reels as it arrives.
      * Off until it's turned on, like the Threads card.
      */
     public static final BooleanSetting HIDE_REEL_POST_CARDS =
@@ -1676,6 +1732,22 @@ public class Settings extends BaseSettings {
      */
     public static final EnumSetting<ReelsOrder> REELS_ORDER =
             new EnumSetting<>("hushfacebook_reels_order", ReelsOrder.NEWEST);
+
+    /**
+     * Groups open in the order {@link #GROUP_ORDER} picks, for a group where Facebook remembers no
+     * order picked in its own sort menu ({@link app.morphe.extension.facebook.feed.DefaultGroupOrder},
+     * D#763). Starts off.
+     */
+    public static final BooleanSetting DEFAULT_GROUP_ORDER =
+            new BooleanSetting("hushfacebook_default_group_order", FALSE);
+
+    /**
+     * The order {@link #DEFAULT_GROUP_ORDER} opens groups in: Facebook's own until someone picks
+     * one, so the switch alone changes nothing. It isn't a switch, and a paused Facebook keeps its
+     * own order.
+     */
+    public static final EnumSetting<GroupOrder> GROUP_ORDER =
+            new EnumSetting<>("hushfacebook_group_order", GroupOrder.FACEBOOK);
 
     /**
      * A profile's Reels tab lists its most viewed reels first
@@ -2256,6 +2328,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting LOAD_WHOLE_REPLY_THREADS =
             new BooleanSetting("hushfacebook_load_whole_reply_threads", FALSE);
+
+    /**
+     * A tap on View replies that Facebook answers with no replies goes on to the comment on
+     * Facebook's website, signed out, in the app ({@link app.morphe.extension.facebook.comments.MissingReplies},
+     * D#336). Off by default. A change shows on the next tap.
+     */
+    public static final BooleanSetting MISSING_REPLIES_ON_WEB =
+            new BooleanSetting("hushfacebook_missing_replies_on_web", FALSE);
 
     /**
      * The comments Facebook folds behind a View hidden comments row load as the row comes into
@@ -3649,6 +3729,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_likes_shortcut", FALSE);
 
     /**
+     * A launcher shortcut and a Menu row to Facebook's own page with only stories, added only when
+     * the shortcut won't displace an existing entry (#764).
+     */
+    public static final BooleanSetting STORIES_SHORTCUT =
+            new BooleanSetting("hushfacebook_stories_shortcut", FALSE);
+
+    /**
      * A launcher shortcut and a Menu row to Marketplace's free listings (the web's Free Stuff
      * category, which Facebook's link handler opens in Marketplace), added only when the shortcut
      * won't displace an existing entry (Discussion #52).
@@ -3847,6 +3934,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_reel_cast_button", FALSE);
 
     /**
+     * A Not interested button on reels (D#763), which does what Facebook's own Not interested under a
+     * held reel does, one tap instead of a hold and a tap. Starts off. See ReelNotInterested.
+     */
+    public static final BooleanSetting REEL_NOT_INTERESTED_BUTTON =
+            new BooleanSetting("hushfacebook_reel_not_interested_button", FALSE);
+
+    /**
      * Copy caption in a reel's More sheet, which copies the reel's whole caption (#240). Starts on.
      * It saves nothing, so it stands apart from DOWNLOAD_REELS.
      */
@@ -3891,6 +3985,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting POST_MENU_PHOTO_SEARCH =
             new BooleanSetting("hushfacebook_post_menu_photo_search", FALSE);
+
+    /**
+     * Download any photo's sixth switch (#725): a photo you open loads the biggest copy Facebook has
+     * instead of one about as wide as the screen ({@link app.morphe.extension.facebook.download.FullSizePhotos}).
+     * Off until you turn it on, since a bigger photo takes more data and memory. It works without
+     * {@link #DOWNLOAD_PHOTOS}, for zooming in.
+     */
+    public static final BooleanSetting FULL_SIZE_PHOTOS =
+            new BooleanSetting("hushfacebook_full_size_photos", FALSE);
 
     /** Ask Android which app should read one photo or a frame from the playing video (#713). */
     public static final BooleanSetting COPY_TEXT_LENS =
@@ -4949,6 +5052,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_photo_carousel", FALSE);
 
     /**
+     * A photo or video Facebook covers with a warning someone can tap through shows right away
+     * ({@link app.morphe.extension.facebook.feed.SensitiveCovers}, #768). Age limits, fact checks and
+     * covers with no way past them stay. Off by default. A change shows on the posts drawn after it.
+     */
+    public static final BooleanSetting SKIP_SENSITIVE_COVERS =
+            new BooleanSetting("hushfacebook_skip_sensitive_covers", FALSE);
+
+    /**
      * The frame a post's photo, album or video sits in gets rounded corners
      * ({@link app.morphe.extension.facebook.feed.RoundedFeedMedia}, #690). Off by default. A change
      * shows on the posts drawn after it.
@@ -5130,7 +5241,8 @@ public class Settings extends BaseSettings {
     /**
      * The tab a start from the launcher icon opens on while {@link #OPEN_ON_CHOSEN_TAB} is on:
      * Marketplace, the one people asked for, unless it's changed. A tab this account's tab bar
-     * hasn't got opens Home, which is what Facebook does with a notification about such a tab. It
+     * hasn't got opens Home, which is what Facebook does with a notification about such a tab.
+     * Stories isn't a tab: Facebook's page with only stories opens over Home (#764). It
      * isn't a switch, and a paused Facebook opens where it chooses.
      */
     public static final EnumSetting<StartTab> START_TAB =

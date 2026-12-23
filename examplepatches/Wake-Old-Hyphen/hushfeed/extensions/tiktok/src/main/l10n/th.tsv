@@ -1,12 +1,17 @@
 %1$s isn't a language code. Use two letters, like en, es or de.	%1$s ไม่ใช่รหัสภาษา โปรดใช้ตัวอักษรสองตัว เช่น en, es หรือ de
 Adds Save cover next to Download when you share a video, so you save the cover only when you want it. While this is on, Download saves just the video, even with Save the cover as well on.	เพิ่มตัวเลือกบันทึกหน้าปกไว้ข้างๆ ดาวน์โหลดเมื่อคุณแชร์วิดีโอ เพื่อให้คุณบันทึกหน้าปกเฉพาะเมื่อต้องการ ในขณะที่เปิดตัวเลือกนี้ไว้ ดาวน์โหลดจะบันทึกเฉพาะวิดีโอเท่านั้น แม้ว่าจะเปิด "บันทึกภาพหน้าปกด้วย" ไว้ก็ตาม
+Also hide them on profiles	ซ่อนในโปรไฟล์ด้วย
 Applies to Save the sound as well and to Save the original sound on a long press. Opus makes a smaller file. Opus and MP3 are encoded again from TikTok's copy, unless it's an MP3 already.	ใช้กับบันทึกเสียงด้วยเช่นกัน และบันทึกเสียงต้นฉบับเมื่อกดค้าง Opus จะได้ไฟล์ขนาดเล็กลง Opus และ MP3 จะถูกเข้ารหัสใหม่อีกครั้งจากสำเนาของ TikTok เว้นแต่จะเป็น MP3 อยู่แล้ว
 As TikTok sent it (M4A or MP3)	ตามที่ TikTok ส่งมา (M4A หรือ MP3)
 Burn-in guard	ป้องกันภาพหน้าจอเบิร์น
 Couldn't add the caption. Saving without it.	ไม่สามารถเพิ่มคำบรรยายได้ กำลังบันทึกโดยไม่มีคำบรรยาย
+Creator commission posts	โพสต์ค่าคอมมิชชันของครีเอเตอร์
 Dim when idle	หรี่แสงเมื่อไม่ได้ใช้งาน
 Dim when idle and shift	หรี่แสงเมื่อไม่ได้ใช้งานและเลื่อนตำแหน่ง
 Hashtags	แฮชแท็ก
+Hide creator commission posts	ซ่อนโพสต์ที่ครีเอเตอร์ได้รับค่าคอมมิชชัน
+Takes creator commission posts, paid partnerships and promotional music off profile pages too, each under its own switch above. Your own posts and the ones you liked or saved stay.	ซ่อนโพสต์ค่าคอมมิชชันของครีเอเตอร์ พาร์ทเนอร์ชิปแบบชำระเงิน และเพลงโปรโมตในหน้าโปรไฟล์ด้วย ตามสวิตช์ของแต่ละรายการด้านบน โพสต์ของคุณเองและโพสต์ที่คุณถูกใจหรือบันทึกไว้จะยังอยู่
+Hide creator posts labeled as earning a commission, including location-affiliate labels.	ซ่อนโพสต์ของครีเอเตอร์ที่มีป้ายว่าได้รับค่าคอมมิชชัน รวมถึงป้ายพันธมิตรสถานที่
 Importing new history ended Undo for the earlier clear. You can clear the imported history.	การนำเข้าประวัติใหม่ทำให้การเลิกทำสำหรับการล้างก่อนหน้านี้สิ้นสุดลง คุณสามารถล้างประวัติที่นำเข้ามาได้
 %1$d setting in that file can't be restored here and was skipped	การตั้งค่า %1$d รายการในไฟล์นั้นไม่สามารถกู้คืนที่นี่ได้และถูกข้ามไป
 %1$d settings in that file can't be restored here and were skipped	การตั้งค่า %1$d รายการในไฟล์นั้นไม่สามารถกู้คืนที่นี่ได้และถูกข้ามไป
@@ -15,6 +20,7 @@ Keep the language picked in TikTok	รักษาภาษาที่เลื
 Freeze TikTok's experiments	ตรึงการทดลองของ TikTok
 Photos	รูปภาพ
 Places	สถานที่
+Remove sponsored videos and the ad cards TikTok inserts into feeds.	ลบวิดีโอที่ได้รับการสนับสนุนและการ์ดโฆษณาที่ TikTok แทรกลงในฟีด
 Sounds	เสียง
 TikTok's servers keep sending it new settings, which is how it tests new layouts and features on people. With this on, TikTok keeps the ones it has now and ignores new ones. If something in TikTok stops working, turn this off so it can get fixes.	เซิร์ฟเวอร์ของ TikTok ส่งการตั้งค่าใหม่มาอย่างต่อเนื่อง ซึ่งเป็นวิธีที่ TikTok ใช้ทดสอบเลย์เอาต์และฟีเจอร์ใหม่ๆ กับผู้ใช้ เมื่อเปิดตัวเลือกนี้ไว้ TikTok จะคงค่าที่มีอยู่ในปัจจุบันและละเว้นค่าใหม่ หากมีบางอย่างใน TikTok ใช้งานไม่ได้ ให้ปิดตัวเลือกนี้เพื่อให้สามารถรับการแก้ไขได้
 Nothing is playing to speed up	ไม่มีสิ่งที่กำลังเล่นอยู่ให้เร่งความเร็ว
@@ -293,7 +299,7 @@ Unblock sound	เลิกบล็อกเสียง
 Blocked	บล็อกแล้ว
 Blocked %1$s	บล็อก %1$s แล้ว
 Blocked %1$s. Unblock	บล็อก %1$s แล้ว เลิกบล็อก
-Couldn't confirm blocking %1$s. Check their profile.	ไม่สามารถยืนยันการบล็อก %1$s ได้ โปรดตรวจสอบโปรไฟล์ของพวกเขา
+Couldn't confirm blocking %1$s. Check their profile.	ยืนยันการบล็อก %1$s ไม่ได้ โปรดดูที่โปรไฟล์
 Blocked caption words	คำที่ถูกบล็อกในคำบรรยาย
 Only show videos with these words	แสดงเฉพาะวิดีโอที่มีคำเหล่านี้
 For You only. Separate words or phrases with commas, like #recipe, cooking. A video stays only when its caption or hashtags match one, with the same rules as Blocked caption words. A batch with no match keeps one video so the feed keeps moving. Leave it empty to show everything.	เฉพาะสำหรับคุณ คั่นคำหรือวลีด้วยจุลภาค เช่น #recipe, cooking วิดีโอจะยังอยู่ก็ต่อเมื่อคำบรรยายหรือแฮชแท็กตรงกับคำใดคำหนึ่ง โดยใช้กฎเดียวกับคำที่ถูกบล็อกในคำบรรยาย ชุดที่ไม่มีวิดีโอตรงเลยจะเก็บไว้หนึ่งวิดีโอเพื่อให้ฟีดเลื่อนต่อได้ เว้นว่างไว้เพื่อแสดงทุกอย่าง
@@ -411,7 +417,7 @@ Couldn't clear suggestions. Reopen Inbox to retry.	ล้างคำแนะ�
 Couldn't open the file picker to export. Try again.	ไม่สามารถเปิดตัวเลือกไฟล์เพื่อส่งออกได้ โปรดลองอีกครั้ง
 Couldn't open the file picker to import. Try again.	ไม่สามารถเปิดตัวเลือกไฟล์เพื่อนำเข้าได้ โปรดลองอีกครั้ง
 Couldn't put back the diagnostic data. Try again.	ไม่สามารถกู้คืนข้อมูลการวินิจฉัยได้ โปรดลองอีกครั้ง
-Can't tell who wrote this. Block them on their profile.	ไม่สามารถระบุได้ว่าใครเขียนข้อความนี้ โปรดบล็อกพวกเขาจากหน้าโปรไฟล์
+Can't tell who wrote this. Block them on their profile.	ไม่ทราบว่าใครเขียน บล็อกได้จากหน้าโปรไฟล์
 Couldn't reset this override. Try again.	ไม่สามารถรีเซ็ตการแทนที่นี้ได้ โปรดลองอีกครั้ง
 Couldn't restore the settings. Try again.	ไม่สามารถกู้คืนการตั้งค่าได้ โปรดลองอีกครั้ง
 Couldn't reset the settings. Try again.	ไม่สามารถรีเซ็ตการตั้งค่าได้ โปรดลองอีกครั้ง
@@ -898,7 +904,7 @@ Open a share sheet once, then return here to choose its actions.	เปิดเ
 Open comments	เปิดความคิดเห็น
 Open external links directly	เปิดลิงก์ภายนอกโดยตรง
 Open messages	เปิดข้อความ
-Open profile and story website links in your system browser instead of TikTok's in-app browser.	เปิดลิงก์เว็บไซต์ในโปรไฟล์และสตอรี่ในเบราว์เซอร์ของระบบแทนเบราว์เซอร์ในแอปของ TikTok
+Open website links from profiles, stories, chats and videos in your system browser instead of TikTok's in-app browser.	เปิดลิงก์เว็บไซต์จากโปรไฟล์ สตอรี่ แชต และวิดีโอในเบราว์เซอร์ของระบบแทนเบราว์เซอร์ในแอปของ TikTok
 Open the feed anyway	เปิดฟีดต่อไป
 Open the feed anyway, %1$d left today	เปิดฟีดต่อไป วันนี้เหลืออีก %1$d ครั้ง
 Open the feed anyway, the last time today	เปิดฟีดต่อไป ครั้งสุดท้ายสำหรับวันนี้
@@ -960,7 +966,7 @@ Reading	กำลังอ่าน
 Recorded gate reads (%1$d)	การอ่านเกตที่บันทึกไว้ (%1$d)
 Recording. Use a feature, then come back to stop.	กำลังบันทึก ใช้ฟีเจอร์แล้วกลับมาที่นี่เพื่อหยุด
 Put back the settings saved before the last restore or reset.	นำการตั้งค่าที่บันทึกไว้ก่อนการกู้คืนหรือรีเซ็ตครั้งล่าสุดกลับมา
-Undid an interrupted change. Restart TikTok to apply.	เลิกทำการเปลี่ยนแปลงที่ถูกขัดจังหวะแล้ว รีสตาร์ท TikTok เพื่อนำไปใช้
+Undid an interrupted change. Restart TikTok to apply.	เลิกทำการเปลี่ยนแปลงที่ค้างแล้ว รีสตาร์ท TikTok
 Refresh values	รีเฟรชค่า
 Region	ภูมิภาค
 Country filters	ตัวกรองประเทศ
@@ -970,7 +976,6 @@ Remove	ลบ
 Remove %1$s	ลบ %1$s
 Remove all overrides	ลบการแทนที่ค่าทั้งหมด
 Remove feed ads	ลบโฆษณาในฟีด
-Remove feed ads, creator commission posts, paid partnerships, and branded content.	ลบโฆษณาในฟีด โพสต์ที่มีค่าคอมมิชชันของครีเอเตอร์ ความร่วมมือแบบชำระเงิน และเนื้อหาที่มีแบรนด์
 Hide voting cards and poll results above the comments, including polls that have ended.	ซ่อนการ์ดโหวตและผลโพลที่อยู่เหนือความคิดเห็น รวมถึงโพลที่สิ้นสุดแล้ว
 Hide the Share via row.	ซ่อนแถว "แชร์ผ่าน"
 # context: Share sheet page: a switch under Hide sharing apps that keeps TikTok's Repost button in the hidden Share via row (#622)
@@ -1009,6 +1014,8 @@ Restore settings	กู้คืนการตั้งค่า
 Lab settings put back	นำการตั้งค่า Lab กลับมาแล้ว
 Restoring your settings	กำลังกู้คืนการตั้งค่าของคุณ
 Resume videos after scrolling	เล่นวิดีโอต่อหลังจากการเลื่อน
+Keep the For You list after a restart	เก็บรายการสำหรับคุณไว้หลังรีสตาร์ท
+For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below. Kept for two days.	สำหรับคุณจะเปิดที่วิดีโอที่คุณดูค้างไว้ แม้จะปิด TikTok ไปแล้ว วิดีโอที่อยู่ก่อนและหลังจะกลับมาด้วย และวิดีโอใหม่จะตามมาด้านล่าง เก็บไว้สองวัน
 Retry	ลองใหม่
 Return a copy with the fields below changed	ส่งคืนสำเนาที่มีการเปลี่ยนแปลงช่องข้อมูลด้านล่าง
 Return after using a TikTok feature to see every gate read during the recording.	กลับมาหลังจากใช้ฟีเจอร์ TikTok เพื่อดูการอ่านเกตทั้งหมดระหว่างการบันทึก
@@ -1249,11 +1256,11 @@ That settings change didn't go through. Nothing was altered.	การเปล�
 That sticker is in a format Hushfeed can't read	สติกเกอร์นั้นอยู่ในรูปแบบที่ Hushfeed ไม่สามารถอ่านได้
 The Lab can't check this. TikTok gets it exactly as typed.	Lab ไม่สามารถตรวจสอบสิ่งนี้ได้ TikTok จะได้รับข้อมูลตรงตามที่พิมพ์ทุกประการ
 The Lab couldn't open. Go back and open it again.	ไม่สามารถเปิด Lab ได้ โปรดย้อนกลับแล้วเปิดใหม่อีกครั้ง
-%2$s rules, but the limit is %1$s. Nothing changed.	มีกฎ %2$s ข้อ แต่จำกัดไว้ที่ %1$s ข้อ ไม่มีการเปลี่ยนแปลงใดๆ
+%2$s rules, but the limit is %1$s. Nothing changed.	มี %2$s กฎ แต่จำกัดที่ %1$s จึงไม่มีการเปลี่ยนแปลง
 The catalog says this key is %1$s and this override is %2$s. Reset the override and make a new one.	แค็ตตาล็อกระบุว่าคีย์นี้คือ %1$s และการแทนที่นี้คือ %2$s โปรดรีเซ็ตการแทนที่แล้วสร้างใหม่
 The diagnostic report couldn't be saved yet. Try again in a moment.	ยังไม่สามารถบันทึกรายงานการวินิจฉัยได้ โปรดลองอีกครั้งในอีกสักครู่
 The diagnostic report couldn't be saved. Try again.	ไม่สามารถบันทึกรายงานการวินิจฉัยได้ โปรดลองอีกครั้ง
-Your downloader app isn't installed. Check Downloads.	แอปดาวน์โหลดของคุณยังไม่ได้ติดตั้ง โปรดตรวจสอบรายการดาวน์โหลด
+Your downloader app isn't installed. Check Downloads.	ยังไม่ได้ติดตั้งแอปดาวน์โหลด ดูที่รายการดาวน์โหลด
 The feed slowly dims during the last 45 seconds before the hold, so it doesn't come as a sudden stop. Needs a time budget and a hold.	ฟีดจะค่อยๆ หรี่แสงลงในช่วง 45 วินาทีสุดท้ายก่อนที่จะระงับ เพื่อไม่ให้หยุดกะทันหัน ต้องมีการกำหนดงบเวลาและการระงับ
 The feed doesn't end. This is a fine time to leave it.	ฟีดไม่มีที่สิ้นสุด ตอนนี้เป็นเวลาที่ดีที่จะออกจากแอป
 The feed is open again	ฟีดเปิดใช้งานอีกครั้งแล้ว
@@ -1588,7 +1595,7 @@ YouTube Music	YouTube Music
 YouTube Music isn't installed	ไม่ได้ติดตั้ง YouTube Music
 This video's sound has no title to look for	เสียงของวิดีโอนี้ไม่มีชื่อที่จะใช้ค้นหา
 YouTube Music didn't open. Open it yourself to search.	YouTube Music ไม่เปิดขึ้นมา โปรดเปิดด้วยตนเองเพื่อค้นหา
-Allow storage for TikTok to save the clip	อนุญาตการเข้าถึงพื้นที่จัดเก็บข้อมูลสำหรับ TikTok เพื่อบันทึกคลิป
+Allow storage for TikTok to save the clip	อนุญาตพื้นที่จัดเก็บให้ TikTok เพื่อบันทึกคลิป
 This original sound isn't on YouTube Music	เสียงต้นฉบับนี้ไม่มีใน YouTube Music
 Not a handle or id, so ignored: %1$s	ไม่ใช่แฮนเดิลหรือ ID จึงถูกละเว้น: %1$s
 What's new	มีอะไรใหม่
@@ -2080,7 +2087,7 @@ Save the video's cover	บันทึกภาพหน้าปกของว
 Save the cover as well	บันทึกภาพหน้าปกด้วย
 Save the video's cover picture at the largest size TikTok has, each time you tap Download. It goes to your photo folder, named after the video.	บันทึกภาพหน้าปกของวิดีโอในขนาดที่ใหญ่ที่สุดที่ TikTok มี ทุกครั้งที่คุณแตะดาวน์โหลด โดยจะบันทึกลงในโฟลเดอร์รูปภาพของคุณและตั้งชื่อตามวิดีโอ
 This video has no cover to save	วิดีโอนี้ไม่มีภาพหน้าปกให้บันทึก
-Allow storage for TikTok to save covers	อนุญาตการเข้าถึงพื้นที่จัดเก็บข้อมูลให้ TikTok เพื่อบันทึกภาพหน้าปก
+Allow storage for TikTok to save covers	อนุญาตพื้นที่จัดเก็บให้ TikTok เพื่อบันทึกหน้าปก
 The cover couldn't be saved. Try again.	ไม่สามารถบันทึกภาพหน้าปกได้ โปรดลองอีกครั้ง
 Cover saved to %1$s	บันทึกภาพหน้าปกไปยัง %1$s แล้ว
 Saving the cover	กำลังบันทึกภาพหน้าปก
@@ -2203,7 +2210,7 @@ Own profile counts	จำนวนบนโปรไฟล์ของตนเ�
 Show chosen counts on your own profile on this phone. Other people see the real counts.	แสดงจำนวนตัวเลขที่เลือกบนโปรไฟล์ของคุณเองบนโทรศัพท์เครื่องนี้ คนอื่นๆ จะยังคงเห็นจำนวนจริง
 Sign in to edit your own profile counts	เข้าสู่ระบบเพื่อแก้ไขจำนวนบนโปรไฟล์ของคุณเอง
 Use a whole number from 0 to %1$s, or leave the field empty.	ใช้จำนวนเต็มตั้งแต่ 0 ถึง %1$s หรือปล่อยฟิลด์ว่างไว้
-Your account changed. Open the count editor again.	บัญชีของคุณมีการเปลี่ยนแปลง โปรดเปิดตัวแก้ไขจำนวนตัวเลขอีกครั้ง
+Your account changed. Open the count editor again.	บัญชีเปลี่ยนแล้ว เปิดตัวแก้ไขจำนวนอีกครั้ง
 
 # context: local own-profile appearance
 Local verified badge	ตราสัญลักษณ์ยืนยันตัวตนในเครื่อง
@@ -2550,6 +2557,9 @@ picture in picture PiP	ภาพซ้อนภาพ PiP
 search suggestions	คำแนะนำการค้นหา
 AI chat	แชท AI
 save photos	บันทึกรูปภาพ
+bug issue broken crash	บั๊ก ปัญหา ใช้งานไม่ได้ แครช
+banned ban appeal	โดนแบน แบน อุทธรณ์
+buy me a coffee donate donation	เลี้ยงกาแฟ บริจาค
 download button	ปุ่มดาวน์โหลด ดาวน์โหลด
 It's in %1$s, under %2$s. Tap to go there.	อยู่ใน %1$s ใต้ %2$s แตะเพื่อไปที่นั่น
 Lock the feed at set times	ล็อกฟีดตามเวลาที่กำหนด
@@ -2711,6 +2721,19 @@ Long-press Inbox for read receipts	แตะกล่องขาเข้าค
 Press and hold the Inbox tab to turn Hide read receipts on or off. A message says which. A tap on Inbox works as before. If holding Inbox does something for you already, this takes that press.	แตะแท็บกล่องขาเข้าค้างไว้เพื่อเปิดหรือปิด "ซ่อนสถานะการอ่าน" จะมีข้อความแจ้งสถานะ การแตะกล่องขาเข้าจะทำงานเหมือนเดิม หากการแตะกล่องขาเข้าค้างไว้มีคำสั่งอื่นอยู่แล้ว คำสั่งนี้จะแทนที่การแตะนั้น
 Read receipts hidden	ซ่อนสถานะการอ่านแล้ว
 Read receipts shown	แสดงสถานะการอ่านแล้ว
+Menu on a held bottom tab	เมนูเมื่อกดแท็บด้านล่างค้างไว้
+Press and hold Home, Inbox or Profile for a small menu above the tab. Pick what's in each one below. While it's on, it takes the place of the other long presses on those tabs.	กดหน้าแรก กล่องขาเข้า หรือโปรไฟล์ค้างไว้เพื่อเปิดเมนูเล็กเหนือแท็บ เลือกสิ่งที่อยู่ในแต่ละเมนูได้ด้านล่าง ขณะที่เปิดอยู่ เมนูนี้จะแทนที่การกดค้างแบบอื่นบนแท็บเหล่านั้น
+In the Home menu	ในเมนูหน้าแรก
+In the Inbox menu	ในเมนูกล่องขาเข้า
+In the Profile menu	ในเมนูโปรไฟล์
+With nothing picked, holding the tab does what it did before.	หากไม่ได้เลือกอะไรไว้ การกดแท็บค้างไว้จะทำงานเหมือนเดิม
+In the menu: %1$s	ในเมนู: %1$s
+Nothing in the menu.	ไม่มีอะไรในเมนู
+Your other feed tabs	แท็บฟีดอื่นๆ ของคุณ
+Hidden feed tabs in the Home menu	แท็บฟีดที่ซ่อนไว้ในเมนูหน้าแรก
+Feed tabs you turned off above stay in the Home menu, with no name above the feed. Swiping between the feeds reaches them too. Restart TikTok to apply this.	แท็บฟีดที่คุณปิดไว้ด้านบนจะยังอยู่ในเมนูหน้าแรก โดยไม่มีชื่อเหนือฟีด การปัดระหว่างฟีดก็ไปถึงแท็บเหล่านั้นได้เช่นกัน รีสตาร์ท TikTok เพื่อนำการเปลี่ยนแปลงนี้ไปใช้
+Show read receipts	แสดงสถานะการอ่าน
+Hushfeed settings	การตั้งค่า Hushfeed
 Compact long-press menu everywhere	เมนูกะทัดรัดเมื่อแตะค้างทุกที่
 A long press on a video opens TikTok's small share sheet on For You too, the same one a creator's videos get. It wins over the two full-menu switches above. It needs Long press on TikTok default.	การแตะค้างที่วิดีโอจะเปิดแผ่นเมนูแชร์ขนาดเล็กของ TikTok บนฟีดสำหรับคุณด้วย เช่นเดียวกับวิดีโอของครีเอเตอร์ โดยจะมีผลเหนือสวิตช์เมนูเต็มรูปแบบสองตัวด้านบน ต้องตั้งค่าการแตะค้างเป็นค่าเริ่มต้นของ TikTok
 Hide streak pop-ups	ซ่อนป๊อปอัป Streak
@@ -2786,7 +2809,7 @@ Network error. %1$d removed.	ข้อผิดพลาดเครือข่
 Done. %1$d removed, %2$d skipped.	เสร็จสิ้น ลบแล้ว %1$d รายการ ข้าม %2$d รายการ
 Stopped. %1$d removed, %2$d skipped.	หยุดแล้ว ลบแล้ว %1$d รายการ ข้าม %2$d รายการ
 TikTok refused. %1$d removed, %2$d skipped.	TikTok ปฏิเสธ ลบแล้ว %1$d รายการ ข้าม %2$d รายการ
-Network error. %1$d removed, %2$d skipped.	ข้อผิดพลาดเครือข่าย ลบแล้ว %1$d รายการ ข้าม %2$d รายการ
+Network error. %1$d removed, %2$d skipped.	เครือข่ายขัดข้อง ลบ %1$d ข้าม %2$d รายการ
 Not available on this TikTok version	ไม่พร้อมใช้งานในเวอร์ชัน TikTok นี้
 Sign in to TikTok first	โปรดลงชื่อเข้าใช้ TikTok ก่อน
 A removal is already running	การลบกำลังดำเนินการอยู่แล้ว
@@ -2832,7 +2855,7 @@ Don't show again	ไม่ต้องแสดงอีก
 Stop the blink under the bar	หยุดการกะพริบใต้แถบ
 Pages under the bar	หน้าใต้แถบ
 If the feed's video blinks as you swipe with See-through bottom bar on, this draws it inside TikTok instead of on a layer of its own. It can use a little more battery. Needs See-through bottom bar.	หากวิดีโอในฟีดกะพริบขณะที่คุณปัดเมื่อเปิดใช้งาน "แถบด้านล่างแบบโปร่งใส" ตัวเลือกนี้จะเรนเดอร์วิดีโอภายใน TikTok แทนที่จะอยู่บนเลเยอร์แยกต่างหาก อาจใช้แบตเตอรี่เพิ่มขึ้นเล็กน้อย ต้องใช้แถบด้านล่างแบบโปร่งใส
-Lets Home's Community grid and other pages that stop above the tabs run on under the see-through bar, so they show through it in place of the black or white band. Their last row still scrolls up clear of the tabs. Needs See-through bottom bar.	ให้ตารางชุมชนในหน้าหลักและหน้าอื่นๆ ที่สิ้นสุดเหนือแท็บต่อลงไปใต้แถบโปร่งใส จึงมองเห็นผ่านแถบแทนแถบสีดำหรือสีขาว แถวสุดท้ายยังเลื่อนขึ้นมาเหนือแท็บได้ ต้องใช้แถบด้านล่างแบบโปร่งใส
+Lets Profile, Inbox, Home's Community grid and other pages that stop above the tabs run on under the see-through bar, so they show through it in place of the black or white band. Their last row still scrolls up clear of the tabs. Needs See-through bottom bar.	ให้โปรไฟล์ กล่องข้อความ ตารางชุมชนในหน้าหลัก และหน้าอื่นๆ ที่สิ้นสุดเหนือแท็บต่อลงไปใต้แถบโปร่งใส จึงมองเห็นผ่านแถบแทนแถบสีดำหรือสีขาว แถวสุดท้ายยังเลื่อนขึ้นมาเหนือแท็บได้ ต้องใช้แถบด้านล่างแบบโปร่งใส
 # context: a switch under Blur the video behind the bar; the glass tab bar's rim bends the blurred video like a lens edge
 Bend the video at the edges	หักเหภาพวิดีโอที่ขอบ
 The glass pill's edges bend the blurred feed video behind them, like the rim of real glass, and its colors come through a little richer. Needs Blur the video behind the bar and Android 13 and up.	ขอบของแถบแก้วทรงแคปซูลจะหักเหภาพวิดีโอฟีดที่เบลอด้านหลัง เหมือนกับขอบของแก้วจริง และสีสันจะดูสดใสขึ้นเล็กน้อย ต้องเปิดใช้งาน "เบลอวิดีโอด้านหลังแถบ" และต้องเป็น Android 13 ขึ้นไป
@@ -3070,7 +3093,7 @@ Crop and stretch to fill the screen	ครอปและยืดวิดี�
 # context: Summary for Crop and stretch to fill the screen. Fill and Stretch are the names of the switches above it
 Cover the whole window with half the crop of Fill and half the stretch of Stretch, so neither is easy to spot. A video far from the screen's shape keeps TikTok's size.	แสดงวิดีโอเต็มทั้งหน้าต่าง โดยครอปเพียงครึ่งหนึ่งของแบบเต็มหน้าจอและยืดเพียงครึ่งหนึ่งของแบบยืด จึงแทบไม่สังเกตเห็นทั้งสองอย่าง วิดีโอที่มีรูปทรงต่างจากหน้าจอมากจะคงขนาดของ TikTok
 Watch LIVEs unseen	ดู LIVE โดยไม่มีใครเห็น
-You stay off the viewer list of LIVEs you open. Tap the eye in a LIVE to let that host see you. Needs Ghost mode on.	คุณจะไม่ปรากฏในรายชื่อผู้ชมของ LIVE ที่คุณเปิด แตะรูปตาใน LIVE เพื่อให้โฮสต์เห็นคุณ ต้องเปิดใช้งานโหมด Ghost
+You stay off the viewer list of LIVEs you open. The chat and gifts only load once you tap the eye to let that host see you. Needs Ghost mode on.	คุณจะไม่ปรากฏในรายชื่อผู้ชมของ LIVE ที่คุณเปิด แชทและของขวัญจะโหลดเมื่อคุณแตะรูปตาเพื่อให้โฮสต์เห็นคุณเท่านั้น ต้องเปิดใช้งานโหมด Ghost
 Double tap to let the host see you	แตะสองครั้งเพื่อให้โฮสต์เห็นคุณ
 No eye on the video. Double tap a LIVE to let that host see you, and the next LIVE you open hides you again. Needs Watch LIVEs unseen on.	ไม่มีรูปตาบนวิดีโอ แตะ LIVE สองครั้งเพื่อให้โฮสต์เห็นคุณ และ LIVE ถัดไปที่คุณเปิดจะซ่อนคุณอีกครั้ง ต้องเปิดดู LIVE โดยไม่มีใครเห็น
 Keep likes on this phone	เก็บการถูกใจไว้บนโทรศัพท์เครื่องนี้
@@ -3207,7 +3230,7 @@ Pinned videos take their place in the order instead of staying at the top, so Ne
 Hide or reorder profile tabs	ซ่อนหรือจัดลำดับแท็บในโปรไฟล์
 Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.	เลือกแท็บที่จะซ่อนจากแถบเหนือวิดีโอของโปรไฟล์ เช่น รีโพสต์ หรือ วิดีโอที่ถูกใจ และใช้ลูกศรจัดลำดับแท็บที่เหลือตามที่ต้องการ จะเหลือแท็บไว้อย่างน้อยหนึ่งแท็บเสมอ รีสตาร์ท TikTok เพื่อนำการเปลี่ยนแปลงนี้ไปใช้
 Hide tips on your profile	ซ่อนคำแนะนำบนโปรไฟล์ของคุณ
-Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.	ซ่อนข้อความชวนเพิ่มประวัติและเพิ่มวิทยาลัย รวมถึงบับเบิลคำแนะนำที่ TikTok ชี้ไปยังส่วนต่างๆ บนโปรไฟล์ของคุณ คุณยังเพิ่มได้จากแก้ไขโปรไฟล์
+Hide the Add bio and Add college prompts, the post ideas above your videos and the tip bubbles TikTok points at things on your own profile. You can still add a bio or college from Edit profile.	ซ่อนข้อความชวนเพิ่มประวัติและเพิ่มวิทยาลัย ไอเดียโพสต์เหนือวิดีโอของคุณ รวมถึงบับเบิลคำแนะนำที่ TikTok ชี้ไปยังส่วนต่างๆ บนโปรไฟล์ของคุณ คุณยังเพิ่มประวัติหรือวิทยาลัยได้จากแก้ไขโปรไฟล์
 Show the picture before saving	แสดงรูปก่อนบันทึก
 With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.	เมื่อเปิดการบันทึกด้วยการกดค้าง การกดรูปโปรไฟล์ค้างไว้จะเปิดรูปเต็มหน้าจอในขนาดเต็ม พร้อมปุ่มบันทึกอยู่ด้านล่าง
 The profile picture couldn't be loaded. Try again.	ไม่สามารถโหลดรูปโปรไฟล์ได้ โปรดลองอีกครั้ง
@@ -3798,7 +3821,6 @@ Auto	อัตโนมัติ
 # context: Summary of the switch Hushfeed menu in the small window. Previous and Next are the small window's previous and next video buttons; Save video, Copy username and Share are the menu's rows
 Puts a button in a video's small window that opens Hushfeed's menu with Save video, Copy username and Share. Previous moves into the menu, and Next too while the window is at its smallest. The video keeps playing in the window.	ใส่ปุ่มในหน้าต่างขนาดเล็กของวิดีโอที่เปิดเมนู Hushfeed ที่มีบันทึกวิดีโอ คัดลอกชื่อผู้ใช้ และแชร์ วิดีโอก่อนหน้าย้ายไปอยู่ในเมนู และวิดีโอถัดไปด้วยเมื่อหน้าต่างมีขนาดเล็กที่สุด วิดีโอยังเล่นต่อในหน้าต่าง
 # context: Shown over a LIVE's small window after its next or previous arrow moved to another LIVE whose video hasn't started yet; it goes once the video shows
-No picture from this LIVE yet	LIVE นี้ยังไม่มีภาพ
 # context: Settings > App, a picker under Appearance: the color of the heart on a liked video, changed here without patching again
 Like color	สีถูกใจ
 # context: Summary of the row above. As patched is a choice of the row
@@ -4289,10 +4311,9 @@ Refresh your Inbox	รีเฟรชกล่องข้อความ
 200 chats saved. Reset one first.	ครบ 200 แชทแล้ว คืนค่าหนึ่งแชทก่อน
 0 to 999	0 ถึง 999
 Comment translation languages	ภาษาสำหรับแปลความคิดเห็น
-Enter codes like am, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.	ใส่รหัสภาษา เช่น am, en แตะแปลใต้ความคิดเห็นหรือคำตอบเพื่อดูคำแปลแต่ละภาษา เว้นว่างไว้เพื่อปิด
+Enter codes like es, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.	ใส่รหัสภาษา เช่น es, en แตะแปลใต้ความคิดเห็นหรือคำตอบเพื่อดูคำแปลแต่ละภาษา เว้นว่างไว้เพื่อปิด
 Translate	แปล
 Hold a comment to share	แตะความคิดเห็นค้างไว้เพื่อแชร์
-Open TikTok's share panel instead of the usual menu. Turn this off to use Block or Show account country.	เปิดแผงแชร์ของ TikTok แทนเมนูปกติ ปิดตัวเลือกนี้เพื่อบล็อกหรือดูประเทศของบัญชี
 Hide LIVE battles	ซ่อนการต่อสู้ใน LIVE
 Skip LIVEs with a battle in progress. Other co-hosted LIVEs stay in the feed.	ข้าม LIVE ที่กำลังต่อสู้กันอยู่ ส่วน LIVE ร่วมกับโฮสต์คนอื่นยังคงแสดงในฟีด
 Fade out the eye	ซ่อนไอคอนรูปตาอัตโนมัติ
@@ -4566,7 +4587,7 @@ Use 0 for mute only. This won't change your volume.	เลือก 0 เพื�
 Remove Activity and system notifications	ลบการแจ้งเตือนกิจกรรมและการแจ้งเตือนของระบบ
 Deleting Activity and system notifications in %1$d	จะลบการแจ้งเตือนกิจกรรมและการแจ้งเตือนของระบบในอีก %1$d วินาที
 Open Inbox first to load System notifications	เปิดกล่องข้อความก่อนเพื่อโหลดการแจ้งเตือนของระบบ
-A notification list is unavailable. Removed %1$d.	รายการแจ้งเตือนรายการหนึ่งไม่พร้อมใช้งาน ลบไปแล้ว %1$d รายการ
+A notification list is unavailable. Removed %1$d.	รายการแจ้งเตือนหนึ่งใช้ไม่ได้ ลบแล้ว %1$d รายการ
 Delete notifications from both lists in this account. This also removes them on your other devices.	ลบการแจ้งเตือนจากทั้งสองรายการในบัญชีนี้ การแจ้งเตือนเหล่านี้จะถูกลบออกจากอุปกรณ์อื่นของคุณด้วย
 Hide my profile photo on this phone	ซ่อนรูปโปรไฟล์ของฉันในโทรศัพท์เครื่องนี้
 Show a placeholder for your picture here. Other people still see your photo.	แสดงไอคอนเริ่มต้นแทนรูปของคุณที่นี่ คนอื่นยังเห็นรูปของคุณเหมือนเดิม
@@ -4599,8 +4620,113 @@ Black feed tab names	ชื่อแท็บฟีดสีดำ
 Show For You and Following in black.	แสดง «สำหรับคุณ» และ «กำลังติดตาม» เป็นสีดำ
 TikTok can crop the sides even on a tall phone. Turn this on to see the whole video. It also fits photo slideshows on squarer screens.	TikTok อาจตัดขอบด้านข้างของวิดีโอแม้จะใช้โทรศัพท์จอยาว เปิดตัวเลือกนี้เพื่อดูวิดีโอได้เต็มภาพ บนหน้าจอที่เกือบเป็นรูปสี่เหลี่ยมจัตุรัส ตัวเลือกนี้จะปรับสไลด์รูปภาพให้พอดีจอด้วย
 Fade the top tabs	เฟดแท็บด้านบน
-Draws the top tabs over the video at this level, and they still take taps. At 100 they follow Fade the video controls.	แสดงแท็บด้านบนเหนือวิดีโอที่ระดับนี้ และยังแตะได้ตามเดิม ที่ 100 จะเป็นไปตาม เฟดตัวควบคุมวิดีโอ
+Draws the top tabs over the feed at this level, and they still take taps. At 100 they follow Fade the video controls.	แสดงแท็บด้านบนเหนือวิดีโอที่ระดับนี้ และยังแตะได้ตามเดิม ที่ 100 จะเป็นไปตาม เฟดตัวควบคุมวิดีโอ
 Fade the bottom bar	เฟดแถบด้านล่าง
-Draws the bottom tab bar over the video at this level, and it still takes taps. At 100 it follows Fade the video controls.	แสดงแถบแท็บด้านล่างเหนือวิดีโอที่ระดับนี้ และยังแตะได้ตามเดิม ที่ 100 จะเป็นไปตาม เฟดตัวควบคุมวิดีโอ
+Draws the bottom tab bar over the feed at this level, and it still takes taps. At 100 it follows Fade the video controls.	แสดงแถบแท็บด้านล่างเหนือวิดีโอที่ระดับนี้ และยังแตะได้ตามเดิม ที่ 100 จะเป็นไปตาม เฟดตัวควบคุมวิดีโอ
 Hide the Auto scroll icon on videos	ซ่อนไอคอนเลื่อนอัตโนมัติบนวิดีโอ
 Hides TikTok's floating Auto scroll icon on videos while leaving Auto scroll in the hold menu alone.	ซ่อนไอคอนเลื่อนอัตโนมัติแบบลอยของ TikTok บนวิดีโอโดยยังคงตัวเลือกเลื่อนอัตโนมัติไว้ในเมนูกดค้าง
+# context: Playback page, Speed section: a switch that takes TikTok's gesture away where pulling down on a held video locks its fast speed (#755)
+Turn off the pull-down speed lock	ปิดการล็อกความเร็วด้วยการดึงลง
+# context: note under 'Turn off the pull-down speed lock' (#755). 'Holding still speeds it up' means a hold keeps speeding the video up as before; 'Lock the hold speed with a pull down' is the opposite switch on the Feed screen page and keeps its translated name
+Pulling down while you hold a video won't lock its speed anymore. Holding still speeds it up, and letting go always ends it. Turns off Lock the hold speed with a pull down in Feed screen.	การดึงลงขณะกดวิดีโอค้างไว้จะไม่ล็อกความเร็วอีกต่อไป การกดค้างยังเร่งวิดีโอได้เหมือนเดิม และจะหยุดเร่งทุกครั้งที่ปล่อยนิ้ว ปิดล็อกความเร็วเมื่อกดค้างด้วยการดึงลงในหน้าจอฟีด
+# context: Interface page: a switch that draws the Like, Comments, Save and Share buttons beside a video as outlines (#760)
+Outlined video buttons	ปุ่มวิดีโอแบบเส้นขอบ
+Draw Like, Comments, Save and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.	วาดปุ่มถูกใจ ความคิดเห็น บันทึก และแชร์เป็นเส้นขอบ วิดีโอที่คุณถูกใจหรือบันทึกแล้วจะเติมสีปกติในปุ่มนั้น ใช้ร่วมกับสีคอลัมน์ขวาได้
+# context: Playback page: a switch that moves each landscape or square video a little up or down, against OLED burn-in (#756)
+Shift wide videos	เลื่อนตำแหน่งวิดีโอแนวกว้าง
+For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.	สำหรับหน้าจอ OLED วิดีโอแนวนอนหรือสี่เหลี่ยมจัตุรัสแต่ละรายการจะอยู่สูงหรือต่ำกว่ารายการก่อนเล็กน้อย ขอบวิดีโอจึงไม่ค้างอยู่ที่พิกเซลเดิม ปุ่มและคำบรรยายยังอยู่ที่เดิม
+# context: Playback page: a switch that fills the black space around a landscape or square video with a blurred still of it (#756)
+Blurred backdrop for wide videos	พื้นหลังเบลอสำหรับวิดีโอแนวกว้าง
+Fill the black space above and below a landscape or square video with a blurred, darkened picture of it. It's one tiny still per video, taken as the video starts, so it doesn't move and costs next to no battery.	เติมพื้นที่สีดำด้านบนและด้านล่างของวิดีโอแนวนอนหรือสี่เหลี่ยมจัตุรัสด้วยภาพของวิดีโอนั้นที่เบลอและมืดลง ใช้ภาพนิ่งขนาดเล็กเพียงภาพเดียวต่อวิดีโอที่จับไว้ตอนเริ่มเล่น จึงไม่ขยับและแทบไม่กินแบตเตอรี่
+# context: #754 Show when messages were seen, an Inbox switch; Seen is TikTok's own line under a chat whose last message was read, which counts from when the message was sent
+Show when messages were seen	แสดงเวลาที่ข้อความถูกอ่าน
+# context: Summary of the row above; Seen and Seen by read the same as the two lines below
+Seen in the Inbox shows the time your message was read, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.	บรรทัด “ดูแล้ว” ในกล่องขาเข้าจะแสดงเวลาที่ข้อความของคุณถูกอ่าน แทนการนับจากเวลาที่ส่ง “ดูแล้วก่อน 15:40” หมายความว่าข้อความถูกอ่านเมื่อใดก็ได้ก่อนเวลานั้น ขณะที่ TikTok ปิดอยู่หรือทำงานอยู่เบื้องหลัง ข้อความที่อ่านก่อนเปิดตัวเลือกนี้จะขึ้นแค่ “ดูแล้ว” เวลาทั้งหมดเก็บไว้ในโทรศัพท์เครื่องนี้
+# context: The Inbox line under a chat; %s is a time like 3:40 PM, or a date and time
+Seen %s	ดูแล้ว %s
+# context: The Inbox line under a chat when it was read some time before %s, a time like 3:40 PM, or a date and time
+Seen by %s	ดูแล้วก่อน %s
+# context: Comments settings, a switch that adds two rows to the menu a long press on a comment opens
+Find one person's comments	ค้นหาความคิดเห็นของคนเดียว
+# context: Comments settings, under Find one person's comments. Only comments by @name and Highlight @name are the two menu rows
+Press and hold a comment, then tap Only comments by that person. It covers the comments that have loaded, so open a thread to include its replies. Highlight, in the same menu, marks their comments on every video.	กดความคิดเห็นค้างไว้ แล้วแตะเฉพาะความคิดเห็นของคนนั้น ใช้กับความคิดเห็นที่โหลดแล้ว จึงต้องเปิดการตอบกลับก่อนหากอยากให้รวมด้วย ส่วนไฮไลต์ในเมนูเดียวกันจะทำเครื่องหมายความคิดเห็นของคนนั้นในทุกวิดีโอ
+# context: Comments settings, the list of usernames whose comments get a colored edge
+Highlighted commenters	ผู้แสดงความคิดเห็นที่ไฮไลต์
+# context: Comments settings, under Highlighted commenters
+Separate usernames with commas. Their comments and replies get a colored edge on every video.	คั่นชื่อผู้ใช้ด้วยเครื่องหมายจุลภาค ความคิดเห็นและการตอบกลับของพวกเขาจะมีขอบสีในทุกวิดีโอ
+# context: Comment menu row and the bar above the comments. %1$s is a username such as @name
+Only comments by %1$s	เฉพาะความคิดเห็นของ %1$s
+# context: Comment menu row and the X of the bar above the comments, both end Only comments by @name
+Show all comments	แสดงความคิดเห็นทั้งหมด
+# context: Comment menu row. %1$s is a username such as @name
+Highlight %1$s	ไฮไลต์ %1$s
+# context: Comment menu row. %1$s is a username such as @name
+Stop highlighting %1$s	เลิกไฮไลต์ %1$s
+# context: Toast when Only comments by @name found no open comment list to narrow
+Couldn't filter these comments. Open them again.	กรองความคิดเห็นเหล่านี้ไม่ได้ เปิดใหม่อีกครั้ง
+# context: Comments settings, under Hold a comment to share. That menu is the one a long press on a comment opens
+Always open TikTok's full menu when you hold a comment, so you can send it to a chat. The rows Hushfeed adds stay there.	เปิดเมนูเต็มของ TikTok ทุกครั้งที่กดค้างที่ความคิดเห็น เพื่อให้ส่งความคิดเห็นไปยังแชตได้ แถวที่ Hushfeed เพิ่มยังคงอยู่ในเมนูนั้น
+# context: Inbox settings, the heading over two rows about people who blocked your account
+Blocks	การบล็อก
+# context: Inbox settings, a switch. A short message pops up when another account blocks or unblocks yours
+Say when someone blocks you	แจ้งเมื่อมีคนบล็อกคุณ
+# context: Inbox settings, under Say when someone blocks you. Account facts is Hushfeed's own sheet on a profile's share menu
+When someone you follow or chat with blocks or unblocks you, a short note says so. It uses what TikTok already loads for your chats and profiles, so the note can come later than the block. Account facts shows it too.	เมื่อคนที่คุณติดตามหรือแชทด้วยบล็อกหรือเลิกบล็อกคุณ จะมีข้อความสั้นๆ บอก ใช้ข้อมูลที่ TikTok โหลดสำหรับแชทและโปรไฟล์อยู่แล้ว ข้อความจึงอาจมาช้ากว่าการบล็อก และดูได้ในข้อมูลบัญชีด้วย
+# context: Inbox settings, a row that opens a list of the people who blocked your account
+Show who blocked you	แสดงว่าใครบล็อกคุณ
+# context: Inbox settings, under Show who blocked you
+Lists people you follow or chat with who blocked or unblocked you, newest first.	แสดงรายชื่อคนที่คุณติดตามหรือแชทด้วยที่บล็อกหรือเลิกบล็อกคุณ เรียงจากใหม่สุด
+# context: A short message when the list of people who blocked you is empty
+No blocks noticed yet	ยังไม่พบการบล็อก
+# context: The title of the list of people who blocked your account
+Who blocked you	ใครบล็อกคุณ
+# context: Stands in for a person's @name in %1$s blocked you and %1$s unblocked you
+Someone you know	คนที่คุณรู้จัก
+# context: A short message. %1$s is a person's @name. Two lines of about 34 letters at most
+%1$s blocked you	%1$s บล็อกคุณแล้ว
+# context: A short message. %1$s is a person's @name. Two lines of about 34 letters at most
+%1$s unblocked you	%1$s เลิกบล็อกคุณแล้ว
+# context: What another account did to yours. A line under their name in a list, and a line's name in Account facts with Yes or a date after it
+Blocked you	บล็อกคุณแล้ว
+# context: A line's name in Account facts, with a date after it: the other account took its block back
+Unblocked you	เลิกบล็อกคุณแล้ว
+# context: The value of the Blocked you and Unblocked you lines in Account facts. %1$s is the date and time this phone first saw it
+Noticed %1$s	พบเมื่อ %1$s
+# context: A line under a person's name. %1$s is the date and time this phone first saw it, which can be later than the block
+Blocked you, noticed %1$s	บล็อกคุณแล้ว พบเมื่อ %1$s
+# context: A line under a person's name. %1$s is the date and time this phone first saw it
+Unblocked you, noticed %1$s	เลิกบล็อกคุณแล้ว พบเมื่อ %1$s
+Show Find song on paused videos	แสดงปุ่มค้นหาเพลงบนวิดีโอที่หยุดชั่วคราว
+Add a Find song button beside the play icon while a video is paused. It names the song with Shazam.	เพิ่มปุ่มค้นหาเพลงข้างไอคอนเล่นขณะที่วิดีโอหยุดชั่วคราว ปุ่มนี้ระบุเพลงด้วย Shazam
+Show Translate on paused videos	แสดงปุ่มแปลบนวิดีโอที่หยุดชั่วคราว
+Add a Translate button beside the play icon while a video is paused, and one on the screen where you crop its picture. The picture opens in Google Translate or Google Lens, so it goes to Google.	เพิ่มปุ่มแปลข้างไอคอนเล่นขณะที่วิดีโอหยุดชั่วคราว และอีกปุ่มบนหน้าจอที่คุณครอบตัดภาพของวิดีโอ ภาพจะเปิดใน Google แปลภาษาหรือ Google Lens ภาพจึงถูกส่งไปยัง Google
+# context: The label under a round button on a paused video, about 12 characters wide. A tap names the song that's playing
+Find song	ค้นหาเพลง
+# context: A short message after a tap on Translate, when the paused picture couldn't be copied
+The picture couldn't be read. Try again.	อ่านภาพไม่ได้ ลองอีกครั้ง
+# context: A short message after a tap on Translate, when the phone has no app that takes a picture
+No app here reads pictures. Install the Google app.	ไม่มีแอปที่อ่านภาพได้ ติดตั้งแอป Google
+# context: Shown under a comment, beside the language's name, when TikTok answers a Translate tap with no text (it doesn't translate into every language)
+TikTok has no translation for this comment.	TikTok ไม่มีคำแปลสำหรับความคิดเห็นนี้
+# context: Settings > Share, Share actions in view. The actions run sideways, so a row holds only so many
+Choose how many actions to show at first, or as many as fit side by side. Zero keeps TikTok's layout. Full height takes priority.	เลือกจำนวนตัวเลือกที่จะแสดงตอนเปิด หรือเท่าที่วางเรียงกันได้พอดี ตั้งเป็นศูนย์เพื่อใช้เค้าโครงของ TikTok การเปิดเต็มความสูงมีผลก่อน
+# context: Settings > Feed screen, a switch. TikTok's thin line that grows from the middle of a video's bottom edge while it buffers
+Hide the loading line	ซ่อนเส้นการโหลด
+Hide the thin moving line along the bottom of a video while it loads. The progress bar stays.	ซ่อนเส้นบางที่เคลื่อนไหวตามขอบล่างของวิดีโอขณะโหลด แถบความคืบหน้ายังอยู่
+# context: Settings > Feed screen, a switch. The "Search ..." bar TikTok puts under a video, above the bottom tabs
+See-through search bar	แถบค้นหาแบบโปร่งใส
+Take the dark band off the search bar below videos, so the video shows behind its words. You can still tap it to search.	เอาแถบสีเข้มหลังแถบค้นหาใต้วิดีโอออก เพื่อให้เห็นวิดีโออยู่หลังข้อความ ยังแตะเพื่อค้นหาได้เหมือนเดิม
+# context: Feed screen page, a switch after the floating bar's rows (#766). Profile is TikTok's last bottom tab
+Collapse the bottom bar	ยุบแถบด้านล่าง
+Tap a small arrow beside Profile to slide the bottom bar away on the main feed. The caption and buttons move down into its place, and the arrow brings the bar back.	แตะลูกศรเล็กๆ ข้างโปรไฟล์เพื่อเลื่อนแถบด้านล่างออกไปในฟีดหลัก คำบรรยายและปุ่มจะเลื่อนลงมาแทนที่ และลูกศรเดิมจะนำแถบกลับมา
+# context: spoken label of the small arrow beside Profile (#766); a tap slides the bottom tab bar away or back
+Hide the bottom bar	ซ่อนแถบด้านล่าง
+Show the bottom bar	แสดงแถบด้านล่าง
+# context: Settings > Feed tabs, a switch. Shop is TikTok's own bottom tab with that name, TikTok Shop the service it opens
+Shop in the bottom bar	Shop ในแถบด้านล่าง
+Shop takes the second spot in the bottom bar, in place of Friends, Discover or Community. What it shows is up to TikTok Shop, so it can be empty in a country that doesn't have it.	Shop จะอยู่ในตำแหน่งที่สองของแถบด้านล่าง แทนที่เพื่อน ค้นพบ หรือชุมชน สิ่งที่แสดงขึ้นอยู่กับ TikTok Shop จึงอาจว่างเปล่าในประเทศที่ไม่มีบริการนี้
+# context: Settings > Feed screen, a switch. TikTok's small tag above a caption that names the film, TV show, anime, book or game in the video
+Hide film, show and game tags	ซ่อนแท็กภาพยนตร์ ซีรีส์ และเกม
+Hide the tags above a video's description that name the film, series, anime, book, podcast or game it's about. Location labels and effect tags have their own switches.	ซ่อนแท็กเหนือคำอธิบายวิดีโอที่บอกชื่อภาพยนตร์ ซีรีส์ อนิเมะ หนังสือ พอดแคสต์ หรือเกมที่วิดีโอพูดถึง ป้ายระบุตำแหน่งที่ตั้งและแท็กเอฟเฟกต์มีสวิตช์ของตัวเอง
+# context: search words for the bottom bar's see-through switches, never shown
+transparent navigation bar transparent bottom bar translucent bar	แถบนำทางโปร่งใส แถบด้านล่างโปร่งใส แถบโปร่งแสง

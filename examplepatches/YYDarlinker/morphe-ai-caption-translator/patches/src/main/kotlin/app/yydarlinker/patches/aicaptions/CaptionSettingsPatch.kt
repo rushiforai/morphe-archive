@@ -18,7 +18,6 @@ private const val ADD_ON_ROOT = "morphe-add-on-preferences"
 private const val CAPTIONS_SCREEN = "morphe_captions_screen"
 private const val PRESENTATION = "morphe_captions_presentation"
 private const val SCREEN_KEY = "ai_caption_settings_screen"
-
 /** A row of the screen: the class of its preference, its key, and its title and summary (the Chinese source text). */
 private class Row(val type: String, val key: String, val title: String, val summary: String? = null)
 
@@ -35,7 +34,7 @@ private val SHORTS_FLYOUT = Row(
 
 private val SECTIONS = listOf(
     Section(
-        "api_config", "API 配置",
+        "translation_config", "翻译配置",
         listOf(
             Row("CaptionSettingsPreference", "ai_caption_profiles", "API 配置方案"),
             Row("CaptionSettingsPreference", "ai_caption_base_url", "API 地址"),
@@ -48,6 +47,8 @@ private val SECTIONS = listOf(
     Section(
         "style", "字幕样式",
         listOf(
+            Row("CaptionSettingsPreference", "ai_caption_follow_official",
+                "跟随 Morphe 字幕外观", "AI 字幕自动使用 Morphe 的字幕外观设置"),
             Row(
                 "CaptionSettingsPreference", "ai_caption_text_size", "字幕大小",
             ),
@@ -105,9 +106,11 @@ private fun Document.buildScreen(): Element {
         screen.appendChild(preference(PACKAGE + row.type, row.title, row.summary, row.key))
     }
     for (section in SECTIONS) {
-        val category = preference("PreferenceCategory", section.title, key = "ai_caption_section_${section.key}")
+        val tag = if (section.key == "style") PACKAGE + "CaptionStyleCategory" else "PreferenceCategory"
+        val category = preference(tag, section.title, key = "ai_caption_section_${section.key}")
         for ((order, row) in section.rows.withIndex()) {
             category.appendChild(preference(PACKAGE + row.type, row.title, row.summary, row.key).apply {
+                if (row.key == "ai_caption_follow_official") setAttribute("android:selectable", "false")
                 setAttribute("android:order", order.toString())
                 setAttribute("android:iconSpaceReserved", "false")
             })
@@ -169,5 +172,7 @@ internal val captionSettingsPatch = patch(
     description = "Adds the AI caption screen to the settings of Morphe.",
 ) {
     execute { declareCaptionSettings() }
-    finalize { addStockScreen() }
+    finalize {
+        addStockScreen()
+    }
 }

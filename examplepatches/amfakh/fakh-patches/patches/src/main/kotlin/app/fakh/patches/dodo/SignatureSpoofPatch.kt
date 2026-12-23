@@ -6,6 +6,7 @@
 package app.fakh.patches.dodo
 
 import app.fakh.patches.dodo.shared.Constants.COMPATIBILITY_DODO
+import app.fakh.patches.shared.offOnMount
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
@@ -42,6 +43,7 @@ val signatureSpoofPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_DODO)
     category("Premium")
+    availability(offOnMount)
     extendWith("extensions/extension.mpe")
 
     execute {

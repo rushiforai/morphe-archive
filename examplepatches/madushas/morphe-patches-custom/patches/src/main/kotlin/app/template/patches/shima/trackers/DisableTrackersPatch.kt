@@ -7,8 +7,8 @@ import org.w3c.dom.Element
 private const val MANIFEST = "AndroidManifest.xml"
 
 /**
- * Telemetry components disabled in the manifest. Shima+ 0.5.1 declares **none** of the
- * Google Analytics for Firebase measurement components (verified: no
+ * Telemetry components disabled in the manifest. Shima+ 0.5.1 and 0.7.0 declare **none**
+ * of the Google Analytics for Firebase measurement components (verified: no
  * `AppMeasurementReceiver` / `AppMeasurementService` / `AppMeasurementJobService`, and no
  * `com.google.firebase.*` / Crashlytics / AppsFlyer / Sentry classes in the dex). The list
  * is kept so the patch also neutralises them if a future build declares them.

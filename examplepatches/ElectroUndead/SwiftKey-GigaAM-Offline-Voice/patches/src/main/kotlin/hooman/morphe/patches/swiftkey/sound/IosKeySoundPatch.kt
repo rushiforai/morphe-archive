@@ -7,7 +7,7 @@ import java.io.File
 import java.util.zip.ZipInputStream
 
 private val iosKeySoundResourcesPatch = resourcePatch(
-    description = "Заменяет звуки профиля «Блип» (fx_blip_*.mp3) на звуки клавиш iOS.",
+    description = "Replaces the Blip profile sounds (fx_blip_*.mp3) with iOS key sounds.",
 ) {
     compatibleWith(swiftKeyCompatibility)
 
@@ -33,8 +33,8 @@ private val iosKeySoundResourcesPatch = resourcePatch(
 
 @Suppress("unused")
 val iosKeySoundPatch = bytecodePatch(
-    name = "Звук клавиш iOS",
-    description = "Заменяет звуковой профиль «Блип» в Настройки → Звук и вибрация → Профиль звука на звуки нажатия клавиш в стиле iOS (из мода mihz на 4PDA).",
+    name = "iOS key sounds",
+    description = "Replaces the Blip sound profile in Settings → Sound & vibration → Sound profile with iOS-style key press sounds (from the mihz mod on 4PDA).",
     default = false,
 ) {
     compatibleWith(swiftKeyCompatibility)

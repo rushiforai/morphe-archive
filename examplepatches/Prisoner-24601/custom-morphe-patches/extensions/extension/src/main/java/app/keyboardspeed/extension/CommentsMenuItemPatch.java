@@ -10,7 +10,6 @@ import android.view.View;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.net.HttpURLConnection;
 import java.util.List;
@@ -37,6 +36,8 @@ public final class CommentsMenuItemPatch {
             "app.morphe.extension.shared.innertube.utils.AuthUtils";
     private static final String MORPHE_REQUESTER =
             "app.morphe.extension.shared.requests.Requester";
+    private static final String MORPHE_ROUTE =
+            "app.morphe.extension.shared.requests.Route";
     private static final String MORPHE_UTILS =
             "app.morphe.extension.shared.Utils";
 
@@ -57,6 +58,17 @@ public final class CommentsMenuItemPatch {
     private static final long SHOW_PANEL_DELAY_MS = 150;
 
     private static final int HTTP_OK = 200;
+
+    /**
+     * The server sometimes refuses a request, such as right after the app starts, and accepts the same one later.
+     */
+    private static final int REQUEST_ATTEMPTS = 3;
+    private static final long REQUEST_RETRY_DELAY_MS = 700;
+
+    /**
+     * The engagement panels of the watch page of a video, such as the comments panel, as proto.
+     */
+    private static final String ENGAGEMENT_PANELS_ROUTE = "next?fields=engagementPanels&alt=proto";
 
     // Fields of the protobuf messages, the same as in the feed cards of the Morphe YouTube patches.
     private static final int SHOW_ENGAGEMENT_PANEL_ENDPOINT_FIELD = 138681778;
@@ -178,12 +190,34 @@ public final class CommentsMenuItemPatch {
      * @return The response of the engagement panels of the video, as the watch page gets them.
      */
     private static byte[] requestEngagementPanels(String videoId, Map<?, ?> authHeaders) throws Exception {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return requestEngagementPanelsOnce(videoId, authHeaders);
+            } catch (IllegalStateException ex) {
+                if (attempt == REQUEST_ATTEMPTS) {
+                    throw ex;
+                }
+                Log.w(TAG, "Comments request refused, trying again. " + ex.getMessage());
+                Thread.sleep(REQUEST_RETRY_DELAY_MS);
+            }
+        }
+    }
+
+    /**
+     * @throws IllegalStateException If the server refuses the request.
+     */
+    private static byte[] requestEngagementPanelsOnce(String videoId, Map<?, ?> authHeaders) throws Exception {
         Class<?> routes = morpheClass(MORPHE_PLAYLIST_ROUTES);
         byte[] body = (byte[]) routes.getMethod("videoBody", String.class).invoke(null, videoId);
-        Field routeField = routes.getField("GET_ENGAGEMENT_PANELS");
-        Object route = routeField.get(null);
+        // Morphe Patches 2.5 removed its own route of this request.
+        Class<?> routeClass = morpheClass(MORPHE_ROUTE);
+        Class<?> httpMethodClass = morpheClass(MORPHE_ROUTE + "$Method");
+        Object post = httpMethodClass.getField("POST").get(null);
+        Object baseRoute = routeClass.getConstructor(httpMethodClass, String.class)
+                .newInstance(post, ENGAGEMENT_PANELS_ROUTE);
+        Object route = routeClass.getMethod("compile", String[].class).invoke(baseRoute, (Object) new String[0]);
         HttpURLConnection connection = (HttpURLConnection) routes
-                .getMethod("getConnection", routeField.getType(), Map.class)
+                .getMethod("getConnection", route.getClass(), Map.class)
                 .invoke(null, route, authHeaders);
         connection.setFixedLengthStreamingMode(body.length);
         connection.getOutputStream().write(body);

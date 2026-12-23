@@ -53,6 +53,8 @@ public class HostedScreens extends AppComponentFactory {
                 return "com.thingclips.smart.device.restart.TimerOptionActivity";
             case "app.fakh.extension.idn.IdnSettingsActivity":
                 return "com.google.android.gms.ads.OutOfContextTestingActivity";
+            case "app.fakh.extension.moovit.FakhPatchesActivity":
+                return "com.braze.ui.activities.ContentCardsActivity";
             default:
                 return null;
         }

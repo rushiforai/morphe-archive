@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Check that Kick's code calls every expected extension hook, then run the actual injected bundle loader, the
-# player hooks (PlayerProbe), Tabletop mode's hooks (FoldProbe), System navigation bar's hook (SystemBarsProbe) and
-# the Lurk link in Linking.openURL (SettingsLinkProbe) on the scratch Android emulator.
+# player hooks (PlayerProbe), Tabletop mode's hooks (FoldProbe), System navigation bar's hook (SystemBarsProbe),
+# Startup tab and Black theme as the app starts (StartupProbe) and the Lurk link in Linking.openURL
+# (SettingsLinkProbe) on the scratch Android emulator.
 source "$(dirname "$0")/lib/common.sh"
 [[ $# == 1 && -f "$1" ]] || die "usage: bash bin/test-kick <patched.apk>"
 serial=${ANDROID_SERIAL:-emulator-5580}
@@ -19,7 +20,7 @@ python3 -I "$ROOT/tests/verify_extension_calls.py" "$1" --expected "$ROOT/tests/
 javac --release 17 -classpath "$ANDROID_HOME/platforms/android-36/android.jar" \
     -d "$out/classes" "$ROOT/tests/shared/ProbeFonts.java" "$ROOT/tests/kick/BundleProbe.java" "$ROOT/tests/kick/PlayerProbe.java" \
     "$ROOT/tests/kick/SettingsLinkProbe.java" "$ROOT/tests/kick/FoldProbe.java" \
-    "$ROOT/tests/kick/SystemBarsProbe.java"
+    "$ROOT/tests/kick/SystemBarsProbe.java" "$ROOT/tests/kick/StartupProbe.java"
 "$(build_tool d8)" --min-api 29 --lib "$ANDROID_HOME/platforms/android-36/android.jar" \
     --output "$out/dex" "$out/classes/"*.class
 (cd "$out/dex" && jar cf "$out/probe.jar" classes.dex)
@@ -30,10 +31,14 @@ adb -s "$serial" push "$out/probe.jar" "$remote/probe.jar" >/dev/null
 # The stock bundle's hash is written once, in the Hermes helper.
 stock=$(sed -n 's/.*const val SOURCE_SHA256 = "\([0-9a-f]\{64\}\)".*/\1/p' "$PATCHES_SRC/kick/shared/Hermes.kt")
 [[ ${#stock} == 64 ]] || die "no SOURCE_SHA256 in kick/shared/Hermes.kt"
-result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin BundleProbe $remote/app.apk $remote/cache $stock" 2>&1)
+result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin BundleProbe $remote/app.apk $remote/cache $stock" 2>&1) ||
+    true # Its output says what failed; the checks below fail the run.
 printf '%s\n' "$result"
-[[ "$result" == *"PASS: loader defaults"* && "$result" != *"Exception"* && "$result" != *"Error"* ]] ||
-    die "bundle loader probe did not pass"
+[[ "$result" == *"PASS: loader defaults"* && "$result" == *"PASS: private copy reused"* &&
+    "$result" != *"Exception"* && "$result" != *"Error"* ]] || die "bundle loader probe did not pass"
+for check in "Disable analytics" "Show exact counts" "Fill screen"; do
+    [[ "$result" == *"PASS: $check"* || "$result" == *"SKIP: $check"* ]] || die "the bundle probe says nothing of $check"
+done
 # A fresh process: the player probe prepares its own main Looper and settings.
 result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin PlayerProbe $remote/app.apk" 2>&1) ||
     true # Its output says what failed; the check below fails the run.
@@ -51,6 +56,12 @@ result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app
 printf '%s\n' "$result"
 [[ "$result" == *"PASS: System navigation bar"* || "$result" == *"SKIP: System navigation bar"* ]] ||
     die "system navigation bar probe did not pass"
+result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin StartupProbe $remote/app.apk" 2>&1) ||
+    true
+printf '%s\n' "$result"
+[[ "$result" == *"PASS: Startup tab"* || "$result" == *"SKIP: Startup tab"* ]] &&
+    [[ "$result" == *"PASS: Black theme's window"* || "$result" == *"SKIP: Black theme's window"* ]] ||
+    die "startup probe did not pass"
 result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin SettingsLinkProbe $remote/app.apk" 2>&1) ||
     true
 printf '%s\n' "$result"

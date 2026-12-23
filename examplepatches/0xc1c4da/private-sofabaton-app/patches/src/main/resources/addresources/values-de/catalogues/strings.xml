@@ -1,0 +1,7 @@
+<resources>
+    <string name="x2_generic_ir_name">IR-Gerät</string>
+    <string name="x2_databases">Online-Datenbanken</string>
+    <string name="x2_databases_info">Online nach Geräten suchen und Codes herunterladen. IR-Befehle können Sie auch offline anlernen.</string>
+    <string name="x2_ir_database">Infrarot-Datenbank (IR)</string>
+    <string name="x2_bt_database">Bluetooth-Datenbank</string>
+</resources>

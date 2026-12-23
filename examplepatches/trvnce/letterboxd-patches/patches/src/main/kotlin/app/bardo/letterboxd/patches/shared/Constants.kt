@@ -17,6 +17,10 @@ object Constants {
                 version = null,
                 isExperimental = true,
             ),
+            // versionCode 527: mismas clases y métodos que la 3.6.7 en todo lo que se usa.
+            AppTarget(
+                version = "3.6.14",
+            ),
             // Versión con la que se desarrolló el parche (versionCode 515).
             AppTarget(
                 version = "3.6.7",

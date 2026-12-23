@@ -21,8 +21,8 @@ import app.morphe.extension.hushthreads.misc.SimRegions;
 import app.morphe.extension.shared.L10n;
 
 /**
- * The Privacy section's one row that isn't a plain switch: the country Spoof SIM region makes
- * Threads' SIM read as, picked from a list by its name in the language the page is drawn in.
+ * The country Spoof SIM region makes Threads' SIM read as, picked from a list by its name in the
+ * language the page is drawn in.
  *
  * <p>It keeps the screen's colours, its dialog's buttons and its row's role the way the Downloads
  * quality list does, so the page reads and speaks the same throughout.

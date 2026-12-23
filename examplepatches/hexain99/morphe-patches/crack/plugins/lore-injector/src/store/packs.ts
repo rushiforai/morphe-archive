@@ -3,7 +3,9 @@ import type { Database } from './db.ts';
 
 /** Removes a pack with its entries and everything stored for them. */
 export function deletePackData(db: Database, packName: string): void {
-  if (!packName) return;
+  if (!packName) {
+    return;
+  }
   const ids = new Set(
     db.entries.filter((entry) => entry.packName === packName).map((entry) => entry.id),
   );
@@ -29,8 +31,11 @@ export function countPackEntries(db: Database, packName: string): number {
 export function updatePackCount(db: Database, packName: string, project = ''): number {
   const entryCount = countPackEntries(db, packName);
   const pack = db.packs.get(packName);
-  if (pack) db.packs.update(packName, { entryCount });
-  else db.packs.put({ name: packName, entryCount, project });
+  if (pack) {
+    db.packs.update(packName, { entryCount });
+  } else {
+    db.packs.put({ name: packName, entryCount, project });
+  }
   return entryCount;
 }
 
@@ -41,18 +46,27 @@ export function recountPacks(db: Database): void {
     .slice()
     .forEach((pack) => {
       const entryCount = countPackEntries(db, pack.name);
-      if (entryCount <= 0) deletePackData(db, pack.name);
-      else db.packs.update(pack.name, { entryCount });
+      if (entryCount <= 0) {
+        deletePackData(db, pack.name);
+      } else {
+        db.packs.update(pack.name, { entryCount });
+      }
     });
 }
 
 /** A name not in `used`, made the way the userscript names a conflicting import. */
 export function uniqueName(base: string | undefined, used: Set<string>): string {
   const root = (base || '').trim() || '가져온 백업';
-  if (!used.has(root)) return root;
+  if (!used.has(root)) {
+    return root;
+  }
   const first = `${root} (가져옴)`;
-  if (!used.has(first)) return first;
+  if (!used.has(first)) {
+    return first;
+  }
   let n = 2;
-  while (used.has(`${root} (가져옴 ${n})`)) n++;
+  while (used.has(`${root} (가져옴 ${n})`)) {
+    n++;
+  }
   return `${root} (가져옴 ${n})`;
 }

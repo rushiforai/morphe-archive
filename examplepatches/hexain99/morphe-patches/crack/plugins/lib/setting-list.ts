@@ -3,18 +3,17 @@
 // another's rendered: the list inside a fragment, next to that plugin's modal.
 import { findDesignSystem } from './crack.ts';
 import {
-  type AnyElement,
   childrenOf,
   cloneElement,
-  type ElementOf,
   h,
   isElement,
   isFragment,
   isFunctionComponent,
   native,
-  type Node,
   withChildren,
 } from './react.ts';
+import type { ReactElement } from 'react';
+import type { Node } from './react.ts';
 
 /** The props of a row of the list that leads somewhere (MyPageListItem): `rightIcon` is its chevron. */
 interface ListItemProps {
@@ -23,8 +22,10 @@ interface ListItemProps {
   onPress?: () => void;
 }
 
-function isLinkRow(node: Node): node is ElementOf<ListItemProps> {
-  if (!isElement(node)) return false;
+function isLinkRow(node: Node): node is ReactElement<ListItemProps> {
+  if (!isElement(node)) {
+    return false;
+  }
   const props: Record<string, unknown> = node.props;
   return typeof props.title === 'string' && props.rightIcon != null;
 }
@@ -51,7 +52,9 @@ function addRow(
   after?: string,
   scrolled = false,
 ): Node | undefined {
-  if (!isElement(list)) return undefined;
+  if (!isElement(list)) {
+    return undefined;
+  }
   const children = childrenOf(list);
   const { ScrollView } = native();
   const isScroll = list.type === ScrollView;
@@ -59,15 +62,18 @@ function addRow(
     // Another plugin's wrapper rendered this: the list is one of the fragment's or scroll view's children.
     for (let i = 0; i < children.length; i++) {
       const changed = addRow(children[i], title, onPress, after, scrolled || isScroll);
-      if (changed !== undefined)
+      if (changed !== undefined) {
         return withChildren(list, ...children.slice(0, i), changed, ...children.slice(i + 1));
+      }
     }
     return undefined;
   }
   const model = children
     .flatMap((group) => (isElement(group) ? childrenOf(group) : []))
     .find(isLinkRow);
-  if (!model) return undefined;
+  if (!model) {
+    return undefined;
+  }
   const row = h(model.type, {
     key: `plugin:${title}`,
     title,
@@ -85,8 +91,8 @@ function addRow(
       ? byAfter
       : children.findIndex((group) => isElement(group) && group.key === SECTION);
   let changed: Node;
-  if (at >= 0) {
-    const group = children[at] as AnyElement;
+  const group = children[at];
+  if (isElement(group)) {
     const rows = childrenOf(group);
     const index =
       byAfter >= 0 && after !== undefined ? rows.findIndex((node) => hasTitle(node, after)) + 1 : 0;
@@ -100,8 +106,12 @@ function addRow(
     const first = children.findIndex(
       (group) => isElement(group) && childrenOf(group).some(isLinkRow),
     );
+    const model = children[first];
+    if (!isElement(model)) {
+      return undefined;
+    }
     const divider = children.find((node) => isElement(node) && childrenOf(node).length === 0);
-    const section = cloneElement(children[first] as AnyElement, { key: SECTION }, row);
+    const section = cloneElement(model, { key: SECTION }, row);
     changed = withChildren(
       list,
       ...children.slice(0, first + 1),
@@ -125,7 +135,9 @@ function addRow(
 export function registerSettingRow(title: string, onPress: () => void, after?: string): PalaceUndo {
   let registered = true;
   const unwrap = palace.react.wrapComponent<unknown>('SettingList', (SettingList) => {
-    if (!isFunctionComponent(SettingList)) return SettingList;
+    if (!isFunctionComponent(SettingList)) {
+      return SettingList;
+    }
     return function PluginSettingList(props: object) {
       const list = SettingList(props);
       return registered && findDesignSystem()

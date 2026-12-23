@@ -273,6 +273,61 @@ final class RamblerStatsCardView {
         return card;
     }
 
+    /** Last tile of the main screen's card: opens the saved dictations. Shows a count, never text. */
+    static void addHistoryRow(Context context, LinearLayout card, Runnable onClick) {
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(context);
+        LinearLayout row = new LinearLayout(context);
+        row.setTag("stats_card_history_row");
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(context, 48));
+        row.setPadding(dp(context, 12), dp(context, 9), dp(context, 10), dp(context, 9));
+        row.setBackground(chipBackground(context, pal));
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> onClick.run());
+
+        LinearLayout.LayoutParams iconParams =
+                new LinearLayout.LayoutParams(dp(context, 18), dp(context, 18));
+        iconParams.setMarginEnd(dp(context, 10));
+        row.addView(new RamblerUiKit.VectorIconView(
+                context, RamblerUiKit.IconType.HISTORY, pal.accent), iconParams);
+
+        TextView title = new TextView(context);
+        title.setText(RamblerText.get(context, R.string.rambler_section_history_list));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(pal.primary);
+        row.addView(title, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        int saved = RamblerTextPipeline.readHistory(context).size();
+        TextView state = new TextView(context);
+        if (!RamblerEnhancementsSettings.readHistoryEnabled(context)) {
+            state.setText(RamblerText.get(context, R.string.rambler_hub_hist_off));
+        } else if (saved == 0) {
+            state.setText(RamblerText.get(context, R.string.rambler_hub_badge_empty));
+        } else {
+            state.setText(RamblerText.quantity(context, R.plurals.rambler_count_saved, saved));
+        }
+        state.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        state.setTextColor(pal.secondary);
+        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stateParams.setMarginStart(dp(context, 8));
+        row.addView(state, stateParams);
+
+        LinearLayout.LayoutParams chevronParams =
+                new LinearLayout.LayoutParams(dp(context, 16), dp(context, 16));
+        chevronParams.setMarginStart(dp(context, 4));
+        row.addView(new RamblerUiKit.VectorIconView(
+                context, RamblerUiKit.IconType.CHEVRON, pal.secondary), chevronParams);
+
+        LinearLayout.LayoutParams rowParams = matchWrap();
+        rowParams.topMargin = dp(context, 10);
+        card.addView(row, rowParams);
+    }
+
     static void showTypingBaselineDialog(
             Context context, int currentWpm, RamblerProductivityDialogs.IntConsumer onSelect) {
         int checked = 2; // 40 WPM default

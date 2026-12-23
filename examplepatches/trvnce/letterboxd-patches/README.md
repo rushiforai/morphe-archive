@@ -40,7 +40,7 @@ repositorio de [mvaishak](https://github.com/mvaishak/letterboxd-morphe-patches)
 juntos sin chocar (comprobado con Letterboxd 3.6.7 y su versión 3.0.1).
 
 <!-- PATCHES_START -->
-> **[v1.3.0](https://github.com/Trvnce/letterboxd-patches/releases/tag/v1.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.4.1](https://github.com/Trvnce/letterboxd-patches/releases/tag/v1.4.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
 <summary>📦 Letterboxd&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
 <br>
@@ -49,8 +49,8 @@ juntos sin chocar (comprobado con Letterboxd 3.6.7 y su versión 3.0.1).
 
 **🎯 Supported versions:**
 
-| 3.6.7 |
-| :---: |
+| 3.6.14 | 3.6.7 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|

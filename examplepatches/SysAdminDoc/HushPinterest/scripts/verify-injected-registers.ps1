@@ -11,7 +11,7 @@
 
     Two checks, either of which catches that:
 
-    Static. scripts/DexDiff.java lists every method the patched APK does not share with the
+    Static. scripts/DexDiff.java, with the rules in scripts/dexdiff, lists every method the patched APK does not share with the
     clean build it came from, and holds each line that was not in the clean body, and every
     line of every added method (the extension's and the helpers patches add to the app's own
     classes), to that method's register count. Every changed and added method is also checked
@@ -131,8 +131,16 @@ function Invoke-DexDiff {
     $ErrorActionPreference = 'Continue'
     $queued = Enter-HushPinterestQueue -Job 'dex diff'
     try {
+        # DexDiff.java is the entry and scripts/dexdiff holds the rest. JDK 21 starts one source file
+        # and looks for nothing beside it, so the package is compiled first and found on the class path.
+        $checker = Join-Path $work 'dexdiff-classes'
+        $javac = Join-Path (Split-Path -Parent $Java) ('javac' + [IO.Path]::GetExtension($Java))
+        $sources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'dexdiff') -Filter '*.java' -File | ForEach-Object FullName)
         $global:LASTEXITCODE = -1
-        $output = @(& $Java '-Xmx8g' '-cp' $DesktopJar (Join-Path $PSScriptRoot 'DexDiff.java') `
+        $output = @(& $javac '-encoding' 'UTF-8' '-proc:none' '-cp' $DesktopJar '-d' $checker $sources 2>&1 | ForEach-Object { "$_" })
+        if ($LASTEXITCODE -ne 0) { return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $output } }
+        $global:LASTEXITCODE = -1
+        $output = @(& $Java '-Xmx8g' '-cp' ($DesktopJar + [IO.Path]::PathSeparator + $checker) (Join-Path $PSScriptRoot 'DexDiff.java') `
             $CleanMerged $PatchedApk $ReportPath `
             (Join-Path $PSScriptRoot 'injected-register-removal-allowlist.txt') `
             (Join-Path $PSScriptRoot 'injected-mutation-contracts.txt') $cleanBase $selectionFile 2>&1 | ForEach-Object { "$_" })
@@ -271,11 +279,18 @@ Write-Host "[registers] clean   $CleanApk (Pinterest $($clean.versionName), sign
 Write-Host "[registers] merged  $CleanMerged (the dex comparison's clean side)"
 Write-Host "[registers] patched $PatchedApk"
 
+# An older report at the same path would pass for this run's.
+if (Test-Path -LiteralPath $ReportPath -PathType Leaf) { Remove-Item -LiteralPath $ReportPath -Force }
 $diff = Invoke-DexDiff
 $diff.Output | ForEach-Object { Write-Host "[registers] $_" }
 
 if ($diff.ExitCode -ne 0) {
-    Write-Host "[registers] FAIL: the dex comparison exited $($diff.ExitCode); see $ReportPath"
+    if (Test-Path -LiteralPath $ReportPath -PathType Leaf) {
+        Write-Host "[registers] FAIL: the dex comparison exited $($diff.ExitCode); see $ReportPath"
+    } else {
+        # The report comes last, so a comparison without one was cut short.
+        Write-Host "[registers] FAIL: the dex comparison exited $($diff.ExitCode) and wrote no report, so it didn't finish. Run it again."
+    }
     $failed = $true
 } else {
     $references = Invoke-HostReferences

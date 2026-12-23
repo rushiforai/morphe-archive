@@ -15,6 +15,7 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -79,7 +80,7 @@ private object ApplicationOnCreateFingerprint : Fingerprint(
  * Merges the extension (Java code) into the app once, for whichever of the patches below is
  * selected. Not selectable on its own (no name).
  */
-private val xExtensionPatch = bytecodePatch {
+internal val xExtensionPatch = bytecodePatch {
     extendWith("extensions/extension.mpe")
 }
 
@@ -207,6 +208,7 @@ val ambientModePatch = patch(
     description = "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
     default = true
 ) {
+    category("Video & audio")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)
@@ -355,6 +357,7 @@ val unlockAppIconsPatch = patch(
     description = "Use the X Premium custom app icons without a subscription. The chosen icon is no longer reset to default for non-subscribers, and no analytics event is sent when you change it. Pick the icon in Piko settings > Swipe Patches > Video viewer > App icon (needs the Patch settings patch).",
     default = true
 ) {
+    category("Interface")
     compatibleWith(COMPATIBILITY_X)
 
     execute {
@@ -406,6 +409,7 @@ val duckOtherAudioPatch = patch(
     description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Keep audio playing must be OFF for this to work: enabling both breaks ducking completely.",
     default = true
 ) {
+    category("Video & audio")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)
@@ -536,6 +540,7 @@ val swipePatchesSettingsPatch = patch(
     description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
     default = true
 ) {
+    category("Interface")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch, swipeSettingsStringsPatch)
@@ -588,6 +593,7 @@ val translateSelectionPatch = patch(
     description = "Adds a Translate button to the text-selection menu of posts (next to Copy and Ask Grok). It opens the selected text in Google Translate.",
     default = true
 ) {
+    category("Interface")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)
@@ -725,6 +731,7 @@ val loginTokenPatch = patch(
     description = "Exports the signed-in account as JSON from Piko settings and imports it from the sign-in screen in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential.",
     default = true
 ) {
+    category("Account & access")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch, loginTokenManifestPatch)
@@ -734,5 +741,96 @@ val loginTokenPatch = patch(
             0,
             "invoke-static/range {p0 .. p0}, Lapp/template/extension/xswipe/LoginTokenHooks;->install(Landroid/app/Application;)V"
         )
+    }
+}
+
+/** One row of participant avatars in a Space, X 12.53.0-prod.01. */
+private object SpacesRowFingerprint : Fingerprint(
+    definingClass = "Lcom/x/spaces/ui/room/b;",
+    returnType = "V",
+    parameters = listOf(
+        "Ljava/util/List;", "I", "Z", "Z", "Ljava/lang/Long;", "Z",
+        "Lkotlin/jvm/functions/Function1;", "Lkotlinx/coroutines/flow/j;", "Ljava/lang/String;",
+        "Landroidx/compose/ui/Modifier;", "Landroidx/compose/runtime/Composer;", "I", "I",
+    ),
+)
+
+private const val SPACE_SLIDE_CLASS = "Lapp/template/extension/xswipe/SpaceSlide;"
+
+@Suppress("unused")
+val smoothSpacesPatch = patch(
+    name = "Smooth Spaces movement",
+    description = "Experimental: avatars in a Space slide to their new place instead of jumping.",
+    default = true
+) {
+    category("Spaces")
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        val method = SpacesRowFingerprint.method
+        val instructions = method.implementation!!.instructions.toList()
+        // The call that draws one cell: its first parameter is the participant, its seventh
+        // the cell's Modifier.
+        val index = instructions.indexOfFirst {
+            val reference = (it as? ReferenceInstruction)?.reference as? MethodReference
+            reference?.parameterTypes?.firstOrNull()?.toString() == "Lcom/x/spaces/model/u;"
+        }
+        require(index >= 0) { "Spaces participant cell not found" }
+        val user = (instructions[index] as RegisterRangeInstruction).startRegister
+        val modifier = user + 6
+
+        method.addInstructions(
+            index,
+            """
+                invoke-static/range {v$user .. v$user}, $SPACE_SLIDE_CLASS->user(Ljava/lang/Object;)V
+                invoke-static/range {v$modifier .. v$modifier}, $SPACE_SLIDE_CLASS->wrap(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v$modifier
+                check-cast v$modifier, Landroidx/compose/ui/Modifier;
+            """
+        )
+    }
+}
+
+private const val SPACE_ORDER_CLASS = "Lapp/template/extension/xswipe/SpaceOrder;"
+
+@Suppress("unused")
+val speakerOrderPatch = patch(
+    name = "Open mics first",
+    description = "Experimental: in a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
+    default = false
+) {
+    category("Spaces")
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        var hooked = 0
+        // The room and its sheet split the participant list into rows with chunked().
+        for (method in mutableClassDefBy("Lcom/x/spaces/ui/room/b;").methods) {
+            val instructions = method.implementation?.instructions?.toList() ?: continue
+            for (index in instructions.indices.reversed()) {
+                val instruction = instructions[index]
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (reference.name != "chunked") continue
+                val list = when (instruction) {
+                    is FiveRegisterInstruction -> instruction.registerC
+                    is RegisterRangeInstruction -> instruction.startRegister
+                    else -> continue
+                }
+                method.addInstructions(
+                    index,
+                    """
+                        invoke-static/range {v$list .. v$list}, $SPACE_ORDER_CLASS->sort(Ljava/lang/Object;)Ljava/lang/Object;
+                        move-result-object v$list
+                        check-cast v$list, Ljava/util/List;
+                    """
+                )
+                hooked++
+            }
+        }
+        check(hooked > 0) { "Open mics first: participant list not found" }
     }
 }

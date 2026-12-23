@@ -32,6 +32,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
+import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -71,8 +72,9 @@ class FasterDownloadsFixtureTest {
         val found = FixtureDex.classes(build, setOf(LOAD_OPERATION, DOWNLOAD_CONTROLLER, UPLOAD_OPERATION, "Lorg/telegram/messenger/FileLoader;", queue))
         val host = found.values.map(ImmutableClassDef::of)
         assertEquals("${build.name}: FileLoadOperation, DownloadController, FileUploadOperation and the download queues", 5, host.size)
-        return PatchContexts.of(ExtensionDex.classes() + host + queueRunnables(build, found.getValue(queue)) + dataSaverClasses(build) +
-            qualityClasses(build))
+        return PatchContexts.of((ExtensionDex.classes() + host + queueRunnables(build, found.getValue(queue)) + dataSaverClasses(build) +
+            qualityClasses(build) + storyClasses(build) + ultraLiteHosts(build) +
+            speedLimitClasses(build, found.getValue(LOAD_OPERATION))).distinctBy { it.type })
     }
 
     private fun ClassDef.status(name: String) = methods.single { it.origName == name }.controlBody()
@@ -173,6 +175,24 @@ class FasterDownloadsFixtureTest {
                 assertEquals("$name: stock $i", before[i].shape(), after[j].shape())
             }
             assertEquals(1L, context.flag("fasterDownloads"))
+            assertEquals(1L, context.flag("speedLimit"))
+            assertEquals("$name: the speed limit's question", 1, context.tgMutableClassDefBy(LOAD_OPERATION).methods
+                .filter { it.implementation != null }.sumOf { method -> method.controlBody().count { it.controlRef() == SPEED_LIMIT_PIECES } })
+        }
+    }
+
+    @Test fun `changed piece requests leave the speed limit out and faster downloads goes on`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            val requests = context.resolveSpeedLimit().method
+            val body = requests.controlBody()
+            requests.replaceInstruction(body.indexOfFirst { it.controlRef() == PACED_REQUEST } + 1, "nop")
+            val before = requests.controlBody().map { it.shape() }
+            assertEquals(listOf("Faster downloads: Local controls: a new round of pieces no longer drops the download's timer first (before editing)." +
+                " Downloads get no speed limit."), PatchLogCapture.warnings { fasterDownloadsPatch.execute(context) })
+            assertEquals(build.name, before, requests.controlBody().map { it.shape() })
+            assertEquals(build.name, 0L, context.flag("speedLimit"))
+            assertEquals(build.name, 1L, context.flag("fasterDownloads"))
         }
     }
 
@@ -251,13 +271,15 @@ class FasterDownloadsFixtureTest {
             change(context)
             val controller = controllerSnapshot(context)
             val plan = context.resolveFasterDownloads()
-            assertEquals(why, listOf("Faster downloads: $why. The patch goes on without holding automatic downloads on Data Saver."),
+            assertEquals(why, listOf("Faster downloads: $why. The patch goes on without holding automatic downloads on Data Saver.",
+                "Faster downloads: $why. The patch goes on without Ultra lite mode."),
                 PatchLogCapture.warnings { fasterDownloadsPatch.execute(context) })
             assertEquals(why, controller, controllerSnapshot(context))
             assertEquals(why, "$DOWNLOAD_SPEED->fast(Z)Z", plan.method.controlBody()[plan.read + 1].controlRef())
             assertEquals(why, listOf(Opcode.RETURN_VOID), checkAgain(context).map { it.opcode })
             assertEquals(why, 1L, context.flag("fasterDownloads"))
             assertEquals(why, 0L, context.flag("dataSaverDownloads"))
+            assertEquals(why, 0L, context.flag("ultraLite"))
         }
     }
 
@@ -341,7 +363,12 @@ class FasterDownloadsFixtureTest {
             assertEquals(name, CHECK_SETTINGS, stub[1].controlRef())
             assertEquals(name, stub[0].namedRegisters(), stub[1].namedRegisters())
             assertEquals(1L, context.flag("dataSaverDownloads"))
+            assertEquals(1L, context.flag("ultraLite"))
         }
+    }
+
+    companion object {
+        @AfterClass @JvmStatic fun letGo() = UltraLiteFixtureTest.HOSTS.kept.clear()
     }
 }
 

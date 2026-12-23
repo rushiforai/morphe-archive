@@ -13,7 +13,7 @@ Patches for [Reseam](https://reseam.app) that remove ads and popups from apps an
 
 | App | Package | Version | Patches |
 | --- | --- | --- | --- |
-| [Vodafone Yanımda](#vodafone-yanımda) | `com.vodafone.selfservis` | 21.3.1 | 24 |
+| [Vodafone Yanımda](#vodafone-yanımda) | `com.vodafone.selfservis` | 21.3.1 | 25 |
 
 More apps are planned. The patches only work with the listed version of an app.
 
@@ -42,7 +42,7 @@ Removes ads, popups, trackers and the TOBi assistant, and adds a dark mode, your
 ### Patches
 
 <details>
-<summary>Show all 24 patches</summary>
+<summary>Show all 25 patches</summary>
 
 #### Ads and popups
 
@@ -82,7 +82,8 @@ Removes ads, popups, trackers and the TOBi assistant, and adds a dark mode, your
 | Hediye Çarkı on home screen | Adds a card for the gift wheel next to the bill. Postpaid lines only. |
 | Show used amounts | Shows how much data, minutes and SMS you have used, not just what is left. |
 | Usage colors | Colors the usage bars of the app, the home screen and the widget from green to red as they are used up. |
-| Usage widget | Adds home screen widgets in four sizes (1×1, 2×2, 4×2 and 4×4) with what is left of your tariff and add-on packages, as the app last loaded them. The settings choose what they show. |
+| Usage widget | Adds home screen widgets in four sizes (1×1, 2×2, 4×2 and 4×4) with what is left of your tariff and add-on packages, as the app last loaded them. The settings choose what they show, and whether widgets one row high show rings or fill up. |
+| Bill widget | Adds a home screen widget with the amount, status and due date of your last bill, as the app last loaded it. Larger sizes also show what it is made up of, once you have opened that bill in the app. Postpaid lines only. |
 | Skip Vodafone Happy animation | Skips the animation and sound when opening Vodafone Happy or Hediye Çarkı. |
 
 #### Fixes and updates
@@ -97,7 +98,7 @@ Removes ads, popups, trackers and the TOBi assistant, and adds a dark mode, your
 
 ### Settings
 
-The patches add a "Tekel Silen" page to the account menu by themselves. Open **Hesabım → Yamalar → Tekel Silen** in the app to choose the theme and what the widgets show, and to switch patches on or off. Switches apply after restarting the app.
+The patches add a "Tekel Silen" page to the account menu by themselves. Open **Hesabım → Yamalar → Tekel Silen** in the app to choose the theme and what the widgets show and look like, and to switch patches on or off. Switches apply after restarting the app.
 
 "Change package name", "Disable update prompts" and "Fix account menu" have no switch. To undo them, patch the app again without them.
 

@@ -1,21 +1,56 @@
 // What the chat plugin offers the plugins that add to an outgoing message, and the only file of the
-// chat plugin they import. Everything here is a type, so importing this file adds no code to a
-// plugin's script.
+// chat plugin they import. A plugin gets the API with getChat() in its init stage, which runs the
+// chat plugin's own init first when that has not run yet. Everything else here is a type, so
+// importing this file adds none of the chat plugin's code to a plugin's script.
 import type { AbortSignalLike } from '@azure/abort-controller';
 import type { ScreenChat } from '../../lib/chat-screen.ts';
 
 export type Room = Readonly<ScreenChat>;
 
-/** The text a contribution is worked out for: a draft being sent, or a stored message whose reply is rerolled. */
+/**
+ * The text a contribution is worked out for: a message going out ('send'), a stored message whose
+ * reply is rerolled ('reroll'), what the chat's input holds before it is sent ('draft'), or what it
+ * holds while the player edits a stored message of theirs ('edit'). The last two are only shown:
+ * their snapshots go into the chips above the input and decide whether Send is held, and no block
+ * of theirs goes out or is told it is stored.
+ */
 export type Draft = Readonly<
   { room: Room; original: string } & (
     | { kind: 'send'; prevMessageId?: string }
     | { kind: 'reroll'; messageId: string }
+    | { kind: 'draft' }
+    | { kind: 'edit'; messageId: string }
   )
 >;
 
+/**
+ * What happened in a chat on Crack's socket. The chat plugin tells it once its own records are up
+ * to date: a block's `stored` is called before the 'stored' or 'rerolled' it belongs to is told.
+ */
+export type ChatEvent = Readonly<
+  { room: Room } &
+    /** Crack entered the chat, before any message is sent in it. */
+    (
+      | { kind: 'entered' }
+      /** Crack's server refused the message the player sent. */
+      | { kind: 'refused' }
+      /** Crack stored a message the player sent, as `content`. */
+      | { kind: 'stored'; messageId: string; content: string }
+      /** A reroll or an autoPlay is going out, before the message it answers is written for it. */
+      | { kind: 'reroll'; by: 'reroll' | 'autoPlay' }
+      /** Crack's server took the reroll or autoPlay, or refused it. */
+      | { kind: 'rerolled'; by: 'reroll' | 'autoPlay'; accepted: boolean }
+      /** A reply is written, or failed when not `ok`. `data` is the stored message as Crack sent it, unchecked. */
+      | { kind: 'replied'; ok: boolean; data: Readonly<Record<string, unknown>> }
+    )
+>;
+
 /** One row of what a chip's dialog shows under its text. */
-export type Detail = Readonly<{ label: string; value: string | readonly string[]; quote?: string }>;
+export type Detail = Readonly<{
+  label: string;
+  value: string | ReadonlyArray<string>;
+  quote?: string;
+}>;
 
 /** One thing a block adds, as the composer shows it. The ID is unique within its plugin and names the revision shown. */
 export type Chip = Readonly<{
@@ -27,16 +62,31 @@ export type Chip = Readonly<{
   text: string;
   /** Why it came, for the player to read. */
   reason: string;
-  details?: () => Promise<readonly Detail[]>;
+  /**
+   * Why the chip's text goes out with no message however much space there is, such as a pick that
+   * changed since: a word or two for the chip, and a sentence for its dialog.
+   */
+  unsent?: Readonly<{ label: string; note: string }>;
+  details?: () => Promise<ReadonlyArray<Detail>>;
 }>;
 
 /** A complete addition with its own framing, sent whole or not at all. */
 export type Block = Readonly<{
   text: string;
   /** The chips the text holds. */
-  chips: readonly Chip[];
-  /** Called at most once, after the message this block went out with is stored. */
-  stored?: (receipt: Readonly<{ attemptId: string; messageId: string }>) => void;
+  chips: ReadonlyArray<Chip>;
+  /**
+   * Called at most once: after the message this block went out with is stored, or after Crack took
+   * the reroll this block was written onto its message for.
+   */
+  stored?: (receipt: Receipt) => void;
+}>;
+
+/** That Crack stored a message a block went out with. */
+export type Receipt = Readonly<{
+  /** 'reroll' when the block was written onto a stored message for a reroll or an autoPlay Crack took. */
+  kind: 'send' | 'reroll';
+  messageId: string;
 }>;
 
 /**
@@ -48,36 +98,120 @@ export type Fit = (maxCodePoints: number) => Block | null;
 /** What a contributor can add to one draft, read from its local state without waiting. */
 export type Snapshot = Readonly<{
   /** Every chip the plugin would add given the space. */
-  chips: readonly Chip[];
+  chips: ReadonlyArray<Chip>;
   /** Whether the snapshot still holds: the room's permission was not interrupted and its input did not change. */
   current: () => boolean;
+  /** Read as the message leaves, after `prepare`. */
   cleanup: 'firstChunk' | 'keep' | Readonly<{ afterTurns: number }>;
   /** The block of the player's picks alone. Its space is reserved before any plugin's turn. */
   minimum?: Block;
   fit?: Fit;
   /** Work that takes time, started once when the message is sent. Its answer replaces `fit`. */
   prepare?: (signal: AbortSignalLike) => Promise<Fit>;
+  /** How many milliseconds the message may wait for `prepare`. Without it, two seconds. */
+  wait?: number;
 }>;
 
 /** Picks that cannot go out as shown, for the player to resolve before the message is sent. */
-export type Held = Readonly<{ problem: string; picks: readonly Chip[] }>;
+export type Held = Readonly<{ problem: string; picks: ReadonlyArray<Chip> }>;
 
 export interface Contributor {
   /** The name the player knows the plugin by. */
   name: string;
+  /** Asked with `snapshot`, and again once the snapshot's `prepare` is done. */
   position: (room: Room) => 'before' | 'after';
+  /**
+   * Whether the plugin can add to the room's messages at all. A room it does not support shows no
+   * card for it, sends no block of it, and answers false to `enabled`. Without it, every room.
+   */
+  supports?: (room: Room) => boolean;
+  /** Whether the plugin is switched on in a room whose player never set its switch. Without it, off. */
+  defaultOn?: (room: Room) => boolean;
   openSettings: (room: Room) => void;
   /** Subscribes to changes of what the plugin would add in a room, or in all its rooms for null. Returns the undo. */
   onChange: (invalidate: (room: Room | null) => void) => () => void;
-  /** Takes one chip out of the draft. Without it, removing a chip leaves the plugin's whole block out of the message. */
+  /**
+   * Whether the plugin adds to the message a reroll or an autoPlay answers. When it does, the
+   * reroll waits while `snapshot` is asked with a draft of kind 'reroll', and the plugin's block in
+   * that message is replaced with the new one, or taken out when there is none. Without it, never.
+   */
+  rerolls?: (room: Room, by: 'reroll' | 'autoPlay') => boolean;
+  /**
+   * That the plugin's block went wrong in a stored message: 'stuck' when it could not be taken out
+   * as its `cleanup` said and is still there, and 'unadded' when it could not be written onto the
+   * message for a reroll.
+   */
+  edited?: (event: Readonly<{ room: Room; messageId: string; what: 'stuck' | 'unadded' }>) => void;
+  /** Takes one chip out of the draft the input holds. Without it, the plugin's chips cannot be taken out. */
   remove?: (room: Room, chipId: string) => void;
-  /** What the composer shows while `prepare` runs with nothing to show yet. */
-  preparing?: string;
-  /** Null when the plugin adds nothing to the draft. */
+  /**
+   * What is still being worked out for the draft the input holds, which Send waits for, for a few
+   * seconds at most, before it asks whether the message may go out. Null when nothing is.
+   */
+  settle?: (room: Room) => Promise<void> | null;
+  /** The work the plugin does for the room in the background now, each named in a few words, which show next to the chips. */
+  busy?: (room: Room) => ReadonlyArray<string>;
+  /** Null when the plugin adds nothing to the draft. Must start no work and tell the player nothing for a 'draft' or an 'edit'. */
   snapshot: (draft: Draft) => Snapshot | Held | null;
 }
 
 export interface Chat {
   /** Registers the plugin's contributor. Returns the undo, which a plugin calls in its cleanup. */
   contribute: (pluginId: string, contributor: Contributor) => () => void;
+  /**
+   * Calls back with each message a chat sends, as typed, before any contributor is asked about it.
+   * The contributors' `snapshot` then gets the same draft object. Returns the undo.
+   */
+  onSend: (listener: (draft: Draft) => void) => () => void;
+  /** Calls back with what happens in the chats on Crack's socket, so no other plugin hooks it. Returns the undo. */
+  onEvent: (listener: (event: ChatEvent) => void) => () => void;
+  /**
+   * Whether the plugin's contributor is switched on in the room: as its player set the switch, or
+   * else as the contributor's `defaultOn` says. A plugin asks before it adds to a message by any
+   * way other than its snapshot, such as an edit of a stored message. False for a plugin that does
+   * not contribute and while the switches still load. A contributor's `defaultOn` must not ask this.
+   */
+  enabled: (pluginId: string, room: Room) => boolean;
+  /**
+   * Calls back with the room whose switches, priority, or contributions changed, or null for every
+   * room, and with a room when what its stored messages hold changed. Returns the undo.
+   */
+  onChange: (listener: (room: Room | null) => void) => () => void;
+  /**
+   * What a stored message holds, when `content` is the message as it went out with blocks or as it
+   * was last written without some of them: what the player typed, and the plugins whose blocks are
+   * still in it. Undefined for a message that never held a block, that holds none any more, or that
+   * the player changed since.
+   */
+  holds: (
+    messageId: string,
+    content: string,
+  ) => Readonly<{ typed: string; plugins: ReadonlyArray<string> }> | undefined;
+  /**
+   * What the chat's screen shows in place of `content` while the message holds a block that leaves
+   * with the reply: the message without such blocks. Undefined for any other text. `onChange` tells
+   * when the answer for a room's messages changes.
+   */
+  shown: (messageId: string, content: string) => string | undefined;
+}
+
+const CHAT_PLUGIN = 'chat';
+
+/**
+ * The chat plugin's API as it runs now. Throws an error that says why when the plugin is not in the
+ * app, has stopped, or has not started yet.
+ */
+export function getChat(): Chat {
+  const chat = palace.plugins.use<Chat>(CHAT_PLUGIN);
+  if (chat === undefined) {
+    const plugin = palace.plugins.list().find((each) => each.id === CHAT_PLUGIN);
+    if (!plugin) {
+      throw new Error(`The ${CHAT_PLUGIN} plugin is not in the app`);
+    }
+    if (plugin.stopped) {
+      throw new Error(`The ${CHAT_PLUGIN} plugin has stopped`);
+    }
+    throw new Error(`The ${CHAT_PLUGIN} plugin has not started: call getChat() in init or later`);
+  }
+  return chat;
 }

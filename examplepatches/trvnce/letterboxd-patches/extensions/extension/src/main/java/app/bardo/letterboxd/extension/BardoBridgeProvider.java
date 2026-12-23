@@ -73,6 +73,8 @@ import java.util.concurrent.TimeUnit;
  *                             {"items":[{id,tmdb,n,y,d,rw,r,l,rev,t,avg,top,p,run}],"next"}.
  *                             Cada registro trae ya la nota media de Letterboxd («avg») y la
  *                             posición en el Top («top»): no hace falta pedir nada más.
+ *                             Extras «member» (nivel 6): el de ese miembro (su id, de «member»)
+ *                             en vez del tuyo
  *   member          usuario   el id (LID) de un miembro a partir de su nombre de usuario, con
  *                             la búsqueda de la app: {"id","username","displayName"}. Para leer
  *                             su watchlist con «watchlist» (extras «member» = ese id)
@@ -179,7 +181,9 @@ public final class BardoBridgeProvider extends ContentProvider {
             } else if ("watched".equals(method)) {
                 json = watchedPage(arg == null || arg.isEmpty() ? null : requireCursor(arg));
             } else if ("diary".equals(method)) {
-                json = diaryPage(requireYear(extras == null ? null : extras.getString("year")),
+                String member = extras == null ? null : extras.getString("member");
+                json = diaryPage(member == null ? null : require(member),
+                        requireYear(extras == null ? null : extras.getString("year")),
                         arg == null || arg.isEmpty() ? null : requireCursor(arg));
             } else if ("setLibrary".equals(method)) {
                 json = setLibrary(requireIds(extras == null ? null : extras.getString("ids"), 50000),
@@ -308,10 +312,10 @@ public final class BardoBridgeProvider extends ContentProvider {
      * «patchVersion», sacada del {@code version} de gradle.properties). 2: topPositions, watched, setLibrary y la nota en
      * los eventos. 3: diary (el diario de un año, para el Wrapped). 4: member (de nombre de
      * usuario a id, para leer la watchlist de otro miembro). 5: «recent» en setLibrary (fila
-     * «Recién llegado a Bardo» del inicio). Bardo lo lee en el ping para no pedir lo que un
-     * parche viejo no sabe hacer.
+     * «Recién llegado a Bardo» del inicio). 6: «member» en diary (el diario de otro miembro).
+     * Bardo lo lee en el ping para no pedir lo que un parche viejo no sabe hacer.
      */
-    private static final int BRIDGE_LEVEL = 5;
+    private static final int BRIDGE_LEVEL = 6;
 
     /** Nombre de usuario de Letterboxd: letras, dígitos y «_», corto. */
     private static String requireUsername(String name) {
@@ -507,23 +511,24 @@ public final class BardoBridgeProvider extends ContentProvider {
     }
 
     /**
-     * Una página de TU diario de {@code year} ({@code GET /log-entries?member=yo&year=…
-     * &where=HasDiaryDate&sort=Date}), RESUMIDA y solo con los registros de películas:
+     * Una página del diario de {@code year} de {@code memberId}, o el TUYO si es null
+     * ({@code GET /log-entries?member=…&year=…&where=HasDiaryDate&sort=Date}), RESUMIDA y solo
+     * con los registros de películas:
      * <pre>
      * {"items":[{"id":"…","tmdb":"603","n":"The Matrix","y":1999,"d":"2026-03-14","rw":false,
      *            "r":4.5,"l":true,"rev":false,"t":["cine"],"avg":4.21,"top":null,"p":"https://…",
      *            "run":136}],"next":"cursor"}
      * </pre>
-     * {@code d} es la fecha del diario; {@code r}, tu nota de ese registro (null sin nota);
+     * {@code d} es la fecha del diario; {@code r}, la nota de ese registro (null sin nota);
      * {@code avg}, la nota media de Letterboxd y {@code top}, la posición en el Top oficial.
      */
-    private static String diaryPage(Integer year, String cursor) throws Throwable {
+    private static String diaryPage(String memberId, Integer year, String cursor) throws Throwable {
         Object api = api("getLogEntriesAPI");
         Class<?> paramsClass = Class.forName("com.letterboxd.api.LogEntriesApi$GetLogEntriesQueryParams");
         Constructor<?> ctor = paramsClass.getDeclaredConstructor();
         ctor.setAccessible(true);
         Object params = ctor.newInstance();
-        setField(params, "member", myMemberId());
+        setField(params, "member", memberId == null ? myMemberId() : memberId);
         setField(params, "year", year);
         setField(params, "perPage", Integer.valueOf(100));
         if (cursor != null) setField(params, "cursor", cursor);

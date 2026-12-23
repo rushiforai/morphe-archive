@@ -56,7 +56,7 @@ val hideMessageAdsPatch = patch(
                 .filter { method ->
                     method.accessFlags and AccessFlags.ABSTRACT.value == 0 &&
                         method.returnType == "V" &&
-                        method.parameterTypes == listOf("Ljava/util/ArrayList;") &&
+                        method.parameterTypes.firstOrNull() == "Ljava/util/ArrayList;" &&
                         method.implementation != null
                 }
                 .forEach { original ->
@@ -110,12 +110,13 @@ val hideMessageAdsPatch = patch(
         )
 
         val repoClass = classDefBy(match.method.definingClass)
-        val singletonMethod = repoClass.methods.single {
+        val singletonMethod = repoClass.methods.singleOrNull {
             AccessFlags.STATIC.isSet(it.accessFlags) &&
                 it.parameterTypes.isEmpty() &&
                 it.returnType == repoClass.type
-        }.name
-        val builderRef = "${match.method.definingClass}->${match.method.name}(Ljava/util/ArrayList;)V"
+        }?.name
+        val builderSig = match.method.parameterTypes.joinToString("", "(", ")")
+        val builderRef = "${match.method.definingClass}->${match.method.name}${builderSig}V"
         val runnerClasses = mutableSetOf<String>()
         classDefForEach { classDef ->
             if (classDef.methods.any { m ->
@@ -128,7 +129,7 @@ val hideMessageAdsPatch = patch(
                 runnerClasses += classDef.type
             }
         }
-        val refreshMethod = repoClass.methods.single { m ->
+        val refreshMethod = repoClass.methods.singleOrNull { m ->
             !AccessFlags.STATIC.isSet(m.accessFlags) &&
                 m.name != "<init>" &&
                 m.parameterTypes.isEmpty() &&
@@ -137,17 +138,19 @@ val hideMessageAdsPatch = patch(
                     it.opcode == Opcode.NEW_INSTANCE &&
                         (it as ReferenceInstruction).reference.toString() in runnerClasses
                 } == true
-        }.name
+        }?.name
 
-        val messagesTab = mutableClassDefBy(MESSAGES_TAB)
-        fun bakeString(stub: String, value: String) {
-            val method = messagesTab.methods.single { it.name == stub && it.parameterTypes.isEmpty() }
-            repeat(method.implementation!!.instructions.size) { method.implementation!!.removeInstruction(0) }
-            method.addInstructions(0, "const-string v0, \"$value\"\nreturn-object v0")
+        if (singletonMethod != null && refreshMethod != null) {
+            val messagesTab = mutableClassDefBy(MESSAGES_TAB)
+            fun bakeString(stub: String, value: String) {
+                val method = messagesTab.methods.single { it.name == stub && it.parameterTypes.isEmpty() }
+                repeat(method.implementation!!.instructions.size) { method.implementation!!.removeInstruction(0) }
+                method.addInstructions(0, "const-string v0, \"$value\"\nreturn-object v0")
+            }
+            bakeString("repositoryClass", repoClass.type.removePrefix("L").removeSuffix(";").replace('/', '.'))
+            bakeString("singletonMethod", singletonMethod)
+            bakeString("refreshMethod", refreshMethod)
         }
-        bakeString("repositoryClass", repoClass.type.removePrefix("L").removeSuffix(";").replace('/', '.'))
-        bakeString("singletonMethod", singletonMethod)
-        bakeString("refreshMethod", refreshMethod)
 
         attachAquaSettings("attachMessageAds")
     }

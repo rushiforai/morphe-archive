@@ -14,11 +14,14 @@ import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.util.injection.assemble
 import app.morphe.util.injection.hostClass
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,7 +36,8 @@ import app.morphe.util.names.tgMutableClassDefBy
  * The passkey gate on each declared build: Telegram's five reads of BuildVars.SUPPORTS_PASSKEYS
  * (passkey creation, passkey login, the privacy settings row and its tap, and the sign-in screen's
  * passkey step) and the chat list's SETUP_PASSKEY banner check each hand their answer to the
- * extension, in the same register, and the rest of each method is Telegram's code unchanged.
+ * extension, in the same register, and the rest of each method is Telegram's code unchanged. The
+ * privacy page's two also hand over the page, whose list says whether the account has passkeys.
  */
 class PasskeyGateFixtureTest {
     private fun Instruction.shape() = listOf(opcode, origRef())
@@ -42,7 +46,7 @@ class PasskeyGateFixtureTest {
     fun `every passkey check asks the extension on each declared build`() {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
-            val hosts = FixtureDex.classesWhere(build, { true }) { passkeyGates(it).isNotEmpty() }
+            val hosts = FixtureDex.classesWhere(build, { true }) { passkeyGates(it).isNotEmpty() || passkeyListEnd(it) != null }
             val gated = hosts.flatMap { host -> host.methods.filter { passkeyGates(it).isNotEmpty() }.map { host.origType to it } }
             val reads = gated.flatMap { (type, method) ->
                 passkeyGates(method).filter { method.controlBody()[it].opcode == Opcode.SGET_BOOLEAN }.map { "$type->${method.origName}" }
@@ -70,6 +74,7 @@ class PasskeyGateFixtureTest {
             for ((type, stock) in gated) {
                 val where = "$name: $type->${stock.name}"
                 val gates = passkeyGates(stock).toSet()
+                val onPage = type == PRIVACY_PAGE
                 val before = stock.controlBody()
                 val after = context.tgMutableClassDefBy(type).methods.single {
                     it.origName == stock.origName && it.origParameterTypes == stock.origParameterTypes && it.origReturnType == stock.origReturnType
@@ -79,7 +84,11 @@ class PasskeyGateFixtureTest {
                     if (instruction.opcode == Opcode.NOP) continue
                     expected += instruction.shape()
                     if (index in gates) {
-                        expected += listOf(Opcode.INVOKE_STATIC_RANGE, PASSKEYS_WORK)
+                        expected += when {
+                            !onPage -> listOf(Opcode.INVOKE_STATIC_RANGE, PASSKEYS_WORK)
+                            before[index + 2].opcode == Opcode.IGET_OBJECT -> listOf(Opcode.INVOKE_STATIC, PASSKEYS_TAPPED)
+                            else -> listOf(Opcode.INVOKE_STATIC, PASSKEYS_LISTED)
+                        }
                         expected += listOf(Opcode.MOVE_RESULT, null)
                     }
                 }
@@ -91,15 +100,81 @@ class PasskeyGateFixtureTest {
                     at++
                     if (index !in gates) continue
                     val register = (instruction as OneRegisterInstruction).registerA
-                    val call = after[at] as RegisterRangeInstruction
-                    assertEquals("$where: the call takes v$register", listOf(register, 1), listOf(call.startRegister, call.registerCount))
+                    if (onPage) {
+                        val page = (before[index + 2] as TwoRegisterInstruction).registerB
+                        val call = after[at] as FiveRegisterInstruction
+                        assertEquals("$where: the call takes v$register and the page", listOf(2, register, page),
+                            listOf(call.registerCount, call.registerC, call.registerD))
+                    } else {
+                        val call = after[at] as RegisterRangeInstruction
+                        assertEquals("$where: the call takes v$register", listOf(register, 1), listOf(call.startRegister, call.registerCount))
+                    }
                     assertEquals("$where: the answer goes back to v$register", register, (after[at + 1] as OneRegisterInstruction).registerA)
-                    assertEquals(PASSKEYS_WORK, call.controlRef())
                     at += 2
                 }
             }
         }
     }
+
+    @Test
+    fun `passkeys already on the account show with nothing about making one on each declared build`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val found = FixtureDex.classesWhere(build, { true }) { method ->
+                passkeyGates(method).isNotEmpty() || passkeyListEnd(method) != null || method.controlBody().any { it.controlRef() in LIST_USES }
+            }
+            val page = found.single { it.origType == PRIVACY_PAGE }
+            val (tap, row) = page.methods.filter { passkeyGates(it).isNotEmpty() }.partition { opens(it) }
+                .let { (tap, row) -> tap.single() to row.single() }
+            val list = tap.controlBody()[passkeyGates(tap).single() + 2].controlRef()!!
+            assertTrue("$name: the tap reads a list next: $list", list.startsWith("$PRIVACY_PAGE->") && list.endsWith(":Ljava/util/ArrayList;"))
+            val opened = tap.controlBody().let { body -> body[body.indexOfFirst { it.controlRef() == OPEN_PASSKEYS } - 1] }
+            assertEquals("$name: the Passkeys page opens with that list", list, opened.controlRef())
+
+            // The server's answer goes in that list and the rows are built again, which is when the row turns up.
+            val answers = found.flatMap { it.methods }.flatMap { method ->
+                val body = method.controlBody()
+                body.indices.filter { body[it].opcode == Opcode.IPUT_OBJECT && body[it].controlRef() == list && body[it - 1].controlRef() == SERVER_LIST }
+                    .map { (body[it + 1] as ReferenceInstruction).reference.toString() }
+            }
+            assertEquals("$name: the answer rebuilds the rows", listOf(row.toString()), answers)
+
+            // Deleting one is a request to Telegram, with no check of ours in the way.
+            val delete = found.single { it.origType == PASSKEYS_PAGE }.methods.single { method ->
+                method.controlBody().any { it.controlRef() == DELETE_PASSKEY }
+            }
+            assertTrue("$name: deleting asks Telegram's server", delete.controlBody().any { "ConnectionsManager;->sendRequest" in it.controlRef().orEmpty() })
+            assertEquals("$name: deleting has no passkey check", emptyList<Int>(), passkeyGates(delete))
+
+            val context = PatchContexts.of(ExtensionDex.classes() + found)
+            assertEquals("$name: no warning", emptyList<String>(), PatchLogCapture.warnings { passkeyGatePatch.execute(context) })
+            val stub = context.tgMutableClassDefBy(SIGN_IN_HELP).methods.single { it.name == "savedPasskeys" }.controlBody()
+            assertEquals("$name: the stub reads the page's list", listOf(PRIVACY_PAGE, list, null), stub.map { it.controlRef() })
+
+            val owner = found.single { cls -> cls.methods.any { passkeyListEnd(it) != null } }
+            val filler = owner.methods.single { passkeyListEnd(it) != null }
+            val before = filler.controlBody()
+            val end = passkeyListEnd(filler)!!
+            val after = context.tgMutableClassDefBy(owner.origType).methods.single { it.name == filler.name && it.parameterTypes == filler.parameterTypes }
+                .controlBody()
+            val hook = after.indexOfFirst { it.controlRef() == PASSKEYS_ADDABLE }
+            assertEquals("$name: the check goes where the list ends", end.index, hook)
+            assertEquals("$name: Telegram's rows are all still there", before.map { it.shape() }.filter { it[0] != Opcode.NOP },
+                (after.take(hook) + after.drop(hook + 3)).map { it.shape() }.filter { it[0] != Opcode.NOP })
+            assertEquals("$name: the loop over the passkeys comes out at the check", hook,
+                after.filter { it.opcode == Opcode.IF_GE }.map { (it as BuilderOffsetInstruction).target.location.index }.single())
+            val skip = after[hook + 2]
+            assertEquals("$name: a no is what skips", Opcode.IF_EQZ, skip.opcode)
+            assertEquals(end.free, (skip as OneRegisterInstruction).registerA)
+            val landing = (skip as BuilderOffsetInstruction).target.location.index
+            assertEquals("$name: straight to the end", Opcode.RETURN_VOID, after[landing].opcode)
+            val added = "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z"
+            assertTrue("$name: the Add button and the text come between", (hook until landing).count { after[it].controlRef() == added } >= 2)
+            assertTrue("$name: no row comes after it", (landing until after.size).none { after[it].controlRef() == added })
+        }
+    }
+
+    private fun opens(method: com.android.tools.smali.dexlib2.iface.Method) = method.controlBody().any { it.controlRef() == OPEN_PASSKEYS }
 
     private val read = """
         .method public static plain()Z
@@ -140,7 +215,7 @@ class PasskeyGateFixtureTest {
         """.trimIndent())))
         val context = PatchContexts.of(ExtensionDex.classes() + host)
         val warnings = PatchLogCapture.warnings { passkeyGatePatch.execute(context) }
-        assertEquals(listOf("Passkeys: 1 of 3 passkey checks have another way in, so those still offer passkeys on a " +
+        assertEquals(listOf(NO_LIST, "Passkeys: 1 of 3 passkey checks have another way in, so those still offer passkeys on a " +
             "re-signed install."), warnings)
         val patched = context.tgMutableClassDefBy("Lcom/example/Host;").methods.associateBy { it.name }
         assertEquals(PASSKEYS_WORK, patched.getValue("plain").controlBody()[1].controlRef())
@@ -152,10 +227,10 @@ class PasskeyGateFixtureTest {
     @Test
     fun `a build that lost one kind of check says which`() {
         assertEquals(listOf("Passkeys: the chat list's check for the set up a passkey banner wasn't found, so the " +
-            "banner can still show on a re-signed install."), warningsFor(read))
+            "banner can still show on a re-signed install.", NO_LIST), warningsFor(read))
         assertEquals(listOf("Passkeys: Telegram's passkey switch wasn't read anywhere, so a re-signed install still " +
-            "offers passkey setup and the passkey step at sign-in."), warningsFor(banner))
-        assertEquals(emptyList<String>(), warningsFor(read + "\n\n" + banner))
+            "offers passkey setup and the passkey step at sign-in.", NO_LIST), warningsFor(banner))
+        assertEquals(listOf(NO_LIST), warningsFor(read + "\n\n" + banner))
     }
 
     @Test
@@ -186,6 +261,13 @@ class PasskeyGateFixtureTest {
     }
 
     private companion object {
+        const val NO_LIST = "Passkeys: the privacy page's list of passkeys wasn't found where it's expected, so passkeys already on the " +
+            "account stay out of sight on a re-signed install."
+        const val PASSKEYS_PAGE = "Lorg/telegram/ui/PasskeysActivity;"
+        const val OPEN_PASSKEYS = "$PASSKEYS_PAGE-><init>(Ljava/util/ArrayList;)V"
+        const val SERVER_LIST = "Lorg/telegram/tgnet/tl/TL_account\$Passkeys;->passkeys:Ljava/util/ArrayList;"
+        const val DELETE_PASSKEY = "Lorg/telegram/tgnet/tl/TL_account\$deletePasskey;-><init>()V"
+        val LIST_USES = setOf(SERVER_LIST, DELETE_PASSKEY)
         const val PASSKEY_LOGIN = "Lorg/telegram/messenger/PasskeysController;->login"
         const val INIT_PASSKEY_LOGIN = "Lorg/telegram/tgnet/tl/TL_account\$initPasskeyLogin;-><init>()V"
         val TESTS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ)

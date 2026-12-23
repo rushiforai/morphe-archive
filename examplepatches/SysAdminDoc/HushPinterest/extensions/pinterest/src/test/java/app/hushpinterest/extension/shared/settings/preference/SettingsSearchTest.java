@@ -78,6 +78,16 @@ public class SettingsSearchTest {
         assertFalse(SettingsSearch.matches("null", (CharSequence) null));
     }
 
+    /** One screen's texts are kept between searches: the next word gets its own answer all the same. */
+    @Test
+    public void textsKeptBetweenSearchesAnswerEachOneAfresh() {
+        SettingsSearch.Texts texts = new SettingsSearch.Texts();
+        for (String query : new String[]{"cafe", "", "row", "cafe row", "tea", "null", "cafe"}) {
+            assertEquals(query, SettingsSearch.matches(query, "Caf" + (char) 0x00E9, null, "A row"),
+                    texts.match(SettingsSearch.terms(query), "Caf" + (char) 0x00E9, null, "A row"));
+        }
+    }
+
     @Test
     public void aBlankQueryKeepsEveryRow() {
         assertEquals(ROWS.size(), SettingsSearch.filter(ROWS, "   ").size());

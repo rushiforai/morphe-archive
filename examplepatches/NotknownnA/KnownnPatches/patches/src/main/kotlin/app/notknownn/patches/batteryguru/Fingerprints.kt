@@ -4,50 +4,39 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 
-// The three subscription SKUs are declared together in Ln56.<init> (lines 77/81/85).
-// `strings` is method-scoped, so a bare string list also matches Lea6.f/g, which repeat the
-// same SKUs while parsing a purchase. The constructor signature pins the SKU declaration site:
-// only Ln56.<init>(Lfv1;Lv87;Landroid/content/Context;)V contains the three literals.
+// The three subscription SKUs are declared together in the premium class constructor
+// (2.5.1.5 Play Lz76.<init>, Community Lwn1.<init>). `strings` is method-scoped, so a bare
+// string list also matches the purchase-parsing methods that repeat the same SKUs; the custom
+// check pins the SKU declaration site: only <init> with three parameters ending in the Android
+// Context contains all three literals (Play Ljx1;Lcc7;Landroid/content/Context;,
+// Community Lyy1;Lfh7;Landroid/content/Context;), so one constructor matches per build.
 object PremiumClassFingerprint : Fingerprint(
     name = "<init>",
     returnType = "V",
-    parameters = listOf("Lfv1;", "Lv87;", "Landroid/content/Context;"),
     strings = listOf(
         "one_month_subscription",
         "one_year_subscription",
         "one_week_subscription"
     ),
+    custom = { method, _ ->
+        val parameters = method.parameterTypes.map { it.toString() }
+        parameters.size == 3 && parameters[2] == "Landroid/content/Context;"
+    },
 )
 
-// Ln56;->t(Ljava/lang/Boolean;)V (:2917, .locals 0). Sole writer of the premium flow field.
-// The patch asserts the body shape: iget-object <flow field>; invoke-virtual <flow>.g(Object); return-void.
+// The sole writer of the premium flow field (2.5.1.5 Play Lz76;->t, Community Lwn1;->p, .locals 0).
+// The method name differs per R8 mapping, so match the (Boolean)V signature inside the premium
+// class; the patch asserts the body shape: iget-object <flow field>; invoke-virtual <flow>.g(Object);
+// return-void.
 object PremiumSetterFingerprint : Fingerprint(
     classFingerprint = PremiumClassFingerprint,
-    name = "t",
     returnType = "V",
     parameters = listOf("Ljava/lang/Boolean;"),
 )
 
-// Ln56;-><init>(Lfv1;Lv87;Landroid/content/Context;)V (:46, .locals 2).
-// The patch finds the unique `<flow>-><init>(Object)V` call and seeds its argument with TRUE.
-object PremiumCtorFingerprint : Fingerprint(
-    classFingerprint = PremiumClassFingerprint,
-    name = "<init>",
-    returnType = "V",
-    parameters = listOf("Lfv1;", "Lv87;", "Landroid/content/Context;"),
-)
-
-// Ln56;->q()La85; (:2680, .locals 0). Billing/subscription getter (2 consumers).
-object BillingGetterFingerprint : Fingerprint(
-    classFingerprint = PremiumClassFingerprint,
-    name = "q",
-    parameters = emptyList(),
-)
-
-// Lac0;->g(Ljava/lang/String;Z)V (:1086, .locals 5). The single ads-enabled state writer.
-// "adProvider" (:1213) and "billingProvider" (:1275) are unique to this method; bd3.g
-// is an unrelated HashMap updater. Objects.toString (:1186) and a 2-arg StateFlow `m` write
-// (:1204) pin the shape.
+// The single ads-enabled state writer g(String, Z)V (2.5.1.5 Play Lfc0, Community Lkc0).
+// "adProvider" and "billingProvider" are unique to this method; Objects.toString and a 2-arg
+// StateFlow `m` write pin the shape.
 object AdsGateFingerprint : Fingerprint(
     name = "g",
     returnType = "V",
@@ -66,22 +55,23 @@ object AdsGateFingerprint : Fingerprint(
     },
 )
 
-// Lbi3;->f(Landroid/app/Activity;Lvt1;)Ljava/lang/Object; (:2480, .locals 9).
-// String "Exception scheduling gatherConsent" (:2678) is inside this method.
+// The gatherConsent coroutine scheduler f(Activity, <X>)Object (2.5.1.5 Play Lzj3, Community Lgo3).
+// "Exception scheduling gatherConsent" occurs only in this method, so the (R8-renamed) parameter
+// types are not pinned.
 object ConsentFingerprint : Fingerprint(
     name = "f",
     returnType = "Ljava/lang/Object;",
-    parameters = listOf("Landroid/app/Activity;", "Lvt1;"),
     strings = listOf("Exception scheduling gatherConsent"),
 )
 
-// Lz46;->j(Landroid/app/Activity;Lke3;Lie3;)V (:1088, .locals 11). User-initiated rewarded ad.
-// Field access type prefix is the (non-obfuscated) ads SDK package, not an app class name.
+// The user-initiated rewarded ad show j(Activity, <A>, <B>)V (2.5.1.5 Play Ll76, Community Lhn1).
+// Field access type prefix is the (non-obfuscated) ads SDK package, not an app class name; the
+// "null-ad" literal is unique to the method, so the (R8-renamed) parameter types are not pinned.
 object RewardedAdFingerprint : Fingerprint(
     name = "j",
     returnType = "V",
-    parameters = listOf("Landroid/app/Activity;", "Lke3;", "Lie3;"),
     filters = listOf(
         fieldAccess(type = "Lads_mobile_sdk/"),
     ),
+    strings = listOf("null-ad"),
 )

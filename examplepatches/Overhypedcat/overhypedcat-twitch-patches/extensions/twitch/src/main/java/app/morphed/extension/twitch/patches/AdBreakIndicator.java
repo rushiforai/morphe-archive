@@ -19,10 +19,10 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import com.amazonaws.ivs.player.Player;
 
@@ -34,6 +34,7 @@ import java.util.Map;
 
 import app.morphed.extension.twitch.adblock.AdCountdown;
 import app.morphed.extension.twitch.adblock.Problem;
+import app.morphed.extension.twitch.ui.FullScreenStart;
 import app.morphed.extension.twitch.ui.Windows;
 
 /**
@@ -54,7 +55,13 @@ final class AdBreakIndicator {
     private final Problem.Reporter problems;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable hideRunnable = this::endAll;
-    private final View.OnLayoutChangeListener follow = (view, l, t, r, b, ol, ot, or, ob) -> replace();
+    /** Every frame: the video also moves with what's around it, shrinking to the mini player say, not laid out anew. */
+    private final ViewTreeObserver.OnPreDrawListener follow = () -> {
+        replace();
+        return true;
+    };
+    /** The window the label is in, whose frames are followed. */
+    private WeakReference<View> followed = new WeakReference<>(null);
     private WeakReference<Activity> resumedActivity = new WeakReference<>(null);
     private WeakReference<View> video = new WeakReference<>(null);
     private boolean callbacksRegistered;
@@ -63,9 +70,6 @@ final class AdBreakIndicator {
     private String holding;
     private final AdCountdown countdown = new AdCountdown();
     private final Runnable tick = () -> safely(this::tickLabel);
-    private final ToastThrottle toasts = new ToastThrottle();
-    /** The fallback toast on screen (or recently shown), cancelled when the label shows. */
-    private Toast toast;
 
     AdBreakIndicator(Problem.Reporter problems) {
         this.problems = problems;
@@ -80,7 +84,7 @@ final class AdBreakIndicator {
     void show(String quality) {
         main.post(() -> safely(() -> {
             stopCount();
-            showNow("Blocking ads (" + quality + ")", STALE_MS, true);
+            showNow("Blocking ads (" + quality + ")", STALE_MS);
         }));
     }
 
@@ -92,7 +96,7 @@ final class AdBreakIndicator {
         main.post(() -> safely(() -> {
             countdown.told(adLeftMs, android.os.SystemClock.elapsedRealtime());
             holding = searching ? "Waiting for ad-free feed" : "No ad-free feed found";
-            showNow(holdingText(), STALE_MS, true);
+            showNow(holdingText(), STALE_MS);
             tickLater();
         }));
     }
@@ -124,7 +128,7 @@ final class AdBreakIndicator {
 
     /**
      * Shows {@code text} briefly, for blocks that are over at once (a refused ad). {@code onShown}
-     * runs (main thread) only if the user got to see it, as a label or a toast.
+     * runs (main thread) only if the user got to see it.
      */
     void flash(String text, Runnable onShown) {
         main.post(() -> safely(() -> {
@@ -133,7 +137,7 @@ final class AdBreakIndicator {
                 onShown.run();
                 return;
             }
-            if (showNow(text, FLASH_MS, false)) onShown.run();
+            if (showNow(text, FLASH_MS)) onShown.run();
         }));
     }
 
@@ -149,7 +153,6 @@ final class AdBreakIndicator {
     /** The break is over. */
     void hide() {
         main.post(() -> safely(() -> {
-            toasts.breakOver();
             hideNow();
         }));
     }
@@ -173,8 +176,11 @@ final class AdBreakIndicator {
         return PlayerRefresher.watchedPlayer();
     }
 
-    /** Returns whether the user got to see it (label or toast); {@code duringBreak} for break labels. */
-    private boolean showNow(String text, long visibleMs, boolean duringBreak) {
+    /**
+     * Returns whether the user got to see it. With no video on screen to put the label on, nothing is shown (never a
+     * toast): the line under the Ad blocker switch in the player's Options says it.
+     */
+    private boolean showNow(String text, long visibleMs) {
         registerCallbacks();
         Player watched = watched();
         if (watched == null) {
@@ -186,7 +192,7 @@ final class AdBreakIndicator {
             // No video to put it on (its hidden view would place the label over the header).
             hideNow();
             DebugLog.log("Label not shown (" + text + "): audio only");
-            return fallbackToast(text, duringBreak);
+            return false;
         }
         // During a break this runs on every poll: while the label still sits over a visible video,
         // only its text and timeout change, without searching every window for the video again.
@@ -200,7 +206,6 @@ final class AdBreakIndicator {
         if (label != null && label.isAttachedToWindow() && current != null && current.isShown()
                 && visibleArea(current) > 0 && label.getParent() instanceof ViewGroup
                 && label.getRootView() == current.getRootView()) {
-            dismissToast();
             if (!text.contentEquals(label.getText())) label.setText(text);
             ViewGroup parent = (ViewGroup) label.getParent();
             // The video can move without a layout of its own (a dragged mini player, a scrolling parent).
@@ -227,15 +232,13 @@ final class AdBreakIndicator {
         if (surface == null) {
             hideNow();
             DebugLog.log("Label not shown (" + text + "): the stream's video is not on screen");
-            // Something plays with sound but its video cannot be found (audio only, a player in
-            // another window): the block is still shown, as a short message.
-            return fallbackToast(text, duringBreak);
+            return false;
         }
         ViewGroup host = hostFor(surface);
         if (host == null) {
             hideNow();
             DebugLog.log("Label not shown (" + text + "): no window to show it in");
-            return fallbackToast(text, duringBreak);
+            return false;
         }
 
         if (label == null || label.getParent() != host || video.get() != surface) {
@@ -245,12 +248,11 @@ final class AdBreakIndicator {
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START));
             video = new WeakReference<>(surface);
             // Follows the video into full screen and back, and through rotations.
-            surface.addOnLayoutChangeListener(follow);
+            host.getViewTreeObserver().addOnPreDrawListener(follow);
+            followed = new WeakReference<>(host);
             DebugLog.log("Label shown: " + text + " in " + host.getClass().getSimpleName()
                     + " over " + surface.getClass().getSimpleName() + " " + describe(surface));
         }
-        // The label and a toast are never on screen together: the label takes over.
-        dismissToast();
         if (!text.contentEquals(label.getText())) label.setText(text);
         place(host, label, surface);
         // bringToFront relayouts the whole window, so only when something else covers the label.
@@ -260,42 +262,11 @@ final class AdBreakIndicator {
         return true;
     }
 
-    /**
-     * Shows the block as a toast when the label cannot be placed over the video. Only while one of
-     * Twitch's screens is in front: with the app in the background (audio playing on) or a screen
-     * being left, a toast would land over other apps or the main page. One per break (see ToastThrottle).
-     */
-    private boolean fallbackToast(String text, boolean duringBreak) {
-        if (resumedActivity.get() == null) {
-            DebugLog.log("No message for \"" + text + "\": Twitch is not in front");
-            return false;
-        }
-        // Already told during this break.
-        if (!toasts.allow(duringBreak)) return true;
-        Application app = currentApplication();
-        if (app == null) {
-            problems.report(Problem.LABEL_FAILED, "no screen to show \"" + text + "\" on");
-            return false;
-        }
-        // Only called after hideNow(): no label is on screen while the toast shows.
-        dismissToast();
-        toast = Toast.makeText(app, text, Toast.LENGTH_SHORT);
-        toast.show();
-        DebugLog.log("Shown as a message instead: " + text);
-        return true;
-    }
-
-    private void dismissToast() {
-        if (toast == null) return;
-        toast.cancel();
-        toast = null;
-    }
-
     private void replace() {
         safely(() -> {
             View surface = video.get();
             if (label == null || surface == null || !(label.getParent() instanceof ViewGroup)) return;
-            if (visibleArea(surface) == 0) {
+            if (visibleArea(surface) == 0 || inPictureInPicture(surface)) {
                 hideNow();
                 return;
             }
@@ -315,8 +286,9 @@ final class AdBreakIndicator {
     }
 
     private void hideLabel() {
-        View surface = video.get();
-        if (surface != null) surface.removeOnLayoutChangeListener(follow);
+        View window = followed.get();
+        if (window != null) window.getViewTreeObserver().removeOnPreDrawListener(follow);
+        followed = new WeakReference<>(null);
         video = new WeakReference<>(null);
         if (label != null) {
             DebugLog.log("Label hidden");
@@ -387,6 +359,7 @@ final class AdBreakIndicator {
         if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && activity.isInPictureInPictureMode()) {
             return true;
         }
+        if (FullScreenStart.inMiniPlayer(video)) return true;
         View root = video.getRootView();
         if (root == null) return false;
         Rect visible = new Rect();

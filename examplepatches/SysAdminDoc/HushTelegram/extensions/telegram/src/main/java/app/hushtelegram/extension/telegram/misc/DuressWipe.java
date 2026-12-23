@@ -48,6 +48,9 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * log-out saves a log-in for the next sign-in on this phone; those are cleared now, again whenever
  * an answer lands later in this process, and once more at the next start.
  *
+ * <p>With Decoy accounts on (#136) the code opens Telegram on the accounts picked there instead, and
+ * nothing here logs out or deletes anything: {@link DecoyAccounts} answers for it first.
+ *
  * <p>A deletion can't be taken back, so the code looks wrong the first time and only arms it; the
  * next time deletes, through {@link DeleteAccount}, and still looks wrong. Telegram's real
  * passcode disarms it. An account Telegram doesn't delete on the spot (one with a cloud password
@@ -155,13 +158,15 @@ public final class DuressWipe {
     /** Injected at the start of SharedConfig.checkPasscode, with what was typed. */
     public static void enter(String typed) {
         TYPED.set(typed);
+        DecoyAccounts.began();
     }
 
     /**
      * Injected before each return of SharedConfig.checkPasscode, with Telegram's answer as an int
      * (non-zero is yes), so the register Telegram returns passes whatever the verifier typed it as.
      *
-     * @return Telegram's answer, or true when the duress code logged out what it logs out
+     * @return Telegram's answer, or true when the duress code logged out what it logs out or opened
+     *         the accounts picked to keep showing
      */
     public static boolean afterCheck(int telegramAnswer) {
         boolean telegramSaid = telegramAnswer != 0;
@@ -169,6 +174,8 @@ public final class DuressWipe {
         TYPED.remove();
         if (typed == null || typed.isEmpty() || Boolean.TRUE.equals(CHOOSING.get())) return telegramSaid;
         try {
+            Boolean decoy = DecoyAccounts.answer(telegramSaid, typed);
+            if (decoy != null) return decoy;
             if (telegramSaid) {
                 // Telegram's own passcode calls off a deletion the duress code armed.
                 if (Utils.settingsReady()) disarm();
@@ -191,7 +198,7 @@ public final class DuressWipe {
 
     /** The saved choice of what the code does, the default for anything else. */
     public static String action() {
-        String saved = Settings.DURESS_ACTION.get();
+        String saved = Settings.DURESS_ACTION.savedValue();
         return ACTIONS.contains(saved) ? saved : LOG_OUT_ALL;
     }
 
@@ -224,7 +231,7 @@ public final class DuressWipe {
         return false;
     }
 
-    private static void disarm() {
+    static void disarm() {
         SharedPreferences prefs = Utils.getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (prefs.contains(ARMED)) prefs.edit().remove(ARMED).commit();
     }
@@ -438,6 +445,7 @@ public final class DuressWipe {
             KeepDeleted.forgetAll();
         });
         step("duress edit history", KeepEdits::clear);
+        step("duress voice texts", () -> VoiceTextStore.forgetAll(context));
         step("duress bookmarks", Settings.BOOKMARKS::resetToDefault);
         step("duress download receipts", () -> {
             clearPrefs(context, SaveDownloads.RECEIPTS);
@@ -456,11 +464,15 @@ public final class DuressWipe {
             HiddenMessages.forget();
             clearPrefs(context, HiddenAccounts.PREFS);
         });
+        step("app passcode", DecoyAccounts::forgetPicks);
         step("duress chat lists", () -> {
             clearPrefs(context, GhostChats.PREFS);
             GhostChats.forget();
             clearPrefs(context, RecordChats.PREFS);
             RecordChats.forget();
+            clearPrefs(context, ReadNotices.PREFS);
+            clearPrefs(context, PickedChats.PREFS);
+            PickedChats.forget();
         });
         // Each of these is kept per account by its user id, so it shows which accounts used this phone.
         step("duress account picks", () -> {
@@ -473,7 +485,8 @@ public final class DuressWipe {
         });
         step("duress saved lists", () -> {
             for (Setting<?> list : new Setting<?>[]{Settings.KEPT_REMOVED_CHATS, Settings.AUTO_FORWARDING_RULES,
-                    Settings.LOCAL_NAME_LIST, Settings.IGNORED_USERS, Settings.PICKED_FILTERS}) {
+                    Settings.LOCAL_NAME_LIST, Settings.IGNORED_USERS, Settings.PICKED_FILTERS, Settings.IGNORED_IN_GROUPS,
+                    Settings.HIDDEN_VOICES, Settings.HIDDEN_PROFILE_PICTURES, Settings.BOT_TOPICS_AS_CHAT}) {
                 list.resetToDefault();
             }
             // Pin chats on this phone is gone, but a phone that used it still holds the chats it pinned and their order.
@@ -513,6 +526,11 @@ public final class DuressWipe {
             deleteTree(new File(context.getCacheDir(), FORWARD_COPIES));
             File external = context.getExternalCacheDir();
             if (external != null) deleteTree(new File(external, FORWARD_COPIES));
+        });
+        step("duress cleaned photos", () -> {
+            deleteTree(new File(context.getCacheDir(), SentPhotos.FOLDER));
+            File external = context.getExternalCacheDir();
+            if (external != null) deleteTree(new File(external, SentPhotos.FOLDER));
         });
         step("duress tracked people", () -> deleteTree(new File(context.getNoBackupFilesDir(), TRACKED_PEOPLE)));
     }
@@ -579,7 +597,9 @@ public final class DuressWipe {
         }
         CHOOSING.set(Boolean.TRUE);
         try {
-            if (AppPasscode.telegram.passcodeMatches(code)) return L10n.t("That's your Telegram passcode. Pick a different one.");
+            if (AppPasscode.telegram.passcodeMatches(code) || DecoyAccounts.opens(code)) {
+                return L10n.t("That's your Telegram passcode. Pick a different one.");
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "duress passcode", failure);
             return L10n.t("Couldn't complete that action. Try again.");
@@ -605,12 +625,16 @@ public final class DuressWipe {
 
     /** Whether [typed] is the saved duress code. Throws when the saved hash can't be read. */
     static boolean matches(String typed) throws Exception {
+        return matches(Utils.getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE), "", typed);
+    }
+
+    /** {@link #matches(String)} for the code saved in [prefs] with [prefix] before each of its keys. */
+    static boolean matches(SharedPreferences prefs, String prefix, String typed) throws Exception {
         if (typed == null || typed.isEmpty()) return false;
-        SharedPreferences prefs = Utils.getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String saved = prefs.getString(HASH, "");
-        String salt = prefs.getString(SALT, "");
+        String saved = prefs.getString(prefix + HASH, "");
+        String salt = prefs.getString(prefix + SALT, "");
         if (saved.isEmpty() || salt.isEmpty()) return false;
-        int rounds = prefs.getInt(ROUNDS, NEW_ROUNDS);
+        int rounds = prefs.getInt(prefix + ROUNDS, NEW_ROUNDS);
         byte[] expected = unhex(saved);
         return MessageDigest.isEqual(hash(typed, unhex(salt), rounds), expected);
     }
@@ -629,7 +653,7 @@ public final class DuressWipe {
         return true;
     }
 
-    private static String hex(byte[] bytes) {
+    static String hex(byte[] bytes) {
         StringBuilder out = new StringBuilder(bytes.length * 2);
         for (byte b : bytes) {
             out.append(Character.forDigit((b >> 4) & 0xf, 16)).append(Character.forDigit(b & 0xf, 16));
@@ -637,7 +661,7 @@ public final class DuressWipe {
         return out.toString();
     }
 
-    private static byte[] unhex(String text) {
+    static byte[] unhex(String text) {
         if (text.length() % 2 != 0) throw new IllegalArgumentException("Not a hex string");
         byte[] out = new byte[text.length() / 2];
         for (int i = 0; i < out.length; i++) {

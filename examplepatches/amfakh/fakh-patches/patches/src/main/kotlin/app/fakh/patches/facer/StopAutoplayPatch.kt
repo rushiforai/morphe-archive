@@ -16,7 +16,9 @@ import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
@@ -58,6 +60,32 @@ private val videoViewBinderFingerprint = Fingerprint(
 )
 
 /**
+ * Smali that loads the `ExoPlayerPool` a pool lambda captured into `%REG%`, from the lambda in `%THIS%`.
+ *
+ * R8 either keeps a field of the pool type, or merges lambdas and reads the pool as an `Object` behind a cast. In a
+ * merged lambda the field may be read once at method entry, so take the last read into the cast register.
+ */
+private fun poolLoad(method: Method, insns: List<Instruction>, poolType: String): String {
+    val castIndex = insns.indexOfFirst { insn ->
+        insn.opcode == Opcode.CHECK_CAST &&
+            ((insn as ReferenceInstruction).reference as? TypeReference)?.type == poolType
+    }
+    val fieldType = if (castIndex >= 0) "Ljava/lang/Object;" else poolType
+    val fieldName = insns.subList(0, if (castIndex >= 0) castIndex else insns.size).reversed().firstNotNullOfOrNull { insn ->
+        val fieldRef = (insn as? ReferenceInstruction)?.reference as? FieldReference
+        if (insn.opcode == Opcode.IGET_OBJECT &&
+            fieldRef != null &&
+            fieldRef.definingClass == method.definingClass &&
+            fieldRef.type == fieldType &&
+            (castIndex < 0 ||
+                (insn as OneRegisterInstruction).registerA == (insns[castIndex] as OneRegisterInstruction).registerA)
+        ) fieldRef.name else null
+    } ?: throw PatchException("Pool field not found on ${method.definingClass}")
+    val load = "iget-object %REG%, %THIS%, ${method.definingClass}->$fieldName:$fieldType"
+    return if (castIndex >= 0) "$load\ncheck-cast %REG%, $poolType" else load
+}
+
+/**
  * Shared hook used by both `Stop Featured Looks autoplay` and `Stop video autoplay` so each patch
  * can pause its own videos at 1000ms without conflicting or leaving spinners stuck.
  */
@@ -91,23 +119,7 @@ internal val looksAutoplayHookPatch = patch {
         }
         if (playCallIndex < 0) throw PatchException("ExoPlayer playWhenReady call not found in ExoPlayerPool")
         val playMethodRef = (createInsns[playCallIndex] as ReferenceInstruction).reference as MethodReference
-        // R8 may read the pool field once at method entry (shared by every case of the merged lambda), so
-        // find the cast to the pool type and take the last read of an `Object` field into the cast register.
-        val poolCastIndex = createInsns.indexOfFirst { insn ->
-            insn.opcode == Opcode.CHECK_CAST &&
-                ((insn as ReferenceInstruction).reference as? TypeReference)?.type == poolType
-        }
-        if (poolCastIndex < 0) throw PatchException("Pool cast not found on ${createMethod.definingClass}")
-        val poolCastRegister = (createInsns[poolCastIndex] as OneRegisterInstruction).registerA
-        val createPoolFieldName = createInsns.subList(0, poolCastIndex).reversed().firstNotNullOfOrNull { insn ->
-            val fieldRef = (insn as? ReferenceInstruction)?.reference as? FieldReference
-            if (insn.opcode == Opcode.IGET_OBJECT &&
-                (insn as OneRegisterInstruction).registerA == poolCastRegister &&
-                fieldRef != null &&
-                fieldRef.definingClass == createMethod.definingClass &&
-                fieldRef.type == "Ljava/lang/Object;"
-            ) fieldRef.name else null
-        } ?: throw PatchException("Pool field not found on ${createMethod.definingClass}")
+        val createPoolLoad = poolLoad(createMethod, createInsns, poolType)
         val createCallInsn = createInsns[playCallIndex] as FiveRegisterInstruction
         val createArgReg = createCallInsn.registerD
         val createPlayerReg = createCallInsn.registerC
@@ -118,8 +130,7 @@ internal val looksAutoplayHookPatch = patch {
             playCallIndex,
             """
                 move-object/from16 v$createArgReg, p0
-                iget-object v$createArgReg, v$createArgReg, ${createMethod.definingClass}->$createPoolFieldName:Ljava/lang/Object;
-                check-cast v$createArgReg, $poolType
+                ${createPoolLoad.replace("%REG%", "v$createArgReg").replace("%THIS%", "v$createArgReg")}
                 iget-object v$createArgReg, v$createArgReg, $poolType->${poolTypeField.name}:$feedTypeClass
                 instance-of v$createArgReg, v$createArgReg, $feedSubclassType
                 move-object/from16 v$createKeyReg, p1
@@ -142,34 +153,7 @@ internal val looksAutoplayHookPatch = patch {
                 (insn as ReferenceInstruction).reference == playMethodRef
         }
         if (reusePlayIndex < 0) throw PatchException("ExoPlayer playWhenReady call not found in pool reuse lambda")
-        val reuseCastIndex = reuseInsns.indexOfFirst { insn ->
-            insn.opcode == Opcode.CHECK_CAST &&
-                ((insn as ReferenceInstruction).reference as? TypeReference)?.type == poolType
-        }
-        // Older builds merge this lambda and read the pool as an Object behind a cast; newer ones keep a typed field.
-        val reusePoolLoad = if (reuseCastIndex >= 0) {
-            val reuseCastRegister = (reuseInsns[reuseCastIndex] as OneRegisterInstruction).registerA
-            val reusePoolFieldName = reuseInsns.subList(0, reuseCastIndex).reversed().firstNotNullOfOrNull { insn ->
-                val fieldRef = (insn as? ReferenceInstruction)?.reference as? FieldReference
-                if (insn.opcode == Opcode.IGET_OBJECT &&
-                    (insn as OneRegisterInstruction).registerA == reuseCastRegister &&
-                    fieldRef != null &&
-                    fieldRef.definingClass == reuseMethod.definingClass &&
-                    fieldRef.type == "Ljava/lang/Object;"
-                ) fieldRef.name else null
-            } ?: throw PatchException("Pool field not found on pool reuse lambda")
-            "iget-object %REG%, p0, ${reuseMethod.definingClass}->$reusePoolFieldName:Ljava/lang/Object;\ncheck-cast %REG%, $poolType"
-        } else {
-            val typedPoolField = reuseInsns.firstNotNullOfOrNull { insn ->
-                val fieldRef = (insn as? ReferenceInstruction)?.reference as? FieldReference
-                if (insn.opcode == Opcode.IGET_OBJECT &&
-                    fieldRef != null &&
-                    fieldRef.definingClass == reuseMethod.definingClass &&
-                    fieldRef.type == poolType
-                ) fieldRef.name else null
-            } ?: throw PatchException("Pool field not found on pool reuse lambda")
-            "iget-object %REG%, p0, ${reuseMethod.definingClass}->$typedPoolField:$poolType"
-        }
+        val reusePoolLoad = poolLoad(reuseMethod, reuseInsns, poolType)
         val reuseCallInsn = reuseInsns[reusePlayIndex] as FiveRegisterInstruction
         val reuseArgReg = reuseCallInsn.registerD
         val reusePlayerReg = reuseCallInsn.registerC
@@ -177,7 +161,7 @@ internal val looksAutoplayHookPatch = patch {
         reuseMethod.addInstructionsWithLabels(
             reusePlayIndex,
             """
-                ${reusePoolLoad.replace("%REG%", "v$reuseArgReg")}
+                ${reusePoolLoad.replace("%REG%", "v$reuseArgReg").replace("%THIS%", "p0")}
                 iget-object v$reuseArgReg, v$reuseArgReg, $poolType->${poolTypeField.name}:$feedTypeClass
                 instance-of v$reuseArgReg, v$reuseArgReg, $feedSubclassType
                 check-cast p2, Ljava/lang/String;

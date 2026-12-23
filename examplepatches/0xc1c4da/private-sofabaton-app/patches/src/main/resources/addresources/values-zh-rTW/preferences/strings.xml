@@ -1,0 +1,10 @@
+<resources>
+    <string name="x2_preferences_title">隱私設定</string>
+    <string name="x2_back">返回</string>
+    <string name="x2_feature_disabled">這項功能已在「隱私設定」中關閉。請前往該頁面開啟這項功能後再繼續。</string>
+    <string name="x2_always_off">一律關閉</string>
+    <string name="x2_always_off_info">此版本已停用遙測、客服聊天、推播通知和問卷調查。</string>
+    <string name="x2_reset_preferences">重設隱私設定</string>
+    <string name="x2_reset_info">要將此頁面的設定還原為預設值嗎？Hub 設定和備份檔案不會受到影響。</string>
+    <string name="x2_reset">重設</string>
+</resources>

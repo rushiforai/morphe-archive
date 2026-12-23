@@ -135,7 +135,7 @@ public final class SelectAll {
     }
 
     private static ArrayList<Object> messages(Object layout, int tab) {
-        return tab >= 0 && tab < MEDIA_TABS ? tabMessages(layout, tab) : null;
+        return tab >= 0 && tab < MEDIA_TABS ? FileTypes.only(layout, tab, tabMessages(layout, tab)) : null;
     }
 
     private static void toast(String text) {

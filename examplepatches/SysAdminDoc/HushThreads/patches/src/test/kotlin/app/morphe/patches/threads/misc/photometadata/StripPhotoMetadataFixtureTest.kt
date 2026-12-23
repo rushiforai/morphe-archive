@@ -68,10 +68,10 @@ class StripPhotoMetadataFixtureTest {
 
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             assertEquals(where, 0, status(context))
-            assertEquals(where, stock.uploader.signature(), context.fileUploader().signature())
-            assertEquals(where, stock.imageUploader.signature(), context.imageUploader().signature())
-            assertEquals(where, stock.camera.signature(), context.cameraDataReader().signature())
-            assertEquals(where, stock.reader.signature(), context.exifReader().signature())
+            assertEquals(where, stock.uploader.signature(), fileUploader().signature())
+            assertEquals(where, stock.imageUploader.signature(), imageUploader().signature())
+            assertEquals(where, stock.camera.signature(), cameraDataReader().signature())
+            assertEquals(where, stock.reader.signature(), exifReader().signature())
             stripPhotoMetadataPatch.execute(context)
 
             for ((method, register) in listOf(stock.uploader to stock.uploaderPath, stock.imageUploader to stock.imagePath)) {

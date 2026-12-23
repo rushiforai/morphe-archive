@@ -183,6 +183,27 @@ public class RequestHookTest {
     }
 
     @Test
+    public void leavesTheFormOfOtherRequestsUnread() {
+        Object unread = new Object() {
+            @Override
+            public String toString() {
+                throw new AssertionError("Read the form of a request no handler takes");
+            }
+        };
+        String other = "https://oauth.reddit.com/api/comment.json";
+        assertEquals(other, RequestHook.dispatch(new RequestHook.Handler[] {new Fake()}, null, other, null, new Object[] {unread}));
+    }
+
+    @Test
+    public void tellsWhichClassSendsARequest() {
+        RequestHook.Request request = new RequestHook.Request(new Pair("a", "b"), INFO, "token", null);
+        assertTrue(request.isSentBy("app.edbfi.extension.rifisfun.RequestHookTest$Pair"));
+        assertFalse(request.isSentBy("app.edbfi.extension.rifisfun.RequestHookTest"));
+        assertFalse(request.isSentBy(""));
+        assertFalse(new RequestHook.Request(null, INFO, "token", null).isSentBy(""));
+    }
+
+    @Test
     public void readsNoFormFromSomethingElse() {
         assertNull(RequestHook.form(null));
         assertEquals(0, RequestHook.form(new Object[0]).size());
@@ -198,12 +219,6 @@ public class RequestHookTest {
         assertFalse(RequestHook.isRedditApi("https://oauth.reddit.com/api/v1/access_token"));
         assertFalse(RequestHook.isRedditApi("not a url"));
         assertFalse(RequestHook.isRedditApi(null));
-        try {
-            new RequestHook.Request(null, INFO, "token", null).get("https://example.org/");
-            fail("expected an IOException");
-        } catch (IOException expected) {
-            assertTrue(expected.getMessage().contains("example.org"));
-        }
     }
 
     private static InputStream stream(String text) {

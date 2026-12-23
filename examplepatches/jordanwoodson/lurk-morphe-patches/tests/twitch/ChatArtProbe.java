@@ -359,6 +359,12 @@ public final class ChatArtProbe {
             int anonymous = 0, clears = 0;
             for (int i = 0; i < edits.length(); i++) {
                 JSONObject edit = edits.getJSONObject(i);
+                // A choice's edit has the bytes of each value, and all of them ship at 0, Twitch's own.
+                if (edit.has("values")) {
+                    check("0".equals(edit.getString("default")) && edit.getString("original").equals(
+                        hex(bundle, edit.getInt("offset"), edit.getString("original").length() / 2)), "Embedded choice " + edit);
+                    continue;
+                }
                 String original = edit.getString("original"), replacement = edit.getString("replacement");
                 int offset = edit.getInt("offset");
                 String embedded = hex(bundle, offset, original.length() / 2);

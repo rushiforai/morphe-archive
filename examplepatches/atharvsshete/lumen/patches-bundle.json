@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T09:18:07",
-  "description": "## 1.0.3 (2026-12-16)\n\n### ✨ Changes\n\n* Pin Signal Android target version to **8.38.5** ([0276a16](https://github.com/atharvsshete/lumen/commit/0276a1677a80b81643714ef46b5332aae60b0aa5))",
-  "download_url": "https://github.com/atharvsshete/lumen/releases/download/v1.0.3/patches-1.0.3.mpp",
+  "created_at": "2026-12-22T06:49:36",
+  "description": "Update the Pure Black dark mode patch target to Signal Android **8.39.5**.",
+  "download_url": "https://github.com/atharvsshete/lumen/releases/download/v1.0.4/patches-1.0.4.mpp",
   "signature_download_url": "",
-  "version": "1.0.3"
+  "version": "1.0.4"
 }

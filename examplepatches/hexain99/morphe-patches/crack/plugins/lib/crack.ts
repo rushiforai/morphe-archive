@@ -3,33 +3,44 @@
 // as far as the plugins use it; they were read from Crack 2.2.12's bundle (module 2523), which has
 // no types of its own. Components fall back to the light theme without Crack's theme provider.
 import type { ResolvedIcon } from '@master/icons/runtime';
-import {
-  type Component,
-  type Context,
-  createContext,
-  h,
-  native,
-  type Node,
-  type Ref,
-  type Style,
-  useContext,
-} from './react.ts';
+import { createContext, h, native, useContext } from './react.ts';
+import type {
+  BottomSheetModal,
+  BottomSheetModalProps,
+  BottomSheetModalProvider,
+  BottomSheetView,
+  useBottomSheetInternal,
+} from '@gorhom/bottom-sheet';
+import type { Context, RefObject } from 'react';
+import type {
+  AccessibilityProps,
+  GestureResponderHandlers,
+  TextInputProps,
+  ViewProps as NativeViewProps,
+} from 'react-native';
+import type { EdgeInsets } from 'react-native-safe-area-context';
+import type * as Svg from 'react-native-svg';
+import type { Component, Node, Style } from './react.ts';
 import { isRecord } from './util.ts';
 
 /** A color of Crack's theme, by token name. */
 export type Color =
   | 'background'
+  | 'blackAllMode'
   | 'border'
   | 'brandForeground'
   | 'brandStroke'
   | 'card'
   | 'destructive'
+  | 'dimmed50'
   | 'green'
   | 'lineGray1'
   | 'lineGray2'
+  | 'lineGray4'
   | 'mutedForeground'
   | 'primary'
   | 'secondary'
+  | 'whiteAllMode'
   | 'yellowStroke';
 
 /** Margins, paddings, and the gap between children, in pixels. */
@@ -47,27 +58,21 @@ interface Spacing {
   pv?: number;
 }
 
-interface Accessibility {
-  accessibilityRole?: 'adjustable' | 'button' | 'header';
-  accessibilityLabel?: string;
-}
+/** What Crack's components pass on to React Native's View. */
+type PassedViewProps = GestureResponderHandlers &
+  Pick<
+    NativeViewProps,
+    | 'accessible'
+    | 'accessibilityActions'
+    | 'accessibilityLabel'
+    | 'accessibilityRole'
+    | 'accessibilityValue'
+    | 'onAccessibilityAction'
+    | 'onLayout'
+    | 'pointerEvents'
+  >;
 
-/** Where a finger is: in the touched view, and on the screen. */
-export interface TouchEvent {
-  nativeEvent: { locationX: number; pageX: number; pageY: number };
-}
-
-/** React Native's gesture responder props, which its View takes. */
-interface Responder {
-  onStartShouldSetResponder?: (event: TouchEvent) => boolean;
-  onMoveShouldSetResponder?: (event: TouchEvent) => boolean;
-  /** Returning true also keeps native views, such as a scroll view, from taking the touch. */
-  onResponderGrant?: (event: TouchEvent) => boolean | void;
-  onResponderMove?: (event: TouchEvent) => void;
-  onResponderRelease?: (event: TouchEvent) => void;
-  onResponderTerminate?: () => void;
-  onResponderTerminationRequest?: () => boolean;
-}
+type Accessibility = Pick<AccessibilityProps, 'accessibilityLabel' | 'accessibilityRole'>;
 
 interface TypoProps extends Spacing, Accessibility {
   /** 12, 14, 16, 18 pixels. Default "base". */
@@ -84,7 +89,7 @@ interface TypoProps extends Spacing, Accessibility {
   children?: Node;
 }
 
-interface ViewProps extends Spacing, Accessibility, Responder {
+interface ViewProps extends Spacing, PassedViewProps {
   row?: boolean;
   justify?: 'start' | 'center' | 'end' | 'between';
   items?: 'start' | 'center' | 'end' | 'stretch';
@@ -97,15 +102,6 @@ interface ViewProps extends Spacing, Accessibility, Responder {
   rounded?: number;
   width?: number | string;
   height?: number;
-  /** Passed to React Native's View: "none" lets touches through to what is behind. */
-  pointerEvents?: 'none' | 'box-none';
-  /** Passed to React Native's View: called with the view's size after each layout that changes it. */
-  onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
-  /** Makes the view and what is in it one element to a screen reader. */
-  accessible?: boolean;
-  accessibilityValue?: { text: string };
-  accessibilityActions?: readonly { name: 'increment' | 'decrement' }[];
-  onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
   style?: Style;
   children?: Node;
 }
@@ -177,40 +173,28 @@ export interface IconProps {
 /** One of Crack's icons, from the path data of its icon modules: the viewBox, then each path and whether it fills even-odd. */
 export type IconPaths = readonly [
   viewBox: string,
-  paths: readonly (readonly [d: string, evenOdd?: boolean])[],
+  paths: ReadonlyArray<readonly [d: string, evenOdd?: boolean]>,
 ];
 
 /** A drawing of Master Icons, such as `master` of `@master/icons/data/native/24/sharp/search`. */
 export type MasterIcon = Pick<ResolvedIcon, 'nodes' | 'strokeWidth' | 'opticalSize' | 'corner'>;
 
-type SvgShape = Component<Record<string, unknown>>;
+/** The shapes masterIcon draws, whose props come from Master Icons' data, unchecked. */
+type MasterShapes = Record<
+  'Path' | 'Circle' | 'Rect' | 'Ellipse',
+  Component<Record<string, unknown>>
+>;
 
-interface Svg {
-  Svg: Component<{
-    width: number;
-    height: number;
-    viewBox: string;
-    fill: string;
-    color: string;
-    children?: Node;
-  }>;
-  G: SvgShape;
-  Path: SvgShape;
-  Circle: SvgShape;
-  Rect: SvgShape;
-  Ellipse: SvgShape;
-}
-
-const svgModule = () =>
-  palace.modules.lookupModule(palace.modules.withProps('Svg', 'Path', 'SvgXml'))[0] as
-    | Svg
-    | undefined;
+const svgModule = <Exports = Pick<typeof Svg, 'Svg' | 'Path'>>() =>
+  palace.modules.lookupModule(palace.modules.withProps<Exports>('Svg', 'Path', 'SvgXml'))[0];
 
 /** An icon for an IconButton, a ThemedIcon, or a chat settings row, drawn with Crack's react-native-svg. */
 export function crackIcon([viewBox, paths]: IconPaths): Component<IconProps> {
   return ({ color, width, height }) => {
     const svg = svgModule();
-    if (!svg) return null;
+    if (!svg) {
+      return null;
+    }
     return h(
       svg.Svg,
       { width, height, viewBox, fill: 'none', color },
@@ -227,7 +211,7 @@ export function crackIcon([viewBox, paths]: IconPaths): Component<IconProps> {
   };
 }
 
-const MASTER_SHAPES: Record<string, Exclude<keyof Svg, 'Svg' | 'G'> | undefined> = {
+const MASTER_SHAPES: Record<string, keyof MasterShapes | undefined> = {
   path: 'Path',
   circle: 'Circle',
   rect: 'Rect',
@@ -247,7 +231,9 @@ export function masterIcon({
 }: MasterIcon): Component<IconProps> {
   const shapes = nodes.map(([tag, attributes]) => {
     const shape = MASTER_SHAPES[tag];
-    if (!shape) throw new Error(`masterIcon cannot draw <${tag}>`);
+    if (!shape) {
+      throw new Error(`masterIcon cannot draw <${tag}>`);
+    }
     const props = Object.fromEntries(
       Object.entries(attributes).map(([name, value]) => [
         name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
@@ -258,8 +244,10 @@ export function masterIcon({
   });
   const sharp = corner === 'sharp';
   return ({ color, width, height }) => {
-    const svg = svgModule();
-    if (!svg) return null;
+    const svg = svgModule<Pick<typeof Svg, 'Svg' | 'G'> & MasterShapes>();
+    if (!svg) {
+      return null;
+    }
     return h(
       svg.Svg,
       { width, height, viewBox: `0 0 ${opticalSize} ${opticalSize}`, fill: 'none', color },
@@ -286,29 +274,10 @@ interface IconButtonProps extends Spacing {
   variant?: 'primary' | 'secondary' | 'outline' | 'plain';
   /** Boxes 48, 36, 28; icons 24, 16, 16. Default "large". */
   size?: 'large' | 'medium' | 'small';
+  /** In place of the variant's. */
+  iconColor?: Color;
   disabled?: boolean;
   onPress(): void;
-}
-
-/** What a TextInput's focus events carry: the native view that got or lost focus. */
-interface FocusEvent {
-  nativeEvent: { target: number };
-}
-
-/** Props of React Native's TextInput. */
-interface TextInputProps extends Accessibility {
-  multiline?: boolean;
-  /** A multiline box grows with its text unless this is on and `style` caps its height. */
-  scrollEnabled?: boolean;
-  style?: Style;
-  onFocus?(event: FocusEvent): void;
-  onBlur?(event: FocusEvent): void;
-  autoFocus?: boolean;
-  secureTextEntry?: boolean;
-  autoCapitalize?: 'none';
-  autoCorrect?: boolean;
-  keyboardType?: 'number-pad';
-  textAlign?: 'right';
 }
 
 type FieldState = 'enabled' | 'error' | 'disabled';
@@ -327,7 +296,7 @@ interface TextFieldProps {
 /** A single-line box without a label. Further props go to the TextInput. */
 interface InputProps extends TextInputProps {
   value: string;
-  onChangeText(text: string): void;
+  onChangeText: (text: string) => void;
   state?: FieldState;
   placeholder?: string;
   /** Whether a button that empties the box shows. Default true. */
@@ -337,7 +306,7 @@ interface InputProps extends TextInputProps {
 /** A search box: Input's look with a search icon in front and a button that empties it. Further props go to the TextInput. */
 interface InputBarProps extends TextInputProps {
   value: string;
-  onChangeText(text: string): void;
+  onChangeText: (text: string) => void;
   /** Default "검색". */
   placeholder?: string;
 }
@@ -398,6 +367,12 @@ interface DesignSystem {
     variant: 'modal' | 'back';
     title: Node;
     onBackPress(): void;
+    /** Default "primary". */
+    titleColor?: Color;
+    /** Default "primary". */
+    backIconColor?: Color;
+    /** Default "background". */
+    bg?: Color;
     divider?: boolean;
     /** Drawn at the header's right end, such as an IconButton. */
     rightSlot?: Node;
@@ -438,7 +413,9 @@ const EXPORTS = [
 
 /** Whether a module exports everything the UI uses. What each export takes cannot be checked. */
 function isDesignSystem(exports: unknown): exports is DesignSystem {
-  if (!isRecord(exports) || !EXPORTS.every((name) => exports[name] != null)) return false;
+  if (!isRecord(exports) || !EXPORTS.every((name) => exports[name] != null)) {
+    return false;
+  }
   const select = exports.Select;
   return (
     isRecord(select) &&
@@ -453,7 +430,9 @@ let designSystem: DesignSystem | undefined;
 export function findDesignSystem(): DesignSystem | undefined {
   if (!designSystem) {
     const [exports] = palace.modules.lookupModule(palace.modules.withProps(...EXPORTS));
-    if (isDesignSystem(exports)) designSystem = exports;
+    if (isDesignSystem(exports)) {
+      designSystem = exports;
+    }
   }
   return designSystem;
 }
@@ -461,7 +440,9 @@ export function findDesignSystem(): DesignSystem | undefined {
 /** Crack's design system. The UI opens only when it was found (entry.tsx). */
 export function crack(): DesignSystem {
   const found = findDesignSystem();
-  if (!found) throw new Error("Crack's design system was not found");
+  if (!found) {
+    throw new Error("Crack's design system was not found");
+  }
   return found;
 }
 
@@ -485,7 +466,9 @@ export function showToast(message: string, tone: 'info' | 'ok' | 'error'): void 
   const [exports] = palace.modules.lookupModule(
     palace.modules.withProps('showToast', 'ToastHost', 'useColors'),
   );
-  if (!hasToasts(exports)) return;
+  if (!hasToasts(exports)) {
+    return;
+  }
   const [title, ...rest] = message.split(' — ');
   exports.showToast({
     title,
@@ -516,43 +499,19 @@ let stepSlider: StepSlider | undefined;
 export function findStepSlider(): StepSlider | undefined {
   if (!stepSlider) {
     const { loadDependent, lookupModule, withName } = palace.modules;
-    const named = withName('StepSlider');
+    const named = withName<StepSlider>('StepSlider');
     let [found] = lookupModule(named);
     if (!found && crack().ImageCropperModal) {
       const parts = ['DefaultThumb', 'DefaultTrack', 'useSharedProgress'].flatMap(
         (name) => lookupModule(withName(name))[1] ?? [],
       );
-      if (parts.length === 3) [found] = loadDependent(parts, named);
+      if (parts.length === 3) {
+        [found] = loadDependent(parts, named);
+      }
     }
-    stepSlider = found as StepSlider | undefined;
+    stepSlider = found;
   }
   return stepSlider;
-}
-
-/** A Reanimated shared value, read and written from React's thread. */
-interface SharedValue<T> {
-  get(): T;
-  set(next: (previous: T) => T): void;
-}
-
-/** A bottom sheet as its `ref` gets it. */
-export interface SheetHandle {
-  present(): void;
-  dismiss(): void;
-}
-
-/** Props of @gorhom/bottom-sheet's BottomSheetModal, as far as the plugin sets them. */
-interface SheetModalProps {
-  /** How far above the screen's bottom the sheet ends. Crack's sheets with a text box set 0 and pad their content instead. */
-  bottomInset: number;
-  /** Fits the sheet to its content, up to the screen. */
-  enableDynamicSizing: boolean;
-  enablePanDownToClose: boolean;
-  /** "interactive" moves the sheet up with the keyboard while a text box in it has focus. */
-  keyboardBehavior: 'interactive';
-  keyboardBlurBehavior: 'restore';
-  /** Called once the sheet has gone, however it was closed. */
-  onDismiss(): void;
 }
 
 /**
@@ -562,15 +521,15 @@ interface SheetModalProps {
  */
 export interface BottomSheet {
   ThemedBottomSheetModal: Component<{
-    ref: Ref<SheetHandle | null>;
-    modalProps: SheetModalProps;
+    ref: RefObject<BottomSheetModal | null>;
+    modalProps: Partial<BottomSheetModalProps>;
     onBackdropPress(): void;
     children?: Node;
   }>;
-  BottomSheetModalProvider: Component<{ children?: Node }>;
-  BottomSheetView: Component<{ style?: Style; children?: Node }>;
+  BottomSheetModalProvider: typeof BottomSheetModalProvider;
+  BottomSheetView: typeof BottomSheetView;
   /** A hook for the sheet's content. A text box sets `target` to itself while it has focus, so the sheet makes room for the keyboard. */
-  useBottomSheetInternal(): { animatedKeyboardState: SharedValue<{ target?: number }> };
+  useBottomSheetInternal: typeof useBottomSheetInternal;
 }
 
 function isThemedSheet(exports: unknown): exports is Pick<BottomSheet, 'ThemedBottomSheetModal'> {
@@ -637,32 +596,27 @@ function PlainScreenLayout(props: { children?: Node }) {
   );
 }
 
-interface Insets {
-  top: number;
-  bottom: number;
-}
-
 function hasInsetsContext(
   exports: unknown,
-): exports is { SafeAreaInsetsContext: Context<Insets | null> } {
+): exports is { SafeAreaInsetsContext: Context<EdgeInsets | null> } {
   return isRecord(exports) && exports.SafeAreaInsetsContext != null;
 }
 
 /** The safe area context of react-native-safe-area-context, which Crack provides at its root. Looked up on first use. */
-let insetsContext: Context<Insets | null> | undefined;
+let insetsContext: Context<EdgeInsets | null> | undefined;
 
 /**
  * A hook: how much of the screen's top and bottom the system bars cover. Crack draws edge to edge,
  * and so does a modal over it.
  */
-export function useInsets(): Insets {
+export function useInsets(): Pick<EdgeInsets, 'top' | 'bottom'> {
   if (!insetsContext) {
     const [exports] = palace.modules.lookupModule(
       palace.modules.withProps('SafeAreaInsetsContext'),
     );
     insetsContext = hasInsetsContext(exports)
       ? exports.SafeAreaInsetsContext
-      : createContext<Insets | null>(null);
+      : createContext<EdgeInsets | null>(null);
   }
   return useContext(insetsContext) ?? { top: native().StatusBar.currentHeight || 0, bottom: 0 };
 }

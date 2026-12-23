@@ -57,7 +57,7 @@ val operaDisableAdModulesPatch = patch(
             "com.opera.android.ads.pangle.PangleAdsModuleImpl",
         )
 
-        var patched = 0
+        val matches = mutableMapOf<String, Int>()
         for (adModuleClass in adModuleClasses) {
             string(adModuleClass).matchAllMethodIndicesForEach(requireMatches = false) { index ->
                 val register = getInstruction<OneRegisterInstruction>(index).registerA
@@ -69,17 +69,15 @@ val operaDisableAdModulesPatch = patch(
                         ImmutableStringReference(deadModule),
                     ),
                 )
-                patched++
+                matches[adModuleClass] = matches.getOrDefault(adModuleClass, 0) + 1
             }
         }
 
-        if (patched != adModuleClasses.size) {
-            throw PatchException(
-                "Expected exactly ${adModuleClasses.size} ad module class references, " +
-                    "found $patched. Is this an unsupported Opera version?",
-            )
+        val invalid = invalidMatchCounts(adModuleClasses, matches)
+        if (invalid.isNotEmpty()) {
+            throw PatchException("Expected one match per target. Unexpected counts: $invalid")
         }
 
-        println("Opera ad modules: neutralized $patched module reference(s).")
+        println("Opera ad modules: neutralized ${matches.size} module reference(s).")
     }
 }

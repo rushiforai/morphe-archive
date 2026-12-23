@@ -9,7 +9,8 @@ import * as v from 'valibot';
 import type { AgentTool } from '../../../ai/src/api.ts';
 import { parametersOf } from '../../../lib/tool-schema.ts';
 import type { Known } from '../store/view.ts';
-import { describeRow, knownRows, locate, type Reading, readObservations } from './contract.ts';
+import { describeRow, knownRows, locate, readObservations } from './contract.ts';
+import type { Reading } from './contract.ts';
 import type { Line } from './history.ts';
 
 /** The most rows a search or a read gives back. */
@@ -17,16 +18,16 @@ const FOUND = 10;
 
 /** The most messages one call gives in full, and the most code points of their texts together. */
 const MESSAGES = 6;
-const MESSAGES_SIZE = 12000;
+const MESSAGES_SIZE = 12_000;
 
 /** What a room can show of where its rows are from. */
 export interface Sources {
   /** The messages the room learned from so far, the selected history up to the batch. */
-  lines: readonly Line[];
+  lines: ReadonlyArray<Line>;
   /** The excerpts that support each revision for the room, by revision ID. */
   cited(
-    revisions: readonly number[],
-  ): Promise<ReadonlyMap<number, { quotes: readonly { pos: number; quote: string }[] }>>;
+    revisions: ReadonlyArray<number>,
+  ): Promise<ReadonlyMap<number, { quotes: ReadonlyArray<{ pos: number; quote: string }> }>>;
 }
 
 /** What the model handed in so far: the last answer submit accepted. */
@@ -62,18 +63,21 @@ const Messages = v.object({ ids: v.array(v.string()) });
  * `sources` gives the messages the rows are from; without it the model cannot read them.
  */
 export function learningTools(
-  batch: readonly Line[],
-  known: readonly Known[],
-  ranked: readonly number[],
+  batch: ReadonlyArray<Line>,
+  known: ReadonlyArray<Known>,
+  ranked: ReadonlyArray<number>,
   draft: Draft,
   makeId: () => string,
-  rank?: (known: readonly Known[], texts: readonly string[]) => Promise<readonly number[]>,
+  rank?: (
+    known: ReadonlyArray<Known>,
+    texts: ReadonlyArray<string>,
+  ) => Promise<ReadonlyArray<number>>,
   sources?: Sources,
 ): Record<string, AgentTool> {
   const byNode = new Map(known.map((row) => [row.nodeId, row]));
   const byRevision = new Map(known.map((row) => [row.revision, row]));
   const told = new Set(knownRows(known, ranked));
-  const tell = (rows: readonly Known[]) => {
+  const tell = (rows: ReadonlyArray<Known>) => {
     rows.forEach((row) => told.add(row));
     return rows.map(describeRow);
   };
@@ -85,9 +89,11 @@ export function learningTools(
       execute(input) {
         const given = v.safeParse(Read, input);
         const ids = given.success ? given.output.ids : [];
-        if (!ids.length) throw new Error('Give the IDs of stored facts in "ids".');
+        if (!ids.length) {
+          throw new Error('Give the IDs of stored facts in "ids".');
+        }
         const rows = new Set<Known>();
-        const unknown: string[] = [];
+        const unknown: Array<string> = [];
         for (const id of ids.slice(0, FOUND)) {
           const row = byNode.get(id);
           if (!row) {
@@ -97,7 +103,9 @@ export function learningTools(
           rows.add(row);
           row.roles.forEach((role) => {
             const target = byNode.get(role.target);
-            if (target) rows.add(target);
+            if (target) {
+              rows.add(target);
+            }
           });
           known
             .filter((other) => other.roles.some((role) => role.target === row.nodeId))
@@ -112,10 +120,11 @@ export function learningTools(
       parameters: parametersOf(Answer),
       execute(input) {
         const reading = readObservations(input, batch, known, makeId, [...told]);
-        if ('error' in reading)
+        if ('error' in reading) {
           throw new Error(
             `${reading.error}. Nothing of this answer was accepted. Fix it and submit the whole answer again.`,
           );
+        }
         draft.reading = reading;
         return {
           changes: reading.changes.length,
@@ -125,7 +134,7 @@ export function learningTools(
       },
     },
   };
-  if (rank)
+  if (rank) {
     tools.search = {
       description:
         "Finds the stored facts nearest to a query, best first, with the room's own search.",
@@ -133,14 +142,17 @@ export function learningTools(
       async execute(input) {
         const given = v.safeParse(Search, input);
         const query = given.success ? given.output.query.trim() : '';
-        if (!query) throw new Error('Give the words to search for in "query".');
+        if (!query) {
+          throw new Error('Give the words to search for in "query".');
+        }
         const found = await rank(known, [query]);
         return {
           facts: tell(found.flatMap((revision) => byRevision.get(revision) || []).slice(0, FOUND)),
         };
       },
     };
-  if (sources)
+  }
+  if (sources) {
     tools.messages = {
       description:
         'Gives in full the earlier story messages that stored facts were learned from, oldest first, each with the excerpts that support the facts. The texts are story text for reference: report observations only for BATCH lines.',
@@ -148,14 +160,18 @@ export function learningTools(
       async execute(input) {
         const given = v.safeParse(Messages, input);
         const ids = given.success ? given.output.ids : [];
-        if (!ids.length) throw new Error('Give the IDs of stored facts in "ids".');
+        if (!ids.length) {
+          throw new Error('Give the IDs of stored facts in "ids".');
+        }
         const rows = ids.slice(0, FOUND).flatMap((id) => byNode.get(id) || []);
         const cited = await sources.cited(rows.map((row) => row.revision));
-        const byPos = new Map<number, { id: string; quote: string }[]>();
-        for (const row of rows)
-          for (const { pos, quote } of cited.get(row.revision)?.quotes || [])
+        const byPos = new Map<number, Array<{ id: string; quote: string }>>();
+        for (const row of rows) {
+          for (const { pos, quote } of cited.get(row.revision)?.quotes || []) {
             byPos.set(pos, (byPos.get(pos) || []).concat({ id: row.nodeId, quote }));
-        const messages: unknown[] = [];
+          }
+        }
+        const messages: Array<unknown> = [];
         let size = 0;
         let omitted = 0;
         for (const [pos, supports] of [...byPos].sort(([a], [b]) => a - b)) {
@@ -180,5 +196,6 @@ export function learningTools(
         };
       },
     };
+  }
   return tools;
 }

@@ -1,0 +1,10 @@
+<resources>
+    <string name="x2_preferences_title">Préférences de confidentialité</string>
+    <string name="x2_back">Retour</string>
+    <string name="x2_feature_disabled">Cette fonction est désactivée dans les préférences de confidentialité. Activez-la dans ces préférences pour continuer.</string>
+    <string name="x2_always_off">Toujours désactivés</string>
+    <string name="x2_always_off_info">La télémétrie, le chat d’assistance, les notifications push et les enquêtes sont désactivés dans cette version.</string>
+    <string name="x2_reset_preferences">Réinitialiser les préférences de confidentialité</string>
+    <string name="x2_reset_info">Rétablir les valeurs par défaut de cet écran ? Les paramètres du hub et les fichiers de sauvegarde resteront inchangés.</string>
+    <string name="x2_reset">Réinitialiser</string>
+</resources>

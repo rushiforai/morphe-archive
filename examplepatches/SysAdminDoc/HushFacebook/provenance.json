@@ -33,7 +33,7 @@
       "upstream": "https://github.com/SysAdminDoc/hushfeed",
       "commit": "92679641a7a20fb1b62794f83653f948ccc15252",
       "license": "GPL-3.0-only",
-      "changes": "Hushfeed's release of the resource table ARSCLib's style footer keeps, made internal and called from the resource bodies in PatchBodies.kt rather than from each patch, with the small-heap limit of patcher 2.9.0 in its notes."
+      "changes": "Hushfeed's release of the resource table ARSCLib's style footer keeps, made internal and called from the resource bodies in PatchBodies.kt rather than from each patch, with the small-heap limit of patcher 2.9.1 in its notes."
     },
     {
       "paths": ["patches/src/main/kotlin/app/morphe/util/ReadOnlyMethods.kt"],
@@ -41,7 +41,7 @@
       "upstream": "https://github.com/SysAdminDoc/hushfeed",
       "commit": "0fec701a2e4a5505443c725e96f34b530547c3ce",
       "license": "GPL-3.0-only",
-      "changes": "Hushfeed's read-only view of a mutable method, unchanged but for its notes, which name patchers 2.2.0 to 2.9.0."
+      "changes": "Hushfeed's read-only view of a mutable method, unchanged but for its notes, which name patchers 2.2.0 to 2.9.1."
     },
     {
       "paths": ["patches/src/main/kotlin/app/morphe/patches/facebook/shared/MobileConfigReads.kt"],
@@ -468,6 +468,28 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/feed/DefaultGroupOrder.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/feed/GroupOrder.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/grouporder/DefaultGroupOrderPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook, for discussion #763: Default group order. Facebook remembers the order picked in a group's sort menu, and the group page asks for it before it asks for posts. The flag that lets it ask answers yes while an order is chosen, and a group with nothing remembered is given the chosen order through Facebook's own name for it."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/feed/SensitiveCovers.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/sensitive/SensitiveCoverAnchors.kt",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/sensitive/SkipSensitiveCoversPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook, for issue #768: Skip sensitive content covers. Every surface asks one class whether a post's media carries a warning. Its yes goes past the extension, which reads the warning's category, kind and buttons and answers no for the ones about how a post looks or sounds, when a button gets past them. The check that adds the older flags on the same media asks the extension first. The getters are found by the category text and the null checks Facebook's own code keeps beside them."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetItems.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetGroups.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetPeople.java",
@@ -571,6 +593,16 @@
       "commit": "d1c82fe65fe6cd4e59968ad474adcd9076634343",
       "license": "GPL-3.0-only",
       "changes": "Thai translation contributed by MangaThatsFine in pull request 436. The submitted translations are preserved with contributor credit. Rows whose English changed after the pull request were brought up to the current wording, and rows for strings added since were translated to match."
+    },
+    {
+      "paths": [
+        "extensions/shared/library/src/main/java/app/morphe/extension/shared/ToastText.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "commit": "2c110274627372f2034da87abe3afece630d6c0c",
+      "license": "GPL-3.0-only",
+      "changes": "HushThreads' split of a long toast by measured width, with its later fixes for the space between two sentences, more toasts than Android keeps, larger or bold text, and a part that would read from the wrong side. Here only the newest message waits behind one that has begun, and the app's language says which side a message reads from, so whole messages are covered too."
     },
     {
       "paths": [
@@ -1373,6 +1405,7 @@
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/CreateStoryTile.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/FeedStories.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/PassedStories.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/StoriesRowPlace.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/StoriesTrayPaging.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/StoryPriorities.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/SuggestedStories.java",
@@ -1392,6 +1425,9 @@
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/MarketplaceFilterButton.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplacePathRemapper.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplaceListingAge.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplacePicks.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplacePrices.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/ads/MarketplaceSellers.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/ads/sponsoredmarketplace/HideSponsoredMarketplaceListingsPatch.kt",
         "patches/src/main/kotlin/app/morphe/patches/facebook/ads/sponsoredmarketplace/MarketplaceRequestAnchors.kt",
         "patches/src/main/kotlin/app/morphe/patches/facebook/ads/sponsoredmarketplace/MarketplaceResponseAnchors.kt",
@@ -1903,6 +1939,25 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/SignedOutProfile.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/SignedOutPage.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for discussion #336: a page of Facebook's website in a full screen of our own, in a web view with cookies of its own, for Open missing replies on the web. The profile comes from Android's WebView by the interfaces androidx.webkit publishes for it, called through the copies Facebook 589 to 591 carry."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/OpenScreen.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #743: opens a screen that may not be on the phone from one of Facebook's own activities, by the start their base class leaves alone, so Android's refusal reaches the row or button that asked. Read from Facebook 589 to 591."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/OpeningPause.java"
       ],
       "origin": "original",
@@ -2058,6 +2113,17 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/FullSizePhotos.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/WholeCopy.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/photo/FullSizePhotoAnchors.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #725: Open photos at full size. The photo page (MediaGalleryPageFragment, a name Redex keeps) loads its photo in one static method of a small and a large address in Facebook 589 to 591. The patch hands the page's photo to the extension as the page gets it, and both addresses as it loads. The extension answers with the address of the biggest copy any of the photo's images leads to and shows Facebook's until it's in, and writes a decode size into the request's options so the app's decoder doesn't halve it."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/AlbumPages.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/photo/AlbumPagesAnchors.kt"
       ],
@@ -2147,6 +2213,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/reels/ReelNotInterested.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/reel/NotInterestedButton.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook 589 and 591 for discussion #763: a Not interested button beside a reel, off by default. The patch finds the one static method Facebook's own Interested and Not interested call by the names its logger gives the two taps, and makes each value it takes the way the method that opens the long-press menu does. A helper on the sidebar's class makes that call, and the button's tap reaches it through the extension with the sidebar's session, scoped context and reel."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/ReelPhoto.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/reel/ReelPhotoRow.kt"
       ],
@@ -2213,7 +2289,9 @@
     {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/ProgressBar.java",
-        "patches/src/main/kotlin/app/morphe/patches/facebook/media/progressbar/KeepProgressBarPatch.kt"
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/ReelBarRedraw.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/media/progressbar/KeepProgressBarPatch.kt",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/media/progressbar/ReelBarRedraw.kt"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
@@ -2300,6 +2378,16 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook: Block screenshot detection, an idea ReVanced's universal Prevent screenshot detection patch, Loukious and NexAlloy share, written here from Facebook 577, 580 and 581. A check goes first in the kept com.facebook.screenshot.ScreenshotContentObserver's onChange(boolean, Uri), the photo library observer every screenshot detector shares, and every registerScreenCaptureCallback call on an Activity and every WindowManager add/removeScreenRecordingCallback call outside the extension becomes a static call of the extension on the same registers, which doesn't make it while the switch is on."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/comments/MissingReplies.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/comments/options/MissingReplies.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for discussion #336: Open missing replies on the web. Facebook 589 to 591 ask for a comment's replies with a token the server made, and draw nothing when the answer is empty. The section a tap on View replies opens and the answer its loader gets are handed to the extension, which opens the comment on Facebook's website, signed out, when the tap came up empty."
     },
     {
       "paths": [

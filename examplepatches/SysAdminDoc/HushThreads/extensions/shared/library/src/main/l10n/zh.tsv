@@ -1,0 +1,541 @@
+# Simplified Chinese for HushThreads: the English key, a tab, the translation. One row per string.
+# Rows shared with https://github.com/SysAdminDoc/Hushfacebook and https://github.com/SysAdminDoc/HushGram
+# are taken from their Simplified Chinese tables. HushGram's is converted from JhouHank's Traditional
+# Chinese translation, https://github.com/JhouHank/HushGram (GPL-3.0).
+# The file is zh, not zh-rCN, so Singapore and a phone set to zh-Hans read it too.
+# After editing, run python scripts/gen-l10n.py from the repository root.
+Saved posts	已保存的帖子
+Open saved videos and their comments.	打开已保存的视频及其评论。
+Couldn't read saved videos.	无法读取已保存的视频。
+No saved videos yet. Use Save video on a post to add one here.	还没有已保存的视频。在帖子上使用“保存视频”，视频就会出现在这里。
+Saved post	已保存的帖子
+Unknown author	未知作者
+No post text was saved.	未保存帖子正文。
+No comments were saved.	未保存任何评论。
+Saved text is unavailable.	已保存的文本不可用。
+Video unavailable	视频不可用
+Play	播放
+Video position	视频播放位置
+Saved reposts: %1$d	保存的转发数：%1$d
+Saved forwards: %1$d	保存的分享数：%1$d
+Saved comment	已保存的评论
+No replies were saved.	未保存任何回复。
+Open saved comment	打开已保存的评论
+Saved likes: %1$d	保存的点赞数：%1$d
+Collapse replies to %1$s	收起对 %1$s 的回复
+Expand replies to %1$s	展开对 %1$s 的回复
+View %1$d reply	查看 %1$d 条回复
+View %1$d replies	查看 %1$d 条回复
+Save dates and counts with a video	随视频保存日期和计数
+Saving a video also writes when each reply was posted and the likes, reposts and forwards Threads has loaded into a text file. They aren't updated later.	保存视频时，还会把每条回复的发布时间，以及 Threads 已加载的点赞、转发和分享数写入文本文件。之后不会再更新。
+Build %1$s	构建 %1$s
+%1$d item in that file isn't a setting this version of HushThreads knows, so it'll be left out.	该文件中有 %1$d 项不是此版本 HushThreads 认识的设置，将会跳过。
+%1$d items in that file aren't settings this version of HushThreads knows, so they'll be left out.	该文件中有 %1$d 项不是此版本 HushThreads 认识的设置，将会跳过。
+%1$d switch will change.	将更改 %1$d 个开关。
+%1$d switches will change.	将更改 %1$d 个开关。
+%1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s。这是在修补时设置的，暂停无法将其关闭。要排除它的影响，请重新修补，并去掉该补丁。
+%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s。这些是在修补时设置的，暂停无法将其关闭。要逐项排查，请重新修补，并去掉该项后面括号中的补丁。
+A diagnostic report is already being saved.	已有诊断报告正在保存。
+A file named %1$s in %2$s paused HushThreads.	%2$s 中名为 %1$s 的文件暂停了 HushThreads。
+About	关于
+Advertising ID removed	已移除广告 ID
+Android 11 and older don't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 及更早版本不会说明哪些链接会在这里打开。点按打开此应用的设置，然后选择“默认打开”。
+Android only sends Threads links to an app signed by Meta. Selecting the addresses sends their links here instead. Your other link settings stay as they are.	Android 只会把 Threads 链接交给由 Meta 签名的应用。选中这些网址后，链接就会改为在这里打开。你的其他链接设置保持不变。
+Android verified this app for Threads' web addresses, so their links open here.	Android 已验证此应用可处理 Threads 的网址，因此这些链接会在这里打开。
+Android's settings for this app didn't open. Open App info from Threads' icon, then Open by default.	无法打开此应用的 Android 设置。请从 Threads 图标打开“应用信息”，然后选择“默认打开”。
+Back	返回
+Cancel	取消
+Changing these	更改这些设置
+Choose a settings file. Before anything is imported, you'll see how many switches it changes.	选择一个设置文件。导入之前，你会看到它将更改多少个开关。
+Clear diagnostic data	清除诊断数据
+Copy a quick report or save the full one to Download/Morphe. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	复制简要报告，或将完整报告保存到 Download/Morphe。报告不含链接、ID、Cookie 和登录令牌。分享之前，请检查是否还有其他私人内容。
+Copy quick report	复制简要报告
+Couldn't import the settings, and couldn't put back the ones you had. Check the switches on this screen.	无法导入设置，也无法恢复你原来的设置。请检查此页面上的开关。
+Couldn't import the settings. Nothing was changed.	无法导入设置。未更改任何内容。
+Couldn't open that file. Nothing was changed.	无法打开该文件。未更改任何内容。
+Couldn't open the file picker. Try again.	无法打开文件选择器。请重试。
+Couldn't put back the diagnostic data. Try again.	无法恢复诊断数据。请重试。
+Couldn't save the settings file. Try again.	无法保存设置文件。请重试。
+Couldn't start that. Try again in a moment.	无法启动。请稍后重试。
+Couldn't start the report export. Try again shortly.	无法开始导出报告。请稍后重试。
+Couldn't turn HushThreads back on. Try again.	无法重新开启 HushThreads。请重试。
+Debug logging	调试日志
+Diagnostic data cleared. Tap again to put it back.	诊断数据已清除。再次点按可恢复。
+Diagnostic data put back.	诊断数据已恢复。
+Diagnostic report copied to the clipboard.	诊断报告已复制到剪贴板。
+Clears the saved log, patch check results and any kept crash that a report would include.	清除报告会包含的已保存日志、补丁检查结果和留存的崩溃记录。
+Every switch but Debug logging acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.	除“调试日志”外，所有开关都视为关闭，修补时设置的内容仍会保留。你的设置保持不变。
+Export diagnostic report	导出诊断报告
+Export settings	导出设置
+Feed	动态消息
+Turns off every HushThreads switch except Debug logging the next time Threads starts. What you chose when you patched stays, and your choices are saved.	下次启动 Threads 时，关闭除“调试日志”以外的所有 HushThreads 开关。修补时选择的内容会保留，你的选择也会保存。
+Hide ads	隐藏广告
+HushThreads %1$s on Threads %2$s	HushThreads %1$s，Threads %2$s
+HushThreads %1$s targets Threads %2$s.	HushThreads %1$s 适用于 Threads %2$s。
+HushThreads pauses when Threads restarts.	Threads 重启后，HushThreads 将暂停。
+HushThreads turns back on when Threads restarts.	Threads 重启后，HushThreads 将重新开启。
+It targets Threads %1$s.	它适用于 Threads %1$s。
+None of Threads' web addresses are selected for this app, so their links open elsewhere. Tap to select them in Android's settings.	此应用没有选中任何 Threads 网址，因此这些链接会在别处打开。点按可在 Android 设置中选中它们。
+Only some of Threads' web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.	此应用只选中了部分 Threads 网址，其余链接会在别处打开。点按可在 Android 设置中选中它们。
+Privacy	隐私
+Save your switches to a file. Pause and Debug logging aren't included, and neither is the release check.	把你的开关保存到文件。不包括“暂停”、“调试日志”和版本检查。
+Saved. Restart Threads to apply this change.	已保存。重新启动 Threads 后生效。
+Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.	Threads 的某些页面会检查应用的签名者，在修补过的应用上会失败。此修复让它们能重新打开。
+Settings exported. The app holding the file wouldn't let HushThreads read it back, so it wasn't checked.	设置已导出。持有该文件的应用不允许 HushThreads 回读，因此未经核对。
+# context: summary of the Hide ads switch; For you and Following are the names of Threads' two feeds, written as the app shows them in this language
+Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.	在 Threads 显示之前，从“为你推荐”、“关注”和你打开的帖子中移除赞助帖子，因此不会留下空白。
+# context: summary of the Feed section link on the overview; the same two feed names as the Hide ads switch
+Sponsored posts in For you and Following	“为你推荐”和“关注”中的赞助帖子
+# context: Feed overview summaries when suggestions alone, or both feed rules, are selected
+Suggested accounts in your feed	动态消息中的推荐账户
+Ads and suggested accounts in your feed	动态消息中的广告和推荐账户
+Stop analytics uploads	停止上传分析数据
+# context: xmt and slof are the tags' own names in the link and stay as they are
+Takes tracking tags such as xmt and slof off the post links you copy or share. A short share link becomes the post's own link.	从你复制或分享的帖子链接中去掉 xmt、slof 等跟踪标记。短分享链接会变成帖子本身的链接。
+The app holding that file is taking too long, so HushThreads stopped waiting. Nothing was changed.	持有该文件的应用响应太慢，HushThreads 已停止等待。未更改任何内容。
+The app holding the last settings file still hasn't answered. Try again later.	持有上一个设置文件的应用仍未响应。请稍后重试。
+The app holding the settings file is taking too long, so HushThreads stopped waiting. That app may still finish saving it, so check the file before you rely on it.	持有设置文件的应用响应太慢，HushThreads 已停止等待。该应用可能仍会完成保存，使用前请先检查文件。
+The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	无法删除文件 %1$s。请从 %2$s 中删除它，然后再次点按“恢复”。
+The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.	设置文件已保存，但读回的内容与写入的不一致。请另存为一个新文件。
+Stops most usage reports from reaching Meta. Some may still get through. Turn this off to send them as before.	阻止大部分使用情况报告发送给 Meta。仍可能有少量发出。关闭后会像以前一样发送。
+Analytics address coverage	分析地址覆盖情况
+Blocked: %1$s. Not found in this build: %2$s.	已拦截：%1$s。此版本中未找到：%2$s。
+This build didn't record which report types it covers. Patch again to see them.	此版本没有记录它涵盖哪些报告类型。重新修补后即可查看。
+none	无
+Threads can't read your phone's advertising ID. The permission for it is gone from this build.	Threads 无法读取你手机的广告 ID。此版本已去掉读取它的权限。
+Threads crashed or froze within a minute of starting three times in a row, so HushThreads paused itself.	Threads 连续三次在启动后一分钟内崩溃或卡死，因此 HushThreads 自动暂停。
+Threads' web addresses are selected for this app in Android's settings, so their links open here.	Android 设置中已为此应用选中 Threads 的网址，因此这些链接会在这里打开。
+Tracking in links and analytics uploads	链接跟踪和分析数据上传
+Try again, or go back to Threads.	请重试，或返回 Threads。
+Until you resume, every switch but Debug logging acts as if it were off. Changes made when you patched stay in.	在你恢复之前，除“调试日志”外，所有开关都视为关闭。修补时所做的更改会保留。
+Full report saved to %1$s	完整报告已保存到 %1$s
+GPL-3.0, with the notices of the projects this is built on	GPL-3.0，以及本项目所采用项目的声明
+HushThreads is on	HushThreads 已开启
+HushThreads is paused	HushThreads 已暂停
+HushThreads settings	HushThreads 设置
+HushThreads settings couldn't open	无法打开 HushThreads 设置
+Import	导入
+Import settings	导入设置
+Importing settings	正在导入设置
+Licenses	许可证
+Links	链接
+OK	确定
+Pause HushThreads	暂停 HushThreads
+Re-signed build fix	重新签名版本修复
+Reading the settings file	正在读取设置文件
+Remove tracking from shared links	移除分享链接中的跟踪参数
+Retry	重试
+Save full report	保存完整报告
+# The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
+Check for new HushThreads releases	检查 HushThreads 新版本
+Once a day, when Threads starts, checks GitHub for a newer HushThreads and tells you here. Nothing is downloaded.	每天一次，在 Threads 启动时向 GitHub 查询是否有更新的 HushThreads，并在这里告诉你。不会下载任何内容。
+Check now	立即检查
+Asks GitHub for the newest release right now, even with the switch above off.	立即向 GitHub 查询最新版本，即使上面的开关是关闭的。
+Checking GitHub now.	正在检查 GitHub。
+HushThreads %1$s is out. Update it in Morphe Manager.	HushThreads %1$s 已发布。请在 Morphe Manager 中更新。
+Version %1$s for Threads %2$s	版本 %1$s，适用于 Threads %2$s
+You have the newest HushThreads release.	你的 HushThreads 已是最新版本。
+The newest HushThreads release is %1$s.	最新的 HushThreads 版本是 %1$s。
+Couldn't reach GitHub. Try again later.	无法连接 GitHub。请稍后重试。
+GitHub is turning away checks from this network for now. Try again later.	GitHub 暂时拒绝来自此网络的查询。请稍后重试。
+GitHub sent back something HushThreads couldn't read. Try again later.	HushThreads 无法读取 GitHub 返回的内容。请稍后重试。
+Saving the settings file	正在保存设置文件
+Set when you patched	修补时设置
+Settings couldn't open	无法打开设置
+Settings couldn't refresh completely. Reopen settings and try again.	设置未能完整刷新，请重新打开设置后再试一次。
+Settings exported.	设置已导出。
+Settings imported. %1$d switch changed.	设置已导入。已更改 %1$d 个开关。
+Settings imported. %1$d switches changed.	设置已导入。已更改 %1$d 个开关。
+Source code and issues	源代码和问题反馈
+Stays in while paused	暂停时仍生效
+Tap to turn it back on.	点按可重新开启。
+That file is too large to be a settings file. Nothing was changed.	该文件太大，不可能是设置文件。未更改任何内容。
+That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	该文件不是可读文本，可能在传输中损坏。未更改任何内容。
+That file lists a setting twice, so there's no telling which value to use. Nothing was changed.	该文件中有一项设置出现了两次，无法判断该用哪个值。未更改任何内容。
+That isn't a HushThreads settings file. Nothing was changed.	这不是 HushThreads 设置文件。未更改任何内容。
+That settings file holds a value HushThreads can't read. Nothing was changed.	该设置文件中有 HushThreads 无法读取的值。未更改任何内容。
+That settings file is damaged or only partly downloaded. Nothing was changed.	该设置文件已损坏或没有下载完整。未更改任何内容。
+That settings file was written by a newer HushThreads than this one. Nothing was changed.	该设置文件由更新版本的 HushThreads 写入。未更改任何内容。
+The diagnostic report couldn't be saved yet. Try again in a moment.	暂时无法保存诊断报告。请稍后重试。
+The diagnostic report couldn't be saved. Try again.	无法保存诊断报告。请重试。
+The file %1$s couldn't be removed. Delete it from %2$s to turn HushThreads back on.	无法删除文件 %1$s。请从 %2$s 中删除它，以重新开启 HushThreads。
+Your choices are saved. Tap Resume, then restart Threads.	你的选择已保存。点按“恢复”，然后重新启动 Threads。
+the re-signed build fix	重新签名版本的修复
+The setting couldn't finish updating. Its saved value is shown.	设置未能更新完成。现在显示的是已保存的值。
+There's no diagnostic data to clear.	没有可清除的诊断数据。
+There's no diagnostic data to put back.	没有可恢复的诊断数据。
+They're chosen in Morphe Manager when you patch, and Pause doesn't turn them off. Patch again to change them.	它们是在你修补时于 Morphe Manager 中选定的，暂停不会将其关闭。要更改请重新修补。
+This phone has no file picker, so there's no way to choose a file here.	这部手机没有文件选择器，因此无法在这里选择文件。
+Version	版本
+Record patch activity and show errors for a bug report. Leave off during normal use.	记录补丁活动并显示错误，用于报告问题。平时请保持关闭。
+You paused HushThreads.	你暂停了 HushThreads。
+Your switches already match that file, so nothing will change.	你的开关与该文件一致，因此不会有任何变化。
+Copy a short report to the clipboard.	复制一份简要报告到剪贴板。
+Save the full report in Download/Morphe.	将完整报告保存到 Download/Morphe。
+Settings imported.	设置已导入。
+No app on this phone can open the link. The address is %1$s.	这部手机上没有应用能打开该链接。网址是 %1$s。
+Pause, backup and diagnostics	暂停、备份和诊断
+Updates	更新
+Jump to a section	跳转到某个部分
+Go straight to one group of settings. Back returns to where you were.	直接前往某一组设置。点按“返回”可回到原来的位置。
+No matching settings	没有匹配的设置
+%1$d setting found	找到 %1$d 项设置
+%1$d settings found	找到 %1$d 项设置
+Try a different word or clear the search.	请换一个词，或清除搜索。
+Search settings	搜索设置
+Clear search	清除搜索
+Saves	保存
+No saves in progress.	没有正在进行的保存。
+Pause	暂停
+Resume	恢复
+Undo	撤销
+# context: Links section, the Supported links row. It reads Android's own per-app selection of Threads' web addresses (Android 12 and later) and opens Android's Open by default page for this app. Use the phone's own names for Open supported links, Open by default and App info.
+Supported links	受支持的链接
+Opening supported links is off for this app in Android's settings. Tap to turn it on.	在 Android 设置中，此应用的“打开支持的链接”已关闭。点按可开启。
+Android didn't say which links open here. Tap to check in Android's settings.	Android 没有说明哪些链接会在这里打开。点按可在 Android 设置中查看。
+Selecting links by hand	手动选择链接
+# context: an item in the sentence about what Pause can't turn off; the patch name Remove the advertising ID follows it in brackets, so it mustn't repeat that name
+the removed advertising ID permission	已去掉的广告 ID 权限
+# context: optional feed rule and its scope
+Hide suggested users	隐藏推荐用户
+Removes the cards that suggest accounts to follow, in your feed and on profiles. Normal posts and reposts stay.	移除动态消息和个人主页中推荐你关注账户的卡片。普通帖子和转发会保留。
+Keep feed position on return	返回时保持动态消息位置
+Returning to Threads within ten minutes keeps your place. Pull to refresh still works.	十分钟内返回 Threads 会保留你的位置。下拉刷新仍可使用。
+No time limit	无时间限制
+With the switch above on, your place stays however long you're away. Pull to refresh and a fresh start still load new posts.	开启上面的开关后，无论你离开多久都会保留位置。下拉刷新和重新启动仍会加载新帖子。
+Where you left off in your feed	你在动态消息中上次看到的位置
+Open links in your browser	在浏览器中打开链接
+Links you tap open in your browser or the site's app, skipping Threads' link tracking. Threads and Instagram pages still open in Threads.	你点按的链接会在浏览器或该网站的应用中打开，跳过 Threads 的链接跟踪。Threads 和 Instagram 页面仍在 Threads 中打开。
+Tap to play videos	点按播放视频
+Videos in your feed wait for a tap instead of playing as you scroll.	动态消息中的视频会等你点按，而不是在滚动时自动播放。
+Videos in your feed	动态消息中的视频
+# context: overview disclosure for default patches omitted from this build (Hushfacebook 814acd23)
+Tap to see which.	点按查看是哪些。
+%1$d default patch isn't in this build	此版本中缺少 %1$d 个默认补丁
+%1$d default patches aren't in this build	此版本中缺少 %1$d 个默认补丁
+Not in this build: %1$s. Morphe Manager selects it by default. Patch again with it selected to get what it does.	此版本中没有：%1$s。Morphe Manager 默认会选中它。请在选中它的情况下重新修补，以获得它的功能。
+Not in this build: %1$s. Morphe Manager selects them by default. Patch again with them selected to get what they do.	此版本中没有：%1$s。Morphe Manager 默认会选中它们。请在选中它们的情况下重新修补，以获得它们的功能。
+Appearance	外观
+Pure black dark mode	纯黑深色模式
+Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to see it. Restart Threads to see the change.	深色模式使用纯黑色，而不是深灰色。请在 Threads 中开启深色模式查看效果。重新启动 Threads 后生效。
+Hide the Instagram button	隐藏 Instagram 按钮
+Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	移除个人主页顶部的 Instagram 按钮，包括你自己和他人的主页。重新启动 Threads 后生效。
+Hide the Create group button	隐藏“创建群组”按钮
+Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	在分享面板中选择两人或更多人时，只提供“分别发送”，不再显示“创建群组”。你仍可从私信中创建群组。
+# context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
+Hide suggested people when sharing	分享时隐藏推荐用户
+The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	分享面板只列出你已有的聊天，不显示 Threads 推荐的用户。你仍可通过搜索找到任何人。
+Hide ghost post bubbles	隐藏幽灵帖气泡
+Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	移除头像上的幽灵帖气泡，包括个人主页和动态消息顶部那一行。重新启动 Threads 后生效。
+Full size profile pictures	全尺寸头像
+A profile picture you open on a profile shows full size, where you can zoom in and save it, instead of the small circle.	在个人主页打开的头像会以全尺寸显示，可以放大和保存，而不是小圆圈。
+Close	关闭
+Couldn't load the picture. Try again in a moment.	无法加载图片。请稍后重试。
+Copy username	复制用户名
+Copy bio	复制个人简介
+Username copied	已复制用户名
+Bio copied	已复制个人简介
+Turn features on or off	开启或关闭功能
+%1$d saved in lower quality than on Threads.	%1$d 项的保存画质低于 Threads 上的画质。
+%1$d saves stopped. Reopen the post and save again.	%1$d 项保存已停止。请重新打开帖子后再保存。
+%1$d saves were interrupted	%1$d 项保存被中断
+%1$s becomes the date and time of the save, %2$s the video's number on Threads, %3$s who posted it and %4$s the day it was posted. What a save doesn't know is left out, and a name with none of these gets the date added. When the name is already in the folder, the time of the save goes on the end. Invalid characters become underscores. Leave it blank to use the default, %5$s.	%1$s 会变成保存的日期和时间，%2$s 是视频在 Threads 上的编号，%3$s 是发布者，%4$s 是发布日期。保存时不知道的内容会省略；如果名称不含以上任何一项，会加上日期。如果文件夹中已有同名文件，末尾会加上保存时间。无效字符会变成下划线。留空则使用默认名称 %5$s。
+%1$s of %2$s	%1$s / %2$s
+%1$s so far	已 %1$s
+A save stopped. Reopen the post and save again.	保存已停止。请重新打开帖子后再保存。
+A save was interrupted	一项保存被中断
+Adds Save to a post's menu. A post with several photos or videos saves them all. Off or paused, you get Threads' normal menu.	在帖子菜单中添加“保存”。含多张照片或多个视频的帖子会全部保存。关闭或暂停时，显示 Threads 的普通菜单。
+Best	最佳
+Cancel saving this carousel	取消保存此轮播
+Cancel saving this photo	取消保存这张照片
+Cancel saving this video	取消保存这个视频
+Carousel cancelled. Saved %1$d. Failed %2$d. Skipped %3$d.	已取消轮播。已保存 %1$d 项，失败 %2$d 项，跳过 %3$d 项。
+Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s.	选择 Movies 和 Pictures 下的文件夹名称。无效字符会变成下划线。留空则使用默认文件夹 %1$s。
+Copying to the gallery	正在复制到相册
+Download failed. Try again in a moment.	下载失败。请稍后重试。
+Download quality	下载画质
+Downloading	正在下载
+Downloads	下载
+Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	每个视频按 %1$s 或其以下最接近的画质保存。如果没有那么低的画质，则按其以上最接近的画质保存。
+Each video saves at its lowest quality, for the smallest file.	每个视频按最低画质保存，文件最小。
+Each video saves at the best quality the player streams.	每个视频按播放器串流的最佳画质保存。
+Example without post details	不含帖子详情的示例
+File name	文件名
+File name set to %1$s.	文件名已设为 %1$s。
+Folder name	文件夹名称
+Folder set to %1$s.	文件夹已设为 %1$s。
+Helps if WhatsApp, an editor like CapCut or InShot, or a gallery plays your saved video without sound. May lower quality.	如果 WhatsApp、CapCut 或 InShot 等编辑应用或相册播放你保存的视频时没有声音，可以开启此项。画质可能会降低。
+How far a photo or video you're saving has got, with a button to cancel it	你正在保存的照片或视频的进度，并带有取消按钮
+HushThreads saves	HushThreads 的保存任务
+Joining the picture and sound	正在合并画面和声音
+Last carousel save	上次的轮播保存
+Link expired. Reopen the post and try again	链接已过期。请重新打开帖子后重试
+Not saved: a carousel can have at most %1$d pages	未保存：轮播最多只能有 %1$d 页
+Not saved: that isn't a Threads photo or video	未保存：这不是 Threads 的照片或视频
+Not saved: the file is over 512 MB	未保存：文件超过 512 MB
+Page %1$d of %2$d	第 %1$d 页，共 %2$d 页
+Photos and videos you save from posts	从帖子保存的照片和视频
+Reopen the post and save again.	请重新打开帖子后再保存。
+Save	保存
+Save all	保存全部
+Save cancelled	已取消保存
+Save folder	保存文件夹
+Save photo	保存照片
+Save photos and videos	保存照片和视频
+Save video	保存视频
+Save videos other apps can open	保存其他应用能打开的视频
+Saved %1$d. Failed %2$d. Skipped %3$d.	已保存 %1$d 项，失败 %2$d 项，跳过 %3$d 项。
+Saved to %1$s	已保存到 %1$s
+Saved to %1$s in lower quality than on Threads	已保存到 %1$s，画质低于 Threads 上的画质
+Saved to the gallery	已保存到相册
+Saved to the gallery in lower quality than on Threads	已保存到相册，画质低于 Threads 上的画质
+Saving a carousel	正在保存轮播
+Saving a photo	正在保存照片
+Saving a video	正在保存视频
+Saving...	正在保存…
+Saving... You can cancel in HushThreads settings.	正在保存…可在 HushThreads 设置中取消。
+Smallest	最小
+Video file name	视频文件名
+Videos are named %1$s. Photos are always named %2$s followed by the date and time.	视频命名为 %1$s。照片始终命名为 %2$s 加日期和时间。
+Videos go to %1$s and photos to %2$s.	视频保存到 %1$s，照片保存到 %2$s。
+Save the author with a video	随视频保存作者
+Save the post's text with a video	随视频保存帖子正文
+Saving a video also writes the poster's username into a text file.	保存视频时，还会把发布者的用户名写入文本文件。
+Saving a video also writes the post's text and caption into a text file.	保存视频时，还会把帖子的正文和说明文字写入文本文件。
+The text file goes to %1$s and takes the video's name.	文本文件保存到 %1$s，并使用视频的名称。
+Save replies with a video	随视频保存回复
+Saving a video also writes the replies Threads has already loaded into a text file. Open the post before you save it, so its replies are loaded.	保存视频时，还会把 Threads 已加载的回复写入文本文件。请先打开帖子再保存，这样回复才会加载。
+Needs %1$s, which isn't in this build. Patch again with it selected to save replies.	需要 %1$s，但此版本中没有它。请选中它并重新修补，才能保存回复。
+Maximum replies	最多回复数
+The text file lists at most %1$s of the replies Threads has already loaded, in Threads' order.	文本文件最多列出 %1$s 条 Threads 已加载的回复，按 Threads 的顺序排列。
+Reply depth	回复层级
+Replies to the post only	仅限对帖子的回复
+Only replies to the post go in the text file.	只把对帖子的回复写入文本文件。
+Replies to the post, and the replies under them down to level %1$s. A reply's own replies are there only if you opened it in Threads.	包括对帖子的回复，以及其下直到第 %1$s 级的回复。只有当你在 Threads 中打开过某条回复时，才会包含它自己的回复。
+Version code raised	版本号已提高
+The version number is set as high as Android allows, so Google Play won't offer Meta's updates over this build. Threads still sees its real version. To go back to stock Threads, uninstall this one first, which deletes Threads' data on this phone. Later HushThreads builds need Change version code too, or they won't install over this one.	版本号已设为 Android 允许的最大值，因此 Google Play 不会用 Meta 的更新覆盖此版本。Threads 看到的仍是真实版本。要换回原版 Threads，需要先卸载此版本，这会删除手机上的 Threads 数据。以后的 HushThreads 版本也需要 Change version code，否则无法覆盖安装。
+the raised version code	提高后的版本号
+Share sheet entry removed	已移除分享面板条目
+Threads doesn't show up when you share from other apps. Sharing from Threads to other apps still works.	从其他应用分享时不会出现 Threads。从 Threads 分享到其他应用仍可使用。
+the removed share sheet entry	已移除的分享面板条目
+User certificates trusted	信任用户证书
+Threads accepts security certificates you added to your phone. Its own checks on Meta's certificates are unchanged, so a proxy still can't read most of its traffic.	Threads 会接受你添加到手机的安全证书。它对 Meta 证书的自有检查不变，因此代理仍无法读取它的大部分流量。
+the user certificate trust	对用户证书的信任
+Own package name	独立的软件包名称
+This copy installs beside Threads as an app of its own, with its own sign-in.	此应用作为独立应用与 Threads 并存安装，并有自己的登录状态。
+the new package name	新的软件包名称
+Own app name	独立的应用名称
+The name under the app's icon.	应用图标下方的名称。
+the new app name	新的应用名称
+Hide screenshots from Threads	不让 Threads 知道截屏
+Threads isn't told when you take a screenshot, so it can't log it or react to it.	截屏时不会通知 Threads，因此它无法记录或作出反应。
+Remove location from photos	移除照片中的位置信息
+Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.	你发布的照片在上传时不含其中保存的 GPS 位置和相机详情。图片本身不变。
+Spoof SIM region	伪装 SIM 卡地区
+Threads sees your SIM and network as the region picked below. Meta can still go by your connection and your account. Restart Threads to see the change.	Threads 会认为你的 SIM 卡和网络来自下面所选的地区。Meta 仍可能根据你的网络连接和账户判断。重新启动 Threads 后生效。
+# context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
+Don't save recent searches	不保存最近搜索
+Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	你搜索的账户和词语不会出现在“最近”列表中，搜索和私信里都一样。已有的搜索会保留，直到你清除。
+# context: Hide that you're typing: the Privacy switch and its summary, about chats in Threads' messages
+Hide that you're typing	隐藏正在输入的状态
+The people you're chatting with don't see when you're typing. You still see when they type.	与你聊天的人看不到你正在输入。你仍能看到他们正在输入。
+# context: "Seen" is the small line under a message in a chat that says the other person has read it. The switch keeps yours from being sent.
+Hide that you've seen messages	隐藏你已看过消息
+People don't see that you've seen their messages. You still see when they've seen yours. A chat you've read can show as unread again later.	对方看不到你已看过他们的消息。你仍能看到对方何时看过你的消息。你读过的聊天之后可能会再次显示为未读。
+SIM region	SIM 卡地区
+Full size photos	全尺寸照片
+Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	照片按 Threads 拥有的最大尺寸加载，而不是按你的屏幕挑选的尺寸。看起来更清晰，也会使用更多流量。
+No swipe into Search	禁止滑动进入搜索
+A sideways swipe on your feed no longer slides into Search. The Search button still opens it. Restart Threads to see the change.	在动态消息中横向滑动不再进入搜索。搜索按钮仍可打开它。重新启动 Threads 后生效。
+# context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
+Support HushThreads	支持 HushThreads
+# context: reports use the app's own Downloads folder on Android 9, where the shared Downloads collection isn't available
+Copy a quick report or save the full one in Threads' own Downloads folder. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	复制简要报告，或将完整报告保存到 Threads 自己的 Downloads 文件夹。报告不含链接、ID、Cookie 和登录令牌。分享之前，请检查是否还有其他私人内容。
+Save the full report in Threads' own Downloads folder.	将完整报告保存到 Threads 自己的 Downloads 文件夹。
+# context: diagnostic clear row's title when its next tap restores what was cleared
+Restore diagnostic data	恢复诊断数据
+# context: disabled backup row. The placeholder names the file action that is running on the other row
+%1$s. This action will be available when it finishes.	%1$s。完成后即可使用此操作。
+# context: TalkBack action for a long press on the Threads logo in the feed header
+Open HushThreads settings	打开 HushThreads 设置
+# context: what a screen reader announces while one change waits for a restart; the Tap to apply changes button under the settings restarts Threads
+Restart Threads to apply this change	重新启动 Threads 以应用此更改
+# context: the same with several changes waiting; %1$d is how many
+Restart Threads to apply %1$d changes	重新启动 Threads 以应用 %1$d 项更改
+Posts	帖子
+Copy text when you hold a post	长按帖子时复制文字
+Copy text on long press	长按复制文字
+Holding a post's text opens Copy text, on an opened post too, so you get the whole post with its links instead of picking out words.	长按帖子正文会打开“复制文字”，在已打开的帖子中也一样，因此你能得到包含链接的整篇帖子，而不必逐字选择。
+Copy text and exact post times	复制文字和准确的发布时间
+Show the date and time	显示日期和时间
+Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	帖子和回复显示发布的日期和时间，而不是“3小时”或“2天”，并采用你手机的 12 或 24 小时制。
+# context: Show exact post times, second switch: its title and summary, under Show the date and time. 3h and 2d stand for the short "how long ago" Threads shows on a post; say it the way this language's Threads does, or describe it.
+Keep 3h or 2d too	同时保留“3小时”或“2天”
+With the switch above on, posts from the past week show 3h or 2d next to the date and time. Older posts show just the date and time.	开启上面的开关后，过去一周的帖子会在日期和时间旁显示“3小时”或“2天”。更早的帖子只显示日期和时间。
+Report a problem	报告问题
+Opens a GitHub report with your versions and settings filled in. Add what happened.	打开一份已填好你的版本和设置的 GitHub 报告。请补充发生了什么。
+Instagram won't open posts here	Instagram 无法在这里打开帖子
+Your Instagram is signed by Meta, and it only opens Threads posts and profiles in a Threads signed by Meta. Tapping one in Instagram shows an error saying it couldn't load the website. Posts you open in Threads itself work as usual. Patch Instagram with HushGram, signed with the same key as HushThreads, and it opens them here.	你的 Instagram 由 Meta 签名，它只会在由 Meta 签名的 Threads 中打开 Threads 帖子和个人主页。在 Instagram 中点按时，会显示无法加载网站的错误。在 Threads 内打开的帖子不受影响。使用与 HushThreads 相同的密钥签名，用 HushGram 修补 Instagram，它就会在这里打开这些内容。
+Not saved: Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	未保存：在 Android 9 上，Threads 需要“存储”权限才能保存。请在 Threads 应用信息的“权限”中开启，然后再保存。
+Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	在 Android 9 上，Threads 需要“存储”权限才能保存。请在 Threads 应用信息的“权限”中开启，然后再保存。
+Not saved: the download was too slow. Try a faster connection.	未保存：下载速度太慢。请换用更快的网络。
+Hide follow suggestions in Search	隐藏搜索中的关注推荐
+Takes the Follow suggestions row off the Search screen. Your searches and topics stay.	移除搜索页面上的“关注推荐”一行。你的搜索和话题会保留。
+Hide suggested threads	隐藏推荐的串文
+Takes the suggested threads off the bottom of a post you open. The post and its replies stay.	移除你打开的帖子底部的推荐串文。帖子及其回复会保留。
+Not saved: the proxy wants a password. Try another network.	未保存：代理需要密码。请换用其他网络。
+The proxy wants a password. Try another network.	代理需要密码。请换用其他网络。
+Settings shortcut on the app icon	应用图标上的设置快捷方式
+Puts HushThreads settings in the menu you get by holding Threads' icon. Off, it leaves that menu.	长按 Threads 图标时，在弹出的菜单中显示 HushThreads 设置。关闭后会从该菜单中移除。
+Settings row in Threads' settings	Threads 设置中的设置条目
+Adds a HushThreads row just above More settings in Threads' settings. Off, the row is gone the next time you open Threads' settings.	在 Threads 设置中的“更多设置”上方添加 HushThreads 条目。关闭后，下次打开 Threads 设置时该条目就会消失。
+Open settings from the logo	从徽标打开设置
+A long press on the Threads logo at the top of the feed opens these settings. Off, the long press does nothing.	长按动态消息顶部的 Threads 徽标可打开这些设置。关闭后，长按没有任何作用。
+Stays on, since it's the only way left into these settings.	保持开启，因为这是进入这些设置的唯一途径。
+# context: a row near the bottom of the main page that shows every category's rows on one page
+Show all settings as a list	以列表显示所有设置
+# context: the button under search while that list shows, back to the category cards
+Show settings by category	按类别显示设置
+# context: a row on the main page's small card, under Show all settings as a list, that shows the categories as tiles
+Show categories as a grid	以网格显示分类
+# context: the same row while the tiles show, back to one row per category on the group cards
+Show categories as rows	以行显示分类
+# context: what a screen reader says about the If your account gets suspended row while its steps show
+Expanded	已展开
+# context: what a screen reader says about the If your account gets suspended row while its steps are hidden
+Collapsed	已折叠
+Version %1$s	版本 %1$s
+Build %1$s (modified)	构建 %1$s（已修改）
+Build %1$s (source known)	构建 %1$s（来源已知）
+Build %1$s (source unknown)	构建 %1$s（来源未知）
+Comments	评论
+Spam replies by words or links	按词语或链接过滤垃圾回复
+Filter comments	过滤评论
+Replies matching the patterns below are left out of a post's replies, so a spam reply never shows. A reply and the replies shown under it are checked and left out as one. Normal replies keep their order.	匹配下面规则的回复会从帖子的回复中去掉，因此不会显示垃圾回复。一条回复和显示在它下面的回复会一起检查、一起去掉。普通回复的顺序不变。
+Blocked words and domains	屏蔽的词语和域名
+# context: Filter feed posts: the Comments page switch and its summary. It matches feed posts against the same list as Filter comments, the row titled Blocked words and domains. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Filter feed posts	过滤动态消息中的帖子
+Posts in For you and Following that match your blocked words and domains are left out before Threads shows them. The posts that stay keep their order.	“为你推荐”和“关注”中匹配屏蔽词语和域名的帖子，会在 Threads 显示之前去掉。留下的帖子顺序不变。
+One pattern a line, or separated by commas. A shop's domain such as shopee.vn takes out the replies linking to it.	每行一个规则，或用逗号分隔。填写 shopee.vn 这样的商店域名，就会去掉链接到它的回复。
+One pattern a line, or separated by commas. Matched whatever the letter case.	每行一个规则，或用逗号分隔。不区分大小写。
+Hide comments with links	隐藏带链接的评论
+Replies with a web link are left out, whatever the patterns say. Add a bare site name such as shopee.vn as a pattern.	无论规则如何，带网页链接的回复都会去掉。shopee.vn 这样单独的网站名称，请作为规则添加。
+Hide the like button	隐藏点赞按钮
+Takes the like button off posts and replies, with its count. Restart Threads to see the change.	移除帖子和回复上的点赞按钮及其计数。重新启动 Threads 后生效。
+Hide the reply button	隐藏回复按钮
+Takes the reply button off posts and replies, with its count. Restart Threads to see the change.	移除帖子和回复上的回复按钮及其计数。重新启动 Threads 后生效。
+Hide the repost button	隐藏转发按钮
+Takes the repost button off posts and replies, with its count. Restart Threads to see the change.	移除帖子和回复上的转发按钮及其计数。重新启动 Threads 后生效。
+Hide the share button	隐藏分享按钮
+Takes the share button off posts and replies. Restart Threads to see the change.	移除帖子和回复上的分享按钮。重新启动 Threads 后生效。
+Hide the save button	隐藏收藏按钮
+Takes the save button off posts and replies, so you can't tap it by mistake. Restart Threads to see the change.	移除帖子和回复上的收藏按钮，以免误触。重新启动 Threads 后生效。
+# context: Hold to repost: the Posts switch and its summary. Holding (a long press on) the repost button under a post reposts it at once instead of opening the quote composer; a tap still opens the repost menu.
+Hold to repost	长按转发
+Holding the repost button reposts right away instead of starting a quote. Tapping it works as before.	长按转发按钮会立即转发，而不是开始引用。点按的效果与以前相同。
+Use the HushThreads logo	使用 HushThreads 徽标
+Shows the HushThreads logo at the top of your feed in place of the Threads logo. It doesn't spin while the feed refreshes. Restart Threads to see the change.	在动态消息顶部显示 HushThreads 徽标，取代 Threads 徽标。刷新动态消息时它不会旋转。重新启动 Threads 后生效。
+HushThreads icon	HushThreads 图标
+The app's icon on your home screen is the HushThreads logo.	主屏幕上的应用图标是 HushThreads 徽标。
+the HushThreads icon	HushThreads 图标
+Custom font	自定义字体
+Shows Threads' text in the font file you pick below. Icons keep their own font. Restart Threads to see the change.	用你在下面选择的字体文件显示 Threads 的文字。图标保留自己的字体。重新启动 Threads 后生效。
+Font file	字体文件
+No font picked yet. Pick a .ttf or .otf file.	尚未选择字体。请选择 .ttf 或 .otf 文件。
+A font file is picked. Tap to pick another, or hold to remove it.	已选择字体文件。点按可更换，长按可移除。
+%1$s is picked. Tap to pick another, or hold to remove it.	已选择 %1$s。点按可更换，长按可移除。
+Copying the font file	正在复制字体文件
+Font file saved. Restart Threads to see it.	字体文件已保存。重新启动 Threads 后可看到。
+Font file saved. Turn on Custom font to use it.	字体文件已保存。开启“自定义字体”即可使用。
+That file is too large to be a font. Nothing was changed.	该文件太大，不可能是字体。未更改任何内容。
+That isn't a font file Android can use. Nothing was changed.	这不是 Android 能使用的字体文件。未更改任何内容。
+Font file removed. Restart Threads to see the change.	字体文件已移除。重新启动 Threads 后生效。
+Font file removed.	字体文件已移除。
+Couldn't remove the font file. Try again.	无法移除字体文件。请重试。
+Hide interest prompts	隐藏兴趣询问
+Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	移除询问你是否对帖子感兴趣，或搜索结果是否相关的卡片。不会替你作出回答。
+# context: Hide reposts: the Feed switch and its summary, then the row under it that lists accounts (its title, its dialog's message and its summary). A repost is a post someone shares to their followers unchanged with Threads' Repost button; a quote adds their own text and stays. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide reposts	隐藏转发
+Reposts come out of For you and Following, every one or only those by the accounts below. Original posts and quotes stay.	从“为你推荐”和“关注”中移除转发，可以是全部转发，也可以只是下面这些账户的转发。原创帖子和引用会保留。
+Only reposts by	仅限这些用户的转发
+One username a line, or separated by commas. Leave it empty to hide every repost.	每行一个用户名，或用逗号分隔。留空则隐藏所有转发。
+Leave it empty to hide every repost, or list the usernames whose reposts you don't want.	留空则隐藏所有转发，或列出你不想看到其转发的用户名。
+# context: Hide AI-labeled posts: the Feed switch and its summary. The label is the small "AI info" line Threads puts on a post made with AI, set by its author, by a tag in the file or by Meta. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide AI-labeled posts	隐藏带 AI 标签的帖子
+Posts with an AI label, and reposts of them, come out of For you and Following. One nobody labeled still shows.	从“为你推荐”和“关注”中移除带有 AI 标签的帖子及其转发。没有人标注的帖子仍会显示。
+# context: Hide Meta AI: the Feed switch and its summary. Ask Meta AI is Threads' own label for the button and the menu row that open a chat with Meta AI, Meta's assistant: use the label Threads shows in this language (the post menu's Ask Meta AI row). Meta AI is a name and stays as it is. An empty inbox is the Messages screen before you have any conversations.
+Hide Meta AI	隐藏 Meta AI
+Takes away Ask Meta AI in search, in an empty inbox, on a post's page and in a post's menu. Search, your messages and the post stay as they are.	移除搜索、空收件箱、帖子页面和帖子菜单中的“询问 Meta AI”。搜索、私信和帖子保持不变。
+# context: "trends" are the topics Threads says people are talking about now (its string 0x7f14150f, "What's trending"). The ticker is the scrolling row of them at the top of For you, and the welcome card is the card Threads shows there to people new to it.
+Hide trends and promo cards	隐藏热门话题和推广卡片
+Takes the trends ticker and the welcome card off the top of For you, and trending topic cards out of your feed. Restart Threads to see the change.	移除“为你推荐”顶部的热门话题滚动条和欢迎卡片，以及动态消息中的热门话题卡片。重新启动 Threads 后生效。
+# context: "Activity" is the name of the tab with your likes, replies and follows, written the way the app shows it. The suggestions are accounts to follow and threads by people you don't follow, which Threads mixes into that list.
+Hide Activity suggestions	隐藏“动态”中的推荐
+Takes accounts to follow and suggested threads out of your Activity list. Likes, replies, follows and requests stay. Pull down in Activity to see the change.	从你的“动态”列表中移除推荐关注的账号和串文。点赞、回复、关注和请求会保留。在“动态”中下拉即可看到变化。
+Hide the Activity badge	隐藏“动态”标签的角标
+Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	移除“动态”标签上的红点或数字，新的回复和点赞不再显示角标。私信的角标会保留。重新启动 Threads 后生效。
+# context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
+Hide notification prompts	隐藏通知提示
+Threads stops asking you to turn on notifications, in Activity and in your messages. Your notification settings stay as they are.	Threads 不再在“动态”和私信中要求你开启通知。你的通知设置保持不变。
+Floating tab bar	悬浮标签栏
+The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	标签栏以圆角半透明的样式悬浮在动态消息上方，并突出显示当前标签。向下滚动时滑出，向上滚动时返回。重新启动 Threads 后生效。
+About your account	关于你的账户
+Threads doesn't allow changed versions of its app. So far we haven't seen any reports of Threads accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Threads 不允许使用修改过的应用。到目前为止，我们还没有看到有人因使用这些补丁而被封禁 Threads 账户的报告。标有红色 ! 的开关会改变应用告诉 Meta 的内容，因此开启后 Meta 能看到。如果你不想让它知道，请保持关闭。
+Got it	知道了
+Content	内容
+Media and storage	媒体与存储空间
+Look	外观
+App	应用程序
+# context: the last row on a category page, which puts that page's switches back the way they started, then what it says after, with Undo, and after Undo
+Reset to defaults	恢复默认设置
+This page is already at its defaults.	此页面已经是默认设置。
+This page is back to its defaults.	此页面已恢复默认设置。
+Settings restored.	已还原设置。
+# context: the green button pinned under the settings while a change waits for Threads to restart; a tap restarts Threads and comes back to the same page
+Tap to apply changes	点按即可应用更改
+# context: the red line under a switch that changes what the app tells Meta, beside the red ! mark
+Meta can see this.	Meta 能看到这项操作。
+# context: the screen reader action on a switch row that opens the sheet with its description, the same sheet the ? button opens
+Show description	显示说明
+# context: the labels under the two pictures in that sheet, then what a screen reader says about them: %1$s is the setting's name, %2$s and %3$s are the Off and On labels
+Off	关闭
+On	开启
+Picture: %1$s, %2$s, then %3$s	图片：%1$s，%2$s，然后 %3$s
+If your account gets suspended	如果你的账户被封禁
+What to do and how to appeal	该怎么做以及如何申诉
+Open Threads or threads.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	打开 Threads 或 threads.com，登录后按照封禁页面上的步骤操作。页面会说明你有多长时间可以申诉。
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	它可能会要求你录一段自拍视频或拍一张证件照。这是 Meta 的常规核验。
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	等待期间不要新建账户，也不要理会任何提出收钱帮你找回账户的人。
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	恢复使用后，如果不想再冒险，请关闭标有红色 ! 的开关。
+Open Threads' help page	打开 Threads 的帮助页面
+Play videos once	视频只播放一次
+Videos stop at the end instead of starting over.	视频播放到结尾就停止，不会重新开始。
+Notification setup fix	通知注册修复
+Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	Threads 较旧的通知注册方式在 Android 12 及更高版本上可能会崩溃。此修复可避免该崩溃。
+the notification setup fix	通知注册的修复
+# context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
+Interest prompts in your feed	动态消息中的兴趣询问
+Trends and promo cards in your feed	动态消息中的热门话题和推广卡片
+Suggestions in your Activity list	“动态”列表中的推荐
+Full size photos in your feed	动态消息中的全尺寸照片
+Swiping from your feed into Search	从动态消息滑动进入搜索
+# context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
+Copy text, post times and post buttons	复制文字、发布时间和帖子按钮
+Copy text and the buttons on posts	复制文字和帖子上的按钮
+Hide live chats	隐藏直播聊天
+Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	在 Threads 显示之前，从动态消息中移除直播聊天卡片，普通帖子不受影响。
+Live Chats cards in your feed	动态消息中的直播聊天卡片
+# context: the Feed heading's line on the main page when the build's only feed switches are Hide reposts or Hide Meta AI (Ask Meta AI is Threads' own button name).
+Reposts in your feed	动态消息中的转发
+AI-labeled posts in your feed	动态消息中带 AI 标签的帖子
+Ask Meta AI in search and on posts	搜索和帖子中的“询问 Meta AI”
+# context: the Comments heading's line on the main page when the build has Filter feed posts and not Filter comments: the list of blocked words and domains also filters feed posts.
+Feed posts by words or domains	按词语或域名过滤动态消息中的帖子
+# context: a settings row that opens a box for one website address, for example example.com. Post links the person copies or shares outside Meta's apps then open on that website.
+Website for shared links	分享链接使用的网站
+Post links you copy or share keep Threads' address. Type a website to use instead.	你复制或分享的帖子链接会保留 Threads 的网址。可输入一个网站来代替。
+# context: %1$s is the website the person typed, for example example.com
+Post links you copy or share open on %1$s instead of Threads.	你复制或分享的帖子链接会在 %1$s 打开，而不是 Threads。
+Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	输入一个能显示 Threads 帖子的网站，你复制或分享的帖子链接就会在那里打开。该网站能看到通过它打开的每个帖子。把链接中的网址改回 threads.com 即可得到原链接。Threads 聊天、Instagram 和你的 WhatsApp 状态中的链接仍使用 Threads。留空则在所有地方保留 Threads 的网址。
+# context: a short message after typing something that isn't a website address
+That isn't a website address.	这不是网站地址。

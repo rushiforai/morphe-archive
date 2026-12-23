@@ -1,6 +1,8 @@
 package io.github.jordanwoodson.patches.twitch.account
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
+import com.android.tools.smali.dexlib2.Opcode
 
 // The account store's auth-token reader; its class also declares the signed-in getter checked by the
 // intent router and the main screen's navigation controller (the Android-Logged-Out-Smart-Nudges-R4
@@ -25,4 +27,14 @@ internal object IntentRouterDestinationFingerprint : Fingerprint(
 internal object NavigationControllerStartFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/Intent;"),
     strings = listOf("destinationOrdinal", "navigation_controller"),
+)
+
+// The Home tab's destination: the React Native Home while Twitch's switch for it says so (its first call), which
+// also takes the launch's benchmark parameters, and native Home otherwise.
+internal object HomeDestinationFingerprint : Fingerprint(
+    returnType = "L", parameters = listOf("L", "L"),
+    filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_INTERFACE, returnType = "Z", parameters = emptyList()),
+        methodCall(definingClass = "Ltv/twitch/android/util/BenchmarkLaunchParams\$Companion;"),
+    ),
 )

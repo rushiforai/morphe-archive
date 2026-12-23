@@ -47,15 +47,15 @@ family|gmsCoreSupport|GmsCore support|signInFailure
 family|changePackageName|Change package name|
 family|downloadPins|Download pins|pinDownloads,copyImage,shareImage,saveAndDownload,downloadReturn
 family|downloadBoard|Download board|boardMenu,boardPins
-family|longPressDownload|Long-press download|longPressMenu,longPressChoices,longPressView,longPressCopy,longPressStays,longPressSeeMore,longPressList
+family|longPressDownload|Long-press download|longPressMenu,longPressChoices,longPressView,longPressCopy,longPressDelete,longPressStays,longPressSeeMore,longPressList
 family|externalBrowser|Open links in your browser|visitLinks
 family|systemShare|System share sheet|pinShare
 family|hideScreenshotShare|No screenshot share menu|screenshotShare
 family|hideAssistant|Hide Assistant|assistantEntries
 family|hideSearchHistory|Hide search history|searchHistory,recentSearchRows,recentSearchHeading,searchLanding,searchSuggestions
-family|hideNavigationButtons|Hide navigation buttons|navigationButtons,homeTabs,searchKeyboard,navBadge,landingTab
+family|hideNavigationButtons|Hide navigation buttons|navigationButtons,homeTabs,searchKeyboard,navBadge,landingTab,messagesTab
 family|hideHeaderButtons|Hide header buttons|headerButtons,creatorHub
-family|amoledBlack|AMOLED black|blackBottomBar,blackComments,blackPinMenu,blackSaveSheet,blackSheets,blackBoards,blackToasts,blackButtons,blackSearchGuides,blackSettingsCard,blackSearchBubbles,transparentGestureBar,transparentStatusBar,pinUnderStatusBar
+family|amoledBlack|AMOLED black|blackBottomBar,blackComments,blackPinMenu,blackSaveSheet,blackSheets,blackBoards,blackToasts,blackButtons,blackSearchGuides,blackSettingsCard,blackSearchBubbles,transparentGestureBar,transparentStatusBar,pinUnderStatusBar,pagesUnderStatusBar
 family|hideCloseupButtons|Hide closeup buttons|closeupButtons,closeupSearchLabel,closeupActionBar,closeupRemix,closeupShuffles,closeupRemixedFrom,closeupVisitSite,closeupSaveButton
 family|hidePinMenuItems|Filter pin menu|pinMenuItems,pinMenuRows
 family|hideComments|Hide comments|comments,suggestedReplies,commentPreviews
@@ -92,7 +92,7 @@ family|disableUpdateNag|Disable update nag|updateNag
 family|fixPushNotifications|Fix push notifications|firebaseCertificate
 
 mutation|settings|settings|Lcom/pinterest/ReleaseHiltApplication;|Lcom/pinterest/activity/PinterestActivity;|Lapp/hushpinterest/extension/pinterest/settings/SettingsEntry;|Lcom/pinterest/activityLibrary/activity/task/activity/MainActivity;
-mutation|feedAds,feedAiPins,feedShopping,feedVideoPins,feedMutedWords,feedHomeSuggestions,boardPins|feed|Lapp/hushpinterest/extension/pinterest/ads/FeedFilter;->filter(Ljava/util/List;)Ljava/util/List;|, _items count:|PagedResponse(bookmark=|ModelListWithBookmark(models=
+mutation|feedAds,feedAiPins,feedShopping,feedVideoPins,feedMutedWords,feedHomeSuggestions,boardPins|feed|Lapp/hushpinterest/extension/pinterest/ads/FeedFilter;->filter(Ljava/util/List;)Ljava/util/List;|, _items count:|PagedResponse(bookmark=|ModelListWithBookmark(models=|Lapp/hushpinterest/extension/pinterest/ads/FeedFilter;->filterPage(Ljava/util/List;)Ljava/util/List;|PagedResponse(items=
 mutation|adViews|views|Lapp/hushpinterest/extension/pinterest/ads/Ads;->adViewVisibility(I)I|Lapp/hushpinterest/extension/pinterest/ads/Ads;->adViewMeasureSpec(I)I|Lcom/pinterest/featurelibrary/textads/TextAdView;,Lcom/pinterest/activity/pin/view/modules/LegacyPromotedCloseupActionButtonModule;,Lcom/pinterest/feature/pin/closeup/view/PromotedPinCloseupFloatingActionBarModule;,Lcom/pinterest/feature/board/detail/header/view/lego/BoardSponsoredCuratorView;
 mutation|googleAds|guard|Lapp/hushpinterest/extension/pinterest/ads/Ads;->skipGoogleAds()Z|googleAds
 mutation|metaAds|guard|Lapp/hushpinterest/extension/pinterest/ads/Ads;->skipMetaConsent(Ljava/lang/Object;)Z|metaAds
@@ -114,6 +114,7 @@ mutation|longPressMenu|longPress|Lapp/hushpinterest/extension/pinterest/actions/
 mutation|longPressChoices|longPressChoices|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->buttonKind(Ljava/lang/Object;)I
 mutation|longPressView|longPressView|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->viewItem(Landroid/content/Context;I)Landroid/view/View;|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->composeViewIconAndLabel(I)Ljava/lang/Object;
 mutation|longPressCopy|longPressCopy|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->copyItem(Landroid/content/Context;I)Landroid/view/View;|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->composeCopyIconAndLabel(I)Ljava/lang/Object;
+mutation|longPressDelete|longPressDelete|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->deleteItem(Landroid/content/Context;I)Landroid/view/View;|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->composeDeleteIconAndLabel(I)Ljava/lang/Object;|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->ownPin(Ljava/lang/Object;)Z|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->confirmDelete(Landroid/content/Context;Ljava/lang/Object;)V
 mutation|longPressStays|longPressStays|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->menuTouch(Ljava/lang/Object;Landroid/view/MotionEvent;)I|Lcom/pinterest/ui/menu/ContextMenuView;
 mutation|visitLinks|guard|Lapp/hushpinterest/extension/pinterest/actions/ExternalBrowser;->open(Ljava/lang/String;Ljava/lang/Object;)Z|visit|Lapp/hushpinterest/extension/pinterest/actions/ExternalBrowser;->openProfile(Ljava/lang/String;)Z|profileWebsite
 mutation|pinShare|guard|Lapp/hushpinterest/extension/pinterest/actions/SystemShare;->open(Ljava/lang/Object;Ljava/lang/Object;)Z|share|Lapp/hushpinterest/extension/pinterest/actions/SystemShare;->openSendable(Ljava/lang/Object;Ljava/lang/Object;)Z|shareCloseup
@@ -232,6 +233,10 @@ mutation|customSplashLogo|holidayLaunch|Lapp/hushpinterest/extension/pinterest/u
 # first thing in its own onViewCreated, before Pinterest pads it for the status bar, so the pin
 # can scroll up under the clock.
 mutation|transparentStatusBar,pinUnderStatusBar|windowWatch|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->install(Landroid/content/Context;)V|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->pinPage(Landroid/view/View;)V|Lcom/pinterest/feature/pin/closeup/view/OrganicPinCloseupFragment;|Lcom/pinterest/feature/pin/closeup/view/PromotedPinCloseupFragment;
+mutation|pagesUnderStatusBar|listPages|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->listPage(Landroid/view/View;)V|home_feed_view_pager_tab_layout_container|Lcom/pinterest/feature/search/results/view/GraphQLSearchGridFragment;|Lcom/pinterest/feature/search/results/view/SearchGridMultiSectionFragment;
+# Messages tab hears about the bar's new counts first thing in the method that passes them on, and is
+# asked about each touch on the bar first, so a touch on its own tab takes the plain Android way.
+mutation|messagesTab|messagesTab|Lapp/hushpinterest/extension/pinterest/ui/MessagesTab;->countChanged(Landroid/view/View;)V|Lapp/hushpinterest/extension/pinterest/ui/MessagesTab;->takesTouch(Landroid/view/View;Landroid/view/MotionEvent;)Z
 # Hide Notifications dot hands each GestaltIndicator state update's indicator and its new visibility
 # to the extension right before the update returns.
 mutation|navBadge|navBadge|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->navigationBadge(Landroid/view/View;I)V

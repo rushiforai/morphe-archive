@@ -1,3 +1,15 @@
+## [2.2.0](https://github.com/AioiLight/AL-SMILEPATCH/compare/v2.1.0...v2.2.0) (2026-12-22)
+
+### ✨ New Features
+
+* 流れるコメントをスムーズにするパッチについて、滑らかさを向上させる ([ff938d8](https://github.com/AioiLight/AL-SMILEPATCH/commit/ff938d851047594a16cd968e9ec79e55bfcfa413))
+
+## [2.2.0-dev.1](https://github.com/AioiLight/AL-SMILEPATCH/compare/v2.1.0...v2.2.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* 流れるコメントをスムーズにするパッチについて、滑らかさを向上させる ([ff938d8](https://github.com/AioiLight/AL-SMILEPATCH/commit/ff938d851047594a16cd968e9ec79e55bfcfa413))
+
 ## [2.1.0](https://github.com/AioiLight/AL-SMILEPATCH/compare/v2.0.0...v2.1.0) (2026-12-21)
 
 ### ✨ New Features

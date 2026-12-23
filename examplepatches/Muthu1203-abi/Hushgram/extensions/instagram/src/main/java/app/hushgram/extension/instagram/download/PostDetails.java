@@ -62,6 +62,12 @@ public final class PostDetails {
      */
     public final boolean comment;
 
+    /** The file name typed for this save alone, without its extension and cleaned, or null for the usual one. */
+    final String chosenName;
+
+    /** The folder picked for this save alone, cleaned to one name, or null for the usual one. */
+    final String chosenFolder;
+
     PostDetails(String videoId, String owner, Date posted) {
         this(videoId, owner, posted, 0);
     }
@@ -75,12 +81,12 @@ public final class PostDetails {
     }
 
     private PostDetails(String videoId, String owner, Date posted, int page, boolean profile, String shortcode) {
-        this(videoId, owner, posted, page, profile, shortcode, null, false);
+        this(videoId, owner, posted, page, profile, shortcode, null, false, null, null);
     }
 
     /** Every field. [caption] is taken as it is: only {@link #withCaption} cleans one. */
     private PostDetails(String videoId, String owner, Date posted, int page, boolean profile, String shortcode,
-            String caption, boolean comment) {
+            String caption, boolean comment, String chosenName, String chosenFolder) {
         this.videoId = videoId;
         this.shortcode = shortcode;
         String clean = owner == null ? "" : SaveFolder.clean(owner, FileNameTemplate.MAX_OWNER_CODE_POINTS);
@@ -90,6 +96,8 @@ public final class PostDetails {
         this.profile = profile;
         this.caption = caption;
         this.comment = comment;
+        this.chosenName = chosenName;
+        this.chosenFolder = chosenFolder;
     }
 
     /**
@@ -100,14 +108,23 @@ public final class PostDetails {
         int known = page > 0 && page <= MAX_PAGE ? page : 0;
         if (known == this.page) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), known, profile, shortcode,
-                caption, comment);
+                caption, comment, chosenName, chosenFolder);
     }
 
     /** These details for media saved from a comment, which Comment media folder can keep apart (#959). */
     public PostDetails fromComment() {
         if (comment) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
-                caption, true);
+                caption, true, chosenName, chosenFolder);
+    }
+
+    /**
+     * These details for a save whose name or folder was picked in the box Ask before each save shows
+     * ({@link AskBeforeSave}). Both come cleaned; null leaves the usual one.
+     */
+    PostDetails chosen(String name, String folder) {
+        return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
+                caption, comment, name, folder);
     }
 
     /**
@@ -119,7 +136,7 @@ public final class PostDetails {
         String known = clean.isEmpty() ? null : clean;
         if (known == null ? caption == null : known.equals(caption)) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
-                known, comment);
+                known, comment, chosenName, chosenFolder);
     }
 
     public boolean hasCaption() {
@@ -140,15 +157,18 @@ public final class PostDetails {
         String code = positive ? PostMetadata.shortcode(id) : null;
         if (code == null ? shortcode == null : code.equals(shortcode)) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, code, caption,
-                comment);
+                comment, chosenName, chosenFolder);
     }
 
     /** A worker-owned snapshot of the mutable date and all known post identity. */
     PostDetails snapshot() {
         if (this == NONE) return this;
         PostDetails copy = of(videoId, owner, posted == null ? null : new Date(posted.getTime())).onPage(page);
-        if (shortcode == null && !profile && caption == null && !comment) return copy;
-        return new PostDetails(copy.videoId, copy.owner, copy.posted, copy.page, profile, shortcode, caption, comment);
+        if (shortcode == null && !profile && caption == null && !comment && chosenName == null && chosenFolder == null) {
+            return copy;
+        }
+        return new PostDetails(copy.videoId, copy.owner, copy.posted, copy.page, profile, shortcode, caption, comment,
+                chosenName, chosenFolder);
     }
 
     public boolean hasShortcode() {

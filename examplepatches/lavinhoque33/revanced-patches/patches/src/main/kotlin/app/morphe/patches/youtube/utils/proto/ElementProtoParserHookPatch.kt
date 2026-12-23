@@ -13,6 +13,8 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
+import app.morphe.patches.youtube.utils.playservice.is_21_49_or_greater
+import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.util.cloneMutable
 import app.morphe.util.findMutableClassOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -27,6 +29,7 @@ val elementProtoParserHookPatch = bytecodePatch(
     dependsOn(
         sharedExtensionPatch,
         fixProtoLibraryPatch,
+        versionCheckPatch,
     )
 
     execute {
@@ -50,6 +53,14 @@ val elementProtoParserHookPatch = bytecodePatch(
 
                 elementProtoParserMethod = this
             }
+        }
+    }
+
+    finalize {
+        if (is_21_49_or_greater) {
+            // RenderNext never calls the Litho component filter. Filter its root after the element edits.
+            val filter = "Lapp/morphe/extension/shared/patches/components/LithoFilterPatch;"
+            hookElement("$filter->filterRenderNextRoot([B)[B")
         }
     }
 }

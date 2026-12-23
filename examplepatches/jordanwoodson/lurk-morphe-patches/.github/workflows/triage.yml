@@ -1,0 +1,32 @@
+name: Label issues by app
+
+# The forms ask which app an issue is about; this puts the answer on it as a label, so the list can be filtered.
+# The issue's text only reaches the script through a variable and is only compared with the apps' names.
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    name: Label the app
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the form's App field
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          app="$(tr -d '\r' <<< "$BODY" | awk '/^### /{field = $0; next} field == "### App" && NF {print; exit}')"
+          for name in Twitch Kick Rumble; do
+            if [[ "$app" == "$name" ]]; then
+              label="${name,,}"
+              gh label create "$label" --color 5319e7 --description "About the $name patches" 2>/dev/null || true
+              gh issue edit "$NUMBER" --add-label "$label"
+            fi
+          done

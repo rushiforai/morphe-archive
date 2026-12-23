@@ -76,8 +76,96 @@ private class NativeCaptionBridgeInstaller {
         hookNativeDraw(renderer)
         hookNativeRendererAttach(renderer)
         hookCommunityCaptionOwnership()
+        hookOfficialOutputIntent()
+        hookFontSize()
         verifyHooks()
         publishFeatures()
+    }
+
+    private fun hookFontSize() {
+        val type = "Lapp/morphe/extension/youtube/patches/captions/CaptionViewportPatch;"
+        val viewport = classDefByOrNull(type) ?: return
+        val scale = viewport.methods.singleOrNull {
+            it.isStatic() && it.id() == "$type->scaleFontSize(Landroid/view/View;F)F"
+        } ?: return
+        val resolver = viewport.methods.singleOrNull {
+            it.id() == "$type->resolvedFontSize(Landroid/view/View;F)F"
+        } ?: return
+        val ordinary = if (resolver.code().any { it.call()?.name == "fontPixels" }) 1 else 0
+        val parents = mutableListOf<Method>()
+        classDefForEach { owner ->
+            if (owner.interfaces.any { it.endsWith("/CaptionPosition\$Viewport;") }) {
+                parents.addAll(owner.methods.filter { method ->
+                    !method.isStatic() && method.returnType == "F" &&
+                        method.parameterNames() == listOf("F", "I", "I") &&
+                        method.code().any { it.call()?.id() == "$type->normalizeHeight(Landroid/view/View;II)I" }
+                })
+            }
+        }
+        if (parents.isNotEmpty()) {
+            val parent = parents.unique("native caption viewport font calculation")
+            val body = parent.code()
+            val exits = body.indices.filter { body[it].opcode == Opcode.RETURN }
+            if (exits.isEmpty()) throw PatchException("AI captions: missing native viewport font return")
+            val measure = mutable(parent)
+            for (exit in exits.asReversed()) {
+                val value = (body[exit] as OneRegisterInstruction).registerA
+                measure.addInstructionsAtControlFlowLabel(exit, """
+                    invoke-static/range {v$value .. v$value}, $BRIDGE->onViewportFont(F)V
+                """)
+            }
+            measure.addInstructions(0, """
+                invoke-static/range {p0 .. p0}, $BRIDGE->onViewportMeasure(Landroid/view/View;)V
+            """)
+        }
+        bridge.bindStub("ordinaryFonts", 1, """
+            const/4 v0, $ordinary
+            return v0
+        """)
+        mutableClassDefBy(type).wrapStatic(scale, "aiCaptionScaleFontSize", 3, """
+            invoke-static {p0, p1}, $type->aiCaptionScaleFontSize(Landroid/view/View;F)F
+            move-result v0
+            invoke-static {}, $BRIDGE->observeFont()Z
+            move-result v1
+            if-eqz v1, :done
+            invoke-static {}, $type->useBilingualAppearance()Z
+            move-result v1
+            const/4 v2, $ordinary
+            invoke-static {p0, p1, v0, v1, v2}, $BRIDGE->onFontSize(Landroid/view/View;FFZZ)V
+            :done
+            return v0
+        """)
+    }
+
+    private fun hookOfficialOutputIntent() {
+        val pkg = "Lapp/morphe/extension/youtube/patches/captions/"
+        val type = pkg + "CaptionTracks;"
+        val tracks = classDefByOrNull(type) ?: return
+        val manager = pkg + "PreferredCaptionLanguagePatch\$SubtitleManagerInterface;"
+        val track = pkg + "AutoTranslateCaptionsPatch\$CaptionTrackInterface;"
+        val request = tracks.methods.filter {
+            it.name == "requestOutput" && it.isStatic() && it.returnType == "Z" &&
+                it.parameterNames() == listOf(manager, track, STRING)
+        }
+        request.unique("official output request")
+        val reset = tracks.methods.filter {
+            it.name == "clearRequestedOutput" && it.isStatic() && it.returnType == "V" &&
+                it.parameterNames() == listOf(manager)
+        }.unique("official output reset")
+        val owner = mutableClassDefBy(type)
+        owner.wrapStatic(request.single(), "aiCaptionRequestOutput", 1, """
+            invoke-static {p0, p1, p2}, $type->aiCaptionRequestOutput($manager$track$STRING)Z
+            move-result v0
+            if-eqz v0, :done
+            invoke-static {p0, p1, p2}, $BRIDGE->onOfficialOutputRequested($OBJECT$OBJECT$STRING)V
+            :done
+            return v0
+        """)
+        owner.wrapStatic(reset, "aiCaptionClearOutput", 0, """
+            invoke-static {p0}, $type->aiCaptionClearOutput($manager)V
+            invoke-static {p0}, $BRIDGE->onOfficialOutputCleared($OBJECT)V
+            return-void
+        """)
     }
 
     // region Discovery
@@ -375,6 +463,8 @@ private class NativeCaptionBridgeInstaller {
         if (renderer.opcode != Opcode.INVOKE_VIRTUAL || registers.registerCount != 3) {
             throw PatchException("AI captions: unexpected renderer update signature")
         }
+        val eventRegister = dispatcher.implementation!!.registerCount - 1
+        dispatcher.requireOriginalParametersAt(rendererIndex, eventRegister - 1, eventRegister)
         mutable(dispatcher).apply {
             addInstructionsAtControlFlowLabel(
                 rendererIndex, "invoke-static/range {p0 .. p1}, $BRIDGE->onNativeTrackApplied($OBJECT$OBJECT)V",
@@ -418,6 +508,8 @@ private class NativeCaptionBridgeInstaller {
             val code = existing.code()
             val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }
             if (returns.isEmpty()) throw PatchException("AI captions: native renderer attach has no return")
+            val receiver = existing.implementation!!.registerCount - 1
+            returns.forEach { existing.requireOriginalParametersAt(it, receiver) }
             for (index in returns.asReversed()) {
                 existing.addInstructionsAtControlFlowLabel(index, hook)
             }
@@ -477,6 +569,10 @@ private class NativeCaptionBridgeInstaller {
     /** Tells the extension which features were selected; published last, after every hook succeeded. */
     private fun publishFeatures() {
         val support = mutableClassDefBy(SUPPORT)
+        // Only an applied Captions patch attaches this interface to the YouTube window.
+        val viewport = "Lapp/morphe/extension/youtube/patches/captions/CaptionPosition\$Viewport;"
+        if (classDefByOrNull { viewport in it.interfaces } != null)
+            support.bindStub("hasCaptionViewport", 1, "const/4 v0, 0x1\nreturn v0")
         support.bindStub("aiInstalled", 1, "const/4 v0, 0x1\nreturn v0")
     }
 }

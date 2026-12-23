@@ -1,0 +1,82 @@
+{
+  "name": "PikPak",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/pikpak",
+  "docs": "docs/pikpak/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Ads",
+      "Interface",
+      "Privacy"
+    ],
+    "intro": {
+      "Ads": "Ads inside the app.",
+      "Interface": "What pops up in the app.",
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.pikcloud.pikpak",
+  "package": "com.pikcloud.pikpak",
+  "summary": "Hide the ads, stop the rating prompts, turn off trackers and remove the advertising ID.",
+  "owners": [
+    "PikPak"
+  ],
+  "apk": {
+    "release": "pikpak",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "pikpak.apks"
+  },
+  "android": {
+    "note": "PikPak 2.7.1 needs Android 6 (minSdk 23). The tested file has ARM code, which the emulator translates.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Login or Sign up"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py pikpak \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "2.7.1",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "74c7b449a086b3d6274607b96c3e6af775ae5dd9d41d76f82d75f17e341cb4b9",
+    "signer": "PikPak",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try signing in, a download and a video on a phone: the emulator test only starts the app.",
+    "more_cert_sha256": [
+      "3c9a14c58223d2c7183e7c483f3ead499c06e005695bf254f9abedd7cb19a5d1"
+    ]
+  }
+}

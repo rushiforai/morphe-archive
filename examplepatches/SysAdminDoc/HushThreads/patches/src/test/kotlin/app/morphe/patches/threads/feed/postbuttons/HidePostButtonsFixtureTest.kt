@@ -56,7 +56,7 @@ class HidePostButtonsFixtureTest {
             val context = context(build)
             assertEquals(where, 0, status(context))
             val stock = PostButton.entries.associateWith { button ->
-                context.postButtonFunction(button).let { found -> fixture(build).classes.flatMap { it.methods }.single { it.same(found) } }
+                postButtonFunction(button).let { found -> fixture(build).classes.flatMap { it.methods }.single { it.same(found) } }
             }
             // Read apart from the notes: each function carries its own button's mark.
             for ((button, method) in stock) {
@@ -96,7 +96,7 @@ class HidePostButtonsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             for (button in PostButton.entries) {
                 val context = context(build)
-                val found = context.postButtonFunction(button)
+                val found = postButtonFunction(button)
                 val holder = context.mutableClassDefBy(found.definingClass)
                 holder.methods.add(
                     ImmutableMethod(
@@ -121,7 +121,7 @@ class HidePostButtonsFixtureTest {
     fun `a button function that answers a value is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val found = context.postButtonFunction(PostButton.SAVE)
+            val found = postButtonFunction(PostButton.SAVE)
             val holder = context.mutableClassDefBy(found.definingClass)
             holder.methods.remove(found)
             holder.methods.add(
@@ -136,7 +136,7 @@ class HidePostButtonsFixtureTest {
         }
     }
 
-    /** Whether [method] carries [button]'s own mark, read off 512908289 by hand. */
+    /** Whether [method] carries [button]'s own mark, read off 513008701 by hand. */
     private fun marked(build: File, button: PostButton, method: Method): Boolean {
         val body = method.body()
         val created = body.filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { it.getReference<TypeReference>()?.type }
@@ -187,15 +187,15 @@ class HidePostButtonsFixtureTest {
 
     private companion object {
         const val REPLY_COROUTINE = "Lcom/instagram/barcelona/feed/post/ufi/ui/PostDenseUfiKt\$ReplyButton\$1\$1;"
-        /** The two bookmark drawables' ids, the same in all nine 459 builds (aapt2 dump resources). */
-        const val BOOKMARK_OUTLINE = 0x7f0813b7
-        const val BOOKMARK_FILLED = 0x7f0813b6
+        /** The two bookmark drawables' ids, the same in all four 460 builds (aapt2 dump resources). */
+        const val BOOKMARK_OUTLINE = 0x7f0813ce
+        const val BOOKMARK_FILLED = 0x7f0813cd
 
-        /** The five functions on 512908289, read off by hand. */
+        /** The five functions on 513008701, read off by hand. */
         val BY_HAND = mapOf(
-            "512908289" to mapOf(
-                PostButton.LIKE to "LX/7qH;->A01", PostButton.REPLY to "LX/7qH;->A06", PostButton.REPOST to "LX/7qH;->A05",
-                PostButton.SHARE to "LX/7qH;->A04", PostButton.SAVE to "LX/7qH;->A08",
+            "513008701" to mapOf(
+                PostButton.LIKE to "LX/7eN;->A01", PostButton.REPLY to "LX/7eN;->A06", PostButton.REPOST to "LX/7eN;->A05",
+                PostButton.SHARE to "LX/7eN;->A04", PostButton.SAVE to "LX/7eN;->A08",
             ),
         )
 

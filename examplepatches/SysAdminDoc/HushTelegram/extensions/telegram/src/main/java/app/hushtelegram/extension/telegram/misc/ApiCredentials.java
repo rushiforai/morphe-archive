@@ -40,8 +40,8 @@ public final class ApiCredentials {
         Class<?> buildVars = BotSignIn.buildVars(ApiCredentials.class.getClassLoader());
         Field appId = HostNames.field(buildVars, "APP_ID");
         Field appHash = HostNames.field(buildVars, "APP_HASH");
-        // R8 marks both final, since only BuildVars' initializer sets them. Every reader is a plain
-        // static read, and ART lets an accessible final field change.
+        // R8 marks both final, since only BuildVars' initializer sets them. The patch takes that off,
+        // as an app that targets Android 17 can't write a static final field.
         appId.setAccessible(true);
         appHash.setAccessible(true);
         appId.setInt(null, id);

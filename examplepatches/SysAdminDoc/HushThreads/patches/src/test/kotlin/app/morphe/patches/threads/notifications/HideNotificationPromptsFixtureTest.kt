@@ -85,7 +85,7 @@ class HideNotificationPromptsFixtureTest {
     fun `a second pacing filter is refused before anything changes`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val found = context.promptChecks().filter
+            val found = promptChecks().filter
             context.mutableClassDefBy(found.definingClass).methods.add(copyOf(found))
             val error = assertThrows(build.name, PatchException::class.java) { hideNotificationPromptsPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("the reachability pacing filter") &&
@@ -98,7 +98,7 @@ class HideNotificationPromptsFixtureTest {
     fun `a second Activity check is refused before anything changes`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val found = context.promptChecks().activity
+            val found = promptChecks().activity
             context.mutableClassDefBy(found.definingClass).methods.add(copyOf(found))
             val error = assertThrows(build.name, PatchException::class.java) { hideNotificationPromptsPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("Activity's notification prompt check") &&
@@ -223,11 +223,11 @@ class HideNotificationPromptsFixtureTest {
     ).toMutable()
 
     private companion object {
-        /** The pacer, Activity's check and the filter on 512908289, read off by hand. */
-        val BY_HAND = mapOf("512908289" to Triple("LX/2x8;->AOk", "LX/5Lp;->E5f", "LX/2x7;->EEs"))
+        /** The pacer, Activity's check and the filter on 513008701, read off by hand. */
+        val BY_HAND = mapOf("513008701" to Triple("LX/2sV;->ARj", "LX/BUA;->EA5", "LX/2sT;->EJV"))
 
-        /** 512908289's check is reached by one goto from the cooldown path, read off by hand. */
-        val COOLDOWN_BRANCHES = mapOf("512908289" to 1)
+        /** 513008701's check is reached by one goto from the cooldown path, read off by hand. */
+        val COOLDOWN_BRANCHES = mapOf("513008701" to 1)
 
         /** One read of each build serves every test; each test patches its own copy. */
         val fixtures = PerBuild<Fixture>()

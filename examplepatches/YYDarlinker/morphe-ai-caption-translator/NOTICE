@@ -19,3 +19,18 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Third-party runtime components
+------------------------------
+
+The add-on includes shrunk and repackaged portions of the following
+Apache License 2.0 libraries. See META-INF/licenses/Apache-2.0.txt in the MPP.
+
+OkHttp 4.12.0 and Okio 3.6.0
+Copyright Square, Inc. and contributors
+https://github.com/square/okhttp
+https://github.com/square/okio
+
+Kotlin standard library 2.4.21 (JDK compatibility artifacts 1.9.10)
+Copyright JetBrains s.r.o. and Kotlin Programming Language contributors
+https://github.com/JetBrains/kotlin

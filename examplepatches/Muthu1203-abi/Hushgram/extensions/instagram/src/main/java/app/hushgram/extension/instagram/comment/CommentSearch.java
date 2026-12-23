@@ -30,6 +30,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import app.hushgram.extension.instagram.misc.CommentsShown;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
@@ -85,6 +86,7 @@ public final class CommentSearch {
     public static void contentShown(Object screen, Object view) {
         try {
             HookStatus.invoked(FamilyNames.COMMENT_SEARCH);
+            CommentsShown.made(view);
             if (!(view instanceof ViewGroup)) return;
             if (on()) add((ViewGroup) view);
             if (CommentPlace.on()) CommentPlace.shown(screen, (ViewGroup) view);

@@ -42,7 +42,7 @@ val emoteBadgeInfoPatch = bytecodePatch(
             ${invokeStatic("$INFO->message($CHAR_SEQUENCE)$CHAR_SEQUENCE", message)}
             move-result-object v$message
         """)
-        bridgePlaceholder()
+        bridgePlaceholder(INFO)
         hookBadgeRegistry()
         twitchSettings.add(
             SwitchSetting("chat_emote_info", "Emote and badge info",
@@ -57,7 +57,7 @@ val emoteBadgeInfoPatch = bytecodePatch(
  * only String field is the image URL. The extension asks whether a drawable is one and reads its URL through two
  * bridges, so it never names the obfuscated class.
  */
-private fun BytecodePatchContext.bridgePlaceholder() {
+internal fun BytecodePatchContext.bridgePlaceholder(extensionClass: String) {
     val placeholder = ChatImageBoxFingerprint.twitchMatch("chat image box").method.parameterTypes[1].toString()
     val classDef = classDefBy(placeholder)
     if (classDef.superclass?.startsWith("Landroid/graphics/drawable/") != true) {
@@ -66,8 +66,8 @@ private fun BytecodePatchContext.bridgePlaceholder() {
     val url = classDef.fields.singleOrNull { it.type == STRING && !AccessFlags.STATIC.isSet(it.accessFlags) }
         ?: throw PatchException("Twitch: the chat image placeholder has no single URL field")
     Locators.record("twitch.emote_badge_info.placeholder", placeholder)
-    bridge(INFO, "isPlaceholder", "instance-of p0, p0, $placeholder\nreturn p0")
-    bridge(INFO, "placeholderUrl", """
+    bridge(extensionClass, "isPlaceholder", "instance-of p0, p0, $placeholder\nreturn p0")
+    bridge(extensionClass, "placeholderUrl", """
         check-cast p0, $placeholder
         iget-object p0, p0, $placeholder->${url.name}:$STRING
         return-object p0

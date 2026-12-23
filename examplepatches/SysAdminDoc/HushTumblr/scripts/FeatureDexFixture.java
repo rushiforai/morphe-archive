@@ -42,6 +42,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -77,6 +78,8 @@ public final class FeatureDexFixture {
     private static final String CRASHLYTICS = "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;";
     private static final String CRASH_SETUP = "Lfixture/CrashSetup;";
     private static final String APPLICATION = "Landroid/app/Application;";
+    private static final String ROW_HOLDER = "Lcom/tumblr/ui/widget/graywater/viewholder/BaseViewHolder;";
+    private static final String LIST_HOLDER = "Landroidx/recyclerview/widget/RecyclerView$d0;";
     private static final String PROMOTE_POST = "Lcom/tumblr/rumblr/communities/PostOverflowMenuItem$PromotePost;";
     private static final Map<String, String> SUPERCLASSES = Map.of(APP, CORE_APP, ACTIVITY, COMPONENT_ACTIVITY,
             CORE_APP, "Landroid/app/Application;", COMPONENT_ACTIVITY, "Landroid/app/Activity;", POSTS_RESPONSE, TIMELINE_RESPONSE,
@@ -119,6 +122,10 @@ public final class FeatureDexFixture {
     private static final String ACTIVITY_TYPE = "Lcom/tumblr/rumblr/model/activity/ActivityNotificationType;";
     private static final String HUSH_ACTIVITY = BASE + "notifications/HushActivityNotification;";
     private static final String ACTIVITY_FILTER = BASE + "notifications/ActivityNotifications;";
+    private static final List<String> MUTUAL_ITEMS = List.of("Like", "Reblog", "ReblogNaked", "Reply", "ReplyToComment", "NoteMention", "UserMention",
+            "Follower", "Ask", "AskAnswer", "Boop");
+    private static final List<String> MUTED_ITEMS = List.of("Like", "Reblog", "ReblogNaked", "Reply", "ReplyToComment", "LikeRollup",
+            "ReblogNakedRollup", "CommunityReactionCount");
     private static final String ACTIVITY_RESPONSE = "Lcom/tumblr/rumblr/response/ActivityNotificationsResponse;";
     private static final String PUSH_RESPONSE = "Lcom/tumblr/rumblr/response/NotificationsResponse;";
     private static final String CAROUSEL = "Lcom/tumblr/rumblr/model/carousel/Carousel;";
@@ -154,6 +161,9 @@ public final class FeatureDexFixture {
             "forYouTab", "replyKeyboard", "adSdkStartup", "liveRampStartup", "crashReports");
     private static final List<String> SMALL_CASES = new ArrayList<>();
     private static final String WRAPPED_TAGS = "Lcom/tumblr/ui/widget/PostCardWrappedTags;";
+    private static final String TAG_CHIP = "Lcom/tumblr/ui/widget/TagChip;";
+    private static final String PHOTO_FILE = "Lcom/tumblr/rumblr/model/post/blocks/MediaItem;", BLOCK_POST = "Lum2;";
+    private static final String PHOTO_MENU = "Lphotomenu;", PAGE_PHOTO_MENU = "Lpagephotomenu;";
     private static final String TAG_LISTENER = "Lcom/tumblr/ui/widget/t$b;";
     private static final String TAG_NAVIGATION = "Lcom/tumblr/analytics/NavigationState;";
     private static final String TAG_BLOG = "Lcom/tumblr/bloginfo/BlogInfo;";
@@ -181,7 +191,7 @@ public final class FeatureDexFixture {
     }
 
     private static ClassDef type(String owner, List<Method> methods) {
-        boolean bridge = owner.startsWith(BASE + "timeline/Hush") || owner.startsWith(BASE + "ui/Hush") || owner.equals(HUSH_ACTIVITY)
+        boolean bridge = owner.startsWith(BASE + "timeline/Hush") || owner.startsWith(BASE + "ui/Hush") || owner.startsWith(BASE + "notifications/Hush")
                 || owner.equals(ACTIVITY_NOTIFICATION) || owner.equals(PHOTO_CONTAINER) || owner.equals(GALLERY_ROW);
         List<String> interfaces = new ArrayList<>();
         if (owner.equals(POST) && methods.stream().anyMatch(m -> m.getName().equals("hushFollowed"))) interfaces.add(PAID_POST);
@@ -190,7 +200,13 @@ public final class FeatureDexFixture {
         if (methods.stream().anyMatch(m -> m.getName().equals("hushContent") || m.getName().equals("hushText")))
             interfaces.add(BASE + "timeline/" + (owner.equals(POST) ? "HushPost;" : owner.endsWith("ReblogTrail;") ? "HushTrail;" : "HushText;"));
         if (owner.equals(ACTIVITY_NOTIFICATION) && methods.stream().anyMatch(m -> m.getName().equals("hushNotificationType"))) interfaces.add(HUSH_ACTIVITY);
+        if (!owner.startsWith(BASE) && methods.stream().anyMatch(m -> m.getName().equals("hushFromMutual"))) interfaces.add(BASE + "notifications/HushMutualActivity;");
+        if (!owner.startsWith(BASE) && methods.stream().anyMatch(m -> m.getName().equals("hushPostMuted"))) interfaces.add(BASE + "notifications/HushMutedActivity;");
         if (owner.equals(IMAGE_BLOCK) && methods.stream().anyMatch(m -> m.getName().equals("hushAltText"))) interfaces.add(IMAGE_DESCRIPTION);
+        if (owner.equals(IMAGE_BLOCK) && methods.stream().anyMatch(m -> m.getName().equals("hushPhotoSizes"))) interfaces.add(BASE + "ui/HushPhotoBlock;");
+        if (owner.equals(PHOTO_FILE) && methods.stream().anyMatch(m -> m.getName().equals("hushPhotoUrl"))) interfaces.add(BASE + "ui/HushPhotoFile;");
+        if (owner.equals(POST) && methods.stream().anyMatch(m -> m.getName().equals("hushPostId"))) interfaces.add(BASE + "timeline/HushPostIds;");
+        if (owner.equals(BLOCK_POST) && methods.stream().anyMatch(m -> m.getName().equals("hushBlockPost"))) interfaces.add(BASE + "ui/HushBlockPost;");
         if (owner.equals(PHOTO_CONTAINER) && methods.stream().anyMatch(m -> m.getName().equals("hushImageFrame"))) interfaces.add(IMAGE_CONTAINER);
         if (owner.equals(GALLERY_ROW) && methods.stream().anyMatch(m -> m.getName().equals("hushImageItems"))) interfaces.add(IMAGE_ROW);
         if (owner.equals(PHOTO_HOLDER) || owner.equals(PHOTO_ROW_ITEM)) interfaces.add(PHOTO_CONTAINER);
@@ -202,13 +218,15 @@ public final class FeatureDexFixture {
         if (owner.equals(POST) && methods.stream().anyMatch(m -> m.getName().equals("hushSetJsonPresence")))
             for (String name : List.of("hushRootTrailPresent", "hushPaidContextKnown")) fields.add(new ImmutableField(owner, name, "Z",
                     AccessFlags.PRIVATE.getValue(), null, Set.of(), Set.of()));
+        if (owner.equals(LIST_HOLDER)) for (String name : List.of("a", "b")) fields.add(new ImmutableField(owner, name, "Landroid/view/View;",
+                name.equals("a") ? AccessFlags.PUBLIC.getValue() | AccessFlags.FINAL.getValue() : 0, null, Set.of(), Set.of()));
         if (owner.equals(PHOTO_BINDER)) for (String name : List.of("c", "d")) fields.add(new ImmutableField(owner, name, IMAGE_BLOCK,
                 AccessFlags.PRIVATE.getValue() | AccessFlags.FINAL.getValue(), null, Set.of(), Set.of()));
         if (owner.equals(ALT_TEXT) && methods.stream().anyMatch(m -> m.getName().equals("clearGallery")))
             fields.add(new ImmutableField(owner, "CAPTIONS", "Ljava/util/Map;",
                     AccessFlags.PRIVATE.getValue() | AccessFlags.STATIC.getValue() | AccessFlags.FINAL.getValue(), null, Set.of(), Set.of()));
         return new ImmutableClassDef(owner, AccessFlags.PUBLIC.getValue() | (bridge ? AccessFlags.INTERFACE.getValue() | AccessFlags.ABSTRACT.getValue() : 0),
-                owner.equals(FEATURE) || owner.equals(ACTIVITY_TYPE) ? "Ljava/lang/Enum;" : owner.equals(COMMUNITY_FOOTER)
+                owner.equals(FEATURE) || owner.equals(ACTIVITY_TYPE) ? "Ljava/lang/Enum;" : owner.equals(TAG_CHIP) ? "Landroidx/appcompat/widget/AppCompatTextView;" : owner.equals(PAGE_PHOTO_MENU) ? PHOTO_MENU : owner.equals(ROW_HOLDER) ? LIST_HOLDER : owner.equals(COMMUNITY_FOOTER)
                         ? "Landroid/view/ViewGroup;" : SUPERCLASSES.getOrDefault(owner, OBJECT), interfaces, null,
                 Set.of(), fields, methods);
     }
@@ -552,7 +570,9 @@ public final class FeatureDexFixture {
 
     /** The timeline fragment, with the hook that asks what to do with an emptied page unless clean. */
     private static void paging(Map<String, List<Method>> classes, String variant) {
-        classes.put(TIMELINE_FRAGMENT, pagingMethods(variant));
+        List<Method> screen = new ArrayList<>(pagingMethods(variant));
+        classes.getOrDefault(TIMELINE_FRAGMENT, List.of()).stream().filter(m -> m.getName().equals("y")).forEach(screen::add);
+        classes.put(TIMELINE_FRAGMENT, screen);
         if (variant.equals("clean")) return;
         List<Instruction> answer = new ArrayList<>();
         if (!variant.equals("uncontrolled")) answer.addAll(List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)));
@@ -644,6 +664,126 @@ public final class FeatureDexFixture {
                         new ImmutableInstruction11x(Opcode.RETURN, 1)), "I")));
     }
 
+    /** The tags row building one tag's chip: it writes the tag on it, then goes on with its look. */
+    private static void tagPress(Map<String, List<Method>> classes, String variant) {
+        String text = "Landroid/widget/TextView;", hooks = BASE + "ui/TagPress;", tag = "Lcom/tumblr/rumblr/model/blog/TagV2;";
+        List<Instruction> build = new ArrayList<>(List.of(new ImmutableInstruction21c(Opcode.NEW_INSTANCE, 0, new ImmutableTypeReference(TAG_CHIP)),
+                literal("cats", 1), new ImmutableInstruction11n(Opcode.CONST_4, 2, 0),
+                invoke(Opcode.INVOKE_VIRTUAL, ref(TAG_CHIP, "write", VOID, STRING, "I"), 0, 1, 2),
+                literal("padding", 1), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)));
+        if (!variant.equals("clean") && !variant.equals("missing")) build.add(variant.equals("early") ? 3 : variant.equals("late") ? 5 : 4,
+                invoke(Opcode.INVOKE_STATIC, ref(hooks, "bind", VOID, text, STRING), 0, variant.equals("wrong-tag") ? 3 : 1));
+        List<Method> row = new ArrayList<>(classes.getOrDefault(WRAPPED_TAGS, List.of()));
+        row.removeIf(m -> m.getName().equals("chip"));
+        row.add(method(WRAPPED_TAGS, "chip", TAG_CHIP, false, 5, build, tag));
+        classes.put(WRAPPED_TAGS, row);
+        classes.put(TAG_CHIP, List.of());
+        if (!variant.equals("clean")) classes.put(hooks, List.of(method(hooks, "bind", VOID, true, 3,
+                variant.equals("uncontrolled") ? List.of(end()) : List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), end()), text, STRING)));
+    }
+
+    /**
+     * The post lists' adapter filling a row in its parent class, then reading the row's card and
+     * using it. Unless clean, the row and its card go over between the two.
+     */
+    private static void seenPostRows(Map<String, List<Method>> classes, String variant) {
+        String view = "Landroid/view/View;", hooks = BASE + "timeline/SeenPosts;", card = "Lwjk;", adapter = "Lfixture/PostAdapter;";
+        // v0-v1 locals, this in v2, the holder in v3, the position in v4 and the payloads in v5.
+        List<Instruction> fill = new ArrayList<>(List.of(invoke(Opcode.INVOKE_SUPER, ref("Lfixture/ListAdapter;", "J", VOID, LIST_HOLDER, "I", LIST), 2, 3, 4, 5),
+                invoke(Opcode.INVOKE_VIRTUAL, ref(adapter, "card", card, "I"), 2, 4), new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 5),
+                invoke(Opcode.INVOKE_VIRTUAL, ref(card, "z", "Z"), 5), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), end()));
+        if (!variant.equals("clean") && !variant.equals("missing")) fill.addAll(variant.equals("early") ? 1 : variant.equals("late") ? 5 : 3, List.of(
+                member(Opcode.IGET_OBJECT, variant.equals("live-register") ? 4 : 0, 3, LIST_HOLDER, variant.equals("wrong-view") ? "b" : "a", view),
+                invoke(Opcode.INVOKE_STATIC, ref(hooks, "row", VOID, view, OBJECT), variant.equals("live-register") ? 4 : 0, variant.equals("wrong-card") ? 3 : 5)));
+        classes.put(adapter, List.of(method(adapter, "R0", VOID, false, 6, fill, ROW_HOLDER, "I", LIST)));
+        classes.put(ROW_HOLDER, List.of());
+        classes.put(LIST_HOLDER, List.of());
+        if (!variant.equals("clean")) classes.put(hooks, List.of(method(hooks, "row", VOID, true, 3,
+                variant.equals("uncontrolled") ? List.of(end()) : List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), end()), view, OBJECT)));
+    }
+
+    /**
+     * The timeline's photo long press, which opens one of two menus, each menu's list and tapped
+     * choice, and the block post with the post it was made from. Unless clean, the press hands the
+     * photo and its card's post over first, and both menus go through Download all photos.
+     */
+    private static void photoMenu(Map<String, List<Method>> classes, String variant) {
+        String view = "Landroid/view/View;", bundle = "Landroid/os/Bundle;", strings = "[Ljava/lang/String;", timelineable = "Lcom/tumblr/rumblr/model/Timelineable;";
+        String hooks = BASE + "ui/PhotoPress;", card = "Lwjk;", array = "Lcom/tumblr/R$array;", resources = "Landroid/content/res/Resources;";
+        boolean hooked = !variant.equals("clean");
+        ImmutableInstruction11x answer = new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), object = new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0);
+        classes.put(card, List.of(method(card, "l", timelineable, false, 2, List.of(new ImmutableInstruction11n(Opcode.CONST_4, 0, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)))));
+
+        // v0-v1 locals, this in v2, the photo in v3 and its card in v4.
+        List<Instruction> press = new ArrayList<>(List.of(literal("Timeline: image long clicked", 0),
+                new ImmutableInstruction21c(Opcode.NEW_INSTANCE, 1, new ImmutableTypeReference(PAGE_PHOTO_MENU)),
+                invoke(Opcode.INVOKE_VIRTUAL, ref(PHOTO_MENU, "onLongClick", "Z", view), 1, 3), answer, new ImmutableInstruction11x(Opcode.RETURN, 0)));
+        if (hooked && !variant.equals("missing-press")) press.addAll(variant.equals("late-press") ? 1 : 0, List.of(invoke(Opcode.INVOKE_VIRTUAL, ref(card, "l", timelineable), 4), object,
+                invoke(Opcode.INVOKE_STATIC, ref(hooks, "pressed", VOID, view, OBJECT), 3, variant.equals("wrong-post") ? 4 : 0)));
+        List<Method> timeline = new ArrayList<>(classes.getOrDefault(TIMELINE_FRAGMENT, List.of()));
+        timeline.removeIf(m -> m.getName().equals("y"));
+        timeline.add(method(TIMELINE_FRAGMENT, "y", "Z", false, 5, press, view, card));
+        classes.put(TIMELINE_FRAGMENT, timeline);
+
+        for (String menu : List.of(PHOTO_MENU, PAGE_PHOTO_MENU)) {
+            boolean page = menu.equals(PAGE_PHOTO_MENU);
+            // v0 local, this in v1, the screen, the photo and the arguments in v2, v3 and v4.
+            List<Instruction> list = new ArrayList<>(List.of(invoke(Opcode.INVOKE_VIRTUAL, ref("Landroid/content/Context;", "getResources", resources), 2), object,
+                    new ImmutableInstruction21c(Opcode.SGET, 2, new ImmutableFieldReference(array, page ? "header_dialog_list" : "photo_dialog_list", "I")),
+                    invoke(Opcode.INVOKE_VIRTUAL, ref(resources, "getStringArray", strings, "I"), 0, 2), object,
+                    new ImmutableInstruction11n(Opcode.CONST_4, 2, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)));
+            if (hooked && !(page && variant.equals("one-menu"))) list.addAll(variant.equals("late-list") ? 6 : 5, List.of(
+                    invoke(Opcode.INVOKE_STATIC, ref(hooks, "choices", strings, strings, bundle), 0, variant.equals("wrong-arguments") ? 3 : 4), object));
+            List<Instruction> tapped = new ArrayList<>(List.of(literal("image_url", 0),
+                    invoke(Opcode.INVOKE_VIRTUAL, ref("Landroid/os/BaseBundle;", "getString", STRING, STRING), 4, 0), end()));
+            if (hooked) tapped.addAll(0, List.of(invoke(Opcode.INVOKE_STATIC, ref(hooks, "picked", "Z", "I", bundle), 2, 4), answer,
+                    new ImmutableInstruction21t(variant.equals("backwards-choice") ? Opcode.IF_NEZ : Opcode.IF_EQZ, 0, 3), end()));
+            classes.put(menu, List.of(method(menu, "c", OBJECT, false, 5, list, "Landroid/app/Activity;", OBJECT, bundle),
+                    method(menu, "a", VOID, false, 5, tapped, "I", STRING, bundle)));
+        }
+
+        ImmutableMethodReference made = ref(BLOCK_POST, "Z1", POST);
+        List<Method> block = new ArrayList<>(List.of(method(BLOCK_POST, "Z1", POST, false, 2,
+                List.of(new ImmutableInstruction11n(Opcode.CONST_4, 0, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)))));
+        if (!hooked) {
+            classes.put(BLOCK_POST, block);
+            model(classes, PHOTO_FILE, Map.of("url", ref(PHOTO_FILE, "original_hushPhotoUrl", STRING)));
+            return;
+        }
+        if (!variant.equals("missing-post")) block.add(method(BLOCK_POST, "hushBlockPost", OBJECT, false, 2,
+                List.of(invoke(Opcode.INVOKE_VIRTUAL, made, 1), object, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))));
+        classes.put(BLOCK_POST, block);
+        classes.put(BASE + "ui/HushBlockPost;", List.of(abstractMethod(BASE + "ui/HushBlockPost;", "hushBlockPost", OBJECT)));
+        handBack(classes, IMAGE_BLOCK, BASE + "ui/HushPhotoBlock;", Map.of("hushPhotoSizes", LIST));
+        handBack(classes, PHOTO_FILE, BASE + "ui/HushPhotoFile;", Map.of("hushPhotoUrl", STRING));
+        handBack(classes, POST, BASE + "timeline/HushPostIds;", Map.of("hushPostId", STRING, "hushReblogRootId", STRING, "hushReblogParentId", STRING));
+
+        List<Instruction> gate = List.of(readiness(), answer);
+        classes.put(hooks, List.of(
+                method(hooks, "pressed", VOID, true, 3, variant.equals("uncontrolled") ? List.of(end()) : with(gate, end()), view, OBJECT),
+                method(hooks, "choices", strings, true, 3, with(gate, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1)), strings, bundle),
+                method(hooks, "picked", "Z", true, 3, with(gate, new ImmutableInstruction11x(Opcode.RETURN, 0)), "I", bundle)));
+    }
+
+    /** [owner] answers each of [face]'s methods with the getter its fixture gave that method's name. */
+    private static void handBack(Map<String, List<Method>> classes, String owner, String face, Map<String, String> answers) {
+        List<Method> model = new ArrayList<>(classes.get(owner)), bridge = new ArrayList<>();
+        answers.forEach((name, result) -> {
+            bridge.add(abstractMethod(face, name, result));
+            model.add(method(owner, name, result, false, 2, List.of(invoke(Opcode.INVOKE_VIRTUAL,
+                    ref(owner, name.equals("hushReblogParentId") ? "original_hushRebloggedFrom" : "original_" + name, result), 1),
+                    new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))));
+        });
+        classes.put(owner, model);
+        classes.put(face, bridge);
+    }
+
+    private static List<Instruction> with(List<Instruction> body, Instruction last) {
+        List<Instruction> all = new ArrayList<>(body);
+        all.add(last);
+        return all;
+    }
+
     /**
      * A post's tags and the click listener each tag is built with. The listener asks whether its
      * screen belongs to a blog, then opens that blog's tag search unless its blog is empty. Unless
@@ -659,10 +799,13 @@ public final class FeatureDexFixture {
                         invoke(Opcode.INVOKE_STATIC, ref("Landroid/text/TextUtils;", "isEmpty", "Z", "Ljava/lang/CharSequence;"), 0),
                         new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction11x(Opcode.RETURN, 0)), TAG_BLOG),
                 method(TAG_BLOG, "d0", STRING, false, 2, List.of(literal("fixture", 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)))));
-        classes.put(WRAPPED_TAGS, List.of(method(WRAPPED_TAGS, "i", VOID, false, 4, List.of(
+        List<Method> row = new ArrayList<>(classes.getOrDefault(WRAPPED_TAGS, List.of()));
+        row.removeIf(m -> m.getName().equals("i"));
+        row.add(method(WRAPPED_TAGS, "i", VOID, false, 4, List.of(
                 new ImmutableInstruction21c(Opcode.NEW_INSTANCE, 0, new ImmutableTypeReference(TAG_LISTENER)),
                 invoke(Opcode.INVOKE_DIRECT, ref(TAG_LISTENER, "<init>", VOID, TAG_NAVIGATION, TAG_BLOG), 0, 2, 3), end()),
-                TAG_NAVIGATION, TAG_BLOG)));
+                TAG_NAVIGATION, TAG_BLOG));
+        classes.put(WRAPPED_TAGS, row);
         Method made = method(TAG_LISTENER, "<init>", VOID, false, 3, List.of(invoke(Opcode.INVOKE_DIRECT, ref(OBJECT, "<init>", VOID), 0),
                 member(Opcode.IPUT_OBJECT, 1, 0, TAG_LISTENER, "a", TAG_NAVIGATION), member(Opcode.IPUT_OBJECT, 2, 0, TAG_LISTENER, "b", TAG_BLOG),
                 end()), TAG_NAVIGATION, TAG_BLOG);
@@ -739,8 +882,39 @@ public final class FeatureDexFixture {
         classes.put(BAR, List.of(method(BAR, "badgeId", "I", false, 2, List.of(
                 new ImmutableInstruction21c(Opcode.SGET, 0, new ImmutableFieldReference("Lcom/tumblr/R$id;", "dashboard_badge", "I")),
                 new ImmutableInstruction11x(Opcode.RETURN, 0))), method(BAR, "pop", VOID, false, 4, body, textView, animation)));
-        if (!variant.equals("clean")) classes.put(hookOwner, List.of(method(hookOwner, "unreadBadge", textView, true, 2,
-                List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1)), textView)));
+        List<String> rows = List.of("Home", "Communities", "Activity"),
+                labels = List.of("Lcom/tumblr/core/ui/R$string;->side_nav_row_home", "Lcom/tumblr/core/ui/R$string;->communities_title", "Lcom/tumblr/R$string;->activity");
+        if (!variant.equals("clean")) {
+            List<Method> hooks = new ArrayList<>(List.of(method(hookOwner, "unreadBadge", textView, true, 2,
+                    List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1)), textView)));
+            for (String row : rows) hooks.add(method(hookOwner, "menu" + row + "Count", "I", true, 2,
+                    List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction11x(Opcode.RETURN, 1)), "I"));
+            classes.put(hookOwner, hooks);
+        }
+        // The side menu: its builder reads each row's place and then its label, and count asks each place's unread count.
+        String menu = "Lfixture/SideMenu;", place = "Lfixture/MenuPlace;", counts = "Lfixture/UnreadCounts;";
+        List<Instruction> build = new ArrayList<>(), count = new ArrayList<>();
+        for (int n = 0; n < rows.size(); n++) {
+            String row = rows.get(n), label = labels.get(n);
+            ImmutableFieldReference where = new ImmutableFieldReference(place, row, place);
+            build.add(new ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, where));
+            build.add(new ImmutableInstruction21c(Opcode.SGET, 1, new ImmutableFieldReference(label.substring(0, label.indexOf("->")), label.substring(label.indexOf("->") + 2), "I")));
+            boolean hooked = !variant.equals("clean") && !(variant.equals("missing-menu") && n == 1);
+            count.add(new ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, where));
+            count.add(new ImmutableInstruction22t(Opcode.IF_NE, 3, 0, hooked ? 12 : 8));
+            // A number that isn't the count, for "wrong-count" to hand over.
+            count.add(new ImmutableInstruction11n(Opcode.CONST_4, 0, 0));
+            count.add(invoke(Opcode.INVOKE_INTERFACE, ref(counts, "of" + row, "I"), 2));
+            count.add(new ImmutableInstruction11x(Opcode.MOVE_RESULT, 1));
+            // "swapped-menu" sends Home's count through the Activity switch and the other way round.
+            String hook = variant.equals("swapped-menu") ? rows.get(rows.size() - 1 - n) : row;
+            if (hooked) count.addAll(List.of(invoke(Opcode.INVOKE_STATIC, ref(hookOwner, "menu" + hook + "Count", "I", "I"), variant.equals("wrong-count") ? 0 : 1),
+                    new ImmutableInstruction11x(Opcode.MOVE_RESULT, 1)));
+            count.add(new ImmutableInstruction11x(Opcode.RETURN, 1));
+        }
+        build.addAll(List.of(new ImmutableInstruction11n(Opcode.CONST_4, 0, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)));
+        count.addAll(List.of(new ImmutableInstruction11n(Opcode.CONST_4, 1, 0), new ImmutableInstruction11x(Opcode.RETURN, 1)));
+        classes.put(menu, List.of(method(menu, "rows", "Ljava/util/List;", false, 3, build), method(menu, "count", "I", false, 4, count, place)));
     }
 
     /**
@@ -784,6 +958,102 @@ public final class FeatureDexFixture {
                 method(hookOwner, "hideRow", VOID, true, 2, List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), end()), view),
                 method(hookOwner, "skipEditButton", "Z", true, 1,
                         List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction11x(Opcode.RETURN, 0)))));
+    }
+
+    /**
+     * The tab host each tabbed screen is built on, Fix hard-to-read text's readableTabs: its one
+     * method that takes the row of tabs keeps it in a field. Unless clean, the row goes to its hook
+     * first. "missing" leaves the hook out, "late" calls it after the row is kept and "wrong-view"
+     * hands over the host. The hook asks for the settings first unless "uncontrolled".
+     */
+    private static void growingTabs(Map<String, List<Method>> classes, String variant) {
+        String host = "Lcom/tumblr/tabbedhost/fragment/TabHostFragment;", tabLayout = "Lcom/google/android/material/tabs/TabLayout;",
+                view = "Landroid/view/View;", helper = BASE + "ui/ReadableText;";
+        boolean hooked = !variant.equals("clean") && !variant.equals("missing");
+        Instruction hook = new ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, variant.equals("wrong-view") ? 0 : 1, 1, ref(helper, "tabRow", VOID, view));
+        List<Instruction> kept = new ArrayList<>();
+        if (hooked && !variant.equals("late")) kept.add(hook);
+        kept.add(member(Opcode.IPUT_OBJECT, 1, 0, host, "row", tabLayout));
+        if (variant.equals("late")) kept.add(hook);
+        kept.add(end());
+        // The host's getter for the row stands beside the setter.
+        classes.put(host, List.of(method(host, "setRow", VOID, false, 2, kept, tabLayout),
+                method(host, "row", tabLayout, false, 2, List.of(member(Opcode.IGET_OBJECT, 0, 1, host, "row", tabLayout),
+                        new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)))));
+        if (variant.equals("clean")) return;
+        List<Method> hooks = new ArrayList<>(classes.getOrDefault(helper, List.of()));
+        hooks.add(method(helper, "tabRow", VOID, true, 2, variant.equals("uncontrolled") ? List.of(end())
+                : List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), end()), view));
+        classes.put(helper, hooks);
+    }
+
+    /**
+     * What draws a post's text, Plain post text's postTextStyle: the static method that puts a
+     * paragraph's formats on its text, with the color failure's text, and the two methods that ask
+     * the paragraph's style for its font and make a typeface of it, one to draw and one to measure.
+     * Unless clean, the formats go through their hook first and each font through the other, cast
+     * back. "missing-formats" and "missing-font" leave a hook out, "late-formats" calls it after the
+     * text is loaded, "wrong-style" hands the font over twice, "lost-font" drops the answer into the
+     * style's register and "uncast" leaves the cast out.
+     */
+    private static void postText(Map<String, List<Method>> classes, String variant) {
+        String drawer = "Lhrl;", style = "Lq5m;", font = "Lcom/tumblr/font/a;", maker = "Lzd9;", face = "Landroid/graphics/Typeface;",
+                spannable = "Landroid/text/SpannableStringBuilder;", helper = BASE + "ui/PlainPostText;";
+        boolean hooked = !variant.equals("clean");
+        // The formatter takes v2 to v5: the drawer's context, the text, the paragraph and its formats.
+        List<Instruction> formats = new ArrayList<>();
+        List<Instruction> through = List.of(new ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, 5, 1, ref(helper, "formats", LIST, LIST)),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 5));
+        if (hooked && !variant.equals("missing-formats") && !variant.equals("late-formats")) formats.addAll(through);
+        formats.add(literal("Failed to parse color from ", 0));
+        if (variant.equals("late-formats")) formats.addAll(through);
+        formats.addAll(List.of(new ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 1, 5, 0, 0, 0, 0, ref(LIST, "iterator", "Ljava/util/Iterator;")),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1), end()));
+        List<Method> drawing = new ArrayList<>(List.of(method(drawer, "a", VOID, true, 6, formats, CONTEXT, spannable, STRING, LIST)));
+        for (String name : List.of("e", "j")) {
+            // v0 holds the font, then this in v1, the context in v2 and the style in v3.
+            boolean edited = hooked && (name.equals("e") || !variant.equals("missing-font")), odd = name.equals("j");
+            List<Instruction> body = new ArrayList<>(List.of(invoke(Opcode.INVOKE_VIRTUAL, ref(style, "font", font), 3),
+                    new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0)));
+            if (edited) {
+                body.add(invoke(Opcode.INVOKE_STATIC, ref(helper, "font", OBJECT, OBJECT, OBJECT), odd && variant.equals("wrong-style") ? 0 : 3, 0));
+                body.add(new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, odd && variant.equals("lost-font") ? 3 : 0));
+                if (!odd || !variant.equals("uncast")) body.add(new ImmutableInstruction21c(Opcode.CHECK_CAST, 0, new ImmutableTypeReference(font)));
+            }
+            body.addAll(List.of(invoke(Opcode.INVOKE_STATIC, ref(maker, "a", face, CONTEXT, font), 2, 0),
+                    new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)));
+            drawing.add(method(drawer, name, face, false, 4, body, CONTEXT, style));
+        }
+        classes.put(drawer, drawing);
+        if (hooked) classes.put(helper, List.of(
+                method(helper, "font", OBJECT, true, 3, variant.equals("uncontrolled") ? List.of(new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2))
+                        : List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2)), OBJECT, OBJECT),
+                method(helper, "formats", LIST, true, 2, List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                        new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1)), LIST)));
+    }
+
+    /**
+     * What sets up Tumblr's tag screen, Quick tags' quickTagRow: the method that takes its views and
+     * reads the gap between the suggestions. Unless clean, the box, suggestions and tags go to the
+     * hook first. "missing" leaves it out, "late" calls it after the box is kept and "wrong-views"
+     * starts one view too far. The hook asks for the settings first unless "uncontrolled".
+     */
+    private static void tagScreen(Map<String, List<Method>> classes, String variant) {
+        String screen = "Lxhl;", box = "Landroid/widget/EditText;", group = "Landroid/view/ViewGroup;", helper = BASE + "ui/QuickTags;";
+        boolean hooked = !variant.equals("clean") && !variant.equals("missing");
+        Instruction hook = new ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, variant.equals("wrong-views") ? 4 : 3, 3,
+                ref(helper, "bind", VOID, box, "Landroid/view/View;", group));
+        List<Instruction> setup = new ArrayList<>();
+        if (hooked && !variant.equals("late")) setup.add(hook);
+        setup.add(member(Opcode.IPUT_OBJECT, 3, 2, screen, "l", box));
+        if (variant.equals("late")) setup.add(hook);
+        setup.add(new ImmutableInstruction21c(Opcode.SGET, 0, new ImmutableFieldReference("Lcom/tumblr/R$dimen;", "advanced_post_options_tag_pill_space", "I")));
+        setup.add(end());
+        // Two locals, then this in v2 and the views from v3.
+        classes.put(screen, List.of(method(screen, "e", VOID, false, 9, setup, box, "Landroidx/recyclerview/widget/RecyclerView;", group,
+                "Landroid/widget/TextView;", group, "I")));
+        if (!variant.equals("clean")) classes.put(helper, List.of(method(helper, "bind", VOID, true, 4, variant.equals("uncontrolled") ? List.of(end())
+                : List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), end()), box, "Landroid/view/View;", group)));
     }
 
     /**
@@ -993,7 +1263,8 @@ public final class FeatureDexFixture {
 
     private static void imageDescriptions(Map<String, List<Method>> classes, String variant) {
         boolean hooked = !variant.equals("clean");
-        model(classes, IMAGE_BLOCK, new LinkedHashMap<>(Map.of("alt_text", ref(IMAGE_BLOCK, "j", STRING), "other", ref(IMAGE_BLOCK, "otherAlt", STRING))));
+        model(classes, IMAGE_BLOCK, new LinkedHashMap<>(Map.of("alt_text", ref(IMAGE_BLOCK, "j", STRING), "other", ref(IMAGE_BLOCK, "otherAlt", STRING),
+                "media", ref(IMAGE_BLOCK, "original_hushPhotoSizes", LIST))));
         String frame = "Landroid/widget/FrameLayout;", view = "Landroid/view/View;", images = "[" + PHOTO_ROW_ITEM;
         List<Method> container = new ArrayList<>(List.of(abstractMethod(PHOTO_CONTAINER, "i0", frame)));
         List<Method> row = new ArrayList<>(List.of(abstractMethod(GALLERY_ROW, "Y", images)));
@@ -1082,6 +1353,34 @@ public final class FeatureDexFixture {
                     : variant.equals("missing") ? "has 0 calls" : variant.equals("wrong-answer") ? "doesn't take what its rule hands it"
                     : "doesn't answer the tag listener's blog name with a null fallback");
         }
+        for (String variant : List.of("good", "missing", "early", "late", "wrong-tag", "uncontrolled")) {
+            reset(); enable("hidePostsWithWords");
+            Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
+            timeline(classes, "good"); postBridge(classes, "good"); tagPress(classes, variant);
+            smallCase(root, "feature-small-tag-press-" + variant, classes, "hidePostsWithWords", variant.equals("good") ? ""
+                    : variant.equals("missing") ? "has 0 calls" : variant.equals("wrong-tag") ? "doesn't take what its rule hands it"
+                    : variant.equals("uncontrolled") ? "no compiled family control" : "is not where its rule puts it");
+        }
+        String row = BASE + "timeline/SeenPosts;->row(Landroid/view/View;" + OBJECT + ")V";
+        // The good row needs the whole dashboard page and account hooks, so only the real app's patch check has it.
+        for (String variant : List.of("missing", "early", "late", "wrong-view", "wrong-card", "live-register", "uncontrolled")) {
+            reset(); enable("dimSeenPosts");
+            Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
+            seenPostRows(classes, variant);
+            smallCase(root, "feature-small-seen-rows-" + variant, classes, "dimSeenPosts", variant.equals("missing") ? row + " has 0 calls"
+                    : variant.equals("uncontrolled") ? "no compiled family control" : variant.equals("early") || variant.equals("late")
+                    ? row + " is not where its rule puts it" : "doesn't hand over its own view and card");
+        }
+        for (String variant : List.of("good", "missing-press", "late-press", "wrong-post", "one-menu", "late-list", "wrong-arguments", "backwards-choice", "missing-post", "uncontrolled")) {
+            reset(); enable("saveAllPhotos");
+            Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
+            postBridge(classes, "good"); photoMenu(classes, variant);
+            smallCase(root, "feature-small-photo-menu-" + variant, classes, "saveAllPhotos", variant.equals("good") ? ""
+                    : variant.equals("missing-press") || variant.equals("one-menu") ? "has 0 calls"
+                    : variant.equals("late-press") || variant.equals("wrong-post") ? "doesn't hand over the photo and its card's post first"
+                    : variant.equals("late-list") ? "is not where its rule puts it" : variant.equals("wrong-arguments") ? "doesn't take what its rule hands it"
+                    : variant.equals("backwards-choice") ? "isn't asked first thing" : variant.equals("missing-post") ? "doesn't hand back" : "no compiled family control");
+        }
         for (String family : List.of("hideLikeButton", "hideReblogButton", "hideCommentButton", "hideShareButton", "hideSaveButton")) {
             boolean community = !family.equals("hideReblogButton") && !family.equals("hideSaveButton");
             for (String variant : community ? List.of("good", "missing", "missing-community", "wrong-community") : List.of("good", "missing")) {
@@ -1092,12 +1391,13 @@ public final class FeatureDexFixture {
                         : variant.equals("wrong-community") ? "doesn't take what its rule hands it" : "has 0 calls");
             }
         }
-        for (String variant : List.of("good", "missing", "wrong-badge")) {
+        for (String variant : List.of("good", "missing", "wrong-badge", "missing-menu", "wrong-count", "swapped-menu")) {
             reset(); enable("hideUnreadDots");
             Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
             unreadDots(classes, variant);
             smallCase(root, "feature-small-unread-" + variant, classes, "hideUnreadDots", variant.equals("good") ? ""
-                    : variant.equals("missing") ? "has 0 calls" : "doesn't take what its rule hands it");
+                    : variant.startsWith("missing") ? "has 0 calls" : variant.equals("swapped-menu") ? "is not where its rule puts it"
+                    : "doesn't take what its rule hands it");
         }
         for (String variant : List.of("good", "missing", "wrong-register", "unguarded")) {
             reset(); enable("hideDashboardTabRow");
@@ -1106,6 +1406,37 @@ public final class FeatureDexFixture {
             smallCase(root, "feature-small-tab-row-" + variant, classes, "hideDashboardTabRow", variant.equals("good") ? ""
                     : variant.equals("missing") ? "has 0 calls" : variant.equals("wrong-register") ? "doesn't take what its rule hands it"
                     : "isn't asked first thing");
+        }
+        // Only the tab row's part of Fix hard-to-read text: the related tags and the search boxes need the real app.
+        for (String variant : List.of("missing", "late", "wrong-view", "uncontrolled")) {
+            reset(); enable("fixHardToReadText");
+            Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
+            growingTabs(classes, variant);
+            String grown = BASE + "ui/ReadableText;->tabRow(Landroid/view/View;)V";
+            smallCase(root, "feature-small-growing-tabs-" + variant, classes, "fixHardToReadText", variant.equals("missing") ? grown + " has 0 calls"
+                    : variant.equals("late") ? grown + " is not where its rule puts it" : variant.equals("uncontrolled") ? "no compiled family control"
+                    : grown + " doesn't take what its rule hands it");
+        }
+        for (String variant : List.of("good", "missing-formats", "late-formats", "missing-font", "wrong-style", "lost-font", "uncast", "uncontrolled")) {
+            reset(); enable("plainPostText");
+            Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
+            postText(classes, variant);
+            smallCase(root, "feature-small-post-text-" + variant, classes, "plainPostText", variant.equals("good") ? ""
+                    : variant.startsWith("missing") ? "has 0 calls" : variant.equals("late-formats") ? "is not where its rule puts it"
+                    : variant.equals("uncast") ? "answer isn't cast back to" : variant.equals("uncontrolled") ? "no compiled family control"
+                    : "doesn't take what its rule hands it");
+        }
+        for (String variant : List.of("good", "missing", "late", "wrong-views", "uncontrolled")) {
+            reset(); enable("quickTags");
+            Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
+            tagScreen(classes, variant);
+            smallCase(root, "feature-small-quick-tags-" + variant, classes, "quickTags", switch (variant) {
+                case "good" -> "";
+                case "missing" -> "has 0 calls";
+                case "late" -> "is not where its rule puts it";
+                case "uncontrolled" -> "no compiled family control";
+                default -> "doesn't take what its rule hands it";
+            });
         }
         // The clean target has all four Blaze answers, so a build that skips them, the capability off, is refused too.
         for (String variant : List.of("good", "missing", "wrong-register", "uncontrolled", "false-capability")) {
@@ -1228,10 +1559,12 @@ public final class FeatureDexFixture {
         getters.put("followed", ref(POST, "followed", "Z"));
         getters.put("can_edit", ref(POST, "editable", "Z"));
         getters.put("other_header", ref(POST, "otherHeader", HEADER));
-        for (String name : List.of("hushContent", "hushTrail", "hushTags", "hushSummary", "hushRebloggedFrom", "hushState", "hushReplyPreview"))
+        getters.put("id", ref(POST, "original_hushPostId", STRING));
+        getters.put("reblogged_root_id", ref(POST, "original_hushReblogRootId", STRING));
+        for (String name : List.of("hushContent", "hushTrail", "hushTags", "hushSummary", "hushRebloggedFrom", "hushBlogName", "hushState", "hushReplyPreview"))
             getters.put(postKey(name), ref(POST, "original_" + name,
                     name.equals("hushState") || name.equals("hushReplyPreview") ? OBJECT
-                            : name.equals("hushSummary") || name.equals("hushRebloggedFrom") ? STRING : LIST));
+                            : name.equals("hushSummary") || name.equals("hushRebloggedFrom") || name.equals("hushBlogName") ? STRING : LIST));
         getters.put("community", ref(POST, "original_hushCommunity", SHORT_COMMUNITY_INFO));
         model(classes, POST, getters);
         model(classes, HEADER, Map.of("icon", ref(HEADER, "icon", STRING), "other_icon", ref(HEADER, "otherIcon", STRING)));
@@ -1348,6 +1681,7 @@ public final class FeatureDexFixture {
             case "hushTags" -> "tags";
             case "hushSummary" -> "summary";
             case "hushRebloggedFrom" -> "reblogged_from_id";
+            case "hushBlogName" -> "blog_name";
             case "hushState" -> "state";
             case "hushReplyPreview" -> "reply_preview";
             case "hushText" -> "text";
@@ -1364,11 +1698,11 @@ public final class FeatureDexFixture {
         }
         for (String owner : List.of(POST, REBLOG_TRAIL, TEXT_BLOCK)) {
             String face = BASE + "timeline/" + (owner.equals(POST) ? "HushPost;" : owner.equals(REBLOG_TRAIL) ? "HushTrail;" : "HushText;");
-            List<String> names = owner.equals(POST) ? List.of("hushContent", "hushTrail", "hushTags", "hushSummary", "hushRebloggedFrom")
+            List<String> names = owner.equals(POST) ? List.of("hushContent", "hushTrail", "hushTags", "hushSummary", "hushRebloggedFrom", "hushBlogName")
                     : owner.equals(REBLOG_TRAIL) ? List.of("hushContent") : List.of("hushText");
             List<Method> model = new ArrayList<>(classes.get(owner)), bridge = new ArrayList<>();
             for (String name : names) {
-                String result = name.equals("hushSummary") || name.equals("hushRebloggedFrom") || name.equals("hushText") ? STRING : LIST;
+                String result = name.equals("hushSummary") || name.equals("hushRebloggedFrom") || name.equals("hushBlogName") || name.equals("hushText") ? STRING : LIST;
                 bridge.add(abstractMethod(face, name, result));
                 if (variant.equals("missing") && name.equals("hushTags") || variant.equals("missing-trail") && owner.equals(REBLOG_TRAIL)) continue;
                 String target = variant.equals("wrong-getter") && name.equals("hushTags") ? "original_hushTrail" : "original_" + name;
@@ -1717,6 +2051,93 @@ public final class FeatureDexFixture {
                     List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1)), LIST)));
         }
         classes.put(ACTIVITY_NOTIFICATION, notification);
+        mutualActivity(classes, hooked, variant);
+    }
+
+    /** The activity items about one blog, the request for the list, its screen's state, and the filter button above it. */
+    private static void mutualActivity(Map<String, List<Method>> classes, boolean hooked, String variant) {
+        String asks = "Lfixture/ActivityRequest;", button = "Lfixture/ActivityFilterButton;", state = "Lfixture/ActivityState;";
+        String service = "Lcom/tumblr/rumblr/TumblrActivityNotificationsService;";
+        String map = "Ljava/util/Map;", composer = "Lfixture/Composer;", face = BASE + "notifications/HushMutualActivity;";
+        Instruction object = new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0);
+        Set<String> kinds = new LinkedHashSet<>(MUTUAL_ITEMS);
+        kinds.addAll(MUTED_ITEMS);
+        for (String kind : kinds) {
+            String item = "Lcom/tumblr/rumblr/model/activity/" + kind + "ActivityNotification;";
+            boolean wrong = variant.equals("mutual-wrong-flag") && kind.equals("Reply"), mutes = MUTED_ITEMS.contains(kind);
+            Map<String, ImmutableMethodReference> getters = new LinkedHashMap<>();
+            getters.put("followed", ref(item, "followed", "Z"));
+            getters.put("mutuals", ref(item, "mutual", "Z"));
+            if (mutes) {
+                getters.put("muted", ref(item, "muted", "Z"));
+                getters.put("target_post_id", ref(item, "target", STRING));
+                getters.put("target_post_summary", ref(item, "summary", STRING));
+            }
+            model(classes, item, getters);
+            if (!hooked) continue;
+            List<Method> methods = new ArrayList<>(classes.get(item));
+            if (MUTUAL_ITEMS.contains(kind) && !(variant.equals("mutual-missing-item") && kind.equals("Reply")))
+                methods.add(method(item, "hushFromMutual", "Z", false, 2, List.of(invoke(Opcode.INVOKE_VIRTUAL, getters.get(wrong ? "followed" : "mutuals"), 1),
+                        new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction11x(Opcode.RETURN, 0))));
+            if (mutes && !(variant.equals("muted-missing-item") && kind.equals("LikeRollup"))) {
+                String flag = variant.equals("muted-wrong-flag") && kind.equals("Reply") ? "followed" : "muted";
+                String post = variant.equals("muted-wrong-post") && kind.equals("Reply") ? "target_post_summary" : "target_post_id";
+                methods.add(method(item, "hushPostMuted", "Z", false, 2, List.of(invoke(Opcode.INVOKE_VIRTUAL, getters.get(flag), 1),
+                        new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction11x(Opcode.RETURN, 0))));
+                methods.add(method(item, "hushTargetPost", STRING, false, 2, List.of(invoke(Opcode.INVOKE_VIRTUAL, getters.get(post), 1),
+                        object, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))));
+            }
+            classes.put(item, methods);
+        }
+        List<Instruction> sends = new ArrayList<>(List.of(member(Opcode.IGET_OBJECT, 0, 3, asks, "service", service),
+                member(Opcode.IGET_OBJECT, 1, 3, asks, "blog", STRING), member(Opcode.IGET_OBJECT, 2, 3, asks, "options", map),
+                invoke(Opcode.INVOKE_INTERFACE, ref(service, "activityNotifications", OBJECT, STRING, map, OBJECT), 0, 1, 2, 3), object,
+                new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)));
+        if (hooked && !variant.equals("mutual-missing-request")) sends.addAll(variant.equals("mutual-late-request") ? 5 : 3, List.of(
+                invoke(Opcode.INVOKE_STATIC, ref(ACTIVITY_FILTER, "request", map, map), 2),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, variant.equals("mutual-lost-request") ? 1 : 2)));
+        // A later page follows the link the server sent, through the same service without any options.
+        classes.put(asks, List.of(method(asks, "invokeSuspend", OBJECT, false, 5, sends, OBJECT),
+                method(asks, "later", OBJECT, false, 4, List.of(member(Opcode.IGET_OBJECT, 0, 2, asks, "service", service),
+                        invoke(Opcode.INVOKE_INTERFACE, ref(service, "activityNotifications", OBJECT, STRING, OBJECT), 0, 3, 2), object,
+                        new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), STRING)));
+        // The state: v1 is itself, v2 its list, v3 a loading flag, v4 the link to the next page.
+        List<Instruction> made = new ArrayList<>(List.of(invoke(Opcode.INVOKE_DIRECT, ref(OBJECT, "<init>", VOID), 1),
+                member(Opcode.IPUT_OBJECT, 4, 1, state, "next", STRING), invoke(Opcode.INVOKE_INTERFACE, ref(LIST, "isEmpty", "Z"), 2),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), member(Opcode.IPUT_BOOLEAN, 0, 1, state, "empty", "Z"),
+                new ImmutableInstruction21t(Opcode.IF_EQZ, 4, 8), invoke(Opcode.INVOKE_INTERFACE, ref("Ljava/lang/CharSequence;", "length", "I"), 4),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), member(Opcode.IPUT, 0, 1, state, "more", "I"), end()));
+        List<Instruction> link = List.of(invoke(Opcode.INVOKE_STATIC, ref(ACTIVITY_FILTER, "nextPage", STRING, STRING), 4),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 4));
+        if (hooked && !variant.equals("paging-missing-link")) made.addAll(variant.equals("paging-late-link") ? 5 : 4, link);
+        if (hooked && !variant.equals("paging-missing-empty")) made.addAll(4, List.of(
+                invoke(Opcode.INVOKE_STATIC, ref(ACTIVITY_FILTER, "showsEmpty", "Z", "Z", STRING), 0, 4),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT, variant.equals("paging-lost-empty") ? 3 : 0)));
+        classes.put(state, List.of(method(state, "<init>", VOID, false, 5, made, LIST, "Z", STRING),
+                method(state, "toString", STRING, false, 2, List.of(literal("ActivityNotificationsState(selectedBlog=", 0),
+                        new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)))));
+        List<Instruction> draws = new ArrayList<>(List.of(
+                literal("com.tumblr.activity.view.compose.components.ActivityNotificationFilter (ActivityNotificationFilter.kt:40)", 0),
+                invoke(Opcode.INVOKE_STATIC, ref("Lfixture/StringResources;", "text", STRING, "I", composer, "I"), 1, 2, 3), object,
+                invoke(Opcode.INVOKE_STATIC, ref("Lfixture/Texts;", "draw", VOID, STRING), 0), end()));
+        if (hooked && !variant.equals("mutual-missing-label")) draws.addAll(3, List.of(
+                invoke(Opcode.INVOKE_STATIC, ref(ACTIVITY_FILTER, "label", STRING, STRING), 0),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, variant.equals("mutual-lost-label") ? 1 : 0)));
+        classes.put(button, List.of(method(button, "c", VOID, true, 4, draws, "I", composer, "I")));
+        if (!hooked) return;
+        classes.put(face, List.of(abstractMethod(face, "hushFromMutual", "Z")));
+        String mutedFace = BASE + "notifications/HushMutedActivity;";
+        classes.put(mutedFace, List.of(abstractMethod(mutedFace, "hushPostMuted", "Z"), abstractMethod(mutedFace, "hushTargetPost", STRING)));
+        List<Method> filter = new ArrayList<>(classes.get(ACTIVITY_FILTER));
+        filter.add(method(ACTIVITY_FILTER, "request", map, true, 2, List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1)), map));
+        filter.add(method(ACTIVITY_FILTER, "showsEmpty", "Z", true, 3, List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                new ImmutableInstruction11x(Opcode.RETURN, 1)), "Z", STRING));
+        filter.add(method(ACTIVITY_FILTER, "nextPage", STRING, true, 2, List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1)), STRING));
+        filter.add(method(ACTIVITY_FILTER, "label", STRING, true, 2, List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1)), STRING));
+        classes.put(ACTIVITY_FILTER, filter);
     }
 
     public static void main(String[] args) throws Exception {
@@ -1739,12 +2160,18 @@ public final class FeatureDexFixture {
         carousel(clean, "clean");
         followButton(clean, "clean");
         tagBlogLinks(clean, "clean");
+        tagPress(clean, "clean");
+        seenPostRows(clean, "clean");
         footerButtons(clean, "", "clean");
         unreadDots(clean, "clean");
         dashboardTabRow(clean, "clean");
+        growingTabs(clean, "clean");
+        postText(clean, "clean");
+        tagScreen(clean, "clean");
         blazeButtons(clean, "clean");
         timestamps(clean, "clean");
         imageDescriptions(clean, "clean");
+        photoMenu(clean, "clean");
         write(root, "feature-clean", clean, false);
         reset();
         Map<String, List<Method>> settings = new LinkedHashMap<>(clean); settings.putAll(hosts(true));
@@ -1882,7 +2309,10 @@ public final class FeatureDexFixture {
             write(root, "feature-font-choice-" + variant, classes, true, "appFont");
         }
         if (FAMILIES.containsKey("filterActivityNotifications")) for (String variant : List.of("good", "missing-hook", "wrong-list", "push-hook",
-                "missing-bridge", "wrong-getter", "wrong-null-target")) {
+                "missing-bridge", "wrong-getter", "wrong-null-target", "mutual-missing-item", "mutual-wrong-flag", "mutual-missing-request",
+                "mutual-late-request", "mutual-lost-request", "mutual-missing-label", "mutual-lost-label",
+                "muted-missing-item", "muted-wrong-flag", "muted-wrong-post",
+                "paging-missing-empty", "paging-lost-empty", "paging-missing-link", "paging-late-link")) {
             reset(); enable("filterActivityNotifications");
             Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
             activityNotifications(classes, variant);

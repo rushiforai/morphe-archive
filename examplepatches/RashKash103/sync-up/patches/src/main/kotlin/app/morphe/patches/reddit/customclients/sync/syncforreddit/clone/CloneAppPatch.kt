@@ -163,7 +163,7 @@ val cloneAppPatch = resourcePatch(
             "its providers are renamed, and select only one of the two.",
     default = false,
 ) {
-    category("8. Advanced")
+    category("9. Advanced")
 
     // Brings the Sync Up credits with it, as every patch does.
     dependsOn(sharedExtensionPatch)

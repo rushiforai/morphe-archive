@@ -32,7 +32,6 @@ import android.util.Log;
 
 import app.yydarlinker.caption.contracts.CaptionContracts.*;
 
-import java.lang.ref.WeakReference;
 import java.util.List;
 
 /** Binds the host controller, settings and overlay to the translation runtime. */
@@ -42,6 +41,13 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
                 TranslationOutput.Sink {
     private static final CaptionRuntimePorts INSTANCE = new CaptionRuntimePorts();
     private static volatile Context context;
+    // Credentials must never queue behind a slow authored-caption network fetch.
+    private static final java.util.concurrent.ExecutorService SETTINGS_IO =
+            java.util.concurrent.Executors.newSingleThreadExecutor(task -> {
+                Thread thread = new Thread(task, "CaptionSettingsIO");
+                thread.setDaemon(true);
+                return thread;
+            });
     private static String faultSession = "";
     private static int consecutiveDrawFaults;
 
@@ -50,6 +56,9 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
         TranslationRuntime.install(INSTANCE);
         TranslationOutput.install(INSTANCE);
         CaptionActions.install(INSTANCE, INSTANCE);
+    }
+
+    static void start(Activity activity) {
         CaptionOverlay.setActivity(activity);
         RebuildController.activity(context);
     }
@@ -63,25 +72,31 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
             case PREWARM:
             case SOURCE:
                 if (selectionOn()) {
-                    boolean show = action != Action.PREWARM;
-                    if (!RebuildController.activate(c, value, action == Action.SOURCE, show) && show)
-                        RebuildController.stop();
+                    var selected = NativeCaptionBridge.selection();
+                    long visit = CaptionPlayer.ownerEpoch();
+                    prepareSettings(settings -> {
+                        if (selectionOn() && visit == CaptionPlayer.ownerEpoch()
+                                && selected == NativeCaptionBridge.selection())
+                            RebuildController.activatePrepared(c, value, action == Action.SOURCE,
+                                    action != Action.PREWARM, settings);
+                    });
                 }
                 break;
             case DEACTIVATE:
-                CaptionSession.retire();
-                if ("user_off".equals(value)) NativeCaptionBridge.setCc(NativeCaptionBridge.OFF);
-                RebuildController.stop();
+                Reason reason = Reason.parse(value);
+                CaptionSession.retire(reason);
+                RebuildController.stop(reason);
                 break;
             case VIDEO:
-                if (value.isEmpty()) RebuildController.stop();
+                if (value.isEmpty()) RebuildController.stop(Reason.VISIT_EXIT);
                 else RebuildController.video(value);
                 break;
             case PLAYER_TYPE:
                 CaptionOverlay.setPlayerType(value);
                 break;
             case CONFIGURATION:
-                RebuildController.refresh(c);
+                if (AiCaptionHook.enabled()) CaptionSecondLine.configurationChanged();
+                if (!CaptionSession.reloadSelection()) RebuildController.refresh(c);
                 CaptionOverlay.refreshStyle(c);
                 break;
             case APPEARANCE:
@@ -97,6 +112,41 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
             default:
                 break;
         }
+    }
+
+    static long liveGeneration() { return RebuildController.liveGeneration(); }
+
+    static void prepareSettings(java.util.function.Consumer<TranslationSettings> ready) {
+        Context app = context;
+        long queued = android.os.SystemClock.uptimeMillis();
+        SETTINGS_IO.execute(() -> {
+            long started = android.os.SystemClock.uptimeMillis();
+            TranslationSettings snapshot;
+            try {
+                snapshot = INSTANCE.settings(app);
+            } catch (RuntimeException | LinkageError failure) {
+                AiCaptionHook.failure("activation_settings", failure);
+                snapshot = new TranslationSettings(false, "", "", "", "", "");
+            }
+            long finished = android.os.SystemClock.uptimeMillis();
+            if (finished - queued >= 32)
+                CaptionDiagnostics.mark(app, "SETTINGS_DELAY", "queue_ms=" + (started - queued)
+                        + ";read_ms=" + (finished - started));
+            TranslationSettings result = snapshot;
+            AiCaptionHook.dispatchGlobal("activation_settings", () -> ready.accept(result));
+        });
+    }
+
+    static long activate(String url, boolean sourceOnly, TranslationSettings settings, long previous) {
+        if (!INSTANCE.selectionOn()) return -1;
+        long generation = settings == null
+                ? RebuildController.reselect(context, url, sourceOnly, previous)
+                : RebuildController.activatePrepared(context, url, sourceOnly, true, settings);
+        if (generation >= 0) return generation;
+        CaptionDiagnostics.mark(context, "SESSION_ACTIVATE", "visit=" + CaptionPlayer.ownerEpoch()
+                + ";reason=" + Reason.ACTIVATION_FAILED);
+        CaptionActions.deactivate(Reason.ACTIVATION_FAILED);
+        return -1;
     }
 
     static void refreshSourceRequest(String url) {
@@ -170,7 +220,9 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
     protected TranslationSourceAccess.Source load(
             Context c, String url, boolean translate, CaptionApiClient.RequestControl control)
             throws Exception {
-        return adapt(RawCaptionSource.load(c, url, translate, control));
+        RawCaptionSource.Source raw = translate ? null : CaptionSession.boundAuthorTrack(url);
+        if (raw == null) raw = RawCaptionSource.load(c, url, translate, control);
+        return adapt(raw);
     }
 
     @Override
@@ -277,6 +329,7 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
             public boolean isValid() { return value.isValid(); }
             public void onApplied() { value.onApplied(); }
             public void onDrawn() {
+                if (!NativeCaptionBridge.suppressNativeDraw()) NativeCaptionBridge.onCaptionDrawn();
                 if (faultSession.equals(value.session())) consecutiveDrawFaults = 0;
             }
             public void onDisplayFault(RuntimeException fault) { displayFault(value, fault); }
@@ -311,6 +364,14 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
     }
 
     @Override
+    public void sourceUnits(app.yydarlinker.aicaptions.CaptionSourceUnits units, long at,
+            TranslationOutput.RenderGuard owner) {
+        AiCaptionHook.dispatch("auxiliary source window", () -> {
+            if (owner.isValid()) CaptionSecondLine.onSourceUnits(units, at, owner::sourceGenerationValid);
+        });
+    }
+
+    @Override
     public void showStatus(String text, TranslationOutput.RenderGuard g) {
         display(g, () -> CaptionOverlay.showStatus(text, guard(g)));
     }
@@ -342,17 +403,20 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
             long at,
             CaptionRenderSpec spec,
             CaptionEventTimeline sourceTimeline) {
-        display(g,
-                () ->
-                        CaptionOverlay.showEvent(
-                                text, guard(g), id, start, end, at, spec, sourceTimeline));
+        display(g, () -> {
+            CaptionOverlay.showEvent(text, guard(g), id, start, end, at, spec, sourceTimeline);
+        });
     }
 
     private static void display(TranslationOutput.RenderGuard owner, Runnable draw) {
         AiCaptionHook.dispatch("caption display", () -> {
-            if (!owner.isValid() || !sessionOwnsDisplay()) return;
+            if (!owner.isValid()) return;
+            if (!sessionOwnsDisplay()) {
+                // Native already supplies this frame. Avoid resubmitting a waiting status every tick.
+                owner.onApplied();
+                return;
+            }
             try {
-                if (!NativeCaptionBridge.suppressNativeDraw()) NativeCaptionBridge.syncDrawOwnership();
                 draw.run();
             } catch (RuntimeException fault) {
                 displayFault(owner, fault);
@@ -375,7 +439,7 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
             CaptionOverlay.clear(null);
         } finally {
             if (terminal || !owner.sourceOnly()) NativeCaptionBridge.setOverlayOwnsDraw(false);
-            Log.w("AiCaptions", "caption display fault: " + fault);
+            Log.w("AiCaptions", "caption display fault: " + fault.getClass().getName());
         }
     }
 

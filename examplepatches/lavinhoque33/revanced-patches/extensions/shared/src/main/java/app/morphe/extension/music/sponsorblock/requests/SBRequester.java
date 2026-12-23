@@ -54,57 +54,56 @@ public class SBRequester {
         }
     }
 
-    @NonNull
-    public static SponsorSegment[] getSegments(@NonNull String videoId) {
+    /** A missing video (404) has no skips. A failed request must never erase a saved answer. */
+    @Nullable
+    public static SponsorSegment[] fetchSegments(String server, String videoId, String categories, boolean background) {
         Utils.verifyOffMainThread();
-        List<SponsorSegment> segments = new ArrayList<>();
+        if ("[]".equals(categories)) return new SponsorSegment[0];
+
+        HttpURLConnection connection = null;
         try {
-            HttpURLConnection connection = getConnectionFromRoute(SBRoutes.GET_SEGMENTS, videoId, SegmentCategory.sponsorBlockAPIFetchCategories);
-            final int responseCode = connection.getResponseCode();
+            connection = Requester.getConnectionFromRoute(server, SBRoutes.GET_SEGMENTS, videoId, categories);
+            connection.setConnectTimeout(TIMEOUT_TCP_DEFAULT_MILLISECONDS);
+            connection.setReadTimeout(TIMEOUT_HTTP_DEFAULT_MILLISECONDS);
+            int responseCode = connection.getResponseCode();
+            if (responseCode == 404) return new SponsorSegment[0];
 
             if (responseCode == HTTP_STATUS_CODE_SUCCESS) {
-                JSONArray responseArray = Requester.parseJSONArray(connection);
-                final long minSegmentDuration = 0;
-                for (int i = 0, length = responseArray.length(); i < length; i++) {
-                    JSONObject obj = (JSONObject) responseArray.get(i);
-                    JSONArray segment = obj.getJSONArray("segment");
-                    final long start = (long) (segment.getDouble(0) * 1000);
-                    final long end = (long) (segment.getDouble(1) * 1000);
-
-                    String uuid = obj.getString("UUID");
-                    final boolean locked = obj.getInt("locked") == 1;
-                    String categoryKey = obj.getString("category");
-                    SegmentCategory category = SegmentCategory.byCategoryKey(categoryKey);
-                    if (category == null) {
-                        Logger.printException(() -> "Received unknown category: " + categoryKey); // should never happen
-                    } else if ((end - start) >= minSegmentDuration) {
-                        segments.add(new SponsorSegment(category, uuid, start, end, locked));
-                    }
-                }
-                Logger.printDebug(() -> {
-                    StringBuilder builder = new StringBuilder("Downloaded segments:");
-                    for (SponsorSegment segment : segments) {
-                        builder.append('\n').append(segment);
-                    }
-                    return builder.toString();
-                });
-                runVipCheckInBackgroundIfNeeded();
-            } else if (responseCode == 404) {
-                // no segments are found.  a normal response
-                Logger.printDebug(() -> "No segments found for video: " + videoId);
-            } else {
+                SponsorSegment[] result = parseSegments(Requester.parseJSONArray(connection));
+                if (!background) runVipCheckInBackgroundIfNeeded();
+                return result;
+            }
+            if (!background) {
                 handleConnectionError(str("revanced_sb_sponsorblock_connection_failure_status", responseCode), null);
-                connection.disconnect(); // something went wrong, might as well disconnect
             }
         } catch (SocketTimeoutException ex) {
-            handleConnectionError(str("revanced_sb_sponsorblock_connection_failure_timeout"), ex);
+            if (!background) handleConnectionError(str("revanced_sb_sponsorblock_connection_failure_timeout"), ex);
         } catch (IOException ex) {
-            handleConnectionError(str("revanced_sb_sponsorblock_connection_failure_generic"), ex);
-        } catch (Exception ex) {
-            // Should never happen
-            Logger.printException(() -> "getSegments failure", ex);
+            if (!background) handleConnectionError(str("revanced_sb_sponsorblock_connection_failure_generic"), ex);
+        } catch (JSONException ex) {
+            Logger.printDebug(() -> "Invalid SponsorBlock reply for " + videoId, ex);
+        } finally {
+            if (connection != null) connection.disconnect();
         }
+        return null;
+    }
 
+    static SponsorSegment[] parseSegments(JSONArray response) throws JSONException {
+        List<SponsorSegment> segments = new ArrayList<>(response.length());
+        for (int i = 0; i < response.length(); i++) {
+            JSONObject obj = response.getJSONObject(i);
+            SegmentCategory category = SegmentCategory.byCategoryKey(obj.getString("category"));
+            if (category == null) continue;
+
+            JSONArray range = obj.getJSONArray("segment");
+            double start = range.getDouble(0) * 1000;
+            double end = range.getDouble(1) * 1000;
+            if (!(start >= 0 && end < Long.MAX_VALUE && (long) end > (long) start)) {
+                throw new JSONException("Invalid segment times");
+            }
+            segments.add(new SponsorSegment(category, obj.getString("UUID"), (long) start, (long) end,
+                    obj.getInt("locked") == 1));
+        }
         return segments.toArray(new SponsorSegment[0]);
     }
 

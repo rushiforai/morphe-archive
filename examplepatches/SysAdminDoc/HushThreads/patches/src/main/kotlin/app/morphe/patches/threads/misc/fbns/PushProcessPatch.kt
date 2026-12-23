@@ -8,10 +8,10 @@
 package app.morphe.patches.threads.misc.fbns
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
@@ -48,7 +48,7 @@ internal fun pushProcessComponents(document: Document): List<String> =
  * Ending the push process is only safe while the in-app push service is all it runs, so the
  * manifest has to say exactly that.
  */
-internal val pushProcessManifestPatch = resourcePatch {
+internal val pushProcessManifestPatch = patch {
     execute {
         document("AndroidManifest.xml").use(::requirePushServiceAlone)
     }
@@ -68,7 +68,7 @@ internal fun requirePushServiceAlone(document: Document) {
  * service's threads behind (#6), on stock Threads as much as on a patched one. The extension ends
  * the process once the service is gone, see FbnsProcess.
  */
-internal val pushProcessPatch = bytecodePatch {
+internal val pushProcessPatch = patch {
     dependsOn(threadsExtensionPatch, pushProcessManifestPatch)
 
     execute {
@@ -77,7 +77,7 @@ internal val pushProcessPatch = bytecodePatch {
 }
 
 /** First thing in the push service's onCreate and onDestroy, the extension hears of each. */
-internal fun BytecodePatchContext.reportPushServiceLifecycle() {
+internal fun reportPushServiceLifecycle() {
     val (created, destroyed) = pushServiceLifecycle()
     created.addInstruction(0, "invoke-static {}, $FBNS_PROCESS->serviceCreated()V")
     destroyed.addInstruction(0, "invoke-static {}, $FBNS_PROCESS->serviceDestroyed()V")
@@ -88,7 +88,7 @@ internal fun BytecodePatchContext.reportPushServiceLifecycle() {
  * each. Meta's services forward every lifecycle call from a final method of their shared base to a
  * delegate object, which the base builds from the class name the service returns, its one string.
  */
-internal fun BytecodePatchContext.pushServiceLifecycle(): Pair<MutableMethod, MutableMethod> {
+internal fun pushServiceLifecycle(): Pair<MutableMethod, MutableMethod> {
     val service = classDefByOrNull(PUSH_SERVICE) ?: throw PatchException("Threads has no $PUSH_SERVICE_NAME")
     val delegate = pushDelegate(service)
     val delegateTypes = superclassChain(delegate).toSet()
@@ -101,7 +101,7 @@ internal fun BytecodePatchContext.pushServiceLifecycle(): Pair<MutableMethod, Mu
  * class by an `instance-of` on the service and then loads the class name: follow that edge, and
  * keep the direct method for builds that still carry it.
  */
-private fun BytecodePatchContext.pushDelegate(service: ClassDef): String {
+private fun pushDelegate(service: ClassDef): String {
     val named = service.methods
         .filter { it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;" }
         .flatMap { method -> method.implementation?.instructions?.mapNotNull { it.getReference<StringReference>()?.string }.orEmpty() }
@@ -126,7 +126,7 @@ private fun BytecodePatchContext.pushDelegate(service: ClassDef): String {
 }
 
 /** The method of [delegate] that the push service's [lifecycle] call runs. */
-private fun BytecodePatchContext.forwardedTo(delegate: String, delegateTypes: Set<String>, lifecycle: String): MutableMethod {
+private fun forwardedTo(delegate: String, delegateTypes: Set<String>, lifecycle: String): MutableMethod {
     val calls = declaredInHierarchy(PUSH_SERVICE, lifecycle).implementation!!.instructions.mapNotNull { instruction ->
         instruction.getReference<MethodReference>()?.takeIf {
             instruction.opcode == Opcode.INVOKE_VIRTUAL && it.definingClass in delegateTypes &&

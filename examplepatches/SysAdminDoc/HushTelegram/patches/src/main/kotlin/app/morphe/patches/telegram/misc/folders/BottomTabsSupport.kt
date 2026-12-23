@@ -73,7 +73,7 @@ internal class BottomTabsPlan(val edits: List<BottomTabEdit>, val refs: BottomTa
                 if (edit.replaces) target.replaceInstruction(edit.index, edit.code)
                 else target.addInstructionsAtControlFlowLabel(edit.index, edit.code)
             }
-            // smali drops an instruction it can't build and only logs it.
+            // A patcher before 2.9 drops an instruction it can't build and only logs it.
             tabsFit(target.implementation!!.instructions.size - before == edits.filterNot { it.replaces }.sumOf { it.size },
                 "the moved folder tabs didn't compile whole")
         }
@@ -82,7 +82,9 @@ internal class BottomTabsPlan(val edits: List<BottomTabEdit>, val refs: BottomTa
     /** The same edits on copies, so a register or smali problem shows before the app is touched. */
     fun rehearse() = try {
         apply { MutableMethod(ImmutableMethod.of(it)) }
-    } catch (failed: RuntimeException) {
+    } catch (unfit: NoBottomTabs) {
+        throw unfit
+    } catch (failed: Exception) {
         throw NoBottomTabs("the moved folder tabs don't compile (${failed.javaClass.simpleName}: ${failed.message})")
     }
 }

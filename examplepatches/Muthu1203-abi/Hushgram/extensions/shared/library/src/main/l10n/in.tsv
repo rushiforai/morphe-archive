@@ -3870,7 +3870,6 @@ Glass ring on the chat's avatar	Cincin kaca pada foto obrolan
 Hold a message with text and tap Translate. Google Translate's pop-up opens over the chat, or, without the Translate app, Google Translate on the web translates it into Tamil.	Tahan pesan berisi teks lalu ketuk Terjemahkan. Pop-up Google Terjemahan terbuka di atas obrolan, atau tanpa aplikasi Terjemahan, Google Terjemahan di web menerjemahkannya ke bahasa Tamil.
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	%1$d entri pemetaan diimpor. Mulai ulang Instagram untuk menampilkan nama di MetaConfig.
 Instagram	Instagram
-Invisible Share touch area	Area sentuh Bagikan yang tak terlihat
 No app can translate this	Tidak ada aplikasi yang bisa menerjemahkan ini
 Open MetaConfig directly when long pressing Home.	Buka MetaConfig langsung saat menekan lama Beranda.
 Puts a ring of glass round the profile picture in a chat's top bar.	Menambahkan cincin kaca di sekeliling foto profil pada bilah atas obrolan.
@@ -3950,3 +3949,35 @@ Settings Meta can see	Pengaturan yang bisa dilihat Meta
 Every switch with the red ! in one list, each with the category it's in.	Setiap sakelar dengan tanda ! merah dalam satu daftar, masing-masing dengan kategorinya.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	Jarak di atas bilah tab
+Fully clear sheets	Lembar sepenuhnya bening
+With Glass share and comments sheets on, the share sheet turns fully see-through, so the reel behind shows as it plays, with a blur behind the button row alone. Names turn white, and the search bar and the round buttons turn to clear glass. Comments and menus keep Instagram's own look.	Dengan lembar bagikan dan komentar kaca aktif, lembar Bagikan menjadi sepenuhnya tembus pandang sehingga reel di belakangnya terlihat saat diputar, dengan blur hanya di belakang baris tombol. Nama menjadi putih, dan bilah pencarian serta tombol bulat menjadi kaca bening. Komentar dan menu tetap memakai tampilan asli Instagram.
+Ask before each save	Tanya sebelum setiap penyimpanan
+A box asks for the file's name and folder before a save starts. What you pick is for that save only. Leave the name empty for the usual one. Profile pictures save without asking.	Sebuah kotak menanyakan nama dan folder file sebelum disimpan. Pilihanmu hanya berlaku untuk penyimpanan itu. Kosongkan nama untuk memakai nama biasa. Foto profil disimpan tanpa bertanya.
+Ask for videos	Tanya untuk video
+Reels, feed videos, stories and chat videos.	Reel, video feed, cerita, dan video chat.
+Ask for photos	Tanya untuk foto
+Feed photos, covers, stories and chat photos. A post with several pages asks once and numbers them.	Foto feed, sampul, cerita, dan foto chat. Postingan dengan beberapa halaman bertanya sekali lalu memberi nomor.
+Ask for audio	Tanya untuk audio
+A reel's sound, whole songs and voice messages. The folders you pick for them are kept apart from the ones for photos and videos.	Suara reel, lagu lengkap, dan pesan suara. Folder yang kamu pilih untuk ini dipisahkan dari folder foto dan video.
+Ask only when you hold Download	Tanya hanya saat Unduh ditahan
+A tap on a Download icon saves at once. Press and hold the icon to get the box. Saves from a menu don't ask.	Ketukan pada ikon unduh langsung menyimpan. Tekan dan tahan ikon untuk membuka kotaknya. Penyimpanan dari menu tidak bertanya.
+Save as	Simpan sebagai
+Leave empty for the usual name	Kosongkan untuk nama biasa
+Each page gets its number at the end of the name.	Setiap halaman mendapat nomornya di akhir nama.
+Folder	Folder
+Type a folder name	Ketik nama folder
+Save Instants	Simpan Instants
+Lists the Instants your friends send as Instagram loads them, so you can save one to your phone. They stay listed for up to a week, or until Instagram's link to them runs out. The list stays on this phone.	Mendaftar Instants yang dikirim temanmu saat Instagram memuatnya, agar bisa kamu simpan ke ponsel. Semuanya tetap di daftar hingga seminggu, atau sampai tautan Instagram kedaluwarsa. Daftarnya tetap di ponsel ini.
+Clear the Instants list	Kosongkan daftar Instants
+Takes every Instant off the list. The ones you saved stay on your phone.	Menghapus semua Instants dari daftar. Yang sudah kamu simpan tetap ada di ponsel.
+Gallery photos in Instants	Foto galeri di Instants
+Adds a gallery button to the Instants camera. Pick a photo, pinch and drag to frame it, then tap the shutter to send it. Tap the X to go back to the camera. Photos only, not videos.	Menambahkan tombol galeri ke kamera Instants. Pilih foto, cubit dan geser untuk mengatur bingkainya, lalu ketuk tombol rana untuk mengirim. Ketuk X untuk kembali ke kamera. Hanya foto, bukan video.
+Instants to save	Instants untuk disimpan
+Nothing here yet. With Save Instants on, the Instants your friends send show up here as Instagram loads them.	Belum ada apa pun. Saat Simpan Instants aktif, Instants yang dikirim temanmu muncul di sini saat Instagram memuatnya.
+Tap to see and save them. On the list: %1$d.	Ketuk untuk melihat dan menyimpannya. Di daftar: %1$d.
+Instants list cleared.	Daftar Instants dikosongkan.
+Couldn't clear the Instants list. Try again.	Tidak bisa mengosongkan daftar Instants. Coba lagi.
+Tap one to save it. Hold it to take it off the list.	Ketuk salah satu untuk menyimpannya. Tahan untuk menghapusnya dari daftar.
+Video, %s	Video, %s
+Photo, %s	Foto, %s
+Pick a photo from your gallery	Pilih foto dari galerimu

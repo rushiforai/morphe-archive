@@ -22,12 +22,12 @@ export interface Pack {
    * alone: above the most any everyday line with nothing to recall reached on the test drafts.
    */
   cutoff: number;
-  files: readonly PackFile[];
+  files: ReadonlyArray<PackFile>;
   /** The provider's model that encodes the pack's texts, for a cloud pack. */
   cloud?: CloudModel;
 }
 
-export const PACKS: readonly Pack[] = [
+export const PACKS: ReadonlyArray<Pack> = [
   {
     id: 'ko-sroberta-multitask',
     title: 'Ko-SRoBERTa',
@@ -38,12 +38,12 @@ export const PACKS: readonly Pack[] = [
     files: [
       {
         name: 'model.nnef.tar',
-        bytes: 117647360,
+        bytes: 117_647_360,
         sha256: '9759fbbb72da37d5dcff8dc9e1299b3a39ba90b1ad72120d33bb5253db9b4406',
       },
       {
         name: 'tokenizer.json',
-        bytes: 495027,
+        bytes: 495_027,
         sha256: '70f194d3bd8fc273ee0bca77b49404c6230ebaca2cfe0af04d6b82964e054660',
       },
     ],
@@ -58,12 +58,12 @@ export const PACKS: readonly Pack[] = [
     files: [
       {
         name: 'model.nnef.tar',
-        bytes: 125419520,
+        bytes: 125_419_520,
         sha256: '04ca04e9efcb2f0501909f185082d14ffb97a8abd4a303f4a5d33c3b0dcd6cbf',
       },
       {
         name: 'tokenizer.json',
-        bytes: 17083053,
+        bytes: 17_083_053,
         sha256: 'ef04f2b385d1514f500e779207ace0f53e30895ce37563179e29f4022d28ca38',
       },
     ],
@@ -78,12 +78,12 @@ export const PACKS: readonly Pack[] = [
     files: [
       {
         name: 'model.nnef.tar',
-        bytes: 24801280,
+        bytes: 24_801_280,
         sha256: '6a12f417f0f87bda0ea0191773fe570f8aa3acbb03f7597fad829c93b462f80e',
       },
       {
         name: 'tokenizer.json',
-        bytes: 2285567,
+        bytes: 2_285_567,
         sha256: 'f6f9f8cb78aa41888ce8a593b9f00d7f3961f84147abe90e18c188eceb65b971',
       },
     ],
@@ -98,12 +98,12 @@ export const PACKS: readonly Pack[] = [
     files: [
       {
         name: 'model.nnef.tar',
-        bytes: 289269760,
+        bytes: 289_269_760,
         sha256: '082e0bc7f0f8d038696b184e30fd2ef1effeae99ca530f7204e2251ab40b9b2f',
       },
       {
         name: 'tokenizer.json',
-        bytes: 32170510,
+        bytes: 32_170_510,
         sha256: '4d777ef5bdc1aa36227abdfb77c3e49e7b9c892d16e1b6bda41c393504828be4',
       },
     ],
@@ -116,17 +116,21 @@ export const PACKS: readonly Pack[] = [
     passagePrefix: 'task: sentence similarity | query: ',
     cutoff: 0.8,
     files: [],
-    cloud: { provider: 'gemini', model: 'gemini-embedding-2', dimensions: 768 },
+    cloud: { providers: ['gemini'], model: 'gemini-embedding-2', dimensions: 768 },
   },
   {
     id: 'openai-3-small',
     title: 'OpenAI text-embedding-3-small (클라우드)',
-    note: '한국어에서는 가장 덜 정확합니다. 내려받지 않고 AI 설정의 OpenAI 호환 연결로 보냅니다.',
+    note: '한국어에서는 가장 덜 정확합니다. 내려받지 않고 AI 설정의 OpenAI API나 OpenAI 호환 연결로 보냅니다.',
     queryPrefix: '',
     passagePrefix: '',
     cutoff: 0.39,
     files: [],
-    cloud: { provider: 'openai', model: 'text-embedding-3-small', dimensions: 768 },
+    cloud: {
+      providers: ['openai-api', 'openai'],
+      model: 'text-embedding-3-small',
+      dimensions: 768,
+    },
   },
 ];
 

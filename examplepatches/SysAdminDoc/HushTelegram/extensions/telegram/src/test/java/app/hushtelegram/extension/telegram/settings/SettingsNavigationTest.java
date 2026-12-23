@@ -86,7 +86,6 @@ public class SettingsNavigationTest {
         Settings.DISABLE_UPDATE_CHECKS.resetToDefault();
         SettingsNavigation.PLAIN_ROWS.resetToDefault();
         BaseSettings.PAUSED.resetToDefault();
-        app.hushtelegram.extension.shared.settings.preference.QuickSetups.forget();
         app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.remove(
                 Settings.HIDE_ADS.key);
         app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.remove(
@@ -97,17 +96,22 @@ public class SettingsNavigationTest {
     @Test @Config(sdk = {28, 30, 33, 36})
     public void homeAndEveryCategoryAreReachableWithoutRemovingTheModel() {
         assertNotNull(page.navigation);
-        // Nothing is paused, so there is no status card: the fourteen section headings, Changed
-        // switches, Report a problem and Support HushTelegram.
-        assertEquals(17, list().getCount());
+        // Nothing is paused, so there is no status card: five group names over thirteen section
+        // rows and Changed switches, then Report a problem, the list and grid rows, Export and
+        // Import, If your account gets suspended and Support HushTelegram. Settings backup holds
+        // only Export and Import, which sit at the bottom, so it has no row of its own.
+        assertEquals(26, list().getCount());
         assertEquals(14, page.sections().size());
+        assertFalse(contains("section_Settings backup"));
         int total = page.getPreferenceScreen().getRootAdapter().getCount();
         for (Preference section : page.sections()) {
             String id = section.getTitle().toString();
-            assertFalse(id + " starts open", page.navigation.isExpanded(id));
-            assertEquals(id + " lists rows while closed", 0, sectionRows(id).size());
+            assertFalse(id + " starts open", page.navigation.showing(id));
+            assertEquals(id + " lists rows on the main page", 0, sectionRows(id).size());
             assertTrue(page.navigation.open(section));
-            assertTrue(page.navigation.isExpanded(id));
+            assertTrue(page.navigation.showing(id));
+            // The page leads with its own name and tile.
+            assertEquals(SettingsNavigation.PAGE_PREFIX + id, ((Preference) list().getItemAtPosition(0)).getKey());
             PreferenceCategory category = (PreferenceCategory) section;
             // Every row once, plus a heading per group on the two split sections.
             int groups = 0;
@@ -120,13 +124,13 @@ public class SettingsNavigationTest {
             }
             assertEquals(total, page.getPreferenceScreen().getRootAdapter().getCount());
             assertNotNull(page.findPreference(Settings.HIDE_ADS.key));
-            // The heading closes its section in place, and the home list has no page to go back from.
-            tap("section_" + id);
-            assertFalse(page.navigation.isExpanded(id));
+            // Back goes to the main page, which has no page to go back from.
+            assertTrue(page.navigation.back());
+            assertFalse(page.navigation.showing(id));
             assertEquals(0, sectionRows(id).size());
             assertFalse(page.navigation.back());
         }
-        assertEquals(17, list().getCount());
+        assertEquals(26, list().getCount());
     }
 
     @Test public void categoryClickChangesOnlyTheSettingWhoseRowWasTapped() {
@@ -138,8 +142,8 @@ public class SettingsNavigationTest {
         assertTrue(Settings.HIDE_ADS.savedValue());
     }
 
-    /** Each task has its own section that opens in place, while search still reaches every original control. */
-    @Test public void pauseBackupAndDiagnosticsSectionsOpenInPlaceInEveryShippedLanguage() {
+    /** Each task has its own page, named in the phone's language, while search still reaches every original control. */
+    @Test public void pauseBackupAndDiagnosticsPagesOpenInEveryShippedLanguage() {
         String[][] languages = {{"en", null}, {"bg", "bg"}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"}, {"tr", "tr"}};
         for (String[] language : languages) {
             controller.close();
@@ -151,13 +155,14 @@ public class SettingsNavigationTest {
             for (String[] group : controlGroups()) {
                 String title = table.getOrDefault(group[0], group[0]);
                 if (language[1] != null) assertTrue(group[0] + " has no " + language[0] + " translation", table.containsKey(group[0]));
-                // Leave the last search for the home list, where the section headings are.
+                // Leave the last search for the main page.
                 while (page.navigation.back()) { }
-                assertTrue("missing section " + group[0], contains("section_" + group[0]));
-                assertEquals(title, ((Preference) list().getItemAtPosition(position("section_" + group[0]))).getTitle());
-                assertFalse(page.navigation.isExpanded(group[0]));
-                tap("section_" + group[0]);
-                assertTrue(page.navigation.isExpanded(group[0]));
+                // Settings backup's rows sit at the main page's bottom, so it has no row there.
+                assertEquals("Settings backup".equals(group[0]), !contains("section_" + group[0]));
+                assertFalse(page.navigation.showing(group[0]));
+                page.navigation.navigate(group[0]);
+                assertTrue(page.navigation.showing(group[0]));
+                assertEquals(title, ((Preference) list().getItemAtPosition(0)).getTitle());
                 assertEquals("unexpected controls on " + title, group.length - 1, sectionRows(group[0]).size());
                 for (int i = 1; i < group.length; i++) {
                     Preference control = page.findPreference(group[i]);
@@ -167,7 +172,7 @@ public class SettingsNavigationTest {
                     assertSame("search lost " + group[i], control, list().getItemAtPosition(position(group[i])));
                     assertEquals("search repeated " + group[i], 1, occurrences(group[i]));
                     assertTrue(page.navigation.open(control));
-                    assertTrue("opening " + group[i] + " left " + title + " closed", page.navigation.isExpanded(group[0]));
+                    assertTrue("opening " + group[i] + " left " + title + " closed", page.navigation.showing(group[0]));
                 }
                 page.navigation.search(title);
                 for (int i = 1; i < group.length; i++) assertEquals("group search lost " + group[i], 1, occurrences(group[i]));
@@ -190,12 +195,12 @@ public class SettingsNavigationTest {
                 for (String[] group : controlGroups()) {
                     page.navigation.navigate(group[0]);
                     layout(dialog.getView());
+                    // The bar keeps the page's name for a screen reader while the page's own top
+                    // row shows it.
                     TextView heading = pageTitle();
-                    assertEquals("HushTelegram", heading.getText().toString());
+                    assertEquals(L10n.t(group[0]), heading.getText().toString());
                     assertTrue(heading.createAccessibilityNodeInfo().isHeading());
-                    assertCompleteText(heading);
-                    assertEquals(L10n.t(group[0]), String.valueOf(
-                            ((Preference) list().getItemAtPosition(position("section_" + group[0]))).getTitle()));
+                    assertEquals(L10n.t(group[0]), String.valueOf(((Preference) list().getItemAtPosition(0)).getTitle()));
                     assertEquals(group.length - 1, sectionRows(group[0]).size());
                     for (int i = 1; i < group.length; i++) {
                         int position = position(group[i]);
@@ -209,10 +214,23 @@ public class SettingsNavigationTest {
                         assertEquals(page.findPreference(group[i]) instanceof SwitchPreference
                                 ? android.widget.Switch.class.getName() : android.widget.Button.class.getName(), info.getClassName());
                         TextView title = row.findViewById(android.R.id.title);
-                        assertEquals(page.findPreference(group[i]).getTitle(), title.getText());
-                        assertNotEquals(heading.getText().toString(), title.getText().toString());
+                        TextView summary = row.findViewById(android.R.id.summary);
+                        String name = String.valueOf(page.findPreference(group[i]).getTitle());
+                        assertNotEquals(heading.getText().toString(), name);
                         assertCompleteText(title);
-                        assertCompleteText(row.findViewById(android.R.id.summary));
+                        if (page.findPreference(group[i]) instanceof SwitchPreference) {
+                            // A switch's description sits behind the ? at its name's end, and a
+                            // screen reader hears the name alone.
+                            android.text.Spanned shown = (android.text.Spanned) title.getText();
+                            assertEquals(name, shown.toString().substring(0, name.length()));
+                            assertEquals(group[i] + " has no ? after its name", 1,
+                                    shown.getSpans(name.length(), shown.length(), android.text.style.ImageSpan.class).length);
+                            assertEquals(name, String.valueOf(title.getContentDescription()));
+                            assertEquals(View.GONE, summary.getVisibility());
+                        } else {
+                            assertEquals(name, title.getText().toString());
+                            assertCompleteText(summary);
+                        }
                     }
                 }
             }
@@ -223,7 +241,7 @@ public class SettingsNavigationTest {
 
     private static String[][] controlGroups() {
         return new String[][]{{"Pause", BaseSettings.PAUSED.key, SettingsNavigation.LOCK},
-                {"Settings backup", "action_export_settings", "action_import_settings", SettingsNavigation.QUICK_SETUPS},
+                {"Settings backup", "action_export_settings", "action_import_settings"},
                 {"Diagnostics", BaseSettings.DEBUG.key, "action_export_diagnostic_report", "action_clear_diagnostic_data"}};
     }
 
@@ -247,7 +265,7 @@ public class SettingsNavigationTest {
      * Conversations and Look and feel open split under their headings, in the order the groups are
      * listed, each heading spoken as one and never tappable. A row with no switch of its own stays
      * under the switch it belongs to, and a link to a row brings its heading into view with it.
-     * The groups sit inside the section, under its own heading on the home list.
+     * The groups sit under the page's own name.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void theLongPagesAreSplitUnderHeadingsInGroupOrder() {
@@ -258,7 +276,7 @@ public class SettingsNavigationTest {
             List<String> expected = new ArrayList<>();
             for (PatchFamily.Group group : PatchFamily.Group.values()) if (group.page == split) expected.add(group.title);
             PatchFamily.Group current = null;
-            int first = position("section_" + split.title) + 1;
+            int first = position(SettingsNavigation.PAGE_PREFIX + split.title) + 1;
             int last = first + sectionRows(split.title).size();
             for (int i = first; i < last; i++) {
                 Preference item = (Preference) list().getItemAtPosition(i);
@@ -288,20 +306,40 @@ public class SettingsNavigationTest {
         assertEquals(position(Settings.HIDE_TRANSLATE_BAR.key) + 1, position(Settings.HIDE_PINNED_BAR.key));
         assertEquals(position(Settings.HIDE_PINNED_BAR.key) + 1, position(Settings.ALWAYS_SHOW_TRANSLATE_BAR.key));
         assertEquals(position(Settings.ALWAYS_SHOW_TRANSLATE_BAR.key) + 1, position(Settings.OUTSIDE_TRANSLATE.key));
-        assertEquals(position(Settings.MESSAGE_MENU_EDIT_COPY.key) + 1, position(Settings.LINK_PREVIEW_PHOTO.key));
+        assertEquals(position(Settings.MESSAGE_MENU_EDIT_COPY.key) + 1, position(Settings.MESSAGE_MENU_READ_AS_TEXT.key));
+        assertEquals(position(Settings.MESSAGE_MENU_READ_AS_TEXT.key) + 1, position(Settings.READ_AS_TEXT_SERVICE.key));
+        assertEquals(position(Settings.READ_AS_TEXT_SERVICE.key) + 1, position(Settings.LINK_PREVIEW_PHOTO.key));
         assertEquals(position(Settings.LINK_PREVIEW_PHOTO.key) + 1, position(Settings.VIEW_JSON.key));
+        assertEquals(position(Settings.VIEW_JSON.key) + 1, position(Settings.MESSAGE_MENU_ASSISTANT.key));
+        assertEquals(position(Settings.MESSAGE_MENU_ASSISTANT.key) + 1, position(AssistantEditor.SERVICE_KEY));
+        assertEquals(position(AssistantEditor.SERVICE_KEY) + 1, position(AssistantEditor.PROMPTS_KEY));
+        assertEquals(position(AssistantEditor.PROMPTS_KEY) + 1, position(Settings.MESSAGE_MENU_ASSISTANT_FILES.key));
+        assertEquals(position(Settings.MESSAGE_MENU_ASSISTANT_FILES.key) + 1, position(Settings.MESSAGE_MENU_ASSISTANT_UNREAD.key));
+        assertEquals(position(Settings.MESSAGE_MENU_ASSISTANT_UNREAD.key) + 1, position(Settings.MESSAGE_COMBINE.key));
         assertEquals(position(HushTelegramPreferenceFragment.SHOW_HIDDEN) + 1, position(Settings.HIDE_PICKED.key));
         assertEquals(position(Settings.HIDE_PICKED.key) + 1, position(HushTelegramPreferenceFragment.PICKED_FILTERS_ROW));
+        assertEquals(position(Settings.MESSAGE_MENU_ADD_FILTER.key) + 1, position(Settings.ALSO_DELETE_CHECKED.key));
+        assertEquals(position(Settings.MESSAGE_MENU_RELOAD.key) + 1, position(Settings.MESSAGE_MENU_BOOKMARKS.key));
         assertEquals(position(Settings.HIDE_BLOCKED_IN_GROUPS.key) + 1, position(Settings.IGNORE_LIST.key));
         assertEquals(position(Settings.IGNORE_LIST.key) + 1, position(HushTelegramPreferenceFragment.IGNORED_USERS_ROW));
         assertEquals(position(Settings.HIDE_BY_KEYWORD.key) + 1, position(FilterEditor.GROUPS));
         assertEquals(position(FilterEditor.GROUPS) + 1, position(FilterEditor.CHANNELS));
         assertEquals(position(Settings.KEEP_DELETED_MESSAGES.key) + 1, position(Settings.RED_DELETED_LABEL.key));
-        assertEquals(position(Settings.RED_DELETED_LABEL.key) + 1, position(HushTelegramPreferenceFragment.CLEAR_KEPT));
+        assertEquals(position(Settings.RED_DELETED_LABEL.key) + 1, position(Settings.FADE_DELETED.key));
+        assertEquals(position(Settings.FADE_DELETED.key) + 1, position(MarkEditor.DELETED_KEY));
+        assertEquals(position(MarkEditor.DELETED_KEY) + 1, position(MarkEditor.EDITED_KEY));
+        assertEquals(position(MarkEditor.EDITED_KEY) + 1, position(HushTelegramPreferenceFragment.CLEAR_KEPT));
         assertEquals(position(HushTelegramPreferenceFragment.CLEAR_KEPT) + 1, position(HushTelegramPreferenceFragment.KEPT_DAYS_ROW));
         assertEquals(position(HushTelegramPreferenceFragment.KEPT_DAYS_ROW) + 1, position(Settings.KEEP_OWN_DELETED.key));
-        assertEquals(position(Settings.KEEP_OWN_DELETED.key) + 1, position(Settings.KEEP_EDIT_HISTORY.key));
-        assertEquals(position(Settings.KEEP_EDIT_HISTORY.key) + 1, position(HushTelegramPreferenceFragment.CLEAR_EDITS));
+        assertEquals(position(Settings.KEEP_OWN_DELETED.key) + 1, position(Settings.KEEP_DELETED_SKIP_BOTS.key));
+        assertEquals(position(Settings.KEEP_DELETED_SKIP_BOTS.key) + 1, position(Settings.KEEP_EDIT_HISTORY.key));
+        assertEquals(position(Settings.KEEP_EDIT_HISTORY.key) + 1, position(HushTelegramPreferenceFragment.EDIT_MEDIA_ROW));
+        assertEquals(position(HushTelegramPreferenceFragment.EDIT_MEDIA_ROW) + 1, position(HushTelegramPreferenceFragment.EDIT_KINDS_ROW));
+        assertEquals(position(HushTelegramPreferenceFragment.EDIT_KINDS_ROW) + 1, position(HushTelegramPreferenceFragment.EDITS_KEPT_ROW));
+        assertEquals(position(HushTelegramPreferenceFragment.EDITS_KEPT_ROW) + 1, position(HushTelegramPreferenceFragment.EDITS_LEFT_OUT_ROW));
+        assertEquals(position(HushTelegramPreferenceFragment.EDITS_LEFT_OUT_ROW) + 1, position(HushTelegramPreferenceFragment.EDIT_HOURS_ROW));
+        assertEquals(position(HushTelegramPreferenceFragment.EDIT_HOURS_ROW) + 1, position(HushTelegramPreferenceFragment.EDITS_FOREVER_ROW));
+        assertEquals(position(HushTelegramPreferenceFragment.EDITS_FOREVER_ROW) + 1, position(HushTelegramPreferenceFragment.CLEAR_EDITS));
         assertEquals(position(HushTelegramPreferenceFragment.CLEAR_EDITS) + 1, position(Settings.KEEP_TIMED_MEDIA.key));
         assertEquals(position(Settings.KEEP_TIMED_MEDIA.key) + 1, position(Settings.KEEP_SECRET_TIMED.key));
         assertEquals(position(Settings.KEEP_SECRET_TIMED.key) + 1, position(Settings.KEEP_REMOVED_CHATS.key));
@@ -309,6 +347,7 @@ public class SettingsNavigationTest {
         assertEquals(position(Settings.CHANGE_STICKER_SIZE.key) + 1, position(HushTelegramPreferenceFragment.STICKER_SIZE_ROW));
         assertEquals(position(Settings.KEEP_STICKER_CACHE.key) + 1, position(HushTelegramPreferenceFragment.STICKER_PANEL_ROW));
         assertEquals(position(HushTelegramPreferenceFragment.STICKER_PANEL_ROW) + 1, position(HushTelegramPreferenceFragment.RECENT_STICKERS_ROW));
+        assertEquals(position(HushTelegramPreferenceFragment.RECENT_STICKERS_ROW) + 1, position(HushTelegramPreferenceFragment.CACHE_SIZE_ROW));
         assertEquals(position(Settings.HOLIDAY_LOOK.key) + 1, position(TitleEmojiEditor.KEY));
         assertEquals(position(TitleEmojiEditor.KEY) + 1, position(Settings.CHAT_LIST_TITLE.key));
         assertEquals(position(Settings.CHAT_LIST_TITLE.key) + 1, position(TitleEmojiEditor.TITLE_KEY));
@@ -319,8 +358,13 @@ public class SettingsNavigationTest {
         // The two background picture rows take Android 13, so this phone doesn't list them.
         assertEquals(-1, position(Settings.LIST_BACKGROUND.key));
         assertEquals(-1, position(HushTelegramPreferenceFragment.LIST_BACKGROUND_ROW));
+        assertEquals(position(Settings.AMOLED_BLACK.key) + 1, position(Settings.IGNORE_CHAT_WALLPAPERS.key));
+        assertEquals(position(Settings.IGNORE_CHAT_WALLPAPERS.key) + 1, position(Settings.PLAIN_REPLIES.key));
+        assertEquals(position(Settings.PLAIN_REPLIES.key) + 1, position(Settings.DYNAMIC_COLORS.key));
         assertEquals(position(Settings.USE_SYSTEM_FONT.key) + 1, position(HushTelegramPreferenceFragment.FONT_FILE_ROW));
+        assertEquals(position(HushTelegramPreferenceFragment.FONT_FILE_ROW) + 1, position(HushTelegramPreferenceFragment.CODE_FONT_ROW));
         assertEquals(position(Settings.COPY_PROFILE_NAME.key) + 1, position(Settings.ADMIN_LIST.key));
+        assertEquals(position(Settings.ADMIN_LIST.key) + 1, position(Settings.SHOW_PACK_CREATOR.key));
         assertTrue(page.navigation.open(page.findPreference(Settings.HIDE_TRANSLATE_BAR.key)));
         layout(dialog.getView());
         assertEquals("Translation", String.valueOf(((Preference) list().getItemAtPosition(list().getFirstVisiblePosition())).getTitle()));
@@ -343,6 +387,34 @@ public class SettingsNavigationTest {
         for (int line = 0; line <= last; line++) assertEquals(0, text.getEllipsisCount(line));
         assertTrue(view.getText() + " was clipped vertically", text.getLineBottom(last)
                 <= view.getHeight() - view.getCompoundPaddingTop() - view.getCompoundPaddingBottom());
+    }
+
+    /** While Ultra lite mode is on, the status card is drawn and says so in what it shows, not only in its model. */
+    @Test public void theStatusCardSaysUltraLiteModeIsOn() {
+        SwitchPreference lite = (SwitchPreference) page.findPreference(Settings.ULTRA_LITE.key);
+        try {
+            turn(lite, true);
+            assertSame(page.getPreferenceScreen().getPreference(0), list().getItemAtPosition(0));
+            assertEquals("Your switches are working.\nUltra lite mode is on. Pictures and downloads wait for a tap.",
+                    ((TextView) list().getChildAt(0).findViewById(android.R.id.summary)).getText().toString());
+            assertEquals("Pause", statusAction().getText().toString());
+            turn(lite, false);
+            assertNotSame(page.getPreferenceScreen().getPreference(0), list().getItemAtPosition(0));
+        } finally {
+            Settings.ULTRA_LITE.resetToDefault();
+            app.hushtelegram.extension.telegram.misc.UltraLiteForTests.reset();
+        }
+    }
+
+    /** What a tap on [row]'s switch does, then the main page as it's drawn next. */
+    private void turn(SwitchPreference row, boolean on) {
+        assertTrue(row.getOnPreferenceChangeListener().onPreferenceChange(row, on));
+        row.setChecked(on);
+        ShadowLooper.idleMainLooper();
+        page.navigation.restartChanged();
+        // The card comes in above the row the list was on.
+        list().setSelection(0);
+        layout(dialog.getView());
     }
 
     @Test public void overviewPauseAndUndoUpdateTheSavedSwitchAndRestartNotice() {
@@ -403,7 +475,7 @@ public class SettingsNavigationTest {
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void theBorderlessSupportRowShowsKeyboardSelection() {
+    public void theSupportRowIsACardThatShowsKeyboardSelection() {
         View row = list().getAdapter().getView(list().getCount() - 1, null, list());
         row.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(96, View.MeasureSpec.EXACTLY));
@@ -413,7 +485,8 @@ public class SettingsNavigationTest {
         row.getBackground().draw(new Canvas(idle));
         // The ring runs along the card's inset from the row's edge.
         int ringX = Math.round(ScreenColors.CARD_INSET * list().getResources().getDisplayMetrics().density) + 1;
-        assertEquals("the link should be borderless until selected", 0, idle.getPixel(ringX, 48));
+        assertEquals("the row isn't a card of its own", ScreenColors.DEFAULT.card, idle.getPixel(390, 48));
+        assertNotEquals("the ring shows before a keyboard selects the row", ScreenColors.DEFAULT.accent, idle.getPixel(ringX, 48));
         row.setSelected(true);
         Bitmap selected = Bitmap.createBitmap(780, 96, Bitmap.Config.ARGB_8888);
         row.getBackground().draw(new Canvas(selected));
@@ -478,9 +551,9 @@ public class SettingsNavigationTest {
             + "saved. Edits made when you patched stay in.";
 
     /**
-     * Paused, the status card at the top of the home list says so while a section is open under it,
-     * and the saved switches keep showing what was chosen. Resume and Undo act from the card, the
-     * list stays where it was, and the headings keep their place when the card's wording changes.
+     * Paused, a section's page says so in a line under its name, and the saved switches keep
+     * showing what was chosen. Resume and Undo act from that line, and the list stays where it was
+     * when the line's wording changes.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w390dp-h600dp-night-xhdpi")
@@ -493,17 +566,17 @@ public class SettingsNavigationTest {
         Preference card = (Preference) list().getItemAtPosition(0);
         assertSame(page.getPreferenceScreen().getPreference(0), card);
         assertEquals("HushTelegram is paused", String.valueOf(card.getTitle()));
-        // Opening a section under the card leaves the card where it is, at the top.
+        // The page has its own line under its name instead of the main page's card.
         tap("section_Conversations");
         layout(dialog.getView(), 1200);
-        assertSame(card, list().getItemAtPosition(0));
-        assertEquals(0, list().getFirstVisiblePosition());
-        assertEquals("a section added its own paused line", 1, occurrences(card));
-        assertEquals("Your choices are saved. Tap Resume, then restart Telegram.",
-                String.valueOf(((TextView) list().getChildAt(0).findViewById(android.R.id.summary)).getText()));
-        // A paused card acts at once on a tap (it takes the pause off the next start), so a screen
-        // reader hears it as a button that can be clicked.
-        android.view.accessibility.AccessibilityNodeInfo lineNode = list().getChildAt(0).createAccessibilityNodeInfo();
+        assertEquals(0, occurrences(card));
+        assertEquals(SettingsNavigation.PAGE_PREFIX + "Conversations", ((Preference) list().getItemAtPosition(0)).getKey());
+        Preference pageLine = (Preference) list().getItemAtPosition(1);
+        assertEquals("HushTelegram is paused", String.valueOf(pageLine.getTitle()));
+        assertEquals(PAUSED_LINE, String.valueOf(pageLine.getSummary()));
+        // The paused line acts at once on a tap (it takes the pause off the next start), so a
+        // screen reader hears it as a button that can be clicked.
+        android.view.accessibility.AccessibilityNodeInfo lineNode = list().getChildAt(1).createAccessibilityNodeInfo();
         assertTrue("the paused card can't be pressed", lineNode.isClickable());
         assertTrue("the paused card has no click action", lineNode.getActionList()
                 .contains(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK));
@@ -524,7 +597,7 @@ public class SettingsNavigationTest {
         layout(dialog.getView(), 1200);
         assertFalse(BaseSettings.PAUSED.savedValue());
         assertEquals("HushTelegram turns back on when Telegram restarts.",
-                String.valueOf(((Preference) list().getItemAtPosition(0)).getSummary()));
+                String.valueOf(((Preference) list().getItemAtPosition(1)).getSummary()));
         assertTrue("Resume closed the section", contains(Settings.REVEAL_SPOILERS.key));
         assertEquals(position, list().getFirstVisiblePosition());
         assertEquals(offset, list().getChildAt(0).getTop());
@@ -535,12 +608,31 @@ public class SettingsNavigationTest {
         ShadowLooper.idleMainLooper();
         layout(dialog.getView(), 1200);
         assertTrue(BaseSettings.PAUSED.savedValue());
-        assertEquals("Your choices are saved. Tap Resume, then restart Telegram.",
-                String.valueOf(((TextView) list().getChildAt(0).findViewById(android.R.id.summary)).getText()));
+        assertEquals(PAUSED_LINE, String.valueOf(((Preference) list().getItemAtPosition(1)).getSummary()));
         assertEquals("Resume", pageAction().getText().toString());
         assertEquals(position, list().getFirstVisiblePosition());
         assertEquals(offset, list().getChildAt(0).getTop());
-        assertTrue("Undo closed the section", page.navigation.isExpanded("Conversations"));
+        assertTrue("Undo closed the section", page.navigation.showing("Conversations"));
+    }
+
+    /** The paused line's double tap presses the button it shows, so a screen reader can Resume and Undo from the line. */
+    @Test public void aScreenReadersDoubleTapOnThePausedLinePressesItsButton() {
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        recreate();
+        page.navigation.navigate("Conversations");
+        layout(dialog.getView());
+        assertEquals("Resume", pageAction().getText().toString());
+        int click = android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK;
+        assertTrue("the line took no double tap", list().getChildAt(1).performAccessibilityAction(click, null));
+        ShadowLooper.idleMainLooper();
+        layout(dialog.getView());
+        assertFalse("the double tap didn't Resume", BaseSettings.PAUSED.savedValue());
+        assertEquals("Undo", pageAction().getText().toString());
+        assertTrue(list().getChildAt(1).performAccessibilityAction(click, null));
+        ShadowLooper.idleMainLooper();
+        assertTrue("the double tap didn't Undo", BaseSettings.PAUSED.savedValue());
+        assertTrue(page.navigation.showing("Conversations"));
     }
 
     /** Cancelling a pending Pause must not clamp the list after its status card or line disappears. */
@@ -569,7 +661,7 @@ public class SettingsNavigationTest {
         BaseSettings.PAUSED.save(true);
         page.navigation.restartChanged();
         if (search == null) {
-            // The section opens in place under the status card, which carries Undo and stays in reach.
+            // The page opens with its own line under its name, which carries Undo.
             layout(dialog.getView(), 1200);
             tap("section_" + route);
         } else {
@@ -590,9 +682,8 @@ public class SettingsNavigationTest {
         assertEquals(position, list().getFirstVisiblePosition());
         assertEquals(offset, list().getChildAt(0).getTop());
         if (restart) {
-            assertEquals(position(Settings.REVEAL_SPOILERS.key) + 1, position(SettingsNavigation.RESTART));
-            assertEquals("Restart Telegram to apply this change",
-                    String.valueOf(((Preference) list().getItemAtPosition(position(SettingsNavigation.RESTART))).getTitle()));
+            assertTrue("the change waiting on a restart lost Tap to apply changes", restartShown());
+            assertEquals("Restart Telegram to apply this change", restartStatus());
         } else {
             assertFalse(titles().contains("HushTelegram is on"));
         }
@@ -601,8 +692,7 @@ public class SettingsNavigationTest {
         page.navigation.navigate("About");
         layout(dialog.getView(), 1200);
         assertEquals(normalBottomPadding, list().getPaddingBottom());
-        assertTrue("About's heading isn't in view", position("section_About") >= list().getFirstVisiblePosition()
-                && position("section_About") <= list().getLastVisiblePosition());
+        assertEquals("About's name isn't at the top", 0, list().getFirstVisiblePosition());
         findSearch(dialog.getView()).setText("Hide");
         layout(dialog.getView(), 1200);
         assertEquals(normalBottomPadding, list().getPaddingBottom());
@@ -610,11 +700,11 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * Search results say it too. An open section adds no line of its own, since the status card
-     * says it once for the whole home list, and a search that finds nothing Pause turns off, like
-     * About's licenses, doesn't carry one.
+     * Search results say it too. A page with a switch Pause turns off says it once under its name,
+     * and a page or search that holds nothing Pause turns off, like About and its licenses,
+     * doesn't carry the line.
      */
-    @Test public void pausedSearchSaysSoAndSectionsLeaveTheLineToTheStatusCard() {
+    @Test public void pausedSearchAndPagesSayItOnceWhereItApplies() {
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushTelegramPause.Reason.CRASH_LOOP);
         recreate();
@@ -627,12 +717,12 @@ public class SettingsNavigationTest {
         assertEquals("HushTelegram is paused", String.valueOf(((Preference) list().getItemAtPosition(0)).getTitle()));
         page.navigation.navigate("Links");
         assertEquals("Links has Pause-controlled switches", categoryCount("Links"), sectionRows("Links").size());
-        assertEquals("the section drew a paused line of its own", 1, paused());
+        assertEquals("the page's paused line", 1, paused());
         assertTrue(contains(Settings.OPEN_EXTERNAL_LINKS.key));
         assertTrue(contains(Settings.STRIP_LINK_TRACKING.key));
         page.navigation.navigate("About");
         assertEquals("About", categoryCount("About"), sectionRows("About").size());
-        assertEquals(1, paused());
+        assertEquals("About holds nothing Pause turns off", 0, paused());
         // A search that only reaches rows Pause doesn't turn off has no line.
         page.navigation.search("licenses");
         assertTrue(titles().contains("Licenses"));
@@ -727,112 +817,106 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * Pause switched on from its own section is owed a restart: the status card says so, the restart
-     * row sits with it, and Undo takes both back. A change owed a restart brings the row up under
-     * the switch that asked for it, and first in the list, or under the status card, when that
-     * switch is out of view.
+     * Pause switched on from its own page is owed a restart: the page's line says so, Tap to apply
+     * changes comes up under the page, and Undo takes both back. A change owed a restart keeps the
+     * bar up on every page, the list holds only the page's own rows, and the screen's live status
+     * counts what waits.
      */
-    @Test public void aPauseOrAChangeWaitingOnARestartBringsUpTheRestartRow() {
+    @Test public void aPauseOrAChangeWaitingOnARestartBringsUpTheRestartBar() {
         page.navigation.navigate("Pause");
+        assertFalse(restartShown());
         tap(BaseSettings.PAUSED.key);
         layout(dialog.getView());
-        assertSame(page.getPreferenceScreen().getPreference(0), list().getItemAtPosition(0));
-        Preference line = (Preference) list().getItemAtPosition(0);
+        Preference line = (Preference) list().getItemAtPosition(1);
         assertEquals("HushTelegram is on", String.valueOf(line.getTitle()));
         assertEquals("HushTelegram pauses when Telegram restarts.", String.valueOf(line.getSummary()));
-        int at = position(SettingsNavigation.RESTART);
-        assertTrue("the restart row isn't with the card or the Pause switch",
-                at == 1 || at == position(BaseSettings.PAUSED.key) + 1);
-        Preference restart = (Preference) list().getItemAtPosition(at);
-        assertEquals("Restart Telegram to apply this change", String.valueOf(restart.getTitle()));
-        assertEquals("Telegram closes and reopens on this page.", String.valueOf(restart.getSummary()));
-        assertTrue("the restart row can't be tapped", list().getAdapter().isEnabled(at));
-        assertNull("a restart saved message went to a toast instead of the row", ShadowToast.getLatestToast());
-        list().setSelection(0);
-        layout(dialog.getView());
+        assertTrue("the pause waiting on a restart has no bar", restartShown());
+        assertEquals("Restart Telegram to apply this change", restartStatus());
+        assertNull("a restart saved message went to a toast instead of the bar", ShadowToast.getLatestToast());
         assertEquals("Undo", pageAction().getText().toString());
         pageAction().performClick();
         ShadowLooper.idleMainLooper();
         layout(dialog.getView());
         assertFalse(BaseSettings.PAUSED.savedValue());
-        assertEquals("section_Ads", ((Preference) list().getItemAtPosition(0)).getKey());
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertFalse(restartShown());
+        assertEquals("", restartStatus());
+        assertTrue(page.navigation.back());
         assertEquals(View.VISIBLE, dialog.pauseAction.getVisibility());
-        // Close Pause again so the counts below are the bare home list.
-        tap("section_Pause");
-        assertFalse(page.navigation.isExpanded("Pause"));
 
         app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
                 Settings.HIDE_ADS.key);
+        page.navigation.restartChanged();
+        assertTrue("the main page has no bar", restartShown());
         page.navigation.navigate("Ads");
         layout(dialog.getView());
-        // The switch is in view, so the row sits right under it.
-        at = position(SettingsNavigation.RESTART);
-        assertEquals(position(Settings.HIDE_ADS.key) + 1, at);
-        line = (Preference) list().getItemAtPosition(at);
-        assertEquals(String.valueOf(line.getTitle()),
-                String.valueOf(((android.widget.TextView) list().getAdapter().getView(at, null, list())
-                        .findViewById(android.R.id.title)).getText()));
+        assertTrue("the Ads page has no bar", restartShown());
         assertEquals(categoryCount("Ads"), sectionRows("Ads").size());
-        // Closed, the switch is out of view and no card is drawn, so the row leads the list.
-        tap("section_Ads");
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
+        assertFalse("the restart sits in the list", titles().contains("Restart Telegram to apply this change"));
         page.navigation.navigate("Privacy");
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
-        assertEquals(categoryCount("Privacy"), sectionRows("Privacy").size());
-        tap("section_Privacy");
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
-        assertEquals(18, list().getCount());
+        assertTrue(restartShown());
 
-        // With the status card drawn the row goes under it.
-        BaseSettings.PAUSED.save(true);
-        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
-        recreate();
-        assertSame(page.getPreferenceScreen().getPreference(0), list().getItemAtPosition(0));
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(1)).getKey());
-        assertEquals(19, list().getCount());
-
-        // Two changes are counted, and the row goes once neither is owed.
+        // Two changes are counted, and the bar goes once neither is owed.
         app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
                 Settings.USE_SYSTEM_FONT.key);
         page.navigation.restartChanged();
-        assertEquals("Restart Telegram to apply 2 changes",
-                String.valueOf(((Preference) list().getItemAtPosition(1)).getTitle()));
+        assertEquals("Restart Telegram to apply 2 changes", restartStatus());
         app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
         page.navigation.restartChanged();
-        assertFalse(contains(SettingsNavigation.RESTART));
-        assertEquals(18, list().getCount());
+        assertFalse(restartShown());
+        assertEquals("", restartStatus());
     }
 
-    /** A switch that needs a restart brings the row up the moment it's flipped, and flipping it back takes it away. */
-    @Test public void flippingARestartGatedSwitchShowsTheRowAtOnce() {
+    /**
+     * Tap to apply changes is green in every look with white bold text in its middle, which reads
+     * at 4.5:1 or better, and a screen reader calls it a button.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theRestartBarIsAGreenButtonWithReadableText() {
+        TextView bar = dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR);
+        assertEquals("Tap to apply changes", String.valueOf(bar.getText()));
+        assertEquals(android.graphics.Color.WHITE, bar.getCurrentTextColor());
+        assertTrue(bar.getTypeface() != null && bar.getTypeface().isBold());
+        assertEquals(android.view.Gravity.CENTER, bar.getGravity() & android.view.Gravity.CENTER);
+        assertTrue(ScreenColorsTest.contrast(android.graphics.Color.WHITE, SettingsDialog.RESTART_GREEN) >= 4.5);
+        float density = bar.getResources().getDisplayMetrics().density;
+        assertTrue(bar.getMinHeight() >= Math.round(56 * density));
+        assertEquals(android.widget.Button.class.getName(), String.valueOf(bar.createAccessibilityNodeInfo().getClassName()));
+        android.graphics.drawable.Drawable[] ends = bar.getCompoundDrawablesRelative();
+        assertNotNull("no restart glyph at the start", ends[0]);
+        assertNotNull("no chevron at the end", ends[2]);
+        // The chevron is as wide as the glyph's tile, so the text sits in the bar's middle.
+        assertEquals(ends[0].getBounds().width(), ends[2].getBounds().width());
+    }
+
+    /** A switch that needs a restart brings the bar up the moment it's flipped, and flipping it back takes it away. */
+    @Test public void flippingARestartGatedSwitchShowsTheBarAtOnce() {
         try {
             page.navigation.navigate("Look and feel");
-            assertFalse(contains(SettingsNavigation.RESTART));
+            assertFalse(restartShown());
             tap(Settings.USE_SYSTEM_FONT.key);
             assertTrue(Settings.USE_SYSTEM_FONT.savedValue());
-            int at = position(Settings.USE_SYSTEM_FONT.key) + 1;
-            assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(at)).getKey());
-            assertEquals("Restart Telegram to apply this change",
-                    String.valueOf(((Preference) list().getItemAtPosition(at)).getTitle()));
+            assertTrue(restartShown());
+            assertEquals("Restart Telegram to apply this change", restartStatus());
             assertNull("the restart was said in a toast with nothing to tap", ShadowToast.getLatestToast());
             tap(Settings.USE_SYSTEM_FONT.key);
             assertFalse(Settings.USE_SYSTEM_FONT.savedValue());
-            assertFalse(contains(SettingsNavigation.RESTART));
+            assertFalse(restartShown());
         } finally {
             Settings.USE_SYSTEM_FONT.resetToDefault();
         }
     }
 
-    /** The row restarts Telegram and leaves a marker that opens the screen again with this section open. */
-    @Test public void theRestartRowRestartsIntoThePageItWasTappedOn() {
+    /** The bar restarts Telegram and leaves a marker that opens the screen again on this page. */
+    @Test public void theRestartBarRestartsIntoThePageItWasTappedOn() {
         List<android.content.Context> restarted = new ArrayList<>();
         app.hushtelegram.extension.shared.settings.preference.ReopenSettingsAfterRestart.setRestarterForTests(restarted::add);
         app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
                 Settings.USE_SYSTEM_FONT.key);
         page.navigation.navigate("Look and feel");
         Map<String, Object> before = savedValues();
-        tap(SettingsNavigation.RESTART);
+        assertTrue(restartShown());
+        dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR).performClick();
+        ShadowLooper.idleMainLooper();
         assertEquals(1, restarted.size());
         assertEquals(before, savedValues());
         String marker = app.hushtelegram.extension.shared.settings.preference.ReopenSettingsAfterRestart
@@ -841,49 +925,49 @@ public class SettingsNavigationTest {
         assertTrue(marker, marker.startsWith(SettingsNavigation.RESTART_STATE + "?"));
         android.os.Bundle state = SettingsNavigation.restartState(marker);
         assertNotNull(state);
-        assertEquals(Collections.singletonList("Look and feel"), state.getStringArrayList("expanded"));
+        assertEquals("Look and feel", state.getString("route"));
         assertEquals("", state.getString("query"));
 
-        // A screen started with the marker comes back with that section open.
-        dialog.dismissAllowingStateLoss();
-        ShadowLooper.idleMainLooper();
-        dialog = SettingsDialog.onPage(marker);
-        dialog.show(controller.get().getFragmentManager(), "hushtelegram_settings");
-        controller.get().getFragmentManager().executePendingTransactions();
-        ShadowLooper.idleMainLooper();
-        page = page(dialog);
-        assertTrue(page.navigation.isExpanded("Look and feel"));
+        // A screen started with the marker comes back on that page.
+        reopen(marker);
+        assertTrue(page.navigation.showing("Look and feel"));
         assertTrue(contains(Settings.USE_SYSTEM_FONT.key));
-        assertFalse(page.navigation.isExpanded("Ads"));
+        assertFalse(page.navigation.showing("Ads"));
+
+        // A marker an older build left, with its sections open in place, opens the last one opened.
+        reopen(SettingsNavigation.RESTART_STATE + "?open=Ads&open=Links&query=");
+        assertTrue(page.navigation.showing("Links"));
+        assertTrue(contains(Settings.OPEN_EXTERNAL_LINKS.key));
+        reopen(SettingsNavigation.RESTART_STATE + "?open=No%20such%20page");
+        assertEquals("", page.navigation.route());
     }
 
-    /** Asked to open on a page, as after that restart, the screen starts with that section open. */
-    @Test public void aScreenAskedToStartOnAPageOpensThere() {
+    private void reopen(String start) {
         dialog.dismissAllowingStateLoss();
         ShadowLooper.idleMainLooper();
-        dialog = SettingsDialog.onPage("Links");
+        dialog = SettingsDialog.onPage(start);
         dialog.show(controller.get().getFragmentManager(), "hushtelegram_settings");
         controller.get().getFragmentManager().executePendingTransactions();
         ShadowLooper.idleMainLooper();
         page = page(dialog);
+    }
+
+    /** Asked to open on a page, as after that restart, the screen starts on that page. */
+    @Test public void aScreenAskedToStartOnAPageOpensThere() {
+        reopen("Links");
         assertEquals("Links", dialog.startPage());
-        assertTrue(page.navigation.isExpanded("Links"));
+        assertTrue(page.navigation.showing("Links"));
         assertTrue(contains(Settings.OPEN_EXTERNAL_LINKS.key));
         assertEquals(categoryCount("Links"), sectionRows("Links").size());
-        assertEquals("HushTelegram", pageTitle().getText().toString());
-        assertFalse("Back from the home list closes the dialog", page.navigation.back());
+        assertEquals("Links", String.valueOf(((Preference) list().getItemAtPosition(0)).getTitle()));
+        assertTrue("Back from the page goes to the main page", page.navigation.back());
         assertTrue(contains("section_Links"));
+        assertFalse(page.navigation.back());
 
-        // A page this build doesn't have opens the home list with every section closed.
-        dialog.dismissAllowingStateLoss();
-        ShadowLooper.idleMainLooper();
-        dialog = SettingsDialog.onPage("No such page");
-        dialog.show(controller.get().getFragmentManager(), "hushtelegram_settings");
-        controller.get().getFragmentManager().executePendingTransactions();
-        ShadowLooper.idleMainLooper();
-        page = page(dialog);
-        assertEquals(17, list().getCount());
-        for (Preference section : page.sections()) assertFalse(page.navigation.isExpanded(section.getTitle().toString()));
+        // A page this build doesn't have opens the main page.
+        reopen("No such page");
+        assertEquals(26, list().getCount());
+        assertEquals("", page.navigation.route());
     }
 
     /** The paused card on the home list and over an open section, dark and light, for a look before the phone does. */
@@ -917,10 +1001,12 @@ public class SettingsNavigationTest {
             page.navigation.navigate("Privacy");
             layout(dialog.getView());
             assertUncutText(dialog.getView());
-            // The card keeps its whole line at the top of the list too.
+            // The page's line, under its name, keeps every word at the top of the list too.
             list().setSelection(0);
             layout(dialog.getView());
-            assertSame(page.getPreferenceScreen().getPreference(0), list().getItemAtPosition(0));
+            assertTrue(list().getItemAtPosition(0) instanceof SettingsNavigation.Hero);
+            assertEquals(L10n.t("HushTelegram is paused"), String.valueOf(((Preference) list().getItemAtPosition(1)).getTitle()));
+            assertEquals(L10n.t("Resume"), pageAction().getText().toString());
             assertUncutText(dialog.getView());
             capture("large-rtl-paused-privacy");
         } finally {
@@ -928,24 +1014,46 @@ public class SettingsNavigationTest {
         }
     }
 
-    /** The button Pause, Resume or Undo is on: the status card's or search line's when one is drawn first, else the toolbar's. */
+    /** The Resume or Undo on a page's or a search's paused line, which has to be laid out. */
     private android.widget.Button pageAction() {
-        return statusAction();
+        for (int i = 0; i < list().getChildCount(); i++) {
+            View action = list().getChildAt(i).findViewWithTag("hushtelegram_status_action");
+            if (action != null) return (android.widget.Button) action;
+        }
+        throw new AssertionError("No paused line on screen in " + titles());
     }
 
-    /** The rows an open section draws under its heading, in order. Empty while it is closed. */
+    /**
+     * The rows [id]'s page draws under its name, in order, with the headings of a split page and
+     * without Reset to defaults or a pause line. Empty while another page shows.
+     */
     private List<Preference> sectionRows(String id) {
         List<Preference> rows = new ArrayList<>();
-        int heading = position("section_" + id);
-        assertTrue("no heading for " + id, heading >= 0);
-        for (int i = heading + 1; i < list().getCount(); i++) {
+        int top = position(SettingsNavigation.PAGE_PREFIX + id);
+        if (top < 0) return rows;
+        PreferenceCategory category = null;
+        for (Preference section : page.sections()) {
+            if (L10n.t(id).contentEquals(section.getTitle())) category = (PreferenceCategory) section;
+        }
+        assertNotNull("no section " + id, category);
+        for (int i = top + 1; i < list().getCount(); i++) {
             Preference item = (Preference) list().getItemAtPosition(i);
-            String key = item.getKey();
-            if (key != null && (key.startsWith("section_") || key.equals(SettingsNavigation.CHANGED))) break;
-            if (SettingsNavigation.RESTART.equals(key)) continue;
-            rows.add(item);
+            if (item instanceof HushTelegramPreferenceFragment.Heading || item.getParent() == category) rows.add(item);
         }
         return rows;
+    }
+
+    /** Whether Tap to apply changes is under the page. */
+    private boolean restartShown() {
+        View bar = dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR);
+        assertNotNull("the screen has no restart bar", bar);
+        return bar.getVisibility() == View.VISIBLE;
+    }
+
+    /** What the screen's live status reads while a change waits for a restart, "" otherwise. */
+    private String restartStatus() {
+        TextView status = dialog.getView().findViewWithTag(SettingsDialog.RESTART_STATUS);
+        return String.valueOf(status.getText());
     }
 
     private int categoryCount(String title) {
@@ -1020,8 +1128,8 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * The button on the first row when that row is the status card or a page's pause line, else
-     * the toolbar's Pause, Resume or Undo, which is what shows when no card is drawn.
+     * The main page's button: the status card's when one is drawn, else the toolbar's Pause,
+     * Resume or Undo.
      */
     private android.widget.Button statusAction() {
         View first = list().getChildAt(0);
@@ -1045,7 +1153,7 @@ public class SettingsNavigationTest {
         assertEquals("No matching settings", ((Preference) list().getItemAtPosition(0)).getTitle());
         assertTrue(page.navigation.back());
         assertEquals("", search.getText().toString());
-        assertEquals(17, list().getCount());
+        assertEquals(26, list().getCount());
     }
 
     /** A row with no summary used to carry the word "null" into its search text. */
@@ -1157,18 +1265,21 @@ public class SettingsNavigationTest {
         org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
         org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(true);
         layout(dialog.getView());
-        // A section opened or closed in place hands focus to its own heading, so the place isn't lost.
-        page.navigation.navigate("Privacy");
-        layout(dialog.getView());
+        // A page hands focus to its own name, and Back hands it to the row the page opened from,
+        // so the place isn't lost.
         tap("section_Privacy");
         layout(dialog.getView());
-        assertFalse(page.navigation.isExpanded("Privacy"));
+        assertTrue(page.navigation.showing("Privacy"));
+        assertEquals("Privacy", focusedTitle(a11y));
+        assertTrue(page.navigation.back());
+        layout(dialog.getView());
+        assertFalse(page.navigation.showing("Privacy"));
         assertEquals("Privacy", focusedTitle(a11y));
         tap("section_About");
         layout(dialog.getView());
-        assertTrue(page.navigation.isExpanded("About"));
+        assertTrue(page.navigation.showing("About"));
         assertEquals("About", focusedTitle(a11y));
-        tap("section_About");
+        assertTrue(page.navigation.back());
         layout(dialog.getView());
         assertEquals("About", focusedTitle(a11y));
         // Back from Changed switches returns to the row that opened it.
@@ -1209,8 +1320,8 @@ public class SettingsNavigationTest {
         page.navigation.open(page.findPreference(Settings.DISABLE_UPDATE_CHECKS.key));
         recreate();
         assertTrue(contains(Settings.DISABLE_UPDATE_CHECKS.key));
-        assertTrue(page.navigation.isExpanded("Updates"));
-        assertFalse(page.navigation.isExpanded("Ads"));
+        assertTrue(page.navigation.showing("Updates"));
+        assertFalse(page.navigation.showing("Ads"));
         // Updates: Turn off Telegram's update checks, Check for new HushTelegram releases and Check now.
         assertEquals(3, sectionRows("Updates").size());
         findSearch(dialog.getView()).setText("update checks");
@@ -1224,15 +1335,18 @@ public class SettingsNavigationTest {
         assertEquals("Changed switches", pageTitle().getText().toString());
         SettingsL10nTest.backOf(dialog).performClick();
         assertTrue(dialog.getDialog().isShowing());
-        assertEquals(17, list().getCount());
+        assertEquals(26, list().getCount());
         assertEquals("HushTelegram", pageTitle().getText().toString());
         tap(SettingsNavigation.CHANGED);
         dialog.getDialog().onBackPressed();
         assertTrue(dialog.getDialog().isShowing());
-        assertEquals(17, list().getCount());
-        // Sections open in place on the home list, so there is nothing between it and leaving.
+        assertEquals(26, list().getCount());
+        // A section's page goes back to the main page first, and Back there closes the screen.
         page.navigation.navigate("About");
         android.app.Dialog shown = dialog.getDialog();
+        shown.onBackPressed();
+        assertTrue("Back from About closed the screen", shown.isShowing());
+        assertEquals("", page.navigation.route());
         shown.onBackPressed();
         ShadowLooper.idleMainLooper();
         assertFalse("system Back left the dialog up", shown.isShowing());
@@ -1260,8 +1374,9 @@ public class SettingsNavigationTest {
         assertEquals(HushTelegramPreferenceFragment.SUPPORT, row.getKey());
         assertEquals("Support HushTelegram", String.valueOf(row.getTitle()));
         assertNull("the support row is its title alone", row.getSummary());
-        assertEquals("Report a problem", String.valueOf(((Preference) list().getItemAtPosition(last - 1)).getTitle()));
-        assertEquals("Changed switches", String.valueOf(((Preference) list().getItemAtPosition(last - 2)).getTitle()));
+        assertEquals(SettingsNavigation.SUSPENDED, ((Preference) list().getItemAtPosition(last - 1)).getKey());
+        assertTrue("Report a problem isn't over the bottom rows",
+                position(SettingsNavigation.REPORT) < position(SettingsNavigation.LIST_TOGGLE));
         assertTrue(list().getAdapter().isEnabled(last));
 
         tap(HushTelegramPreferenceFragment.SUPPORT);
@@ -1287,36 +1402,25 @@ public class SettingsNavigationTest {
             application.checkActivities(false);
         }
         assertEquals(before, savedValues());
-        assertEquals(17, list().getCount());
+        assertEquals(26, list().getCount());
     }
 
     /**
-     * The home page leads with the switch sections: the first heading is the first row while
-     * nothing is paused, and neither Quick setups nor the lock is on it (Matt, 2026-10-16).
+     * The main page leads with the switch sections under their group names while nothing is
+     * paused, the groups in the shared order, and the lock isn't on it (Matt, 2026-10-16).
      */
     @Test public void theHomePageLeadsWithTheSwitchSections() {
-        assertEquals("section_Ads", ((Preference) list().getItemAtPosition(0)).getKey());
+        assertTrue(list().getItemAtPosition(0) instanceof SettingsNavigation.GroupLabel);
+        assertEquals("section_Ads", ((Preference) list().getItemAtPosition(1)).getKey());
+        List<String> groups = new ArrayList<>();
+        for (int i = 0; i < list().getCount(); i++) {
+            Object item = list().getItemAtPosition(i);
+            if (item instanceof SettingsNavigation.GroupLabel) groups.add(String.valueOf(((Preference) item).getTitle()));
+        }
+        assertEquals(Arrays.asList("Privacy", "Content", "Media and storage", "Look", "App"), groups);
         assertFalse("a heading above the sections", titles().contains("Browse settings"));
-        assertFalse(contains(SettingsNavigation.QUICK_SETUPS));
         assertFalse(contains(SettingsNavigation.LOCK));
-        assertEquals(17, list().getCount());
-    }
-
-    /** Quick setups opens from Settings backup, and search still finds it. */
-    @Test public void quickSetupsOpenFromSettingsBackup() {
-        page.navigation.navigate("Settings backup");
-        Preference row = page.findPreference(SettingsNavigation.QUICK_SETUPS);
-        assertEquals("Quick setups", String.valueOf(row.getTitle()));
-        assertEquals("Turn on a set of switches in one tap, or put every switch back the way it started.",
-                String.valueOf(row.getSummary()));
-        assertTrue(contains(SettingsNavigation.QUICK_SETUPS));
-        tap(SettingsNavigation.QUICK_SETUPS);
-        AlertDialog choices = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        assertNotNull("Quick setups opened no dialog", choices);
-        choices.dismiss();
-        while (page.navigation.back()) { }
-        page.navigation.search("quick setups");
-        assertTrue("search lost Quick setups", contains(SettingsNavigation.QUICK_SETUPS));
+        assertEquals(26, list().getCount());
     }
 
     /** The lock sits on the Pause page under Pause, search finds it, and its row reads the lock's state as it's drawn. */
@@ -1378,10 +1482,6 @@ public class SettingsNavigationTest {
 
         assertTrue("the look has to hold while paused", SettingsNavigation.PLAIN_ROWS.isKeptWhenPaused());
         assertFalse(SettingsBackup.create().contains(SettingsNavigation.PLAIN_ROWS.key));
-        for (Map<app.hushtelegram.extension.shared.settings.BooleanSetting, Boolean> preset : Arrays.asList(
-                QuickSetupKeys.quiet(), QuickSetupKeys.privacy(), QuickSetupKeys.defaults())) {
-            assertFalse(preset.containsKey(SettingsNavigation.PLAIN_ROWS));
-        }
 
         page.navigation.navigate("Look and feel");
         tap(SettingsNavigation.SETTINGS_LOOK);
@@ -1391,361 +1491,10 @@ public class SettingsNavigationTest {
                 list().getAdapter().getView(position(Settings.AMOLED_BLACK.key), null, list()).getPaddingStart());
     }
 
-    /** Each Quick setups choice changes its switches through their rows and says how many changed. */
-    @Test public void quickSetupsChangeTheirSwitchesAndSayHowMany() {
-        page.navigation.navigate("Settings backup");
-        Preference row = (Preference) list().getItemAtPosition(position(SettingsNavigation.QUICK_SETUPS));
-        assertEquals("Quick setups", String.valueOf(row.getTitle()));
-        tap(SettingsNavigation.QUICK_SETUPS);
-        AlertDialog choices = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        assertNotNull("Quick setups opened no dialog", choices);
-        android.widget.ListAdapter cards = choices.getListView().getAdapter();
-        assertEquals(3, cards.getCount());
-        assertTrue(String.valueOf(cards.getItem(0)).startsWith("Quiet\n"));
-        assertTrue(String.valueOf(cards.getItem(1)).startsWith("Privacy\n"));
-        assertTrue(String.valueOf(cards.getItem(2)).startsWith("Back to defaults\n"));
-        try {
-            // Most of Quiet starts on, so a fresh install has only the rest to change.
-            int quietOff = offOnScreen(QuickSetupKeys.QUIET);
-            assertTrue("Quiet changes nothing on a fresh install", quietOff > 0);
-            choices.getListView().performItemClick(null, 0, 0);
-            ShadowLooper.idleMainLooper();
-            assertEquals(0, offOnScreen(QuickSetupKeys.QUIET));
-            assertEquals(changed(quietOff), ShadowToast.getTextOfLatestToast());
-            assertFalse("nothing in Quiet waits for a restart", contains(SettingsNavigation.RESTART));
-            assertEquals(0, page.applyQuickSetup(QuickSetupKeys.quiet()));
-            assertEquals("Already set that way.", ShadowToast.getTextOfLatestToast());
-
-            int privacyOff = offOnScreen(QuickSetupKeys.PRIVACY);
-            assertTrue("Privacy changes nothing on a fresh install", privacyOff > 0);
-            assertEquals(privacyOff, page.applyQuickSetup(QuickSetupKeys.privacy()));
-            assertEquals(0, offOnScreen(QuickSetupKeys.PRIVACY));
-            assertFalse(contains(SettingsNavigation.RESTART));
-
-            assertEquals(quietOff + privacyOff, page.applyQuickSetup(QuickSetupKeys.defaults()));
-            for (app.hushtelegram.extension.shared.settings.BooleanSetting setting : QuickSetupKeys.DEFAULTS) {
-                assertEquals(setting.key, setting.defaultValue, setting.savedValue());
-            }
-            assertEquals(0, page.applyQuickSetup(QuickSetupKeys.defaults()));
-            assertEquals("Back to defaults with nothing to change", "Already set that way.", ShadowToast.getTextOfLatestToast());
-        } finally {
-            for (app.hushtelegram.extension.shared.settings.BooleanSetting setting : QuickSetupKeys.DEFAULTS) {
-                setting.resetToDefault();
-            }
-        }
-    }
-
-    /**
-     * A Quick setups change runs the row's own change listener first, as a tap does. Telegram's rows
-     * do work there (Translate with an outside service forgets its chats as it goes off), and a
-     * listener that turns the change down keeps the switch as it was, uncounted.
-     */
-    @Test public void quickSetupsGoThroughEachRowsChangeListener() {
-        SwitchPreference contacts = (SwitchPreference) page.findPreference(Settings.HIDE_CONTACTS_BLOCK.key);
-        SwitchPreference greeting = (SwitchPreference) page.findPreference(Settings.HIDE_GREETING_STICKERS.key);
-        assertFalse(contacts.isChecked());
-        assertFalse(greeting.isChecked());
-        List<Object> heard = new ArrayList<>();
-        contacts.setOnPreferenceChangeListener((changed, value) -> false);
-        greeting.setOnPreferenceChangeListener((changed, value) -> { heard.add(value); return true; });
-        Map<app.hushtelegram.extension.shared.settings.BooleanSetting, Boolean> both = new java.util.LinkedHashMap<>();
-        both.put(Settings.HIDE_CONTACTS_BLOCK, true);
-        both.put(Settings.HIDE_GREETING_STICKERS, true);
-        try {
-            assertEquals(1, page.applyQuickSetup(both));
-            assertEquals(changed(1), ShadowToast.getTextOfLatestToast());
-            assertFalse("a change its row turned down went through", contacts.isChecked());
-            assertFalse(Settings.HIDE_CONTACTS_BLOCK.savedValue());
-            assertTrue(greeting.isChecked());
-            assertTrue(Settings.HIDE_GREETING_STICKERS.savedValue());
-            assertEquals("the row's listener didn't hear the change", Arrays.asList((Object) Boolean.TRUE), heard);
-        } finally {
-            Settings.HIDE_CONTACTS_BLOCK.resetToDefault();
-            Settings.HIDE_GREETING_STICKERS.resetToDefault();
-        }
-    }
-
-    private static final String ONLY_SWITCHES =
-            "Only switches go back. Anything a switch already cleared, like chats' translate choices, stays cleared.";
-
-    /**
-     * After a choice that changed switches, the Quick setups dialog's last card names what it turned
-     * on and how many it found set already, and Undo puts back only the switches nothing has written
-     * since, through their rows. A switch turned off and on again in between is the person's own
-     * now, even though it holds the value the choice put there. A choice that changes nothing keeps
-     * the undo.
-     */
-    @Test public void undoTheLastSetupPutsBackOnlyWhatItChanged() {
-        List<app.hushtelegram.extension.shared.settings.BooleanSetting> off = new ArrayList<>();
-        List<String> titles = new ArrayList<>();
-        int onRows = 0;
-        for (app.hushtelegram.extension.shared.settings.BooleanSetting setting : QuickSetupKeys.PRIVACY) {
-            Preference row = page.findPreference(setting.key);
-            if (!(row instanceof SwitchPreference)) continue;
-            if (((SwitchPreference) row).isChecked()) {
-                onRows++;
-            } else {
-                off.add(setting);
-                titles.add(String.valueOf(row.getTitle()));
-            }
-        }
-        assertTrue("Privacy has too little to change on a fresh install", off.size() >= 2);
-        String alreadySet = onRows == 0 ? "" : onRows == 1 ? " 1 other switch was already set."
-                : " " + onRows + " other switches were already set.";
-        try {
-            assertEquals(0, page.applyQuickSetup(QuickSetupKeys.defaults()));
-            assertFalse(ShadowToast.getTextOfLatestToast().contains("Undo"));
-            assertEquals("an undo card before any choice, or after one that changed nothing", 3, setupCards().size());
-            assertEquals(off.size(), page.applyQuickSetup(QuickSetupKeys.privacy()));
-            assertEquals(changed(off.size()), ShadowToast.getTextOfLatestToast());
-            assertEquals(0, page.applyQuickSetup(QuickSetupKeys.privacy()));
-            assertEquals("Already set that way.", ShadowToast.getTextOfLatestToast());
-            List<String> cards = setupCards();
-            assertEquals(4, cards.size());
-            assertEquals("Undo the last setup\nTurned on: " + L10n.join(titles) + "." + alreadySet + " " + ONLY_SWITCHES,
-                    cards.get(3));
-
-            // Turned off and back on from its own page.
-            app.hushtelegram.extension.shared.settings.BooleanSetting mine = off.get(0);
-            ((AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()).dismiss();
-            assertTrue(page.navigation.open(page.findPreference(mine.key)));
-            tap(mine.key);
-            tap(mine.key);
-            assertTrue(mine.savedValue());
-            while (page.navigation.back()) { }
-            List<String> rest = titles.subList(1, titles.size());
-            assertEquals("Undo the last setup\nTurned on: " + L10n.join(rest) + "." + alreadySet
-                    + " 1 switch you changed since stays as you set it. " + ONLY_SWITCHES, setupCards().get(3));
-
-            AlertDialog choices = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
-            choices.getListView().performItemClick(null, 3, 3);
-            ShadowLooper.idleMainLooper();
-            int back = off.size() - 1;
-            assertEquals(back == 1 ? "Put back 1 switch" : "Put back " + back + " switches", ShadowToast.getTextOfLatestToast());
-            for (app.hushtelegram.extension.shared.settings.BooleanSetting setting : off.subList(1, off.size())) {
-                assertFalse(setting.key, setting.savedValue());
-                assertFalse(setting.key, ((SwitchPreference) page.findPreference(setting.key)).isChecked());
-            }
-            assertTrue("Undo took back a switch the person set since", mine.savedValue());
-            assertEquals("the undo card stayed after its undo", 3, setupCards().size());
-        } finally {
-            for (app.hushtelegram.extension.shared.settings.BooleanSetting setting : QuickSetupKeys.PRIVACY) {
-                setting.resetToDefault();
-            }
-        }
-    }
-
-    /**
-     * Undo goes through the rows like a tap: a switch that needs a restart owes one after the choice
-     * and owes nothing once it's back. Only the latest choice that changed something undoes, and the
-     * settings lock turns Undo down like any other change.
-     */
-    @Test public void undoOwesWhatATapOwesAndOnlyTheLatestChoiceUndoes() {
-        long[] now = {1_800_000_000_000L};
-        SettingsLockForTests.handClocks(now);
-        try {
-            assertEquals(1, page.applyQuickSetup(Collections.singletonMap(Settings.USE_SYSTEM_FONT, true)));
-            assertTrue(contains(SettingsNavigation.RESTART));
-            assertEquals(1, page.undoQuickSetup());
-            assertEquals("Put back 1 switch", ShadowToast.getTextOfLatestToast());
-            assertFalse(Settings.USE_SYSTEM_FONT.savedValue());
-            assertFalse("the font owes a restart after it went back", contains(SettingsNavigation.RESTART));
-            assertEquals("nothing left to undo", 0, page.undoQuickSetup());
-
-            assertEquals(1, page.applyQuickSetup(Collections.singletonMap(Settings.REVEAL_SPOILERS, true)));
-            assertEquals(1, page.applyQuickSetup(Collections.singletonMap(Settings.HIDE_ADS, false)));
-            assertEquals(1, page.undoQuickSetup());
-            assertTrue(Settings.HIDE_ADS.savedValue());
-            assertTrue("Undo reached past the latest choice", Settings.REVEAL_SPOILERS.savedValue());
-
-            assertEquals(1, page.applyQuickSetup(Collections.singletonMap(Settings.HIDE_ADS, false)));
-            page.navigation.navigate("Pause");
-            tap(SettingsNavigation.LOCK);
-            assertTrue(SettingsLock.locked());
-            now[0] += SettingsLock.QUICK_UNLOCK_MILLIS;
-            ShadowToast.reset();
-            assertEquals(0, page.undoQuickSetup());
-            assertEquals(LOCKED_NOTE, ShadowToast.getTextOfLatestToast());
-            assertFalse(Settings.HIDE_ADS.savedValue());
-        } finally {
-            SettingsLockForTests.forget();
-            Settings.USE_SYSTEM_FONT.resetToDefault();
-        }
-    }
-
-    /**
-     * Turning Hide Stories off owes a restart, since the chat list only reads it when it's built, and
-     * Quiet turning it back on pays the debt off without one.
-     */
-    @Test public void hideStoriesOwesARestartUntilQuietPutsItBack() {
-        try {
-            assertEquals(1, page.applyQuickSetup(Collections.singletonMap(Settings.HIDE_STORIES, false)));
-            assertTrue("Hide Stories went off without a restart row", contains(SettingsNavigation.RESTART));
-            page.applyQuickSetup(QuickSetupKeys.quiet());
-            assertTrue(Settings.HIDE_STORIES.savedValue());
-            assertFalse("Hide Stories owes a restart after it went back", contains(SettingsNavigation.RESTART));
-        } finally {
-            for (app.hushtelegram.extension.shared.settings.BooleanSetting setting : QuickSetupKeys.QUIET) {
-                setting.resetToDefault();
-            }
-            app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.remove(
-                    Settings.HIDE_STORIES.key);
-        }
-    }
-
-    /**
-     * An undo that couldn't put every switch back leaves the rest to undo, without the choice's own
-     * counts of what was already set, couldn't change or was written since, which no longer describe
-     * what's left.
-     */
-    @Test public void anUndoThatLeavesASwitchDropsTheChoicesOwnCounts() {
-        Map<app.hushtelegram.extension.shared.settings.BooleanSetting, Boolean> choice = new LinkedHashMap<>();
-        choice.put(Settings.HIDE_ADS, true);
-        choice.put(Settings.REVEAL_SPOILERS, true);
-        choice.put(Settings.USE_SYSTEM_FONT, true);
-        choice.put(Settings.HIDE_GREETING_STICKERS, true);
-        Preference font = page.findPreference(Settings.USE_SYSTEM_FONT.key);
-        Preference.OnPreferenceChangeListener own = font.getOnPreferenceChangeListener();
-        try {
-            assertEquals(3, page.applyQuickSetup(choice));
-            assertEquals("Hide ads was already on", 1, app.hushtelegram.extension.shared.settings.preference.QuickSetups.last().already);
-            // Something else writes one of the choice's switches before the undo.
-            Settings.HIDE_GREETING_STICKERS.save(false);
-            ShadowLooper.idleMainLooper();
-            assertEquals(1, app.hushtelegram.extension.shared.settings.preference.QuickSetups.writtenSince());
-            font.setOnPreferenceChangeListener((row, value) -> false);
-            assertEquals(1, page.undoQuickSetup());
-            app.hushtelegram.extension.shared.settings.preference.QuickSetups.Outcome left =
-                    app.hushtelegram.extension.shared.settings.preference.QuickSetups.last();
-            assertEquals(Collections.singleton(Settings.USE_SYSTEM_FONT), left.changed.keySet());
-            assertEquals(0, left.already);
-            assertEquals(0, left.refused);
-            assertEquals(0, app.hushtelegram.extension.shared.settings.preference.QuickSetups.writtenSince());
-            assertFalse(Settings.REVEAL_SPOILERS.savedValue());
-        } finally {
-            font.setOnPreferenceChangeListener(own);
-            Settings.USE_SYSTEM_FONT.resetToDefault();
-            Settings.REVEAL_SPOILERS.resetToDefault();
-            Settings.HIDE_GREETING_STICKERS.resetToDefault();
-        }
-    }
-
-    /**
-     * A clear on another thread is settled later on the main thread. A choice made in between wrote
-     * its switches after the clear, so it keeps its undo, also on Android 11, where the file's own
-     * notice of the clear comes late too.
-     */
-    @Test @Config(sdk = {28, 30})
-    public void aClearHeardLateKeepsAChoiceMadeSince() throws InterruptedException {
-        try {
-            assertEquals(1, page.applyQuickSetup(Collections.singletonMap(Settings.REVEAL_SPOILERS, true)));
-            Thread clearing = new Thread(app.hushtelegram.extension.shared.settings.Setting.preferences::clear);
-            clearing.start();
-            clearing.join();
-            assertEquals(1, page.applyQuickSetup(Collections.singletonMap(Settings.HIDE_ADS, false)));
-            ShadowLooper.idleMainLooper();
-            app.hushtelegram.extension.shared.settings.preference.QuickSetups.Outcome last =
-                    app.hushtelegram.extension.shared.settings.preference.QuickSetups.last();
-            assertNotNull("the clear took the newer choice's undo", last);
-            assertEquals(Collections.singleton(Settings.HIDE_ADS), last.changed.keySet());
-            assertEquals(1, page.undoQuickSetup());
-            assertTrue(Settings.HIDE_ADS.savedValue());
-        } finally {
-            Settings.REVEAL_SPOILERS.resetToDefault();
-            Settings.HIDE_ADS.resetToDefault();
-        }
-    }
-
-    /**
-     * A clear heard late that came in the middle of a choice, after its first switch was written,
-     * leaves nothing to undo, as a clear after the whole choice does.
-     */
-    @Test @Config(sdk = {28, 30})
-    public void aClearInTheMiddleOfAChoiceLeavesNothingToUndo() {
-        Map<app.hushtelegram.extension.shared.settings.BooleanSetting, Boolean> choice = new LinkedHashMap<>();
-        choice.put(Settings.REVEAL_SPOILERS, true);
-        choice.put(Settings.USE_SYSTEM_FONT, true);
-        Preference font = page.findPreference(Settings.USE_SYSTEM_FONT.key);
-        Preference.OnPreferenceChangeListener own = font.getOnPreferenceChangeListener();
-        try {
-            // Another thread clears the file after the first switch is written, before the second.
-            font.setOnPreferenceChangeListener((row, value) -> {
-                Thread clearing = new Thread(app.hushtelegram.extension.shared.settings.Setting.preferences::clear);
-                clearing.start();
-                try {
-                    clearing.join();
-                } catch (InterruptedException interrupted) {
-                    throw new AssertionError(interrupted);
-                }
-                return true;
-            });
-            page.applyQuickSetup(choice);
-            ShadowLooper.idleMainLooper();
-            assertNull("a choice cut by a clear kept its undo",
-                    app.hushtelegram.extension.shared.settings.preference.QuickSetups.last());
-        } finally {
-            font.setOnPreferenceChangeListener(own);
-            Settings.USE_SYSTEM_FONT.resetToDefault();
-            Settings.REVEAL_SPOILERS.resetToDefault();
-        }
-    }
-
-    /**
-     * A choice after a clear whose every save failed changed nothing, so the clear, heard late,
-     * still takes the older choice's undo, whose switches it wiped.
-     */
-    @Test @Config(sdk = {28, 30})
-    public void aClearHeardLateStillTakesTheUndoWhenTheChoiceSinceSavedNothing() throws InterruptedException {
-        try {
-            assertEquals(1, page.applyQuickSetup(Collections.singletonMap(Settings.REVEAL_SPOILERS, true)));
-            Thread clearing = new Thread(app.hushtelegram.extension.shared.settings.Setting.preferences::clear);
-            clearing.start();
-            clearing.join();
-            // A row that doesn't save stands in for a choice whose every save failed: it starts
-            // writing and changes nothing. (Rows save through Android's own store, out of FailingStore's reach.)
-            Preference ads = page.findPreference(Settings.HIDE_ADS.key);
-            ads.setPersistent(false);
-            try {
-                assertEquals(0, page.applyQuickSetup(Collections.singletonMap(Settings.HIDE_ADS, false)));
-            } finally {
-                ((android.preference.TwoStatePreference) ads).setChecked(Settings.HIDE_ADS.savedValue());
-                ads.setPersistent(true);
-            }
-            ShadowLooper.idleMainLooper();
-            assertNull("the clear left the undo of switches it wiped",
-                    app.hushtelegram.extension.shared.settings.preference.QuickSetups.last());
-        } finally {
-            Settings.REVEAL_SPOILERS.resetToDefault();
-            Settings.HIDE_ADS.resetToDefault();
-        }
-    }
-
-    /** A cleared settings file leaves nothing to undo, also on Android 9 and 10, where clearing tells no listener. */
-    @Test @Config(sdk = {28, 29, 30})
-    public void aClearedSettingsFileLeavesNothingToUndo() {
-        assertEquals(1, page.applyQuickSetup(Collections.singletonMap(Settings.REVEAL_SPOILERS, true)));
-        assertNotNull(app.hushtelegram.extension.shared.settings.preference.QuickSetups.last());
-        app.hushtelegram.extension.shared.settings.Setting.preferences.clear();
-        ShadowLooper.idleMainLooper();
-        assertNull(app.hushtelegram.extension.shared.settings.preference.QuickSetups.last());
-        assertEquals(0, page.undoQuickSetup());
-    }
-
-    /** Opens Quick setups and gives each card's text, its name and what it does on the next line. */
-    private List<String> setupCards() {
-        page.navigation.navigate("Settings backup");
-        tap(SettingsNavigation.QUICK_SETUPS);
-        AlertDialog choices = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        android.widget.ListAdapter cards = choices.getListView().getAdapter();
-        List<String> texts = new ArrayList<>();
-        for (int i = 0; i < cards.getCount(); i++) texts.add(String.valueOf(cards.getItem(i)));
-        return texts;
-    }
-
     private static final String LOCKED_NOTE = "Settings are locked. Tap Start unlock, then wait 24 hours.";
 
     /**
-     * The settings lock (#17) sits on the Pause page. Locked, a switch, Quick setups, the status
+     * The settings lock (#17) sits on the Pause page. Locked, a switch, Reset to defaults, the status
      * card's Pause, the Pause switch, import and every chooser leave their setting as it is and say
      * why, while Resume, Debug logging, Export and the lock row itself still work.
      */
@@ -1776,15 +1525,12 @@ public class SettingsNavigationTest {
             assertEquals(LOCKED_NOTE, ShadowToast.getTextOfLatestToast());
             while (page.navigation.back()) { }
 
-            // Quick setups, Back to defaults among them, neither opens nor changes anything.
-            page.navigation.navigate("Settings backup");
-            android.app.Dialog shown = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            // Reset to defaults leaves a page as it is and offers no Undo.
+            page.navigation.navigate("Privacy");
             ShadowToast.reset();
-            tap(SettingsNavigation.QUICK_SETUPS);
-            assertSame("Quick setups opened while locked", shown, org.robolectric.shadows.ShadowDialog.getLatestDialog());
+            tap(SettingsNavigation.RESET);
             assertEquals(LOCKED_NOTE, ShadowToast.getTextOfLatestToast());
-            assertEquals(0, page.applyQuickSetup(QuickSetupKeys.quiet()));
-            assertEquals(0, page.applyQuickSetup(QuickSetupKeys.defaults()));
+            assertFalse("Reset offered Undo while locked", dialog.undoShown());
             while (page.navigation.back()) { }
 
             // The toolbar's Pause, and the Pause switch turned on.
@@ -1840,18 +1586,22 @@ public class SettingsNavigationTest {
             assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT, export.intent.getAction());
             while (page.navigation.back()) { }
 
-            // Every chooser: sticker and avatar size, recent stickers, the chat list banner with its opacity and zoom, the font file, both filter lists, the title
+            // Every chooser: sticker and avatar size, recent stickers, the cache size, both download speed limits, IPv4 or IPv6, the chat list banner with its opacity and zoom, the font file, both filter lists, the title
             // emoji and title text, the translation service and language, the push app, Open a chat by ID, the proxy
             // lists, the V2Ray links and server, the device in Active sessions and the link preview rules. The background
             // picture row takes Android 13, so HushTelegramPreferenceFragmentTest tries it locked there.
+            android.app.Dialog shown = org.robolectric.shadows.ShadowDialog.getLatestDialog();
             for (String key : Arrays.asList(HushTelegramPreferenceFragment.STICKER_SIZE_ROW, HushTelegramPreferenceFragment.STICKER_PANEL_ROW,
-                    HushTelegramPreferenceFragment.RECENT_STICKERS_ROW, HushTelegramPreferenceFragment.AVATAR_SIZE_ROW,
+                    HushTelegramPreferenceFragment.RECENT_STICKERS_ROW, HushTelegramPreferenceFragment.CACHE_SIZE_ROW,
+                    HushTelegramPreferenceFragment.WIFI_LIMIT_ROW, HushTelegramPreferenceFragment.MOBILE_LIMIT_ROW,
+                    HushTelegramPreferenceFragment.IP_FIRST_ROW,
+                    HushTelegramPreferenceFragment.AVATAR_SIZE_ROW,
                     HushTelegramPreferenceFragment.CHAT_LIST_BANNER_ROW, HushTelegramPreferenceFragment.BANNER_OPACITY_ROW,
                     HushTelegramPreferenceFragment.BANNER_ZOOM_ROW,
                     HushTelegramPreferenceFragment.FONT_FILE_ROW, FilterEditor.GROUPS,
                     FilterEditor.CHANNELS, TitleEmojiEditor.KEY, TitleEmojiEditor.TITLE_KEY, StorageFolderEditor.KEY, TranslateServiceEditor.KEY, TranslateTargetPicker.KEY,
                     UnifiedPushPicker.KEY, OpenByIdEditor.KEY, ProxyListsEditor.KEY, V2RayEditor.LINKS_KEY, V2RayEditor.SERVER_KEY,
-                    SessionDeviceEditor.KEY, LinkPreviewRulesEditor.KEY)) {
+                    SessionDeviceEditor.KEY, LinkPreviewRulesEditor.KEY, TextReplacementsEditor.KEY)) {
                 Preference row = page.findPreference(key);
                 assertNotNull(key, row);
                 shown = org.robolectric.shadows.ShadowDialog.getLatestDialog();
@@ -1867,6 +1617,10 @@ public class SettingsNavigationTest {
             assertSame("sticker panel sizes opened while locked", shown, org.robolectric.shadows.ShadowDialog.getLatestDialog());
             page.showRecentStickerCounts(controller.get(), page.findPreference(HushTelegramPreferenceFragment.RECENT_STICKERS_ROW));
             assertSame("recent sticker counts opened while locked", shown, org.robolectric.shadows.ShadowDialog.getLatestDialog());
+            page.showCacheSizes(controller.get(), page.findPreference(HushTelegramPreferenceFragment.CACHE_SIZE_ROW));
+            assertSame("cache sizes opened while locked", shown, org.robolectric.shadows.ShadowDialog.getLatestDialog());
+            page.showSpeedLimits(controller.get(), page.findPreference(HushTelegramPreferenceFragment.WIFI_LIMIT_ROW), Settings.DOWNLOAD_LIMIT_WIFI);
+            assertSame("speed limits opened while locked", shown, org.robolectric.shadows.ShadowDialog.getLatestDialog());
             page.showAvatarSizes(controller.get(), page.findPreference(HushTelegramPreferenceFragment.AVATAR_SIZE_ROW));
             assertSame("avatar sizes opened while locked", shown, org.robolectric.shadows.ShadowDialog.getLatestDialog());
             // Every setting that was loaded when the lock went on holds what it held then.
@@ -1977,7 +1731,9 @@ public class SettingsNavigationTest {
         assertEquals("Every switch is the way it started.", changedLine());
         tap(SettingsNavigation.CHANGED);
         assertEquals("Changed switches", pageTitle().getText().toString());
-        assertEquals(Collections.singletonList("No changed switches"), titles());
+        // Its page opens with its name, as a section's does.
+        assertTrue(list().getItemAtPosition(0) instanceof SettingsNavigation.Hero);
+        assertEquals(Arrays.asList("Changed switches", "No changed switches"), titles());
         assertTrue(page.navigation.back());
 
         Settings.HIDE_ADS.save(false);
@@ -2040,6 +1796,7 @@ public class SettingsNavigationTest {
     /** Report a problem opens GitHub's bug form in a browser with the versions and switches filled in. */
     @Test public void reportAProblemOpensAFilledInGitHubForm() throws Exception {
         Map<String, Object> before = savedValues();
+        List<String> home = titles();
         assertEquals("Opens a GitHub report with your versions and settings filled in. Add what happened.",
                 String.valueOf(((Preference) list().getItemAtPosition(position(SettingsNavigation.REPORT))).getSummary()));
         tap(SettingsNavigation.REPORT);
@@ -2063,7 +1820,7 @@ public class SettingsNavigationTest {
         String switches = decoded.substring(decoded.indexOf("&additional_context=Switches on: "));
         assertTrue(switches, switches.contains("Hide ads"));
         assertFalse(switches, switches.contains("Hide contacts on Telegram"));
-        assertEquals("the tap left the home page", 17, list().getCount());
+        assertEquals("the tap left the home page", home, titles());
 
         org.robolectric.shadows.ShadowApplication application =
                 org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication());
@@ -2077,22 +1834,6 @@ public class SettingsNavigationTest {
             application.checkActivities(false);
         }
         assertEquals(before, savedValues());
-    }
-
-    /** How many of [settings] have a switch on this screen that's off. */
-    private int offOnScreen(List<app.hushtelegram.extension.shared.settings.BooleanSetting> settings) {
-        int off = 0;
-        for (app.hushtelegram.extension.shared.settings.BooleanSetting setting : settings) {
-            Preference row = page.findPreference(setting.key);
-            if (row instanceof SwitchPreference && !((SwitchPreference) row).isChecked()) off++;
-        }
-        return off;
-    }
-
-    /** The toast after a choice that changed [count] switches, which points at the undo card. */
-    private static String changed(int count) {
-        return count == 1 ? "Changed 1 setting. Undo it from Quick setups."
-                : "Changed " + count + " settings. Undo them from Quick setups.";
     }
 
     // A window as short as the layouts below, 400 px, so the window's own layout leaves the home
@@ -2111,25 +1852,24 @@ public class SettingsNavigationTest {
             int homePosition = list().getFirstVisiblePosition();
             int homeOffset = list().getChildAt(0).getTop();
             assertTrue(homePosition > 0 || homeOffset < 0);
-            // A section sent to from the scrolled home list comes to the top.
+            // A page sent to from the scrolled main page comes to its top.
             page.navigation.navigate("Pause");
             layout(dialog.getView(), 400);
-            assertEquals(position("section_Pause"), list().getFirstVisiblePosition());
+            assertEquals(0, list().getFirstVisiblePosition());
             assertEquals(list().getPaddingTop(), list().getChildAt(0).getTop());
             list().scrollListBy(100);
             // Preference updates can arrive after navigation but before the next layout.
             page.navigation.navigate("Diagnostics");
             ((android.widget.BaseAdapter) page.getPreferenceScreen().getRootAdapter()).notifyDataSetChanged();
             layout(dialog.getView(), 400);
-            assertEquals(position("section_Diagnostics"), list().getFirstVisiblePosition());
+            assertEquals(0, list().getFirstVisiblePosition());
             assertEquals(list().getPaddingTop(), list().getChildAt(0).getTop());
-            // Closing the heading in place leaves it where it was.
-            int headingTop = list().getChildAt(0).getTop();
-            tap("section_Diagnostics");
+            // Back goes to the main page where it was left.
+            assertTrue(page.navigation.back());
             layout(dialog.getView(), 400);
-            assertFalse(page.navigation.isExpanded("Diagnostics"));
-            assertEquals(position("section_Diagnostics"), list().getFirstVisiblePosition());
-            assertEquals(headingTop, list().getChildAt(0).getTop());
+            assertFalse(page.navigation.showing("Diagnostics"));
+            assertEquals(homePosition, list().getFirstVisiblePosition());
+            assertEquals(homeOffset, list().getChildAt(0).getTop());
             list().scrollListBy(60);
             layout(dialog.getView(), 400);
             int placePosition = list().getFirstVisiblePosition();
@@ -2153,23 +1893,20 @@ public class SettingsNavigationTest {
         layout(dialog.getView());
         View feed = list().getChildAt(position("section_Ads") - list().getFirstVisiblePosition());
         android.view.accessibility.AccessibilityNodeInfo info = feed.createAccessibilityNodeInfo();
-        assertTrue("a section heading isn't spoken as a heading", info.isHeading());
+        // A section's row opens a page, so it's a button, and the group name over it is the heading.
+        assertFalse("a section row is spoken as a heading", info.isHeading());
         assertEquals(android.widget.Button.class.getName(), info.getClassName());
-        // TalkBack speaks the state from the actions, so a state description would say it twice.
-        assertNull(info.getStateDescription());
-        assertTrue(info.getActionList().contains(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND));
-        assertFalse(info.getActionList().contains(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE));
+        assertFalse(info.getActionList().contains(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND));
+        View group = list().getChildAt(0);
+        assertTrue("a group's name isn't a heading", group.createAccessibilityNodeInfo().isHeading());
         assertTrue(feed.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null));
-        assertTrue(page.navigation.isExpanded("Ads"));
-        assertEquals("Hide ads", ((Preference) list().getItemAtPosition(position("section_Ads") + 1)).getTitle());
+        assertTrue(page.navigation.showing("Ads"));
+        assertEquals("Hide ads", ((Preference) list().getItemAtPosition(position(SettingsNavigation.PAGE_PREFIX + "Ads") + 1)).getTitle());
         layout(dialog.getView());
-        feed = list().getChildAt(position("section_Ads") - list().getFirstVisiblePosition());
-        info = feed.createAccessibilityNodeInfo();
-        assertTrue(info.isHeading());
-        assertNull(info.getStateDescription());
-        assertTrue(info.getActionList().contains(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE));
-        assertTrue(feed.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_COLLAPSE, null));
-        assertFalse(page.navigation.isExpanded("Ads"));
+        View name = list().getChildAt(0);
+        assertTrue("the page's name isn't a heading", name.createAccessibilityNodeInfo().isHeading());
+        assertTrue(page.navigation.back());
+        assertFalse(page.navigation.showing("Ads"));
         findSearch(dialog.getView()).setText("Hide ads");
         layout(dialog.getView());
         View toggle = list().getChildAt(position(Settings.HIDE_ADS.key) - list().getFirstVisiblePosition());
@@ -2212,9 +1949,17 @@ public class SettingsNavigationTest {
     public void switchDescriptionsUseTheRowWidthAndTheRowStillChangesTheSavedChoice() {
         page.navigation.navigate("Ads");
         layout(dialog.getView());
-        // The first switch under the Ads heading.
+        // Behind the ? for most people, a description stays under its title for a screen reader.
+        assertEquals(View.GONE, list().getChildAt(position(Settings.HIDE_ADS.key) - list().getFirstVisiblePosition())
+                .findViewById(android.R.id.summary).getVisibility());
+        android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
+        org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
+        org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(true);
+        page.navigation.restartChanged();
+        layout(dialog.getView());
+        // The first switch under the Ads page's name.
         int at = position(Settings.HIDE_ADS.key);
-        assertEquals(position("section_Ads") + 1, at);
+        assertEquals(position(SettingsNavigation.PAGE_PREFIX + "Ads") + 1, at);
         View row = list().getChildAt(at - list().getFirstVisiblePosition());
         TextView summary = row.findViewById(android.R.id.summary);
         TextView title = row.findViewById(android.R.id.title);

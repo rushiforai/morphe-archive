@@ -1,4 +1,5 @@
 import dalvik.system.DexFile;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -36,17 +37,13 @@ public final class PremiumProbe {
         // UserProfile is a Gson DTO that keeps its name; is_premium is its one boolean, so its one boolean getter.
         Method premiumGetter = ProbeSupport.bySignature(profileClass, boolean.class);
         if (lurkBuild()) {
-            // In a patched APK that getter must be the method Local Premium features matched. No name is written here to
-            // fall back on: without the locator the probe stops.
-            String recorded = ProbeSupport.locate("rumble.unlock_premium.profile_premium", null);
-            ProbeSupport.check(recorded != null, "No locator rumble.unlock_premium.profile_premium: the APK lacks "
-                    + "Local Premium features, or the patch no longer records the getter it changes");
-            ProbeSupport.check(premiumGetter.equals(ProbeSupport.method("rumble.unlock_premium.profile_premium", recorded)),
+            // In a patched APK that getter must be the method Local Premium features matched.
+            String recorded = ProbeSupport.locate("rumble.unlock_premium.profile_premium");
+            ProbeSupport.check(premiumGetter.equals(ProbeSupport.method("rumble.unlock_premium.profile_premium")),
                     "Local Premium features matched " + recorded + ", which is not UserProfile's boolean getter " + premiumGetter);
         }
         // No patch touches the mapper, so no locator names it: it is found by what it is. So are the two DTOs'
-        // boolean getters, one each. The entity has three, which only their names tell apart: x (premium) and w
-        // (account validation) are the names R8 gave them in 3.22.0, and 3.24.0's entity has getters of those names.
+        // boolean getters, one each. The entity has three, which only their fields tell apart: its toString names those.
         Method mapper = profileMapper(profileClass);
         Method ageRequired = ProbeSupport.bySignature(age.getClass(), boolean.class);
         Method onboardingPending = ProbeSupport.bySignature(onboarding.getClass(), boolean.class);
@@ -56,11 +53,13 @@ public final class PremiumProbe {
             ProbeSupport.check(Boolean.TRUE.equals(premiumGetter.invoke(profile)),
                     "Profile must report premium when server is_premium=" + serverPremium);
             Object entity = mapper.invoke(null, profile, "test-user", "test-airship", "test-eid");
-            ProbeSupport.check(Boolean.TRUE.equals(entity.getClass().getMethod("x").invoke(entity)),
+            Method entityPremium = getterOf(entity, "isPremium");
+            ProbeSupport.check(Boolean.TRUE.equals(entityPremium.invoke(entity)),
                     "Profile mapper must propagate premium to the entity used by the session");
             ProbeSupport.check(premiumData.invoke(profile) == null, "Missing subscription metadata must remain null");
-            ProbeSupport.check(Boolean.FALSE.equals(entity.getClass().getMethod("w").invoke(entity)),
-                    "Account validation must not change");
+            Method validated = getterOf(entity, "validated");
+            ProbeSupport.check(!validated.equals(entityPremium), "One getter for premium and validated: " + validated);
+            ProbeSupport.check(Boolean.FALSE.equals(validated.invoke(entity)), "Account validation must not change");
             ProbeSupport.check(Boolean.TRUE.equals(ageRequired.invoke(age)), "Age verification must not change");
             ProbeSupport.check(Boolean.TRUE.equals(onboardingPending.invoke(onboarding)), "Onboarding must not change");
         }
@@ -68,8 +67,44 @@ public final class PremiumProbe {
         ProbeSupport.setting("unlock_premium", "false");
         ProbeSupport.set(profile, "isPremium", false);
         ProbeSupport.check(Boolean.FALSE.equals(premiumGetter.invoke(profile)), "off: the server's is_premium=false");
+        Object free = mapper.invoke(null, profile, "test-user", "test-airship", "test-eid");
+        ProbeSupport.check(Boolean.FALSE.equals(getterOf(free, "isPremium").invoke(free)), "off: a free account's entity isn't premium");
         ProbeSupport.set(profile, "isPremium", true);
         ProbeSupport.check(Boolean.TRUE.equals(premiumGetter.invoke(profile)), "off: the server's is_premium=true");
+    }
+
+    /**
+     * The entity's getter of the boolean that its toString calls {@code label}. The entity is a Kotlin data class: R8
+     * renames its fields and getters, but toString still writes "isPremium=" before that field's value. So each boolean
+     * is turned over in turn, to see which one changes the text after the label and which getter answers differently.
+     */
+    private static Method getterOf(Object entity, String label) throws Exception {
+        Field labelled = null;
+        for (Field field : entity.getClass().getDeclaredFields()) {
+            if (field.getType() != boolean.class || Modifier.isStatic(field.getModifiers())) continue;
+            field.setAccessible(true);
+            boolean value = field.getBoolean(entity);
+            field.setBoolean(entity, !value);
+            boolean named = entity.toString().contains(" " + label + "=" + !value + ",");
+            field.setBoolean(entity, value);
+            if (!named || !entity.toString().contains(" " + label + "=" + value + ",")) continue;
+            ProbeSupport.check(labelled == null, "Two fields change " + label + " in the entity's text");
+            labelled = field;
+        }
+        ProbeSupport.check(labelled != null, "The entity's text has no boolean " + label + "; did it stop being a data class?");
+        List<Method> getters = new ArrayList<>();
+        boolean value = labelled.getBoolean(entity);
+        for (Method method : entity.getClass().getDeclaredMethods()) {
+            if (method.getReturnType() != boolean.class || method.getParameterCount() != 0 || Modifier.isStatic(method.getModifiers())) continue;
+            method.setAccessible(true);
+            Object before = method.invoke(entity);
+            labelled.setBoolean(entity, !value);
+            Object after = method.invoke(entity);
+            labelled.setBoolean(entity, value);
+            if (before.equals(value) && after.equals(!value)) getters.add(method);
+        }
+        ProbeSupport.check(getters.size() == 1, "Expected one getter of the entity's " + label + ", found " + getters);
+        return getters.get(0);
     }
 
     /** Whether the APK is a Lurk build, which records what its patches matched; the stock APK (the negative control) isn't. */

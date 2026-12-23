@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.util.names.addInstructions
 import app.morphe.util.names.origName
 import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.tgMutableClassDefBy
@@ -118,8 +119,9 @@ class HideReactionsFixtureTest {
                 it.origName == "getRandomUnreadReaction" && it.origParameterTypes.isEmpty()
             }
             val body = random.controlBody()
-            assertEquals("$DOUBLE_TAP_REACTIONS->hideEffect()Z", body[0].controlRef())
-            assertEquals(listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT), body.take(5).map { it.opcode })
+            assertEquals("$DOUBLE_TAP_REACTIONS->hideEffect(Ljava/lang/Object;)Z", body[0].controlRef())
+            assertEquals("${build.name}: the message asks about itself", listOf(random.implementation!!.registerCount - 1), body[0].namedRegisters().distinct())
+            assertEquals(listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT), body.take(5).map { it.opcode })
             assertEquals("${build.name}: true answers null, false runs stock", setOf(3, 5), ControlFlow.of(random).normal[2].toSet())
             assertEquals(body[3].namedRegisters(), body[4].namedRegisters())
         }
@@ -131,6 +133,7 @@ class HideReactionsFixtureTest {
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             val plan = context.resolveReactionPicker()
             assertEquals("${build.name}: ${plan.missing}", null, plan.missing)
+            assertEquals("${build.name}: the menu names its message", null, plan.blind)
             val stock = classes.flatMap { it.methods }.single { it.isMenuBuilder() }
             val before = stock.controlBody()
             plan.apply()
@@ -138,15 +141,45 @@ class HideReactionsFixtureTest {
             val after = patched.controlBody()
             val at = after.indexOfFirst { it.controlRef() == "$DOUBLE_TAP_REACTIONS->picker(Z)Z" }
             assertTrue("${build.name}: hook inserted", at > 0)
+            assertEquals("${build.name}: the message goes first", ABOUT_HOOK, after[at - 1].controlRef())
+            assertEquals(Opcode.INVOKE_STATIC_RANGE, after[at - 1].opcode)
+            assertEquals("${build.name}: it's the one asked whether reactions are available",
+                before.filter { it.controlRef() == REACTIONS_AVAILABLE }.map { it.namedRegisters().first() }.toSet(), after[at - 1].namedRegisters().toSet())
             assertEquals(Opcode.INVOKE_STATIC_RANGE, after[at].opcode)
             assertEquals(Opcode.MOVE_RESULT, after[at + 1].opcode)
             assertEquals("${build.name}: the hook reads and rewrites one register", after[at].namedRegisters().toSet(), after[at + 1].namedRegisters().toSet())
-            assertEquals("${build.name}: stock code unchanged", before.map(::operand), (after.take(at) + after.drop(at + 2)).map(::operand))
+            // The hook moves the switch tables, and the nop that aligns one comes or goes with an odd shift.
+            assertEquals("${build.name}: stock code unchanged", before.filter { it.opcode != Opcode.NOP }.map(::operand),
+                (after.take(at - 1) + after.drop(at + 2)).filter { it.opcode != Opcode.NOP }.map(::operand))
             val flow = ControlFlow.of(patched)
             // The 1 path jumps to the hook and the 0 path falls into it.
-            assertTrue(after[at - 2].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
-            assertEquals(listOf(at), flow.normal[at - 2])
-            assertEquals(listOf(at), flow.normal[at - 1])
+            assertTrue(after[at - 3].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+            assertEquals(listOf(at - 1), flow.normal[at - 3])
+            assertEquals(listOf(at - 1), flow.normal[at - 2])
+        }
+    }
+
+    @Test fun `a menu builder that lets go of its message keeps the picker switch and loses the choice of chats`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = hosts(build)
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            val stock = classes.flatMap { it.methods }.single { it.isMenuBuilder() }
+            val method = context.tgMutableClassDefBy(stock.definingClass).methods.single { it.toString() == stock.toString() }
+            // The "yes" of the merge is the 1 right after the last question; the message's register is cleared before it.
+            val body = method.controlBody()
+            val asked = body.indexOfLast { it.controlRef() == REACTIONS_AVAILABLE }
+            val yes = (asked + 1 until body.size - 3).first { i ->
+                body[i].opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) && kind(body[i + 1]) == Opcode.GOTO &&
+                    body[i + 2].opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) && body[i].namedRegisters() == body[i + 2].namedRegisters()
+            }
+            method.addInstructions(yes, "const/16 v${body[asked].namedRegisters().first()}, 0x0")
+            val plan = context.resolveReactionPicker()
+            assertEquals("${build.name}: ${plan.missing}", null, plan.missing)
+            assertTrue("${build.name}: ${plan.blind}", plan.blind.orEmpty().contains("no longer keeps its message"))
+            plan.apply()
+            val after = method.controlBody()
+            assertEquals("${build.name}: the picker is still hooked", 1, after.count { it.controlRef() == "$DOUBLE_TAP_REACTIONS->picker(Z)Z" })
+            assertTrue("${build.name}: with no message named", after.none { it.controlRef() == ABOUT_HOOK })
         }
     }
 
@@ -165,12 +198,17 @@ class HideReactionsFixtureTest {
             val at = after.indexOfFirst { it.controlRef() == "$DOUBLE_TAP_REACTIONS->spoken(Ljava/lang/Object;)Ljava/lang/Object;" }
             assertTrue("${build.name}: hook inserted", at > 0)
             assertEquals("${build.name}: right after the first read", after.indexOfFirst { it.controlRef() == STORED_REACTIONS }, at - 1)
+            // The read may put the reactions over the message, so the message is handed over before it.
+            assertEquals("${build.name}: the message goes first", ABOUT_HOOK, after[at - 2].controlRef())
+            assertEquals(Opcode.INVOKE_STATIC_RANGE, after[at - 2].opcode)
+            assertEquals("${build.name}: the read's own message", after[at - 1].namedRegisters().last(), after[at - 2].namedRegisters().first())
             assertEquals(listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.IF_EQZ),
                 after.subList(at, at + 4).map { it.opcode })
             assertEquals("Lorg/telegram/tgnet/TLRPC\$TL_messageReactions;", after[at + 2].controlRef())
             val register = after[at - 1].namedRegisters().first()
             listOf(at, at + 1, at + 2, at + 3).forEach { assertEquals("${build.name}: one register", register, after[it].namedRegisters().first()) }
-            assertEquals("${build.name}: stock code unchanged", before.map(::operand), (after.take(at) + after.drop(at + 3)).map(::operand))
+            assertEquals("${build.name}: stock code unchanged", before.map(::operand),
+                (after.take(at - 2) + after[at - 1] + after.drop(at + 3)).map(::operand))
             // The null test still skips every reaction string when the hook answers null.
             val body = patched.controlBody()
             val test = body.indexOfFirst { it.controlRef() == after[at].controlRef() } + 3

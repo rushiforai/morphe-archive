@@ -85,11 +85,12 @@ preflight in 9.13.19.3. It is package-independent at the bytecode level, but
 Microsoft's server only accepts the sign-in flow for the original package —
 see the clone limitation in README. Patch authored by ElectroUndead.
 
-## Russian UI and log export (2026-12-16)
+## UI strings and log export (2026-12-16)
 
-Russian translations of all extension UI strings and patch names, the Mods
-settings screen «Отладка» section with the log-export button, and the GigaAM
-settings screen title are this repository's own work by ElectroUndead.
+All extension UI strings and patch names (originally Russian, translated back to
+English in 0.7.17), the Mods settings screen "Debug" section with the log-export
+button, and the GigaAM settings screen title are this repository's own work by
+ElectroUndead.
 
 ## Extra symbols on layouts (2026-12-16)
 

@@ -32,7 +32,7 @@ private const val EMU_INPUT_DETECTOR = "Lorg/telegram/messenger/EmuInputDevicesD
 val bypassIntegrityCheckPatch = bytecodePatch(
     name = PATCH,
     description = "Makes Telegram's two emulator checks always say your phone isn't an emulator. " +
-        "Starts off. Turn it on in HushTelegram settings > Privacy.",
+        "Starts off. Turn it on in HushTelegram settings > Privacy. Telegram can see this one.",
     default = true,
 ) {
     category("Privacy")

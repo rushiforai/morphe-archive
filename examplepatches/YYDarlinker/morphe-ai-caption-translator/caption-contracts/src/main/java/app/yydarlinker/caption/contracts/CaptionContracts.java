@@ -30,6 +30,23 @@ public final class CaptionContracts {
         }
     }
 
+    public enum Reason {
+        VISIT_EXIT, VIDEO_REPLACED, SHORTS_CLOSED, ACTIVITY_REPLACED, USER_CC_OFF,
+        NATIVE_TRACK_RESET, NATIVE_SELECTION_UNRESOLVED, ENGINE_DISABLED,
+        CONFIGURATION_CHANGED, AUTHOR_TRACK_PROBE, INVALID_SOURCE, ACTIVATION_FAILED,
+        CACHE_CLEAR, TERMINAL_FAILURE, NATIVE_SUPPRESSION_UNATTRIBUTED, PLAYER_TRANSITION,
+        DRAW_RELEASED, CC_ENABLED, SELECTION_REPLACED, EXPLICIT_STOP;
+
+        public static Reason parse(String value) {
+            if (value == null || value.isEmpty()) return EXPLICIT_STOP;
+            try {
+                return valueOf(value);
+            } catch (IllegalArgumentException unknown) {
+                return EXPLICIT_STOP;
+            }
+        }
+    }
+
     public enum Action {
         CONFIGURATION,
         APPEARANCE,

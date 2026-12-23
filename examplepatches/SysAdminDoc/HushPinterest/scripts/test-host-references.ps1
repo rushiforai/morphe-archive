@@ -41,7 +41,7 @@ function Invoke-Native {
     $text = @(& $Program @Arguments 2>&1 | ForEach-Object { "$_" })
     [pscustomobject]@{ Code = $LASTEXITCODE; Text = ($text -join "`n") }
 }
-$compiled = Invoke-Native $compiler @('-cp', $DesktopJar, '-d', $classes,
+$compiled = Invoke-Native $compiler @('-cp', $DesktopJar, '-sourcepath', (Join-Path $Root 'scripts'), '-d', $classes,
     (Join-Path $Root 'scripts/HostReferences.java'), (Join-Path $Root 'scripts/HostReferenceFixture.java'),
     (Join-Path $Root 'scripts/DexDiff.java'))
 if ($compiled.Code -ne 0) { throw "Reference checker compilation failed.`n$($compiled.Text)" }

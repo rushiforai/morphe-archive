@@ -64,6 +64,34 @@ public final class TranslationPresentation {
         return Collections.unmodifiableList(result);
     }
 
+    /** Project uploaded cues without joining them across the author's boundaries. */
+    public static List<CaptionAuxiliaryCue> authoredCues(byte[] body, CaptionDocument.Parsed parsed,
+            String descriptor, String language) {
+        var cues = new TreeMap<Long, CaptionAuxiliaryCue>();
+        for (var cue : parsed.timedText()) {
+            if (!cue.text().isBlank())
+                cues.put(cue.startMs(), new CaptionAuxiliaryCue("cue-" + cue.startMs(),
+                        cue.startMs(), cue.endMs(), cue.text().strip(), true, null));
+        }
+        try {
+            var source = RebuildSource.read(body, parsed);
+            var context = CaptionLanguageContext.observe(descriptor, language);
+            for (var block : RebuildPlanner.planAuthored(source, context)) {
+                for (var cue : block.cues) {
+                    // The parser retains the original window even when adjacent cues overlap.
+                    var original = cues.floorEntry(cue.start);
+                    if (original == null || cue.start >= original.getValue().end()) {
+                        cues.put(cue.start, new CaptionAuxiliaryCue("cue-" + cue.start,
+                                cue.start, cue.end, source.text(cue.from, cue.to), true, null));
+                    }
+                }
+            }
+        } catch (Exception invalidTiming) {
+            // The parsed authored cues still retain their exact display windows.
+        }
+        return List.copyOf(cues.values());
+    }
+
     /** Preserve the chosen text pages; never redistribute one event's time across its neighbours. */
     private static List<RebuildPageLayout.Page> eventTimes(
             List<RebuildPageLayout.Page> pages, String text, long start, long end,

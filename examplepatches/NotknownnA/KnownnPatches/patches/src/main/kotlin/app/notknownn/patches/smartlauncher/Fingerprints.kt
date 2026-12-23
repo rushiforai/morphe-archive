@@ -4,23 +4,17 @@ import app.morphe.patcher.Fingerprint
 
 // ===== Premium =====
 
-// o69.b()Z - subscription/activation state of a purchasable item.
+// uf9.b()Z - subscription/activation state of a purchasable item.
 object PremiumActiveFingerprint : Fingerprint(
-    definingClass = "Lo69;",
+    definingClass = "Luf9;",
     name = "b",
 )
 
-// bt9.b()Lys9; - builds the purchase state object.
-object PurchaseStateFingerprint : Fingerprint(
-    definingClass = "Lbt9;",
-    name = "b",
-)
-
-// zs9.invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object; - coroutine that builds the purchase state.
-object PurchaseStateCoroutineFingerprint : Fingerprint(
-    definingClass = "Lzs9;",
-    name = "invokeSuspend",
-    parameters = listOf("Ljava/lang/Object;"),
+// o1a.<init>(ZZ)V - license status state, constructed with two booleans.
+object LicenseStatusCtorFingerprint : Fingerprint(
+    definingClass = "Lo1a;",
+    name = "<init>",
+    parameters = listOf("Z", "Z"),
 )
 
 // ===== Telemetry =====
@@ -31,28 +25,41 @@ object AnalyticsFingerprint : Fingerprint(
     name = "p",
 )
 
-// hf4.d(Z)V - toggles Crashlytics collection.
+// hm4.d(Z)V - toggles Crashlytics collection.
 object CrashlyticsCollectionFingerprint : Fingerprint(
-    definingClass = "Lhf4;",
+    definingClass = "Lhm4;",
     name = "d",
     parameters = listOf("Z"),
 )
 
 // ===== Signature check =====
 
-// mx.invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object; - contains the "Not genuine apk" anti-tamper block.
+// la8.n([B)Ljava/lang/String; - converts certificate bytes to a hex hash (SHA-1 helper).
 object SignatureCheckFingerprint : Fingerprint(
-    definingClass = "Lmx;",
-    name = "invokeSuspend",
-    parameters = listOf("Ljava/lang/Object;"),
+    definingClass = "Lla8;",
+    name = "n",
+    parameters = listOf("[B"),
 )
 
 // ===== Promotions =====
 
-// PrefMenuActivity.o()V - binds the preferences menu, including the promo/tips area.
-object PrefMenuPromoFingerprint : Fingerprint(
-    definingClass = "Lginlemon/flower/preferences/prefMenu/PrefMenuActivity;",
-    name = "o",
+// k0a.<init>(...45 params...) - remote-config promo snapshot constructor; promo flags live here.
+object PromoConfigCtorFingerprint : Fingerprint(
+    definingClass = "Lk0a;",
+    name = "<init>",
+)
+
+// tod.G()Z - promotion eligibility gate.
+object PromoGateFingerprint : Fingerprint(
+    definingClass = "Ltod;",
+    name = "G",
+)
+
+// tod.w(Landroid/app/Activity;)V - shows the promotion screen.
+object PromoScreenFingerprint : Fingerprint(
+    definingClass = "Ltod;",
+    name = "w",
+    parameters = listOf("Landroid/app/Activity;"),
 )
 
 // TipsArea.d(Z)V - renders the tips/promotion area.
@@ -62,80 +69,37 @@ object TipsAreaFingerprint : Fingerprint(
     parameters = listOf("Z"),
 )
 
-// vrb.G()Z - promotion eligibility gate.
-object PromoGateFingerprint : Fingerprint(
-    definingClass = "Lvrb;",
-    name = "G",
+// PrefMenuActivity.s()V - builds the preferences menu, including the promo rows.
+object PrefMenuPromoFingerprint : Fingerprint(
+    definingClass = "Lginlemon/flower/preferences/prefMenu/PrefMenuActivity;",
+    name = "s",
 )
 
-// vrb.C(Landroid/app/Activity;)V - shows the promotion screen.
-object PromoScreenFingerprint : Fingerprint(
-    definingClass = "Lvrb;",
-    name = "C",
-    parameters = listOf("Landroid/app/Activity;"),
-)
-
-// HomeScreen.onResume()V - opens LeavingPremiumActivity for lapsed promos.
-object HomeScreenPromoFingerprint : Fingerprint(
-    definingClass = "Lginlemon/flower/HomeScreen;",
-    name = "onResume",
-)
-
-// pj8.h(Lur9;)Z - evaluates whether a promotion should be shown.
-object PromoEligibilityFingerprint : Fingerprint(
-    definingClass = "Lpj8;",
-    name = "h",
-    parameters = listOf("Lur9;"),
-)
-
-// b8a.a()Lu7a; - returns the active promo item from the seasonal list.
-object PromoListFingerprint : Fingerprint(
-    definingClass = "Lb8a;",
-    name = "a",
-)
-
-// ku8.e()V - builds the preference menu rows, including promo rows.
-object MenuRowsFingerprint : Fingerprint(
-    definingClass = "Lku8;",
-    name = "e",
+// i1b.b()Z - seasonal promotion gate.
+object SeasonalPromoFingerprint : Fingerprint(
+    definingClass = "Li1b;",
+    name = "b",
 )
 
 // ===== Privacy / terms =====
 
-// ql2.<init>()V - seeds the P12 state (terms acceptance flags).
-object Pl2InitFingerprint : Fingerprint(
-    definingClass = "Lql2;",
+// bp2.<init>()V - seeds the onboarding/privacy state (terms acceptance flags).
+object OnboardingInitFingerprint : Fingerprint(
+    definingClass = "Lbp2;",
     name = "<init>",
+    parameters = emptyList(),
 )
 
-// al2.invoke()Ljava/lang/Object; - gates the "continue/accept" action.
+// mo2.invoke()Ljava/lang/Object; - gates the "continue/accept" action.
 object ConsentGateFingerprint : Fingerprint(
-    definingClass = "Lal2;",
+    definingClass = "Lmo2;",
     name = "invoke",
+    parameters = emptyList(),
 )
 
-// jdd.s(...) - terms/privacy UI block.
+// lw9.s(ZLl15;ZLr82;I)V - terms/privacy composable block.
 object TermsUiFingerprint : Fingerprint(
-    definingClass = "Ljdd;",
+    definingClass = "Llw9;",
     name = "s",
-    parameters = listOf(
-        "Lac7;", "Lfz9;", "Lpl2;", "Lkotlinx/coroutines/flow/Flow;",
-        "Z", "Lku4;", "Lku4;", "La62;", "I",
-    ),
-)
-
-// jdd.v(ZLku4;ZLa62;I)V - renders the terms text/checkbox container.
-object TermsContainerFingerprint : Fingerprint(
-    definingClass = "Ljdd;",
-    name = "v",
-    parameters = listOf("Z", "Lku4;", "Z", "La62;", "I"),
-)
-
-// jdd.i(...) - the continue button composable.
-object ContinueButtonFingerprint : Fingerprint(
-    definingClass = "Ljdd;",
-    name = "i",
-    parameters = listOf(
-        "Lpl2;", "Lkotlinx/coroutines/flow/Flow;", "Lku4;", "Lku4;", "La62;", "I",
-    ),
+    parameters = listOf("Z", "Ll15;", "Z", "Lr82;", "I"),
 )

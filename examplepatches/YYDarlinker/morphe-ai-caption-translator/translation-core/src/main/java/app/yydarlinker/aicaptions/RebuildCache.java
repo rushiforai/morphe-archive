@@ -110,7 +110,7 @@ public final class RebuildCache {
         try {
             if (f.length() > MAX_ENTRY_BYTES) throw new IOException("oversized");
             String raw = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-            RebuildProtocol.Plan plan = RebuildProtocol.parseBound(raw, source, block, context);
+            RebuildProtocol.Plan plan = RebuildProtocol.parseCached(raw, source, block, context);
             if (!context.canApplyEnglishToChinese)
                 plan = RebuildReview.withLayoutReview(plan, TranslationOutput.budget(), context);
             return RebuildReview.score(plan.issues) == 0 ? plan : null;

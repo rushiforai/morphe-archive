@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.3** (`main`) · **1 patch** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.4** (`main`) · **1 patch** across **1 app** · back to [README](README.md)
 
 ---
 
 ## Signal (org.thoughtcrime.securesms)
 
-**Supported versions:** `8.38.5`
+**Supported versions:** `8.39.5`
 
 | Patch | Details |
 |---|---|

@@ -166,6 +166,11 @@ public final class MediaSave {
             return new Item(true, Collections.emptyList(), null, details, music, picture);
         }
 
+        /** This page, named and filed by [details]. */
+        Item with(PostDetails details) {
+            return new Item(video, renditions, manifest, details, music, picture);
+        }
+
         private Item(boolean video, List<Rendition> renditions, String manifest, PostDetails details,
                 MusicVideo.Music music, Rendition picture) {
             this.music = music;
@@ -252,6 +257,20 @@ public final class MediaSave {
             if (snapshot.isEmpty()) return false;
             Context application = ready(context);
             if (application == null) return false;
+            // Ask before each save: the pages wait for the box, and all of them take what it answers.
+            if (AskBeforeSave.pages(application, snapshot, chosen -> saveNow(application, chosen, completion))) {
+                return true;
+            }
+            return saveNow(application, snapshot, completion);
+        } catch (Throwable failure) {
+            failure(() -> "the carousel save could not start", failure);
+            return false;
+        }
+    }
+
+    /** {@link #saveBatch} once its pages, checked and copied, need asking nothing more. */
+    private static boolean saveNow(Context application, List<Item> snapshot, Consumer<BatchResult> completion) {
+        try {
             // Read on the tap: the account in front now is the one asking, even for a save that waits.
             String owner = DownloadHistory.ownerIfOn();
             synchronized (WAITING) {
@@ -1800,7 +1819,8 @@ public final class MediaSave {
      * already saved keeps apart from the video and from a photo of the same post.
      */
     static Thread startPicture(Context application, PostDetails details, Job job) {
-        return startPicture(application, details, job, null);
+        // Keep profile history starts these by itself, so nobody is there to be asked.
+        return startNow(application, false, false, details, DownloadHistory.Kind.PICTURE, job, null);
     }
 
     /** As above, handing [published] the gallery entry once the picture is saved. */
@@ -1813,7 +1833,20 @@ public final class MediaSave {
         return start(application, video, audio, details, kind, job, null);
     }
 
+    /** What {@link #start} answers while Ask before each save has its box open: a save is on its way, never this thread. */
+    private static final Thread ASKING = new Thread(() -> { }, "hushgram-save-asking");
+
     private static Thread start(Context application, boolean video, boolean audio, PostDetails details,
+            DownloadHistory.Kind kind, Job job, Consumer<String> published) {
+        AskBeforeSave.Kind asked = audio ? AskBeforeSave.Kind.AUDIO : video ? AskBeforeSave.Kind.VIDEO : AskBeforeSave.Kind.PHOTO;
+        // A line that's full says so itself, so the thread it answers isn't looked at.
+        if (AskBeforeSave.one(application, asked, details, chosen ->
+                startNow(application, video, audio, chosen, kind, job, published))) return ASKING;
+        return startNow(application, video, audio, details, kind, job, published);
+    }
+
+    /** {@link #start} without asking for a name or a folder first. */
+    private static Thread startNow(Context application, boolean video, boolean audio, PostDetails details,
             DownloadHistory.Kind kind, Job job, Consumer<String> published) {
         final PostDetails known = details == null ? PostDetails.NONE : details;
         // Read on the tap, for the account in front now. Null with Skip what's already saved off,

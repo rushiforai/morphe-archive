@@ -7,11 +7,10 @@
 package app.morphe.patches.threads.feed.posttime
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -86,14 +85,14 @@ private const val FORMATTER_RETURNS = "Ljava/lang/String;"
  * right after its call, with nothing jumping onto them.
  */
 @Suppress("unused")
-val exactPostTimesPatch = bytecodePatch(
+val exactPostTimesPatch = patch(
     name = PATCH,
     description = "Posts and replies show the date and time they went up instead of 3h or 2d, in your " +
         "phone's 12 or 24-hour format. A second switch keeps 3h or 2d next to it for posts from the past " +
         "week. Good if you want to know exactly when something was posted. Starts off. Turn it on in " +
         "HushThreads settings > Posts.",
 ) {
-    category("Interface")
+    category("Posts")
     dependsOn(settingsPatch)
     dependsOn(threadsExtensionPatch)
     compatibleWith(*AppCompatibilities.threads())
@@ -124,7 +123,7 @@ val exactPostTimesPatch = bytecodePatch(
                 """,
             )
         }
-        formatter.addInstructionsWithLabels(
+        formatter.addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p2 }, $EXACT
@@ -145,7 +144,7 @@ private fun MethodReference.isFormatterShape(): Boolean =
     parameterTypes.map { it.toString() } == FORMATTER_PARAMETERS && returnType == FORMATTER_RETURNS
 
 /** The post header's time composable: the one method outside the extension that holds [POST_TIMESTAMP_NOTE]. */
-internal fun BytecodePatchContext.postTimestampComposable(): MutableMethod =
+internal fun postTimestampComposable(): MutableMethod =
     classesNoted(POST_TIMESTAMP_NOTE)
         .flatMap { it.methods }
         .distinctBy { it.signature() }
@@ -159,7 +158,7 @@ internal fun BytecodePatchContext.postTimestampComposable(): MutableMethod =
  * that takes a context and a double and answers a string. Throws unless that function is static and
  * builds a [DATE_FROM_MILLIS] date.
  */
-internal fun BytecodePatchContext.postTimeFormatter(composable: MutableMethod = postTimestampComposable()): MutableMethod {
+internal fun postTimeFormatter(composable: MutableMethod = postTimestampComposable()): MutableMethod {
     val calls = composable.implementation!!.instructions
         .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
         .mapNotNull { it.getReference<MethodReference>() }

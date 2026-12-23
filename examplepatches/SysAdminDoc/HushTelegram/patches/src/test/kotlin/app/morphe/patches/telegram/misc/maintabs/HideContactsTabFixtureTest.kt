@@ -13,6 +13,7 @@ import app.morphe.util.names.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.telegram.misc.localcontrols.controlField
+import app.morphe.util.names.origType
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
@@ -50,6 +51,35 @@ private const val PLUS_COMPACT = "the bar's four sides are no longer padded by o
 
 /** Telegram's main screen, its bar and tab views, its pager and the runtime. */
 class HideContactsTabFixtureTest {
+    @Test fun `Hide News tab hooks all four tab call sites and refuses cleanly when changed`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+            val plan = context.resolveMainTabs()
+            val news = context.resolveHideNewsTab(plan)
+            assertNull("$name: ${news.missing}", news.missing)
+            assertEquals("$name: 4 tab sites", 4, news.sites.size)
+            assertEquals(name, compactWarnings(build), PatchLogCapture.warnings { hideContactsTabPatch.execute(context) })
+            for (site in news.sites) {
+                val body = site.method.controlBody()
+                val hooks = body.indices.filter { body[it].controlRef() == NEWS_TAB_ALLOWED }
+                assertEquals("$name: ${site.method.definingClass}->${site.method.name}", 1, hooks.size)
+                val at = hooks.single()
+                assertEquals("$name: move-result after hook", Opcode.MOVE_RESULT, body[at + 1].opcode)
+                assertEquals("$name: same register", body[at].namedRegisters(), body[at + 1].namedRegisters())
+            }
+            val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "hideNewsTab" }.controlBody()
+            assertEquals("$name: hideNewsTab", 1L, (status.first() as WideLiteralInstruction).wideLiteral)
+
+            // Refusal: without MessagesController, Hide News tab logs a warning and leaves MainTabs untouched.
+            val missingCtx = PatchContexts.of(ExtensionDex.classes() + hosts(build, leaveOut = setOf("Lorg/telegram/messenger/MessagesController;")))
+            val warnings = PatchLogCapture.warnings { hideContactsTabPatch.execute(missingCtx) }
+            assertTrue("$name: $warnings", warnings.any { it.endsWith("The patch goes on without Hide News tab.") })
+            val disabled = missingCtx.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "hideNewsTab" }.controlBody()
+            assertEquals("$name: hideNewsTab disabled", 0L, (disabled.first() as WideLiteralInstruction).wideLiteral)
+        }
+    }
+
     @Test fun `the Contacts tab is hidden each time the bar is set, and a swipe asks before landing on its page`() {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
@@ -1141,6 +1171,12 @@ class HideContactsTabFixtureTest {
         }
         val asked = HashSet<String>(leaveOut)
         var wanted = setOfNotNull(screens.single().superclass) + (SIDE_MENU_HOSTS - leaveOut)
+        // MessagesController and CallLogActivity's Calls-tab lambda for Hide News tab.
+        if ("Lorg/telegram/messenger/MessagesController;" !in leaveOut) {
+            wanted = wanted + "Lorg/telegram/messenger/MessagesController;"
+        }
+        FixtureDex.classesWhere(build, { true }) { m -> m.controlBody().any { it.controlRef() == CALLS_TAB_LABEL } }
+            .forEach { loaded[it.type] = it }
         while (wanted.isNotEmpty()) {
             asked += wanted
             loaded.putAll(FixtureDex.classes(build, wanted))
@@ -1149,6 +1185,8 @@ class HideContactsTabFixtureTest {
                 loaded.values.mapNotNull { it.superclass } + ownSwitch(build, loaded[screens.single().type], loaded[screens.single().superclass])
             wanted = named.filter { it.startsWith("L") && isAppType(it) && it !in asked && it !in loaded }.toSet()
         }
+        // The dex names a class by its short name, so what's left out goes by the source name each copy knows.
+        FixtureDex.namedBy(build) { loaded.values.removeIf { it.origType in leaveOut } }
         return if (withChatList) loaded.values else FixtureDex.namedBy(build) { loaded.values.filterNot { cls -> cls.methods.any(::isChatListButton) } }
     }
 

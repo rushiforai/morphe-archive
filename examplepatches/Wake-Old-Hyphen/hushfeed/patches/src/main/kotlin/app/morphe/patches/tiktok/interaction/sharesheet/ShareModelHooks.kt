@@ -194,14 +194,15 @@ private fun Method.referencesMethod(
         reference.returnType == result
 }
 
-// 48.3.2. Check the row read and the handoff to TuxSheet before using the local registers.
-private const val SNAPSHOT = "LX/0wwZ;"
+// 48.3.3. Check the row read and the handoff to TuxSheet before using the local registers.
+private const val SNAPSHOT = "LX/0wi9;"
 private const val SHEET = "Lcom/bytedance/tux/sheet/sheet/TuxSheet;"
 private const val POST_MENU = "Lapp/morphe/extension/tiktok/share/ShareModelFilter;"
+private const val SHEET_HEIGHT = "Lapp/morphe/extension/tiktok/share/ShareSheetHeight;"
 
 internal object PostActionRowFingerprint : Fingerprint(
-    definingClass = "LX/0x0d;",
-    parameters = listOf(SNAPSHOT, "LX/0x0f;", "Landroid/content/Context;", "LX/1HgX;"),
+    definingClass = "LX/0wbY;",
+    parameters = listOf(SNAPSHOT, "LX/0wbX;", "Landroid/content/Context;", "LX/0wXd;"),
     returnType = "V",
 )
 
@@ -240,27 +241,25 @@ internal fun MutableMethod.sizePostSheet() {
     val load = code[store - 1] as TwoRegisterInstruction
     check(implementation!!.registerCount == 20 && code[store - 1].opcode == Opcode.IGET_OBJECT &&
         load.registerA == 1 && load.registerB == 5 &&
-        code[store - 1].getReference<FieldReference>()?.toString() == "LX/0Kw0;->LIZ:$SHEET" &&
-        code.any { it.getReference<MethodReference>()?.toString() == "LX/0Kw0;->LJIIL(I)V" }) {
+        code[store - 1].getReference<FieldReference>()?.toString() == "LX/0KwV;->LIZ:$SHEET" &&
+        code.any { it.getReference<MethodReference>()?.toString() == "LX/0KwV;->LJIIL(I)V" }) {
         "Share actions: the native sheet builder changed"
     }
     // The common handoff follows both the compact and expanded paths. v0 and v1 are
-    // overwritten here. v2 is no longer live. Keep the original builder for a zero ratio.
+    // overwritten here. Keep the original builder for a zero height. Type 2 opens at the first
+    // height and can be pulled up to the second one.
     addInstructionsAtControlFlowLabel(store - 1, """
         move-object/from16 v0, p2
         iget-object v0, v0, $SNAPSHOT->LJIJJ:$BASE_SHARE_PACKAGE
         move-object/from16 v1, p1
-        invoke-static {v0, v1}, $POST_MENU->initialRatio(Ljava/lang/Object;Landroid/content/Context;)F
-        move-result v2
-        const/4 v0, 0x0
-        cmpl-float v0, v2, v0
+        invoke-static {v0, v1}, $SHEET_HEIGHT->start(Ljava/lang/Object;Landroid/content/Context;)I
+        move-result v0
         if-lez v0, :native_size
-        const/4 v0, 0x3
-        invoke-virtual {v5, v0}, LX/0Kw0;->LJIIL(I)V
-        invoke-static {v2}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
-        move-result-object v2
-        iget-object v1, v5, LX/0Kw0;->LIZ:$SHEET
-        iput-object v2, v1, $SHEET->LLLL:Ljava/lang/Float;
+        invoke-static {v1}, $SHEET_HEIGHT->tallest(Landroid/content/Context;)I
+        move-result v1
+        invoke-virtual {v5, v0, v1}, LX/0KwV;->LIZJ(II)V
+        const/4 v0, 0x2
+        invoke-virtual {v5, v0}, LX/0KwV;->LJIIL(I)V
         :native_size
         nop
     """)

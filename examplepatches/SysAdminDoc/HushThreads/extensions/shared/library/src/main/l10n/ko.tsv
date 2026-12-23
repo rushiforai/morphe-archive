@@ -1,4 +1,28 @@
 # Korean for HushThreads: the English key, a tab, the translation. One row per string.
+Saved posts	저장한 게시물
+Open saved videos and their comments.	저장한 동영상과 댓글을 엽니다.
+Couldn't read saved videos.	저장한 동영상을 읽을 수 없습니다.
+No saved videos yet. Use Save video on a post to add one here.	아직 저장한 동영상이 없습니다. 게시물 메뉴에서 동영상 저장을 선택하면 여기에 추가됩니다.
+Saved post	저장한 게시물
+Unknown author	알 수 없는 작성자
+No post text was saved.	저장된 게시물 본문이 없습니다.
+No comments were saved.	저장된 댓글이 없습니다.
+Saved text is unavailable.	저장된 텍스트를 불러올 수 없습니다.
+Video unavailable	동영상을 재생할 수 없습니다
+Play	재생
+Video position	동영상 재생 위치
+Saved reposts: %1$d	저장된 리포스트 수: %1$d
+Saved forwards: %1$d	저장된 공유 횟수: %1$d
+Saved comment	저장된 댓글
+No replies were saved.	저장된 답글이 없습니다.
+Open saved comment	저장된 댓글 열기
+Saved likes: %1$d	저장된 좋아요 수: %1$d
+Collapse replies to %1$s	%1$s님의 답글 접기
+Expand replies to %1$s	%1$s님의 답글 펼치기
+View %1$d reply	답글 %1$d개 보기
+View %1$d replies	답글 %1$d개 보기
+Save dates and counts with a video	동영상과 함께 날짜와 횟수 저장
+Saving a video also writes when each reply was posted and the likes, reposts and forwards Threads has loaded into a text file. They aren't updated later.	동영상을 저장하면 각 답글이 게시된 시간과 Threads가 불러온 좋아요, 리포스트, 공유 횟수도 텍스트 파일에 기록됩니다. 나중에 업데이트되지 않습니다.
 # Rows shared with https://github.com/SysAdminDoc/HushGram are taken from its Korean table.
 # After editing, run python scripts/gen-l10n.py from the repository root.
 Build %1$s	빌드 %1$s
@@ -198,6 +222,9 @@ Hide the Instagram button	Instagram 버튼 숨기기
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	내 프로필과 다른 사람의 프로필 상단에서 Instagram 버튼을 제거합니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
 Hide the Create group button	그룹 만들기 버튼 숨기기
 Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	공유 시트에서 두 명 이상을 선택하면 그룹 만들기 없이 따로 보내기만 표시됩니다. 그룹은 메시지에서 계속 만들 수 있습니다.
+# context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
+Hide suggested people when sharing	공유할 때 추천 사용자 숨기기
+The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	공유 시트에 Threads가 추천하는 사용자 없이 이미 있는 채팅만 표시됩니다. 검색하면 계속 누구든지 찾을 수 있습니다.
 Hide ghost post bubbles	고스트 게시물 말풍선 숨기기
 Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	프로필과 피드 상단 줄의 프로필 사진에서 고스트 게시물 말풍선을 제거합니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
 Full size profile pictures	프로필 사진 원본 크기로 보기
@@ -267,7 +294,7 @@ Saving a carousel	캐러셀을 저장하는 중
 Saving a photo	사진을 저장하는 중
 Saving a video	동영상을 저장하는 중
 Saving...	저장하는 중...
-Saving... To cancel, open Downloads in HushThreads settings.	저장 중... 취소하려면 HushThreads 설정에서 다운로드를 여세요.
+Saving... You can cancel in HushThreads settings.	저장 중... HushThreads 설정에서 취소할 수 있습니다.
 Smallest	최소
 Video file name	동영상 파일 이름
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	동영상 이름은 %1$s입니다. 사진 이름은 항상 %2$s 뒤에 날짜와 시간이 붙습니다.
@@ -310,6 +337,12 @@ Threads sees your SIM and network as the region picked below. Meta can still go 
 # context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
 Don't save recent searches	최근 검색 저장 안 함
 Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	검색한 계정과 단어가 검색과 메시지의 최근 검색 목록에 추가되지 않습니다. 이미 있는 검색 기록은 지울 때까지 남습니다.
+# context: Hide that you're typing: the Privacy switch and its summary, about chats in Threads' messages
+Hide that you're typing	입력 중 표시 숨기기
+The people you're chatting with don't see when you're typing. You still see when they type.	대화 상대에게 내가 입력 중인 것이 보이지 않습니다. 상대방이 입력 중인 것은 계속 볼 수 있습니다.
+# context: "Seen" is the small line under a message in a chat that says the other person has read it. The switch keeps yours from being sent.
+Hide that you've seen messages	메시지를 읽은 것 숨기기
+People don't see that you've seen their messages. You still see when they've seen yours. A chat you've read can show as unread again later.	상대방에게 내가 메시지를 읽은 것이 보이지 않습니다. 상대방이 내 메시지를 읽은 것은 계속 볼 수 있습니다. 읽은 채팅이 나중에 다시 읽지 않음으로 표시될 수 있습니다.
 SIM region	SIM 지역
 Full size photos	원본 크기 사진
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	화면에 맞춘 크기가 아니라 Threads가 가진 가장 큰 크기로 사진을 불러옵니다. 더 선명하지만 데이터를 더 많이 사용합니다.
@@ -394,6 +427,9 @@ Spam replies by words or links	단어나 링크로 거르는 스팸 답글
 Filter comments	댓글 필터
 Replies matching the patterns below are left out of a post's replies, so a spam reply never shows. A reply and the replies shown under it are checked and left out as one. Normal replies keep their order.	아래 패턴과 일치하는 답글은 게시물의 답글에서 빠지므로 스팸 답글이 보이지 않습니다. 답글과 그 아래에 보이는 답글은 함께 확인되고 함께 빠집니다. 일반 답글은 순서가 그대로 유지됩니다.
 Blocked words and domains	차단할 단어와 도메인
+# context: Filter feed posts: the Comments page switch and its summary. It matches feed posts against the same list as Filter comments, the row titled Blocked words and domains. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Filter feed posts	피드 게시물 필터
+Posts in For you and Following that match your blocked words and domains are left out before Threads shows them. The posts that stay keep their order.	추천 및 팔로잉 피드에서 차단할 단어와 도메인에 해당하는 게시물을 Threads가 표시하기 전에 제거합니다. 나머지 게시물은 순서가 그대로 유지됩니다.
 One pattern a line, or separated by commas. A shop's domain such as shopee.vn takes out the replies linking to it.	한 줄에 패턴 하나씩, 또는 쉼표로 구분해 입력합니다. shopee.vn 같은 쇼핑몰 도메인을 넣으면 그곳으로 연결되는 답글이 빠집니다.
 One pattern a line, or separated by commas. Matched whatever the letter case.	한 줄에 패턴 하나씩, 또는 쉼표로 구분해 입력합니다. 대소문자는 구분하지 않습니다.
 Hide comments with links	링크가 있는 댓글 숨기기
@@ -434,6 +470,24 @@ Font file removed.	글꼴 파일을 삭제했습니다.
 Couldn't remove the font file. Try again.	글꼴 파일을 삭제하지 못했습니다. 다시 시도하세요.
 Hide interest prompts	관심 질문 숨기기
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	게시물에 관심이 있는지, 검색 결과가 관련 있었는지 묻는 카드를 제거합니다. 대신 답변되는 것은 없습니다.
+# context: Hide reposts: the Feed switch and its summary, then the row under it that lists accounts (its title, its dialog's message and its summary). A repost is a post someone shares to their followers unchanged with Threads' Repost button; a quote adds their own text and stays. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide reposts	리포스트 숨기기
+Reposts come out of For you and Following, every one or only those by the accounts below. Original posts and quotes stay.	추천 및 팔로잉 피드에서 리포스트를 모두 또는 아래 계정의 리포스트만 제거합니다. 원래 게시물과 인용은 그대로 표시됩니다.
+Only reposts by	다음 계정의 리포스트만
+One username a line, or separated by commas. Leave it empty to hide every repost.	한 줄에 사용자 이름 하나씩 쓰거나 쉼표로 구분하세요. 비워 두면 모든 리포스트를 숨깁니다.
+Leave it empty to hide every repost, or list the usernames whose reposts you don't want.	비워 두면 모든 리포스트를 숨깁니다. 보고 싶지 않은 리포스트의 사용자 이름을 적어도 됩니다.
+# context: Hide AI-labeled posts: the Feed switch and its summary. The label is the small "AI info" line Threads puts on a post made with AI, set by its author, by a tag in the file or by Meta. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide AI-labeled posts	AI 라벨이 붙은 게시물 숨기기
+Posts with an AI label, and reposts of them, come out of For you and Following. One nobody labeled still shows.	추천 및 팔로잉 피드에서 AI 라벨이 붙은 게시물과 그 리포스트를 제거합니다. 라벨이 없는 게시물은 계속 표시됩니다.
+# context: Hide Meta AI: the Feed switch and its summary. Ask Meta AI is Threads' own label for the button and the menu row that open a chat with Meta AI, Meta's assistant: use the label Threads shows in this language (the post menu's Ask Meta AI row). Meta AI is a name and stays as it is. An empty inbox is the Messages screen before you have any conversations.
+Hide Meta AI	Meta AI 숨기기
+Takes away Ask Meta AI in search, in an empty inbox, on a post's page and in a post's menu. Search, your messages and the post stay as they are.	검색, 빈 메시지함, 게시물 페이지와 게시물 메뉴에서 Meta AI에 질문하기를 제거합니다. 검색, 메시지, 게시물은 그대로 유지됩니다.
+# context: "trends" are the topics Threads says people are talking about now (its string 0x7f14150f, "What's trending"). The ticker is the scrolling row of them at the top of For you, and the welcome card is the card Threads shows there to people new to it.
+Hide trends and promo cards	트렌드 및 프로모션 카드 숨기기
+Takes the trends ticker and the welcome card off the top of For you, and trending topic cards out of your feed. Restart Threads to see the change.	추천 상단의 트렌드 티커와 환영 카드, 피드의 트렌드 주제 카드를 제거합니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
+# context: "Activity" is the name of the tab with your likes, replies and follows, written the way the app shows it. The suggestions are accounts to follow and threads by people you don't follow, which Threads mixes into that list.
+Hide Activity suggestions	활동에서 추천 숨기기
+Takes accounts to follow and suggested threads out of your Activity list. Likes, replies, follows and requests stay. Pull down in Activity to see the change.	활동 목록에서 팔로우할 만한 계정과 추천 스레드를 제거합니다. 좋아요, 답글, 팔로우, 요청은 그대로 남습니다. 변경 사항을 보려면 활동에서 아래로 당기세요.
 Hide the Activity badge	활동 배지 숨기기
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	활동 탭의 빨간 점이나 숫자를 없애서 새 답글과 좋아요에 배지가 표시되지 않습니다. 메시지는 배지를 유지합니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
 # context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
@@ -479,6 +533,8 @@ Threads' older way of signing up for notifications could crash on Android 12 and
 the notification setup fix	알림 설정 수정
 # context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
 Interest prompts in your feed	피드의 관심 질문
+Trends and promo cards in your feed	피드의 트렌드 및 프로모션 카드
+Suggestions in your Activity list	활동 목록의 추천
 Full size photos in your feed	피드의 원본 크기 사진
 Swiping from your feed into Search	피드에서 검색으로 스와이프
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
@@ -487,3 +543,17 @@ Copy text and the buttons on posts	텍스트 복사와 게시물 버튼
 Hide live chats	라이브 채팅 숨기기
 Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Threads가 표시하기 전에 피드에서 라이브 채팅 카드를 제거하며 일반 게시물은 그대로 둡니다.
 Live Chats cards in your feed	피드의 라이브 채팅 카드
+# context: the Feed heading's line on the main page when the build's only feed switches are Hide reposts or Hide Meta AI (Ask Meta AI is Threads' own button name).
+Reposts in your feed	피드의 리포스트
+AI-labeled posts in your feed	피드의 AI 라벨 게시물
+Ask Meta AI in search and on posts	검색과 게시물의 Meta AI에 질문하기
+# context: the Comments heading's line on the main page when the build has Filter feed posts and not Filter comments: the list of blocked words and domains also filters feed posts.
+Feed posts by words or domains	단어나 도메인으로 거르는 피드 게시물
+# context: a settings row that opens a box for one website address, for example example.com. Post links the person copies or shares outside Meta's apps then open on that website.
+Website for shared links	공유 링크에 쓸 웹사이트
+Post links you copy or share keep Threads' address. Type a website to use instead.	복사하거나 공유하는 게시물 링크는 Threads 주소를 그대로 씁니다. 대신 쓸 웹사이트를 입력하세요.
+# context: %1$s is the website the person typed, for example example.com
+Post links you copy or share open on %1$s instead of Threads.	복사하거나 공유하는 게시물 링크가 Threads 대신 %1$s에서 열립니다.
+Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Threads 게시물을 보여줄 수 있는 웹사이트를 입력하면 복사하거나 공유하는 게시물 링크가 그곳에서 열립니다. 그 웹사이트는 그곳을 통해 열리는 모든 게시물을 볼 수 있습니다. 원래 링크를 얻으려면 링크에 threads.com을 다시 넣으세요. Threads 채팅, Instagram, WhatsApp 상태의 링크는 Threads 주소로 유지됩니다. 비워 두면 어디서나 Threads 주소를 그대로 씁니다.
+# context: a short message after typing something that isn't a website address
+That isn't a website address.	웹사이트 주소가 아닙니다.

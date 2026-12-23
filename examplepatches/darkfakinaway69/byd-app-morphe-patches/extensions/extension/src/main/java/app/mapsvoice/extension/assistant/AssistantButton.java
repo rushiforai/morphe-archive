@@ -22,7 +22,7 @@ import java.util.List;
 public final class AssistantButton {
     static final String TAG = "MapsAssistantButton";
     /** The BYD Destroyer Assistant. */
-    static final String APP = "com.overlay.byd.destroyer.assistant";
+    static final String APP = "com.gil.byd.destroyer.assistant";
 
     private AssistantButton() {
     }

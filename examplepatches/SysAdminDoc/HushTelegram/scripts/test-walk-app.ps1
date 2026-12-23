@@ -9,7 +9,8 @@
     it with no device: a crash earns FAIL, a skipped part earns PARTIAL, and only a whole clean walk
     earns PASS. The crash filter has to keep a crash of the walked Telegram build and drop the other
     build's, another app's or an older one. The dump reader has to find a settings row by its exact
-    text only, tell the home list from a page, and tell an open section from a closed one. The lease has to
+    text only, tell the home list from a page, and find the row that opens a page, never the
+    toolbar's Pause or a group's name of the same text. The lease has to
     carry what the installer checks, never take a live lease from another task, and stop the walk
     once it isn't the walk's any more. Then the receipts those results produce are held to
     Test-WalkReceipt, the same gate release/release.ps1 -Stage publish uses, so a FAIL or PARTIAL walk
@@ -76,55 +77,66 @@ try {
     $homeDump = @'
 <?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
 <node text="" package="org.telegram.messenger.web" bounds="[0,0][720,1600]">
-<node text="HushTelegram" package="org.telegram.messenger.web" bounds="[32,100][500,160]" />
-<node text="Pause" package="org.telegram.messenger.web" bounds="[540,100][688,160]" />
-<node text="Search settings" package="org.telegram.messenger.web" bounds="[32,180][688,240]" />
-<node text="Ads" package="org.telegram.messenger.web" bounds="[32,300][688,380]" />
-<node text="Hide sponsored messages" package="org.telegram.messenger.web" bounds="[32,400][688,480]" />
-<node text="Chat list" package="org.telegram.messenger.web" bounds="[32,500][688,580]" />
-<node text="Pause" package="org.telegram.messenger.web" bounds="[32,600][688,680]" />
-<node text="Pause" package="org.telegram.messenger.web" bounds="[32,700][688,760]" />
-<node text="Privacy" package="org.telegram.messenger.web" bounds="[32,800][688,880]" />
-<node text="Changed switches" package="org.telegram.messenger.web" bounds="[32,900][688,980]" />
+<node text="Pause" package="org.telegram.messenger.web" bounds="[540,40][688,100]" />
+<node text="HushTelegram" package="org.telegram.messenger.web" bounds="[32,120][500,180]" />
+<node text="Search settings" package="org.telegram.messenger.web" bounds="[32,200][688,260]" />
+<node text="Privacy" package="org.telegram.messenger.web" bounds="[32,280][688,320]" />
+<node text="Ads" package="org.telegram.messenger.web" bounds="[32,340][688,420]" />
+<node text="Privacy" package="org.telegram.messenger.web" bounds="[32,440][688,520]" />
+<node text="Content" package="org.telegram.messenger.web" bounds="[32,540][688,580]" />
+<node text="Chat list" package="org.telegram.messenger.web" bounds="[32,600][688,680]" />
+<node text="App" package="org.telegram.messenger.web" bounds="[32,700][688,740]" />
+<node text="Pause" package="org.telegram.messenger.web" bounds="[32,760][688,840]" />
+<node text="Changed switches" package="org.telegram.messenger.web" bounds="[32,860][688,940]" />
 <node text="Notifications" package="com.android.systemui" bounds="[0,0][720,40]" />
 </node></hierarchy>
 '@
     $homeNodes = @(ConvertFrom-WalkDump $homeDump)
     $ads = Find-WalkRow $homeNodes 'Ads' $package
-    Assert-True ($null -ne $ads -and $ads.X -eq 360 -and $ads.Y -eq 340) 'The Ads row was not found at the centre of its bounds.'
+    Assert-True ($null -ne $ads -and $ads.X -eq 360 -and $ads.Y -eq 380) 'The Ads row was not found at the centre of its bounds.'
     Assert-True ($null -eq (Find-WalkRow $homeNodes 'ads' $package)) 'A row was matched by text of another case.'
     Assert-True ($null -eq (Find-WalkRow $homeNodes 'Notifications' $package)) 'A row from another app was taken for a settings row.'
     Assert-True ($null -eq (Find-WalkRow $homeNodes 'Pause' $package)) 'Two rows with the same text were taken for one.'
     Assert-True ($null -eq (Find-WalkRow $homeNodes 'Ads' 'org.telegram.messenger')) 'A row of the web build was taken for the Play build.'
     Assert-True (@(ConvertFrom-WalkDump 'ERROR: could not get idle state.').Count -eq 0) 'A failed dump read as a screen.'
 
-    # Test-WalkSettingsHome and Test-WalkSettingsPage: the home list and a page.
+    # Test-WalkSettingsHome and Test-WalkSettingsPage: the home list and a page. Every page has the
+    # search box, so only the app's name, in the header or the bar, marks the home list.
     Assert-True (Test-WalkSettingsHome $homeNodes $package) 'The settings home list was not recognized.'
-    $titleOnly = @($homeNodes | Where-Object { $_.Text -cne 'Search settings' })
-    Assert-True (Test-WalkSettingsHome $titleOnly $package) 'The home list scrolled under its search box was not recognized by its title.'
+    $scrolledHome = @(ConvertFrom-WalkDump @'
+<hierarchy rotation="0"><node text="HushTelegram" package="org.telegram.messenger.web" bounds="[120,40][500,100]" />
+<node text="Pause" package="org.telegram.messenger.web" bounds="[540,40][688,100]" />
+<node text="Look and feel" package="org.telegram.messenger.web" bounds="[32,200][688,280]" />
+<node text="App" package="org.telegram.messenger.web" bounds="[32,300][688,340]" />
+<node text="Pause" package="org.telegram.messenger.web" bounds="[32,360][688,440]" /></hierarchy>
+'@)
+    Assert-True (Test-WalkSettingsHome $scrolledHome $package) 'The home list scrolled under its header was not recognized by the bar.'
     Assert-True (-not (Test-WalkSettingsPage $homeNodes 'Ads' $package)) 'The home list was taken for the Ads page because its row shows.'
     $adsPage = @(ConvertFrom-WalkDump @'
-<hierarchy rotation="0"><node text="Ads" package="org.telegram.messenger.web" bounds="[32,100][688,160]" />
-<node text="Hide sponsored messages" package="org.telegram.messenger.web" bounds="[32,200][688,280]" /></hierarchy>
+<hierarchy rotation="0"><node text="Search settings" package="org.telegram.messenger.web" bounds="[32,100][688,160]" />
+<node text="Ads" package="org.telegram.messenger.web" bounds="[32,180][200,230]" />
+<node text="Privacy" package="org.telegram.messenger.web" bounds="[220,180][400,230]" />
+<node text="Ads" package="org.telegram.messenger.web" bounds="[32,260][688,340]" />
+<node text="Hide ads" package="org.telegram.messenger.web" bounds="[32,360][688,440]" /></hierarchy>
 '@)
-    Assert-True (-not (Test-WalkSettingsHome $adsPage $package)) 'A page was taken for the home list.'
-    Assert-True (Test-WalkSettingsPage $adsPage 'Ads' $package) 'The Ads page was not recognized by its title.'
+    Assert-True (-not (Test-WalkSettingsHome $adsPage $package)) 'A page with the search box was taken for the home list.'
+    Assert-True (Test-WalkSettingsPage $adsPage 'Ads' $package) 'The Ads page, named on its top row and its chip, was not recognized.'
     Assert-True (-not (Test-WalkSettingsPage $adsPage 'Chat list' $package)) 'The Ads page was taken for another page.'
 
-    # Find-WalkHeading and Get-WalkSectionState: a section opens in place on the home list.
-    $headings = @('Ads', 'Chat list', 'Pause', 'Privacy')
-    $pauseHeading = Find-WalkHeading $homeNodes 'Pause' $package
-    Assert-True ($null -ne $pauseHeading -and $pauseHeading.Y -eq 640) `
-        "The Pause heading was taken from the toolbar's Pause button or the Pause row under it."
-    Assert-True ((Get-WalkSectionState $homeNodes 'Ads' $headings $package) -ceq 'open') 'The open Ads section read as closed.'
-    Assert-True ((Get-WalkSectionState $homeNodes 'Chat list' $headings $package) -ceq 'closed') `
-        'A section with another heading right under it read as open.'
-    Assert-True ((Get-WalkSectionState $homeNodes 'Pause' $headings $package) -ceq 'open') `
-        'The Pause section read as closed because its first row shares its name.'
-    Assert-True ((Get-WalkSectionState $homeNodes 'Privacy' $headings $package) -ceq 'closed') `
-        'The last section, with Changed switches under it, read as open.'
-    Assert-True ($null -eq (Get-WalkSectionState $homeNodes 'Updates' $headings $package)) 'A heading not on screen read as a state.'
-    Assert-True ($null -eq (Find-WalkHeading $adsPage 'Ads' $package)) 'A page title was taken for a home list heading.'
+    # Find-WalkLink: the row that opens a page, never the toolbar's Pause or a group's name.
+    $links = @('Ads', 'Privacy', 'Chat list', 'Look and feel', 'Pause', 'Changed switches')
+    $privacy = Find-WalkLink $homeNodes 'Privacy' $links $package
+    Assert-True ($null -ne $privacy -and $privacy.Y -eq 480) "Privacy's row was taken from the group name over Ads."
+    $pause = Find-WalkLink $homeNodes 'Pause' $links $package
+    Assert-True ($null -ne $pause -and $pause.Y -eq 800) "The Pause row was taken from the toolbar's Pause button."
+    $scrolledPause = Find-WalkLink $scrolledHome 'Pause' $links $package
+    Assert-True ($null -ne $scrolledPause -and $scrolledPause.Y -eq 400) "The toolbar's Pause beside the bar's name was taken for the Pause row."
+    Assert-True ($null -ne (Find-WalkLink $homeNodes 'Changed switches' $links $package)) 'The Changed switches row was not found.'
+    $labelOnly = @($homeNodes | Where-Object { $_.Y -lt 430 })
+    Assert-True ($null -eq (Find-WalkLink $labelOnly 'Privacy' $links $package)) `
+        "The Privacy group's name, with its rows still below the screen, was taken for the Privacy row."
+    Assert-True ($null -eq (Find-WalkLink $homeNodes 'Updates' $links $package)) 'A row not on screen was found.'
+    Assert-True ($null -eq (Find-WalkLink $adsPage 'Ads' $links $package)) "A page's own name was taken for a home list row."
 
     # ConvertTo-WalkArgument: adb gets each argument back whole.
     Assert-True ((ConvertTo-WalkArgument "'tg://resolve?domain=telegram'") -ceq "'tg://resolve?domain=telegram'") `
@@ -284,7 +296,7 @@ try {
     $catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json
     $target = Get-PatchTarget -PatchList $catalog -PackageName 'org.telegram.messenger.web'
     $versionCode = [string]@($target.PackageVersionCodes[$target.PackageVersion])[0]
-    $allPatches = [string[]]@($catalog.patches | ForEach-Object { $_.name })
+    $allPatches = [string[]]@(Get-UpdatePatchNames -PatchList $catalog)
     $smokeScenarios = [string[]]@(Get-WalkRequiredScenarios -Scenarios @(Read-WalkScenarios) -Patches $allPatches -Account 'signed out')
     function New-WalkReceiptFile([string]$Name, [string]$Result, [bool]$Full, [int]$Screens, [int]$Crashes, [string]$Sha, [string[]]$Problems) {
         $artifact = New-WalkArtifact -ApkSha256 ('0' * 64) -Package 'org.telegram.messenger.web' -PackageVersion $target.PackageVersion `
@@ -325,17 +337,47 @@ try {
             $walkText.Contains("if (-not `$PSBoundParameters.ContainsKey('$listed'))")) `
             "walk-app.ps1's -$listed has a default of its own instead of walk-scenarios.json's."
     }
-    # The walk's sections are the settings home's headings, in the order it draws them. A heading the
-    # list leaves out reads as rows of the section above it, so that section never reads closed: the
-    # 0.0.23 walks failed on Updates once Ways in went in under it.
+    # The walk's sections are the categories the settings home lists, in the order it draws them: by
+    # group (CategoryTiles.groupOf), and within a group in the order the sections are made. The walk
+    # swipes down the list, so a row it walks out of order can sit above the screen. Settings backup
+    # has no row of its own: its Export and Import sit at the foot of the main page. The 0.0.23
+    # walks failed on Updates once Ways in went in under it without a scenario.
     $settingsDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'extensions\telegram\src\main\java\app\hushtelegram\extension\telegram\settings'
     $familyText = [IO.File]::ReadAllText((Join-Path $settingsDir 'PatchFamily.java'))
     $pageEnum = [regex]::Match($familyText, '(?s)enum Page \{(.*?);')
     Assert-True $pageEnum.Success 'PatchFamily.java has no Page enum to read the switch pages from.'
-    $drawn = [Collections.Generic.List[string]]::new()
-    foreach ($page in [regex]::Matches($pageEnum.Groups[1].Value, '(?m)^\s*[A-Z_]+\("([^"]+)"')) { $drawn.Add($page.Groups[1].Value) }
+    $made = [Collections.Generic.List[string]]::new()
+    foreach ($page in [regex]::Matches($pageEnum.Groups[1].Value, '(?m)^\s*[A-Z_]+\("([^"]+)"')) { $made.Add($page.Groups[1].Value) }
     $navigationText = [IO.File]::ReadAllText((Join-Path $settingsDir 'SettingsNavigation.java'))
-    foreach ($fixed in [regex]::Matches($navigationText, '(?m)^\s*section\("([^"]+)"')) { $drawn.Add($fixed.Groups[1].Value) }
+    foreach ($fixed in [regex]::Matches($navigationText, '(?m)^\s*section\("([^"]+)"')) { $made.Add($fixed.Groups[1].Value) }
+    $tilesText = [IO.File]::ReadAllText((Join-Path $settingsDir 'CategoryTiles.java'))
+    $groupNumbers = @{}
+    foreach ($constant in [regex]::Matches($tilesText, '(?m)^\s*static final int ([A-Z]+) = (\d+);')) {
+        $groupNumbers[$constant.Groups[1].Value] = [int]$constant.Groups[2].Value
+    }
+    $groupSwitch = [regex]::Match($tilesText, '(?s)static int groupOf\(String id\) \{(.*?)\n    \}')
+    Assert-True ($groupSwitch.Success -and $groupNumbers.ContainsKey('GROUPS')) 'CategoryTiles.java has no groupOf switch or group count to read.'
+    $groupByName = @{}
+    $defaultGroup = -1
+    $cases = [Collections.Generic.List[string]]::new()
+    foreach ($switchLine in ($groupSwitch.Groups[1].Value -split "`n")) {
+        foreach ($case in [regex]::Matches($switchLine, 'case "([^"]+)":')) { $cases.Add($case.Groups[1].Value) }
+        $returned = [regex]::Match($switchLine, 'return ([A-Z]+);')
+        if (-not $returned.Success) { continue }
+        $groupNumber = $groupNumbers[$returned.Groups[1].Value]
+        if ($switchLine -match 'default:') { $defaultGroup = $groupNumber }
+        foreach ($caseName in $cases) { $groupByName[$caseName] = $groupNumber }
+        $cases.Clear()
+    }
+    Assert-True ($defaultGroup -ge 0) 'CategoryTiles.groupOf has no default group to read.'
+    $drawn = [Collections.Generic.List[string]]::new()
+    for ($group = 0; $group -lt $groupNumbers['GROUPS']; $group++) {
+        foreach ($section in $made) {
+            $sectionGroup = if ($groupByName.ContainsKey($section)) { $groupByName[$section] } else { $defaultGroup }
+            if ($sectionGroup -eq $group -and $section -cne 'Settings backup') { $drawn.Add($section) }
+        }
+    }
+    Assert-True ($drawn.Count -eq $made.Count - 1) "The group reading lost a section: $($made -join ', ') became $($drawn -join ', ')."
     $walked = @(Read-WalkScenarios | Where-Object Kind -CEQ 'section' | ForEach-Object Page)
     Assert-True ($drawn.Count -gt 7 -and ($walked -join '|') -ceq ($drawn -join '|')) `
         "walk-scenarios.json walks the settings sections $($walked -join ', ') but the home list draws $($drawn -join ', ')."

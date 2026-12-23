@@ -3,7 +3,8 @@
 // the table.
 import { eq } from 'drizzle-orm/sql';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { type Migration, openDatabase } from './database.ts';
+import { openDatabase } from './database.ts';
+import type { Migration } from './database.ts';
 
 export const documents = sqliteTable('documents', {
   name: text('name').primaryKey(),
@@ -24,7 +25,7 @@ export interface StoredDocuments extends Documents {
 /** `migrations` are the plugin's, from its src/migrations.ts. */
 export function pluginDocuments(
   db: PalaceDatabase,
-  migrations: readonly Migration[],
+  migrations: ReadonlyArray<Migration>,
 ): StoredDocuments {
   const { orm, ready } = openDatabase(db, migrations);
 

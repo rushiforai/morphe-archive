@@ -97,6 +97,24 @@ Patch definitions live under `patches/src/main/kotlin/app/morphe/patches/telegra
 
 Patch status and runtime behavior are separate. The status fields say which code was included. Runtime preferences decide whether each included switch is on. Pause and safe mode route switch-backed hooks through Telegram's original behavior.
 
+## rlottie and CVE-2026-111105
+
+Checked 2026-12-22. None of the supported builds is affected, because none of them ships rlottie any more.
+
+NVD lists CVE-2026-111105 (ZDI-26-757, published 2026-10-15, CVSS 7.0, CWE-197) as a write before the start of an allocated buffer in rlottie, with "Telegram 6.6.2" as the affected version. Telegram told ZDI it was handled by checks on the server. Neither page names a function or a fix.
+
+The closest match in the source is the software rasterizer. `v_ft_raster.cpp` stores a line's position in a 16 bit field and only checks it against the largest 32 bit number. Samsung/rlottie fixed that in f487eff2f8 on 2026-07-03. Telegram's own copy still had the old check on the day it was deleted. That this is the flaw behind the CVE is our reading, not something NVD or ZDI says.
+
+Telegram for Android 12.10.0 (commit 4e1a61eca6, 2026-08-22) deleted `TMessagesProj/jni/rlottie` and draws its animations with `tlottie`, a separate library written in Rust. The Java class is still called `RLottieNative`, so its name proves nothing.
+
+What the libraries themselves show, in `libtmessages.49.so` for arm64, armv7, x86 and x86_64 from web 74219, Play 74211 and Plus 13.4.3.0-22790:
+
+- no text naming rlottie, its source files or its rasterizer
+- source paths under `/jni/tlottie/src/`, for example `/jni/tlottie/src/renderer/cpu/cells.rs`
+- on arm64, none of rlottie's C++ type names, while other C++ type names are still there, so they weren't simply stripped
+
+The other native libraries in those packages have no Lottie code. A build older than 12.10.0 still carries rlottie. Check again if a later Telegram brings `rlottie` back.
+
 ## Updating a Telegram build
 
 1. Put the exact official web or Play APK in the private fixture folder. Verify its package, version name, version code, signer and SHA-256. The web and Play APKs need separate checks.

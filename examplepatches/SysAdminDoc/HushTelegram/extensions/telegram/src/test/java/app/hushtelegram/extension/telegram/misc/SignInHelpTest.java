@@ -26,8 +26,10 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import app.hushtelegram.extension.shared.Utils;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Arrays;
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -35,6 +37,8 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowSigningInfo;
@@ -185,6 +189,72 @@ public class SignInHelpTest {
         assertFalse(SignInHelp.passkeysWork(0));
         SignInHelp.passkeyCapable = false;
         assertFalse(SignInHelp.passkeysWork(1));
+    }
+
+    /** Stands in for the read of the privacy page's list, which the patches write. */
+    @Implements(value = SignInHelp.class, isInAndroidSdk = false)
+    public static class PrivacyPage {
+        static ArrayList<?> saved;
+        static boolean broken;
+
+        @Implementation
+        protected static ArrayList<?> savedPasskeys(Object page) {
+            if (broken) throw new ClassCastException("another page");
+            return "page".equals(page) ? saved : null;
+        }
+    }
+
+    @Before
+    public void noPasskeys() {
+        PrivacyPage.saved = null;
+        PrivacyPage.broken = false;
+        Utils.setContext(RuntimeEnvironment.getApplication());
+        ShadowToast.reset();
+    }
+
+    @Test
+    @Config(shadows = PrivacyPage.class, instrumentedPackages = "app.hushtelegram.extension.telegram.misc")
+    public void passkeysAlreadyOnTheAccountKeepTheirRow() {
+        SignInHelp.passkeyCapable = false;
+        // Not loaded yet, then loaded with none.
+        assertFalse(SignInHelp.passkeysListed(1, "page"));
+        PrivacyPage.saved = new ArrayList<>();
+        assertFalse(SignInHelp.passkeysListed(1, "page"));
+        PrivacyPage.saved = new ArrayList<>(Arrays.asList("one"));
+        assertTrue(SignInHelp.passkeysListed(1, "page"));
+        assertTrue(SignInHelp.passkeysTapped(1, "page"));
+        // They're there to look at or delete. Making one still can't work, here or anywhere else.
+        assertFalse(SignInHelp.passkeysAddable());
+        assertFalse(SignInHelp.passkeysWork(1));
+        // Where Telegram's own answer is no, a passkey changes nothing.
+        assertFalse(SignInHelp.passkeysListed(0, "page"));
+        assertFalse(SignInHelp.passkeysTapped(0, "page"));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(0, ShadowToast.shownToastCount());
+        PrivacyPage.broken = true;
+        assertFalse(SignInHelp.passkeysListed(1, "page"));
+    }
+
+    @Test
+    @Config(shadows = PrivacyPage.class, instrumentedPackages = "app.hushtelegram.extension.telegram.misc")
+    public void tappingTheRowAfterTheLastPasskeyIsGoneSaysSo() {
+        SignInHelp.passkeyCapable = false;
+        PrivacyPage.saved = new ArrayList<>();
+        assertFalse(SignInHelp.passkeysTapped(1, "page"));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("This account has no passkeys.", ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    @Config(shadows = PrivacyPage.class, instrumentedPackages = "app.hushtelegram.extension.telegram.misc")
+    public void anInstallThatCanUsePasskeysKeepsTelegramsRowAndButton() {
+        SignInHelp.passkeyCapable = true;
+        assertTrue(SignInHelp.passkeysListed(1, "page"));
+        assertTrue(SignInHelp.passkeysTapped(1, "page"));
+        assertTrue(SignInHelp.passkeysAddable());
+        assertFalse(SignInHelp.passkeysListed(0, "page"));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(0, ShadowToast.shownToastCount());
     }
 
     @Test

@@ -3,11 +3,16 @@ package io.github.jordanwoodson.extension.shared.rumble;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 
+import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -17,8 +22,8 @@ import io.github.jordanwoodson.extension.shared.SleepTimer;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
- * Playback settings for Rumble: start quality, signed-out resume, remembered speed, audio focus and the
- * sleep timer. With a setting off, each hook returns Rumble's own value.
+ * Playback settings for Rumble: start quality, signed-out resume, remembered speed and the sleep timer. With a
+ * setting off, each hook returns Rumble's own value.
  */
 @SuppressWarnings("unused")
 public final class RumblePlayback {
@@ -27,11 +32,12 @@ public final class RumblePlayback {
     static final String MOBILE = "video_quality_mobile";
     static final String REMEMBER_SPEED = "remember_speed";
     static final String DEFAULT_SPEED = "default_speed";
-    static final String AUDIO_FOCUS = "audio_focus";
 
     /** Lurk's own state for Rumble (not user choices, which are in the settings file). */
     private static final String STATE = "lurk_rumble";
     private static final String SPEED = "speed";
+    /** The video page in Rumble's enum of what a speed applies to; its other constant is everything else. */
+    private static final String VIDEO_PAGE = "VideoDetails";
     /** The remembered speed while there is no Context to keep it in (probes). */
     private static volatile String speedInMemory;
 
@@ -170,11 +176,12 @@ public final class RumblePlayback {
     /**
      * Injection point: the speed a player starts at. Returns the speed last picked while Remember playback speed
      * is on; otherwise, until a speed is picked, the default playback speed; else null for Rumble's own (1x
-     * unless picked). {@code normal} is the enum's 1x constant.
+     * unless picked). {@code normal} is the enum's 1x constant, {@code scope} what the player is for: the speed can
+     * only be picked on the video page, so feed previews and Shorts keep Rumble's 1x.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static Enum<?> rememberedSpeed(Enum<?> normal) {
-        if (normal == null) return null;
+    public static Enum<?> rememberedSpeed(Enum<?> normal, Enum<?> scope) {
+        if (normal == null || scope == null || !VIDEO_PAGE.equals(scope.name())) return null;
         String name = null;
         if (on(REMEMBER_SPEED)) {
             try {
@@ -222,38 +229,6 @@ public final class RumblePlayback {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Audio interruptions
-
-    /**
-     * Injection point: the start of the player service's audio focus listener. True ignores the loss, so
-     * playback goes on: for short interruptions (choice 1) or any (choice 2). Calls always pause.
-     */
-    public static boolean ignoreFocusLoss(int change) {
-        if (change >= 0) return false;
-        int choice = Settings.getInt(AUDIO_FOCUS);
-        if (choice <= 0) return false;
-        if (inCall()) return false;
-        if (choice == 1) {
-            return change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
-                    || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
-        }
-        return true;
-    }
-
-    private static boolean inCall() {
-        try {
-            Context context = Settings.appContext();
-            AudioManager audio = context == null ? null : context.getSystemService(AudioManager.class);
-            if (audio == null) return false;
-            int mode = audio.getMode();
-            return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
-                    || mode == AudioManager.MODE_RINGTONE;
-        } catch (RuntimeException e) {
-            return false;
-        }
-    }
-
-    // ---------------------------------------------------------------------------------------------
     // Sleep timer
 
     private static volatile boolean pauseActionSet;
@@ -269,10 +244,7 @@ public final class RumblePlayback {
      * player's play-when-ready, stops the timer, and the play after it starts it again.
      */
     public static void onPlayingChanged(Object listener, boolean playing) {
-        if (!pauseActionSet) {
-            pauseActionSet = true;
-            SleepTimer.setPauseAction(RumblePlayback::pauseStarted);
-        }
+        setPauseAction();
         if (listener == null) return;
         if (playing) {
             if (!WAITING.remove(listener)) SleepTimer.onPlay(listener);
@@ -282,6 +254,110 @@ public final class RumblePlayback {
             WAITING.remove(listener);
             SleepTimer.onStop(listener);
         }
+    }
+
+    private static void setPauseAction() {
+        if (pauseActionSet) return;
+        pauseActionSet = true;
+        SleepTimer.setPauseAction(RumblePlayback::pauseStarted);
+    }
+
+    /** The TV that Rumble casts to, as the timer's player: there is one cast at a time, whatever page is open. */
+    private static final Object CAST = new Object();
+    private static boolean castPlaying;
+
+    /**
+     * Injection point: Rumble's player hearing whether the TV (Roku, Fire TV or Google Cast) plays, and false when
+     * casting ends. Rumble pauses the player on the phone when casting starts, which stops the timer for it, and the
+     * TV would play on all night. A page that is opened again while the TV plays reports the same playback once more,
+     * which isn't a new start.
+     */
+    public static void onCastPlaying(boolean playing) {
+        setPauseAction();
+        if (playing) {
+            ENDS.remove(CAST);
+            if (!WAITING.remove(CAST) && !castPlaying) SleepTimer.onPlay(CAST);
+            castPlaying = true;
+            stayAwake(true);
+        } else if (castPlaying && castSetToPlay()) {
+            // It loads, or its video ended: the same two cases as on the phone.
+            WAITING.add(CAST);
+            stopUnlessNext(CAST);
+        } else {
+            castStopped();
+        }
+    }
+
+    private static void castStopped() {
+        castPlaying = false;
+        WAITING.remove(CAST);
+        ENDS.remove(CAST);
+        SleepTimer.onStop(CAST);
+        stayAwake(false);
+    }
+
+    private static PowerManager.WakeLock awake;
+
+    /**
+     * Nothing plays on the phone while it casts, so with its screen off it may sleep, and the timer with it. Keeps
+     * the processor awake until the timer has run out; does nothing with the timer off.
+     */
+    private static void stayAwake(boolean casting) {
+        try {
+            if (!casting) {
+                if (awake != null && awake.isHeld()) awake.release();
+                return;
+            }
+            int minutes = Settings.getInt(SleepTimer.KEY);
+            if (minutes <= 0 || (awake != null && awake.isHeld())) return;
+            if (awake == null) {
+                Context context = Settings.appContext();
+                PowerManager power = context == null ? null : context.getSystemService(PowerManager.class);
+                if (power == null) return;
+                awake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lurk:sleep_timer");
+                awake.setReferenceCounted(false);
+            }
+            awake.acquire((minutes + 1) * 60_000L);
+        } catch (RuntimeException e) {
+            Logger.d("sleep timer: can't keep the phone awake, " + e);
+        }
+    }
+
+    /** Media3's STATE_ENDED. */
+    private static final int ENDED = 4;
+    /** How long after a video's end the next one may still start by itself (Rumble counts down to it). */
+    private static final long NEXT_VIDEO_MILLIS = 60_000;
+    /** Listeners whose video ended, with the number of that end. */
+    private static final Map<Object, Integer> ENDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static int ends;
+
+    /**
+     * Injection point: the player service's listener seeing Media3's onPlaybackStateChanged. A video that ended
+     * still wants to play, and one that autoplay starts after it doesn't start the timer over. But when nothing
+     * follows, playback is over, and the timer mustn't say later that it paused it.
+     */
+    public static void onPlaybackState(Object listener, int state) {
+        if (listener == null) return;
+        if (state != ENDED) {
+            ENDS.remove(listener);
+            return;
+        }
+        stopUnlessNext(listener);
+    }
+
+    /** Counts a player that waits as stopped, unless it plays again soon. */
+    private static void stopUnlessNext(Object player) {
+        int end = ++ends;
+        ENDS.put(player, end);
+        WeakReference<Object> ended = new WeakReference<>(player);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            Object still = ended.get();
+            Integer last = still == null ? null : ENDS.get(still);
+            if (last == null || last != end) return;
+            ENDS.remove(still);
+            if (still == CAST) castStopped();
+            else if (WAITING.remove(still)) SleepTimer.onStop(still);
+        }, NEXT_VIDEO_MILLIS);
     }
 
     private static boolean wantsToPlay(Object listener) {
@@ -307,7 +383,12 @@ public final class RumblePlayback {
      */
     static void pauseStarted() {
         int paused = 0;
-        for (Object listener : SleepTimer.started()) {
+        List<Object> started = SleepTimer.started();
+        for (Object listener : started) {
+            if (listener == CAST) {
+                if (pauseTv()) paused++;
+                continue;
+            }
             try {
                 if (pausePlayer(listener)) paused++;
             } catch (Throwable t) {
@@ -318,9 +399,30 @@ public final class RumblePlayback {
         }
         if (paused > 0) {
             Logger.d("sleep timer: paused " + paused + " player" + (paused == 1 ? "" : "s"));
-        } else {
+        } else if (started.size() > 1 || !started.contains(CAST)) {
             pauseByMediaKey();
         }
+    }
+
+    private static boolean pauseTv() {
+        boolean paused = false;
+        try {
+            paused = castSetToPlay() && pauseCast();
+        } catch (Throwable t) {
+            Logger.d("sleep timer: " + t);
+        }
+        castStopped();
+        return paused;
+    }
+
+    /** Replaced at patch time: pauses the TV that Rumble casts to; false when there is none. */
+    private static boolean pauseCast() {
+        return false;
+    }
+
+    /** Replaced at patch time: whether Rumble casts and the TV is set to play (Media3's playWhenReady). */
+    private static boolean castSetToPlay() {
+        return false;
     }
 
     /** Replaced at patch time: pauses the player of a player service listener; false if it has none. */

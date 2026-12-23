@@ -335,7 +335,7 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         reasonSummaries.clear();
         // The bar isn't a row: onCreateView pins it above the list, so it stays as the rows scroll.
         masterHeader = SettingsHeaderPreference.master(context, this::navigateBack);
-        home.build(context, preferenceScreen);
+        createMasterMenu(context, preferenceScreen);
         if (settingsAsList()) home.showAsList(true);
         Bundle arguments = getArguments();
         ArrayList<String> expanded = restoringState ? restoredExpanded
@@ -532,16 +532,21 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
             View top = list.getChildAt(0);
             pin = at >= 0 && (at < first || at == first && top != null && top.getTop() < list.getPaddingTop());
         }
-        if (!pin || context == null) {
-            if (chipSlot.getChildCount() > 0) chipSlot.removeAllViews();
-            pinnedChipsFor = null;
+        boolean show = pin && context != null;
+        boolean shown = chipSlot.getChildCount() > 0;
+        if (show ? shown && pinnedChipsFor == openPage : !shown) return;
+        // The list calls this from inside a layout too, after the slot was measured. Chips added
+        // then stay 0 px high until something else lays the page out, so they wait for its end.
+        if (chipSlot.isInLayout()) {
+            chipSlot.post(this::showPinnedChips);
             return;
         }
-        if (chipSlot.getChildCount() > 0 && pinnedChipsFor == openPage) return;
         chipSlot.removeAllViews();
-        chipSlot.addView(CategoryStrip.build(context, home.chips(context, openPage), true),
-                new android.widget.FrameLayout.LayoutParams(-1, -2));
-        pinnedChipsFor = openPage;
+        pinnedChipsFor = show ? openPage : null;
+        if (show) {
+            chipSlot.addView(CategoryStrip.build(context, home.chips(context, openPage), true),
+                    new android.widget.FrameLayout.LayoutParams(-1, -2));
+        }
     }
 
     /**
@@ -930,13 +935,21 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
                 // A result's page can change what the rows show, so they read again on the way back.
                 // A dialog or a link can't, and a plain pause (the screen going off) leaves them be.
                 searchIndexStale = !LicensesPreference.KEY.equals(result.key)
-                        && !MorpheTikTokAboutPreference.KEY.equals(result.key);
+                        && !MorpheTikTokAboutPreference.KEY.equals(result.key)
+                        && !SUPPORT_KEY.equals(result.key)
+                        && !REPORT_PROBLEM_KEY.equals(result.key);
                 if (FEATURE_GATE_LAB_KEY.equals(result.key)) {
                     FeatureGateLabFragment.open(getActivity());
                 } else if (LicensesPreference.KEY.equals(result.key)) {
                     LicensesPreference.show(getActivity());
                 } else if (MorpheTikTokAboutPreference.KEY.equals(result.key)) {
                     Utils.openLink(MorpheTikTokAboutPreference.SOURCE_URL);
+                } else if (SUPPORT_KEY.equals(result.key)) {
+                    SettingsHomePage.openWebPage(getActivity(), SUPPORT_URL);
+                } else if (REPORT_PROBLEM_KEY.equals(result.key)) {
+                    home.reportProblem();
+                } else if (SUSPENDED_KEY.equals(result.key)) {
+                    openSuspended();
                 } else if (BuildDetailsPreference.KEY.equals(result.key)
                         || ReleaseNotes.KEY.equals(result.key)) {
                     openHub(Hub.ABOUT, result.key);
@@ -1327,8 +1340,18 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         });
     }
 
+    private void openSuspended() {
+        closeSearch();
+        closePage();
+        Preference card = findPreference(SUSPENDED_KEY);
+        if (card instanceof SettingsMenuPreference) ((SettingsMenuPreference) card).setExpanded(true);
+        revealInline(SUSPENDED_KEY, null);
+    }
+
     private void openHub(Hub hub, String targetKey) {
         closeSearch();
+        // A search started on a category's page ends on that page, which shows none of About's rows.
+        closePage();
         home.expandAbout();
         revealInline(targetKey == null ? home.aboutMenu.getKey() : targetKey, null);
     }
@@ -1393,6 +1416,14 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
             budgetTicks.postDelayed(this, 60_000L);
         }
     };
+
+    /**
+     * Builds the home page. An add-on bundle wraps this method by name to put its own row on the
+     * page (Add-on bundles in the README), so it stays on the fragment with this signature.
+     */
+    private void createMasterMenu(Context context, PreferenceScreen screen) {
+        home.build(context, screen);
+    }
 
     @Override
     public void onResume() {

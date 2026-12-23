@@ -20867,7 +20867,6 @@ c Lorg/telegram/messenger/DispatchQueue; Lhk3; Ljava/lang/Thread; Ljava/lang/Thr
 m Lorg/telegram/messenger/DispatchQueue; postRunnable (Ljava/lang/Runnable;)Z Lhk3; b (Ljava/lang/Runnable;)V
 m Lorg/telegram/messenger/DispatchQueue; postRunnable (Ljava/lang/Runnable;J)Z Lhk3; c (Ljava/lang/Runnable;J)Z
 m Lorg/telegram/messenger/DispatchQueue; cancelRunnable (Ljava/lang/Runnable;)V Lhk3; a (Ljava/lang/Runnable;)V
-m Lorg/telegram/messenger/DispatchQueue; getHandler ()Landroid/os/Handler; Lhk3; a (Ljava/lang/Runnable;)V
 f Lorg/telegram/messenger/DispatchQueue; handler Landroid/os/Handler; Lhk3; a Landroid/os/Handler;
 f Lorg/telegram/messenger/DispatchQueue; syncLatch Ljava/util/concurrent/CountDownLatch; Lhk3; d Ljava/util/concurrent/CountDownLatch;
 # added by hand: FileLoaderPriorityQueue, which R8 moved out of the package (to df/g) and merged with two drawing classes
@@ -21034,3 +21033,5 @@ f Lorg/telegram/messenger/MessagePreviewParams; forwardMessages Lorg/telegram/me
 f Lorg/telegram/messenger/MessagePreviewParams; hideForwardSendersName Z Lw07; k Z
 f Lorg/telegram/messenger/MessageObject$GroupedMessages; messages Ljava/util/ArrayList; Ln07; d Ljava/util/ArrayList;
 f Lorg/telegram/messenger/MediaDataController; enabledReactionsList Ljava/util/ArrayList; Leo6; n Ljava/util/ArrayList;
+# added by hand: updateInterfaceWithMessages, every new message of a chat, kept with the mode first (mode, dialog, messages)
+m Lorg/telegram/messenger/MessagesController; updateInterfaceWithMessages (JLjava/util/ArrayList;I)Z Lx87; B5 (IJLjava/util/ArrayList;)Z

@@ -70,9 +70,9 @@ public final class PlaybackProbe {
     }
 
     private static void sleepTimer() throws Exception {
-        Class<?> listenerType = ProbeSupport.type("rumble.sleep_timer.listener", "L" + SERVICE.replace('.', '/') + "$c;");
+        Class<?> listenerType = ProbeSupport.type("rumble.sleep_timer.listener");
         Method pause = listenerType.getMethod("lurkPause", Object.class);
-        Method rumblePause = ProbeSupport.method("rumble.sleep_timer.player_pause", "Lcom/rumble/videoplayer/player/a;->L3()V");
+        Method rumblePause = ProbeSupport.method("rumble.sleep_timer.player_pause");
         Object listener = ProbeSupport.allocate(listenerType);
         ProbeSupport.check(Boolean.FALSE.equals(pause.invoke(null, new Object())), "not a listener: nothing paused");
         ProbeSupport.check(Boolean.FALSE.equals(pause.invoke(null, listener)), "no service: nothing paused");
@@ -118,9 +118,8 @@ public final class PlaybackProbe {
     private static void playWhenReady(Class<?> listenerType, Object listener, Object service, Class<?> serviceType,
             Object player) throws Exception {
         Method ready = listenerType.getMethod("lurkPlayWhenReady", Object.class);
-        Method getter = ProbeSupport.method("rumble.sleep_timer.play_when_ready", "LV3/h0;->W0()Z");
-        Method listened = ProbeSupport.method("rumble.sleep_timer.listened_player",
-                "Lcom/rumble/videoplayer/player/c;->z2()Landroidx/media3/exoplayer/ExoPlayer;");
+        Method getter = ProbeSupport.method("rumble.sleep_timer.play_when_ready");
+        Method listened = ProbeSupport.method("rumble.sleep_timer.listened_player");
         ProbeSupport.check(Boolean.FALSE.equals(ready.invoke(null, new Object())), "not a listener: not set to play");
         ProbeSupport.check(Boolean.FALSE.equals(ready.invoke(null, ProbeSupport.allocate(listenerType))), "no service: not set to play");
         ProbeSupport.check(Boolean.FALSE.equals(ready.invoke(null, listener)), "a player without an ExoPlayer: not set to play");
@@ -163,6 +162,25 @@ public final class PlaybackProbe {
         set[0] = false;
         changed.invoke(null, listener, false);
         ProbeSupport.check(!((java.util.List<?>) started.invoke(null)).contains(listener), "paused: stopped");
+        cast(playback, started, player);
         ProbeSupport.setting("sleep_timer", "0");
+    }
+
+    /**
+     * Casting: what Rumble's player hears of the TV reaches the timer, and the bridges ask Rumble's cast manager. No
+     * device is connected here, so the manager answers that nothing is cast to and there is no TV to pause.
+     */
+    private static void cast(Class<?> playback, Method started, Object player) throws Exception {
+        Method ready = playback.getDeclaredMethod("castSetToPlay");
+        ready.setAccessible(true);
+        ProbeSupport.check(Boolean.FALSE.equals(ready.invoke(null)), "no cast: not set to play");
+        Method pause = playback.getDeclaredMethod("pauseCast");
+        pause.setAccessible(true);
+        ProbeSupport.check(Boolean.FALSE.equals(pause.invoke(null)), "no cast: no TV to pause");
+        // Rumble's own method, whose player is empty here: it fails after the hook at its start.
+        ProbeSupport.outcome(ProbeSupport.method("rumble.sleep_timer.cast_playing"), player, true);
+        ProbeSupport.check(((java.util.List<?>) started.invoke(null)).size() == 1, "the TV plays: started");
+        ProbeSupport.outcome(ProbeSupport.method("rumble.sleep_timer.cast_playing"), player, false);
+        ProbeSupport.check(((java.util.List<?>) started.invoke(null)).isEmpty(), "the TV stopped: nothing started");
     }
 }

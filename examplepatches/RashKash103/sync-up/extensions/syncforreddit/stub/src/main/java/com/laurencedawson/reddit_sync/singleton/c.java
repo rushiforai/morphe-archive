@@ -15,6 +15,20 @@ package com.laurencedawson.reddit_sync.singleton;
 public final class c {
     private c() {}
 
+    /** The one instance, which holds the default view mode. */
+    public static c a() {
+        return null;
+    }
+
+    /** @return The default view mode: 0 List to 5 Slides. */
+    public int e() {
+        return 5;
+    }
+
+    /** Writes the default view mode and reads it back. */
+    public void n(int viewMode) {
+    }
+
     /** @param viewMode Sync's own number for the way the feed is drawn. */
     public static int c(int viewMode) {
         return 1;

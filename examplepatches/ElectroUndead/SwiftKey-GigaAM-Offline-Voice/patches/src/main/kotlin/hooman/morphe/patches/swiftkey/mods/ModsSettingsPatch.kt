@@ -82,8 +82,7 @@ private fun MutableClass.addAccessor(
  * widgets; this patch only rewires the host activity and the home settings list.
  */
 val modsSettingsScreenPatch = bytecodePatch(
-    name = "Экран настроек мода",
-    description = "Добавляет экран настроек мода в настройки SwiftKey: переключатели радужного следа, ряби клавиш, водяных подсказок, заглавной I и ввода двумя пальцами.",
+    description = "Adds a mod settings screen to SwiftKey settings: toggles for rainbow swipe trail, key ripple, watermark hints, capital I and two-finger input.",
     default = false,
 ) {
     compatibleWith(swiftKeyCompatibility)
@@ -98,8 +97,8 @@ val modsSettingsScreenPatch = bytecodePatch(
 
         // The host builds the Mods screen when started for it, instead of running its own onCreate.
         val hostFingerprintMethod = HostActivityOnCreate.method
-        val hostMethod = mutableClassDefBy(hostFingerprintMethod.definingClass)
-            .methods.single { it.toString() == hostFingerprintMethod.toString() }
+        val hostClass = mutableClassDefBy(hostFingerprintMethod.definingClass)
+        val hostMethod = hostClass.methods.single { it.toString() == hostFingerprintMethod.toString() }
         val hostImplementation = hostMethod.implementation
             ?: throw PatchException("The host activity onCreate has no implementation")
         if (hostImplementation.registerCount < 3) throw PatchException("No local register in $hostMethod")
@@ -121,6 +120,36 @@ val modsSettingsScreenPatch = bytecodePatch(
             ExternalLabel("host", hostInstructions[superIndex + 1]),
         )
         hostMethod.addInstruction(0, "invoke-static { p0 }, $SCREEN_CLASS_DESCRIPTOR->beforeCreate(Landroid/app/Activity;)V")
+
+        // Forward onActivityResult so Mod settings can handle file pickers (e.g. layout import).
+        if (hostClass.methods.none { it.name == "onActivityResult" }) {
+            val onActivityResultMethod = MutableMethod(
+                ImmutableMethod(
+                    hostClass.type,
+                    "onActivityResult",
+                    listOf(
+                        ImmutableMethodParameter("I", emptySet(), null),
+                        ImmutableMethodParameter("I", emptySet(), null),
+                        ImmutableMethodParameter("Landroid/content/Intent;", emptySet(), null),
+                    ),
+                    "V",
+                    AccessFlags.PROTECTED.value,
+                    emptySet(),
+                    emptySet(),
+                    ImmutableMethodImplementation(5, emptyList(), emptyList(), emptyList()),
+                ),
+            ).apply {
+                addInstructions(
+                    0,
+                    """
+                        invoke-super { p0, p1, p2, p3 }, Landroid/app/Activity;->onActivityResult(IILandroid/content/Intent;)V
+                        invoke-static { p0, p1, p2, p3 }, $SCREEN_CLASS_DESCRIPTOR->onActivityResult(Landroid/app/Activity;IILandroid/content/Intent;)V
+                        return-void
+                    """.trimIndent(),
+                )
+            }
+            hostClass.methods.add(onActivityResultMethod)
+        }
 
         // Let the extension build the home screen's entry through interfaces instead of obfuscated names.
         val preferenceClass = mutableClassDefBy(PREFERENCE)

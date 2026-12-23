@@ -1,0 +1,75 @@
+{
+  "name": "Viber",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/viber",
+  "docs": "docs/viber/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Privacy"
+    ],
+    "intro": {
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.viber.voip",
+  "package": "com.viber.voip",
+  "summary": "Turn off trackers and remove the advertising ID.",
+  "owners": [
+    "Rakuten Viber"
+  ],
+  "apk": {
+    "release": "viber",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "viber.apks"
+  },
+  "android": {
+    "note": "Viber 29.9.0.0 needs Android 12L (minSdk 32). The tested file has ARM code, which the emulator translates.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Start now"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py viber \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "29.9.0.0",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "6e9857865c0d4568e02ef76dc838ed282a3d24b12c7027b3926190d99b42fe09",
+    "signer": "Rakuten Viber",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try signing in, a chat and a call on a phone: the emulator test only starts the app."
+  }
+}

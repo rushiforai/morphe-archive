@@ -32,6 +32,11 @@ private val MAIN_BUNDLE = Regex("""^assets/www/static/js/main\.[0-9a-f]+\.js$"""
  * for paying accounts — the real account plan, premium-only reports/data payloads, rule
  * execution and server limits — remains authoritative, and a server refusal can still cause the
  * app's premium requests to fail or return empty data.
+ *
+ * No root mount is required: Qustodio's maps normally use the native Cordova Google Maps plugin,
+ * whose signing-certificate-restricted API key fails on a re-signed sideload and renders black.
+ * The patch appends an adapter that implements the map methods the app uses on top of the Google
+ * Maps JavaScript API already loaded by the app, sidestepping the native certificate check.
  */
 @Suppress("unused")
 val unlockPremiumPatch = rawResourcePatch(
@@ -41,7 +46,9 @@ val unlockPremiumPatch = rawResourcePatch(
         "unlocking the premium surfaces the app renders from them (upgrade/paywall prompts, " +
         "feature blocks for AI alerts, social monitoring, calls/messages, YouTube rules, app " +
         "time limits, saved-place alerts and routines, plus local device/profile limits and " +
-        "badges). Data and actions Qustodio serves only to paid accounts from its backend can " +
+        "badges). Maps use the Google Maps JavaScript API already loaded by the app, so the " +
+        "certificate-restricted native Maps key no longer turns them black on a re-signed " +
+        "install. Data and actions Qustodio serves only to paid accounts from its backend can " +
         "still stay locked.",
     default = true,
 ) {

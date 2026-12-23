@@ -28,7 +28,7 @@ public final class SessionBudgetNotice {
             SessionLockOverlay.ensureRunning();
             String message = spentMessage() + ". " + L10n.t("The feed stops when this video ends.");
             Utils.runOnMainThread(() -> {
-                android.app.Activity activity = Utils.getActivity();
+                android.app.Activity activity = Utils.getVisibleActivity();
                 android.view.ViewGroup root = activity == null
                         ? null : activity.findViewById(android.R.id.content);
                 app.morphe.extension.pinedrama.blockauthor.BlockAuthorOverlay.showNoticeBanner(
@@ -59,7 +59,7 @@ public final class SessionBudgetNotice {
         int wording = SessionBudget.claimIntervalNotice();
         if (wording < 0) return;
         Utils.runOnMainThread(() -> {
-            android.app.Activity activity = Utils.getActivity();
+            android.app.Activity activity = Utils.getVisibleActivity();
             android.view.ViewGroup root = activity == null
                     ? null : activity.findViewById(android.R.id.content);
             app.morphe.extension.pinedrama.blockauthor.BlockAuthorOverlay.showNoticeBanner(

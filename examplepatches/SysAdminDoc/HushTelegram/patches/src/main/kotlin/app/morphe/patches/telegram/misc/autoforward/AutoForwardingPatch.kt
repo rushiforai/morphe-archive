@@ -11,6 +11,7 @@ import app.morphe.util.numberOfParameterRegisters
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.telegram.misc.extension.enableStatus
+import app.morphe.patches.telegram.misc.extension.parameterRegister
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
 import app.morphe.patches.telegram.misc.extension.writeStub
@@ -32,6 +33,7 @@ private const val PROCESS_NEW_MESSAGES = "(Ljava/util/ArrayList;ZZLjava/util/con
 
 internal const val AUTO_FORWARDING = "$EXTENSION_PACKAGE/misc/AutoForwarding;"
 internal const val ON_NEW_MESSAGES = "$AUTO_FORWARDING->onNewMessages(Ljava/lang/Object;I)V"
+internal const val ON_CHAT_MESSAGES = "$AUTO_FORWARDING->onChatMessages(Ljava/lang/Object;I)V"
 
 private const val OBJECT = "Ljava/lang/Object;"
 private const val LIST = "Ljava/util/ArrayList;"
@@ -78,7 +80,7 @@ val autoForwardingPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.telegram())
 
     execute {
-        val process = resolveAutoForwarding()
+        val (process, chat) = resolveAutoForwarding()
         writeAutoForwardingStubs()
         // p1 is the new messages and p3 isFcm, a notification built from a push.
         val p0 = process.implementation!!.registerCount - process.numberOfParameterRegisters
@@ -87,18 +89,27 @@ val autoForwardingPatch = bytecodePatch(
             move/from16 v1, v${p0 + 3}
             invoke-static {v0, v1}, $ON_NEW_MESSAGES
         """)
+        // R8 13.4 put the mode ahead of the chat and its messages, so each goes by its type.
+        val types = chat.parameterTypes.map { it.toString() }
+        chat.addInstructions(0, """
+            move-object/from16 v0, ${chat.parameterRegister(types.indexOf(LIST))}
+            move/from16 v1, ${chat.parameterRegister(types.indexOf("I"))}
+            invoke-static {v0, v1}, $ON_CHAT_MESSAGES
+        """)
         enableStatus("autoForwarding")
     }
 }
 
 /**
  * NotificationsController.processNewMessages(messages, isLast, isFcm, latch) gets each batch of
- * new messages, from a push or from the connection, and the stubs reach the members below.
- * Everything is checked before anything changes.
+ * new messages that are still unread, from a push or from the connection, and
+ * MessagesController.updateInterfaceWithMessages(dialog, messages, mode) every new message of one
+ * chat. The stubs reach the members below. Everything is checked before anything changes.
  */
-internal fun BytecodePatchContext.resolveAutoForwarding(): MutableMethod {
+internal fun BytecodePatchContext.resolveAutoForwarding(): Pair<MutableMethod, MutableMethod> {
     requireStatusMethod("autoForwarding")
     controlHook(AUTO_FORWARDING, "onNewMessages", listOf(OBJECT, "I"), "V")
+    controlHook(AUTO_FORWARDING, "onChatMessages", listOf(OBJECT, "I"), "V")
     for (name in listOf("account", "id", "date", "originDate", "diceValue", "storyId", "giveawayEnd", "giveawayCount",
         "giveawayMonths")) {
         controlHook(AUTO_FORWARDING, name, listOf(OBJECT), "I")
@@ -116,7 +127,7 @@ internal fun BytecodePatchContext.resolveAutoForwarding(): MutableMethod {
     controlHook(AUTO_FORWARDING, "userId", listOf("I"), "J")
     controlHook(AUTO_FORWARDING, "dialogs", listOf("I", "I"), LIST)
     for (name in listOf("secret", "folder")) controlHook(AUTO_FORWARDING, name, listOf("J"), "Z")
-    controlHook(AUTO_FORWARDING, "canPost", listOf("I", "J"), "Z")
+    for (name in listOf("canPost", "joined")) controlHook(AUTO_FORWARDING, name, listOf("I", "J"), "Z")
     controlHook(AUTO_FORWARDING, "peerName", listOf("I", "J"), STRING)
     controlHook(AUTO_FORWARDING, "forward", listOf("I", LIST, "J", "Z", "Z"), "I")
 
@@ -142,6 +153,7 @@ internal fun BytecodePatchContext.resolveAutoForwarding(): MutableMethod {
     controlMembers(USER_CONFIG, "static selectedAccount:I", "static getInstance(I)$USER_CONFIG", "getClientUserId()J")
     controlMembers(CONTROLLER, "static getInstance(I)$CONTROLLER", "getDialogs(I)$LIST", "getPeerName(J)$STRING",
         "getChat(Ljava/lang/Long;)$TL_CHAT", "getUser(Ljava/lang/Long;)$TL_USER")
+    controlMembers(TL_CHAT, "min:Z")
     controlMembers(TL_DIALOG, "id:J")
     controlMembers(DIALOG_OBJECT, "static isEncryptedDialog(J)Z", "static isFolderDialogId(J)Z")
     controlMembers(CHAT_OBJECT, "static isNotInChat($TL_CHAT)Z", "static isMonoForum($TL_CHAT)Z", "static canSendMessages($TL_CHAT)Z")
@@ -155,7 +167,14 @@ internal fun BytecodePatchContext.resolveAutoForwarding(): MutableMethod {
     controlShape(process.implementation != null &&
         process.implementation!!.registerCount - process.numberOfParameterRegisters >= 2,
         "processNewMessages has no room for the hook")
-    return process
+    // A descriptor keeps the build's own order of parameters, and R8 put the mode first here, so the types are compared sorted.
+    val chat = tgMutableClassDefByOrNull(CONTROLLER)!!.methods.filter { it.origName == "updateInterfaceWithMessages" && it.returnType == "Z" &&
+        it.parameterTypes.map { type -> type.toString() }.sorted() == listOf("I", "J", LIST) && !AccessFlags.STATIC.isSet(it.accessFlags)
+    }.controlSingle("updateInterfaceWithMessages")
+    controlShape(chat.implementation != null &&
+        chat.implementation!!.registerCount - chat.numberOfParameterRegisters >= 2,
+        "updateInterfaceWithMessages has no room for the hook")
+    return process to chat
 }
 
 /** The stubs' bodies. */
@@ -551,6 +570,32 @@ internal fun BytecodePatchContext.writeAutoForwardingStubs() {
         invoke-static {v0}, $USER_OBJECT->isDeleted($TL_USER)Z
         move-result v1
         if-nez v1, :hush_no
+        const/4 v0, 0x1
+        return v0
+        :hush_no
+        const/4 v0, 0x0
+        return v0
+    """)
+    // The check Telegram's own updates make before they notify: a group or channel you're in, whole
+    // rather than a stand-in it built from a message.
+    writeStub(AUTO_FORWARDING, "joined", 6, """
+        const-wide/16 v1, 0x0
+        cmp-long v1, p1, v1
+        if-gez v1, :hush_yes
+        invoke-static {p0}, $CONTROLLER->getInstance(I)$CONTROLLER
+        move-result-object v0
+        neg-long v1, p1
+        invoke-static {v1, v2}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
+        move-result-object v1
+        invoke-virtual {v0, v1}, $CONTROLLER->getChat(Ljava/lang/Long;)$TL_CHAT
+        move-result-object v0
+        if-eqz v0, :hush_no
+        iget-boolean v1, v0, $TL_CHAT->min:Z
+        if-nez v1, :hush_no
+        invoke-static {v0}, $CHAT_OBJECT->isNotInChat($TL_CHAT)Z
+        move-result v1
+        if-nez v1, :hush_no
+        :hush_yes
         const/4 v0, 0x1
         return v0
         :hush_no

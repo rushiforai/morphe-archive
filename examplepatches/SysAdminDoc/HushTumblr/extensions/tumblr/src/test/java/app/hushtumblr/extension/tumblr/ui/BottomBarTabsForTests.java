@@ -5,11 +5,14 @@
  */
 package app.hushtumblr.extension.tumblr.ui;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
+import org.robolectric.Robolectric;
 import org.robolectric.RuntimeEnvironment;
 
 import java.util.ArrayList;
@@ -17,6 +20,8 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import app.hushtumblr.extension.tumblr.settings.TextSettings;
 
 /**
  * A bottom bar and a tab list shaped like Tumblr's, for {@link BottomBarTabs}' tests and
@@ -103,6 +108,27 @@ public final class BottomBarTabsForTests {
             BottomBarTabs.arrangeTabs(tabs);
             return tabs.get(0) == Tab.Account;
         } finally {
+            forget();
+        }
+    }
+
+    /** Tumblr's main screen as its launch screen starts it. */
+    static Activity launched() {
+        Intent intent = new Intent().putExtra(BottomBarTabs.FROM_LAUNCHER, true);
+        return Robolectric.buildActivity(Activity.class, intent).get();
+    }
+
+    /** PausedHooksTest's probe for Start on another tab: true when a launch opens somewhere but the dashboard. */
+    public static boolean startsOnTheChosenTab() {
+        try {
+            // The one tab no switch hides, since the caller has every switch on.
+            TextSettings.START_TAB_CHOICE.save("Account");
+            List<Object> tabs = tabs();
+            BottomBarTabs.arrangeTabs(tabs);
+            int dashboard = tabs.indexOf(Tab.Dashboard);
+            return BottomBarTabs.startTab(launched(), dashboard) != dashboard;
+        } finally {
+            TextSettings.START_TAB_CHOICE.resetToDefault();
             forget();
         }
     }

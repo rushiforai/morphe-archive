@@ -48,15 +48,12 @@ internal object PlayZPxAppFingerprint : Fingerprint(
     ),
 )
 
-// PlayZ 2.6 nativised `ed.f.v` (the app.txt parser this file used to fingerprint) and
-// `SplashActivity.onCreate` into `libmvprotect.so`, so PlayZParseAppConfigFingerprint and
-// PlayZSplashOnCreateFingerprint were retired. The sanitising work now anchors on the two
-// Java call sites of the parser instead — see the config-response fingerprints below.
+// The supplied 2.6 APK keeps `Led/f.v` and SplashActivity lifecycle code in DEX. Config
+// sanitation is anchored at the two response handlers so required JSON fields can be retained.
 
 /**
  * Matches `nc/n.b(String, Z)V`, PlayerActivity's config-response handler: it parses the
- * fetched `app.txt` array and calls the central parser `ed.f.v` exactly once. The parser
- * body is native in 2.6, so the patch edits this Java call site instead.
+ * fetched `app.txt` array and calls the central parser `ed.f.v` exactly once.
  */
 internal object PlayZNcConfigResponseFingerprint : Fingerprint(
     definingClass = "Lnc/n;",
@@ -132,6 +129,22 @@ internal object PlayZTelegramDialogFingerprint : Fingerprint(
     ),
 )
 
+/** The RootBeer gate used by the generic request wrapper; false permits normal requests. */
+internal object PlayZRootRestrictionFingerprint : Fingerprint(
+    definingClass = "Lhd/b;",
+    name = "c",
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
+/** The non-TV companion-app block; its true result aborts ordinary request/player paths. */
+internal object PlayZCompanionRestrictionFingerprint : Fingerprint(
+    definingClass = "Ll5/a;",
+    name = "P",
+    returnType = "Z",
+    parameters = listOf("Landroid/content/Context;"),
+)
+
 // ============================================================================
 // Push notifications
 // ============================================================================
@@ -163,31 +176,13 @@ internal object PlayZPushMessageFingerprint : Fingerprint(
 )
 
 /**
- * Matches `PushService.d()V`, the `onNewToken` override that registers the device with Firebase.
- *
- * Nothing starts this service once the manifest half removes it, so in a patched build the body
- * is unreachable; it is blanked so the dex half does not depend on the manifest half.
+ * Matches `PushService.d()V`, the `onNewToken` override whose body starts Firebase token work.
+ * It is made a no-op along with the notification callback; Firebase initialization and shared
+ * Remote Config components remain in the manifest.
  */
 internal object PlayZPushTokenFingerprint : Fingerprint(
     definingClass = "Lcom/playz/tv/firebase/PushService;",
     name = "d",
     returnType = "V",
     parameters = emptyList(),
-)
-
-/**
- * Matches `za/q.uncaughtException(Thread, Throwable)V` — Crashlytics' process-wide
- * uncaught-exception handler and the only such handler the patched build installs.
- *
- * On a failed launch the handler runs silently (its own logging is gated behind
- * `Log.isLoggable` and always passes a null throwable), so logcat shows only
- * "exited cleanly (173)" with no FATAL line. The patch inserts an unconditional
- * `Log.e("PlayZCrash", "uncaught", throwable)` as the first instructions so the next
- * capture names the real startup failure.
- */
-internal object PlayZCrashHandlerFingerprint : Fingerprint(
-    definingClass = "Lza/q;",
-    name = "uncaughtException",
-    returnType = "V",
-    parameters = listOf("Ljava/lang/Thread;", "Ljava/lang/Throwable;"),
 )

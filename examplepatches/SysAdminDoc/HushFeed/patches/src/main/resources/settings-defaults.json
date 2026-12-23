@@ -185,6 +185,8 @@
       "comment_keyword_filter",
       "comment_blocked_keywords",
       "comment_blocked_users",
+      "find_commenter",
+      "highlighted_commenters",
       "block_from_comment",
       "block_from_comment_menu",
       "country_from_comment_menu",
@@ -399,6 +401,8 @@
       "blocked_sound_ids",
       "blocked_sound_names",
       "hide_paid_partnership",
+      "hide_creator_commission",
+      "hide_promotion_on_profiles",
       "filter_location_videos",
       "hide_ai_generated",
       "hide_verified",
@@ -433,6 +437,7 @@
       "discover_bottom_tab",
       "friends_top_tab",
       "community_bottom_tab",
+      "shop_bottom_tab",
       "bottom_tab_icon_style",
       "bottom_bar_height",
       "hide_tab_badges",
@@ -451,6 +456,18 @@
       "profile_tab_opens_activity_center",
       "profile_tab_switches_accounts",
       "inbox_tab_flips_read_receipts",
+      "tab_hold_menu",
+      "hold_home_search",
+      "hold_home_following",
+      "hold_home_friends",
+      "hold_home_other_tabs",
+      "hold_home_settings",
+      "hold_home_hidden_tabs",
+      "hold_inbox_read_receipts",
+      "hold_profile_settings",
+      "hold_profile_watch_history",
+      "hold_profile_activity_center",
+      "hold_profile_switch_account",
       "search_instead_of_home",
       "search_bottom_tab",
       "bottom_shortcut_tab",
@@ -480,7 +497,9 @@
       "fill_wide_videos",
       "stretch_video_to_screen",
       "blend_video_to_screen",
-      "keep_middle_video_to_screen"
+      "keep_middle_video_to_screen",
+      "shift_wide_videos",
+      "wide_video_backdrop"
     ],
     "Foldable split comment view": [
       "foldable_split_view",
@@ -595,6 +614,8 @@
       "pin_more_chats",
       "unread_count_edits",
       "show_message_times",
+      "show_seen_times",
+      "say_when_blocked",
       "keep_chat_place"
     ],
     "Hide inbox stories": [
@@ -673,6 +694,7 @@
       "pages_under_bottom_bar",
       "only_full_videos_under_bars",
       "floating_bottom_bar",
+      "collapse_bottom_bar",
       "liquid_glass_bottom_bar",
       "glass_tab_lens",
       "glass_sheets",
@@ -717,17 +739,22 @@
       "hide_feed_report_button",
       "hide_location_labels",
       "hide_creation_tags",
+      "hide_title_tags",
       "hide_live_entrance",
       "hide_following_story_count",
       "hide_video_progress_bar",
+      "hide_loading_line",
+      "see_through_search_bar",
       "hide_status_bar_in_clear_display",
       "black_live_button",
       "feed_button_color",
+      "outline_feed_buttons",
       "fade_top_tabs_opacity",
       "fade_bottom_bar_opacity"
     ],
     "Hold-and-slide 2x lock": [
-      "enable_long_press_speed_lock"
+      "enable_long_press_speed_lock",
+      "disable_long_press_speed_lock"
     ],
     "In-app browser privacy guard": [
       "block_webview_js_interfaces"
@@ -901,6 +928,10 @@
       "comments_full_height",
       "comment_sheet_height"
     ],
+    "Paused video buttons": [
+      "paused_find_song",
+      "paused_translate"
+    ],
     "Picture-in-picture": [
       "picture_in_picture",
       "picture_in_picture_menu",
@@ -983,6 +1014,7 @@
     ],
     "Resume videos after scrolling": [
       "resume_video_after_scroll",
+      "keep_for_you_list",
       "delay_video_covers"
     ],
     "SIM spoof": [
@@ -1936,6 +1968,12 @@
       "type": "boolean",
       "default": false
     },
+    "collapse_bottom_bar": {
+      "field": "COLLAPSE_BOTTOM_BAR",
+      "key": "collapse_bottom_bar",
+      "type": "boolean",
+      "default": false
+    },
     "collection_grid_sort": {
       "field": "COLLECTION_GRID_SORT",
       "key": "collection_grid_sort",
@@ -2319,6 +2357,12 @@
     "disable_long_press_repost": {
       "field": "DISABLE_LONG_PRESS_REPOST",
       "key": "disable_long_press_repost",
+      "type": "boolean",
+      "default": false
+    },
+    "disable_long_press_speed_lock": {
+      "field": "DISABLE_LONG_PRESS_SPEED_LOCK",
+      "key": "disable_long_press_speed_lock",
       "type": "boolean",
       "default": false
     },
@@ -2849,6 +2893,12 @@
     "filter_location_videos": {
       "field": "FILTER_LOCATION_VIDEOS",
       "key": "filter_location_videos",
+      "type": "boolean",
+      "default": false
+    },
+    "find_commenter": {
+      "field": "FIND_COMMENTER",
+      "key": "find_commenter",
       "type": "boolean",
       "default": false
     },
@@ -3482,6 +3532,12 @@
       "type": "boolean",
       "default": false
     },
+    "hide_creator_commission": {
+      "field": "HIDE_CREATOR_COMMISSION",
+      "key": "hide_creator_commission",
+      "type": "boolean",
+      "default": true
+    },
     "hide_detail_comment_bar": {
       "field": "HIDE_DETAIL_COMMENT_BAR",
       "key": "hide_detail_comment_bar",
@@ -3926,6 +3982,12 @@
       "type": "boolean",
       "default": false
     },
+    "hide_loading_line": {
+      "field": "HIDE_LOADING_LINE",
+      "key": "hide_loading_line",
+      "type": "boolean",
+      "default": false
+    },
     "hide_location_labels": {
       "field": "HIDE_LOCATION_LABELS",
       "key": "hide_location_labels",
@@ -4049,6 +4111,12 @@
     "hide_promote_offers": {
       "field": "HIDE_PROMOTE_OFFERS",
       "key": "hide_promote_offers",
+      "type": "boolean",
+      "default": false
+    },
+    "hide_promotion_on_profiles": {
+      "field": "HIDE_PROMOTION_ON_PROFILES",
+      "key": "hide_promotion_on_profiles",
       "type": "boolean",
       "default": false
     },
@@ -4334,6 +4402,12 @@
       "type": "boolean",
       "default": false
     },
+    "hide_title_tags": {
+      "field": "HIDE_TITLE_TAGS",
+      "key": "hide_title_tags",
+      "type": "boolean",
+      "default": false
+    },
     "hide_trending_sticker_comments": {
       "field": "HIDE_TRENDING_STICKER_COMMENTS",
       "key": "hide_trending_sticker_comments",
@@ -4393,6 +4467,78 @@
       "key": "hide_wind_down_screens",
       "type": "boolean",
       "default": false
+    },
+    "highlighted_commenters": {
+      "field": "HIGHLIGHTED_COMMENTERS",
+      "key": "highlighted_commenters",
+      "type": "string",
+      "default": ""
+    },
+    "hold_home_following": {
+      "field": "HOLD_HOME_FOLLOWING",
+      "key": "hold_home_following",
+      "type": "boolean",
+      "default": true
+    },
+    "hold_home_friends": {
+      "field": "HOLD_HOME_FRIENDS",
+      "key": "hold_home_friends",
+      "type": "boolean",
+      "default": true
+    },
+    "hold_home_hidden_tabs": {
+      "field": "HOLD_HOME_HIDDEN_TABS",
+      "key": "hold_home_hidden_tabs",
+      "type": "boolean",
+      "default": false
+    },
+    "hold_home_other_tabs": {
+      "field": "HOLD_HOME_OTHER_TABS",
+      "key": "hold_home_other_tabs",
+      "type": "boolean",
+      "default": true
+    },
+    "hold_home_search": {
+      "field": "HOLD_HOME_SEARCH",
+      "key": "hold_home_search",
+      "type": "boolean",
+      "default": true
+    },
+    "hold_home_settings": {
+      "field": "HOLD_HOME_SETTINGS",
+      "key": "hold_home_settings",
+      "type": "boolean",
+      "default": true
+    },
+    "hold_inbox_read_receipts": {
+      "field": "HOLD_INBOX_READ_RECEIPTS",
+      "key": "hold_inbox_read_receipts",
+      "type": "boolean",
+      "default": true
+    },
+    "hold_profile_activity_center": {
+      "field": "HOLD_PROFILE_ACTIVITY_CENTER",
+      "key": "hold_profile_activity_center",
+      "type": "boolean",
+      "default": true
+    },
+    "hold_profile_settings": {
+      "field": "HOLD_PROFILE_SETTINGS",
+      "key": "hold_profile_settings",
+      "type": "boolean",
+      "default": true
+    },
+    "hold_profile_switch_account": {
+      "field": "HOLD_PROFILE_SWITCH_ACCOUNT",
+      "key": "hold_profile_switch_account",
+      "type": "boolean",
+      "default": true
+    },
+    "hold_profile_watch_history": {
+      "field": "HOLD_PROFILE_WATCH_HISTORY",
+      "key": "hold_profile_watch_history",
+      "type": "boolean",
+      "default": true
     },
     "hold_save_to_download": {
       "field": "HOLD_SAVE_TO_DOWNLOAD",
@@ -4583,6 +4729,12 @@
       "key": "keep_favorites_tab",
       "type": "boolean",
       "default": true
+    },
+    "keep_for_you_list": {
+      "field": "KEEP_FOR_YOU_LIST",
+      "key": "keep_for_you_list",
+      "type": "boolean",
+      "default": false
     },
     "keep_for_you_on_pull_down": {
       "field": "KEEP_FOR_YOU_ON_PULL_DOWN",
@@ -5438,6 +5590,12 @@
       "type": "boolean",
       "default": false
     },
+    "outline_feed_buttons": {
+      "field": "OUTLINE_FEED_BUTTONS",
+      "key": "outline_feed_buttons",
+      "type": "boolean",
+      "default": false
+    },
     "own_video_stats": {
       "field": "OWN_VIDEO_STATS",
       "key": "own_video_stats",
@@ -5467,6 +5625,18 @@
     "pause_on_comments": {
       "field": "PAUSE_ON_COMMENTS",
       "key": "pause_on_comments",
+      "type": "boolean",
+      "default": false
+    },
+    "paused_find_song": {
+      "field": "PAUSED_FIND_SONG",
+      "key": "paused_find_song",
+      "type": "boolean",
+      "default": false
+    },
+    "paused_translate": {
+      "field": "PAUSED_TRANSLATE",
+      "key": "paused_translate",
       "type": "boolean",
       "default": false
     },
@@ -5920,6 +6090,12 @@
       "type": "boolean",
       "default": false
     },
+    "say_when_blocked": {
+      "field": "SAY_WHEN_BLOCKED",
+      "key": "say_when_blocked",
+      "type": "boolean",
+      "default": false
+    },
     "schedule_posts": {
       "field": "SCHEDULE_POSTS",
       "key": "schedule_posts",
@@ -5953,6 +6129,12 @@
     "see_through_lock_prompt": {
       "field": "SEE_THROUGH_LOCK_PROMPT",
       "key": "see_through_lock_prompt",
+      "type": "boolean",
+      "default": false
+    },
+    "see_through_search_bar": {
+      "field": "SEE_THROUGH_SEARCH_BAR",
+      "key": "see_through_search_bar",
       "type": "boolean",
       "default": false
     },
@@ -6208,6 +6390,18 @@
       "type": "boolean",
       "default": false
     },
+    "shift_wide_videos": {
+      "field": "SHIFT_WIDE_VIDEOS",
+      "key": "shift_wide_videos",
+      "type": "boolean",
+      "default": false
+    },
+    "shop_bottom_tab": {
+      "field": "SHOP_BOTTOM_TAB",
+      "key": "shop_bottom_tab",
+      "type": "boolean",
+      "default": false
+    },
     "show_author_handle": {
       "field": "SHOW_AUTHOR_HANDLE",
       "key": "show_author_handle",
@@ -6327,6 +6521,12 @@
       "key": "show_seekbar_thumbnail",
       "type": "boolean",
       "default": true
+    },
+    "show_seen_times": {
+      "field": "SHOW_SEEN_TIMES",
+      "key": "show_seen_times",
+      "type": "boolean",
+      "default": false
     },
     "show_translation_settings": {
       "field": "SHOW_TRANSLATION_SETTINGS",
@@ -6692,6 +6892,12 @@
       "type": "boolean",
       "default": false
     },
+    "tab_hold_menu": {
+      "field": "TAB_HOLD_MENU",
+      "key": "tab_hold_menu",
+      "type": "boolean",
+      "default": false
+    },
     "tap_shows_cleared_controls": {
       "field": "TAP_SHOWS_CLEARED_CONTROLS",
       "key": "tap_shows_cleared_controls",
@@ -6813,6 +7019,12 @@
     "wide_feed_music": {
       "field": "WIDE_FEED_MUSIC",
       "key": "wide_feed_music",
+      "type": "boolean",
+      "default": false
+    },
+    "wide_video_backdrop": {
+      "field": "WIDE_VIDEO_BACKDROP",
+      "key": "wide_video_backdrop",
       "type": "boolean",
       "default": false
     },

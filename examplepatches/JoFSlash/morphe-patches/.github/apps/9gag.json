@@ -1,0 +1,77 @@
+{
+  "name": "9GAG",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/app9gag",
+  "docs": "docs/9gag/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Ads",
+      "Privacy"
+    ],
+    "intro": {
+      "Ads": "Ads inside the app.",
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.ninegag.android.app",
+  "package": "com.ninegag.android.app",
+  "summary": "Hide Google's ads, turn off trackers and remove the advertising ID.",
+  "owners": [
+    "9GAG"
+  ],
+  "apk": {
+    "release": "9gag",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "9gag.apks"
+  },
+  "android": {
+    "note": "9GAG 8.30.07 needs Android 8.1 (minSdk 27). The tested file has x86_64 code.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Your Privacy matters|Trending"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py 9gag \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "8.30.07",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "85581f5f4501c97a2c8bfa6f8942cfa829b0fc2d531288d6d77ce16ff30e4219",
+    "signer": "9GAG",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try the feed and a post on a phone: the emulator test only starts the app."
+  }
+}

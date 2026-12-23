@@ -17,6 +17,8 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resourceLiteral
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -39,13 +41,20 @@ private val shimmerComponentsFingerprint = Fingerprint(
     strings = listOf("shimmerBrush"),
 )
 
-/** Compose `LinearGradient.createShader(Size)` builds an `android.graphics.LinearGradient` from an ARGB `int[]`. */
+/** Compose's linear gradient shader helper builds an `android.graphics.LinearGradient` from an ARGB `int[]`. */
 private val linearGradientShaderFingerprint = Fingerprint(
-    returnType = "Landroid/graphics/Shader;",
-    parameters = listOf("J"),
+    returnType = "Landroid/graphics/LinearGradient;",
     strings = listOf(
         "colors must have length of at least 2 if colorStops is omitted.",
         "colors and colorStops arguments must have equal length.",
+    ),
+)
+
+/** The "Facer Imagine" tile of the Watchbox puts a dark color in its title's `TextStyle`, which skips `Text(...)`. */
+private val imagineTileFingerprint = Fingerprint(
+    filters = listOf(
+        resourceLiteral(ResourceType.STRING, "watchbox_imagine_title"),
+        resourceLiteral(ResourceType.COLOR, "watchbox_preview_stroke"),
     ),
 )
 
@@ -412,6 +421,21 @@ val darkModePatch = patch(
                 }
         }
         if (textHooked == 0) throw PatchException("Compose Text methods not found")
+
+        // The tile title auto-sizes, so it calls `BasicText` directly. Its color resource is also the border of
+        // the Watchbox previews, so only this read is remapped.
+        val tileMethod = imagineTileFingerprint.method
+        val titleColorIndex = tileMethod.instructions.withIndex().first { (index, insn) ->
+            index > imagineTileFingerprint.instructionMatches.last().index && insn.opcode == Opcode.MOVE_RESULT_WIDE
+        }.index
+        val titleColor = (tileMethod.instructions.elementAt(titleColorIndex) as OneRegisterInstruction).registerA
+        tileMethod.addInstructions(
+            titleColorIndex + 1,
+            """
+                invoke-static/range { v$titleColor .. v${titleColor + 1} }, $DARK_EXT->textColor(J)J
+                move-result-wide v$titleColor
+            """,
+        )
 
         // 4. Darken loading skeleton shimmer colors in StorefrontLoadingComponents.<clinit>.
         val shimmerClass = mutableClassDefBy(shimmerComponentsFingerprint.classDef)

@@ -5,6 +5,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.tikkamasalla.stremio.inactive
+import app.tikkamasalla.stremio.tryHook
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
@@ -95,29 +97,24 @@ val hideSpoilersPatch = bytecodePatch(
         // Compose builds (1.10.4+ have the MPV engine, 1.6.12 does not): hide at the Video getters so
         // every screen sees it (episode rows, header, player menus, next-episode popup). 1.6.12 keeps
         // only the legacy bind hooks below, unchanged.
-        if (SpoilerComposeMarkerFingerprint.originalMethodOrNull != null) {
-            try {
+        val compose = SpoilerComposeMarkerFingerprint.originalMethodOrNull != null
+        if (compose) {
+            tryHook("Video.getThumbnail") {
                 hookVideoGetter(VideoGetThumbnailFingerprint.method, "thumbnail", true)
-            } catch (_: Exception) {
-                // Thumbnails stay visible on this build.
-            }
-            try {
+            } ?: inactive("Hide spoilers: pictures")
+            tryHook("Video.getOverview") {
                 hookVideoGetter(VideoGetOverviewFingerprint.method, "overview", true)
-            } catch (_: Exception) {
-                // Synopses stay visible on this build.
-            }
-            try {
+            } ?: inactive("Hide spoilers: synopses")
+            tryHook("Video.getTitle") {
                 hookVideoGetter(VideoGetTitleFingerprint.method, "title", false)
-            } catch (_: Exception) {
-                // Episode titles stay visible on this build.
-            }
+            } ?: inactive("Hide spoilers: episode titles")
         }
 
         // Card row: Video.getThumbnail -> SpoilerHide.thumbnailOf.
         // Same register in, same move-result out, no new registers.
-        try {
+        val card = tryHook("episode card of 1.6.12") {
             val method = CardVideoItemBindFingerprint.method
-            val impl = method.implementation ?: return@execute
+            val impl = method.implementation ?: error("no method body")
             val thumbRef = ImmutableMethodReference(
                 SPOILER_HIDE,
                 "thumbnailOf",
@@ -143,14 +140,16 @@ val hideSpoilersPatch = bytecodePatch(
                 )
                 method.replaceInstruction(index, replacement)
             }
-        } catch (_: Exception) {
-            // Card keeps vanilla thumbnails on this build.
+            hookEveryReturn(method, Opcode.RETURN_VOID) {
+                "invoke-static/range {p0 .. p0}, $SPOILER_HIDE->trackBinding(Ljava/lang/Object;)V"
+            }
         }
+        if (card == null && !compose) inactive("Hide spoilers: pictures")
 
         // Header: Video.getOverview -> SpoilerHide.overviewOf.
-        try {
+        val header = tryHook("details header of 1.6.12") {
             val method = MetaDetailsBindFingerprint.method
-            val impl = method.implementation ?: return@execute
+            val impl = method.implementation ?: error("no method body")
             val overviewRef = ImmutableMethodReference(
                 SPOILER_HIDE,
                 "overviewOf",
@@ -176,23 +175,23 @@ val hideSpoilersPatch = bytecodePatch(
                 )
                 method.replaceInstruction(index, replacement)
             }
-        } catch (_: Exception) {
-            // Header keeps vanilla synopsis on this build.
+            hookEveryReturn(method, Opcode.RETURN_VOID) {
+                "invoke-static/range {p0 .. p0}, $SPOILER_HIDE->trackBinding(Ljava/lang/Object;)V"
+            }
         }
+        if (header == null && !compose) inactive("Hide spoilers: synopses")
 
         // Refresh after returning from Settings: re-reads the switch and rebinds.
         // Single invoke with p0 only, so .locals 0 methods need no new registers.
-        try {
+        tryHook("episode list resume") {
             hookReturnVoidWithThis(VideosListOnResumeFingerprint.method, "$SPOILER_HIDE->refreshFragment(Ljava/lang/Object;)V")
-        } catch (_: Exception) {
-            // List keeps old rows until next load on this build.
         }
 
         // Refresh right after setItems in the state observer.
         // Passes the controller register straight into refresh, no new registers.
-        try {
+        tryHook("episode list observer") {
             val method = VideosListOnCreateObserverFingerprint.method
-            val impl = method.implementation ?: return@execute
+            val impl = method.implementation ?: error("no method body")
             val refreshRef = ImmutableMethodReference(
                 SPOILER_HIDE,
                 "refresh",
@@ -225,13 +224,11 @@ val hideSpoilersPatch = bytecodePatch(
                 method.addInstructions(index + 1, listOf(call))
                 break
             }
-        } catch (_: Exception) {
-            // First load keeps old rows on this build; onResume still refreshes.
         }
 
         // Episode titles: Video.getLabel -> "Episode N" when hidden, else original.
         // Same register in (p0), same move-result out, one temp register.
-        try {
+        val label = tryHook("Video label") {
             VideoLabelFingerprint.method.addInstructionsWithLabels(
                 0,
                 """
@@ -243,10 +240,9 @@ val hideSpoilersPatch = bytecodePatch(
                     nop
                 """.trimIndent(),
             )
-        } catch (_: Exception) {
-            // Header keeps vanilla titles on this build.
         }
-        try {
+        if (label == null && !compose) inactive("Hide spoilers: episode titles")
+        val dated = tryHook("Video label with date") {
             VideoLabelWithDateFingerprint.method.addInstructionsWithLabels(
                 0,
                 """
@@ -258,15 +254,12 @@ val hideSpoilersPatch = bytecodePatch(
                     nop
                 """.trimIndent(),
             )
-        } catch (_: Exception) {
-            // Header keeps vanilla titles on this build.
         }
+        if (dated == null && !compose) inactive("Hide spoilers: episode titles")
 
         // Settings switch in Stremio Settings, Interface screen.
-        try {
+        tryHook("rows in the 1.6.12 settings screens") {
             hookReturnVoidWithThis(PreferencesFragmentOnCreatePreferencesFingerprint.method, "$SPOILER_SETTINGS->add(Landroidx/preference/PreferenceFragmentCompat;)V")
-        } catch (_: Exception) {
-            // Settings screen moved in this build; the switch stays OFF.
         }
     }
 }

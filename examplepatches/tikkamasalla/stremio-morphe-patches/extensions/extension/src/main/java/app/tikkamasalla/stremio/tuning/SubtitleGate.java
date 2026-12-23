@@ -108,11 +108,13 @@ public final class SubtitleGate {
         Player player = (Player) playerObj;
         MediaItem item = (MediaItem) itemObj;
         try {
+            learnSubtitleBases(item);
             Session s = SESSIONS.get(player);
             if (s != null && !resetPosition) {
                 s.state.sync(mediaKey(player));
                 if (s.state.holdsSame(subsOf(item), item)) return;
                 SubtitleGateCore.In in = input(player, s, item);
+                learnSubtitleBases(in);
                 String why = s.state.offer(in, item);
                 if (why == null) {
                     logEvent("sub.held", null, item);
@@ -508,9 +510,44 @@ public final class SubtitleGate {
         if (item == null || item.localConfiguration == null) return out;
         for (MediaItem.SubtitleConfiguration c : item.localConfiguration.subtitleConfigurations) {
             out.add(new SubtitleGateCore.Sub(c.id, Util.normalizeLanguageCode(c.language), c.label == null ? "" : c.label,
-                    SdhLabels.kindOf(c.label, c.language, c.roleFlags, c.selectionFlags)));
+                    SdhLabels.kindOf(c.label, c.language, c.roleFlags, c.selectionFlags),
+                    SdhLabels.isBitmapMime(c.mimeType)));
         }
         return out;
+    }
+
+    /** Learns subtitle addon bases from a listed MediaItem (every subtitle id the app really uses). */
+    private static void learnSubtitleBases(MediaItem item) {
+        try {
+            List<String> urls = new ArrayList<String>();
+            for (SubtitleGateCore.Sub s : subsOf(item)) {
+                if (s.id != null && s.id.length() > 0) urls.add(s.id);
+            }
+            if (!urls.isEmpty()) {
+                app.tikkamasalla.stremio.introskip.SubPrefetch.rememberFromUrls(null, urls);
+            }
+        } catch (Throwable ignored) {
+            // Learning is best effort.
+        }
+    }
+
+    /** Learns subtitle addon bases from the gate input (current + newly delivered ids). */
+    private static void learnSubtitleBases(SubtitleGateCore.In in) {
+        try {
+            if (in == null) return;
+            List<String> urls = new ArrayList<String>();
+            if (in.curIds != null) urls.addAll(in.curIds);
+            if (in.newSubs != null) {
+                for (SubtitleGateCore.Sub s : in.newSubs) {
+                    if (s.id != null && s.id.length() > 0) urls.add(s.id);
+                }
+            }
+            if (!urls.isEmpty()) {
+                app.tikkamasalla.stremio.introskip.SubPrefetch.rememberFromUrls(null, urls);
+            }
+        } catch (Throwable ignored) {
+            // Learning is best effort.
+        }
     }
 
     private static String mediaKey(Player player) {

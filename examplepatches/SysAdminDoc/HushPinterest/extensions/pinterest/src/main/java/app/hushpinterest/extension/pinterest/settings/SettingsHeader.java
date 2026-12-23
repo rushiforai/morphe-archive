@@ -49,6 +49,11 @@ final class SettingsHeader {
     /** The logo's size, and the room between it and the name. */
     static final int LOGO_DP = 44;
     static final int LOGO_GAP_DP = 12;
+    /**
+     * The least the name goes down to, here and in the bar. At 12 it lost its end at twice the text
+     * size on a screen 262 dp wide, which a zoomed display comes close to.
+     */
+    static final int NAME_LEAST_SP = 8;
 
     /**
      * Adds the header to [column], in [colors]: the logo at the start, with the name and the version
@@ -88,7 +93,7 @@ final class SettingsHeader {
         name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         // One word, so it can't wrap: at large text it gets smaller rather than losing its end.
         name.setMaxLines(1);
-        name.setAutoSizeTextTypeUniformWithConfiguration(12, 22, 1, TypedValue.COMPLEX_UNIT_SP);
+        name.setAutoSizeTextTypeUniformWithConfiguration(NAME_LEAST_SP, 22, 1, TypedValue.COMPLEX_UNIT_SP);
         name.setAccessibilityHeading(true);
         name.setTextColor(colors.title);
         text.addView(name, new LinearLayout.LayoutParams(

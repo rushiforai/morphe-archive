@@ -15,9 +15,9 @@ import io.github.jordanwoodson.patches.kick.shared.Constants.COMPATIBILITY_KICK
 import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.invokeStatic
-import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 private const val KEY = "fill_screen"
 
@@ -64,9 +64,9 @@ val fillScreenPatch = bytecodePatch(
             addInstructions(
                 read + 1,
                 """
-                    iget v$scratch, p0, $ratioField
+                    iget v$scratch, v${thisRegister()}, $ratioField
                     ${invokeStatic("$KICK_PLAYER->resizeMode(Landroid/view/View;IFF)I",
-                        parameterRegister(0), mode, scratch, viewRatio)}
+                        thisRegister(), mode, scratch, viewRatio)}
                     move-result v$mode
                 """,
             )

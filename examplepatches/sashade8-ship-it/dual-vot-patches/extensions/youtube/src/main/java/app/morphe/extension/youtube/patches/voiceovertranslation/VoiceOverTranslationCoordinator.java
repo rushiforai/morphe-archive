@@ -70,8 +70,14 @@ public final class VoiceOverTranslationCoordinator {
         YandexVoiceOverTranslationPatch.onVideoIdChanged(newVideoId);
 
         // Covers the rare case where the player button is pressed before the
-        // first video-id callback arrives.
-        if (!hadVideo && activeEngine == Engine.OFFICIAL) {
+        // first video-id callback arrives. It also reloads the official engine
+        // when the player was closed and the same video is opened again: the
+        // official patch clears its loaded video when the player closes, while
+        // the coordinator keeps the active button state.
+        if (activeEngine == Engine.OFFICIAL
+                && Settings.VOT_ENABLED.get()
+                && VoiceOverTranslationPatch.isSessionEnabled()
+                && !VoiceOverTranslationPatch.isLoadedForVideo(newVideoId)) {
             VoiceOverTranslationPatch.activateTranslation(newVideoId, currentVideoTimeMs);
         }
         if (videoChanged) {

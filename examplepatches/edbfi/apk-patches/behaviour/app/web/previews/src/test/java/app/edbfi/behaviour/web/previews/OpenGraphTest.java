@@ -11,6 +11,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import org.junit.Test;
 
 public class OpenGraphTest {
@@ -142,6 +143,22 @@ public class OpenGraphTest {
         assertEquals(1000, OpenGraph.readHead(new ByteArrayInputStream(endless), 1000, Long.MAX_VALUE).length);
         byte[] small = "<p>tiny".getBytes(StandardCharsets.UTF_8);
         assertArrayEquals(small, OpenGraph.readHead(new ByteArrayInputStream(small), 1000, Long.MAX_VALUE));
+    }
+
+    @Test
+    public void readsHeadsLargerThanItsFirstBuffer() throws IOException {
+        // The end of the head falls across the first buffer's end, then past the next one's.
+        for (int length : new int[] {32 * 1024 - 3, 100_000}) {
+            byte[] page = ("x".repeat(length) + "</head>" + "y".repeat(200_000)).getBytes(StandardCharsets.UTF_8);
+            byte[] read = OpenGraph.readHead(new TrickleStream(page, 1000), OpenGraph.MAX_HEAD_BYTES, Long.MAX_VALUE);
+            assertTrue(read.length >= length + 6 && read.length < length + 6 + 1000);
+            assertArrayEquals(Arrays.copyOf(page, read.length), read);
+        }
+        byte[] endless = "y".repeat(300_000).getBytes(StandardCharsets.UTF_8);
+        for (int limit : new int[] {OpenGraph.MAX_HEAD_BYTES, 40_000}) {
+            byte[] read = OpenGraph.readHead(new ByteArrayInputStream(endless), limit, Long.MAX_VALUE);
+            assertArrayEquals(Arrays.copyOf(endless, limit), read);
+        }
     }
 
     @Test

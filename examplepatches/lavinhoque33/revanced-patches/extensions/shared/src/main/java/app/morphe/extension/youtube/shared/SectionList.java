@@ -23,6 +23,7 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.patches.RestoreHomeFeedPatch;
 import app.morphe.extension.youtube.patches.UnwatchedChannelButton;
 
 /**
@@ -71,6 +72,7 @@ public final class SectionList {
                 if (listView != null) {
                     lists.put(listView, new WeakReference<>(sectionList));
                     UnwatchedChannelButton.onSectionListCreated(listView);
+                    RestoreHomeFeedPatch.onSectionListCreated(sectionList);
                 }
             } catch (Exception ex) {
                 Logger.printException(() -> "onCreated failure", ex);

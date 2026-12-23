@@ -74,10 +74,12 @@ class TargetCapabilitiesTest {
                     assertTrue(failure.message, failure.message.orEmpty().contains("none of the $targetCount"))
                 } else execute(context)
             }
-            // These synthetic builds have no ConnectionsManager, no passcode checks, no sign-up request and no
-            // delete request, so Ghost mode, the account guard, Instant lock, Don't notify contacts, the device
-            // in Active sessions, Delete account and Duress passcode each stay out and say so.
-            val ghost = if (family == "disableAnalytics" && present.isNotEmpty()) 7 else 0
+            // These synthetic builds have no ConnectionsManager, no passcode checks, no sign-up request, no
+            // delete request and no file send, so Ghost mode, the account guard, Instant lock, Don't notify
+            // contacts, the device in Active sessions, Delete account, Duress passcode and Clean photos sent
+            // as files each stay out and say so. They have no list of search results either, so Hide ads can't
+            // name a sponsored one for a screen reader.
+            val ghost = if (present.isEmpty()) 0 else if (family == "disableAnalytics") 8 else 1
             assertEquals("$family subset $present warnings", if (present.isEmpty()) 0 else targetCount - present.size + ghost, warnings.size)
             for (premium in premiumTargets) {
                 assertFlag(context, premium.capability, false)
@@ -92,13 +94,17 @@ class TargetCapabilitiesTest {
                 assertFlag(context, "sessionDevice", false)
                 assertFlag(context, "deleteAccount", false)
                 assertFlag(context, "duressWipe", false)
+                assertFlag(context, "sentPhotoDetails", false)
+                assertFlag(context, "decoyAccounts", false)
                 if (present.isNotEmpty()) assertTrue(warnings.toString(), warnings.any { "without Ghost mode" in it })
                 if (present.isNotEmpty()) assertTrue(warnings.toString(), warnings.any { "without Instant lock" in it })
                 if (present.isNotEmpty()) assertTrue(warnings.toString(), warnings.any { "without Don't notify contacts" in it })
                 if (present.isNotEmpty()) assertTrue(warnings.toString(), warnings.any { "without the device in Active sessions" in it })
                 if (present.isNotEmpty()) assertTrue(warnings.toString(), warnings.any { "without Delete account" in it })
                 if (present.isNotEmpty()) assertTrue(warnings.toString(), warnings.any { "without Duress passcode" in it })
+                if (present.isNotEmpty()) assertTrue(warnings.toString(), warnings.any { "without Clean photos sent as files" in it })
             }
+            if (family == "hideAds" && present.isNotEmpty()) assertTrue(warnings.toString(), warnings.any { "A screen reader won't say" in it })
             assertFlag(context, family, present.isNotEmpty())
             for (target in Target.entries) assertFlag(context, target.status, target in present)
             for ((target, original) in originals) {
@@ -116,8 +122,8 @@ class TargetCapabilitiesTest {
         val hosts = adTargets.associateWith { host(it, supportedShape = it != Target.SEARCH) }
         val context = PatchContexts.of(ExtensionDex.classes() + hosts.values)
         val warnings = PatchLogCapture.warnings { hideAdsPatch.execute(context) }
-        assertEquals(1, warnings.size)
-        assertTrue(warnings.single(), warnings.single().contains("without Telegram's own way past"))
+        assertEquals(warnings.toString(), 2, warnings.size)
+        assertTrue(warnings.toString(), warnings.single { "A screen reader won't say" !in it }.contains("without Telegram's own way past"))
         assertFlag(context, "hideAds", true)
         assertFlag(context, "channelAds", true)
         assertFlag(context, "videoAds", true)

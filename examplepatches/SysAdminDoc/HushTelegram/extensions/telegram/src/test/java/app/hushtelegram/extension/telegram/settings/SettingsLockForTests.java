@@ -7,7 +7,7 @@ package app.hushtelegram.extension.telegram.settings;
 import android.os.SystemClock;
 
 /** Hand clocks for the settings lock, and a way to put the lock back the way it started. */
-final class SettingsLockForTests {
+public final class SettingsLockForTests {
     private SettingsLockForTests() {
     }
 
@@ -17,8 +17,13 @@ final class SettingsLockForTests {
         SettingsLock.uptime = () -> now[0];
     }
 
+    /** Locks the settings, for a test outside this package. Answers whether they're locked now. */
+    public static boolean lock() {
+        return SettingsLock.lock();
+    }
+
     /** Forgets everything the lock stored and puts the real clocks back. */
-    static void forget() {
+    public static void forget() {
         SettingsLock.Stored.LOCKED.resetToDefault();
         SettingsLock.Stored.UNLOCK_STARTED.resetToDefault();
         SettingsLock.Stored.LOCKED_AT.resetToDefault();

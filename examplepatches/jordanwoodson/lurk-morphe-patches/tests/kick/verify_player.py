@@ -4,7 +4,7 @@
 Usage: python3 tests/kick/verify_player.py
 Requires the configured JDK. Generated sources/classes live under $MORPHE_WORK (default ~/build/lurk-morphe-patches)
 and are removed on Linux. Checks the decision tables of the mobile-data quality ceiling, normal latency,
-background audio and Fill screen; the hooks themselves are checked on a device (Fill screen's also by
+background audio, audio interruptions and Fill screen; the hooks themselves are checked on a device (Fill screen's also by
 bin/test-kick on ART). The bridges, which the patches fill with calls into Kick's player, are filled here with
 calls into small doubles: a player is the list of its tracks' heights, a video size an int[] {width, height}
 and a video source a map whose "live" entry is its live configuration.
@@ -18,7 +18,27 @@ import sys
 import tempfile
 
 STUBS = {
-    "android/content/Context.java": "package android.content; public class Context { }",
+    "android/content/Context.java": """
+        package android.content;
+        public class Context {
+            public static final String AUDIO_SERVICE = "audio";
+            public static final android.media.AudioManager audio = new android.media.AudioManager();
+            public Object getSystemService(String name) { return name.equals(AUDIO_SERVICE) ? audio : null; }
+        }
+    """,
+    "android/media/AudioManager.java": """
+        package android.media;
+        public class AudioManager {
+            public static final int AUDIOFOCUS_LOSS_TRANSIENT = -2, AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK = -3;
+            public static final int MODE_NORMAL = 0, MODE_RINGTONE = 1, MODE_IN_CALL = 2, MODE_IN_COMMUNICATION = 3;
+            public int mode;
+            public int getMode() { return mode; }
+            public boolean music = true;
+            public boolean isMusicActive() { return music; }
+            public static final int AUDIOFOCUS_LOSS = -1;
+            public interface OnAudioFocusChangeListener { void onAudioFocusChange(int change); }
+        }
+    """,
     "android/content/ContextWrapper.java": """
         package android.content;
         public class ContextWrapper extends Context {
@@ -63,9 +83,12 @@ STUBS = {
     "android/os/Handler.java": """
         package android.os;
         public class Handler {
+            /** What was posted last; the probe runs it by hand. */
+            public static Runnable posted;
             public Handler(Looper looper) { }
             public boolean post(Runnable r) { return true; }
-            public boolean postDelayed(Runnable r, long delay) { return true; }
+            public boolean postDelayed(Runnable r, long delay) { posted = r; return true; }
+            public void removeCallbacks(Runnable r) { posted = null; }
         }
     """,
     "android/os/SystemClock.java": """
@@ -115,11 +138,13 @@ STUBS = {
             public static boolean isRegistered(String key) { return values.containsKey(key); }
             public static boolean isEnabled(String key) { return Boolean.parseBoolean(values.getOrDefault(key, "true")); }
             public static int getInt(String key) { return Integer.parseInt(values.getOrDefault(key, "0")); }
+            public static android.content.Context appContext() { return new android.content.Context(); }
         }
     """,
 }
 
 PROBE = """
+import io.github.jordanwoodson.extension.shared.AudioInterruptions;
 import io.github.jordanwoodson.extension.shared.Network;
 import io.github.jordanwoodson.extension.shared.kick.KickPlayer;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -137,6 +162,18 @@ public class PlayerProbe {
     static void check(boolean value, String message) {
         if (!value) throw new AssertionError(message);
         checks++;
+    }
+    /** Kick's focus manager: it records the losses that reach it and asks Lurk about each, as the patched one does. */
+    static final java.util.List<Integer> losses = new java.util.ArrayList<>();
+    static final android.media.AudioManager.OnAudioFocusChangeListener MANAGER = PlayerProbe::focusChange;
+    static void focusChange(int change) { if (!ignored(change)) losses.add(change); }
+    static boolean ignored(int change) { return AudioInterruptions.ignore(MANAGER, change); }
+    /** Lets a second pass; false when nothing waits for it. */
+    static boolean second() {
+        Runnable next = android.os.Handler.posted;
+        android.os.Handler.posted = null;
+        if (next != null) next.run();
+        return next != null;
     }
     static int[] size(int width, int height) { return new int[]{width, height}; }
     static String ceiling(List<Integer> player, int[] size) {
@@ -242,6 +279,37 @@ public class PlayerProbe {
         Settings.values.remove("no_auto_pip");
         check(KickPlayer.autoEnterPip(true), "unregistered switch turned auto-enter off");
 
+        // Audio interruptions: 1 a gain, -1 a loss for good, -2 a short one, -3 one that only asks to play softer.
+        check(!ignored(-1) && !ignored(-2), "ignored while unregistered");
+        Settings.values.put("audio_focus", "0");
+        check(!ignored(-1) && !ignored(-2) && !ignored(-3),
+            "ignored at Kick's default");
+        Settings.values.put("audio_focus", "1");
+        check(!ignored(-1), "another player ignored at short sounds only");
+        check(ignored(-2) && ignored(-3), "a short sound paused");
+        Settings.values.put("audio_focus", "2");
+        check(ignored(-1) && ignored(-2) && ignored(-3),
+            "paused at Keep playing");
+        check(!ignored(1), "a gain ignored");
+        for (int mode = 1; mode <= 3; mode++) {
+            android.content.Context.audio.mode = mode;
+            check(!ignored(-1) && !ignored(-2), "a call ignored, mode " + mode);
+        }
+        android.content.Context.audio.mode = 0;
+        // A call after an ignored loss, of which Android tells Kick nothing: Lurk passes it on within a second.
+        android.os.Handler.posted = null;
+        focusChange(-1);
+        check(losses.isEmpty() && second() && second() && losses.isEmpty(), "paused without a call");
+        android.content.Context.audio.mode = 2;
+        check(second() && losses.equals(java.util.List.of(-1)), "a call after an ignored loss didn't pause: " + losses);
+        check(!second(), "still looking for a call after one");
+        android.content.Context.audio.mode = 0;
+        focusChange(-1);
+        android.content.Context.audio.music = false;
+        for (int i = 0; i < 59; i++) check(second(), "stopped looking for a call after " + i + " s of silence");
+        check(second() && !second(), "looks for a call for ever");
+        android.content.Context.audio.music = true;
+
         // Fill screen: ZOOM only in landscape, outside picture-in-picture, when FIT would leave side bars around a
         // video wider than tall. Kick's other modes, vertical videos and a frame narrower than the video keep theirs.
         int fit = 0, zoom = 4, fill = 3;
@@ -280,9 +348,9 @@ BRIDGES = {
     "private static Context playerContext(Object player) {": "return new Context();",
     "private static List<?> videoTracks(Object player) {": "return (List<?>) player;",
     "private static int trackHeight(Object track) {": "return (Integer) track;",
-    "private static int sizeWidth(Object size) {": "return ((int[]) size)[0];",
-    "private static int sizeHeight(Object size) {": "return ((int[]) size)[1];",
-    "private static Object videoSize(int width, int height) {": "return new int[]{width, height};",
+    "static int sizeWidth(Object size) {": "return ((int[]) size)[0];",
+    "static int sizeHeight(Object size) {": "return ((int[]) size)[1];",
+    "static Object videoSize(int width, int height) {": "return new int[]{width, height};",
     "private static Object liveConfiguration(Object source) {": "return ((java.util.Map<?, ?>) source).get(\"live\");",
     "private static void clearLiveConfiguration(Object source) {": "((java.util.Map<?, ?>) source).remove(\"live\");",
 }
@@ -310,6 +378,7 @@ def run(output, repo, lurk_height):
     for signature, body in BRIDGES.items():
         text, count = re.subn(re.escape(signature) + r"\s*(?:return [^;]*;\s*)?\}", signature + " " + body + " }", text)
         assert count == 1, f"bridge stub not found: {signature}"
+    sources.append(str(player.parents[1] / "AudioInterruptions.java"))
     copy = output / "io/github/jordanwoodson/extension/shared/kick/KickPlayer.java"
     copy.parent.mkdir(parents=True, exist_ok=True)
     copy.write_text(text, encoding="utf-8")

@@ -69,7 +69,8 @@ public class ActivityBadgeTest {
     /** Every other tab keeps its badge, Messages above all, and isn't counted as Activity. */
     @Test public void otherTabsKeepTheirBadges() {
         Settings.HIDE_ACTIVITY_BADGE.save(true);
-        for (String tab : new String[] {"inbox_tab", "home_tab", "my_profile_tab", "search_tab", null}) {
+        for (String tab : new String[] {"ig_text_feed_slide_inbox", "ig_text_feed_timeline",
+                "ig_text_feed_self_profile", "ig_text_search_nullstate", null}) {
             assertSame(String.valueOf(tab), THREE, ActivityBadge.decide(tab, NONE, THREE));
         }
         assertFalse(report(), report().contains(FamilyNames.HIDE_ACTIVITY_BADGE + ": invoked"));

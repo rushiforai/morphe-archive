@@ -116,12 +116,14 @@ public class CueJumpsTest {
         // no cues: nothing new on the plan
         assertNull(go(synced(null)).cuesIn);
         assertNull(go(null).cuesIn);
-        // a crossfade (beat match off) plays none: B straight on, said
+        // a crossfade (beat match off) plays them too (2026-12-22)
         MixOverride off = synced("[[3,40]]");
         off.beatMatch = "off";
         Planner.Plan x = go(off);
-        assertNull(x.cuesIn);
-        assertTrue(String.valueOf(x.warnings), x.warnings.stream().anyMatch(w -> w.contains("aren't played in this kind of mix")));
+        assertEquals("crossfade", x.style);
+        assertEquals("[[\"3\",\"40\"]]", cues(x.cuesIn));
+        Mix xm = Mix.blend(x, "a", "b", 263);
+        assertEquals(40.5, xm.in.trackAt(xm.t0 + 3.5), 1e-6);
         // a cue at or before B's late entry is left out; the last kept loses its loop
         MixOverride late = synced("[[1,50,2],[4,60,2],[6,70]]");
         late.in.delaySec = 1;
@@ -129,6 +131,118 @@ public class CueJumpsTest {
         assertEquals("[[\"4\",\"60\",\"2\"],[\"6\",\"70\"]]", cues(l.cuesIn));
         MixOverride cut = synced("[[4,60,2],[40,70]]");
         assertEquals("[[\"4\",\"60\"]]", cues(go(cut).cuesIn));
+    }
+
+    private static final String SAVED_A = "{\"v\":1," + LANES + ",\"window\":{\"out\":{\"sec\":60}},"
+            + "\"cues\":{\"out\":[[3,52.94,1.7144],[0,54.22,0.4286],[3.01,9],[-1,5]]}}";
+
+    /** A's cue jumps (test_automix_plan.mjs, 2026-12-22): from 0 s on, the last one still looping. */
+    @Test
+    public void asJumpsAreSavedListedAndPlanned() {
+        MixOverride o = ov(SAVED_A);
+        String kept = "[[\"0\",\"54.22\",\"0.429\"],[\"3\",\"52.94\",\"1.714\"]]";
+        assertEquals(kept, cues(o.cuesOut));
+        assertNull(o.cuesIn);
+        assertEquals("{\"out\":[[0,54.22,0.429],[3,52.94,1.714]]}", Json.write(o.toJson().get("cues")));
+        MixOverride both = o.copy();
+        both.cuesIn = new double[][]{{5, 30, 2}};
+        assertEquals("{\"out\":[[0,54.22,0.429],[3,52.94,1.714]],\"in\":[[5,30]]}", Json.write(MixOverride.normalize(both).toJson().get("cues")));
+        // A's alone are an edit; a loop mix plays none
+        assertNotNull(ov("{\"v\":1,\"cues\":{\"out\":[[0,4]]}}"));
+        assertNull(ov("{\"v\":1,\"preset\":\"loop\",\"cues\":{\"out\":[[0,4]]}}").cuesOut);
+        MixOverride was = o.copy();
+        was.cuesOut = null;
+        List<String> ch = MixFile.changes(was, o);
+        assertTrue(String.valueOf(ch), ch.contains("A cues: none → 0 s: A 54.22 s looping 0.429 s, 3 s: A 52.94 s looping 1.714 s"));
+        assertTrue(!MixFile.same(was, o));
+
+        MixOverride sync = o.copy();
+        sync.beatMatch = "sync";
+        sync.gridBpm = 140;
+        sync.cuesOut = new double[][]{o.cuesOut[0], o.cuesOut[1], {90, 3}};
+        Planner.Plan p = go(sync);
+        assertEquals("blend", p.style);
+        assertEquals(kept, cues(p.cuesOut));
+        assertNull(p.cuesIn);
+        assertTrue(String.valueOf(p.warnings), p.warnings.stream().anyMatch(w -> w.contains("1 of A's cue jumps lie outside the mix")));
+        MixOverride off = o.copy();
+        off.beatMatch = "off";
+        off.gridBpm = 140;
+        Planner.Plan x = go(off);
+        assertEquals("crossfade", x.style);
+        assertEquals(kept, cues(x.cuesOut));
+        assertNull(go(null).cuesOut);
+    }
+
+    private static Mix outMix(double[][] cues, double loopSec, double rate, double mixOut, double D) {
+        Planner.Plan p = go(synced(null)).copy();
+        p.mixOutTrackTime = mixOut;
+        p.durationSec = D;
+        p.outRate = rate;
+        p.loopSec = loopSec;
+        p.cuesOut = cues;
+        p.curves = MixOverride.presetCurves(ov(SAVED), D, p.beatSec);
+        p.preset = "custom";
+        return Mix.blend(p, "a", "b", 263);
+    }
+
+    @Test
+    public void asDeckJumps() {
+        Mix m = outMix(new double[][]{{4, 90, 0.5}, {6, 90, 0.25}, {7, 40}}, 0, 1.03, 100, 8);
+        // straight on before the first jump, as without any
+        assertEquals(m.takeoverSong, m.out.trackAt(0), 1e-9);
+        assertEquals(100 + 3.9 * 1.03, m.out.trackAt(m.t0 + 3.9), 1e-6);
+        // the loop is A's own seconds, played at the mix's rate
+        for (double t = 4.01; t < 6; t += 0.13) assertEquals(90 + (t - 4) * 1.03 % 0.5, m.out.trackAt(m.t0 + t), 1e-6);
+        for (double t = 6.01; t < 7; t += 0.13) assertEquals(90 + (t - 6) * 1.03 % 0.25, m.out.trackAt(m.t0 + t), 1e-6);
+        assertEquals(40 + 0.5 * 1.03, m.out.trackAt(m.t0 + 7.5), 1e-6);
+        // a Looping lane plays up to the first jump, and not at all when that is at the mix's start
+        Mix l = outMix(new double[][]{{4, 90}}, 1, 1, 100, 8);
+        assertEquals(0, l.out.loopB, 0);
+        for (double t = 0.01; t < 4; t += 0.31) assertEquals(100 + t % 1, l.out.trackAt(l.t0 + t), 1e-6);
+        assertEquals(91, l.out.trackAt(l.t0 + 5), 1e-6);
+        Mix z = outMix(new double[][]{{0, 90}}, 1, 1, 100, 8);
+        assertEquals(93, z.out.trackAt(z.t0 + 3), 1e-6);
+        assertEquals(99.5, z.out.trackAt(z.t0 - 0.5), 1e-6);
+        // the last jump loops to the window's end
+        Mix e = outMix(new double[][]{{2, 90, 0.5}}, 0, 1, 262, 20);
+        for (double t = 2.01; t < 20; t += 0.7) assertTrue(e.out.trackAt(e.t0 + t) >= 90 && e.out.trackAt(e.t0 + t) < 90.5 + 1e-6);
+        assertTrue(e.out.stopAt >= e.t0 + e.D);
+    }
+
+    /** A stretch of A past its end is silent, not a mix that can't be built. */
+    @Test
+    public void asSplicedAudioIsSilentPastItsEnd() throws Exception {
+        Engine.Source src = (a, b) -> {
+            Engine.Region r = new Engine.Region();
+            long f0 = (long) Math.floor(a * Engine.SR), f1 = Math.max(f0, (long) Math.ceil(Math.min(b, 263) * Engine.SR));
+            r.start = f0 / (double) Engine.SR;
+            r.left = new float[(int) (f1 - f0)];
+            for (int i = 0; i < r.left.length; i++) r.left[i] = (float) ((f0 + i) / (double) Engine.SR / 1000);
+            r.right = r.left;
+            return r;
+        };
+        // A runs out at 263 s, 3 s into the mix; 5 s in it jumps past its end, 6 s in back to 90 s
+        Mix m = outMix(new double[][]{{5, 300}, {6, 90, 0.5}}, 0, 1, 260, 10);
+        Engine.Region g = Engine.cueRegion(m.out, m.out.needFrom, m.out.needTo, src, 263);
+        assertNotNull(g);
+        java.util.function.DoubleUnaryOperator heard = (t) -> g.left[(int) Math.round((m.out.deckAt(m.t0 + t) - g.start) * Engine.SR)] * 1000;
+        assertEquals(262, heard.applyAsDouble(2), 2e-2);
+        assertEquals(0, heard.applyAsDouble(4), 0);
+        assertEquals(0, heard.applyAsDouble(5.5), 0);
+        assertEquals(90.25, heard.applyAsDouble(6.25), 2e-2);
+        assertEquals(90.25, heard.applyAsDouble(9.75), 2e-2);
+        assertTrue(!Engine.stopsEarly(m, g, 263));
+        // its last jump past the song's end is silence too, not a refusal
+        Mix p = outMix(new double[][]{{2, 258}}, 0, 1, 250, 10);
+        assertTrue(!Engine.stopsEarly(p, Engine.cueRegion(p.out, p.out.needFrom, p.out.needTo, src, 263), 263));
+        // a long song's last jump running off its decoded opening (0-150 s): no mix, not a silent A
+        Engine.Source head = (a, b) -> src.read(a, a < 150 ? Math.min(b, 150) : b);
+        Mix h = outMix(new double[][]{{2, 145}}, 0, 1, 230, 20), ok = outMix(new double[][]{{2, 131}}, 0, 1, 230, 18);
+        assertTrue(Engine.stopsEarly(h, Engine.cueRegion(h.out, h.out.needFrom, h.out.needTo, head, 263), 263));
+        assertTrue(!Engine.stopsEarly(ok, Engine.cueRegion(ok.out, ok.out.needFrom, ok.out.needTo, head, 263), 263));
+        // not decoded where a jump goes: no deck
+        assertNull(Engine.cueRegion(m.out, m.out.needFrom, m.out.needTo, (a, b) -> a < 100 ? null : src.read(a, b), 263));
     }
 
     /** bigbasel #7: B's line from 146.84 s of a 159 s song, then back to 6 s. */

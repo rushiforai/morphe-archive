@@ -103,6 +103,17 @@ public class TwitchFavoriteSheetProbe {
                 && !(boolean) isFavorite.invoke(null, animated), "removed through the animated image's URL");
         check("lurk7s_01JN9NY7\tLO\tSTATIC\tOTHER".equals(stored.get("favorites")), "the other one stays");
 
+        // A FrankerFaceZ emote is one favorite, whichever of its two lists it was added from.
+        String copy = "https://cdn.betterttv.net/frankerfacez_emote/77/2", own = "https://cdn.frankerfacez.com/emote/77/2";
+        check((boolean) toggle.invoke(null, null, "OMEGALUL", copy), "added from BetterTTV's copy");
+        list("f:123", "OMEGALUL", "lurkfs_77", "KEKW", "lurkfa_88");
+        check((boolean) isFavorite.invoke(null, own), "still a favorite once FrankerFaceZ answers");
+        check((boolean) toggle.invoke(null, null, "OMEGALUL", own) && !(boolean) isFavorite.invoke(null, own), "and removed, not added twice");
+        check("lurk7s_01JN9NY7\tLO\tSTATIC\tOTHER".equals(stored.get("favorites")), "one entry gone: " + stored.get("favorites"));
+        stored.put("favorites", "lurkzs_77\tOMEGALUL\tSTATIC\tOTHER\nlurkfs_77\tOMEGALUL\tSTATIC\tOTHER");
+        method("TwitchEmoteFavorites", "forget").invoke(null);
+        check(((List<?>) method("TwitchEmoteFavorites", "favorites").invoke(null)).size() == 1, "one stored twice before shows once");
+
         // A full list takes no more, and still lets one go.
         StringBuilder full = new StringBuilder();
         for (int i = 0; i < 100; i++) full.append(i == 0 ? "" : "\n").append("9").append(i).append("\tE").append(i).append("\tSTATIC\tOTHER");

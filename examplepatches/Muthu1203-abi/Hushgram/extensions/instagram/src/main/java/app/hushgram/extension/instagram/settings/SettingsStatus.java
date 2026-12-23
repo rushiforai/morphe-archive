@@ -281,6 +281,16 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by the Save Instants patch. */
+    public static boolean saveInstants() {
+        return false;
+    }
+
+    /** Rewritten by the Gallery photos in Instants patch. */
+    public static boolean galleryInstants() {
+        return false;
+    }
+
     /** Rewritten by the Show when someone was last active patch. */
     public static boolean lastActive() {
         return false;

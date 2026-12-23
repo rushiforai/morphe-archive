@@ -802,7 +802,23 @@ public class SeenPinsTest {
         for (long id = 1; id <= 6_000; id++) assertTrue(String.valueOf(id), SeenPinStore.seenSince(id, Integer.MIN_VALUE));
         assertFalse(SeenPinStore.seenSince(6_001, Integer.MIN_VALUE));
         restart();
+        // A pin filed before another thread noted it again is in both files, and counts twice until
+        // the first save after a restart checks it.
+        SeenPinStore.write();
         assertEquals(6_000, SeenPinStore.size());
+        for (long id = 1; id <= 6_000; id++) assertTrue(String.valueOf(id), SeenPinStore.seenSince(id, Integer.MIN_VALUE));
+    }
+
+    /** A pin the sorted file holds, seen again before a restart, counts once from the first save after it. */
+    @Test
+    public void aPinInBothFilesCountsOnceAfterARestart() throws Exception {
+        int minute = SeenPins.minute();
+        sortedFile(100, minute - 10_000);
+        SeenPinStore.record(10, minute);
+        restart();
+        SeenPinStore.write();
+        assertEquals(100, SeenPinStore.size());
+        assertTrue(SeenPinStore.seenSince(10, minute));
     }
 
     /** A pin with an ad's fields, which the list filter takes out after Home's page hook has run. */

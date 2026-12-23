@@ -45,6 +45,7 @@ public final class GigaAmVoiceHook {
             activeIms = new WeakReference<>(ims);
             GigaAmVoiceConfig.init(ims);
             installHoldToTalkHook(ims);
+            app.morphe.extension.swiftkey.mods.editor.TextEditOverlay.hide(ims);
         }
     }
 
@@ -64,6 +65,9 @@ public final class GigaAmVoiceHook {
                     (p, method, args) -> {
                         if ("dispatchTouchEvent".equals(method.getName()) && args != null && args.length == 1 && args[0] instanceof MotionEvent) {
                             MotionEvent ev = (MotionEvent) args[0];
+                            if (app.morphe.extension.swiftkey.mods.editor.TextEditOverlay.handleWindowTouch(ims, win, ev)) {
+                                return true;
+                            }
                             if (GigaAmVoiceConfig.isHoldToTalk(ims)) {
                                 int action = ev.getActionMasked();
                                 if (action == MotionEvent.ACTION_DOWN) {
@@ -113,7 +117,8 @@ public final class GigaAmVoiceHook {
         CharSequence desc = root.getContentDescription();
         if (desc != null) {
             String s = desc.toString().toLowerCase();
-            if (s.contains("микрофон") || s.contains("голос") || s.contains("voice") || s.contains("mic")) {
+            // Match both Russian and English labels (system/SwiftKey language may be either)
+            if (s.contains("microphone") || s.contains("voice") || s.contains("voz") || s.contains("mic") || s.contains("микрофон") || s.contains("голос")) {
                 return root;
             }
         }

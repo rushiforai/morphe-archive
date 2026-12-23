@@ -80,8 +80,9 @@ class ChatListTitlePressFixtureTest {
 
     @Test
     fun `the holiday look's logo edits and the title hook go in either order`() {
-        // The holiday look isn't declared for Plus Messenger, whose bar checks for an empty title first.
-        for (build in Fixtures.declaredBuilds().filterNot { it.name.startsWith("plus-") }) for (titleFirst in listOf(true, false)) {
+        for (build in Fixtures.declaredBuilds()) for (titleFirst in listOf(true, false)) {
+            // Plus Messenger's chat list has a text title, so the holiday look leaves its screen alone.
+            val logo = if (build.name.startsWith("plus-")) 0 else 1
             val name = "${build.name} ${if (titleFirst) "title first" else "holiday first"}"
             val context = contextFor(build)
             val warnings = PatchLogCapture.warnings {
@@ -93,9 +94,9 @@ class ChatListTitlePressFixtureTest {
             assertEquals("$name: warnings", emptyList<String>(), warnings)
             val create = context.resolveChatListTitle().method.body()
             assertEquals("$name: one title hook", 1, create.count { it.callName() == WATCH_TITLE })
-            assertEquals("$name: one logo span registration", 1, create.count {
+            assertEquals("$name: logo span registrations", logo, create.count {
                 it.callName() == "$HOLIDAY_LOOK->registerLogoSpan(Landroid/text/style/ImageSpan;)V" })
-            assertEquals("$name: one title emoji", 1, create.count {
+            assertEquals("$name: title emojis", logo, create.count {
                 it.callName() == "$TITLE_EMOJI->decorate(Landroid/text/SpannableStringBuilder;)V" })
         }
     }

@@ -22,16 +22,23 @@ def tools():
     return Path(re.sub(r'/\.git$', '', common)) / 'tools'
 
 
+def morphe_desktop():
+    """The Morphe Desktop jar bin/lib/common.sh pins, or None: tools/ keeps the jars of earlier versions too."""
+    version = re.search(r'^MORPHE_DESKTOP_VERSION=(\S+)$', (ROOT / 'bin/lib/common.sh').read_text(), re.M)[1]
+    jar = tools() / f'morphe-desktop-{version}-all.jar'
+    return jar if jar.is_file() else None
+
+
 def compile_kotlin(work, probes):
     work.mkdir(parents=True, exist_ok=True)
     compilers = sorted((Path.home() / '.gradle/wrapper/dists').glob('gradle-*/**/lib/kotlin-compiler-embeddable-*.jar'))
     if not compilers:
         raise SystemExit('Run the Gradle build first; its existing Kotlin compiler is reused.')
-    desktop = sorted(tools().glob('morphe-desktop-*-all.jar'))
+    desktop = morphe_desktop()
     if not desktop:
         raise SystemExit('Morphe Desktop missing: run bin/bootstrap')
     kotlin = os.pathsep.join(map(str, compilers[-1].parent.glob('*.jar')))
-    classpath = kotlin + os.pathsep + str(desktop[-1])
+    classpath = kotlin + os.pathsep + str(desktop)
     output = work / 'probe.jar'
     sources = [*sorted((KICK.parent / 'shared/hermes').glob('*.kt')), KICK / 'shared/Hermes.kt',
                KICK / 'shared/Constants.kt', *probes]

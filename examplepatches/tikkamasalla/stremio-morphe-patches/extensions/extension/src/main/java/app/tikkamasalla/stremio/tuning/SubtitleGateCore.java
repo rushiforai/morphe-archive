@@ -5,6 +5,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import app.tikkamasalla.stremio.subs.SdhLabels;
+
 /**
  * Pure decision for the subtitle re-open gate, unit tested standalone: may stock replace the media item
  * to add just-delivered addon subtitles now? Stock re-opens the stream on every subtitle-count change
@@ -29,12 +31,19 @@ final class SubtitleGateCore {
         final String lang;
         final String label;
         final int kind;
+        /** Bitmap image subtitle (PGS, VobSub, DVD subpicture, DVB): drawn outline-only, ranked after text. */
+        final boolean bitmap;
 
         Sub(String id, String lang, String label, int kind) {
+            this(id, lang, label, kind, false);
+        }
+
+        Sub(String id, String lang, String label, int kind, boolean bitmap) {
             this.id = id;
             this.lang = lang;
             this.label = label;
             this.kind = kind;
+            this.bitmap = bitmap;
         }
     }
 
@@ -226,7 +235,8 @@ final class SubtitleGateCore {
         List<Sub> ranked = new ArrayList<Sub>();
         for (Sub s : in.newSubs) {
             if (s.id != null && s.id.equals(exact)) out.add(s);
-            else if (rank(s.lang, in)[0] != Integer.MAX_VALUE) ranked.add(s);
+            else if (rank(s.lang, in)[0] != Integer.MAX_VALUE
+                    && !(why.startsWith("rank:") && sdhOverFullPicture(s, in))) ranked.add(s);
         }
         while (!ranked.isEmpty()) { // an earlier track wins every tie, as in the selector
             Sub best = ranked.get(0);
@@ -246,7 +256,26 @@ final class SubtitleGateCore {
         if (ra[1] != rb[1]) return ra[1] > rb[1];
         // Track memory skips SDH whenever it restores a language; SDH avoidance acts on English.
         boolean byKind = in.memLang.length() > 0 || (in.avoidSdh && "en".equals(primary(a.lang)));
-        return byKind && a.kind < b.kind;
+        // Bitmap image subtitles draw outline-only: full dialogue (FULL/SDH) outranks partial
+        // (FORCED/SIGNS) even across the bitmap line, so a partial text track never covers a full
+        // bitmap one; inside one fullness group a text track wins over a bitmap one. Without the
+        // kind rule (no memory language, no English SDH avoidance) the fullness split still orders
+        // every pair, or the scan is non-transitive (a full bitmap beats a partial text that ties
+        // a full text the bitmap loses to). The kind-number rule above is untouched when it acts.
+        if (byKind && a.kind != b.kind) return a.kind < b.kind;
+        if (!byKind && isFull(a.kind) != isFull(b.kind)) return isFull(a.kind);
+        if (a.bitmap != b.bitmap) return !a.bitmap;
+        return false;
+    }
+
+    /** Full-dialogue kinds (FULL/SDH) vs partial ones (FORCED/SIGNS), the same split better() uses. */
+    private static boolean isFull(int kind) {
+        return kind == SdhLabels.KIND_FULL || kind == SdhLabels.KIND_SDH;
+    }
+
+    /** UI-11: the gate's own ranking never draws SDH text over the FULL picture track that is showing. */
+    private static boolean sdhOverFullPicture(Sub s, In in) {
+        return in.selBitmap && in.selKind == SdhLabels.KIND_FULL && s.kind == SdhLabels.KIND_SDH;
     }
 
     /** A later delivery holds something better than what is being drawn? Then that one is drawn instead. */
@@ -301,8 +330,10 @@ final class SubtitleGateCore {
             }
         }
         for (Sub s : added) {
-            if (in.rankable && sel != null && sameLang(s.lang, in.selLang)
-                    && (s.kind < in.selKind || (s.kind == in.selKind && in.selBitmap))) out.add("rank:" + in.selLang);
+            if (sel != null && sameLang(s.lang, in.selLang)
+                    && ((in.selBitmap && !s.bitmap && isFull(s.kind) == isFull(in.selKind)
+                            && !sdhOverFullPicture(s, in))
+                        || (in.rankable && s.kind < in.selKind && !s.bitmap))) out.add("rank:" + in.selLang);
         }
         return out;
     }

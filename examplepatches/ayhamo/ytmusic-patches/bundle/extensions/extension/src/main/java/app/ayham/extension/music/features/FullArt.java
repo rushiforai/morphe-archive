@@ -14,8 +14,8 @@ import android.view.ViewGroup;
 /**
  * BitChord's "Fullscreen cover art" on the BitChord screen, laid out as Metrolist's fullscreen
  * style. YT's own art (its pager container, with the animated cover inside it) is pinned to the
- * very top and zoomed so its height is 60% of the screen's (1 to 1.6 times the width, sides
- * cropped); its edge fades out where ArtBleed's blur starts, over the bleed drawn below it. An
+ * very top and sized as Morphe's Apple Music player sizes it (2.7.0): down to the title, its fade's end just under it, at most 1.3
+ * times the width, sides cropped, only its lowest quarter fading into the backdrop drawn below it. An
  * animated cover instead fills the zone down to Metrolist's seam (by the artist line) and fades
  * out from above the title to it. While nothing plays for a second (and no
  * animated cover shows) it morphs back into the card, as BitChord's banner does. The card is
@@ -45,11 +45,12 @@ final class FullArt {
     private static int lastState = -1;
     /**
      * YT's swipe between songs hides its thumbnail for a few frames and slides its card: our layout
-     * stays and YT's card is hidden meanwhile (the backdrop holds the old art), then the new art fades
-     * in once its backdrop is ready. Longer than this is not a swipe: YT's art is given back.
+     * stays and YT's card is hidden meanwhile (the backdrop draws the pager's covers in its place, so
+     * they follow the finger), then the new art fades in once its backdrop is ready. Longer than this
+     * with no page moving is not a swipe: YT's art is given back.
      */
     private static final long SWIPE_HOLD_MS = 700, REVEAL_MS = 300, REVEAL_WAIT_MS = 1000;
-    private static long swipeAt, revealAt, hidAt;
+    private static long swipeAt, pagesAt, revealAt, hidAt;
     private static float ytAlpha = 1f;
     private static boolean hiding, sawGap, gapThisHide;
     /** YT 9.30's art pager under the card we move: empty but for its swipe's sliding cards, kept transparent. */
@@ -63,10 +64,44 @@ final class FullArt {
         return "1".equals(Features.props().getProperty("fullArt"));
     }
 
-    /** smootherStep, BitChord's fade curve */
-    static float smoother(float x) {
-        x = Math.max(0f, Math.min(1f, x));
-        return x * x * x * (x * (x * 6 - 15) + 10);
+    /** Morphe's cover (AppleMusicPlayerPatch): at most this many times the width high, and its fade's stops. */
+    static final float MAX_HEIGHT_RATIO = 1.3f;
+    private static final float[] FADE_AT = {0.74f, 0.84f, 0.92f, 1f}, FADE_KEEP = {1f, 0.8f, 0.4f, 0f};
+    /** The fade's last, faint part runs on under the title's top by this share of the width. */
+    private static final float UNDER_TITLE = 0.06f;
+    /** Where the title starts, px below the page's top (0: not laid out yet). */
+    private static float titleRoom;
+
+    /** The still cover's side for a W x H screen, before and after the title's place is known. */
+    static int coverSide(int W, int H) {
+        return titleRoom > 0 ? coverSide(W, titleRoom) : ArtBleed.containerWidth(W, H, 1f);
+    }
+
+    /** Morphe's artworkHeight: down to the title, at least the width and at most 1.3 times it. */
+    static int coverSide(int W, float room) {
+        return Math.max(W, Math.min(Math.round(W * MAX_HEIGHT_RATIO), Math.round(room + W * UNDER_TITLE)));
+    }
+
+    /** The cover's fade as alpha colours at FADE_AT, as far as the banner is up (e). */
+    static int[] fadeColors(float e) {
+        int[] colors = new int[FADE_KEEP.length];
+        for (int i = 0; i < colors.length; i++) colors[i] = (Math.round((1f - e * (1f - FADE_KEEP[i])) * 255) << 24) | 0xFFFFFF;
+        return colors;
+    }
+
+    private static final android.graphics.Paint maskPaint = new android.graphics.Paint();
+    private static float maskY = Float.NaN, maskSide, maskE;
+
+    /** Paint that fades what is drawn under it as the cover fades: a cover [side] px high from y. */
+    static android.graphics.Paint coverMask(float y, float side, float e) {
+        if (y != maskY || side != maskSide || e != maskE) {
+            maskY = y;
+            maskSide = side;
+            maskE = e;
+            maskPaint.setShader(new LinearGradient(0, y, 0, y + side, fadeColors(e), FADE_AT, Shader.TileMode.CLAMP));
+            maskPaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN));
+        }
+        return maskPaint;
     }
 
     private static float radius;
@@ -221,6 +256,10 @@ final class FullArt {
      * from the layout after each frame; a change draws the next one.
      */
     static void bounds(float titleTop, float artistBottom, float height, View decor) {
+        if (Math.abs(titleTop - titleRoom) >= 1) {
+            titleRoom = titleTop;
+            decor.postInvalidateOnAnimation();
+        }
         float start = Math.max(0f, Math.min(0.85f, (titleTop - height * TITLE_OFFSET) / height));
         float end = Math.max(start, Math.min(1f, Math.max(artistBottom / height, start + MIN_FADE_SPAN)));
         float fs = Math.max(0f, Math.min(0.75f, start));
@@ -314,7 +353,9 @@ final class FullArt {
         boolean candidate = art != null && art == move && on && portrait && square;
         boolean gap = candidate && !song;
         boolean ytMoves = candidate && song && oursSet && Math.abs(move.getScaleX() - ours[2]) > 0.001f;
-        boolean swipe = gap || candidate && (swipeAt == 0 ? ytMoves : !sawGap && now - swipeAt < 150);
+        View pages = candidate ? view(a, decor, "player_view_pager") : null;
+        boolean moved = SwipePages.read(pages, decor.getWidth(), hiding);
+        boolean swipe = gap || moved || candidate && (swipeAt == 0 ? ytMoves : !sawGap && now - swipeAt < 150);
         if (swipe) {
             if (swipeAt == 0) {
                 swipeAt = now;
@@ -324,14 +365,21 @@ final class FullArt {
                     hidAt = now;
                     gapThisHide = false;
                 }
+                // (a new swipe before the last one's art is back: its pages go on from where they are)
                 hiding = true;
                 revealAt = 0;
-                Log.i(TAG, "song swipe: YT's card hidden, our art held (" + (gap ? "thumbnail hidden" : "YT scales its card") + ")");
-                ArtBackdrop.redraw();
+                pagesAt = now;
+                SwipePages.begin();
+                Log.i(TAG, "song swipe: YT's card hidden, " + (SwipePages.any() ? "its pages drawn" : "our art held")
+                        + " (" + (moved ? "a page moved" : gap ? "thumbnail hidden" : "YT scales its card") + ")");
             }
             if (gap) sawGap = gapThisHide = true;
-            if (now - swipeAt < SWIPE_HOLD_MS) {
+            // a finger resting mid-swipe, or on the cover before it moves (YT hides its thumbnail at
+            // the touch and shows the pager's square cover; a music video has none there), keeps it
+            if (moved || gap && SwipePages.centred()) pagesAt = now;
+            if (now - pagesAt < SWIPE_HOLD_MS) {
                 if (move.getAlpha() != 0f) move.setAlpha(0f);
+                ArtBackdrop.redraw();
                 decor.postInvalidateOnAnimation();
                 return drawnBox;
             }
@@ -435,7 +483,7 @@ final class FullArt {
         float cw = box * k;
         float sc = cw / card.getWidth();
         float cardLeft = boxLeft + (box - cw) / 2, cardTop = ytTop + (box - cw) / 2;
-        // ...and the banner, from the page's top, centred: the cover zoomed to 60% of the height, or an
+        // ...and the banner, from the page's top, centred: the cover at Morphe's size, or an
         // animated cover filling the zone above the seam (a square card: the larger side wins)
         int W = decor.getWidth(), H = decor.getHeight();
         squareEnd = Math.round(pageTop + W);
@@ -446,8 +494,9 @@ final class FullArt {
         // a full-height clip (a Spotify canvas, a music video's loop) fills the whole player, unfaded;
         // only Apple's tall 3:4 cover stops at the seam and fades into the colours below
         boolean fullClip = clip && !AnimatedCover.tallClip();
-        float wantS = fullClip ? Math.max(W, H - pageTop) : clip ? Math.max(W, seam() * H) : ArtBleed.containerWidth(W, H, 1f);
-        if (bannerS == 0) bannerS = wantS;
+        float wantS = fullClip ? Math.max(W, H - pageTop) : clip ? Math.max(W, seam() * H) : coverSide(W, H);
+        // (at once under a swipe's pages, which are at the still cover's size already)
+        if (bannerS == 0 || hiding && SwipePages.any()) bannerS = wantS;
         else if (bannerS != wantS) {
             bannerS += (wantS - bannerS) * Math.min(1f, dt / 120f);
             if (Math.abs(wantS - bannerS) < 0.5f) bannerS = wantS;
@@ -473,10 +522,13 @@ final class FullArt {
         else restoreClip();
         if (fullClip) fade(move, offY, card.getHeight(), 0f, 0f, 1f, false); // no mask: the clip to the bottom
         else if (clip) fade(move, offY, card.getHeight(), e, fadeStart() * H / bannerS, seam() * H / bannerS, false);
-        else {
-            // BitChord: the art's lowest 42% dissolves into the mesh on a smootherstep
-            fade(move, offY, card.getHeight(), e, 1f - ArtBackdrop.FADE_FRACTION, 1f, true);
-        }
+        else fade(move, offY, card.getHeight(), e, 0f, 1f, true);
+        // where a swipe's pages are drawn: the still cover's place (a clip's own frame is not a page)
+        pageE = clip ? 1f : e;
+        pageSide = clip ? coverSide(W, H) : s * card.getWidth();
+        pageX = clip ? (W - pageSide) / 2f : cardX;
+        pageYIn = clip ? 0f : cardY - pageTop;
+        pageCorner = radius * (1 - pageE) * s;
         if (radius > 0) setRadius(move, radius * (1 - e)); // the banner runs edge to edge, square
         if (!logged && (t == 1f || t == 0f)) {
             logged = true;
@@ -493,9 +545,13 @@ final class FullArt {
             move.setAlpha(ytAlpha * k2);
             if (k2 >= 1f) {
                 hiding = false;
+                SwipePages.clear();
                 ArtBackdrop.redraw();
                 Log.i(TAG, "song swipe: new art shown " + (now - revealAt) + " ms after the swipe");
-            } else decor.postInvalidateOnAnimation();
+            } else {
+                ArtBackdrop.redraw(); // the pages settle under it meanwhile
+                decor.postInvalidateOnAnimation();
+            }
         }
         drawnBox = Math.round(ytTop + box);
         return drawnBox;
@@ -503,12 +559,18 @@ final class FullArt {
 
     private static long fadeKey;
     private static int drawnBox;
+    private static float pageX, pageYIn, pageSide, pageCorner, pageE;
+
+    /** A song swipe's pages where the art was last drawn, the page's top at pageTop (px of the canvas). */
+    static void drawPages(android.graphics.Canvas c, float width, float pageTop, boolean withoutHome) {
+        if (pageSide > 0) SwipePages.draw(c, width, pageX, pageTop + pageYIn, pageSide, pageCorner, pageE, withoutHome);
+    }
 
     /**
-     * The card fades out from u0 to u1 (fractions of its height: smootherStep for the bleed's
-     * crossfade, linear for Metrolist's animated cover mask), as much as the morph is done.
+     * The card fades out from u0 to u1 (fractions of its height: at Morphe's stops for the cover,
+     * linear for Metrolist's animated cover mask), as much as the morph is done.
      */
-    private static void fade(View v, float top, float h, float e, float u0, float u1, boolean smooth) {
+    private static void fade(View v, float top, float h, float e, float u0, float u1, boolean cover) {
         if (Build.VERSION.SDK_INT < 31) return;
         if (e == 0f) {
             // the card: no mask at all (an opaque one still costs an offscreen pass every frame)
@@ -520,22 +582,15 @@ final class FullArt {
         u1 = Math.max(u0 + 0.001f, Math.min(1.001f, u1));
         // the banner is never shaded: a white cover stays as white as the card (a glare shade over it
         // turned Bouquet's white grey, 254 to 162)
-        long key = Math.round(u0 * 4000) * 10000L + Math.round(u1 * 4000) + (smooth ? 1L << 40 : 0);
+        long key = Math.round(u0 * 4000) * 10000L + Math.round(u1 * 4000) + (cover ? 1L << 40 : 0);
         boolean same = key == fadeKey && fadeH == v.getHeight();
         if (same && Math.abs(e - fadeFor) < 0.02f && e != 1f && e != 0f) return;
         if (same && e == fadeFor) return;
         fadeFor = e;
         fadeH = v.getHeight();
         fadeKey = key;
-        int n = smooth ? 17 : 2;
-        int[] colors = new int[n];
-        float[] stops = new float[n];
-        for (int i = 0; i < n; i++) {
-            float u = i / (float) (n - 1);
-            stops[i] = u;
-            float alpha = 1f - e * (smooth ? smoother(u) : u);
-            colors[i] = (Math.round(alpha * 255) << 24) | 0xFFFFFF;
-        }
+        int[] colors = cover ? fadeColors(e) : new int[]{0xFFFFFFFF, (Math.round((1f - e) * 255) << 24) | 0xFFFFFF};
+        float[] stops = cover ? FADE_AT : null; // null: evenly from u0 to u1
         // opaque above u0, faded (as far as e) below u1: the gradient clamps its end colours
         float y0 = top + h * u0, y1 = top + h * u1;
         Shader mask = new LinearGradient(0, y0, 0, y1, colors, stops, Shader.TileMode.CLAMP);
@@ -577,6 +632,7 @@ final class FullArt {
         if (art != null && hiding) art.setAlpha(ytAlpha);
         hiding = false;
         swipeAt = 0;
+        SwipePages.clear();
         if (art != null && yt != null) {
             // each value on its own: YT re-sets the card's translation on its layouts, never our scale
             boolean tx = !oursSet || Math.abs(art.getTranslationX() - ours[0]) <= 0.5f;

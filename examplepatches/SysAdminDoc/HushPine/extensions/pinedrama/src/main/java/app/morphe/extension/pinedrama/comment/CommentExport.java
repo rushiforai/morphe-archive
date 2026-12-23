@@ -514,9 +514,4 @@ public final class CommentExport {
     private static void notice(Context context, String message) {
         SettingsActionBanner.showNotice(context, message);
     }
-
-    /** Test seam: the state a tap leaves for the picker's answer. */
-    static List<Row> pendingRowsForTests() {
-        return pendingRows;
-    }
 }

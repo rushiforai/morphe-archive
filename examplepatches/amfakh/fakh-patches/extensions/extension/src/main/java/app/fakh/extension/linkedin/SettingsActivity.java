@@ -51,6 +51,7 @@ import java.util.Locale;
 
 import app.fakh.extension.shared.HostedScreens;
 import app.fakh.extension.shared.Features;
+import app.fakh.extension.shared.IconDrawable;
 import app.fakh.extension.shared.RowDrag;
 import app.fakh.extension.shared.SettingsBackup;
 import app.fakh.extension.shared.TabSheet;

@@ -216,26 +216,38 @@ public final class ChatFilter {
         return name;
     }
 
-    /** The entries of a comma- (or line-) separated list, trimmed, without empty ones. */
+    /** The entries of a comma- (or line-) separated list, trimmed, without empty ones. A Chinese keyboard types "，". */
     public static List<String> entries(String list) {
         List<String> entries = new ArrayList<>();
-        for (String entry : list.split("[,\n]")) {
+        for (String entry : list.split("[,，\n]")) {
             String trimmed = entry.trim();
             if (!trimmed.isEmpty()) entries.add(trimmed);
         }
         return entries;
     }
 
-    /** Any of {@code words} as a whole word (not inside a longer word), in any case. Null for no words. */
+    /** Thai and Lao, Burmese, Khmer, Chinese and Japanese: written without spaces, so their words have no visible ends. */
+    private static final String UNSPACED = "\\x{0E00}-\\x{0EFF}\\x{1000}-\\x{109F}\\x{1780}-\\x{17FF}\\x{2E80}-\\x{312F}"
+            + "\\x{31A0}-\\x{9FFF}\\x{F900}-\\x{FAFF}\\x{FF66}-\\x{FF9F}\\x{20000}-\\x{3FFFF}";
+    private static final Pattern STARTS_UNSPACED = Pattern.compile("^[" + UNSPACED + "]");
+    private static final Pattern ENDS_UNSPACED = Pattern.compile("[" + UNSPACED + "]$");
+    /** What makes a word longer: a letter or digit of a script with spaces. "LOL" is a word of its own in "哈哈LOL". */
+    private static final String LONGER = "(?![" + UNSPACED + "])[\\p{L}\\p{N}_]";
+
+    /**
+     * Any of {@code words} as a whole word (not inside a longer word), in any case. Null for no words. A word that
+     * starts or ends with a character of a script without spaces is also found inside a sentence there.
+     */
     public static Pattern wordsPattern(List<String> words) {
         if (words.isEmpty()) return null;
         StringBuilder alternatives = new StringBuilder();
         for (String word : words) {
             if (alternatives.length() > 0) alternatives.append('|');
+            if (!STARTS_UNSPACED.matcher(word).find()) alternatives.append("(?<!" + LONGER + ")");
             alternatives.append(Pattern.quote(word));
+            if (!ENDS_UNSPACED.matcher(word).find()) alternatives.append("(?!" + LONGER + ")");
         }
-        return Pattern.compile("(?<![\\p{L}\\p{N}_])(?:" + alternatives + ")(?![\\p{L}\\p{N}_])",
-                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+        return Pattern.compile(alternatives.toString(), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     }
 
     /**
@@ -259,7 +271,11 @@ public final class ChatFilter {
                 vibrator = context.getSystemService(Vibrator.class);
             }
             if (vibrator == null || !vibrator.hasVibrator()) return;
-            vibrator.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                vibrator.vibrate(120);  // Kick runs on Android 7, which has no VibrationEffect
+            }
         } catch (SecurityException e) {
             // An app (or a clone) without the VIBRATE permission: highlights still show, silently.
             Logger.d("chat keywords: can't vibrate: " + e.getMessage());

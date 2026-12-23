@@ -67,7 +67,7 @@ public class SettingsL10nTest {
 
     /** Text that stays as it is in every language: the product's name and its source's address. */
     private static final Set<String> AS_IS = new LinkedHashSet<>(Arrays.asList(
-            "HushTelegram", "github.com/SysAdminDoc/HushTelegram"));
+            "HushTelegram", "github.com/SysAdminDoc/HushTelegram", "telegram.org/faq_spam"));
 
     @Before
     public void everyPatchIn() {
@@ -384,76 +384,58 @@ public class SettingsL10nTest {
             collect(page.getPreferenceScreen(), rows, shown);
             shown.add(String.valueOf(backOf(dialog).getContentDescription()));
 
-            // The rows only the navigation draws: Quick setups, the settings lock, Browse settings, the section links,
-            // Report a problem and Support, then the restart row with one change and two waiting.
+            // The rows only the navigation draws: the group names, the section links, Changed
+            // switches, Report a problem, the list and grid rows, If your account gets suspended
+            // with its steps open, and Support. Then the grid's row as it reads with the tiles up,
+            // and the screen's own parts: the header, the notice and its Got it, the search, Tap to
+            // apply changes and the way back from the long list.
+            page.navigation.setSuspendedOpen(true);
             addListed(dialog, shown);
+            page.navigation.setSuspendedOpen(false);
+            page.navigation.showAsGrid(true);
+            addListed(dialog, shown);
+            page.navigation.showAsGrid(false);
+            page.navigation.showAsList(true);
+            addTexts(dialog.getView(), shown);
+            page.navigation.showAsList(false);
+            // The restart status with one change and two waiting.
             app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending
                     .add(Settings.HIDE_ADS.key);
             page.navigation.restartChanged();
-            addListed(dialog, shown);
+            addTexts(dialog.getView(), shown);
             app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending
                     .add(Settings.USE_SYSTEM_FONT.key);
             page.navigation.restartChanged();
-            addListed(dialog, shown);
+            addTexts(dialog.getView(), shown);
             app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
             page.navigation.restartChanged();
 
-            // Quick setups: each choice is its name and, on the next line, what it does. Then the
-            // toast after a choice, for one change and for none.
-            page.showQuickSetups();
+            // A page: its name, its chips, Reset to defaults, then the Undo bar Reset brings up and
+            // the toasts after Undo and after a Reset with nothing to change.
+            page.navigation.navigate("Privacy");
+            addListed(dialog, shown);
+            addTexts(dialog.getView(), shown);
+            ((android.preference.TwoStatePreference) page.findPreference(Settings.DISABLE_ANALYTICS.key)).setChecked(false);
+            page.navigation.resetPage();
+            addTexts(dialog.getView(), shown);
+            assertTrue("Reset brought up no Undo", dialog.undoShown());
+            dialog.getView().findViewWithTag(SettingsDialog.UNDO_ACTION).performClick();
             ShadowLooper.idleMainLooper();
-            AlertDialog setups = (AlertDialog) ShadowAlertDialog.getLatestDialog();
-            assertNotNull("Quick setups opened no dialog", setups);
-            shown.add(String.valueOf(org.robolectric.Shadows.shadowOf(setups).getTitle()));
-            android.widget.ListAdapter cards = setups.getListView().getAdapter();
-            for (int i = 0; i < cards.getCount(); i++) shown.addAll(Arrays.asList(String.valueOf(cards.getItem(i)).split("\n")));
-            String setupsCancel = String.valueOf(setups.getButton(AlertDialog.BUTTON_NEGATIVE).getText());
-            assertEquals(L10n.t("Cancel"), setupsCancel);
-            shown.add(setupsCancel);
-            setups.dismiss();
-            page.applyQuickSetup(java.util.Collections.singletonMap(Settings.HIDE_CONTACTS_BLOCK,
-                    !Settings.HIDE_CONTACTS_BLOCK.savedValue()));
             addToast(shown);
-            page.applyQuickSetup(java.util.Collections.singletonMap(Settings.HIDE_CONTACTS_BLOCK,
-                    Settings.HIDE_CONTACTS_BLOCK.defaultValue));
-            page.applyQuickSetup(java.util.Collections.emptyMap());
+            page.navigation.resetPage();
+            dialog.hideUndo();
+            page.navigation.resetPage();
             addToast(shown);
+            Settings.DISABLE_ANALYTICS.resetToDefault();
+            page.navigation.navigate("");
 
-            // The undo card with every line it can carry: switches turned on and off, one already
-            // set, one an import held, and one changed again since. Then Undo's toast, and the toast
-            // for a choice an import held entirely.
-            java.util.Map<app.hushtelegram.extension.shared.settings.BooleanSetting, Boolean> mixed =
-                    new java.util.LinkedHashMap<>();
-            mixed.put(Settings.HIDE_CONTACTS_BLOCK, true);
-            mixed.put(Settings.HIDE_GREETING_STICKERS, true);
-            mixed.put(Settings.HIDE_ADS, false);
-            mixed.put(Settings.HIDE_STORIES, Settings.HIDE_STORIES.savedValue());
-            mixed.put(Settings.REVEAL_SPOILERS, !Settings.REVEAL_SPOILERS.savedValue());
-            app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.settingImportKeys = java.util.Collections.singleton(Settings.REVEAL_SPOILERS.key);
-            app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.settingImportInProgress = true;
-            try {
-                page.applyQuickSetup(mixed);
-                page.applyQuickSetup(java.util.Collections.singletonMap(Settings.REVEAL_SPOILERS,
-                        !Settings.REVEAL_SPOILERS.savedValue()));
-                addToast(shown);
-            } finally {
-                app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.settingImportInProgress = false;
-                app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.settingImportKeys = java.util.Collections.emptySet();
-            }
-            Settings.HIDE_GREETING_STICKERS.save(false);
-            page.showQuickSetups();
+            // A switch's help sheet, with its picture's labels and what a screen reader says for it.
+            DescriptionInfo.open(dialog.getView().getContext(), page.findPreference(Settings.AMOLED_BLACK.key));
             ShadowLooper.idleMainLooper();
-            AlertDialog undo = (AlertDialog) ShadowAlertDialog.getLatestDialog();
-            android.widget.ListAdapter undoCards = undo.getListView().getAdapter();
-            assertEquals("no undo card after a choice that changed switches", 4, undoCards.getCount());
-            shown.addAll(Arrays.asList(String.valueOf(undoCards.getItem(3)).split("\n")));
-            undo.dismiss();
-            page.undoQuickSetup();
-            addToast(shown);
-            Settings.HIDE_CONTACTS_BLOCK.resetToDefault();
-            Settings.HIDE_ADS.resetToDefault();
-            app.hushtelegram.extension.shared.settings.preference.QuickSetups.forget();
-
+            android.app.Dialog sheet = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            assertNotNull("the ? opened no sheet", sheet);
+            addTexts(sheet.getWindow().getDecorView(), shown);
+            sheet.dismiss();
             // The export row's dialog.
             Preference export = find(rows, "action_export_diagnostic_report");
             export.getOnPreferenceClickListener().onPreferenceClick(export);
@@ -675,11 +657,38 @@ public class SettingsL10nTest {
         return (HushTelegramPreferenceFragment) page;
     }
 
-    /** The back arrow: the first view in the dialog's title bar. */
+    /** The back arrow: the first view in the title bar, which leads the screen's scrolling column. */
     static android.widget.ImageButton backOf(SettingsDialog dialog) {
-        android.view.ViewGroup root = (android.view.ViewGroup) dialog.getView();
-        android.view.ViewGroup bar = (android.view.ViewGroup) root.getChildAt(0);
+        android.view.ViewGroup frame = (android.view.ViewGroup) dialog.getView();
+        android.view.ViewGroup column = (android.view.ViewGroup) frame.getChildAt(0);
+        android.view.ViewGroup bar = (android.view.ViewGroup) column.getChildAt(0);
         return (android.widget.ImageButton) bar.getChildAt(0);
+    }
+
+    /**
+     * The words of every text view in [view]'s tree, shown or waiting to be, and its spoken labels.
+     * Android's own layout for a preference list ends in the Back, Skip and Next buttons of a setup
+     * wizard, worded in the activity's language. Nobody sees those here, so all they have to do is
+     * stay hidden.
+     */
+    private static void addTexts(android.view.View view, Set<String> shown) {
+        if (view.getId() == android.content.res.Resources.getSystem().getIdentifier("button_bar", "id", "android")) {
+            assertEquals("Android's own wizard buttons came up", android.view.View.GONE, view.getVisibility());
+            return;
+        }
+        if (view instanceof android.widget.EditText) {
+            CharSequence hint = ((android.widget.EditText) view).getHint();
+            if (hint != null) shown.add(String.valueOf(hint));
+        } else if (view instanceof android.widget.TextView) {
+            CharSequence text = ((android.widget.TextView) view).getText();
+            if (text != null && text.length() > 0) shown.add(String.valueOf(text));
+        }
+        CharSequence label = view.getContentDescription();
+        if (label != null && label.length() > 0) shown.add(String.valueOf(label));
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) addTexts(group.getChildAt(i), shown);
+        }
     }
 
     private static void collect(PreferenceGroup group, List<Preference> rows, Set<String> shown) {

@@ -21,47 +21,52 @@ export const missingConnection = (): AiError => ({
 export const unreadable = (status?: number): AiError => ({
   code: 'invalid-response',
   message: '응답 해석 실패',
-  ...(status ? { status } : {}),
+  ...(status ? { status } : null),
   retryable: false,
 });
 
 /** The error of an HTTP status that is no success. It says nothing of what the provider wrote. */
 export function refused(status: number): AiError {
-  if (status === 401 || status === 403)
+  if (status === 401 || status === 403) {
     return {
       code: 'authentication',
       message: `연결의 키 또는 로그인이 거부됨 (HTTP ${status})`,
       status,
       retryable: false,
     };
-  if (status === 429)
+  }
+  if (status === 429) {
     return {
       code: 'rate-limit',
       message: `요청 한도 초과 (HTTP ${status})`,
       status,
       retryable: true,
     };
-  if (status === 400)
+  }
+  if (status === 400) {
     return {
       code: 'provider',
       message: `요청이 거부됨 (HTTP ${status}). 모델과 설정을 확인할 것`,
       status,
       retryable: false,
     };
-  if (status === 402)
+  }
+  if (status === 402) {
     return {
       code: 'provider',
       message: `결제 또는 크레딧 필요 (HTTP ${status})`,
       status,
       retryable: false,
     };
-  if (status === 404)
+  }
+  if (status === 404) {
     return {
       code: 'provider',
       message: `모델 또는 주소를 찾지 못함 (HTTP ${status})`,
       status,
       retryable: false,
     };
+  }
   return {
     code: 'provider',
     message: `HTTP ${status}`,
@@ -102,13 +107,16 @@ export async function post(
     });
     return { ok: response.ok, status: response.status, text: await response.text() };
   } catch (error) {
-    if (timedOut(error, signal))
+    if (timedOut(error, signal)) {
       return {
         code: 'timeout',
         message: `타임아웃 (${Math.round(timeoutMs / 1000)}초)`,
         retryable: true,
       };
-    if (signal?.aborted) return cancelled();
+    }
+    if (signal?.aborted) {
+      return cancelled();
+    }
     return { code: 'network', message: `네트워크 오류: ${errorMessage(error)}`, retryable: true };
   }
 }
@@ -116,7 +124,10 @@ export async function post(
 /** Resolves after `ms`, or as soon as `signal` aborts. */
 function pause(ms: number, signal?: AbortSignalLike | null): Promise<void> {
   return new Promise((resolve) => {
-    if (signal?.aborted) return resolve();
+    if (signal?.aborted) {
+      resolve();
+      return;
+    }
     const done = () => {
       clearTimeout(timer);
       signal?.removeEventListener('abort', done);
@@ -135,7 +146,7 @@ export interface Retrying {
   maxBackoffMs: number;
   signal?: AbortSignalLike | null;
   /** The answers the provider billed, which `attempt` adds to, those of failed attempts included. */
-  usage: Usage[];
+  usage: Array<Usage>;
 }
 
 /**
@@ -150,13 +161,23 @@ export async function retrying<T>(
   let retries = 0;
   const failed = (error: AiError): AiResult<T> => ({ ok: false, error, usage, retries });
   for (;;) {
-    if (signal?.aborted) return failed(cancelled());
+    if (signal?.aborted) {
+      return failed(cancelled());
+    }
     const outcome = await attempt();
-    if (!isError(outcome)) return { ok: true, value: outcome.value, usage, retries };
-    if (signal?.aborted) return failed(cancelled());
-    if (!outcome.retryable || retries >= limit) return failed(outcome);
+    if (!isError(outcome)) {
+      return { ok: true, value: outcome.value, usage, retries };
+    }
+    if (signal?.aborted) {
+      return failed(cancelled());
+    }
+    if (!outcome.retryable || retries >= limit) {
+      return failed(outcome);
+    }
     await pause(Math.min(maxBackoffMs, backoffMs * 2 ** retries * (1 + Math.random())), signal);
-    if (signal?.aborted) return failed(cancelled());
+    if (signal?.aborted) {
+      return failed(cancelled());
+    }
     retries++;
   }
 }

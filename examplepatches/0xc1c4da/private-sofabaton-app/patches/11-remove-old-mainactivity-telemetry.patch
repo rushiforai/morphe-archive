@@ -1,0 +1,30 @@
+diff --git a/decoded/smali_classes4/www/romateck/com/u/ui/activity/MainActivity.smali b/decoded/smali_classes4/www/romateck/com/u/ui/activity/MainActivity.smali
+index dfe5e4b2..e8bd032b 100644
+--- a/decoded/smali_classes4/www/romateck/com/u/ui/activity/MainActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/u/ui/activity/MainActivity.smali
+@@ -2021,6 +2021,8 @@
+     .line 152
+     .line 153
+     :goto_0
++    # GETUNREADNUM removed (privacy patch)
++    goto :skip_unread
+     sget-object p1, Lwww/thl/mvp/base/Urls;->GETUNREADNUM:Ljava/lang/String;
+ 
+     .line 154
+@@ -2050,6 +2052,7 @@
+     .line 166
+     .line 167
+     .line 168
++    :skip_unread
+     invoke-static {}, Lcom/google/android/gms/common/GoogleApiAvailabilityLight;->getInstance()Lcom/google/android/gms/common/GoogleApiAvailabilityLight;
+ 
+     .line 169
+@@ -2074,6 +2077,8 @@
+ 
+     .line 179
+     :cond_2
++    # FirebaseMessaging token request removed (privacy patch)
++    return-void
+     invoke-static {}, Lcom/google/firebase/messaging/FirebaseMessaging;->getInstance()Lcom/google/firebase/messaging/FirebaseMessaging;
+ 
+     .line 180

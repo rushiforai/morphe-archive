@@ -10,10 +10,10 @@
 package app.morphe.patches.threads.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.feed.copytext.copyTextPatch
@@ -56,7 +56,7 @@ internal const val APPLICATION_PREFERENCES = "android.intent.action.APPLICATION_
  * The first class in [type]'s hierarchy, as far as the APK carries it, that declares this
  * method with a body.
  */
-internal fun BytecodePatchContext.declaredInHierarchy(
+internal fun declaredInHierarchy(
     type: String,
     name: String,
     vararg parameters: String,
@@ -76,7 +76,7 @@ internal fun BytecodePatchContext.declaredInHierarchy(
  * Also declares [SETTINGS_FILE_PICKER_NAME], see-through and reachable from Threads alone. Nothing
  * of Threads' own manifest changes.
  */
-internal val settingsManifestPatch = resourcePatch {
+internal val settingsManifestPatch = patch {
     execute {
         document("AndroidManifest.xml").use { addSettingsEntries(it) }
     }
@@ -164,7 +164,7 @@ internal fun hookApplicationCreateReturns(onCreate: MutableMethod) {
 }
 
 @Suppress("unused")
-val settingsPatch = bytecodePatch(
+val settingsPatch = patch(
     name = "HushThreads settings",
     description = "Adds a HushThreads page to Threads where you turn features on or off, pause HushThreads, back up" +
         " your settings and read the licenses. Open it from Threads' own settings, or long-press the Threads " +

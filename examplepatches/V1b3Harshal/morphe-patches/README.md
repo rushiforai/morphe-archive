@@ -14,7 +14,7 @@ Morphe patch bundle for **VPN Gate** (`com.giamping.sevpn`) and **Imou Life** (`
 | App | Package | Versions | Patches |
 | --- | --- | --- | --- |
 | VPN Gate | `com.giamping.sevpn` | `20270101` | Enable premium, Remove anti-robot prompt, Mark used servers |
-| Imou Life | `com.mm.android.smartlifeiot` | `10.10.0` | Enable Imou premium, Lock main stream and UHD quality, Disable trackers, Block telemetry and promo pushes, Disable tracker providers and register evidence receiver, Capture raw .dav evidence |
+| Imou Life | `com.mm.android.smartlifeiot` | `10.10.0` | Enable Imou premium, Lock main stream and UHD quality, Disable trackers, Block telemetry and promo pushes, Disable tracker providers and register evidence receiver, Capture raw .dav evidence, Google Sign-In support (MicroG), Spoof signature verification, Spoof installer source |
 
 ## Install
 
@@ -89,6 +89,31 @@ change the app's own entitlement checks and ad calls.
 - Captures raw `.dav` parts and manifests before MP4 combine and exposes the
   root-only `ACTION_PROBE` / `ACTION_CAPTURE` trigger.
 
+**Google Sign-In support (MicroG)**
+
+- Routes Google Play Services calls, actions, permissions and content
+  authorities to MicroG RE (`app.revanced.android.gms`) and spoofs Imou's
+  original package name and signing certificate (`109a1c07…bd03b`) so classic
+  Google Sign-In works on independently patched and re-signed APKs.
+- Adds the required package visibility, account permissions and GMS availability
+  answers, and restores the original certificate hash sent by Firebase
+  Installations after re-signing.
+- Requires MicroG RE installed on the device. Google-side app and audience
+  checks still apply.
+
+**Spoof signature verification**
+
+- Makes the startup signature gate see Imou's original signing certificate
+  SHA-1 (`10:9A:1C:07:…:4B:D0:3B`) instead of the re-sign certificate, so the
+  "Please download the official version of the Imou Life App" toast and
+  delayed process exit do not fire on standalone patched APKs.
+
+**Spoof installer source**
+
+- Reports the Google Play Store (`com.android.vending`, source 2) from
+  installer package and install-source lookups, matching Morphe's installer
+  source patch for sideloaded patched APKs.
+
 ## Compatibility
 
 - Morphe Manager 2.8+ (dex bundle) and Morphe Desktop.
@@ -148,6 +173,8 @@ patches/src/main/kotlin/app/v1b3harshal/patches/imou/
 ├── privacy/ManifestPrivacyPatch.kt
 ├── telemetry/TelemetryPushFilterPatch.kt
 ├── evidence/EvidenceCapturePatch.kt
+├── google/GoogleSignInPatch.kt # MicroG routing, cert metadata and GMS bypass
+├── integrity/IntegritySpoofPatch.kt # signature and installer source spoofing
 └── shared/Constants.kt         # compatibility, lookup helpers and body replacement
 
 extensions/
@@ -155,9 +182,20 @@ extensions/
 └── imou-evidence/src/          # hook sources
 
 tools/                          # portable build, check and release scripts
-patches-list.json               # generated 9-patch index
+patches-list.json               # generated patch index
 patches-bundle.json             # release metadata for indexers
 ```
+
+## Credits
+
+- **Morphe project** — patcher framework and the upstream signature/installer
+  spoof behavior adapted for Imou Life:
+  - [`SpoofSignaturePatch`](https://github.com/MorpheApp/morphe-patches/blob/main/patches/src/main/kotlin/app/morphe/patches/all/misc/signature/SpoofSignaturePatch.kt) /
+    [`spoofSignaturePatch`](https://github.com/MorpheApp/morphe-patches-library/blob/main/patch-library/src/main/kotlin/app/morphe/patches/all/misc/fix/spoofsignature/SpoofSignaturePatch.kt)
+  - [`ChangePackageInstallerPatch`](https://github.com/MorpheApp/morphe-patches-library/blob/main/patch-library/src/main/kotlin/app/morphe/patches/all/misc/fix/changepackageinstaller/ChangePackageInstallerPatch.kt)
+    (`morphe-patches-library` PR #61)
+- **MicroG RE** (`app.revanced.android.gms`) and the **microG** project — GMS
+  implementation targeted by the Imou Google Sign-In patch.
 
 ## License
 

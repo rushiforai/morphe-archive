@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -82,9 +83,14 @@ public final class TwitchChatCompact {
         LINE.remove();
         if (id == null || sender == null || sender.length() == 0 || !FIRST_IDS.contains(id)) return sender;
         if (!Settings.isEnabled(FIRST_CHATTERS)) return sender;
-        Spannable marked = sender instanceof Spannable ? (Spannable) sender : new SpannableString(sender);
-        marked.setSpan(FIRST, 0, marked.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return marked;
+        try {
+            Spannable marked = sender instanceof Spannable ? (Spannable) sender : new SpannableString(sender);
+            marked.setSpan(FIRST, 0, marked.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return marked;
+        } catch (RuntimeException e) {
+            Guarded.failed("chat: first message", e);
+            return sender;
+        }
     }
 
     /** Injection point: a chat row once bound. Tints a first message's row unless Twitch shows it selected. */

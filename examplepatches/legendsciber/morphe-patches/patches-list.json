@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.61.1",
+  "version": "1.63.0",
   "patches": [
     {
       "name": "Age Of War 2 Remove Ads",
@@ -148,6 +148,62 @@
           "targets": [
             {
               "version": "1.14.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Days Bygone Free IAP",
+      "description": "Every in-app purchase is granted instantly and free without Google Play billing: ruby packs, hero and weapon bundles, skins, monthly packs, No Ads, 2x Speed and other paid store items use the game's own purchase grant path. Purchase buttons stay enabled even without loaded Play Store products.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.frivolition.daysbygone",
+          "name": "Days Bygone",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#4A6FA5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.11.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Days Bygone Remove PairIP Protection",
+      "description": "Removes the mandatory PairIP startup, signature and Google Play license gates so Days Bygone launches without Google Play services, while restoring its encrypted strings and reflected activity callbacks, and repairing the PairIP-protected native libraries.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.frivolition.daysbygone",
+          "name": "Days Bygone",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#4A6FA5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.11.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -780,6 +836,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "3.73.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -802,6 +865,13 @@
           "targets": [
             {
               "version": "3.73.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.73.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -830,6 +900,13 @@
           "targets": [
             {
               "version": "3.73.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.73.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

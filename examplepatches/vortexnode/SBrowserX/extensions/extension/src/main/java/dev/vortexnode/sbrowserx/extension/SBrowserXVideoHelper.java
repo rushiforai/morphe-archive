@@ -304,6 +304,39 @@ public final class SBrowserXVideoHelper {
     // -------------------------------------------------------------------------
     // 2. Long-Press Speed-Up (2.0x) in Fullscreen Player
     // -------------------------------------------------------------------------
+    private static volatile Class<?> sGlCachedClass;
+    private static volatile Field sGlControllerField;
+    private static volatile Field sGlActivityField;
+    private static volatile Class<?> sCtrlCachedClass;
+    private static volatile Method sCtrlIsLocked;
+    private static volatile Method sCtrlIsLiveTextVisible;
+    private static volatile Method sCtrlIsRatePopupShowing;
+    private static volatile Method sCtrlIsPlaying;
+    private static volatile Method sCtrlGetPlaybackRate;
+    private static volatile Method sCtrlSetPlaybackRate;
+
+    private static void ensureGestureListenerFields(Class<?> glCls) throws NoSuchFieldException {
+        if (sGlCachedClass == glCls && sGlControllerField != null && sGlActivityField != null) return;
+        Field fCtrl = glCls.getDeclaredField("mController");
+        fCtrl.setAccessible(true);
+        Field fAct = glCls.getDeclaredField("mActivity");
+        fAct.setAccessible(true);
+        sGlControllerField = fCtrl;
+        sGlActivityField = fAct;
+        sGlCachedClass = glCls;
+    }
+
+    private static void ensureControllerMethods(Class<?> ctrlCls) {
+        if (sCtrlCachedClass == ctrlCls) return;
+        try { sCtrlIsLocked = ctrlCls.getMethod("isLocked"); } catch (Throwable ignored) { sCtrlIsLocked = null; }
+        try { sCtrlIsLiveTextVisible = ctrlCls.getMethod("isLiveTextViewVisible"); } catch (Throwable ignored) { sCtrlIsLiveTextVisible = null; }
+        try { sCtrlIsRatePopupShowing = ctrlCls.getMethod("isPlaybackRatePopupShowing"); } catch (Throwable ignored) { sCtrlIsRatePopupShowing = null; }
+        try { sCtrlIsPlaying = ctrlCls.getMethod("isPlaying"); } catch (Throwable ignored) { sCtrlIsPlaying = null; }
+        try { sCtrlGetPlaybackRate = ctrlCls.getMethod("getPlaybackRate"); } catch (Throwable ignored) { sCtrlGetPlaybackRate = null; }
+        try { sCtrlSetPlaybackRate = ctrlCls.getMethod("setPlaybackRate", double.class); } catch (Throwable ignored) { sCtrlSetPlaybackRate = null; }
+        sCtrlCachedClass = ctrlCls;
+    }
+
     public static boolean onFullscreenTouchEvent(Object gestureListener, MotionEvent event) {
         if (gestureListener == null || event == null) return false;
         try {
@@ -312,15 +345,11 @@ public final class SBrowserXVideoHelper {
                 return false;
             }
 
-            Class<?> glCls = gestureListener.getClass();
-            Field fCtrl = glCls.getDeclaredField("mController");
-            fCtrl.setAccessible(true);
-            final Object controller = fCtrl.get(gestureListener);
+            ensureGestureListenerFields(gestureListener.getClass());
+            final Object controller = sGlControllerField.get(gestureListener);
             if (controller == null) return false;
 
-            Field fAct = glCls.getDeclaredField("mActivity");
-            fAct.setAccessible(true);
-            final Activity activity = (Activity) fAct.get(gestureListener);
+            final Activity activity = (Activity) sGlActivityField.get(gestureListener);
 
             int action = event.getActionMasked();
 
@@ -331,10 +360,16 @@ public final class SBrowserXVideoHelper {
                 }
                 if (event.getPointerCount() != 1) return false;
 
-                if (Boolean.TRUE.equals(controller.getClass().getMethod("isLocked").invoke(controller))) return false;
-                if (Boolean.TRUE.equals(controller.getClass().getMethod("isLiveTextViewVisible").invoke(controller))) return false;
-                if (Boolean.TRUE.equals(controller.getClass().getMethod("isPlaybackRatePopupShowing").invoke(controller))) return false;
-                if (!Boolean.TRUE.equals(controller.getClass().getMethod("isPlaying").invoke(controller))) return false;
+                ensureControllerMethods(controller.getClass());
+                if (sCtrlIsLocked == null || sCtrlIsLiveTextVisible == null
+                        || sCtrlIsRatePopupShowing == null || sCtrlIsPlaying == null
+                        || sCtrlGetPlaybackRate == null || sCtrlSetPlaybackRate == null) {
+                    return false;
+                }
+                if (Boolean.TRUE.equals(sCtrlIsLocked.invoke(controller))) return false;
+                if (Boolean.TRUE.equals(sCtrlIsLiveTextVisible.invoke(controller))) return false;
+                if (Boolean.TRUE.equals(sCtrlIsRatePopupShowing.invoke(controller))) return false;
+                if (!Boolean.TRUE.equals(sCtrlIsPlaying.invoke(controller))) return false;
 
                 sDownX = event.getX();
                 sDownY = event.getY();
@@ -348,14 +383,19 @@ public final class SBrowserXVideoHelper {
                         try {
                             Object ctrl = sActiveControllerRef.get();
                             if (ctrl == null) return;
-                            if (Boolean.TRUE.equals(ctrl.getClass().getMethod("isLocked").invoke(ctrl))) return;
-                            if (!Boolean.TRUE.equals(ctrl.getClass().getMethod("isPlaying").invoke(ctrl))) return;
+                            ensureControllerMethods(ctrl.getClass());
+                            if (sCtrlIsLocked == null || sCtrlIsPlaying == null
+                                    || sCtrlGetPlaybackRate == null || sCtrlSetPlaybackRate == null) {
+                                return;
+                            }
+                            if (Boolean.TRUE.equals(sCtrlIsLocked.invoke(ctrl))) return;
+                            if (!Boolean.TRUE.equals(sCtrlIsPlaying.invoke(ctrl))) return;
 
-                            double current = (Double) ctrl.getClass().getMethod("getPlaybackRate").invoke(ctrl);
+                            double current = (Double) sCtrlGetPlaybackRate.invoke(ctrl);
                             if (current <= 0.0) current = 1.0;
                             sSavedPlaybackRate = current;
                             double target = (boostRate > current) ? boostRate : Math.min(4.0, current * 2.0);
-                            ctrl.getClass().getMethod("setPlaybackRate", double.class).invoke(ctrl, target);
+                            sCtrlSetPlaybackRate.invoke(ctrl, target);
                             sLongPressActive = true;
 
                             if (activity != null && !activity.isFinishing()) {

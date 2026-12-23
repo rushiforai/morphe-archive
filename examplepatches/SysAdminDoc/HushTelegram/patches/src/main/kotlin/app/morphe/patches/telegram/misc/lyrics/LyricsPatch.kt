@@ -76,8 +76,9 @@ private val ITEM_SHAPES = setOf(listOf("I", TEXT, RUNNABLE, "Z").sorted(), listO
 @Suppress("unused")
 val lyricsPatch = bytecodePatch(
     name = "Lyrics and song dates",
-    description = "Adds Lyrics to the music player's menu, found on lrclib.net and scrolling along with the song, and " +
-        "shows when you added each song to your profile. Starts off. Turn it on in HushTelegram settings > Playback.",
+    description = "Adds Lyrics to the music player's menu, found on lrclib.net and scrolling along with the song, a " +
+        "sleep timer that pauses the player, and the day you added each song to your profile. Everything starts off. " +
+        "Turn it on in HushTelegram settings > Playback.",
     default = true,
 ) {
     category("Playback")
@@ -90,8 +91,14 @@ val lyricsPatch = bytecodePatch(
         } catch (refused: PatchException) {
             refused.message ?: "the song rows changed"
         }
+        val timer = try {
+            resolveSleepTimer()
+        } catch (refused: PatchException) {
+            refused.message ?: "the end of a song changed"
+        }
         // Assembled on copies first, so a refusal leaves the app untouched.
         menu.apply(MutableMethod(ImmutableMethod.of(menu.method)))
+        if (timer is SleepTimerSite) timer.rehearse()
         if (dates is SongDateSites) dates.rehearse()
         writeLyricsStubs(menu)
         if (dates is SongDateSites) writeSongDateStubs()
@@ -102,6 +109,13 @@ val lyricsPatch = bytecodePatch(
             enableCapability("songDates")
         } else {
             patchLog.warning("Lyrics and song dates: $dates. The patch goes on without the song dates switch.")
+        }
+        if (timer is SleepTimerSite) {
+            writeSleepTimerStubs()
+            timer.apply()
+            enableCapability("sleepTimer")
+        } else {
+            patchLog.warning("Lyrics and song dates: $timer. The patch goes on without the sleep timer.")
         }
     }
 }

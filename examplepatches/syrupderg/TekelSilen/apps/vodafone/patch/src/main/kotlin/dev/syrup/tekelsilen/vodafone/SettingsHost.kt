@@ -10,7 +10,6 @@ private object Files
 
 private fun resource(path: String) = Files::class.java.getResource(path)!!.readText()
 
-/** "Eraser" from the Solar icons, https://streamlinehq.com */
 private val eraser = Vector.svg(resource("/brand/eraser.svg"))
 
 private val tekelSilenBrand =

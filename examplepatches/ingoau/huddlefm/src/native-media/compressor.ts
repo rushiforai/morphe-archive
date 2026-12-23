@@ -166,8 +166,10 @@ export class Compressor {
         this.compressorGain === 1
           ? this.makeup
           : this.makeup * Math.sin((Math.PI / 2) * this.compressorGain);
-      samples[index] = this.left[this.readIndex]! * gain;
-      samples[index + 1] = this.right[this.readIndex]! * gain;
+      const outL = this.left[this.readIndex]! * gain;
+      const outR = this.right[this.readIndex]! * gain;
+      samples[index] = outL > 1 ? 1 : outL < -1 ? -1 : outL;
+      samples[index + 1] = outR > 1 ? 1 : outR < -1 ? -1 : outR;
       this.readIndex = (this.readIndex + 1) % maxDelayFrames;
       this.writeIndex = (this.writeIndex + 1) % maxDelayFrames;
     }

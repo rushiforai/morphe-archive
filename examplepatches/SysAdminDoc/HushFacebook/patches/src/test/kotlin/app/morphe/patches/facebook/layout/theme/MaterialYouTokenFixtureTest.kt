@@ -120,8 +120,8 @@ class MaterialYouTokenFixtureTest {
         val LIKES_LINE_ATTRIBUTE = mapOf(
             "585.0.0.47.54" to 0x7f040fcf, "586.0.0.52.53" to 0x7f040fc6,
             "589.0.0.103.55" to 0x7f040f9c,
-            // 590 arm64's pill bar reads `LX/041w;->A2y`, holding 0x1010097, 0x101015d and 0x7f040f30 (read 2026-12-13).
-            "590.1.0.55.111" to 0x7f040f30,
+            // 591 arm64's pill bar reads `LX/01uP;->A2y`, holding 0x1010097, 0x101015d and 0x7f040f2d (read 2026-12-21).
+            "591.1.0.61.56" to 0x7f040f2d,
         )
         /**
          * The seven tokens 584 dropped from 583's 324 (all of them named in MaterialYouTheme's
@@ -299,13 +299,23 @@ class MaterialYouTokenFixtureTest {
             if (shape.startsWith("L?;->?(L?;)V@")) "L?;->?(L?;)V@${shape.substringAfterLast('@').toInt() + 3}" else shape
         }
         /**
-         * 590's arm64 build (2026-12-12, from this test's output) drops 588's (Integer)V read and keeps
-         * the other 16: the constructor's at 114 as on 588, and four (L?;)V reads one or two earlier,
-         * at 53, 110, 150 and 164. Its 32-bit build is taken to match, as 589's did.
+         * 591's arm64 build (2026-12-21, from this test's output) lacks 588's (Integer)V read, as 590
+         * did, and keeps the other 16: the constructor's at 114 as on 588, and eight (L?;)V reads one
+         * to four instructions away from 588's. Its 32-bit build is taken to match, as 589's did.
          */
-        private val SHAPES_590 = SHAPES_588.filter { it != "L?;->?(Ljava/lang/Integer;)V@16" }.map {
-            mapOf("L?;->?(L?;)V@54" to "L?;->?(L?;)V@53", "L?;->?(L?;)V@111" to "L?;->?(L?;)V@110",
-                "L?;->?(L?;)V@152" to "L?;->?(L?;)V@150", "L?;->?(L?;)V@166" to "L?;->?(L?;)V@164")[it] ?: it
+        private val SHAPES_591 = SHAPES_588.filter { it != "L?;->?(Ljava/lang/Integer;)V@16" }.map {
+            mapOf("L?;->?(L?;)V@50" to "L?;->?(L?;)V@53", "L?;->?(L?;)V@54" to "L?;->?(L?;)V@53",
+                "L?;->?(L?;)V@63" to "L?;->?(L?;)V@64", "L?;->?(L?;)V@75" to "L?;->?(L?;)V@76",
+                "L?;->?(L?;)V@78" to "L?;->?(L?;)V@79", "L?;->?(L?;)V@111" to "L?;->?(L?;)V@110",
+                "L?;->?(L?;)V@152" to "L?;->?(L?;)V@150", "L?;->?(L?;)V@166" to "L?;->?(L?;)V@162")[it] ?: it
+        }
+        /** Its Android 9 build lacks that read too, against 588's: the other 16 moved by up to four instructions (2026-12-22, from this test's output). */
+        private val SHAPES_591_ANDROID_9 = SHAPES_588_ANDROID_9.filter { it != "L?;->?(Ljava/lang/Integer;)V@16" }.map { shape ->
+            mapOf("L?;->?(L?;I)V@171" to "L?;->?(L?;I)V@168", "L?;->?(L?;I)V@228" to "L?;->?(L?;I)V@225",
+                "L?;->?(L?;I)V@33" to "L?;->?(L?;I)V@32", "L?;->?(L?;L?;)V@11" to "L?;->?(L?;L?;)V@9",
+                "L?;-><init>(Landroid/content/Context;)V@114" to "L?;-><init>(Landroid/content/Context;)V@111",
+                "L?;->?()V@36" to "L?;->?()V@35")[shape]
+                ?: if (shape.startsWith("L?;->?(L?;)V@")) "L?;->?(L?;)V@${shape.substringAfterLast('@').toInt() + 4}" else shape
         }
         val UNRESOLVED = mapOf(
             "585.0.0.47.54" to mapOf("arm64-v8a" to SHAPES_585, "armeabi-v7a" to SHAPES_585),
@@ -316,7 +326,8 @@ class MaterialYouTokenFixtureTest {
                 "armeabi-v7a" to SHAPES_589,
                 "arm64-v8a-minapi28-storeless" to SHAPES_589_ANDROID_9,
             ),
-            "590.1.0.55.111" to mapOf("arm64-v8a" to SHAPES_590, "armeabi-v7a" to SHAPES_590),
+            "591.1.0.61.56" to mapOf("arm64-v8a" to SHAPES_591, "armeabi-v7a" to SHAPES_591,
+                "arm64-v8a-minapi28-storeless" to SHAPES_591_ANDROID_9),
         )
 
         /** A class name Redex made up for one build, or a merged lambda group's. */

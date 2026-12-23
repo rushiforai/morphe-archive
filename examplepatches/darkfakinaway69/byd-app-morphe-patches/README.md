@@ -1,3 +1,20 @@
+## BYD Destroyer 05 Suite
+
+Apps and [Morphe](https://morphe.software) patches made to work together on BYD Destroyer 05 (DiLink) head units without Google services:
+
+**Apps**
+- **[BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant)** — A Gemini voice assistant overlay using your own API key, with custom themes, wake word support, and hands-free car control.
+- **[BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services)** — Background service that reads live car data and **integrates climate control into BYD Destroyer Assistant's voice commands**. It also powers **real-time battery, fuel, and range estimates inside the patched Google Maps Automotive** EV/Hybrid planner and Car info live card.
+- **[BYD Destroyer Camera](https://github.com/darkfakinaway69/BYD-Destroyer-Camera)** — Pixel Camera-based app for taking photos, Night shots, videos, and time lapses for fun (not intended for continuous dashcam security recording), with HDR, 22 color palettes, and voice control via BYD Destroyer Assistant.
+
+**Morphe Patches**
+- **[Google Maps Automotive](https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer)** — MicroG-RE & Android 10 support, EV/Hybrid battery & fuel planner, 3D vehicle icon, voice engine, Now playing & Car info live cards, and BYD Destroyer Assistant button integration.
+- **[YouTube Music & Spotify](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer)** — Adds Now playing live card & lyrics support for the patched Google Maps Automotive, and BYD Destroyer Assistant autoplay integration for BYD head units.
+- **[Files by Google](https://github.com/darkfakinaway69/files-by-google-for-byd-destroyer)** — MicroG-RE, Android 10, and USB drive support for Files by Google on DiLink head units.
+- **[Files (DocumentsUI)](https://github.com/darkfakinaway69/documentsui-for-byd-destroyer)** — Runs Google's Files (DocumentsUI) on Android 10 BYD head units with internal storage, Downloads, SD card, and USB drive support.
+
+---
+
 # Google Maps Automotive for BYD Destroyer
 
 [Morphe](https://morphe.software) patches for **Google Maps Automotive** on **BYD head units** (DiLink), made for cars
@@ -30,11 +47,12 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 | Patch log | **For the developer only: don't select it** unless asked. Adds a "Maps log" icon to record a log. |
 
 <table>
-<tr><th>Small</th><th>Large: Backdrop</th><th>Large: Cover</th></tr>
+<tr><th>Now playing (1/3)</th><th>Now playing (2/3)</th><th>Now playing (3/3)</th><th>Split view (1/3 + 2/3)</th></tr>
 <tr>
-<td><img src=".github/assets/now-playing-small.webp" alt="Live card: Now playing, small card"></td>
-<td><img src=".github/assets/now-playing-backdrop-lyrics.webp" alt="Live card: Now playing, Backdrop layout with lyrics"></td>
-<td><img src=".github/assets/now-playing-cover-lyrics.webp" alt="Live card: Now playing, Cover layout with lyrics"></td>
+<td><img src=".github/assets/now-playing-third.webp" alt="Live card: Now playing, 1/3 card"></td>
+<td><img src=".github/assets/now-playing-two-thirds.webp" alt="Live card: Now playing, 2/3 card"></td>
+<td><img src=".github/assets/now-playing-full.webp" alt="Live card: Now playing, 3/3 card"></td>
+<td><img src=".github/assets/live-cards-split.webp" alt="Live cards: Now playing (1/3) and Car info (2/3) stacked together"></td>
 </tr>
 </table>
 

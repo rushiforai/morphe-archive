@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 56" width="240" height="56">
+  <title>Add to Morphe</title>
+  <defs>
+    <linearGradient id="morphe-btn-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#0e7490" />
+    </linearGradient>
+  </defs>
+  <rect width="240" height="56" rx="28" fill="url(#morphe-btn-gradient)" />
+  <path d="M 34 28 H 50 M 42 20 V 36" stroke="#fff" stroke-width="3.5" stroke-linecap="round" />
+  <text x="61" y="35" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#fff">Add to Morphe</text>
+</svg>

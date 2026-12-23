@@ -45,14 +45,19 @@ export function keepRunning(title: string): BackgroundHold {
   return {
     kept: () => kept,
     progress(text, done, total) {
-      if (!released)
+      if (!released) {
         send(() => palace.native.setBackgroundProgress(id, text, done ?? 0, total ?? 0));
+      }
     },
     link(url) {
-      if (!released) send(() => palace.native.setBackgroundLink(id, url));
+      if (!released) {
+        send(() => palace.native.setBackgroundLink(id, url));
+      }
     },
     release() {
-      if (released) return;
+      if (released) {
+        return;
+      }
       released = true;
       kept = false;
       send(() => palace.native.releaseBackground(id));

@@ -98,6 +98,11 @@ final class SaveStrings {
             @Override public String getQuantityString(int id, int quantity) {
                 return named(id) ? texts.get(names.get(id - 1))[quantity == 1 ? 0 : 1] : real.getQuantityString(id, quantity);
             }
+
+            @Override public String getQuantityString(int id, int quantity, Object... values) {
+                return named(id) ? String.format(language, getQuantityString(id, quantity), values)
+                        : real.getQuantityString(id, quantity, values);
+            }
         };
     }
 

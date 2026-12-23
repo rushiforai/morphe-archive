@@ -47,7 +47,7 @@ public final class Handoff {
     private static final String REDDIT = "https://www.reddit.com";
 
     /** The comments each window is showing, for its post's address. */
-    private static final Map<Activity, WeakReference<Object>> COMMENTS = new WeakHashMap<>();
+    private static final Map<Activity, WeakReference<Object>> COMMENTS = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private Handoff() {}
 

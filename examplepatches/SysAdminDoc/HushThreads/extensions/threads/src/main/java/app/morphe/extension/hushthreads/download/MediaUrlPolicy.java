@@ -18,6 +18,8 @@ import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.Proxy;
 import java.net.ProxySelector;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.UnknownHostException;
 import java.util.Locale;
@@ -32,6 +34,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
+import java.util.regex.Pattern;
 
 /**
  * Which addresses a save may fetch.
@@ -83,6 +86,10 @@ class MediaUrlPolicy {
 
     /** Meta's media CDNs. A save never needs anything else. */
     private static final String[] META_MEDIA_DOMAINS = { "fbcdn.net", "fbsbx.com", "cdninstagram.com" };
+
+    /** GIPHY's and Tenor's media hosts, not their pages. */
+    private static final Pattern GIF_HOST =
+            Pattern.compile("(?:media[0-9]?|i)[.]giphy[.]com|(?:media[0-9]?|c)[.]tenor[.]com");
 
     /** The rules with a direct route, for a caller that knows no better and for tests. */
     static final MediaUrlPolicy META = new MediaUrlPolicy(DNS);
@@ -407,6 +414,24 @@ class MediaUrlPolicy {
         if (isLiteralAddress(host)) return "its host is a bare IP address";
         if (!isMetaMediaHost(host)) return "its host is not one of Meta's media servers";
         return null;
+    }
+
+    /**
+     * Whether an address is a GIF's on GIPHY, Tenor or Meta's media servers. A saved post's text
+     * file writes such an address down as a link; nothing here opens it.
+     */
+    static boolean isGifLink(String address) {
+        if (address == null || address.length() > 4096) return false;
+        try {
+            URI uri = new URI(address);
+            String host = uri.getHost();
+            if (host == null || !"https".equalsIgnoreCase(uri.getScheme()) || uri.getRawUserInfo() != null
+                    || uri.getRawPath() == null || uri.getRawPath().length() <= 1
+                    || (uri.getPort() != -1 && uri.getPort() != 443)) return false;
+            return GIF_HOST.matcher(host.toLowerCase(Locale.US)).matches() || isMetaMediaHost(host);
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 
     static boolean isMetaMediaHost(String host) {

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Twitch's navigation button hider (nav_hide_*) on the JVM: what it hides, and the life of its layout listener.
+"""Twitch's navigation button hider (nav_hide_*) on the JVM: what it hides, and the life of its layout listener. Also
+Force ExoPlayer's choices.
 
 The hider runs again after every layout pass of the main window, since Twitch shows the buttons again when its
 own state changes. The listener must be one per group, leave the window with the group and come back with it,
@@ -90,7 +91,21 @@ public class TwitchLayoutProbe {
   static Items bar(Group group){return ((Bar)group.children.get(0)).menu;}
   static Items rail(Group group){return ((Bar)((Group)group.parent).children.get(1)).menu;}
 
+  enum Format {HLS,MP4}
+  /** Force ExoPlayer: only HLS, and how close to live it plays (microseconds, from three target durations and one). */
+  static void exoPlayer(){
+    Settings.values.put("force_exoplayer","false");
+    check(!TwitchLayout.forceExoPlayer(false,Format.HLS)&&TwitchLayout.forceExoPlayer(true,Format.HLS),"off: Twitch's own choice");
+    check(TwitchLayout.exoLiveDistance(18_000_000)==18_000_000&&TwitchLayout.exoPlaylistReload(6_000_000)==6_000_000,"off: ExoPlayer's own distance and reload");
+    Settings.values.put("force_exoplayer","true");
+    check(TwitchLayout.forceExoPlayer(false,Format.HLS)&&!TwitchLayout.forceExoPlayer(false,Format.MP4),"on: live channels and videos, not clips");
+    check(TwitchLayout.exoLiveDistance(18_000_000)==8_000_000&&TwitchLayout.exoPlaylistReload(6_000_000)==2_000_000,"on: closer to live, looking for segments more often");
+    check(TwitchLayout.exoLiveDistance(6_000_000)==6_000_000&&TwitchLayout.exoPlaylistReload(1_000_000)==1_000_000,"on: never further from live than ExoPlayer");
+    System.out.println("PASS Force ExoPlayer: HLS only, 8 s from live with a reload every 2 s, unchanged while off");
+  }
+
   public static void main(String[] args)throws Exception{
+    exoPlayer();
     android.content.res.Resources.ids.put("viewer_bottom_nav_create_placeholder",CREATE);
     android.content.res.Resources.ids.put("viewer_bottom_nav_explore",BROWSE);
     android.content.res.Resources.ids.put("viewer_bottom_nav_activity",ACTIVITY);

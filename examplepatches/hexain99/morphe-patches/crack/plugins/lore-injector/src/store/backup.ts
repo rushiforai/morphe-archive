@@ -19,10 +19,10 @@ import type { TableName, Unsaved } from './db.ts';
 import { deletePackData, recountPacks, uniqueName } from './packs.ts';
 import type { Store } from './store.ts';
 
-export const BACKUP_SCHEMA = 'crack-lore-full-backup';
-export const BACKUP_VERSION = 1;
+const BACKUP_SCHEMA = 'crack-lore-full-backup';
+const BACKUP_VERSION = 1;
 /** Written as the backup's appVersion. The userscript does not read it. */
-export const APP_VERSION = '1.4.0.260706-universal.40+crack-android';
+const APP_VERSION = '1.4.0.260706-universal.40+crack-android';
 
 const DB_TABLES = [
   'packs',
@@ -35,7 +35,7 @@ const DB_TABLES = [
 ] as const;
 
 /** The userscript's localStorage keys that a backup carries. The store keeps them in `values`. */
-export const LS_KEYS = [
+const LS_KEYS = [
   'lore-active-packs-v1',
   'lore-turn-counters',
   'lore-last-mention',
@@ -45,14 +45,14 @@ export const LS_KEYS = [
   'lore-local-migration-status',
 ] as const;
 /** Every key holds JSON except this one, a plain string. */
-const RAW_LS_KEYS: readonly string[] = ['lore-local-migration-version'];
-const PAGE_LS_KEYS: readonly string[] = [
+const RAW_LS_KEYS: ReadonlySet<string> = new Set(['lore-local-migration-version']);
+const PAGE_LS_KEYS: ReadonlySet<string> = new Set([
   'lore-active-packs-v1',
   'lore-turn-counters',
   'lore-last-mention',
-];
+]);
 
-export const SECRET_SETTING_KEYS = [
+const SECRET_SETTING_KEYS = [
   'autoExtKey',
   'autoExtVertexJson',
   'autoExtFirebaseScript',
@@ -78,14 +78,14 @@ const DEFAULT_PACK = '가져온 백업';
 
 /** The rows of a backup. A row may lack its ID, and then gets a new one when it is imported. */
 export interface BackupTables {
-  packs: readonly Pack[];
+  packs: ReadonlyArray<Pack>;
   /** An entry of a backup has a name; one without is not read. */
-  entries: readonly (EntryDraft & { name: string })[];
-  embeddings: readonly Unsaved<EmbeddingRow>[];
-  workingMemory: readonly WorkingMemoryRow[];
-  encounters: readonly Unsaved<EncounterRow>[];
-  entryVersions: readonly Unsaved<EntryVersionRow>[];
-  snapshots: readonly Unsaved<SnapshotRow>[];
+  entries: ReadonlyArray<EntryDraft & { name: string }>;
+  embeddings: ReadonlyArray<Unsaved<EmbeddingRow>>;
+  workingMemory: ReadonlyArray<WorkingMemoryRow>;
+  encounters: ReadonlyArray<Unsaved<EncounterRow>>;
+  entryVersions: ReadonlyArray<Unsaved<EntryVersionRow>>;
+  snapshots: ReadonlyArray<Unsaved<SnapshotRow>>;
 }
 
 export interface Backup {
@@ -123,16 +123,18 @@ export interface ImportReport {
   packs: number;
   entries: number;
   embeddings: number;
-  touchedPacks: string[];
+  touchedPacks: Array<string>;
   mode: 'replace' | 'merge';
 }
 
 function toStorageString(key: string, value: unknown): string {
-  return RAW_LS_KEYS.includes(key) ? String(value) : JSON.stringify(value);
+  return RAW_LS_KEYS.has(key) ? String(value) : JSON.stringify(value);
 }
 
 function fromStorageString(key: string, text: string): unknown {
-  if (RAW_LS_KEYS.includes(key)) return text;
+  if (RAW_LS_KEYS.has(key)) {
+    return text;
+  }
   try {
     return JSON.parse(text);
   } catch {
@@ -148,17 +150,25 @@ export function exportFullBackup(store: Store): Backup {
   const { db } = store;
   const settings: Record<string, unknown> = cloneJson(store.settings.config);
   SECRET_SETTING_KEYS.forEach((key) => {
-    if (settings[key] !== undefined) settings[key] = '';
+    if (settings[key] !== undefined) {
+      settings[key] = '';
+    }
   });
   LOG_SETTING_KEYS.forEach((key) => {
-    if (settings[key] !== undefined) settings[key] = {};
+    if (settings[key] !== undefined) {
+      settings[key] = {};
+    }
   });
 
   const localStorage: Record<string, string> = {};
   LS_KEYS.forEach((key) => {
-    if (key.includes('cost')) return;
+    if (key.includes('cost')) {
+      return;
+    }
     const value = store.values.get<unknown>(key, null);
-    if (value != null) localStorage[key] = toStorageString(key, value);
+    if (value != null) {
+      localStorage[key] = toStorageString(key, value);
+    }
   });
 
   return {
@@ -201,6 +211,10 @@ const NO_ROWS: BackupTables = {
   snapshots: [],
 };
 
+/** Whether a value has a backup's envelope. */
+const isBackup = (raw: unknown): raw is Backup =>
+  isRecord(raw) && raw.schema === BACKUP_SCHEMA && isRecord(raw.db) && isRecord(raw.settings);
+
 /**
  * The backup in a parsed file or a decrypted cloud save. The userscript and this plugin write its
  * envelope and tables in the format above, so they are taken as written, as the userscript's own
@@ -209,16 +223,19 @@ const NO_ROWS: BackupTables = {
  * or `{entries}`). Throws for anything else.
  */
 export function readBackup(raw: unknown): Backup {
-  if (!Array.isArray(raw) && !isRecord(raw)) throw new Error('백업 파일 형식 아님');
-  if (isRecord(raw) && raw.schema === BACKUP_SCHEMA && isRecord(raw.db) && isRecord(raw.settings)) {
-    const backup = raw as unknown as Backup;
+  if (isBackup(raw)) {
     return {
-      ...backup,
-      db: { ...NO_ROWS, ...backup.db, entries: read(entries, raw.db.entries) ?? [] },
+      ...raw,
+      db: { ...NO_ROWS, ...raw.db, entries: read(entries, raw.db.entries) ?? [] },
     };
   }
+  if (!Array.isArray(raw) && !isRecord(raw)) {
+    throw new Error('백업 파일 형식 아님');
+  }
   const legacy = read(entries, isRecord(raw) ? raw.entries : raw);
-  if (!legacy) throw new Error('지원하지 않는 백업 형식');
+  if (!legacy) {
+    throw new Error('지원하지 않는 백업 형식');
+  }
   return {
     schema: 'legacy-lore-pack',
     version: 0,
@@ -237,10 +254,14 @@ function mergeObjectMap(
 ): Record<string, unknown> {
   const cur = isRecord(current) ? cloneJson(current) : {};
   const inc = isRecord(incoming) ? cloneJson(incoming) : {};
-  if (mode === 'backup') return inc;
+  if (mode === 'backup') {
+    return inc;
+  }
   if (mode === 'add_missing') {
     Object.keys(inc).forEach((key) => {
-      if (cur[key] === undefined) cur[key] = inc[key];
+      if (cur[key] === undefined) {
+        cur[key] = inc[key];
+      }
     });
   }
   return cur;
@@ -265,12 +286,15 @@ function applySettings(
   const merged = { ...current };
   if (plan.settingsMode === 'backup') {
     Object.keys(imported).forEach((key) => {
-      if (!PAGE_SETTING_KEYS.includes(key)) merged[key] = imported[key];
+      if (!PAGE_SETTING_KEYS.includes(key)) {
+        merged[key] = imported[key];
+      }
     });
   }
   PAGE_SETTING_KEYS.forEach((key) => {
-    if (imported[key] !== undefined)
+    if (imported[key] !== undefined) {
       merged[key] = mergeObjectMap(current[key], imported[key], pageMode);
+    }
   });
   store.settings.replace(merged);
 }
@@ -283,9 +307,11 @@ function applyLocalStorage(
 ): void {
   Object.keys(data).forEach((key) => {
     // The settings come from the backup's `settings`, never from a stray copy of their storage key.
-    if (key === 'lore-injector-v5') return;
+    if (key === 'lore-injector-v5') {
+      return;
+    }
     const incoming = fromStorageString(key, data[key]);
-    const isPageKey = PAGE_LS_KEYS.includes(key);
+    const isPageKey = PAGE_LS_KEYS.has(key);
     if (!replace && isPageKey && pageMode !== 'backup') {
       store.values.set(key, mergeObjectMap(store.values.get<unknown>(key, {}), incoming, pageMode));
     } else if (replace || pageMode === 'backup' || !isPageKey) {
@@ -305,12 +331,12 @@ export interface BackupAnalysis {
     pageSettingConflicts: number;
     localStorageKeys: number;
   };
-  packConflicts: {
+  packConflicts: Array<{
     name: string;
     targetName: string;
     incomingCount: number;
     existingCount: number;
-  }[];
+  }>;
   /** A plan that overwrites nothing: conflicting packs come in under new names. */
   defaultPlan: Required<ConflictPlan>;
 }
@@ -322,7 +348,9 @@ export function analyzeBackupConflicts(store: Store, backup: Backup): BackupAnal
   const existingPackNames = new Set(db.packs.all().map((pack) => pack.name));
   const backupPackNames = new Set(packs.map((pack) => pack.name));
   entries.forEach((entry) => {
-    if (entry.packName) backupPackNames.add(entry.packName);
+    if (entry.packName) {
+      backupPackNames.add(entry.packName);
+    }
   });
 
   const usedNames = new Set(existingPackNames);
@@ -389,7 +417,7 @@ export function importFullBackup(
   conflictPlan: ConflictPlan = {},
 ): ImportReport {
   const { db } = store;
-  const tableNames: TableName[] = [...DB_TABLES];
+  const tableNames: Array<TableName> = [...DB_TABLES];
   const undoTables = db.checkpoint(tableNames);
   const previousConfig = cloneJson(store.settings.config);
   const previousValues: Record<string, unknown> = {};
@@ -403,7 +431,9 @@ export function importFullBackup(
     undoTables();
     store.settings.replace(previousConfig);
     store.values.keys().forEach((key) => {
-      if (!(key in previousValues)) store.values.delete(key);
+      if (!(key in previousValues)) {
+        store.values.delete(key);
+      }
     });
     Object.keys(previousValues).forEach((key) => store.values.set(key, previousValues[key]));
     throw error;
@@ -428,33 +458,45 @@ function runImport(
   /** Backup entry ID to stored entry ID; null for an entry that was not imported. */
   const idMap = new Map<number, number | null>();
 
-  if (replace) DB_TABLES.forEach((name) => db[name].replaceAll([]));
+  if (replace) {
+    DB_TABLES.forEach((name) => db[name].replaceAll([]));
+  }
 
-  if (backup.settings && (replace || conflictPlan.settingsMode))
+  if (backup.settings && (replace || conflictPlan.settingsMode)) {
     applySettings(store, backup.settings, replace, conflictPlan);
+  }
 
   if (!replace) {
     Object.values(packPlan).forEach((plan) => {
-      if (plan.action === 'replace' && plan.targetName) deletePackData(db, plan.targetName);
+      if (plan.action === 'replace' && plan.targetName) {
+        deletePackData(db, plan.targetName);
+      }
     });
   }
 
   packs.forEach((pack) => {
     const plan = planFor(pack.name);
-    if (plan.action === 'skip') return;
+    if (plan.action === 'skip') {
+      return;
+    }
     const targetName = plan.targetName || pack.name;
-    if (replace || plan.action !== 'merge' || !db.packs.get(targetName))
+    if (replace || plan.action !== 'merge' || !db.packs.get(targetName)) {
       db.packs.put({ ...pack, name: targetName });
+    }
   });
 
   const touchedPacks = new Set<string>();
   entries.forEach(({ id: oldId, ...draft }) => {
     const remember = (id: number | null) => {
-      if (oldId !== undefined) idMap.set(oldId, id);
+      if (oldId !== undefined) {
+        idMap.set(oldId, id);
+      }
     };
     const sourcePack = draft.packName || DEFAULT_PACK;
     const plan = planFor(sourcePack);
-    if (plan.action === 'skip') return remember(null);
+    if (plan.action === 'skip') {
+      return remember(null);
+    }
     const packName = plan.targetName || sourcePack;
     touchedPacks.add(packName);
     const entry = normalizeLoreEntry({
@@ -464,19 +506,24 @@ function runImport(
       triggers: draft.triggers || [draft.name],
     });
 
-    if (replace)
+    if (replace) {
       return remember(db.entries.put(oldId === undefined ? entry : { ...entry, id: oldId }).id);
+    }
     const existing = db.entries
       .all()
       .find((stored) => stored.packName === packName && stored.name === entry.name);
-    if (!existing) return remember(db.entries.put(entry).id);
+    if (!existing) {
+      return remember(db.entries.put(entry).id);
+    }
     if (entryConflictMode === 'update') {
       db.entries.update(existing.id, entry);
       // The stored vectors describe the entry's old text.
       db.embeddings.deleteWhere((row) => row.entryId === existing.id);
       return remember(existing.id);
     }
-    if (entryConflictMode === 'keep') return remember(null);
+    if (entryConflictMode === 'keep') {
+      return remember(null);
+    }
     const names = new Set(
       db.entries.filter((stored) => stored.packName === packName).map((stored) => stored.name),
     );
@@ -493,51 +540,68 @@ function runImport(
 
   embeddings.forEach((row) => {
     const entryId = mappedEntryId(row.entryId);
-    if (entryId == null) return;
+    if (entryId == null) {
+      return;
+    }
     // One vector per entry and field, as the userscript's unique index enforces.
     if (
       !replace &&
       db.embeddings.filter((stored) => stored.entryId === entryId && stored.field === row.field)
         .length
-    )
+    ) {
       return;
+    }
     const stored = { ...(replace ? row : renumbered(row)), entryId };
     const entry = db.entries.get(entryId);
-    if (entry && stored.packName !== undefined) stored.packName = entry.packName;
+    if (entry && stored.packName !== undefined) {
+      stored.packName = entry.packName;
+    }
     db.embeddings.put(stored);
   });
 
   workingMemory.forEach((row) => db.workingMemory.put(row));
 
   encounters.forEach((row) => {
-    if (replace) return db.encounters.put(row);
+    if (replace) {
+      return db.encounters.put(row);
+    }
     // One row per chat and pair, as the userscript's unique index enforces.
     const same = (stored: EncounterRow) =>
       (stored.chatKey || '') === (row.chatKey || '') &&
       stored.char1 === row.char1 &&
       stored.char2 === row.char2;
-    if (!db.encounters.filter(same).length) db.encounters.put(renumbered(row));
+    if (!db.encounters.filter(same).length) {
+      db.encounters.put(renumbered(row));
+    }
   });
 
   entryVersions.forEach((row) => {
-    if (replace) return db.entryVersions.put(row);
+    if (replace) {
+      return db.entryVersions.put(row);
+    }
     const entryId = mappedEntryId(row.entryId);
     // History of an entry that was not imported would attach to whichever entry has its number.
-    if (entryId != null) db.entryVersions.put({ ...renumbered(row), entryId });
+    if (entryId != null) {
+      db.entryVersions.put({ ...renumbered(row), entryId });
+    }
   });
 
   snapshots.forEach((row) => {
-    if (replace) return db.snapshots.put(row);
+    if (replace) {
+      return db.snapshots.put(row);
+    }
     // Unlike the userscript, follow the pack's plan, so a renamed pack's snapshots cannot be
     // restored over the pack that kept the name.
     const plan = planFor(row.packName);
-    if (plan.action !== 'skip')
+    if (plan.action !== 'skip') {
       db.snapshots.put({ ...renumbered(row), packName: plan.targetName || row.packName });
+    }
   });
 
   touchedPacks.forEach((packName) => {
-    if (!db.packs.get(packName))
+    if (!db.packs.get(packName)) {
       db.packs.put({ name: packName, entryCount: 0, project: settings.config.activeProject || '' });
+    }
   });
   recountPacks(db);
 
@@ -566,7 +630,7 @@ export interface BackupSummary {
   includeSecrets: boolean;
   serverSlim: boolean;
   /** The names of the backup's packs. */
-  packs: string[];
+  packs: Array<string>;
   entryCount: number;
   embeddingCount: number;
   embeddingExcluded: boolean;
@@ -580,7 +644,9 @@ export function backupSummary(backup: Backup): BackupSummary {
   const { packs, entries, embeddings } = backup.db;
   const packNames = new Set(packs.map((pack) => pack.name));
   entries.forEach((entry) => {
-    if (entry.packName) packNames.add(entry.packName);
+    if (entry.packName) {
+      packNames.add(entry.packName);
+    }
   });
   return {
     schema: backup.schema,

@@ -181,7 +181,7 @@ function Resolve-DesktopCli {
 
     # Made absolute through PowerShell's location, the one Test-Path looked in. [IO.Path]::GetFullPath
     # reads the process directory, which Set-Location doesn't move: a relative -DesktopJar that
-    # Test-Path found came back as a jar somewhere else, and DexDiff compiled without dexlib2.
+    # Test-Path found came back as a jar somewhere else, and the checker compiled without dexlib2.
     $found = $null
     if ($Explicit -and (Test-Path -LiteralPath $Explicit -PathType Leaf)) {
         $found = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Explicit)

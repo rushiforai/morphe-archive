@@ -9,7 +9,6 @@ package app.morphe.patches.pinterest.privacy
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.localRegisterCount
 import app.morphe.patches.pinterest.misc.extension.requireStub
 import app.morphe.patches.pinterest.misc.extension.requireThisIntact
@@ -104,18 +103,15 @@ private fun publicInterface(what: String, type: String): ClassDef = classDefByOr
 
 /**
  * #48: tells the extension right before Pinterest takes the screen on top off for Back, so Back
- * from a pin opened out of a list on the phone can go back to that list, then turns on
- * [capability]. The like and comment list and the download list share the hooks, so whichever
- * patch comes second finds them in place.
+ * from a pin opened out of a list on the phone can go back to that list. The like and comment list
+ * and the download list share the hooks, so whichever patch comes second finds them in place. Each
+ * turns on its own flag once this returns.
  */
-internal fun installHistoryReturn(patch: String, capability: String) {
+internal fun installHistoryReturn(patch: String) {
     val closing = screenClosing(patch)
     val sites = listOf(closing.back, closing.close)
     val hooked = sites.count { (method, _) -> method.instructions().any { it.target() == SCREEN_CLOSING_HOOK } }
-    if (hooked == sites.size) {
-        enableCapability(capability)
-        return
-    }
+    if (hooked == sites.size) return
     if (hooked != 0) throw PatchException("$patch: only $hooked of ${sites.size} ways to close a screen are hooked")
     requireStub(HISTORY_RETURN, "screens")
     requireStub(HISTORY_RETURN, "pinOf")
@@ -155,5 +151,4 @@ internal fun installHistoryReturn(patch: String, capability: String) {
         val self = method.localRegisterCount()
         mutable(method).addInstructionsAtControlFlowLabel(at, "invoke-static/range { v$self .. v$self }, $SCREEN_CLOSING_HOOK")
     }
-    enableCapability(capability)
 }

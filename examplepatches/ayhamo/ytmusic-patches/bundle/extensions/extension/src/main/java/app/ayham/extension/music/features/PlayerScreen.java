@@ -7,12 +7,10 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -39,9 +37,9 @@ import java.util.WeakHashMap;
  * Nothing of YT's is hidden or redrawn: its title row, seek bar + controls and chips row stay
  * YT's views and only get drawn in BitChord's order (translationY, given back whenever the player
  * collapses, a sheet opens or the switch goes off). Ours fills the gaps between them, as in
- * BitChord: the artwork mesh behind the page, the stats on the art's lower edge, the lyric line
- * under the title (filled word by word when the lyrics carry word timings), the volume row under the
- * controls and the automix band on YT's seek bar. YT's chips row stays whole, under the volume (its
+ * BitChord: the artwork mesh behind the page, the stats right over the title, the lyric line
+ * under the title (filled word by word when the lyrics carry word timings)
+ * and the automix band on YT's seek bar. YT's chips row stays whole, under the controls (its
  * Lyrics chip and the swipe-up sheet cover lyrics and the queue); YT's cast button stays in its top bar. Every text and icon is white at a fixed alpha.
  */
 final class PlayerScreen {
@@ -51,11 +49,10 @@ final class PlayerScreen {
     private static FrameLayout overlay;
     private static MeshView mesh;
     private static TextView stats;
-    private static LinearLayout lyricRow, volRow;
-    private static Glyph star, more;
-    /** YT's title and artist max widths: they end before the star and "...". */
+    private static LinearLayout lyricRow;
+    private static MoreButton more;
+    /** YT's title and artist max widths: they end before the "...". */
     private static final Map<TextView, Integer> ytMaxWidth = new WeakHashMap<>();
-    private static ThinBar volume;
     private static MixZone zone;
     private static long durationMs;
     private static String meshFor = "", meshWanted = "";
@@ -300,11 +297,17 @@ final class PlayerScreen {
             return;
         }
 
-        // BitChord's column: art | title row | lyric | seek bar + controls | volume | YT's chips.
-        int hSong = song.getHeight(), hLyric = dp(a, 32), hCtl = controls.getHeight(), hVol = dp(a, 32);
+        // Apple Music's column: art | title row | lyric | seek bar + controls | YT's chips. The lyric line sits
+        // right over the bar and the title right over the lyric (the user, 2026-12-22), measured from what is
+        // seen: the artist's line and the bar's track, not YT's padding around them.
+        int hLyric = dp(a, 32), hCtl = controls.getMeasuredHeight(); // (measured: centreTransport may have made it taller)
+        View bar = decor.findViewById(id(a, "time_bar"));
+        View tv = song.findViewById(id(a, "title")), av = song.findViewById(id(a, "artist"));
+        int hSong = av != null && av.isShown() && av.getHeight() > 0 ? top(av) - top(song) + av.getHeight() : song.getHeight();
+        int track = bar != null && bar.isShown() ? top(bar) - top(controls) + bar.getHeight() / 2 : 0;
         int hChips = chips == null ? 0 : chips.getHeight();
-        int gArt = dp(a, 14), gLyric = dp(a, 2), gCtl = dp(a, 4), gVol = dp(a, 4), gChips = dp(a, 10), gEnd = dp(a, 6);
-        int need = gArt + hSong + gLyric + hLyric + gCtl + hCtl + gVol + hVol + gChips + hChips + gEnd;
+        int gArt = dp(a, 14), gLyric = dp(a, 8), gCtl = dp(a, 8), gChips = dp(a, 10), gEnd = dp(a, 6);
+        int need = gArt + hSong + gLyric + hLyric + gCtl - track + hCtl + gChips + hChips + gEnd;
         // while the page is dragged the column keeps its room: the sheet's resting place, moved with the page
         int sheetTop = (pageY > dp(a, 2) && sheetRest > 0 ? sheetRest + pageY : sheetAt) + drop;
 
@@ -326,23 +329,21 @@ final class PlayerScreen {
         int extra = avail - need;
         if (extra < 0) {
             // a short screen: the gaps give way first, evenly
-            float k = Math.max(0f, 1f + extra / (float) (gArt + gLyric + gCtl + gVol + gChips + gEnd));
-            gArt *= k; gLyric *= k; gCtl *= k; gVol *= k; gChips *= k; gEnd *= k;
+            float k = Math.max(0f, 1f + extra / (float) (gArt + gLyric + gCtl + gChips + gEnd));
+            gArt *= k; gLyric *= k; gCtl *= k; gChips *= k; gEnd *= k;
         } else {
-            // tall-screen slack: up to 48dp split around the transport (BitChord's controlSpread),
-            // the rest above and below the column
-            int spread = Math.min(extra, dp(a, 48));
-            gCtl += spread / 2;
-            gVol += spread / 2;
-            // the rest above the column (the user: the whole column lower, the art bigger); it used to
-            // be split above and below, and the sheet rested [drop] higher
-            gArt += extra - spread;
+            // tall-screen slack: up to 28dp under the transport, which lifts it and all above it off the chips
+            // (the user, 2026-12-22), the chips in the middle of the room down to the sheet's handle; the
+            // rest above the column
+            int lift = Math.min(extra, dp(a, 28));
+            gChips += lift - lift * 15 / 28;
+            gEnd += lift * 15 / 28;
+            gArt += extra - lift;
         }
         int y = artBottom + gArt;
         // Metrolist's fade bounds for an animated cover: from above the title to the artist's line
         int[] so = new int[2], vo = new int[2];
         song.getLocationOnScreen(so);
-        View tv = song.findViewById(id(a, "title")), av = song.findViewById(id(a, "artist"));
         float titleTop = y, artistBottom = y + hSong;
         if (tv != null && tv.isShown()) {
             tv.getLocationOnScreen(vo);
@@ -355,38 +356,33 @@ final class PlayerScreen {
         int pageTop = Math.max(0, pageY);
         FullArt.bounds(titleTop - pageTop, artistBottom - pageTop, decor.getHeight(), decor);
         place(song, y);
-        int songEnd = y + hSong;
-        y += hSong + gLyric + hLyric + gCtl;
+        int lyricY = y + hSong + gLyric;
+        y = lyricY + hLyric + gCtl - track;
         place(controls, y);
-        // the lyric line sits in the middle of the room between the title row and the seek bar
-        int lyricY = songEnd + (y - songEnd - hLyric) / 2;
         int ctlY = y;
-        y += hCtl + gVol;
-        int volY = y;
-        y += hVol + gChips;
+        y += hCtl + gChips;
         if (chips != null && hChips > 0) place(chips, y);
+        centreTransport(a, controls, bar, chips != null && hChips > 0 ? y : -1);
 
         int oy = top(overlay);
         for (int i = 0; i < overlay.getChildCount(); i++) overlay.getChildAt(i).setVisibility(View.VISIBLE);
         moveTo(lyricRow, lyricY - oy);
-        moveTo(volRow, volY - oy);
-        // the stats stay where the square art would end (the grown banner runs on to the title)
-        moveTo(stats, Math.min(FullArt.drawnBottom(), FullArt.squareBottom()) - dp(a, 10) - stats.getHeight() - oy);
-        // the star and "..." at the title row's end, centred on it; the row ends before them
+        // the stats right over the title, from its left edge (the user, 2026-12-22);
+        // an Arabic title starts there too, YT keeps its row left to right
+        statsSide(Gravity.LEFT);
+        moveTo(stats, titleTop - dp(a, 4) - stats.getHeight() - oy);
+        // the "..." at the title row's end, centred on it; the row ends before it
         int g = dp(a, 34), right = decor.getWidth() - (song.getLeft() > 0 ? song.getLeft() : dp(a, 20));
         View titleView = tv;
         if (titleView != null && titleView.getLeft() > 0) right = decor.getWidth() - titleView.getLeft();
         int songMid = top(song) + song.getHeight() / 2 - oy;
         moveTo(more, songMid - g / 2f);
         if (more.getTranslationX() != right - g) more.setTranslationX(right - g);
-        moveTo(star, songMid - g / 2f);
-        if (star.getTranslationX() != right - 2 * g - dp(a, 8)) star.setTranslationX(right - 2 * g - dp(a, 8));
-        // the title and artist end before the star (their max width: YT re-sets the row's padding on
+        // the title and artist end before it (their max width: YT re-sets the row's padding on
         // every layout, so padding it would lay the page out again on every frame)
-        int room = right - 2 * g - dp(a, 8) - dp(a, 10) - (song.getLeft() + (titleView != null ? titleView.getLeft() : 0));
+        int room = right - g - dp(a, 10) - (song.getLeft() + (titleView != null ? titleView.getLeft() : 0));
         maxWidth(titleView, room);
         maxWidth(av, room);
-        View bar = decor.findViewById(id(a, "time_bar"));
         if (bar != null) {
             moveTo(zone, top(bar) - oy);
             // the zone runs on under the bar, over YT's times: the "Mixing" label goes there
@@ -407,9 +403,53 @@ final class PlayerScreen {
         if (!layoutLogged) {
             layoutLogged = true;
             Log.i(TAG, "laid out: art ends " + artBottom + ", title " + top(song) + ", lyric " + lyricY + ", controls " + ctlY
-                    + ", volume " + volY + ", chips " + (chips == null ? -1 : top(chips))
+                    + ", chips " + (chips == null ? -1 : top(chips))
                     + ", sheet " + sheetTop + " (slack " + extra + "px)");
         }
+    }
+
+    private static void statsSide(int gravity) {
+        if ((stats.getGravity() & Gravity.HORIZONTAL_GRAVITY_MASK) != gravity) stats.setGravity(gravity);
+    }
+
+    /**
+     * Previous, play and next in the middle between the line under the seek bar (YT's times, our quality
+     * badge) and the chips' pills (the user, 2026-12-22): both end 6-7 dp past their view's edge. Only
+     * ever lower than YT's own place, by up to 24 dp; chipsY -1: no chips, YT's own place.
+     */
+    private static void centreTransport(Activity a, View controls, View bar, int chipsY) {
+        View row = controls.findViewById(id(a, "controls_container"));
+        if (row == null || row.getHeight() == 0) return;
+        if (bar == null || !bar.isShown() || chipsY < 0) {
+            putBack(row);
+            fit(controls, row, 0);
+            return;
+        }
+        float[] s = moved.get(row);
+        int own = top(row) - (s == null ? 0 : Math.round(row.getTranslationY() - s[0]));
+        int from = top(bar) + bar.getHeight() + dp(a, 7), to = chipsY + dp(a, 6);
+        int down = (from + to - row.getHeight()) / 2 - own;
+        place(row, own + Math.max(0, Math.min(dp(a, 24), down)));
+        // its lower end may pass YT's controls view, which would cut it off and take no taps there
+        fit(controls, row, top(row) + row.getHeight());
+    }
+
+    /**
+     * The views from the row's parent up to controls reach down to screen y [bottom], or are as high as YT
+     * measured them if that is more. Without a new layout: YT's next one sets their own height again.
+     */
+    private static void fit(View controls, View row, int bottom) {
+        for (View v = row; v != null && v != controls && v.getParent() instanceof View; ) {
+            v = (View) v.getParent();
+            int h = Math.max(v.getMeasuredHeight(), bottom - top(v));
+            if (v.getHeight() != h) v.setBottom(v.getTop() + h);
+        }
+    }
+
+    /** Undo place() for one view. */
+    private static void putBack(View v) {
+        float[] s = v == null ? null : moved.remove(v);
+        if (s != null && Math.abs(v.getTranslationY() - s[1]) < 0.5f) v.setTranslationY(s[0]);
     }
 
     /** Draw one of YT's views with its top at screenY; its own translation is kept to give back. */
@@ -431,8 +471,8 @@ final class PlayerScreen {
     // In landscape YT Music shows its video-style full-screen player (watch_fragment_container over
     // the whole page); the portrait views are all still there under it, laid out at the window's
     // width. As upright, YT's views are moved and ours drawn on top: YT's player shrinks to the
-    // left column's square art, and the title row, seek bar and transport, with our lyric line and
-    // volume row, make the right column. YT's chips row goes under the art, in BitChord's row of
+    // left column's square art, and the title row, seek bar and transport, with our lyric
+    // line, make the right column. YT's chips row goes under the art, in BitChord's row of
     // lyrics / output / queue (the right column has no room for it on a phone on its side).
 
     /** YT's views sized for landscape: their own layout {width, height}, given back. */
@@ -618,7 +658,7 @@ final class PlayerScreen {
                 || !((View) chips.getParent()).isShown() ? 0 : chips.getHeight();
         // YT's chips go in the top bar (see below), so the left column is all sleeve: no actions row
         LandscapeLayout.Spec s = landSpec(w, h, density, il, it, ir, ib,
-                song.getHeight(), dp(a, 32), controls.getHeight(), 0, dp(a, 32), stackLimit);
+                song.getHeight(), dp(a, 32), controls.getMeasuredHeight(), 0, 0, stackLimit); // no volume row
 
         // the art: YT's player is a full-window view its WatchWhileLayout sizes itself (it ignores
         // layout params), and scaled down its bounds would still take the right column's taps; so it
@@ -666,7 +706,7 @@ final class PlayerScreen {
         ArtBackdrop.tick(a, decor, mesh);
         catchArt(a, decor, song);
 
-        // the right column, BitChord's main pane: title row, lyric line, seek bar and transport, volume
+        // the right column, BitChord's main pane: title row, lyric line, seek bar and transport
         int mw = s.mainR - s.mainL;
         View collapse = decor.findViewById(id(a, "player_collapse_button"));
         opaque(song);
@@ -678,6 +718,9 @@ final class PlayerScreen {
         sizeTo(controls, mw, -1);
         moveX(controls, s.mainL);
         place(controls, s.scrubberY + dy);
+        View row = controls.findViewById(id(a, "controls_container"));
+        putBack(row); // upright it is centred over the chips
+        fit(controls, row, 0);
         // YT's chips in the top bar, between the collapse arrow and the song/video switch, on its line
         // (they scroll, as upright); under the sleeve they took a third of a phone's height from it.
         // No room there: YT's own place and alpha.
@@ -710,12 +753,11 @@ final class PlayerScreen {
 
         // oy: where the overlay sits at rest (the spec's places are at rest); oyNow: where it is
         int oyNow = top(overlay), oy = oyNow - dy, ox = left(overlay);
-        // a short phone: the lyric line and volume row the spec gave up stay hidden
+        // a short phone: the lyric line the spec gave up stays hidden
         for (int i = 0; i < overlay.getChildCount(); i++) {
             View c = overlay.getChildAt(i);
             if (c instanceof android.view.TextureView) continue; // AnimatedCover's clip over the sleeve: its own
-            boolean dropped = (c == lyricRow && s.lyricH == 0) || (c == volRow && s.volumeH == 0);
-            c.setVisibility(dropped ? View.INVISIBLE : View.VISIBLE);
+            c.setVisibility(c == lyricRow && s.lyricH == 0 ? View.INVISIBLE : View.VISIBLE);
         }
         FrameLayout.LayoutParams alp = (FrameLayout.LayoutParams) landArt.getLayoutParams();
         if (alp.width != s.artSize || alp.height != s.artSize || alp.leftMargin != s.artL - ox || alp.topMargin != s.artT - oy) {
@@ -734,19 +776,16 @@ final class PlayerScreen {
                 bar != null && bar.isShown() ? left(bar) + bar.getWidth() : 0);
         frame(lyricRow, span[0] - ox, span[1], KEEP);
         moveTo(lyricRow, s.lyricY - oy);
-        frame(volRow, s.mainL - ox, mw, s.volumeH > 0 ? s.volumeH : KEEP);
-        moveTo(volRow, s.volumeY - oy);
-        // the stats on the art's lower edge, as upright
+        // the stats on the art's lower edge, centred (upright they are over the title)
+        statsSide(Gravity.CENTER_HORIZONTAL);
         frame(stats, s.artL - ox, s.artSize, KEEP);
         moveTo(stats, s.artT + s.artSize - dp(a, 10) - stats.getHeight() - oy);
-        // the star and "..." at the title row's end
+        // the "..." at the title row's end
         int g = dp(a, 34);
         int songMid = top(song) + song.getHeight() / 2 - oyNow;
         moveTo(more, songMid - g / 2f);
         if (more.getTranslationX() != s.mainR - ox - g) more.setTranslationX(s.mainR - ox - g);
-        moveTo(star, songMid - g / 2f);
-        if (star.getTranslationX() != s.mainR - ox - 2 * g - dp(a, 8)) star.setTranslationX(s.mainR - ox - 2 * g - dp(a, 8));
-        int room = mw - 2 * g - dp(a, 18) - (titleView != null ? titleView.getLeft() : 0);
+        int room = mw - g - dp(a, 10) - (titleView != null ? titleView.getLeft() : 0);
         maxWidth(titleView, room);
         maxWidth(artistView, room);
         if (bar != null) {
@@ -768,7 +807,6 @@ final class PlayerScreen {
             Log.i(TAG, "landscape: " + w + "x" + h + (s.compact ? " compact" : "") + ", art " + s.artSize + " at " + s.artL + "," + s.artT
                     + ", main pane " + s.mainL + "-" + s.mainR + ", title " + s.creditsY
                     + ", lyric " + (s.lyricH == 0 ? "dropped" : String.valueOf(s.lyricY)) + ", controls " + s.scrubberY
-                    + ", volume " + (s.volumeH == 0 ? "dropped" : s.volumeY + " (" + s.volumeH + " high)")
                     + ", pane ends " + s.paneBottom + ", chips " + (chipsPlaced ? "in the top bar" : "YT's"));
         }
         return true;
@@ -1068,7 +1106,7 @@ final class PlayerScreen {
     /**
      * Our layout on its side while the page rides to the mini player ([f]: 0 at rest, 1 down
      * there; below 0: at rest again, alphas back). As YT's own page does upright: the title,
-     * controls, lyric and volume gone in the first quarter of the way, the art shrinking and
+     * controls and lyric gone in the first quarter of the way, the art shrinking and
      * fading all the way, so nothing is left to jump when YT's mini player takes over.
      */
     private static void rideLook(Activity a, float f, View song, View controls, View chips, View sheet) {
@@ -1606,7 +1644,7 @@ final class PlayerScreen {
      * The page pulled down by the finger on its side, as upright. YT's page there only drags from
      * its player view, which our layout keeps off the window, so a see-through catcher of ours on
      * top of the window claims a touch that starts on the art, the top bar's free space or the
-     * page's empty space (not on a button, the chips, the controls, seek bar, volume, lyric line or
+     * page's empty space (not on a button, the chips, the controls, seek bar, lyric line or
      * the Up next sheet). A drag moves YT's page with the finger (its behaviour held dragging, so a
      * layout pass keeps it there) and our layout rides it as on the arrow's slide; let go past a
      * third of the way or flung down it settles at the mini player, else back up. A tap goes on to
@@ -1873,7 +1911,7 @@ final class PlayerScreen {
     private static boolean pageFree(Activity a, View root, float x, float y) {
         View sheet = root.findViewById(id(a, "player_bottom_sheet"));
         if (sheet != null && sheet.isShown() && y >= top(sheet)) return false;
-        for (View ours : new View[]{lyricRow, volRow, zone, star, more}) {
+        for (View ours : new View[]{lyricRow, zone, more}) {
             if (ours != null && ours.isShown() && within(ours, x, y)) return false;
         }
         for (String name : new String[]{"music_playback_controls", "current_song_view", "video_action_bar"}) {
@@ -2190,7 +2228,6 @@ final class PlayerScreen {
             e.getKey().setLayoutParams(lp);
         }
         landFramed.clear();
-        if (star != null) star.setTranslationX(0);
         if (more != null) more.setTranslationX(0);
         if (landArt != null && landArt.getParent() instanceof ViewGroup) ((ViewGroup) landArt.getParent()).removeView(landArt);
         landCover = null;
@@ -2411,7 +2448,7 @@ final class PlayerScreen {
         View t = song == null ? null : song.findViewById(id(a, "title"));
         if (t != null && t.getLeft() > 0) side = t.getLeft();
 
-        // BitChord's SleeveNerdStats: centred labelSmall with a soft black shadow; the stream line at
+        // BitChord's SleeveNerdStats: labelSmall with a soft black shadow; the stream line at
         // 65% white, the Automix line under it at 50% (up to two lines)
         stats = text(a, 11, 0xA6FFFFFF, false);
         stats.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -2419,7 +2456,7 @@ final class PlayerScreen {
         stats.setMaxLines(3);
         stats.setGravity(Gravity.CENTER_HORIZONTAL);
         stats.setShadowLayer(dp(a, 4), 0, dp(a, 1), 0x8C000000);
-        overlay.addView(stats, at(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, side + dp(a, 12)));
+        overlay.addView(stats, at(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, side));
         // the automix line opens the Automix overview (the extension's Automix toast does the same)
         stats.setOnClickListener(v -> MixOverview.show(a));
 
@@ -2432,32 +2469,9 @@ final class PlayerScreen {
         zone = new MixZone(a);
         overlay.addView(zone, at(ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 24), 0));
 
-        // volume: quiet icon | thin bar | loud icon
-        AudioManager am = (AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
-        volRow = new LinearLayout(a);
-        volRow.setGravity(Gravity.CENTER_VERTICAL);
-        volume = new ThinBar(a, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), value -> {
-            am.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0);
-            Log.i(TAG, "volume -> " + value + " (stream now " + am.getStreamVolume(AudioManager.STREAM_MUSIC) + ")");
-        });
-        LinearLayout.LayoutParams icon = new LinearLayout.LayoutParams(dp(a, 20), dp(a, 20));
-        volRow.addView(new Speaker(a, false), icon);
-        LinearLayout.LayoutParams bar = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        bar.leftMargin = dp(a, 10);
-        bar.rightMargin = dp(a, 10);
-        volRow.addView(volume, bar);
-        volRow.addView(new Speaker(a, true), new LinearLayout.LayoutParams(dp(a, 20), dp(a, 20)));
-        overlay.addView(volRow, at(ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 32), side));
-
-        // Apple Music / BitChord: a star and a "..." beside the title
-        star = new Glyph(a, Glyph.STAR, true);
-        star.setOnClickListener(v -> {
-            View like = likeChip(a);
-            Log.i(TAG, "star -> YT's like chip" + (like == null ? " (missing)" : " click=" + like.performClick()));
-        });
-        more = new Glyph(a, Glyph.MORE, true);
+        // Apple Music / BitChord: a "..." beside the title
+        more = new MoreButton(a);
         more.setOnClickListener(v -> menu(a, v));
-        overlay.addView(star, at(dp(a, 34), dp(a, 34), 0));
         overlay.addView(more, at(dp(a, 34), dp(a, 34), 0));
 
         layer.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -2467,10 +2481,6 @@ final class PlayerScreen {
         Log.i(TAG, "BitChord layout on YT's views: mesh in " + page.getClass().getSimpleName() + " at " + at
                 + ", our pieces in player_page_bottom_layer");
         loop(a);
-    }
-
-    /** ArtistArt's Apple palette. BitChord keeps every text and icon white, so nothing takes it now. */
-    static void accent(int background, int accent) {
     }
 
     private static void loop(Activity a) {
@@ -2484,9 +2494,8 @@ final class PlayerScreen {
                 overlay = null;
                 mesh = null;
                 stats = null;
-                lyricRow = volRow = null;
-                star = more = null;
-                volume = null;
+                lyricRow = null;
+                more = null;
                 zone = null;
                 moved.clear();
                 letGo();
@@ -2531,10 +2540,7 @@ final class PlayerScreen {
             } catch (Throwable t) {
                 Features.failed("bestPart", t);
             }
-            AudioManager am = (AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
-            volume.setValue(am.getStreamVolume(AudioManager.STREAM_MUSIC));
             adoptStrip(a);
-            star.setLit(likeLit(a));
             String s = Features.currentStats(), mix = Features.currentAutomixStats();
             android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
             if (s != null && !s.isEmpty()) b.append(s);
@@ -2760,100 +2766,6 @@ final class PlayerScreen {
     }
 
     // ---- small pieces ----
-
-    /** BitChord's ThinSlider: a capsule, no thumb, 6dp (10dp while dragged), white 92% on white 26%. */
-    private static final class ThinBar extends View {
-        interface Listener {
-            void changed(int value);
-        }
-
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final int max;
-        private final Listener listener;
-        private int value;
-        private boolean active;
-
-        ThinBar(Context c, int max, Listener l) {
-            super(c);
-            this.max = Math.max(1, max);
-            this.listener = l;
-        }
-
-        void setValue(int v) {
-            if (active || v == value) return;
-            value = v;
-            invalidate();
-        }
-
-        @Override
-        public boolean onTouchEvent(MotionEvent e) {
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    getParent().requestDisallowInterceptTouchEvent(true);
-                    active = true;
-                    // fall through
-                case MotionEvent.ACTION_MOVE:
-                    int v = Math.round(Math.max(0f, Math.min(1f, e.getX() / getWidth())) * max);
-                    if (v != value) {
-                        value = v;
-                        listener.changed(v);
-                    }
-                    invalidate();
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    active = false;
-                    invalidate();
-                    return true;
-            }
-            return super.onTouchEvent(e);
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            float d = getResources().getDisplayMetrics().density;
-            float h = (active ? 10 : 6) * d, cy = getHeight() / 2f, w = getWidth();
-            paint.setColor(0x42FFFFFF);
-            c.drawRoundRect(0, cy - h / 2, w, cy + h / 2, h / 2, h / 2, paint);
-            float fill = Math.max(h, w * value / max);
-            paint.setColor(0xEBFFFFFF);
-            c.drawRoundRect(0, cy - h / 2, fill, cy + h / 2, h / 2, h / 2, paint);
-        }
-    }
-
-    /** Volume icons, white at 50%: a speaker with one wave (quiet) or three (loud). */
-    private static final class Speaker extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final boolean loud;
-
-        Speaker(Context c, boolean loud) {
-            super(c);
-            this.loud = loud;
-            paint.setColor(0x80FFFFFF);
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            float s = Math.min(getWidth(), getHeight()) / 20f;
-            paint.setStyle(Paint.Style.FILL);
-            Path p = new Path();
-            p.moveTo(2 * s, 7 * s);
-            p.lineTo(6 * s, 7 * s);
-            p.lineTo(11 * s, 3 * s);
-            p.lineTo(11 * s, 17 * s);
-            p.lineTo(6 * s, 13 * s);
-            p.lineTo(2 * s, 13 * s);
-            p.close();
-            c.drawPath(p, paint);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.6f * s);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            for (int i = 0; i < (loud ? 3 : 1); i++) {
-                float r = (3 + i * 3) * s;
-                c.drawArc(11 * s - r, 10 * s - r, 11 * s + r, 10 * s + r, -45, 90, false, paint);
-            }
-        }
-    }
 
     /**
      * The part of the song automix mixes over, drawn on YT's seek bar as BitChord does: a white band
@@ -3223,26 +3135,7 @@ final class PlayerScreen {
         if (t.getMaxWidth() != w) t.setMaxWidth(w);
     }
 
-    /** YT's like chip: the first button of its chips row (its label is translated, its place is not). */
-    private static View likeChip(Activity a) {
-        View chips = a.getWindow().getDecorView().findViewById(id(a, "video_action_bar"));
-        return chips == null ? null : firstClickable(chips);
-    }
-
-    private static View firstClickable(View v) {
-        if (v.isClickable() && v.getContentDescription() != null) return v;
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                View f = firstClickable(g.getChildAt(i));
-                if (f != null) return f;
-            }
-        }
-        return null;
-    }
-
     private static android.media.session.MediaController controller;
-    private static String likeLogged;
     /** YT's session state as its callback last said (-1: no session found yet), and when it changed. */
     private static volatile int sessionState = -1;
     private static volatile long sessionChangedAt;
@@ -3483,39 +3376,6 @@ final class PlayerScreen {
         }
     }
 
-    /**
-     * Whether YT has this song liked. Its like chip shows that only in its drawing, so this reads YT's
-     * media session (the one its notification carries): the like action's id or icon says which way
-     * it goes. Logged when it changes, to check on a new YT version.
-     */
-    private static boolean likeLit(Activity a) {
-        try {
-            android.media.session.MediaController c = session(a);
-            if (c == null || c.getPlaybackState() == null) return false;
-            StringBuilder seen = new StringBuilder();
-            Boolean lit = null;
-            for (android.media.session.PlaybackState.CustomAction x : c.getPlaybackState().getCustomActions()) {
-                String icon = "";
-                try {
-                    icon = a.getResources().getResourceEntryName(x.getIcon());
-                } catch (Throwable ignored) {
-                }
-                String key = (x.getAction() + " " + icon).toLowerCase(java.util.Locale.ROOT);
-                seen.append(x.getAction()).append('/').append(icon).append(' ');
-                if (lit == null && LikeKey.isLike(key)) lit = LikeKey.liked(key);
-            }
-            String log = seen + "-> " + lit;
-            if (!log.equals(likeLogged)) {
-                likeLogged = log;
-                Log.i(TAG, "like state from YT's session: " + log);
-            }
-            return lit != null && lit;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-
     /** The "..." menu: BitChord's two art switches, then YT's own menu. */
     private static void menu(Activity a, View anchor) {
         android.widget.PopupMenu m = new android.widget.PopupMenu(a, anchor);
@@ -3596,66 +3456,23 @@ final class PlayerScreen {
         return null;
     }
 
-    /** BitChord's title row glyphs: a star and a "...", each on a 34dp white disc at 18%. */
-    private static final class Glyph extends View {
-        static final int STAR = 0, MORE = 1;
+    /** BitChord's title row "...", on a 34dp white disc at 18%. */
+    private static final class MoreButton extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
-        private final int kind;
-        private final boolean disc;
-        private boolean lit;
 
-        Glyph(Context c, int kind, boolean disc) {
+        MoreButton(Context c) {
             super(c);
-            this.kind = kind;
-            this.disc = disc;
             setClickable(true);
-            setContentDescription(kind == STAR ? "Like" : "More");
-        }
-
-        void setLit(boolean on) {
-            if (on == lit) return;
-            lit = on;
-            invalidate();
+            setContentDescription("More");
         }
 
         @Override
         protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
-            float d = getResources().getDisplayMetrics().density;
-            if (disc) {
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(lit ? 0x57FFFFFF : 0x2EFFFFFF);
-                c.drawCircle(cx, cy, Math.min(w, h) / 2f, paint);
-            }
-            float s = (disc ? 19 : 26) * d / 24f; // drawn on a 24-unit grid
-            c.save();
-            c.translate(cx - 12 * s, cy - 12 * s);
-            paint.setColor(disc ? Color.WHITE : 0xD9FFFFFF);
-            paint.setStrokeWidth(2 * s);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-            Path p = path;
-            p.reset();
-            switch (kind) {
-                case STAR:
-                    for (int i = 0; i < 10; i++) {
-                        double ang = Math.PI / 2 + i * Math.PI / 5;
-                        float r = (i % 2 == 0 ? 10 : 4.2f) * s;
-                        float x = 12 * s + (float) (r * Math.cos(ang)), y = 12.8f * s - (float) (r * Math.sin(ang));
-                        if (i == 0) p.moveTo(x, y);
-                        else p.lineTo(x, y);
-                    }
-                    p.close();
-                    paint.setStyle(lit ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
-                    paint.setStrokeWidth(1.6f * s);
-                    c.drawPath(p, paint);
-                    break;
-                default:
-                    paint.setStyle(Paint.Style.FILL);
-                    for (int i = -1; i <= 1; i++) c.drawCircle((12 + i * 6) * s, 12 * s, 1.9f * s, paint);
-            }
-            c.restore();
+            float cx = getWidth() / 2f, cy = getHeight() / 2f, s = 19 * getResources().getDisplayMetrics().density / 24f; // a 24-unit grid
+            paint.setColor(0x2EFFFFFF);
+            c.drawCircle(cx, cy, Math.min(cx, cy), paint);
+            paint.setColor(Color.WHITE);
+            for (int i = -1; i <= 1; i++) c.drawCircle(cx + i * 6 * s, cy, 1.9f * s, paint);
         }
     }
 }

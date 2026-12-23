@@ -31,8 +31,9 @@ private val bundleResources: ClassLoader get() = LauncherIcon::class.java.classL
 
 /**
  * Lurk's figure from Rumble's artwork, recolored to [color] on Lurk's dark background, as a new adaptive icon
- * (also the themed icon) that the manifest then points to. The app's own icon stays as it is. Only for apps that
- * require Android 8 or newer, so every supported device understands adaptive vector icons.
+ * (also the themed icon) that the manifest then points to. The app's own icon stays as it is. Android 7 (Kick) has
+ * no adaptive icons and gets the same picture as one round vector: without a resource it can read, it would show
+ * its generic icon.
  */
 internal class RecoloredFigure(private val color: String) : LauncherIcon {
     override fun ResourcePatchContext.install(app: LurkApp, original: IconResources): InstalledIcons {
@@ -46,7 +47,7 @@ internal class RecoloredFigure(private val color: String) : LauncherIcon {
         }
         get("res/drawable/lurk_launcher_background.xml").writeText("""
             <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-                <solid android:color="#181D24" />
+                <solid android:color="$BACKGROUND" />
             </shape>
         """.trimIndent())
         get("res/mipmap-anydpi-v26/lurk_launcher.xml").apply {
@@ -59,6 +60,10 @@ internal class RecoloredFigure(private val color: String) : LauncherIcon {
                 </adaptive-icon>
             """.trimIndent())
         }
+        get("res/mipmap-anydpi/lurk_launcher.xml").apply {
+            parentFile.mkdirs()
+            writeText(roundIcon(foreground.replace(FIGURE_COLOR, color)))
+        }
         // The application's icon too, which Android's app info page shows.
         document(MANIFEST).use { doc ->
             val application = doc.getElementsByTagName("application").item(0) as Element
@@ -68,10 +73,34 @@ internal class RecoloredFigure(private val color: String) : LauncherIcon {
         return InstalledIcons(lurk = IconResources(ICON, ICON), original = original)
     }
 
+    /**
+     * [foreground], an adaptive icon's 108 dp layer, as a whole 48 dp icon: the middle 72 dp that a launcher shows
+     * of such a layer, on a disc of Lurk's background color.
+     */
+    private fun roundIcon(foreground: String): String {
+        val size = Regex("android:viewportWidth=\"([0-9.]+)\"").find(foreground)?.groupValues?.get(1)?.toDoubleOrNull()
+        val body = foreground.substringAfter("android:viewportHeight=\"$FIGURE_VIEWPORT\">", "").substringBeforeLast("</vector>")
+        if (size == null || size.toString() != FIGURE_VIEWPORT || body.isBlank()) {
+            throw PatchException("Bundled Lurk artwork: its viewport is no longer $FIGURE_VIEWPORT")
+        }
+        val shown = size * 72 / 108
+        val radius = shown / 2
+        val offset = (size - shown) / 2
+        return """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp"
+    android:viewportWidth="$shown" android:viewportHeight="$shown">
+    <path android:fillColor="$BACKGROUND" android:pathData="M0,${radius}a$radius,$radius 0,1 1,${shown} 0a$radius,$radius 0,1 1,-${shown} 0z" />
+    <group android:translateX="-$offset" android:translateY="-$offset">$body</group>
+</vector>
+"""
+    }
+
     private companion object {
         /** The figure's vector in Rumble's artwork, and the logo color it is drawn in there. */
         const val FIGURE = "rumble/icon/drawable/ic_launcher_foreground.xml"
         const val FIGURE_COLOR = "#89DA44"
+        const val FIGURE_VIEWPORT = "1516.8"
+        const val BACKGROUND = "#181D24"
         const val ICON = "@mipmap/lurk_launcher"
     }
 }

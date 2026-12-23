@@ -102,12 +102,12 @@ public final class PortSkipPlayer implements SkipPlayer {
 
     @Override
     public boolean beginExactSeek() {
-        return false;
+        return PortHooks.beginExact(engine);
     }
 
     @Override
     public void endExactSeek() {
-        // Frame-exact seek is not portable to the renamed engines.
+        PortHooks.endExact(engine);
     }
 
     @Override

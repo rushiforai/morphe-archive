@@ -8,11 +8,15 @@ public final class TranslationOutput {
     public interface RenderGuard {
         boolean isValid();
 
+        /** Already accepted source work can survive a new snapshot within the same generation. */
+        default boolean sourceGenerationValid() { return isValid(); }
+
         default void onApplied() {}
 
         default boolean onDisplayFault(boolean terminal) { return false; }
 
         default boolean sourceOnly() { return false; }
+
 
         default long displayPosition(long supplied) {
             return supplied;
@@ -53,6 +57,7 @@ public final class TranslationOutput {
         default void hide(RenderGuard guard) {}
 
         default void refreshSurface() {}
+        default void sourceUnits(CaptionSourceUnits units, long at, RenderGuard owner) {}
 
         default void position(long at, RenderGuard guard) {}
 
@@ -99,6 +104,10 @@ public final class TranslationOutput {
 
     static void hide(RenderGuard g) {
         sink.hide(g);
+    }
+
+    static void sourceUnits(CaptionSourceUnits units, long at, RenderGuard owner) {
+        sink.sourceUnits(units, at, owner);
     }
 
     static void refreshSurface() {

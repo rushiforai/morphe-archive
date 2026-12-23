@@ -26,7 +26,7 @@ class RemoveShareTargetsFixtureTest {
     private val handler = "com.instagram.barcelona.handleractivity.BarcelonaShareHandlerActivity"
 
     /**
-     * 459's alias of [handler] for text shared into a Threads message ("Messaging"), off until Threads
+     * An alias of [handler], new in 459, for text shared into a Threads message ("Messaging"), off until Threads
      * turns it on, with one filter for text.
      */
     private val messageAlias = "com.instagram.barcelona.handleractivity.BarcelonaMessageShareHandlerActivity"

@@ -15,7 +15,6 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.pinedrama.blockauthor.Reflect;
 import app.morphe.extension.pinedrama.settings.Settings;
-import app.morphe.extension.pinedrama.settings.SettingsStatus;
 import app.morphe.extension.pinedrama.wellbeing.FeedLock;
 import app.morphe.extension.pinedrama.wellbeing.SessionBudget;
 import java.lang.ref.WeakReference;
@@ -91,48 +90,6 @@ public final class RememberClearDisplayPatch {
      * such an item is PineDrama's business.
      */
     private static volatile boolean hushpineCleared;
-    /**
-     * Whether the automatic path cleared the last video and nothing has asked for the controls
-     * since. It outlives the swipe to the next video, whose own clear lands only after it
-     * starts; see {@link #isCarryingClear}.
-     */
-    private static volatile boolean carrying;
-    /**
-     * Whether nothing has been decided about carrying yet in this process. The first video of a
-     * cold start, and PineDrama's spinner before it, showed the tabs, the buttons and the top items
-     * for about a second until the saved Clear display landed on it (#84), so a choice that
-     * clears each video as it starts is carried from the start. It ends at the first decision,
-     * or after {@link #START_LIMIT_MS} so a feed that never loads gets its tabs back.
-     */
-    private static volatile boolean starting = true;
-    private static boolean startLimitArmed;
-    static final long START_LIMIT_MS = 10000;
-    static final long PAGE_LIMIT_MS = 3000;
-    /** The video page whose opening started the window, until it goes; see {@link #onPageOpened}. */
-    private static WeakReference<Object> openedPage = new WeakReference<>(null);
-    /**
-     * The video page in front inside the main window, from its view being made until it pauses,
-     * and the page the current video's state was taken on. See {@link #firstFrame}.
-     */
-    private static WeakReference<Object> frontPage = new WeakReference<>(null);
-    private static WeakReference<Object> stateOn = new WeakReference<>(null);
-    /**
-     * The video page opened last, until a clear lands on it, it goes, or {@link #PAGE_LIMIT_MS}
-     * passes. Leaving a cleared video page posts no exit, so the live state still says cleared as
-     * the next one opens, and with the clear carried PineDrama's top bar on that page showed over its
-     * first frames until their state was taken (Favorites, S22 2026-10-27, #84).
-     */
-    private static WeakReference<Object> unclearedPage = new WeakReference<>(null);
-    private static volatile boolean pageUncleared;
-    private static final Runnable END_PAGE_HOLD = () -> {
-        if (!pageUncleared) return;
-        pageUncleared = false;
-        unclearedPage.clear();
-    };
-    private static final Runnable END_START = () -> {
-        if (!starting) return;
-        starting = false;
-    };
     private static boolean observingPreferences;
     private static WeakReference<View> window = new WeakReference<>(null);
     private static final SharedPreferences.OnSharedPreferenceChangeListener PREFERENCES = (preferences, key) -> {
@@ -260,7 +217,6 @@ public final class RememberClearDisplayPatch {
             onFocus = null;
             applied = false;
             manuallyChanged = false;
-            setCarrying(false);
             if (clearNow && hushpineCleared) emit(event, false);
             return;
         }
@@ -271,11 +227,10 @@ public final class RememberClearDisplayPatch {
             currentId = null;
             applied = false;
             manuallyChanged = false;
-            boolean remembered = false;
             // Not under the daily hold, whose panel needs PineDrama's tabs back (leaveForHold).
             // Nor under the feed lock, which covers the feed the same way and needs the tabs too.
             if (remembersClearDisplay() && !SessionBudget.isLocked() && !FeedLock.covers()) {
-                remembered = emit(event, true);
+                emit(event, true);
             }
             // Switched off while it had the controls hidden: PineDrama brings them back on the next
             // video by itself, but the live state, which the tab strip hide reads, would say
@@ -289,24 +244,11 @@ public final class RememberClearDisplayPatch {
                 emit(event, false);
             }
             if (!id.equals(clearedByHandOn)) clearedByHandOn = null;
-            // A remembered clear lands on every video as it starts, the way the automatic path
-            // with no delay does, so it carries the same way: a video opened from Favorites
-            // showed its controls for about a second until its clear landed (#84).
-            setCarrying(remembered);
             return;
-        }
-        // A video page opened inside the main window (search on 47.5.3) is a new viewer, the way a
-        // new window is: backed out of a result whose controls were brought back by hand, the same
-        // result opened again stayed uncleared (#84, S22 2026-10-23).
-        Object front = frontPage.get();
-        if (front != null && id.equals(currentId) && stateOn.get() != front) {
-            Logger.printDebug(() -> "Clear display: same video on a newly opened page");
-            currentId = null;
         }
         if (!id.equals(currentId)) {
             cancel();
             currentId = id;
-            stateOn = new WeakReference<>(front);
             applied = false;
             manuallyChanged = false;
             emit(event, false);
@@ -314,9 +256,6 @@ public final class RememberClearDisplayPatch {
         if (pending != null || applied || manuallyChanged) {
             Logger.printDebug(() -> "Clear display: automatic clear not started, "
                     + (manuallyChanged ? "changed by hand on this video" : applied ? "already cleared" : "one is pending"));
-            // Back on the video whose controls were brought back, through its window's focus
-            // coming back, a page's start window that never saw a video of its own ends here.
-            if (manuallyChanged && starting) setCarrying(false);
             return;
         }
         long attempt = generation;
@@ -329,7 +268,6 @@ public final class RememberClearDisplayPatch {
                     applied = true;
                     automaticHidden = true;
                     awaitingNative = false;
-                    setCarrying(true);
                     Logger.printDebug(() -> "Clear display: automatic clear landed");
                 } else {
                     if (attempt == generation) awaitingNative = true;
@@ -357,7 +295,6 @@ public final class RememberClearDisplayPatch {
         }
         cancel();
         applied = false;
-        setCarrying(false);
         if (clearNow) emit(RememberClearDisplayPatch::postClear, false);
     }
 
@@ -368,13 +305,6 @@ public final class RememberClearDisplayPatch {
         onFocus = null;
         applied = false;
         manuallyChanged = false;
-        starting = true;
-        startLimitArmed = false;
-        MAIN.removeCallbacks(END_START);
-        endPageHold();
-        openedPage.clear();
-        frontPage.clear();
-        stateOn.clear();
         View old = window.get();
         if (old != null) {
             if (old.getViewTreeObserver().isAlive()) old.getViewTreeObserver().removeOnWindowFocusChangeListener(FOCUS);
@@ -384,7 +314,6 @@ public final class RememberClearDisplayPatch {
         clearNow = false;
         hushpineCleared = false;
         automaticHidden = false;
-        carrying = false;
         currentController.clear();
         currentModel.clear();
         FRAMED.clear();
@@ -405,99 +334,12 @@ public final class RememberClearDisplayPatch {
         return clearNow;
     }
 
-    /**
-     * Whether the controls should stay away across a swipe: the last video was cleared by the
-     * automatic path (no delay chosen) or the remembered choice, the next one is cleared as soon
-     * as it starts, and nobody has asked for the controls back. PineDrama's clear mode belongs to one
-     * video, so until the next one's clear lands it shows its buttons, its progress bar and the
-     * tabs, and a slow drag shows them on the incoming video too (#84). The overlay hider keeps
-     * them away while this holds. Before the first video of a cold start it holds as well.
-     */
-    public static boolean isCarryingClear() {
-        if (SessionBudget.isLocked() || FeedLock.covers()) return false;
-        boolean clearsAsItStarts = Settings.AUTOMATIC_CLEAR_DISPLAY.get()
-                ? Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.get() == 0
-                : remembersClearDisplay();
-        if (!clearsAsItStarts) return false;
-        if (carrying) return true;
-        if (!starting || !SettingsStatus.automaticClearDisplayEnabled) return false;
-        if (!startLimitArmed) {
-            startLimitArmed = true;
-            MAIN.postDelayed(END_START, START_LIMIT_MS);
-        }
-        return true;
-    }
-
-    /**
-     * A video page opened from search, a profile, a hashtag or a sound (DetailActivity) starts the
-     * way a cold start does: with a choice that clears each video as it starts, its first video's
-     * controls stay away until its own clear lands. Its player there often reports no first
-     * frame, so that clear waits for the first progress report, and after the controls had been
-     * brought back by hand on the feed (which a search starts with, since Clear display hides the
-     * search button) they showed for about half a second (#84). The page is that activity, or
-     * on 47.1.4 the video page fragment search opens inside the main activity. Such a fragment
-     * is also a new viewer for the automatic clear, which a new activity already is through its
-     * window.
-     */
-    public static void onPageOpened(Object page) {
-        if (page != null && !(page instanceof Activity)) frontPage = new WeakReference<>(page);
-        unclearedPage = new WeakReference<>(page);
-        pageUncleared = true;
-        MAIN.removeCallbacks(END_PAGE_HOLD);
-        MAIN.postDelayed(END_PAGE_HOLD, PAGE_LIMIT_MS);
-        if (carrying) return;
-        Logger.printDebug(() -> "Clear display: video page opened, "
-                + (page instanceof Activity ? "its own window" : "in the main window"));
-        starting = true;
-        // A page's own limit, armed now: the result is usually handed over already playing, and
-        // a photo post never reports anything, so its controls come back after a moment.
-        startLimitArmed = true;
-        MAIN.removeCallbacks(END_START);
-        MAIN.postDelayed(END_START, PAGE_LIMIT_MS);
-        openedPage = new WeakReference<>(page);
-    }
-
-    /**
-     * The page that opened a start window is going away. Left before its clear landed, the window
-     * would have hidden the controls of the video behind it, which had them brought back by hand.
-     */
-    public static void onPageLeft(Object page) {
-        // Back on it without a new view (a profile opened over it), it is the same viewer.
-        if (page != null && frontPage.get() == page) frontPage.clear();
-        if (page != null && unclearedPage.get() == page) endPageHold();
-        if (page == null || openedPage.get() != page) return;
-        openedPage.clear();
-        END_START.run();
-    }
-
-    /**
-     * Whether the video page opened last hasn't had a clear land on it yet. The live state can't
-     * say: it may still be the last page's, which ended with no exit.
-     */
-    public static boolean isPageUncleared() {
-        return pageUncleared;
-    }
-
-    private static void endPageHold() {
-        MAIN.removeCallbacks(END_PAGE_HOLD);
-        pageUncleared = false;
-        unclearedPage.clear();
-    }
-
-    private static void setCarrying(boolean carry) {
-        boolean started = starting;
-        starting = false;
-        if (carrying == carry && !started) return;
-        carrying = carry;
-    }
-
     private static boolean emit(ClearEvent event, boolean clear) {
         long dispatch = generation;
         try {
             boolean accepted = event.accept(clear);
             if (dispatch != generation) return false;
             if (clear && !accepted) return false;
-            if (clear) endPageHold();
             clearNow = clear;
             // Withdrawing our auxiliary hiding is safe even if PineDrama already exited and
             // skipped its native no-op. That is not an acknowledgment of a native transition.
@@ -534,13 +376,11 @@ public final class RememberClearDisplayPatch {
         Logger.printDebug(() -> "Clear display event: type " + type + ", clear " + clear
                 + (event == nativeEvent ? ", posted by HushPine" : ""));
         if (event == nativeEvent) return;
-        if ((Boolean) clear) endPageHold();
         clearNow = (Boolean) clear;
         // PineDrama's own change: from here the state is the user's, not this patch's.
         hushpineCleared = false;
         // PineDrama's own change: the state is PineDrama's or the user's from here.
         automaticHidden = false;
-        setCarrying(false);
         // Exits PineDrama makes by itself, not the reader's choice: on an opened video the first back
         // press leaves clear mode before the page (BACK_BUTTON from DetailPageComponent, OTHER_EXIT
         // from the clear-mode panel's Back key handler on 47.1.4), a screen recording or cast

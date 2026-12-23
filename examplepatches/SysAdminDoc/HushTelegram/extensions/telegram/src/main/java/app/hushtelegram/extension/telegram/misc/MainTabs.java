@@ -467,6 +467,27 @@ public final class MainTabs {
     }
 
     /**
+     * Whether Telegram's main screen and Calls tab controls should treat the News tab as allowed.
+     * With Hide News tab on, returns false so Chats returns to page 0 (restoring Side menu swipes)
+     * and the Calls tab setting stays available. Off and Pause return Telegram's own answer.
+     *
+     * @param stock Telegram's own {@code newsFeedAllowed()} result
+     */
+    public static boolean newsTabAllowed(boolean stock) {
+        if (!stock) return false;
+        HookStatus.invoked(FamilyNames.HIDE_CONTACTS_TAB);
+        try {
+            if (Utils.settingsReady() && Settings.HIDE_NEWS_TAB.get()) {
+                HookStatus.counted(FamilyNames.HIDE_CONTACTS_TAB, "News tab hidden");
+                return false;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_CONTACTS_TAB, "News tab", failure);
+        }
+        return true;
+    }
+
+    /**
      * Hides the Contacts tab in the main screen's bar, the way Telegram hides Calls or Settings.
      * False when the bar isn't built yet. Replaced when patching.
      */

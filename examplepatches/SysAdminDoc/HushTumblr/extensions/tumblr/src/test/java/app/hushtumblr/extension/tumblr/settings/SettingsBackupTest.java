@@ -255,10 +255,12 @@ public class SettingsBackupTest {
                 Settings.HIDE_BLOG_NOTIFICATION_REMINDERS,
                 Settings.HIDE_GIFT_MESSAGE_POPUPS,
                 Settings.LINE_BETWEEN_POSTS,
+                Settings.PAUSE_ANIMATED_AVATARS,
                 Settings.APP_FONT,
                 Settings.TEXT_SIZE,
                 Settings.MORE_IMAGES_PER_POST,
                 Settings.FIX_HARD_TO_READ_TEXT,
+                Settings.PLAIN_POST_TEXT,
                 Settings.DARK_SEARCH_BAR,
                 Settings.HIDE_SEARCH_BAR_LABEL,
                 Settings.DARK_BLOG_FOLLOW_BUTTON,
@@ -295,6 +297,10 @@ public class SettingsBackupTest {
                 Settings.HIDE_OWN_REBLOGS,
                 Settings.HIDE_OWN_POSTS,
                 Settings.HIDE_REBLOGS_OF_YOURS,
+                Settings.HIDE_REPEATED_REBLOGS,
+                Settings.HIDE_REPEATS_WITH_COMMENTS,
+                Settings.DIM_SEEN_POSTS,
+                Settings.HIDE_SEEN_POSTS,
                 Settings.HIDE_LIKED_POSTS,
                 Settings.HIDE_FOLLOWED_IN_FOR_YOU,
                 Settings.HIDE_NOTIFICATION_LIKES,
@@ -304,6 +310,8 @@ public class SettingsBackupTest {
                 Settings.HIDE_NOTIFICATION_MENTIONS,
                 Settings.HIDE_NOTIFICATION_ASKS,
                 Settings.HIDE_NOTIFICATION_BOOPS,
+                Settings.ACTIVITY_FROM_MUTUALS,
+                Settings.HIDE_MUTED_ACTIVITY,
                 Settings.HIDE_VIDEO_POSTS,
                 Settings.HIDE_PHOTO_POSTS,
                 Settings.HIDE_TEXT_POSTS,
@@ -314,10 +322,14 @@ public class SettingsBackupTest {
                 Settings.WORDS_REBLOG_TRAIL,
                 Settings.WORDS_TAGS,
                 Settings.WORDS_SUMMARY,
+                Settings.TAG_PRESS_TO_HIDE,
                 Settings.HIDE_FILTERED_POSTS,
                 Settings.SHOW_POST_TIMESTAMPS,
                 Settings.SHOW_IMAGE_DESCRIPTIONS,
                 Settings.SHARE_VIDEO_LINKS,
+                Settings.SAVE_ALL_PHOTOS,
+                Settings.SAVE_NAMES_BY_POST,
+                Settings.QUICK_TAGS,
                 Settings.FIT_FULL_SCREEN_VIDEOS,
                 Settings.FULL_SCREEN_STAYS_ON_BLOG,
                 Settings.TAP_TO_PLAY_FEED_VIDEOS,
@@ -339,6 +351,7 @@ public class SettingsBackupTest {
                 Settings.HIDE_DASHBOARD_TAB_ROW,
                 Settings.HIDE_SIDE_MENU,
                 Settings.REORDER_TABS,
+                Settings.START_TAB,
                 Settings.FIX_PUSH_NOTIFICATIONS,
                 Settings.HIDE_LAUNCHER_SHORTCUT,
                 Settings.HIDE_PEOPLE_SHORTCUTS),
@@ -579,6 +592,69 @@ public class SettingsBackupTest {
         assertFalse(snapshot.texts.containsKey(TextSettings.LONG_POST_SIZE));
         SettingsBackup.apply(snapshot);
         assertEquals("20", TextSettings.LONG_POST_SIZE.persistedValue());
+    }
+
+    @Test
+    public void tagSetsExportImportAndRefuseALineThatIsntOne() throws Exception {
+        TextSettings.TAG_SETS.save("art: my art, sketches\nnot a set\ncats: cats of tumblr");
+        String file = SettingsBackup.create();
+        String sets = "art: my art, sketches\ncats: cats of tumblr";
+        assertEquals(sets, new JSONObject(file).getJSONObject("text").get(TextSettings.TAG_SETS.key));
+
+        TextSettings.TAG_SETS.save("");
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertTrue(snapshot.skipped.isEmpty());
+        assertEquals(1, SettingsBackup.apply(snapshot));
+        assertEquals(sets, TextSettings.TAG_SETS.persistedValue());
+        assertEquals("Your tag sets", SettingsBackupPreference.textName(TextSettings.TAG_SETS));
+        assertTrue(SettingsBackupPreference.textShown(TextSettings.TAG_SETS, sets).contains("art, cats"));
+        SettingsBackup.discardUndo();
+
+        for (Object badValue : new Object[]{"no colon here", "empty:", 42, JSONObject.NULL}) {
+            JSONObject bad = new JSONObject(file);
+            bad.getJSONObject("text").put(TextSettings.TAG_SETS.key, badValue);
+            assertEquals(String.valueOf(badValue), Collections.singletonList(TextSettings.TAG_SETS),
+                    SettingsBackup.parse(bad.toString()).skipped);
+        }
+    }
+
+    @Test
+    public void reblogAllowedBlogsExportsImportsValidatesAndSupportsUndo() throws Exception {
+        TextSettings.REBLOG_ALLOWED_BLOGS.save("art-blog\ncurator");
+        String file = SettingsBackup.create();
+        assertEquals("art-blog\ncurator",
+                new JSONObject(file).getJSONObject("text").get(TextSettings.REBLOG_ALLOWED_BLOGS.key));
+
+        TextSettings.REBLOG_ALLOWED_BLOGS.save("");
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals(0, snapshot.unknown);
+        assertTrue(snapshot.skipped.isEmpty());
+        assertEquals(1, SettingsBackup.apply(snapshot));
+        assertEquals("art-blog\ncurator", TextSettings.REBLOG_ALLOWED_BLOGS.persistedValue());
+        assertEquals(SettingsBackup.UndoResult.UNDONE, SettingsBackup.undo());
+        assertEquals("", TextSettings.REBLOG_ALLOWED_BLOGS.persistedValue());
+        SettingsBackup.discardUndo();
+
+        // Case-insensitive and trimmed entries normalize cleanly on import.
+        JSONObject normalized = new JSONObject(file);
+        normalized.getJSONObject("text").put(TextSettings.REBLOG_ALLOWED_BLOGS.key, " @Art-Blog.tumblr.com , CURATOR ");
+        snapshot = SettingsBackup.parse(normalized.toString());
+        assertTrue(snapshot.skipped.isEmpty());
+        SettingsBackup.apply(snapshot);
+        assertEquals("art-blog\ncurator", TextSettings.REBLOG_ALLOWED_BLOGS.persistedValue());
+        SettingsBackup.discardUndo();
+
+        // Malformed blog names are skipped without blocking the rest of the backup.
+        for (Object badValue : new Object[]{"not a blog!", "-bad", "bad-", 42, JSONObject.NULL}) {
+            JSONObject bad = new JSONObject(file);
+            bad.getJSONObject("text").put(TextSettings.REBLOG_ALLOWED_BLOGS.key, badValue);
+            snapshot = SettingsBackup.parse(bad.toString());
+            assertEquals(String.valueOf(badValue),
+                    Collections.singletonList(TextSettings.REBLOG_ALLOWED_BLOGS), snapshot.skipped);
+            SettingsBackup.apply(snapshot);
+            assertEquals("art-blog\ncurator", TextSettings.REBLOG_ALLOWED_BLOGS.persistedValue());
+            SettingsBackup.discardUndo();
+        }
     }
 
     /**
@@ -1310,7 +1386,8 @@ public class SettingsBackupTest {
         Settings.FIX_PUSH_NOTIFICATIONS.save(false);
         SettingsBackup.Snapshot snapshot = SettingsBackup.parse(fileWith(Settings.HIDE_ADVERTISING_ID, false,
                 Settings.FIX_PUSH_NOTIFICATIONS, true));
-        for (String language : new String[]{"de", "es", "in-rID", "pt-rBR", "ru", "tr"}) {
+        for (String[] shipped : app.hushtumblr.extension.shared.L10nTablesForTests.shipped()) {
+            String language = shipped[0];
             RuntimeEnvironment.setQualifiers("+" + language);
             String message = SettingsBackupPreference.previewMessage(snapshot);
             String off = L10n.t("Off");

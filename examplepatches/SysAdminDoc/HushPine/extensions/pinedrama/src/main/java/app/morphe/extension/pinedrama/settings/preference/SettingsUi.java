@@ -406,36 +406,6 @@ public final class SettingsUi {
         title.setTypeface(Typeface.create("sans-serif-medium", primary ? Typeface.BOLD : Typeface.NORMAL));
     }
 
-    public static void stylePreferenceRow(View view) {
-        Context context = view.getContext();
-        view.setPaddingRelative(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
-        view.setMinimumHeight(dp(context, 64));
-        TextView title = view.findViewById(android.R.id.title);
-        if (title != null) {
-            if (title.getParent() instanceof View && title.getParent() != view) {
-                ((View) title.getParent()).setPadding(0, 0, 0, 0);
-            }
-            title.setTextSize(TEXT_TITLE);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            title.setTextColor(title.isEnabled() ? textPrimary() : textDisabled());
-            title.setSingleLine(false);
-            title.setMaxLines(Integer.MAX_VALUE);
-            title.setEllipsize(null);
-            title.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
-        }
-        TextView summary = view.findViewById(android.R.id.summary);
-        if (summary != null) {
-            summary.setTextSize(TEXT_LABEL);
-            summary.setTextColor(summary.isEnabled() ? textSecondary() : textDisabled());
-            summary.setSingleLine(false);
-            summary.setMaxLines(Integer.MAX_VALUE);
-            summary.setEllipsize(null);
-            summary.setLineSpacing(dp(context, 1), 1f);
-            summary.setPadding(0, dp(context, 3), 0, 0);
-        }
-        styleSwitches(view);
-    }
-
     /** Home navigation uses the same grouped surface with a denser rhythm. */
     public static void styleCompactMenuRow(View row, boolean last) {
         styleCompactMenuRow(row, last, false);
@@ -1239,11 +1209,6 @@ public final class SettingsUi {
      * ripple vanish on them in the light theme. The tone is the text colour the host paints
      * there, which is by definition visible against its background.
      */
-    /** The settings page's trash icon at 24 dp in {@code color}, for a delete button that shows no text. */
-    public static Drawable deleteIcon(Context context, @ColorInt int color) {
-        return SettingsIcons.icon(context, SettingsIcons.DELETE, color);
-    }
-
     public static Drawable overlayAction(Context context, int radiusDp, @ColorInt int tone) {
         return overlayControl(context, radiusDp, null, new ColorDrawable(Color.TRANSPARENT),
                 tone, (tone & 0x00ffffff) | 0x40000000);
@@ -1945,21 +1910,30 @@ public final class SettingsUi {
         ViewGroup parent = (ViewGroup) field.getParent();
         int fieldIndex = parent.indexOfChild(field);
         if (fieldIndex < 0) return null;
+        if (!(parent instanceof android.widget.LinearLayout)
+                || ((android.widget.LinearLayout) parent).getOrientation() != android.widget.LinearLayout.VERTICAL) {
+            // A message added beside the field anywhere else is drawn over it or next to it: the
+            // preset name dialog handed AlertDialog the bare field, and its error sat on the
+            // typed name. The field moves into a column of its own, in its place.
+            android.widget.LinearLayout column = new android.widget.LinearLayout(field.getContext());
+            column.setOrientation(android.widget.LinearLayout.VERTICAL);
+            ViewGroup.LayoutParams held = field.getLayoutParams();
+            parent.removeViewAt(fieldIndex);
+            column.addView(field, new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            if (held != null) parent.addView(column, fieldIndex, held);
+            else parent.addView(column, fieldIndex);
+            parent = column;
+            fieldIndex = 0;
+        }
         TextView error = text(field.getContext(), "", 13, error(), Typeface.NORMAL);
         error.setTag("hushpine_field_error");
         error.setVisibility(View.GONE);
         error.setPaddingRelative(0, dp(field.getContext(), 4), 0, 0);
         error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
         error.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        ViewGroup.LayoutParams params;
-        if (parent instanceof android.widget.LinearLayout) {
-            params = new android.widget.LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        } else {
-            params = new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
-        parent.addView(error, fieldIndex + 1, params);
+        parent.addView(error, fieldIndex + 1, new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         field.setTag(FIELD_ERROR_TAG, error);
         field.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(
@@ -2223,8 +2197,6 @@ public final class SettingsUi {
         @ColorInt int fillColor() { return fillColor; }
 
         float radius() { return radius; }
-
-        float strokeWidth() { return stroke.getStrokeWidth(); }
 
         @Override
         public void draw(Canvas canvas) {

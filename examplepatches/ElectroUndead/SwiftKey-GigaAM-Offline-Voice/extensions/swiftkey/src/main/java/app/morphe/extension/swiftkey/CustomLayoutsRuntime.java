@@ -1,16 +1,27 @@
 package app.morphe.extension.swiftkey;
 
 import android.app.Application;
+import android.content.Context;
 import android.content.res.Resources;
 import android.util.Log;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.zip.InflaterInputStream;
 
 /**
  * Dynamically registers custom keyboard layouts (ported from 4PDA 7.1.6.30 mod)
@@ -24,47 +35,70 @@ public final class CustomLayoutsRuntime {
         final String id;
         final String enumName;
         final String key;
+        final String title;
         final boolean isRussian;
 
-        Spec(String id, String enumName, String key, boolean isRussian) {
+        Spec(String id, String enumName, String key, String title, boolean isRussian) {
             this.id = id;
             this.enumName = enumName;
             this.key = key;
+            this.title = title;
             this.isRussian = isRussian;
+        }
+    }
+
+    /** Public descriptor of a layout slot that can be overridden via Mod settings. */
+    public static final class LayoutSlot {
+        public final String entryName;
+        public final String displayName;
+
+        public LayoutSlot(String entryName, String displayName) {
+            this.entryName = entryName;
+            this.displayName = displayName;
         }
     }
 
     private static final Spec[] SPECS = new Spec[] {
         // Russian (standard)
-        new Spec("ru_jazzuri", "CUSTOM_RU_JAZZURI", "custom_ru_jazzuri", true),
-        new Spec("ru_chyk", "CUSTOM_RU_CHYK", "custom_ru_chyk", true),
-        new Spec("ru_llerik", "CUSTOM_RU_LLERIK", "custom_ru_llerik", true),
-        new Spec("ru_4row", "CUSTOM_RU_4ROW", "custom_ru_4row", true),
-        new Spec("ru_kirhe_ruen", "CUSTOM_RU_KIRHE_RUEN", "custom_ru_kirhe_ruen", true),
-        new Spec("ru_srow", "CUSTOM_RU_SROW", "custom_ru_srow", true),
-        new Spec("ru_fullpc", "CUSTOM_RU_FULLPC", "custom_ru_fullpc", true),
+        new Spec("ru_jazzuri", "CUSTOM_RU_JAZZURI", "custom_ru_jazzuri", "Jazzuri (RU)", true),
+        new Spec("ru_chyk", "CUSTOM_RU_CHYK", "custom_ru_chyk", "Kureichyk 9 keys (RU)", true),
+        new Spec("ru_llerik", "CUSTOM_RU_LLERIK", "custom_ru_llerik", "Llerik 8 keys (RU)", true),
+        new Spec("ru_4row", "CUSTOM_RU_4ROW", "custom_ru_4row", "4-row (RU)", true),
+        new Spec("ru_kirhe_ruen", "CUSTOM_RU_KIRHE_RUEN", "custom_ru_kirhe_ruen", "Kirhe (RU+EN)", true),
+        new Spec("ru_kirhe", "CUSTOM_RU_KIRHE", "custom_ru_kirhe", "Kirhe (RU)", true),
+        new Spec("ru_srow", "CUSTOM_RU_SROW", "custom_ru_srow", "Symbols row (RU)", true),
+        new Spec("ru_fullpc", "CUSTOM_RU_FULLPC", "custom_ru_fullpc", "PC layout (RU)", true),
         // Russian (with cursor arrows < > around spacebar, from Tanh mod)
-        new Spec("ru_win_arr", "CUSTOM_RU_WIN_ARR", "custom_ru_win_arr", true),
-        new Spec("ru_lim_arr", "CUSTOM_RU_LIM_ARR", "custom_ru_lim_arr", true),
-        new Spec("ru_kirhe_ruen_arr", "CUSTOM_RU_KIRHE_RUEN_ARR", "custom_ru_kirhe_ruen_arr", true),
-        new Spec("ru_jazzuri_arr", "CUSTOM_RU_JAZZURI_ARR", "custom_ru_jazzuri_arr", true),
-        new Spec("ru_chyk_arr", "CUSTOM_RU_CHYK_ARR", "custom_ru_chyk_arr", true),
-        new Spec("ru_llerik_arr", "CUSTOM_RU_LLERIK_ARR", "custom_ru_llerik_arr", true),
-        new Spec("ru_4row_arr", "CUSTOM_RU_4ROW_ARR", "custom_ru_4row_arr", true),
-        new Spec("ru_srow_arr", "CUSTOM_RU_SROW_ARR", "custom_ru_srow_arr", true),
+        new Spec("ru_win_arr", "CUSTOM_RU_WIN_ARR", "custom_ru_win_arr", "Russian (arrows)", true),
+        new Spec("ru_lim_arr", "CUSTOM_RU_LIM_ARR", "custom_ru_lim_arr", "Russian compact (arrows)", true),
+        new Spec("ru_kirhe_ruen_arr", "CUSTOM_RU_KIRHE_RUEN_ARR", "custom_ru_kirhe_ruen_arr", "Kirhe RU+EN (arrows)", true),
+        new Spec("ru_kirhe_arr", "CUSTOM_RU_KIRHE_ARR", "custom_ru_kirhe_arr", "Kirhe RU (arrows)", true),
+        new Spec("ru_jazzuri_arr", "CUSTOM_RU_JAZZURI_ARR", "custom_ru_jazzuri_arr", "Jazzuri (arrows)", true),
+        new Spec("ru_chyk_arr", "CUSTOM_RU_CHYK_ARR", "custom_ru_chyk_arr", "Kureichyk 9 keys (arrows)", true),
+        new Spec("ru_llerik_arr", "CUSTOM_RU_LLERIK_ARR", "custom_ru_llerik_arr", "Llerik 8 keys (arrows)", true),
+        new Spec("ru_4row_arr", "CUSTOM_RU_4ROW_ARR", "custom_ru_4row_arr", "4-row RU (arrows)", true),
+        new Spec("ru_srow_arr", "CUSTOM_RU_SROW_ARR", "custom_ru_srow_arr", "Symbols row RU (arrows)", true),
         // English (standard)
-        new Spec("en_chyk", "CUSTOM_EN_CHYK", "custom_en_chyk", false),
-        new Spec("en_llerik", "CUSTOM_EN_LLERIK", "custom_en_llerik", false),
-        new Spec("en_kirhe_enru", "CUSTOM_EN_KIRHE_ENRU", "custom_en_kirhe_enru", false),
-        new Spec("en_srow", "CUSTOM_EN_SROW", "custom_en_srow", false),
-        new Spec("en_fullpc", "CUSTOM_EN_FULLPC", "custom_en_fullpc", false),
+        new Spec("en_chyk", "CUSTOM_EN_CHYK", "custom_en_chyk", "Kureichyk (EN)", false),
+        new Spec("en_llerik", "CUSTOM_EN_LLERIK", "custom_en_llerik", "Llerik (EN)", false),
+        new Spec("en_kirhe_enru", "CUSTOM_EN_KIRHE_ENRU", "custom_en_kirhe_enru", "Kirhe (EN+RU)", false),
+        new Spec("en_kirhe", "CUSTOM_EN_KIRHE", "custom_en_kirhe", "Kirhe (EN)", false),
+        new Spec("en_srow", "CUSTOM_EN_SROW", "custom_en_srow", "Symbols Row (EN)", false),
+        new Spec("en_fullpc", "CUSTOM_EN_FULLPC", "custom_en_fullpc", "Full PC (EN)", false),
         // English (with cursor arrows < > around spacebar, from Tanh mod)
-        new Spec("en_qwerty_arr", "CUSTOM_EN_QWERTY_ARR", "custom_en_qwerty_arr", false),
-        new Spec("en_kirhe_enru_arr", "CUSTOM_EN_KIRHE_ENRU_ARR", "custom_en_kirhe_enru_arr", false),
-        new Spec("en_chyk_arr", "CUSTOM_EN_CHYK_ARR", "custom_en_chyk_arr", false),
-        new Spec("en_llerik_arr", "CUSTOM_EN_LLERIK_ARR", "custom_en_llerik_arr", false),
-        new Spec("en_srow_arr", "CUSTOM_EN_SROW_ARR", "custom_en_srow_arr", false),
+        new Spec("en_qwerty_arr", "CUSTOM_EN_QWERTY_ARR", "custom_en_qwerty_arr", "QWERTY (arrows)", false),
+        new Spec("en_kirhe_enru_arr", "CUSTOM_EN_KIRHE_ENRU_ARR", "custom_en_kirhe_enru_arr", "Kirhe EN+RU (arrows)", false),
+        new Spec("en_kirhe_arr", "CUSTOM_EN_KIRHE_ARR", "custom_en_kirhe_arr", "Kirhe EN (arrows)", false),
+        new Spec("en_chyk_arr", "CUSTOM_EN_CHYK_ARR", "custom_en_chyk_arr", "Kureichyk EN (arrows)", false),
+        new Spec("en_llerik_arr", "CUSTOM_EN_LLERIK_ARR", "custom_en_llerik_arr", "Llerik EN (arrows)", false),
+        new Spec("en_srow_arr", "CUSTOM_EN_SROW_ARR", "custom_en_srow_arr", "Symbols Row EN (arrows)", false),
     };
+
+    private static final String OVERRIDES_DIR_NAME = "custom_layouts";
+    private static final int MAX_LAYOUT_BYTES = 2 * 1024 * 1024;
+    private static volatile File overridesDir;
+    private static volatile Set<String> overrideEntryNames = Collections.emptySet();
+    private static volatile boolean overridesInitialized = false;
 
     private static final List<Object> ruLayouts = new ArrayList<>();
     private static final List<Object> enLayouts = new ArrayList<>();
@@ -248,6 +282,7 @@ public final class CustomLayoutsRuntime {
             }
             resolved = true;
             Log.i(TAG, "Resolved resource IDs for " + okCount + "/" + SPECS.length + " custom layouts");
+            refreshOverrides(app);
         } catch (Throwable t) {
             Log.e(TAG, "Failed to resolve custom layout resource IDs", t);
         }
@@ -319,6 +354,299 @@ public final class CustomLayoutsRuntime {
             }
         }
         return 1.0f;
+    }
+
+    /**
+     * Hooked into SwiftKey's raw layout stream wrapper (<init>(int, Resources)).
+     * Returns the user-imported layout file if present, otherwise falls back to
+     * Resources.openRawResource(resId).
+     */
+    public static InputStream openLayoutResource(Resources res, int resId) {
+        try {
+            File overrideFile = findOverrideFileForResId(res, resId);
+            if (overrideFile != null) {
+                Log.i(TAG, "Loading user layout override: " + overrideFile.getName());
+                return new FileInputStream(overrideFile);
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to open user layout override for resId=0x" + Integer.toHexString(resId), t);
+        }
+        return res.openRawResource(resId);
+    }
+
+    /**
+     * Hooked at the end of SwiftKey's raw layout stream wrapper (<init>).
+     * When a user override is active for resId, returns a distinct cache key that changes
+     * whenever the override file is updated so SwiftKey's layout caches reload it immediately.
+     */
+    public static long resolveLayoutCacheKey(Resources res, int resId, long stockKey) {
+        try {
+            File overrideFile = findOverrideFileForResId(res, resId);
+            if (overrideFile != null) {
+                long hash = 0x4C4F565200000000L; // "LOVR"
+                hash ^= ((long) overrideFile.getName().hashCode() & 0xffffffffL) << 16;
+                hash ^= overrideFile.lastModified() * 131L;
+                hash ^= overrideFile.length() * 31L;
+                return hash == stockKey ? hash ^ 1L : hash;
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to compute override cache key for resId=0x" + Integer.toHexString(resId), t);
+        }
+        return stockKey;
+    }
+
+    private static File findOverrideFileForResId(Resources res, int resId) {
+        ensureOverridesInitialized(null);
+        Set<String> names = overrideEntryNames;
+        File dir = overridesDir;
+        if (dir == null || names.isEmpty() || res == null || resId == 0) {
+            return null;
+        }
+        String entryName;
+        try {
+            entryName = res.getResourceEntryName(resId);
+        } catch (Resources.NotFoundException e) {
+            return null;
+        }
+        if (entryName == null || !names.contains(entryName)) {
+            return null;
+        }
+        File f = new File(dir, entryName + ".json");
+        return f.isFile() && f.length() > 0 ? f : null;
+    }
+
+    private static void ensureOverridesInitialized(Context context) {
+        if (overridesInitialized && overridesDir != null) {
+            return;
+        }
+        Context ctx = context != null ? context : getCurrentApplication();
+        if (ctx != null) {
+            refreshOverrides(ctx);
+        }
+    }
+
+    public static synchronized File getOverridesDir(Context context) {
+        Context base = context != null ? context : getCurrentApplication();
+        if (base == null) return overridesDir;
+        Context app = base.getApplicationContext() != null ? base.getApplicationContext() : base;
+        Context storage = app.createDeviceProtectedStorageContext();
+        File dir = new File(storage.getFilesDir(), OVERRIDES_DIR_NAME);
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        overridesDir = dir;
+        return dir;
+    }
+
+    public static synchronized void refreshOverrides(Context context) {
+        File dir = getOverridesDir(context);
+        if (dir == null || !dir.isDirectory()) {
+            overrideEntryNames = Collections.emptySet();
+            overridesInitialized = true;
+            return;
+        }
+        File[] files = dir.listFiles();
+        if (files == null || files.length == 0) {
+            overrideEntryNames = Collections.emptySet();
+            overridesInitialized = true;
+            return;
+        }
+        Set<String> names = new HashSet<>();
+        for (File f : files) {
+            if (f.isFile() && f.length() > 0 && f.getName().endsWith(".json")) {
+                String n = f.getName();
+                names.add(n.substring(0, n.length() - 5));
+            }
+        }
+        overrideEntryNames = Collections.unmodifiableSet(names);
+        overridesInitialized = true;
+    }
+
+    public static List<LayoutSlot> getLayoutSlots() {
+        List<LayoutSlot> slots = new ArrayList<>(SPECS.length + 2);
+        // Put the most commonly customized Kirhe arrow layouts first for quick selection.
+        slots.add(new LayoutSlot("keyboard_layout_custom_ru_kirhe_arr", "Kirhe RU (arrows)"));
+        slots.add(new LayoutSlot("keyboard_layout_custom_en_kirhe_arr", "Kirhe EN (arrows)"));
+        slots.add(new LayoutSlot("keyboard_layout_custom_ru_kirhe_ruen_arr", "Kirhe RU+EN (arrows)"));
+        slots.add(new LayoutSlot("keyboard_layout_custom_en_kirhe_enru_arr", "Kirhe EN+RU (arrows)"));
+        slots.add(new LayoutSlot("keyboard_layout_custom_ru_kirhe", "Kirhe (RU)"));
+        slots.add(new LayoutSlot("keyboard_layout_custom_en_kirhe", "Kirhe (EN)"));
+        Set<String> added = new HashSet<>();
+        for (LayoutSlot s : slots) added.add(s.entryName);
+        for (Spec spec : SPECS) {
+            String entry = "keyboard_layout_custom_" + spec.id;
+            if (added.add(entry)) {
+                slots.add(new LayoutSlot(entry, spec.title));
+            }
+        }
+        slots.add(new LayoutSlot("keyboard_layout_russian_win", "Russian (stock)"));
+        slots.add(new LayoutSlot("keyboard_layout_qwerty", "QWERTY (stock)"));
+        return slots;
+    }
+
+    /**
+     * Attempts to infer the target raw resource entry name from a file name such as
+     * "keyboard_layout_custom_ru_kirhe_arr.json". Returns null if the name does not look
+     * like a SwiftKey keyboard layout resource.
+     */
+    public static String inferEntryNameFromFileName(String fileName) {
+        if (fileName == null) return null;
+        String base = fileName;
+        int slash = Math.max(base.lastIndexOf('/'), base.lastIndexOf('\\'));
+        if (slash >= 0) base = base.substring(slash + 1);
+        base = base.trim().toLowerCase(Locale.US);
+        if (base.endsWith(".json")) {
+            base = base.substring(0, base.length() - 5);
+        }
+        if (!base.startsWith("keyboard_layout_") || base.length() <= "keyboard_layout_".length()) {
+            return null;
+        }
+        for (int i = 0; i < base.length(); i++) {
+            char c = base.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) {
+                return null;
+            }
+        }
+        return base;
+    }
+
+    public static String displayNameForEntry(String entryName) {
+        if (entryName == null) return "";
+        for (LayoutSlot slot : getLayoutSlots()) {
+            if (slot.entryName.equals(entryName)) {
+                return slot.displayName;
+            }
+        }
+        if (entryName.endsWith("_compact")) {
+            String base = entryName.substring(0, entryName.length() - 8);
+            String baseTitle = displayNameForEntry(base);
+            if (!baseTitle.equals(base)) return baseTitle + " (compact)";
+        } else if (entryName.endsWith("_pc")) {
+            String base = entryName.substring(0, entryName.length() - 3);
+            String baseTitle = displayNameForEntry(base);
+            if (!baseTitle.equals(base)) return baseTitle + " (PC)";
+        }
+        return entryName;
+    }
+
+    /**
+     * Validates that the payload is a non-empty zlib-compressed SwiftKey binary layout file.
+     */
+    public static boolean validateLayoutBytes(byte[] data) {
+        if (data == null || data.length < 16 || data.length > MAX_LAYOUT_BYTES) {
+            return false;
+        }
+        try (InflaterInputStream in = new InflaterInputStream(new ByteArrayInputStream(data))) {
+            byte[] buf = new byte[1024];
+            int total = 0;
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > 8 * 1024 * 1024) return false;
+            }
+            return total >= 32;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static synchronized boolean saveOverride(Context context, String entryName, byte[] data) {
+        if (entryName == null || entryName.isEmpty() || !validateLayoutBytes(data)) {
+            return false;
+        }
+        File dir = getOverridesDir(context);
+        if (dir == null) return false;
+        File target = new File(dir, entryName + ".json");
+        File tmp = new File(dir, entryName + ".json.tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(data);
+            out.flush();
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to write layout override " + entryName, t);
+            tmp.delete();
+            return false;
+        }
+        if (target.exists() && !target.delete()) {
+            Log.w(TAG, "Could not remove old override " + target);
+        }
+        if (!tmp.renameTo(target)) {
+            tmp.delete();
+            return false;
+        }
+        refreshOverrides(context);
+        Log.i(TAG, "Saved layout override: " + entryName + " (" + data.length + " bytes)");
+        return true;
+    }
+
+    public static synchronized boolean deleteOverride(Context context, String entryName) {
+        File dir = getOverridesDir(context);
+        if (dir == null || entryName == null) return false;
+        File target = new File(dir, entryName + ".json");
+        boolean ok = !target.exists() || target.delete();
+        refreshOverrides(context);
+        Log.i(TAG, "Removed layout override: " + entryName + " ok=" + ok);
+        return ok;
+    }
+
+    public static synchronized List<String> listOverrides(Context context) {
+        refreshOverrides(context);
+        List<String> result = new ArrayList<>(overrideEntryNames);
+        Collections.sort(result);
+        return result;
+    }
+
+    public static synchronized boolean hasOverride(Context context, String entryName) {
+        if (entryName == null || entryName.isEmpty()) return false;
+        refreshOverrides(context);
+        return overrideEntryNames.contains(entryName);
+    }
+
+    /**
+     * Reads the active bytes for the given layout slot: returns the imported override
+     * if present, otherwise reads the built-in raw resource from the APK.
+     */
+    public static byte[] readLayoutBytes(Context context, String entryName) {
+        if (entryName == null || entryName.isEmpty()) return null;
+        Context ctx = context != null ? context : getCurrentApplication();
+        if (ctx == null) return null;
+        File dir = getOverridesDir(ctx);
+        if (dir != null) {
+            File override = new File(dir, entryName + ".json");
+            if (override.isFile() && override.length() > 0 && override.length() <= MAX_LAYOUT_BYTES) {
+                try (FileInputStream in = new FileInputStream(override)) {
+                    return readAllBytes(in, MAX_LAYOUT_BYTES);
+                } catch (Throwable t) {
+                    Log.w(TAG, "Failed to read layout override " + entryName + ", falling back to raw", t);
+                }
+            }
+        }
+        try {
+            Resources res = ctx.getResources();
+            int resId = res.getIdentifier(entryName, "raw", ctx.getPackageName());
+            if (resId == 0) {
+                Log.w(TAG, "Raw resource not found for export: " + entryName);
+                return null;
+            }
+            try (InputStream in = res.openRawResource(resId)) {
+                return readAllBytes(in, MAX_LAYOUT_BYTES);
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to read raw layout resource " + entryName, t);
+            return null;
+        }
+    }
+
+    private static byte[] readAllBytes(InputStream in, int maxBytes) throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int total = 0;
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            total += n;
+            if (total > maxBytes) return null;
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
     }
 
     private static Object getUnsafe() throws Exception {

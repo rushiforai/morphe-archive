@@ -2,7 +2,7 @@
 
 HushTelegram started on 2026-09-30. Before writing a patch we went through every public patch source we could find for Telegram (`org.telegram.messenger`, `org.telegram.messenger.web` and `org.telegram.messenger.beta`), the Xposed modules that hook it, and the forks built from its code. This page is what we found and what we took from each.
 
-There are sixteen Morphe or ReVanced patch sets for Telegram. Ten of them come from one family, the Paresh lineage. Morphe's official bundle and ReVanced ship nothing for Telegram. HushTelegram hasn't adopted Telegram code from any of these sources.
+There are twenty-eight Morphe or ReVanced patch sets for Telegram. Twelve of them come from one family, the Paresh lineage, and three are copies of HushTelegram. Morphe's official bundle and ReVanced ship nothing for Telegram. HushTelegram hasn't adopted Telegram code from any of these sources.
 
 This page is the readable version. The one the scripts hold us to is [sources/telegram-sources.json](../sources/telegram-sources.json), which records every source with its branches and the commits we last read them at, its license and a hash of the license text, the Telegram builds it declares, its features, and what we're allowed to take from it.
 
@@ -29,7 +29,7 @@ The optional Telegram API patch replaces the paired ID and hash only after check
 
 **[MoonShadowKeeper/Telegram-patchesMorphe](https://github.com/MoonShadowKeeper/Telegram-patchesMorphe)** (GPL-3.0) is the oldest. Its Telegram history starts on 2026-04-17, and it has ten patches for telegram.org's 12.8.3: Remove ads, Disable auto update, Download speed boost and Hide typing indicator, plus Premium, integrity, restriction and anti-delete patches. Its folder layout (ads, content, premium) and most of its patch names turn up four months later in rushiranpise's bundle, so we count it as the root of that family.
 
-**[rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches)** (GPL-3.0) is a broad set inside a bundle for many apps. At [main 0c30eb2](https://github.com/rushiranpise/morphe-patches/tree/0c30eb2a471f2d847e334722d1e03040b7266039), it has **14 patches for standard and web Telegram 12.10.1, and 15 for Plus Messenger**. The ledger's feature list is the union across those packages. Its signature chain plants Telegram's own certificate in the patched app and answers both Telegram's fingerprint check and the certificate hash Firebase sends with it. The certificate format was useful research evidence. HushTelegram implemented its own repair at the Firebase Installations header and adopted no signature-chain code. The Plus count doesn't add Plus to HushTelegram's supported targets.
+**[rushiforai/morphe-patches](https://github.com/rushiforai/morphe-patches)** (GPL-3.0), called rushiranpise/morphe-patches until December, is a broad set inside a bundle for many apps. At [main d6c4e1d](https://github.com/rushiforai/morphe-patches/tree/d6c4e1d87d88084d9fb6240738fcc57816eaa828), it has **14 patches for standard and web Telegram 12.10.1, and 15 for Plus Messenger**. The ledger's feature list is the union across those packages. Its signature chain plants Telegram's own certificate in the patched app and answers both Telegram's fingerprint check and the certificate hash Firebase sends with it. The certificate format was useful research evidence. HushTelegram implemented its own repair at the Firebase Installations header and adopted no signature-chain code. The Plus count doesn't add Plus to HushTelegram's supported targets.
 
 **[newuser7171/telegram-morphe-patches-](https://github.com/newuser7171/telegram-morphe-patches-)** (GPL-3.0) is rushiranpise's Telegram set carried on under a third name, retargeted to 12.10.4 and hardened so every target has to exist. It earlier lived at cingxcong and rahul9999xda, both gone now. Its Remove ads looks in the same two places our Hide ads found on its own in 12.10.6: the messages controller's sponsored messages request and the video ads loader.
 
@@ -43,11 +43,21 @@ The October 11 audit found ten more Morphe and ReVanced sources. Nine of them fo
 
 **[Paresh-Maheshwari/paresh-patches](https://gitlab.com/Paresh-Maheshwari/paresh-patches)** (GPL-3.0) is the GitLab home of the Paresh lineage, with 31 forks. It patches the web build at 12.9.2 and 12.8.3 and Plus Messenger at 12.9.2. The GitHub address that Awesome Morphe lists for it, [paresh-maheshwari/paresh-patches](https://github.com/paresh-maheshwari/paresh-patches), answers 404, so the ledger keeps it only as a copy. GitLab won't list commits without a token, so the ledger can't watch the Telegram folder alone and counts any new commit.
 
-**[rahul9999xda/morphe-patches](https://github.com/rahul9999xda/morphe-patches)** (GPL-3.0) carries rushiranpise's set on to Telegram 13.0.1 for the store and web builds. It's the first copy of the lineage on 13.x. **[cingxcong/morphe.patches.telegram](https://github.com/cingxcong/morphe.patches.telegram)** (GPL-3.0) ports the same family to 12.10.5 on its dev and port branches, with a bytecode audit and a fingerprint matrix, and adds Disable rich HTML paste, Enable translations and two Stories patches. Its main branch is still the stock Morphe template, which is why the indexes show it with no patches.
+**[rahul9999xda/morphe-patches](https://github.com/rahul9999xda/morphe-patches)** (GPL-3.0) carries rushiranpise's set on to Telegram 13.4.6 for the store and web builds, with forwarding rules and a settings screen of its own since November. It was the first copy of the lineage on 13.x. **[cingxcong/morphe.patches.telegram](https://github.com/cingxcong/morphe.patches.telegram)** (GPL-3.0) ports the same family to 12.10.5 on its dev and port branches, with a bytecode audit and a fingerprint matrix, and adds Disable rich HTML paste, Enable translations and two Stories patches. Its main branch is still the stock Morphe template, which is why the indexes show it with no patches.
 
 Four more copies of the lineage have nothing the others lack. [rushiforai/paresh-patches](https://github.com/rushiforai/paresh-patches) is a May snapshot on 12.6.4. [Joussflls10/Jouss-Patches](https://github.com/joussflls10/jouss-patches) carries the set on 12.8.3 inside a 58-patch bundle. [WZSE/aapam-patches](https://github.com/wzse/aapam-patches) has one patch, Anti-disappearing media. [sam-reza/RevExp](https://github.com/sam-reza/revexp) is an older copy of Aunali321's ReVanced patches.
 
-Three are independent. [SatanMerde/D-moniakPatches](https://github.com/satanmerde/d-moniakpatches) has five experimental Telegram patches in a 457-patch bundle, and its author says AI wrote it. Block ads and hide stories, Disable proximity sensor and the pinned chats limit are worth a look. [ch3thanhs/stylus](https://github.com/ch3thanhs/stylus) is a font bundle with one patch that forces the system font on 12.10.6, an accessibility idea. [mich111discord/MightyMichs-Patches](https://github.com/mich111discord/mightymichs-patches) only unlocks Premium, an open idea with no code adopted.
+Three are independent. [SatanMerde/D-moniakPatches](https://github.com/satanmerde/d-moniakpatches) has five experimental Telegram patches in a 457-patch bundle, and its author says AI wrote it. Block ads and hide stories, Disable proximity sensor and the pinned chats limit are worth a look. [ch3thanhs/stylus](https://github.com/ch3thanhs/stylus) is a font bundle with one patch that forces the system font on 12.10.6, an accessibility idea. [mich111discord/MightyMichs-Patches](https://github.com/mich111discord/mightymichs-patches) unlocks Premium, which is out, and gets a patched app past the Play Integrity check at sign-in.
+
+The December 22 audit found nine more.
+
+- [showfor/morphe-tg-bandwidth](https://github.com/showfor/morphe-tg-bandwidth) (GPL-3.0) is the one with a new idea. It holds downloads to a speed you pick for Wi-Fi and for mobile data, and stops videos from loading far ahead or while they're paused.
+- [fyfixCOM/fyfix-patches](https://github.com/fyfixCOM/fyfix-patches) (GPL-3.0) brings the archived Paresh set back at 12.9.2 and adds Disable stories. [umo84/umo84-patches](https://github.com/umo84/umo84-patches) (GPL-3.0) is rahul9999xda's set for the store build alone.
+- [sofianeO1/euthopiar-patches](https://github.com/sofianeO1/euthopiar-patches) (GPL-3.0) has one Telegram patch, wallpaper colors in every theme.
+- [iamwaqargulzar/auto-morphe-apk-builds](https://github.com/iamwaqargulzar/auto-morphe-apk-builds) (MIT) reads your own API ID from its companion app each time Telegram starts.
+- [rebel6969/morphe-patches](https://github.com/rebel6969/morphe-patches) (GPL-3.0) is HushTelegram 0.0.29 for Plus Messenger with Premium features added, which are out. [Jonas8274/HushTelegram](https://github.com/Jonas8274/HushTelegram) mirrors our 13.3.1 version unchanged.
+- [SatanMerde/D-moniakPatches-dev](https://github.com/SatanMerde/D-moniakPatches-dev) is D-moniakPatches built on every push.
+- [10kx/lustx-patches](https://codeberg.org/10kx/lustx-patches) lives on Codeberg and is described further down.
 
 ## Xposed modules
 
@@ -69,11 +79,14 @@ The audit also recorded a run of small modules that hook official Telegram. Most
 
 [JeelsBoobz/Killergram](https://github.com/JeelsBoobz/Killergram) is a repackaged copy of Killergram.
 
+Four more turned up in December. [wgplus](https://github.com/AliHaider704/wgplus) (MIT) runs a WireGuard or AmneziaWG tunnel inside Telegram, so nothing else on the phone goes through it. [telegram-message-filter-lsposed](https://github.com/T8numen/telegram-message-filter-lsposed) (MIT) filters messages by keyword, by the channel they came from and by the username a message's button leads to. [NexFusion-Extras](https://github.com/a092devs/NexFusion-Extras) (GPL-3.0) has a small Telegram part, and [TelegramGlass](https://github.com/cxcjk666-byte/TelegramGlass), unlicensed, only colors the system bars.
+
 ## Off GitHub and GitLab
 
 The audit can only read GitHub and GitLab, so a source hosted somewhere else is written down by hand with the version an index last showed. A newer version brings it back up.
 
-- [reseam/patches](https://git.reseam.app/reseam/patches) is a bundle for the ReSeam patch engine, not Morphe, on its own Forgejo server. Its Telegram part (12.10.6, at v0.25.1) hides sponsored ads, keeps push working after re-signing by spoofing the signature, and adds screenshots, a download boost, a deleted-message archive, restriction bypasses, Unlock Pro and an auto-update switch. Nothing comes from it. The bypasses, the archive and Unlock Pro are on the list below, and the rest is a different engine's code.
+- [reseam/patches](https://git.reseam.app/reseam/patches) is a bundle for the ReSeam patch engine, not Morphe, on its own Forgejo server. Its Telegram part (12.10.6, at v1.24.0-dev.1) hides sponsored ads, keeps push working after re-signing by spoofing the signature, and adds screenshots, a download boost, a deleted-message archive, restriction bypasses, message details, folders on the main screen, Unlock Pro and an auto-update switch. Nothing comes from it. The bypasses, the archive and Unlock Pro are on the list below, and the rest is a different engine's code.
+- [10kx/lustx-patches](https://codeberg.org/10kx/lustx-patches) (GPL-3.0, at v1.39.0) is a Morphe bundle that moved to Codeberg after GitHub closed its author's account. It has 15 Telegram patches: ads, a download boost, exact message times, a theme and name of its own, Ghost mode, deleted and view-once messages, the usual bypasses and Unlock Premium. HushTelegram has its own version of the ones it wants.
 
 ## Forks
 
@@ -99,7 +112,7 @@ Snapshot checked on October 3, 2026, and Awesome Morphe on October 11. All five 
 | Jman's Patch Bundle Registry | [HushTelegram import link](https://patch-bundles.api.jmancentral.com/api/v3/bundle?source_url=https%3A%2F%2Fgithub.com%2FSysAdminDoc%2FHushTelegram&version=latest&channel=stable) (the registry was ReVanced Patch Bundles until October 2026; this link answered v0.0.12 on October 11) |
 | Morphe Patch Tracker | [Deployed HushTelegram entry](https://drnx64.github.io/morphe-track-patches/data/bundles/hushtelegram_stable.json) |
 | Morphe Archive | [Repository list](https://github.com/rushiforai/morphe-archive/blob/main/repos.txt) |
-| Awesome Morphe | [Bundle hashes](https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/hashes.json) (lists the web and beta packages; the README doesn't name bundles) |
+| Awesome Morphe | [Bundle list](https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/bundles.json) (lists the web and beta packages; the README doesn't name bundles) |
 
 At the October 3, 2026 check, Jman's metadata and the deployed tracker described v0.0.6 with 18 patches. The community directory read the newer source catalog, which had 22. Those were separate snapshots, and HushTelegram has published newer releases since. Check the README and CHANGELOG for the current release facts.
 

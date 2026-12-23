@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.voice
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
@@ -101,7 +102,7 @@ class VoiceChangerFixtureTest {
         listOf(instruction.opcode, instruction.origRef(), instruction.namedRegisters())
 }
 
-private val recorderHosts = mutableMapOf<String, List<ClassDef>>()
+private val recorderHosts = KeptClasses<String, ClassDef>()
 
 /** Every class in [build] that reads a microphone a chunk at a time into a buffer, the voice recorders among them. */
 internal fun voiceRecorderHosts(build: File): List<ClassDef> = synchronized(recorderHosts) {

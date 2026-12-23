@@ -150,7 +150,7 @@ public class ScreenColorsTest {
         assertEquals(10.20, contrast(page.summary, page.background), 0.01);
         assertEquals(8.16, contrast(page.heading, page.background), 0.01);
         assertEquals(7.26, contrast(page.onAccent, page.accent), 0.01);
-        assertEquals(4.76, contrast(page.offThumb(), page.switchOff), 0.01);
+        assertEquals(3.39, contrast(page.offThumb(), page.switchOff), 0.01);
     }
 
     /**
@@ -213,11 +213,12 @@ public class ScreenColorsTest {
                 View widget = row.findViewById(android.R.id.switch_widget);
                 if (widget instanceof Switch) {
                     assertNotNull(((Switch) widget).getThumbTintList());
-                    assertEquals(colors.onAccent, ((Switch) widget).getThumbTintList()
+                    // The pill switch: a white knob on a green track while it's on.
+                    assertEquals(Color.WHITE, ((Switch) widget).getThumbTintList()
                             .getColorForState(new int[]{android.R.attr.state_enabled, android.R.attr.state_checked}, 0));
-                    assertEquals(colors.accent, ((Switch) widget).getTrackTintList()
+                    assertEquals(colors.switchOn, ((Switch) widget).getTrackTintList()
                             .getColorForState(new int[]{android.R.attr.state_enabled, android.R.attr.state_checked}, 0));
-                    assertEquals(ScreenColors.half(colors.accent), ((Switch) widget).getTrackTintList()
+                    assertEquals(ScreenColors.half(colors.switchOn), ((Switch) widget).getTrackTintList()
                             .getColorForState(new int[]{android.R.attr.state_checked}, 0));
                     switches++;
                 }
@@ -407,7 +408,7 @@ public class ScreenColorsTest {
             assertEquals("a group's last row has a line under it", null, divider(row));
 
             colors.paintSurface(row, preference, true, true, true, false);
-            assertEquals("the status row isn't a card", 26 * dp, row.getPaddingStart());
+            assertEquals("the status row isn't a card", (ScreenColors.CARD_INSET + 14) * dp, row.getPaddingStart());
 
             android.widget.LinearLayout heading = new android.widget.LinearLayout(context);
             TextView title = new TextView(context);
@@ -429,7 +430,7 @@ public class ScreenColorsTest {
         }
         preference.setIcon(null);
         colors.paintSurface(row, preference, true, false);
-        assertEquals("the cards came back without the switch", 26 * dp, row.getPaddingStart());
+        assertEquals("the cards came back without the switch", (ScreenColors.CARD_INSET + 14) * dp, row.getPaddingStart());
         assertEquals(null, divider(row));
     }
 

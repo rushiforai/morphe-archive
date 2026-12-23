@@ -54,7 +54,7 @@ public final class PronounCompletionProbe {
   boolean expected=!retired&&!off;check(((Map<?,?>)field("TwitchPronouns","IMAGES")).isEmpty()!=expected,"only still-owned completion generates image");
   check((badge!=null)==expected,"successful active completion reaches passive snapshot in either order");
   if(expected)check("he/him".equals(badge[0]),"correct generated label");
-  check(((Set<?>)field("TwitchPronouns","PENDING")).isEmpty()&&((Map<?,?>)field("TwitchPronouns","DEMAND")).isEmpty(),"request demand cleaned");
+  check(((Map<?,?>)field("TwitchPronouns","DEMAND")).isEmpty(),"request demand cleaned");
   check(pool.getQueue().isEmpty()&&lookups.getQueue().isEmpty(),"passive read schedules no work");
   pool.shutdown();lookups.shutdown();System.out.println("PASS pronoun completion "+args[0]);
  }

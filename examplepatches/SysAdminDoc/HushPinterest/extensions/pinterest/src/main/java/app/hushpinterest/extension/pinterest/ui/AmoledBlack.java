@@ -50,8 +50,10 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  * gesture bar on, the scrim Pinterest's see-through bar lays behind the gesture handle is cleared
  * too, so no dark band stays under the tabs (#70). A pin page with
  * Transparent status bar on also scrolls up under the clock: Pinterest's top inset moves from the
- * page to its list, and the floating back button bar moves down to where it was (#56). Pages whose
- * header stays pinned at the top keep Pinterest's layout.
+ * page to its list, and the floating back button bar moves down to where it was (#56). On Home, the
+ * Search page and search results the pins scroll up behind the header and under the clock, with the
+ * header and the first row where Pinterest puts them. A profile and the page a search is typed on
+ * keep Pinterest's layout.
  *
  * <p>The comments sheet, a pin's menu and the Save to sheet carry the same gray, each behind its own switch. They are
  * painted as Pinterest finishes building them and again after their layout passes, on the views
@@ -82,7 +84,7 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  *
  * <p>This class is what the patches call, and each call is handed to the part that does the work:
  * {@link AmoledBottomBar}, {@link AmoledStrip} with {@link AmoledLaunch}, {@link AmoledSystemBars},
- * {@link AmoledPinPage}, {@link AmoledSheets} with {@link AmoledSaveTiles}, {@link AmoledBoards},
+ * {@link AmoledPinPage}, {@link AmoledListPages}, {@link AmoledSheets} with {@link AmoledSaveTiles}, {@link AmoledBoards},
  * {@link AmoledButtons} and {@link AmoledToasts}. They paint through {@link AmoledPaint} and
  * {@link AmoledGrays}, and watch frames through {@link AmoledFrames}.
  */
@@ -140,6 +142,7 @@ public final class AmoledBlack {
             View root = window == null ? null : window.peekDecorView();
             if (root == null) return;
             AmoledSystemBars.windowStarting(window, root);
+            AmoledListPages.wake();
             AmoledBottomBar.barStarting(activity, root);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.AMOLED_BLACK, "window start", failure);
@@ -235,10 +238,21 @@ public final class AmoledBlack {
      * Pinterest's top inset moves off the page onto the top padding of the list inside it, which the
      * list draws past, and the floating bar with the back button, the gradient behind it and the
      * "..." button move down by as much. The page looks as Pinterest lays it out until it scrolls.
-     * Pages whose header stays pinned at the top (Home, Search, a profile) keep Pinterest's layout.
      */
     public static void pinPage(View page) {
         AmoledPinPage.pinPage(page);
+    }
+
+    /**
+     * Called with the whole view of Home, the Search page and each kind of search results first
+     * thing in its onViewCreated (14.47.0). With Transparent status bar on, the page's list of pins
+     * goes up behind the header to the top of the screen, padded by as much, so its first row rests
+     * where Pinterest puts it and its pins scroll under the clock (#56). The header stays in place
+     * with a see-through fill, and its tabs and buttons take every touch on them. A page is kept in
+     * mind with the switch off too, since Home is built once, but its frames are only watched with it on.
+     */
+    public static void listPage(View page) {
+        AmoledListPages.listPage(page);
     }
 
     /**

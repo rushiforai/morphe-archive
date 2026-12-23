@@ -64,12 +64,8 @@ public final class RumbleGestures {
     private RumbleGestures() {
     }
 
-    /**
-     * Injection point: the start of the main activity's dispatchTouchEvent. True consumes the event; false lets
-     * the activity dispatch it as usual.
-     */
-    public static boolean dispatch(Activity activity, MotionEvent event) {
-        if (activity == null || event == null) return false;
+    /** RumbleTouch asks here for every touch. True consumes the event; false leaves it to the app. */
+    static boolean dispatch(Activity activity, MotionEvent event) {
         try {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
@@ -234,8 +230,10 @@ public final class RumbleGestures {
      * out again, so while the override is set every layout asks {@link #resetBrightness} whether it still belongs.
      */
     private static void watch(Activity activity) {
-        if (watcher != null) return;
         View decor = activity.getWindow().getDecorView();
+        if (watcher != null && watched.get() == decor) return;
+        // The activity was made again (dark mode, another font size) and has a new window.
+        unwatch();
         WeakReference<Activity> owner = new WeakReference<>(activity);
         watcher = () -> {
             Activity current = owner.get();
@@ -304,19 +302,29 @@ public final class RumbleGestures {
     static void flash(Activity activity, String text, View frame) {
         showIndicator(activity, text);
         TextView view = indicator.get();
-        if (view != null && frame != null && frame.isShown()) {
-            View decor = activity.getWindow().getDecorView();
-            int[] at = new int[2];
-            int[] root = new int[2];
-            frame.getLocationInWindow(at);
-            decor.getLocationInWindow(root);
-            view.setTranslationX(at[0] - root[0] + (frame.getWidth() - decor.getWidth()) / 2f);
-            view.setTranslationY(at[1] - root[1] + (frame.getHeight() - decor.getHeight()) / 2f);
-        }
+        if (view != null && frame != null && frame.isShown()) place(activity, view, frame, 0.5f);
         MAIN.postDelayed(HIDE, 800);
     }
 
-    private static void hideIndicator() {
+    /** Shows {@code text} near the top of {@code frame} until {@link #hideIndicator}: Hold for 2x speed. */
+    static void showAtTop(Activity activity, String text, View frame) {
+        showIndicator(activity, text);
+        TextView view = indicator.get();
+        if (view != null) place(activity, view, frame, 0.15f);
+    }
+
+    /** Moves the indicator from the middle of the window to the middle of the frame, {@code down} of its height. */
+    private static void place(Activity activity, View view, View frame, float down) {
+        View decor = activity.getWindow().getDecorView();
+        int[] at = new int[2];
+        int[] root = new int[2];
+        frame.getLocationInWindow(at);
+        decor.getLocationInWindow(root);
+        view.setTranslationX(at[0] - root[0] + (frame.getWidth() - decor.getWidth()) / 2f);
+        view.setTranslationY(at[1] - root[1] + frame.getHeight() * down - decor.getHeight() / 2f);
+    }
+
+    static void hideIndicator() {
         TextView view = indicator.get();
         if (view != null && view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
         indicator = new WeakReference<>(null);

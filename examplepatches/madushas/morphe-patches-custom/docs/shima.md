@@ -1,173 +1,196 @@
 # Shima+ patches
 
-**App:** Shima+ Dynamic Island (`com.piyush.island`) · **version 0.5.1** · versionCode `9`
-· minSdk 32 / targetSdk 36 · XAPK bundle (base + `config.mdpi`, **no ABI splits — the app
-has no native libraries at all**, single dex).
+**App:** Shima+ Dynamic Island (`com.piyush.island`) · **0.7.0** · versionCode `18`
+· **0.5.1** · versionCode `9` (kept supported) · minSdk 32 / targetSdk 36 ·
+compileSdk 37.
 
-**Signer (SHA-256):** `eebb863d29141f9157d3c50b47d05d1eb8a734d0c46781b9e3d015b71b751d1d`.
+**Bundle:** XAPK, base + `config.mdpi` only. There are no ABI splits and no native
+libraries at all (`lib/` is absent); the base APK has a single `classes.dex`
+(4,041,544 bytes, 3,834 classes in 0.7.0; 3,297 classes in 0.5.1).
+
+**Signer (SHA-256):** `eebb863d29141f9157d3c50b47d05d1eb8a734d0c46781b9e3d015b71b751d1d`
+(the v3.0 app certificate, identical on 0.5.1 and 0.7.0). Android 17 builds also
+carry v3.2 hybrid classical/PQC signers; 0.7.0 and 0.5.1 carry the *same* two
+hybrid certificates, so they identify the distribution pipeline rather than the
+app and are deliberately not pinned.
 
 ## Patches
 
 | Patch | Default | Toggle key | What it does |
 |---|---|---|---|
-| **Bypass PairIP** | ✅ | — | Restores the real `com.piyush.island.App` Application, drops `LicenseActivity`/`CHECK_LICENSE`, kills the licence **and trial** checks. |
-| **Unlock Pro** | ✅ | `shimaUnlockPro` | Forces every `pro_unlock` entitlement check to `true` (10 sites). |
+| **Bypass PairIP** | ✅ | — | Asserts the PairIP licence anchors exist, restores `com.piyush.island.App` as the Application, drops `LicenseActivity`/`CHECK_LICENSE`, and kills the licence **and trial** checks. |
+| **Unlock Pro** | ✅ | `shimaUnlockPro` | 0.7.0: forces the Pro state store to status `0` and the lifetime plan at construction and on every update. 0.5.1: forces all ten `contains("pro_unlock")` checks to true. |
 | **Remove ads** | ✅ | — | Defensive: no ad SDK ships; disables any ad-init provider and strips ad/attribution permissions should one appear. |
-| **Disable trackers** | ✅ | — | Defensive: no telemetry SDK ships; adds the official opt-out flags and strips install-referrer. |
+| **Disable trackers** | ✅ | — | Defensive: no telemetry SDK ships; adds the official opt-out flags, disables Google measurement components if declared, and strips install-referrer. |
+| **Morphe settings** | ✅ | — | Adds the Morphe settings activity/provider and the "M" FAB entry point. |
+| **Debloat** | ✅ | — | Removes storage/Bluetooth permissions capped below minSdk 32 and disables Google DataTransport plus the exported baseline-profile receiver. |
 
-## Protection map (recon of 0.5.1)
+## Protection map (recon of 0.7.0)
 
-- **PairIP "lite"**: `com.pairip.application.Application` wraps the real
-  `com.piyush.island.App`, and the `com.pairip.licensecheck` package is bundled
-  (`LicenseClient` + `TrialClient` + `LicenseContentProvider` + `LicenseActivity`).
-  There is **no** `VMRunner`/`SignatureCheck`/`StartupLauncher` and **no**
-  `libpairipcore.so` — nothing virtualized, so `killPairIpFull()` (which skips the
-  absent VM classes) fully neutralises it. `TrialClient.checkTrialStatus` is only
-  reachable through `LicenseClient`, so killing the licence client kills the trial gate.
-- **Premium (`pro_unlock`)**: a single Pro product. The owned state is persisted in
-  SharedPreferences file `"island_pro"` as a purchase JSON **plus an HMAC-SHA256
-  signature** (AndroidKeyStore device key — see `eۭ.à(Lе̱;)`), so the store cannot be
-  forged by editing prefs. Every "is Pro?" decision in the app is a **membership test**:
+### PairIP ("lite", unchanged from 0.5.1)
 
-  ```smali
-  const-string vX, "pro_unlock"
-  invoke-… {…}, L…;->contains(Ljava/lang/Object;)Z   # Purchase.products or parsed JSON list
-  move-result vX
-  if-eqz vX, :paywall
-  ```
+- `com.pairip.application.Application` **extends** `com.piyush.island.App` and calls
+  `LicenseClient.checkLicense(context)` in `attachBaseContext`.
+- The `com.pairip.licensecheck` package is bundled (`LicenseClient`, `TrialClient`,
+  `LicenseContentProvider`, `LicenseActivity`, `TrialStatus`, …; 47 classes).
+- There is **no** `VMRunner`, `SignatureCheck` or `StartupLauncher`, and **no**
+  `libpairipcore.so`; nothing is virtualised. `killPairIpFull()` still clears the
+  licence entry points, and the patch now runs `requirePairIpLicenseCheck()` first so
+  a moved anchor fails the build instead of silently bypassing nothing.
 
-  run both on **live Billing purchases** (`Purchase.products` iteration, e.g. `ϲ̈`) and
-  on the **signed persisted JSON** (`е̱.á(JSONObject)` → products list, e.g. `аۢ`/`а͈`).
+### Premium
 
-## Unlock Pro — what the patch does
+0.7.0 has **two** Play products instead of 0.5.1's single lifetime purchase:
 
-Instead of forging the signed store blob, the patch finds every
-`contains("pro_unlock")` boolean result in the dex (a scan anchored on the
-`const-string "pro_unlock"` marker followed by `…contains(...)` + `move-result` within a
-few instructions) and replaces the `move-result` with `const/4 vX, 0x1` — **10 sites
-forced** in 0.5.1. All client-side Pro gates (features, paywall suppression) then open
-coherently, whether the check read the live purchases or the signed store.
+| Product | Type | Plan enum |
+|---|---|---|
+| `pro_unlock` | in-app (lifetime) | `LIFETIME` |
+| `pro_monthly` | subscription | `MONTHLY` |
 
-Because the store itself is untouched, no signature forgery is involved; and the patch
-does not fabricate a *server-validated* entitlement (there is none — entitlement is fully
-client-side in this app).
+- The signed purchase JSON lives in SharedPreferences `"island_pro"` and is sealed
+  with **HMAC-SHA256** using AndroidKeyStore key `"island.pro.seal"`; the
+  `"signature"` value and, for monthly plans, a `"confirmed"` timestamp are covered.
+  Editing the prefs therefore cannot forge Pro.
+- 0.7.0 centralises the decision in a Pro state store (`Li͂;` in this build):
+  an int status (`0` = owned, `4096` = no purchase, `65536` = expired/suspect
+  monthly) and a `StateFlow<Plan?>`. `isPro()` has **31 call sites** and the Pro UI
+  observes the plan state.
+- `ProRecheckJob` re-queries Play **only for a monthly subscription**; there is no
+  Shima server and no server-side entitlement. The app's own privacy policy states
+  there is no Shima server, and the dex contains no OkHttp/Retrofit/HTTP client for
+  entitlement checks.
 
-## Ads / telemetry
+### Ads, telemetry and attribution
 
-Shima+ ships **no ad SDK and no telemetry SDK** (single dex; no
-`com.google.android.gms.ads`, AppLovin, Unity, ironSource, Vungle, Pangle, ByteDance; no
-Firebase/Crashlytics/AppsFlyer/Sentry; no `AD_ID`/`ADSERVICES`/install-referrer
-permissions declared). The two manifest patches are therefore defensive: they disable the
-standard ad-init providers, strip the advertising/attribution permissions and add the
-official Firebase/Google-Analytics opt-out flags so nothing can start reporting if a
-future build adds it.
+0.7.0 ships **no ad SDK and no analytics/attribution SDK**. Verified absent:
+AdMob/GMS Ads, AppLovin, Unity Ads, ironSource, Vungle, Pangle/ByteDance, Mintegral,
+Chartboost, InMobi, Facebook Audience Network, Adjust, AppsFlyer, Singular, Kochava,
+Branch, Firebase Analytics/Crashlytics, Sentry, Amplitude, PostHog, CleverTap,
+Mixpanel, Segment, OneSignal, Braze, Airship, Datadog, Bugsnag and Instabug.
+
+The only transport-shaped code is the **Google DataTransport** runtime
+(`transport-runtime 3.1.8`, `transport-backend-cct`, four classes) pulled in
+transitively. Nothing in the dex references `TransportFactory` or
+`TransportRuntime` outside the transport package itself, so it has no producer;
+the Debloat patch disables its manifest components. Play Billing 8.3.0, Play
+in-app update 2.1.0, Play review 2.0.2 and Shizuku are functional components, not
+trackers.
+
+### Manifest surface
+
+- Exported: `MainActivity` (launcher), `IslandTileService` (QS tile, bound by
+  `BIND_QUICK_SETTINGS_TILE`), `SystemEventsReceiver` (boot/package-replaced),
+  `ShizukuProvider` (requires `INTERACT_ACROSS_USERS_FULL`), and
+  `ProfileInstallReceiver` (exported with `DUMP`; disabled by Debloat).
+- Non-exported services: accessibility, notification listener, keep-alive,
+  watchdog, Pro recheck, billing proxy activities, Play Core dialog activity.
+- 0.7.0 added the `CAMERA` (Mirror), `READ_CALENDAR` (Calendar Pro),
+  `SET_ALARM` (quick timer) and Shizuku permissions; no permissions were removed
+  since 0.5.1.
+- `WRITE_EXTERNAL_STORAGE` (maxSdk 28) and `BLUETOOTH` (maxSdk 30) can never be
+  granted on minSdk 32. `READ_EXTERNAL_STORAGE` is only an aapt-*implied*
+  permission from `WRITE_EXTERNAL_STORAGE`, not a declaration.
+
+### 0.5.1 → 0.7.0
+
+- 537 classes added, 4 removed (mostly obfuscated inner classes). Play Billing stayed
+  at 8.3.0; PairIP kept the same lite shape.
+- New app surface: notifications on the island, Pro Calendar/Touch light/Find lyrics,
+  Mirror gesture, Shizuku brightness, sleep/timer UI, Typography.
+- New Pro infrastructure: monthly product, plan enum, central Pro state store,
+  signed `"confirmed"` timestamp and `ProRecheckJob`. This is why the 0.5.1
+  membership-check approach no longer unlocks 0.7.0: only two `contains("pro_unlock")`
+  sites remain, and neither is the feature gate.
+
+## Unlock Pro
+
+**0.7.0 (state path).** The patch resolves the plan enum from the `"pro_monthly"` /
+`"pro_unlock"` literals, then finds the Pro store structurally (the class that
+constructs the `"island_pro"` preferences store, exposes a boolean getter and an
+`(I)V` updater). It makes four edits:
+
+1. constructor: force the status register to `0` before it is stored;
+2. constructor: force the plan state to the `LIFETIME` enum value;
+3. updater: force the incoming status to `0`;
+4. updater: force the plan state to `LIFETIME` before it is written.
+
+Every feature gate and the Pro screen then read a consistent "Pro, lifetime" state.
+The signed purchase blob, the HMAC key and Google Play's purchase flow are untouched;
+no server entitlement is fabricated because none exists.
+
+**0.5.1 (legacy path).** When the plan enum is absent, the original scan runs: each
+`const-string "pro_unlock"` followed by `contains(...)` + `move-result` is replaced
+with `const/4 vX, 0x1` (10 sites).
+
+## Debloat
+
+- Removes `WRITE_EXTERNAL_STORAGE` and `BLUETOOTH` only when `maxSdkVersion` is below
+  the lowest supported minSdk (32); a live permission is kept and logged.
+- Disables `TransportBackendDiscovery`, `JobInfoSchedulerService`,
+  `AlarmManagerSchedulerBroadcastReceiver` (no DataTransport producer) and
+  `ProfileInstallReceiver` (the startup profile install uses
+  `ProfileInstallerInitializer`, not this exported shell/Debug receiver).
+- Components are disabled, not deleted, so every manifest reference stays resolvable.
 
 ## Verification
 
-- **Bytecode (independent re-decode of the patched APK):** all 10 `pro_unlock`
-  membership tests now `const/4 vX, 0x1`; manifest `application` is
-  `com.piyush.island.App`; `LicenseActivity` and `CHECK_LICENSE` are gone (0 matches);
-  opt-out meta-data present.
-- **Device (RootEmu, x86_64 Android 14):** `adb install -r -g` → Success; launches to
-  `com.piyush.island/.MainActivity` (onboarding renders, including the island preview);
-  process alive; **no `Fatal signal`, no `FATAL EXCEPTION`**.
+In the patch worktree (static only; no device was used):
 
-## Fixture warning / independent-audit status (2026-12-08)
+- `./gradlew :patches:compileKotlin :patches:compileTestKotlin --no-daemon` → success.
+- `./gradlew :patches:test --tests '*Shima*' --no-daemon` → 13 tests, all pass;
+  full `:patches:test` → success.
+- `./gradlew :patches:generatePatchesList :patches:buildAndroid --no-daemon` →
+  `patches-1.3.3.mpp`, SHA-256
+  `369d0a86b88267c955f1371d2972dc3132ad721f512c364a8b76650afc40aee5`.
+- `./gradlew :patches:verifyBundle --no-daemon` (separate invocation) → 209 patches,
+  payloads, catalogue and SHA-256 verified.
+- Static apply with `morphe-desktop.jar` on the 0.7.0 XAPK, all six Shima patches:
+  `Bypass PairIP`, `Debloat`, `Disable trackers`, `Morphe settings`, `Remove ads`,
+  `Unlock Pro` applied; Pro log `forced edits=4/4`.
+- Static apply on the genuine 0.5.1 XAPK: all six applied; Pro log
+  `legacy pro_unlock checks forced: 10 (of 10 found)`.
+- Re-decode of the patched 0.7.0 APK: application is `com.piyush.island.App`;
+  `LicenseActivity`/`CHECK_LICENSE` are gone; `LicenseClient.initializeLicenseCheck`
+  sets `LOCAL_CHECK_OK` and returns; the four Pro edits are present; DataTransport
+  and profile receiver are `enabled="false"`; the analytics opt-out meta-data is
+  present.
+- Signed with `apksigner` (PKCS12 `Morphe.p12`, alias `morphe`): 0.7.0 output SHA-256
+  `2090ab31bbc541acd62352b979e068a71fe48c8980c3761207a472f1ff7161c0`;
+  0.5.1 output SHA-256
+  `5d4fa66a52ad7bac944ab0f2aa5c11ddc987783b86886064b7bd6afcd51fa4eb`;
+  `apksigner verify` exits 0 for both.
 
-The file `pdb_patch-host-verification/fixtures/shima-0.5.1-partial.xapk` is **not Shima**.
-Its `base.apk` is `com.fitbit.FitbitMobile`
+## Device smoke verification
+
+- Signed 0.7.0 build installed and launched on Android 15: main UI reached with
+  no PairIP/licence dialog, crash, ANR or FATAL log.
+- Shima Pro settings shows "Everything is unlocked. Thank you!" without a
+  purchase; Morphe `M` FAB appears on the Settings screen and opens
+  `HostMorpheSettingsActivity`; the `morphe_settings` launcher shortcut exists.
+
+## Limitations
+
+- The 0.5.1 build remains static-only (the 0.7.0 build was device-smoke-tested).
+- The Pro unlock is local. A real monthly subscription's renewal still goes through
+  Google Play; the patch simply keeps the local state at "lifetime Pro". There is no
+  server entitlement to validate or fake.
+- The signed test APK uses the Morphe test key, not Shima's key, so it cannot update
+  an installed Play build; it needs a fresh install.
+- The Morphe settings extension is verified as bundled and wired in the manifest,
+  not visually on a device.
+
+## Fixture warning
+
+The file `pdb_patch-host-verification/fixtures/shima-0.5.1-partial.xapk` is **not
+Shima**. Its `base.apk` is `com.fitbit.FitbitMobile`
 `5.11.1.health-mobile-1104134730-1009077909` (versionCode 1104134730, SHA-256
-`c3ae85c5a5252e49f159a47ea8d4a1ef9a213551d03ddc89b468d99eb67404a9`). The matching
-host-verification JSON also reports `com.fitbit.FitbitMobile`, confirming this is a
-mislabeled fixture rather than a package-alias issue.
+`c3ae85c5a5252e49f159a47ea8d4a1ef9a213551d03ddc89b468d99eb67404a9`). Do not use it
+to validate Shima or to infer its dex counts, telemetry or Pro gates. The
+recon and verification above were made against genuine APKPure XAPKs kept outside
+the repository.
 
-Do not use that file to validate Shima or to infer Shima dex counts, telemetry, or Pro
-gates. No genuine Shima APK was present in the current fixture locations, so no new
-independent Shima finding is claimed in this pass. The previous Shima verification above
-is retained as historical evidence, not revalidated here.
+## Legal note
 
-<!-- FINGERPRINT_HEALTH_GENERATED -->
-## Generated fingerprint health — Shima+ 0.5.1 (partial fixture)
-
-Fixture: `Shima+ 0.5.1 (partial fixture)` (`com.piyush.island`) — matched against the 71 fingerprints registered by bundle class initialisation (fingerprints built lazily inside patch execute bodies are not enumerable without running each app's patches) on 2026-12-19. Generated by `tools/fingerprint-health --format markdown <fixture>`; rerun after re-anchoring. Historical re-anchor notes above remain version-specific prose.
-
-<details>
-<summary>Totals: 71 fingerprints — 0 matches: 64, 1 match: 6, 2+ matches: 1, renamed-name anchors: 19</summary>
-
-| Fingerprint | Matches | Renamed-name anchor | Anchor kind |
-|---|---:|---|---|
-| `Fingerprint(definingClass=LE4/a;, name=a, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=LF4/a;, name=a, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=LG4/a;, name=c, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=LH4/a;, name=a, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=LI4/c;, name=b, returnType=Ljava/util/Map;, parameters=[])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=LI4/c;, name=c, returnType=Z, parameters=[])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/clevertap/android/sdk/ActivityLifecycleCallback;, name=b, returnType=V, parameters=[Landroid/app/Application;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/clevertap/android/sdk/network/api/CtApi;, name=h, returnType=Ljava/lang/String;, parameters=[Z])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/clevertap/react/CleverTapRnAPI;, name=a, returnType=V, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/facebook/appevents/AppEventQueue;, name=h, returnType=V, parameters=[Lcom/facebook/appevents/AccessTokenAppIdPair;, Lcom/facebook` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/facebook/internal/FetchedAppSettingsManager;, name=i, returnType=V, parameters=[Landroid/content/Context;, Ljava/lang/String;, Lj` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/skillshare/Skillshare/application/FirebaseUserUpdater;, name=a, returnType=V, parameters=[Lcom/skillshare/skillshareapi/api/model` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/skillshare/Skillshare/util/analytics/mixpanel/MixpanelTracker;, name=a, returnType=V, parameters=[Lcom/skillshare/Skillshare/util` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/toyberman/RNSslPinningModule$2;, name=c, returnType=V, parameters=[Lcom/facebook/react/bridge/WritableMap;, Ljava/lang/String;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lio/sentry/android/core/SentryAndroid;, name=b, returnType=V, parameters=[Landroid/content/Context;, Lio/sentry/android/core/AndroidLo` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=a2, returnType=V, parameters=[Z])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=c2, returnType=V, parameters=[])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/CustomCertificatePinner;, name=d, returnType=V, parameters=[[Ljava/security/cert/X509Certificate;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lpa1;, name=a, returnType=V, parameters=[Ljava/lang/String;, Ljava/util/Map;])` | 0 | yes | renamed-name |
-| `EntitlementInfosMapperFingerprint` | 0 | no | class-name |
-| `ExpoFetchTextResponseFingerprint` | 0 | no | behavioural/other |
-| `ExpoUpdatesEnabledFingerprint` | 0 | no | strings |
-| `Fingerprint(accessFlags=public, returnType=V, parameters=[], custom)` | 0 | no | behavioural/other |
-| `Fingerprint(accessFlags=static constructor, parameters=[], custom)` | 0 | no | behavioural/other |
-| `Fingerprint(custom)` | 0 | no | behavioural/other |
-| `Fingerprint(custom) (#2)` | 0 | no | behavioural/other |
-| `Fingerprint(custom) (#3)` | 0 | no | behavioural/other |
-| `Fingerprint(definingClass=Lcom/adobe/marketing/mobile/MobileCore;, name=registerExtensions, returnType=V, parameters=[Ljava/util/List;, Lcom/adobe/marketing/mob` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/appsflyer/reactnative/RNAppsFlyerModule;, name=callSdkInternal, returnType=Ljava/lang/String;, parameters=[Lcom/facebook/react/br` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/blueshift/Blueshift;, name=initialize, returnType=V, parameters=[Lcom/blueshift/model/Configuration;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/blueshift/Blueshift;, name=trackAppOpen, returnType=V, parameters=[Z])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/clevertap/android/sdk/CleverTapAPI;, name=H2, returnType=V, parameters=[Landroid/os/Bundle;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/gantix/JailMonkey/JailMonkeyModule;, name=isDebuggedMode, returnType=V, parameters=[Lcom/facebook/react/bridge/Promise;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/gantix/JailMonkey/JailMonkeyModule;, name=isDevelopmentSettingsMode, returnType=V, parameters=[Lcom/facebook/react/bridge/Promise` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/google/firebase/perf/network/FirebasePerfUrlConnection;, name=instrument, returnType=Ljava/lang/Object;, parameters=[Ljava/lang/O` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/learnium/RNDeviceInfo/RNDeviceModule;, name=isEmulatorSync, returnType=Z, parameters=[])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/nike/mpe/capability/design/implementation/internal/DefaultDesignManager;, name=useDarkMode, returnType=Z, parameters=[])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/singular/sdk/Singular;, name=init, returnType=Z, parameters=[Landroid/content/Context;, Lcom/singular/sdk/SingularConfig;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/skillshare/skillshareapi/api/models/VideoMetadata;, name=isLocked, returnType=Z, parameters=[])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/skillshare/skillshareapi/api/models/user/AppUser;, name=isMember, returnType=Z, parameters=[])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/sslpublickeypinning/SslPublicKeyPinningModule;, name=initializeCertificatePinner, returnType=V, parameters=[Lcom/facebook/react/b` | 0 | no | class-name |
-| `Fingerprint(definingClass=Ljd1;, name=onCreate, returnType=V, parameters=[Landroid/os/Bundle;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=A1, returnType=V, parameters=[I])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=B1, returnType=V, parameters=[I, Z])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=Z1, returnType=V, parameters=[])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityManager;, name=isSSLPinningBypassed, returnType=Z, parameters=[])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityManager;, name=performComprehensiveSecurityCheck, returnType=Z, parameters=[Landroid/content/Con` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityManager;, name=verifyAppSignature, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityValidator;, name=isSecure, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/utils/NativeUtilsModule;, name=verifyInstallerId, returnType=V, parameters=[Lcom/facebook/react/bridge/Promise;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lpdb/app/App;, name=attachBaseContext, returnType=V, parameters=[Landroid/content/Context;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lpdb/app/HomeActivity;, name=onCreate, returnType=V, parameters=[Landroid/os/Bundle;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lpdb/app/tweak/TweaksActivity$a;, name=onSharedPreferenceChanged, returnType=V, parameters=[Landroid/content/SharedPreferences;, Ljava` | 0 | no | class-name |
-| `Fingerprint(filters=[StringFilter, StringFilter])` | 0 | no | filters |
-| `Fingerprint(filters=[StringFilter])` | 0 | no | filters |
-| `Fingerprint(filters=[StringFilter]) (#2)` | 0 | no | filters |
-| `Fingerprint(name=invoke, returnType=Ljava/lang/Object;, parameters=[], strings=[visitPopupDate, visitPopupCount])` | 0 | no | strings |
-| `Fingerprint(returnType=Ljava/lang/String;, custom)` | 0 | no | behavioural/other |
-| `Fingerprint(returnType=Ljava/lang/String;, parameters=[Ljava/lang/String;, Ljavax/crypto/SecretKey;], filters=[StringFilter])` | 0 | no | filters |
-| `Fingerprint(returnType=Ljava/lang/String;, strings=[securityLevel])` | 0 | no | strings |
-| `Fingerprint(returnType=V, filters=[StringFilter, StringFilter])` | 0 | no | filters |
-| `Fingerprint(returnType=V, filters=[StringFilter])` | 0 | no | filters |
-| `Fingerprint(returnType=Z, filters=[StringFilter])` | 0 | no | filters |
-| `Fingerprint(strings=[edef8ba9-79d6-4ace-a3c8-27dcd51d21ed])` | 0 | no | strings |
-| `Fingerprint(returnType=V, parameters=[Landroid/os/Bundle;], custom)` | 62 | no | behavioural/other |
-| `Fingerprint(accessFlags=public static, returnType=I, parameters=[L, I], strings=[This should never happen., MetadataValueReader, com.google.android.gms])` | 1 | no | strings |
-| `Fingerprint(accessFlags=public static, returnType=I, parameters=[L, I], strings=[com.google.android.gms.version, com.google.app.id])` | 1 | no | strings |
-| `Fingerprint(accessFlags=public static, returnType=V, parameters=[L, I], strings=[Google Play Services not available])` | 1 | no | strings |
-| `Fingerprint(custom) (#4)` | 1 | no | behavioural/other |
-| `Fingerprint(definingClass=Lcom/google/firebase/installations/remote/FirebaseInstallationServiceClient;, name=getFingerprintHashForPackage, accessFlags=private, ` | 1 | no | class-name |
-| `Fingerprint(returnType=Ljava/net/HttpURLConnection;, parameters=[Ljava/net/URL;, Ljava/lang/String;], strings=[X-Android-Cert, Firebase Installations Service is` | 1 | no | strings |
-
-Totals: 71 fingerprints — 0 matches: 64, 1 match: 6, 2+ matches: 1, renamed-name anchors: 19
-
-</details>
+These patches are for interoperability and personal use on devices you own. Shima+
+is a paid app with in-app purchases; unlocking Pro does not grant access to any
+server-side entitlement and does not modify the developer's store listing.

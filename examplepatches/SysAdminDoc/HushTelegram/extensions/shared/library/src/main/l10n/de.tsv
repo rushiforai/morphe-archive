@@ -158,32 +158,14 @@ Saved. Restart Telegram to apply this change.	Gespeichert. Starte Telegram neu, 
 Restart Telegram to apply this change	Starte Telegram neu, um diese Änderung zu übernehmen
 # context: the same row with several changes waiting; %1$d is how many
 Restart Telegram to apply %1$d changes	Starte Telegram neu, um %1$d Änderungen zu übernehmen
-# context: the restart row's summary; the settings screen comes back on the page it was on
-Telegram closes and reopens on this page.	Telegram schließt sich und öffnet sich wieder auf dieser Seite.
 # context: home page row just above Support; a tap opens a new bug report on GitHub in a browser
 Report a problem	Problem melden
 # context: that row's summary
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Öffnet eine GitHub-Meldung, in der deine Versionen und Einstellungen schon stehen. Ergänze, was passiert ist.
-# context: row on the Settings backup page, and the title of the dialog it opens
-Quick setups	Schnelleinstellungen
-# context: that row's summary
-Turn on a set of switches in one tap, or put every switch back the way it started.	Schalte mehrere Schalter mit einem Tippen ein oder setze alle Schalter auf ihren Ausgangszustand zurück.
 # context: Row on the Look and feel page that switches how the HushTelegram settings pages are drawn: each group of rows on a rounded card with an outline, or plain rows with a thin line between them. Its line says which look is on and what a tap changes it to.
 Settings look	Aussehen der Einstellungen
 Cards. Tap for plain rows.	Karten. Tippe für schlichte Zeilen.
 Plain rows. Tap for cards.	Schlichte Zeilen. Tippe für Karten.
-# context: Quick setups choice that turns on the switches that hide ads, suggestions and nags
-Quiet	Ruhig
-# context: what Quiet does, under its name
-Hides ads, suggestions, stories, promotions and nags.	Blendet Werbung, Vorschläge, Stories, Angebote und Erinnerungen aus.
-# context: what the Privacy choice does, under its name; the phone number is the person's own, covered where Telegram shows it
-Stops usage reports, strips tracking from links and covers your own phone number on screen.	Stoppt Nutzungsberichte, entfernt Tracking aus Links und verdeckt deine eigene Telefonnummer auf dem Bildschirm.
-# context: Quick setups choice that puts every feature switch back to its starting value
-Back to defaults	Zurück zum Standard
-# context: what Back to defaults does, under its name
-Puts every feature switch back the way it started.	Setzt jeden Funktionsschalter auf seinen Ausgangszustand zurück.
-# context: toast after a Quick setups choice (Quiet, Privacy or Back to defaults) found every switch it sets already set that way, so nothing changed
-Already set that way.	Schon so eingestellt.
 Ads in channels and search	Werbung in Kanälen und in der Suche
 Ads in channels	Werbung in Kanälen
 Ads in search	Werbung in der Suche
@@ -307,6 +289,21 @@ A message you start but don't send stays on this phone and stops syncing to your
 Keep searches on this phone	Suchen auf diesem Handy behalten
 # context: Summary under that switch. Chats, Channels, Apps and Posts are tabs in Telegram's search, and the media tabs are Media, Links, Files, Music and Voice, so use Telegram's own words for those tabs in your language. Public accounts means people, bots and channels found by username.
 What you type in the main search isn't sent to Telegram, except in the Posts tab. The Chats tab finds your chats and contacts on this phone, plus recent searches, but not messages or public accounts. Channels, Apps, the media tabs and chat or date filters don't search for typed text. Search inside a chat still goes to Telegram.	Was du in der Hauptsuche eingibst, wird nicht an Telegram gesendet, außer im Tab „Beiträge“. Der Tab „Chats“ findet deine Chats und Kontakte auf diesem Handy und die letzten Suchen, aber keine Nachrichten oder öffentlichen Konten. „Kanäle“, „Apps“, die Medien-Tabs und Chat- oder Datumsfilter suchen nicht nach eingegebenem Text. Die Suche in einem Chat geht weiter an Telegram.
+# context: a switch (#139). Operators are words like from:@name typed in the search bar; regex is a regular expression
+Search operators and regex	Suchoperatoren und Regex
+search operators	die Suchoperatoren
+# context: the summary of that switch, in three parts. from:, type:, ext:, after:, before: and the kinds after type: are typed as they are in every language; keep them in English. Regex and Match case are the two buttons below
+Message search takes from:@name, type:photo (or video, voice, round, music, gif, sticker, file, link, forwarded), ext:pdf, after:2026-01-31, before:2026-02-28, -word and "exact phrase". Search bars get a Regex and a Match case button.	Die Nachrichtensuche versteht from:@name, type:photo (oder video, voice, round, music, gif, sticker, file, link, forwarded), ext:pdf, after:2026-01-31, before:2026-02-28, -wort und "genauer Satz". Die Suchleisten bekommen die Tasten Regex und Groß- und Kleinschreibung.
+Telegram's server handles the words, the dates, one type and, inside a chat, the sender. This phone checks the rest on the results as they load, in file names and link addresses too. Regex and searches without a word also look through messages saved on this phone.	Telegrams Server übernimmt die Wörter, die Daten, eine Art und innerhalb eines Chats den Absender. Den Rest prüft dieses Handy an den Ergebnissen, während sie laden, auch in Dateinamen und Linkadressen. Regex und Suchen ohne Wort sehen auch die auf diesem Handy gespeicherten Nachrichten durch.
+While Keep searches on this phone is on, the main search still finds no messages.	Solange Suchen auf diesem Handy behalten an ist, findet die Hauptsuche weiterhin keine Nachrichten.
+# context: a small button in the search bar, read by a screen reader; it shows .*
+Regex	Regex
+# context: a small button in the search bar, read by a screen reader; it shows Aa. On, capital and small letters have to match
+Match case	Groß- und Kleinschreibung
+# context: a toast about a regular expression typed in the search bar; two lines of 28 characters
+That pattern can't be read. Check its brackets.	Ausdruck nicht lesbar. Prüfe die Klammern.
+# context: the same, for one that would hold up the phone
+That pattern is too slow to use. Try a simpler one.	Ausdruck zu langsam. Nimm einen einfacheren.
 # context: Extra line under Telegram's "No results" message in the Chats tab of search, shown while Keep searches on this phone is on. It explains why nothing from Telegram's server turned up.
 Only chats and contacts on this phone were searched.	Es wurden nur Chats und Kontakte auf diesem Handy durchsucht.
 Draft link previews	Linkvorschau in Entwürfen
@@ -381,6 +378,12 @@ Use system font	Systemschrift verwenden
 Bold, italic and code text use your phone's font instead of Telegram's built-in one. Restart Telegram to see the change.	Fetter, kursiver und Code-Text verwenden die Schrift deines Handys statt der in Telegram eingebauten. Starte Telegram neu, um die Änderung zu sehen.
 AMOLED black	AMOLED-Schwarz
 Night and Dark themes use pure black screens. Message bubbles and menus keep their colors. Restart Telegram to see the change.	Die Designs Nacht und Dunkel verwenden reinschwarze Bildschirme. Nachrichtenblasen und Menüs behalten ihre Farben. Starte Telegram neu, um die Änderung zu sehen.
+# context: Switch title on the Look and feel page under AMOLED black, off by default. Android calls the same thing dynamic color or wallpaper colors: the phone picks an accent palette from the home screen wallpaper.
+Dynamic colors	Dynamische Farben
+# context: Summary under that switch. Built-in themes are Telegram's Classic, Day, Dark, Night and Arctic. The ones you installed are .attheme files.
+Telegram's built-in themes use the colors your phone takes from its wallpaper. Themes you installed keep their own. Restart Telegram to see the change.	Die eingebauten Designs von Telegram verwenden die Farben, die dein Handy aus seinem Hintergrundbild übernimmt. Von dir installierte Designs behalten ihre eigenen. Starte Telegram neu, um die Änderung zu sehen.
+# context: That switch's summary on Android 11 and older, where the row is greyed out.
+Needs Android 12 or newer.	Benötigt Android 12 oder neuer.
 Hide translate bar	Übersetzungsleiste ausblenden
 Chats in another language stop showing the translate bar at the top. Translate moves to the chat's menu, and a chat you're translating keeps its bar.	Chats in einer anderen Sprache zeigen oben keine Übersetzungsleiste mehr. Übersetzen wandert ins Chatmenü, und ein Chat, den du gerade übersetzt, behält seine Leiste.
 # context: Conversations page switch title, below Hide translate bar. It hides the bar under a chat's top bar that shows the pinned message (Telegram's PinnedMessage strings).
@@ -429,6 +432,18 @@ Message times with seconds	Nachrichtenzeit mit Sekunden
 Each message's time includes seconds, like 9:41:27 PM, so messages sent close together are easy to tell apart.	Die Uhrzeit jeder Nachricht enthält Sekunden, etwa 21:41:27, damit sich kurz nacheinander gesendete Nachrichten leicht unterscheiden lassen.
 Allow chat blur on slower phones	Chat-Unschärfe auf langsameren Handys erlauben
 Telegram only blurs chat headers and panels on fast phones. This lets any phone do it, once Blur in chat is on under Power saving.	Telegram weichzeichnet Chat-Kopfzeilen und Leisten nur auf schnellen Handys. Das erlaubt es jedem Handy, sobald unter Energiesparen die Option Unschärfe im Chat an ist.
+# context: Switch title on the Look and feel page, under Allow chat blur on slower phones. Makes Telegram rate the phone as a slow one.
+Treat this phone as a slower one	Dieses Handy als langsameres behandeln
+# context: Summary under Treat this phone as a slower one. Power saving is Telegram's own page (key PowerUsage); Allow chat blur on slower phones is the HushTelegram switch just above.
+Telegram does less, as on a slow phone. Animated stickers and emoji play at 30 frames a second, the camera uses a lower resolution, and Power saving starts from its low preset until you change it. Allow chat blur on slower phones still keeps the blur. Restart Telegram to see the change.	Telegram macht weniger, wie auf einem langsamen Handy. Animierte Sticker und Emoji laufen mit 30 Bildern pro Sekunde, die Kamera nutzt eine niedrigere Auflösung und Energiesparen startet mit seiner niedrigen Voreinstellung, bis du sie änderst. Chat-Unschärfe auf langsameren Handys erlauben behält die Unschärfe trotzdem. Starte Telegram neu, um die Änderung zu sehen.
+# context: Switch title on the Look and feel page, under Treat this phone as a slower one. Caps the screen's refresh rate while Telegram is open.
+Limit the screen to 60 Hz	Bildschirm auf 60 Hz begrenzen
+# context: Summary under Limit the screen to 60 Hz.
+Telegram asks the screen for 60 Hz instead of its top rate. It uses less battery, and scrolling looks less smooth. Restart Telegram to see the change.	Telegram fordert vom Bildschirm 60 Hz statt seiner höchsten Rate an. Das spart Akku, und Scrollen wirkt weniger flüssig. Starte Telegram neu, um die Änderung zu sehen.
+# context: Lowercase noun phrase in a status line. It names the part of Allow chat blur on slower phones that makes Telegram rate the phone as a slow one (the Treat this phone as a slower one switch).
+the phone's speed rating	die Geschwindigkeitseinstufung des Handys
+# context: Lowercase noun phrase in a status line. It names the part of Allow chat blur on slower phones that caps the screen at 60 Hz (the Limit the screen to 60 Hz switch).
+the 60 Hz limit	die 60-Hz-Begrenzung
 Play voice messages one at a time	Sprachnachrichten einzeln abspielen
 When a voice or video message ends, the next one doesn't start by itself.	Wenn eine Sprach- oder Videonachricht endet, startet die nächste nicht von selbst.
 # context: Playback page switch title, under Play voice messages one at a time and independent of it. When on, voice and round video messages can't be started while the phone's lock screen shows.
@@ -451,10 +466,46 @@ Voice messages in the music player	Sprachnachrichten im Musikplayer
 While a voice message plays, tapping the bar above the chat opens the full music player, where you can drag to skip around, instead of jumping to the message.	Während eine Sprachnachricht läuft, öffnet ein Tipp auf die Leiste über dem Chat den vollen Musikplayer, in dem du vor- und zurückspringen kannst, statt zur Nachricht zu springen.
 Silence people outside your contacts	Personen außerhalb deiner Kontakte stummschalten
 Private messages from people not in your contacts still show a notification, but without sound or vibration. Bots, reminders and login codes keep their sound.	Private Nachrichten von Personen, die nicht in deinen Kontakten sind, zeigen weiterhin eine Benachrichtigung, aber ohne Ton und Vibration. Bots, Erinnerungen und Anmeldecodes behalten ihren Ton.
+# context: Read notifications (#168). Title of a switch on the Notifications page. It shows a silent notification when someone reads a message you sent.
+Tell me when my message is read	Melden, wenn meine Nachricht gelesen wird
+# context: Summary under Tell me when my message is read. Saved Messages is Telegram's own chat with yourself, so use Telegram's name for it.
+A silent notification says who read your message, and a tap opens the chat. Not while that chat is on screen, and never for Saved Messages, bots or channels. It shows once Telegram is connected.	Eine stille Benachrichtigung sagt, wer deine Nachricht gelesen hat, und ein Tipp darauf öffnet den Chat. Nicht, solange dieser Chat auf dem Bildschirm ist, und nie für Gespeicherte Nachrichten, Bots oder Kanäle. Sie erscheint, sobald Telegram verbunden ist.
+# context: Title of a second switch right under Tell me when my message is read. It adds groups.
+Tell me in groups too	Auch in Gruppen melden
+# context: Summary under Tell me in groups too. It names the switch above it, so use the same words as that title.
+Works with Tell me when my message is read on. A group's notification comes with its first reader and doesn't say who that was.	Wirkt, wenn „Melden, wenn meine Nachricht gelesen wird“ an ist. Die Benachrichtigung einer Gruppe kommt mit dem ersten Leser und sagt nicht, wer das war.
+# context: Title of a third switch under Tell me when my message is read. With it on, only the chats you picked count.
+Only tell me in chats I pick	Nur in ausgewählten Chats melden
+# context: Summary under Only tell me in chats I pick. It names the switch above it and the menu item Tell me when read (a few rows down), so use the same words as both.
+Works with Tell me when my message is read on. Open a chat and pick it with Tell me when read in the menu at its top. Each account keeps its own picks.	Wirkt, wenn „Melden, wenn meine Nachricht gelesen wird“ an ist. Öffne einen Chat und wähle ihn mit „Melden, wenn gelesen“ im Menü oben aus. Jedes Konto behält seine eigene Auswahl.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Silence people outside your contacts that tells you when your messages are read (#168)
+notifications when your messages are read	Benachrichtigungen, wenn deine Nachrichten gelesen werden
+# context: Text of the notification for Tell me when my message is read when no name can be shown (Telegram is locked with its passcode, or the account has no name).
+Your message was read	Deine Nachricht wurde gelesen
+# context: Text of that notification for a group. %1$s is the group's name.
+Someone in %1$s read your message	Jemand in %1$s hat deine Nachricht gelesen
+# context: Text of that notification for a private chat. %1$s is the person's name.
+%1$s read your message	%1$s hat deine Nachricht gelesen
+# context: Name of the notification category in Android's own settings that holds the notifications of Tell me when my message is read.
+Read messages	Gelesene Nachrichten
+# context: Item in the menu at the top of a chat, for Only tell me in chats I pick (#168). A tap picks this chat. Keep it short.
+Tell me when read	Melden, wenn gelesen
+# context: The same menu item when the chat is already picked. A tap takes the pick back. Keep it short.
+Stop telling me when read	Nicht mehr melden, wenn gelesen
+# context: Toast after a tap on Tell me when read. At most 80 characters.
+You'll be told when this chat reads your messages.	Du erfährst jetzt, wenn dieser Chat deine Nachrichten liest.
+# context: Toast after a tap on Stop telling me when read. At most 80 characters.
+You won't be told when this chat reads your messages.	Du erfährst nicht mehr, wenn dieser Chat deine Nachrichten liest.
 Disable pull to archive	Ziehen zum Archiv ausschalten
 Pulling down the chat list no longer opens the archive. Use Archived chats in the list's menu instead. Restart Telegram to see the change.	Das Herunterziehen der Chatliste öffnet das Archiv nicht mehr. Nutze stattdessen Archivierte Chats im Menü der Liste. Starte Telegram neu, um die Änderung zu sehen.
 Start the camera on the rear lens	Kamera mit der Rückkamera starten
 The camera in the attachment menu always opens on the rear lens, not the lens you used last. You can still flip it.	Die Kamera im Anhangmenü öffnet sich immer mit der Rückkamera, nicht mit der zuletzt genutzten. Du kannst sie trotzdem umschalten.
+# context: Conversations page switch title under Start the camera on the rear lens. When on, photos taken with Telegram's own camera skip Android's shutter sound.
+Mute the camera shutter	Kamera-Auslöseton stummschalten
+# context: Summary under Mute the camera shutter. A story is Telegram's own story (key Story). Some countries' laws make phones play the shutter sound, and there Android refuses to turn it off.
+Photos you take with Telegram's camera, in the attachment menu or for a story, make no shutter sound. Phones sold where the law requires the sound still play it.	Fotos, die du mit der Kamera von Telegram im Anhangmenü oder für eine Story aufnimmst, machen keinen Auslöseton. Handys, die dort verkauft werden, wo das Gesetz den Ton vorschreibt, spielen ihn trotzdem ab.
+# context: Lowercase noun phrase in a status line. It names the part of Start the camera on the rear lens that turns off the shutter sound of photos.
+the camera's shutter sound	Auslöseton der Kamera
 Hide gallery camera tile	Kamerakachel in der Galerie ausblenden
 The attachment menu's photo grid starts with your photos instead of a live camera tile. A chat picks this up the next time you open it.	Das Fotoraster im Anhangmenü beginnt mit deinen Fotos statt mit einer Live-Kamerakachel. Ein Chat übernimmt das beim nächsten Öffnen.
 Hide time on stickers	Uhrzeit auf Stickern ausblenden
@@ -465,8 +516,8 @@ Hide blocked users in groups	Blockierte Personen in Gruppen ausblenden
 Messages from people you've blocked are left out of groups and supergroups you open, and don't notify you. Nothing is deleted. Private chats and channel posts stay as they are.	Nachrichten von Personen, die du blockiert hast, werden in Gruppen und Supergruppen, die du öffnest, ausgelassen und benachrichtigen dich nicht. Nichts wird gelöscht. Private Chats und Kanalbeiträge bleiben unverändert.
 # context: a switch under Hide blocked users in groups (#127). With it on, a person's profile menu (the three dots on their profile) offers Ignore in groups, and the people ignored are left out of groups on this phone only
 Ignore list for groups	Ignorierliste für Gruppen
-# context: that switch's summary. Ignore in groups is the profile menu row it adds, translated the same as that row
-A person's profile menu gets Ignore in groups. What they write in groups and supergroups is left out, with their media, joins and quotes in replies, and it doesn't notify you. Nobody is blocked or told, and the list stays on this phone.	Das Profilmenü einer Person bekommt In Gruppen ignorieren. Was die Person in Gruppen und Supergruppen schreibt, wird ausgelassen, samt Medien, Beitritten und Zitaten in Antworten, und benachrichtigt dich nicht. Niemand wird blockiert oder erfährt davon, und die Liste bleibt auf diesem Telefon.
+# context: that switch's summary. Ignore in groups is the profile menu row it adds, translated the same as that row. The long press is on a person's picture beside their message in a group, which then offers Ignore in this group
+A person's profile menu gets Ignore in groups, and a long press on their picture in a group can ignore them there alone. What they write in groups and supergroups is left out, with their media, joins, quotes in replies, reactions and typing, and it doesn't notify you. Nobody is blocked or told, and the list stays on this phone.	Das Profilmenü einer Person bekommt In Gruppen ignorieren, und mit langem Tippen auf ihr Bild in einer Gruppe kannst du sie nur dort ignorieren. Was die Person in Gruppen und Supergruppen schreibt, wird ausgelassen, samt Medien, Beitritten, Zitaten in Antworten, Reaktionen und Tippen, und benachrichtigt dich nicht. Niemand wird blockiert oder erfährt davon, und die Liste bleibt auf diesem Telefon.
 # context: the Ignored users row under Ignore list for groups, which lists the people ignored
 Ignored users	Ignorierte Personen
 # context: title of the list the Ignored users row opens. A tap on a person takes them off the list at once
@@ -484,6 +535,36 @@ Stop ignoring in groups	In Gruppen nicht mehr ignorieren
 Ignored in groups	In Gruppen ignoriert
 # context: short message after Stop ignoring in groups, or after a tap in the Ignored users list. Two short lines at most
 No longer ignored	Wird nicht mehr ignoriert
+# context: an item in a group's menu at the top (the three dots in the chat's top bar) with Ignore list for groups on. It opens the people ignored in that group, and a tap takes one off
+Ignored in this group	Ignorierte in dieser Gruppe
+# context: short message after Ignored in this group when nobody is ignored in that group. Two short lines at most
+Nobody is ignored in this group	In dieser Gruppe wird niemand ignoriert
+# context: a line under a person in the Ignored users list when they're ignored in one group only; %1$s is that group's name
+Only in %1$s	Nur in %1$s
+# context: the same line when this phone doesn't know the group's name
+Only in one group	Nur in einer Gruppe
+# context: a line under a person in a group's Ignored in this group list when they're ignored in every group, not that one alone
+In all groups	In allen Gruppen
+# context: a row in the menu a long press on a person's picture beside their message in a group opens. A tap ignores them in that group only
+Ignore in this group	In dieser Gruppe ignorieren
+# context: the next row in that menu. A tap puts them on the ignore list for every group, the same as Ignore in groups
+Ignore in all groups	In allen Gruppen ignorieren
+# context: short message after Ignore in this group. Two short lines at most
+Now ignored in this group	Wird jetzt in dieser Gruppe ignoriert
+# context: a line in the settings import preview, how many people are ignored in one group only before and after the import
+Ignored in one group	In einer Gruppe ignoriert
+# context: a row in the menu that opens on a long press of someone's picture in a group, under Ignore in this group (#177). Hides that person's voice and round video messages in this group only, the rest of their messages still show
+Hide their voice messages here	Sprachnachrichten hier ausblenden
+# context: Toast after tapping Hide their voice messages here
+Voice messages hidden here	Sprachnachrichten hier ausgeblendet
+# context: A line under a person's name on the Ignored users list, for someone whose voice and round video messages are hidden in one group while their other messages show
+Voice messages only	Nur Sprachnachrichten
+# context: Toast after removing a voice messages only entry from the Ignored users list
+Voice messages show again	Sprachnachrichten werden wieder angezeigt
+# context: a line in the settings import preview, how many people have their voice messages hidden in a group before and after the import
+Voice messages hidden in groups	In Gruppen ausgeblendete Sprachnachrichten
+# context: What a settings import would change: how many people's pictures are hidden, before and after.
+Hidden profile pictures	Ausgeblendete Profilbilder
 # context: Count of people on the ignore list in the settings import preview, one person
 %1$d person	%1$d Person
 # context: Count of people on the ignore list in the settings import preview, more than one
@@ -525,12 +606,67 @@ Kept messages are removed %1$d days after they were deleted.	Behaltene Nachricht
 Never	Nie
 # context: a third switch under Keep deleted messages. Turned on, the text a message had before someone else edited it is kept on the phone.
 Keep edit history	Bearbeitungsverlauf behalten
-# context: that switch's summary. "Message details" is HushTelegram's own message menu item, translated the same as that row.
-Keeps the text a message had before someone else edited it, on this phone only. Message details in the message's menu shows it.	Behält den Text, den eine Nachricht hatte, bevor jemand anderes sie bearbeitet hat, nur auf diesem Handy. Nachrichtendetails im Menü der Nachricht zeigt ihn.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep deleted messages that keeps the text from before an edit.
 earlier text of edited messages	den früheren Text bearbeiteter Nachrichten
 # context: an action row under Keep edit history; a tap forgets every earlier text that switch kept
 Clear edit history	Bearbeitungsverlauf löschen
+# context: the summary of that row. An amount like "3 messages now, 2.1 MB." can follow it.
+Forgets the earlier text and media this phone kept for edited messages, in every account.	Vergisst den früheren Text und die Medien, die dieses Handy für bearbeitete Nachrichten behalten hat, in jedem Konto.
+# context: added after that summary: how many messages have a history and the space it takes, such as 2.1 MB
+%1$d message now, %2$s.	Jetzt %1$d Nachricht, %2$s.
+%1$d messages now, %2$s.	Jetzt %1$d Nachrichten, %2$s.
+# context: the summary of the Keep edit history switch. Edit history is a button in the Message details dialog.
+Keeps the text and photo a message had before someone else edited it, on this phone only. Edit history in Message details shows them.	Behält den Text und das Foto, die eine Nachricht hatte, bevor jemand anderes sie bearbeitet hat, nur auf diesem Handy. Bearbeitungsverlauf in den Nachrichtendetails zeigt sie.
+# context: a sentence added after that summary, on builds that can show the bar. The bar is under an edited message and says View 2 edits.
+So does the View edits bar under the message.	Das tut auch die Bearbeitungsleiste unter der Nachricht.
+# context: the title of the dialog that lists what a message was before each edit, and the button that opens it
+Edit history	Bearbeitungsverlauf
+# context: a bar under an edited message, in the place Telegram shows View 2 replies. A tap opens the edit history.
+View %1$d edit	%1$d Bearbeitung ansehen
+View %1$d edits	%1$d Bearbeitungen ansehen
+# context: a line above each earlier version in the edit history. %1$s is a date and time.
+Before the edit at %1$s	Vor der Bearbeitung (%1$s)
+# context: a line in Message details. %1$s is a date and time, %2$s is Photo, Video, File or a file name: the media an edit replaced.
+Replaced at %1$s: %2$s	Ersetzt (%1$s): %2$s
+# context: the edit history of a message that has none any more
+There's no edit history to show.	Es gibt keinen Bearbeitungsverlauf zum Anzeigen.
+# context: a photo, video or file in the edit history whose copy isn't there. %1$s is Photo, Video, File or a file name.
+%1$s (no copy on this phone)	%1$s (keine Kopie auf diesem Handy)
+# context: one file, where Photo or Video would stand
+File	Datei
+# context: a row under Keep edit history: which photos, videos and files are kept when an edit replaces them
+Replaced media to keep	Ersetzte Medien, die behalten werden
+# context: a choice of that row
+Photos only	Nur Fotos
+# context: a choice of that row: photos, videos and files, each no larger than this
+All media up to %1$d MB	Alle Medien bis %1$d MB
+# context: that row's summary
+Photos only. Videos and files aren't kept.	Nur Fotos. Videos und Dateien werden nicht behalten.
+# context: that row's summary
+Photos, and videos and files up to %1$d MB each.	Fotos sowie Videos und Dateien bis jeweils %1$d MB.
+# context: a row under Keep edit history that lists kinds of chats to tick
+Where to keep edits	Wo Bearbeitungen behalten werden
+# context: that row's summary with every kind ticked
+All chats	Alle Chats
+# context: that row's summary with no kind ticked. The chats are picked in the row Always keep edits in.
+Only chats you pick	Nur von dir gewählte Chats
+# context: a row that lists the chats to tick; a ticked chat keeps edits whatever kind it is
+Always keep edits in	Bearbeitungen immer behalten in
+# context: a row that lists the chats to tick; a ticked chat keeps no edits
+Never keep edits in	Bearbeitungen nie behalten in
+# context: a row whose choices are Never, 24 hours, 7 days and 30 days
+Remove edit history after	Bearbeitungsverlauf entfernen nach
+# context: a row that lists the chats to tick; the row Remove edit history after skips a ticked chat
+Never remove edits from	Bearbeitungen nie entfernen aus
+# context: a length of time in a list of choices, and in "Edit history is removed after %1$s."
+%1$d hour	%1$d Stunde
+%1$d hours	%1$d Stunden
+# context: the summary of Remove edit history after, on Never
+Edit history stays until you clear it.	Der Bearbeitungsverlauf bleibt, bis du ihn löschst.
+# context: the summary of Remove edit history after. %1$s is a length of time, such as 24 hours or 7 days.
+Edit history is removed after %1$s.	Der Bearbeitungsverlauf wird nach dieser Zeit entfernt: %1$s.
+# context: Noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the bar under an edited message that says View 2 edits.
+View edits bar under edited messages	die Bearbeitungsleiste unter bearbeiteten Nachrichten
 # context: a fourth switch under Keep deleted messages (#9). Turned on, view-once and self-destructing (timed) media someone sends you stays in the chat after it's opened, with no timer. Secret chats stay excluded. Same terms as Also save view-once and timed media.
 Keep view-once and timed media	Einmalige und selbstzerstörende Medien behalten
 # context: that switch's summary. "The sender doesn't see them opened" means the sender's app never shows the media as opened or played.
@@ -557,7 +693,6 @@ chats you're removed from	Chats, aus denen du entfernt wirst
 You were removed. This is what's saved on this phone.	Du wurdest entfernt. Das hier hat dieses Handy gespeichert.
 # context: Name of the list Keep chats you're removed from keeps, in the import preview line "%1$s: %2$s to %3$s", where the counts follow
 Chats you were removed from	Chats, aus denen du entfernt wurdest
-Forgets the earlier text this phone kept for edited messages, in every account.	Vergisst den früheren Text, den dieses Handy für bearbeitete Nachrichten behalten hat, in jedem Konto.
 # context: the notice after that tap when nothing was kept. A toast: two short lines at most.
 There's no edit history to clear.	Kein Bearbeitungsverlauf vorhanden.
 # context: the notice after that tap, with how many messages had earlier text. A toast: two short lines at most.
@@ -610,6 +745,12 @@ the record button recording round video only	die Aufnahme nur von runden Videona
 Ask before sending a message	Vor dem Senden einer Nachricht nachfragen
 # context: Summary of the Ask before sending a message switch. Send and Cancel are the dialog's buttons; silent messages are the ones sent without sound from the send button's menu
 Asks Send or Cancel before the send button or the keyboard's send key sends what you typed. Cancel leaves the text as it was. Scheduled and silent messages, edits and forwards go out without asking.	Fragt Senden oder Abbrechen, bevor die Sendetaste im Chat oder auf der Tastatur deinen getippten Text abschickt. Abbrechen lässt den Text, wie er war. Geplante und lautlose Nachrichten, Bearbeitungen und Weiterleitungen gehen ohne Nachfrage raus.
+# context: what a build can lose of the switch below, named in the diagnostic report.
+asking before a tapped command goes out	die Nachfrage vor dem Senden eines angetippten Befehls
+# context: Title of a switch on the Conversations page. A command is a word such as /start that a bot answers. Telegram shows it as a link in a message, and one tap sends it.
+Ask before sending a tapped command	Vor dem Senden eines angetippten Befehls nachfragen
+# context: that switch's summary. Send and Cancel are the question's two buttons.
+Asks Send or Cancel before a /command you tap in a message goes into the chat. Holding it still writes it in the message box, and picks from the bot's menu go out without asking.	Fragt Senden oder Abbrechen, bevor ein /Befehl, den du in einer Nachricht antippst, in den Chat geht. Gedrückt halten schreibt ihn weiterhin ins Nachrichtenfeld, und was du im Menü des Bots auswählst, geht ohne Nachfrage raus.
 Ask before starting a call	Vor dem Starten eines Anrufs nachfragen
 Asks Call or Cancel before the call button in a chat or on a profile starts a call.	Fragt Anrufen oder Abbrechen, bevor die Anruftaste in einem Chat oder auf einem Profil einen Anruf startet.
 # context: Title of the switch on the Conversations page (#79) that asks before you join a group's voice chat or a channel's live stream
@@ -633,6 +774,10 @@ Call	Anrufen
 Send message	Nachricht senden
 # context: The question in that dialog, above its Send and Cancel buttons
 Send this message to this chat?	Diese Nachricht in diesen Chat senden?
+# context: Title of the question before a tapped command goes out.
+Send command	Befehl senden
+# context: that question. %1$s is the command, such as /start.
+Send %1$s to this chat?	%1$s in diesen Chat senden?
 # context: Title of the dialog that asks before you join a group's voice chat (#79)
 Join voice chat	Sprachchat beitreten
 # context: The question in that dialog, above its Join and Cancel buttons
@@ -957,7 +1102,12 @@ This field is too long. Use %1$d characters or fewer.	Dieses Feld ist zu lang. V
 Couldn't copy that. Try again.	Kopieren fehlgeschlagen. Versuch es noch einmal.
 Couldn't complete that action. Try again.	Das hat nicht geklappt. Versuch es noch einmal.
 Stop translating this chat	Diesen Chat nicht mehr übersetzen
-(Translated. Open the message menu for the original.)	(Übersetzt. Öffne das Nachrichtenmenü für das Original.)
+# context: A one-word note in italics under a message the outside service translated. As short as it can be.
+Translated	Übersetzt
+# context: A switch under Translate into, on the outside translation rows.
+Mark translated messages	Übersetzte Nachrichten kennzeichnen
+# context: That switch's summary. Translated is the note above; Show original is the message menu's item.
+Puts a small Translated under each message shown in another language. Show original in the message's menu brings the first text back either way. A message already on screen changes the next time you open its chat.	Setzt ein kleines „Übersetzt“ unter jede Nachricht, die in einer anderen Sprache angezeigt wird. „Original anzeigen“ im Nachrichtenmenü bringt den ursprünglichen Text so oder so zurück. Eine Nachricht, die schon zu sehen ist, ändert sich, wenn du ihren Chat das nächste Mal öffnest.
 Adds Repeat under Forward in a message's menu. It sends the same message again to the chat. Not shown in protected or secret chats.	Fügt Wiederholen unter Weiterleiten im Nachrichtenmenü hinzu. Sendet dieselbe Nachricht erneut in den Chat. Wird in geschützten und geheimen Chats nicht angezeigt.
 Adds Copy photo to a downloaded photo's menu, so you can paste the picture into another app. Not shown in protected or secret chats.	Fügt Foto kopieren zum Menü eines heruntergeladenen Fotos hinzu, damit du es in eine andere App einfügen kannst. Wird in geschützten und geheimen Chats nicht angezeigt.
 Adds Message details to a message's menu. It shows IDs, send and edit times, where it was forwarded from, and file info.	Fügt Nachrichtendetails zum Nachrichtenmenü hinzu. Zeigt IDs, Sende- und Bearbeitungszeiten, die Herkunft weitergeleiteter Nachrichten und Dateiinformationen.
@@ -1018,27 +1168,6 @@ A switch you turn on or off shows up here until you put it back.	Ein Schalter, d
 Every switch is the way it started.	Alle Schalter sind im Ausgangszustand.
 %1$d switch differs from how it started. Open to flip it back.	%1$d Schalter weicht vom Ausgangszustand ab. Öffne dies, um ihn zurückzustellen.
 %1$d switches differ from how they started. Open to flip any of them back.	%1$d Schalter weichen vom Ausgangszustand ab. Öffne dies, um sie zurückzustellen.
-# context: Quick setups dialog, the last card. It shows after a choice changed switches and puts those switches back the way they were
-Undo the last setup	Letzte Schnelleinstellung rückgängig machen
-# context: toast after a Quick setups choice changed switches, pointing at the undo card in the Quick setups dialog; %1$d is how many, first for exactly one and then for any other count
-Changed %1$d setting. Undo it from Quick setups.	%1$d Einstellung geändert. Rückgängig unter Schnelleinstellungen.
-Changed %1$d settings. Undo them from Quick setups.	%1$d Einstellungen geändert. Rückgängig unter Schnelleinstellungen.
-# context: toast after a Quick setups choice changed nothing because some switches couldn't take the change just then, for example while a settings import writes; %1$d is how many
-Nothing changed. %1$d switch couldn't change now.	Nichts geändert. %1$d Schalter ließ sich gerade nicht ändern.
-Nothing changed. %1$d switches couldn't change now.	Nichts geändert. %1$d Schalter ließen sich gerade nicht ändern.
-# context: toast after Undo the last setup; %1$d is how many switches went back the way they were
-Put back %1$d switch	%1$d Schalter zurückgestellt
-Put back %1$d switches	%1$d Schalter zurückgestellt
-# context: Undo the last setup card, under its name: what the last Quick setups choice did. %1$s is a list of switch titles joined the language's own way; %1$d counts switches. The last sentence says Undo turns switches back but can't bring back what a switch deleted as it changed
-Turned on: %1$s.	Eingeschaltet: %1$s.
-Turned off: %1$s.	Ausgeschaltet: %1$s.
-%1$d other switch was already set.	%1$d weiterer Schalter war schon so eingestellt.
-%1$d other switches were already set.	%1$d weitere Schalter waren schon so eingestellt.
-%1$d switch couldn't change.	%1$d Schalter ließ sich nicht ändern.
-%1$d switches couldn't change.	%1$d Schalter ließen sich nicht ändern.
-%1$d switch you changed since stays as you set it.	%1$d Schalter, den du seitdem geändert hast, bleibt, wie du ihn eingestellt hast.
-%1$d switches you changed since stay as you set them.	%1$d Schalter, die du seitdem geändert hast, bleiben, wie du sie eingestellt hast.
-Only switches go back. Anything a switch already cleared, like chats' translate choices, stays cleared.	Nur Schalter werden zurückgestellt. Was ein Schalter schon gelöscht hat, etwa die Übersetzungswahl von Chats, bleibt gelöscht.
 # context: Headings that split the Notification status on this phone dialog into three parts: what Android allows on this phone, the push service Telegram signs up with, and what Telegram's servers answered for each signed-in account
 On this phone	Auf diesem Handy
 Push service	Push-Dienst
@@ -1068,6 +1197,16 @@ Couldn't open app info. Open Android settings.	App-Info nicht erreichbar. Öffne
 Couldn't try it now. Try again in a moment.	Das ging gerade nicht. Versuch es gleich noch einmal.
 # context: Second switch under Faster downloads on the Playback page. Data Saver is Android's own setting (use Android's name for it); metered means a network Android counts as paid per use, like mobile data
 Hold automatic downloads on Data Saver	Automatische Downloads im Datensparmodus anhalten
+Ultra lite mode	Ultraleichter Modus
+For a slow or costly connection. Profile photos, pictures, stickers and custom emoji stay as placeholders, and videos, files, voice messages and stories load only when you open them. Channels and big groups outside your essential chats update when you open them, and only essential chats notify you. Turn it off and everything is back the way you had it.	Für eine langsame oder teure Verbindung. Profilbilder, Bilder, Sticker und eigene Emojis bleiben Platzhalter, und Videos, Dateien, Sprachnachrichten und Stories laden erst, wenn du sie öffnest. Kanäle und große Gruppen außerhalb deiner wichtigen Chats aktualisieren sich beim Öffnen, und nur wichtige Chats benachrichtigen dich. Schaltest du ihn aus, ist alles wieder wie vorher.
+Essential chats	Wichtige Chats
+With Ultra lite mode on, these still update in the background and notify you. Calls and login codes always get through. What you missed elsewhere shows as unread, without a late notification. Telegram also sends new messages from private chats and small groups to a connected phone, and the phone can't turn that down.	Bei eingeschaltetem Ultraleichten Modus aktualisieren sich diese Chats weiter im Hintergrund und benachrichtigen dich. Anrufe und Anmeldecodes kommen immer durch. Was du anderswo verpasst hast, erscheint als ungelesen, ohne späte Benachrichtigung. Telegram schickt einem verbundenen Handy auch neue Nachrichten aus privaten Chats und kleinen Gruppen, und das Handy kann das nicht ablehnen.
+Ultra lite mode button	Taste für den Ultraleichten Modus
+A leaf at the top of the chat list turns Ultra lite mode on and off with a tap. It's filled while the mode is on.	Ein Blatt oben in der Chatliste schaltet den Ultraleichten Modus per Tippen ein und aus. Es ist ausgefüllt, solange der Modus an ist.
+Ultra lite mode on	Ultraleichter Modus an
+Ultra lite mode off	Ultraleichter Modus aus
+Ultra lite mode is on. Pictures and downloads wait for a tap.	Ultraleichter Modus ist an. Bilder und Downloads warten auf ein Tippen.
+ultra lite mode	der ultraleichte Modus
 While Android's Data Saver is on and the network is metered, Telegram doesn't start photos, videos, files, voice messages, music or stories downloading on its own, and stops the ones in its download queue. What you tap still downloads.	Solange der Datensparmodus von Android an ist und das Netzwerk getaktet ist, lädt Telegram Fotos, Videos, Dateien, Sprachnachrichten, Musik und Stories nicht von selbst herunter und stoppt die Downloads in seiner Warteschlange. Was du antippst, wird trotzdem heruntergeladen.
 # context: Under Hold automatic downloads on Data Saver, what Android reports when the page opens. One of these four, then one of the three network lines
 Android's Data Saver is on.	Der Datensparmodus von Android ist an.
@@ -1093,6 +1232,12 @@ Open links without asking	Links ohne Nachfrage öffnen
 A link hidden behind text, or a bot's link button, opens on the first tap without Telegram's Open Link question. An address that could pass for another site still asks first. Open links externally still decides where it opens.	Ein hinter Text versteckter Link oder die Link-Schaltfläche eines Bots öffnet sich beim ersten Tippen, ohne Telegrams Frage „Link öffnen“. Eine Adresse, die sich als andere Seite ausgeben könnte, fragt weiterhin zuerst. „Links extern öffnen“ entscheidet weiterhin, wo sie sich öffnet.
 # context: names the switch above in a list of what this build can't do or what failed, lowercase, like 'Mini App and web page location'.
 opening links without asking	Links ohne Nachfrage öffnen
+# context: Links page switch title, under Open links without asking, off by default. Instant View is Telegram's own name for its reading view (Telegram key OpenLocalInstantView, each language's applied text).
+Open links in Instant View	Links in der Schnellansicht öffnen
+# context: that switch's summary. Telegram's own browser is the one inside the app. Open links externally is a switch above it on the same page, so use the same words as its title.
+An article you open in Telegram's own browser turns into an Instant View once its page has loaded. Go back to see the web page. Other pages stay as they are. This and Open links externally can't both be on.	Ein Artikel, den du in Telegrams eigenem Browser öffnest, wechselt in die Schnellansicht, sobald seine Seite geladen ist. Geh zurück, um die Webseite zu sehen. Andere Seiten bleiben, wie sie sind. Dies und „Links extern öffnen“ können nicht beide an sein.
+# context: names the switch above in a list of what this build can't do or what failed, lowercase, like 'opening links without asking'.
+opening links in Instant View	das Öffnen von Links in der Schnellansicht
 # context: Third choice in the Export diagnostic report dialog, after Copy quick report and Save full report, and the title of the preview dialog it opens. Short, like the other two choices
 Preview the report	Bericht vorher ansehen
 # context: Line under the Preview the report choice. The preview shows the report and lets you untick its parts before Copy or Save
@@ -1215,6 +1360,22 @@ Keep Telegram's files in internal storage	Telegram-Dateien im internen Speicher 
 New photos, videos and files Telegram downloads go to the folder below in Internal storage, where file managers and other apps can open them, instead of Android/data. Files downloaded before stay where they are, and Telegram still opens them from there. Needs All files access and a restart.	Neue Fotos, Videos und Dateien, die Telegram herunterlädt, landen im Ordner unten in Interner Speicher, wo Dateimanager und andere Apps sie öffnen können, statt in Android/data. Früher heruntergeladene Dateien bleiben, wo sie sind, und Telegram öffnet sie weiter von dort. Braucht Zugriff auf alle Dateien und einen Neustart.
 # context: Row under the switch that names the folder Telegram's files go in. A folder inside the phone's Internal storage.
 Folder in internal storage	Ordner im internen Speicher
+# context: Playback page row title under Folder in internal storage, and the title of the list it opens. Each ticked Telegram folder (Telegram Images, Telegram Video and the rest) moves to internal storage with Keep Telegram's files in internal storage; an unticked one stays in Telegram's private folder.
+Folders to keep in shared storage	Ordner im gemeinsamen Speicher
+# context: First sentence of the summary under Folders to keep in shared storage when every folder is ticked.
+Every folder moves to internal storage.	Alle Ordner kommen in den internen Speicher.
+# context: First sentence of the summary under Folders to keep in shared storage when some folders are unticked. %1$s is the ticked folder names, like Telegram Images and Telegram Video, which stay as they are. Android/data is a folder name on the phone, keep it as it is.
+Moves to internal storage: %1$s. The rest stays in Android/data, where only Telegram can open it.	Kommt in den internen Speicher: %1$s. Der Rest bleibt in Android/data, wo nur Telegram ihn öffnen kann.
+# context: Second sentence of the summary under Folders to keep in shared storage. Telegram's own Save to Gallery copies a photo or video to the phone's gallery whether or not its folder is ticked.
+Photos and videos you save to the gallery are copied there either way.	Fotos und Videos, die du in der Galerie speicherst, werden so oder so dorthin kopiert.
+# context: Label in the settings import preview for Folders to keep in shared storage when every folder is ticked.
+Every folder	Alle Ordner
+# context: Toast when Save is tapped in the Folders to keep in shared storage list with nothing ticked.
+Tick at least one folder.	Wähle mindestens einen Ordner aus.
+# context: Toast when the Folders to keep in shared storage list couldn't save.
+Couldn't save the folders. Try again in a moment.	Die Ordner ließen sich nicht speichern. Versuch es gleich noch einmal.
+# context: Lowercase noun phrase in a status line. It names the part of Save downloaded files that keeps unticked Telegram folders out of internal storage.
+the choice of folders in shared storage	Auswahl der Ordner im gemeinsamen Speicher
 # context: The row's summary, a folder path. Translate Internal storage as Android's Files app does and keep %1$s, the folder's name.
 Internal storage/%1$s	Interner Speicher/%1$s
 # context: Hint in the box where the folder's name is typed.
@@ -1600,6 +1761,18 @@ Tapping a video in a chat opens it in a player app like VLC or MX Player. Videos
 audio track and subtitle choice	Auswahl von Tonspur und Untertiteln
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that opens videos in a player app
 opening videos in another app	das Öffnen von Videos in einer anderen App
+# context: a switch under Keep videos muted on volume keys, on the Playback page (#121). With it on, a video someone sent as a file (a document, not as a video) plays in Telegram's own player while it loads instead of downloading first
+Play video files in Telegram	Videodateien in Telegram abspielen
+# context: that switch's summary. MP4, MOV, MKV and WebM are file formats, keep them. The arrow is the download button on the video in the chat
+A video sent as a file (MP4, MOV, MKV or WebM) shows as a video in the chat, and tapping it plays it in Telegram's player while it loads. Its arrow still saves it. Telegram's auto-download rules for videos apply to it.	Ein als Datei gesendetes Video (MP4, MOV, MKV oder WebM) erscheint im Chat als Video, und wenn du darauf tippst, spielt es im Player von Telegram, während es lädt. Sein Pfeil speichert es weiterhin. Die Regeln von Telegram zum automatischen Herunterladen von Videos gelten auch dafür.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that plays videos sent as files in Telegram's own player
+video files playing in Telegram's player	das Abspielen von Videodateien im Player von Telegram
+# context: Title of a switch on the Playback page.
+Pause videos when you leave Telegram	Videos pausieren, wenn du Telegram verlässt
+# context: Summary of that switch. A round video is Telegram's round video message.
+A round video, or a video playing with sound in a chat, pauses when you switch apps or lock your phone, and stays paused until you tap it. Voice messages and music keep playing.	Eine runde Videonachricht oder ein Video, das in einem Chat mit Ton läuft, pausiert, wenn du die App wechselst oder dein Handy sperrst, und bleibt pausiert, bis du es antippst. Sprachnachrichten und Musik laufen weiter.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that pauses a video when you leave the app.
+pausing videos when you leave Telegram	das Pausieren von Videos beim Verlassen von Telegram
 # context: a short toast. The phone has no app that can open the video, so it opens in Telegram's own viewer instead.
 No app can play this video	Keine App kann dieses Video abspielen
 # context: a short toast. The video couldn't be sent to the player app while it downloads, so it opens in Telegram's own viewer instead.
@@ -1646,6 +1819,18 @@ Stop tracking	Nicht mehr verfolgen
 Rename on this phone	Auf diesem Telefon umbenennen
 # context: Summary under the Rename on this phone switch (#104). Rename on this phone is the menu item's own label
 A profile's menu and the chat list's long press menu get Rename on this phone. The name you give a person, bot, group or channel shows in place of theirs everywhere in Telegram on this phone. Telegram and the other person never see it.	Das Menü eines Profils und das Menü beim langen Drücken in der Chatliste bekommen Auf diesem Telefon umbenennen. Der Name, den du einer Person, einem Bot, einer Gruppe oder einem Kanal gibst, steht auf diesem Telefon überall in Telegram an Stelle des eigenen. Telegram und die andere Person sehen ihn nie.
+# context: Title of the switch that adds the menu row below.
+Hide a person's profile picture	Profilbild einer Person ausblenden
+# context: Summary of that switch. The letters on a colored circle are what Telegram shows for someone without a picture.
+A person's profile menu gets Hide profile picture. You then see their first letters on a colored circle instead of their picture, everywhere Telegram shows it, on the account you picked it on. Only this phone changes. Undo it from the same menu.	Das Profilmenü einer Person bekommt Profilbild ausblenden. Danach siehst du überall, wo Telegram das Bild zeigt, ihre Anfangsbuchstaben auf einem farbigen Kreis, und zwar in dem Konto, in dem du es ausgewählt hast. Nur dieses Telefon ändert sich. Rückgängig machst du es im selben Menü.
+# context: A row in the menu of a person's profile. It puts their first letters in place of their picture on this phone.
+Hide profile picture	Profilbild ausblenden
+# context: The same row for a person whose picture is hidden now.
+Show profile picture	Profilbild anzeigen
+# context: A short message after tapping Hide profile picture.
+Profile picture hidden	Profilbild ausgeblendet
+# context: A short message after tapping Show profile picture.
+Profile picture is back	Profilbild ist wieder da
 # context: Label of the one text field in the Rename on this phone dialog, which holds the name to show
 Name	Name
 # context: Note at the top of the Rename on this phone dialog
@@ -1666,6 +1851,8 @@ Names given on this phone	Auf diesem Telefon vergebene Namen
 %1$d names	%1$d Namen
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that shows names given on this phone
 names given on this phone	die auf diesem Telefon vergebenen Namen
+# context: what a build can lose of the switch below, named in the diagnostic report.
+hiding a person's profile picture	das Ausblenden des Profilbilds einer Person
 # context: Profiles section switch title, under Show user and chat IDs, off by default. When on, a long press on the name at the top of a person's, bot's, group's or channel's profile copies it, and the profile's three-dot menu gets Copy name (#145).
 Copy profile names	Profilnamen kopieren
 # context: that switch's summary when this build has the long press. Copy name is the menu row the switch adds to a profile's three-dot menu.
@@ -1815,6 +2002,16 @@ No browser could open %1$s.	Kein Browser konnte %1$s öffnen.
 Send photos and videos in the best quality	Fotos und Videos in bester Qualität senden
 Photos go out in HD and videos at their own size and quality, without touching the quality button first. You can still lower one before sending. Only sending as a file keeps a photo exactly as it is.	Fotos gehen in HD raus und Videos in ihrer eigenen Größe und Qualität, ohne dass du vorher die Qualitätstaste antippst. Du kannst eines vor dem Senden trotzdem herunterstufen. Nur das Senden als Datei lässt ein Foto genau so, wie es ist.
 photos and videos in their best quality	Fotos und Videos in bester Qualität
+Watch stories in the best quality	Storys in bester Qualität ansehen
+# context: Summary under Watch stories in the best quality. Telegram keeps up to two copies of a story video and picks one by connection speed.
+On a slow or roaming connection Telegram plays a smaller copy of a story video when there is one. This keeps the best copy your account is offered, which uses more data. The full-size version is still part of Telegram Premium.	Bei langsamer Verbindung oder im Roaming spielt Telegram eine kleinere Kopie eines Story-Videos ab, wenn es eine gibt. Hiermit bleibt es bei der besten Kopie, die dein Konto bekommt, was mehr Daten verbraucht. Die Version in voller Größe gehört weiterhin zu Telegram Premium.
+Post stories in the best quality	Storys in bester Qualität posten
+# context: Summary under Post stories in the best quality.
+Your story videos go out at the highest bitrate Telegram uses for stories, and photos at 1080 x 1920 even when the picture is small. Telegram still limits story videos to 720 x 1280. Uploads get bigger.	Deine Story-Videos gehen mit der höchsten Bitrate raus, die Telegram für Storys verwendet, und Fotos in 1080 x 1920, auch wenn das Bild klein ist. Telegram begrenzt Story-Videos weiterhin auf 720 x 1280. Uploads werden größer.
+# context: A part of the patch named in a coverage note, lower case.
+stories in their best quality	Storys in bester Qualität
+# context: A part of the patch named in a coverage note, lower case.
+posting stories in the best quality	das Posten von Storys in bester Qualität
 # context: Never send an uncropped photo. A switch on Conversations, on by default, and the toast shown when Telegram's photo editor can't finish a crop and stays open.
 Never send an uncropped photo	Nie ein nicht zugeschnittenes Foto senden
 When Telegram can't finish a crop, the editor stays open and asks you to try again, so the part you cropped out never gets sent. Covers photos and profile pictures. Videos crop as usual.	Wenn Telegram einen Zuschnitt nicht abschließen kann, bleibt der Editor offen und bittet dich, es noch einmal zu versuchen, damit der weggeschnittene Teil nie gesendet wird. Gilt für Fotos und Profilbilder. Videos werden wie gewohnt zugeschnitten.
@@ -2049,6 +2246,30 @@ Dates on your profile songs	Datum bei deinen Profilsongs
 Songs you add to your profile from now on show the day you added them, after the artist. The days are kept on this phone only.	Songs, die du ab jetzt zu deinem Profil hinzufügst, zeigen nach dem Interpreten den Tag, an dem du sie hinzugefügt hast. Die Daten bleiben nur auf diesem Handy.
 # context: Lowercase noun phrase naming Dates on your profile songs (#71) in the patch status list
 dates on your profile songs	Datum bei Profilsongs
+# context: Item in the music player's menu (the three dots), and the title of the list it opens. The timer pauses the player after a while, for falling asleep to music
+Sleep timer	Schlaftimer
+# context: The Sleep timer menu item and list title while the timer runs. %d is the minutes left, 1 to 60; min is short for minutes
+Sleep timer: %d min left	Schlaftimer: noch %d Min.
+# context: The Sleep timer menu item and list title while it waits for the track playing to end
+Sleep timer: end of track	Schlaftimer: Ende des Titels
+# context: A row in the Sleep timer list. %d is 5, 15, 30, 45 or 60
+%d minutes	%d Minuten
+# context: A row in the Sleep timer list: pause when the song or voice message playing is over
+End of this track	Ende dieses Titels
+# context: The last row in the Sleep timer list while the timer runs
+Turn off timer	Timer ausschalten
+# context: Short message after the sleep timer is turned off
+Sleep timer off	Schlaftimer aus
+# context: Short message after a time is picked in the Sleep timer list: the player will pause. %d is 5, 15, 30, 45 or 60
+Pausing in %d minutes	Pause in %d Minuten
+# context: Short message after End of this track is picked in the Sleep timer list
+Pausing when this track ends	Pause am Ende dieses Titels
+# context: Switch on the Playback page
+Sleep timer in the music player	Schlaftimer im Musikplayer
+# context: Summary of the Sleep timer in the music player switch. Sleep timer is the name of the menu item it adds
+The music player's menu gets Sleep timer. It pauses music and voice messages after 5 to 60 minutes, or when the track playing ends.	Das Menü des Musikplayers bekommt Schlaftimer. Er pausiert Musik und Sprachnachrichten nach 5 bis 60 Minuten oder wenn der laufende Titel endet.
+# context: Lowercase noun phrase naming Sleep timer in the music player in the patch status list
+sleep timer in the music player	Schlaftimer im Musikplayer
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that asks before a typed message goes out (#79)
 asking before a typed message goes out	das Nachfragen vor dem Senden einer getippten Nachricht
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that asks before you join a voice chat or live stream (#79)
@@ -2077,6 +2298,20 @@ Not in secret chats	Nicht in geheimen Chats
 This chat doesn't allow saving	Dieser Chat erlaubt kein Speichern
 # context: Toast once the Screenshot button's picture is saved. Pictures is the phone's pictures folder. Two short lines at most.
 Screenshot saved to Pictures	Screenshot in Bilder gespeichert
+# context: Title of a switch right under Screenshot selected messages (#130). The screenshot is the picture that switch's button saves.
+Hide names and photos in the screenshot	Namen und Fotos im Screenshot ausblenden
+# context: Summary of that switch. Person 1, Person 2 and Me are the labels drawn in the picture, worded like the two rows below. Screenshot selected messages is the title of the switch above it.
+The saved picture shows Person 1, Person 2 and Me instead of names, and plain circles instead of profile photos. Phone numbers and usernames are blocked out. The chat itself doesn't change. Works while Screenshot selected messages is on.	Das gespeicherte Bild zeigt Person 1, Person 2 und Ich statt Namen und einfache Kreise statt Profilfotos. Telefonnummern und Benutzernamen werden abgedeckt. Der Chat selbst ändert sich nicht. Funktioniert, solange „Screenshot der ausgewählten Nachrichten“ an ist.
+# context: Drawn in the saved picture where your own name would be. Keep it as short as you can.
+Me	Ich
+# context: Drawn in the saved picture where someone's name would be. %1$d is a number, the same one for the same person. Keep it as short as you can.
+Person %1$d	Person %1$d
+# context: Toast when the picture can't be made without the names, so nothing is saved. Two short lines at most.
+Can't hide the names in these messages	Die Namen hier lassen sich nicht ausblenden
+# context: Toast after the picture is saved without some of the messages, since their names couldn't be hidden. Two short lines at most.
+Some messages were left out	Einige Nachrichten fehlen im Bild
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names hiding names in the pictures the Screenshot button saves.
+hiding names in those screenshots	das Ausblenden der Namen in diesen Screenshots
 
 # context: Title of a settings row and of its dialog: type a user, group or channel ID and that chat opens
 Open a chat by ID	Chat per ID öffnen
@@ -2141,6 +2376,48 @@ Internal storage	Interner Speicher
 Save recordings as Opus	Aufnahmen als Opus speichern
 Files about half the size, ending in .ogg. Some older players can't open them.	Dateien etwa halb so groß, mit der Endung .ogg. Manche ältere Player können sie nicht öffnen.
 Notify when a call is saved	Benachrichtigen, wenn ein Anruf gespeichert ist
+# context: A switch among the call settings, below Record calls and Record button on calls. With it on, the picture of video chats, live streams and video calls is recorded along with the sound
+Record video too	Auch das Video aufnehmen
+# context: Description of the switch Record video too. On stage means the video shown large on Telegram's video chat screen. %1$s is a folder path such as Movies/Telegram calls. Record button is the round button from Record button on calls
+Saves the camera or shared screen that's on stage with the call's sound in one .mp4. With several on and none on stage, you pick one. The record button shows on every call, and Opus isn't used. Files go to %1$s, or the folder you picked.	Speichert die groß angezeigte Kamera oder den geteilten Bildschirm mit dem Ton des Anrufs in einer .mp4. Sind mehrere an und keiner groß, wählst du einen aus. Die Aufnahmetaste erscheint bei jedem Anruf, und Opus wird nicht verwendet. Dateien landen in %1$s oder in deinem gewählten Ordner.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names recording the picture of calls
+call video recording	die Videoaufnahme von Anrufen
+# context: Title of a list on the video chat screen after tapping the record button while several people have a camera or a shared screen on. Each row is one of them
+Video to record	Aufzunehmendes Video
+# context: The last row of the list Video to record: record what's said without any picture
+Sound only	Nur Ton
+# context: A row in the list Video to record. %1$s is the name of the person, group or channel whose camera it is
+%1$s, camera	%1$s, Kamera
+# context: A row in the list Video to record. %1$s is the name of the person, group or channel who is sharing their screen
+%1$s, shared screen	%1$s, geteilter Bildschirm
+# context: A short message when the picture of a call can't be recorded. The recording of its sound carries on or was saved
+Couldn't record the video. The sound is still saved.	Video nicht aufgenommen. Der Ton wird trotzdem gespeichert.
+# context: A short message during a call that's recorded with its picture, when the phone's storage is nearly full. The picture recorded so far is kept
+The phone is almost full. Only the sound is still recorded.	Das Handy ist fast voll. Nur der Ton wird weiter aufgenommen.
+# context: A switch among the call settings. While it's on, what you say in calls, voice chats and live streams goes out in another voice, picked in the row below
+Change my voice in calls	Meine Stimme bei Anrufen verändern
+# context: Description of the switch Change my voice in calls. The voice below is the row Voice in calls. The voice chat menu is Telegram's three-dot menu on the voice chat screen
+Everyone else in calls, voice chats and live streams hears you in the voice below. Turn this on before you join. The voice chat menu has a row that turns it off for that call.	Alle anderen in Anrufen, Sprachchats und Livestreams hören dich mit der Stimme unten. Schalte das ein, bevor du beitrittst. Im Menü des Sprachchats gibt es eine Zeile, die es für diesen Anruf ausschaltet.
+# context: A row under Change my voice in calls. It names the voice, such as Woman or Robot, and a tap lists the voices. Also that list's title
+Voice in calls	Stimme bei Anrufen
+# context: A row under Voice in calls. It says how much higher or lower the chosen voice is made, and a tap lists the choices. Also that list's title
+Pitch in calls	Tonhöhe bei Anrufen
+# context: A choice in the Pitch in calls list, between the higher and the lower ones: the chosen voice as it is
+The voice's own pitch	Die eigene Tonhöhe der Stimme
+# context: A choice in the Pitch in calls list. %1$d is a number from 1 to 6, in semitones
+Higher by %1$d	Höher um %1$d
+# context: A choice in the Pitch in calls list. %1$d is a number from 1 to 6, in semitones
+Lower by %1$d	Tiefer um %1$d
+# context: A row in Telegram's menu on the voice chat and live stream screen. %1$s is the voice the others hear, such as Woman or Robot. A tap turns the voice off for this call
+Voice changer: %1$s	Stimmverzerrer: %1$s
+# context: The same row in the voice chat menu once the voice is off for this call. A tap turns it back on
+Voice changer: off	Stimmverzerrer: aus
+# context: A short message after tapping the voice chat menu's Voice changer row while it was off
+Others in this call hear your changed voice	Die anderen im Anruf hören deine veränderte Stimme
+# context: A short message after tapping the voice chat menu's Voice changer row while it was on
+Others in this call hear your own voice	Die anderen im Anruf hören deine eigene Stimme
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the voice changer for calls
+call voice changer	den Stimmverzerrer bei Anrufen
 A tap on the notification plays the recording. Its buttons share it or send it to your Saved Messages.	Ein Tipp auf die Benachrichtigung spielt die Aufnahme ab. Mit ihren Schaltflächen teilst du sie oder sendest sie an Gespeichertes.
 Call recordings	Anrufaufnahmen
 Call recording saved	Anrufaufnahme gespeichert
@@ -2302,12 +2579,40 @@ APK and EXE files get their own icon in chats and in Shared media. Once download
 file icons and thumbnails in chats	Dateisymbole und Vorschaubilder in Chats
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Save downloaded files that draws file icons in a chat's Shared media page
 file icons and thumbnails in Shared media	Dateisymbole und Vorschaubilder in den geteilten Medien
+# context: names a part of the patch in a list of what this build has or is missing
+file types and search in Shared media	Dateitypen und Suche in den geteilten Medien
+# context: a switch on the Playback page. With it on, a row of type buttons and a search box sit over the Files tab of a chat's shared media.
+Sort files by type	Dateien nach Typ sortieren
+# context: that switch's summary. Files is Telegram's own label for the tab (key SharedFilesTab2).
+The Files tab in a chat's shared media gets a search box and buttons for documents, ebooks, archives, APKs, playlists and other files. Picking a type loads older files until there are enough to fill the screen.	Der Tab „Dateien“ in den geteilten Medien eines Chats bekommt ein Suchfeld und Schaltflächen für Dokumente, E-Books, Archive, APKs, Wiedergabelisten und andere Dateien. Wählst du einen Typ, werden ältere Dateien geladen, bis der Bildschirm voll ist.
+# context: a button over the Files tab of a chat's shared media: files of every type. Documents, Ebooks, Archives, APKs, Playlists and Other are the buttons next to it.
+All	Alle
+# context: a button over the Files tab: epub, mobi, azw3, fb2 and djvu files
+Ebooks	E-Books
+# context: a button over the Files tab: zip, rar, 7z, tar and gz files
+Archives	Archive
+# context: a button over the Files tab: Android app files
+APKs	APKs
+# context: a button over the Files tab: m3u, m3u8 and pls files
+Playlists	Wiedergabelisten
+# context: a button over the Files tab: every file that isn't one of the types next to it
+Other	Andere
+# context: the hint in the search box over the Files tab
+Search files	Dateien suchen
+# context: shown in place of the list when the Files tab has nothing of the picked type or nothing the search found
+No files found	Keine Dateien gefunden
 # context: Playback page switch under Save downloaded files, off by default (#79). With it on, a file Telegram already has on the phone shows as downloaded instead of with a download button.
 Recognize files you already have	Vorhandene Dateien erkennen
 # context: Line under the Recognize files you already have switch. Keep Telegram's files in internal storage is the name of another switch on the same page, so use its translation.
 A file Telegram already downloaded, in another account for example, shows as downloaded here too when its folders hold one with the same name and size. With Keep Telegram's files in internal storage on, files from before a reinstall count too.	Eine Datei, die Telegram schon heruntergeladen hat, zum Beispiel in einem anderen Konto, erscheint auch hier als heruntergeladen, wenn in seinen Ordnern eine mit gleichem Namen und gleicher Größe liegt. Mit „Telegram-Dateien im internen Speicher ablegen“ zählen auch Dateien von vor einer Neuinstallation.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Save downloaded files that shows files already on the phone as downloaded.
 how files you already have show up	wie bereits vorhandene Dateien angezeigt werden
+# context: Playback page switch under Save downloaded files, off by default. Two different documents can have the same file name and size; with it on, each one keeps its own file on the phone.
+Keep files with the same name apart	Gleichnamige Dateien auseinanderhalten
+# context: Line under the Keep files with the same name apart switch. report (1).pdf is an example of the name Telegram gives the second file; keep it as it is.
+When a document has the same name and size as one you already downloaded, Telegram opens that first file for both. With this on, it downloads too and is saved with a number after its name, like report (1).pdf.	Hat ein Dokument denselben Namen und dieselbe Größe wie ein bereits heruntergeladenes, öffnet Telegram für beide die erste Datei. Ist dies an, wird auch das neue heruntergeladen und mit einer Nummer hinter dem Namen gespeichert, etwa als report (1).pdf.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Save downloaded files that keeps two files with one name apart.
+files that share a name	Dateien mit gleichem Namen
 # context: Switch title on the Look and feel page under AMOLED black, off by default (#88). It shows a picture from the gallery behind Telegram's list screens.
 Picture behind the lists	Bild hinter den Listen
 # context: Summary of Picture behind the lists. Settings is Telegram's own Settings screen; built-in themes are the ones Telegram ships (Day, Classic, Night, Dark), not a theme installed from a file.
@@ -2317,9 +2622,14 @@ Background picture	Hintergrundbild
 # context: Summary of the Background picture row before a picture is picked. Must fit two short lines.
 No picture yet. Tap to pick one.	Noch kein Bild. Tippe, um eins auszuwählen.
 # context: Summary of the Background picture row once a picture is saved. %1$s is a percentage like 40%. Must fit two short lines.
-Dimmed by %1$s. Tap to change it.	Um %1$s abgedunkelt. Tippe, um es zu ändern.
-# context: Title of the dialog that lists how much the background picture is dimmed (20%, 40%, 60%, 80%).
-Dim the picture	Bild abdunkeln
+Picture dimmed by %1$s. A lower number is clearer. Tap to change it.	Bild um %1$s abgedunkelt. Je kleiner die Zahl, desto klarer. Tippe, um es zu ändern.
+# context: The same summary when the picture isn't dimmed at all.
+Picture not dimmed. Tap to change it.	Bild nicht abgedunkelt. Tippe, um es zu ändern.
+# context: Title of the dialog that lists how much the background picture is dimmed, from not at all to 80%.
+How much to dim the picture	Wie stark das Bild abgedunkelt wird
+# context: Choices in that dialog. Dimmed says what the number does: people read a bare 80% as the picture's quality.
+Not dimmed	Nicht abgedunkelt
+Dimmed by %1$s	Um %1$s abgedunkelt
 # context: Toast when the dim picked for the background picture could not be saved. Must fit two short toast lines.
 Couldn't save the dim. Try again in a moment.	Nicht gespeichert. Versuch es gleich noch mal.
 # context: Button in the Dim the picture dialog that opens the gallery to pick a different background picture.
@@ -2376,6 +2686,66 @@ Banner picture zoom	Zoom des Bannerbilds
 the chat list banner	das Banner der Chatliste
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Bookmark in the message menu and the Bookmarks page
 bookmarking messages	das Setzen von Lesezeichen für Nachrichten
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Remind me in the message menu
+reminders about messages	Erinnerungen an Nachrichten
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Delete my messages here in a group's menu
+deleting your messages in a group	das Löschen deiner Nachrichten in einer Gruppe
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Unblock all button on the list of blocked users
+unblocking everyone at once	das Entsperren aller auf einmal
+# context: Item in a group's menu at the top, and the title of its switch and of the question it asks. It deletes every message you sent in that group, for everyone
+Delete my messages here	Meine Nachrichten hier löschen
+# context: Summary of the Delete my messages here switch. Delete my messages here is the menu item and Stop the button that ends it (use their translations)
+A group's menu at the top gets Delete my messages here. It counts the messages you sent in the group, asks first, then deletes them for everyone, a page at a time. It ends when you tap Stop, or when Telegram asks it to wait.	Das Menü oben in einer Gruppe bekommt Meine Nachrichten hier löschen. Es zählt die Nachrichten, die du in der Gruppe gesendet hast, fragt erst nach und löscht sie dann Seite für Seite für alle. Es endet, wenn du auf Stopp tippst oder Telegram um eine Pause bittet.
+# context: The question before Delete my messages here starts. %1$s is the group's name and %2$d how many messages you sent there. Topics are the group's own, when it has any
+Your messages in %1$s: %2$d. They're deleted for everyone, in all of its topics, and nobody can bring them back.	Deine Nachrichten in %1$s: %2$d. Sie werden für alle gelöscht, in allen Themen der Gruppe, und niemand kann sie zurückholen.
+# context: Button that says yes to Delete my messages here
+Delete	Löschen
+# context: Button that puts away the small window showing how far a job is. The job goes on
+Hide	Ausblenden
+# context: Short message when your messages in a group couldn't be counted. Must fit two short toast lines
+Couldn't count your messages. Try again.	Zählen fehlgeschlagen. Versuch es noch mal.
+# context: Short message, or a line under how far it got: Telegram's server asked for a pause, and the job ended there. Must fit two short toast lines
+Telegram asked to wait. Try again later.	Telegram will eine Pause. Versuch es später.
+# context: Short message when you never sent anything in the group. Must fit two short toast lines
+You have no messages here.	Du hast hier keine Nachrichten.
+# context: How far Delete my messages here got: %1$d deleted of %2$d. Must fit two short toast lines
+Deleted %1$d of %2$d.	%1$d von %2$d gelöscht.
+# context: Said after how far it got, when some of your messages are too old for Telegram to delete for everyone. Must fit two short toast lines
+The rest can't be deleted for everyone.	Der Rest lässt sich nicht für alle löschen.
+# context: Said after how far a job got: Telegram's server turned the request down. Must fit two short toast lines
+Telegram refused, so it stopped there.	Telegram lehnte ab, daher Schluss.
+# context: Said after how far a job got: no answer came from Telegram's server. Must fit two short toast lines
+Telegram didn't answer, so it stopped there.	Telegram antwortete nicht, daher Schluss.
+# context: Said after how far a job got: another account is signed in now. Must fit two short toast lines
+The account changed, so it stopped there.	Das Konto wechselte, daher Schluss.
+# context: Said after how far a job got, for any other failure. Must fit two short toast lines
+Something went wrong, so it stopped there.	Etwas ging schief, daher Schluss.
+# context: Title of the switch on the Conversations page that adds the Unblock all button to Telegram's list of blocked users
+Unblock all button	Schaltfläche Alle entsperren
+# context: Summary of the Unblock all button switch. Unblock all is the button and Stop the one that ends it (use their translations)
+Telegram's list of blocked users gets an Unblock all button. It counts them, asks first, then unblocks them one at a time. It ends when you tap Stop, or when Telegram asks it to wait.	Telegrams Liste der blockierten Personen bekommt die Schaltfläche Alle entsperren. Sie zählt sie, fragt erst nach und entsperrt sie dann einzeln nacheinander. Es endet, wenn du auf Stopp tippst oder Telegram um eine Pause bittet.
+# context: Button on Telegram's list of blocked users, and the title of the question it asks
+Unblock all	Alle entsperren
+# context: The question before Unblock all starts. %1$d is how many users and channels are blocked
+Blocked now: %1$d. They're unblocked one at a time. To block them again, you'd have to add each one yourself.	Jetzt blockiert: %1$d. Sie werden einzeln nacheinander entsperrt. Um sie wieder zu blockieren, müsstest du alle selbst neu hinzufügen.
+# context: Button that says yes to Unblock all
+Unblock	Entsperren
+# context: Short message when the list of blocked users is empty. Must fit two short toast lines
+Nobody is blocked.	Niemand ist blockiert.
+# context: How far Unblock all got: %1$d unblocked of %2$d. Must fit two short toast lines
+Unblocked %1$d of %2$d.	%1$d von %2$d entsperrt.
+# context: Said after how far Unblock all got, when the list held some that Telegram gave no details of. Must fit two short toast lines
+Telegram doesn't know the rest.	Den Rest kennt Telegram nicht.
+# context: Item in a message's long-press menu. It asks for a time, and the message is sent to your Saved Messages then
+Remind me	Mich erinnern
+# context: Short message once a reminder about a message is scheduled. Saved Messages is Telegram's own chat (use its translation). Must fit two short toast lines
+Reminder set in Saved Messages	Erinnerung in Gespeicherten Nachrichten
+# context: Short message when the reminder couldn't be scheduled. Must fit two short toast lines
+Couldn't set the reminder. Try again.	Keine Erinnerung gesetzt. Versuch es noch mal.
+# context: Title of the switch on the Conversations page that adds Remind me to a message's long-press menu. Remind me is the menu item (use its translation)
+Add Remind me to the message menu	Mich erinnern zum Nachrichtenmenü hinzufügen
+# context: Summary of the Add Remind me to the message menu switch. Saved Messages is Telegram's own chat (use its translation)
+Pick a time, and Telegram sends the message to your Saved Messages then, as one of its scheduled messages. From a group or channel that doesn't allow saving, only a link is sent. Secret chats don't have it.	Du wählst eine Zeit, und dann schickt Telegram die Nachricht als geplante Nachricht in deine Gespeicherten Nachrichten. Aus Gruppen oder Kanälen, die Speichern nicht erlauben, wird nur ein Link geschickt. In Geheimen Chats gibt es das nicht.
 # context: Item in a message's long-press menu. It saves a bookmark of that message on this phone only, to open again later from the Bookmarks page
 Bookmark	Lesezeichen setzen
 # context: Item in a message's long-press menu when that message already has a bookmark. It removes the bookmark from this phone
@@ -2434,6 +2804,16 @@ Show when forwards were first sent	Anzeigen, wann Weitergeleitetes zuerst gesend
 A forwarded message's header also shows the date and time it was first sent, after Forwarded from. The date comes with the message, so nothing more is asked of Telegram.	Der Kopf einer weitergeleiteten Nachricht zeigt nach „Weitergeleitet von“ auch Datum und Uhrzeit, zu der sie zuerst gesendet wurde. Das Datum kommt mit der Nachricht, also wird Telegram nach nichts weiter gefragt.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that shows when a forwarded message was first sent
 forward dates	Daten weitergeleiteter Nachrichten
+# context: File sizes on media (#169). Title of a switch under Show user and chat IDs. It prints the file size on photos, videos, GIFs, voice messages, round videos and music in a chat.
+Show file sizes on media	Dateigrößen auf Medien anzeigen
+# context: Summary under that switch. The top corner is the corner of the picture; the length is the time a voice message, round video or song lasts, which Telegram prints next to it. Telegram stays as it is.
+Photos, videos and GIFs show their file size in the top corner, every item of an album included. Voice messages, round videos and music show it after their length. The size comes with the message, so nothing is downloaded or asked of Telegram.	Fotos, Videos und GIFs zeigen ihre Dateigröße in der oberen Ecke, auch jedes Element eines Albums. Sprachnachrichten, Rundvideos und Musik zeigen sie nach ihrer Länge. Die Größe kommt mit der Nachricht, also wird nichts heruntergeladen und Telegram nach nichts gefragt.
+# context: Title of a second switch right under Show file sizes on media (#169). It adds the size to stickers as well.
+Show file sizes on stickers too	Dateigrößen auch auf Stickern anzeigen
+# context: Summary under Show file sizes on stickers too. It names the switch above it, so use the same words as that title.
+Works with Show file sizes on media on.	Wirkt, wenn „Dateigrößen auf Medien anzeigen“ an ist.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that prints file sizes on media (#169)
+file sizes on media	Dateigrößen auf Medien
 # context: Title of a row under the Use system font switch (#79). A tap picks a font file (.ttf or .otf) from the phone, or changes or removes the one picked
 Font file	Schriftdatei
 # context: Summary under the Font file row when no font file is picked yet. Use system font is the switch above it
@@ -2520,6 +2900,60 @@ Edit a copy	Kopie bearbeiten
 Add Edit a copy to the message menu	Kopie bearbeiten zum Nachrichtenmenü hinzufügen
 # context: Summary under the Edit a copy switch in HushTelegram settings
 Opens a photo from a chat in Telegram's photo editor, where you can draw, add text or blur parts. Sending it sends the edited copy to the chat. The photo in the chat stays as it was.	Öffnet ein Foto aus einem Chat im Fotoeditor von Telegram. Dort kannst du zeichnen, Text hinzufügen oder Teile unscharf machen. Beim Senden geht die bearbeitete Kopie in den Chat. Das Foto im Chat bleibt, wie es war.
+# context: Item in a voice message's or round video's long-press menu. The phone's own offline speech recognizer writes out what is said, and the text shows under the message. Nothing is sent. Also the label of copied text
+Read as text	Als Text lesen
+# context: The same menu item while the message is being read. It stops the reading
+Stop reading	Lesen stoppen
+# context: The same menu item once the message has its text, or a line saying why it has none. It opens a list with Copy text, Open text, Read again, Language and Remove text. Also that list's title
+Text options	Textoptionen
+# context: A row in Text options that copies what the voice message said
+Copy text	Text kopieren
+# context: A row in Text options that shows the whole text in a dialog
+Open text	Text öffnen
+# context: A row in Text options that reads the voice message again
+Read again	Noch einmal lesen
+# context: A row in Text options. %1$s is the language the recognizer listens for, or "Same as the phone"
+Language: %1$s	Sprache: %1$s
+# context: A row in Text options that takes the text from under the message and deletes it from the phone
+Remove text	Text entfernen
+# context: Title of the list of languages the phone's offline speech recognizer knows
+Language	Sprache
+# context: The first choice in that list, the phone's own language
+Same as the phone	Wie das Handy
+# context: Small line under a voice message while the phone's own speech recognizer is reading it
+Reading on this phone...	Wird auf diesem Handy gelesen...
+# context: Small line above the text under a voice message, and the title of the dialog with the whole text. "Read" is the past participle: it was read by this phone, not by a server
+Read on this phone	Auf diesem Handy gelesen
+# context: Under a voice message the recognizer heard no words in
+No words found.	Keine Wörter gefunden.
+# context: Under a voice message when the phone's offline recognizer doesn't know the language. "Text options" is the menu item above
+This phone can't read that language offline. Pick another one in Text options.	Dieses Handy kann diese Sprache nicht offline lesen. Wähle in den Textoptionen eine andere.
+# context: Under a voice message when the language has to be downloaded first. Android downloads it, not HushTelegram
+That language isn't on this phone yet. Android is getting it. Read again in a minute.	Diese Sprache ist noch nicht auf dem Handy. Android lädt sie. Lies in einer Minute noch einmal.
+# context: Under a voice message when reading it failed
+Couldn't read this message. Try again.	Diese Nachricht konnte nicht gelesen werden. Versuche es noch einmal.
+# context: Toast. Android only allows speech recognition to apps with the microphone permission, even when the sound comes from a file. The microphone isn't used
+Android asks for the microphone first. It stays off here.	Android fragt zuerst nach dem Mikrofon. Hier bleibt es aus.
+# context: Toast after tapping Read as text on Android 12 or older
+This needs Android 13 or newer.	Dafür braucht es Android 13 oder neuer.
+# context: Toast. The phone only has a speech recognizer that works over the internet, so HushTelegram doesn't use it
+This phone only reads speech online. Nothing was sent.	Dieses Handy erkennt Sprache nur online. Es wurde nichts gesendet.
+# context: Toast. The phone has no speech recognizer at all
+This phone has no offline speech recognition.	Dieses Handy hat keine Offline-Spracherkennung.
+# context: Toast when the phone's speech recognizer didn't answer which languages it has
+This phone won't list its languages. Try again.	Das Handy nennt seine Sprachen nicht. Versuche es noch einmal.
+# context: Toast after picking a language Android has to download first
+Android is getting that language. Read again in a minute.	Android lädt diese Sprache. Lies in einer Minute noch einmal.
+# context: Toast when Android refused to download the language
+Couldn't get that language. Try again.	Diese Sprache konnte nicht geladen werden. Versuche es noch einmal.
+# context: Switch title in HushTelegram settings that adds Read as text to a voice message's long-press menu
+Add Read as text to the message menu	Als Text lesen zum Nachrichtenmenü hinzufügen
+# context: Summary under that switch
+Adds Read as text to a downloaded voice message or round video. The phone's own offline speech recognizer writes it out, and the text shows under the message. Nothing is sent, and the texts stay on this phone for 90 days. Needs Android 13 or newer.	Fügt bei einer heruntergeladenen Sprachnachricht oder einem Rundvideo Als Text lesen hinzu. Die Offline-Spracherkennung des Handys schreibt mit, und der Text steht unter der Nachricht. Es wird nichts gesendet, und die Texte bleiben 90 Tage auf diesem Handy. Braucht Android 13 oder neuer.
+# context: A line in the settings import preview: the language Read as text listens for, before and after the import
+Read as text language	Sprache für Als Text lesen
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Read as text in the message menu
+reading voice messages as text	das Lesen von Sprachnachrichten als Text
 # context: Switch title in HushTelegram settings that adds Send photo to the menu of the link preview above the message box
 Add Send photo to the link preview menu	Foto senden zum Menü der Linkvorschau hinzufügen
 # context: Summary under the Send photo switch for the link preview menu in HushTelegram settings
@@ -2578,6 +3012,14 @@ Typed once, the duress passcode looks wrong. Typed again, it deletes for good. I
 Typed twice, the duress passcode deletes for good.	Zweimal eingegeben, löscht der Notfall-Code endgültig.
 # context: Lowercase noun phrase naming the Duress passcode switch (#79) in the patch status list
 duress passcode	Notfall-Code
+# context: Switch title on the Privacy page, off by default. Photos sent through Telegram's File choice go out unchanged, hidden details included; with this on, HushTelegram sends a copy without them
+Clean photos sent as files	Als Datei gesendete Fotos bereinigen
+# context: Summary of Clean photos sent as files. The hidden details are the ones a camera writes into the file (Exif): place, time, camera model, serial number. Extra HDR brightness is what makes highlights glow on an HDR screen; the motion clip is the short video of a motion photo or live photo
+A photo you send as a file (JPEG, PNG, WebP or HEIC) loses its location, camera model and other hidden details first. The picture stays the same, but a JPEG's extra HDR brightness and motion clip go too. A photo that can't be cleaned isn't sent.	Ein Foto, das du als Datei sendest (JPEG, PNG, WebP oder HEIC), verliert vorher den Aufnahmeort, das Kameramodell und andere versteckte Angaben. Das Bild bleibt gleich, aber bei einem JPEG gehen auch die zusätzliche HDR-Helligkeit und der Bewegungsclip verloren. Ein Foto, das sich nicht bereinigen lässt, wird nicht gesendet.
+# context: Toast when Clean photos sent as files couldn't read a photo to the end, so the send was stopped. Must fit two toast lines of 28 characters
+Couldn't clean this photo, so it wasn't sent.	Foto nicht bereinigt, daher nicht gesendet.
+# context: Lowercase noun phrase naming the Clean photos sent as files switch in the patch status list
+photos sent as files	als Datei gesendete Fotos
 # context: Title of a switch under Free proxies on the Chat list page, and the feature's name in Export settings and the patch status list. V2Ray is a proxy tool; VMess, VLESS, Trojan and Shadowsocks are its kinds of servers
 V2Ray-style servers	Server im V2Ray-Stil
 # context: Summary under the V2Ray-style servers switch. The proxy runs inside the app on the phone; Telegram's proxy list is Telegram's own Proxy Settings list
@@ -2699,6 +3141,14 @@ Telegram's %1$s	%1$s wie bei Telegram
 sticker size in the sticker panel	Stickergröße im Sticker-Panel
 # context: Lowercase noun phrase in a status line. It names the part of Change sticker size that sets how many stickers the sticker panel's Recently Used section (key RecentStickers) shows.
 how many recent stickers the panel shows	wie viele kürzlich benutzte Sticker das Panel zeigt
+# context: Look and feel page row title and its dialog's title, under Change sticker size (#166). It picks the most Telegram's cache of downloaded photos, videos and files may hold before Telegram's automatic cleanup deletes the oldest ones. Telegram's own Storage Usage page has a slider for the same thing (key MaxCacheSize).
+Cache size limit	Cache-Größenlimit
+# context: The Cache size limit row's summary. %1$s is the size picked: Telegram's size (the row above the sizes, meaning Telegram's own slider decides), 300 MB to 20 GB, or No limit. The cache size slider is the slider on Telegram's own Storage Usage page (key MaxCacheSize).
+%1$s. Once Telegram's cache of downloaded media grows past this size, its automatic cleanup deletes the files used longest ago. While a size is picked here, Telegram's own cache size slider offers these sizes and shows the pick.	%1$s. Sobald Telegrams Cache mit heruntergeladenen Medien über diese Größe wächst, löscht die automatische Bereinigung die am längsten nicht benutzten Dateien. Solange hier eine Größe gewählt ist, bietet Telegrams eigener Regler für die Cache-Größe diese Größen an und zeigt die Auswahl.
+# context: A choice in the Cache size limit dialog, its summary and Telegram's own cache size slider: the cache may grow as big as it likes. Telegram's slider shows its own word for this (key NoLimit, which some languages apply as the ∞ sign to fit); use a word here.
+No limit	Kein Limit
+# context: Lowercase noun phrase in a status line. It names the part of Change sticker size that sets the most Telegram's media cache may hold (#166).
+the cache size limit	das Cache-Größenlimit
 # context: Switch title under Save downloaded files, shown only in a patched Plus Messenger (#125). It brings back Plus Messenger's own storage folder rows, which Plus's Play build hides.
 Plus's own storage folder settings	Plus-eigene Einstellungen für den Speicherordner
 # context: Summary under that switch. Plus Settings, Use external main folder, Use Telegram data path and Move Files Now are Plus Messenger's own labels, which Plus shows in English only: keep them in English. Shared Media is Telegram's applied label for this language (translations.telegram.org key SharedMedia). Internal storage and Android/data are folder places: translate Internal storage as Android's Files app does, keep Android/data as it is. All files access is Android's name for the special app access page.
@@ -2719,6 +3169,8 @@ Add View JSON to message and profile menus	JSON anzeigen zu Nachrichten- und Pro
 A message's menu gets View JSON, and so does the menu on a person's, bot's, group's or channel's profile when Show user and chat IDs is in. It shows the Telegram data this phone holds for it, IDs, flags, entities, media and rights included, with a search box, Copy and Share as a .json file.	Das Menü einer Nachricht bekommt JSON anzeigen, ebenso das Menü im Profil einer Person, eines Bots, einer Gruppe oder eines Kanals, wenn Benutzer- und Chat-IDs anzeigen enthalten ist. Es zeigt die Telegram-Daten, die dieses Telefon dazu speichert, mit IDs, Flags, Entitäten, Medien und Rechten, dazu ein Suchfeld, Kopieren und Teilen als .json-Datei.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names View JSON in the message and profile menus.
 showing a message's or profile's JSON	das Anzeigen des JSON einer Nachricht oder eines Profils
+# context: what a build can lose of the switch below, named in the diagnostic report.
+reloading a message	das Neuladen einer Nachricht
 # context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group; Telegram key EditAdminChangeGroupInfo, applied value from translations.telegram.org (English where the language has none)
 Change Group Info	Gruppen-Info ändern
 # context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a channel; Telegram key EditAdminChangeChannelInfo, applied value from translations.telegram.org (English where the language has none)
@@ -2840,6 +3292,14 @@ Search this chat	Diesen Chat durchsuchen
 This chat's media	Medien dieses Chats
 # context: Lowercase-start noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Add Repeat to the message menu that adds the floating Search and Media buttons in chats
 floating Search and Media buttons in chats	schwebende Such- und Medientasten in Chats
+# context: One More row in a message's long-press menu (#171). A switch on the Conversations page under Add Repeat to the message menu, with its summary. HushTelegram's own items leave the menu for a second page of the same popup, which a row named More opens (use the translation of More two rows down). HushTelegram and Telegram stay as they are.
+Group HushTelegram's items under More	Einträge von HushTelegram unter „Mehr“ zusammenfassen
+# context: The summary of that switch.
+Keeps a message's menu short. The items HushTelegram adds go on a second page that one More row opens. Telegram's own items stay where they are, and a single added item stays in the menu.	Hält das Menü einer Nachricht kurz. Die Einträge, die HushTelegram hinzufügt, kommen auf eine zweite Seite, die sich über „Mehr“ öffnet. Telegrams eigene Einträge bleiben, wo sie sind, und ein einzelner zusätzlicher Eintrag bleibt im Menü.
+# context: The row in a message's long-press menu that opens HushTelegram's items on a second page (#171). One short word, as a menu row reads.
+More	Mehr
+# context: Lowercase-start noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Add Repeat to the message menu that puts HushTelegram's menu items under one More row.
+grouping message menu items under More	das Zusammenfassen von Einträgen im Nachrichtenmenü unter „Mehr“
 # context: Switch under Free proxies on the Chat list page (#163), with its summary. While Android says Telegram's network is a VPN, HushTelegram turns Telegram's own Use proxy off, then back on with the same proxy once the VPN is gone. "Proxy" is the server Telegram connects through, as on Telegram's proxy screen
 Turn off the proxy while a VPN is on	Proxy ausschalten, solange ein VPN an ist
 While Telegram's connection goes through a VPN, the proxy in use is turned off, and the same proxy comes back on once the VPN is gone. If you change the proxy yourself in between, it stays the way you left it.	Solange Telegrams Verbindung über ein VPN läuft, wird der verwendete Proxy ausgeschaltet, und derselbe Proxy geht wieder an, sobald das VPN weg ist. Änderst du den Proxy in der Zwischenzeit selbst, bleibt er so, wie du ihn eingestellt hast.
@@ -2852,8 +3312,518 @@ Check all proxies now	Alle Proxys jetzt prüfen
 Checking proxies	Proxys werden geprüft
 # context: Lowercase-start noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Check all now button that Free proxies adds to Telegram's proxy screen
 Check all now button	die Taste „Alle jetzt prüfen“
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the IPv4 or IPv6 row
+connecting over IPv4 or IPv6 first	das Verbinden zuerst über IPv4 oder IPv6
+# context: Row under Free proxies on the Chat list page and the title of its three choices: which kind of internet address Telegram connects over first. IPv4 and IPv6 stay as they are
+IPv4 or IPv6	IPv4 oder IPv6
+# context: First of the three choices for IPv4 or IPv6: Telegram picks for itself, as it does without HushTelegram
+Telegram's own choice	Telegrams eigene Wahl
+# context: Second of the three choices for IPv4 or IPv6
+IPv4 first	Zuerst IPv4
+# context: Third of the three choices for IPv4 or IPv6
+IPv6 first	Zuerst IPv6
+# context: Summary of the IPv4 or IPv6 row while Telegram picks for itself
+Telegram picks which one it connects over.	Telegram wählt selbst, worüber es sich verbindet.
+# context: Summary of the IPv4 or IPv6 row with IPv4 first picked
+Telegram connects over IPv4 when your network has it, and tries IPv6 when that doesn't answer.	Telegram verbindet sich über IPv4, wenn dein Netz es hat, und versucht IPv6, wenn keine Antwort kommt.
+# context: Summary of the IPv4 or IPv6 row with IPv6 first picked
+Telegram connects over IPv6 when your network has it, and tries IPv4 when that doesn't answer.	Telegram verbindet sich über IPv6, wenn dein Netz es hat, und versucht IPv4, wenn keine Antwort kommt.
 # context: Chat list page switch title, under Always show Downloads button (#147), with its summary. When on, the search field at the top of the chat list stays put while the list scrolls, and the folder tabs under it stay too. The story bar is the one in Hide Stories' summary; use the same words for it
 Keep the search field showing	Suchfeld sichtbar lassen
 The search field at the top of the chat list stays in place while you scroll, and so do the folder tabs under it. The story bar still folds away as you scroll.	Das Suchfeld oben in der Chatliste bleibt beim Scrollen stehen, genauso die Ordner-Tabs darunter. Die Story-Leiste klappt beim Scrollen weiterhin weg.
 # context: Lowercase-start noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Hide Contacts tab that keeps the chat list's search field showing while the list scrolls
 keeping the search field showing	das Sichtbarlassen des Suchfelds
+Hide News tab	Tab „Neuigkeiten“ ausblenden
+Removes the News tab from the bottom bar and puts Chats back first so swiping opens the side menu. Restart Telegram to see the change.	Entfernt den Tab „Neuigkeiten“ aus der unteren Leiste und setzt Chats wieder an die erste Stelle, sodass Wischen das Seitenmenü öffnet. Starte Telegram neu, um die Änderung zu sehen.
+News tab	den Tab „Neuigkeiten“
+Classic channel bottom bar	Klassische untere Kanalleiste
+Shows the classic Join and Mute buttons at the bottom of channels instead of the News menu, with Add to News in the chat menu. A channel picks this up the next time you open it.	Zeigt unten in Kanälen wieder die klassischen Schaltflächen „Beitreten“ und „Stumm“ statt des Neuigkeiten-Menüs, mit „Zu Neuigkeiten hinzufügen“ im Chat-Menü. Ein Kanal übernimmt das beim nächsten Öffnen.
+classic channel bottom bar	die klassische untere Kanalleiste
+Add to News	Zu Neuigkeiten hinzufügen
+Remove from News	Aus Neuigkeiten entfernen
+# context: short message when the Passkeys row in Telegram's Privacy and Security is tapped after the account's last passkey was deleted; Telegram's label for that row is its string Passkey
+This account has no passkeys.	Dieses Konto hat keine Passkeys.
+# context: Switch title on the Conversations page (#134), with its summary. A bot can have topics, separate threads like the ones in a group with topics; use Telegram's word for topics. With it on, tapping such a bot opens the list of its topics first
+Open bot topics as a list	Bot-Themen als Liste öffnen
+# context: Summary of Open bot topics as a list. View as messages and View as topics are menu items; Telegram keys TopicViewAsMessages and TopicViewAsTopics, applied values from translations.telegram.org
+A bot with topics opens on the full list of them, with unread counts, times and previews. View as messages in the list's menu keeps that bot as a chat, and View as topics in the chat's menu brings the list back.	Ein Bot mit Themen öffnet sich mit der vollständigen Liste, mit Ungelesen-Zählern, Uhrzeiten und Vorschau. „Als Nachrichten anzeigen“ im Menü der Liste lässt diesen Bot als Chat, und „Als Themen anzeigen“ im Chat-Menü bringt die Liste zurück.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of My messages that opens a bot with topics on the list of them
+the topic list for bots	die Themenliste für Bots
+# context: Title of a switch under My messages. It adds the menu item Jump to first message to a chat's menu at the top.
+Jump to the first message	Zur ersten Nachricht springen
+# context: Summary of that switch. "Jump to first message" is the menu item, translated in its own row below. Topic is a group's topic. Oldest you can see: a group can hide its history from new members.
+A chat's menu at the top gets Jump to first message. It goes to the oldest message you can see there, in private chats, groups, channels and topics. Secret chats don't get it.	Das Menü oben in einem Chat bekommt „Zur ersten Nachricht“. Damit springst du zur ältesten Nachricht, die du dort sehen kannst, in privaten Chats, Gruppen, Kanälen und Themen. Geheime Chats bekommen es nicht.
+# context: Item in a chat's menu at the top.
+Jump to first message	Zur ersten Nachricht
+# context: Toast. Keep it short.
+Couldn't go to the first message.	Erste Nachricht ließ sich nicht öffnen.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of My messages that jumps to a chat's first message
+jumping to the first message	das Springen zur ersten Nachricht
+# context: Item in the menu at the top of a chat with a bot that has topics; it opens the list of them. Telegram key TopicViewAsTopics, applied value from translations.telegram.org
+View as topics	Als Themen anzeigen
+# context: Toast when View as topics is tapped for a bot that hasn't got any
+This bot has no topics yet.	Dieser Bot hat noch keine Themen.
+# context: Toast when Telegram didn't switch a bot between its chat and its list of topics
+Couldn't switch the view. Try again.	Ansicht nicht gewechselt. Versuch es noch mal.
+# context: Title of the notice card under the header on the settings main page, about what Telegram can see and account risk.
+About your account	Über dein Konto
+# context: Text of the "About your account" notice on the settings main page. The red ! is the red exclamation mark icon drawn on some switches; keep the ! as is.
+HushTelegram is a changed version of Telegram's app. So far we haven't seen any reports of Telegram accounts being banned for using these patches. Switches with a red ! change what the app tells Telegram, so Telegram can see when they're on. Leave those off if you'd rather keep that private.	HushTelegram ist eine veränderte Version der Telegram-App. Bisher haben wir keine Berichte über Telegram-Konten gesehen, die wegen dieser Patches gesperrt wurden. Schalter mit einem roten ! ändern, was die App Telegram mitteilt, daher kann Telegram sehen, wann sie an sind. Lass sie aus, wenn du das lieber für dich behältst.
+# context: Button on the "About your account" notice that hides the notice for good.
+Got it	Verstanden
+# context: Red line under the description of a switch marked with a red !, saying Telegram's servers can tell the switch is on.
+Telegram can see this.	Telegram kann das sehen.
+# context: Line under the HushTelegram name in the settings header. %1$s is the patches' version, %2$s the Telegram version they were made for.
+Version %1$s for Telegram %2$s	Version %1$s für Telegram %2$s
+# context: Group label on the settings main page, over Chat list, Conversations, Notifications and Links.
+Content	Inhalte
+# context: Group label on the settings main page, over Playback.
+Media and storage	Medien und Speicher
+# context: Group label on the settings main page, over Look and feel.
+Look	Aussehen
+# context: Group label on the settings main page, over the rows about HushTelegram itself: Updates, Ways in, Pause, Diagnostics, About.
+App	App
+# context: Button under the search on the settings main page while every setting shows as one long list; it goes back to the category rows.
+Show settings by category	Einstellungen nach Kategorie anzeigen
+# context: Row near the bottom of the settings main page that shows every setting on one long page.
+Show all settings as a list	Alle Einstellungen als Liste anzeigen
+# context: Row near the bottom of the settings main page that shows the categories as tiles.
+Show categories as a grid	Kategorien als Raster anzeigen
+# context: The same row while the categories show as tiles; it goes back to one category per row.
+Show categories as rows	Kategorien als Zeilen anzeigen
+# context: Row near the bottom of the settings main page; a tap shows the steps under it.
+If your account gets suspended	Wenn dein Konto gesperrt wird
+# context: Summary of "If your account gets suspended".
+What to do and how to appeal	Was du tun kannst und wie du Einspruch einlegst
+# context: Screen reader state of "If your account gets suspended" while its steps show.
+Expanded	Ausgeklappt
+# context: Screen reader state of "If your account gets suspended" while its steps are hidden.
+Collapsed	Eingeklappt
+# context: A step under "If your account gets suspended". @SpamBot is the name of Telegram's own bot; keep it as is.
+If you can't message people who aren't your contacts, open @SpamBot in Telegram. It says what's limited and lets you appeal.	Wenn du Leuten, die nicht in deinen Kontakten sind, nicht schreiben kannst, öffne @SpamBot in Telegram. Er sagt dir, was eingeschränkt ist, und lässt dich Einspruch einlegen.
+# context: A step under "If your account gets suspended".
+If you can't sign in, follow the steps on Telegram's sign-in screen and write to Telegram's support from there.	Wenn du dich nicht anmelden kannst, folge den Schritten auf dem Anmeldebildschirm von Telegram und schreib von dort dem Telegram-Support.
+# context: A step under "If your account gets suspended".
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Leg in der Zwischenzeit kein neues Konto an und ignoriere alle, die anbieten, dein Konto gegen Geld zurückzuholen.
+# context: The last step under "If your account gets suspended". The red ! is the red exclamation mark icon drawn on some switches; keep the ! as is.
+When you're back in, you can turn off the switches marked with a red ! to play it safe.	Wenn du wieder drin bist, kannst du die Schalter mit einem roten ! ausschalten, um auf Nummer sicher zu gehen.
+# context: Row under the steps of "If your account gets suspended"; it opens Telegram's page about limited and banned accounts in the browser.
+Open Telegram's help page	Hilfeseite von Telegram öffnen
+# context: Green bar under the settings page while a change waits for Telegram to close and reopen.
+Tap to apply changes	Tippe, um die Änderungen zu übernehmen
+# context: Row at the bottom of a settings page that turns that page's switches back to how they started.
+Reset to defaults	Auf Standard zurücksetzen
+# context: Message on the bar with Undo after "Reset to defaults".
+This page is back to its defaults.	Diese Seite ist wieder auf Standard.
+# context: Toast when "Reset to defaults" finds nothing to change.
+This page is already at its defaults.	Diese Seite ist bereits auf Standard.
+# context: Toast after Undo puts a page's switches back the way they were before "Reset to defaults".
+Settings restored.	Einstellungen wiederhergestellt.
+# context: Screen reader action on a switch row that opens the sheet with its description.
+Show description	Beschreibung anzeigen
+# context: Label under the right-hand picture in a switch's help sheet, showing the screen with the switch on. Pairs with the existing "Off".
+On	An
+# context: What a screen reader says for the picture in a switch's help sheet. %1$s is the switch's title, %2$s is "Off" and %3$s is "On".
+Picture: %1$s, %2$s, then %3$s	Bild: %1$s, %2$s, dann %3$s
+# context: a switch on the Conversations page; Telegram's own label is SendWithoutSound
+Send without sound	Ohne Ton senden
+# context: under Send without sound; Telegram's own label is SendWithoutSound, and the bell is the one in a channel's message box
+Everything you send arrives without a sound for the other person, as if you'd picked Send without sound each time. In a channel you post in, the bell in the message box still decides, and starts out silent.	Alles, was du sendest, kommt bei der anderen Person ohne Ton an, als hättest du jedes Mal „Ohne Ton senden“ gewählt. In einem Kanal, in dem du postest, entscheidet weiterhin die Glocke im Nachrichtenfeld. Am Anfang ist sie stumm.
+# context: names a part of the patch in a list of what this build has or is missing
+sending everything without a sound	das Senden ohne Ton
+# context: a switch on the Look and feel page, about chat wallpapers
+Ignore wallpapers others set	Hintergründe anderer ignorieren
+# context: under Ignore wallpapers others set
+A wallpaper the other person picked for your chat, or one an admin set for a group or channel, doesn't show. Your own wallpaper shows instead, and nothing changes for them. Applies to chats you open after turning it on.	Ein Hintergrund, den die andere Person für euren Chat gewählt hat oder den ein Admin für eine Gruppe oder einen Kanal festgelegt hat, wird nicht angezeigt. Stattdessen siehst du deinen eigenen, und für die anderen ändert sich nichts. Gilt für Chats, die du nach dem Einschalten öffnest.
+# context: names a part of the patch in a list of what this build has or is missing
+ignoring wallpapers others set	das Ignorieren fremder Hintergründe
+# context: a switch on the Look and feel page, about the colored block above a reply
+Plain replies and quotes	Schlichte Antworten und Zitate
+# context: under Plain replies and quotes
+Replies, quotes and link previews use your theme's color instead of the one each person or channel picked for their name. The two-color stripes and the emoji behind them go away too.	Antworten, Zitate und Linkvorschauen haben die Farbe deines Designs statt der Farbe, die eine Person oder ein Kanal für den eigenen Namen gewählt hat. Auch die zweifarbigen Streifen und die Emojis dahinter verschwinden.
+# context: names a part of the patch in a list of what this build has or is missing
+plain replies and quotes	schlichte Antworten und Zitate
+# context: a switch on the Conversations page, zalgo is text with towers of marks above and below each letter
+Filter zalgo text	Zalgo-Text filtern
+# context: under Filter zalgo text
+Some messages pile marks on every letter until they run over the messages around them. This leaves the extra marks out and keeps normal accents. Messages you sent aren't changed. Applies to chats you open after turning it on.	Manche Nachrichten häufen Zeichen auf jeden Buchstaben, bis sie die Nachrichten daneben überdecken. Hier fallen die überzähligen Zeichen weg, normale Akzente bleiben. Deine eigenen Nachrichten ändern sich nicht. Gilt für Chats, die du nach dem Einschalten öffnest.
+# context: names a part of the patch in a list of what this build has or is missing
+filtering zalgo text	Filtern von Zalgo-Text
+# context: a row under Hide reactions under messages and Hide the reaction picker. A tap lists private chats, groups and channels to tick.
+Where to hide reactions	Wo Reaktionen ausgeblendet werden
+# context: that row's summary while every kind of chat is ticked. It names the two switches above it.
+Every chat. Goes for the reactions under messages and the picker.	Jeder Chat. Gilt für die Reaktionen unter Nachrichten und die Reaktionsauswahl.
+# context: the same summary while only some are ticked. %1$s is one or two of Private chats, Groups and Channels.
+Only %1$s. Goes for the reactions under messages and the picker.	Nur %1$s. Gilt für die Reaktionen unter Nachrichten und die Reaktionsauswahl.
+# context: a kind of chat to tick in that list, Telegram's own label for them (key NotificationsPrivateChats)
+Private chats	Einzelchats
+# context: every kind of chat, in the line that shows what a settings file changes
+Every chat	Jeder Chat
+# context: a toast when Save is tapped with no kind of chat ticked
+Tick at least one kind of chat.	Wähle mindestens eine Chatart aus.
+# context: names a part of the patch in a list of what this build has or is missing
+choosing where reactions are hidden	die Auswahl, wo Reaktionen ausgeblendet werden
+# context: switches on the Look and feel page that hide a button at the end of the message box. This one is the gift Telegram shows in some private chats
+Hide gift button	Geschenk-Taste ausblenden
+# context: under Hide gift button
+The gift next to the message box goes away in private chats. You can still send one from someone's profile. A chat picks this up the next time you open it.	Das Geschenk neben dem Nachrichtenfeld verschwindet in privaten Chats. Aus dem Profil einer Person kannst du weiterhin eins senden. Ein Chat übernimmt das beim nächsten Öffnen.
+# context: a switch on the Look and feel page. The button shows a slash and lists a bot's commands
+Hide bot commands button	Bot-Befehle-Taste ausblenden
+# context: under Hide bot commands button. Quick replies are the saved replies of a Telegram Business account
+The / button next to the message box goes away. Typing / still lists the bot commands or your quick replies, and a bot's own keyboard button stays. A chat picks this up the next time you open it.	Die Taste / neben dem Nachrichtenfeld verschwindet. Wenn du / tippst, siehst du weiterhin die Bot-Befehle oder deine Schnellantworten, und die Taste für die eigene Tastatur eines Bots bleibt. Ein Chat übernimmt das beim nächsten Öffnen.
+# context: a switch on the Look and feel page. The bell sets whether posts in your channel go out without sound
+Hide channel bell	Glocke in Kanälen ausblenden
+# context: under Hide channel bell
+In channels you post in, the bell next to the message box goes away and keeps the setting it had. Holding the send button still sends one post without sound. A channel picks this up the next time you open it.	In Kanälen, in denen du postest, verschwindet die Glocke neben dem Nachrichtenfeld und behält ihre letzte Einstellung. Wenn du die Sendetaste gedrückt hältst, kannst du weiterhin einen Beitrag ohne Ton senden. Ein Kanal übernimmt das beim nächsten Öffnen.
+# context: names a part of the patch in a list of what this build has or is missing
+hiding buttons next to the message box	Ausblenden von Tasten neben dem Nachrichtenfeld
+# context: a switch on the Look and feel page, under Profiles. A pack is a set of stickers or custom emoji somebody made
+Show who made a sticker pack	Zeigen, wer ein Stickerpaket erstellt hat
+# context: under Show who made a sticker pack. Pack creator is the row the menu gets
+A sticker or emoji pack's menu gets Pack creator. It opens a chat with the account that made the pack when Telegram already knows them on this phone, and copies their ID when it doesn't. Nothing is asked of Telegram. Telegram's own packs don't get it.	Das Menü eines Sticker- oder Emoji-Pakets bekommt „Paketersteller“. Es öffnet einen Chat mit dem Konto, das das Paket erstellt hat, wenn Telegram es auf diesem Handy schon kennt, und kopiert sonst die ID. Telegram wird nichts gefragt. Telegrams eigene Pakete bekommen den Eintrag nicht.
+# context: a row in the menu of a sticker or emoji pack. Tapping it opens a chat with the account that made the pack
+Pack creator	Paketersteller
+# context: a toast after Pack creator, when Telegram has never seen the account that made the pack. It must fit two lines of 28 characters
+Unknown on this phone. ID copied	Hier unbekannt. ID kopiert
+# context: names a part of the patch in a list of what this build has or is missing
+sticker pack creators	Ersteller von Stickerpaketen
+# context: Row in a message's long-press menu and item in the bar over selected messages (#133). It lists the person's own prompts and asks an AI service they set up themselves. Also the title of that list.
+Ask assistant	Assistent fragen
+# context: Switch title on the Messages page that adds Ask assistant to the message menu (#133). Written the way Ask assistant itself is.
+Add Ask assistant to the message menu	Assistent fragen zum Nachrichtenmenü hinzufügen
+# context: that switch's summary. Summarize, Explain and Fact-check are the three prompts it starts with, written here the way their own rows translate them. "The service you set up below" is the Assistant service row under the switch.
+Runs a prompt like Summarize, Explain or Fact-check on a message, or on several you select. The text goes to the service you set up below and nowhere else. Only you see the answer, and you can copy it or put it in the message box. Not in secret chats.	Führt einen Prompt wie Zusammenfassen, Erklären oder Faktencheck auf eine Nachricht oder auf mehrere ausgewählte aus. Der Text geht nur an den Dienst, den du unten einrichtest. Nur du siehst die Antwort und kannst sie kopieren oder ins Nachrichtenfeld setzen. Nicht in geheimen Chats.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Ask assistant in the message menu (#133).
+asking your own assistant about messages	das Befragen deines eigenen Assistenten zu Nachrichten
+# context: Row under Ask assistant (#133), its dialog's title and the title of its editor. It holds the AI services the person added themselves, each with an address, a model and a key.
+Assistant service	Assistentendienst
+# context: Row under Ask assistant (#133), its dialog's title and the title of its editor. It holds the prompts the message menu lists.
+Assistant prompts	Prompts für den Assistenten
+# context: Short toast when Ask assistant was tapped for messages without any words, at most two short lines
+There's no text in that	Darin ist kein Text
+# context: Short toast when the messages picked for Ask assistant hold too much text, at most two short lines
+That's too much text. Select fewer messages.	Zu viel Text. Wähle weniger Nachrichten.
+# context: Short toast when Ask assistant was tapped before any service was added in HushTelegram settings, at most two short lines
+Add an assistant service in settings first	Erst einen Dienst in den Einstellungen hinzufügen
+# context: Line in the Assistant service editor after Fetch models, when the service answered with an empty list. The name goes in the Model field.
+The service lists no models. Type the name yourself.	Der Dienst nennt keine Modelle. Gib den Namen selbst ein.
+# context: Line on the answer sheet or in the service editor. %1$d is an HTTP status number, such as 404 or 500.
+The service answered with error %1$d.	Der Dienst hat mit Fehler %1$d geantwortet.
+# context: Line on the answer sheet or in the service editor when what came back held no usable answer
+No answer came back. Try again.	Es kam keine Antwort. Versuch es noch einmal.
+# context: Line under an answer on the answer sheet that broke off before its end. What did arrive is still shown.
+The answer stopped early.	Die Antwort brach vorzeitig ab.
+# context: Line on the answer sheet or in the service editor when the service at the person's address didn't answer
+Couldn't reach the service. Check its address.	Der Dienst ist nicht erreichbar. Prüfe seine Adresse.
+# context: Under the Base URL field of the Assistant service editor when the address can't be used. "This phone" is a server running on the phone itself (localhost), "your own network" the home or office network.
+Start with https://. Plain http:// only works for this phone or an IP address on your own network.	Beginne mit https://. Einfaches http:// geht nur für dieses Telefon oder eine IP-Adresse in deinem eigenen Netzwerk.
+# context: Under the API key field of the Assistant service editor when the key holds a space or a letter outside plain English ones
+The key can't hold spaces or special letters.	Der Schlüssel darf keine Leerzeichen oder Sonderzeichen enthalten.
+# context: Name of the first starter prompt, a row in the Ask assistant list
+Summarize	Zusammenfassen
+# context: The words of that prompt, sent to the AI service with the messages. The person can edit them. Written in the language the answer should be in.
+Summarize these messages in a few short points. Keep names, dates and decisions.	Fasse diese Nachrichten auf Deutsch in wenigen kurzen Punkten zusammen. Behalte Namen, Daten und Entscheidungen bei.
+# context: Name of the second starter prompt, a row in the Ask assistant list
+Explain	Erklären
+# context: The words of that prompt, sent to the AI service with the messages. The person can edit them. Written in the language the answer should be in.
+Explain what these messages mean in plain words, including any slang, jargon or references.	Erkläre auf Deutsch in einfachen Worten, was diese Nachrichten bedeuten, auch Slang, Fachbegriffe und Anspielungen.
+# context: Name of the third starter prompt, a row in the Ask assistant list
+Fact-check	Faktencheck
+# context: The words of that prompt, sent to the AI service with the messages. The person can edit them. Written in the language the answer should be in.
+List the factual claims in these messages. Say for each one if it looks true, false or unclear, and why.	Liste auf Deutsch die Tatsachenbehauptungen in diesen Nachrichten auf. Sag bei jeder, ob sie wahr, falsch oder unklar wirkt und warum.
+# context: Summary of the Assistant service row before any service was added
+None yet. Tap to add one with its address and your own key.	Noch keiner. Tippe, um einen mit seiner Adresse und deinem eigenen Schlüssel hinzuzufügen.
+# context: Button in the Assistant service list. It opens the editor for the service that's checked.
+Edit	Bearbeiten
+# context: Button in the Assistant service list and the title of the editor it opens for a new service
+Add a service	Dienst hinzufügen
+# context: First field in the Assistant service editor: what the person calls the service. It may stay empty.
+Name (optional)	Name (optional)
+# context: Field in the Assistant service editor for the address of the service, the name AI services use for it in their own settings
+Base URL	Basis-URL
+# context: Text above the fields of the Assistant service editor. /v1/chat/completions is a technical path and stays as it is.
+Any service that takes /v1/chat/completions works, one on your own computer too. Messages go there only when you pick a prompt, and voice messages only when you have it read them. The key stays on this phone and never goes in a settings file. Leave it empty if the service needs none.	Jeder Dienst, der /v1/chat/completions versteht, funktioniert, auch einer auf deinem eigenen Computer. Nachrichten gehen nur dorthin, wenn du einen Prompt auswählst, und Sprachnachrichten nur, wenn du sie von ihm lesen lässt. Der Schlüssel bleibt auf diesem Telefon und kommt nie in eine Einstellungsdatei. Lass ihn leer, wenn der Dienst keinen braucht.
+# context: Button in the Assistant service editor that asks the service which AI models it offers and lists them
+Fetch models	Modelle abrufen
+# context: Short toast after a saved service or prompt was removed, at most two short lines
+Removed.	Entfernt.
+# context: Button in the Assistant prompts list and the title of the editor it opens for a new prompt
+Add a prompt	Prompt hinzufügen
+# context: Field in the prompt editor for the instructions sent to the AI service with the messages
+Prompt	Prompt
+# context: Text above the fields of the prompt editor
+The name shows in the message menu. The prompt goes to your service with the messages you picked.	Der Name steht im Nachrichtenmenü. Der Prompt geht mit den ausgewählten Nachrichten an deinen Dienst.
+# context: Under the Name field of the prompt editor when it was left empty
+Type a name.	Gib einen Namen ein.
+# context: Under the Prompt field of the prompt editor when it was left empty
+Type a prompt.	Gib einen Prompt ein.
+# context: Line under the title of the answer sheet. %1$s is the name the person gave the AI service, or its host name.
+From %1$s. Only you can see this.	Von %1$s. Nur du siehst das.
+# context: Button on the answer sheet. It puts the answer in the chat's message box as a draft and sends nothing.
+Put in the message box	Ins Nachrichtenfeld setzen
+# context: Text on the answer sheet the first time messages would go to an address, above a Send button. %1$s is the host name of the AI service the person added.
+The text you picked leaves this phone and goes to %1$s, the service you set up. With more than one message, the senders' names go too. What the service does with it is up to whoever runs it.	Der ausgewählte Text verlässt dieses Telefon und geht an %1$s, den Dienst, den du eingerichtet hast. Bei mehr als einer Nachricht gehen auch die Namen der Absender mit. Was der Dienst damit macht, entscheidet, wer ihn betreibt.
+# context: Title of the switch under Duress passcode on HushTelegram's Privacy page (#136). With it on, the duress passcode opens Telegram with only some of the signed-in accounts, picked in the row below it, and the others stay hidden until the real passcode is typed
+Decoy accounts	Tarnkonten
+# context: Summary of the Decoy accounts switch. The duress passcode opens Telegram as usual but with only the picked accounts, nothing is logged out or deleted, the others are hidden and silent until the person's real Telegram passcode is typed, and a fingerprint unlock leaves things the way the last typed passcode left them
+With this on, the duress passcode opens Telegram with only the accounts you pick below, and nothing is logged out or deleted. The others stay hidden, with no notifications and no ringing calls, until your Telegram passcode is typed. A fingerprint keeps whichever of the two was used last.	Wenn aktiviert, öffnet der Notfall-Code Telegram nur mit den Konten, die du unten wählst, und nichts wird abgemeldet oder gelöscht. Die anderen bleiben ausgeblendet, ohne Benachrichtigungen und ohne klingelnde Anrufe, bis dein Telegram-Code eingegeben wird. Ein Fingerabdruck behält bei, welcher der beiden zuletzt benutzt wurde.
+# context: Title of the row under the Decoy accounts switch that opens a list of the signed-in accounts to tick, also that list's title. The ticked ones are the only accounts the duress passcode shows
+Accounts to keep showing	Konten, die sichtbar bleiben
+# context: Summary of the Accounts to keep showing row while none is ticked. Until one is, Telegram's lock screen treats the duress passcode as a wrong one
+None picked yet. Until you pick one, the duress passcode looks wrong.	Noch keine gewählt. Bis du eines wählst, wirkt der Notfall-Code falsch.
+# context: Summary of the What the duress passcode does row while Decoy accounts is on: its log-out and delete choices wait, and the passcode opens the accounts ticked in the row below
+Opens the accounts picked below. Nothing is logged out or deleted.	Öffnet die unten gewählten Konten. Nichts wird abgemeldet oder gelöscht.
+# context: Short toast when Decoy accounts is switched on while the Duress passcode switch above it is off. Must fit two toast lines of 28 characters
+Turn on Duress passcode first.	Schalte zuerst den Notfall-Code ein.
+# context: Message at the top of the Set duress passcode dialog while Decoy accounts is on
+Typing this on Telegram's lock screen opens only the accounts you picked. Pick one that's different from your Telegram passcode.	Wird dieser Code auf dem Sperrbildschirm von Telegram eingegeben, öffnen sich nur die Konten, die du gewählt hast. Wähle einen anderen als deinen Telegram-Code.
+# context: Lowercase noun phrase naming the Decoy accounts switch (#136) in the patch status list
+decoy accounts	Tarnkonten
+# context: Message menu item in groups and channels, and the title of the box it opens. The box holds the message's first line, and what the person keeps becomes a keyword filter for Hide messages by keyword
+Filter these words	Diese Wörter filtern
+# context: A row in the menu you get by tapping or holding a message. It asks the server for that message again.
+Reload this message	Diese Nachricht neu laden
+# context: Title of the switch that adds that row.
+Add Reload this message to the message menu	Diese Nachricht neu laden zum Nachrichtenmenü hinzufügen
+# context: that switch's summary.
+Asks Telegram for a message again, so an edit, view count or reactions the app missed show up. It marks nothing read. If the message was deleted, you're told and it stays as it is. Not in secret chats.	Fragt eine Nachricht noch einmal bei Telegram ab, damit eine Bearbeitung, Aufrufe oder Reaktionen erscheinen, die der App entgangen sind. Nichts wird als gelesen markiert. Wurde die Nachricht gelöscht, erfährst du es und sie bleibt, wie sie ist. Nicht in geheimen Chats.
+# context: Toast after the row worked. Keep it short.
+Message reloaded	Nachricht neu geladen
+# context: Toast when the server no longer has the message. The copy on the phone is left as it is. Keep it short.
+This message isn't on the server anymore	Diese Nachricht ist nicht mehr auf dem Server
+# context: Title of the switch that adds Filter these words to a message's menu. Use the same words as the item itself
+Add Filter these words to the message menu	Diese Wörter filtern zum Nachrichtenmenü hinzufügen
+# context: Description of that switch. Hide messages by keyword is another switch on the same page: use its translated name
+Adds Filter these words to other people's messages in groups and channels. Keep the part you don't want to see again, and it joins your keyword filters. Works with Hide messages by keyword on.	Fügt Diese Wörter filtern bei Nachrichten anderer in Gruppen und Kanälen hinzu. Lass den Teil stehen, den du nicht mehr sehen willst, und er kommt zu deinen Stichwortfiltern. Funktioniert, wenn Nachrichten nach Stichwort ausblenden an ist.
+# context: Label over the text field in the Filter these words box
+Words to hide	Auszublendende Wörter
+# context: Text at the top of the Filter these words box, opened on a group message
+Group messages with these words in them are left out on this phone. Keep only the part you don't want to see.	Gruppennachrichten mit diesen Wörtern werden auf diesem Telefon ausgelassen. Lass nur den Teil stehen, den du nicht sehen willst.
+# context: The same text, opened on a channel's post
+Channel posts with these words in them are left out on this phone. Keep only the part you don't want to see.	Kanalbeiträge mit diesen Wörtern werden auf diesem Telefon ausgelassen. Lass nur den Teil stehen, den du nicht sehen willst.
+# context: Under the field when Save is tapped with nothing typed
+Type the words to hide.	Gib die Wörter ein, die ausgeblendet werden sollen.
+# context: Under the field when a line in slashes, which makes it a regular expression, is broken or too slow
+That can't be used as a filter. Take off the slashes.	Das lässt sich nicht als Filter verwenden. Nimm die Schrägstriche weg.
+# context: Toast after the filter is saved
+Filter added.	Filter hinzugefügt.
+# context: Row under Use system font, and the title of its list: which font code in messages is drawn in
+Code font	Schrift für Code
+# context: Under the Code font row; %1$s is the choice below
+%1$s, used for code in messages while Use system font is on.	%1$s, für Code in Nachrichten, solange „Systemschrift verwenden“ an ist.
+# context: Code font choice: the phone's own fixed-width font
+Your phone's monospace	Festbreitenschrift deines Handys
+# context: Code font choice: the font file that comes with Telegram; Roboto Mono is a name
+Telegram's Roboto Mono	Roboto Mono von Telegram
+# context: Code font choice: a fixed-width font with serifs, like an old typewriter
+Typewriter	Schreibmaschine
+# context: Switch title on the Conversations page, under Show deleted in red
+Fade deleted messages	Gelöschte Nachrichten verblassen lassen
+# context: Under the Fade deleted messages switch: the bubble is drawn half transparent
+A kept message's whole bubble shows at half strength, so you can tell it apart at a glance. A chat that's open changes once you open it again. Works with Keep deleted messages on.	Die ganze Sprechblase einer behaltenen Nachricht erscheint halb durchsichtig, damit du sie auf einen Blick erkennst. Ein offener Chat ändert sich, sobald du ihn wieder öffnest. Funktioniert, wenn Gelöschte Nachrichten behalten an ist.
+# context: Switch title under Keep my messages too: deleted messages that a bot sent aren't kept
+Leave out messages from bots	Nachrichten von Bots auslassen
+# context: Under the Leave out messages from bots switch
+A message a bot sent goes when it's deleted, the way Telegram does it. Bots often clean up after themselves, so this keeps those out of your chats. Messages already kept stay. Works with Keep deleted messages on.	Eine Nachricht von einem Bot verschwindet, wenn sie gelöscht wird, so wie Telegram es macht. Bots räumen oft hinter sich auf, und so bleiben diese Nachrichten nicht in deinen Chats. Bereits behaltene Nachrichten bleiben. Funktioniert, wenn Gelöschte Nachrichten behalten an ist.
+# context: Row title: the word a kept message shows next to its time in place of deleted
+Your word for deleted	Dein Wort für gelöscht
+# context: Row title: the word an edited message shows next to its time in place of Telegram's own (EditedMessage)
+Your word for edited	Dein Wort für bearbeitet
+# context: Under Your word for edited; %1$s is the word typed in
+Edited messages say %1$s next to their time, on this phone only. Tap to change it.	Bearbeitete Nachrichten zeigen %1$s neben ihrer Uhrzeit, nur auf diesem Handy. Tippe, um es zu ändern.
+# context: Under Your word for edited while no word is typed in
+Type what an edited message says next to its time in place of Telegram's word. Only this phone shows it.	Gib ein, was eine bearbeitete Nachricht statt Telegrams Wort neben ihrer Uhrzeit zeigt. Nur dieses Handy zeigt es an.
+# context: Under Your word for deleted; %1$s is the word typed in
+Kept messages say %1$s next to their time. Tap to change it.	Behaltene Nachrichten zeigen %1$s neben ihrer Uhrzeit. Tippe, um es zu ändern.
+# context: Under Your word for deleted while no word is typed in; deleted is the label a kept message carries
+Type what a kept message says next to its time in place of deleted.	Gib ein, was eine behaltene Nachricht statt gelöscht neben ihrer Uhrzeit zeigt.
+# context: Hint in the empty box of the editors for both words
+A word or an emoji	Ein Wort oder ein Emoji
+# context: In the editor of Your word for edited, above the box
+Shown next to the time of a message Telegram marks as edited. Only this phone shows it, and it works with Keep deleted messages off too. Leave it empty to keep Telegram's word. A chat that's open changes once you open it again.	Steht neben der Uhrzeit einer Nachricht, die Telegram als bearbeitet markiert. Nur dieses Handy zeigt es an, und es funktioniert auch, wenn Gelöschte Nachrichten behalten aus ist. Lass das Feld leer, um Telegrams Wort zu behalten. Ein offener Chat ändert sich, sobald du ihn wieder öffnest.
+# context: In the editor of Your word for deleted, above the box
+Shown next to the time of a message Keep deleted messages kept. Leave it empty to say deleted. A chat that's open changes once you open it again.	Steht neben der Uhrzeit einer Nachricht, die Gelöschte Nachrichten behalten behalten hat. Lass das Feld leer, damit dort gelöscht steht. Ein offener Chat ändert sich, sobald du ihn wieder öffnest.
+# context: Short message when either word couldn't be saved
+Couldn't save the word. Try again in a moment.	Wort nicht gespeichert. Versuch es gleich noch mal.
+# context: Part of a list in the patch report: what this build is missing
+kept messages drawn faded	verblasste behaltene Nachrichten
+# context: Part of a list in the patch report: what this build is missing
+your own word for edited	dein eigenes Wort für bearbeitet
+# context: Part of a list in the patch report: what this build is missing
+leaving bot messages out	das Auslassen von Bot-Nachrichten
+# context: a switch on the Look and feel page, under Hide channel bell. AI buttons are Telegram's own, they open its AI text editor
+Hide AI buttons	KI-Tasten ausblenden
+# context: under Hide AI buttons. Rewrite with AI and Enhance are the names Telegram gives two of its buttons. A caption is the text under a photo or video you send
+Telegram's AI buttons go away from the message box, captions and the format editor, and so do Rewrite with AI on the send button and Enhance on voice recordings and dictation. Everything else about writing, dictating and sending stays the same. A chat picks this up the next time you open it.	Die KI-Tasten von Telegram verschwinden aus dem Nachrichtenfeld, den Bildunterschriften und dem Formateditor, ebenso das Umschreiben mit KI an der Sendetaste und das Verbessern bei Sprachaufnahmen und beim Diktieren. Sonst bleibt beim Schreiben, Diktieren und Senden alles gleich. Ein Chat übernimmt das beim nächsten Öffnen.
+# context: names a part of the patch in a list of what this build has or is missing
+hiding Telegram's AI buttons	Ausblenden der KI-Tasten von Telegram
+# context: a switch on the Conversations page, under Stop pull to next topic. The pinned message bar is the bar under a chat's top bar (Telegram's PinnedMessage strings)
+Go back after a pinned message	Nach angehefteter Nachricht zurück
+# context: under Go back after a pinned message. Back is the phone's back button or gesture. The down button is Telegram's round button with an arrow at the bottom right of a chat
+After a tap on the pinned message bar moves the chat, Back takes you to where you were, once. The down button does too.	Wenn ein Tipp auf die Leiste für angeheftete Nachrichten den Chat verschiebt, bringt dich Zurück einmal dorthin, wo du warst. Die Taste mit dem Pfeil nach unten macht das auch.
+# context: names a part of the patch in a list of what this build has or is missing
+going back after a pinned message	Zurückkehren nach einer angehefteten Nachricht
+# context: a switch under Hide blocked users in groups and Ignore list for groups. Hidden people are the ones those two leave out of a group
+Hide replies to hidden people	Antworten an ausgeblendete Personen ausblenden
+# context: under Hide replies to hidden people. Someone left out is a person hidden by one of the two switches above it
+What others in a group write in reply to someone left out is left out too, and doesn't notify you. Your own messages stay. A reply can still show while this phone hasn't loaded the message it answers.	Was andere in einer Gruppe als Antwort an eine ausgeblendete Person schreiben, wird auch ausgelassen und benachrichtigt dich nicht. Deine eigenen Nachrichten bleiben. Eine Antwort kann trotzdem erscheinen, solange dieses Telefon die beantwortete Nachricht nicht geladen hat.
+# context: names a part of the patch in a list of what this build has or is missing
+hiding replies to hidden people	Ausblenden von Antworten an ausgeblendete Personen
+# context: Privacy page switch. It keeps the whole app out of screenshots, screen recordings, casts and the recent apps list
+Hide Telegram from screenshots	Telegram vor Screenshots verbergen
+# context: the line under Hide Telegram from screenshots. Allow screenshots is the switch Allow screenshots in chats that don't allow saving
+Screenshots are blocked, and screen recordings, casts, shared screens and the recent apps list show a blank screen instead of Telegram. It overrides Allow screenshots. Notifications and the keyboard aren't covered.	Screenshots werden blockiert. Bildschirmaufnahmen, Übertragungen, geteilte Bildschirme und die Liste der letzten Apps zeigen statt Telegram einen leeren Bildschirm. Das hat Vorrang vor dem Zulassen von Screenshots. Benachrichtigungen und Tastatur bleiben sichtbar.
+# context: names a part of the patch in a list of what this build has or is missing
+hiding Telegram from screenshots	Telegram vor Screenshots verbergen
+# context: Hide messages by keyword, in the list editor's help text. @username is a Telegram account name written alone on a filter line
+A line that's only an @username also hides messages with a link or button that opens it.	Eine Zeile, die nur aus einem @Benutzernamen besteht, blendet auch Nachrichten mit einem Link oder Button aus, der ihn öffnet.
+# context: Playback page row and the title of its list. How fast files may download while the phone is on Wi-Fi
+Download speed limit on Wi-Fi	Download-Limit im WLAN
+# context: Playback page row and the title of its list. How fast files may download while the phone is on mobile data
+Download speed limit on mobile data	Download-Limit bei mobilen Daten
+# context: the line under Download speed limit on Wi-Fi. %1$s is the picked speed, like 512 KB/s, or No limit
+%1$s. All downloads together stay under this speed. A video or song you're playing and small pictures like profile photos aren't held back.	%1$s. Alle Downloads zusammen bleiben unter dieser Geschwindigkeit. Laufende Videos und Songs sowie kleine Bilder wie Profilfotos werden nicht gebremst.
+# context: the line under Download speed limit on mobile data, right below the Wi-Fi row. %1$s is the picked speed, or No limit
+%1$s. Works the same way while you're on mobile data.	%1$s. Funktioniert genauso, solange du mobile Daten nutzt.
+# context: names a part of the patch in a list of what this build has or is missing
+the download speed limit	das Limit für die Download-Geschwindigkeit
+# context: Toast after the first Back in a text editor with unsaved changes. A second Back closes it without saving. Two short lines at most
+Go back again to drop your changes.	Noch einmal zurück verwirft deine Änderungen.
+# context: Shown in place of the language list while no language matches what was typed in Search languages
+No matching languages	Keine passenden Sprachen
+# context: an item in Export settings' list of what the file leaves out, after 'Left out of the file:'
+the chats and accounts you picked	die Chats und Konten, die du ausgewählt hast
+# context: an item in Export settings' list of what the file leaves out, after 'Left out of the file:'
+the pictures you picked	die Bilder, die du ausgewählt hast
+# context: stands in for a chat's name in Forwarding rules, like 'A hidden chat to Bob', while the hidden chats ask for a passcode
+A hidden chat	Ein versteckter Chat
+# context: Conversations page switch under Ask assistant (#133). With it on, photos and text files go to the AI service along with the text
+Let Ask assistant see pictures and files	Assistent fragen darf Bilder und Dateien sehen
+# context: the line under Let Ask assistant see pictures and files. A model here is an AI model; some only take text
+Photos and text files like .txt, .csv or .json go to your service with the text when you tap a prompt. Up to 10 pictures at a time, made smaller first and without their location and camera details. Your model has to be one that reads pictures. View-once and timed media never goes.	Fotos und Textdateien wie .txt, .csv oder .json gehen mit dem Text an deinen Dienst, wenn du auf einen Prompt tippst. Bis zu 10 Bilder auf einmal, vorher verkleinert und ohne Standort und Kameradaten. Dein Modell muss Bilder lesen können. Einmal ansehbare und zeitlich begrenzte Medien gehen nie mit.
+# context: Text on the answer sheet the first time pictures or files would go to an address, above a Send button. %1$s is the host name of the AI service the person added
+The pictures or files you picked leave this phone with their text and go to %1$s, the service you set up. With more than one message, the senders' names go too. What the service does with it is up to whoever runs it.	Die ausgewählten Bilder oder Dateien verlassen dieses Telefon mit ihrem Text und gehen an %1$s, den Dienst, den du eingerichtet hast. Bei mehr als einer Nachricht gehen auch die Namen der Absender mit. Was der Dienst damit macht, entscheidet, wer ihn betreibt.
+# context: toast when more than 10 pictures are selected for Ask assistant. Two lines of 28 characters at most
+Select 10 pictures or fewer.	Wähle höchstens 10 Bilder.
+# context: toast over the list of prompts when some of the selected pictures or files are not on the phone yet, so they do not go. Two lines of 28 characters at most
+Left out what isn't downloaded	Nicht Geladenes fehlt dabei
+# context: on the answer sheet when the file of the picture asked about is damaged
+That picture couldn't be opened.	Das Bild konnte nicht geöffnet werden.
+# context: on the answer sheet when the AI service refuses a question with pictures. %1$d is the HTTP status, like 400. A model here is an AI model
+The service answered with error %1$d. Its model may not read pictures.	Der Dienst hat mit Fehler %1$d geantwortet. Sein Modell kann vielleicht keine Bilder lesen.
+# context: Conversations page switch title, under Mention by ID, with its list below it. A short text the person picks (omw) turns into a longer one (On my way) as they type.
+Text replacements	Textersetzungen
+# context: the line under Text replacements
+A short text from your list turns into the longer one when you type a space, a new line or punctuation after it in the message box or a caption. Backspace right after puts back what you typed.	Ein Kürzel aus deiner Liste wird zum längeren Text, sobald du im Nachrichtenfeld oder in einer Bildunterschrift ein Leerzeichen, eine neue Zeile oder ein Satzzeichen danach tippst. Die Rücktaste direkt danach holt zurück, was du getippt hast.
+# context: The row under Text replacements that opens its list, and that editor's title
+Replacement list	Liste der Ersetzungen
+# context: Under Replacement list while it has nothing in it. omw -> On my way is an example: keep the arrow, the example text may be translated.
+Empty. Add one per line, like omw -> On my way.	Leer. Füge eine pro Zeile hinzu, etwa omw -> On my way.
+# context: Under Replacement list, %1$s is how many it has
+Replacements: %1$s	Ersetzungen: %1$s
+# context: The hint in the empty Replacement list box
+One per line, like omw -> On my way	Eine pro Zeile, etwa omw -> On my way
+# context: Above the Replacement list box. %1$s is a backslash and the letter n, typed as those two characters.
+Each line is a short text, an arrow and what it becomes. %1$s in the longer text starts a new line. A short text has no spaces and can't start with @, # or /. Lines that aren't like that are left out.	Jede Zeile ist ein Kürzel, ein Pfeil und der Text, der daraus wird. %1$s im längeren Text beginnt eine neue Zeile. Ein Kürzel hat keine Leerzeichen und beginnt nicht mit @, # oder /. Andere Zeilen werden ausgelassen.
+# context: Toast when the typed Replacement list is too long to keep. Two short lines at most.
+The list is too long. Take some out.	Die Liste ist zu lang. Nimm ein paar raus.
+# context: Toast when the Replacement list couldn't be written. Two short lines at most.
+Couldn't save the list. Try again.	Liste nicht gespeichert. Versuch es noch mal.
+# context: Toast after Save on Replacement list, %1$s is how many lines weren't a replacement
+Lines left out: %1$s.	Ausgelassene Zeilen: %1$s.
+# context: names a part of the patch in a list of what this build has or is missing
+text replacements	Textersetzungen
+# context: Conversations page switch title, under Text replacements. Telegram counts characters only near the limit; this counts from the first one.
+Count characters from the start	Zeichen von Anfang an zählen
+# context: the line under Count characters from the start
+The message box and captions show how many characters you've used from the first one. Near the limit Telegram's own countdown takes over.	Das Nachrichtenfeld und Bildunterschriften zeigen ab dem ersten Zeichen, wie viele du verwendet hast. Kurz vor dem Limit übernimmt Telegrams eigener Countdown.
+# context: names a part of the patch in a list of what this build has or is missing
+early length counter	früher Zeichenzähler
+# context: Conversations page switch title, under Count characters from the start. Adds Undo and Redo to the menu with Cut, Copy and Paste.
+Undo and redo in the text menu	Rückgängig und Wiederholen im Textmenü
+# context: the line under Undo and redo in the text menu
+Tap the cursor or hold a word in the message box or a caption to find them. They bring back text with its formatting, even a message you just sent or cleared, but never in another chat.	Tippe auf den Cursor oder halte ein Wort im Nachrichtenfeld oder in einer Bildunterschrift gedrückt, um sie zu finden. Sie holen Text mit seiner Formatierung zurück, auch eine gerade gesendete oder gelöschte Nachricht, aber nie in einem anderen Chat.
+# context: Item in the message box's text menu, next to Undo. Puts back what Undo took away.
+Redo	Wiederholen
+# context: names a part of the patch in a list of what this build has or is missing
+undo and redo	Rückgängig und Wiederholen
+# context: Button in the selection bar when messages are picked: their text goes in the message box as one draft
+Combine into my message box	In mein Nachrichtenfeld übernehmen
+# context: Toast when a chat is read only
+You can't write in this chat	In diesem Chat kannst du nicht schreiben
+Add Combine to the selection bar	„Übernehmen“ in der Auswahlleiste
+Puts the text of the messages you select in the message box as one draft, oldest first and each on its own line, after anything you typed. Nothing is sent or deleted. Not in secret chats.	Setzt den Text der ausgewählten Nachrichten als einen Entwurf ins Nachrichtenfeld, die älteste zuerst und jede in einer eigenen Zeile, hinter das, was du schon getippt hast. Es wird nichts gesendet oder gelöscht. Nicht in geheimen Chats.
+# context: names a part of the patch in a list of what this build has or is missing
+combining messages in the message box	Nachrichten zusammenführen
+# context: Item in the message box's text menu, next to Cut and Copy. %1$s is the service's name, such as Google.
+Translate with %1$s	Mit %1$s übersetzen
+# context: Item in the same menu and a button after a translation took the typed text's place: the first text comes back
+Put back my text	Meinen Text zurückholen
+# context: Title of the sheet that shows the translation of what was typed
+Your text, translated	Dein Text, übersetzt
+# context: Under that title. %1$s is the service's name. Use this is the button below.
+From %1$s. Your text changes only if you tap Use this.	Von %1$s. Dein Text ändert sich nur, wenn du auf „Übernehmen“ tippst.
+# context: Line in that sheet that opens the language list. %1$s is a language.
+Into %1$s. Tap to change.	Sprache: %1$s. Zum Ändern tippen.
+# context: Button in that sheet: the translation takes the typed text's place
+Use this	Übernehmen
+Some of your formatting didn't come through.	Ein Teil deiner Formatierung ging verloren.
+The translation is the same as your text.	Die Übersetzung ist dieselbe wie dein Text.
+The spoiler in your text can't be kept private, so nothing was sent.	Der Spoiler in deinem Text lässt sich nicht geheim halten, deshalb wurde nichts gesendet.
+The service changed words that have to stay as they are. Try again.	Der Dienst hat Wörter geändert, die so bleiben müssen. Versuche es noch einmal.
+Your text changed, so it stays as it is.	Dein Text hat sich geändert und bleibt so.
+That's too much text. Shorten it and try again.	Das ist zu viel Text. Kürze ihn und versuche es.
+Stopped. Your text is as you left it.	Gestoppt. Dein Text ist unverändert.
+Translate what I type	Übersetzen, was ich schreibe
+Adds Translate to the message box's text menu while Translate with an outside service is on. Tap the cursor or hold a word to find it. You see the translation before it replaces anything. Not in secret chats.	Fügt dem Textmenü des Nachrichtenfelds Übersetzen hinzu, solange „Mit einem externen Dienst übersetzen“ an ist. Tippe auf den Cursor oder halte ein Wort gedrückt, um es zu finden. Du siehst die Übersetzung, bevor sie etwas ersetzt. Nicht in geheimen Chats.
+Translate what I type into	Übersetzen, was ich schreibe, in
+# context: In a backup's preview, where a language would be: nobody has picked one
+Not picked yet	Noch nicht gewählt
+# context: names a part of the patch in a list of what this build has or is missing
+translating typed text	Übersetzen von getipptem Text
+# context: The name of a translation service somebody can pick, next to Google: the Translator app installed on the phone. It fills in for a name such as Google in "Translate with %1$s"
+Translator app	Translator-App
+The Translator app on this phone. Tap to change it.	Die Translator-App auf diesem Telefon. Zum Ändern tippen.
+Or let Translator do it, a free app by David Ventura you install yourself from its GitHub page (0.8.8 or newer). It translates on the phone, in the languages you download in it. Bold and other formatting may not come through. It's still another developer's app, so it can read the text you translate, keep it in its own log and use the internet.	Oder überlass es Translator, einer kostenlosen App von David Ventura, die du selbst von ihrer GitHub-Seite installierst (0.8.8 oder neuer). Sie übersetzt auf dem Telefon, in den Sprachen, die du in ihr herunterlädst. Fettschrift und andere Formatierung können dabei verloren gehen. Sie ist trotzdem die App eines anderen Entwicklers, kann den Text also lesen, in ihrem eigenen Protokoll behalten und das Internet nutzen.
+Use the Translator app	Translator-App nutzen
+The Translator app does it from now on.	Ab jetzt übersetzt die Translator-App.
+The Translator app isn't installed	Die Translator-App ist nicht installiert
+This isn't the Translator app HushTelegram expects	Das ist nicht die erwartete Translator-App
+Update the Translator app to 0.8.8 or newer	Aktualisiere die Translator-App auf 0.8.8 oder neuer
+The Translator app doesn't have that language	Die Translator-App kennt diese Sprache nicht
+Get both languages in the Translator app first	Lade zuerst beide Sprachen in der Translator-App
+The Translator app didn't answer. Try again.	Die Translator-App hat nicht geantwortet. Versuch es noch einmal.
+# context: Conversations page switch under Add Read as text to the message menu (#124). With it on, the person's own AI service writes voice messages out, and the phone's recognizer doesn't
+Read voice messages with your AI service	Sprachnachrichten von deinem KI-Dienst lesen lassen
+# context: the line under Read voice messages with your AI service. Read as text and Assistant service are names of a menu item and a settings row, as translated elsewhere
+Read as text sends the sound to a service you set up under Assistant service, so it works on any phone and in more languages. Give the service a model for voice messages first. Of a round video only the sound goes. Secret chats and chats that don't allow saving are still read on the phone.	Als Text lesen schickt den Ton an einen Dienst, den du unter Assistentendienst eingerichtet hast. So klappt es auf jedem Handy und in mehr Sprachen. Gib dem Dienst zuerst ein Modell für Sprachnachrichten. Von einem Rundvideo geht nur der Ton mit. Geheime Chats und Chats, die das Speichern nicht erlauben, werden weiter auf dem Handy gelesen.
+# context: dialog the first time a voice message would go to an address, above a Send button. %1$s is the host name of the AI service the person added
+The voice messages you read as text leave this phone and go to %1$s, the service you set up. Of a round video only the sound goes. What the service does with it is up to whoever runs it.	Die Sprachnachrichten, die du als Text liest, verlassen dieses Handy und gehen an %1$s, den Dienst, den du eingerichtet hast. Von einem Rundvideo geht nur der Ton mit. Was der Dienst damit macht, entscheidet, wer ihn betreibt.
+# context: small line under a voice message while the AI service works on it
+Your AI service is reading...	Dein KI-Dienst liest...
+# context: small line above the text of a voice message that the AI service wrote
+Read by your AI service	Von deinem KI-Dienst gelesen
+# context: toast when the AI service has no model for voice messages yet. A model here is an AI model. Two lines of 28 characters at most
+Add a voice model to your service in settings	Gib deinem Dienst ein Modell für Sprachnachrichten
+# context: name of a field in the editor of an AI service. A model here is an AI model that turns speech into text
+Model for voice messages (optional)	Modell für Sprachnachrichten (optional)
+# context: under a voice message, or as an answer from the AI service, when the file is bigger than the service takes
+This message is too long for the service.	Diese Nachricht ist zu lang für den Dienst.
+# context: under a voice message when the AI service turns it down. %1$d is the HTTP status, like 400
+The service answered with error %1$d. It may not read voice messages.	Der Dienst hat mit Fehler %1$d geantwortet. Vielleicht kann er keine Sprachnachrichten lesen.
+# context: Conversations page switch under Add Ask assistant to the message menu (#133). It adds Ask assistant to the menu a long press on a chat in the chat list opens
+Ask assistant about unread messages	Assistent zu ungelesenen Nachrichten fragen
+# context: the line under Ask assistant about unread messages. Ask assistant is the name of the menu item, as translated elsewhere
+Long press a chat in the chat list, tap the three dots and pick Ask assistant. The text of its unread messages goes to your service, the newest first when not all of it fits, and the chat stays unread. Not in secret chats, groups with topics or chats that don't allow saving.	Drücke in der Chatliste lange auf einen Chat, tippe auf die drei Punkte und wähle Assistent fragen. Der Text der ungelesenen Nachrichten geht an deinen Dienst, die neuesten zuerst, wenn nicht alles passt, und der Chat bleibt ungelesen. Nicht in geheimen Chats, Gruppen mit Themen oder Chats, die kein Speichern erlauben.
+# context: in the Ask assistant sheet the first time a chat's unread messages would go to an address, above a Send button. %1$s is the host name of the AI service the person added
+This chat's unread messages leave this phone with their senders' names and go to %1$s, the service you set up. What the service does with them is up to whoever runs it.	Die ungelesenen Nachrichten dieses Chats verlassen dieses Telefon mit den Namen der Absender und gehen an %1$s, den Dienst, den du eingerichtet hast. Was der Dienst damit macht, entscheidet, wer ihn betreibt.
+# context: small line in the Ask assistant sheet when a chat holds more unread text than one question takes. %1$d is how many of the newest messages went along
+Only the newest %1$d unread messages fit.	Nur die neuesten %1$d ungelesenen Nachrichten passen.
+# context: in the Ask assistant sheet when Telegram's server gave no answer for the chat's unread messages
+Telegram didn't answer. Try again.	Telegram antwortete nicht. Versuch es noch mal.
+# context: names a part of a patch in the settings status, after a phrase like "not in this build:"
+asking your own assistant about unread messages	das Befragen deines eigenen Assistenten zu ungelesenen Nachrichten
+# context: names a part of a patch in the settings status, after a phrase like "not in this build:". The menu that opens at the top when a chat is held in the chat list
+the chat list's long press menu	das Menü beim langen Drücken in der Chatliste
+# context: names a part of a patch in the settings status, after a phrase like "not in this build:". The font code in messages is drawn in
+the font for code	die Schrift für Code

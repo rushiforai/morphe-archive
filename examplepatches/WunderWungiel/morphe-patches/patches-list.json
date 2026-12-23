@@ -3,6 +3,35 @@
   "version": "1.9.0",
   "patches": [
     {
+      "name": "Add pull-to-refresh",
+      "description": "Pull down to refresh Messages, Attendance (week, month and year) and school announcements.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.edu.vulcan.hebe.ce",
+          "name": "eduVULCAN",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.09.01 (G)",
+              "versionCodes": {
+                "ARM64_V8A": 1037
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Allow local network access",
       "description": "Adds and requests local network access on Android 17 so intercoms work without a VPN.",
       "default": true,

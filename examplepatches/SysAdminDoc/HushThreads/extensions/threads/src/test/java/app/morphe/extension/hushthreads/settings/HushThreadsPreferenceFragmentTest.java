@@ -10,7 +10,9 @@ package app.morphe.extension.hushthreads.settings;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -18,14 +20,17 @@ import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
 import android.graphics.Color;
+import android.os.Environment;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import app.morphe.extension.hushthreads.download.SaveFolder;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.DiagnosticCategory;
@@ -49,6 +54,8 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 
+import java.io.File;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -96,23 +103,32 @@ public class HushThreadsPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.STRIP_PHOTO_METADATA, "Remove location from photos");
         ROW_TITLES.put(PatchFamily.SPOOF_SIM_REGION, "Spoof SIM region");
         ROW_TITLES.put(PatchFamily.DONT_SAVE_RECENT_SEARCHES, "Don't save recent searches");
+        ROW_TITLES.put(PatchFamily.HIDE_TYPING, "Hide that you're typing");
+        ROW_TITLES.put(PatchFamily.HIDE_SEEN, "Hide that you've seen messages");
         ROW_TITLES.put(PatchFamily.SAVE_MEDIA, "Save photos and videos");
         ROW_TITLES.put(PatchFamily.PURE_BLACK, "Pure black dark mode");
         ROW_TITLES.put(PatchFamily.HEADER_LOGO, "Use the HushThreads logo");
         ROW_TITLES.put(PatchFamily.CUSTOM_FONT, "Custom font");
         ROW_TITLES.put(PatchFamily.HIDE_INSTAGRAM_BUTTON, "Hide the Instagram button");
         ROW_TITLES.put(PatchFamily.HIDE_CREATE_GROUP_BUTTON, "Hide the Create group button");
+        ROW_TITLES.put(PatchFamily.HIDE_SHARE_SUGGESTIONS, "Hide suggested people when sharing");
         ROW_TITLES.put(PatchFamily.HIDE_ACTIVITY_BADGE, "Hide the Activity badge");
         ROW_TITLES.put(PatchFamily.HIDE_NOTIFICATION_PROMPTS, "Hide notification prompts");
         ROW_TITLES.put(PatchFamily.FLOATING_TAB_BAR, "Floating tab bar");
         ROW_TITLES.put(PatchFamily.HIDE_INTEREST_PROMPTS, "Hide interest prompts");
         ROW_TITLES.put(PatchFamily.HIDE_LIVE_CHATS, "Hide live chats");
+        ROW_TITLES.put(PatchFamily.HIDE_REPOSTS, "Hide reposts");
+        ROW_TITLES.put(PatchFamily.HIDE_AI_LABELED_POSTS, "Hide AI-labeled posts");
+        ROW_TITLES.put(PatchFamily.HIDE_META_AI, "Hide Meta AI");
+        ROW_TITLES.put(PatchFamily.HIDE_TRENDS, "Hide trends and promo cards");
+        ROW_TITLES.put(PatchFamily.HIDE_ACTIVITY_SUGGESTIONS, "Hide Activity suggestions");
         ROW_TITLES.put(PatchFamily.HIDE_GHOST_POST_BUBBLES, "Hide ghost post bubbles");
         ROW_TITLES.put(PatchFamily.HIDE_POST_BUTTONS, "Hide the like button");
         ROW_TITLES.put(PatchFamily.HOLD_TO_REPOST, "Hold to repost");
         ROW_TITLES.put(PatchFamily.FULL_SIZE_PROFILE_PICTURES, "Full size profile pictures");
         ROW_TITLES.put(PatchFamily.EXACT_POST_TIMES, "Show the date and time");
         ROW_TITLES.put(PatchFamily.FILTER_COMMENTS, "Filter comments");
+        ROW_TITLES.put(PatchFamily.FILTER_FEED_POSTS, "Filter feed posts");
         ROW_TITLES.put(PatchFamily.REMOVE_AD_ID, "Advertising ID removed");
         ROW_TITLES.put(PatchFamily.RESTORE_TRUST, "Re-signed build fix");
         ROW_TITLES.put(PatchFamily.PUSH_REGISTRATION, "Notification setup fix");
@@ -230,7 +246,10 @@ public class HushThreadsPreferenceFragmentTest {
                 List<String> sections = sections(page);
                 List<String> expected = new ArrayList<>();
                 if (build.contains(PatchFamily.HIDE_ADS) || build.contains(PatchFamily.HIDE_SUGGESTED_USERS)
-                        || build.contains(PatchFamily.HIDE_INTEREST_PROMPTS) || build.contains(PatchFamily.HIDE_LIVE_CHATS)
+                        || build.contains(PatchFamily.HIDE_INTEREST_PROMPTS) || build.contains(PatchFamily.HIDE_LIVE_CHATS) || build.contains(PatchFamily.HIDE_REPOSTS)
+                        || build.contains(PatchFamily.HIDE_AI_LABELED_POSTS)
+                        || build.contains(PatchFamily.HIDE_META_AI) || build.contains(PatchFamily.HIDE_TRENDS)
+                        || build.contains(PatchFamily.HIDE_ACTIVITY_SUGGESTIONS)
                         || build.contains(PatchFamily.RETURN_REFRESH) || build.contains(PatchFamily.VIDEO_AUTOPLAY)
                         || build.contains(PatchFamily.VIDEO_LOOPING)
                         || build.contains(PatchFamily.MAX_IMAGE_QUALITY) || build.contains(PatchFamily.SWIPE_TO_SEARCH)) {
@@ -239,14 +258,19 @@ public class HushThreadsPreferenceFragmentTest {
                 if (build.contains(PatchFamily.SANITIZE_SHARING_LINKS) || build.contains(PatchFamily.EXTERNAL_BROWSER)
                         || build.contains(PatchFamily.DISABLE_ANALYTICS) || build.contains(PatchFamily.SCREENSHOT_DETECTION)
                         || build.contains(PatchFamily.STRIP_PHOTO_METADATA) || build.contains(PatchFamily.SPOOF_SIM_REGION)
-                        || build.contains(PatchFamily.DONT_SAVE_RECENT_SEARCHES)) {
+                        || build.contains(PatchFamily.DONT_SAVE_RECENT_SEARCHES)
+                        || build.contains(PatchFamily.HIDE_TYPING)
+                        || build.contains(PatchFamily.HIDE_SEEN)) {
                     expected.add("Privacy");
                 }
-                if (build.contains(PatchFamily.FILTER_COMMENTS)) expected.add("Comments");
+                if (build.contains(PatchFamily.FILTER_COMMENTS) || build.contains(PatchFamily.FILTER_FEED_POSTS)) {
+                    expected.add("Comments");
+                }
                 if (build.contains(PatchFamily.SAVE_MEDIA)) expected.add("Downloads");
                 if (build.contains(PatchFamily.PURE_BLACK) || build.contains(PatchFamily.HEADER_LOGO)
                         || build.contains(PatchFamily.CUSTOM_FONT) || build.contains(PatchFamily.HIDE_INSTAGRAM_BUTTON)
                         || build.contains(PatchFamily.HIDE_CREATE_GROUP_BUTTON)
+                        || build.contains(PatchFamily.HIDE_SHARE_SUGGESTIONS)
                         || build.contains(PatchFamily.HIDE_ACTIVITY_BADGE)
                         || build.contains(PatchFamily.HIDE_NOTIFICATION_PROMPTS)
                         || build.contains(PatchFamily.FLOATING_TAB_BAR)
@@ -296,6 +320,44 @@ public class HushThreadsPreferenceFragmentTest {
             assertEquals("Takes away the cards that ask if you're interested in a post, or if search results "
                     + "were relevant. Nothing is answered for you.",
                     String.valueOf(page.findPreference(Settings.HIDE_INTEREST_PROMPTS.key).getSummary()));
+            // Read for each page Threads loads, so its summary carries no restart line. Its list of
+            // accounts sits right under it, grayed out until the switch is on, and names its own Save.
+            assertEquals("Hide reposts", String.valueOf(page.findPreference(Settings.HIDE_REPOSTS.key).getTitle()));
+            assertEquals("Reposts come out of For you and Following, every one or only those by the accounts "
+                    + "below. Original posts and quotes stay.",
+                    String.valueOf(page.findPreference(Settings.HIDE_REPOSTS.key).getSummary()));
+            android.preference.EditTextPreference repostAccounts = (android.preference.EditTextPreference)
+                    page.findPreference(app.morphe.extension.hushthreads.ads.RepostSettings.ACCOUNTS.key);
+            assertEquals("Only reposts by", String.valueOf(repostAccounts.getTitle()));
+            assertEquals("Leave it empty to hide every repost, or list the usernames whose reposts you don't want.",
+                    String.valueOf(repostAccounts.getSummary()));
+            assertEquals("One username a line, or separated by commas. Leave it empty to hide every repost.",
+                    String.valueOf(repostAccounts.getDialogMessage()));
+            assertEquals("Save", String.valueOf(repostAccounts.getPositiveButtonText()));
+            assertEquals(Settings.HIDE_REPOSTS.key, repostAccounts.getDependency());
+            assertFalse(repostAccounts.isEnabled());
+            // Read for each page Threads loads, so its summary carries no restart line.
+            assertEquals("Hide AI-labeled posts",
+                    String.valueOf(page.findPreference(Settings.HIDE_AI_LABELED_POSTS.key).getTitle()));
+            assertEquals("Posts with an AI label, and reposts of them, come out of For you and Following. "
+                    + "One nobody labeled still shows.",
+                    String.valueOf(page.findPreference(Settings.HIDE_AI_LABELED_POSTS.key).getSummary()));
+            // Read each time Threads draws or builds one, so its summary carries no restart line.
+            assertEquals("Hide Meta AI", String.valueOf(page.findPreference(Settings.HIDE_META_AI.key).getTitle()));
+            assertEquals("Takes away Ask Meta AI in search, in an empty inbox, on a post's page and in a post's "
+                    + "menu. Search, your messages and the post stay as they are.",
+                    String.valueOf(page.findPreference(Settings.HIDE_META_AI.key).getSummary()));
+            // The ticker and the welcome card are fetched as the feed starts, so this one carries the restart line.
+            assertEquals("Hide trends and promo cards", String.valueOf(page.findPreference(Settings.HIDE_TRENDS.key).getTitle()));
+            assertEquals("Takes the trends ticker and the welcome card off the top of For you, and trending topic cards "
+                    + "out of your feed. Restart Threads to see the change.",
+                    String.valueOf(page.findPreference(Settings.HIDE_TRENDS.key).getSummary()));
+            // Read each time Activity loads, so its summary says how to load it again.
+            assertEquals("Hide Activity suggestions",
+                    String.valueOf(page.findPreference(Settings.HIDE_ACTIVITY_SUGGESTIONS.key).getTitle()));
+            assertEquals("Takes accounts to follow and suggested threads out of your Activity list. Likes, replies, "
+                    + "follows and requests stay. Pull down in Activity to see the change.",
+                    String.valueOf(page.findPreference(Settings.HIDE_ACTIVITY_SUGGESTIONS.key).getSummary()));
             assertEquals("Keep feed position on return", String.valueOf(page.findPreference(Settings.BLOCK_RETURN_REFRESH.key).getTitle()));
             assertEquals("Returning to Threads within ten minutes keeps your place. Pull to refresh still works.",
                     String.valueOf(page.findPreference(Settings.BLOCK_RETURN_REFRESH.key).getSummary()));
@@ -336,6 +398,16 @@ public class HushThreadsPreferenceFragmentTest {
             assertEquals("Threads sees your SIM and network as the region picked below. Meta can still go by your "
                 + "connection and your account. Restart Threads to see the change.",
                     String.valueOf(page.findPreference(Settings.SPOOF_SIM_REGION.key).getSummary()));
+            // The website's row sits right under the shared links switch and starts on Threads' own.
+            android.preference.EditTextPreference website = (android.preference.EditTextPreference) page.findPreference(
+                    app.morphe.extension.hushthreads.misc.ShareDomain.DOMAIN.key);
+            assertEquals("Website for shared links", String.valueOf(website.getTitle()));
+            assertEquals("Post links you copy or share keep Threads' address. Type a website to use instead.",
+                    String.valueOf(website.getSummary()));
+            assertEquals("", website.getText());
+            assertEquals("Save", String.valueOf(website.getPositiveButtonText()));
+            assertEquals("Cancel", String.valueOf(website.getNegativeButtonText()));
+            assertEquals(Settings.SANITIZE_SHARING_LINKS.key, website.getDependency());
             // The region's row sits right under its switch, and names the country it starts on.
             android.preference.ListPreference region = (android.preference.ListPreference) page.findPreference(
                     app.morphe.extension.hushthreads.misc.SimRegions.REGION.key);
@@ -349,6 +421,15 @@ public class HushThreadsPreferenceFragmentTest {
             assertEquals("Accounts and words you search for stay out of your Recent list, in Search and in messages. "
                 + "Searches already there stay until you clear them.",
                     String.valueOf(page.findPreference(Settings.DONT_SAVE_RECENT_SEARCHES.key).getSummary()));
+            // Read each time you start typing, so no restart line here either.
+            assertEquals("Hide that you're typing", String.valueOf(page.findPreference(Settings.HIDE_TYPING.key).getTitle()));
+            assertEquals("The people you're chatting with don't see when you're typing. You still see when they type.",
+                    String.valueOf(page.findPreference(Settings.HIDE_TYPING.key).getSummary()));
+            // Read for each receipt.
+            assertEquals("Hide that you've seen messages", String.valueOf(page.findPreference(Settings.HIDE_SEEN.key).getTitle()));
+            assertEquals("People don't see that you've seen their messages. You still see when they've seen yours. "
+                    + "A chat you've read can show as unread again later.",
+                    String.valueOf(page.findPreference(Settings.HIDE_SEEN.key).getSummary()));
             assertEquals("Pure black dark mode", String.valueOf(page.findPreference(Settings.PURE_BLACK.key).getTitle()));
             assertEquals("Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to see it. "
                 + "Restart Threads to see the change.",
@@ -374,6 +455,12 @@ public class HushThreadsPreferenceFragmentTest {
             assertEquals("Picking two people or more on the share sheet only offers Send separately, "
                 + "without Create group. You can still start a group from your messages.",
                     String.valueOf(page.findPreference(Settings.HIDE_CREATE_GROUP_BUTTON.key).getSummary()));
+            // Read for each list the share sheet gets.
+            assertEquals("Hide suggested people when sharing",
+                    String.valueOf(page.findPreference(Settings.HIDE_SHARE_SUGGESTIONS.key).getTitle()));
+            assertEquals("The share sheet lists only chats you already have, without people Threads suggests. "
+                + "Search still finds anyone.",
+                    String.valueOf(page.findPreference(Settings.HIDE_SHARE_SUGGESTIONS.key).getSummary()));
             assertEquals("Hide the Activity badge",
                     String.valueOf(page.findPreference(Settings.HIDE_ACTIVITY_BADGE.key).getTitle()));
             assertEquals("Takes the red dot or number off the Activity tab, so new replies and likes don't show a "
@@ -439,6 +526,11 @@ public class HushThreadsPreferenceFragmentTest {
             // The patterns dialog names its own Save, so it isn't left to Android's OK in the phone's language.
             assertEquals("Save", String.valueOf(((android.preference.EditTextPreference) page.findPreference(
                     app.morphe.extension.hushthreads.comments.CommentSettings.FILTER_COMMENT_PATTERNS.key)).getPositiveButtonText()));
+            // Read for each page Threads loads, so its summary carries no restart line.
+            assertEquals("Filter feed posts", String.valueOf(page.findPreference(Settings.FILTER_FEED_POSTS.key).getTitle()));
+            assertEquals("Posts in For you and Following that match your blocked words and domains are left out "
+                + "before Threads shows them. The posts that stay keep their order.",
+                String.valueOf(page.findPreference(Settings.FILTER_FEED_POSTS.key).getSummary()));
             // The patches that were always in Manager's default selection ship their switches on,
             // Search's and an opened post's parts of Hide suggested users included, and so does
             // Hide interest prompts, a feed filter like them.
@@ -451,13 +543,20 @@ public class HushThreadsPreferenceFragmentTest {
             // Floating tab bar, Hide ghost post bubbles,
             // Disable swipe to Search, Show exact post times, Full size profile pictures, the post
             // buttons and Don't save recent searches, which came after, Play videos once, Remove
-            // location from photos, Hold to repost and Hide notification prompts.
-            for (BooleanSetting setting : Arrays.asList(Settings.HIDE_LIVE_CHATS, Settings.BLOCK_RETURN_REFRESH, Settings.DISABLE_VIDEO_AUTOPLAY,
+            // location from photos, Hold to repost, Hide notification prompts, Hide live chats, Hide
+            // reposts, Hide AI-labeled posts, Hide Meta AI, Filter feed posts, Hide trends and
+            // promo cards, Hide that you're typing, Hide that you've seen messages, Hide Activity
+            // suggestions and Hide suggested people when sharing.
+            for (BooleanSetting setting : Arrays.asList(Settings.HIDE_LIVE_CHATS, Settings.HIDE_REPOSTS, Settings.HIDE_AI_LABELED_POSTS, Settings.HIDE_META_AI, Settings.FILTER_FEED_POSTS,
+                    Settings.HIDE_TRENDS, Settings.HIDE_ACTIVITY_SUGGESTIONS, Settings.BLOCK_RETURN_REFRESH,
+                    Settings.DISABLE_VIDEO_AUTOPLAY,
                     Settings.DISABLE_VIDEO_LOOPING,
                     Settings.MAX_IMAGE_QUALITY, Settings.DISABLE_SCREENSHOT_DETECTION, Settings.STRIP_PHOTO_METADATA,
-                    Settings.SPOOF_SIM_REGION, Settings.DONT_SAVE_RECENT_SEARCHES,
+                    Settings.SPOOF_SIM_REGION, Settings.DONT_SAVE_RECENT_SEARCHES, Settings.HIDE_TYPING,
+                    Settings.HIDE_SEEN,
                     Settings.PURE_BLACK, Settings.HEADER_LOGO, Settings.CUSTOM_FONT,
-                    Settings.HIDE_INSTAGRAM_BUTTON, Settings.HIDE_CREATE_GROUP_BUTTON, Settings.HIDE_ACTIVITY_BADGE,
+                    Settings.HIDE_INSTAGRAM_BUTTON, Settings.HIDE_CREATE_GROUP_BUTTON,
+                    Settings.HIDE_SHARE_SUGGESTIONS, Settings.HIDE_ACTIVITY_BADGE,
                     Settings.FLOATING_TAB_BAR, Settings.HIDE_GHOST_POST_BUBBLES, Settings.DISABLE_SWIPE_TO_SEARCH,
                     Settings.EXACT_POST_TIMES, Settings.FULL_SIZE_PROFILE_PICTURES, Settings.HIDE_LIKE_BUTTON,
                     Settings.HIDE_REPLY_BUTTON, Settings.HIDE_REPOST_BUTTON, Settings.HIDE_SHARE_BUTTON,
@@ -542,6 +641,7 @@ public class HushThreadsPreferenceFragmentTest {
      */
     @Test
     public void thePagesDialogsCloseWhenItsViewGoes() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SAVE_MEDIA);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             List<Preference> rows = rowsOf(controller);
             List<AlertDialog> open = new ArrayList<>();
@@ -550,6 +650,9 @@ public class HushThreadsPreferenceFragmentTest {
             open.add(ShadowAlertDialog.getLatestAlertDialog());
             Preference export = rows.get(indexOfKey(rows, "action_export_diagnostic_report"));
             export.getOnPreferenceClickListener().onPreferenceClick(export);
+            open.add(ShadowAlertDialog.getLatestAlertDialog());
+            Preference gallery = rows.get(indexOfKey(rows, "hushthreads_saved_posts"));
+            gallery.getOnPreferenceClickListener().onPreferenceClick(gallery);
             open.add(ShadowAlertDialog.getLatestAlertDialog());
             Preference licenses = null;
             for (Preference row : rows) if ("Licenses".contentEquals(row.getTitle())) licenses = row;
@@ -562,7 +665,7 @@ public class HushThreadsPreferenceFragmentTest {
                 assertTrue(dialog.isShowing());
                 titles.add(String.valueOf(Shadows.shadowOf(dialog).getTitle()));
             }
-            assertEquals(Arrays.asList("Jump to a section", "Export diagnostic report", "Licenses"), titles);
+            assertEquals(Arrays.asList("Jump to a section", "Export diagnostic report", "Saved posts", "Licenses"), titles);
 
             controller.recreate();
             ShadowLooper.idleMainLooper();
@@ -571,6 +674,60 @@ public class HushThreadsPreferenceFragmentTest {
                 assertFalse(Shadows.shadowOf(dialog).getTitle() + " outlived the page", dialog.isShowing());
             }
         }
+    }
+
+    /** Two quick taps opened a saved video twice, and only the second one closed with the page. */
+    @Test @Config(sdk = 28)
+    public void twoTapsOnASavedVideoOpenItOnce() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SAVE_MEDIA);
+        File folder = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), SaveFolder.DEFAULT);
+        assertTrue(folder.isDirectory() || folder.mkdirs());
+        Files.write(new File(folder, "TH_VID_20260615_142513.mp4").toPath(), new byte[] {0});
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            Preference row = rows.get(indexOfKey(rows, "hushthreads_saved_posts"));
+            row.getOnPreferenceClickListener().onPreferenceClick(row);
+            AlertDialog gallery = ShadowAlertDialog.getLatestAlertDialog();
+            row.getOnPreferenceClickListener().onPreferenceClick(row);
+            assertSame("a second tap on the row opened a second list", gallery, ShadowAlertDialog.getLatestAlertDialog());
+            ListView list = listIn(gallery.getWindow().getDecorView());
+            assertNotNull("no list in the gallery", list);
+            // The folder is read on the gallery's own thread.
+            for (int i = 0; i < 400 && list.getCount() == 0; i++) {
+                Thread.sleep(25);
+                ShadowLooper.idleMainLooper();
+            }
+            assertEquals(1, list.getCount());
+
+            list.performItemClick(null, 0, 0);
+            AlertDialog post = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotSame("the tap opened nothing", gallery, post);
+            assertTrue(post.isShowing());
+            list.performItemClick(null, 0, 0);
+            assertSame("the second tap opened it again", post, ShadowAlertDialog.getLatestAlertDialog());
+
+            post.dismiss();
+            ShadowLooper.idleMainLooper();
+            list.performItemClick(null, 0, 0);
+            assertNotSame("a closed video can't be opened again", post, ShadowAlertDialog.getLatestAlertDialog());
+
+            gallery.dismiss();
+            ShadowLooper.idleMainLooper();
+            row.getOnPreferenceClickListener().onPreferenceClick(row);
+            assertTrue("a closed list can't be opened again", ShadowAlertDialog.getLatestAlertDialog().isShowing());
+            assertNotSame(gallery, ShadowAlertDialog.getLatestAlertDialog());
+        }
+    }
+
+    private static ListView listIn(View view) {
+        if (view instanceof ListView) return (ListView) view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            ListView found = listIn(group.getChildAt(i));
+            if (found != null) return found;
+        }
+        return null;
     }
 
     @Test
@@ -607,6 +764,37 @@ public class HushThreadsPreferenceFragmentTest {
             if (key.equals(rows.get(i).getKey())) return i;
         }
         return -1;
+    }
+
+    /**
+     * Blocked words and domains serves Filter comments and Filter feed posts. It sits under the
+     * first switch that reads it and grays out with the only one in the build; with both, it stays
+     * open, since either can be on without the other.
+     */
+    @Test
+    public void theBlockedWordsListFollowsTheSwitchesThatReadIt() {
+        String list = app.morphe.extension.hushthreads.comments.CommentSettings.FILTER_COMMENT_PATTERNS.key;
+        Map<Set<PatchFamily>, List<Object>> builds = new LinkedHashMap<>();
+        builds.put(EnumSet.of(PatchFamily.FILTER_COMMENTS), Arrays.asList(Settings.FILTER_COMMENTS.key,
+                Arrays.asList("Filter comments", "Blocked words and domains", "Hide comments with links")));
+        builds.put(EnumSet.of(PatchFamily.FILTER_FEED_POSTS), Arrays.asList(Settings.FILTER_FEED_POSTS.key,
+                Arrays.asList("Filter feed posts", "Blocked words and domains")));
+        builds.put(EnumSet.of(PatchFamily.FILTER_COMMENTS, PatchFamily.FILTER_FEED_POSTS), Arrays.asList(null,
+                Arrays.asList("Filter comments", "Blocked words and domains", "Hide comments with links", "Filter feed posts")));
+        for (Map.Entry<Set<PatchFamily>, List<Object>> build : builds.entrySet()) {
+            PatchFamily.inBuildForTests = build.getKey();
+            try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                HushThreadsPreferenceFragment page = pageOf(controller);
+                String where = build.getKey().toString();
+                assertEquals(where, build.getValue().get(0), page.findPreference(list).getDependency());
+                PreferenceGroup comments = (PreferenceGroup) page.findPreference(list).getParent();
+                List<String> titles = new ArrayList<>();
+                for (int i = 0; i < comments.getPreferenceCount(); i++) {
+                    titles.add(String.valueOf(comments.getPreference(i).getTitle()));
+                }
+                assertEquals(where, build.getValue().get(1), titles);
+            }
+        }
     }
 
     private static HushThreadsPreferenceFragment pageOf(ActivityController<Activity> controller) {

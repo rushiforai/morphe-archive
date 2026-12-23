@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.provider.ContactsContract;
-import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -91,7 +90,7 @@ public final class RamblerContactsRuntime {
             try {
                 seed(app, READY_ATTEMPTS, READY_INTERVAL_MS, true);
             } catch (Throwable error) {
-                Log.w(TAG, "Adding contact names to Rambler failed", error);
+                RamblerLog.w(TAG, "Adding contact names to Rambler failed", error);
             } finally {
                 RUNNING.set(false);
             }
@@ -127,7 +126,7 @@ public final class RamblerContactsRuntime {
             try {
                 result = seed(app, MANUAL_SYNC_ATTEMPTS, MANUAL_SYNC_INTERVAL_MS, false);
             } catch (Throwable error) {
-                Log.w(TAG, "Manual contact sync failed", error);
+                RamblerLog.w(TAG, "Manual contact sync failed", error);
                 result = new SyncResult(SyncStatus.ERROR, 0);
             } finally {
                 RUNNING.set(false);
@@ -167,11 +166,11 @@ public final class RamblerContactsRuntime {
             throws InterruptedException {
         if (requireAutoSyncEnabled
                 && !RamblerEnhancementsSettings.readAutoSyncContactsEnabled(context)) {
-            Log.i(TAG, "Auto-sync contact names is disabled; skipping automatic contact import");
+            RamblerLog.i(TAG, "Auto-sync contact names is disabled; skipping automatic contact import");
             return new SyncResult(SyncStatus.DISABLED, 0);
         }
         if (!hasContactsPermission(context)) {
-            Log.i(TAG, "Contacts access not granted; no contact names added");
+            RamblerLog.i(TAG, "Contacts access not granted; no contact names added");
             return new SyncResult(SyncStatus.NO_PERMISSION, 0);
         }
         Set<String> seeded = new HashSet<String>(
@@ -194,17 +193,17 @@ public final class RamblerContactsRuntime {
                 },
                 attempts,
                 intervalMs)) {
-            Log.w(TAG, "MUSE_STATS store not ready; " + fresh.size()
+            RamblerLog.w(TAG, "MUSE_STATS store not ready; " + fresh.size()
                     + " contact names will be added next start");
             return new SyncResult(SyncStatus.STORE_NOT_READY, 0);
         }
         if (abortedByDisable[0]) {
-            Log.i(TAG, "Auto-sync contact names was disabled before seeding completed; aborted");
+            RamblerLog.i(TAG, "Auto-sync contact names was disabled before seeding completed; aborted");
             return new SyncResult(SyncStatus.DISABLED, 0);
         }
         seeded.addAll(fresh);
         RamblerEnhancementsSettings.writeSeededContacts(context, seeded);
-        Log.i(TAG, "Added " + fresh.size() + " contact names to Rambler voice dictionary");
+        RamblerLog.i(TAG, "Added " + fresh.size() + " contact names to Rambler voice dictionary");
         return new SyncResult(SyncStatus.ADDED, fresh.size());
     }
 
@@ -241,7 +240,7 @@ public final class RamblerContactsRuntime {
                 names.add(cursor.getString(0));
             }
         } catch (Throwable error) {
-            Log.w(TAG, "Reading Android contacts failed", error);
+            RamblerLog.w(TAG, "Reading Android contacts failed", error);
         }
         return names;
     }

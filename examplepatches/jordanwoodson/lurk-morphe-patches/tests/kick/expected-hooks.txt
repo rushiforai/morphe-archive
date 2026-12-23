@@ -3,90 +3,136 @@
 # that Morphe dropped (a non-range invoke above v15) shows up as a method nobody calls, and an extension
 # method that Kick's code calls without being listed here fails too, so a new hook can't be left out.
 #
-# "# always" starts a group that an APK patched with the default selection must have. "# if <key> ..."
-# starts a group for patches outside the default selection: it applies when the APK's Lurk settings
-# registry has any of the keys (the patch was included). Other "#" lines are comments. New hooks of
-# default patches go at the end of the file, in the "# always" group.
-
-# if default_video_quality
-# Default video quality (not selected by default)
-KickPlayer.maxResolution
-KickPlayer.onVideoTracksRead
+# "# always" starts a group that every patched APK must have. "# if <key> ..." starts a group that applies when
+# the APK's Lurk settings registry has any of the keys (the patch that registers them was included), and
+# "# if asset:<path>" when the APK has that file. "# if optional:<why>" starts a group that no build is required
+# to have. Other "#" lines are comments. A patch picked alone has to pass too (bin/test-single-patches kick), so
+# list a new hook under a key of the patch that adds the call.
 
 # always
 # Lurk settings and the Hermes bundle loader
 Settings.init
-Settings.isEnabled
 KickBundle.init
+
+# if optional:shared-helper
+# The switch read that patches inline (isEnabled in patches/shared/settings/Settings.kt): which patches use it
+# changes, so no build is required to have it.
+Settings.isEnabled
+
+# if asset:assets/lurk-hermes.json
+# The prepared Hermes bundle: every patch that changes Kick's JavaScript
 KickBundle.prepare
 
+# if lurk_menu_entry
 # Lurk in account menu: the Lurk row's link in Linking.openURL
 Settings.openLink
 
-# Chat page: Show deleted messages, Ignore chat clears, Hide chat highlights, Third-party emotes
+# if chat_ignore_clears chat_show_deleted
+# Show deleted messages, Ignore chat clears: before the chat page's own code runs
 KickChat.onWebViewCreated
+
+# if asset:assets/lurk-chat.js
+# Chat page: every patch with a part in it
 KickChat.onPageStarted
 KickChat.onPage
+
+# if emotes_7tv chat_keywords
+# Chat page: messages between the page and the app
 KickChat.onPageDisposed
 KickChat.onMessage
 
-# Kick's HTTP clients: Third-party emotes, Guest chat
+# if emotes_7tv badges_7tv chat_anonymous stream_filter
+# Kick's HTTP clients
 KickHttp.withInterceptor
 
-# Third-party emotes
+# if emotes_7tv
+# Third-party emotes in the message box
 KickComposer.afterMain
 KickComposer.afterFile
 CompiledBundle.release
 
-# Disable analytics
+# if disable_analytics
 KickPrivacy.allowAnalyticsCollection
 # Its Block device fingerprinting switch
 KickPrivacy.blockFingerprint
 
-# Clean share links
+# if clean_share_links
 KickPrivacy.putShareExtra
 
-# Background audio
+# if background_audio
 KickPlayer.staysActive
 KickPlayer.autoEnterPip
 
-# Disable low latency
+# if normal_latency
 KickPlayer.normalLatency
 
-# Sleep timer
+# if sleep_timer
 KickPlayer.onPlayWhenReady
 KickPlayer.onStop
 
-# Startup tab
+# if default_tab
 KickStartup.rewriteLaunch
 
-# Black theme
+# if amoled_black
 KickTheme.applyWindow
 
-# Show exact counts
+# if exact_counts
 KickInterface.compactNumbers
 
-# Fill screen
+# if fill_screen
 KickPlayer.resizeMode
 
-# Show video stats
+# if video_stats
 KickStats.onTimeUpdate
 
-# Player gestures: MainActivity's dispatchTouchEvent
+# if player_gestures hold_speed refresh_stream
+# MainActivity's dispatchTouchEvent
 KickTouch.dispatch
 
-# Mute live ads
+# if mute_live_ads
 KickAds.onMetadata
 KickAds.onMediaTailorEvent
 KickAds.muteRequest
 KickAds.onPlayerLoad
 KickAds.onLoad
 
-# Tabletop mode
+# if tabletop_mode
 KickFold.attach
 KickFold.motion
 KickFold.stacked
 KickFold.windowMetrics
 
-# System navigation bar: the activity window and each modal window
+# if system_navigation_bar
+# The activity window and each modal window
 KickSystemBars.navigationBar
+
+# if default_speed remember_speed
+KickSpeed.onLoad
+KickSpeed.onPlaybackState
+KickSpeed.onPicked
+
+# if audio_focus
+AudioInterruptions.ignore
+
+# if reconnect_after_outage
+KickReconnect.failuresAllowed
+KickReconnect.onError
+
+# if default_video_quality pin_quality
+# Every quality ceiling: Default video quality's mobile-data limit, Keep the chosen quality
+KickPlayer.onVideoTracksRead
+KickQuality.maxResolution
+
+# if google_sign_in
+# Play services' library asks for a service's intent, opens the account screen and asks for an access token.
+GoogleSignIn.service
+GoogleSignIn.screen
+GoogleSignIn.accessToken
+
+# if pin_quality
+KickQuality.onLoad
+KickQuality.onClose
+KickQuality.onPlaybackState
+KickQuality.onSeek
+KickQuality.constrain
+KickQuality.picked

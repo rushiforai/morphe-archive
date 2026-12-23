@@ -69,7 +69,17 @@ public class TabLabelsTest {
 
     /** Pinterest's bar, with the hook at the top of its onMeasure the way the patch puts it there. */
     private static final class Bar extends LinearLayout {
+        /** What holds the tabs: the bar itself, or the row Pinterest puts inside it. */
+        private LinearLayout row = this;
+
         Bar(Context context) { super(context); }
+
+        Bar withRow() {
+            row = new LinearLayout(getContext());
+            row.setPadding(6, 0, 6, 0);
+            addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            return this;
+        }
 
         @Override protected void onMeasure(int width, int height) {
             InterfaceControls.refreshNavigation(this);
@@ -90,7 +100,7 @@ public class TabLabelsTest {
             box.addView(name, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
             holder.addView(box, new FrameLayout.LayoutParams(BOX, BOX));
-            addView(holder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.addView(holder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             InterfaceControls.bindNavigation(holder, tab);
             return name;
         }
@@ -176,6 +186,29 @@ public class TabLabelsTest {
         bar.frame();
         assertEquals(View.GONE, bar.getChildAt(2).getVisibility());
         assertEquals(WIDEST, bar.getChildAt(0).getWidth());
+    }
+
+    /** Pinterest's tabs sit in a row inside the bar, whose own width isn't room taken from them. */
+    @Test public void theRowAroundTheTabsLeavesThemTheirRoomOnEveryLayout() {
+        Bar bar = bar().withRow();
+        TextView home = bar.add(Tab.HOME, "Flux"), search = bar.add(Tab.SEARCH, text(62));
+        bar.add(Tab.PROFILE, "Tu");
+        bar.frame();
+        int fitted = box(search);
+        assertTrue("wider: " + fitted, fitted > BOX && fitted <= WIDEST);
+        assertFalse("still cut", cut(search));
+        bar.frame();
+        assertEquals("the same on the next layout", fitted, box(search));
+        assertEquals(fitted, box(home));
+        assertEquals("Pinterest's text size", SIZE, search.getTextSize(), 0f);
+        assertFalse("cut on the next layout", cut(search));
+
+        // Five long names share what the row's own padding leaves of the screen.
+        Bar full = bar().withRow();
+        TextView last = null;
+        for (Tab tab : Tab.values()) last = full.add(tab, text(74));
+        full.frame();
+        assertEquals((360 - 12) / 5, box(last));
     }
 
     @Test public void aNameThatFitsAgainAndAPauseGiveBackPinterestsSizes() {

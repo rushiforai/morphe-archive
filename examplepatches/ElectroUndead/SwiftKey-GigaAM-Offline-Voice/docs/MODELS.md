@@ -1,39 +1,39 @@
-# Модели
+# Models
 
-Патч содержит библиотеки двух локальных движков (`sherpa-onnx` и `transcribe.cpp`), через которые работают три офлайн-модели. Файлы с весами скачиваются отдельно из Hugging Face через экран настроек SwiftKey.
+The patch contains the libraries of two local engines (`sherpa-onnx` and `transcribe.cpp`) that run three offline models. The weight files are downloaded separately from Hugging Face through the SwiftKey settings screen.
 
 ## GigaAM v4 (ONNX)
 
-- [Страница модели](https://huggingface.co/Dmitriy-yiu/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28)
-- Движок: `sherpa-onnx`.
-- Языки: русский и английский.
-- Есть пунктуация и заглавные буквы.
-- Работает офлайн в режиме полного контекста.
-- Размер загрузки — около 247 МБ.
-- В приложении используются `encoder.int8.onnx`, `decoder.onnx`, `joiner.onnx` и `tokens.txt`.
+- [Model page](https://huggingface.co/Dmitriy-yiu/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28)
+- Engine: `sherpa-onnx`.
+- Languages: Russian and English.
+- Punctuation and capital letters included.
+- Runs offline in full-context mode.
+- Download size: about 247 MB.
+- The app uses `encoder.int8.onnx`, `decoder.onnx`, `joiner.onnx` and `tokens.txt`.
 
-Это хороший вариант для обычных сообщений, заметок и повседневной речи.
+This is a good choice for everyday messages, notes and casual speech.
 
 ## GigaAM-Dev (GGUF)
 
-- [Страница модели](https://huggingface.co/alesha-pro/GigaAM-Dev-GGUF)
-- Движок: `transcribe.cpp` / GGUF.
-- Языки: русский и английский.
-- Модель дообучена на технической лексике для разработчиков и AI-инженеров.
-- В приложении скачивается `GigaAM-Dev-Q8_0.gguf` размером около 255 МБ.
+- [Model page](https://huggingface.co/alesha-pro/GigaAM-Dev-GGUF)
+- Engine: `transcribe.cpp` / GGUF.
+- Languages: Russian and English.
+- Fine-tuned on technical vocabulary for developers and AI engineers.
+- The app downloads `GigaAM-Dev-Q8_0.gguf`, about 255 MB.
 
-Это хороший вариант для слов вроде `commit`, `GitHub`, `Docker`, `API` и названий библиотек. У него есть компромисс: в неоднозначных обычных фразах он иногда может предпочесть техническое написание.
+This is a good choice for words like `commit`, `GitHub`, `Docker`, `API` and library names. The trade-off: on ambiguous everyday phrases it may sometimes prefer the technical spelling.
 
 ## GigaAM Ukrainian (ONNX CTC int8)
 
-- [Страница перепакованной ONNX int8 модели](https://huggingface.co/ElectroUndead/sherpa-onnx-gigaam-ukrainian-ctc-int8)
-- Исходный чекпоинт и авторство: [asfberlin/fast-ukrainian-asr](https://huggingface.co/asfberlin/fast-ukrainian-asr) (лицензия **MIT**), дообучено поверх [salute-developers/GigaAM](https://github.com/salute-developers/GigaAM) (Conformer CTC).
-- Движок: `sherpa-onnx` (`OfflineNemoEncDecCtcModelConfig`).
-- Язык: только украинский (словарь из 38 строчных украинских символов).
-- Пунктуация и заглавные буквы отсутствуют (ограничение исходной CTC-модели).
-- Размер загрузки — около 225 МБ (`model.int8.onnx` и `tokens.txt`).
-- В настройках GigaAM можно оставить включённым **«Автопереключение на украинский по раскладке клавиатуры»**: тогда при переключении раскладки на «Українська» диктовка сама перейдёт на эту модель, а при возврате на Русский или English — на основной движок.
+- [Repacked ONNX int8 model page](https://huggingface.co/ElectroUndead/sherpa-onnx-gigaam-ukrainian-ctc-int8)
+- Source checkpoint and authorship: [asfberlin/fast-ukrainian-asr](https://huggingface.co/asfberlin/fast-ukrainian-asr) (**MIT** license), fine-tuned on top of [salute-developers/GigaAM](https://github.com/salute-developers/GigaAM) (Conformer CTC).
+- Engine: `sherpa-onnx` (`OfflineNemoEncDecCtcModelConfig`).
+- Language: Ukrainian only (a 38-character lowercase Ukrainian vocabulary).
+- No punctuation or capital letters (a limitation of the source CTC model).
+- Download size: about 225 MB (`model.int8.onnx` and `tokens.txt`).
+- In GigaAM settings you can keep **"Auto-switch to Ukrainian by keyboard layout"** enabled: then switching the layout to "Українська" switches dictation to this model, and switching back to Russian or English returns to the main engine.
 
-## Важно о размере
+## A note on size
 
-В APK находятся JNI-библиотеки и код подключения. Веса моделей в APK не входят. Если нужны несколько моделей, скачай их отдельно в настройках SwiftKey и переключайся между ними там же (либо используй автопереключение RU/EN ↔ UK по раскладке).
+The APK contains the JNI libraries and the glue code. Model weights are not in the APK. If you need several models, download them separately in SwiftKey settings and switch between them there (or use RU/EN ↔ UK auto-switching by layout).

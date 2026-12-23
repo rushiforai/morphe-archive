@@ -17,6 +17,7 @@ import app.morphe.patches.tumblr.lookup.methodRef
 import app.morphe.patches.tumblr.lookup.moshiGetter
 import app.morphe.patches.tumblr.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
+import app.morphe.patches.tumblr.ui.IMAGE_BLOCK
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -44,6 +45,10 @@ internal const val HUSH_PAID_POST = "$EXTENSION_PACKAGE/timeline/HushPaidPost;"
 internal const val HUSH_FILTERED_POST = "$EXTENSION_PACKAGE/timeline/HushFilteredPost;"
 internal const val HUSH_FILTERED = "$EXTENSION_PACKAGE/timeline/HushFiltered;"
 internal const val HUSH_LIKED_POST = "$EXTENSION_PACKAGE/timeline/HushLikedPost;"
+internal const val HUSH_POST_IDS = "$EXTENSION_PACKAGE/timeline/HushPostIds;"
+internal const val HUSH_PHOTO_BLOCK = "$EXTENSION_PACKAGE/ui/HushPhotoBlock;"
+internal const val HUSH_PHOTO_FILE = "$EXTENSION_PACKAGE/ui/HushPhotoFile;"
+internal const val MEDIA_ITEM = "Lcom/tumblr/rumblr/model/post/blocks/MediaItem;"
 internal const val HUSH_COMMUNITY_POST = "$EXTENSION_PACKAGE/timeline/HushCommunityPost;"
 internal const val HUSH_COMMUNITY_INFO = "$EXTENSION_PACKAGE/timeline/HushCommunityInfo;"
 internal const val HUSH_REBLOG_SOURCE = "$EXTENSION_PACKAGE/timeline/HushReblogSource;"
@@ -88,6 +93,7 @@ internal val POST_BRIDGES = listOf(
             BridgeGetter("hushTags", "tags", LIST),
             BridgeGetter("hushSummary", "summary", STRING),
             BridgeGetter("hushRebloggedFrom", "reblogged_from_id", STRING),
+            BridgeGetter("hushBlogName", "blog_name", STRING),
         ),
     ),
     ModelBridge(REBLOG_TRAIL, HUSH_TRAIL, listOf(BridgeGetter("hushContent", "content", LIST))),
@@ -124,6 +130,22 @@ internal val FILTERED_POST_BRIDGES = listOf(
 
 /** Post's liked state as Tumblr sent it, the like button's first state. */
 internal val LIKED_POST_BRIDGE = ModelBridge(POST, HUSH_LIKED_POST, listOf(BridgeGetter("hushLiked", "liked", "Z")))
+
+/** The post's own id and the ids of the posts a reblog came through, how a feed tells two reblogs of one post. */
+internal val POST_ID_BRIDGE = ModelBridge(
+    POST, HUSH_POST_IDS,
+    listOf(
+        BridgeGetter("hushPostId", "id", STRING),
+        BridgeGetter("hushReblogRootId", "reblogged_root_id", STRING),
+        BridgeGetter("hushReblogParentId", "reblogged_from_id", STRING),
+    ),
+)
+
+/** A photo's sizes, largest first, and each size's address, for saving every photo in a post. */
+internal val PHOTO_BRIDGES = listOf(
+    ModelBridge(IMAGE_BLOCK, HUSH_PHOTO_BLOCK, listOf(BridgeGetter("hushPhotoSizes", "media", LIST))),
+    ModelBridge(MEDIA_ITEM, HUSH_PHOTO_FILE, listOf(BridgeGetter("hushPhotoUrl", "url", STRING))),
+)
 
 /** The community a post was shared to, which a post outside any community doesn't have. */
 internal val COMMUNITY_POST_BRIDGE = ModelBridge(
@@ -258,6 +280,32 @@ internal val likedPostBridgePatch = bytecodePatch {
 
     execute {
         resolveBridges(listOf(LIKED_POST_BRIDGE)).forEach { addBridge(it) }
+    }
+}
+
+/**
+ * Makes Tumblr's `Post` implement the extension's `HushPostIds`, so Hide repeated reblogs can tell
+ * which post a reblog goes back to. Found by reading Tumblr 47.6.0.109 (2026-12-21), where
+ * reblogged_root_id is `N0()` and reblogged_from_id is `I0()`.
+ */
+internal val postIdBridgePatch = bytecodePatch {
+    dependsOn(tumblrExtensionPatch)
+
+    execute {
+        resolveBridges(listOf(POST_ID_BRIDGE)).forEach { addBridge(it) }
+    }
+}
+
+/**
+ * Makes Tumblr's photo block and its sizes implement the extension's `HushPhotoBlock` and
+ * `HushPhotoFile`, so Download all photos can read a post's photos. Found by reading Tumblr
+ * 47.6.0.109 (2026-12-21).
+ */
+internal val photoBridgePatch = bytecodePatch {
+    dependsOn(tumblrExtensionPatch)
+
+    execute {
+        resolveBridges(PHOTO_BRIDGES).forEach { addBridge(it) }
     }
 }
 
@@ -400,7 +448,7 @@ private fun BytecodePatchContext.requireBridgeInterface(bridge: ModelBridge) {
 }
 
 /** Adds [resolved]'s interface to its model, and one method per getter that calls it. */
-private fun BytecodePatchContext.addBridge(resolved: ResolvedBridge) {
+internal fun BytecodePatchContext.addBridge(resolved: ResolvedBridge) {
     val bridge = resolved.bridge
     val model = mutableClassDefBy(bridge.model)
     if (bridge.bridge !in model.interfaces) model.interfaces.add(bridge.bridge)

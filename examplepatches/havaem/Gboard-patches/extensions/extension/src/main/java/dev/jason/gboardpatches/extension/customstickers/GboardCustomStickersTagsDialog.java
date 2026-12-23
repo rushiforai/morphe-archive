@@ -152,6 +152,7 @@ final class GboardCustomStickersTagsDialog {
                     .setNegativeButton(android.R.string.cancel, null)
                     .create();
             dialog.setOnDismissListener(ignored -> onDismiss.run());
+            dialog.setCanceledOnTouchOutside(false);
             dialog.show();
             return true;
         });

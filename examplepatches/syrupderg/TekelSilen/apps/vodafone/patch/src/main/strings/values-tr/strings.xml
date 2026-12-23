@@ -29,7 +29,9 @@
     <string name="block_trackers">Takipçileri engelle</string>
     <string name="block_trackers_description">Uygulamada ve Vodafone Happy sayfalarında Tealium, Adobe, Smartlook, Adjust, Firebase Analytics, Crashlytics ve Firebase Performance\'ı engeller. Bildirimler için gereken Netmera ve Firebase Messaging korunur.</string>
     <string name="usage_widget">Kullanım widgetı</string>
-    <string name="usage_widget_description">Ana ekrana dört boyutta (1×1, 2×2, 4×2 ve 4×4) tarifeden ve ek paketlerden kalanları, uygulamanın en son yüklediği hâliyle gösteren widgetlar ekler. Ne gösterecekleri ayarlardan seçilir.</string>
+    <string name="usage_widget_description">Ana ekrana dört boyutta (1×1, 2×2, 4×2 ve 4×4) tarifeden ve ek paketlerden kalanları, uygulamanın en son yüklediği hâliyle gösteren widgetlar ekler. Ne gösterecekleri ve bir satır yüksekliğindeki widgetların halka mı göstereceği yoksa dolacağı mı ayarlardan seçilir.</string>
+    <string name="bill_widget">Fatura widgetı</string>
+    <string name="bill_widget_description">Ana ekrana son faturanın tutarını, durumunu ve son ödeme tarihini, uygulamanın en son yüklediği hâliyle gösteren bir widget ekler. Yalnızca faturalı hatlar için.</string>
     <string name="dark_mode">Koyu tema</string>
     <string name="dark_mode_description">Telefonun temasına uyan koyu tema ekler. Android 12 veya üzerinde uygulama her zaman koyu da olabilir.</string>
     <string name="usage_on_home">Ana sayfada kalan kullanımlar</string>

@@ -6,6 +6,7 @@ import androidx.media3.common.Format;
 import androidx.media3.common.ForwardingPlayer;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.text.Cue;
@@ -61,10 +62,22 @@ public final class Media3SkipPlayer implements SkipPlayer {
                 currentListener.onCueTexts(texts);
             } else if ("onRenderedFirstFrame".equals(name)) {
                 currentListener.onFirstFrameRendered();
+                app.tikkamasalla.stremio.liveear.LiveEar.onPlayerFirstFrame();
+            } else if ("onPlayerError".equals(name) && args.length == 1 && args[0] instanceof PlaybackException) {
+                FailedStart.noteErrorCode(((PlaybackException) args[0]).errorCode); // SP-258: "cannot open" is told apart
+                currentListener.onPlayerError();
+                if (((PlaybackException) args[0]).errorCode / 1000 == 4) {
+                    // 4xxx = decoder init/query/decoding failed: the listener lets go of its own decoder
+                    app.tikkamasalla.stremio.liveear.LiveEar.onPlayerCodecError();
+                }
             } else if ("onIsPlayingChanged".equals(name) && args.length == 1 && args[0] instanceof Boolean) {
                 currentListener.onIsPlayingChanged(((Boolean) args[0]).booleanValue());
             } else if ("onPlaybackStateChanged".equals(name) && args.length == 1 && args[0] instanceof Integer) {
                 currentListener.onPlaybackStateChanged(((Integer) args[0]).intValue());
+            } else if ("onTimelineChanged".equals(name) && args.length == 2 && args[1] instanceof Integer) {
+                if (((Integer) args[1]).intValue() == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                    currentListener.onPlaylistChanged();
+                }
             }
         }
     });
@@ -121,6 +134,21 @@ public final class Media3SkipPlayer implements SkipPlayer {
     @Override
     public long durationMs() {
         return player.getDuration();
+    }
+
+    @Override
+    public long bufferedMs() {
+        try {
+            return computeBufferedMs(player.getCurrentPosition(), player.getBufferedPosition());
+        } catch (Throwable ignored) {
+            return -1L;
+        }
+    }
+
+    /** Pure buffered-ahead calculation rejecting C.TIME_UNSET and negative positions before subtraction. */
+    static long computeBufferedMs(long posMs, long bufPosMs) {
+        if (posMs == C.TIME_UNSET || bufPosMs == C.TIME_UNSET || posMs < 0L || bufPosMs < 0L) return -1L;
+        return Math.max(0L, bufPosMs - posMs);
     }
 
     @Override

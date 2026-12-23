@@ -1,3 +1,17 @@
+## [1.72.5](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.72.4...v1.72.5) (2026-12-22)
+
+
+### Bug Fixes
+
+* **netflix:** remove the pause ad on 13.0.1 and re-check when Netflix returns to the top ([#416](https://github.com/ajstrick81/morphe-androidtv-patches/issues/416)) ([5d4340d](https://github.com/ajstrick81/morphe-androidtv-patches/commit/5d4340d472b9ca5072227a7ebcd785a48fa52bd6)), closes [#414](https://github.com/ajstrick81/morphe-androidtv-patches/issues/414) [#376](https://github.com/ajstrick81/morphe-androidtv-patches/issues/376) [#414](https://github.com/ajstrick81/morphe-androidtv-patches/issues/414)
+
+## [1.72.4](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.72.3...v1.72.4) (2026-12-22)
+
+
+### Bug Fixes
+
+* retire the MLB.tv and Fox One patches ([#421](https://github.com/ajstrick81/morphe-androidtv-patches/issues/421)) ([179ed8c](https://github.com/ajstrick81/morphe-androidtv-patches/commit/179ed8c2fd1dc9cffd17fe92dcc234b4a23b6f33))
+
 ## [1.72.3](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.72.2...v1.72.3) (2026-12-20)
 
 

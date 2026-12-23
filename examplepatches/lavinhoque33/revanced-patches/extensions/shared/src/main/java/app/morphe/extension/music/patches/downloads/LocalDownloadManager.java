@@ -536,6 +536,7 @@ public final class LocalDownloadManager {
                             if (!RawAudioStore.retain(copy)) throw new IOException("Could not keep the stream copy");
                             OfflineCopyStore.storeDownloaded(videoId, savedFormat, selected.details(), tags);
                         }
+                        DownloadSegments.onStored(videoId);
                         DownloadLyricsSync.onCopyStored(videoId, tags.title, tags.artist,
                                 OfflineCopyStore.durationMs(savedFormat, selected.details()));
                         if (request.individual()) {

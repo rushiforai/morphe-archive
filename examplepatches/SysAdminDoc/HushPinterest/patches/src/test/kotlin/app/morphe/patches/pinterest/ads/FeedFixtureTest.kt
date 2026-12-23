@@ -57,13 +57,13 @@ private const val AI_LABEL_HOOK = "Lapp/hushpinterest/extension/pinterest/ads/Ai
 
 /**
  * Hide ads and Hide AI-labeled pins against the Pinterest builds the bundle declares: each list
- * holder text names exactly one class, all three holders and all four ad-only views are hooked,
+ * holder text names exactly one class, all four holders and all four ad-only views are hooked,
  * and nothing is warned about. Reads the real dex, so a renamed class or a moved literal in a new
  * build fails here before it reaches a phone.
  */
 @Category(FixtureTests::class)
 class FeedFixtureTest {
-    private val literals = listOf(", _items count:", "PagedResponse(bookmark=", "ModelListWithBookmark(models=")
+    private val literals = listOf(", _items count:", "PagedResponse(bookmark=", "ModelListWithBookmark(models=", "PagedResponse(items=")
     private val interstitialStrings = setOf(INTERSTITIAL_KILLSWITCH, HOUSE_INTERSTITIAL, GMA_INTERSTITIAL)
     private val elsewhereSets = setOf(ELSEWHERE_SEARCH_SET, "RELATED_PIN_FIELDS")
 
@@ -85,7 +85,7 @@ class FeedFixtureTest {
                 filterFeedPatch.execute(context)
             }
             assertEquals("${build.name} warnings", emptyList<String>(), warnings)
-            assertEquals(build.name, 3, feedListHoldersHooked)
+            assertEquals(build.name, 4, feedListHoldersHooked)
             for (flag in listOf("hideAds", "feedAds", "adViews", "googleAds", "metaAds", "interstitialAds", "hideAiPins", "feedAiPins", "hideShopping", "feedShopping", "closeupShopping",
                     "filterFeed", "feedVideoPins", "feedMutedWords", "feedSavedPins", "feedSavedSearch", "feedSavedRelated", "feedSeenPins", "feedHomeSuggestions",
                     "feedbackFlyout", "feedBlockedPeople", "boardsOpenOnSaves", "aiLabel", "aiLabelFirst", "blurAiPins", "blurFilteredPins")) assertFlag(context, flag)
@@ -219,7 +219,7 @@ class FeedFixtureTest {
             assertEquals(build.name, listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN), judged.subList(1, 4).map { it.opcode })
             assertEquals(build.name, 1, context.mutable(elsewhere.relatedFilter!!).calls().count { it.name == "dropRelated" })
             // Full coverage by target, not only by flag: both feed constructors, each holder and both methods of every view.
-            assertEquals(build.name, "feedList=2/2;pagedResponse=1/1;modelList=1/1", recorded(context, "feedLists"))
+            assertEquals(build.name, "feedList=2/2;pagedResponse=1/1;modelList=1/1;sectionPage=1/1", recorded(context, "feedLists"))
             assertEquals(build.name, "TextAdView=2/2;LegacyPromotedCloseupActionButtonModule=2/2;" +
                 "PromotedPinCloseupFloatingActionBarModule=2/2;BoardSponsoredCuratorView=2/2", recorded(context, "adViews"))
             val start = classes.flatMap { it.methods }.single { method -> !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == "V" &&
@@ -259,8 +259,10 @@ class FeedFixtureTest {
             }
             assertInterstitialGate(build, killswitch, experiment)
 
-            val filter = "$EXTENSION_PACKAGE/ads/FeedFilter;->filter(Ljava/util/List;)Ljava/util/List;"
-            for (holder in holders.values.flatten()) {
+            // The newer lists' page holds each screen's own objects, so its list goes through the filter that unwraps them.
+            for ((text, holder) in holders.flatMap { (text, types) -> types.map { text to it } }) {
+                val name = if (text == "PagedResponse(items=") "filterPage" else "filter"
+                val filter = "$EXTENSION_PACKAGE/ads/FeedFilter;->$name(Ljava/util/List;)Ljava/util/List;"
                 val constructors = context.mutableClassDefBy(holder).methods.filter { method ->
                     method.name == "<init>" && method.parameterTypes.count { it.toString() == "Ljava/util/List;" } == 1
                 }

@@ -66,6 +66,24 @@ class AutoForwardingFixtureTest {
             assertEquals("$name: the rules' hook", ON_NEW_MESSAGES, body[2].controlRef())
             assertEquals(listOf(0, 1), body[2].namedRegisters())
 
+            // Every new message of a chat, read or not: the messages and the mode, wherever R8 put them.
+            val chat = context.tgMutableClassDefBy("Lorg/telegram/messenger/MessagesController;").methods.single { m ->
+                m.origName == "updateInterfaceWithMessages" && m.returnType == "Z" &&
+                    m.parameterTypes.map { it.toString() }.sorted() == listOf("I", "J", "Ljava/util/ArrayList;")
+            }
+            val first = chat.implementation!!.registerCount - 5
+            val widths = chat.parameterTypes.map { if (it.toString() == "J") 2 else 1 }
+            fun register(type: String) = first + 1 + widths.take(chat.parameterTypes.indexOfFirst { it.toString() == type }).sum()
+            val chatBody = chat.controlBody()
+            assertEquals("$name: the chat's messages", listOf(Opcode.MOVE_OBJECT_FROM16, 0, register("Ljava/util/ArrayList;")),
+                (chatBody[0] as TwoRegisterInstruction).let { listOf(it.opcode, it.registerA, it.registerB) })
+            assertEquals("$name: the mode", listOf(Opcode.MOVE_FROM16, 1, register("I")),
+                (chatBody[1] as TwoRegisterInstruction).let { listOf(it.opcode, it.registerA, it.registerB) })
+            assertEquals("$name: the chat's hook", ON_CHAT_MESSAGES, chatBody[2].controlRef())
+            assertEquals(listOf(0, 1), chatBody[2].namedRegisters())
+            // The method named is the one that tells the open chat about new messages: it's called while Telegram catches up.
+            assertTrue("$name: it reads the messages' ids", chatBody.count { it.controlRef() == "Lorg/telegram/messenger/MessageObject;->getId()I" } >= 2)
+
             fun stub(n: String) = context.tgMutableClassDefBy(AUTO_FORWARDING).methods.single { it.origName == n }.controlBody()
             val refs = { n: String -> stub(n).mapNotNull { it.controlRef() } }
             assertTrue("$name: account", "Lorg/telegram/messenger/MessageObject;->currentAccount:I" in refs("account"))
@@ -139,6 +157,13 @@ class AutoForwardingFixtureTest {
                 "Lorg/telegram/messenger/UserObject;->isService(J)Z",
                 "Lorg/telegram/messenger/MessagesController;->getUser(Ljava/lang/Long;)Lorg/telegram/tgnet/TLRPC\$User;",
                 "Lorg/telegram/messenger/UserObject;->isDeleted(Lorg/telegram/tgnet/TLRPC\$User;)Z")))
+
+            assertEquals("$name: joined", listOf(
+                "Lorg/telegram/messenger/MessagesController;->getInstance(I)Lorg/telegram/messenger/MessagesController;",
+                "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+                "Lorg/telegram/messenger/MessagesController;->getChat(Ljava/lang/Long;)Lorg/telegram/tgnet/TLRPC\$Chat;",
+                "Lorg/telegram/tgnet/TLRPC\$Chat;->min:Z",
+                "Lorg/telegram/messenger/ChatObject;->isNotInChat(Lorg/telegram/tgnet/TLRPC\$Chat;)Z"), refs("joined"))
 
             // Telegram's own forward, notifying, with the sender's name and captions as the rule asks (#115).
             val forward = stub("forward")

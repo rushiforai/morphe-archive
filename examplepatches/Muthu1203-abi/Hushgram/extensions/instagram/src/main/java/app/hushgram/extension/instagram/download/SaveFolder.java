@@ -55,6 +55,8 @@ public final class SaveFolder {
      * climb out. Never throws.
      */
     public static String leaf(PostDetails details) {
+        // Picked for this save alone in the box Ask before each save shows.
+        if (details != null && details.chosenFolder != null) return details.chosenFolder;
         String comments = commentsFor(details);
         String leaf = comments.isEmpty() ? leaf() : comments;
         String account = account(details);
@@ -67,6 +69,7 @@ public final class SaveFolder {
      * when it applies, or empty for the picked folder itself. Never throws.
      */
     static String treePath(PostDetails details) {
+        if (details != null && details.chosenFolder != null) return details.chosenFolder;
         String comments = commentsFor(details);
         String account = account(details);
         if (comments.isEmpty()) return account;

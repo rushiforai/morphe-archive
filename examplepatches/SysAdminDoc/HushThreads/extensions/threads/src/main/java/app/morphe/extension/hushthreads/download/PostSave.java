@@ -74,6 +74,12 @@ public final class PostSave {
 
         String mediaId(Object media);
 
+        long likeCount(Object media);
+
+        long forwardCount(Object media);
+
+        long repostCount(Object media);
+
         Object owner(Object media);
 
         Long takenAt(Object media);
@@ -115,6 +121,9 @@ public final class PostSave {
         @Override public int candidateWidth(Object candidate) { return InstagramMedia.candidateWidth(candidate); }
         @Override public int candidateHeight(Object candidate) { return InstagramMedia.candidateHeight(candidate); }
         @Override public String mediaId(Object media) { return InstagramMedia.mediaId(media); }
+        @Override public long likeCount(Object media) { return InstagramMedia.likeCount(media); }
+        @Override public long forwardCount(Object media) { return InstagramMedia.forwardCount(media); }
+        @Override public long repostCount(Object media) { return InstagramMedia.repostCount(media); }
         @Override public Object owner(Object media) { return InstagramMedia.owner(media); }
         @Override public Long takenAt(Object media) { return InstagramMedia.takenAt(media); }
         @Override public String username(Object user) { return InstagramMedia.username(user); }
@@ -390,7 +399,8 @@ public final class PostSave {
             boolean author = Settings.SAVE_POST_AUTHOR.get();
             boolean words = Settings.SAVE_POST_TEXT.get();
             boolean replies = Settings.SAVE_POST_REPLIES.get();
-            if (!author && !words && !replies) return null;
+            boolean likes = Settings.SAVE_POST_LIKES.get();
+            if (!author && !words && !replies && !likes) return null;
             String name = null;
             if (author) {
                 Object user = read.owner(page);
@@ -407,8 +417,12 @@ public final class PostSave {
                     caption = caption(read, page);
                 }
             }
-            String answers = replies ? loadedReplies(read, opened, post, page) : null;
-            return PostTextFile.compose(name, text, caption, answers);
+            LoadedReplies.Archive answers = replies ? loadedReplies(read, opened, post, page) : null;
+            // Count the post whose author and text we're archiving, not a carousel page or the
+            // enclosing post that merely links to it. A hidden count must not fall back to either.
+            long count = likes ? read.likeCount(post) : -1;
+            return PostTextFile.compose(name, text, caption, answers, likes, count, likes ? read.forwardCount(post) : -1,
+                    likes ? read.repostCount(post) : -1);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SAVE_MEDIA, "post text", failure);
             return null;
@@ -416,13 +430,13 @@ public final class PostSave {
     }
 
     /** The replies kept for the first of [posts] that has any, or null. A null post or id is passed over. */
-    private static String loadedReplies(Reader read, Object... posts) {
+    private static LoadedReplies.Archive loadedReplies(Reader read, Object... posts) {
         int limit = SaveSettings.REPLY_LIMIT.get();
         int depth = SaveSettings.REPLY_DEPTH.get();
         for (Object each : posts) {
             String id = each == null ? null : read.mediaId(each);
             if (id == null) continue;
-            String answers = LoadedReplies.forPost(id, limit, depth);
+            LoadedReplies.Archive answers = LoadedReplies.forPost(id, limit, depth);
             if (answers != null) return answers;
         }
         return null;

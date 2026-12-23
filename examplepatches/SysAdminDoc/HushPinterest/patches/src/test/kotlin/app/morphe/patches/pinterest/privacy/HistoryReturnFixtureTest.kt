@@ -39,8 +39,6 @@ internal fun openScreens(build: File): List<ClassDef> =
 /** #48: Back from a pin opened out of a list on the phone runs through the two places Pinterest closes a screen. */
 @Category(FixtureTests::class)
 class HistoryReturnFixtureTest {
-    private val flags = listOf("historyReturn", "downloadReturn")
-
     private fun stub(context: TestPatchContext, name: String) =
         context.mutableClassDefBy(HISTORY_RETURN).methods.single { it.name == name }
 
@@ -72,11 +70,9 @@ class HistoryReturnFixtureTest {
             val clean = PatchContexts.of(app)
             val closing = clean.asCurrent { screenClosing("test") }
             val context = PatchContexts.of(ExtensionDex.classes() + app)
-            context.asCurrent { installHistoryReturn("first", flags[0]) }
-            assertEquals(build.name, listOf(1, 0), flags.map { PinPageKit.flag(context, it) })
+            context.asCurrent { installHistoryReturn("first") }
             // The second patch with a list finds the hooks in place and adds nothing.
-            context.asCurrent { installHistoryReturn("second", flags[1]) }
-            assertEquals(build.name, listOf(1, 1), flags.map { PinPageKit.flag(context, it) })
+            context.asCurrent { installHistoryReturn("second") }
             for ((method, at) in listOf(closing.back, closing.close)) assertHooked("${build.name}: ${method.name}", context, method, at)
 
             val manager = closing.screens.definingClass
@@ -113,8 +109,7 @@ class HistoryReturnFixtureTest {
         )
         for ((reason, classes) in cases) {
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            assertThrows(reason, PatchException::class.java) { context.asCurrent { installHistoryReturn("test", flags[0]) } }
-            assertEquals(reason, listOf(0, 0), flags.map { PinPageKit.flag(context, it) })
+            assertThrows(reason, PatchException::class.java) { context.asCurrent { installHistoryReturn("test") } }
             assertEquals("$reason: the stub stays as it was", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT),
                 stub(context, "screens").instructions().map { it.opcode })
             for (method in listOf(closing.back.first, closing.close.first)) {

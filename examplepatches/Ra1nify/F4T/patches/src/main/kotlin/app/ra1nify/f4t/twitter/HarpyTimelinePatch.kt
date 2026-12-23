@@ -1,0 +1,1009 @@
+package app.ra1nify.f4t.twitter
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.util.addMethod
+import app.morphe.util.inputStreamFromBundledResource
+import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.ra1nify.f4t.shared.TWITTER
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+
+private const val HARPY_ENTRY = "Lapp/ra1nify/f4t/extension/twitter/HarpyEntry;"
+private const val HARPY_ACTIVITY = "app.ra1nify.f4t.extension.twitter.HarpyActivity"
+private const val MEDIA_VIEWER_ACTIVITY = "app.ra1nify.f4t.extension.twitter.MediaViewerActivity"
+private const val MAIN_ACTIVITY = "Lcom/x/android/main/MainActivity;"
+private const val MANIFEST = "AndroidManifest.xml"
+private const val CONTINUATION = "Lkotlin/coroutines/Continuation;"
+private const val COMPOSE_REGISTER_METHOD = "f4tRegisterHarpyCompose"
+
+/** Pure Harpy frontend shell backed by Stock X's headless per-user signed OkHttp/XChat core. */
+@Suppress("unused")
+val harpyTimelinePatch = patch(
+    name = "Harpy Timeline",
+    description = "Replaces the stock X UI with a standalone Harpy frontend backed by Stock X's " +
+        "headless per-user authenticated OkHttp JSON transport and deterministic XChat E2EE graph.",
+    default = false,
+) {
+    compatibleWith(TWITTER)
+
+    dependsOn(twitterAntiResalePatch)
+
+    extendWith("extensions/twitter.mpe")
+
+    execute {
+        installFonts()
+        installLogoAsset()
+        installI18nAssets()
+        installMinSdk31()
+        installAccountHooks()
+        val apolloTypes = findApolloOperationTypes()
+        val graphqlSpec = installGraphqlApiCapture(apolloTypes.adapterTypes)
+        val xchatSpec = installXChatHooks()
+        installComposeCapture(graphqlSpec, xchatSpec, apolloTypes.operationInterfaces)
+        installMainLaunch()
+        addActivities()
+    }
+}
+
+/**
+ * Captures the host AppAccountManager and UserComponentProvider instances so Harpy
+ * tracks the true active UserIdentifier across multi-account logins and binds GraphQL
+ * requests strictly to the active user's UserComponent instead of background/suspended ones.
+ */
+private fun installAccountHooks() {
+    val managerClasses = mutableListOf<String>()
+    classDefForEach { classDef ->
+        if (!classDef.type.startsWith("Lcom/x/account/")) return@classDefForEach
+        val matches = classDef.methods.any { method ->
+            method.hasStrings("AppAccountManager", "Initializing AppAccountManager")
+        }
+        if (matches) managerClasses += classDef.type
+    }
+    if (managerClasses.size != 1) {
+        throw PatchException(
+            "found ${managerClasses.size} AppAccountManager class(es), expected exactly 1"
+        )
+    }
+    val managerClass = mutableClassDefByOrNull(managerClasses.single())
+        ?: throw PatchException("AppAccountManager class ${managerClasses.single()} vanished")
+    val managerCtors = managerClass.methods.filterIsInstance<MutableMethod>().filter { method ->
+        method.name == "<init>" &&
+            method.instructions.any { it.opcode == Opcode.RETURN_VOID } &&
+            method.parameterTypes.none { it.endsWith("DefaultConstructorMarker;") }
+    }
+    if (managerCtors.size != 1) {
+        throw PatchException(
+            "found ${managerCtors.size} constructor(s) in ${managerClass.type}, expected exactly 1"
+        )
+    }
+    val managerCtor = managerCtors.single()
+    val managerSuperIdx = findSuperOrThisInitIndex(
+        managerClass.type,
+        managerClass.superclass,
+        managerCtor,
+    )
+    managerCtor.addInstructions(
+        managerSuperIdx + 1,
+        "invoke-static {p0}, $HARPY_ENTRY->captureAccountManager(Ljava/lang/Object;)V",
+    )
+    println("[twitter] AppAccountManager capture wired in ${managerClass.type}")
+
+    val providerClasses = mutableListOf<String>()
+    classDefForEach { classDef ->
+        if (!classDef.type.startsWith("Lcom/x/android/di/")) return@classDefForEach
+        val matches = classDef.methods.any { method ->
+            method.hasStrings("UserComponentProvider", "User component initiated for ")
+        }
+        if (matches) providerClasses += classDef.type
+    }
+    if (providerClasses.size != 1) {
+        throw PatchException(
+            "found ${providerClasses.size} UserComponentProvider class(es), expected exactly 1"
+        )
+    }
+    val providerClass = mutableClassDefByOrNull(providerClasses.single())
+        ?: throw PatchException(
+            "UserComponentProvider class ${providerClasses.single()} vanished"
+        )
+    val providerCtors = providerClass.methods.filterIsInstance<MutableMethod>().filter { method ->
+        method.name == "<init>" &&
+            method.instructions.any { it.opcode == Opcode.RETURN_VOID } &&
+            method.parameterTypes.none { it.endsWith("DefaultConstructorMarker;") }
+    }
+    if (providerCtors.size != 1) {
+        throw PatchException(
+            "found ${providerCtors.size} constructor(s) in ${providerClass.type}, expected exactly 1"
+        )
+    }
+    val providerCtor = providerCtors.single()
+    val providerSuperIdx = findSuperOrThisInitIndex(
+        providerClass.type,
+        providerClass.superclass,
+        providerCtor,
+    )
+    providerCtor.addInstructions(
+        providerSuperIdx + 1,
+        "invoke-static {p0}, $HARPY_ENTRY->captureUserComponentProvider(Ljava/lang/Object;)V",
+    )
+    println("[twitter] UserComponentProvider capture wired in ${providerClass.type}")
+}
+
+/**
+ * Resolves host Apollo Query, Mutation, and enum factory class names at patch time
+ * so Harpy screens can call GraphqlApiImpl directly without host version pinning.
+ */
+private data class ApolloOperationTypes(
+    val adapterTypes: Set<String>,
+    val operationInterfaces: Set<String>,
+)
+
+/**
+ * Derives the Apollo adapter field types and operation interfaces from sentinel
+ * operation classes instead of pinning obfuscated descriptors (the api package
+ * was re-obfuscated between host builds: s0/u0 -> b1+r0/z0).
+ */
+private fun findApolloOperationTypes(): ApolloOperationTypes {
+    val adapterTypes = mutableSetOf<String>()
+    val operationInterfaces = mutableSetOf<String>()
+    for (sentinel in listOf("ConversationTimeline", "FavoriteMutation")) {
+        val candidates = mutableListOf<String>()
+        classDefForEach { classDef ->
+            val hasName = classDef.methods.any { method ->
+                method.name == "name" &&
+                    method.parameterTypes.isEmpty() &&
+                    method.returnType == "Ljava/lang/String;" &&
+                    method.hasExactString(sentinel)
+            }
+            if (!hasName) return@classDefForEach
+            val apiFieldTypes = classDef.fields.map { it.type }
+                .filter { it.startsWith("Lcom/apollographql/apollo/api/") }
+            if (apiFieldTypes.isEmpty()) return@classDefForEach
+            candidates += classDef.type
+            adapterTypes.addAll(apiFieldTypes)
+            operationInterfaces.addAll(
+                classDef.interfaces.filter { it.startsWith("Lcom/apollographql/apollo/api/") }
+            )
+        }
+        if (candidates.size != 1) {
+            throw PatchException(
+                "found ${candidates.size} sentinel Apollo operation class(es) for \"$sentinel\", expected exactly 1"
+            )
+        }
+    }
+    if (adapterTypes.isEmpty() || operationInterfaces.isEmpty()) {
+        throw PatchException("no Apollo adapter/interface types discovered from sentinel operations")
+    }
+    println("[twitter] Apollo operation types discovered: interfaces=$operationInterfaces")
+    return ApolloOperationTypes(adapterTypes, operationInterfaces)
+}
+
+private fun installGraphqlApiCapture(adapterTypes: Set<String>): String {
+    val conversationDesc = findUniqueQueryClass("ConversationTimeline", adapterTypes)
+    val bookmarksDesc = findUniqueQueryClass("BookmarksTimelineQuery", adapterTypes)
+    val searchDesc = findUniqueQueryClass("SearchTimelineQuery", adapterTypes)
+    val userByScreenNameDesc = findUniqueQueryClass("GetUserByScreenNameQuery", adapterTypes)
+    val userTweetsDesc = findUniqueQueryClass("UserProfileOriginalsTimelineQuery", adapterTypes)
+    val userMediaDesc = findUniqueQueryClass("UserProfileMediaTimelineQuery", adapterTypes)
+    val userFavoritesDesc = findUniqueQueryClass("UserProfileFavoritesTimelineQuery", adapterTypes)
+    val followUserDesc = findUniqueQueryClass("FollowUser", adapterTypes)
+    val unfollowUserDesc = findUniqueQueryClass("UnfollowUser", adapterTypes)
+    val profileConnectionsDesc = findUniqueQueryClass("GetProfileConnectionPageByScreenName", adapterTypes)
+    val subscribedListsDesc = findUniqueQueryClass("AllSubscribedListsTimelineQuery", adapterTypes)
+    val listTimelineDesc = findUniqueQueryClass("ListsTimelineQuery", adapterTypes)
+    val listMembersDesc = findUniqueQueryClass("ListMembersTimelineQuery", adapterTypes)
+    val exploreDesc = findUniqueQueryClass("Explore", adapterTypes)
+    val timelineByIdDesc = findUniqueQueryClass("TimelineByIdQuery", adapterTypes)
+    val favoriteDesc = findUniqueQueryClass("FavoriteMutation", adapterTypes)
+    val unfavoriteDesc = findUniqueQueryClass("UnfavoriteMutation", adapterTypes)
+    val createRepostDesc = findUniqueQueryClass("CreateRepostMutation", adapterTypes)
+    val deleteRepostDesc = findUniqueQueryClass("DeleteRepostMutation", adapterTypes)
+    val bookmarkAddDesc = findUniqueQueryClass("BookmarkAddMutation", adapterTypes)
+    val bookmarkRemoveDesc = findUniqueQueryClass("BookmarkRemoveMutation", adapterTypes)
+    val translatePostDesc = findUniqueQueryClass("TranslatePostQuery", adapterTypes)
+    val repostersDesc = findUniqueQueryClass("RepostersTimelineQuery", adapterTypes)
+    val deletePostDesc = findUniqueQueryClass("DeletePostMutation", adapterTypes)
+    val muteUserDesc = findUniqueQueryClass("MuteUser", adapterTypes)
+    val unmuteUserDesc = findUniqueQueryClass("UnmuteUser", adapterTypes)
+    val blockUserDesc = findUniqueQueryClass("BlockUser", adapterTypes)
+    val unblockUserDesc = findUniqueQueryClass("UnblockUser", adapterTypes)
+    val homeTimelineDesc = findUniqueQueryClass("HomeTimeline", adapterTypes)
+    val homeTimelineLatestDesc = findUniqueQueryClass("HomeTimelineLatest", adapterTypes)
+    val notificationTimelineDesc = findUniqueQueryClass("NotificationTimelineQuery", adapterTypes)
+    val likersDesc = findUniqueQueryClass("FavouritersTimelineQuery", adapterTypes)
+    val userProfilesByIdsDesc = findUniqueQueryClass("GetUserProfilesByIds", adapterTypes)
+    val userSuperFollowersDesc = findUniqueQueryClass("UserProfileSuperFollowersTimelineQuery", adapterTypes)
+    val listByIdDesc = findUniqueQueryClass("GetXListById", adapterTypes)
+    val userRepliesDesc = findUniqueQueryClass("UserProfileRepliesTimelineQuery", adapterTypes)
+    val userRepostsDesc = findUniqueQueryClass("UserProfileRepostsTimelineQuery", adapterTypes)
+    val userHighlightsDesc = findUniqueQueryClass("UserProfileHighlightsTimelineQuery", adapterTypes)
+    val userArticlesDesc = findUniqueQueryClass("UserProfileArticlesTimelineQuery", adapterTypes)
+    val blockedUsersDesc = findUniqueQueryClass("ViewerBlockingTimeline", adapterTypes)
+    val mutedUsersDesc = findUniqueQueryClass("ViewerMutingTimeline", adapterTypes)
+    val bookmarksSearchDesc = findUniqueQueryClass("BookmarksSearchTimelineQuery", adapterTypes)
+    val aboutProfileDesc = findUniqueQueryClass("AboutProfileByScreenNameQuery", adapterTypes)
+    val searchTypeaheadDesc = findUniqueQueryClass("SearchTypeahead", adapterTypes)
+    val incomingFollowRequestsDesc = findUniqueQueryClass("UserIncomingFriendshipsQuery", adapterTypes)
+    val acceptFollowRequestDesc = findUniqueQueryClass("AcceptFollowRequestMutation", adapterTypes)
+    val denyFollowRequestDesc = findUniqueQueryClass("DenyFollowRequestMutation", adapterTypes)
+    val cancelFollowRequestDesc = findUniqueQueryClass("CancelFollowRequest", adapterTypes)
+    val listCreateDesc = findUniqueQueryClass("ListCreate", adapterTypes)
+    val listUpdateDesc = findUniqueQueryClass("ListUpdate", adapterTypes)
+    val listDeleteDesc = findUniqueQueryClass("ListDelete", adapterTypes)
+    val listMemberAddDesc = findUniqueQueryClass("ListMemberAdd", adapterTypes)
+    val listMemberRemoveDesc = findUniqueQueryClass("ListMemberRemove", adapterTypes)
+    val listMuteDesc = findUniqueQueryClass("UserListMute", adapterTypes)
+    val listUnmuteDesc = findUniqueQueryClass("UserListUnmute", adapterTypes)
+    val listSubscribeDesc = findUniqueQueryClass("UserListSubscribe", adapterTypes)
+    val listUnsubscribeDesc = findUniqueQueryClass("UserListUnsubscribe", adapterTypes)
+    val listManagementDesc = findUniqueQueryClass("ListManagementTimelineQuery", adapterTypes)
+    val suggestedListsDesc = findUniqueQueryClass("SuggestedListsTimelineQuery", adapterTypes)
+    val listMembershipDesc = findUniqueQueryClass("ListMembershipQuery", adapterTypes)
+    val listSubscribersDesc = findUniqueQueryClass("ListSubscribersTimelineQuery", adapterTypes)
+    val feedDraftsDesc = findUniqueQueryClass("GetDraftPosts", adapterTypes)
+    val createDraftDesc = findUniqueQueryClass("CreateDraftPost", adapterTypes)
+    val editDraftDesc = findUniqueQueryClass("EditDraftPost", adapterTypes)
+    val deleteDraftsDesc = findUniqueQueryClass("DeleteDraftPosts", adapterTypes)
+    val scheduledListDesc = findUniqueQueryClass("ScheduledPostList", adapterTypes)
+    val createScheduledDesc = findUniqueQueryClass("CreateScheduledPost", adapterTypes)
+    val editScheduledDesc = findUniqueQueryClass("EditScheduledPost", adapterTypes)
+    val deleteScheduledDesc = findUniqueQueryClass("DeleteScheduledPost", adapterTypes)
+    val communitiesTimelineDesc = findUniqueQueryClass("CommunitiesTimelineQuery", adapterTypes)
+    val rankedCommunitiesTimelineDesc = findUniqueQueryClass("RankedCommunitiesTimelineQuery", adapterTypes)
+    val exploreCommunitiesTimelineDesc = findUniqueQueryClass("ExploreCommunitiesTimelineQuery", adapterTypes)
+    val joinedCommunitiesDesc = findUniqueQueryClass("GetJoinedCommunities", adapterTypes)
+    val communityByIdDesc = findUniqueQueryClass("GetCommunity", adapterTypes)
+    val communityDetailTimelineDesc = findUniqueQueryClass("CommunityDetailTimelineQuery", adapterTypes)
+    val communityMediaTimelineDesc = findUniqueQueryClass("CommunityMediaTimelineQuery", adapterTypes)
+    val communityHashtagSearchDesc = findUniqueQueryClass("CommunityHashtagSearchQuery", adapterTypes)
+    val communitiesSearchDesc = findUniqueQueryClass("CommunitiesSearchQuery", adapterTypes)
+    val communityTopicsDesc = findUniqueQueryClass("FetchUserCommunityTopicsQuery", adapterTypes)
+    val popularCommunitiesByTopicDesc = findUniqueQueryClass("FetchPopularCommunitiesByTopicQuery", adapterTypes)
+    val joinCommunityDesc = findUniqueQueryClass("JoinCommunity", adapterTypes)
+    val leaveCommunityDesc = findUniqueQueryClass("LeaveCommunityMutation", adapterTypes)
+    val createNotePostDesc = findUniqueQueryClass("CreateNotePost", adapterTypes)
+    val editHistoryDesc = findUniqueQueryClass("EditHistoryTimeline", adapterTypes)
+    val gifTrendingDesc = findUniqueQueryClass("GifEnumerateCategoryQuery", adapterTypes)
+    val gifSearchDesc = findUniqueQueryClass("GifSearchQuery", adapterTypes)
+    val searchPlaceNameDesc = findUniqueQueryClass("SearchPlaceName", adapterTypes)
+    val articleEntitiesSliceDesc = findUniqueQueryClass("ArticleEntitiesSlice", adapterTypes)
+    val articleCreateDraftDesc = findUniqueQueryClass("ArticleEntityCreateDraft", adapterTypes)
+    val articleByIdDesc = findUniqueQueryClass("ArticleEntityResultByRestId", adapterTypes)
+    val articleUpdateTitleDesc = findUniqueQueryClass("ArticleEntityUpdateTitle", adapterTypes)
+    val articleUpdateContentDesc = findUniqueQueryClass("ArticleEntityUpdateContentState", adapterTypes)
+    val articleUpdateCoverDesc = findUniqueQueryClass("ArticleEntityUpdateCoverMedia", adapterTypes)
+    val articlePublishDesc = findUniqueQueryClass("ArticleEntityPublish", adapterTypes)
+    val articleUnpublishDesc = findUniqueQueryClass("ArticleEntityUnpublish", adapterTypes)
+    val articleDeleteDesc = findUniqueQueryClass("ArticleEntityDelete", adapterTypes)
+
+    val packedSpec = listOf(
+        "conversation=${descriptorToClassName(conversationDesc)}",
+        "bookmarks=${descriptorToClassName(bookmarksDesc)}",
+        "search=${descriptorToClassName(searchDesc)}",
+        "userByScreenName=${descriptorToClassName(userByScreenNameDesc)}",
+        "userTweets=${descriptorToClassName(userTweetsDesc)}",
+        "userMedia=${descriptorToClassName(userMediaDesc)}",
+        "userFavorites=${descriptorToClassName(userFavoritesDesc)}",
+        "followUser=${descriptorToClassName(followUserDesc)}",
+        "unfollowUser=${descriptorToClassName(unfollowUserDesc)}",
+        "profileConnections=${descriptorToClassName(profileConnectionsDesc)}",
+        "subscribedLists=${descriptorToClassName(subscribedListsDesc)}",
+        "listTimeline=${descriptorToClassName(listTimelineDesc)}",
+        "listMembers=${descriptorToClassName(listMembersDesc)}",
+        "explore=${descriptorToClassName(exploreDesc)}",
+        "timelineById=${descriptorToClassName(timelineByIdDesc)}",
+        "favorite=${descriptorToClassName(favoriteDesc)}",
+        "unfavorite=${descriptorToClassName(unfavoriteDesc)}",
+        "createRepost=${descriptorToClassName(createRepostDesc)}",
+        "deleteRepost=${descriptorToClassName(deleteRepostDesc)}",
+        "bookmarkAdd=${descriptorToClassName(bookmarkAddDesc)}",
+        "bookmarkRemove=${descriptorToClassName(bookmarkRemoveDesc)}",
+        "translatePost=${descriptorToClassName(translatePostDesc)}",
+        "reposters=${descriptorToClassName(repostersDesc)}",
+        "deletePost=${descriptorToClassName(deletePostDesc)}",
+        "muteUser=${descriptorToClassName(muteUserDesc)}",
+        "unmuteUser=${descriptorToClassName(unmuteUserDesc)}",
+        "blockUser=${descriptorToClassName(blockUserDesc)}",
+        "unblockUser=${descriptorToClassName(unblockUserDesc)}",
+        "homeTimeline=${descriptorToClassName(homeTimelineDesc)}",
+        "homeTimelineLatest=${descriptorToClassName(homeTimelineLatestDesc)}",
+        "likers=${descriptorToClassName(likersDesc)}",
+        "userProfilesByIds=${descriptorToClassName(userProfilesByIdsDesc)}",
+        "userSuperFollowers=${descriptorToClassName(userSuperFollowersDesc)}",
+        "listById=${descriptorToClassName(listByIdDesc)}",
+        "userReplies=${descriptorToClassName(userRepliesDesc)}",
+        "userReposts=${descriptorToClassName(userRepostsDesc)}",
+        "userHighlights=${descriptorToClassName(userHighlightsDesc)}",
+        "userArticles=${descriptorToClassName(userArticlesDesc)}",
+        "blockedUsers=${descriptorToClassName(blockedUsersDesc)}",
+        "mutedUsers=${descriptorToClassName(mutedUsersDesc)}",
+        "bookmarksSearch=${descriptorToClassName(bookmarksSearchDesc)}",
+        "notificationTimeline=${descriptorToClassName(notificationTimelineDesc)}",
+        "aboutProfile=${descriptorToClassName(aboutProfileDesc)}",
+        "searchTypeahead=${descriptorToClassName(searchTypeaheadDesc)}",
+        "incomingFollowRequests=${descriptorToClassName(incomingFollowRequestsDesc)}",
+        "acceptFollowRequest=${descriptorToClassName(acceptFollowRequestDesc)}",
+        "denyFollowRequest=${descriptorToClassName(denyFollowRequestDesc)}",
+        "cancelFollowRequest=${descriptorToClassName(cancelFollowRequestDesc)}",
+        "listCreate=${descriptorToClassName(listCreateDesc)}",
+        "listUpdate=${descriptorToClassName(listUpdateDesc)}",
+        "listDelete=${descriptorToClassName(listDeleteDesc)}",
+        "listMemberAdd=${descriptorToClassName(listMemberAddDesc)}",
+        "listMemberRemove=${descriptorToClassName(listMemberRemoveDesc)}",
+        "listMute=${descriptorToClassName(listMuteDesc)}",
+        "listUnmute=${descriptorToClassName(listUnmuteDesc)}",
+        "listSubscribe=${descriptorToClassName(listSubscribeDesc)}",
+        "listUnsubscribe=${descriptorToClassName(listUnsubscribeDesc)}",
+        "listManagement=${descriptorToClassName(listManagementDesc)}",
+        "suggestedLists=${descriptorToClassName(suggestedListsDesc)}",
+        "listMembership=${descriptorToClassName(listMembershipDesc)}",
+        "listSubscribers=${descriptorToClassName(listSubscribersDesc)}",
+        "draftList=${descriptorToClassName(feedDraftsDesc)}",
+        "draftCreate=${descriptorToClassName(createDraftDesc)}",
+        "draftEdit=${descriptorToClassName(editDraftDesc)}",
+        "draftDelete=${descriptorToClassName(deleteDraftsDesc)}",
+        "scheduledList=${descriptorToClassName(scheduledListDesc)}",
+        "scheduledCreate=${descriptorToClassName(createScheduledDesc)}",
+        "scheduledEdit=${descriptorToClassName(editScheduledDesc)}",
+        "scheduledDelete=${descriptorToClassName(deleteScheduledDesc)}",
+        "communitiesTimeline=${descriptorToClassName(communitiesTimelineDesc)}",
+        "rankedCommunitiesTimeline=${descriptorToClassName(rankedCommunitiesTimelineDesc)}",
+        "exploreCommunitiesTimeline=${descriptorToClassName(exploreCommunitiesTimelineDesc)}",
+        "joinedCommunities=${descriptorToClassName(joinedCommunitiesDesc)}",
+        "communityById=${descriptorToClassName(communityByIdDesc)}",
+        "communityDetailTimeline=${descriptorToClassName(communityDetailTimelineDesc)}",
+        "communityMediaTimeline=${descriptorToClassName(communityMediaTimelineDesc)}",
+        "communityHashtagSearch=${descriptorToClassName(communityHashtagSearchDesc)}",
+        "communitiesSearch=${descriptorToClassName(communitiesSearchDesc)}",
+        "communityTopics=${descriptorToClassName(communityTopicsDesc)}",
+        "popularCommunitiesByTopic=${descriptorToClassName(popularCommunitiesByTopicDesc)}",
+        "joinCommunity=${descriptorToClassName(joinCommunityDesc)}",
+        "leaveCommunity=${descriptorToClassName(leaveCommunityDesc)}",
+        "createNotePost=${descriptorToClassName(createNotePostDesc)}",
+        "editHistory=${descriptorToClassName(editHistoryDesc)}",
+        "gifTrending=${descriptorToClassName(gifTrendingDesc)}",
+        "gifSearch=${descriptorToClassName(gifSearchDesc)}",
+        "searchPlaceName=${descriptorToClassName(searchPlaceNameDesc)}",
+        "articleEntitiesSlice=${descriptorToClassName(articleEntitiesSliceDesc)}",
+        "articleCreateDraft=${descriptorToClassName(articleCreateDraftDesc)}",
+        "articleById=${descriptorToClassName(articleByIdDesc)}",
+        "articleUpdateTitle=${descriptorToClassName(articleUpdateTitleDesc)}",
+        "articleUpdateContent=${descriptorToClassName(articleUpdateContentDesc)}",
+        "articleUpdateCover=${descriptorToClassName(articleUpdateCoverDesc)}",
+        "articlePublish=${descriptorToClassName(articlePublishDesc)}",
+        "articleUnpublish=${descriptorToClassName(articleUnpublishDesc)}",
+        "articleDelete=${descriptorToClassName(articleDeleteDesc)}",
+    ).joinToString("|")
+
+    val specKeys = packedSpec.split('|').map { it.substringBefore('=') }
+    val expectedKeys = listOf(
+        "conversation", "bookmarks", "search", "userByScreenName", "userTweets",
+        "userMedia", "userFavorites", "followUser", "unfollowUser",
+        "profileConnections", "subscribedLists", "listTimeline", "listMembers",
+        "explore", "timelineById", "favorite", "unfavorite", "createRepost",
+        "deleteRepost", "bookmarkAdd", "bookmarkRemove", "translatePost",
+        "reposters", "deletePost", "muteUser", "unmuteUser", "blockUser",
+        "unblockUser", "homeTimeline", "homeTimelineLatest", "likers",
+        "userProfilesByIds", "userSuperFollowers", "listById",
+        "userReplies", "userReposts",
+        "userHighlights", "userArticles", "blockedUsers", "mutedUsers",
+        "bookmarksSearch",
+        "notificationTimeline",
+        "aboutProfile", "searchTypeahead", "incomingFollowRequests",
+        "acceptFollowRequest", "denyFollowRequest", "cancelFollowRequest",
+        "listCreate", "listUpdate", "listDelete", "listMemberAdd", "listMemberRemove",
+        "listMute", "listUnmute", "listSubscribe", "listUnsubscribe",
+        "listManagement", "suggestedLists", "listMembership",
+        "listSubscribers",
+        "communitiesTimeline", "rankedCommunitiesTimeline",
+        "exploreCommunitiesTimeline", "joinedCommunities", "communityById",
+        "communityDetailTimeline", "communityMediaTimeline",
+        "communityHashtagSearch", "communitiesSearch", "communityTopics",
+        "popularCommunitiesByTopic", "joinCommunity", "leaveCommunity",
+        "draftList", "draftCreate", "draftEdit", "draftDelete",
+        "scheduledList", "scheduledCreate", "scheduledEdit", "scheduledDelete",
+        "createNotePost", "editHistory", "gifTrending", "gifSearch", "searchPlaceName",
+        "articleEntitiesSlice", "articleCreateDraft", "articleById",
+        "articleUpdateTitle", "articleUpdateContent", "articleUpdateCover",
+        "articlePublish", "articleUnpublish", "articleDelete",
+    )
+    if (specKeys.size != specKeys.toSet().size || specKeys.toSet() != expectedKeys.toSet()) {
+        throw PatchException(
+            "GraphQL packed spec mismatch: keys=$specKeys expected=$expectedKeys"
+        )
+    }
+    println("[twitter] GraphQL operations resolved (${specKeys.size} entries)")
+    return packedSpec
+}
+
+private fun findUniqueQueryClass(operationName: String, adapterTypes: Set<String>): String {
+    val matches = mutableListOf<String>()
+    classDefForEach { classDef ->
+        // Apollo operation classes own generated adapter fields; wrapper operations
+        // delegate to the real operation and do not carry the adapter.
+        val hasAdapterField = classDef.fields.any { it.type in adapterTypes }
+        if (!hasAdapterField) return@classDefForEach
+        val hit = classDef.methods.any { method ->
+            method.name == "name" &&
+                method.parameterTypes.isEmpty() &&
+                method.returnType == "Ljava/lang/String;" &&
+                method.hasExactString(operationName)
+        }
+        if (hit) matches += classDef.type
+    }
+    if (matches.size != 1) {
+        throw PatchException(
+            "found ${matches.size} Apollo Query class(es) for \"$operationName\", expected exactly 1"
+        )
+    }
+    return matches.single()
+}
+
+private fun findUniqueTypeClass(
+    label: String,
+    predicate: (com.android.tools.smali.dexlib2.iface.ClassDef) -> Boolean,
+): String {
+    val matches = mutableListOf<String>()
+    classDefForEach { classDef ->
+        if (predicate(classDef)) matches += classDef.type
+    }
+    if (matches.size != 1) {
+        throw PatchException(
+            "found ${matches.size} GraphQL type class(es) for \"$label\", expected exactly 1"
+        )
+    }
+    return matches.single()
+}
+
+private fun descriptorToClassName(descriptor: String): String {
+    return descriptor.removePrefix("L").removeSuffix(";").replace('/', '.')
+}
+
+private fun installXChatHooks(): String {
+    // StockUserGraph resolves per-user com.x.dms.di.p deterministically from UserComponentProvider;
+    // only the dm_entry write hook is needed here for live incoming-message refresh.
+    val dmEntryQueriesDesc = findUniqueTypeClass("dmEntryQueries") { classDef ->
+        classDef.type.startsWith("Lcom/x/dm/") &&
+            classDef.methods.any { method ->
+                method.hasDmEntryInsertString()
+            }
+    }
+    val dmEntryClass = mutableClassDefByOrNull(dmEntryQueriesDesc)
+        ?: throw PatchException("DM entry queries class $dmEntryQueriesDesc vanished during scan")
+    val insertMethods = dmEntryClass.methods.filterIsInstance<MutableMethod>().filter { method ->
+        method.hasDmEntryInsertString()
+    }
+    if (insertMethods.size != 1) {
+        throw PatchException(
+            "found ${insertMethods.size} dm_entry insert method(s) in $dmEntryQueriesDesc, expected 1"
+        )
+    }
+    val insertMethod = insertMethods.single()
+    val insns = insertMethod.instructions
+    // Hook only the post-commit return(s) that return a boxed java.lang.Long,
+    // skipping COROUTINE_SUSPENDED and invalid-state null early returns.
+    val commitReturnIndices = insns.indices.filter { index ->
+        if (insns[index].opcode != Opcode.RETURN_OBJECT) return@filter false
+        val lookbackStart = maxOf(0, index - 6)
+        (lookbackStart until index).any { prevIdx ->
+            val ref = (insns[prevIdx] as? ReferenceInstruction)?.reference
+            ref != null && ref.toString().let { s ->
+                s.startsWith("Ljava/lang/Long;-><init>(") ||
+                    s.startsWith("Ljava/lang/Long;->valueOf(")
+            }
+        }
+    }.sortedDescending()
+    if (commitReturnIndices.isEmpty()) {
+        throw PatchException(
+            "dm_entry insert method in $dmEntryQueriesDesc has no post-commit Long return instruction"
+        )
+    }
+    for (retIdx in commitReturnIndices) {
+        insertMethod.addInstructions(
+            retIdx,
+            "invoke-static {}, $HARPY_ENTRY->onDmEntryWritten()V",
+        )
+    }
+    println(
+        "[twitter] XChat dm_entry write hook wired in $dmEntryQueriesDesc->${insertMethod.name} " +
+            "(${commitReturnIndices.size} post-commit return(s))"
+    )
+
+    val sendHandlerDesc = findUniqueTypeClass("xchatSendHandler") { classDef ->
+        classDef.type.startsWith("Lcom/x/dms/") &&
+            classDef.methods.any {
+                it.hasStrings("MessageSendHandler.compressAndCopy shouldProcess=")
+            }
+    }
+    val syncControllerDesc = findUniqueTypeClass("xchatSyncController") { classDef ->
+        classDef.type.startsWith("Lcom/x/dms/") &&
+            classDef.methods.any {
+                it.hasStrings("user clicked on Closed connection state, let's try again now")
+            }
+    }
+    val lastSeenHandlerDesc = findUniqueTypeClass("xchatLastSeenHandler") { classDef ->
+        classDef.type.startsWith("Lcom/x/dms/handler/") &&
+            classDef.methods.any { it.hasStrings("XWS-LastSeenHndlr", "sending lastSeen ") }
+    }
+    val mediaResolverDesc = findUniqueTypeClass("xchatMediaResolver") { classDef ->
+        classDef.type.startsWith("Lcom/x/dms/repository/") &&
+            classDef.methods.any { it.hasStrings("resolveMediaImmediately ") }
+    }
+    val sendTextParamsDesc = findUniqueTypeClass("xchatSendTextParams") { classDef ->
+        classDef.type.startsWith("Lcom/x/dm/api/") &&
+            classDef.methods.any { it.name == "toString" && it.hasStrings("Text(convId=", ", sentFrom=") }
+    }
+    val sendAttachmentParamsDesc = findUniqueTypeClass("xchatSendAttachmentParams") { classDef ->
+        classDef.type.startsWith("Lcom/x/dm/api/") &&
+            classDef.methods.any {
+                it.name == "toString" && it.hasStrings("AttachmentOnly(convId=", ", sentFrom=")
+            }
+    }
+    val sentFromEnumDesc = findUniqueTypeClass("xchatSentFromEnum") { classDef ->
+        classDef.type.startsWith("Lcom/x/dm/api/") &&
+            classDef.fields.any { it.name == "ConversationScreenComposer" }
+    }
+    val convIdCompanionDesc = findUniqueTypeClass("xchatConvIdCompanion") { classDef ->
+        classDef.type.startsWith("Lcom/x/models/dm/") &&
+            classDef.methods.any { it.hasStrings("Invalid convId ") }
+    }
+    val pendingMediaDesc = findUniqueTypeClass("xchatPendingMedia") { classDef ->
+        classDef.type.startsWith("Lcom/x/models/dm/") &&
+            classDef.methods.any {
+                it.name == "toString" && it.hasStrings("Pending(attachmentId=", ", localUri=")
+            }
+    }
+    val mediaTypeEnumDesc = findUniqueTypeClass("xchatMediaTypeEnum") { classDef ->
+        classDef.type.startsWith("Lcom/x/models/dm/") &&
+            classDef.fields.any { it.name == "GifAsVideo" } &&
+            classDef.fields.any { it.name == "Image" }
+    }
+    val decryptSpecDesc = findUniqueTypeClass("xchatDecryptSpec") { classDef ->
+        classDef.type.startsWith("Lcom/x/dm/api/") &&
+            classDef.methods.any {
+                it.name == "toString" && it.hasStrings("AttachmentKeyDecryptSpec(sender=")
+            }
+    }
+    val needsResolvingDesc = findUniqueTypeClass("xchatNeedsResolving") { classDef ->
+        classDef.type.startsWith("Lcom/x/dm/api/") &&
+            classDef.methods.any {
+                it.name == "toString" && it.hasStrings("AttachmentNeedsResolving(url=")
+            }
+    }
+    val trustStateEnumDesc = findUniqueTypeClass("xchatTrustStateEnum") { classDef ->
+        classDef.type.startsWith("Lcom/x/dm/api/") &&
+            classDef.fields.any { it.name == "Trusted" } &&
+            classDef.fields.any { it.name == "RequestReceived" }
+    }
+    val keypairManagerDesc = findUniqueTypeClass("xchatKeypairManager") { classDef ->
+        classDef.type.startsWith("Lcom/x/dms/") &&
+            classDef.methods.any { it.hasStrings("NoJuiceboxTokens on latest v") }
+    }
+    // Keep syncKindEnumDesc patch-time only for resolving safetyNumberHandlerDesc.
+    val syncKindEnumDesc = findUniqueTypeClass("xchatSyncKindEnum") { classDef ->
+        classDef.type.startsWith("Lcom/x/dms/job/") &&
+            classDef.fields.any { it.name == "VerifiedUsers" } &&
+            classDef.fields.any { it.name == "Pins" } &&
+            classDef.fields.any { it.name == "Nicknames" } &&
+            classDef.fields.any { it.name == "Full" }
+    }
+    val safetyNumberHandlerDesc = findUniqueTypeClass("xchatSafetyNumberHandler") { classDef ->
+        classDef.type.startsWith("Lcom/x/dms/handler/") &&
+            classDef.methods.any { method ->
+                method.implementation?.instructions?.any { insn ->
+                    insn is ReferenceInstruction &&
+                        (insn.reference as? FieldReference)?.let { ref ->
+                            ref.definingClass == syncKindEnumDesc && ref.name == "VerifiedUsers"
+                        } == true
+                } == true
+            }
+    }
+    val callingNavigatorDesc = findUniqueTypeClass("xchatCallingNavigator") { classDef ->
+        classDef.type.startsWith("Lcom/x/calling/navigator/") &&
+            classDef.methods.any { it.hasStrings("startCall: 1:1 call, useXCall=") }
+    }
+    val needsProcessingAttachmentDesc = findUniqueTypeClass("xchatNeedsProcessingAttachment") { classDef ->
+        classDef.type.startsWith("Lcom/x/dm/api/") &&
+            classDef.methods.any {
+                it.name == "toString" && it.hasStrings("NeedsProcessing(unprocessed=")
+            }
+    }
+    val needsProcessingClass = mutableClassDefByOrNull(needsProcessingAttachmentDesc)
+        ?: throw PatchException("NeedsProcessing class $needsProcessingAttachmentDesc vanished during scan")
+    val needsProcessingCtor = needsProcessingClass.methods.singleOrNull { method ->
+        method.name == "<init>" && method.parameterTypes.size == 1
+    } ?: throw PatchException(
+        "expected exactly one 1-arg <init> on $needsProcessingAttachmentDesc"
+    )
+    val unprocessedMediaDesc = needsProcessingCtor.parameterTypes[0].toString()
+    val unprocessedMediaClass = mutableClassDefByOrNull(unprocessedMediaDesc)
+        ?: throw PatchException("Unprocessed media class $unprocessedMediaDesc vanished during scan")
+    val unprocessedCtor = unprocessedMediaClass.methods.singleOrNull { method ->
+        method.name == "<init>" && method.parameterTypes.size == 2
+    } ?: throw PatchException(
+        "expected exactly one 2-arg <init> on $unprocessedMediaDesc"
+    )
+    val attachmentIdDesc = unprocessedCtor.parameterTypes[1].toString()
+    val mediaImageDesc = findUniqueTypeClass("xchatMediaImage") { classDef ->
+        classDef.type.startsWith("Lcom/x/models/media/") &&
+            classDef.methods.any {
+                it.name == "toString" && it.hasStrings("photoEdit=", "allowGrokModifications=")
+            }
+    }
+    val mediaGifDesc = findUniqueTypeClass("xchatMediaGif") { classDef ->
+        classDef.type.startsWith("Lcom/x/models/media/") &&
+            classDef.methods.any {
+                it.name == "toString" && it.hasStrings("MediaAttachmentGif(id=")
+            }
+    }
+    val mediaVideoDesc = findUniqueTypeClass("xchatMediaVideo") { classDef ->
+        classDef.type.startsWith("Lcom/x/models/media/") &&
+            classDef.methods.any {
+                it.name == "toString" && it.hasStrings("editSessionId=", "clipsSource=")
+            }
+    }
+    val mediaDimensionDesc = findUniqueTypeClass("xchatMediaDimension") { classDef ->
+        classDef.type.startsWith("Lcom/x/models/media/") &&
+            classDef.methods.any {
+                it.name == "toString" && it.hasStrings("Dimension(width=", ", height=")
+            }
+    }
+    val mediaImageClass = mutableClassDefByOrNull(mediaImageDesc)
+        ?: throw PatchException("Media image class $mediaImageDesc vanished during scan")
+    val mediaImageCtor = mediaImageClass.methods.singleOrNull { method ->
+        method.name == "<init>" && method.parameterTypes.size == 13
+    } ?: throw PatchException(
+        "expected exactly one 13-arg <init> on $mediaImageDesc"
+    )
+    val mediaFileSizeDesc = mediaImageCtor.parameterTypes[6].toString()
+    val mediaSourceEnumDesc = mediaImageCtor.parameterTypes[8].toString()
+    val mediaVideoClass = mutableClassDefByOrNull(mediaVideoDesc)
+        ?: throw PatchException("Media video class $mediaVideoDesc vanished during scan")
+    val mediaVideoCtor = mediaVideoClass.methods.singleOrNull { method ->
+        method.name == "<init>" && method.parameterTypes.size == 29
+    } ?: throw PatchException(
+        "expected exactly one 29-arg <init> on $mediaVideoDesc"
+    )
+    val videoTrimSpecDesc = mediaVideoCtor.parameterTypes[19].toString()
+
+    val spec = listOf(
+        "sendHandler=${descriptorToClassName(sendHandlerDesc)}",
+        "syncController=${descriptorToClassName(syncControllerDesc)}",
+        "lastSeenHandler=${descriptorToClassName(lastSeenHandlerDesc)}",
+        "mediaResolver=${descriptorToClassName(mediaResolverDesc)}",
+        "sendTextParams=${descriptorToClassName(sendTextParamsDesc)}",
+        "sendAttachmentParams=${descriptorToClassName(sendAttachmentParamsDesc)}",
+        "sentFromEnum=${descriptorToClassName(sentFromEnumDesc)}",
+        "convIdCompanion=${descriptorToClassName(convIdCompanionDesc)}",
+        "pendingMedia=${descriptorToClassName(pendingMediaDesc)}",
+        "mediaTypeEnum=${descriptorToClassName(mediaTypeEnumDesc)}",
+        "decryptSpec=${descriptorToClassName(decryptSpecDesc)}",
+        "needsResolving=${descriptorToClassName(needsResolvingDesc)}",
+        "trustStateEnum=${descriptorToClassName(trustStateEnumDesc)}",
+        "keypairManager=${descriptorToClassName(keypairManagerDesc)}",
+        "safetyNumberHandler=${descriptorToClassName(safetyNumberHandlerDesc)}",
+        "callingNavigator=${descriptorToClassName(callingNavigatorDesc)}",
+        "needsProcessingAttachment=${descriptorToClassName(needsProcessingAttachmentDesc)}",
+        "unprocessedMedia=${descriptorToClassName(unprocessedMediaDesc)}",
+        "attachmentId=${descriptorToClassName(attachmentIdDesc)}",
+        "mediaImage=${descriptorToClassName(mediaImageDesc)}",
+        "mediaGif=${descriptorToClassName(mediaGifDesc)}",
+        "mediaVideo=${descriptorToClassName(mediaVideoDesc)}",
+        "mediaDimension=${descriptorToClassName(mediaDimensionDesc)}",
+        "mediaFileSize=${descriptorToClassName(mediaFileSizeDesc)}",
+        "mediaSourceEnum=${descriptorToClassName(mediaSourceEnumDesc)}",
+        "videoTrimSpec=${descriptorToClassName(videoTrimSpecDesc)}",
+    ).joinToString("|")
+    println("[twitter] XChat types resolved (${spec.split('|').size} entries)")
+    return spec
+}
+
+/**
+ * Wires direct tweet posting anchors:
+ *  - the Apollo CreatePost operation class is registered into the extension (the activity
+ *    helper method passes it as a Class object so the extension needs no obfuscated names);
+ *  - the host GraphQL repository instance is captured at construction so the extension can
+ *    invoke the repository's suspend execute bridge with a constructed CreatePost operation.
+ */
+private fun installComposeCapture(graphqlSpec: String, xchatSpec: String, operationInterfaces: Set<String>) {
+    var createPostType: String? = null
+    var createPostCount = 0
+    classDefForEach { classDef ->
+        if (classDef.interfaces.none { it in operationInterfaces }) return@classDefForEach
+        val isCreatePost = classDef.methods.any { method ->
+            method.name == "name" && method.hasStrings("CreatePost")
+        }
+        if (isCreatePost) {
+            createPostCount += 1
+            createPostType = classDef.type
+        }
+    }
+    if (createPostCount != 1) {
+        throw PatchException(
+            "found $createPostCount CreatePost operation class(es) implementing " +
+                "$operationInterfaces, expected exactly 1"
+        )
+    }
+    val createPostClassType = createPostType!!
+    val apolloClientDesc = findUniqueTypeClass("apolloClient") { classDef ->
+        classDef.type.startsWith("Lcom/apollo/") &&
+            classDef.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) } >= 5 &&
+            classDef.methods.any { method ->
+                method.name == "<init>" &&
+                    method.parameterTypes.firstOrNull()
+                        ?.startsWith("Lcom/apollographql/apollo/network/") == true
+            } &&
+            classDef.methods.any { method ->
+                method.parameterTypes.isEmpty() &&
+                    method.returnType.startsWith("Lcom/apollographql/apollo/")
+            }
+    }
+    println("[twitter] Apollo client resolved structurally: $apolloClientDesc")
+    val repoClassTypes = mutableListOf<String>()
+    classDefForEach { classDef ->
+        val hasGraphqlConstructor = classDef.methods.any { method ->
+            method.name == "<init>" &&
+                method.parameterTypes.firstOrNull() == apolloClientDesc
+        }
+        val hasExecuteBridge = classDef.methods.any { method ->
+            val params = method.parameterTypes
+            params.size == 4 &&
+                params[0] in operationInterfaces &&
+                params[3] == CONTINUATION
+        }
+        if (hasGraphqlConstructor && hasExecuteBridge) repoClassTypes += classDef.type
+    }
+    if (repoClassTypes.size != 1) {
+        throw PatchException(
+            "found ${repoClassTypes.size} GraphQL repository class(es) taking $apolloClientDesc " +
+                "with an operation execute method, expected exactly 1"
+        )
+    }
+    val repoClass = mutableClassDefByOrNull(repoClassTypes.single())
+        ?: throw PatchException("GraphQL repository class ${repoClassTypes.single()} vanished")
+
+    val mainClass = mutableClassDefByOrNull(MAIN_ACTIVITY)
+        ?: throw PatchException("main activity $MAIN_ACTIVITY not found for compose registration")
+    if (mainClass.methods.any { it.name == COMPOSE_REGISTER_METHOD }) {
+        throw PatchException("$MAIN_ACTIVITY already declares $COMPOSE_REGISTER_METHOD")
+    }
+    mainClass.addMethod(
+        name = COMPOSE_REGISTER_METHOD,
+        accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+        parameters = emptyList(),
+        returnType = "V",
+        smali = """
+            const-class v0, $createPostClassType
+            invoke-static {v0}, $HARPY_ENTRY->registerCreatePostClass(Ljava/lang/Class;)V
+            const-class v0, ${repoClass.type}
+            invoke-static {v0}, $HARPY_ENTRY->registerGraphqlRepoClass(Ljava/lang/Class;)V
+            const-string v0, "$graphqlSpec"
+            invoke-static {v0}, $HARPY_ENTRY->registerGraphqlClasses(Ljava/lang/String;)V
+            const-string v0, "$xchatSpec"
+            invoke-static {v0}, $HARPY_ENTRY->registerXChatClasses(Ljava/lang/String;)V
+            return-void
+        """.trimIndent(),
+    )
+    println("[twitter] CreatePost + GraphQL class registration wired in $MAIN_ACTIVITY")
+}
+
+/** Opens the Harpy timeline over the stock main activity right after it is created. */
+private fun installMainLaunch() {
+    val mainClass = mutableClassDefByOrNull(MAIN_ACTIVITY)
+        ?: throw PatchException(
+            "main activity $MAIN_ACTIVITY not found; the Harpy timeline cannot be launched"
+        )
+    val onCreates = mainClass.methods.filterIsInstance<MutableMethod>().filter { method ->
+        method.name == "onCreate" &&
+            method.parameterTypes == listOf("Landroid/os/Bundle;") &&
+            method.returnType == "V"
+    }
+    if (onCreates.size != 1) {
+        throw PatchException(
+            "found ${onCreates.size} onCreate(Bundle) method(s) in $MAIN_ACTIVITY, expected exactly 1"
+        )
+    }
+    val onCreate = onCreates.single()
+    val superIndex = onCreate.instructions.indices.firstOrNull { index ->
+        onCreate.instructions[index].opcode == Opcode.INVOKE_SUPER
+    } ?: throw PatchException("$MAIN_ACTIVITY->onCreate() has no invoke-super call to hook after")
+    onCreate.addInstructions(
+        superIndex + 1,
+        "invoke-static {}, $MAIN_ACTIVITY->$COMPOSE_REGISTER_METHOD()V\n" +
+            "invoke-static {p0}, $HARPY_ENTRY->onMainCreate(Ljava/lang/Object;)V",
+    )
+    println("[twitter] Harpy launch wired into $MAIN_ACTIVITY->onCreate()")
+}
+
+/** Raises host minSdk to 31 (Android 12) so API 31+ platform paths (Monet) are always present. */
+private fun installMinSdk31() {
+    resourceXml(MANIFEST).use { manifest ->
+        val root = manifest.root
+        if (root.tag != "manifest") {
+            throw PatchException("$MANIFEST has root element \"${root.tag}\", expected \"manifest\"")
+        }
+        val usesSdks = manifest.elements("uses-sdk").toList()
+        if (usesSdks.size != 1) {
+            throw PatchException("found ${usesSdks.size} <uses-sdk> elements, expected exactly 1")
+        }
+        usesSdks.single().setAttribute("android:minSdkVersion", "31")
+        println("[twitter] manifest: minSdkVersion raised to 31 (targetSdk unchanged)")
+    }
+}
+
+/** Declares the extension activities in the host manifest. */
+private fun addActivities() {
+    resourceXml(MANIFEST).use { manifest ->
+        val root = manifest.root
+        if (root.tag != "manifest") {
+            throw PatchException("$MANIFEST has root element \"${root.tag}\", expected \"manifest\"")
+        }
+        val application = manifest.elements("application").firstOrNull()
+            ?: throw PatchException("$MANIFEST declares no <application> element")
+        for (activityName in listOf(HARPY_ACTIVITY, MEDIA_VIEWER_ACTIVITY)) {
+            if (application.elements("activity").none { it.attribute("android:name") == activityName }) {
+                application.appendChild("activity") {
+                    setAttribute("android:name", activityName)
+                    setAttribute("android:exported", "false")
+                    setAttribute("android:theme", "@android:style/Theme.Material.NoActionBar")
+                    setAttribute(
+                        "android:configChanges",
+                        "orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode",
+                    )
+                    if (activityName == HARPY_ACTIVITY) {
+                        // The shell intercepts back itself (transient pages, double-back
+                        // exit); predictive back would finish the activity on gesture.
+                        setAttribute("android:enableOnBackInvokedCallback", "false")
+                    }
+                }
+                println("[twitter] manifest: added activity $activityName")
+            }
+        }
+    }
+}
+
+private val FONT_FILES = listOf(
+    "Comfortaa-Bold.ttf",
+    "Comfortaa-Light.ttf",
+    "Comfortaa-Regular.ttf",
+    "NotoSans-Bold.ttf",
+    "NotoSans-Regular.ttf",
+    "OpenSans-Bold.ttf",
+    "OpenSans-Light.ttf",
+    "OpenSans-Regular.ttf",
+)
+
+private val I18N_FILES = listOf(
+    "en-US.json",
+    "zh-CN.json",
+)
+
+private const val LOGO_SOURCE_NAME = "harpy_icon_foreground_xxxhdpi.png"
+private const val AVATAR_SOURCE_NAME = "hsi_avatar.png"
+
+/** Stages bundled localization JSON files into host assets/harpy_i18n/. */
+private fun installI18nAssets() {
+    for (fileName in I18N_FILES) {
+        val bytes = inputStreamFromBundledResource("harpy_i18n", fileName)?.use { it.readBytes() }
+            ?: throw PatchException(
+                "bundled i18n resource \"harpy_i18n/$fileName\" is missing from the patch bundle"
+            )
+        val destination = resourceFile("assets/harpy_i18n/$fileName", false)
+        destination.parentFile?.mkdirs()
+        destination.writeBytes(bytes)
+        if (!destination.isFile || destination.length() != bytes.size.toLong()) {
+            throw PatchException(
+                "failed to stage i18n asset \"$fileName\" " +
+                    "(staged ${destination.length()} of ${bytes.size} bytes)"
+            )
+        }
+    }
+    println("[twitter] Harpy i18n assets staged into assets/harpy_i18n/")
+}
+
+/** Stages the bundled Harpy logo into host assets for Setup and About pages. */
+private fun installLogoAsset() {
+    val bytes = inputStreamFromBundledResource("harpy_icon", LOGO_SOURCE_NAME)
+        ?.use { it.readBytes() }
+        ?: throw PatchException(
+            "bundled icon resource \"harpy_icon/$LOGO_SOURCE_NAME\" is missing from the patch bundle"
+        )
+    val destination = resourceFile("assets/harpy_icon.png", false)
+    destination.parentFile?.mkdirs()
+    destination.writeBytes(bytes)
+    if (!destination.isFile || destination.length() != bytes.size.toLong()) {
+        throw PatchException(
+            "failed to stage logo asset \"$LOGO_SOURCE_NAME\" " +
+                "(staged ${destination.length()} of ${bytes.size} bytes)"
+        )
+    }
+    println("[twitter] Harpy logo asset staged into assets/harpy_icon.png")
+
+    val avatarBytes = inputStreamFromBundledResource("harpy_icon", AVATAR_SOURCE_NAME)
+        ?.use { it.readBytes() }
+        ?: throw PatchException(
+            "bundled avatar resource \"harpy_icon/$AVATAR_SOURCE_NAME\" is missing from the patch bundle"
+        )
+    val avatarDestination = resourceFile("assets/hsi_avatar.png", false)
+    avatarDestination.parentFile?.mkdirs()
+    avatarDestination.writeBytes(avatarBytes)
+    if (!avatarDestination.isFile || avatarDestination.length() != avatarBytes.size.toLong()) {
+        throw PatchException(
+            "failed to stage avatar asset \"$AVATAR_SOURCE_NAME\" " +
+                "(staged ${avatarDestination.length()} of ${avatarBytes.size} bytes)"
+        )
+    }
+    println("[twitter] preview avatar asset staged into assets/hsi_avatar.png")
+}
+
+/** Stages the bundled Harpy fonts into the host assets for the timeline UI. */
+private fun installFonts() {
+    for (fileName in FONT_FILES) {
+        val bytes = inputStreamFromBundledResource("harpy_fonts", fileName)?.use { it.readBytes() }
+            ?: throw PatchException(
+                "bundled font resource \"harpy_fonts/$fileName\" is missing from the patch bundle"
+            )
+        val destination = resourceFile("assets/harpy_fonts/$fileName", false)
+        destination.parentFile?.mkdirs()
+        destination.writeBytes(bytes)
+        if (!destination.isFile || destination.length() != bytes.size.toLong()) {
+            throw PatchException(
+                "failed to stage font asset \"$fileName\" " +
+                    "(staged ${destination.length()} of ${bytes.size} bytes)"
+            )
+        }
+    }
+    println("[twitter] Harpy fonts staged into assets/harpy_fonts/")
+}
+
+private fun findSuperOrThisInitIndex(
+    classType: String,
+    superType: String?,
+    constructor: MutableMethod,
+): Int {
+    return constructor.instructions.indices.firstOrNull { index ->
+        val instr = constructor.instructions[index]
+        if (instr.opcode != Opcode.INVOKE_DIRECT) return@firstOrNull false
+        val ref = (instr as? ReferenceInstruction)?.reference as? MethodReference
+            ?: return@firstOrNull false
+        ref.name == "<init>" && (ref.definingClass == superType || ref.definingClass == classType)
+    } ?: throw PatchException(
+        "$classType constructor has no super/this <init> call to capture after"
+    )
+}
+
+private fun Method.hasStrings(vararg values: String): Boolean {
+    val strings = implementation?.instructions?.mapNotNull { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+    } ?: return false
+    return values.all { value -> strings.any { it.contains(value) } }
+}
+
+private fun Method.hasExactString(value: String): Boolean {
+    return implementation?.instructions?.any { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == value
+    } == true
+}
+
+/**
+ * Matches the dm_entry insert statement across host builds: older builds pass
+ * "INSERT INTO dm_entry (" as its own constant, newer builds embed the whole
+ * statement (including the column list) in one string starting with it.
+ */
+private fun Method.hasDmEntryInsertString(): Boolean {
+    return implementation?.instructions?.any { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+            ?.startsWith("INSERT INTO dm_entry (") == true
+    } == true
+}

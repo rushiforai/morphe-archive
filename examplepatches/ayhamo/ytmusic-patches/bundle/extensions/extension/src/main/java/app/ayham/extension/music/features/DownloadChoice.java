@@ -234,6 +234,7 @@ public final class DownloadChoice {
                             .putBoolean("ayham_dl_lyrics", ch.lyrics).putBoolean("ayham_dl_art", ch.art)
                             .putBoolean("ayham_dl_canvas", ch.canvas).apply();
                     answered(id, isPlaylist, ch);
+                    if (ch.lyrics) MorpheLyrics.turnOn();
                     asking = null;
                     passing = true;
                     try {
@@ -249,7 +250,7 @@ public final class DownloadChoice {
                 .show();
     }
 
-    private static synchronized void answered(String id, boolean isPlaylist, Choice ch) {
+    static synchronized void answered(String id, boolean isPlaylist, Choice ch) {
         long now = System.currentTimeMillis();
         if (isPlaylist) {
             ch.until = now + PLAYLIST_MS;
@@ -284,6 +285,28 @@ public final class DownloadChoice {
         if (unknown != null) return unknown;
         if (!playlists.isEmpty()) Log.i(TAG, videoId + " is in no answered playlist: no popup answer");
         return null;
+    }
+
+    /**
+     * Injection point: start of Morphe's DownloadLyricsSync.onVideoDownloaded and onPlaylistDownloaded,
+     * which YT's save of the song or playlist calls. False: the popup was answered without lyrics.
+     * A save the popup was not asked about (it is off, smart downloads) follows Morphe's own switch.
+     */
+    public static synchronized boolean lyricsFor(String id) {
+        if (id == null) return true;
+        long now = System.currentTimeMillis();
+        Choice c = songs.get(id);
+        for (int i = playlists.size() - 1; c == null && i >= 0; i--) {
+            if (bare(id).equals(bare(playlists.get(i).playlistId))) c = playlists.get(i);
+        }
+        if (c == null || c.until <= now || c.lyrics) return true;
+        Log.i(TAG, "lyrics of " + id + " not saved: off in the popup");
+        return false;
+    }
+
+    /** A playlist's id without the "VL" its page id carries. */
+    private static String bare(String id) {
+        return id.startsWith("VL") ? id.substring(2) : id;
     }
 
     private static RadioButton radio(Context c, String text, int id) {

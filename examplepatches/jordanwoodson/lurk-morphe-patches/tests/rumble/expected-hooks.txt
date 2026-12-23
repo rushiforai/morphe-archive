@@ -9,10 +9,14 @@
 
 *  Settings.init
 *  Settings.openAction
-*  Settings.isEnabled
+# The switch read that patches inline (isEnabled in patches/shared/settings/Settings.kt): a patch whose switch only its
+# extension reads doesn't add it, so no single build has to have it.
+optional:inlined-by-many-patches  Settings.isEnabled
 
-block_ads|hide_premium_only|hide_related_videos  RumbleInterface.videos
+block_ads|hide_premium_only|hide_related_videos|stream_filter  RumbleInterface.videos
+stream_filter  RumbleInterface.feedVideos
 hide_related_videos  RumbleInterface.relatedCardHidden
+my_feed_list  RumbleInterface.myFeedList
 block_cookie_notice  RumblePrivacy.startingAirship
 block_cookie_notice  RumblePrivacy.airshipFeatures
 disable_analytics  RumblePrivacy.watchProgressOnly
@@ -24,6 +28,7 @@ hide_tipping|hide_join_button|hide_shop_button  RumbleInterface.actionButtons
 home_hide_categories  RumbleInterface.homeSectionKind
 startup_tab  Settings.getInt
 amoled_black  RumbleInterface.amoledSurface
+black_video_bars  RumbleInterface.videoBars
 
 chat_hide_raid_notices|chat_keywords  RumbleChat.messages
 chat_keywords  RumbleChat.currentUserId
@@ -39,14 +44,23 @@ resume_signed_out  RumblePlayback.signedOutPosition
 remember_speed|default_speed  RumblePlayback.onSpeedPicked
 remember_speed|default_speed  RumblePlayback.onSpeedReset
 remember_speed|default_speed  RumblePlayback.rememberedSpeed
-audio_focus  RumblePlayback.ignoreFocusLoss
+audio_focus  AudioInterruptions.ignore
 sleep_timer  RumblePlayback.onPlayingChanged
+sleep_timer  RumblePlayback.onPlaybackState
+sleep_timer  RumblePlayback.onCastPlaying
 
 fill_screen  RumblePlayer.resizeMode
-player_gestures  RumbleGestures.dispatch
+player_gestures|remote_paused_info|hold_speed  RumbleTouch.dispatch
 remote_keys  RumbleRemote.dispatch
-remote_keys  RumbleRemote.onPlayerType
-remote_keys  RumbleRemote.onSheet
+remote_keys|hold_speed|video_stats  RumbleRemote.onPlayerType
+remote_keys|hold_speed|video_stats  RumbleRemote.onSheet
+remote_keys  RumbleRemote.onFullScreenBack
+remote_keys  RumbleRemote.landscape
+remote_paused_info  RumblePausedInfo.onPlayingChanged
+remote_paused_info|video_stats  RumbleControls.onEmbedded
+remote_paused_info|video_stats  RumbleControls.onFullScreen
+force_landscape  RumbleOrientation.onPlace
+force_landscape  RumbleOrientation.onOpen
 keep_screen_on_paused  RumblePlayer.keepScreenOn
 refresh_stream  RumblePlayer.onVideoLoaded
 refresh_stream  RumblePlayer.refreshable

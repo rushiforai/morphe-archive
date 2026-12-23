@@ -8,6 +8,7 @@ package app.fakh.patches.todaii
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.gms.warnWithoutGmsCore
+import app.fakh.patches.shared.offOnMount
 import app.fakh.patches.todaii.shared.Constants.COMPATIBILITY_TODAII
 import app.morphe.patcher.patch.patch
 
@@ -31,6 +32,7 @@ val gmsCoreSupportPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_TODAII)
     category("Feature")
+    availability(offOnMount)
     extendWith("extensions/extension.mpe")
     dependsOn(gmsCoreSupportResourcePatch(TODAII_PACKAGE, TODAII_SIGNATURE))
 

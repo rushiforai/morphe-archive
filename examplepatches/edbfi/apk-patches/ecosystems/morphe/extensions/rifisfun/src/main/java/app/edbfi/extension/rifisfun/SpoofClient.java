@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.rifisfun;
 
-import android.content.SharedPreferences;
 import android.net.Uri;
 import app.edbfi.behaviour.reddit.api.AppToken;
-import app.edbfi.behaviour.reddit.api.AppTokenClient;
 import app.edbfi.behaviour.reddit.api.OAuthRedirect;
+import app.edbfi.runtime.rifisfun.api.AppTokenNote;
 
 /**
  * The parts of "Spoof client" that run in the app. {@code app.edbfi.behaviour.reddit.api} holds the rules: {@code
- * OAuthRedirect} for the login callback, {@code AppToken} and {@code AppTokenClient} for the logged-out token.
+ * OAuthRedirect} for the login callback, {@code AppToken} and {@code AppTokenClient} for the logged-out token, whose
+ * note {@link AppTokenNote} keeps.
  */
 public final class SpoofClient {
-    private static final String APP_TOKEN_KEY = "app_token_client";
-
     private SpoofClient() {}
 
     /** The "OAuth client ID" option, put here by the patch. */
@@ -47,26 +45,11 @@ public final class SpoofClient {
      * wasn't issued to the current client ID.
      */
     public static long appTokenExpiry(String token, long expiry) {
-        try {
-            SharedPreferences preferences = App.preferences();
-            if (token == null || token.isEmpty() || preferences == null) return expiry;
-            return AppTokenClient.expiryFor(preferences.getString(APP_TOKEN_KEY, null), clientId(), token, expiry);
-        } catch (RuntimeException error) {
-            return expiry;
-        }
+        return AppTokenNote.expiry(App.context(), clientId(), token, expiry);
     }
 
     /** Notes that the app-only token the app hands out was issued to the current client ID. */
     public static void appTokenIssued(String token) {
-        try {
-            SharedPreferences preferences = App.preferences();
-            if (token == null || token.isEmpty() || preferences == null) return;
-            String issued = AppTokenClient.issuedTo(clientId(), token);
-            if (!issued.equals(preferences.getString(APP_TOKEN_KEY, null))) {
-                preferences.edit().putString(APP_TOKEN_KEY, issued).apply();
-            }
-        } catch (RuntimeException ignored) {
-            // At worst the next request gets a new token.
-        }
+        AppTokenNote.issued(App.context(), clientId(), token);
     }
 }

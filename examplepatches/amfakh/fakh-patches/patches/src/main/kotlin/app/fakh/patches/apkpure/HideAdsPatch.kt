@@ -8,41 +8,36 @@ package app.fakh.patches.apkpure
 import app.fakh.patches.apkpure.shared.Constants.COMPATIBILITY_APKPURE
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 /**
  * The ad system's startup: it loads the saved ad config, starts the splash, interstitial, banner and native ad
- * managers, registers the config listener, then creates the TopOn ad plugin (by class name) and the San SDK reporter.
+ * managers, registers the config listener, then creates the TopOn ad plugin's service by class name. It ends by setting
+ * the flag that says whether the TopOn plugin is needed.
  */
 private val adsStartupFingerprint = Fingerprint(
     returnType = "V",
     parameters = listOf(),
-    filters = listOf(string("com.apkpure.aegon.plugin.topon.TopOnService")),
+    filters = listOf(string("com.apkpure.aegon.plugin.topon2.TopOnService")),
 )
-
-/**
- * The loader of the TopOn ad plugin, which the ad system also starts on its own: its `(Context, Function0, Function1)`
- * method downloads and starts the plugin, and the class's descriptor method names the plugin's entry class.
- */
-private val topOnPluginLoaderFingerprint = Fingerprint(
-    parameters = listOf(),
-    filters = listOf(string("com.apkpure.aegon.plugin.topon.TopOnPluginEntry")),
-    custom = { _, classDef -> classDef.methods.any { loaderParameters(it.parameterTypes) } },
-)
-
-private fun loaderParameters(types: List<CharSequence>): Boolean =
-    types.map { it.toString() } == listOf("Landroid/content/Context;", "Lkotlin/jvm/functions/Function0;", "Lkotlin/jvm/functions/Function1;")
 
 private val adSystemPatch = patch {
     execute {
-        adsStartupFingerprint.method.addInstructions(0, "return-void")
-        val loader = mutableClassDefBy(topOnPluginLoaderFingerprint.classDef).methods
-            .singleOrNull { it.returnType == "V" && loaderParameters(it.parameterTypes) }
-            ?: throw PatchException("APKPure: TopOn plugin loader not found.")
-        loader.addInstructions(0, "return-void")
+        val startup = adsStartupFingerprint.method
+        // The flag starts as true, and the app downloads and starts the plugin on its own while it is. When it is false,
+        // the plugin loader goes straight to its callback, which starts the login plugin.
+        val flag = startup.instructions.filter { it.opcode == Opcode.SPUT_BOOLEAN }
+            .map { (it as ReferenceInstruction).reference as FieldReference }.distinct().singleOrNull()
+            ?: throw PatchException("APKPure: TopOn plugin flag not found.")
+        mutableClassDefBy(flag.definingClass).staticFields.single { it.name == flag.name }.initialValue = null
+        startup.addInstructions(0, "return-void")
     }
 }
 

@@ -482,7 +482,8 @@
         <app.morphe.extension.youtube.settings.preference.CaptionLanguagePreference android:title="@string/morphe_preferred_caption_language_title" android:summary="@string/morphe_preferred_caption_language_summary" android:key="morphe_preferred_caption_language" />SETTINGS: PREFERRED_CAPTION_LANGUAGE -->
 
         <!-- SETTINGS: AUTO_CAPTIONS_STYLE
-        <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/revanced_auto_captions_style_entries" android:title="@string/revanced_auto_captions_style_title" android:key="revanced_auto_captions_style" android:entryValues="@array/revanced_auto_captions_style_entry_values" />SETTINGS: AUTO_CAPTIONS_STYLE -->
+        <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/revanced_auto_captions_style_entries" android:title="@string/revanced_auto_captions_style_title" android:key="revanced_auto_captions_style" android:entryValues="@array/revanced_auto_captions_style_entry_values" />
+        <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/morphe_shorts_auto_captions_style_entries" android:title="@string/morphe_shorts_auto_captions_style_title" android:key="morphe_shorts_auto_captions_style" android:entryValues="@array/morphe_shorts_auto_captions_style_entry_values" />SETTINGS: AUTO_CAPTIONS_STYLE -->
 
         <!-- SETTINGS: DISABLE_AUTO_CAPTIONS
         <SwitchPreference android:title="@string/revanced_disable_auto_captions_title" android:key="revanced_disable_auto_captions" android:summaryOn="@string/revanced_disable_auto_captions_summary_on" android:summaryOff="@string/revanced_disable_auto_captions_summary_off" />SETTINGS: DISABLE_AUTO_CAPTIONS -->
@@ -783,6 +784,14 @@
 
         <!-- SETTINGS: DISABLE_AUTO_FEED_REFRESH
         <SwitchPreference android:title="@string/morphe_disable_auto_feed_refresh_title" android:key="morphe_disable_auto_feed_refresh" android:summary="@string/morphe_disable_auto_feed_refresh_summary" />SETTINGS: DISABLE_AUTO_FEED_REFRESH -->
+
+        <!-- SETTINGS: RESTORE_HOME_FEED
+        <SwitchPreference android:key="morphe_restore_home_feed"
+            android:title="@string/morphe_restore_home_feed_title"
+            android:summary="@string/morphe_restore_home_feed_summary" />
+        <SwitchPreference android:key="morphe_restore_home_feed_redo"
+            android:title="@string/morphe_restore_home_feed_redo_title"
+            android:summary="@string/morphe_restore_home_feed_redo_summary" />SETTINGS: RESTORE_HOME_FEED -->
 
         <!-- SETTINGS: HIDE_FEED_COMPONENTS
         <SwitchPreference android:title="@string/revanced_hide_album_card_title" android:key="revanced_hide_album_card" android:summaryOn="@string/revanced_hide_album_card_summary_on" android:summaryOff="@string/revanced_hide_album_card_summary_off" />

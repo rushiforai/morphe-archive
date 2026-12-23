@@ -6,6 +6,8 @@ import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -114,6 +116,15 @@ internal object PipClosedFingerprint : Fingerprint(
 internal object VideoDebugPanelFingerprint : Fingerprint(
     returnType = "Z", parameters = emptyList(), strings = listOf("showVideoDebugPanel"),
     filters = listOf(methodCall(definingClass = "Landroid/content/SharedPreferences;", name = "getBoolean")),
+)
+
+// The two player controls (the theatre's and the older overlay's) looking up the stats button.
+internal object VideoStatsButtonFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR), returnType = "V",
+    filters = listOf(
+        resourceLiteral(ResourceType.ID, "video_debug_info_button"),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterWithin(2)),
+    ),
 )
 
 // Twitch's master playlist parser: reads EXT-X-TWITCH-INFO, whose STREAM-TIME (the stream's age) it drops.

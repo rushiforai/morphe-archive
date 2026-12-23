@@ -4,7 +4,8 @@
 import type { Config, NumberSetting, TextSetting, ToggleSetting } from '../defaults.ts';
 import type { Option, OptionGroup } from '../providers/models.ts';
 import { crack } from '../../../lib/crack.ts';
-import { Fragment, h, type Node } from '../../../lib/react.ts';
+import { Fragment, h } from '../../../lib/react.ts';
+import type { Node } from '../../../lib/react.ts';
 import { Note, NumberRow, Section, SelectRow, SliderRow, TextRow } from '../../../lib/kit.tsx';
 import type { Ui } from './ui.ts';
 
@@ -20,8 +21,8 @@ export type Field =
       kind: 'select';
       label: string;
       desc?: string;
-      options?: Option[];
-      groups?: OptionGroup[];
+      options?: Array<Option>;
+      groups?: Array<OptionGroup>;
       get(config: Config): string;
       set(config: Config, value: string): void;
       /** Told to the user after a change. */
@@ -31,7 +32,7 @@ export type Field =
   | {
       kind: 'slider';
       label: string;
-      options: Option[];
+      options: Array<Option>;
       get(config: Config): string;
       set(config: Config, value: string): void;
     }
@@ -60,7 +61,7 @@ export type Field =
 
 export interface FieldSection {
   title?: string;
-  fields: Field[];
+  fields: Array<Field>;
 }
 
 /** A switch for a setting. */
@@ -93,7 +94,7 @@ export function select(
   label: string,
   key: TextSetting,
   fallback: string,
-  options: Option[],
+  options: Array<Option>,
   extra: { desc?: string; notice?: string } = {},
 ): Field {
   return {
@@ -103,27 +104,6 @@ export function select(
     get: (config) => config[key] || fallback,
     set: (config, value) => void (config[key] = value),
     ...extra,
-  };
-}
-
-export function text(
-  label: string,
-  key: TextSetting,
-  extra: {
-    desc?: string;
-    placeholder?: string;
-    secret?: boolean;
-    multiline?: boolean;
-    trim?: boolean;
-  } = {},
-): Field {
-  const { trim, ...shown } = extra;
-  return {
-    kind: 'text',
-    label,
-    get: (config) => config[key],
-    set: (config, value) => void (config[key] = trim ? value.trim() : value),
-    ...shown,
   };
 }
 
@@ -160,7 +140,9 @@ function FieldRow(props: { ui: Ui; field: Field }) {
           value={field.get(config)}
           onChange={(value) => {
             ui.change((target) => field.set(target, value));
-            if (field.notice) ui.alert(field.notice);
+            if (field.notice) {
+              ui.alert(field.notice);
+            }
           }}
         />
       );
@@ -203,7 +185,7 @@ function FieldRow(props: { ui: Ui; field: Field }) {
   }
 }
 
-export function Fields(props: { ui: Ui; sections: FieldSection[] }) {
+export function Fields(props: { ui: Ui; sections: Array<FieldSection> }) {
   return (
     <Fragment>
       {props.sections.map((section, sectionIndex) => (

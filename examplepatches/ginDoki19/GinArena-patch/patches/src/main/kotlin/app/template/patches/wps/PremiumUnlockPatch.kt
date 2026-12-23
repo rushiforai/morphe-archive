@@ -27,9 +27,11 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 //   UNLOCKED (defaults)
 //                    - answers the VAS interceptor chain with success (see
 //                      bypassPrivilegeInterceptor) and reports the Pro tier.
-//                      This is the profile VERIFIED ON DEVICE against the
-//                      stock 26.11.2 build, and the one that matches the
-//                      behaviour of the working third-party mod. Every option
+//                      The original profile was verified on device against
+//                      stock 26.11.2; the current fingerprint target is 26.12.1.
+//                      The user has confirmed the updated Compress & Share flow
+//                      works on 26.12.1; other premium routes are not thereby
+//                      claimed as exhaustively runtime-tested. Every option
 //                      stays independent, so it can be walked back one gate at
 //                      a time.
 //
@@ -106,6 +108,13 @@ internal val bypassAsyncPrivilegeChecksOption = booleanOption(
     description = "Hides the storage and export upgrade banner above WPS tool pages.",
 )
 
+internal val bypassCompressedSharePrivilegeOption = booleanOption(
+    key = "bypassCompressedSharePrivilege",
+    default = true,
+    title = "Unlock Compress & Share",
+    description = "Continues the Compress & Share flow past its client-side WPS Pro prompt; WPS cloud services may still require network access.",
+)
+
 internal val bypassScanEditorMembershipCallbackOption = booleanOption(
     key = "bypassScanEditorMembershipCallback",
     default = true,
@@ -162,6 +171,7 @@ val wpsPremiumPatch = bytecodePatch(
     val removeAds by removeAdsOption()
     val hideOwnedPrivilegeDialog by hideOwnedPrivilegeDialogOption()
     val bypassAsyncPrivilegeChecks by bypassAsyncPrivilegeChecksOption()
+    val bypassCompressedSharePrivilege by bypassCompressedSharePrivilegeOption()
     val bypassScanEditorMembershipCallback by bypassScanEditorMembershipCallbackOption()
     val bypassScanPremiumEffectChecks by bypassScanPremiumEffectChecksOption()
     val denyAiPrivileges by denyAiPrivilegesOption()
@@ -169,13 +179,14 @@ val wpsPremiumPatch = bytecodePatch(
     val passSignatureCheck by passSignatureCheckOption()
 
     execute {
-        val markerPrefix = "ginWpsPremium1653Options"
+        val markerPrefix = "ginWpsPremium1661Options"
         val markers = classDefByOrNull(WPS_PRIVILEGE_ASSEMBLY)?.methods
             ?.filter { it.name.startsWith(markerPrefix) }?.map { it.name }?.toList()
             ?: throw PatchException("WPS option guard anchor missing; patch the verified stock APK.")
         val expected = markerPrefix + listOf(bypassPrivilegeInterceptor, unlockPremiumIdentity, unlockMemberLevel,
             unlockPrivilegeChecks, removeAds, hideOwnedPrivilegeDialog, bypassAsyncPrivilegeChecks,
-            bypassScanEditorMembershipCallback, bypassScanPremiumEffectChecks, denyAiPrivileges,
+            bypassCompressedSharePrivilege, bypassScanEditorMembershipCallback,
+            bypassScanPremiumEffectChecks, denyAiPrivileges,
             reportAdGateOffline, passSignatureCheck).joinToString("") { if (it == true) "1" else "0" }
         val optionMarker = if (markers.isNotEmpty()) {
             if (markers != listOf(expected)) throw PatchException("WPS options changed; patch the verified stock APK instead.")
@@ -191,8 +202,8 @@ val wpsPremiumPatch = bytecodePatch(
         // --------------------------------------------------------------------
         if (unlockPremiumIdentity == true) {
             listOf(
-                "EnVasPrivilegeUtil.d" to WpsEnVasPremiumFingerprint,
-                "EnVasPrivilegeUtil.f" to WpsEnVasProFingerprint,
+                "EnVasPrivilegeUtil.f" to WpsEnVasPremiumFingerprint,
+                "EnVasPrivilegeUtil.h" to WpsEnVasProFingerprint,
                 "KEnVasAssembly.isPremiumVipMember" to WpsKEnVasPremiumFingerprint,
                 "KEnVasAssembly.isProVipMember" to WpsKEnVasProFingerprint,
                 "KEnVasAssembly.hasPremiumVipPrivilege" to WpsKEnVasHasPremiumFingerprint,
@@ -351,7 +362,7 @@ val wpsPremiumPatch = bytecodePatch(
             WpsEnVasPackFingerprint.method.replaceWithCleanBody(
                 owner = WpsEnVasPackFingerprint.classDef,
                 registerCount = 4,
-                label = "EnVasPrivilegeUtil.e",
+                label = "EnVasPrivilegeUtil.g",
                 smaliBody = staticBody,
             )
         }
@@ -414,6 +425,35 @@ val wpsPremiumPatch = bytecodePatch(
                 smaliBody = """
                     const/4 v0, 0x0
                     invoke-interface {p2, v0}, Lcn/wps/moffice/common/tooltip/CheckShowCallback;->onResult(Z)V
+                    return-void
+                """,
+            )
+        }
+
+        // --------------------------------------------------------------------
+        // Compress & Share has a separate cloud entitlement callback. Its
+        // `noHasPrivilege` branch shows the android_vip_cloud_batch upsell even
+        // when the common VAS/interceptor routes are already unlocked. Preserve
+        // the denial analytics, skip only that pay prompt, and resume through
+        // the same CompressFileCallback.f() continuation used on entitlement
+        // success; local/server compression behavior remains otherwise intact.
+        // --------------------------------------------------------------------
+        if (bypassCompressedSharePrivilege == true) {
+            WpsCompressedSharePrivilegeFingerprint.method.replaceWithCleanBody(
+                owner = WpsCompressedSharePrivilegeFingerprint.classDef,
+                registerCount = 4,
+                label = "CompressedBatchSharingView${'$'}2.noHasPrivilege",
+                smaliBody = """
+                    const-string v0, "cloud_compress_share"
+                    const-string v1, "loose"
+                    const-string p1, "fail"
+                    invoke-static {v0, v1, p1}, Lcn/wps/moffice/util/CloudVipEvent;->a(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+
+                    iget-object v0, p0, Lcn/wps/moffice/main/file/compress/view/CompressedBatchSharingView${'$'}2;->b:Lcn/wps/moffice/main/file/compress/view/CompressedBatchSharingView;
+                    iget-object v0, v0, Lcn/wps/moffice/main/file/compress/view/CompressedBatchSharingView;->a:Lcn/wps/moffice/main/file/compress/callback/CompressFileCallback;
+                    if-eqz v0, :compress_share_denied_done
+                    invoke-interface {v0}, Lcn/wps/moffice/main/file/compress/callback/CompressFileCallback;->f()V
+                    :compress_share_denied_done
                     return-void
                 """,
             )
@@ -508,7 +548,7 @@ val wpsPremiumPatch = bytecodePatch(
         // --------------------------------------------------------------------
         // 8. "Already owned" pay dialog - drop the show() call only.
         //
-        //    `x84.run()` builds the dialog, configures the button and then shows
+        //    `pe4.run()` builds the dialog, configures the button and then shows
         //    it. Only that last invoke is nop'd: the dialog object stays built
         //    (so the surrounding code still sees it) and every other branch of
         //    the run() switch is untouched.
@@ -578,7 +618,7 @@ val wpsPremiumPatch = bytecodePatch(
 // ============================================================================
 
 private fun guard(ok: Boolean, message: String) {
-    if (!ok) throw PatchException("WPS premium patch 26.11.2 structural check failed: $message")
+    if (!ok) throw PatchException("WPS premium patch 26.12.1 (1661) structural check failed: $message")
 }
 
 /**

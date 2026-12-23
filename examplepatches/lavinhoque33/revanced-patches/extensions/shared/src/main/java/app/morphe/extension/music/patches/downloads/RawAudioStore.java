@@ -73,6 +73,7 @@ final class RawAudioStore {
             OfflineCopyStore.retainOnly(copyIds, copyIdsReadAt);
             VideoCopyStore.retainOnly(copyIds, copyIdsReadAt);
             DownloadLyricsSync.retainOnly(copyIds, copyIdsReadAt);
+            DownloadSegments.cleanup();
             StreamSwapSources.invalidateMissing();
             DownloadedMarkers.rescanStreamCopies();
         } catch (Exception ex) {
@@ -146,6 +147,7 @@ final class RawAudioStore {
         VideoCopyStore.deleteForSong(videoId);
         DownloadedMarkers.onStreamCopyRemoved(videoId);
         DownloadLyricsSync.onCopyRemoved(videoId);
+        DownloadSegments.removed(videoId);
     }
 
     /**
@@ -160,6 +162,7 @@ final class RawAudioStore {
             VideoCopyStore.deleteForSong(videoId);
             DownloadedMarkers.onStreamCopyRemoved(videoId);
             DownloadLyricsSync.onCopyRemoved(videoId);
+            DownloadSegments.removed(videoId);
         }
     }
 
@@ -187,6 +190,7 @@ final class RawAudioStore {
         VideoCopyStore.clearAll();
         DownloadedMarkers.onStreamCopiesCleared();
         DownloadLyricsSync.clearDownloaded();
+        DownloadSegments.clear();
         return count;
     }
 }

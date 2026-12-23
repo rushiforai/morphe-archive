@@ -110,10 +110,10 @@ public class DuressWipeTest {
     /** Every file of HushTelegram's own that the wipe clears, by name. */
     private static final String[] KEPT = {"hushtelegram_kept_deleted", "hushtelegram_edit_history",
             "hushtelegram_hidden_chats", "hushtelegram_hidden_messages", "hushtelegram_hidden_accounts",
-            "hushtelegram_ghost_exceptions", "hushtelegram_record_chats", "hushtelegram_saved_downloads",
+            "hushtelegram_ghost_exceptions", "hushtelegram_record_chats", "hushtelegram_read_notice_chats", "hushtelegram_saved_downloads",
             "hushtelegram_song_dates", "hushtelegram_local_emoji_status", "hushtelegram_launch_folders",
             "hushtelegram_all_chats_place", "hushtelegram_admin_folder", "hushtelegram_chat_type_folders",
-            "hushtelegram_kept_favorites"};
+            "hushtelegram_kept_favorites", "hushtelegram_picked_chats"};
 
     /** The settings keys the removed Pin chats on this phone kept its chats and their order under. */
     private static final String[] OLD_PIN_KEYS = {"hushtelegram_local_pinned_chats", "hushtelegram_local_pins_order"};
@@ -147,6 +147,10 @@ public class DuressWipeTest {
         for (String key : OLD_PIN_KEYS) prefs(Setting.PREFERENCES_NAME).edit().remove(key).commit();
         Settings.LOCAL_NAME_LIST.resetToDefault();
         Settings.IGNORED_USERS.resetToDefault();
+        Settings.IGNORED_IN_GROUPS.resetToDefault();
+        Settings.HIDDEN_PROFILE_PICTURES.resetToDefault();
+        Settings.HIDDEN_VOICES.resetToDefault();
+        Settings.BOT_TOPICS_AS_CHAT.resetToDefault();
         Settings.PICKED_FILTERS.resetToDefault();
         Settings.AUTO_FORWARDING_RULES.resetToDefault();
         Settings.RECEIVE_ONLY_ACCOUNTS.resetToDefault();
@@ -240,7 +244,12 @@ public class DuressWipeTest {
         File saved = file(telegram.folders.get(1), "song.mp3");
         File tracked = file(context.getNoBackupFilesDir(), "hushtelegram_special_contacts/0/77.json");
         File copy = file(context.getCacheDir(), "hushtelegram_forward_copy/1/clip.mp4");
+        File cleaned = file(context.getExternalCacheDir(), "hushtelegram_clean_photos/1/IMG_1.jpg");
         File scratch = file(context.getCacheDir(), CallRecordings.SCRATCH + "/call.pcm");
+        VoiceTextStore.keep(new VoiceTextStore.Key(42, 1, 2), "what it said", false);
+        Utils.awaitBackgroundTasksForTests();
+        assertTrue(context.getDatabasePath(VoiceTextStore.NAME).exists());
+        File replaced = file(context.getNoBackupFilesDir(), EditMedia.FOLDER + "/99_5_7_100_p1.jpg");
 
         assertTrue("the lock screen opens", hooked.passcodeMatches(DURESS));
 
@@ -254,6 +263,10 @@ public class DuressWipeTest {
         for (String key : OLD_PIN_KEYS) assertFalse(key + " is cleared", prefs(Setting.PREFERENCES_NAME).contains(key));
         assertEquals("", Settings.LOCAL_NAME_LIST.savedValue());
         assertEquals("", Settings.IGNORED_USERS.savedValue());
+        assertEquals("", Settings.IGNORED_IN_GROUPS.savedValue());
+        assertEquals("", Settings.HIDDEN_PROFILE_PICTURES.savedValue());
+        assertEquals("", Settings.HIDDEN_VOICES.savedValue());
+        assertEquals("", Settings.BOT_TOPICS_AS_CHAT.savedValue());
         assertEquals("", Settings.PICKED_FILTERS.savedValue());
         assertEquals("", Settings.AUTO_FORWARDING_RULES.savedValue());
         assertEquals("", Settings.RECEIVE_ONLY_ACCOUNTS.savedValue());
@@ -265,7 +278,10 @@ public class DuressWipeTest {
         assertTrue("a public folder is never touched", saved.exists());
         assertFalse(tracked.exists());
         assertFalse(copy.exists());
+        assertFalse(cleaned.exists());
         assertFalse(scratch.exists());
+        assertFalse("what voice messages said", context.getDatabasePath(VoiceTextStore.NAME).exists());
+        assertFalse("a photo an edit replaced", replaced.exists());
 
         // The switches, the translation service and the duress passcode itself stay.
         assertTrue(Settings.GHOST_MODE.get());
@@ -407,13 +423,18 @@ public class DuressWipeTest {
         assertFalse(prefs("hushtelegram_outside_translate").contains("owner_chats"));
         // The lists that hide or arrange the other account's chats stay, and it stays receive-only.
         for (String name : new String[]{"hushtelegram_hidden_chats", "hushtelegram_hidden_messages", "hushtelegram_hidden_accounts",
-                "hushtelegram_ghost_exceptions", "hushtelegram_record_chats", "hushtelegram_launch_folders"}) {
+                "hushtelegram_ghost_exceptions", "hushtelegram_record_chats", "hushtelegram_read_notice_chats", "hushtelegram_launch_folders",
+                "hushtelegram_picked_chats"}) {
             assertEquals(name + " stays", "kept", prefs(name).getString("kept", ""));
         }
         assertEquals(Collections.singleton(42L), GhostChats.chats());
         for (String key : OLD_PIN_KEYS) assertEquals(key + " stays", "42", prefs(Setting.PREFERENCES_NAME).getString(key, ""));
         assertEquals("42\tAnn", Settings.LOCAL_NAME_LIST.savedValue());
         assertEquals("42", Settings.IGNORED_USERS.savedValue());
+        assertEquals("-5:42", Settings.IGNORED_IN_GROUPS.savedValue());
+        assertEquals("7:42", Settings.HIDDEN_PROFILE_PICTURES.savedValue());
+        assertEquals("-5:43", Settings.HIDDEN_VOICES.savedValue());
+        assertEquals("77", Settings.BOT_TOPICS_AS_CHAT.savedValue());
         assertEquals("s\t42\t", Settings.PICKED_FILTERS.savedValue());
         assertEquals("1 2 3", Settings.AUTO_FORWARDING_RULES.savedValue());
         assertEquals("0", Settings.RECEIVE_ONLY_ACCOUNTS.savedValue());
@@ -452,6 +473,10 @@ public class DuressWipeTest {
         for (String key : OLD_PIN_KEYS) prefs(Setting.PREFERENCES_NAME).edit().putString(key, "42").commit();
         Settings.LOCAL_NAME_LIST.save("42\tAnn");
         Settings.IGNORED_USERS.save("42");
+        Settings.IGNORED_IN_GROUPS.save("-5:42");
+        Settings.HIDDEN_PROFILE_PICTURES.save("7:42");
+        Settings.HIDDEN_VOICES.save("-5:43");
+        Settings.BOT_TOPICS_AS_CHAT.save("77");
         Settings.PICKED_FILTERS.save("s\t42\t");
         Settings.AUTO_FORWARDING_RULES.save("1 2 3");
         Settings.RECEIVE_ONLY_ACCOUNTS.save("0");

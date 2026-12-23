@@ -37,6 +37,9 @@ public final class SyncUpActions {
     /** Reporting a problem with Sync, or with the patches. */
     public static final int REPORT_A_PROBLEM = FIRST;
 
+    /** Sorting the feed in front, as its toolbar's sort button does (issue #84). */
+    public static final int SORT_POSTS = FIRST + 1;
+
     private SyncUpActions() {}
 
     /** @return Whether this number is one of ours rather than one of Sync's. */
@@ -52,6 +55,9 @@ public final class SyncUpActions {
     public static String nameOf(int action) {
         if (action == REPORT_A_PROBLEM) {
             return "Report a\nproblem";
+        }
+        if (action == SORT_POSTS) {
+            return "Sort\nposts";
         }
         return null;
     }
@@ -71,8 +77,10 @@ public final class SyncUpActions {
             if (context == null) {
                 return 0;
             }
+            // Sort is the toolbar's own icon, which the icon sets draw as theirs.
+            String name = action == SORT_POSTS ? "outline_sort_24" : "outline_report_24";
             return context.getResources().getIdentifier(
-                    "outline_report_24", "drawable", context.getPackageName());
+                    name, "drawable", context.getPackageName());
         } catch (Throwable ex) {
             Logger.printInfo(() -> "actions: no icon for " + action + ": " + ex);
             return 0;
@@ -94,6 +102,8 @@ public final class SyncUpActions {
                         where,
                         app.morphe.extension.syncforreddit.ui.feedback.Problems.Area.APP,
                         null);
+            } else if (action == SORT_POSTS) {
+                app.morphe.extension.syncforreddit.ui.sort.Sorts.posts(where);
             }
         } catch (Throwable ex) {
             Logger.printInfo(() -> "actions: could not carry out " + action + ": " + ex);

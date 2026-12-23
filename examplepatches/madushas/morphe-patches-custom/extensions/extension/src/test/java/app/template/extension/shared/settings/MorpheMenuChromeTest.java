@@ -41,6 +41,18 @@ public class MorpheMenuChromeTest {
     }
 
     @Test
+    public void fallbackHostsAreOnlyTheWebViewAndReactNativeMainActivities() {
+        assertTrue(MorpheMenuController.isFallbackHostActivity(
+                "com.vmi.apneo.android.MainActivity"));
+        assertTrue(MorpheMenuController.isFallbackHostActivity(
+                "com.shuowang.stamina.MainActivity"));
+        org.junit.Assert.assertFalse(MorpheMenuController.isFallbackHostActivity(
+                "app.ninjavpn.android.app.popups.sheets.SheetSettings"));
+        org.junit.Assert.assertFalse(MorpheMenuController.isFallbackHostActivity(
+                "com.shuowang.stamina.SomeOtherActivity"));
+    }
+
+    @Test
     public void hostThemeContrastAndBlendAreStable() {
         assertEquals(0xFF10131A, MorpheTheme.onAccentColor(0xFFFFFF00));
         assertEquals(0xFFFFFFFF, MorpheTheme.onAccentColor(0xFF10131A));

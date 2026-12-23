@@ -40,27 +40,30 @@ public class NetworkRequestsTest {
     }
 
     /**
-     * With debug on, a request to a log host leaves its path in the log, the query cut off and
+     * With debug on, a request to a log or monitoring host leaves its path in the log, the query cut off and
      * the host reduced to its domain and kind. That is what a reader chasing the report's log
      * line needs: the SDK behind a request is named by its path, never by its count.
      */
-    @Test public void withDebugOnALogHostRequestLeavesItsPathAndNothingElseDoes() {
+    @Test public void withDebugOnATelemetryHostRequestLeavesItsPathAndNothingElseDoes() {
         BaseSettings.DEBUG.save(true);
         NetworkRequests.onCall(new Call(new PathRequest("log16-normal-c-useast1a.tiktokv.com",
                 "/service/2/app_log/?device_id=123&region=us")));
         NetworkRequests.onCall(new Call(new PathRequest("api16-normal-c-useast1a.tiktokv.com",
                 "/aweme/v1/feed/?count=6")));
         NetworkRequests.onCall(new Call(new PathRequest("applog.byteoversea.com", "/service/2/app_alert_check/")));
+        NetworkRequests.onCall(new Call(new PathRequest("mon-va.tiktokv.com", "/monitor/collect/batch/?aid=1")));
         assertEquals(List.of(
-                        "[Morphe NetworkRequests] log host path: tiktokv.com log /service/2/app_log/",
-                        "[Morphe NetworkRequests] log host path: byteoversea.com log /service/2/app_alert_check/"),
+                        "[Morphe NetworkRequests] telemetry host path: tiktokv.com log /service/2/app_log/",
+                        "[Morphe NetworkRequests] telemetry host path: byteoversea.com log /service/2/app_alert_check/",
+                        "[Morphe NetworkRequests] telemetry host path: tiktokv.com monitoring /monitor/collect/batch/"),
                 pathLines());
-        // Equal counts sort in map order, so the three lines are held as a set under the header.
+        // Equal counts sort in map order, so the lines are held as a set under the header.
         List<String> lines = NetworkRequests.sectionForTests().lines();
         assertEquals(HEADER, lines.get(0));
         assertEquals(java.util.Set.of(
                         "tiktokv.com log: 1 request, 0 B sent",
                         "byteoversea.com log: 1 request, 0 B sent",
+                        "tiktokv.com monitoring: 1 request, 0 B sent",
                         "tiktokv.com api: 1 request, 0 B sent"),
                 new java.util.HashSet<>(lines.subList(1, lines.size())));
     }
@@ -82,7 +85,7 @@ public class NetworkRequestsTest {
     private static List<String> pathLines() {
         List<String> lines = new ArrayList<>();
         for (ShadowLog.LogItem log : ShadowLog.getLogs()) {
-            if (log.msg != null && log.msg.contains("log host path:")) {
+            if (log.msg != null && log.msg.contains("telemetry host path:")) {
                 lines.add(log.msg.substring(log.msg.indexOf("[Morphe NetworkRequests]")));
             }
         }

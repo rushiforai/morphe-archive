@@ -9,8 +9,8 @@ internal data class LSPatchConfig(
         private const val API_CODE = 102
         private const val CORE_VERSION_CODE = 7306
         private const val CORE_VERSION_HASH = "e00c5c5038bbcc14e0b382ab893301d6993e6989"
-        private const val CORE_VERSION_NAME = "canary-3106"
-        private const val VERSION_CODE = 487
+        private const val CORE_VERSION_NAME = "2.2"
+        private const val VERSION_CODE = 492
         private const val VERSION_NAME = "1.2"
     }
 
@@ -18,6 +18,7 @@ internal data class LSPatchConfig(
         append('{')
         append("\"addedPermissions\":[],")
         append("\"debuggable\":false,")
+        append("\"declareFakeSignature\":false,")
         append("\"injectDex\":true,")
         append("\"injectDocumentsProvider\":").append(injectDocumentsProvider).append(',')
         append("\"lspConfig\":{")

@@ -1,5 +1,6 @@
 %1$s isn't a language code. Use two letters, like en, es or de.	%1$s не является кодом языка. Используйте две буквы, например en, es или de.
 Adds Save cover next to Download when you share a video, so you save the cover only when you want it. While this is on, Download saves just the video, even with Save the cover as well on.	Добавляет «Сохранить обложку» рядом со «Скачать», когда вы делитесь видео, чтобы сохранять обложку, только когда она нужна. Пока это включено, «Скачать» сохраняет только видео, даже если включено «Сохранять обложку тоже».
+Also hide them on profiles	Скрывать и в профилях
 Applies to Save the sound as well and to Save the original sound on a long press. Opus makes a smaller file. Opus and MP3 are encoded again from TikTok's copy, unless it's an MP3 already.	Относится к «Сохранять звук тоже» и к «Сохранять оригинальный звук» по долгому нажатию. Opus даёт файл поменьше. Opus и MP3 заново кодируются из копии TikTok, если она ещё не MP3.
 As TikTok sent it (M4A or MP3)	Как прислал TikTok (M4A или MP3)
 Burn-in guard	Защита от выгорания экрана
@@ -7,6 +8,7 @@ Couldn't add the caption. Saving without it.	Описание не добавл�
 Dim when idle	Затемнять при бездействии
 Dim when idle and shift	Затемнять при бездействии и сдвигать
 Hashtags	Хештеги
+Takes creator commission posts, paid partnerships and promotional music off profile pages too, each under its own switch above. Your own posts and the ones you liked or saved stay.	Скрывать публикации с комиссией автора, платные партнёрства и рекламную музыку и на страницах профилей, каждое по своему переключателю выше. Ваши публикации и те, что вы лайкнули или сохранили, остаются.
 Importing new history ended Undo for the earlier clear. You can clear the imported history.	После импорта новой истории нельзя отменить предыдущую очистку. Вы можете очистить импортированную историю.
 %1$d setting in that file can't be restored here and was skipped	%1$d настройку из файла нельзя восстановить здесь, и она пропущена
 %1$d settings in that file can't be restored here and were skipped	%1$d настроек из файла нельзя восстановить здесь, и они пропущены
@@ -90,7 +92,7 @@ That watch-history file is damaged. Nothing was imported.	Файл истори�
 %1$d minutes left|one	Осталась %1$d минута
 %1$d minutes left|few	Осталось %1$d минуты
 %1$d minutes left|many	Осталось %1$d минут
-Turned off %1$d overrides. Check them for TikTok %2$s.	Выкл. %1$d переопределений. Проверьте для TikTok %2$s.
+Turned off %1$d overrides. Check them for TikTok %2$s.	Выключено: %1$d. Проверьте их для TikTok %2$s.
 Turned off %1$d overrides. Check them for TikTok %2$s.|one	Выкл. %1$d переопределение. Проверьте для TikTok %2$s.
 Turned off %1$d overrides. Check them for TikTok %2$s.|few	Выкл. %1$d переопределения. Проверьте для TikTok %2$s.
 Turned off %1$d overrides. Check them for TikTok %2$s.|many	Выкл. %1$d переопределений. Проверьте для TikTok %2$s.
@@ -186,7 +188,7 @@ Separate handles or user IDs with commas. Their videos stay when a filter on pos
 Separate language codes with commas, like en, es. A video whose original caption is in another language is hidden. Videos with no caption, or only translated ones, always stay.	Разделяйте коды языков запятыми, например en, es. Видео, у которого исходное описание на другом языке, скрывается. Видео без описания или только с переведённым остаются всегда.
 Comma separated names exactly as the row under a profile's bio shows them, such as TikTok Studio or Your orders. Restart TikTok to apply this.	Названия через запятую, точно как в строке под описанием профиля, например TikTok Studio или «Ваши заказы». Перезапустите TikTok, чтобы это применить.
 Couldn't add the older seen videos. Try again.	Не удалось добавить старые просмотренные видео. Попробуйте снова.
-Couldn't copy. Use Save build details instead.	Не вышло. Нажмите «Сохранить сведения о сборке».
+Couldn't copy. Use Save build details instead.	Сбой. Нажмите «Сохранить сведения о сборке».
 Couldn't copy the report. Use Save report instead.	Отчёт не скопирован. Нажмите «Сохранить отчёт».
 Couldn't read TikTok's current values. Refresh values from the menu to try again.	Не удалось прочитать текущие значения TikTok. Обновите значения через меню, чтобы попробовать снова.
 Couldn't restart TikTok. Close it and open it again.	Не удалось перезапустить TikTok. Закройте приложение и откройте его снова.
@@ -421,7 +423,7 @@ Turn Clear display on or off	Включить или выключить чист
 Clear display isn't available for this video	Чистый вид недоступен для этого видео
 Comments beside the video	Комментарии рядом с видео
 Compare gate reads with their previous values.	Сравнивать считанные значения переключателей с их предыдущими значениями.
-Kept an interrupted change. Restart TikTok to apply.	Прерванная правка сохранена. Перезапустите TikTok.
+Kept an interrupted change. Restart TikTok to apply.	Правка сохранена. Перезапустите TikTok.
 Config	Конфигурация
 Config (Settings Manager)	Конфигурация (Settings Manager)
 Confirm before a quick repost	Подтверждать перед быстрым репостом
@@ -641,7 +643,7 @@ Blocked and hidden creators	Заблокированные и скрытые а�
 Hidden: %1$s	Скрыто: %1$s
 Hide	Скрыть
 Hide AI-generated videos	Скрывать видео, созданные ИИ
-Hide CAPTCHA popups	Скрывать всплывающие окна CAPTCHA
+Hide CAPTCHA popups	Скрывать окна CAPTCHA
 Hide LIVE replays	Скрывать повторы LIVE
 Hide LIVE videos	Скрывать видео LIVE
 Hide Series	Скрывать сериалы
@@ -681,6 +683,8 @@ Hide message streaks	Скрывать серии сообщений
 Hide new follower notifications	Скрывать уведомления о новых подписчиках
 Hide new followers	Скрывать новых подписчиков
 Hide paid partnerships	Скрывать платные партнёрства
+Hide creator commission posts	Скрывать публикации с комиссией автора
+Hide creator posts labeled as earning a commission, including location-affiliate labels.	Скрывать публикации, где указано, что автор получает комиссию, включая партнёрские метки мест.
 Hide parts of the room line	Скрывать части строки комнаты
 Hide people and options by name	Скрывать людей и варианты по названию
 Hide photo posts	Скрывать фотопубликации
@@ -772,7 +776,7 @@ Home	Главная
 Hook status	Статус перехвата
 How far each edge press moves the video.	На сколько каждое нажатие у края сдвигает видео.
 Hushfeed can't read the creator pattern %1$s	Hushfeed не может прочитать шаблон автора %1$s
-Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	Сбой? Выключите «Скрывать всплывающие окна CAPTCHA».
+Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	Сбой? Выключите «Скрывать окна CAPTCHA».
 Hushfeed is active	Hushfeed активен
 Shows the Duet and Stitch options even when the creator turned them off. TikTok may still refuse to accept the result.	Показывает варианты «Дуэт» и Stitch, даже если автор их отключил. TikTok всё равно может не принять результат.
 Shows Add to Story in the share sheet and on stories even when the creator turned off content reuse. TikTok may still refuse to post it.	Показывает «Добавить в историю» в меню «Поделиться» и у историй, даже если автор отключил повторное использование контента. TikTok всё равно может отказать в публикации.
@@ -958,7 +962,7 @@ Open a share sheet once, then return here to choose its actions.	Откройт�
 Open comments	Открыть комментарии
 Open external links directly	Открывать внешние ссылки напрямую
 Open messages	Открыть сообщения
-Open profile and story website links in your system browser instead of TikTok's in-app browser.	Открывать веб-ссылки из профилей и историй в системном браузере вместо встроенного браузера TikTok.
+Open website links from profiles, stories, chats and videos in your system browser instead of TikTok's in-app browser.	Открывать веб-ссылки из профилей, историй, чатов и видео в системном браузере вместо встроенного браузера TikTok.
 Open the feed anyway	Всё равно открыть ленту
 Open the feed anyway, %1$d left today	Всё равно открыть ленту, сегодня ещё %1$d
 Open the feed anyway, the last time today	Всё равно открыть ленту, сегодня в последний раз
@@ -985,6 +989,7 @@ Overrides are disabled in the Feature Gate Lab.	Переопределения �
 Overrides disabled. Restart TikTok to apply.	Переопределения отключены. Перезапустите TikTok.
 Overrides enabled. Restart TikTok to apply.	Переопределения включены. Перезапустите TikTok.
 Paid partnerships	Платные партнёрства
+Creator commission posts	Публикации с комиссией автора
 People, shortcuts and sending controls	Люди, ярлыки и настройки отправки
 Photo	Фото
 Photo and image posts	Публикации с фото и изображениями
@@ -1030,7 +1035,7 @@ Remove	Удалить
 Remove %1$s	Удалить %1$s
 Remove all overrides	Удалить все переопределения
 Remove feed ads	Убирать рекламу из ленты
-Remove feed ads, creator commission posts, paid partnerships, and branded content.	Убирать рекламу из ленты, публикации с комиссией автора, платные партнёрства и брендированный контент.
+Remove sponsored videos and the ad cards TikTok inserts into feeds.	Убирать спонсорские видео и рекламные карточки, которые TikTok вставляет в ленты.
 Hide voting cards and poll results above the comments, including polls that have ended.	Скрывать карточки голосования и результаты опросов над комментариями, включая уже завершённые опросы.
 Hide the Share via row.	Скрывать строку «Поделиться через».
 # context: Share sheet page: a switch under Hide sharing apps that keeps TikTok's Repost button in the hidden Share via row (#622)
@@ -1078,6 +1083,8 @@ Restore settings	Восстановить настройки
 Lab settings put back	Настройки Lab возвращены
 Restoring your settings	Настройки восстанавливаются
 Resume videos after scrolling	Возобновлять видео после прокрутки
+Keep the For You list after a restart	Сохранять ленту «Для вас» после перезапуска
+For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below. Kept for two days.	«Для вас» открывается на том видео, где вы остановились, даже если TikTok был закрыт. Соседние видео тоже возвращаются, а новые идут ниже. Лента хранится два дня.
 Retry	Повторить
 Return a copy with the fields below changed	Вернуть копию с изменёнными ниже полями
 Return after using a TikTok feature to see every gate read during the recording.	Вернитесь сюда после использования функции TikTok, чтобы увидеть все обращения к переключателям за время записи.
@@ -1457,7 +1464,7 @@ Start typing	Начните вводить текст
 Unavailable	Недоступно
 Unblock this commenter	Снять блокировку с этого автора комментария
 Unblocked %1$s	Блокировка снята: %1$s
-Couldn't confirm unblocking %1$s. Check their profile.	Разблокировка %1$s под вопросом. Проверьте профиль.
+Couldn't confirm unblocking %1$s. Check their profile.	%1$s разблокирован? Проверьте профиль.
 Undo	Отменить
 Undo clearing seen videos	Отменить очистку просмотренных видео
 Undo last Lab change	Отменить последнее изменение Lab
@@ -1767,7 +1774,7 @@ The saved-video choice couldn't open. Try again.	Выбор сохранённо
 The saved-video choice is still open	Выбор для сохранённого видео всё ещё открыт
 No full file for this video. Try again later.	Полного файла нет. Повторите позже.
 Subscriber-only posts can't be saved	Нельзя сохранить публикации для платных подписчиков
-Copy-protected videos can't be saved	Видео с защитой от копирования нельзя сохранить
+Copy-protected videos can't be saved	Защищённые от копирования видео не сохранить
 Not saved. The file wasn't a playable video.	Не сохранено. Файл не воспроизводится как видео.
 Saving video to %1$s	Видео сохраняется в %1$s
 Video and details saved to %1$s	Видео и детали сохранены в %1$s
@@ -2128,7 +2135,7 @@ Proxy password	Пароль прокси
 Optional, used with the user name. It isn't shown, logged or put in a backup.	Необязательно, используется вместе с именем пользователя. Он не показывается, не пишется в журнал и не попадает в резервную копию.
 Enter a server name or IP address, without http:// or a port number	Введите имя сервера или IP-адрес без http:// и номера порта
 A port is a whole number from 1 to 65535	Порт должен быть целым числом от 1 до 65535
-Proxy %1$s is down. Turn it off if TikTok won't load.	Прокси %1$s упал. Выключите его, если TikTok завис.
+Proxy %1$s is down. Turn it off if TikTok won't load.	Прокси %1$s упал. TikTok завис? Выключите его.
 Word rules only, not every feed filter:	Только правила для слов, а не все фильтры ленты:
 This list is too long to preview here. Saving still follows the usual limit.	Этот список слишком длинный для предпросмотра. При сохранении действует обычный лимит.
 Can't check yet: %1$s	Пока нельзя проверить: %1$s
@@ -2479,7 +2486,7 @@ One was already saved	Одно уже было сохранено
 %1$s were already saved|many	%1$s уже были сохранены
 Picked videos	Выбранные видео
 Pick all	Выбрать все
-Picked %1$s. Save, then tap Pick all for more.	Выбрано %1$s. Сохраните и снова нажмите «Выбрать все».
+Picked %1$s. Save, then tap Pick all for more.	Выбрано %1$s. Сохраните и снова «Выбрать все».
 All loaded items are picked or saved. Scroll for more.	Всё загруженное выбрано или сохранено. Листайте дальше.
 
 Record LIVEs you watch	Записывать LIVE, которые вы смотрите
@@ -2727,6 +2734,9 @@ picture in picture PiP	картинка в картинке PiP
 search suggestions	подсказки поиска
 AI chat	чат ИИ
 save photos	сохранить фото
+bug issue broken crash	баг ошибка не работает вылет
+banned ban appeal	забанили бан апелляция
+buy me a coffee donate donation	купить кофе донат пожертвовать
 download button	кнопка скачивания скачать
 It's in %1$s, under %2$s. Tap to go there.	Находится в разделе %1$s, в группе %2$s. Нажмите, чтобы перейти туда.
 Lock the feed at set times	Блокировать ленту по расписанию
@@ -2824,7 +2834,7 @@ Small	Маленькие
 Large	Большие
 Line them up over the right column	Выстроить над правой колонкой
 Stack the buttons above TikTok's own on the right, starting over the avatar. They follow the column instead of staying where you dragged them.	Ставит кнопки столбиком над кнопками TikTok справа, начиная над аватаром. Они следуют за колонкой, а не остаются там, куда вы их перетащили.
-Turn off Line them up over the right column to move it	Сначала отключите «Выстроить над правой колонкой»
+Turn off Line them up over the right column to move it	Отключите «Выстроить над правой колонкой»
 Add a button beside the block control that saves the video on screen in one tap. Drag it wherever you like.	Добавлять рядом с кнопкой блокировки кнопку, сохраняющую видео на экране одним касанием. Её можно перетащить куда угодно.
 Couldn't save this one. Try again.	Не сохранено. Повторите.
 Opening TikTok or your messages no longer pauses music from another app. TikTok takes the sound while a video plays and gives it back when you leave the video.	Открытие TikTok или ваших сообщений больше не ставит на паузу музыку из другого приложения. TikTok забирает звук, пока играет видео, и возвращает его, когда вы уходите с видео.
@@ -2894,6 +2904,19 @@ Long-press Inbox for read receipts	Долгое нажатие на «Входя
 Press and hold the Inbox tab to turn Hide read receipts on or off. A message says which. A tap on Inbox works as before. If holding Inbox does something for you already, this takes that press.	Нажмите и удерживайте вкладку «Входящие», чтобы включить или выключить «Скрыть отметки о прочтении». Сообщение покажет, что получилось. Обычное нажатие на «Входящие» работает как раньше. Если удержание «Входящих» у вас уже что-то делает, эта функция перехватывает это нажатие.
 Read receipts hidden	Отметки о прочтении скрыты
 Read receipts shown	Отметки о прочтении видны
+Menu on a held bottom tab	Меню при удержании нижней вкладки
+Press and hold Home, Inbox or Profile for a small menu above the tab. Pick what's in each one below. While it's on, it takes the place of the other long presses on those tabs.	Нажмите и удерживайте «Главная», «Входящие» или «Профиль», чтобы открыть небольшое меню над вкладкой. Ниже выберите, что будет в каждом. Пока оно включено, оно заменяет другие долгие нажатия на эти вкладки.
+In the Home menu	В меню «Главная»
+In the Inbox menu	В меню «Входящие»
+In the Profile menu	В меню «Профиль»
+With nothing picked, holding the tab does what it did before.	Если ничего не выбрано, удержание вкладки работает как раньше.
+In the menu: %1$s	В меню: %1$s
+Nothing in the menu.	В меню ничего нет.
+Your other feed tabs	Другие вкладки ленты
+Hidden feed tabs in the Home menu	Скрытые вкладки ленты в меню «Главная»
+Feed tabs you turned off above stay in the Home menu, with no name above the feed. Swiping between the feeds reaches them too. Restart TikTok to apply this.	Вкладки ленты, выключенные выше, остаются в меню «Главная» без названия над лентой. До них также можно дойти свайпом между лентами. Перезапустите TikTok, чтобы это применить.
+Show read receipts	Показывать отметки о прочтении
+Hushfeed settings	Настройки Hushfeed
 Compact long-press menu everywhere	Компактное меню долгого нажатия везде
 A long press on a video opens TikTok's small share sheet on For You too, the same one a creator's videos get. It wins over the two full-menu switches above. It needs Long press on TikTok default.	Долгое нажатие на видео открывает маленькое меню «Поделиться» TikTok и в «Рекомендациях», такое же, как у видео автора. Оно главнее двух переключателей полного меню выше. Нужно, чтобы «Долгое нажатие» было по умолчанию TikTok.
 Hide streak pop-ups	Скрыть всплывающие окна серий
@@ -3015,7 +3038,7 @@ Don't show again	Больше не показывать
 Stop the blink under the bar	Убрать мерцание под панелью
 Pages under the bar	Страницы под панелью
 If the feed's video blinks as you swipe with See-through bottom bar on, this draws it inside TikTok instead of on a layer of its own. It can use a little more battery. Needs See-through bottom bar.	Если видео мигает при пролистывании с включённой «Прозрачная нижняя панель», это рисует его внутри TikTok, а не на отдельном слое. Может чуть больше расходовать батарею. Нужна «Прозрачная нижняя панель».
-Lets Home's Community grid and other pages that stop above the tabs run on under the see-through bar, so they show through it in place of the black or white band. Their last row still scrolls up clear of the tabs. Needs See-through bottom bar.	Продлевает сетку «Сообщество» на главной и другие страницы, которые заканчиваются над вкладками, под прозрачную панель, чтобы они просвечивали сквозь неё вместо чёрной или белой полосы. Последний ряд по-прежнему прокручивается выше вкладок. Нужна «Прозрачная нижняя панель».
+Lets Profile, Inbox, Home's Community grid and other pages that stop above the tabs run on under the see-through bar, so they show through it in place of the black or white band. Their last row still scrolls up clear of the tabs. Needs See-through bottom bar.	Продлевает профиль, входящие, сетку «Сообщество» на главной и другие страницы, которые заканчиваются над вкладками, под прозрачную панель, чтобы они просвечивали сквозь неё вместо чёрной или белой полосы. Последний ряд по-прежнему прокручивается выше вкладок. Нужна «Прозрачная нижняя панель».
 # context: a switch under Blur the video behind the bar; the glass tab bar's rim bends the blurred video like a lens edge
 Bend the video at the edges	Преломлять видео по краям
 The glass pill's edges bend the blurred feed video behind them, like the rim of real glass, and its colors come through a little richer. Needs Blur the video behind the bar and Android 13 and up.	Края стеклянной панели преломляют размытое видео за ними, как край настоящего стекла, а цвета становятся чуть насыщеннее. Нужен «Размывать видео за панелью» и Android 13 или новее.
@@ -3026,7 +3049,7 @@ The On this day memory at the front of the stories tray goes, and the stories af
 Hide profile pictures in comments	Скрывать фото профиля в комментариях
 Hide the picture beside each comment and reply. The name and the comment move over to fill its place.	Скрывает фото рядом с каждым комментарием и ответом. Имя и текст комментария сдвигаются на его место.
 # context: a one-time toast over a TikTok puzzle while Hide CAPTCHA popups is off; names that switch, which would have skipped the puzzle
-Hide CAPTCHA popups in Hushfeed skips these	Такое скрывает «Скрывать всплывающие окна CAPTCHA»
+Hide CAPTCHA popups in Hushfeed skips these	Такое скрывает «Скрывать окна CAPTCHA»
 # context: Region page row title; a list of countries the LIVE feed asks TikTok for rooms from
 LIVE feed countries	Страны для ленты LIVE
 # context: Region page row summary for LIVE feed countries; 'rooms' are LIVE rooms, 'switches above' are the SIM and region switches on the same page
@@ -3256,7 +3279,7 @@ Crop and stretch to fill the screen	Обрезать и растягивать �
 # context: Summary for Crop and stretch to fill the screen. Fill and Stretch are the names of the switches above it
 Cover the whole window with half the crop of Fill and half the stretch of Stretch, so neither is easy to spot. A video far from the screen's shape keeps TikTok's size.	Заполняет всё окно, обрезая вдвое меньше, чем «Заполнять», и растягивая вдвое меньше, чем «Растягивать», так что ни то, ни другое почти не заметно. Видео, форма которого сильно отличается от экрана, сохраняет размер TikTok.
 Watch LIVEs unseen	Смотреть LIVE незаметно
-You stay off the viewer list of LIVEs you open. Tap the eye in a LIVE to let that host see you. Needs Ghost mode on.	Вас не будет в списке зрителей LIVE, которые вы открываете. Нажмите на глаз в LIVE, чтобы ведущий вас увидел. Нужен включённый режим призрака.
+You stay off the viewer list of LIVEs you open. The chat and gifts only load once you tap the eye to let that host see you. Needs Ghost mode on.	Вас не будет в списке зрителей LIVE, которые вы открываете. Чат и подарки загрузятся, только когда вы нажмёте на глаз, чтобы ведущий вас увидел. Нужен включённый режим призрака.
 Double tap to let the host see you	Двойное нажатие, чтобы ведущий вас увидел
 No eye on the video. Double tap a LIVE to let that host see you, and the next LIVE you open hides you again. Needs Watch LIVEs unseen on.	Без глаза на видео. Дважды нажмите на LIVE, чтобы ведущий вас увидел, а следующий открытый LIVE снова скроет вас. Нужна включённая функция «Смотреть LIVE незаметно».
 Keep likes on this phone	Хранить лайки на этом телефоне
@@ -3360,7 +3383,7 @@ Locked	Закрыта
 Loading episodes	Загрузка серий
 Couldn't load the episodes. Try again.	Не удалось загрузить серии. Попробуйте ещё раз.
 Pick at least one episode	Выберите хотя бы одну серию
-Saving %1$s. Tap Save again for the rest.	Сохраняем %1$s. Для остальных снова «Сохранить».
+Saving %1$s. Tap Save again for the rest.	Сохраняем %1$s. Остальные: снова «Сохранить».
 Save episodes button in the share sheet	Кнопка «Сохранить серии» в меню «Поделиться»
 Adds Save episodes when you share an episode of a mini drama. It lists the drama's episodes so you can pick several and save them in one go. An episode you haven't unlocked saves only its preview.	Добавляет «Сохранить серии», когда вы делитесь серией мини-драмы. Показывает серии драмы, чтобы выбрать несколько и сохранить их за один раз. Для серии, которую вы не открыли, сохраняется только превью.
 Save to a collection	Сохранить в подборку
@@ -3405,7 +3428,7 @@ Pinned videos take their place in the order instead of staying at the top, so Ne
 Hide or reorder profile tabs	Скрыть или упорядочить вкладки профиля
 Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.	Выберите вкладки, которые нужно скрыть над видео профиля, например Репосты или Понравившиеся видео, а стрелками расставьте остальные в нужном порядке. Одна вкладка остаётся всегда. Перезапустите TikTok, чтобы это применить.
 Hide tips on your profile	Скрыть подсказки в вашем профиле
-Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.	Скрывает подсказки «Добавить описание» и «Добавить колледж» и всплывающие подсказки, которыми TikTok указывает на элементы вашего профиля. Добавить их по-прежнему можно в разделе «Изменить профиль».
+Hide the Add bio and Add college prompts, the post ideas above your videos and the tip bubbles TikTok points at things on your own profile. You can still add a bio or college from Edit profile.	Скрывает подсказки «Добавить описание» и «Добавить колледж», идеи для публикаций над вашими видео и всплывающие подсказки, которыми TikTok указывает на элементы вашего профиля. Добавить описание или колледж по-прежнему можно в разделе «Изменить профиль».
 Show the picture before saving	Показывать фото перед сохранением
 With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.	Когда сохранение долгим нажатием включено, удержание фото профиля открывает его во весь экран в полном размере, с кнопкой Сохранить под ним.
 The profile picture couldn't be loaded. Try again.	Не удалось загрузить фото профиля. Повторите попытку.
@@ -4008,7 +4031,6 @@ Auto	Авто
 # context: Summary of the switch Hushfeed menu in the small window. Previous and Next are the small window's previous and next video buttons; Save video, Copy username and Share are the menu's rows
 Puts a button in a video's small window that opens Hushfeed's menu with Save video, Copy username and Share. Previous moves into the menu, and Next too while the window is at its smallest. The video keeps playing in the window.	Добавляет в маленькое окно видео кнопку, которая открывает меню Hushfeed с пунктами «Сохранить видео», «Копировать имя пользователя» и «Поделиться». «Предыдущее видео» переходит в меню, а при самом маленьком окне и «Следующее видео». Видео продолжает воспроизводиться в окне.
 # context: Shown over a LIVE's small window after its next or previous arrow moved to another LIVE whose video hasn't started yet; it goes once the video shows
-No picture from this LIVE yet	У этого LIVE пока нет изображения
 # context: Settings > App, a picker under Appearance: the color of the heart on a liked video, changed here without patching again
 Like color	Цвет лайка
 # context: Summary of the row above. As patched is a choice of the row
@@ -4499,10 +4521,9 @@ Refresh your Inbox	Обновите входящие
 200 chats saved. Reset one first.	Уже 200 чатов. Сбросьте один.
 0 to 999	От 0 до 999
 Comment translation languages	Языки перевода комментариев
-Enter codes like am, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.	Введите коды языков, например am, en. Нажмите «Перевести» под комментарием или ответом, чтобы увидеть перевод на каждом языке. Оставьте поле пустым для отключения.
+Enter codes like es, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.	Введите коды языков, например es, en. Нажмите «Перевести» под комментарием или ответом, чтобы увидеть перевод на каждом языке. Оставьте поле пустым для отключения.
 Translate	Перевести
 Hold a comment to share	Удерживайте комментарий, чтобы поделиться
-Open TikTok's share panel instead of the usual menu. Turn this off to use Block or Show account country.	Вместо обычного меню откроется панель «Поделиться» в TikTok. Отключите эту настройку, чтобы заблокировать автора или узнать страну аккаунта.
 Hide LIVE battles	Скрывать битвы в LIVE
 Skip LIVEs with a battle in progress. Other co-hosted LIVEs stay in the feed.	Пропускать эфиры, в которых идёт битва. Остальные совместные эфиры останутся в ленте.
 Fade out the eye	Плавно скрывать глаз
@@ -4809,8 +4830,113 @@ Black feed tab names	Чёрные названия вкладок ленты
 Show For You and Following in black.	Названия «Рекомендации» и «Подписки» будут чёрными.
 TikTok can crop the sides even on a tall phone. Turn this on to see the whole video. It also fits photo slideshows on squarer screens.	TikTok может обрезать видео по бокам даже на телефоне с вытянутым экраном. Включите эту настройку, чтобы видеть видео целиком. На экранах, близких к квадратным, она также подгоняет размер слайд-шоу из фотографий.
 Fade the top tabs	Приглушить верхние вкладки
-Draws the top tabs over the video at this level, and they still take taps. At 100 they follow Fade the video controls.	Показывает верхние вкладки поверх видео на этом уровне, и на них по-прежнему можно нажимать. При 100 они следуют настройке Приглушить кнопки поверх видео.
+Draws the top tabs over the feed at this level, and they still take taps. At 100 they follow Fade the video controls.	Показывает верхние вкладки поверх видео на этом уровне, и на них по-прежнему можно нажимать. При 100 они следуют настройке Приглушить кнопки поверх видео.
 Fade the bottom bar	Приглушить нижнюю панель
-Draws the bottom tab bar over the video at this level, and it still takes taps. At 100 it follows Fade the video controls.	Показывает нижнюю панель вкладок поверх видео на этом уровне, и на неё по-прежнему можно нажимать. При 100 она следует настройке Приглушить кнопки поверх видео.
+Draws the bottom tab bar over the feed at this level, and it still takes taps. At 100 it follows Fade the video controls.	Показывает нижнюю панель вкладок поверх видео на этом уровне, и на неё по-прежнему можно нажимать. При 100 она следует настройке Приглушить кнопки поверх видео.
 Hide the Auto scroll icon on videos	Скрывать значок автопрокрутки на видео
 Hides TikTok's floating Auto scroll icon on videos while leaving Auto scroll in the hold menu alone.	Скрывает плавающий значок автопрокрутки TikTok на видео, оставляя пункт в меню удержания.
+# context: Playback page, Speed section: a switch that takes TikTok's gesture away where pulling down on a held video locks its fast speed (#755)
+Turn off the pull-down speed lock	Отключить закрепление скорости свайпом вниз
+# context: note under 'Turn off the pull-down speed lock' (#755). 'Holding still speeds it up' means a hold keeps speeding the video up as before; 'Lock the hold speed with a pull down' is the opposite switch on the Feed screen page and keeps its translated name
+Pulling down while you hold a video won't lock its speed anymore. Holding still speeds it up, and letting go always ends it. Turns off Lock the hold speed with a pull down in Feed screen.	Свайп вниз при удержании видео больше не закрепит скорость. Удержание по-прежнему ускоряет видео, а если отпустить палец, ускорение всегда закончится. Отключает «Закреплять скорость удержания свайпом вниз» в разделе «Экран ленты».
+# context: Interface page: a switch that draws the Like, Comments, Save and Share buttons beside a video as outlines (#760)
+Outlined video buttons	Контурные кнопки видео
+Draw Like, Comments, Save and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.	Рисует кнопки «Нравится», «Комментарии», «Сохранить» и «Поделиться» контуром. У видео, которое вы лайкнули или сохранили, кнопка заливается обычным цветом. Работает вместе с цветами правой колонки.
+# context: Playback page: a switch that moves each landscape or square video a little up or down, against OLED burn-in (#756)
+Shift wide videos	Сдвигать широкие видео
+For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.	Для OLED-экранов. Каждое горизонтальное или квадратное видео стоит чуть выше или ниже предыдущего, поэтому его края не остаются на одних и тех же пикселях. Кнопки и описание не двигаются.
+# context: Playback page: a switch that fills the black space around a landscape or square video with a blurred still of it (#756)
+Blurred backdrop for wide videos	Размытый фон для широких видео
+Fill the black space above and below a landscape or square video with a blurred, darkened picture of it. It's one tiny still per video, taken as the video starts, so it doesn't move and costs next to no battery.	Заполняет чёрное место над и под горизонтальным или квадратным видео его размытой затемнённой картинкой. Это один крошечный кадр на видео, снятый при запуске, поэтому он не движется и почти не тратит батарею.
+# context: #754 Show when messages were seen, an Inbox switch; Seen is TikTok's own line under a chat whose last message was read, which counts from when the message was sent
+Show when messages were seen	Показывать, когда сообщения просмотрены
+# context: Summary of the row above; Seen and Seen by read the same as the two lines below
+Seen in the Inbox shows the time your message was read, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.	«Просмотрено» во Входящих показывает, когда сообщение прочитали, а не сколько прошло с отправки. «Просмотрено до 15:40» значит, что его прочитали когда-то раньше этого времени, пока TikTok был закрыт или работал в фоне. У сообщений, прочитанных до включения этой настройки, будет только «Просмотрено». Время хранится на этом телефоне.
+# context: The Inbox line under a chat; %s is a time like 3:40 PM, or a date and time
+Seen %s	Просмотрено %s
+# context: The Inbox line under a chat when it was read some time before %s, a time like 3:40 PM, or a date and time
+Seen by %s	Просмотрено до %s
+# context: Comments settings, a switch that adds two rows to the menu a long press on a comment opens
+Find one person's comments	Найти комментарии одного человека
+# context: Comments settings, under Find one person's comments. Only comments by @name and Highlight @name are the two menu rows
+Press and hold a comment, then tap Only comments by that person. It covers the comments that have loaded, so open a thread to include its replies. Highlight, in the same menu, marks their comments on every video.	Нажмите и удерживайте комментарий, затем выберите показ комментариев только этого человека. Учитываются уже загруженные комментарии, поэтому откройте ответы, чтобы включить и их. Выделение в том же меню отмечает комментарии этого человека под каждым видео.
+# context: Comments settings, the list of usernames whose comments get a colored edge
+Highlighted commenters	Выделенные комментирующие
+# context: Comments settings, under Highlighted commenters
+Separate usernames with commas. Their comments and replies get a colored edge on every video.	Разделяйте имена пользователей запятыми. Их комментарии и ответы получают цветной край под каждым видео.
+# context: Comment menu row and the bar above the comments. %1$s is a username such as @name
+Only comments by %1$s	Только комментарии %1$s
+# context: Comment menu row and the X of the bar above the comments, both end Only comments by @name
+Show all comments	Показать все комментарии
+# context: Comment menu row. %1$s is a username such as @name
+Highlight %1$s	Выделять %1$s
+# context: Comment menu row. %1$s is a username such as @name
+Stop highlighting %1$s	Больше не выделять %1$s
+# context: Toast when Only comments by @name found no open comment list to narrow
+Couldn't filter these comments. Open them again.	Фильтр не сработал. Откройте комментарии снова.
+# context: Comments settings, under Hold a comment to share. That menu is the one a long press on a comment opens
+Always open TikTok's full menu when you hold a comment, so you can send it to a chat. The rows Hushfeed adds stay there.	При удержании комментария всегда открывается полное меню TikTok, чтобы его можно было отправить в чат. Пункты, которые добавляет Hushfeed, остаются в нём.
+# context: Inbox settings, the heading over two rows about people who blocked your account
+Blocks	Блокировки
+# context: Inbox settings, a switch. A short message pops up when another account blocks or unblocks yours
+Say when someone blocks you	Сообщать, когда вас блокируют
+# context: Inbox settings, under Say when someone blocks you. Account facts is Hushfeed's own sheet on a profile's share menu
+When someone you follow or chat with blocks or unblocks you, a short note says so. It uses what TikTok already loads for your chats and profiles, so the note can come later than the block. Account facts shows it too.	Когда вас блокирует или разблокирует тот, на кого вы подписаны или с кем переписываетесь, появляется короткое сообщение. Оно берётся из того, что TikTok и так загружает для чатов и профилей, поэтому может прийти позже самой блокировки. Это видно и в сведениях об аккаунте.
+# context: Inbox settings, a row that opens a list of the people who blocked your account
+Show who blocked you	Показать, кто вас заблокировал
+# context: Inbox settings, under Show who blocked you
+Lists people you follow or chat with who blocked or unblocked you, newest first.	Список тех, на кого вы подписаны или с кем переписываетесь, кто заблокировал или разблокировал вас, сначала новые.
+# context: A short message when the list of people who blocked you is empty
+No blocks noticed yet	Блокировок пока не замечено
+# context: The title of the list of people who blocked your account
+Who blocked you	Кто вас заблокировал
+# context: Stands in for a person's @name in %1$s blocked you and %1$s unblocked you
+Someone you know	Кто-то из знакомых
+# context: A short message. %1$s is a person's @name. Two lines of about 34 letters at most
+%1$s blocked you	%1$s блокирует вас
+# context: A short message. %1$s is a person's @name. Two lines of about 34 letters at most
+%1$s unblocked you	%1$s больше не блокирует вас
+# context: What another account did to yours. A line under their name in a list, and a line's name in Account facts with Yes or a date after it
+Blocked you	Вы заблокированы
+# context: A line's name in Account facts, with a date after it: the other account took its block back
+Unblocked you	Вы разблокированы
+# context: The value of the Blocked you and Unblocked you lines in Account facts. %1$s is the date and time this phone first saw it
+Noticed %1$s	Замечено: %1$s
+# context: A line under a person's name. %1$s is the date and time this phone first saw it, which can be later than the block
+Blocked you, noticed %1$s	Вы заблокированы, замечено: %1$s
+# context: A line under a person's name. %1$s is the date and time this phone first saw it
+Unblocked you, noticed %1$s	Вы разблокированы, замечено: %1$s
+Show Find song on paused videos	Показывать «Найти песню» на видео на паузе
+Add a Find song button beside the play icon while a video is paused. It names the song with Shazam.	Добавляет кнопку «Найти песню» рядом со значком воспроизведения, пока видео на паузе. Она распознаёт песню через Shazam.
+Show Translate on paused videos	Показывать «Перевести» на видео на паузе
+Add a Translate button beside the play icon while a video is paused, and one on the screen where you crop its picture. The picture opens in Google Translate or Google Lens, so it goes to Google.	Добавляет кнопку «Перевести» рядом со значком воспроизведения, пока видео на паузе, и ещё одну на экране, где вы обрезаете его кадр. Картинка открывается в Google Переводчике или Google Объективе, то есть попадает в Google.
+# context: The label under a round button on a paused video, about 12 characters wide. A tap names the song that's playing
+Find song	Найти песню
+# context: A short message after a tap on Translate, when the paused picture couldn't be copied
+The picture couldn't be read. Try again.	Не удалось прочитать картинку. Повторите.
+# context: A short message after a tap on Translate, when the phone has no app that takes a picture
+No app here reads pictures. Install the Google app.	Нет приложения для картинок. Установите Google.
+# context: Shown under a comment, beside the language's name, when TikTok answers a Translate tap with no text (it doesn't translate into every language)
+TikTok has no translation for this comment.	В TikTok нет перевода для этого комментария.
+# context: Settings > Share, Share actions in view. The actions run sideways, so a row holds only so many
+Choose how many actions to show at first, or as many as fit side by side. Zero keeps TikTok's layout. Full height takes priority.	Выберите, сколько действий показать сначала, или сколько поместится в ряд. Ноль сохраняет разметку TikTok. Приоритет у режима на всю высоту.
+# context: Settings > Feed screen, a switch. TikTok's thin line that grows from the middle of a video's bottom edge while it buffers
+Hide the loading line	Скрывать линию загрузки
+Hide the thin moving line along the bottom of a video while it loads. The progress bar stays.	Скрывать тонкую бегущую линию внизу видео, пока оно загружается. Полоса прогресса остаётся.
+# context: Settings > Feed screen, a switch. The "Search ..." bar TikTok puts under a video, above the bottom tabs
+See-through search bar	Прозрачная строка поиска
+Take the dark band off the search bar below videos, so the video shows behind its words. You can still tap it to search.	Убирать тёмную подложку строки поиска под видео, чтобы за словами было видно видео. Нажать на неё для поиска по-прежнему можно.
+# context: Feed screen page, a switch after the floating bar's rows (#766). Profile is TikTok's last bottom tab
+Collapse the bottom bar	Сворачивать нижнюю панель
+Tap a small arrow beside Profile to slide the bottom bar away on the main feed. The caption and buttons move down into its place, and the arrow brings the bar back.	Нажмите маленькую стрелку рядом с «Профилем», чтобы убрать нижнюю панель в основной ленте. Подпись и кнопки опустятся на её место, а стрелка вернёт панель.
+# context: spoken label of the small arrow beside Profile (#766); a tap slides the bottom tab bar away or back
+Hide the bottom bar	Скрыть нижнюю панель
+Show the bottom bar	Показать нижнюю панель
+# context: Settings > Feed tabs, a switch. Shop is TikTok's own bottom tab with that name, TikTok Shop the service it opens
+Shop in the bottom bar	Shop в нижней панели
+Shop takes the second spot in the bottom bar, in place of Friends, Discover or Community. What it shows is up to TikTok Shop, so it can be empty in a country that doesn't have it.	Shop занимает второе место в нижней панели вместо «Друзей», «Интересного» или «Сообщества». Что там показано, решает TikTok Shop, поэтому в стране без него вкладка может быть пустой.
+# context: Settings > Feed screen, a switch. TikTok's small tag above a caption that names the film, TV show, anime, book or game in the video
+Hide film, show and game tags	Скрывать теги фильмов, сериалов и игр
+Hide the tags above a video's description that name the film, series, anime, book, podcast or game it's about. Location labels and effect tags have their own switches.	Скрывать теги над описанием видео с названием фильма, сериала, аниме, книги, подкаста или игры, о которых оно. У меток геолокации и тегов эффектов свои переключатели.
+# context: search words for the bottom bar's see-through switches, never shown
+transparent navigation bar transparent bottom bar translucent bar	прозрачная панель навигации прозрачная нижняя панель полупрозрачная панель

@@ -2,6 +2,7 @@
 // checks a reply. Follows the userscript's refiner (its prompts and core modules). Pure functions.
 import type { CallTerm, ChatMessage, LoreEntry } from '../types.ts';
 import * as prompts from '../upstream/prompts.ts';
+import type { ChatMemories } from '../../../lib/crack-chat.ts';
 import { isRecord } from '../../../lib/util.ts';
 import { fill } from '../util.ts';
 
@@ -26,7 +27,7 @@ export function allRefinerTopics(): RefinerTopics {
 /** The prompt that checks only the chosen topics. */
 export function buildDynamicPrompt(topics: RefinerTopics): string {
   const parts = prompts.REFINER_DYNAMIC_PROMPT;
-  const section = (heading: string, blocks: string[][]) => {
+  const section = (heading: string, blocks: Array<Array<string>>) => {
     const chosen = blocks.filter(([key]) => topics[key]);
     return chosen.length ? heading + chosen.map(([, block]) => `${block}\n`).join('') : '';
   };
@@ -83,18 +84,30 @@ const DETAIL_LABELS: Partial<Record<string, string>> = {
 
 /** How the characters of an entry address each other now, with what they said before as context. */
 function callStateText(entry: LoreEntry): string {
-  const out: string[] = [];
+  const out: Array<string> = [];
   const add = (pair: string, raw: string | CallTerm) => {
     const state: CallTerm = typeof raw === 'string' ? { currentTerm: raw } : raw;
     const current = state.currentTerm || state.term;
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     const previous = (state.previousTerms || []).filter((term) => term && term !== current);
-    const meta: string[] = [];
-    if (state.tone) meta.push(`tone=${state.tone}`);
-    if (state.scope) meta.push(`scope=${state.scope}`);
-    if (state.lastChangedTurn) meta.push(`changed=t${state.lastChangedTurn}`);
-    if (state.confidence != null) meta.push(`confidence=${state.confidence}`);
-    if (state.reason) meta.push(`reason=${state.reason}`);
+    const meta: Array<string> = [];
+    if (state.tone) {
+      meta.push(`tone=${state.tone}`);
+    }
+    if (state.scope) {
+      meta.push(`scope=${state.scope}`);
+    }
+    if (state.lastChangedTurn) {
+      meta.push(`changed=t${state.lastChangedTurn}`);
+    }
+    if (state.confidence != null) {
+      meta.push(`confidence=${state.confidence}`);
+    }
+    if (state.reason) {
+      meta.push(`reason=${state.reason}`);
+    }
     out.push(
       `${pair}: current=${current}${previous.length ? `; previous-context=${previous.join(', ')}` : ''}${meta.length ? `; ${meta.join('; ')}` : ''}`,
     );
@@ -106,7 +119,9 @@ function callStateText(entry: LoreEntry): string {
   // The history gives the same thing per pair: its latest term, and the ones before it.
   const byPair = new Map<string, NonNullable<LoreEntry['callHistory']>>();
   (entry.callHistory || []).forEach((change) => {
-    if (!change.from || !change.to || !change.term) return;
+    if (!change.from || !change.to || !change.term) {
+      return;
+    }
     const pair = `${change.from}→${change.to}`;
     byPair.set(pair, (byPair.get(pair) || []).concat(change));
   });
@@ -129,11 +144,17 @@ function callStateText(entry: LoreEntry): string {
 
 /** One value of an entry's free-form detail, as text, or '' for nothing to show. */
 function detailText(value: unknown): string {
-  if (value == null || value === '') return '';
+  if (value == null || value === '') {
+    return '';
+  }
   if (Array.isArray(value)) {
-    const items: unknown[] = value;
-    if (!items.length) return '';
-    if (typeof items[0] !== 'object') return items.join(', ');
+    const items: Array<unknown> = value;
+    if (!items.length) {
+      return '';
+    }
+    if (typeof items[0] !== 'object') {
+      return items.join(', ');
+    }
     return items
       .map((item) =>
         isRecord(item) ? Object.values(item).filter(Boolean).join(' / ') : String(item),
@@ -153,7 +174,7 @@ function detailText(value: unknown): string {
 const CURRENT_CALLS = '호칭(current only; previous terms are context)';
 
 /** The lore the checking model reads: one line per entry, with everything the entry states as fact. */
-export function renderLoreForRefiner(entries: LoreEntry[]): string {
+export function renderLoreForRefiner(entries: Array<LoreEntry>): string {
   return entries
     .map((entry) => {
       const calls = callStateText(entry);
@@ -174,7 +195,9 @@ export function renderLoreForRefiner(entries: LoreEntry[]): string {
       let line = `[${entry.type || 'entity'}] ${entry.name}: ${summary}`;
       for (const [key, value] of Object.entries(entry.detail || {})) {
         const shown = detailText(value);
-        if (shown) line += ` | ${DETAIL_LABELS[key] || key}: ${shown}`;
+        if (shown) {
+          line += ` | ${DETAIL_LABELS[key] || key}: ${shown}`;
+        }
       }
       return line + call + latest;
     })
@@ -183,10 +206,10 @@ export function renderLoreForRefiner(entries: LoreEntry[]): string {
 
 /** The entries with a trigger whose every "&&" part is in the reply or the recent messages. */
 export function matchEntriesByTrigger(
-  entries: LoreEntry[],
-  recentMsgs: ChatMessage[],
+  entries: Array<LoreEntry>,
+  recentMsgs: Array<ChatMessage>,
   text: string,
-): LoreEntry[] {
+): Array<LoreEntry> {
   const pool = [
     text.toLowerCase(),
     ...recentMsgs.map((message) => message.message.toLowerCase()),
@@ -204,7 +227,10 @@ export function matchEntriesByTrigger(
 }
 
 /** A note that old nicknames are context, with the last messages, when any lore says how characters address each other. */
-export function buildCallChangeContext(entries: LoreEntry[], recentMsgs: ChatMessage[]): string {
+export function buildCallChangeContext(
+  entries: Array<LoreEntry>,
+  recentMsgs: Array<ChatMessage>,
+): string {
   if (
     !entries.some(
       (entry) =>
@@ -214,8 +240,9 @@ export function buildCallChangeContext(entries: LoreEntry[], recentMsgs: ChatMes
         entry.detail?.callState ||
         entry.callHistory?.length,
     )
-  )
+  ) {
     return '';
+  }
   const recent = recentMsgs
     .slice(-4)
     .map((message) => `${message.role}: ${message.message}`)
@@ -238,11 +265,12 @@ function withoutInjectedNotes(message: string): string {
  * The turns before the reply, as the prompt's recent context. `logs` is the chat's newest
  * messages, oldest first, with or without the reply itself at the end.
  */
-export function buildRefineContext(logs: ChatMessage[], reply: string, turns: number): string {
+export function buildRefineContext(logs: Array<ChatMessage>, reply: string, turns: number): string {
   let context = logs;
   const last = context.length ? context[context.length - 1] : null;
-  if (last?.role === 'assistant' && reply && last.message.slice(0, 100) === reply.slice(0, 100))
+  if (last?.role === 'assistant' && reply && last.message.slice(0, 100) === reply.slice(0, 100)) {
     context = context.slice(0, -1);
+  }
   return context
     .slice(-(2 * turns + 1))
     .map(
@@ -253,15 +281,8 @@ export function buildRefineContext(logs: ChatMessage[], reply: string, turns: nu
 }
 
 /** Crack's own memory of a chat, by kind, newest first. */
-export interface ChatMemories {
-  goal: string[];
-  shortTerm: string[];
-  longTerm: string[];
-  relationship: string[];
-}
-
 export function formatMemories(memories: ChatMemories): string {
-  const sections: [string, string[]][] = [
+  const sections: Array<[string, Array<string>]> = [
     ['목표', memories.goal],
     ['단기기억', memories.shortTerm],
     ['장기기억', memories.longTerm],
@@ -304,14 +325,22 @@ export function normalizeRefinerText(text: string): string {
 }
 
 /** Whether a "corrected reply" is in fact one of the user's own messages, which a model sometimes hands back. */
-export function echoesUserMessage(corrected: string, recentMsgs: ChatMessage[]): boolean {
+export function echoesUserMessage(corrected: string, recentMsgs: Array<ChatMessage>): boolean {
   const candidate = normalizeRefinerText(corrected);
-  if (candidate.length < 8) return false;
+  if (candidate.length < 8) {
+    return false;
+  }
   return recentMsgs.some((message) => {
-    if (message.role.toLowerCase() !== 'user') return false;
+    if (message.role.toLowerCase() !== 'user') {
+      return false;
+    }
     const said = normalizeRefinerText(message.message);
-    if (!said) return false;
-    if (candidate === said) return true;
+    if (!said) {
+      return false;
+    }
+    if (candidate === said) {
+      return true;
+    }
     const alike =
       Math.min(candidate.length, said.length) / Math.max(candidate.length, said.length) >= 0.92;
     return alike && (candidate.includes(said) || said.includes(candidate));

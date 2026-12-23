@@ -490,18 +490,20 @@ public final class HiddenChats {
         FakeTyping.menuItem(list, more);
         RecordChats.menuItem(list, more);
         LocalNames.menuItem(list, more);
+        AssistantUnread.menuItem(list, more);
     }
 
     /**
      * Injected at the start of DialogsActivity.updateCounters, which runs each time the selection
      * changes: the item shows while Hide picked chats is on, and Ghost mode exception, Fake typing,
-     * Record calls here and Rename on this phone follow their own switches.
+     * Record calls here, Rename on this phone and Ask assistant follow their own switches.
      */
     public static void menuShown(Object list) {
         GhostChats.menuShown(list);
         FakeTyping.menuShown(list);
         RecordChats.menuShown(list);
         LocalNames.menuShown(list);
+        AssistantUnread.menuShown(list);
         try {
             WeakReference<View> held = MENU_ITEMS.get(list);
             View item = held == null ? null : held.get();
@@ -517,13 +519,15 @@ public final class HiddenChats {
      * list adds the selected chats to the account's hidden ones and hands Telegram its back arrow,
      * which closes the selection; a tap on Ghost mode exception goes to {@link GhostChats}, one on
      * Fake typing to {@link FakeTyping}, one on Record calls here to {@link RecordChats}, one on
-     * Rename on this phone to {@link LocalNames}, and any other id goes on as it came.
+     * Rename on this phone to {@link LocalNames}, one on Ask assistant to {@link AssistantUnread}, and
+     * any other id goes on as it came.
      */
     public static int menuChoice(Object listener, int id) {
         if (id == GhostChats.MENU_ID) return GhostChats.menuChoice(listener, id);
         if (id == FakeTyping.MENU_ID) return FakeTyping.menuChoice(listener);
         if (id == RecordChats.MENU_ID) return RecordChats.menuChoice(listener, id);
         if (id == LocalNames.MENU_ID) return LocalNames.menuChoice(listener, id);
+        if (id == AssistantUnread.MENU_ID) return AssistantUnread.menuChoice(listener);
         if (id != MENU_ID) return id;
         try {
             if (SettingsLock.refuses()) return id;

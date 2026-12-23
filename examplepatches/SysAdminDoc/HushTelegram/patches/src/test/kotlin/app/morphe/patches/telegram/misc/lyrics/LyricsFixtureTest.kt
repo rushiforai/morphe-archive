@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.lyrics
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -29,35 +30,38 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private val LYRICS_HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val LYRICS_HOSTS = KeptClasses<String, ClassDef>()
+
+/**
+ * What mentions Remove from Profile and every class it holds or calls into, whatever reads a
+ * song's artist or brings music back once a voice message ends, the requests and messages the
+ * stubs read, and the extension.
+ */
+internal fun lyricsHosts(build: File): List<ClassDef> = (ExtensionDex.classes() + LYRICS_HOSTS.hostsOf(build.path) {
+    val menus = FixtureDex.classesWhere(build, { true }) { m -> m.controlBody().any { it.controlRef() == REMOVE_FROM_PROFILE } }
+    val rows = FixtureDex.classesWhere(build, { true }) { m ->
+        m.controlBody().any { it.controlRef() == MUSIC_AUTHOR || it.controlRef() == RESTORE_MUSIC }
+    }
+    val near = menus.flatMap { cls ->
+        cls.fields.map { it.type } + cls.methods.flatMap { m -> m.controlBody().mapNotNull { it.call()?.definingClass } }
+    }.filter { it.inTelegramPackage("Lorg/telegram/ui/") }
+    menus + rows + FixtureDex.classes(build, near.toSet() + setOf(SAVE_MUSIC, MEDIA_CONTROLLER,
+        "Lorg/telegram/messenger/MessageObject;", "Lorg/telegram/messenger/UserConfig;",
+        "Lorg/telegram/tgnet/TLRPC\$Document;", "Lorg/telegram/tgnet/TLRPC\$InputDocument;",
+        "Lorg/telegram/tgnet/TLRPC\$Message;", "Lorg/telegram/tgnet/TLRPC\$Peer;")).values
+}).distinctBy { it.type }
 
 /** The player's menu button, the request that saves a profile song, the player's song rows, and the stubs. */
 class LyricsFixtureTest {
     private fun Instruction.shape() = listOf(opcode, namedRegisters(), origRef())
     private fun Method.code() = controlBody().filter { it.opcode != Opcode.NOP }
-
-    /**
-     * What mentions Remove from Profile and every class it holds or calls into, whatever reads a
-     * song's artist, the requests and messages the stubs read, and the extension.
-     */
-    private fun hosts(build: File): List<ClassDef> = (ExtensionDex.classes() + LYRICS_HOSTS.hostsOf(build.path) {
-        val menus = FixtureDex.classesWhere(build, { true }) { m -> m.controlBody().any { it.controlRef() == REMOVE_FROM_PROFILE } }
-        val rows = FixtureDex.classesWhere(build, { true }) { m -> m.controlBody().any { it.controlRef() == MUSIC_AUTHOR } }
-        val near = menus.flatMap { cls ->
-            cls.fields.map { it.type } + cls.methods.flatMap { m -> m.controlBody().mapNotNull { it.call()?.definingClass } }
-        }.filter { it.inTelegramPackage("Lorg/telegram/ui/") }
-        menus + rows + FixtureDex.classes(build, near.toSet() + setOf(SAVE_MUSIC, MEDIA_CONTROLLER,
-            "Lorg/telegram/messenger/MessageObject;", "Lorg/telegram/messenger/UserConfig;",
-            "Lorg/telegram/tgnet/TLRPC\$Document;", "Lorg/telegram/tgnet/TLRPC\$InputDocument;",
-            "Lorg/telegram/tgnet/TLRPC\$Message;", "Lorg/telegram/tgnet/TLRPC\$Peer;")).values
-    }).distinctBy { it.type }
+    private fun hosts(build: File) = lyricsHosts(build)
 
     private fun status(context: BytecodePatchContext, name: String) =
         context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == name }.controlBody()
@@ -134,7 +138,7 @@ class LyricsFixtureTest {
             assertTrue("$SAVE_MUSIC->unsave:Z" in stub(SONG_DATES, "unsaves"))
             assertTrue("Lorg/telegram/tgnet/TLRPC\$Peer;->user_id:J" in stub(SONG_DATES, "listedBy"))
             assertTrue("Lorg/telegram/messenger/UserConfig;->getClientUserId()J" in stub(SONG_DATES, "selfId"))
-            for (flag in listOf("lyrics", "songDates")) {
+            for (flag in listOf("lyrics", "songDates", "sleepTimer")) {
                 assertEquals("$name: $flag", 1L, (status(context, flag).first() as WideLiteralInstruction).wideLiteral)
             }
         }
@@ -165,9 +169,9 @@ class LyricsFixtureTest {
             val menu = PatchContexts.of(all).resolveLyricsMenu().method.definingClass
             val context = PatchContexts.of(all.filter { it.type != menu })
             assertTrue("$name: resolving refuses", runCatching { context.resolveLyricsMenu() }.exceptionOrNull() is PatchException)
-            val before = listOf("lyrics", "songDates").map { flag -> status(context, flag).map { it.opcode } }
+            val before = listOf("lyrics", "songDates", "sleepTimer").map { flag -> status(context, flag).map { it.opcode } }
             assertThrows(PatchException::class.java) { lyricsPatch.execute(context) }
-            assertEquals("$name: both switches stay off", before, listOf("lyrics", "songDates").map { flag -> status(context, flag).map { it.opcode } })
+            assertEquals("$name: every switch stays off", before, listOf("lyrics", "songDates", "sleepTimer").map { flag -> status(context, flag).map { it.opcode } })
         }
     }
 }

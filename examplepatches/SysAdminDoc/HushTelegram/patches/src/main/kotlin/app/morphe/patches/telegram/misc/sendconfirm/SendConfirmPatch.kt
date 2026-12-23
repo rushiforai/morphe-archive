@@ -11,6 +11,7 @@ import app.morphe.util.names.inTelegramPackage
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -150,24 +151,43 @@ val sendConfirmPatch = bytecodePatch(
     execute {
         val site = resolveSendConfirm()
         val record = resolveRecordButton(site.videoTouch)
+        val silent = resolveSilentSend()
+        val command = resolveCommand()
+        // The older recorder's paused clip with no preview: without it the questions stay as they are.
+        val held = try {
+            resolveHeldVoice(site.voice)
+        } catch (unfit: PatchException) {
+            patchLog.warning("$NAME: ${unfit.message}. The patch goes on without the older recorder's last try at a paused clip.")
+            null
+        }
         // Assembled on copies first, so a refusal leaves the app untouched.
         site.insert { target, apply -> apply(MutableMethod(ImmutableMethod.of(target))) }
         record.hide?.rehearse()
         record.voiceOnly?.rehearse()
         record.roundOnly?.rehearse()
+        silent.rehearse()
+        command.rehearse()
+        command.writeStubs(this, install = false)
         writeSendConfirmStubs(site)
+        command.writeStubs(this, install = true)
+        held?.let { writeHeldVoiceStubs(it) }
         // The questions go in at the indices they were found at, before the record button's own hooks move anything.
         site.insert { target, apply -> apply(target) }
         record.voiceOnly?.apply()
         record.hide?.apply()
         record.roundOnly?.apply()
+        silent.apply()
+        command.apply()
         for ((missing, what) in listOf(record.hideMissing to "Hide the record button", record.voiceOnlyMissing to "Record voice messages only",
-                record.roundOnlyMissing to "Record round video messages only")) {
+                record.roundOnlyMissing to "Record round video messages only", silent.missing to "Send without sound",
+                command.missing to "Ask before sending a tapped command")) {
             if (missing != null) patchLog.warning("$NAME: $missing. The patch goes on without $what.")
         }
         if (record.hide != null) enableCapability("hideRecordButton")
         if (record.voiceOnly != null) enableCapability("recordVoiceOnly")
         if (record.roundOnly != null) enableCapability("recordRoundOnly")
+        if (silent.missing == null) enableCapability("sendSilently")
+        if (command.missing == null) enableCapability("askBeforeCommand")
         enableCapability("askBeforeText")
         enableCapability("askBeforeJoin")
         enableStatus("askBeforeSending")

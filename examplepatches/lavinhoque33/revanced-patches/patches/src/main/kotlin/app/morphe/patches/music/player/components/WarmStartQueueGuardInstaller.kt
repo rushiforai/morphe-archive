@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-28.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.patches.music.player.components
 
@@ -9,13 +10,18 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.literal
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.music.utils.playservice.is_9_39_or_greater
+import app.morphe.patches.music.utils.playservice.is_9_50_or_greater
 import app.morphe.util.Utils.printInfo
+import app.morphe.util.insertLiteralOverride
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -23,6 +29,8 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -38,6 +46,7 @@ private const val FINISHED = "onWarmStartResumeQueueFinished"
 private const val INLINE_EMPTY_CHECK = "rvxIsServerQueueEmpty"
 private const val FINISH_WITH_RESTORE = "rvxFinishWithRestore"
 private const val WARM_START_ENTRY = "warmStartResumeQueueFromOtherDevice"
+private const val SKIP_QUEUE_TIMESTAMP_FLAG = 45895552L
 private const val MAX_FOUR_BIT_REGISTER = 15
 
 /**
@@ -50,8 +59,7 @@ private const val MAX_FOUR_BIT_REGISTER = 15
  * process. Stock 9.40 applies an empty response as if it was a queue, and later versions skip it behind a flag.
  *
  * An empty response now ends like a failed fetch, and a failed fetch is followed by the restore the app already
- * runs when it starts with the player open: the queue saved on the device, paused on the last track. It is a
- * separate restore that never asks the server through this callback, so it cannot end in the same dead end.
+ * runs when it starts with the player open. It takes the local queue into account and does not use this callback.
  * With nothing saved either, it ends as the app does without a queue.
  * Versions without a warm start restore (8.12 and older) restore the last queue another way and are skipped.
  */
@@ -77,7 +85,8 @@ internal fun BytecodePatchContext.installWarmStartQueueGuard() {
     val abandon = code.drop(gateCheck).first { it.callsMethod(finish) } as FiveRegisterInstruction
     check(maxOf(gate, abandon.registerC, abandon.registerD) <= MAX_FOUR_BIT_REGISTER) { "registers are out of reach" }
 
-    val localRestore = checkNotNull(findLocalRestore(code, gateCheck, gate)) { "no stock restore from the device" }
+    val entry = Fingerprint(strings = listOf(WARM_START_ENTRY)).method
+    val localRestore = checkNotNull(findLocalRestore(entry, code, gateCheck, gate)) { "no stock restore from the device" }
     val controllerField = finish.implementation!!.instructions.firstNotNullOf { instruction ->
         instruction.getReference<FieldReference>()?.takeIf {
             instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == callback.type
@@ -109,27 +118,79 @@ internal fun BytecodePatchContext.installWarmStartQueueGuard() {
     )
 
     printInfo("WarmStartQueueGuard: failed or empty warm start restores from the device in ${callback.type}")
+    if (is_9_39_or_greater) entry.restoreColdStart(localRestore)
+
+    if (is_9_50_or_greater) {
+        // Music 9.50 can skip both the initial and periodic timestamp writes when offline progress tracking
+        // is enabled. The queue still saves, but the paused restore then reads zero for the current song.
+        val skipTimestamp = Fingerprint(
+            returnType = "Z",
+            parameters = emptyList(),
+            filters = listOf(literal(SKIP_QUEUE_TIMESTAMP_FLAG)),
+        ).method
+        skipTimestamp.insertLiteralOverride(SKIP_QUEUE_TIMESTAMP_FLAG, false)
+        printInfo("WarmStartQueueGuard: keeping local playback timestamps in ${skipTimestamp.definingClass}")
+    }
 }
 
 /** The stock helper that logs the end of the restore: (response, abandoned) -> void. */
 private fun Method.finishesWarmStart() = returnType == "V" && parameterTypes.size == 2 && parameterTypes[1] == "Z" &&
         implementation?.instructions?.any { it.getReference<StringReference>()?.string == FINISHED } == true
 
-/** The stock restore from the device: controller.restore(START_PAUSED, true), and the controller class it is on. */
-private class LocalRestore(val controllerType: String, val mode: String, val method: String)
+/** The stock paused restore that considers the queue saved on this device. */
+private class LocalRestore(val controllerType: String, val mode: String, val method: String, val callIndex: Int)
+
+/**
+ * A minimized player can be the first screen of a new process. The warm restore only reads the server's
+ * timestamp, often zero. Before testing the age of the last interaction, send a cold start to the same
+ * paused restore as a non-minimized player. Music compares the queues and uses local progress only for
+ * the same track. The playback and restore-in-progress guards above this point still apply.
+ */
+private fun MutableMethod.restoreColdStart(restore: LocalRestore) {
+    val code = implementation!!.instructions
+    val logPrefix = "activityStartTimestamp: %d, lastInteractionTimestamp:"
+    val ageLog = code.indexOfFirst { it.getReference<StringReference>()?.string?.startsWith(logPrefix) == true }
+    val age = code.indexOfFirstReversed(ageLog) {
+        it.opcode == Opcode.SUB_LONG || it.opcode == Opcode.SUB_LONG_2ADDR
+    }
+    val timestamp = when (val sub = code[age]) {
+        is ThreeRegisterInstruction -> sub.registerC
+        else -> (sub as TwoRegisterInstruction).registerB
+    }
+    val read = code.indexOfFirstReversed(age) {
+        it.opcode == Opcode.MOVE_RESULT_WIDE && (it as OneRegisterInstruction).registerA == timestamp
+    }
+    val getter = code[read - 1].getReference<MethodReference>()
+    check(getter.toString() == "Ljava/util/concurrent/atomic/AtomicLong;->get()J")
+    val call = code[restore.callIndex] as FiveRegisterInstruction
+    val mode = code.indexOfFirstReversed(restore.callIndex) {
+        it.opcode == Opcode.SGET_OBJECT && it.getReference<FieldReference>().toString() == restore.mode
+    }
+    check(mode > ageLog && restore.callIndex - mode in 1..2)
+    val scratch = findFreeRegister(read + 1, call.registerC, call.registerE)
+    addInstructionsWithLabels(
+        read + 1,
+        """
+            invoke-static/range {v$timestamp .. v${timestamp + 1}}, Ljava/lang/Long;->signum(J)I
+            move-result v$scratch
+            if-eqz v$scratch, :paused_restore
+        """,
+        ExternalLabel("paused_restore", getInstruction(mode)),
+    )
+    printInfo("WarmStartQueueGuard: cold start compares local and server progress in $definingClass")
+}
 
 /**
  * Finds the stock call "controller.restore(START_PAUSED, true)" that the homepage restore makes when the player
  * is not minimized, with the controller found as the receiver of the callback's own shouldRestoreQueue(true) call.
  * Returns null when any step differs.
  */
-private fun BytecodePatchContext.findLocalRestore(code: List<Instruction>, gateCheck: Int, gate: Int): LocalRestore? {
+private fun findLocalRestore(entry: MutableMethod, code: List<Instruction>, gateCheck: Int, gate: Int): LocalRestore? {
     val gateResult = code.indexOfFirstReversed(gateCheck) {
         it.opcode == Opcode.MOVE_RESULT && (it as OneRegisterInstruction).registerA == gate
     }
     val gateMethod = code[gateResult - 1].getReference<MethodReference>() ?: return null
 
-    val entry = Fingerprint(strings = listOf(WARM_START_ENTRY)).matchOrNull()?.method ?: return null
     val entryCode = entry.implementation!!.instructions.toList()
     val restores = entryCode.indices.mapNotNull { index ->
         val call = entryCode[index] as? FiveRegisterInstruction ?: return@mapNotNull null
@@ -146,7 +207,7 @@ private fun BytecodePatchContext.findLocalRestore(code: List<Instruction>, gateC
         val mode = modeLoad?.takeIf { it.opcode == Opcode.SGET_OBJECT }?.getReference<FieldReference>()
         if (mode == null || mode.type != method.parameterTypes[0].toString()) return@mapNotNull null
 
-        LocalRestore(method.definingClass, mode.toString(), method.toString())
+        LocalRestore(method.definingClass, mode.toString(), method.toString(), index)
     }
 
     // The homepage restore ends with the stock call that starts the saved queue.

@@ -14,6 +14,7 @@ work=$(mktemp -d)
 
 # App folder in ~/.morphe/apks and the package its patches are compatible with.
 packages=(
+  apkpure:com.apkpure.aegon
   bardi:com.bardi.smart.home
   cnn:com.cnn.indonesia
   confluence:com.atlassian.android.confluence.core

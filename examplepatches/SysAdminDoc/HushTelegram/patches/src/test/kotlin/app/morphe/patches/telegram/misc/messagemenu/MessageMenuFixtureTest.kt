@@ -55,7 +55,7 @@ class MessageMenuFixtureTest {
         "Lorg/telegram/messenger/FileLoader;", "Lorg/telegram/messenger/ApplicationLoader;", "Landroidx/core/content/FileProvider;",
         "Lorg/telegram/messenger/SendMessagesHelper;", "Lorg/telegram/messenger/AccountInstance;", "Lorg/telegram/tgnet/TLRPC\$Dialog;", "Lorg/telegram/tgnet/TLRPC\$Chat;",
         "Lorg/telegram/messenger/LocaleController;", "Lorg/telegram/messenger/R\$string;",
-        "Lorg/telegram/tgnet/TLObject;", "Lorg/telegram/messenger/ImageLocation;", "Lorg/telegram/messenger/NotificationCenter;",
+        "Lorg/telegram/tgnet/TLObject;", "Lorg/telegram/messenger/ImageLocation;", "Lorg/telegram/messenger/ImageReceiver;", "Lorg/telegram/messenger/NotificationCenter;",
         "Lorg/telegram/tgnet/TLRPC\$DocumentAttribute;", "Lorg/telegram/tgnet/TLRPC\$TL_documentAttributeVideo;",
         "Lorg/telegram/tgnet/TLRPC\$TL_documentAttributeAudio;", "Lorg/telegram/tgnet/TLRPC\$TL_documentAttributeFilename;",
         // View JSON's profile objects.
@@ -67,7 +67,9 @@ class MessageMenuFixtureTest {
 
     internal fun hosts(build: File): List<ClassDef> = baseHosts(build).let { it + selectBetweenHosts(build, it) }.let { it + hideForMeHosts(build, it) }
         .let { it + sharedMediaSelectAllHosts(build, it) }.let { it + alsoDeleteHosts(build, it) }.let { it + photoEditHosts(build, it) }
-        .let { it + linkPreviewHosts(build, it) }.let { it + chatButtonsHosts(build, it) }
+        .let { it + linkPreviewHosts(build, it) }.let { it + chatButtonsHosts(build, it) }.let { it + messageMenuGroupHosts(build, it) }.let { it + assistantHosts(build, it) }
+        .let { it + reloadMessageHosts(build, it) }.let { it + reminderHosts(build, it) }
+        .let { it + assistantUnreadHosts(build, it) }
 
     private fun baseHosts(build: File): List<ClassDef> {
         val found = FixtureDex.classesWhere(build, { true }) { m ->

@@ -17,7 +17,7 @@ object Constants {
         signatures = setOf("0fc361999cc0c35ba8aca57daa5593a20cf55727702ea85ad7b3228949f888fe"),
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0xFF5A1F,
-        targets = listOf(AppTarget(version = "7.12.3", versionCode = 877), AppTarget(version = "7.12.6", versionCode = 880), AppTarget(version = "7.14.0", versionCode = 891), AppTarget(version = "7.14.3", versionCode = 893)),
+        targets = listOf(AppTarget(version = "7.12.3", versionCode = 877), AppTarget(version = "7.12.6", versionCode = 880), AppTarget(version = "7.14.0", versionCode = 891), AppTarget(version = "7.14.3", versionCode = 894)),
     )
 
     val COMPATIBILITY_TUYA_SMART = Compatibility(

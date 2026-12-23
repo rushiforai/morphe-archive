@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets;
  */
 public final class CaptionQuickToggle {
     private static final long SHORTS_MENU_WINDOW_MS = 1500;
+    private static final byte[] CAPTION_MARKER = "closed_caption".getBytes(StandardCharsets.US_ASCII);
 
     private static long shortsMenuAt;
     private static String shortsVideo = "";
@@ -54,13 +55,23 @@ public final class CaptionQuickToggle {
             if (!menuPath.startsWith("overflow_menu_item.e")
                     || menuPath.contains("captions_sheet")
                     || menuPath.contains("quality_sheet")) return;
-            if (new String(buffer, StandardCharsets.ISO_8859_1).contains("closed_caption")) {
+            if (hasCaptionMarker(buffer)) {
                 shortsMenuAt = SystemClock.uptimeMillis();
                 shortsVideo = CaptionActions.currentVideoIdSnapshot();
             }
         } catch (RuntimeException | LinkageError error) {
             CaptionSettingsDialogs.log("observe_menu", error);
         }
+    }
+
+    private static boolean hasCaptionMarker(byte[] buffer) {
+        for (int start = 0; start <= buffer.length - CAPTION_MARKER.length; start++) {
+            int count = 0;
+            while (count < CAPTION_MARKER.length && buffer[start + count] == CAPTION_MARKER[count])
+                count++;
+            if (count == CAPTION_MARKER.length) return true;
+        }
+        return false;
     }
 
     /** Returns the next native insertion index, or the original index when no row was added. */
@@ -142,9 +153,11 @@ public final class CaptionQuickToggle {
      * selection, or waits until the player supplies it.
      */
     public static boolean setEngine(Context context, boolean enabled) {
-        if (enabled && !AiCaptionConfig.forUserEnable(context).hasCredential) {
-            toast(context, "configure_api");
-            return false;
+        if (enabled) {
+            if (!AiCaptionConfig.forUserEnable(context).hasCredential) {
+                toast(context, "configure_api");
+                return false;
+            }
         }
         return CaptionSession.onUserSwitched(context, enabled);
     }

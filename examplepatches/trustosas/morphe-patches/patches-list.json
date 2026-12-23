@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Open WeatherMaster",
@@ -48,6 +48,33 @@
           }
         }
       ]
+    },
+    {
+      "name": "Use title tag instead of filename",
+      "description": "Reads the title from the media's embedded tags instead of forcing the filename, so media session consumers such as scrobblers get the real track title.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.brouken.player",
+          "name": "Just (Video) Player",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A1A1A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "WeatherMaster weather broadcast",

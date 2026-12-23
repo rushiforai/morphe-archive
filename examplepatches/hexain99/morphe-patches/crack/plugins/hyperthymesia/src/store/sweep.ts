@@ -78,11 +78,15 @@ const vectorCount = async (tx: PalaceDatabase) =>
 export function sweep(db: PalaceDatabase): Promise<Swept> {
   return db.transaction(async (tx) => {
     const vectorsBefore = await vectorCount(tx);
-    for (const statement of DELETE_UNREACHED) await tx.execute(statement);
+    for (const statement of DELETE_UNREACHED) {
+      await tx.execute(statement);
+    }
     await tx.execute(DELETE_REVISIONS);
     const revisions = Number((await tx.values('SELECT changes()'))[0][0]);
     const checkpoints = await tx.execute(DELETE_CHECKPOINTS);
-    if (revisions) await tx.execute(DELETE_NODES);
+    if (revisions) {
+      await tx.execute(DELETE_NODES);
+    }
 
     if (vectorsBefore) {
       const spaces = PACKS.map(spaceOf);

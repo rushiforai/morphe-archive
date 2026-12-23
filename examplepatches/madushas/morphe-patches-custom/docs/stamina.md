@@ -21,6 +21,7 @@ plaintext `assets/app.config` asset read by `expo-constants`.
 | **Bypass PairIP license check** | ✅ | Restores `com.shuowang.stamina.MainApplication` as the Application class and neutralises PairIP's licence/paywall/shutdown paths, so the app runs after Morphe re-signs it. |
 | **Disable trackers** | ✅ | Disables Facebook auto events, manual event logging and advertiser-ID collection, neutralises PostHog session replay, points PostHog at a closed host, removes advertising-ID/AdServices/install-referrer permissions, and freezes Expo OTA updates. |
 | **Debloat unused components** | ✅ | Disables the unused Amazon IAP fallback receiver/activity and drops `SYSTEM_ALERT_WINDOW`. Keeps `DETECT_SCREEN_CAPTURE` (expo-screen-capture requires it at startup). |
+| **Morphe settings** | ✅ | Adds the shared native-themed Morphe settings screen (`HostMorpheSettingsActivity`), launcher long-press `Morphe settings` shortcut and a bottom-right `M` FAB fallback (Stamina's settings UI is React Native JS, so there is no native layout to inject a row into). Includes Telegram updates, pause, backup/restore and diagnostics. |
 
 ## PairIP
 
@@ -69,7 +70,10 @@ recon report, no honest client-only premium patch is shipped.
 
 ## Verification
 
-Static only (2026-12-21, no phone connected): bundle build, `verifyBundle`, and a
-`morphe patch` apply against the 1.24.2 `.apks` with the default patch set; the
-output manifest, `app.config` and dex were inspected for each change. Device
-confirmation is pending.
+- Static: bundle build, `verifyBundle`, and a `morphe patch` apply against the
+  1.24.2 `.apks` with the default patch set; the output manifest, `app.config`
+  and dex were inspected for each change.
+- Device (Android 15): patched build launches to the welcome screen with no
+  black screen or fatal log; the bottom-right `Morphe settings` FAB opens
+  `HostMorpheSettingsActivity` and persists across back/background/relaunch;
+  the `morphe_settings` launcher shortcut targets the same activity.

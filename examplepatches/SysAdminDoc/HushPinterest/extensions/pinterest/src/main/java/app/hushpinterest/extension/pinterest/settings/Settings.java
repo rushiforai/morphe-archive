@@ -222,6 +222,9 @@ public class Settings extends BaseSettings {
     /** Copy in the long-press menu (#72): the pin's full-size picture on the clipboard. Starts off. */
     public static final BooleanSetting LONG_PRESS_COPY =
             new BooleanSetting("hushpinterest_long_press_copy", FALSE);
+    /** Delete in the long-press menu of a pin of yours, behind Pinterest's own alert. Starts off. */
+    public static final BooleanSetting LONG_PRESS_DELETE =
+            new BooleanSetting("hushpinterest_long_press_delete", FALSE);
     /** The round long-press menu stays open after a lift on no button, so a button can be tapped (#48). Starts off. */
     public static final BooleanSetting LONG_PRESS_STAYS =
             new BooleanSetting("hushpinterest_long_press_menu_stays", FALSE);
@@ -275,6 +278,12 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_NAV_BADGE =
             new BooleanSetting("hushpinterest_hide_nav_badge", FALSE);
+    /**
+     * A Messages tab after the last one in the bottom bar, opening Pinterest's own conversation list.
+     * Hide navigation buttons' patch, its own switch. Off to start.
+     */
+    public static final BooleanSetting MESSAGES_TAB =
+            new BooleanSetting("hushpinterest_messages_tab", FALSE);
     public static final BooleanSetting HIDE_ASSISTANT =
             new BooleanSetting("hushpinterest_hide_assistant", FALSE);
     public static final BooleanSetting BLACK_BOTTOM_BAR =

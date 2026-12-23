@@ -1,4 +1,4 @@
-# Call sites a patched Threads must have, checked across every dex of the APK by DexDiff.java.
+# Call sites a patched Threads must have, checked across every dex of the APK by scripts/dexdiff.
 #   single-call <method reference> in <caller method name>
 #   first-call <method reference> on <class>
 #   first-call <method reference> on-type-named <type name>
@@ -101,6 +101,18 @@ threads-feature saveMedia
 # parameter register, and the two id reads (a reply thread's getId(), the answer's thread
 # then getId()) key the replies a saved video's text file lists.
 threads-feature filterComments
+# Filter feed posts keeps the feed filter Hide ads hooks and Hide reposts' read of the reposted
+# post, and its three reads of a feed post (the post's text, its caption and its link preview's
+# address) answer Threads' own, as Filter comments' do.
+threads-feature filterFeedPosts
+# Hide reposts keeps the feed filter Hide ads hooks, and its two reads of a feed post answer
+# Threads' own: the post's reposted post, through its Threads info's share info, and the username
+# of the post's author, the person who reposted it.
+threads-feature hideReposts
+# Hide AI-labeled posts keeps the feed filter Hide ads hooks and Hide reposts' read of the reposted
+# post, and its two reads of a post answer Threads' own: the text of its AI label, once the label's
+# own Boolean says it shows, and the name of the way it was found to be made with AI.
+threads-feature hideAiLabeledPosts
 threads-feature settingsRow
 
 # A rule that starts with "with <feature>" holds only for a build with that feature in it, since
@@ -116,10 +128,20 @@ threads-feature disableVideoLooping
 with fixPushRegistration sole-call Lapp/morphe/extension/hushthreads/misc/PushRegistration;->immutableBroadcast(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent; replacing Landroid/app/PendingIntent;->getBroadcast(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent; holding com.google.example.invalidpackage
 threads-feature fixPushRegistration
 # Don't save recent searches asks first thing in the method that sends a tapped search to the
-# server, and returns on a no. The recent searches cache's add and the messages search's add hold
-# no string to pick them by, so the feature's own check holds those two to the same question.
-with dontSaveRecentSearches start-call Lapp/morphe/extension/hushthreads/search/RecentSearches;->keep()Z in (Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;I*)V holding fbsearch/register_recent_search_click/
+# server, and returns on a no. 460's lambda that sends the searches saved on the phone names the
+# same endpoint and is left alone, so the method's own log tag tells the two apart. The recent
+# searches cache's add, the messages search's add and the start of 460's sync job hold no string to
+# pick them by. The feature's own check holds all of them to their question and counts every call.
+with dontSaveRecentSearches start-call Lapp/morphe/extension/hushthreads/search/RecentSearches;->keep()Z in (Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;I*)V holding fbsearch/register_recent_search_click/ RegisterRecentStoreApiKt
 threads-feature dontSaveRecentSearches
+# Hide that you're typing asks first thing in the method that tells a chat you're typing, handing
+# over its typing flag, and returns on a yes. The feature's own check holds the flag's register.
+with hideTyping start-call Lapp/morphe/extension/hushthreads/misc/TypingStatus;->hold(I)Z in instance (JLjava/lang/String;Z)V holding BcnPublishTypingIndicatorEventMutation activityStatus
+threads-feature hideTyping
+# Hide that you've seen messages asks first thing in the method that sends a chat's seen receipt,
+# and answers null on a yes. The feature's own check holds the null.
+with hideSeen start-call Lapp/morphe/extension/hushthreads/misc/SeenReceipts;->hold()Z in instance (*)Ljava/lang/Object; holding BcnMarkThreadReadMutation slide_mark_thread_read
+threads-feature hideSeen
 # Strip photo location and camera data asks for the path to upload first thing in both uploaders,
 # and asks first thing in the camera details reader, answering an empty map on a yes. The Exif
 # reader hands each of its two coordinates to the extension right before it stores it, which the
@@ -133,7 +155,7 @@ threads-feature stripPhotoMetadata
 # factory, the factory's choice of the repost row, the model's repost and the handler's tap.
 with holdToRepost start-call Lapp/morphe/extension/hushthreads/feed/HoldToRepost;->hold(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;ZZ)Z in instance (L*Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)V holding quote
 with holdToRepost first-call Lapp/morphe/extension/hushthreads/feed/HoldToRepost;->repostMenuModel(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object; outside Lapp/morphe/extension/
-with holdToRepost first-call Lapp/morphe/extension/hushthreads/feed/HoldToRepost;->repostRows(Ljava/lang/Object;)Ljava/util/List; outside Lapp/morphe/extension/
+with holdToRepost first-call Lapp/morphe/extension/hushthreads/feed/HoldToRepost;->offeredRow(Ljava/lang/Object;)Ljava/lang/Object; outside Lapp/morphe/extension/
 with holdToRepost first-call Lapp/morphe/extension/hushthreads/feed/HoldToRepost;->repostWith(Ljava/lang/Object;)V outside Lapp/morphe/extension/
 with holdToRepost first-call Lapp/morphe/extension/hushthreads/feed/HoldToRepost;->openMenu(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;Z)V outside Lapp/morphe/extension/
 threads-feature holdToRepost
@@ -147,9 +169,38 @@ with hideNotificationPrompts once-call Lapp/morphe/extension/hushthreads/notific
 threads-feature hideNotificationPrompts
 threads-feature hideLiveChats
 threads-feature skipBatchAlarm
-# Filter comments hands the opened post's replies answer and loader to the extension first thing in the
-# replies parser, for a saved video's text file, and the reply list the parser reads to its own
-# filter, once. The parser is the one static method taking the answer that logs as
+# Hide trends and promo cards (in the default selection, its switch off) hands the trends ticker's
+# fetch its server switch's answer where it branches on it, and asks the extension before the
+# welcome card use case's one call for the card. The patch finds both by names Threads keeps, not
+# by strings, so no once-call rule picks them; the feature's own check holds each to that one call
+# and the rest of Threads to none. Trending topic cards ride the feed page filter and the unit type
+# read, as live chat cards do.
+threads-feature hideTrends
+# Hide Activity suggestions hands every list Activity's use case reads off the server's answer to
+# the extension right after the read, and the list it gets back takes the same register. One of the
+# three lists is read twice, so no once-call rule fits; the feature's own check holds each read to
+# its one call, the entry's name read to Threads' field, and the rest of Threads to none.
+threads-feature hideActivitySuggestions
+# Hide suggested people when sharing hands the share sheet's merged list to the extension right
+# before Threads copies and returns it. The patch finds the method by the three sessions it's
+# handed, whose names Threads keeps, not by strings, so no once-call rule picks it; the feature's
+# own check holds it to that one call, the person check to the class Threads' own cache writes out
+# as threads_user, and the rest of Threads to none.
+threads-feature hideShareSuggestions
+# Filter comments hands the opened post's replies answer and its loader's function to the extension
+# first thing in the replies parser, for a saved video's text file, and the reply list the parser
+# reads to its own filter, once. The parser is the one static method taking the answer that logs as
 # BarcelonaRepliesParser. The feature's own check holds the rest of Threads to no other call.
 with filterComments start-call Lapp/morphe/extension/hushthreads/comments/CommentFilter;->captureResponse(Ljava/lang/Object;Ljava/lang/Object;)V in static (Lcom/instagram/api/schemas/TextAppRepliesResponseIntf;*)* holding BarcelonaRepliesParser
 with filterComments once-call Lapp/morphe/extension/hushthreads/comments/CommentFilter;->filter(Ljava/util/List;)Ljava/util/List; in static (Lcom/instagram/api/schemas/TextAppRepliesResponseIntf;*)* holding BarcelonaRepliesParser
+# Hide Meta AI (in the default selection) asks first thing in Ask Meta AI on a trend's search
+# results, the one composable loading both of its tags, and in the tip on a post's page, the one
+# loading "@meta.ai", and each returns on a yes. The search suggestions' list asks about each key
+# once, in the use case's one method holding "bootstrap" with that shape, right before it adds the
+# key to the ones it has seen. The empty inbox's button and the offer on a post's page load no
+# string of their own, and the post menu asks at each of its gates, so the feature's own check
+# holds those, along with every call above.
+with hideMetaAi start-call Lapp/morphe/extension/hushthreads/metaai/MetaAi;->hides(Ljava/lang/String;)Z in static (*)V holding ask_meta_ai_icon serp_trend_summary_ask_meta_ai
+with hideMetaAi start-call Lapp/morphe/extension/hushthreads/metaai/MetaAi;->hides(Ljava/lang/String;)Z in static (*)V holding @meta.ai
+with hideMetaAi once-call Lapp/morphe/extension/hushthreads/metaai/MetaAi;->hidesSuggestion(Ljava/lang/String;)Z in instance (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Set;)* holding bootstrap
+threads-feature hideMetaAi

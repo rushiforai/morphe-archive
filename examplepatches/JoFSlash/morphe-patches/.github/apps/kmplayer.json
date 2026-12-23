@@ -1,0 +1,75 @@
+{
+  "name": "KMPlayer",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/kmplayer",
+  "docs": "docs/kmplayer/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Privacy"
+    ],
+    "intro": {
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.kmplayer",
+  "package": "com.kmplayer",
+  "summary": "Turn off trackers and remove the advertising ID.",
+  "owners": [
+    "PANDORA.TV"
+  ],
+  "apk": {
+    "release": "kmplayer",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "kmplayer.apks"
+  },
+  "android": {
+    "note": "KMPlayer 46.04.235 needs Android 7 (minSdk 24). The tested file has x86_64 code.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Load medias"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py kmplayer \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "46.04.235",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "8e81de52fd1b58e456d2c2fba93164b067f4a8b0e781bcef96d1e8ba3f12f2c9",
+    "signer": "PANDORA.TV",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try a local video on a phone: the emulator test only starts the app."
+  }
+}

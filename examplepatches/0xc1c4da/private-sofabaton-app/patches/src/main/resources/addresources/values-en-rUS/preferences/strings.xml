@@ -1,0 +1,10 @@
+<resources>
+    <string name="x2_preferences_title">Privacy Preferences</string>
+    <string name="x2_back">Back</string>
+    <string name="x2_feature_disabled">This feature is turned off in Privacy Preferences. Turn it on there to continue.</string>
+    <string name="x2_always_off">Always off</string>
+    <string name="x2_always_off_info">Telemetry, support chat, push notifications and surveys are disabled in this build.</string>
+    <string name="x2_reset_preferences">Reset Privacy Preferences</string>
+    <string name="x2_reset_info">Restore the default settings on this screen? Hub settings and backup files will not change.</string>
+    <string name="x2_reset">Reset</string>
+</resources>

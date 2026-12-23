@@ -3,7 +3,6 @@ package dev.abotmaker.ramblerenhancements;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
-import android.util.Log;
 
 import java.util.Locale;
 import java.util.Map;
@@ -677,7 +676,7 @@ public final class RamblerWaveformSettings {
 
     private static void logWarningSafely(String message, Throwable throwable) {
         try {
-            Log.w(TAG, message, throwable);
+            RamblerLog.w(TAG, message, throwable);
         } catch (Throwable ignored) {
             // Settings errors must never propagate into Gboard.
         }

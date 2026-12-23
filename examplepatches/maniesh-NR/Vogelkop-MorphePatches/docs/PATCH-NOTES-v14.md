@@ -4,6 +4,18 @@
 crash stack (user logcat, 2026-11-16 17:35). Do not install v13 — it carries the
 same defect as v12. Install v14.**
 
+> **Verification status (2026-11-30 audit):** v14 is **verifier-clean by
+> construction** (miniverify PASS on all 16 patched classes / 293 methods) and
+> opcode-verified on the signed artifact's own bytes, but the **device verdict
+> is still PENDING** — no Android device or emulator was available to run the
+> `docs/v14-DEVICE-TEST-CHECKLIST.md` procedure. Static verification and
+> runtime verification are separate; do not infer device behaviour from the
+> static gates. The `miniverify` gate lives at
+> `sandbox-backup/v14/scripts/miniverify.py` (not `scripts/miniverify.py` as
+> earlier notes implied); the host-only regression test
+> `sandbox-backup/v14/scripts/test_miniverify_bo3.py` validates it reproduces
+> ART's verdict on the stock/broken/fixed `bo3` forms.
+
 Installs in place over v9/v10/v11/v12/v13 (same signing certificate) — no
 uninstall, no data loss.
 
@@ -55,7 +67,7 @@ flow** across control-flow merges, which is exactly what a deletion breaks.
 
 ## New pipeline gate: miniverify (the tool that would have caught this in v11)
 
-`scripts/miniverify.py` is a conservative Dalvik register-type checker
+`sandbox-backup/v14/scripts/miniverify.py` is a conservative Dalvik register-type checker
 (CFG + worklist dataflow over a type lattice with wide-pair modeling,
 `pN`-slot conversion and class-hierarchy/interface resolution across all five
 dex trees). It reproduces ART's verdict on this bug class exactly:
@@ -106,19 +118,40 @@ verifier rejection instead. v14 supersedes v13 for device testing.
 1. Install over your existing build (no uninstall):
    `adb install -r OperaBeta-104.0.5262.91143-custom-v14-universal.apk`
    (or any package installer).
-2. First launch: straight to the start page, no onboarding. The app should now
-   stay up past 5–10 s (the VerifyError is gone by construction).
+2. First launch: straight to the start page, no onboarding. The app should
+   survive the historical 5–10 s crash window of v11/v12/v13 (the VerifyError
+   is gone by construction); full acceptance is ≥ 30 s uptime plus
+   successful navigation and relaunch — see `docs/v14-DEVICE-TEST-CHECKLIST.md`.
 3. Check: main menu has no Rewards row; settings menu has no default-browser
    row at the top; notification settings show no promo rows; VPN settings show
    no banners; speed dial starts empty; ad blocking shows the custom lists.
-4. If anything still misbehaves, capture
-   `adb logcat -c && adb logcat > issue.log` (reproduce, Ctrl-C) — with v14 the
-   startup path is verifier-clean, so any remaining issue would be a different,
-   equally diagnosable defect.
+4. If anything still misbehaves, start a continuous capture BEFORE
+   reproducing (`adb logcat -c && adb logcat -v threadtime > issue.log`,
+   then reproduce, then Ctrl-C), or snapshot every buffer immediately after
+   the failure (`adb logcat -d -b all > issue-all.log`). Preserve the full
+   log; derive any filtered views from it rather than capturing only the
+   filtered form — with v14 the startup path is verifier-clean, so any
+   remaining issue would be a different, equally diagnosable defect.
 
 ## Rollback
 
-v10 remains the device-proven floor:
+v10 remains the device-proven floor. Installing it over v14 is a **downgrade
+attempt, not a guaranteed rollback**:
+
+- modern Android honors `adb install -d` (version-code downgrade) only for
+  debuggable packages, and this build is release-signed — expect the install
+  to be refused (e.g. `INSTALL_FAILED_VERSION_DOWNGRADE`);
+- the older APK must carry the same signing certificate, otherwise the
+  install fails outright (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`);
+- even if it installs, data written by v14 may be unreadable to v10 —
+  Android never migrates application data backwards, so expect possible
+  crashes or reset settings on the older build's first launch;
+- after ANY install command, verify the result with
+  `adb shell dumpsys package com.opera.browser.beta | grep versionName`
+  rather than assuming it succeeded;
+- if the downgrade is refused, do NOT uninstall as a fallback — uninstalling
+  destroys all application data.
+
 `adb install -r -d <v10.apk>` (sha256
 `44a70d1c4f4c0c0bc7399f3e2f1cb6bc1536413e723f8b7377e913c808829ecd`).
 

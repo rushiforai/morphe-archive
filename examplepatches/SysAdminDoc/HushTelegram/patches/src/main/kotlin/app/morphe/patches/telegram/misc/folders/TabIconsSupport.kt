@@ -56,7 +56,7 @@ internal class TabIconsPlan(val edits: List<TabIconEdit>, val tab: String?, val 
             val before = target.implementation!!.instructions.size
             // The later edit first, so the earlier index still holds.
             for (edit in edits.sortedByDescending { it.index }) target.addInstructionsAtControlFlowLabel(edit.index, edit.code)
-            // smali drops an instruction it can't build and only logs it.
+            // A patcher before 2.9 drops an instruction it can't build and only logs it.
             fits(target.implementation!!.instructions.size - before == edits.sumOf { it.size }, "the folder tab icons didn't compile whole")
         }
     }
@@ -64,7 +64,9 @@ internal class TabIconsPlan(val edits: List<TabIconEdit>, val tab: String?, val 
     /** The same edits on copies, so a register or smali problem shows before the app is touched. */
     fun rehearse() = try {
         apply { MutableMethod(ImmutableMethod.of(it)) }
-    } catch (failed: RuntimeException) {
+    } catch (unfit: NoTabIcons) {
+        throw unfit
+    } catch (failed: Exception) {
         throw NoTabIcons("the folder tab icons don't compile (${failed.javaClass.simpleName}: ${failed.message})")
     }
 }

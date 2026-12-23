@@ -3,7 +3,7 @@
 // settings screen gets a row "외부 이미지". Its editor holds the room's URL template, with a
 // parameter per placeholder (template.ts); a link to si-ran.com/preview, the web tool this follows,
 // fills it in, and for a story chat a writing model of the ai plugin's connections can draft it
-// from the replies the author left under their pinned (or most liked) comment and the story's own pages
+// from the author's pinned (or most liked) comment, their replies to it, and the story's own pages
 // (comments.ts, story.ts, draft.ts), correcting its draft with tools (agent.ts). The gallery draws the addresses the template makes with
 // Crack's own image component (image.ts). With "스포일러 방지" on, it blurs the images the room's
 // chat has not shown yet, which it finds in the chat's stored messages (seen.ts).
@@ -12,9 +12,9 @@
 // every chat of the story, forks included, shows the same images; a character chat keeps its own,
 // "room:<chatId>".
 // Image hosts get plain image requests from Crack's image loader and nothing else.
-import { useAi } from '../../ai/src/api.ts';
+import { getAi } from '../../ai/src/api.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
-import { nativeCrackRequest } from '../../lore-injector/src/platform/crack.ts';
+import { nativeCrackRequest } from '../../lib/crack-chat.ts';
 import { DRAFT_FEATURE, PLUGIN } from './draft-screen.tsx';
 import { AI_TITLE, TITLE } from './editor.tsx';
 import { migrations } from './migrations.ts';
@@ -27,7 +27,7 @@ palace.plugin({
   name: 'External images',
 
   init({ onCleanup, db, logger }) {
-    const ai = useAi();
+    const ai = getAi();
     const store = createStore(pluginDocuments(db, migrations), (message) => logger.warn(message));
     const request = nativeCrackRequest();
     onCleanup(
@@ -47,8 +47,8 @@ palace.plugin({
           choice: draftChoice(store.ai()),
           model: store.ai().model,
           sends: [
-            '스토리 제작자가 고정 댓글에 단 답글',
-            '답글에서 찾은 이미지 주소',
+            '스토리 제작자의 고정 댓글(없으면 좋아요 많은 댓글)과 그 답글',
+            '댓글과 답글에서 찾은 이미지 주소',
             '스토리 소개, 시작 설정, 위키(AI가 연 다른 문서 포함)',
           ],
           settings: { place: `스토리 채팅방 설정 > ${TITLE} > ${AI_TITLE}` },

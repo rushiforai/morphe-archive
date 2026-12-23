@@ -10,10 +10,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -33,7 +35,9 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * chats and your own messages are never filtered, and nothing is deleted, reported or sent.
  *
  * <p>A filter is one line. A line in slashes, like {@code /free\s+crypto/}, is a regular
- * expression, and any other line matches wherever its text appears. Both ignore case.
+ * expression, and any other line matches wherever its text appears. Both ignore case. A line that is
+ * one account's {@code @name} also matches a message that links to it, in its text, behind other words
+ * or on a button, since an ad often names its account only there.
  *
  * <p>Android's regular expressions run in ICU, which copies the text and can't be stopped part
  * way, so a time limit can't be put on one. The shapes that can backtrack for seconds or more on a
@@ -90,6 +94,13 @@ public final class MessageFilters {
      */
     public static final int MAX_LIST_BYTES = 24 * 1024;
 
+    /** A line that is one account's name and nothing else. Telegram's names have 4 to 32 characters. */
+    private static final Pattern ACCOUNT = Pattern.compile("@([a-z0-9_]{4,32})");
+    /** A link that opens an account: t.me/name, telegram.me/name, name.t.me or tg://resolve?domain=name. */
+    private static final Pattern ACCOUNT_LINK = Pattern.compile("\\b(?:t|telegram)\\.(?:me|dog)/(?:s/)?([a-z0-9_]{4,32})\\b"
+            + "|\\b([a-z0-9_]{4,32})\\.t\\.me\\b"
+            + "|\\btg:(?://)?resolve\\?(?:[^\\s#]{0,200}&)?domain=([a-z0-9_]{4,32})\\b");
+
     private static volatile Parsed groups = Parsed.NONE;
     private static volatile Parsed channels = Parsed.NONE;
 
@@ -103,13 +114,63 @@ public final class MessageFilters {
     public static int type(Object message, int type) {
         if (type < 0 || message == null || !on()) return type;
         try {
-            if (!hides(chat(message), out(message), post(message), text(message))) return type;
+            if (!hidesMessage(message)) return type;
             HookStatus.counted(FamilyNames.HIDE_BY_KEYWORD, "message hidden");
             return HIDDEN;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.HIDE_BY_KEYWORD, "message", failure);
             return type;
         }
+    }
+
+    /** Whether Telegram's message is left out, for what it says or for an account it links to. */
+    static boolean hidesMessage(Object message) throws IllegalAccessException {
+        long chat = chat(message);
+        boolean out = out(message), post = post(message);
+        if (hides(chat, out, post, text(message))) return true;
+        return chat < 0 && !out && linksTo(parsed(post).accounts, owner(message));
+    }
+
+    /**
+     * Whether a button under Telegram's message, or a link behind its words, opens one of the
+     * accounts. The text itself is {@link #firstMatch}'s.
+     */
+    static boolean linksTo(Set<String> accounts, @Nullable Object owner) throws IllegalAccessException {
+        if (accounts.isEmpty() || owner == null) return false;
+        Object markup = PickedFilters.get(owner, "reply_markup");
+        for (Object row : list(markup, "rows")) {
+            for (Object button : list(row, "buttons")) {
+                // The button's type holds where it goes. One that sends or copies something has no link.
+                Object type = button == null ? null : PickedFilters.get(button, "type");
+                if (type != null && opens(accounts, PickedFilters.get(type, "url"))) return true;
+            }
+        }
+        for (Object entity : list(owner, "entities")) {
+            if (entity != null && opens(accounts, PickedFilters.get(entity, "url"))) return true;
+        }
+        return false;
+    }
+
+    private static List<?> list(@Nullable Object owner, String name) throws IllegalAccessException {
+        Object value = owner == null ? null : PickedFilters.get(owner, name);
+        return value instanceof List ? (List<?>) value : Collections.emptyList();
+    }
+
+    private static boolean opens(Set<String> accounts, @Nullable Object url) {
+        return url instanceof String && !Collections.disjoint(accounts, linked(((String) url).toLowerCase(Locale.ROOT)));
+    }
+
+    /** The accounts that links in a text open, for a text already in lower case. */
+    static Set<String> linked(String lower) {
+        if (!lower.contains("t.me") && !lower.contains("telegram.") && !lower.contains("t.dog") && !lower.contains("tg:")) {
+            return Collections.emptySet();
+        }
+        Set<String> names = new HashSet<>();
+        Matcher link = ACCOUNT_LINK.matcher(lower);
+        while (link.find()) {
+            for (int group = 1; group <= link.groupCount(); group++) if (link.group(group) != null) names.add(link.group(group));
+        }
+        return names;
     }
 
     /**
@@ -135,6 +196,10 @@ public final class MessageFilters {
 
     /** A channel's posts have their own list; everything else in a group uses the groups list. */
     static List<Filter> filters(boolean channel) {
+        return parsed(channel).filters;
+    }
+
+    private static Parsed parsed(boolean channel) {
         StringSetting setting = channel ? Settings.MESSAGE_FILTERS_CHANNELS : Settings.MESSAGE_FILTERS_GROUPS;
         String list = setting.get();
         Parsed cached = channel ? channels : groups;
@@ -143,7 +208,7 @@ public final class MessageFilters {
             if (channel) channels = cached;
             else groups = cached;
         }
-        return cached.filters;
+        return cached;
     }
 
     /**
@@ -160,8 +225,12 @@ public final class MessageFilters {
         if (text == null || text.isEmpty()) return null;
         String read = text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) : text;
         String lower = read.toLowerCase(Locale.ROOT);
+        Set<String> linked = null;
         for (Filter filter : filters) {
             if (filter.pattern != null ? found(filter.pattern, read) : lower.contains(filter.words)) return filter;
+            if (filter.account == null) continue;
+            if (linked == null) linked = linked(lower);
+            if (linked.contains(filter.account)) return filter;
         }
         return null;
     }
@@ -193,12 +262,16 @@ public final class MessageFilters {
     static final class Filter {
         @Nullable final String words;
         @Nullable final Pattern pattern;
+        /** The account's name, without the @, when the line is an @name and nothing else. */
+        @Nullable final String account;
         /** Which of its list's lines it is, counted from zero, lines that can't be used included. */
         final int line;
 
         private Filter(@Nullable String words, @Nullable Pattern pattern, int line) {
             this.words = words;
             this.pattern = pattern;
+            Matcher name = words == null ? null : ACCOUNT.matcher(words);
+            this.account = name != null && name.matches() ? name.group(1) : null;
             this.line = line;
         }
     }
@@ -790,6 +863,7 @@ public final class MessageFilters {
 
         final String source;
         final List<Filter> filters;
+        final Set<String> accounts;
 
         Parsed(String source) {
             this.source = source;
@@ -808,6 +882,9 @@ public final class MessageFilters {
                         : new Filter(null, Pattern.compile(expression, FLAGS), index));
             }
             this.filters = Collections.unmodifiableList(filters);
+            Set<String> accounts = new HashSet<>();
+            for (Filter filter : filters) if (filter.account != null) accounts.add(filter.account);
+            this.accounts = accounts;
         }
     }
 
@@ -823,4 +900,8 @@ public final class MessageFilters {
     /** The message's text or caption. Replaced when patching. */
     @Nullable
     public static String text(Object message) { return null; }
+
+    /** The message as Telegram's servers sent it. Replaced when patching. */
+    @Nullable
+    public static Object owner(Object message) { return null; }
 }

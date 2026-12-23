@@ -107,8 +107,8 @@ export function createLearning(
     .then(
       (named) => {
         const number = (name: string, fallback: number) => {
-          const value = parseInt(named.get(name) ?? '', 10);
-          return isNaN(value) ? fallback : value;
+          const value = Number.parseInt(named.get(name) ?? '', 10);
+          return Number.isNaN(value) ? fallback : value;
         };
         const credential = named.get(CREDENTIAL);
         put({
@@ -128,7 +128,7 @@ export function createLearning(
             : undefined,
         });
       },
-      (error) =>
+      (error: unknown) =>
         warn(
           `Cannot read how chats learn from their turns, so they learn by default: ${errorMessage(error)}`,
         ),
@@ -136,7 +136,9 @@ export function createLearning(
   const loaded = Promise.all([on.loaded, read]).then(() => {});
   let started = false;
   on.onChange((chatId) => {
-    if (started || chatId !== null) notify(chatId);
+    if (started || chatId !== null) {
+      notify(chatId);
+    }
   });
   void loaded.then(() => {
     started = true;

@@ -24,7 +24,7 @@ get in each other's way:
 
 - `.github/apps/<app>.json`: the app's settings, read by the shared scripts, so a new app needs no script
   of its own:
-  - its name, Play Store link, package name and one-line summary (for the README table and the issue forms),
+  - its name, Play Store link, package name and one-line summary (for the README's app grid and the issue forms),
     and its owners (for the README's "Not affiliated with" line);
   - `readme`: how its page lists the patches, `generated` from the descriptions or `kept` hand-written rows
     (`.github/scripts/generate_readme.py`);
@@ -42,10 +42,12 @@ get in each other's way:
   An app is tested on the emulators by the pull requests that change its code (`emulator-pr.yml`) and
   after a merge into main (`emulator-tests.yml`), and the release tests whatever wasn't
   (`.github/scripts/tested.py` keeps track). `versions.yml` checks every app with `versions` settings for
-  new versions once a day. The release writes the README table, its owners line and the issue forms' app
+  new versions once a day. The release writes the README's app grid, its owners line and the issue forms' app
   lists from these files (`.github/scripts/sync_apps.py`). None of the workflows name the apps, so a new
   app needs no workflow of its own.
 - `docs/<app>/README.md` and `docs/<app>/CONTRIBUTING.md`.
+- `docs/<app>/icon.png`: the app's icon from its Play Store page, 128 × 128 PNG, shown with its name in
+  the README's app grid.
 
 ## Building
 

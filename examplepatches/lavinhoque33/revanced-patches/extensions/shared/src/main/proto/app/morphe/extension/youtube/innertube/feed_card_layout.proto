@@ -271,8 +271,15 @@ message LockupViewModelHolder {
     LockupViewModel lockupViewModel = 8179;
     // Model of thumbnail_bottom_overlay.eml.
     ThumbnailBottomOverlayViewModel thumbnailBottomOverlayViewModel = 1214;
+    DescriptionBody descriptionBody = 1597;
     // Model of compactify_video_action_bar.eml.
     VideoActionBarViewModel videoActionBarViewModel = 2185;
+}
+
+// The product shelf and the description share one background when they are shown together.
+message DescriptionBody {
+    optional bool joinedToShoppingShelf = 4;
+    string stateId = 5;
 }
 
 message CompactChannelBarModel {

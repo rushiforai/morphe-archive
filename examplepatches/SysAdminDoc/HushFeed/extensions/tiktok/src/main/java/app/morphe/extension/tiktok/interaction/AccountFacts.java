@@ -43,6 +43,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.feed.AuthorRegion;
+import app.morphe.extension.tiktok.inbox.BlockNotices;
 import app.morphe.extension.tiktok.profile.ProfileBackground;
 import app.morphe.extension.tiktok.publishdate.AlwaysShowPublishDatePatch;
 import app.morphe.extension.tiktok.settings.L10n;
@@ -72,7 +73,7 @@ import app.morphe.extension.tiktok.settings.preference.SettingsUi;
  * three itself on 48.0.2, so they're shown as sent, and only when above zero. The model has no
  * device or OS field. A tap on any value copies just that value (#549).
  *
- * 48.3.2 builds the profile's model from a new profile response that carries uid, sec_uid and the
+ * 48.3.3 builds the profile's model from a new profile response that carries uid, sec_uid and the
  * register time but no pay_grade or region, so the gifter level falls back to honor_info's level
  * on a video's author model, shown without points, and the numeric user ID gets a line of its
  * own beside the SecUID (#581).
@@ -149,7 +150,7 @@ public final class AccountFacts {
         }
         facts.add(new Fact("Language", language(text(sources, "language"), locale)));
         Object honor = honor(sources);
-        // 48.3.2 builds the profile's model from its new profile response, which has no pay_grade,
+        // 48.3.3 builds the profile's model from its new profile response, which has no pay_grade,
         // so the level read Unknown on every profile (#581). A feed video's author model still
         // carries honor_info, the same LIVE level with no points, so then the level stands alone.
         String level = level(honor == null ? liveHonorLevel(sources)
@@ -275,6 +276,9 @@ public final class AccountFacts {
             if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
             List<Object> copies = copiesOnScreen(activity.getWindow().getDecorView(), user);
             List<Fact> facts = shown(of(user, copies, Locale.getDefault(), TimeZone.getDefault()));
+            // First, with Say when someone blocks you on: whether they've blocked you (#550).
+            String[] block = BlockNotices.fact(Reflect.string(user, "getUid", "uid"));
+            if (block != null) facts.add(0, new Fact(block[0], block[1]));
             String text = format(facts);
             String handle = Reflect.string(user, "getUniqueId", "uniqueId");
             SettingsUi.syncDarkMode(activity);

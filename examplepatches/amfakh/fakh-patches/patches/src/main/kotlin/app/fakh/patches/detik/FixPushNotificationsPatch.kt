@@ -7,6 +7,7 @@ package app.fakh.patches.detik
 
 import app.fakh.patches.detik.shared.Constants.COMPATIBILITY_DETIK
 import app.fakh.patches.shared.gms.spoofFirebaseCertificate
+import app.fakh.patches.shared.offOnMount
 import app.morphe.patcher.patch.bytecodePatch
 
 /** SHA-1 of detikcom's Play App Signing certificate, the one its Firebase API key is bound to. */
@@ -26,6 +27,7 @@ val fixPushNotificationsPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_DETIK)
     category("Fix")
+    availability(offOnMount)
 
     execute {
         spoofFirebaseCertificate(DETIK_SIGNATURE)

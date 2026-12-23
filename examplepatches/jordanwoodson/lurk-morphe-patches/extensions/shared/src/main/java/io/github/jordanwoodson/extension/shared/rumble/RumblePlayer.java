@@ -162,10 +162,12 @@ public final class RumblePlayer {
             return;
         }
         try {
+            boolean reloaded = reloadPlayer(player);
+            Logger.d(reloaded ? "refresh: reloaded" : "refresh: the player never got a source");
             Context context = Settings.appContext();
-            if (context != null) Toast.makeText(context, Strings.t("Reloading"), Toast.LENGTH_SHORT).show();
-            reloadPlayer(player);
-            Logger.d("refresh: reloaded");
+            if (context == null) return;
+            String text = reloaded ? Strings.t("Reloading") : Strings.t("Nothing to reload. Open the video again.");
+            Toast.makeText(context, text, Toast.LENGTH_SHORT).show();
         } catch (RuntimeException e) {
             Logger.d("refresh: " + e);
         }
@@ -199,8 +201,9 @@ public final class RumblePlayer {
         return null;
     }
 
-    /** Replaced at patch time: the player's reload with its current source. */
-    private static void reloadPlayer(Object player) {
+    /** Replaced at patch time: the player's reload with its current source; false when it has none. */
+    private static boolean reloadPlayer(Object player) {
+        return false;
     }
 
     // ---------------------------------------------------------------------------------------------

@@ -217,7 +217,7 @@
             try {
                 map=new maplibregl.Map(Object.assign({
                     container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
-                    interactive:(independent || preview || tracking) && c.interactive,attributionControl:false,renderWorldCopies:false,
+                    interactive:(independent && !preview && c.fixedSelection===true) || ((independent || preview || tracking) && c.interactive),attributionControl:false,renderWorldCopies:false,
                     dragRotate:false,pitchWithRotate:false,touchPitch:false,
                     maxZoom:24,fadeDuration:0
                 },options));

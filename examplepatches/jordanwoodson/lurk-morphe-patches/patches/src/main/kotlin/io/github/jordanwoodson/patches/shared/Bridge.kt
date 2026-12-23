@@ -45,6 +45,10 @@ internal fun BytecodePatchContext.bridge(extensionClass: String, name: String, s
         stub.hiddenApiRestrictions,
         MutableMethodImplementation(locals + stub.parameterRegisterCount()),
     ).toMutable().apply { addInstructions(0, smali) }
+    // Without a return the code runs off the method's end, and Android rejects the extension's whole class.
+    if (bridge.implementation!!.instructions.last().opcode.canContinue()) {
+        throw PatchException("Lurk: the $name bridge doesn't end in a return")
+    }
     requireReferences("the $name bridge of ${extensionClass.substringAfterLast('/').removeSuffix(";")}", bridge.implementation!!.instructions)
     classDef.methods.remove(stub)
     classDef.methods.add(bridge)

@@ -33,13 +33,16 @@ import org.robolectric.annotation.Config;
 public class MessageMenuTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
-    private static final List<BooleanSetting> SWITCHES = Arrays.asList(Settings.MESSAGE_MENU_REPEAT, Settings.MESSAGE_MENU_COPY_PHOTO,
-            Settings.MESSAGE_MENU_DETAILS, Settings.MESSAGE_MENU_QUICK_FORWARD);
+    /** A method, since a field would read the settings before the rule sets the context, and break every settings test after it. */
+    private static List<BooleanSetting> switches() {
+        return Arrays.asList(Settings.MESSAGE_MENU_REPEAT, Settings.MESSAGE_MENU_COPY_PHOTO,
+                Settings.MESSAGE_MENU_DETAILS, Settings.MESSAGE_MENU_QUICK_FORWARD);
+    }
 
     @Before public void reset() { restore(); }
     @After public void restore() {
         PauseForTests.resume();
-        for (BooleanSetting setting : SWITCHES) {
+        for (BooleanSetting setting : switches()) {
             SettingReadsForTests.mend(setting);
             setting.resetToDefault();
         }
@@ -53,7 +56,7 @@ public class MessageMenuTest {
     }
 
     @Test public void offByDefaultTheMenuStaysTelegrams() {
-        for (BooleanSetting setting : SWITCHES) assertFalse(setting.key, setting.get());
+        for (BooleanSetting setting : switches()) assertFalse(setting.key, setting.get());
         List<List<Object>> menu = menu();
         MessageMenu.fill(new Object(), new Object(), (ArrayList<Object>) menu.get(0), (ArrayList<Object>) menu.get(1), (ArrayList<Object>) menu.get(2));
         assertEquals(menu(), menu);
@@ -192,10 +195,20 @@ public class MessageMenuTest {
         assertTrue(lines.get(2), lines.get(2).startsWith("Edited: "));
         assertTrue(lines.get(3), lines.get(3).startsWith("Before the edit at ") && lines.get(3).endsWith(": " + L10n.isolate("first try")));
         assertTrue(lines.get(4), lines.get(4).startsWith("Before the edit at ") && lines.get(4).endsWith(": " + L10n.isolate("second try")));
+
+        // A version whose edit replaced its media says what it was, and one without text only that.
+        facts.earlier = Arrays.asList(
+                new KeepEdits.Version("look", 1_790_000_100, new EditMedia.Kept(EditMedia.PHOTO, "99_5_42_1_p1.jpg", "image/jpeg", "")),
+                new KeepEdits.Version("", 1_790_000_200, new EditMedia.Kept(EditMedia.FILE, "99_5_42_2_d1.pdf", "application/pdf", "bill.pdf")));
+        lines = Arrays.asList(MessageMenu.describe(context, facts).split("\n"));
+        assertEquals(lines.toString(), 6, lines.size());
+        assertTrue(lines.get(3), lines.get(3).endsWith(": " + L10n.isolate("look")));
+        assertTrue(lines.get(4), lines.get(4).startsWith("Replaced at ") && lines.get(4).endsWith(": Photo"));
+        assertTrue(lines.get(5), lines.get(5).startsWith("Replaced at ") && lines.get(5).endsWith(": " + L10n.isolate("bill.pdf")));
     }
 
     @Test public void pausingAnEarlyStartOrAnUnreadableSwitchKeepsTheMenu() {
-        for (BooleanSetting setting : SWITCHES) {
+        for (BooleanSetting setting : switches()) {
             setting.save(true);
             assertTrue(setting.key, MessageMenu.on(setting));
             for (HushTelegramPause.Reason reason : HushTelegramPause.Reason.values()) {

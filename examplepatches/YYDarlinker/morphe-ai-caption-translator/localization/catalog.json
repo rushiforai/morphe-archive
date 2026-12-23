@@ -108,6 +108,9 @@
     "size_tier_xl",
     "size_tier_xs",
     "style",
+    "follow_official",
+    "follow_official_summary",
+    "restore_follow_position",
     "switch_failed",
     "test_api",
     "translation",
@@ -124,7 +127,11 @@
     "model_choices",
     "close",
     "reset",
-    "profile_default_name"
+    "profile_default_name",
+    "translation_config",
+    "position_restored",
+    "follow_android",
+    "follow_android_summary"
   ],
   "languages": {
     "en": {
@@ -230,6 +237,9 @@
       "size_tier_xl": "Huge",
       "size_tier_xs": "Tiny",
       "style": "Caption style",
+      "follow_official": "Follow Morphe caption appearance",
+      "follow_official_summary": "AI captions automatically use Morphe’s caption appearance settings",
+      "restore_follow_position": "Return to Morphe caption position",
       "switch_failed": "Could not switch; previous mode restored",
       "test_api": "Test API",
       "translation": "Translation",
@@ -252,7 +262,11 @@
       "model_choices": "Choose model",
       "close": "Close",
       "reset": "Reset",
-      "profile_default_name": "Profile %d"
+      "profile_default_name": "Profile %s",
+      "translation_config": "Translation settings",
+      "position_restored": "Default caption position restored.",
+      "follow_android": "Android caption style",
+      "follow_android_summary": "AI captions follow Android caption settings and font scale."
     },
     "zh-rCN": {
       "ai_title": "AI 字幕翻译",
@@ -357,6 +371,9 @@
       "size_tier_xl": "超大",
       "size_tier_xs": "超小",
       "style": "字幕样式",
+      "follow_official": "跟随 Morphe 字幕外观",
+      "follow_official_summary": "AI 字幕自动使用 Morphe 的字幕外观设置",
+      "restore_follow_position": "恢复跟随位置",
       "switch_failed": "切换失败，已恢复原来的模式",
       "test_api": "测试 API",
       "translation": "翻译",
@@ -379,7 +396,11 @@
       "model_choices": "选择模型",
       "close": "关闭",
       "reset": "重置",
-      "profile_default_name": "方案 %d"
+      "profile_default_name": "方案 %s",
+      "translation_config": "翻译配置",
+      "position_restored": "已恢复字幕默认位置。",
+      "follow_android": "Android 字幕样式",
+      "follow_android_summary": "AI 字幕跟随 Android 系统字幕样式和字号缩放。"
     },
     "zh-rTW": {
       "ai_title": "AI 字幕翻譯",
@@ -484,6 +505,9 @@
       "size_tier_xl": "超大",
       "size_tier_xs": "超小",
       "style": "字幕樣式",
+      "follow_official": "跟隨 Morphe 字幕外觀",
+      "follow_official_summary": "AI 字幕會自動使用 Morphe 的字幕外觀設定",
+      "restore_follow_position": "恢復跟隨位置",
       "switch_failed": "切換失敗，已恢復原來模式",
       "test_api": "測試 API",
       "translation": "翻譯",
@@ -506,7 +530,11 @@
       "model_choices": "選擇模型",
       "close": "關閉",
       "reset": "重設",
-      "profile_default_name": "方案 %d"
+      "profile_default_name": "方案 %s",
+      "translation_config": "翻譯設定",
+      "position_restored": "已恢復字幕預設位置。",
+      "follow_android": "Android 字幕樣式",
+      "follow_android_summary": "AI 字幕跟隨 Android 系統字幕樣式和字型縮放。"
     },
     "es": {
       "ai_title": "Traducción de subtítulos con IA",
@@ -611,6 +639,9 @@
       "size_tier_xl": "Máximo",
       "size_tier_xs": "Mínimo",
       "style": "Estilo de subtítulos",
+      "follow_official": "Seguir la apariencia de subtítulos de Morphe",
+      "follow_official_summary": "Los subtítulos con IA usan automáticamente los ajustes de apariencia de Morphe",
+      "restore_follow_position": "Volver a la posición de Morphe",
       "switch_failed": "No se pudo cambiar; se ha restaurado el modo anterior",
       "test_api": "Probar API",
       "translation": "Traducción",
@@ -633,7 +664,11 @@
       "model_choices": "Elegir modelo",
       "close": "Cerrar",
       "reset": "Restablecer",
-      "profile_default_name": "Perfil %d"
+      "profile_default_name": "Perfil %s",
+      "translation_config": "Configuración de traducción",
+      "position_restored": "Se restauró la posición predeterminada de los subtítulos.",
+      "follow_android": "Estilo de subtítulos de Android",
+      "follow_android_summary": "Los subtítulos de IA usan el estilo y la escala de fuente de Android."
     },
     "fr": {
       "ai_title": "Traduction des sous-titres par IA",
@@ -738,6 +773,9 @@
       "size_tier_xl": "Maximal",
       "size_tier_xs": "Minime",
       "style": "Style des sous-titres",
+      "follow_official": "Suivre l’apparence des sous-titres de Morphe",
+      "follow_official_summary": "Les sous-titres IA utilisent automatiquement les réglages d’apparence de Morphe",
+      "restore_follow_position": "Revenir à la position de Morphe",
       "switch_failed": "Échec du changement ; mode précédent restauré",
       "test_api": "Tester l’API",
       "translation": "Traduction",
@@ -760,7 +798,11 @@
       "model_choices": "Choisir un modèle",
       "close": "Fermer",
       "reset": "Réinitialiser",
-      "profile_default_name": "Profil %d"
+      "profile_default_name": "Profil %s",
+      "translation_config": "Paramètres de traduction",
+      "position_restored": "La position par défaut des sous-titres a été rétablie.",
+      "follow_android": "Style des sous-titres Android",
+      "follow_android_summary": "Les sous-titres IA suivent le style et la taille de police définis dans Android."
     },
     "de": {
       "ai_title": "KI-Untertitelübersetzung",
@@ -865,6 +907,9 @@
       "size_tier_xl": "Riesig",
       "size_tier_xs": "Winzig",
       "style": "Untertitelstil",
+      "follow_official": "Morphe-Untertitelstil übernehmen",
+      "follow_official_summary": "KI-Untertitel verwenden automatisch die Stileinstellungen von Morphe",
+      "restore_follow_position": "Morphe-Untertitelposition wiederherstellen",
       "switch_failed": "Wechsel fehlgeschlagen; vorheriger Modus wiederhergestellt",
       "test_api": "API testen",
       "translation": "Übersetzung",
@@ -887,7 +932,11 @@
       "model_choices": "Modell auswählen",
       "close": "Schließen",
       "reset": "Zurücksetzen",
-      "profile_default_name": "Profil %d"
+      "profile_default_name": "Profil %s",
+      "translation_config": "Übersetzungseinstellungen",
+      "position_restored": "Standardposition der Untertitel wiederhergestellt.",
+      "follow_android": "Android-Untertitelstil",
+      "follow_android_summary": "KI-Untertitel übernehmen Stil und Schriftskalierung aus Android."
     },
     "pt": {
       "ai_title": "Tradução de legendas com IA",
@@ -992,6 +1041,9 @@
       "size_tier_xl": "Máximo",
       "size_tier_xs": "Mínimo",
       "style": "Estilo das legendas",
+      "follow_official": "Seguir a aparência das legendas do Morphe",
+      "follow_official_summary": "As legendas de IA usam automaticamente as configurações de aparência do Morphe",
+      "restore_follow_position": "Voltar à posição do Morphe",
       "switch_failed": "Não foi possível mudar; modo anterior restaurado",
       "test_api": "Testar API",
       "translation": "Tradução",
@@ -1014,7 +1066,11 @@
       "model_choices": "Escolher modelo",
       "close": "Fechar",
       "reset": "Redefinir",
-      "profile_default_name": "Perfil %d"
+      "profile_default_name": "Perfil %s",
+      "translation_config": "Configurações de tradução",
+      "position_restored": "Posição padrão das legendas restaurada.",
+      "follow_android": "Estilo de legendas do Android",
+      "follow_android_summary": "As legendas de IA seguem o estilo e a escala da fonte do Android."
     },
     "ru": {
       "ai_title": "Перевод субтитров с ИИ",
@@ -1119,6 +1175,9 @@
       "size_tier_xl": "Макси",
       "size_tier_xs": "Мини",
       "style": "Стиль субтитров",
+      "follow_official": "Использовать оформление субтитров Morphe",
+      "follow_official_summary": "Субтитры ИИ автоматически используют настройки оформления Morphe",
+      "restore_follow_position": "Вернуться к позиции субтитров Morphe",
       "switch_failed": "Не удалось переключить; восстановлен прежний режим",
       "test_api": "Проверить API",
       "translation": "Перевод",
@@ -1141,7 +1200,11 @@
       "model_choices": "Выбрать модель",
       "close": "Закрыть",
       "reset": "Сбросить",
-      "profile_default_name": "Профиль %d"
+      "profile_default_name": "Профиль %s",
+      "translation_config": "Настройки перевода",
+      "position_restored": "Стандартное положение субтитров восстановлено.",
+      "follow_android": "Стиль субтитров Android",
+      "follow_android_summary": "ИИ-субтитры используют стиль и масштаб шрифта из настроек Android."
     },
     "ja": {
       "ai_title": "AI 字幕翻訳",
@@ -1246,6 +1309,9 @@
       "size_tier_xl": "特大",
       "size_tier_xs": "極小",
       "style": "字幕のスタイル",
+      "follow_official": "Morphe の字幕スタイルに合わせる",
+      "follow_official_summary": "AI 字幕には Morphe の字幕スタイル設定が自動で適用されます",
+      "restore_follow_position": "Morphe の字幕位置に戻す",
       "switch_failed": "切り替えに失敗したため以前のモードに戻しました",
       "test_api": "API をテスト",
       "translation": "翻訳",
@@ -1268,7 +1334,11 @@
       "model_choices": "モデルを選択",
       "close": "閉じる",
       "reset": "リセット",
-      "profile_default_name": "プロファイル %d"
+      "profile_default_name": "プロファイル %s",
+      "translation_config": "翻訳設定",
+      "position_restored": "字幕の位置を既定値に戻しました。",
+      "follow_android": "Android の字幕スタイル",
+      "follow_android_summary": "AI 字幕は Android の字幕スタイルと文字サイズの設定に従います。"
     },
     "ko": {
       "ai_title": "AI 자막 번역",
@@ -1373,6 +1443,9 @@
       "size_tier_xl": "매우 크게",
       "size_tier_xs": "매우 작게",
       "style": "자막 스타일",
+      "follow_official": "Morphe 자막 스타일 따르기",
+      "follow_official_summary": "AI 자막에 Morphe의 자막 스타일 설정이 자동으로 적용됩니다",
+      "restore_follow_position": "Morphe 자막 위치로 돌아가기",
       "switch_failed": "전환에 실패하여 이전 모드로 복원했습니다",
       "test_api": "API 테스트",
       "translation": "번역",
@@ -1395,7 +1468,11 @@
       "model_choices": "모델 선택",
       "close": "닫기",
       "reset": "초기화",
-      "profile_default_name": "프로필 %d"
+      "profile_default_name": "프로필 %s",
+      "translation_config": "번역 설정",
+      "position_restored": "자막을 기본 위치로 복원했습니다.",
+      "follow_android": "Android 자막 스타일",
+      "follow_android_summary": "AI 자막은 Android의 자막 스타일과 글꼴 배율을 따릅니다."
     },
     "ar": {
       "ai_title": "ترجمة الترجمة النصية بالذكاء الاصطناعي",
@@ -1500,6 +1577,9 @@
       "size_tier_xl": "كبير جدًا",
       "size_tier_xs": "صغير جدًا",
       "style": "نمط الترجمة النصية",
+      "follow_official": "اتباع مظهر تسميات Morphe التوضيحية",
+      "follow_official_summary": "تستخدم تسميات الذكاء الاصطناعي التوضيحية إعدادات مظهر Morphe تلقائيًا",
+      "restore_follow_position": "العودة إلى موضع تسميات Morphe التوضيحية",
       "switch_failed": "تعذّر التبديل؛ تمت استعادة الوضع السابق",
       "test_api": "اختبار API",
       "translation": "الترجمة",
@@ -1522,7 +1602,11 @@
       "model_choices": "اختيار النموذج",
       "close": "إغلاق",
       "reset": "إعادة ضبط",
-      "profile_default_name": "الملف الشخصي %d"
+      "profile_default_name": "الملف الشخصي %s",
+      "translation_config": "إعدادات الترجمة",
+      "position_restored": "تمت استعادة موضع الترجمة الافتراضي.",
+      "follow_android": "نمط الترجمة في Android",
+      "follow_android_summary": "تتبع ترجمة الذكاء الاصطناعي نمط الترجمة وحجم الخط في Android."
     },
     "hi": {
       "ai_title": "AI उपशीर्षक अनुवाद",
@@ -1627,6 +1711,9 @@
       "size_tier_xl": "अधिकतम",
       "size_tier_xs": "न्यून",
       "style": "उपशीर्षक शैली",
+      "follow_official": "Morphe की कैप्शन शैली अपनाएँ",
+      "follow_official_summary": "AI कैप्शन अपने आप Morphe की कैप्शन शैली की सेटिंग इस्तेमाल करते हैं",
+      "restore_follow_position": "Morphe की कैप्शन स्थिति पर लौटें",
       "switch_failed": "बदल नहीं सके; पिछला मोड बहाल किया गया",
       "test_api": "API जाँचें",
       "translation": "अनुवाद",
@@ -1649,7 +1736,11 @@
       "model_choices": "मॉडल चुनें",
       "close": "बंद करें",
       "reset": "रीसेट करें",
-      "profile_default_name": "प्रोफ़ाइल %d"
+      "profile_default_name": "प्रोफ़ाइल %s",
+      "translation_config": "अनुवाद की सेटिंग",
+      "position_restored": "कैप्शन की डिफ़ॉल्ट स्थिति बहाल कर दी गई है।",
+      "follow_android": "Android की सबटाइटल शैली",
+      "follow_android_summary": "AI सबटाइटल में Android की सबटाइटल शैली और फ़ॉन्ट स्केल का इस्तेमाल होता है।"
     },
     "id": {
       "ai_title": "Terjemahan subtitel AI",
@@ -1754,6 +1845,9 @@
       "size_tier_xl": "Terbesar",
       "size_tier_xs": "Terkecil",
       "style": "Gaya subtitel",
+      "follow_official": "Ikuti tampilan subtitel Morphe",
+      "follow_official_summary": "Subtitel AI otomatis memakai pengaturan tampilan subtitel Morphe",
+      "restore_follow_position": "Kembali ke posisi subtitel Morphe",
       "switch_failed": "Gagal beralih; mode sebelumnya dipulihkan",
       "test_api": "Uji API",
       "translation": "Terjemahan",
@@ -1776,7 +1870,11 @@
       "model_choices": "Pilih model",
       "close": "Tutup",
       "reset": "Reset",
-      "profile_default_name": "Profil %d"
+      "profile_default_name": "Profil %s",
+      "translation_config": "Setelan terjemahan",
+      "position_restored": "Posisi default teks telah dipulihkan.",
+      "follow_android": "Gaya teks Android",
+      "follow_android_summary": "Teks AI mengikuti gaya teks dan skala font Android."
     },
     "vi": {
       "ai_title": "Dịch phụ đề bằng AI",
@@ -1881,6 +1979,9 @@
       "size_tier_xl": "Cực lớn",
       "size_tier_xs": "Tí hon",
       "style": "Kiểu phụ đề",
+      "follow_official": "Dùng giao diện phụ đề của Morphe",
+      "follow_official_summary": "Phụ đề AI tự động dùng cài đặt giao diện phụ đề của Morphe",
+      "restore_follow_position": "Khôi phục vị trí phụ đề của Morphe",
       "switch_failed": "Không thể chuyển; đã khôi phục chế độ trước",
       "test_api": "Kiểm tra API",
       "translation": "Dịch",
@@ -1903,7 +2004,11 @@
       "model_choices": "Chọn mô hình",
       "close": "Đóng",
       "reset": "Đặt lại",
-      "profile_default_name": "Hồ sơ %d"
+      "profile_default_name": "Hồ sơ %s",
+      "translation_config": "Cài đặt bản dịch",
+      "position_restored": "Đã khôi phục vị trí phụ đề mặc định.",
+      "follow_android": "Kiểu phụ đề Android",
+      "follow_android_summary": "Phụ đề AI dùng kiểu phụ đề và tỷ lệ phông chữ của Android."
     }
   },
   "source_keys": {
@@ -1917,6 +2022,8 @@
     "翻译": "translation",
     "翻译要求": "translation_requirements",
     "字幕样式": "style",
+    "跟随 Morphe 字幕外观": "follow_official",
+    "AI 字幕自动使用 Morphe 的字幕外观设置": "follow_official_summary",
     "字幕大小": "size",
     "背景不透明度": "opacity",
     "恢复字幕默认位置": "reset_position",
@@ -2020,6 +2127,7 @@
     "Invalid API URL: use an HTTP(S) OpenAI-compatible base URL without credentials or fragments": "api_address_invalid",
     "模型不能为空": "model_empty",
     "源分组模型（可选）": "planner_model",
-    "留空使用翻译模型；仅在同一 API 地址与 Key 下调用，不自动选择其他模型": "planner_model_hint"
+    "留空使用翻译模型；仅在同一 API 地址与 Key 下调用，不自动选择其他模型": "planner_model_hint",
+    "翻译配置": "translation_config"
   }
 }

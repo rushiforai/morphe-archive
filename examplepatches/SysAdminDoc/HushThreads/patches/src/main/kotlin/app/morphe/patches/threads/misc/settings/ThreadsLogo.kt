@@ -8,8 +8,11 @@ package app.morphe.patches.threads.misc.settings
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.patchLog
 import app.morphe.patches.threads.misc.extension.writeStub
@@ -105,7 +108,7 @@ internal class LogoSemantics(
  * from the innermost modifier out, so the clickable's actions and role still land on that node. A
  * build without the semantics calls gets the long press and a warning ([logoSemantics]).
  */
-internal fun BytecodePatchContext.addLogoLongPress() {
+internal fun addLogoLongPress() {
     val site = logoSite()
     val method = mutableClassDefBy(site.method.definingClass).findMutableMethodOf(site.method)
     val body = method.body()
@@ -180,7 +183,7 @@ internal fun BytecodePatchContext.addLogoLongPress() {
  * indication, modifier, role, String, String, Function0, Function0, Function0, boolean) that passes
  * its last Function0 on as the tap and the first as the long press.
  */
-internal fun BytecodePatchContext.logoSite(): LogoSite {
+internal fun logoSite(): LogoSite {
     val reason = logoTapReason()
     val clickers = mutableListOf<Method>()
     classDefForEach { classDef ->
@@ -228,7 +231,7 @@ internal fun BytecodePatchContext.logoSite(): LogoSite {
  * flags, sets one flag on and the other off, and hands the Function1 the setter's receiver.
  * clearAndSetSemantics is the only such element: the other semantics element takes a flag too.
  */
-internal fun BytecodePatchContext.logoSemantics(modifier: String): LogoSemantics {
+internal fun logoSemantics(modifier: String): LogoSemantics {
     val keys = classDefByStrings(CONTENT_DESCRIPTION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
         .flatMap { holder -> holder.methods.filter { it.name == "<clinit>" } }
@@ -335,7 +338,7 @@ private fun appendedElement(method: Method, modifier: String): String? {
  * merge flag from its caller. The place is one of the element's methods or its branch of a
  * superclass method ([branchFor]).
  */
-private fun BytecodePatchContext.clearsSemantics(element: String, receiver: String): Boolean {
+private fun clearsSemantics(element: String, receiver: String): Boolean {
     val owner = classDefByOrNull(element) ?: return false
     val inherited = owner.superclass?.let { classDefByOrNull(it) }?.methods?.mapNotNull { it.body().branchFor(element) }.orEmpty()
     val built = (owner.methods.map { it.body() } + inherited).flatMap { create ->
@@ -385,7 +388,7 @@ private fun literalStored(body: List<Instruction>, owner: String, field: String)
 }
 
 /** Makes the extension's [type] a Kotlin Function1, which it already answers with invoke(Object). */
-private fun BytecodePatchContext.implementFunction1(type: String) {
+private fun implementFunction1(type: String) {
     val function1 = classDefByOrNull(FUNCTION1)
         ?: throw PatchException("$PATCH: Threads carries no $FUNCTION1")
     fun Method.isInvoke() = name == "invoke" && returnType == "Ljava/lang/Object;" &&
@@ -405,7 +408,7 @@ private fun BytecodePatchContext.implementFunction1(type: String) {
  * The static field Threads' refresh reason enum keeps [LOGO_TAP] in: its static initializer builds
  * the constant from that name and stores it straight away.
  */
-internal fun BytecodePatchContext.logoTapReason(): FieldReference =
+internal fun logoTapReason(): FieldReference =
     classDefByStrings(LOGO_TAP, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
         .filter { it.superclass == "Ljava/lang/Enum;" }
@@ -415,7 +418,7 @@ internal fun BytecodePatchContext.logoTapReason(): FieldReference =
         .singleOrPatchException("$PATCH: Threads' refresh reason \"$LOGO_TAP\", an enum constant")
 
 /** The field [initializer] stores the constant it names [name] in, or null when it doesn't build one that way. */
-private fun enumConstant(initializer: Method, name: String): FieldReference? {
+internal fun enumConstant(initializer: Method, name: String): FieldReference? {
     val body = initializer.body()
     val named = body.indexOfFirst { it.getReference<StringReference>()?.string == name }
     if (named < 0) return null
@@ -437,7 +440,7 @@ private fun enumConstant(initializer: Method, name: String): FieldReference? {
  * and casts, a new lambda whose invoke() reads [reason], with that lambda's type. Read in order, as
  * Compose's remember block leaves it: the lambda is built just before the call.
  */
-private fun BytecodePatchContext.logoTaps(method: Method, reason: FieldReference): List<Pair<Int, String>> {
+private fun logoTaps(method: Method, reason: FieldReference): List<Pair<Int, String>> {
     val body = method.body()
     return body.indices.mapNotNull { at ->
         val instruction = body[at]

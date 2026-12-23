@@ -10,7 +10,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
 /**
- * The app-wide account store (`com.x.account.selection.g` in 12.50.0), whose account list feeds
+ * The app-wide account store (`com.x.account.selection.g` in 12.53.0), whose account list feeds
  * both the drawer account switcher and the composer's "Accounts" dialog. It is the only class of
  * `com.x.account.selection` (not its `api` subpackage) that the composer's selector code takes.
  */
@@ -18,7 +18,7 @@ private val accountStoreTypeRegex = Regex("Lcom/x/account/selection/[^/]+;")
 
 /**
  * Constructor of the composer's account selector component (`com.x.composer.accountselector.c`
- * in 12.50.0), the only constructor in its package that takes the account store.
+ * in 12.53.0), the only constructor in its package that takes the account store.
  * It seeds its state from the store and then only collects it; it never loads the store.
  */
 internal object ComposerAccountSelectorConstructorFingerprint : Fingerprint(
@@ -36,7 +36,7 @@ internal val accountStoreType: String
         .single { accountStoreTypeRegex.matches(it) }.toString()
 
 /**
- * The store's own "reload accounts" method (`com.x.account.selection.g.a()` in 12.50.0), which the
+ * The store's own "reload accounts" method (`com.x.account.selection.g.a()` in 12.53.0), which the
  * drawer account switcher calls when it is created and the home shell calls once:
  *
  * ```

@@ -9,6 +9,7 @@ import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.telegram.misc.blocked.BLOCKED_TYPE
+import app.morphe.patches.telegram.misc.blocked.IgnoreListFixtureTest
 import app.morphe.patches.telegram.misc.blocked.MESSAGE_OBJECT
 import app.morphe.patches.telegram.misc.blocked.MIGRATE_TO
 import app.morphe.patches.telegram.misc.blocked.PEERS
@@ -149,14 +150,14 @@ class HideForMeFixtureTest {
         return if (owner is FixtureDex.FixtureClassDef) FixtureDex.FixtureClassDef(owner.versionCode, copy) else copy
     }
 
-    /** The menu's classes plus what Hide blocked users reads beyond them: the blocked list and the notification loop. */
+    /** The menu's classes plus what Hide blocked users reads beyond them: the blocked list, the notification loop and the ignore list's places. */
     private fun stackHosts(build: File): List<ClassDef> {
         val menu = MessageMenuFixtureTest().hosts(build)
         val blocked = setOf(MESSAGE_OBJECT, "Lorg/telegram/messenger/MessagesController;", PEERS, TL_MESSAGE, NOTIFICATIONS)
         val more = FixtureDex.classesWhere(build, { true }) { m ->
             m.origDefiningClass in blocked || m.runsNotificationsLambda() || m.controlBody().any { it.opcode == Opcode.INSTANCE_OF && it.controlRef() == MIGRATE_TO }
         }.map(ImmutableClassDef::of)
-        return (menu + more).distinctBy { it.type }
+        return (menu + more + IgnoreListFixtureTest.ignoreHosts(build)).distinctBy { it.type }
     }
 }
 

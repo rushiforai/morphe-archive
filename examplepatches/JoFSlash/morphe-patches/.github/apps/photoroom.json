@@ -1,0 +1,77 @@
+{
+  "name": "Photoroom",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/photoroom",
+  "docs": "docs/photoroom/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Interface",
+      "Privacy"
+    ],
+    "intro": {
+      "Interface": "What pops up in the app.",
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.photoroom.app",
+  "package": "com.photoroom.app",
+  "summary": "Stop the rating prompts, turn off trackers and remove the advertising ID.",
+  "owners": [
+    "Artizans of Photo Video"
+  ],
+  "apk": {
+    "release": "photoroom",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "photoroom.apks"
+  },
+  "android": {
+    "note": "Photoroom 2026.51.02 needs Android 10 (minSdk 29). The tested file has ARM code, which the emulator translates.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Create pro-level images"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py photoroom \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "2026.51.02",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "d71803b59778c7d4ea7a49b3c1b21a67a14b42a1ee8f1245266b88270d4bcfa4",
+    "signer": "Artizans of Photo Video",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try removing a background and exporting on a phone: the emulator test only starts the app."
+  }
+}

@@ -10,12 +10,12 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -30,7 +30,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -45,13 +45,12 @@
       "category": "Interface",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
         "HushThreads settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -66,7 +65,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -91,13 +90,12 @@
       "category": "Fixes",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
         "HushThreads settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -112,7 +110,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -137,12 +135,12 @@
       "category": "Updates",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -157,7 +155,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -172,12 +170,12 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -192,7 +190,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -207,13 +205,12 @@
       "category": "Interface",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
         "HushThreads settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -228,7 +225,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -243,12 +240,12 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -263,7 +260,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -278,12 +275,12 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -298,7 +295,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -313,12 +310,12 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -333,7 +330,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -348,12 +345,12 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -368,7 +365,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -383,12 +380,12 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -403,7 +400,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -418,12 +415,12 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -438,7 +435,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -450,15 +447,15 @@
     {
       "name": "Filter comments",
       "description": "Leaves out the replies to a post that match words or domains you list, such as the shop link a spam reply ends with, before Threads shows them. A second switch under it also hides any reply with a web link. The replies that stay keep their order. Starts off. Turn it on and add your list in HushThreads settings > Comments.",
-      "category": "Feed",
+      "category": "Posts",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -473,7 +470,42 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
+              "experimental": false,
+              "versionCodes": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Filter feed posts",
+      "description": "Leaves out the posts in For you and Following that match the words or domains you list for Filter comments, before Threads shows them. It reads a post's text, its caption and the address of any link card on it. The posts that stay keep their order. Starts off. Turn it on in HushThreads settings > Comments.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "HushThreads settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.barcelona": [
+          "460.0.0.49.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Threads",
+          "packageName": "com.instagram.barcelona",
+          "description": null,
+          "appIconColor": 0,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -488,12 +520,12 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -508,7 +540,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -523,12 +555,12 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -543,7 +575,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -558,12 +590,12 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -578,7 +610,112 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
+              "experimental": false,
+              "versionCodes": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide AI-labeled posts",
+      "description": "Takes posts marked as made with AI out of For you and Following, and reposts of them. It goes by the AI label Threads puts on a post, so one nobody labeled still shows. Starts off. Turn it on in HushThreads settings > Feed.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "HushThreads settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.barcelona": [
+          "460.0.0.49.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Threads",
+          "packageName": "com.instagram.barcelona",
+          "description": null,
+          "appIconColor": 0,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.49.74",
+              "experimental": false,
+              "versionCodes": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Activity suggestions",
+      "description": "Takes accounts to follow and suggested threads out of your Activity list. Likes, replies, follows and requests stay. Starts off. Turn it on in HushThreads settings > Feed.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "HushThreads settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.barcelona": [
+          "460.0.0.49.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Threads",
+          "packageName": "com.instagram.barcelona",
+          "description": null,
+          "appIconColor": 0,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.49.74",
+              "experimental": false,
+              "versionCodes": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Meta AI",
+      "description": "Takes away the Ask Meta AI buttons Threads puts outside a chat. They're on a trend's search results, in search suggestions, in an empty inbox, on a post's page (an offer and a tip) and in a post's menu. Search and your messages work as before, and the Trending list keeps its AI summaries. Starts off. Turn it on in HushThreads settings > Feed.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "HushThreads settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.barcelona": [
+          "460.0.0.49.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Threads",
+          "packageName": "com.instagram.barcelona",
+          "description": null,
+          "appIconColor": 0,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -593,12 +730,12 @@
       "category": "Ads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -613,7 +750,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -628,12 +765,12 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -648,7 +785,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -663,12 +800,12 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -683,7 +820,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -698,12 +835,12 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -718,7 +855,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -733,12 +870,12 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -753,7 +890,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -765,15 +902,15 @@
     {
       "name": "Hide post buttons",
       "description": "Takes the like, reply, repost, share and save buttons off posts and replies, each on its own switch. A hidden button's count goes with it. Good if you keep tapping one by mistake. Every button starts out showing. Pick the ones to hide in HushThreads settings > Posts.",
-      "category": "Feed",
+      "category": "Posts",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -788,7 +925,77 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
+              "experimental": false,
+              "versionCodes": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide reposts",
+      "description": "Takes reposts out of For you and Following, every one of them or only the ones by accounts you list. Original posts, quotes and replies stay, in the order Threads had them. Starts off. Turn it on, and add any accounts, in HushThreads settings > Feed.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "HushThreads settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.barcelona": [
+          "460.0.0.49.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Threads",
+          "packageName": "com.instagram.barcelona",
+          "description": null,
+          "appIconColor": 0,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.49.74",
+              "experimental": false,
+              "versionCodes": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide suggested people when sharing",
+      "description": "Takes the people Threads suggests off the share sheet, so it lists only chats you already have. Searching still finds anyone. Starts off. Turn it on in HushThreads settings > Appearance.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "HushThreads settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.barcelona": [
+          "460.0.0.49.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Threads",
+          "packageName": "com.instagram.barcelona",
+          "description": null,
+          "appIconColor": 0,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -803,12 +1010,12 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -823,7 +1030,77 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
+              "experimental": false,
+              "versionCodes": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide that you're typing",
+      "description": "Stops the people you're chatting with from seeing when you're typing. You still see when they type. Starts off. Turn it on in HushThreads settings > Privacy.",
+      "category": "Privacy",
+      "use": true,
+      "dependencies": [
+        "HushThreads settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.barcelona": [
+          "460.0.0.49.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Threads",
+          "packageName": "com.instagram.barcelona",
+          "description": null,
+          "appIconColor": 0,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.49.74",
+              "experimental": false,
+              "versionCodes": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide that you've seen messages",
+      "description": "Stops the people you're chatting with from seeing that you've seen their messages. You still see when they've seen yours. Starts off. Turn it on in HushThreads settings > Privacy.",
+      "category": "Privacy",
+      "use": true,
+      "dependencies": [
+        "HushThreads settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.barcelona": [
+          "460.0.0.49.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Threads",
+          "packageName": "com.instagram.barcelona",
+          "description": null,
+          "appIconColor": 0,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -838,12 +1115,12 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -858,7 +1135,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -873,12 +1150,12 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -893,7 +1170,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -908,12 +1185,12 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -928,7 +1205,42 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
+              "experimental": false,
+              "versionCodes": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide trends and promo cards",
+      "description": "Takes the trends ticker and the welcome card off the top of For you, and the trending topic cards out of your feed. Starts off. Turn it on in HushThreads settings > Feed.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "HushThreads settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.barcelona": [
+          "460.0.0.49.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Threads",
+          "packageName": "com.instagram.barcelona",
+          "description": null,
+          "appIconColor": 0,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -940,15 +1252,15 @@
     {
       "name": "Hold to repost",
       "description": "Holding the repost button under a post reposts it right away, the way Repost in the repost menu does, instead of starting a quote. A tap still opens the menu, and so does a hold on a post you've already reposted. Starts off. Turn it on in HushThreads settings > Posts.",
-      "category": "Feed",
+      "category": "Posts",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -963,7 +1275,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -978,12 +1290,12 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -998,7 +1310,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1013,12 +1325,11 @@
       "category": "Settings",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1033,7 +1344,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1048,12 +1359,12 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1068,7 +1379,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1083,12 +1394,12 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1103,7 +1414,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1118,12 +1429,12 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1138,7 +1449,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1153,13 +1464,12 @@
       "category": "Interface",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
         "HushThreads settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1174,7 +1484,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1189,13 +1499,12 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushThreads settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1210,7 +1519,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1225,12 +1534,12 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1245,7 +1554,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1256,16 +1565,16 @@
     },
     {
       "name": "Sanitize sharing links",
-      "description": "Removes tracking tags from links you copy or share from Threads, and turns short share links into the post's own link. The link still opens the same post. On by default. Turn it off in HushThreads settings > Privacy.",
+      "description": "Removes tracking tags from links you copy or share from Threads, and turns short share links into the post's own link. The link still opens the same post. You can also have those links open on a website you name. On by default. Turn it off in HushThreads settings > Privacy.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1280,7 +1589,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1295,12 +1604,12 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1315,7 +1624,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1327,15 +1636,15 @@
     {
       "name": "Show exact post times",
       "description": "Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format. A second switch keeps 3h or 2d next to it for posts from the past week. Good if you want to know exactly when something was posted. Starts off. Turn it on in HushThreads settings > Posts.",
-      "category": "Interface",
+      "category": "Posts",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1350,7 +1659,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1365,13 +1674,13 @@
       "category": "Privacy",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
         "Disable analytics",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1386,7 +1695,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1401,12 +1710,12 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1421,7 +1730,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1436,12 +1745,12 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushThreads settings"
+        "HushThreads settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1456,7 +1765,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }
@@ -1471,13 +1780,12 @@
       "category": "Fixes",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
         "HushThreads settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.barcelona": [
-          "459.0.0.50.69"
+          "460.0.0.49.74"
         ]
       },
       "compatibility": [
@@ -1492,7 +1800,7 @@
           ],
           "targets": [
             {
-              "version": "459.0.0.50.69",
+              "version": "460.0.0.49.74",
               "experimental": false,
               "versionCodes": null
             }

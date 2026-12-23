@@ -108,21 +108,27 @@ public final class VoiceChanger {
         private final float gain;
         private long sample;
 
-        private Effect(int rate, double ratio, double echoSeconds, double ringHz, float gain) {
+        private Effect(int rate, double ratio, double echoSeconds, double ringHz, float gain, float window) {
             this.rate = rate;
-            this.pitch = ratio == 1 ? null : new PitchShifter(ratio, rate);
+            this.pitch = ratio == 1 ? null : new PitchShifter(ratio, rate, window);
             this.echo = echoSeconds <= 0 ? null : new Echo((int) Math.round(echoSeconds * rate));
             this.ringHz = ringHz;
             this.gain = gain;
         }
 
         static Effect of(String preset, int rate) {
+            return live(preset, 0, PitchShifter.WINDOW, rate);
+        }
+
+        /** The same voice [steps] semitones higher, or lower below zero, looking back [window] seconds at most. */
+        static Effect live(String preset, int steps, float window, int rate) {
+            double pitch = Math.pow(2, steps / 12.0);
             switch (normalized(preset)) {
-                case BABY: return new Effect(rate, 1.7, 0, 0, 1f);
-                case WOMAN: return new Effect(rate, 1.35, 0, 0, 1f);
-                case MAN: return new Effect(rate, 0.75, 0, 0, 1f);
-                case HORROR: return new Effect(rate, 0.6, 0.16, 0, 0.8f);
-                case ROBOT: return new Effect(rate, 1, 0, 55, 1.4f);
+                case BABY: return new Effect(rate, 1.7 * pitch, 0, 0, 1f, window);
+                case WOMAN: return new Effect(rate, 1.35 * pitch, 0, 0, 1f, window);
+                case MAN: return new Effect(rate, 0.75 * pitch, 0, 0, 1f, window);
+                case HORROR: return new Effect(rate, 0.6 * pitch, 0.16, 0, 0.8f, window);
+                case ROBOT: return new Effect(rate, pitch, 0, 55, 1.4f, window);
                 default: return null;
             }
         }
@@ -144,7 +150,13 @@ public final class VoiceChanger {
             return out * gain;
         }
 
-        private static short clip(float value) {
+        /** Drops everything heard so far, echo included. */
+        void forget() {
+            if (pitch != null) Arrays.fill(pitch.line, 0);
+            if (echo != null) Arrays.fill(echo.line, 0);
+        }
+
+        static short clip(float value) {
             return (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(value)));
         }
     }
@@ -155,14 +167,16 @@ public final class VoiceChanger {
      * gain is zero right where it wraps, so the jump never clicks; the two gains always add up to one.
      */
     static final class PitchShifter {
+        /** The window for a voice message, in seconds. A call's is shorter, since everyone waits for it. */
+        static final float WINDOW = 0.04f;
         private final float[] line;
         private final float window;
         private final float drift;
         private int write;
         private float delay;
 
-        PitchShifter(double ratio, int rate) {
-            window = Math.max(64, Math.round(rate * 0.04f));
+        PitchShifter(double ratio, int rate, float seconds) {
+            window = Math.max(64, Math.round(rate * seconds));
             line = new float[(int) window * 2 + 4];
             drift = (float) (1 - ratio);
         }
@@ -188,6 +202,8 @@ public final class VoiceChanger {
         private float tap(float behind) {
             float at = write - 1 - behind;
             while (at < 0) at += line.length;
+            // A hair under zero rounds up to exactly the line's length, which is its first sample again.
+            if (at >= line.length) at = 0;
             int first = (int) at;
             float part = at - first;
             int second = (first + 1) % line.length;

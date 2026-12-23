@@ -6,7 +6,7 @@
 // still arriving then.
 import type { ScreenChat } from '../../lib/chat-screen.ts';
 import { cursorTrail, isRecord } from '../../lib/util.ts';
-import type { CrackRequest } from '../../lore-injector/src/platform/crack.ts';
+import type { CrackRequest } from '../../lib/crack-chat.ts';
 import { urlsIn } from './comments.ts';
 
 /** Whether the chat has shown the image at an address. */
@@ -32,11 +32,12 @@ function keyOf(url: string): string {
   }
 }
 
-function pageOf(body: unknown): { messages: unknown[]; nextCursor: unknown } | null {
+function pageOf(body: unknown): { messages: Array<unknown>; nextCursor: unknown } | null {
   let value = body;
   for (let depth = 0; depth < 3 && isRecord(value); depth++) {
-    if (Array.isArray(value.messages))
+    if (Array.isArray(value.messages)) {
       return { messages: value.messages, nextCursor: value.nextCursor };
+    }
     value = value.data;
   }
   return null;
@@ -54,21 +55,34 @@ export function createSeen(request: CrackRequest): Seen {
     let cursor: unknown;
     pages: for (;;) {
       const params: Record<string, unknown> = { limit: PAGE_SIZE, sortOrder: 'desc' };
-      if (cursor !== undefined) params.cursor = cursor;
+      if (cursor !== undefined) {
+        params.cursor = cursor;
+      }
       const page = pageOf(
         await request('CrackGen', 'get', `${BASES[chat.kind](chat.chatId)}/messages`, params),
       );
-      if (!page) throw new Error('크랙이 메시지 목록을 알 수 없는 형식으로 보냈습니다.');
+      if (!page) {
+        throw new Error('크랙이 메시지 목록을 알 수 없는 형식으로 보냈습니다.');
+      }
       for (const raw of page.messages) {
-        if (!isRecord(raw)) continue;
+        if (!isRecord(raw)) {
+          continue;
+        }
         const id =
           typeof raw._id === 'string' || typeof raw._id === 'number' ? String(raw._id) : '';
         newest ||= id;
-        if (typeof raw.content === 'string')
-          for (const url of urlsIn(raw.content)) urls.add(keyOf(url));
-        if (before && id === before.newest) break pages;
+        if (typeof raw.content === 'string') {
+          for (const url of urlsIn(raw.content)) {
+            urls.add(keyOf(url));
+          }
+        }
+        if (before && id === before.newest) {
+          break pages;
+        }
       }
-      if (!page.nextCursor) break;
+      if (!page.nextCursor) {
+        break;
+      }
       follow(page.nextCursor);
       cursor = page.nextCursor;
     }

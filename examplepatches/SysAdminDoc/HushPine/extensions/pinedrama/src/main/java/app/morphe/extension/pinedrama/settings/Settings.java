@@ -242,6 +242,11 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting SETTINGS_AS_LIST = new BooleanSetting("settings_as_list", FALSE);
     /**
+     * The settings home shows its categories as a grid of tiles rather than rows on cards. Read
+     * with savedValue() like the list view, and the list view wins while both are on.
+     */
+    public static final BooleanSetting SETTINGS_CATEGORY_GRID = new BooleanSetting("settings_category_grid", FALSE);
+    /**
      * Got it on the settings' risk notice: the card stays off the main page from then on. A note
      * about this phone's screen rather than a setting, so it stays out of backups.
      */
@@ -442,7 +447,7 @@ public class Settings extends BaseSettings {
     );
     public static final StringSetting FEED_NAVIGATION_OBSERVED_TABS = new StringSetting(
             "feed_navigation_observed_tabs",
-            NavigationTabOptions.HOT,
+            "",
             false,
             false
     );
@@ -465,13 +470,11 @@ public class Settings extends BaseSettings {
             false,
             false
     );
-    /** The red count on Inbox and the dot on Profile, the pull that reopens the app. */
+    /** The red counts and dots on the bottom tabs, the pull that reopens the app. */
     public static final BooleanSetting HIDE_TAB_BADGES = new BooleanSetting("hide_tab_badges", FALSE, true);
-    /** The names under the bottom tab icons, and a name of the user's own for each; empty keeps PineDrama's. Read before each frame. */
+    /** The feed stays where it is on a tap on Home or on the open tab above it, or on a pull down. */
     public static final BooleanSetting KEEP_FOR_YOU_ON_TAB_TAP = new BooleanSetting("keep_for_you_on_tab_tap", FALSE);
     public static final BooleanSetting KEEP_FOR_YOU_ON_PULL_DOWN = new BooleanSetting("keep_for_you_on_pull_down", FALSE);
-    /** The tab PineDrama opens on from its icon: tiktok (its own pick), for_you, following, friends, inbox or profile. */
-    public static final StringSetting START_PAGE = new StringSetting("start_page", "tiktok");
     /** PineDrama's previous, pause and next buttons on the feed, shown without a screen reader. Off by default. */
     public static final BooleanSetting SHOW_FEED_BUTTONS = new BooleanSetting("show_feed_buttons", FALSE);
     public static final BooleanSetting HIDE_TAKO_AI = new BooleanSetting("hide_tako_ai", FALSE, true);
@@ -696,7 +699,7 @@ public class Settings extends BaseSettings {
             "leave_on_rest_reminder", FALSE);
     /**
      * Minutes a PineDrama screen can go without a touch before PineDrama goes to the background, or
-     * zero for never. Off by default, and nothing acts on it while the Screen time page stays hidden.
+     * zero for never. Off by default. See IdleLeave.
      */
     public static final IntegerSetting IDLE_LEAVE_MINUTES = new IntegerSetting(
             "idle_leave_minutes", 0).withRange(0, 240);
@@ -800,8 +803,6 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting FEED_MUTED = new BooleanSetting("feed_muted", FALSE, false, false);
     public static final BooleanSetting FEED_MUTE_BUTTON = new BooleanSetting("feed_mute_button", FALSE);
-    /** TikTok's audio focus waits for a video to play, so opening the app or a chat leaves other apps' music alone (#283). */
-    public static final BooleanSetting FOCUS_WAITS_FOR_VIDEO = new BooleanSetting("focus_waits_for_video", FALSE);
     /** Native description and creator name, independently of spoken subtitles. Zero keeps PineDrama's size. */
     public static final IntegerSetting FEED_DESCRIPTION_TEXT_SIZE =
             new IntegerSetting("feed_description_text_size", 0).withRange(0, 48);
@@ -875,6 +876,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("turn_off_chat_double_tap", FALSE);
     public static final BooleanSetting TURN_OFF_CHAT_SWIPE_REPLY =
             new BooleanSetting("turn_off_chat_swipe_reply", FALSE);
+    /**
+     * Leaves a message in the chat when the other person unsends it. Messages you unsend
+     * yourself are still removed. Off by default. See KeepUnsent.
+     */
+    public static final BooleanSetting KEEP_UNSENT_MESSAGES =
+            new BooleanSetting("keep_unsent_messages", FALSE);
+    /** Adds "unsent" after the text of a message Keep unsent messages kept. On by default. See KeepUnsent. */
+    public static final BooleanSetting MARK_KEPT_UNSENT_MESSAGES =
+            new BooleanSetting("mark_kept_unsent_messages", TRUE);
     public static final StringSetting HIDE_INBOX_CUSTOM_TITLES =
             new StringSetting("hide_inbox_custom_titles", "");
     // Feed filter additions. The list based ones are read live, so a sound blocked from
@@ -1025,7 +1035,7 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting LIST_SEARCH = new BooleanSetting("list_search", TRUE, true);
     /** The collections popup from holding the bookmark, dark when TikTok is (issue #142). */
     public static final BooleanSetting DARK_QUICK_FAVORITES = new BooleanSetting("dark_quick_favorites", TRUE);
-    /** The Following and For You names above the feed; the pager under them keeps swiping (issue #32). */
+    /** The tab names above the feed; the pager under them keeps swiping. */
     public static final BooleanSetting HIDE_FEED_TAB_STRIP = new BooleanSetting("hide_feed_tab_strip", FALSE);
     public static final BooleanSetting HIDE_FEED_SEARCH_BUTTON =
             new BooleanSetting("hide_feed_search_button", FALSE, true);
@@ -1071,11 +1081,6 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SHOW_COMMENTER_REGION = new BooleanSetting("show_commenter_region", FALSE);
     /** Each commenter's name in a color of its own, the same for that account every time. Read on each bind. */
     public static final BooleanSetting COLOR_COMMENTER_NAMES = new BooleanSetting("color_commenter_names", FALSE);
-    /** Every video's comments open with its caption at the top. */
-    public static final BooleanSetting COMPACT_COMMENT_HEADER =
-            new BooleanSetting("compact_comment_header", FALSE, true);
-    public static final BooleanSetting LARGER_COMMENT_LIKE_TARGET =
-            new BooleanSetting("larger_comment_like_target", FALSE, true);
     public static final BooleanSetting HIDE_COMMENT_EGGS = new BooleanSetting("hide_comment_eggs", FALSE);
     public static final BooleanSetting COMMENT_SORT_CONTROLS = new BooleanSetting("comment_sort_controls", FALSE);
     public static final BooleanSetting COMMENTS_FULL_HEIGHT = new BooleanSetting("comments_full_height", FALSE);

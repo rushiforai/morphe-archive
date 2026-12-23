@@ -101,7 +101,7 @@ val disableUpdateChecksPatch = bytecodePatch(
     name = PATCH,
     description = "Stops Telegram from offering its own updates from telegram.org, which can't install over a patched " +
         "app. Patch each new version in Morphe Manager instead. On by default. Turn it off in HushTelegram " +
-        "settings > More settings > Updates.",
+        "settings > Updates.",
     default = true,
 ) {
     category("Updates")

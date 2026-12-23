@@ -40,6 +40,8 @@ import app.morphe.util.names.tgMutableClassDefBy
 import app.morphe.util.names.tgMutableClassDefByOrNull
 
 internal const val CALL_RECORDER = "$EXTENSION_PACKAGE/misc/CallRecorder;"
+/** Telegram's own choice between Android's audio and the phone's native kind (OpenSL ES), asked as each call starts. */
+internal const val CALL_AUDIO_DEVICE = "Lorg/telegram/messenger/voip/CallAudioDevice;"
 /** The static helper added to each engine's recorder, which reads its private fields for the hook. */
 internal const val CALL_AUDIO_HELPER = "hushCallAudio"
 internal const val AUDIO_RECORD = "Landroid/media/AudioRecord;"
@@ -107,9 +109,9 @@ internal class CallAudioTap(
 /** The engines that can be tapped, and why each of the others can't. Nothing is edited here. */
 internal class CallAudioPlan(val taps: List<CallAudioTap>, val missing: Map<CallAudioEngine, String>)
 
-private class CallAudioMissing(reason: String) : Exception(reason)
+internal class CallAudioMissing(reason: String) : Exception(reason)
 
-private fun missingCallAudio(reason: String): Nothing = throw CallAudioMissing(reason)
+internal fun missingCallAudio(reason: String): Nothing = throw CallAudioMissing(reason)
 
 internal fun BytecodePatchContext.resolveCallAudio(): CallAudioPlan {
     val taps = mutableListOf<CallAudioTap>()
@@ -131,6 +133,55 @@ internal fun BytecodePatchContext.applyCallAudio(plan: CallAudioPlan) {
         tap.recordMethod.addInstructions(tap.recordIndex, tap.recordCode)
         tap.playMethod.addInstructions(tap.playIndex, tap.playCode)
     }
+}
+
+/**
+ * Where Telegram settles on the audio a call uses: `CallAudioDevice.getMode`, right before it gets
+ * the choice in [mode] ready. On the native kind libtmessages reads the microphone and plays the
+ * other side itself, past every tap, so the extension answers for a call it has to hear.
+ */
+internal class CallAudioDeviceHook(val method: MutableMethod, val index: Int, val mode: Int) {
+    val code get() = "invoke-static {v$mode}, $CALL_RECORDER->audioDevice(I)I\nmove-result v$mode"
+}
+
+/** The choice's hook, or why there isn't one. Nothing is edited here. */
+internal class CallAudioDevicePlan(val hook: CallAudioDeviceHook?, val missing: String?)
+
+internal fun BytecodePatchContext.resolveCallAudioDevice(): CallAudioDevicePlan = try {
+    CallAudioDevicePlan(callAudioDeviceHook(), null)
+} catch (why: CallAudioMissing) {
+    CallAudioDevicePlan(null, why.message.orEmpty())
+}
+
+/** Adds the choice's hook, already assembled on a copy. Answers whether there was one. */
+internal fun applyCallAudioDevice(plan: CallAudioDevicePlan): Boolean {
+    val hook = plan.hook ?: return false
+    hook.method.addInstructionsAtControlFlowLabel(hook.index, hook.code)
+    return true
+}
+
+private fun BytecodePatchContext.callAudioDeviceHook(): CallAudioDeviceHook {
+    val owner = tgMutableClassDefByOrNull(CALL_AUDIO_DEVICE) ?: missingCallAudio("Telegram's choice of call audio is gone")
+    val choose = owner.methods.singleOrNull { AccessFlags.STATIC.isSet(it.accessFlags) && it.origName == "getMode" &&
+        it.origReturnType == "I" && it.origParameterTypes == listOf("I") } ?: missingCallAudio("Telegram's choice of call audio changed")
+    val body = choose.body()
+    val ready = body.indices.filter { body[it].call()?.let { call -> call.origDefiningClass == CALL_AUDIO_DEVICE &&
+        call.origName == "prepare" && call.origReturnType == "I" && call.origParameterTypes == listOf("I") } == true }
+    if (ready.size != 1) missingCallAudio("Telegram gets its choice of call audio ready in ${ready.size} places")
+    val index = ready.single()
+    val mode = body[index].namedRegisters().single()
+    val result = body.getOrNull(index + 1)
+    // What prepare answers is the method's own answer, so the choice handed to it is the one that counts.
+    if (mode > 15 || result?.opcode != Opcode.MOVE_RESULT || body.getOrNull(index + 2)?.opcode != Opcode.RETURN ||
+        body[index + 2].namedRegisters() != result.namedRegisters()) missingCallAudio("Telegram's choice of call audio changed")
+    val hook = CallAudioDeviceHook(choose, index, mode)
+    // With logging off Telegram jumps straight here, so the hook takes over the label.
+    try {
+        MutableMethod(ImmutableMethod.of(choose)).addInstructionsAtControlFlowLabel(index, hook.code)
+    } catch (refused: Exception) {
+        missingCallAudio("the choice of call audio doesn't assemble: ${refused.message}")
+    }
+    return hook
 }
 
 private fun BytecodePatchContext.callAudioTap(engine: CallAudioEngine): CallAudioTap {
@@ -183,7 +234,7 @@ private fun BytecodePatchContext.callAudioTap(engine: CallAudioEngine): CallAudi
     try {
         MutableMethod(ImmutableMethod.of(recordMethod)).addInstructions(recordIndex, tap.recordCode)
         MutableMethod(ImmutableMethod.of(playMethod)).addInstructions(playIndex, tap.playCode)
-    } catch (refused: RuntimeException) {
+    } catch (refused: Exception) {
         missingCallAudio("the ${engine.label} engine's taps don't assemble: ${refused.message}")
     }
     return tap
@@ -216,7 +267,7 @@ private fun BytecodePatchContext.recordHelper(engine: CallAudioEngine): MutableM
                 return-void
             """,
         )
-    } catch (refused: RuntimeException) {
+    } catch (refused: Exception) {
         missingCallAudio("the ${engine.label} engine's recorder helper doesn't assemble: ${refused.message}")
     }
     // ART verifies the whole class when it loads, and a refused helper would take WebRTC's recorder down with it.
@@ -303,14 +354,19 @@ internal fun applyVoiceChatRecordButton(plan: VoiceChatRecordButtonPlan): Boolea
     return true
 }
 
-private fun BytecodePatchContext.voiceChatRecordButtonHook(): VoiceChatRecordButtonHook {
+/** GroupCallActivity's constructor, which builds the whole voice chat screen, its menu included. */
+internal fun BytecodePatchContext.voiceChatConstructor(): MutableMethod {
     // Since 13.4 a second dialog is built from a group call too, but only GroupCallActivity pins a row of buttons top right.
     val screens = classDefsMentioning(Mention.type(LINEAR_LAYOUT)).filter { classDef ->
         CALL_STATE_LISTENER in classDef.origInterfaces && classDef.methods.any { it.buildsVoiceChat() && it.pinsTopRightRow() }
     }
     if (screens.size != 1) missingCallAudio("the voice chat screen is ${screens.size} classes")
-    val build = tgMutableClassDefBy(screens.single()).methods.singleOrNull { it.buildsVoiceChat() }
+    return tgMutableClassDefBy(screens.single()).methods.singleOrNull { it.buildsVoiceChat() }
         ?: missingCallAudio("the voice chat screen is built in more than one way")
+}
+
+private fun BytecodePatchContext.voiceChatRecordButtonHook(): VoiceChatRecordButtonHook {
+    val build = voiceChatConstructor()
     val body = build.body()
     val adds = body.indices.filter { body.addsTopRightRow(it) }
     if (adds.size != 1) missingCallAudio("the voice chat screen pins ${adds.size} rows of buttons top right")
@@ -357,7 +413,7 @@ private fun Instruction.addsOneOf(row: Int) = opcode == Opcode.INVOKE_VIRTUAL &&
     namedRegisters().firstOrNull() == row
 
 /** The closest instruction before [at] that writes [register], in straight-line order. */
-private fun List<Instruction>.lastWrite(at: Int, register: Int): Int? =
+internal fun List<Instruction>.lastWrite(at: Int, register: Int): Int? =
     (at - 1 downTo 0).firstOrNull { this[it].writes(register) }
 
 private fun Instruction.writes(register: Int): Boolean {
@@ -379,7 +435,7 @@ private fun Instruction.addsOneView() = opcode == Opcode.INVOKE_VIRTUAL && call(
         call.parameterTypes.map { it.toString() } == listOf(VIEW)
 } == true
 
-private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+internal fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.trackWrite() = opcode in TRACK_WRITE_CALLS && call()?.let { call ->
     call.origDefiningClass == AUDIO_TRACK && call.origName == "write" && call.origReturnType == "I" &&
@@ -392,7 +448,7 @@ private fun width(type: CharSequence) = if (type.toString() == "J" || type.toStr
  * Whether anything but falling through reaches [index]: a branch, a switch arm or a handler. An
  * instruction put in front of it would be skipped on that path, since a jump keeps its target.
  */
-private fun Method.jumpedOnto(index: Int): Boolean {
+internal fun Method.jumpedOnto(index: Int): Boolean {
     val flow = try {
         ControlFlow.of(this)
     } catch (unreadable: IllegalArgumentException) {

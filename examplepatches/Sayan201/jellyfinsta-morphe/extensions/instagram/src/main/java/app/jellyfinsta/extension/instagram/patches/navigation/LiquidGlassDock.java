@@ -83,8 +83,10 @@ public final class LiquidGlassDock {
     private static final WeakHashMap<Activity, WeakReference<Object>> ACTIVE_TAB_HOSTS = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Boolean> SETTINGS_HIDDEN_BY_DOCK = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Boolean> DOCK_HIDDEN_BY_POLICY = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, Boolean> DOCK_SHOWN_FOR_PUSHED_REEL = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Integer> LAST_NATIVE_TAB_BAR_VISIBILITY = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Integer> PRE_HIDE_TAB_BAR_VISIBILITY = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, Integer> PRE_PUSHED_REEL_TAB_BAR_VISIBILITY = new WeakHashMap<>();
     private static volatile int cachedFragmentContainerTagId = -1;
     private static volatile boolean resolvedGetParentFm;
     private static volatile Method getParentFmMethod;
@@ -230,6 +232,122 @@ public final class LiquidGlassDock {
             + "    return half4(clamp(rgb, 0.0, 1.0), 1.0);\n"
             + "}\n";
 
+    /**
+     * Premium Glass AGSL shader ported from YouPlay (`Shaders.kt` / `LiquidGlass.kt`):
+     * 7-tap spectral chromatic aberration (rainbow prism edge dispersion), circular lens
+     * refraction profile with depth effect, 1.55x vibrancy, lighter frost blur, and top
+     * specular gloss sheen. Android 13+ (API 33+) only; opt-in (default off).
+     */
+    public static final String LIQUID_GLASS_PREMIUM_REFRACTION_AGSL = ""
+            + "uniform shader contents;\n"
+            + "uniform float2 uSize;\n"
+            + "uniform float uRadius;\n"
+            + "uniform float uExpand;\n"
+            + "uniform float uFrost;\n"
+            + "uniform float uRim;\n"
+            + "uniform float uFlat;\n"
+            + "uniform float4 uInk;\n"
+            + "uniform float uLensHeight;\n"
+            + "uniform float uLensAmount;\n"
+            + "uniform float uDispersion;\n"
+            + "\n"
+            + "float sdRoundedBox(float2 p, float2 b, float r) {\n"
+            + "    float2 q = abs(p) - b + float2(r);\n"
+            + "    return min(max(q.x, q.y), 0.0) + length(max(q, float2(0.0))) - r;\n"
+            + "}\n"
+            + "\n"
+            + "float2 gradSdRoundedRect(float2 coord, float2 halfSize, float radius) {\n"
+            + "    float2 cornerCoord = abs(coord) - (halfSize - float2(radius));\n"
+            + "    if (cornerCoord.x >= 0.0 || cornerCoord.y >= 0.0) {\n"
+            + "        float2 mc = max(cornerCoord, float2(0.0));\n"
+            + "        float ml = length(mc);\n"
+            + "        return sign(coord) * (ml > 1e-4 ? (mc / ml) : float2(0.0, 1.0));\n"
+            + "    } else {\n"
+            + "        float gradX = step(cornerCoord.y, cornerCoord.x);\n"
+            + "        return sign(coord) * float2(gradX, 1.0 - gradX);\n"
+            + "    }\n"
+            + "}\n"
+            + "\n"
+            + "float circleMap(float x) {\n"
+            + "    return 1.0 - sqrt(max(1.0 - x * x, 0.0));\n"
+            + "}\n"
+            + "\n"
+            + "half4 main(float2 fragCoord) {\n"
+            + "    float2 halfSize = uSize * 0.5;\n"
+            + "    float2 p = fragCoord - halfSize;\n"
+            + "    float r = min(uRadius, min(halfSize.x, halfSize.y));\n"
+            + "    float sd = sdRoundedBox(p, halfSize, r);\n"
+            + "    if (sd > 0.0) {\n"
+            + "        return half4(0.0);\n"
+            + "    }\n"
+            + "    float distIn = -sd;\n"
+            + "    float frost = clamp(uFrost, 0.0, 1.0);\n"
+            + "    float expandP = clamp(uExpand, 0.0, 1.0);\n"
+            + "    float flatness = clamp(uFlat, 0.0, 1.0);\n"
+            + "    float2 lo = float2(1.0);\n"
+            + "    float2 hi = max(uSize - float2(1.0), lo);\n"
+            + "    float lensH = max(uLensHeight, 1.0);\n"
+            + "    float gradRadius = min(r * 1.5, min(halfSize.x, halfSize.y));\n"
+            + "    float2 n = gradSdRoundedRect(p, halfSize, gradRadius);\n"
+            + "    float2 refractedCoord = fragCoord;\n"
+            + "    float2 dispersedCoord = float2(0.0);\n"
+            + "    if (distIn < lensH) {\n"
+            + "        float t = clamp(1.0 - distIn / lensH, 0.0, 1.0);\n"
+            + "        float d = circleMap(t) * (-uLensAmount);\n"
+            + "        float pLen = length(p);\n"
+            + "        float2 depthDir = pLen > 1e-4 ? (p / pLen) : float2(0.0);\n"
+            + "        float2 gradRaw = n + depthDir;\n"
+            + "        float gLen = length(gradRaw);\n"
+            + "        float2 grad = gLen > 1e-4 ? (gradRaw / gLen) : n;\n"
+            + "        refractedCoord = clamp(fragCoord + d * grad, lo, hi);\n"
+            + "        float dispIntensity = uDispersion * ((p.x * p.y) / max(halfSize.x * halfSize.y, 1.0));\n"
+            + "        dispersedCoord = d * grad * dispIntensity;\n"
+            + "    }\n"
+            + "    half4 red = contents.eval(clamp(refractedCoord + dispersedCoord, lo, hi));\n"
+            + "    half4 orange = contents.eval(clamp(refractedCoord + dispersedCoord * (2.0 / 3.0), lo, hi));\n"
+            + "    half4 yellow = contents.eval(clamp(refractedCoord + dispersedCoord * (1.0 / 3.0), lo, hi));\n"
+            + "    half4 green = contents.eval(refractedCoord);\n"
+            + "    half4 cyan = contents.eval(clamp(refractedCoord - dispersedCoord * (1.0 / 3.0), lo, hi));\n"
+            + "    half4 blue = contents.eval(clamp(refractedCoord - dispersedCoord * (2.0 / 3.0), lo, hi));\n"
+            + "    half4 purple = contents.eval(clamp(refractedCoord - dispersedCoord, lo, hi));\n"
+            + "    float3 rgb = float3(\n"
+            + "        red.r / 3.5 + orange.r / 3.5 + yellow.r / 3.5 + purple.r / 7.0,\n"
+            + "        orange.g / 7.0 + yellow.g / 3.5 + green.g / 3.5 + cyan.g / 3.5,\n"
+            + "        cyan.b / 3.0 + blue.b / 3.0 + purple.b / 3.0\n"
+            + "    );\n"
+            + "    if (frost > 0.04) {\n"
+            + "        float blurR = 1.0 + 7.5 * frost;\n"
+            + "        float3 blurAcc = rgb;\n"
+            + "        for (int i = 0; i < 8; i++) {\n"
+            + "            float fi = float(i);\n"
+            + "            float ang = fi * 2.39996323;\n"
+            + "            float rr = blurR * sqrt((fi + 0.5) / 8.0);\n"
+            + "            float2 off = float2(cos(ang), sin(ang)) * rr;\n"
+            + "            blurAcc += contents.eval(clamp(refractedCoord + off, lo, hi)).rgb;\n"
+            + "        }\n"
+            + "        rgb = mix(rgb, blurAcc / 9.0, clamp(frost * 0.65, 0.0, 0.72));\n"
+            + "    }\n"
+            + "    float luma = dot(rgb, float3(0.299, 0.587, 0.114));\n"
+            + "    rgb = mix(float3(luma), rgb, 1.55);\n"
+            + "    float isLight = step(0.5, 1.0 - dot(uInk.rgb, float3(0.299, 0.587, 0.114)));\n"
+            + "    float glossTop = mix(0.14, 0.22, isLight);\n"
+            + "    float glossFade = 1.0 - smoothstep(0.0, 0.45, fragCoord.y / max(uSize.y, 1.0));\n"
+            + "    rgb = mix(rgb, float3(1.0), glossTop * glossFade * (1.0 - 0.35 * flatness));\n"
+            + "    float edgeRatio = clamp(distIn / lensH, 0.0, 1.0);\n"
+            + "    float rimMult = uRim * (2.22 + 0.60 * expandP);\n"
+            + "    float outerHairline = smoothstep(2.6, 0.0, distIn);\n"
+            + "    float innerBevelBand = smoothstep(3.5, 8.5, distIn) * (1.0 - smoothstep(8.5, 20.0, distIn));\n"
+            + "    float topLeftLight = clamp(dot(-n, normalize(float2(0.35, 0.94))), 0.0, 1.0);\n"
+            + "    float bottomLight = clamp(n.y, 0.0, 1.0);\n"
+            + "    float dirLight = pow(topLeftLight, 1.3) * 0.95 + pow(bottomLight, 1.6) * 0.55;\n"
+            + "    float fresnelGlow = pow(1.0 - edgeRatio, 2.8) * (0.32 + 0.30 * expandP);\n"
+            + "    float hairline = outerHairline * (0.45 + 0.35 * expandP + 0.25 * dirLight);\n"
+            + "    float bead = innerBevelBand * dirLight * (0.28 + 0.62 * expandP) + fresnelGlow * 0.22;\n"
+            + "    float spec = (hairline + bead) * rimMult;\n"
+            + "    rgb += uInk.rgb * spec;\n"
+            + "    return half4(clamp(rgb, 0.0, 1.0), 1.0);\n"
+            + "}\n";
+
     static final class GlassConfig {
         final boolean capsuleShape;
         final int heightPercent;
@@ -237,6 +355,7 @@ public final class LiquidGlassDock {
         final int buttonSpacingDp;
         final int frostPercent;
         final int rimPercent;
+        final boolean premiumGlass;
 
         GlassConfig(
                 boolean capsuleShape,
@@ -246,12 +365,25 @@ public final class LiquidGlassDock {
                 int frostPercent,
                 int rimPercent
         ) {
+            this(capsuleShape, heightPercent, maxWidthPercent, buttonSpacingDp, frostPercent, rimPercent, false);
+        }
+
+        GlassConfig(
+                boolean capsuleShape,
+                int heightPercent,
+                int maxWidthPercent,
+                int buttonSpacingDp,
+                int frostPercent,
+                int rimPercent,
+                boolean premiumGlass
+        ) {
             this.capsuleShape = capsuleShape;
             this.heightPercent = clampInt(heightPercent, 80, 135);
             this.maxWidthPercent = clampInt(maxWidthPercent, 65, 100);
             this.buttonSpacingDp = clampInt(buttonSpacingDp, 0, 24);
             this.frostPercent = clampInt(frostPercent, 0, 100);
             this.rimPercent = clampInt(rimPercent, 0, 100);
+            this.premiumGlass = premiumGlass;
         }
 
         float frost() {
@@ -269,6 +401,7 @@ public final class LiquidGlassDock {
             h = 31 * h + buttonSpacingDp;
             h = 31 * h + frostPercent;
             h = 31 * h + rimPercent;
+            h = 31 * h + (premiumGlass ? 1 : 0);
             return h;
         }
     }
@@ -304,6 +437,17 @@ public final class LiquidGlassDock {
                 }
                 hideShadowAndGradient(tabBar);
                 return;
+            }
+            if (isPushedReelActiveFor(activity)) {
+                synchronized (ACTIVE_SETTINGS_SCREENS) {
+                    if (!Boolean.TRUE.equals(DOCK_SHOWN_FOR_PUSHED_REEL.get(activity))) {
+                        PRE_PUSHED_REEL_TAB_BAR_VISIBILITY.put(activity, tabBar.getVisibility());
+                        DOCK_SHOWN_FOR_PUSHED_REEL.put(activity, Boolean.TRUE);
+                    }
+                }
+                if (tabBar.getVisibility() != View.VISIBLE) {
+                    tabBar.setVisibility(View.VISIBLE);
+                }
             }
             controller.applyConfigAndLayout(tabBar, readConfig());
             ensureFullBleedContainers(activity, tabBar);
@@ -353,12 +497,25 @@ public final class LiquidGlassDock {
     }
 
     public static int computeDockWashColor(boolean darkMode, float frost) {
+        return computeDockWashColor(darkMode, frost, false);
+    }
+
+    public static int computeDockWashColor(boolean darkMode, float frost, boolean premiumGlass) {
         float clampedFrost = clamp(frost, 0f, 1f);
-        float wash = darkMode ? (0.06f + 0.16f * clampedFrost) : (0.08f + 0.18f * clampedFrost);
+        float wash;
+        if (premiumGlass) {
+            wash = darkMode ? (0.04f + 0.12f * clampedFrost) : (0.06f + 0.14f * clampedFrost);
+        } else {
+            wash = darkMode ? (0.06f + 0.16f * clampedFrost) : (0.08f + 0.18f * clampedFrost);
+        }
         int washAlpha = Math.round(clamp(wash, 0f, 0.85f) * 255f);
         return darkMode
                 ? Color.argb(washAlpha, 16, 19, 24)
                 : Color.argb(washAlpha, 244, 247, 252);
+    }
+
+    public static boolean isPremiumGlassEnabled() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && Pref.liquidGlassDockPremiumGlass();
     }
 
     public static boolean isTouchInDockTopGuard(@Nullable View childView, @Nullable MotionEvent event) {
@@ -478,8 +635,10 @@ public final class LiquidGlassDock {
 
     /**
      * Guards Instagram's native {@code MainTabUtil.setTabBarVisibility(Activity, int)} so that
-     * pushed/story Reels and Settings screens cannot flash the dock visible, while recording
-     * Instagram's own visibility preference (e.g., {@code View.GONE} on Stories).
+     * Settings screens and Story-opened pushed Reels (where {@code tabBar} was {@code GONE}
+     * before entering and an inline {@code "Add comment..."} bar occupies the bottom) keep the
+     * dock hidden, while Home-feed pushed Reels (where {@code tabBar} was {@code VISIBLE})
+     * keep the dock visible. Always records Instagram's own visibility preference.
      */
     public static int onNativeTabBarVisibilityRequested(@Nullable Activity activity, int requestedVisibility) {
         if (activity == null || !Pref.liquidGlassDock()) {
@@ -492,6 +651,9 @@ public final class LiquidGlassDock {
         }
         if (isDockHiddenFor(activity)) {
             return View.GONE;
+        }
+        if (isPushedReelActiveFor(activity)) {
+            return View.VISIBLE;
         }
         return requestedVisibility;
     }
@@ -561,6 +723,18 @@ public final class LiquidGlassDock {
     ) {
         if (fragment == null || activity == null || !Pref.liquidGlassDock()) return;
         synchronized (ACTIVE_SETTINGS_SCREENS) {
+            if (active && !PRE_PUSHED_REEL_TAB_BAR_VISIBILITY.containsKey(activity)) {
+                int preVis;
+                if (Boolean.TRUE.equals(DOCK_HIDDEN_BY_POLICY.get(activity))
+                        && PRE_HIDE_TAB_BAR_VISIBILITY.containsKey(activity)) {
+                    Integer saved = PRE_HIDE_TAB_BAR_VISIBILITY.get(activity);
+                    preVis = saved != null ? saved : View.VISIBLE;
+                } else {
+                    preVis = resolvePreHideVisibility(activity);
+                }
+                PRE_PUSHED_REEL_TAB_BAR_VISIBILITY.put(activity, preVis);
+                DOCK_SHOWN_FOR_PUSHED_REEL.put(activity, preVis == View.VISIBLE);
+            }
             if (tabHost != null) {
                 ACTIVE_TAB_HOSTS.put(activity, new WeakReference<>(tabHost));
             }
@@ -604,7 +778,7 @@ public final class LiquidGlassDock {
         return false;
     }
 
-    static boolean isPushedReelHiddenFor(@Nullable Activity activity) {
+    static boolean isPushedReelActiveFor(@Nullable Activity activity) {
         if (activity == null || !Pref.liquidGlassDock()) return false;
         synchronized (ACTIVE_SETTINGS_SCREENS) {
             if (ACTIVE_PUSHED_REELS.isEmpty()) return false;
@@ -619,6 +793,16 @@ public final class LiquidGlassDock {
             }
         }
         return false;
+    }
+
+    static boolean isPushedReelHiddenFor(@Nullable Activity activity) {
+        if (activity == null || !Pref.liquidGlassDock() || !isPushedReelActiveFor(activity)) {
+            return false;
+        }
+        synchronized (ACTIVE_SETTINGS_SCREENS) {
+            Integer preVis = PRE_PUSHED_REEL_TAB_BAR_VISIBILITY.get(activity);
+            return preVis != null && preVis != View.VISIBLE;
+        }
     }
 
     public static boolean isDockHiddenFor(@Nullable Activity activity) {
@@ -636,8 +820,10 @@ public final class LiquidGlassDock {
             ACTIVE_TAB_HOSTS.clear();
             SETTINGS_HIDDEN_BY_DOCK.clear();
             DOCK_HIDDEN_BY_POLICY.clear();
+            DOCK_SHOWN_FOR_PUSHED_REEL.clear();
             LAST_NATIVE_TAB_BAR_VISIBILITY.clear();
             PRE_HIDE_TAB_BAR_VISIBILITY.clear();
+            PRE_PUSHED_REEL_TAB_BAR_VISIBILITY.clear();
         }
         KNOWN_TAB_HOST_CLASSES.clear();
         KNOWN_CLIPS_FRAGMENT_CLASSES.clear();
@@ -665,10 +851,10 @@ public final class LiquidGlassDock {
     private static void syncDockVisibility(@Nullable Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         boolean settingsHidden = isSettingsHiddenFor(activity);
-        boolean pushedReelHidden = isPushedReelHiddenFor(activity);
-        boolean shouldHide = settingsHidden || pushedReelHidden;
+        boolean pushedReelActive = isPushedReelActiveFor(activity);
+        boolean pushedReelHidden = pushedReelActive && isPushedReelHiddenFor(activity);
         try {
-            if (shouldHide) {
+            if (settingsHidden || pushedReelHidden) {
                 synchronized (ACTIVE_SETTINGS_SCREENS) {
                     if (!Boolean.TRUE.equals(DOCK_HIDDEN_BY_POLICY.get(activity))) {
                         PRE_HIDE_TAB_BAR_VISIBILITY.put(activity, resolvePreHideVisibility(activity));
@@ -688,16 +874,52 @@ public final class LiquidGlassDock {
                     }
                     hideShadowAndGradient(tabBar);
                 }
+            } else if (pushedReelActive) {
+                synchronized (ACTIVE_SETTINGS_SCREENS) {
+                    SETTINGS_HIDDEN_BY_DOCK.remove(activity);
+                    DOCK_HIDDEN_BY_POLICY.remove(activity);
+                    PRE_HIDE_TAB_BAR_VISIBILITY.remove(activity);
+                    if (!Boolean.TRUE.equals(DOCK_SHOWN_FOR_PUSHED_REEL.get(activity))) {
+                        PRE_PUSHED_REEL_TAB_BAR_VISIBILITY.put(activity, resolvePreHideVisibility(activity));
+                        DOCK_SHOWN_FOR_PUSHED_REEL.put(activity, Boolean.TRUE);
+                    }
+                }
+                setNativeTabBarVisibilityInternal(activity, View.VISIBLE);
+                View tabBar = findTrackedTabBarFor(activity);
+                if (tabBar != null) {
+                    if (tabBar.getVisibility() != View.VISIBLE) {
+                        tabBar.setVisibility(View.VISIBLE);
+                    }
+                    DockController controller = CONTROLLERS.get(tabBar);
+                    if (controller != null) {
+                        controller.applyConfigAndLayout(tabBar, readConfig());
+                    }
+                    ensureFullBleedContainers(activity, tabBar);
+                    tabBar.invalidate();
+                }
             } else {
                 Integer preHideVis;
+                Integer prePushedReelVis;
                 boolean wasHidden;
+                boolean wasShownForPushedReel;
+                boolean hadPushedReelPreVis;
                 synchronized (ACTIVE_SETTINGS_SCREENS) {
                     SETTINGS_HIDDEN_BY_DOCK.remove(activity);
                     wasHidden = Boolean.TRUE.equals(DOCK_HIDDEN_BY_POLICY.remove(activity));
                     preHideVis = PRE_HIDE_TAB_BAR_VISIBILITY.remove(activity);
+                    wasShownForPushedReel = Boolean.TRUE.equals(DOCK_SHOWN_FOR_PUSHED_REEL.remove(activity));
+                    hadPushedReelPreVis = PRE_PUSHED_REEL_TAB_BAR_VISIBILITY.containsKey(activity);
+                    prePushedReelVis = PRE_PUSHED_REEL_TAB_BAR_VISIBILITY.remove(activity);
                 }
-                if (wasHidden) {
-                    int restoreVis = preHideVis != null ? preHideVis : View.VISIBLE;
+                if (wasHidden || wasShownForPushedReel || hadPushedReelPreVis) {
+                    int restoreVis;
+                    if (prePushedReelVis != null) {
+                        restoreVis = prePushedReelVis;
+                    } else if (preHideVis != null) {
+                        restoreVis = preHideVis;
+                    } else {
+                        restoreVis = View.VISIBLE;
+                    }
                     setNativeTabBarVisibilityInternal(activity, restoreVis);
                     View tabBar = findTrackedTabBarFor(activity);
                     if (tabBar != null) {
@@ -711,6 +933,8 @@ public final class LiquidGlassDock {
                             }
                             ensureFullBleedContainers(activity, tabBar);
                             tabBar.invalidate();
+                        } else {
+                            hideShadowAndGradient(tabBar);
                         }
                     }
                 }
@@ -797,11 +1021,12 @@ public final class LiquidGlassDock {
         if (isDockHiddenFor(targetActivity)) {
             return stockDimen;
         }
+        boolean pushedReelActive = isPushedReelActiveFor(targetActivity);
         View tabBar = lastTabBarRef != null ? lastTabBarRef.get() : null;
         if (tabBar == null || (!tabBar.isAttachedToWindow() && tabBar.getParent() == null)) {
             return stockDimen;
         }
-        if (tabBar.getVisibility() != View.VISIBLE || tabBar.getAlpha() <= 0.05f) {
+        if (!pushedReelActive && (tabBar.getVisibility() != View.VISIBLE || tabBar.getAlpha() <= 0.05f)) {
             return stockDimen;
         }
         float density = lastDensity > 0f ? lastDensity : tabBar.getResources().getDisplayMetrics().density;
@@ -899,7 +1124,8 @@ public final class LiquidGlassDock {
                 Pref.liquidGlassDockMaxWidthPercent(),
                 Pref.liquidGlassDockButtonSpacingDp(),
                 Pref.liquidGlassDockFrostPercent(),
-                Pref.liquidGlassDockRimPercent()
+                Pref.liquidGlassDockRimPercent(),
+                Pref.liquidGlassDockPremiumGlass()
         );
     }
 
@@ -1490,11 +1716,46 @@ public final class LiquidGlassDock {
         }
     }
 
+    @Nullable
+    private static Fragment findActivePushedReelFragmentFor(@Nullable Activity activity) {
+        if (activity == null) return null;
+        synchronized (ACTIVE_SETTINGS_SCREENS) {
+            if (ACTIVE_PUSHED_REELS.isEmpty()) return null;
+            WeakReference<Object> activeTabHostRef = ACTIVE_TAB_HOSTS.get(activity);
+            Object activeTabHost = activeTabHostRef != null ? activeTabHostRef.get() : null;
+            Fragment candidate = null;
+            for (Map.Entry<Object, PushedReelEntry> mapEntry : ACTIVE_PUSHED_REELS.entrySet()) {
+                PushedReelEntry entry = mapEntry.getValue();
+                if (entry == null || !entry.active || entry.activityRef.get() != activity) continue;
+                Object entryTabHost = entry.tabHostRef.get();
+                if (entryTabHost == null || activeTabHost == null || entryTabHost == activeTabHost) {
+                    if (mapEntry.getKey() instanceof Fragment) {
+                        Fragment f = (Fragment) mapEntry.getKey();
+                        if (candidate == null || f.isResumed()) {
+                            candidate = f;
+                        }
+                    }
+                }
+            }
+            return candidate;
+        }
+    }
+
     private static int resolveRootClipsPaddingBottom(@Nullable Activity activity) {
         if (activity == null) return 0;
         int rootClipsId = resolveRootClipsLayoutId();
         if (rootClipsId == 0) return 0;
-        View rootClips = activity.findViewById(rootClipsId);
+        View rootClips;
+        if (isPushedReelActiveFor(activity)) {
+            Fragment pushed = findActivePushedReelFragmentFor(activity);
+            View pushedView = pushed != null ? pushed.getView() : null;
+            if (pushedView == null) {
+                return 0;
+            }
+            rootClips = pushedView.getId() == rootClipsId ? pushedView : pushedView.findViewById(rootClipsId);
+        } else {
+            rootClips = activity.findViewById(rootClipsId);
+        }
         if (rootClips == null || !rootClips.isShown() || rootClips.getWidth() <= 0) {
             return 0;
         }
@@ -1538,8 +1799,10 @@ public final class LiquidGlassDock {
                     ACTIVE_TAB_HOSTS.remove(activity);
                     SETTINGS_HIDDEN_BY_DOCK.remove(activity);
                     DOCK_HIDDEN_BY_POLICY.remove(activity);
+                    DOCK_SHOWN_FOR_PUSHED_REEL.remove(activity);
                     LAST_NATIVE_TAB_BAR_VISIBILITY.remove(activity);
                     PRE_HIDE_TAB_BAR_VISIBILITY.remove(activity);
+                    PRE_PUSHED_REEL_TAB_BAR_VISIBILITY.remove(activity);
                     Iterator<Map.Entry<Object, PushedReelEntry>> it = ACTIVE_PUSHED_REELS.entrySet().iterator();
                     while (it.hasNext()) {
                         PushedReelEntry entry = it.next().getValue();
@@ -2744,7 +3007,8 @@ public final class LiquidGlassDock {
 
             boolean capsule = config.capsuleShape;
             float radius = capsule ? bounds.height() * 0.5f : 0f;
-            bridge.recordDockGlass(bounds, radius, config.frost(), config.rim(), darkMode);
+            boolean premium = config.premiumGlass;
+            bridge.recordDockGlass(bounds, radius, config.frost(), config.rim(), darkMode, premium);
 
             if (pop > 0.015f) {
                 computeRestingPillRect(bounds);
@@ -2884,7 +3148,8 @@ public final class LiquidGlassDock {
                         pop,
                         slabAlpha,
                         config.frost(),
-                        darkMode
+                        darkMode,
+                        config.premiumGlass
                 );
             }
             if (!drewDroplet) {
@@ -2927,12 +3192,8 @@ public final class LiquidGlassDock {
         }
 
         private int computeWashColor() {
-            float frost = config.frost();
-            float wash = darkMode ? (0.06f + 0.16f * frost) : (0.08f + 0.18f * frost);
-            int washAlpha = Math.round(clamp(wash, 0f, 0.85f) * 255f);
-            return darkMode
-                    ? Color.argb(washAlpha, 16, 19, 24)
-                    : Color.argb(washAlpha, 244, 247, 252);
+            boolean usePremium = config.premiumGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
+            return computeDockWashColor(darkMode, config.frost(), usePremium);
         }
 
         private void updateStaticPaints() {
@@ -3160,7 +3421,8 @@ public final class LiquidGlassDock {
                 float radiusPx,
                 float frost,
                 float rim,
-                boolean darkMode
+                boolean darkMode,
+                boolean premiumGlass
         ) {
             if (!hasBackdrop) {
                 hasGlass = false;
@@ -3179,7 +3441,7 @@ public final class LiquidGlassDock {
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shaderBridge instanceof Api33ShaderBridge) {
                 RenderEffect effect = ((Api33ShaderBridge) shaderBridge).createCapsuleEffect(
-                        w, h, radiusPx, frost, rim, darkMode
+                        w, h, radiusPx, frost, rim, darkMode, premiumGlass, density
                 );
                 if (effect != null) {
                     glassNode.setRenderEffect(effect);
@@ -3294,7 +3556,8 @@ public final class LiquidGlassDock {
                 float popProgress,
                 float slabAlpha,
                 float frost,
-                boolean darkMode
+                boolean darkMode,
+                boolean premiumGlass
         ) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
                     || !(shaderBridge instanceof Api33ShaderBridge)
@@ -3334,7 +3597,7 @@ public final class LiquidGlassDock {
 
             // Switch glass slab explicitly passes uRim = 0f (no rim brightness)
             RenderEffect effect = ((Api33ShaderBridge) shaderBridge).createDropletEffect(
-                    dw, dh, pillRadius, expandP, frost * 0.14f, 0f, darkMode
+                    dw, dh, pillRadius, expandP, frost * 0.14f, 0f, darkMode, premiumGlass, density
             );
             if (effect == null) return false;
             dropletNode.setRenderEffect(effect);
@@ -3372,18 +3635,38 @@ public final class LiquidGlassDock {
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private static final class Api33ShaderBridge {
         @Nullable
-        private final RuntimeShader capsuleShader = compileShader();
+        private final RuntimeShader capsuleShader = compileShader(LIQUID_GLASS_REFRACTION_AGSL);
         @Nullable
-        private final RuntimeShader dropletShader = compileShader();
+        private final RuntimeShader dropletShader = compileShader(LIQUID_GLASS_REFRACTION_AGSL);
+        @Nullable
+        private RuntimeShader premiumCapsuleShader;
+        @Nullable
+        private RuntimeShader premiumDropletShader;
 
         @Nullable
-        private static RuntimeShader compileShader() {
+        private static RuntimeShader compileShader(String source) {
             try {
-                return new RuntimeShader(LIQUID_GLASS_REFRACTION_AGSL);
+                return new RuntimeShader(source);
             } catch (Throwable t) {
                 Logger.printException(() -> "LiquidGlassDock: failed compiling AGSL shader", t);
                 return null;
             }
+        }
+
+        @Nullable
+        private RuntimeShader getPremiumCapsuleShader() {
+            if (premiumCapsuleShader == null) {
+                premiumCapsuleShader = compileShader(LIQUID_GLASS_PREMIUM_REFRACTION_AGSL);
+            }
+            return premiumCapsuleShader;
+        }
+
+        @Nullable
+        private RuntimeShader getPremiumDropletShader() {
+            if (premiumDropletShader == null) {
+                premiumDropletShader = compileShader(LIQUID_GLASS_PREMIUM_REFRACTION_AGSL);
+            }
+            return premiumDropletShader;
         }
 
         @Nullable
@@ -3393,8 +3676,20 @@ public final class LiquidGlassDock {
                 float radiusPx,
                 float frost,
                 float rim,
-                boolean darkMode
+                boolean darkMode,
+                boolean premiumGlass,
+                float density
         ) {
+            if (premiumGlass) {
+                RuntimeShader premium = getPremiumCapsuleShader();
+                if (premium != null) {
+                    float d = Math.max(1f, density);
+                    float lensH = (11f + 9f * clamp(frost, 0f, 1f)) * d;
+                    float lensA = (22f + 14f * clamp(frost, 0f, 1f)) * d;
+                    applyPremiumUniforms(premium, width, height, radiusPx, 0f, frost, rim, 0f, darkMode, lensH, lensA, 1.65f);
+                    return RenderEffect.createRuntimeShaderEffect(premium, "contents");
+                }
+            }
             if (capsuleShader == null) return null;
             applyUniforms(capsuleShader, width, height, radiusPx, 0f, frost, rim, 0f, darkMode);
             return RenderEffect.createRuntimeShaderEffect(capsuleShader, "contents");
@@ -3408,8 +3703,21 @@ public final class LiquidGlassDock {
                 float expandProgress,
                 float frost,
                 float rim,
-                boolean darkMode
+                boolean darkMode,
+                boolean premiumGlass,
+                float density
         ) {
+            if (premiumGlass) {
+                RuntimeShader premium = getPremiumDropletShader();
+                if (premium != null) {
+                    float d = Math.max(1f, density);
+                    float expandScale = 0.7f + 0.3f * clamp(expandProgress, 0f, 1f);
+                    float lensH = (13f + 7f * clamp(frost, 0f, 1f)) * d * expandScale;
+                    float lensA = (26f + 12f * clamp(frost, 0f, 1f)) * d * expandScale;
+                    applyPremiumUniforms(premium, width, height, radiusPx, expandProgress, frost, rim, 0.25f, darkMode, lensH, lensA, 1.65f);
+                    return RenderEffect.createRuntimeShaderEffect(premium, "contents");
+                }
+            }
             if (dropletShader == null) return null;
             applyUniforms(dropletShader, width, height, radiusPx, expandProgress, frost, rim, 0.25f, darkMode);
             return RenderEffect.createRuntimeShaderEffect(dropletShader, "contents");
@@ -3433,6 +3741,36 @@ public final class LiquidGlassDock {
             shader.setFloatUniform("uFrost", clamp(frost, 0f, 1f));
             shader.setFloatUniform("uRim", clamp(rim, 0f, 1f));
             shader.setFloatUniform("uFlat", clamp(flat, 0f, 1f));
+            if (darkMode) {
+                shader.setFloatUniform("uInk", 1f, 1f, 1f, 1f);
+            } else {
+                shader.setFloatUniform("uInk", 0.12f, 0.15f, 0.21f, 1f);
+            }
+        }
+
+        private static void applyPremiumUniforms(
+                RuntimeShader shader,
+                int width,
+                int height,
+                float radiusPx,
+                float expandProgress,
+                float frost,
+                float rim,
+                float flat,
+                boolean darkMode,
+                float lensHeightPx,
+                float lensAmountPx,
+                float dispersion
+        ) {
+            shader.setFloatUniform("uSize", (float) width, (float) height);
+            shader.setFloatUniform("uRadius", radiusPx);
+            shader.setFloatUniform("uExpand", clamp(expandProgress, 0f, 1f));
+            shader.setFloatUniform("uFrost", clamp(frost, 0f, 1f));
+            shader.setFloatUniform("uRim", clamp(rim, 0f, 1f));
+            shader.setFloatUniform("uFlat", clamp(flat, 0f, 1f));
+            shader.setFloatUniform("uLensHeight", lensHeightPx);
+            shader.setFloatUniform("uLensAmount", lensAmountPx);
+            shader.setFloatUniform("uDispersion", dispersion);
             if (darkMode) {
                 shader.setFloatUniform("uInk", 1f, 1f, 1f, 1f);
             } else {

@@ -52,7 +52,7 @@ public final class RecordChats {
 
     /** The saved scope, with anything that isn't one read as every call. */
     public static String scope() {
-        String value = Settings.RECORD_CALLS_WHICH.get();
+        String value = Settings.RECORD_CALLS_WHICH.savedValue();
         return SCOPES.contains(value) ? value : ALL;
     }
 

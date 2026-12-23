@@ -12,9 +12,9 @@ function data(q){
  if(q.op==='catalog'){const lease=leases.get(q.id);return lease?{id:q.id,channel:lease.channel,user:lease.user,userId:lease.userId,...(stale?{[stale]:'retired'}:{}),generation:7,...(q.generation===7?{}:{emotes:catalogs[lease.channel]}),badges:[{title:lease.user+lease.userId,url:'https://example.test/badge.png'}]}:{};}
  return{};
 }
-const modules={react:R,native:{NativeModules:{TwitchRNFeedSettings:{getLurkChatData:raw=>JSON.stringify(data(JSON.parse(raw)))}}},row:{ChatMessageRow:{type:p=>{rowProps=p;return null;}}},body:{MessageBody:()=>{}},time:{TimestampPart:()=>{},formatTimestamp:()=>{}},store:{useChatStore:()=>{},useChatSelector:()=>{}},metrics:{ChatTextMetricsContext:{},ChatFontScaleContext:{}},badges:{badgeKey:(set,version)=>set+'/'+version},stage:{useClassicStagePresentation:()=>{}},column:{useColumnTrackWidth:()=>{}}};
+const modules={react:R,native:{NativeModules:{TwitchRNFeedSettings:{getLurkChatData:raw=>JSON.stringify(data(JSON.parse(raw)))}}},row:{ChatMessageRow:{type:p=>{rowProps=p;return null;}}},body:{MessageBody:()=>{}},time:{TimestampPart:()=>{},formatTimestamp:()=>{}},store:{useChatStore:()=>{},useChatSelector:()=>{}},metrics:{ChatTextMetricsContext:{},ChatFontScaleContext:{}},badges:{badgeKey:(set,version)=>set+'/'+version},stage:{useClassicStagePresentation:()=>{}},split:{resolveColumnSplit:()=>{}},info:{ChannelMetadata:()=>null}};
 modules.overlayHost={OneChatOverlayHost:()=>null};modules.theatreStore={useTheatreChatStore:()=>null};
-modules.classicColumn={ClassicChatColumn:()=>null};modules.chatArea={ChatArea:()=>null};
+modules.classicColumn={ClassicChatColumn:()=>null};modules.columnHeader={ChatColumnHeader:()=>null};modules.chatArea={ChatArea:()=>null};
 modules.chatData={useChatData:()=>null};modules.completion={createEmoteProvider:()=>null};
 const global={console,__r:id=>modules[id],RN$registerCallableModule:()=>{},setTimeout:()=>1,clearTimeout:()=>{}};global.globalThis=global;
 vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),global);
@@ -39,6 +39,8 @@ transition('43','viewer','1','lurk7s_new');
 transition('43','other','1','lurk7s_new');
 transition('43','other','2','lurk7s_new');
 transition('43','other','2','lurk7s_old','42');
+const mixed=calls.filter(q=>q.op==='acquire').at(-1);
+assert.deepEqual([mixed.channel,mixed.viewed],['42','43'],'a shared chat row names its own channel for emotes and the open one for 7TV');
 render('43','viewer','1','b');const cleanupB=effects[0]();render('43','viewer','1','b');assert.deepEqual(ids(),['lurk7s_new'],'shared destination cache stays correct');
 for(const field of ['id','channel','user','userId']){stale=field;render('43','viewer','1','b');assert.deepEqual(ids(),[],'mismatched '+field+' response cannot reuse cached metadata');}stale=undefined;
 leases.clear();render('43','viewer','1','b');assert.deepEqual(ids(),[],'retired native lease cannot reuse cached metadata');cleanupB();cleanup();

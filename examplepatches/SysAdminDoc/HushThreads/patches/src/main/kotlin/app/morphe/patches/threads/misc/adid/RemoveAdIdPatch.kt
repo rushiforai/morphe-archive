@@ -7,8 +7,8 @@
 package app.morphe.patches.threads.misc.adid
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.enableStatus
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
@@ -33,7 +33,7 @@ internal fun removeAdIdPermission(manifest: Document): Int {
 }
 
 /** Takes [AD_ID_PERMISSION] out of the manifest, and refuses a manifest that never asked for it. */
-internal val removeAdIdManifestPatch = resourcePatch {
+internal val removeAdIdManifestPatch = patch {
     execute {
         document("AndroidManifest.xml").use { removeAdIdPermission(it) }
     }
@@ -48,7 +48,7 @@ internal val removeAdIdManifestPatch = resourcePatch {
  * gets the zeros, which is what it gets on a phone where you've deleted your advertising ID.
  */
 @Suppress("unused")
-val removeAdIdPatch = bytecodePatch(
+val removeAdIdPatch = patch(
     name = "Remove the advertising ID",
     description = "Stops Threads from reading your phone's advertising ID. It gets a string of zeros instead. Good " +
         "for making your phone harder to track across apps. Works as soon as you patch it in, with no " +

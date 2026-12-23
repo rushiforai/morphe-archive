@@ -32,7 +32,9 @@ export function refine<I, O>(schema: Schema<I>, convert: (value: I) => O | undef
     schema,
     v.rawTransform(({ dataset, addIssue, NEVER }) => {
       const out = convert(dataset.value);
-      if (out !== undefined) return out;
+      if (out !== undefined) {
+        return out;
+      }
       addIssue();
       return NEVER;
     }),
@@ -64,7 +66,7 @@ export const flag = v.boolean();
 export const anything = v.nonNullish(v.unknown());
 
 /** A list of the members that have the item's type. */
-export function list<T>(item: Schema<T>): Schema<T[]> {
+export function list<T>(item: Schema<T>): Schema<Array<T>> {
   return v.pipe(
     v.array(v.unknown()),
     v.transform((values) =>
@@ -83,7 +85,9 @@ export function map<T>(item: Schema<T>): Schema<Record<string, T>> {
       const out: Record<string, T> = {};
       for (const [key, raw] of Object.entries(value)) {
         const member = read(item, raw);
-        if (member !== undefined) out[key] = member;
+        if (member !== undefined) {
+          out[key] = member;
+        }
       }
       return out;
     }),
@@ -101,10 +105,15 @@ export function object<E extends Record<string, Schema<unknown>>>(entries: E): S
     v.transform((value) => {
       const out = { ...value };
       for (const [key, schema] of schemas) {
-        if (!(key in value)) continue;
+        if (!(key in value)) {
+          continue;
+        }
         const result = v.safeParse(schema, value[key]);
-        if (result.success) out[key] = result.output;
-        else delete out[key];
+        if (result.success) {
+          out[key] = result.output;
+        } else {
+          delete out[key];
+        }
       }
       return out;
     }),

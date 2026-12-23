@@ -41,8 +41,9 @@ public final class TwitchHttpProbe {
         final List<String> bodies = Collections.synchronizedList(new ArrayList<>());
         final AtomicInteger connections = new AtomicInteger();
         volatile Handler handler;
+        private final Thread accept;
         Server() throws IOException {
-            Thread accept = new Thread(() -> {
+            accept = new Thread(() -> {
                 while (!listener.isClosed()) {
                     try { Socket socket = listener.accept(); connections.incrementAndGet();
                         Thread serve = new Thread(() -> serve(socket)); serve.setDaemon(true); serve.start();
@@ -70,7 +71,11 @@ public final class TwitchHttpProbe {
             while (m < 4) { int c = in.read(); if (c < 0) return null; b.write(c); m = c == "\r\n\r\n".charAt(m) ? m + 1 : c == '\r' ? 1 : 0; }
             return b.toString("ISO-8859-1");
         }
-        @Override public void close() throws IOException { listener.close(); }
+        /** The system goes on taking connections until the thread in accept() has left it. */
+        @Override public void close() throws IOException {
+            listener.close();
+            try { accept.join(5000); } catch (InterruptedException e) { throw new IOException(e); }
+        }
     }
 
     static String path(String head) { return head.split(" ", 3)[1]; }
@@ -242,6 +247,8 @@ public final class TwitchHttpProbe {
                     "a tunnel, then the request: " + server.heads);
                 refuse.set(true);
                 check(failure("http://proxied.example:8081/thing", 0).contains("refused a tunnel"), "a proxy that refuses: " + failure("http://proxied.example:8081/thing", 0));
+                server.close();
+                check(failure("http://proxied.example:8082/thing", 0).contains("no connection to the proxy: ConnectException"), "a proxy that isn't there: " + failure("http://proxied.example:8082/thing", 0));
                 break;
             }
             default: throw new AssertionError(args[0]);

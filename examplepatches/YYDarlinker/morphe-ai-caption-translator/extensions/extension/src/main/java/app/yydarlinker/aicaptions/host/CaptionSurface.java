@@ -118,7 +118,7 @@ public final class CaptionSurface {
         Activity current = activity.get();
         if (current == null || current.getWindow() == null) return false;
         Set<Integer> ids = shortsIds(current);
-        return !ids.isEmpty() && discover(current.getWindow().getDecorView(), ids) != null;
+        return !ids.isEmpty() && discover(current.getWindow().peekDecorView(), ids) != null;
     }
 
     /** A new readiness event supersedes an earlier negative probe, without adding a probe loop. */
@@ -139,7 +139,8 @@ public final class CaptionSurface {
     public static View refresh() {
         Activity current = activity.get();
         if (current == null || current.getWindow() == null) return null;
-        View root = current.getWindow().getDecorView();
+        View root = current.getWindow().peekDecorView();
+        if (root == null) return null;
         if (observedRoot.get() != root) {
             stopObserving();
             observedRoot = new WeakReference<>(root);
@@ -159,7 +160,7 @@ public final class CaptionSurface {
             return shortView;
         }
         // The regular player: prefer a container with a rendered video surface, then the smallest.
-        View best = null;
+        View best = null, bestSurface = null;
         long area = 0;
         boolean proven = false;
         for (String name : PLAYER_IDS) {
@@ -172,12 +173,14 @@ public final class CaptionSurface {
             long size = area(rect);
             if (best == null || (hasSurface && !proven) || (hasSurface == proven && size < area)) {
                 best = candidate;
+                bestSurface = hasSurface ? renderedSurface(candidate) : null;
                 area = size;
                 proven = hasSurface;
             }
         }
         if (best != previousPlayer) clearHostCaches();
         player = new WeakReference<>(best);
+        renderedSurfaceView = new WeakReference<>(bestSurface);
         return best;
     }
 
@@ -389,7 +392,7 @@ public final class CaptionSurface {
         Activity current = activity.get();
         if (current == null || current.getWindow() == null) return null;
         View root = searchRoot(current);
-        View decor = current.getWindow().getDecorView();
+        View decor = current.getWindow().peekDecorView();
         FrameLayout host = overlayHost(current, root);
         // The custom-views container is usually a sibling of the selected player container (and
         // may be found only on the decor), never a child of it. The old key-first lookup missed
@@ -402,7 +405,7 @@ public final class CaptionSurface {
 
     /** YouTube's topmost player-overlay container, searched under the player and then the decor. */
     private static FrameLayout overlayHost(Activity current, View root) {
-        View decor = current.getWindow().getDecorView();
+        View decor = current.getWindow().peekDecorView();
         FrameLayout host = null;
         if (isShorts() || shorts.get() != null) {
             host = frame(root, current, "reel_player_overlay_root");
@@ -420,7 +423,7 @@ public final class CaptionSurface {
         View active = player();
         return active != null && active.isAttachedToWindow()
                 ? active
-                : current.getWindow().getDecorView();
+                : current.getWindow().peekDecorView();
     }
 
     /** True when [host] is one of the pinned overlay hosts (children belong under the controls). */
@@ -475,6 +478,7 @@ public final class CaptionSurface {
     }
 
     private static FrameLayout frame(View root, Activity current, String name) {
+        if (root == null) return null;
         int id = viewId(current, name);
         if (id == 0) return null;
         View view = root.findViewById(id);
@@ -504,6 +508,10 @@ public final class CaptionSurface {
         return parent instanceof View ? (View) parent : null;
     }
 
+    public static boolean stableSurface() {
+        return !geometryInvalid && visible(player.get()) && visible(renderedSurfaceView.get());
+    }
+
     /**
      * The cached rendered surface view. The size law reads its global matrix and local size; no
      * search and no geometry mutation happens here. A detached view is not evidence of a current
@@ -522,6 +530,20 @@ public final class CaptionSurface {
     public static Rect currentVideoBounds(View host) {
         View surface = renderedSurfaceView.get();
         return surface == null ? null : relative(surface, host);
+    }
+
+    static boolean miniplayerSurfaceVisible(boolean discover) {
+        if (discover || geometryInvalid) {
+            invalidateGeometry();
+            View surface = renderedSurface(player());
+            renderedSurfaceView = new WeakReference<>(surface);
+        }
+        View surface = currentSurfaceView();
+        View root = player.get();
+        for (View view = surface; view != null; view = parent(view)) {
+            if (view == root) return visible(surface);
+        }
+        return false;
     }
 
     public static Rect projectedVideoBounds(Projection frame) {

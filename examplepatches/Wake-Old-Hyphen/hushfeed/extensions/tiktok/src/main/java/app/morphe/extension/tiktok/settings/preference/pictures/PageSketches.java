@@ -55,6 +55,8 @@ final class PageSketches {
     static final int TYPING = 1 << 10;
     /** The short sort menu, open. */
     static final int SHORT_SORT = 1 << 11;
+    /** One person's comments, under the bar that says so and with the highlight's edge. */
+    static final int ONE_PERSON = 1 << 12;
 
     /** The comment sheet over a video, with [shown] parts and [changed] ones in the accent. */
     static void comments(Phone p, int shown, int changed) {
@@ -76,9 +78,17 @@ final class PageSketches {
         int[] colors = {p.accent, p.soft, PicturePair.Palette.blend(p.accent, p.line, 0.5f)};
         float bottom = HEIGHT - NAVIGATION - 12;
         float keyboard = (shown & TYPING) != 0 ? HEIGHT - NAVIGATION - 46 : bottom;
-        for (float row = top + 18; row < keyboard - 12; row += 20) {
+        boolean one = (shown & ONE_PERSON) != 0;
+        int person = color(p, changed, ONE_PERSON, p.line);
+        if (one) {
+            p.rect(5, top + 12, WIDTH - 5, top + 22, 3, p.screen);
+            p.text(10, top + 17, 34, person);
+            p.circle(WIDTH - 11, top + 17, 2, p.line);
+        }
+        for (float row = top + (one ? 32 : 18); row < keyboard - 12; row += 20) {
             int index = Math.round((row - top) / 20);
-            p.circle(9, row, 4, p.block);
+            if (one) p.rect(0, row - 8, 1.6f, row + 8, 0, person);
+            p.circle(9, row, 4, one ? person : p.block);
             int name = (changed & COLORS) != 0 ? colors[index % 3] : p.line;
             if ((shown & HANDLE) != 0) {
                 int handle = color(p, changed, HANDLE, p.line);
@@ -160,6 +170,10 @@ final class PageSketches {
 
     static void commenterColors(Phone p, boolean on) {
         comments(p, COLORS, on ? COLORS : 0);
+    }
+
+    static void onePersonsComments(Phone p, boolean on) {
+        comments(p, on ? ONE_PERSON : 0, ONE_PERSON);
     }
 
     static void hideQuickReactions(Phone p, boolean on) {
@@ -318,6 +332,21 @@ final class PageSketches {
             p.text(32, row + 7, 20, p.screen);
         }
         p.navigationBar();
+    }
+
+    /** The chats, with a clock in the Seen line of the first where a count of hours was. */
+    static void seenTimes(Phone p, boolean on) {
+        int usual = ALL_INBOX & ~TAKO & ~SHOP & ~BULLETIN & ~GROUP_BANNER & ~SUGGESTED;
+        inbox(p, usual & ~NEW_FOLLOWERS & ~ACTIVITY & ~REQUESTS & ~ARCHIVE, 0);
+        float line = STATUS + 14 + 6.5f + 2.2f;
+        p.rect(16, line - 1.8f, 60, line + 1.8f, 0, p.screen);
+        p.text(17, line, 10, p.accent);
+        if (on) {
+            p.ring(31, line, 1.9f, 0.7f, p.accent);
+            p.text(35, line, 14, p.accent);
+        } else {
+            p.text(29, line, 5, p.accent);
+        }
     }
 
     // A chat.

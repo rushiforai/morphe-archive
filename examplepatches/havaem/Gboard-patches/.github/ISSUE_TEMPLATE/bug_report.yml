@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Issue titles must be written in English. English and 繁體中文 are welcome in the issue body. Please report one problem per issue.
+        Issue titles must be written in English. English and Tiếng Việt are welcome in the issue body. Please report one problem per issue.
 
-        Mixed source sets are unsupported. Before reporting, patch an original, unmodified Gboard APK using only the Gboard Patches source set and confirm that the problem still occurs.
+        Only Gboard **18.8.3** for **arm64-v8a** is supported, patched from an original APK with only the `havaem/Gboard-patches` source. For builds from the original project, report to [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches/issues).
   - type: textarea
     id: bug-description
     attributes:
@@ -49,6 +49,13 @@ body:
         Android: Android 16
     validations:
       required: true
+  - type: textarea
+    id: bug-report-file
+    attributes:
+      label: Bug report file or patching log
+      description: |
+        If the app opens, attach the file from Gboard settings > Patches > More settings > Bug report. It includes Gboard's recent log, so read it before you post it.
+        For patching problems, paste or attach the Morphe log instead.
   - type: input
     id: manager-version
     attributes:
@@ -63,5 +70,5 @@ body:
       options:
         - label: I have checked existing issues and this is not a duplicate.
           required: true
-        - label: I reproduced this problem after patching an original, unmodified Gboard APK using only the Gboard Patches source set in Morphe, without applying patches from any other source set.
+        - label: I reproduced this problem on an original Gboard 18.8.3 arm64-v8a APK patched with only the havaem/Gboard-patches source.
           required: true

@@ -1,5 +1,6 @@
 package app.yydarlinker.aicaptions.host;
 
+import app.yydarlinker.aicaptions.diagnostics.CaptionDiagnostics;
 import app.yydarlinker.aicaptions.overlay.CaptionOverlay;
 import app.yydarlinker.aicaptions.settings.AiCaptionConfig;
 
@@ -16,6 +17,8 @@ import java.lang.reflect.Method;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Locale;
+import java.util.Set;
+import java.util.HashSet;
 
 /** YouTube injection entry points. Player and caption state change on the main thread. */
 public final class AiCaptionHook {
@@ -28,8 +31,10 @@ public final class AiCaptionHook {
     private AiCaptionHook() {}
 
     static boolean installed() { return installed; }
-    static boolean enabled() { return enabled; }
-    static void enabled(boolean value) { enabled = installed && value; }
+    public static boolean enabled() { return enabled; }
+    static void enabled(boolean value) {
+        enabled = installed && value;
+    }
 
     static void setMainActivity(@Nullable Activity activity) {
         if (activity == null || !CaptionAddonSupport.aiInstalled()) return;
@@ -43,16 +48,22 @@ public final class AiCaptionHook {
     public static void onVideoId(@Nullable String videoId) {
         if (!installed) return;
         String id = videoId == null ? "" : videoId.trim();
-        if (Looper.myLooper() == Looper.getMainLooper() && id.equals(CaptionSession.video()))
-            run("onVideoId", () -> CaptionSession.onVideo(id));
-        else dispatchOwner("onVideoId", () -> CaptionSession.onVideo(id));
+        if (Looper.myLooper() == Looper.getMainLooper() && id.equals(CaptionSession.video())) {
+            if (enabled)
+                run("onVideoId", () -> CaptionSession.onVideo(id));
+        } else dispatchOwner("onVideoId", () -> CaptionSession.onVideo(id));
     }
 
     public static void onPlayerType(@Nullable Enum<?> type) {
         if (!enabled || type == null) return;
-        dispatch("onPlayerType", () -> {
+        Runnable notification = () -> {
             if (enabled) CaptionActions.onPlayerType(type.name());
-        });
+        };
+        // Only a synchronous exit may overtake queued events. Ordinary type changes
+        // must not discard an earlier video/selection posted by a worker.
+        if (Looper.myLooper() == Looper.getMainLooper() && CaptionSession.confirmsExit(type.name()))
+            dispatchOwner("onPlayerType", notification);
+        else dispatch("onPlayerType", notification);
     }
 
     public static void onPlayerControlsVisibility(@Nullable Enum<?> state) {
@@ -72,7 +83,10 @@ public final class AiCaptionHook {
         dispatch("onVideoTime", () -> {
             if (!enabled) return;
             CaptionSession.onTick();
-            CaptionActions.onVideoTime(Math.max(0L, timeMs));
+            if (CaptionSession.video().isEmpty()) return;
+            long position = Math.max(0L, timeMs);
+            CaptionActions.onVideoTime(position);
+            CaptionSecondLine.onPlayback(position);
         });
     }
 
@@ -86,9 +100,9 @@ public final class AiCaptionHook {
 
     public static void onTimedTextRequest(@Nullable Object engine, @Nullable String url) {
         if (!enabled || !isYouTubeTimedTextUrl(url)) return;
+        if (engine != null) youtubeCronetEngine = engine;
         dispatch("onTimedTextRequest", () -> {
             if (!enabled) return;
-            if (engine != null) youtubeCronetEngine = engine;
             CaptionSession.onTimedTextRequest(url);
         });
     }
@@ -145,7 +159,34 @@ public final class AiCaptionHook {
         try {
             event.run();
         } catch (RuntimeException | LinkageError failure) {
-            Log.w("AiCaptions", callback + " failed: " + failure.getClass().getSimpleName());
+            report(callback, failure, true);
+        }
+    }
+
+    // Only fixed internal stage names enter this process-wide set. Never retain host exceptions.
+    private static final Set<String> reported = new HashSet<>();
+
+    public static void failure(String stage, Throwable failure) {
+        report(stage, failure, false);
+    }
+
+    private static void report(String stage, Throwable failure, boolean callback) {
+        synchronized (reported) {
+            if (!reported.add(stage)) return;
+        }
+        try {
+            if (failure instanceof java.lang.reflect.InvocationTargetException wrapped
+                    && wrapped.getTargetException() != null) failure = wrapped.getTargetException();
+            String detail = (callback ? "callback=" : "stage=") + stage
+                    + ";exception=" + failure.getClass().getName();
+            if (callback) {
+                StackTraceElement[] frames = failure.getStackTrace();
+                detail += ";method=" + (frames.length == 0 ? "" : frames[0].getMethodName());
+            }
+            Log.w("AiCaptions", "HOOK_FAILURE " + detail);
+            CaptionDiagnostics.mark(CaptionAddonSupport.context(), "HOOK_FAILURE", detail);
+        } catch (RuntimeException | LinkageError unavailable) {
+            // A broken diagnostic sink must not escape into YouTube.
         }
     }
 
@@ -163,6 +204,7 @@ public final class AiCaptionHook {
             Object connection = open.invoke(engine, url);
             return connection instanceof HttpURLConnection ? (HttpURLConnection) connection : null;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            failure("cronet_open", failure);
             return null;
         }
     }

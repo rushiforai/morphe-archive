@@ -22,6 +22,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import app.morphe.extension.swiftkey.I18n;
+
 public final class GigaAmSettingsActivity extends Activity {
     private static final String ONNX_BASE_URL =
             "https://huggingface.co/Dmitriy-yiu/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/c31066d47cb52bca492b1f770c087fe95cdbe913/";
@@ -53,7 +55,7 @@ public final class GigaAmSettingsActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         GigaAmVoiceConfig.init(this);
-        setTitle("Голосовой ввод GigaAM (SwiftKey)");
+        setTitle(I18n.tr("Голосовой ввод GigaAM (SwiftKey)", "GigaAM voice input (SwiftKey)", "Dictado por voz GigaAM (SwiftKey)"));
 
         float density = getResources().getDisplayMetrics().density;
         int pad = (int) (20 * density);
@@ -66,7 +68,7 @@ public final class GigaAmSettingsActivity extends Activity {
         scroll.addView(root);
 
         TextView header = new TextView(this);
-        header.setText("Движок голосового ввода в SwiftKey");
+        header.setText(I18n.tr("Движок голосового ввода в SwiftKey", "Voice input engine in SwiftKey", "Motor de dictado por voz de SwiftKey"));
         header.setTextSize(18f);
         root.addView(header);
 
@@ -81,11 +83,11 @@ public final class GigaAmSettingsActivity extends Activity {
 
         RadioButton rbUk = new RadioButton(this);
         rbUk.setId(4);
-        rbUk.setText("GigaAM Ukrainian (ONNX CTC, только украинский)");
+        rbUk.setText(I18n.tr("GigaAM Ukrainian (ONNX CTC, только украинский)", "GigaAM Ukrainian (ONNX CTC, Ukrainian only)", "GigaAM Ukrainian (ONNX CTC, solo ucraniano)"));
 
         RadioButton rbSys = new RadioButton(this);
         rbSys.setId(3);
-        rbSys.setText("Встроенный SwiftKey (Google / системный)");
+        rbSys.setText(I18n.tr("Встроенный SwiftKey (Google / системный)", "SwiftKey built-in (Google / system)", "El de SwiftKey (Google / del sistema)"));
 
         group.addView(rbGiga);
         group.addView(rbGguf);
@@ -104,7 +106,7 @@ public final class GigaAmSettingsActivity extends Activity {
         root.addView(group);
 
         TextView modeHeader = new TextView(this);
-        modeHeader.setText("Режим диктовки");
+        modeHeader.setText(I18n.tr("Режим диктовки", "Dictation mode", "Modo de dictado"));
         modeHeader.setTextSize(16f);
         modeHeader.setPadding(0, pad, 0, gap / 2);
         root.addView(modeHeader);
@@ -112,11 +114,11 @@ public final class GigaAmSettingsActivity extends Activity {
         RadioGroup modeGroup = new RadioGroup(this);
         RadioButton rbStream = new RadioButton(this);
         rbStream.setId(10);
-        rbStream.setText("Стриминг (по словам во время речи)");
+        rbStream.setText(I18n.tr("Стриминг (по словам во время речи)", "Streaming (word by word as you speak)", "En directo (palabra a palabra mientras hablas)"));
 
         RadioButton rbOnStop = new RadioButton(this);
         rbOnStop.setId(11);
-        rbOnStop.setText("После остановки (нажал -> сказал -> нажал -> текст)");
+        rbOnStop.setText(I18n.tr("После остановки (нажал -> сказал -> нажал -> текст)", "After stopping (tap -> speak -> tap -> text)", "Al parar (pulsa -> habla -> pulsa -> texto)"));
 
         modeGroup.addView(rbStream);
         modeGroup.addView(rbOnStop);
@@ -128,7 +130,7 @@ public final class GigaAmSettingsActivity extends Activity {
         root.addView(modeGroup);
 
         TextView silenceHeader = new TextView(this);
-        silenceHeader.setText("Когда выключать микрофон (в стриминге)");
+        silenceHeader.setText(I18n.tr("Когда выключать микрофон (в стриминге)", "When to turn the microphone off (streaming)", "Cuándo apagar el micrófono (en directo)"));
         silenceHeader.setTextSize(16f);
         silenceHeader.setPadding(0, pad, 0, gap / 2);
         root.addView(silenceHeader);
@@ -136,15 +138,15 @@ public final class GigaAmSettingsActivity extends Activity {
         RadioGroup silenceGroup = new RadioGroup(this);
         RadioButton rbNever = new RadioButton(this);
         rbNever.setId(20);
-        rbNever.setText("Только по нажатию (долгая диктовка)");
+        rbNever.setText(I18n.tr("Только по нажатию (долгая диктовка)", "Only when tapped (long dictation)", "Solo al pulsar (dictado largo)"));
 
         RadioButton rb3s = new RadioButton(this);
         rb3s.setId(21);
-        rb3s.setText("Через 3 сек молчания");
+        rb3s.setText(I18n.tr("Через 3 сек молчания", "After 3 s of silence", "Tras 3 s de silencio"));
 
         RadioButton rb5s = new RadioButton(this);
         rb5s.setId(22);
-        rb5s.setText("Через 5 сек молчания");
+        rb5s.setText(I18n.tr("Через 5 сек молчания", "After 5 s of silence", "Tras 5 s de silencio"));
 
         silenceGroup.addView(rbNever);
         silenceGroup.addView(rb3s);
@@ -158,7 +160,7 @@ public final class GigaAmSettingsActivity extends Activity {
         root.addView(silenceGroup);
 
         CheckBox cbHold = new CheckBox(this);
-        cbHold.setText("Диктовка по зажатию (держи микрофон -> говори -> отпусти)");
+        cbHold.setText(I18n.tr("Диктовка по зажатию (держи микрофон -> говори -> отпусти)", "Hold to dictate (hold the mic -> speak -> release)", "Mantener para dictar (mantén el micrófono -> habla -> suelta)"));
         cbHold.setPadding(0, gap, 0, gap);
         cbHold.setChecked(GigaAmVoiceConfig.isHoldToTalk(this));
         cbHold.setOnCheckedChangeListener((btn, checked) ->
@@ -166,7 +168,7 @@ public final class GigaAmSettingsActivity extends Activity {
         root.addView(cbHold);
 
         CheckBox cbAutoUk = new CheckBox(this);
-        cbAutoUk.setText("Автопереключение на украинский по раскладке клавиатуры");
+        cbAutoUk.setText(I18n.tr("Автопереключение на украинский по раскладке клавиатуры", "Switch to Ukrainian automatically by keyboard layout", "Cambiar a ucraniano automáticamente según la distribución del teclado"));
         cbAutoUk.setPadding(0, 0, 0, gap);
         cbAutoUk.setChecked(GigaAmVoiceConfig.isAutoUkByLayout(this));
         cbAutoUk.setOnCheckedChangeListener((btn, checked) ->
@@ -178,17 +180,17 @@ public final class GigaAmSettingsActivity extends Activity {
         root.addView(statusView);
 
         btnDownloadOnnx = new Button(this);
-        btnDownloadOnnx.setText("Скачать GigaAM v4 (ONNX, ~247 МБ)");
+        btnDownloadOnnx.setText(I18n.tr("Скачать GigaAM v4 (ONNX, ~247 МБ)", "Download GigaAM v4 (ONNX, ~247 MB)", "Descargar GigaAM v4 (ONNX, ~247 MB)"));
         btnDownloadOnnx.setOnClickListener(v -> startOnnxDownload());
         root.addView(btnDownloadOnnx);
 
         btnDownloadGguf = new Button(this);
-        btnDownloadGguf.setText("Скачать GigaAM-Dev (GGUF, ~250 МБ)");
+        btnDownloadGguf.setText(I18n.tr("Скачать GigaAM-Dev (GGUF, ~250 МБ)", "Download GigaAM-Dev (GGUF, ~250 MB)", "Descargar GigaAM-Dev (GGUF, ~250 MB)"));
         btnDownloadGguf.setOnClickListener(v -> startGgufDownload());
         root.addView(btnDownloadGguf);
 
         btnDownloadUk = new Button(this);
-        btnDownloadUk.setText("Скачать GigaAM Ukrainian (ONNX, ~225 МБ)");
+        btnDownloadUk.setText(I18n.tr("Скачать GigaAM Ukrainian (ONNX, ~225 МБ)", "Download GigaAM Ukrainian (ONNX, ~225 MB)", "Descargar GigaAM Ukrainian (ONNX, ~225 MB)"));
         btnDownloadUk.setOnClickListener(v -> startUkrainianDownload());
         root.addView(btnDownloadUk);
 
@@ -203,7 +205,7 @@ public final class GigaAmSettingsActivity extends Activity {
         root.addView(progressText);
 
         btnCancel = new Button(this);
-        btnCancel.setText("Отменить загрузку");
+        btnCancel.setText(I18n.tr("Отменить загрузку", "Cancel download", "Cancelar descarga"));
         btnCancel.setVisibility(View.GONE);
         btnCancel.setOnClickListener(v -> cancelled.set(true));
         root.addView(btnCancel);
@@ -223,9 +225,9 @@ public final class GigaAmSettingsActivity extends Activity {
         File ggufFile = GigaAmVoiceConfig.findGgufModelFile(this);
         File ukDir = GigaAmVoiceConfig.findUkrainianModelDirectory(this);
         statusView.setText(
-                "ONNX GigaAM v4: " + (onnxDir != null ? "установлена (" + onnxDir.getAbsolutePath() + ")" : "не скачана")
-                        + "\n\nGGUF GigaAM-Dev: " + (ggufFile != null ? "установлена (" + ggufFile.getName() + ")" : "не скачана")
-                        + "\n\nONNX GigaAM Ukrainian: " + (ukDir != null ? "установлена (" + ukDir.getAbsolutePath() + ")" : "не скачана")
+                "ONNX GigaAM v4: " + (onnxDir != null ? I18n.tr("установлена (", "installed (", "instalado (") + onnxDir.getAbsolutePath() + ")" : I18n.tr("не скачана", "not downloaded", "no descargado"))
+                        + "\n\nGGUF GigaAM-Dev: " + (ggufFile != null ? I18n.tr("установлена (", "installed (", "instalado (") + ggufFile.getName() + ")" : I18n.tr("не скачана", "not downloaded", "no descargado"))
+                        + "\n\nONNX GigaAM Ukrainian: " + (ukDir != null ? I18n.tr("установлена (", "installed (", "instalado (") + ukDir.getAbsolutePath() + ")" : I18n.tr("не скачана", "not downloaded", "no descargado"))
         );
         boolean busy = downloading.get();
         btnDownloadOnnx.setEnabled(!busy);
@@ -237,32 +239,32 @@ public final class GigaAmSettingsActivity extends Activity {
     private void startOnnxDownload() {
         if (!downloading.compareAndSet(false, true)) return;
         cancelled.set(false);
-        setProgressUi(true, 0, "Загрузка GigaAM v4 (ONNX)...");
+        setProgressUi(true, 0, I18n.tr("Загрузка GigaAM v4 (ONNX)...", "Downloading GigaAM v4 (ONNX)...", "Descargando GigaAM v4 (ONNX)..."));
         new Thread(() -> {
             File targetDir = new File(getExternalFilesDir(null), "gigaam_v4");
             if (!targetDir.exists()) targetDir.mkdirs();
             try {
                 for (int i = 0; i < ONNX_FILES.length; i++) {
-                    if (cancelled.get()) throw new RuntimeException("Отменено пользователем");
+                    if (cancelled.get()) throw new RuntimeException(I18n.tr("Отменено пользователем", "Cancelled by the user", "Cancelado por el usuario"));
                     String name = ONNX_FILES[i];
                     File outFile = new File(targetDir, name);
                     final int idx = i + 1;
                     downloadUrlToFile(ONNX_BASE_URL + name, outFile, (done, total) -> {
                         int pct = total > 0 ? (int) ((done * 100L) / total) : 0;
-                        String mb = String.format("%.1f / %.1f МБ", done / 1048576f, Math.max(total, 1) / 1048576f);
+                        String mb = String.format(I18n.tr("%.1f / %.1f МБ", "%.1f / %.1f MB", "%.1f / %.1f MB"), done / 1048576f, Math.max(total, 1) / 1048576f);
                         setProgressUi(true, pct, "ONNX [" + idx + "/" + ONNX_FILES.length + "] " + name + " (" + mb + ")");
                     });
                 }
                 mainHandler.post(() -> {
                     downloading.set(false);
-                    setProgressUi(false, 100, "GigaAM v4 (ONNX) успешно скачана!");
+                    setProgressUi(false, 100, I18n.tr("GigaAM v4 (ONNX) успешно скачана!", "GigaAM v4 (ONNX) downloaded!", "¡GigaAM v4 (ONNX) descargado!"));
                     progressText.setVisibility(View.VISIBLE);
                     refreshStatus();
                 });
             } catch (Throwable t) {
                 mainHandler.post(() -> {
                     downloading.set(false);
-                    setProgressUi(false, 0, "Ошибка загрузки ONNX: " + t.getMessage());
+                    setProgressUi(false, 0, I18n.tr("Ошибка загрузки ONNX: ", "ONNX download failed: ", "Error al descargar ONNX: ") + t.getMessage());
                     progressText.setVisibility(View.VISIBLE);
                     refreshStatus();
                 });
@@ -273,7 +275,7 @@ public final class GigaAmSettingsActivity extends Activity {
     private void startGgufDownload() {
         if (!downloading.compareAndSet(false, true)) return;
         cancelled.set(false);
-        setProgressUi(true, 0, "Загрузка GigaAM-Dev (GGUF)...");
+        setProgressUi(true, 0, I18n.tr("Загрузка GigaAM-Dev (GGUF)...", "Downloading GigaAM-Dev (GGUF)...", "Descargando GigaAM-Dev (GGUF)..."));
         new Thread(() -> {
             File targetDir = new File(getExternalFilesDir(null), "gguf");
             if (!targetDir.exists()) targetDir.mkdirs();
@@ -281,19 +283,19 @@ public final class GigaAmSettingsActivity extends Activity {
             try {
                 downloadUrlToFile(GGUF_URL, outFile, (done, total) -> {
                     int pct = total > 0 ? (int) ((done * 100L) / total) : 0;
-                    String mb = String.format("%.1f / %.1f МБ", done / 1048576f, Math.max(total, 1) / 1048576f);
+                    String mb = String.format(I18n.tr("%.1f / %.1f МБ", "%.1f / %.1f MB", "%.1f / %.1f MB"), done / 1048576f, Math.max(total, 1) / 1048576f);
                     setProgressUi(true, pct, "GGUF: " + GGUF_FILE_NAME + " (" + mb + ")");
                 });
                 mainHandler.post(() -> {
                     downloading.set(false);
-                    setProgressUi(false, 100, "GigaAM-Dev (GGUF) успешно скачана!");
+                    setProgressUi(false, 100, I18n.tr("GigaAM-Dev (GGUF) успешно скачана!", "GigaAM-Dev (GGUF) downloaded!", "¡GigaAM-Dev (GGUF) descargado!"));
                     progressText.setVisibility(View.VISIBLE);
                     refreshStatus();
                 });
             } catch (Throwable t) {
                 mainHandler.post(() -> {
                     downloading.set(false);
-                    setProgressUi(false, 0, "Ошибка загрузки GGUF: " + t.getMessage());
+                    setProgressUi(false, 0, I18n.tr("Ошибка загрузки GGUF: ", "GGUF download failed: ", "Error al descargar GGUF: ") + t.getMessage());
                     progressText.setVisibility(View.VISIBLE);
                     refreshStatus();
                 });
@@ -304,32 +306,32 @@ public final class GigaAmSettingsActivity extends Activity {
     private void startUkrainianDownload() {
         if (!downloading.compareAndSet(false, true)) return;
         cancelled.set(false);
-        setProgressUi(true, 0, "Загрузка GigaAM Ukrainian (ONNX)...");
+        setProgressUi(true, 0, I18n.tr("Загрузка GigaAM Ukrainian (ONNX)...", "Downloading GigaAM Ukrainian (ONNX)...", "Descargando GigaAM Ukrainian (ONNX)..."));
         new Thread(() -> {
             File targetDir = new File(getExternalFilesDir(null), "gigaam_uk");
             if (!targetDir.exists()) targetDir.mkdirs();
             try {
                 for (int i = 0; i < UK_FILES.length; i++) {
-                    if (cancelled.get()) throw new RuntimeException("Отменено пользователем");
+                    if (cancelled.get()) throw new RuntimeException(I18n.tr("Отменено пользователем", "Cancelled by the user", "Cancelado por el usuario"));
                     String name = UK_FILES[i];
                     File outFile = new File(targetDir, name);
                     final int idx = i + 1;
                     downloadUrlToFile(UK_BASE_URL + name, outFile, (done, total) -> {
                         int pct = total > 0 ? (int) ((done * 100L) / total) : 0;
-                        String mb = String.format("%.1f / %.1f МБ", done / 1048576f, Math.max(total, 1) / 1048576f);
+                        String mb = String.format(I18n.tr("%.1f / %.1f МБ", "%.1f / %.1f MB", "%.1f / %.1f MB"), done / 1048576f, Math.max(total, 1) / 1048576f);
                         setProgressUi(true, pct, "Ukrainian [" + idx + "/" + UK_FILES.length + "] " + name + " (" + mb + ")");
                     });
                 }
                 mainHandler.post(() -> {
                     downloading.set(false);
-                    setProgressUi(false, 100, "GigaAM Ukrainian (ONNX) успешно скачана!");
+                    setProgressUi(false, 100, I18n.tr("GigaAM Ukrainian (ONNX) успешно скачана!", "GigaAM Ukrainian (ONNX) downloaded!", "¡GigaAM Ukrainian (ONNX) descargado!"));
                     progressText.setVisibility(View.VISIBLE);
                     refreshStatus();
                 });
             } catch (Throwable t) {
                 mainHandler.post(() -> {
                     downloading.set(false);
-                    setProgressUi(false, 0, "Ошибка загрузки Ukrainian ONNX: " + t.getMessage());
+                    setProgressUi(false, 0, I18n.tr("Ошибка загрузки Ukrainian ONNX: ", "Ukrainian ONNX download failed: ", "Error al descargar Ukrainian ONNX: ") + t.getMessage());
                     progressText.setVisibility(View.VISIBLE);
                     refreshStatus();
                 });
@@ -372,7 +374,7 @@ public final class GigaAmSettingsActivity extends Activity {
                 while ((n = in.read(buf)) != -1) {
                     if (cancelled.get()) {
                         tmp.delete();
-                        throw new RuntimeException("Отменено");
+                        throw new RuntimeException(I18n.tr("Отменено", "Cancelled", "Cancelado"));
                     }
                     out.write(buf, 0, n);
                     downloaded += n;
@@ -387,7 +389,7 @@ public final class GigaAmSettingsActivity extends Activity {
             cb.onProgress(downloaded, total);
             if (dest.exists()) dest.delete();
             if (!tmp.renameTo(dest)) {
-                throw new RuntimeException("Не удалось сохранить " + dest.getName());
+                throw new RuntimeException(I18n.tr("Не удалось сохранить ", "Could not save ", "No se pudo guardar ") + dest.getName());
             }
         } finally {
             conn.disconnect();
@@ -395,7 +397,7 @@ public final class GigaAmSettingsActivity extends Activity {
     }
 
     private static HttpURLConnection openWithRedirects(String urlStr, int depth) throws Exception {
-        if (depth > 8) throw new RuntimeException("Слишком много редиректов");
+        if (depth > 8) throw new RuntimeException(I18n.tr("Слишком много редиректов", "Too many redirects", "Demasiadas redirecciones"));
         HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
         conn.setInstanceFollowRedirects(false);
         conn.setConnectTimeout(15000);
@@ -408,7 +410,7 @@ public final class GigaAmSettingsActivity extends Activity {
                 || code == 307 || code == 308) {
             String loc = conn.getHeaderField("Location");
             conn.disconnect();
-            if (loc == null || loc.isEmpty()) throw new RuntimeException("Пустой редирект");
+            if (loc == null || loc.isEmpty()) throw new RuntimeException(I18n.tr("Пустой редирект", "Empty redirect", "Redirección vacía"));
             URL next = new URL(new URL(urlStr), loc);
             return openWithRedirects(next.toString(), depth + 1);
         }

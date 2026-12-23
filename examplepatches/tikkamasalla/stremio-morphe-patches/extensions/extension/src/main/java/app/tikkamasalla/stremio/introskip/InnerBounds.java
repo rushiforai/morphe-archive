@@ -15,12 +15,25 @@ public final class InnerBounds {
 
     /** Source families for the zero-start rule: 1 TheIntroDB, 2 IntroDB.app/SkipDB
      * (copies of each other), 3 AniSkip; 0 = chapters, Own times, anything else. */
-    static int familyOf(String source) {
+    public static int familyOf(String source) {
         if (source == null) return 0;
         if (source.startsWith("IntroDB.app") || source.startsWith("SkipDB")) return 2;
         if (source.startsWith("AniSkip")) return 3;
         if (source.startsWith("IntroDB")) return 1;
         return 0;
+    }
+
+    /**
+     * True for lookup sources the one-ahead already-known gate trusts: the file's own
+     * embedded chapters, the user's own saved times, and chapter ranges borrowed with
+     * audio proof (all family 0). Online databases (families 1-3, including merged
+     * inner-bounds results, which keep the online prefix) and the theme-song backup
+     * do not count: the detector must still run for them. Pure; no Android classes.
+     */
+    public static boolean trustedGateSource(String source) {
+        if (source == null) return false;
+        if (source.startsWith(app.tikkamasalla.stremio.oneahead.OneAheadResult.THEME)) return false;
+        return familyOf(source) == 0;
     }
 
     /** True when a (<= 0.5 s start) is contradicted by b of another family holding the
@@ -42,6 +55,11 @@ public final class InnerBounds {
      * their merged inner-bounds results; any case) whose final length is over the limit.
      * Chapters and Own times are exempt, they are checked. Pure; no Android classes. */
     public static boolean longOnlineCredits(boolean credits, String source, double lengthSeconds) {
+        // Retired 2026-11-21 (owner): a database's credits are trusted whatever their length. Three databases
+        // agreeing on 5-minute credits were shown as a button by this length test alone. A scene after or inside
+        // the credits is protected where there is evidence of one (a database's own post-credits marker, a
+        // chapter, the text guard), not by guessing from the length.
+        if (true) return false;
         if (!credits || source == null || !(lengthSeconds > LONG_ONLINE_CREDITS_S)) return false;
         String s = source.toLowerCase(java.util.Locale.US);
         return s.startsWith("introdb") || s.startsWith("skipdb") || s.startsWith("aniskip");
@@ -151,5 +169,28 @@ public final class InnerBounds {
 
     static boolean dropEarlyOnlineCredits(boolean credits, String source, double start, double runtime) {
         return credits && runtime > 0 && start < runtime * 0.40 && !chapterGuarded(source);
+    }
+
+    /**
+     * Online-database sanity on container facts only (measured R1: 20 grossly wrong
+     * ranges dropped, zero correct skips lost): a database range whose end runs more
+     * than 5.0 s past the file duration ("past-end"), or a database credits range
+     * ending before 60% of the duration ("credits-early"), is rejected as if the
+     * database had no entry, so a later source or the detector can fill that type.
+     * Chapters, own times, detector results and the theme backup are never online
+     * databases; an unknown or under-60 s runtime keeps everything. Pure.
+     *
+     * @return "past-end", "credits-early", or null (keep).
+     */
+    public static String dbSanityDrop(String source, String label,
+                                      double start, double end, double runtime) {
+        if (source == null) return null;
+        String s = source.toLowerCase(java.util.Locale.US);
+        if (!s.startsWith("aniskip") && !s.startsWith("introdb") && !s.startsWith("skipdb")) return null;
+        if (!(runtime >= 60.0)) return null;
+        if (!(end > start) || start != start || end != end) return null;
+        if (end > runtime + 5.0) return "past-end";
+        if ("credits".equalsIgnoreCase(label) && end < runtime * 0.60) return "credits-early";
+        return null;
     }
 }

@@ -8,11 +8,11 @@
 package app.morphe.patches.threads.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.threads.download.postModel
@@ -38,10 +38,10 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 internal const val FEED_ADS = "$EXTENSION_PACKAGE/ads/FeedAds;"
 // The shared hook fails for whichever feed patch was selected, so its messages name all of them.
-private const val PATCH = "Feed filter (Hide ads, Hide suggested users, Hide live chats)"
+private const val PATCH = "Feed filter (Hide ads, Hide suggested users, Hide live chats, Hide reposts, Hide AI-labeled posts)"
 
 /** The pre-cache page boundaries (the feed cache's merge and For You's other writes, whole and one item), shared by independently selected feed patches. */
-internal val feedPageFilterPatch = bytecodePatch {
+internal val feedPageFilterPatch = patch {
     dependsOn(settingsPatch)
     dependsOn(threadsExtensionPatch)
     execute {
@@ -103,7 +103,7 @@ internal val feedPageFilterPatch = bytecodePatch {
         itemWrites.forEach { write ->
             write.requireLocals(PATCH, 1)
             val item = write.parameterRegister(0)
-            write.addInstructionsWithLabels(
+            write.addInstructions(
                 0,
                 """
                     invoke-static/range { $item .. $item }, $FEED_ADS->forYouItem(Ljava/lang/Object;)Z
@@ -120,9 +120,10 @@ internal val feedPageFilterPatch = bytecodePatch {
 
 /**
  * Writes {@code FeedAds.itemUnitType(Object)} once for every feed patch that filters by feed unit
- * type (Hide ads, Hide live chats), so selecting either patch on its own still wires the field read.
+ * type (Hide ads, Hide live chats, Hide trends and promo cards), so any one of them on its own still
+ * wires the field read.
  */
-internal val feedUnitTypePatch = bytecodePatch {
+internal val feedUnitTypePatch = patch {
     dependsOn(feedPageFilterPatch)
     execute {
         val post = postModel(PATCH).type
@@ -177,7 +178,7 @@ internal fun Method.selfTypedAnswers(): Set<String> {
  * are stateless objects like EmptyList, which implement what they stand in for, so a build whose
  * writes all hand back some other shared field is refused rather than answering it.
  */
-internal fun BytecodePatchContext.doneAnswer(writes: List<Method>): String {
+internal fun doneAnswer(writes: List<Method>): String {
     val answers = writes.map { it.selfTypedAnswers() }
     val done = answers.reduce { shared, next -> shared intersect next }.singleOrNull()
         ?: throw PatchException("$PATCH: For You's one-item writes don't share one done answer: $answers")
@@ -192,7 +193,7 @@ internal fun BytecodePatchContext.doneAnswer(writes: List<Method>): String {
 }
 
 /** The feed cache's own suspend writes: its instance methods with a body that answer an Object. */
-private fun BytecodePatchContext.cacheWrites(): List<MutableMethod> = mutableClassDefBy(FEED_CACHE).methods.filter {
+private fun cacheWrites(): List<MutableMethod> = mutableClassDefBy(FEED_CACHE).methods.filter {
     !AccessFlags.STATIC.isSet(it.accessFlags) && !AccessFlags.PRIVATE.isSet(it.accessFlags) &&
         it.returnType == "Ljava/lang/Object;" && it.implementation != null
 }
@@ -201,7 +202,7 @@ private fun BytecodePatchContext.cacheWrites(): List<MutableMethod> = mutableCla
  * For You's writes of one feed item: each of the feed cache's writes taking the feed [item] first.
  * The insert at a position lives elsewhere and answers an Integer, and Hide ads hooks it on its own.
  */
-internal fun BytecodePatchContext.forYouItemWrites(item: String): List<MutableMethod> =
+internal fun forYouItemWrites(item: String): List<MutableMethod> =
     cacheWrites().filter { it.parameterTypes.firstOrNull()?.toString() == item }
         .ifEmpty { throw PatchException("$PATCH: $FEED_CACHE has no writes of one $item") }
 
@@ -216,7 +217,7 @@ private val CACHE_READ_PARAMETERS = setOf("J", "Ljava/lang/String;", "Ljava/util
  * to a limit takes one int as well, which it hands its done callback, where a read takes an offset
  * and a count, so a write may take one int and no more.
  */
-internal fun BytecodePatchContext.forYouWrites(merge: Method): List<MutableMethod> {
+internal fun forYouWrites(merge: Method): List<MutableMethod> {
     val continuation = merge.parameterTypes[MERGE_CONTINUATION].toString()
     return cacheWrites().filter { write ->
         val types = write.parameterTypes.map { it.toString() }

@@ -129,6 +129,7 @@ public final class FileNameTemplate {
      */
     private static final String[] MEDIA_EXTENSIONS = {
         ".mp4", ".m4v", ".mov", ".webm", ".mkv", ".3gp", ".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".avif", ".gif",
+        ".m4a",
     };
 
     /** The template the next save uses. Never throws, and never answers anything but a clean one. */
@@ -158,6 +159,18 @@ public final class FileNameTemplate {
 
         return clean;
     }
+
+    /**
+     * The name to use for [raw], typed for one save ({@link AskBeforeSave}): cleaned like a folder
+     * name, without a media extension, and short enough that a page's number and the time of the
+     * save still fit behind it. Empty when nothing's left.
+     */
+    static String typed(String raw) {
+        return cut(withoutMediaExtension(SaveFolder.clean(raw, MAX_NAME_BYTES)), MAX_NAME_BYTES - ROOM_BEHIND_TYPED);
+    }
+
+    /** Room for {@code _99} and {@code _HHmmss} behind a typed name. */
+    private static final int ROOM_BEHIND_TYPED = 10;
 
     /** Whether [template] is already a template this would use exactly as written. */
     public static boolean isClean(String template) {

@@ -23,19 +23,53 @@ import app.morphe.extension.pinedrama.blockauthor.FeedVisibility;
 import app.morphe.extension.pinedrama.blockauthor.Reflect;
 import app.morphe.extension.pinedrama.settings.Settings;
 import java.lang.ref.WeakReference;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
 import java.util.WeakHashMap;
 
 public final class CaptionTools {
+    /** With no strip seen, the kept line sits this fraction of the window up, near PineDrama's own spot. */
+    private static final int NO_STRIP_DIVISOR = 5;
     private static final Map<Object, String> OWNERS = new WeakHashMap<>();
+    /**
+     * The last line each caption view got while its video wasn't the current one. PineDrama draws a
+     * video's first caption during the swipe and doesn't send it again, so dropping it would leave
+     * the kept line empty until the second one. The id is kept with the line, since the renderer
+     * {@link #OWNERS} is keyed by isn't the frame it draws into.
+     */
+    private static final Map<FrameLayout, Cue> EARLY_LINES = new WeakHashMap<>();
+
+    /** A spoken line and the video it belongs to. A caption PineDrama hides has an empty line. */
+    private static final class Cue {
+        final String owner, line;
+
+        Cue(String owner, String line) {
+            this.owner = owner;
+            this.line = line;
+        }
+    }
+
+    /** What a test hands {@link #onCaption} in place of the renderer, which holds its frame. */
+    interface RendererForTests {
+        FrameLayout root();
+    }
+
     private static WeakReference<TextView> overlay = new WeakReference<>(null);
     private static WeakReference<View> captionSource = new WeakReference<>(null);
     private static WeakReference<View> captionStrip = new WeakReference<>(null);
     private static WeakReference<View> observedDecor = new WeakReference<>(null);
     private static ViewTreeObserver.OnPreDrawListener preDrawListener;
-    private static String currentId, cueId, cue = "";
+    private static String currentId;
+    private static Cue current;
     private static boolean clear;
+    /**
+     * The clear display signal for a video that isn't the current one yet, and what it said. With
+     * clear display carried over a swipe, the incoming video is cleared just before the feed names
+     * it current. The next video change takes the signal when it names that video.
+     */
+    private static String earlyClearId;
+    private static boolean earlyClear;
     /**
      * How far above the window's bottom PineDrama's caption strip last ended, in pixels, or -1
      * before one has been seen. The kept line used to sit at a fixed 96 dp, near the bottom edge
@@ -63,15 +97,17 @@ public final class CaptionTools {
         Utils.runOnMainThreadNowOrLater(() -> {
             detachOverlay();
             OWNERS.clear();
+            EARLY_LINES.clear();
             captionSource = new WeakReference<>(null);
             captionStrip = new WeakReference<>(null);
             stripGap = -1;
             stripGapHeight = 0;
             pendingGap = -1;
             currentId = null;
-            cueId = null;
-            cue = "";
+            current = null;
             clear = false;
+            earlyClearId = null;
+            earlyClear = false;
         });
     }
 
@@ -79,29 +115,68 @@ public final class CaptionTools {
         Utils.runOnMainThreadNowOrLater(() -> {
             if (Objects.equals(currentId, id)) return;
             currentId = id;
-            cueId = null;
-            cue = "";
-            clear = false;
+            current = null;
+            captionSource = new WeakReference<>(null);
+            clear = id != null && id.equals(earlyClearId) && earlyClear;
+            earlyClearId = null;
+            takeEarlyLine(id);
             refresh();
+            DramaCaption.onClearChanged();
         });
     }
 
+    /** Picks up what the new video's caption view was given before the video became current. */
+    private static void takeEarlyLine(String id) {
+        if (id == null) return;
+        FrameLayout root = null;
+        Cue line = null;
+        for (Iterator<Map.Entry<FrameLayout, Cue>> early = EARLY_LINES.entrySet().iterator(); early.hasNext();) {
+            Map.Entry<FrameLayout, Cue> entry = early.next();
+            FrameLayout candidate = entry.getKey();
+            if (candidate == null || !id.equals(entry.getValue().owner)) continue;
+            if (root == null || candidate.isAttachedToWindow()) {
+                root = candidate;
+                line = entry.getValue();
+            }
+            early.remove();
+        }
+        if (root != null) keep(root, line);
+    }
+
+    private static void keep(FrameLayout root, Cue line) {
+        captionSource = new WeakReference<>(root);
+        captionStrip = new WeakReference<>(CaptionStyle.strip(root));
+        current = line;
+        if (Settings.KEEP_CAPTIONS_CLEAR_DISPLAY.get()) attach(root);
+    }
+
+    /** Subtitle tools calls this as PineDrama starts or ends clear display on a video. */
     public static void onClear(Object aweme, boolean enabled) {
         String id = Reflect.string(aweme, "getAid", "aid");
         Utils.runOnMainThreadNowOrLater(() -> {
-            if (id != null && id.equals(currentId)) {
+            if (id != null && !id.equals(currentId)) {
+                earlyClearId = id;
+                earlyClear = enabled;
+            } else if (id != null) {
                 // PineDrama hasn't hidden its strip yet, so it still sits where the reader saw it.
                 View decor = observedDecor.get();
                 if (enabled && !clear && decor != null) noteStrip(decor, true);
                 clear = enabled;
                 refresh();
+                DramaCaption.onClearChanged();
             }
         });
+    }
+
+    /** Whether the video on screen is in clear display. */
+    static boolean isClear() {
+        return clear;
     }
 
     /** Applies the clear-display switch immediately, without waiting for another caption cue. */
     public static void onSettingChanged() {
         Utils.runOnMainThreadNowOrLater(() -> {
+            DramaCaption.onClearChanged();
             if (!Settings.KEEP_CAPTIONS_CLEAR_DISPLAY.get()) {
                 detachOverlay();
                 return;
@@ -184,12 +259,15 @@ public final class CaptionTools {
         View decor = observedDecor.get();
         Activity activity = activity(text.getContext());
         View source = captionSource.get();
+        String cue = current == null ? "" : current.line;
         boolean visible = clear && !cue.isEmpty()
-                && cueId != null && cueId.equals(currentId) && source != null && source.isAttachedToWindow()
+                && current.owner.equals(currentId) && source != null && source.isAttachedToWindow()
                 && activity != null && !activity.isFinishing() && !activity.isDestroyed()
                 && activity.hasWindowFocus() && FeedVisibility.isOnFeed(activity)
                 // It draws on the window's own view, above the daily hold's panel.
-                && !app.morphe.extension.pinedrama.wellbeing.SessionBudget.isLocked();
+                && !app.morphe.extension.pinedrama.wellbeing.SessionBudget.isLocked()
+                // And above the comment sheet, which shares the feed's window.
+                && !FeedVisibility.isCommentSheetVisible(activity);
         if (visible) {
             if (!cue.contentEquals(text.getText())) text.setText(cue);
             int size = CaptionStyle.size();
@@ -198,7 +276,7 @@ public final class CaptionTools {
             if (text.getTextSize() != wanted) text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, wanted);
             int weight = CaptionStyle.fontWeight();
             if (weight != overlayWeight) {
-                weigh(text, weight);
+                weigh(text, overlayTypeface, weight);
                 overlayWeight = weight;
             }
             int color = CaptionStyle.backgroundColor();
@@ -238,34 +316,38 @@ public final class CaptionTools {
     /**
      * Lines the kept caption's bottom up with the strip's, or the old spot before one was seen,
      * then lifts it by the Clear display height, upright or sideways: the landscape height is
-     * PineDrama's own caption's.
+     * PineDrama's own caption's. Clear display carried over from the last video can mean no strip
+     * is ever seen, and the line then sits near where PineDrama's would.
      */
     private static void place(TextView text, View decor) {
         if (!(text.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) text.getLayoutParams();
-        int margin = (stripGap < 0 || decor == null || decor.getHeight() != stripGapHeight
-                ? fallbackMargin(text)
-                : Math.max(0, stripGap - decor.getPaddingBottom()))
-                + CaptionStyle.heightPx(text, Settings.CAPTION_CLEAR_DISPLAY_OFFSET);
+        int spot;
+        if (decor == null) spot = fallbackMargin(text);
+        else if (stripGap < 0) spot = Math.max(fallbackMargin(text), decor.getHeight() / NO_STRIP_DIVISOR);
+        else if (decor.getHeight() != stripGapHeight) spot = fallbackMargin(text);
+        else spot = Math.max(0, stripGap - decor.getPaddingBottom());
+        int margin = spot + CaptionStyle.heightPx(text, Settings.CAPTION_CLEAR_DISPLAY_OFFSET);
         if (params.bottomMargin == margin) return;
         params.bottomMargin = margin;
         text.setLayoutParams(params);
     }
 
     /**
-     * Gives the kept line Caption boldness's weight, built on the font the line started with
-     * (the theme's, which may not be the system one), and PineDrama default puts that font back.
+     * Gives a line Caption boldness's weight, built on the font the line started with ({@code base},
+     * null for the system's), and PineDrama default puts that font back.
      */
-    private static void weigh(TextView text, int weight) {
+    static void weigh(TextView text, Typeface base, int weight) {
         if (weight == 0) {
             // Clearing the variation rebuilds the paint's font from the current one, so it goes
             // first and the starting font itself is what stays.
             if (Build.VERSION.SDK_INT >= 26) text.setFontVariationSettings(null);
-            text.setTypeface(overlayTypeface);
+            text.setTypeface(base);
             return;
         }
-        if (Build.VERSION.SDK_INT >= 28) text.setTypeface(Typeface.create(overlayTypeface, weight, false));
-        else text.setTypeface(overlayTypeface, weight >= 600 ? Typeface.BOLD : Typeface.NORMAL);
+        if (Build.VERSION.SDK_INT >= 28) text.setTypeface(Typeface.create(base, weight, false));
+        // Asked for the normal style, a text view keeps a bold font as it is, so the font is made first.
+        else text.setTypeface(Typeface.create(base, weight >= 600 ? Typeface.BOLD : Typeface.NORMAL));
         if (Build.VERSION.SDK_INT >= 26) text.setFontVariationSettings("'wght' " + weight);
     }
 
@@ -284,23 +366,36 @@ public final class CaptionTools {
     }
 
     /**
-     * Restyles the caption PineDrama just drew: its size, height and background come from
-     * CaptionStyle. Subtitle tools calls this at each return of the caption render with the
-     * renderer, the video id, the caption state and the line. The id, state and line aren't read
-     * yet: keeping the line in Clear display needs the playing video's id, and nothing reports
-     * that on PineDrama.
+     * Restyles the caption PineDrama just drew (its size, height and background come from
+     * CaptionStyle) and notes the line for Clear display. Subtitle tools calls this at each return
+     * of the caption render with the renderer, the video id, the caption state and the line. The
+     * id is null when the renderer still draws the last video it was given.
      */
     public static void onCaption(Object renderer, String id, Object state, String text) {
         try {
             FrameLayout root = rootOf(renderer);
-            if (root != null) CaptionStyle.apply(root);
+            if (root == null) return;
+            CaptionStyle.apply(root);
+            if (id != null) OWNERS.put(renderer, id);
+            String owner = OWNERS.get(renderer);
+            if (owner == null) return;
+            boolean shown = text != null && "EXPANDED".equals(String.valueOf(state));
+            Cue line = new Cue(owner, shown ? text : "");
+            if (!owner.equals(currentId)) {
+                EARLY_LINES.put(root, line);
+                return;
+            }
+            EARLY_LINES.remove(root);
+            keep(root, line);
+            refresh();
         } catch (RuntimeException error) {
-            Logger.printException(() -> "Could not restyle the caption", error);
+            Logger.printException(() -> "Could not update the caption", error);
         }
     }
 
     // Subtitle tools replaces this body with a read of the renderer's caption frame.
     private static FrameLayout rootOf(Object renderer) {
+        if (renderer instanceof RendererForTests) return ((RendererForTests) renderer).root();
         return renderer instanceof FrameLayout ? (FrameLayout) renderer : null;
     }
 }

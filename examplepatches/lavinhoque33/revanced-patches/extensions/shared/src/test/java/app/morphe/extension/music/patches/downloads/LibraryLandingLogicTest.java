@@ -7,6 +7,8 @@
  */
 package app.morphe.extension.music.patches.downloads;
 
+import static app.morphe.extension.music.patches.downloads.DownloadsPageLogic.Layout;
+import static app.morphe.extension.music.patches.downloads.LibraryLandingLogic.selectedFilter;
 import static app.morphe.extension.music.patches.downloads.OfflineLibraryLogic.SourceRow;
 import static org.junit.Assert.*;
 
@@ -22,14 +24,32 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
 public class LibraryLandingLogicTest {
-    @Test public void onlyTheSingleSelectedSongsFilterTakesTheLocalQueue() {
-        assertTrue(LibraryLandingLogic.songsFilter(2, true, "Show songs", "Songs"));
-        assertTrue(LibraryLandingLogic.songsFilter(2, true, "Mostrar músicas", "Músicas"));
-        assertFalse(LibraryLandingLogic.songsFilter(5, false, "Show songs", "Songs"));
-        assertFalse(LibraryLandingLogic.songsFilter(2, false, "Show songs", "Songs"));
-        assertFalse(LibraryLandingLogic.songsFilter(6, true, "Show downloaded songs", "Songs"));
-        assertFalse(LibraryLandingLogic.songsFilter(2, true, "Show podcasts", "Songs"));
-        assertFalse(LibraryLandingLogic.songsFilter(2, true, "Show albums", "Songs"));
+    @Test public void clearingAFilterCanRestoreTheLibraryOnANewAdapter() {
+        assertTrue(LibraryLandingLogic.plainHeader(5, false));
+        assertTrue(LibraryLandingLogic.plainHeader(3, false));
+        assertFalse(LibraryLandingLogic.plainHeader(0, false));
+        assertFalse(LibraryLandingLogic.plainHeader(2, false));
+        assertFalse(LibraryLandingLogic.plainHeader(2, true));
+        assertFalse(LibraryLandingLogic.plainHeader(5, true));
+    }
+
+    @Test public void standaloneFiltersSelectTheirOwnOfflineRowsByLocalizedAction() {
+        assertEquals(Layout.SONGS, selectedFilter(2, true, "Show songs", "Songs", "Playlists"));
+        assertEquals(Layout.SONGS, selectedFilter(2, true, "Mostrar músicas", "Músicas", "Playlists"));
+        assertEquals(Layout.PLAYLISTS, selectedFilter(2, true, "Show playlists", "Songs", "Playlists"));
+        assertEquals(Layout.PLAYLISTS, selectedFilter(2, true, "Mis listas de reproducción",
+                "Canciones", "Listas de reproducción"));
+        assertEquals(Layout.NONE, selectedFilter(2, true, "Show albums", "Songs", "Playlists"));
+        assertEquals(Layout.NONE, selectedFilter(2, true, "Show podcasts", "Songs", "Playlists"));
+        assertEquals(Layout.NONE, selectedFilter(2, true, null, "Songs", "Playlists"));
+        assertEquals(Layout.NONE, selectedFilter(2, true, "Show playlists", "Songs", ""));
+    }
+
+    @Test public void aVisibleChipOrDownloadsSubchipDoesNotSelectTheStandaloneFilter() {
+        assertEquals(Layout.NONE, selectedFilter(5, false, "Show songs", "Songs", "Playlists"));
+        assertEquals(Layout.NONE, selectedFilter(2, false, "Show playlists", "Songs", "Playlists"));
+        assertEquals(Layout.NONE, selectedFilter(6, true, "Show downloaded songs", "Songs", "Playlists"));
+        assertEquals(Layout.NONE, selectedFilter(3, true, "Show playlists", "Songs", "Playlists"));
     }
 
     @Test public void coldSongsRequestsTracksRatherThanTheDefaultDownloadsShelf() throws IOException {

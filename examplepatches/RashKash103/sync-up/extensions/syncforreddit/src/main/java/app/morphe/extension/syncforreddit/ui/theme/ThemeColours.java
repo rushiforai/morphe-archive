@@ -8,6 +8,7 @@ import org.json.JSONObject;
 import java.util.Locale;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
 
 /**
@@ -55,7 +56,27 @@ public final class ThemeColours {
             // palette, since the callout card would follow; the pill asks here first instead.
             {"pill", "n"},
             {"pill_icons", "A"},
+            // Glass only. Stock leaves these to Sync's own overrides in Theme management, so
+            // nothing is ever chosen for them there and Sync answers.
+            {"text", "E"},
+            {"secondary_text", "L"},
+            {"highlight", "r"},
+            // A read post's title: Sync draws it in the secondary text color, which on the
+            // wallpaper's palette sat too close to the unread title's to tell apart.
+            {"read", "K"},
     };
+
+    /** Where the parts only Glass colors are, in {@link #ROLES}. */
+    static final int TEXT = 11;
+    static final int SECONDARY_TEXT = 12;
+    static final int HIGHLIGHT = 13;
+    static final int READ = 14;
+
+    /** What begins the keys of Glass's own colors, after {@link #PREFIX}. */
+    private static final String GLASS = "glass_";
+
+    /** What each part is set to in the Glass style, dark then light, where 0 is its default. */
+    private static volatile int[][] glassChosen;
 
     /** Where links are, in {@link #ROLES}. */
     private static final int LINKS = 6;
@@ -85,11 +106,156 @@ public final class ThemeColours {
         if (asSync) {
             return 0;
         }
+        if (previewing == GLASS_PREVIEW || (previewing == 0 && glassStyle())) {
+            int picked = glassPicked(role, dark);
+            return picked != 0 ? picked : fromWallpaper(role, dark);
+        }
         int[][] held = chosen;
         if (held == null) {
             held = load();
         }
-        return held[dark ? 0 : 1][role];
+        if (role >= TEXT) return 0;
+        int picked = held[dark ? 0 : 1][role];
+        // The Expressive style is Stock's colors with Material's tonal surfaces on Auto: what
+        // the reader picked in Theme management still wins.
+        if (picked == 0 && previewing == 0 && expressiveColors()) return Tones.role(role, dark);
+        return picked;
+    }
+
+    /** @return Whether Expressive's tonal colors stand in for what is left on Auto. */
+    static boolean expressiveColors() {
+        try {
+            return app.morphe.extension.syncforreddit.ui.expressive.ExpressiveConfig.colorsOn();
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
+    /** @return Whether the app is drawn in the Expressive style. */
+    public static boolean expressiveStyle() {
+        try {
+            return app.morphe.extension.syncforreddit.ui.expressive.ExpressiveConfig.styled();
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
+    /** While a preview draws, which style's colors it shows, or 0 for the app's own. */
+    static int previewing;
+    static final int STOCK_PREVIEW = 1;
+    static final int GLASS_PREVIEW = 2;
+
+    /** @return The Glass color chosen for a part in a mode, or 0 where it is left on Auto. */
+    public static int glassPicked(int role, boolean dark) {
+        int[][] glass = glassChosen;
+        if (glass == null) glass = loadGlass();
+        return glass[dark ? 0 : 1][role];
+    }
+
+    /**
+     * What the glass is tinted with in a mode, as an opaque color whose alpha the caller sets:
+     * the color chosen for Glass's posts and comments, or else its Auto color: the wallpaper's
+     * accent (Android 12 and later), a mid shade in dark mode and the palest in light, or else a
+     * lightened version of Sync's own accent.
+     */
+    public static int glassTint(boolean dark) {
+        int picked = glassPicked(CARDS, dark);
+        if (picked != 0) return picked | 0xFF000000;
+        // A mid accent in dark mode, so the panes stay dim, and the palest in light mode, so
+        // they stay clear.
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            try {
+                return Utils.getContext().getColor(dark
+                        ? android.R.color.system_accent1_500
+                        : android.R.color.system_accent1_10) | 0xFF000000;
+            } catch (Throwable ignored) {
+                // Falls through to Sync's accent.
+            }
+        }
+        int accent;
+        try {
+            accent = gb.i.q();
+        } catch (Throwable ex) {
+            return 0xFFFFFFFF;
+        }
+        return towardsWhite(accent, dark ? 0.2f : 0.96f);
+    }
+
+    /** @return A color moved a share of the way to white. */
+    public static int towardsWhite(int color, float share) {
+        int r = Math.round(Color.red(color) + (255 - Color.red(color)) * share);
+        int g = Math.round(Color.green(color) + (255 - Color.green(color)) * share);
+        int b = Math.round(Color.blue(color) + (255 - Color.blue(color)) * share);
+        return Color.rgb(r, g, b);
+    }
+
+    /**
+     * A read post's title, where Sync asks for it: in the Glass style, the color for read posts,
+     * and otherwise Sync's own.
+     */
+    public static int readTitle(int sync) {
+        if (!(previewing == GLASS_PREVIEW || (previewing == 0 && glassStyle()))) return sync;
+        int picked = glassPicked(READ, t7.s.e());
+        if (picked != 0) return picked;
+        int wallpaper = fromWallpaper(READ, t7.s.e());
+        if (wallpaper != 0) return wallpaper;
+        // Below Android 12: the secondary text, halfway to the background.
+        try {
+            int background = gb.i.Q(t7.s.e());
+            return blend(sync, background, 0.35f);
+        } catch (Throwable ex) {
+            return sync;
+        }
+    }
+
+    private static int blend(int from, int to, float share) {
+        int r = Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * share);
+        int g = Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * share);
+        int b = Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * share);
+        return Color.rgb(r, g, b);
+    }
+
+    /** Where posts and comments are, in {@link #ROLES}. */
+    public static final int CARDS = 1;
+
+    /** @return Whether the app is drawn in the Glass style, which has colors of its own. */
+    private static boolean glassStyle() {
+        try {
+            return app.morphe.extension.syncforreddit.ui.glass.GlassConfig.styled();
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
+    /**
+     * The Glass style's color for a part where none is chosen: the wallpaper's, through the
+     * colors Android works out from it, from Android 12. Where there are none, 0, so Sync
+     * works it out.
+     */
+    static int fromWallpaper(int role, boolean dark) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return 0;
+        int id;
+        switch (role) {
+            case 0: case 4: case RAIL: id = dark ? android.R.color.system_neutral1_900 : android.R.color.system_neutral1_50; break;
+            case 1: id = dark ? android.R.color.system_neutral1_800 : android.R.color.system_neutral1_10; break;
+            case 2: id = dark ? android.R.color.system_neutral2_800 : android.R.color.system_neutral2_100; break;
+            case 3: id = dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600; break;
+            case 5: case PILL: id = dark ? android.R.color.system_accent2_700 : android.R.color.system_accent2_100; break;
+            case LINKS: case HIGHLIGHT: id = dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600; break;
+            case DIVIDER: id = dark ? android.R.color.system_neutral2_700 : android.R.color.system_neutral2_200; break;
+            case PILL_ICONS: id = dark ? android.R.color.system_accent2_100 : android.R.color.system_accent2_900; break;
+            case TEXT: id = dark ? android.R.color.system_neutral1_100 : android.R.color.system_neutral1_900; break;
+            case SECONDARY_TEXT: id = dark ? android.R.color.system_neutral2_200 : android.R.color.system_neutral2_700; break;
+            // Well apart from the text, a step dimmer than the secondary text, both ways.
+            case READ: id = dark ? android.R.color.system_neutral2_400 : android.R.color.system_neutral2_500; break;
+            default: return 0;
+        }
+        try {
+            android.content.Context app = Utils.getContext();
+            return app.getColor(id) | 0xFF000000;
+        } catch (Throwable ex) {
+            return 0;
+        }
     }
 
     /**
@@ -117,9 +283,27 @@ public final class ThemeColours {
      * often as before.
      */
     public static int hash(int sync) {
+        if (glassStyle()) {
+            int[][] glass = glassChosen;
+            if (glass == null) glass = loadGlass();
+            int[] wallpaper = new int[ROLES.length];
+            for (int role = 0; role < ROLES.length; role++) {
+                wallpaper[role] = fromWallpaper(role, t7.s.e());
+            }
+            // The wash's color too, which is Glass's alone and would otherwise change nothing
+            // Sync compares, leaving the screen and its preview drawn in the old one.
+            return 31 * (31 * (31 * sync + java.util.Arrays.deepHashCode(glass))
+                    + java.util.Arrays.hashCode(wallpaper)) + wash() + 0x6c617373;
+        }
         int[][] held = chosen;
         if (held == null) {
             held = load();
+        }
+        if (expressiveColors()) {
+            int[] tones = new int[ROLES.length];
+            for (int role = 0; role < TEXT; role++) tones[role] = Tones.role(role, t7.s.e());
+            return 31 * (31 * sync + java.util.Arrays.deepHashCode(held))
+                    + java.util.Arrays.hashCode(tones) + 0x6d337865;
         }
         for (int[] mode : held) {
             for (int colour : mode) {
@@ -176,6 +360,22 @@ public final class ThemeColours {
             return Palette.ask("G", dark);
         } catch (Throwable ex) {
             return dark ? 0xFF1E1F26 : 0xFFE3E1EC;
+        }
+    }
+
+    /**
+     * @return The pill's colour, or its icons', only where the reader picked one in Theme
+     *         management, without the style's own fallback; 0 otherwise.
+     */
+    public static int pillPicked(boolean background) {
+        try {
+            int[][] held = chosen;
+            if (held == null) {
+                held = load();
+            }
+            return held[t7.s.e() ? 0 : 1][background ? PILL : PILL_ICONS];
+        } catch (Throwable ex) {
+            return 0;
         }
     }
 
@@ -248,7 +448,9 @@ public final class ThemeColours {
 
     /** Throws away what was read, so the next colour asked for is read afresh. */
     public static void forget() {
+        Tones.forget();
         chosen = null;
+        glassChosen = null;
     }
 
     /** @return Whether a settings key is one of ours, rather than one of Sync's own. */
@@ -256,10 +458,38 @@ public final class ThemeColours {
         return key != null && key.startsWith(PREFIX);
     }
 
+    /**
+     * The glass look's wash, a color row of Sync's own on the glass look's page, which comes
+     * here like the theme's because its key begins as theirs do. It is one color for both
+     * modes, and on Auto it is the theme's accent.
+     */
+    public static final String WASH = PREFIX + "glass_wash";
+
+    /** @return The wash's chosen color, or 0 where it is left on Auto. */
+    public static int wash() {
+        try {
+            String held = app.morphe.extension.syncforreddit.settings.SyncUpSettings.word(WASH, "");
+            if (held == null || held.isEmpty()) return 0;
+            return 0xFF000000 | android.graphics.Color.parseColor(
+                    held.startsWith("#") ? held : "#" + held);
+        } catch (Throwable ex) {
+            return 0;
+        }
+    }
+
     /** Stands in for Sync's reflective read of a colour setting, for a key of ours. */
     public static int read(String key) {
+        if (WASH.equals(key)) {
+            return wash();
+        }
         Part part = partOf(key);
-        return part == null ? 0 : colour(part.role, part.dark);
+        if (part == null) return 0;
+        if (part.glass) {
+            int[][] glass = glassChosen;
+            if (glass == null) glass = loadGlass();
+            return glass[part.dark ? 0 : 1][part.role];
+        }
+        return colour(part.role, part.dark);
     }
 
     /**
@@ -268,15 +498,32 @@ public final class ThemeColours {
      */
     public static void wrote(String key, int colour) {
         forget();
+        // A Glass preview is drawn from what was just saved, whether or not Sync redraws it.
+        try {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(PanePreview::redrawGlass);
+        } catch (Throwable ignored) {
+            // Nothing to redraw.
+        }
     }
 
     /**
      * What a row of ours shows where nothing has been chosen, which is what Sync would draw.
      */
     public static int automatic(String key) {
+        if (WASH.equals(key)) {
+            try {
+                return gb.i.q();
+            } catch (Throwable ex) {
+                return 0;
+            }
+        }
         Part part = partOf(key);
         if (part == null) {
             return 0;
+        }
+        if (part.glass) {
+            int wallpaper = fromWallpaper(part.role, part.dark);
+            if (wallpaper != 0) return wallpaper;
         }
         if (part.role >= RAIL) {
             // These are not hooked in the palette, so asking it is Sync's answer already: the
@@ -355,6 +602,7 @@ public final class ThemeColours {
     private static final class Part {
         final int role;
         final boolean dark;
+        boolean glass;
 
         Part(int role, boolean dark) {
             this.role = role;
@@ -368,6 +616,8 @@ public final class ThemeColours {
             return null;
         }
         String rest = key.substring(PREFIX.length());
+        boolean glass = rest.startsWith(GLASS);
+        if (glass) rest = rest.substring(GLASS.length());
         boolean dark;
         if (rest.startsWith("dark_")) {
             dark = true;
@@ -380,10 +630,32 @@ public final class ThemeColours {
         }
         for (int role = 0; role < ROLES.length; role++) {
             if (ROLES[role][0].equals(rest)) {
-                return new Part(role, dark);
+                Part part = new Part(role, dark);
+                part.glass = glass;
+                return part;
             }
         }
         return null;
+    }
+
+    /** @return The key a part is kept under in one mode in the Glass style. */
+    static String glassKeyOf(int role, boolean dark) {
+        return PREFIX + GLASS + (dark ? "dark_" : "light_") + ROLES[role][0];
+    }
+
+    private static synchronized int[][] loadGlass() {
+        int[][] held = glassChosen;
+        if (held != null) return held;
+        held = new int[2][ROLES.length];
+        SharedPreferences settings = store();
+        if (settings != null) {
+            for (int role = 0; role < ROLES.length; role++) {
+                held[0][role] = parse(settings, glassKeyOf(role, true));
+                held[1][role] = parse(settings, glassKeyOf(role, false));
+            }
+        }
+        glassChosen = held;
+        return held;
     }
 
     /** @return The key a part is kept under in one mode. */

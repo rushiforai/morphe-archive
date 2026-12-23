@@ -2,23 +2,26 @@
 // deleting what this device stores.
 import {
   clearLocalData,
-  type CloudMerge,
   downloadForMerge,
   embedRestoreSuffix,
   mergeCloudSave,
   replaceWithCloudSave,
 } from '../../cloud/restore.ts';
+import type { CloudMerge } from '../../cloud/restore.ts';
 import type { CloudBackupItem } from '../../cloud/cloud-save.ts';
 import type { ConflictPlan, EntryConflictMode, PackAction, PageMode } from '../../store/backup.ts';
 import { cloneJson } from '../../util.ts';
 import { errorMessage } from '../../../../lib/util.ts';
 import { crack } from '../../../../lib/crack.ts';
-import { ButtonRow, Note, type Option, Section, SelectRow, TextRow } from '../../../../lib/kit.tsx';
+import { ButtonRow, Note, Section, SelectRow, TextRow } from '../../../../lib/kit.tsx';
+import type { Option } from '../../../../lib/kit.tsx';
 import { Fragment, h, useEffect, useState } from '../../../../lib/react.ts';
 import type { Screen, Ui } from '../ui.ts';
 
 function formatTime(timestamp: number | undefined): string {
-  if (!timestamp) return '-';
+  if (!timestamp) {
+    return '-';
+  }
   try {
     return new Date(timestamp).toLocaleString();
   } catch {
@@ -27,7 +30,7 @@ function formatTime(timestamp: number | undefined): string {
 }
 
 /** One cloud save as a line: when it was made and what is in it. */
-export function backupLabel(item: CloudBackupItem): string {
+function backupLabel(item: CloudBackupItem): string {
   const meta = item.meta;
   const label = meta
     ? (meta.packs || []).slice(0, 4).join(', ') || '로어팩 없음'
@@ -47,22 +50,22 @@ interface Status {
   ok: boolean;
 }
 
-const PACK_ACTIONS: Option[] = [
+const PACK_ACTIONS: Array<Option<PackAction>> = [
   ['새 이름으로 가져오기', 'rename'],
   ['기존 팩에 병합', 'merge'],
   ['기존 팩 교체', 'replace'],
   ['가져오지 않기', 'skip'],
 ];
-const ENTRY_MODES: Option[] = [
+const ENTRY_MODES: Array<Option<EntryConflictMode>> = [
   ['새 항목으로 추가', 'add_new'],
   ['현재 로어 유지', 'keep'],
   ['백업 로어로 갱신', 'update'],
 ];
-const SETTINGS_MODES: Option[] = [
+const SETTINGS_MODES: Array<Option<'keep' | 'backup'>> = [
   ['현재 설정 유지', 'keep'],
   ['백업 설정 사용', 'backup'],
 ];
-const PAGE_MODES: Option[] = [
+const PAGE_MODES: Array<Option<PageMode>> = [
   ['없는 채팅만 추가', 'add_missing'],
   ['현재 값 유지', 'keep'],
   ['백업 값 사용', 'backup'],
@@ -75,13 +78,21 @@ const PAGE_BACKUP_WARNING =
 function planProblem(plan: Required<ConflictPlan>, existing: Set<string>): string | null {
   const targets = new Map<string, string>();
   for (const [name, { action, targetName }] of Object.entries(plan.packPlan)) {
-    if (action === 'skip') continue;
+    if (action === 'skip') {
+      continue;
+    }
     if (action === 'rename') {
-      if (!targetName) return `새 로어팩 이름을 입력해야 함: ${name}`;
-      if (existing.has(targetName)) return `이미 있는 로어팩 이름: ${targetName}`;
+      if (!targetName) {
+        return `새 로어팩 이름을 입력해야 함: ${name}`;
+      }
+      if (existing.has(targetName)) {
+        return `이미 있는 로어팩 이름: ${targetName}`;
+      }
     }
     const other = targets.get(targetName);
-    if (other !== undefined && other !== name) return `가져올 로어팩 이름이 겹침: ${targetName}`;
+    if (other !== undefined && other !== name) {
+      return `가져올 로어팩 이름이 겹침: ${targetName}`;
+    }
     targets.set(targetName, name);
   }
   return null;
@@ -114,7 +125,9 @@ function mergeScreen(merge: CloudMerge): Screen {
 
     async function run(): Promise<void> {
       const problem = planProblem(plan, new Set(app.store.db.packs.all().map((pack) => pack.name)));
-      if (problem) return ui.alert(problem);
+      if (problem) {
+        return ui.alert(problem);
+      }
       const replaced = Object.entries(plan.packPlan)
         .filter(([, p]) => p.action === 'replace')
         .map(([name]) => name);
@@ -124,8 +137,9 @@ function mergeScreen(merge: CloudMerge): Screen {
           `현재 로어팩 [${replaced.join(', ')}]의 로어, 검색 준비, 되돌리기 기록(이력·복원 지점)을 지우고 백업 내용으로 바꿈. 계속할까요?`,
           '교체',
         ))
-      )
+      ) {
         return;
+      }
       setBusy(true);
       const say = (text: string) => setStatus({ text, ok: true });
       try {
@@ -158,9 +172,8 @@ function mergeScreen(merge: CloudMerge): Screen {
                   label={`${conflict.name} (현재 ${conflict.existingCount}개 / 백업 ${conflict.incomingCount}개)`}
                   value={action}
                   options={PACK_ACTIONS}
-                  onChange={(value) =>
+                  onChange={(picked) =>
                     edit((next) => {
-                      const picked = value as PackAction;
                       next.packPlan[conflict.name] = {
                         action: picked,
                         targetName:
@@ -189,9 +202,7 @@ function mergeScreen(merge: CloudMerge): Screen {
             desc="기존 로어팩에 병합할 때 같은 이름의 로어가 있으면 어떻게 처리할지 선택함."
             value={plan.entryConflictMode}
             options={ENTRY_MODES}
-            onChange={(value) =>
-              edit((next) => (next.entryConflictMode = value as EntryConflictMode))
-            }
+            onChange={(value) => edit((next) => (next.entryConflictMode = value))}
           />
         </Section>
         <Section title="설정 가져오기">
@@ -200,14 +211,14 @@ function mergeScreen(merge: CloudMerge): Screen {
             label="전역 설정"
             value={plan.settingsMode}
             options={SETTINGS_MODES}
-            onChange={(value) => edit((next) => (next.settingsMode = value as 'keep' | 'backup'))}
+            onChange={(value) => edit((next) => (next.settingsMode = value))}
           />
           <SelectRow
             label="채팅별 설정"
             desc="채팅마다 켠 로어팩, 추출할 로어팩, 턴 수와 기록."
             value={plan.pageMode}
             options={PAGE_MODES}
-            onChange={(value) => edit((next) => (next.pageMode = value as PageMode))}
+            onChange={(value) => edit((next) => (next.pageMode = value))}
           />
           {/* A cloud save carries the logs empty, and the backup's per-chat values replace the current ones whole. */}
           {plan.pageMode === 'backup' ? <Note tone="error" text={PAGE_BACKUP_WARNING} /> : null}
@@ -244,7 +255,7 @@ function CloudSaves(props: { ui: Ui }) {
   const { Button, Pressable, Typo } = crack();
   const [userId, setUserId] = useState(cloud.userId());
   const [password, setPassword] = useState('');
-  const [items, setItems] = useState<CloudBackupItem[] | null>(null);
+  const [items, setItems] = useState<Array<CloudBackupItem> | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
@@ -265,7 +276,9 @@ function CloudSaves(props: { ui: Ui }) {
     say(start);
     try {
       const done = await job(say);
-      if (done) say(done);
+      if (done) {
+        say(done);
+      }
     } catch (error) {
       setStatus({ text: `${failed}${errorMessage(error)}`, ok: false });
     }
@@ -282,11 +295,15 @@ function CloudSaves(props: { ui: Ui }) {
   }
 
   useEffect(() => {
-    if (loggedIn) void work('서버 백업 목록 불러오는 중...', loadList, '목록 불러오기 실패: ');
+    if (loggedIn) {
+      void work('서버 백업 목록 불러오는 중...', loadList, '목록 불러오기 실패: ');
+    }
   }, []);
 
   function requireSelected(): string {
-    if (!selected) throw new Error('가져올 서버 백업을 선택해야 함.');
+    if (!selected) {
+      throw new Error('가져올 서버 백업을 선택해야 함.');
+    }
     return selected;
   }
 
@@ -451,8 +468,9 @@ function CloudSaves(props: { ui: Ui }) {
         onPress={async () => {
           const question =
             '현재 로컬 로어와 로어팩을 지우고 선택한 서버 백업 기준으로 전체 복원합니다. 현재 상태가 필요하면 먼저 서버에 백업하세요. API 키는 서버에 저장되지 않으며 이 기기의 현재 값을 유지합니다. 계속할까요?';
-          if (!selected || (await ui.confirm(question)))
+          if (!selected || (await ui.confirm(question))) {
             void work('서버 백업 전체 복원 준비 중...', replace, '서버 백업 전체 복원 실패: ');
+          }
         }}
       />
       <Note text="추가는 기본적으로 현재 로어와 설정을 유지하며, 겹치는 로어팩·로어·설정의 처리 방식을 고른 뒤 가져옴. 전체 복원은 현재 로어를 모두 지우고 백업의 로어와 설정으로 다시 구성함." />
@@ -466,14 +484,17 @@ function CloudSaves(props: { ui: Ui }) {
           void work(
             '서버 백업 삭제 준비 중...',
             async (say) => {
-              if (!selected) throw new Error('삭제할 서버 백업을 선택해야 함.');
+              if (!selected) {
+                throw new Error('삭제할 서버 백업을 선택해야 함.');
+              }
               if (
                 !(await ui.confirm(
                   '선택한 서버 백업을 삭제함. 로컬 데이터는 삭제되지 않음.',
                   '삭제',
                 ))
-              )
+              ) {
                 return '서버 백업 삭제 취소됨.';
+              }
               say('서버 백업 삭제 중...');
               await cloud.delete(selected);
               await loadList();
@@ -510,8 +531,9 @@ function Backup(props: { ui: Ui }) {
                 '이 기기의 로어/설정/검색 준비/로그가 모두 삭제됨. 서버 백업은 남음. 계속할까요?',
                 '삭제',
               ))
-            )
+            ) {
               return;
+            }
             clearLocalData(app.store);
             ui.refresh();
             ui.alert('로컬 데이터 삭제 완료.');

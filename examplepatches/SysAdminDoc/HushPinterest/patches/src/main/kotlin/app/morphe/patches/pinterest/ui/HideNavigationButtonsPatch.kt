@@ -37,10 +37,13 @@ import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -307,6 +310,227 @@ internal fun landingTab() {
     enableCapability("landingTab")
 }
 
+internal const val MESSAGES_TAB = "$EXTENSION_PACKAGE/ui/MessagesTab;"
+internal const val MESSAGES_COUNT_HOOK = "$MESSAGES_TAB->countChanged(Landroid/view/View;)V"
+internal const val MESSAGES_TOUCH_HOOK = "$MESSAGES_TAB->takesTouch(Landroid/view/View;Landroid/view/MotionEvent;)Z"
+internal const val CONVERSATIONS = "Lcom/pinterest/feature/conversation/screen/ConversationFeatureLocation;"
+internal const val MESSAGES_SCREEN = "INBOX_MESSAGES_AND_CONTACTS"
+internal const val INBOX_LABEL = "nav_bar_tab_label_inbox"
+internal const val MESSAGES_COUNT = "messages_tooltip_count"
+private const val NAVIGATION_IMPL = "Lcom/pinterest/navigation/NavigationImpl;"
+private const val VIEW = "Landroid/view/View;"
+
+/**
+ * Messages tab: the bar has no tab of its own for [MESSAGES_SCREEN], Pinterest's conversation list,
+ * so the extension adds one after the last. Four stubs give it Pinterest's code for the job. The bar
+ * builds the view with the factory [replace] uses, from a copy of its Inbox tab's model that carries
+ * our title. A tab shows its name through the call [replace] ends with. The list opens by posting its
+ * navigation the way the bar posts a tap, without the tap Pinterest would log. The unread count is
+ * the one the bar hands to [MESSAGES_COUNT]. Two hooks go first in methods of the bar: the one that
+ * puts new counts on it, and its touch dispatch, since the floating bar looks a touch up among
+ * Pinterest's own tabs and gives any other to the page underneath.
+ */
+internal fun messagesTab(bar: MutableClass, model: ClassDef, replace: Method) {
+    val what = "Messages tab"
+    val screens = classDefByOrNull(CONVERSATIONS) ?: throw PatchException("$what: this build has no $CONVERSATIONS")
+    val screen = screens.fields.filter {
+        it.name == MESSAGES_SCREEN && it.type == CONVERSATIONS && AccessFlags.STATIC.isSet(it.accessFlags)
+    }.one("$what: Pinterest's conversation list")
+    if (SCREEN_LOCATION !in screens.interfaces) throw PatchException("$what: $CONVERSATIONS isn't a screen Pinterest can open")
+    val tabOwner = replace.parameterTypes[0].toString()
+
+    /** One of the bar's own no-argument methods answering [type], which the extension has to reach. */
+    fun getter(type: String, from: Method, of: String): Method {
+        val call = from.calls().filter {
+            it.definingClass == bar.type && it.parameterTypes.isEmpty() && it.returnType == type
+        }.distinctBy { it.toString() }.one("$what: $of")
+        return bar.methods.filter {
+            it.name == call.name && it.parameterTypes.isEmpty() && it.returnType == type && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        }.one("$what: $of the extension can call")
+    }
+
+    // The Inbox tab's model, and which of its constructor's arguments are the tab's name.
+    val inbox = bar.fields.filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        .flatMap { field ->
+            classDefByOrNull(field.type)?.methods?.filter { method ->
+                method.parameterTypes.isEmpty() && method.returnType == model.type && method.fields().any { it.name == INBOX_LABEL }
+            }.orEmpty().map { field to it }
+        }.one("$what: the bar's Inbox tab")
+    val making = inbox.second.instructions()
+    val make = making.filter { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+            it.definingClass == model.type && it.name == "<init>"
+        } == true
+    }.one("$what: the Inbox tab's constructor call")
+    val made = (make as? RegisterRangeInstruction)?.startRegister
+        ?: throw PatchException("$what: the Inbox tab's constructor no longer takes a register range")
+    val constructor = (make as ReferenceInstruction).reference as MethodReference
+    val types = constructor.parameters()
+    if (types.any { it == "J" || it == "D" } || types.size !in 3..12) {
+        throw PatchException("$what: a tab's constructor takes ${types.size} arguments the copy can't line up")
+    }
+    val named = making.filter { it.opcode == Opcode.SGET && ((it as ReferenceInstruction).reference as FieldReference).name == INBOX_LABEL }
+        .map { (it as OneRegisterInstruction).registerA - made - 1 }.toSet()
+    if (named.isEmpty() || named.any { types.getOrNull(it) != "I" }) {
+        throw PatchException("$what: the Inbox tab's name isn't one of its constructor's arguments")
+    }
+    val build = model.methods.filter { it.name == "<init>" && it.parameters() == types }.one("$what: a tab's constructor")
+    val kept = types.indices.map { index ->
+        build.instructions().filter { instruction ->
+            instruction.opcode.name.startsWith("iput") &&
+                (instruction as TwoRegisterInstruction).registerA == build.parameterRegisterNumber(index)
+        }.map { it.opcode.name.replace("iput", "iget") to (it as ReferenceInstruction).reference as FieldReference }
+            .one("$what: where a tab keeps argument $index of its constructor")
+    }
+
+    // The bar's factory for a tab's view, and what [replace] hands it besides the model.
+    val factory = bar.methods.filter { method ->
+        method.returnType == tabOwner && method.parameters().let { it.size == 4 && it[0] == model.type } &&
+            AccessFlags.PUBLIC.isSet(method.accessFlags) &&
+            replace.calls().any { it.definingClass == bar.type && it.name == method.name && it.parameters() == method.parameters() }
+    }.one("$what: the bar's tab factory")
+    val (_, styleType, kindType, _) = factory.parameters()
+    val style = replace.fields().filter { it.type == styleType }.distinctBy { it.toString() }.one("$what: the bar's style")
+    val state = getter(style.definingClass, replace, "the bar's state")
+    val kind = replace.calls().filter { it.returnType == kindType && it.parameterTypes.isEmpty() }
+        .distinctBy { it.toString() }.one("$what: the bar's kind")
+    val shown = replace.fields().filter { it.definingClass == bar.type && it.type == kind.definingClass }
+        .distinctBy { it.toString() }.one("$what: the bar's look")
+    val look = bar.fields.filter { it.name == shown.name && it.type == shown.type && AccessFlags.PUBLIC.isSet(it.accessFlags) }
+        .one("$what: the bar's look the extension can read")
+    val view = replace.calls().filter {
+        it.definingClass == tabOwner && it.parameterTypes.isEmpty() && it.returnType == VIEW
+    }.distinctBy { it.toString() }.one("$what: a tab's view")
+    // After the new view is in, [replace] shows its name on both of its ways and hides it on one.
+    val body = replace.instructions()
+    val asked = body.indices.filter { at ->
+        ((body[at] as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+            it.name == factory.name && it.definingClass == bar.type && it.parameters() == factory.parameters()
+        } == true
+    }.one("$what: the bar's call to its tab factory")
+    val showName = body.drop(asked + 1).mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter { it.definingClass == tabOwner && it.parameterTypes.isEmpty() && it.returnType == "V" }
+        .groupBy { it.toString() }.values.filter { it.size == 2 }.one("$what: the call that shows a tab's name").first()
+
+    // A tap on a tab ends in one static method of the bar that posts the navigation.
+    val post = bar.methods.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+            method.parameters().take(2) == listOf(bar.type, NAVIGATION_IMPL)
+    }.one("$what: the bar's way to open a screen")
+    val send = post.calls().filter { it.returnType == "V" && it.parameters() == listOf("Ljava/lang/Object;") }
+        .distinctBy { it.toString() }.one("$what: the post that opens a screen")
+    val events = getter(send.definingClass, post, "the bar's events")
+    val navigate = bar.methods.flatMap { it.calls() }.filter {
+        it.definingClass == NAVIGATION && it.parameters() == listOf(SCREEN_LOCATION) && it.returnType == NAVIGATION_IMPL
+    }.distinctBy { it.toString() }.one("$what: the navigation to a screen")
+
+    // The bar words both of its counts in one method, and hands them over in another.
+    val words = bar.methods.filter { method ->
+        method.returnType == "V" && method.parameters() == listOf("I", "I") && method.fields().any { it.name == MESSAGES_COUNT }
+    }.one("$what: the bar's words for its counts")
+    val worded = words.instructions()
+    val messages = worded.indices.filter { at ->
+        worded[at].opcode == Opcode.SGET && ((worded[at] as ReferenceInstruction).reference as FieldReference).name == MESSAGES_COUNT
+    }.one("$what: the words for unread messages")
+    val quantity = worded.drop(messages + 1).firstOrNull {
+        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "getQuantityString"
+    } as? FiveRegisterInstruction ?: throw PatchException("$what: the words for unread messages take no count")
+    val argument = listOf(0, 1).filter { words.parameterRegisterNumber(it) == quantity.registerE }.one("$what: the count of unread messages")
+    val changed = bar.methods.filter { method ->
+        method.returnType == "V" && method.parameterTypes.isEmpty() && method.calls().any {
+            it.definingClass == bar.type && it.name == words.name && it.parameters() == words.parameters()
+        }
+    }.one("$what: the bar's change of counts")
+    val counted = changed.instructions()
+    val handed = counted.indices.filter { at ->
+        ((counted[at] as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+            it.definingClass == bar.type && it.name == words.name && it.parameters() == words.parameters()
+        } == true
+    }.one("$what: the counts the bar hands over")
+    val register = (counted[handed] as? FiveRegisterInstruction)?.let { if (argument == 0) it.registerD else it.registerE }
+        ?: throw PatchException("$what: the bar no longer hands its counts over in single registers")
+    val read = counted.take(handed).last { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == register }
+    if (read.opcode != Opcode.IGET) throw PatchException("$what: the count of unread messages isn't read from a field")
+    val unread = (read as ReferenceInstruction).reference as FieldReference
+    val counts = getter(unread.definingClass, changed, "the bar's counts")
+
+    val touch = bar.methods.filter {
+        it.name == "dispatchTouchEvent" && it.returnType == "Z" && it.parameters() == listOf("Landroid/view/MotionEvent;")
+    }.one("$what: the bar's touch dispatch")
+    touch.requireLocals(what, 1)
+    val passes = touch.instructions().indices.filter { at ->
+        touch.instructions()[at].opcode.let { it == Opcode.INVOKE_SUPER || it == Opcode.INVOKE_SUPER_RANGE }
+    }.one("$what: the plain way a touch goes through the bar")
+    for (target in listOf(changed, touch)) {
+        if ((target.implementation!!.instructions.first() as BuilderInstruction).location.labels.isNotEmpty()) {
+            throw PatchException("$what: something in ${target.name} jumps back to its start")
+        }
+    }
+    val inboxRegister = types.size + 1
+    if (inboxRegister + 2 > 15) throw PatchException("$what: a tab's constructor takes too many arguments to copy")
+    requireStatusMethod("messagesTab")
+    listOf("newTab", "showName", "open", "unread").forEach { requireStub(MESSAGES_TAB, it) }
+
+    fun call(reference: MethodReference) =
+        if (AccessFlags.INTERFACE.isSet(classDefBy(reference.definingClass).accessFlags)) "invoke-interface" else "invoke-virtual"
+    val arguments = kept.mapIndexed { index, (opcode, field) ->
+        if (index in named) "move v${index + 1}, p1" else "$opcode v${index + 1}, v$inboxRegister, $field"
+    }.joinToString("\n")
+    writeStub(MESSAGES_TAB, "newTab", inboxRegister + 3, """
+        check-cast p0, ${bar.type}
+        iget-object v$inboxRegister, p0, ${inbox.first}
+        invoke-virtual { v$inboxRegister }, ${inbox.second}
+        move-result-object v$inboxRegister
+        new-instance v0, ${model.type}
+        $arguments
+        invoke-direct/range { v0 .. v${types.size} }, $constructor
+        invoke-virtual { p0 }, $state
+        move-result-object v1
+        iget-object v1, v1, $style
+        const/4 v2, 0x0
+        iget-object v3, p0, $look
+        if-eqz v3, :hush_no_look
+        ${call(kind)} { v3 }, $kind
+        move-result-object v2
+        :hush_no_look
+        const/4 v3, 0x0
+        invoke-virtual { p0, v0, v1, v2, v3 }, $factory
+        move-result-object v0
+        ${call(view)} { v0 }, $view
+        move-result-object v0
+        return-object v0
+    """)
+    writeStub(MESSAGES_TAB, "showName", 1, """
+        check-cast p0, $tabOwner
+        ${call(showName)} { p0 }, $showName
+        return-void
+    """)
+    writeStub(MESSAGES_TAB, "open", 2, """
+        check-cast p0, ${bar.type}
+        sget-object v0, $screen
+        invoke-static { v0 }, $navigate
+        move-result-object v0
+        invoke-virtual { p0 }, $events
+        move-result-object p0
+        invoke-virtual { p0, v0 }, $send
+        return-void
+    """)
+    writeStub(MESSAGES_TAB, "unread", 1, """
+        check-cast p0, ${bar.type}
+        invoke-virtual { p0 }, $counts
+        move-result-object p0
+        iget p0, p0, $unread
+        return p0
+    """)
+    changed.addInstructions(0, "invoke-static/range { p0 .. p0 }, $MESSAGES_COUNT_HOOK")
+    touch.addInstructions(0, """
+        invoke-static/range { p0 .. p1 }, $MESSAGES_TOUCH_HOOK
+        move-result v0
+        if-nez v0, :hush_messages_touch
+    """, ExternalLabel("hush_messages_touch", touch.getInstruction(passes)))
+    enableCapability("messagesTab")
+}
+
 /** Fold tabs visually without changing their indexes or the host's navigation models. */
 @Suppress("unused")
 val hideNavigationButtonsPatch = patch(
@@ -315,7 +539,8 @@ val hideNavigationButtonsPatch = patch(
         "switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and " +
         "Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on " +
         "Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot " +
-        "when it shows. An Opening tab row picks the tab Pinterest opens on when you start it from its icon, and an " +
+        "when it shows. One more adds a Messages tab at the end of the bar that opens Pinterest's list of " +
+        "conversations. An Opening tab row picks the tab Pinterest opens on when you start it from its icon, and an " +
         "Opening board row names the board tab Home opens on instead of All. " +
         "Starts off. Turn them on in HushPinterest settings > Interface.",
 ) {
@@ -398,6 +623,7 @@ val hideNavigationButtonsPatch = patch(
         optionalTarget("Hide navigation buttons", "Second Search tap") { searchTabKeyboard(navigation) }
         optionalTarget("Hide navigation buttons", "Hide Notifications dot") { navigationBadge() }
         optionalTarget("Hide navigation buttons", "Opening tab") { landingTab() }
+        optionalTarget("Hide navigation buttons", "Messages tab") { messagesTab(navigation, model, replace) }
         enableCapability("navigationButtons")
         enableStatus("hideNavigationButtons")
     }

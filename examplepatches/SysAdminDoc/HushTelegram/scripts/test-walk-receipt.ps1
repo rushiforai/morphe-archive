@@ -13,7 +13,7 @@ $catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json
 $target = Get-PatchTarget -PatchList $catalog -PackageName 'org.telegram.messenger.web'
 $declaredVersion = $target.PackageVersion
 $declaredCode = [string]@($target.PackageVersionCodes[$declaredVersion])[0]
-$allPatches = [string[]]@($catalog.patches | ForEach-Object { $_.name })
+$allPatches = [string[]]@(Get-UpdatePatchNames -PatchList $catalog)
 $scenarios = @(Read-WalkScenarios)
 
 # The manifest names only patches the catalog has, so renaming one can't quietly drop a scenario.
@@ -29,7 +29,7 @@ Assert-WalkContract ($signedOut -ccontains 'section:About' -and $signedOut -cnot
     'A signed-out walk needs the settings and not the screens past sign-in.'
 # A build without a family's patches doesn't need that family's screen.
 $noThemes = @(Get-WalkRequiredScenarios -Scenarios $scenarios -Account 'signed in' `
-        -Patches @($allPatches | Where-Object { @('AMOLED black', 'Holiday look all year', 'Use system font') -cnotcontains $_ }))
+        -Patches @($allPatches | Where-Object { @('AMOLED black', 'Dynamic colors', 'Holiday look all year', 'Use system font') -cnotcontains $_ }))
 Assert-WalkContract ($noThemes -cnotcontains 'visit:tg://settings/themes' -and $noThemes -ccontains 'visit:tg://settings/folders') `
     'The themes screen was required of a build with no theme patch, or another family dropped with it.'
 

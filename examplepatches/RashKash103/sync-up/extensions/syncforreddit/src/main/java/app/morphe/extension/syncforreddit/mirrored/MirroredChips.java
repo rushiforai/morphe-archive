@@ -175,7 +175,7 @@ public final class MirroredChips {
     private static final float A_GAP = 0.25f;
 
     /** What a chip asked for before the heart took the second arrow's room away. */
-    private static final java.util.Map<TextView, int[]> WAS = new java.util.WeakHashMap<>();
+    private static final java.util.Map<TextView, int[]> WAS = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /**
      * Remembers what the chip asked for, once, so a recycled row can be given it back.

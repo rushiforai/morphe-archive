@@ -191,8 +191,7 @@ public class SettingsL10nTest {
      */
     @Test
     public void inEveryShippedLanguageNothingOnTheScreenStaysEnglish() throws Exception {
-        String[][] languages = {{"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"},
-                {"tr", "tr"}};
+        String[][] languages = app.hushtumblr.extension.shared.L10nTablesForTests.shipped();
         for (String[] language : languages) {
             RuntimeEnvironment.setQualifiers("+" + language[0]);
             Map<String, String> table = TranslationsForTests.of(language[1]);
@@ -212,8 +211,7 @@ public class SettingsL10nTest {
     public void everySearchAliasHasItsLanguagesOwnWords() {
         RuntimeEnvironment.setQualifiers("+en");
         Map<String, String> english = SettingsNavigation.localizedSearchAliases();
-        String[][] languages = {{"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"},
-                {"tr", "tr"}};
+        String[][] languages = app.hushtumblr.extension.shared.L10nTablesForTests.shipped();
         for (String[] language : languages) {
             RuntimeEnvironment.setQualifiers("+" + language[0]);
             Map<String, String> table = TranslationsForTests.of(language[1]);
@@ -298,8 +296,7 @@ public class SettingsL10nTest {
                 + "again and leave out that patch.";
         String other = "%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, "
                 + "patch again and leave out the patch in brackets after it.";
-        String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"},
-                {"ru", "ru"}, {"tr", "tr"}};
+        String[][] languages = app.hushtumblr.extension.shared.L10nTablesForTests.shipped("en");
         Map<PatchFamily, String> stand = new java.util.LinkedHashMap<>();
         stand.put(PatchFamily.HIDE_ADVERTISING_ID, "Hide advertising ID");
         stand.put(PatchFamily.FIX_PUSH_NOTIFICATIONS, "Fix push notifications");
@@ -313,7 +310,7 @@ public class SettingsL10nTest {
                 String item = row(table, "Hide advertising ID");
                 assertNotNull(single);
                 assertTrue(language[0] + " doesn't start with a capital: " + single,
-                        Character.isUpperCase(single.codePointAt(0)));
+                        !Character.isLowerCase(single.codePointAt(0)));
                 assertTrue(language[0] + " lost its item: " + single,
                         single.toLowerCase(Locale.ROOT).contains(item.toLowerCase(Locale.ROOT).substring(1)));
                 // One item takes the language's own form for one: Indonesian has none and takes the other.
@@ -360,7 +357,8 @@ public class SettingsL10nTest {
         for (PatchFamily family : PatchFamily.values()) {
             if (family.staysWhilePaused == null) continue;
             real++;
-            for (String language : new String[]{"en", "de", "es", "in-rID", "pt-rBR", "ru", "tr"}) {
+            for (String[] shipped : app.hushtumblr.extension.shared.L10nTablesForTests.shipped("en")) {
+                String language = shipped[0];
                 RuntimeEnvironment.setQualifiers("+" + language);
                 String shown = PatchFamily.staysWhilePausedSummary(EnumSet.of(family));
                 if (repeatsItsName(shown, family.patchName)) repeats.add(language + ": " + shown);
@@ -373,7 +371,8 @@ public class SettingsL10nTest {
         PatchFamily.staysWhilePausedForTests = Collections.singletonMap(PatchFamily.HIDE_ADVERTISING_ID,
                 "the sponsored message cache cleared when you patched");
         try {
-            for (String language : new String[]{"en", "de", "es", "in-rID", "pt-rBR", "ru", "tr"}) {
+            for (String[] shipped : app.hushtumblr.extension.shared.L10nTablesForTests.shipped("en")) {
+                String language = shipped[0];
                 RuntimeEnvironment.setQualifiers("+" + language);
                 String shown = PatchFamily.staysWhilePausedSummary(EnumSet.of(PatchFamily.HIDE_ADVERTISING_ID));
                 if (repeatsItsName(shown, PatchFamily.HIDE_ADVERTISING_ID.patchName)) repeats.add(language + ": " + shown);

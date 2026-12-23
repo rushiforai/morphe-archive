@@ -18,7 +18,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Iterator;
+import java.util.List;
 
 /**
  * Colors a usage bar by how much of it is left: green when most is, through amber, to red when little is.
@@ -36,6 +38,12 @@ public final class UsageColors {
     private static final String UNLIMITED_BAR = "limitlessbar";
     /** The red that the animation's colors are shades of. */
     private static final float ANIMATION_RED = 0xE6 / 255f;
+
+    /** The transparency of a Compose color that is not transparent. */
+    private static final long OPAQUE = 0xFF00000000000000L;
+
+    /** The color of the bar whose fill the app is creating on this thread, while it does. */
+    private static final ThreadLocal<Integer> FILLING = new ThreadLocal<>();
 
     /** Set when the app starts, if the patch is in the app. */
     private static boolean installed;
@@ -60,23 +68,45 @@ public final class UsageColors {
         return (int) BLEND.evaluate((share - 0.5f) * 2, AMBER, GREEN);
     }
 
-    /** The color where the fill of the usage page's bar ends, in place of the app's red. */
-    @Export
-    public static long fillEnd(float left, long original) {
-        return composeColor(of(left), original);
-    }
-
-    /** The darker color where the fill starts, as the app's red starts at #970000 and ends at #E60000. */
-    @Export
-    public static long fillStart(float left, long original) {
-        int color = of(left);
-        return composeColor(UsageBar.darker(color), original);
-    }
-
     /** The faint glow behind the fill, in the bar's color with the app's transparency. */
     @Export
     public static long glow(float left, long original) {
         return composeColor(of(left), original);
+    }
+
+    /** Called before the fill of a bar of the usage page is created, with the color of its glow. */
+    @Export
+    public static void beginFill(long glow) {
+        FILLING.set((int) (glow >>> 32) | 0xFF000000);
+    }
+
+    @Export
+    public static void endFill() {
+        FILLING.remove();
+    }
+
+    /** Whether a gradient that is created now belongs to the fill of a bar. */
+    @Export
+    public static boolean isFilling() {
+        return FILLING.get() != null;
+    }
+
+    /** The darker color where the fill starts, as the app's red starts at #970000 and ends at #E60000. */
+    @Export
+    public static long fillStart() {
+        return composeColor(UsageBar.darker(FILLING.get()), OPAQUE);
+    }
+
+    /** The color where the fill ends, in place of the app's red. */
+    @Export
+    public static long fillEnd() {
+        return composeColor(FILLING.get(), OPAQUE);
+    }
+
+    /** The colors of a gradient, as the app passes them. */
+    @Export
+    public static List<Object> gradient(Object start, Object end) {
+        return Arrays.asList(start, end);
     }
 
     /**
@@ -84,7 +114,7 @@ public final class UsageColors {
      * A Compose color in sRGB keeps its ARGB in the upper 32 bits.
      */
     private static long composeColor(int color, long original) {
-        long alpha = original & 0xFF00000000000000L;
+        long alpha = original & OPAQUE;
         return alpha | ((long) (color & 0x00FFFFFF) << 32);
     }
 

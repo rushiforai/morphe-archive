@@ -479,4 +479,22 @@ public class SideMenuTest {
         ShadowLooper.idleMainLooper();
         assertEquals(0xFF17212B, SideMenuPanel.colorsFor(activity, root).background);
     }
+
+    /** On a tablet the chat list sits beside the chat, well under half the window, and the menu still wears its color. */
+    @Test public void aChatListBesideTheChatStillColorsTheMenu() {
+        Activity activity = activity();
+        FrameLayout window = new FrameLayout(activity);
+        FrameLayout side = new FrameLayout(activity);
+        View strip = new View(activity);
+        strip.setBackgroundColor(Color.RED);
+        side.addView(strip, new FrameLayout.LayoutParams(20, ViewGroup.LayoutParams.MATCH_PARENT));
+        View list = new View(activity);
+        list.setBackgroundColor(0xFF17212B);
+        side.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        window.addView(side, new FrameLayout.LayoutParams(100, ViewGroup.LayoutParams.MATCH_PARENT));
+        activity.setContentView(window);
+        ShadowLooper.idleMainLooper();
+        assertTrue("the list is under half the window", side.getWidth() * 2 < window.getWidth());
+        assertEquals(0xFF17212B, SideMenuPanel.colorsFor(activity, side).background);
+    }
 }

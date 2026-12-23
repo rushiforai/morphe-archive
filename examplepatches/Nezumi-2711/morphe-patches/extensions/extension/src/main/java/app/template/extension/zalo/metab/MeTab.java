@@ -5,7 +5,6 @@ import android.view.View;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Array;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -55,7 +54,7 @@ public final class MeTab {
     private static boolean fieldsFailed;
 
     public static boolean isBusinessHidden(Context context) {
-        return NezumiPrefs.bool(context, NezumiPrefs.HIDE_ME_TAB_ZBUSINESS, false);
+        return NezumiPrefs.bool(context, NezumiPrefs.HIDE_ME_TAB_ZBUSINESS, true);
     }
 
     public static boolean isCloudHidden(Context context) {
@@ -93,33 +92,13 @@ public final class MeTab {
         if (context == null) return false;
         switch (id) {
             case PROMOTE_BA:
-                return isBusinessHidden(context);
             case BA_TOOL:
             case BA_IAP:
-                // The Business tools stay for a Business account; everyone else sees them as a promotion.
-                return isBusinessHidden(context) && !isBusinessAccount();
+                return isBusinessHidden(context);
             case ZALO_CLOUD:
                 return isCloudHidden(context) && !hasCloudPlan();
             default:
                 return false;
-        }
-    }
-
-    /**
-     * Whether the signed-in account is a Business account: {@code aak.a.p(uid)}, the check Zalo uses
-     * for its own Business tools row ({@code cl20.b()}). Treated as true when unknown, so nothing is hidden by mistake.
-     */
-    private static boolean isBusinessAccount() {
-        try {
-            String uid = ZaloEnv.currentAccount(Patch.HIDE_ME_TAB_PROMOTIONS);
-            if (uid == null) return true;
-            Class<?> owner = Class.forName("aak");
-            Object instance = owner.getField("a").get(null);
-            Method check = owner.getMethod("p", String.class);
-            return (Boolean) check.invoke(instance, uid);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.HIDE_ME_TAB_PROMOTIONS, TAG, "business account check unavailable (aak.p)", failure);
-            return true;
         }
     }
 

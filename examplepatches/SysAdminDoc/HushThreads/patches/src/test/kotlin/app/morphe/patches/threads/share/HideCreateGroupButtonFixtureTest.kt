@@ -10,7 +10,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -88,7 +87,7 @@ class HideCreateGroupButtonFixtureTest {
 
             val context = context(build)
             assertEquals(where, 0, status(context))
-            val bar = context.shareSheetBar()
+            val bar = shareSheetBar()
             assertEquals(where, stock.signature(), bar.method.signature())
             assertEquals(where, parameter, bar.parameter)
             assertEquals(where, guard, bar.guard)
@@ -121,7 +120,7 @@ class HideCreateGroupButtonFixtureTest {
     fun `a flag written over before its check is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val bar = context.shareSheetBar()
+            val bar = shareSheetBar()
             val register = bar.method.parameterRegisterNumber(bar.parameter)
             context.mutable(bar.method).addInstructions(0, "const/16 v$register, 0x1")
             val error = assertThrows(build.name, PatchException::class.java) { hideCreateGroupButtonPatch.execute(context) }
@@ -136,7 +135,7 @@ class HideCreateGroupButtonFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
             // A second method setting the tag leaves the patch unsure which is the send button.
-            val bar = context.mutable(context.shareSheetBar().method)
+            val bar = context.mutable(shareSheetBar().method)
             bar.addInstructions(0, "const-string v0, \"$SEND_BUTTON_TAG\"")
             val error = assertThrows(build.name, PatchException::class.java) { hideCreateGroupButtonPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("expected exactly one match, found 2"))
@@ -148,9 +147,9 @@ class HideCreateGroupButtonFixtureTest {
     fun `a jump onto the check is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val bar = context.shareSheetBar()
+            val bar = shareSheetBar()
             val method = context.mutable(bar.method)
-            method.addInstructionsWithLabels(0, "goto :check", ExternalLabel("check", method.getInstruction(bar.guard)))
+            method.addInstructions(0, "goto :check", ExternalLabel("check", method.getInstruction(bar.guard)))
             val error = assertThrows(build.name, PatchException::class.java) { hideCreateGroupButtonPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("not only from the send button"))
             assertEquals(build.name, 0, status(context))

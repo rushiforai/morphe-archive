@@ -1,0 +1,40 @@
+diff --git a/decoded/smali_classes4/www/romateck/com/u1/WelcomeActivity.smali b/decoded/smali_classes4/www/romateck/com/u1/WelcomeActivity.smali
+index f859c56e..dc2a1c7d 100644
+--- a/decoded/smali_classes4/www/romateck/com/u1/WelcomeActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/u1/WelcomeActivity.smali
+@@ -36,6 +36,35 @@
+ .method public final initData(Landroid/os/Bundle;)V
+     .locals 4
+ 
++    # PATCH: fabricate a local session - seed account prefs once, only when unset.
++    # The startup gate in this method routes to EspLoginActivity when esp_email
++    # is empty; seeding it lets the app proceed to ChooseProductActivity without
++    # a SofaBaton account. A real login overwrites these values afterwards.
++    const-string v0, "esp_email"
++
++    invoke-static {p0, v0}, Lwww/thl/com/utils/DataHelper;->getStringSF(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-static {v1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_x2seed_done
++
++    const-string v1, "owner@x2.local"
++
++    invoke-static {p0, v0, v1}, Lwww/thl/com/utils/DataHelper;->setStringSF(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V
++
++    const-string v0, "esp_userid"
++
++    const-string v1, "x2-local-owner"
++
++    invoke-static {p0, v0, v1}, Lwww/thl/com/utils/DataHelper;->setStringSF(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V
++
++    :cond_x2seed_done
++    # END PATCH
++
+     .line 1
+     const-string p1, "Altas WelcomeActivity initData "
+ 

@@ -30,6 +30,10 @@ public final class SendConfirmForTests {
         return SendConfirm.on(Settings.ASK_BEFORE_MESSAGE);
     }
 
+    public static boolean commandOn() {
+        return SendConfirm.on(Settings.ASK_BEFORE_COMMAND);
+    }
+
     public static boolean callOn() {
         return SendConfirm.on(Settings.ASK_BEFORE_CALL);
     }

@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.textdirection
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -31,13 +32,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private val TEXT_DIRECTION_HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val TEXT_DIRECTION_HOSTS = KeptClasses<String, ClassDef>()
 
 /** The message box's two startActionMode overrides and the method its text menu's choices go to first. */
 class TextDirectionFixtureTest {

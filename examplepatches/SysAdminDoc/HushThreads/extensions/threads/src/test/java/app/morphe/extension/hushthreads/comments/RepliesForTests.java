@@ -17,11 +17,16 @@ public final class RepliesForTests {
      * would once Threads loaded them. The switch has to be on, as on a phone.
      */
     public static void keep(String root, String... authorAndText) {
+        keep(root, null, authorAndText);
+    }
+
+    public static void keep(String root, Long postedSeconds, String... authorAndText) {
         List<LoadedRepliesTest.Thread> threads = new ArrayList<>();
         for (int i = 0; i + 1 < authorAndText.length; i += 2) {
             String id = String.valueOf(7000 + i);
-            threads.add(new LoadedRepliesTest.Thread(id,
-                    new LoadedRepliesTest.Post(id + "_9", authorAndText[i], authorAndText[i + 1])));
+            LoadedRepliesTest.Post post = new LoadedRepliesTest.Post(id + "_9", authorAndText[i], authorAndText[i + 1]);
+            post.takenAt = postedSeconds;
+            threads.add(new LoadedRepliesTest.Thread(id, post));
         }
         LoadedReplies.Reader before = LoadedReplies.reader;
         LoadedReplies.reader = LoadedRepliesTest.FAKE;

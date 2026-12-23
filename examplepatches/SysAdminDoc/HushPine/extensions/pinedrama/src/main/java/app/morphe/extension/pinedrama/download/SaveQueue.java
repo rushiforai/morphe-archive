@@ -7,7 +7,6 @@ package app.morphe.extension.pinedrama.download;
 import android.content.Context;
 
 import app.morphe.extension.shared.Utils;
-import app.morphe.extension.pinedrama.live.LiveRecordChip;
 import app.morphe.extension.pinedrama.settings.L10n;
 
 import java.util.ArrayList;
@@ -17,9 +16,8 @@ import java.util.List;
  * What the Downloads page shows of the saves under way (#27): each one in the order it was
  * accepted, what it's doing, and Cancel where Cancel can still do something. A save still in
  * line is taken out of it; one that runs stops after its file the way its progress row's Cancel
- * does, and one that can't be stopped mid-file, a single video, shows no Cancel. A LIVE being
- * recorded or saved is listed too, without a Cancel, since its file is already being written.
- * Under them, the last few saves that ended this session, each with how it went.
+ * does, and one that can't be stopped mid-file, a single video, shows no Cancel. Under them,
+ * the last few saves that ended this session, each with how it went.
  */
 public final class SaveQueue {
     private SaveQueue() {}
@@ -59,10 +57,7 @@ public final class SaveQueue {
         }
     }
 
-    /** Stands for a LIVE recording in {@link Entry#key}: there's one at a time. */
-    private static final Object LIVE = new Object();
-
-    /** Every save under way, oldest first, the LIVE recording last. Main thread, for the LIVE. */
+    /** Every save under way, oldest first. */
     public static List<Entry> entries(Context context) {
         List<Entry> entries = new ArrayList<>();
         List<MediaJobScheduler.Job> jobs = MediaJobScheduler.jobs();
@@ -75,8 +70,6 @@ public final class SaveQueue {
             String title = UnfinishedSaves.kindLabel(context, job.label);
             entries.add(new Entry(job, title, detail(context, job, index - limit + 1), job));
         }
-        String live = LiveRecordChip.queueStatus();
-        if (live != null) entries.add(new Entry(LIVE, L10n.t(context, "LIVE"), live, null));
         return entries;
     }
 

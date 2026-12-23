@@ -67,7 +67,7 @@ private val hideProUpgradeCardsOption = booleanOption(
 @Suppress("unused")
 val wpsPromoClutterPatch = bytecodePatch(
     name = "Reduce WPS ad and promo clutter",
-    description = "Optional controls to block ads and hide upgrade promotions in WPS Office 26.11.2. Sign-in and premium access remain separate.",
+    description = "Optional controls to block ads and hide upgrade promotions in WPS Office 26.12.1. Sign-in and premium access remain separate.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WPS_OFFICE)
@@ -80,10 +80,10 @@ val wpsPromoClutterPatch = bytecodePatch(
     execute {
         check(
             packageMetadata.packageName == "cn.wps.moffice_eng" &&
-                packageMetadata.versionName == "26.11.2" &&
-                packageMetadata.versionCode == "1653",
+                packageMetadata.versionName == "26.12.1" &&
+                packageMetadata.versionCode == "1661",
         ) {
-            "WPS promo-clutter patch supports only cn.wps.moffice_eng 26.11.2 (1653); " +
+            "WPS promo-clutter patch supports only cn.wps.moffice_eng 26.12.1 (1661); " +
                 "found ${packageMetadata.packageName} ${packageMetadata.versionName} (${packageMetadata.versionCode})"
         }
 

@@ -179,6 +179,19 @@ offers only xHE-AAC, as it did before the pull request.
 https://github.com/SysAdminDoc/HushGram/pull/1058
 https://github.com/Hiiva
 
+Save Instants and Gallery photos in Instants
+--------------------------------------------
+
+Both follow patches in kuntal-devrat's Melo, under GPL-3.0. Save Instants
+finds the item Instagram builds around each Instant the way Piko's Save
+instants does, and Piko's notice above covers it. Gallery photos in Instants
+hooks the camera where vippium's Upload instants from gallery does (Melo PR
+#9), and places the photo over the camera by the same measures. The list, the
+button and the framing are HushGram's own.
+https://github.com/kuntal-devrat/Melo
+https://github.com/kuntal-devrat/Melo/pull/9
+https://github.com/crimera/piko
+
 Carried third-party libraries
 ----------------------------
 

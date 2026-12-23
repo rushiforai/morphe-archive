@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
  * is never sent the job again, and the binding is dropped at once, so the system has nothing to restart.
  */
 final class OneAheadWorkerLink {
-    enum End { FINISHED, DIED, NO_START }
+    enum End { FINISHED, DIED, NO_START, REJECTED }
 
     private static final long CONNECT_WAIT_S = 30, STATE_EVERY_MS = 1000;
 
@@ -35,17 +35,40 @@ final class OneAheadWorkerLink {
     private final CountDownLatch connected = new CountDownLatch(1), over = new CountDownLatch(1);
     private volatile Messenger service;
     private volatile Bundle finished;
-    private volatile boolean died, sent, closed;
+    private volatile Bundle pendingPrewarm;
+    private volatile boolean died, sent, closed, rejected;
 
     /** The worker's last report; only meaningful after FINISHED. */
     Bundle finished() {
         return finished;
     }
 
+    boolean isClosed() {
+        return closed || died || over.getCount() == 0;
+    }
+
+    /** SP-91: delivers pick-time prewarm meta/lists to the running worker (buffered until bound). */
+    synchronized void sendPrewarm(Bundle pw) {
+        if (pw == null || closed || died || over.getCount() == 0) return;
+        Messenger s = service;
+        if (s == null) { pendingPrewarm = pw; return; }
+        try {
+            Message m = Message.obtain(null, OneAheadWorkerService.MSG_PREWARM);
+            m.setData(pw);
+            s.send(m);
+        } catch (RemoteException gone) {
+            markDied();
+        }
+    }
+
     End run(Context ctx, Bundle job, Replies replies) throws InterruptedException {
         Messenger back = new Messenger(new Handler(Looper.getMainLooper(), m -> {
             if (m.what == OneAheadWorkerService.MSG_FINISHED) {
                 finished = m.getData();
+                over.countDown();
+            } else if (m.what == OneAheadWorkerService.MSG_REJECTED) {
+                // SP-41l: the service already runs a job; rebind a fresh process at once.
+                rejected = true;
                 over.countDown();
             } else if (m.what == OneAheadWorkerService.MSG_DIARY) {
                 replies.diary(m.getData());
@@ -79,7 +102,17 @@ final class OneAheadWorkerLink {
                     job.putAll(replies.playerState());
                     m.setData(job);
                     s.send(m);
-                    service = s;
+                    Bundle latePw;
+                    synchronized (OneAheadWorkerLink.this) {
+                        service = s;
+                        latePw = pendingPrewarm;
+                        pendingPrewarm = null;
+                    }
+                    if (latePw != null) {
+                        Message pm = Message.obtain(null, OneAheadWorkerService.MSG_PREWARM);
+                        pm.setData(latePw);
+                        s.send(pm);
+                    }
                     connected.countDown();
                     main.postDelayed(tick, STATE_EVERY_MS);
                 } catch (RemoteException gone) {
@@ -102,8 +135,10 @@ final class OneAheadWorkerLink {
         if (!bound) return End.NO_START;
         try {
             if (!connected.await(CONNECT_WAIT_S, TimeUnit.SECONDS)) return End.NO_START;
+            if (rejected) return End.REJECTED;
             if (died) return End.DIED;
             over.await();
+            if (rejected) return End.REJECTED;
             return died && finished == null ? End.DIED : End.FINISHED;
         } finally {
             closed = true;

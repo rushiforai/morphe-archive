@@ -3,12 +3,15 @@
 // and `kv` for the values. All of it is read once at startup and kept in memory; a change schedules
 // a save, which writes what changed since the last one in one transaction.
 import { migrate, palaceOrm } from '../../../lib/database.ts';
-import { errorMessage } from '../../../lib/util.ts';
+import { errorMessage, isRecord } from '../../../lib/util.ts';
 import { sql } from 'drizzle-orm/sql';
 import { migrations } from '../migrations.ts';
-import { createDatabase, type Database, nextIdKey, TABLE_NAMES } from './db.ts';
-import { commit, type SqlTableName, sqlTable, writer } from './sql.ts';
-import { createSettings, createValues, type Settings, SETTINGS_KEY, type Values } from './state.ts';
+import { createDatabase, nextIdKey, TABLE_NAMES } from './db.ts';
+import type { Database } from './db.ts';
+import { commit, sqlTable, writer } from './sql.ts';
+import type { SqlTableName } from './sql.ts';
+import { createSettings, createValues, SETTINGS_KEY } from './state.ts';
+import type { Settings, Values } from './state.ts';
 
 export interface Store {
   db: Database;
@@ -35,7 +38,9 @@ export function createStore(db: PalaceDatabase, onError: (message: string) => vo
   let unreadable: unknown = null;
 
   function changed(): void {
-    if (timer == null) timer = setTimeout(startSave, SAVE_DELAY_MS);
+    if (timer == null) {
+      timer = setTimeout(startSave, SAVE_DELAY_MS);
+    }
   }
 
   const tables = createDatabase(changed);
@@ -82,7 +87,7 @@ export function createStore(db: PalaceDatabase, onError: (message: string) => vo
           .select()
           .from(sqlTable(name))
           .orderBy(sql`rowid`);
-      let stored: { key: string | number; value: unknown }[][];
+      let stored: Array<Array<{ key: string | number; value: unknown }>>;
       try {
         await migrate(db, migrations);
         stored = await Promise.all([read('state'), read('kv'), ...TABLE_NAMES.map(read)]);
@@ -99,7 +104,7 @@ export function createStore(db: PalaceDatabase, onError: (message: string) => vo
         // A number is never used again, also when the stored next number is missing.
         const nextId = rows.reduce<number>(
           (next, row) => {
-            const key = (row as Record<string, unknown>).id;
+            const key = isRecord(row) ? row.id : undefined;
             return typeof key === 'number' ? Math.max(next, key + 1) : next;
           },
           Number(stateOf.get(nextIdKey(name))) || 1,
@@ -115,7 +120,9 @@ export function createStore(db: PalaceDatabase, onError: (message: string) => vo
         startSave();
       }
       await writing;
-      if (lastError) throw lastError;
+      if (lastError) {
+        throw lastError instanceof Error ? lastError : new Error(errorMessage(lastError));
+      }
     },
   };
 }

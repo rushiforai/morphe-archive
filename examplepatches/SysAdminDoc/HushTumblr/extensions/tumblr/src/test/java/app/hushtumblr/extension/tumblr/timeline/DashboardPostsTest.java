@@ -99,21 +99,27 @@ public class DashboardPostsTest {
 
     /** A card's wrapper, which noted [facts] of its post as it was built. */
     private static HushPostFacts wrapper(int facts) {
-        return () -> facts;
+        return () -> new PostNote(facts, null, null, null, null);
+    }
+
+    /** The wrapper Tumblr builds a card for [post] around, which keeps the note taken as it was built and not the post. */
+    private static HushPostFacts card(Object post) {
+        PostNote note = DashboardPosts.note(post);
+        return () -> note;
     }
 
     /** What the dashboard page hook makes of [page] on [screen]. */
     private static List<?> shown(Object screen, List<?> page) {
-        return RootPostMutes.dashboardPage(screen, page);
+        return RootPostMutes.dashboardPage(screen, null, page);
     }
 
     @Test
     public void aPostsFactsSayWhatTheSwitchesAsk() {
         int text = DashboardPosts.TEXT, own = DashboardPosts.OWN;
         assertEquals(DashboardPosts.LIKED | text, DashboardPosts.facts(LIKED));
-        assertEquals(DashboardPosts.OWN_REBLOG | own | text, DashboardPosts.facts(YOUR_REBLOG));
+        assertEquals(DashboardPosts.OWN_REBLOG | own | text | DashboardPosts.ADDED, DashboardPosts.facts(YOUR_REBLOG));
         assertEquals(DashboardPosts.FOLLOWED | text, DashboardPosts.facts(FOLLOWED));
-        assertEquals("their reblog", text, DashboardPosts.facts(THEIR_REBLOG));
+        assertEquals("their reblog", text | DashboardPosts.ADDED, DashboardPosts.facts(THEIR_REBLOG));
         assertEquals("a post you made, not a reblog", own | text, DashboardPosts.facts(YOUR_POST));
         assertEquals("a photo post", 0, DashboardPosts.facts(PHOTO));
         assertEquals("a model without the bridges", 0, DashboardPosts.facts(new Object()));
@@ -609,6 +615,24 @@ public class DashboardPostsTest {
         // Hide your own reblogs takes your reblog out too, under its own name.
         Settings.HIDE_OWN_REBLOGS.save(true);
         assertEquals(Arrays.asList(TEXT, THEIRS_REBLOGGED, YOUR_POST), shown(DASHBOARD, page));
+    }
+
+    /**
+     * On a real dashboard each item is a card around a wrapper that no longer has the post, only
+     * the note taken from it. The rule has to work from that note.
+     */
+    @Test
+    public void hideReblogsOfYourPostsWorksFromWhatACardNoted() {
+        signedInAs("Me", "side-blog");
+        Settings.HIDE_REBLOGS_OF_YOURS.save(true);
+        HushPostFacts text = card(TEXT), theirs = card(THEIRS_REBLOGGED), yourself = card(YOU_REBLOGGED_YOURSELF),
+                yours = card(YOUR_POST), never = () -> null;
+        assertEquals(Arrays.asList(text, theirs, yourself, yours, never),
+                shown(DASHBOARD, Arrays.asList(text, card(REBLOGGED_FROM_YOU), theirs, card(YOUR_POST_REBLOGGED), yourself, yours, never)));
+        // The account's blogs are asked for when the page comes, not when the card was built.
+        HushPostFacts early = card(REBLOGGED_FROM_YOU);
+        signedInAs("another-blog");
+        assertEquals(Collections.singletonList(early), shown(DASHBOARD, Collections.singletonList(early)));
     }
 
     /**

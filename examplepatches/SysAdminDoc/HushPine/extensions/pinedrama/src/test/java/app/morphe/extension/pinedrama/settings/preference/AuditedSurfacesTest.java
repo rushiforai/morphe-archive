@@ -18,7 +18,6 @@ import android.widget.TextView;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.pinedrama.SettingsContextRule;
 import app.morphe.extension.pinedrama.navigation.BottomNavigationTabOptions;
-import app.morphe.extension.pinedrama.navigation.NavigationTabOptions;
 import app.morphe.extension.pinedrama.settings.Settings;
 
 import java.lang.reflect.Method;
@@ -80,9 +79,8 @@ public class AuditedSurfacesTest {
             List<String> texts = texts(decor);
             assertTrue("the dialog does not say why its list is short: " + texts,
                     texts.contains(OPEN_THE_FEED_FOR_TABS));
-            assertNotNull("the tab every feed has is not offered",
-                    decor.findViewWithTag("tab_option_" + NavigationTabOptions.HOT));
-            assertEquals("more than that one tab is offered", 1, countOf(decor, CheckBox.class));
+            // The server picks the tabs above the feed, so none can be offered before it's seen.
+            assertEquals("a tab nobody has seen is offered", 0, countOf(decor, CheckBox.class));
             assertFalse("Select every tab is offered with nothing seen",
                     dialog.getButton(DialogInterface.BUTTON_NEUTRAL).isEnabled());
             dialog.dismiss();

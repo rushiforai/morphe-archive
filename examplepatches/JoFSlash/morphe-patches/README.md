@@ -9,21 +9,77 @@ Patches for Android apps, applied with [Morphe](https://morphe.software). One pa
 once in Morphe Manager and pick the app you want to patch. No root needed.
 
 <!-- APPS_START -->
-| App | What the patches do | Details |
-| --- | --- | --- |
-| [Booking.com](https://play.google.com/store/apps/details?id=com.booking) | Compare the price with the hotel's own website, watch prices, check crossed-out prices and reviews, and take out scarcity messages, sponsored results and upsells. | [Booking.com patches](docs/booking/README.md) |
-| [Google Drive](https://play.google.com/store/apps/details?id=com.google.android.apps.docs) | A second Drive next to the official one, signed in through MicroG-RE, that opens on your files, with an app lock, a pure black theme and fewer promos. | [Google Drive patches](docs/google-drive/README.md) |
-| [Google Health](https://play.google.com/store/apps/details?id=com.fitbit.FitbitMobile) (Fitbit) | Sign in through MicroG-RE instead of Google Play services, no surveys or nags, a black theme, screenshots on every screen, and a clone next to the official app. | [Google Health patches](docs/google-health/README.md) |
-| [IMDb](https://play.google.com/store/apps/details?id=com.imdb.mobile) | Remove the ads from the movie and TV database and stop its third-party trackers (comScore, Branch, Pinpoint, clickstream), without an account. | [IMDb patches](docs/imdb/README.md) |
-| [Kalorické Tabulky](https://play.google.com/store/apps/details?id=cz.psc.android.kaloricketabulky) | Remove ads, Premium pop-ups, rating prompts and trackers from the calorie and food diary, and sign in with Google through MicroG-RE. | [Kalorické Tabulky patches](docs/kaloricke-tabulky/README.md) |
-| [Listonic](https://play.google.com/store/apps/details?id=com.l) | Remove the ads, sale campaigns, rating prompts and trackers from the grocery shopping list, and sign in with Google through MicroG-RE. | [Listonic patches](docs/listonic/README.md) |
-| [Quora](https://play.google.com/store/apps/details?id=com.quora.android) | Remove ads and tracking, and hide what you don't use: AI answers, Quora+ paywalls, suggestions, counts, old answers. | [Quora patches](docs/quora/README.md) |
-| [Speedtest](https://play.google.com/store/apps/details?id=org.zwanoo.android.speedtest) (Ookla) | Remove the ads from the internet speed test and stop its third-party trackers (Appvestor, CellRebel), without an account. | [Speedtest patches](docs/speedtest/README.md) |
-| [Steam](https://play.google.com/store/apps/details?id=com.valvesoftware.android.steam.community) | Black store and community pages, lowest prices, ProtonDB ratings and links on game pages, no trailers that start by themselves and fewer recommendations. | [Steam patches](docs/steam/README.md) |
-| [The Crypto App](https://play.google.com/store/apps/details?id=com.crypter.cryptocyrrency) (TrustSwap) | Hide the ads, and add your own price alerts (price or 24h change), a chart and a local portfolio, with free public prices and no account. | [The Crypto App patches](docs/thecryptoapp/README.md) |
-| [Wikipedia](https://play.google.com/store/apps/details?id=org.wikipedia) (Wikimedia Foundation) | Hide the fundraising banners and pop-up prompts, and stop the usage analytics and the install ID sent with every request, without an account. | [Wikipedia patches](docs/wikipedia/README.md) |
-| [Yalla Shoot](https://play.google.com/store/apps/details?id=com.yallagroup.yallashoot) (Yalla Group) | Remove the ads from the live football scores app and keep its Firebase tracking off, without an account. | [Yalla Shoot patches](docs/yalla-shoot/README.md) |
-| [YouTube Kids](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.kids) | Play YouTube Kids through MicroG-RE without its video ads, watch statistics and tracking pings, without an account. | [YouTube Kids patches](docs/youtubekids/README.md) |
+<table>
+<tr>
+  <td align="center" width="120"><a href="docs/1dm/README.md"><img src="docs/1dm/icon.png" width="64" height="64" alt=""><br>1DM</a></td>
+  <td align="center" width="120"><a href="docs/9gag/README.md"><img src="docs/9gag/icon.png" width="64" height="64" alt=""><br>9GAG</a></td>
+  <td align="center" width="120"><a href="docs/accuweather/README.md"><img src="docs/accuweather/icon.png" width="64" height="64" alt=""><br>AccuWeather</a></td>
+  <td align="center" width="120"><a href="docs/audible/README.md"><img src="docs/audible/icon.png" width="64" height="64" alt=""><br>Audible</a></td>
+  <td align="center" width="120"><a href="docs/babbel/README.md"><img src="docs/babbel/icon.png" width="64" height="64" alt=""><br>Babbel</a></td>
+  <td align="center" width="120"><a href="docs/bandcamp/README.md"><img src="docs/bandcamp/icon.png" width="64" height="64" alt=""><br>Bandcamp</a></td>
+</tr>
+<tr>
+  <td align="center" width="120"><a href="docs/beelinguapp/README.md"><img src="docs/beelinguapp/icon.png" width="64" height="64" alt=""><br>Beelinguapp</a></td>
+  <td align="center" width="120"><a href="docs/booking/README.md"><img src="docs/booking/icon.png" width="64" height="64" alt=""><br>Booking.com</a></td>
+  <td align="center" width="120"><a href="docs/busuu/README.md"><img src="docs/busuu/icon.png" width="64" height="64" alt=""><br>Busuu</a></td>
+  <td align="center" width="120"><a href="docs/deepl/README.md"><img src="docs/deepl/icon.png" width="64" height="64" alt=""><br>DeepL</a></td>
+  <td align="center" width="120"><a href="docs/files-by-google/README.md"><img src="docs/files-by-google/icon.png" width="64" height="64" alt=""><br>Files by Google</a></td>
+  <td align="center" width="120"><a href="docs/getcontact/README.md"><img src="docs/getcontact/icon.png" width="64" height="64" alt=""><br>Getcontact</a></td>
+</tr>
+<tr>
+  <td align="center" width="120"><a href="docs/google-drive/README.md"><img src="docs/google-drive/icon.png" width="64" height="64" alt=""><br>Google Drive</a></td>
+  <td align="center" width="120"><a href="docs/google-health/README.md"><img src="docs/google-health/icon.png" width="64" height="64" alt=""><br>Google Health</a></td>
+  <td align="center" width="120"><a href="docs/hellotalk/README.md"><img src="docs/hellotalk/icon.png" width="64" height="64" alt=""><br>HelloTalk</a></td>
+  <td align="center" width="120"><a href="docs/imdb/README.md"><img src="docs/imdb/icon.png" width="64" height="64" alt=""><br>IMDb</a></td>
+  <td align="center" width="120"><a href="docs/indeed/README.md"><img src="docs/indeed/icon.png" width="64" height="64" alt=""><br>Indeed</a></td>
+  <td align="center" width="120"><a href="docs/kaloricke-tabulky/README.md"><img src="docs/kaloricke-tabulky/icon.png" width="64" height="64" alt=""><br>Kalorické Tabulky</a></td>
+</tr>
+<tr>
+  <td align="center" width="120"><a href="docs/kmplayer/README.md"><img src="docs/kmplayer/icon.png" width="64" height="64" alt=""><br>KMPlayer</a></td>
+  <td align="center" width="120"><a href="docs/lingq/README.md"><img src="docs/lingq/icon.png" width="64" height="64" alt=""><br>LingQ</a></td>
+  <td align="center" width="120"><a href="docs/listonic/README.md"><img src="docs/listonic/icon.png" width="64" height="64" alt=""><br>Listonic</a></td>
+  <td align="center" width="120"><a href="docs/mcpedl/README.md"><img src="docs/mcpedl/icon.png" width="64" height="64" alt=""><br>MCPEDL</a></td>
+  <td align="center" width="120"><a href="docs/mega/README.md"><img src="docs/mega/icon.png" width="64" height="64" alt=""><br>MEGA</a></td>
+  <td align="center" width="120"><a href="docs/memento/README.md"><img src="docs/memento/icon.png" width="64" height="64" alt=""><br>Memento Database</a></td>
+</tr>
+<tr>
+  <td align="center" width="120"><a href="docs/mimo/README.md"><img src="docs/mimo/icon.png" width="64" height="64" alt=""><br>Mimo</a></td>
+  <td align="center" width="120"><a href="docs/obsidian/README.md"><img src="docs/obsidian/icon.png" width="64" height="64" alt=""><br>Obsidian</a></td>
+  <td align="center" width="120"><a href="docs/photoroom/README.md"><img src="docs/photoroom/icon.png" width="64" height="64" alt=""><br>Photoroom</a></td>
+  <td align="center" width="120"><a href="docs/pikpak/README.md"><img src="docs/pikpak/icon.png" width="64" height="64" alt=""><br>PikPak</a></td>
+  <td align="center" width="120"><a href="docs/quora/README.md"><img src="docs/quora/icon.png" width="64" height="64" alt=""><br>Quora</a></td>
+  <td align="center" width="120"><a href="docs/simkl/README.md"><img src="docs/simkl/icon.png" width="64" height="64" alt=""><br>Simkl Lists</a></td>
+</tr>
+<tr>
+  <td align="center" width="120"><a href="docs/sofascore/README.md"><img src="docs/sofascore/icon.png" width="64" height="64" alt=""><br>Sofascore</a></td>
+  <td align="center" width="120"><a href="docs/soul-browser/README.md"><img src="docs/soul-browser/icon.png" width="64" height="64" alt=""><br>Soul Browser</a></td>
+  <td align="center" width="120"><a href="docs/speedtest/README.md"><img src="docs/speedtest/icon.png" width="64" height="64" alt=""><br>Speedtest</a></td>
+  <td align="center" width="120"><a href="docs/stats-fm/README.md"><img src="docs/stats-fm/icon.png" width="64" height="64" alt=""><br>stats.fm</a></td>
+  <td align="center" width="120"><a href="docs/steam/README.md"><img src="docs/steam/icon.png" width="64" height="64" alt=""><br>Steam</a></td>
+  <td align="center" width="120"><a href="docs/steam-chat/README.md"><img src="docs/steam-chat/icon.png" width="64" height="64" alt=""><br>Steam Chat</a></td>
+</tr>
+<tr>
+  <td align="center" width="120"><a href="docs/stremio/README.md"><img src="docs/stremio/icon.png" width="64" height="64" alt=""><br>Stremio</a></td>
+  <td align="center" width="120"><a href="docs/tapo/README.md"><img src="docs/tapo/icon.png" width="64" height="64" alt=""><br>Tapo</a></td>
+  <td align="center" width="120"><a href="docs/tdm/README.md"><img src="docs/tdm/icon.png" width="64" height="64" alt=""><br>TDM</a></td>
+  <td align="center" width="120"><a href="docs/thecryptoapp/README.md"><img src="docs/thecryptoapp/icon.png" width="64" height="64" alt=""><br>The Crypto App</a></td>
+  <td align="center" width="120"><a href="docs/weather-channel/README.md"><img src="docs/weather-channel/icon.png" width="64" height="64" alt=""><br>The Weather Channel</a></td>
+  <td align="center" width="120"><a href="docs/tradingview/README.md"><img src="docs/tradingview/icon.png" width="64" height="64" alt=""><br>TradingView</a></td>
+</tr>
+<tr>
+  <td align="center" width="120"><a href="docs/truecaller/README.md"><img src="docs/truecaller/icon.png" width="64" height="64" alt=""><br>Truecaller</a></td>
+  <td align="center" width="120"><a href="docs/udemy/README.md"><img src="docs/udemy/icon.png" width="64" height="64" alt=""><br>Udemy</a></td>
+  <td align="center" width="120"><a href="docs/via/README.md"><img src="docs/via/icon.png" width="64" height="64" alt=""><br>Via Browser</a></td>
+  <td align="center" width="120"><a href="docs/viber/README.md"><img src="docs/viber/icon.png" width="64" height="64" alt=""><br>Viber</a></td>
+  <td align="center" width="120"><a href="docs/vsco/README.md"><img src="docs/vsco/icon.png" width="64" height="64" alt=""><br>VSCO</a></td>
+  <td align="center" width="120"><a href="docs/wikipedia/README.md"><img src="docs/wikipedia/icon.png" width="64" height="64" alt=""><br>Wikipedia</a></td>
+</tr>
+<tr>
+  <td align="center" width="120"><a href="docs/yahoo-mail/README.md"><img src="docs/yahoo-mail/icon.png" width="64" height="64" alt=""><br>Yahoo Mail</a></td>
+  <td align="center" width="120"><a href="docs/yalla-shoot/README.md"><img src="docs/yalla-shoot/icon.png" width="64" height="64" alt=""><br>Yalla Shoot</a></td>
+  <td align="center" width="120"><a href="docs/youtubekids/README.md"><img src="docs/youtubekids/icon.png" width="64" height="64" alt=""><br>YouTube Kids</a></td>
+</tr>
+</table>
 <!-- APPS_END -->
 
 Each app's page lists its patches, the supported app versions and what to know before you install.
@@ -35,9 +91,11 @@ Each app's page lists its patches, the supported app versions and what to know b
    [this link](https://morphe.software/add-source?github=JoFSlash/morphe-patches) on your phone, or add
    `https://github.com/JoFSlash/morphe-patches` under sources in Morphe Manager. The patches are also listed in
    the community [Morphe patch index](https://morphe-patches.software/).
-3. Download a supported version of the app as an APKM file from APKMirror (the app's page links the right one;
-   Kalorické Tabulky and Listonic aren't there, their pages say where to get them), pick it in Morphe Manager, then pick the
-   patches you want.
+3. Download a supported version of the app from APKMirror or APKPure (the app's page links the right one), pick it
+   in Morphe Manager, then pick the patches you want.
+   - **Signing in with Google** needs [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases) in the apps
+     that have the **GmsCore support** patch: the patched app is no longer signed by its maker, so it signs in
+     through MicroG-RE instead of Google Play services. The app's page says so.
 4. Uninstall the Play Store version before installing the patched one, unless you patch a clone. The patched app
    is signed with a different key, so Android won't install it over the original.
 
@@ -84,5 +142,5 @@ The patches are free and stay free. If you want to support my open-source work, 
 ## License
 
 <!-- OWNERS_START -->
-[GPL-3.0](LICENSE), see also [NOTICE](NOTICE). Not affiliated with Amazon, Booking.com, Fitbit, Google, IMDb, Kalorické Tabulky, Listonic, Ookla, Quora, TrustSwap, Valve, Wikimedia Foundation, Yalla Group or YouTube, or with the Morphe project.
+[GPL-3.0](LICENSE), see also [NOTICE](NOTICE). Not affiliated with 9GAG, AccuWeather, Amazon, Artizans of Photo Video, Audible, Babbel, Bandcamp, Beelinguapp Languages, Booking.com, Busuu, DeepL SE, Dynalist, Fitbit, Getverify, Google, HelloTalk, IMDb, Indeed, Kalorické Tabulky, LingQ, Listonic, LuckyDroid, Mega Limited, Mimohello, Ookla, Overwolf, PANDORA.TV, PikPak, Quora, Rakuten Viber, Simkl, Smart Code, Sofascore, Soul Soft, stats.fm, TDM, The Weather Company, TP-Link, TradingView, True Software Scandinavia, TrustSwap, Tu Yafeng, Udemy, Valve, Vicky Bonick, Visual Supply Company, Wikimedia Foundation, Yahoo, Yalla Group or YouTube, or with the Morphe project.
 <!-- OWNERS_END -->

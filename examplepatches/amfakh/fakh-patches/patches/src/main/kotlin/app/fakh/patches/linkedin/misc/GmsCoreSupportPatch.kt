@@ -11,6 +11,7 @@ import app.fakh.patches.linkedin.shared.settingsPatch
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.mutableClass
 import app.fakh.patches.shared.gms.redirectToGmsCore
+import app.fakh.patches.shared.offOnMount
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 
@@ -31,6 +32,7 @@ val gmsCoreSupportPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_LINKEDIN)
     category("Feature")
+    availability(offOnMount)
     dependsOn(settingsPatch, gmsCoreSupportResourcePatch(LINKEDIN_PACKAGE, LINKEDIN_SIGNATURE))
 
     execute {

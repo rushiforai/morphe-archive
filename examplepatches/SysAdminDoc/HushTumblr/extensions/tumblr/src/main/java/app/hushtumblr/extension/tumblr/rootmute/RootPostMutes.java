@@ -32,7 +32,9 @@ import app.hushtumblr.extension.tumblr.settings.FamilyNames;
 import app.hushtumblr.extension.tumblr.settings.PatchFamily;
 import app.hushtumblr.extension.tumblr.settings.Settings;
 import app.hushtumblr.extension.tumblr.timeline.DashboardPosts;
+import app.hushtumblr.extension.tumblr.timeline.RepeatedReblogs;
 import app.hushtumblr.extension.tumblr.timeline.HushRootPost;
+import app.hushtumblr.extension.tumblr.timeline.SeenPosts;
 import app.hushtumblr.extension.tumblr.timeline.TimelinePaging;
 
 /** Local account-partitioned mutes. Unknown, loading and invalidated accounts always keep posts. */
@@ -331,25 +333,31 @@ public final class RootPostMutes {
     /** A muted root hides its post on every page. Blog rules are left to {@link #dashboardPage}. */
     public static boolean shouldHide(Object post) {
         if (!active() || !(post instanceof HushRootPost)) return false;
+        try { return muted(((HushRootPost) post).hushRootId()); } catch (Throwable unreadable) { return false; }
+    }
+    /** Whether the current account muted the post with this root id. An original's root id is its own. */
+    public static boolean muted(String root) {
         Session value = capture();
-        if (value == null) return false;
-        try {
-            String root = ((HushRootPost) post).hushRootId();
-            return RootPostMuteStore.validRoot(root) && value.roots.contains(root) && current(value);
-        } catch (Throwable unreadable) { return false; }
+        return enabled() && value != null && RootPostMuteStore.validRoot(root) && value.roots.contains(root) && current(value);
     }
 
     /**
      * Injected at the head of the method every timeline screen gets its pages through. Parsing
      * can't tell which screen asked for a page, so the rules that only touch the dashboard wait
      * until here: on a dashboard screen blog rules take out that half of the blog's posts, then
-     * {@link DashboardPosts} takes out liked posts and your own reblogs. Every other screen, the
-     * blog's own page included, gets [items] back as it came. Never throws.
+     * {@link DashboardPosts} takes out liked posts and your own reblogs, and {@link RepeatedReblogs}
+     * the reblogs of a post this tab has shown. Every other screen, the blog's own page included,
+     * gets [items] back as it came. [load] is Tumblr's load type, which says whether the page is
+     * the next one or replaces the list. Never throws.
      */
-    public static List<?> dashboardPage(Object fragment, List<?> items) {
+    public static List<?> dashboardPage(Object fragment, Object load, List<?> items) {
+        RepeatedReblogs.loading(fragment, load);
         if (items == null || items.isEmpty()) return items;
         List<?> kept = blogRules(fragment, items);
-        return kept == null || kept.isEmpty() ? kept : DashboardPosts.page(fragment, kept);
+        if (kept != null && !kept.isEmpty()) kept = DashboardPosts.page(fragment, kept);
+        if (kept != null && !kept.isEmpty()) kept = RepeatedReblogs.page(fragment, kept);
+        // Last, so a reblog that was seen still stands in for the repeats of it.
+        return kept == null || kept.isEmpty() ? kept : SeenPosts.page(fragment, load, kept);
     }
 
     /** [items] without the posts a blog rule takes off a dashboard screen. Never throws. */

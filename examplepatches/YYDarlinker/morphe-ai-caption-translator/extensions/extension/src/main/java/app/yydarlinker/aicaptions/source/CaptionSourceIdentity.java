@@ -13,6 +13,10 @@ public final class CaptionSourceIdentity {
      * over https, without credentials in it?
      */
     public static boolean safe(String url, String video) {
+        return safe(url, video, null);
+    }
+
+    static boolean safe(String url, String video, String target) {
         if (video == null || !video.matches("[A-Za-z0-9_-]{11}")) return false;
         try {
             URI uri = URI.create(url);
@@ -23,7 +27,7 @@ public final class CaptionSourceIdentity {
                     || !("www.youtube.com".equals(host) || "youtube.com".equals(host))
                     || !"/api/timedtext".equals(uri.getPath())
                     || uri.getRawQuery() == null) return false;
-            int videos = 0;
+            int videos = 0, targets = 0;
             boolean same = false;
             for (String part : uri.getRawQuery().split("&")) {
                 String[] pair = part.split("=", 2);
@@ -33,9 +37,12 @@ public final class CaptionSourceIdentity {
                     videos++;
                     same = video.equals(value);
                 }
-                if (key.equals("tlang") && !value.isEmpty()) return false;
+                if (key.equals("tlang")) {
+                    targets++;
+                    if (!(target == null ? value.isEmpty() : target.equals(value))) return false;
+                }
             }
-            return videos == 1 && same;
+            return videos == 1 && same && (target == null || targets == 1);
         } catch (Exception malformed) {
             return false;
         }

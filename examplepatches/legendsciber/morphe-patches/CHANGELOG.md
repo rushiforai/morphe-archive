@@ -1,3 +1,16 @@
+## [1.63.0](https://github.com/legendsciber/morphe-patches/compare/v1.62.0...v1.63.0) (2026-12-22)
+
+### ✨ New Features
+
+* **subwaysurf:** support 3.73.1 ([b467151](https://github.com/legendsciber/morphe-patches/commit/b46715112ba4bcc6f795b1f7117c26acf73f348b))
+
+## [1.62.0](https://github.com/legendsciber/morphe-patches/compare/v1.61.1...v1.62.0) (2026-12-22)
+
+### ✨ New Features
+
+* **daysbygone:** add Free IAP patch ([eee7e39](https://github.com/legendsciber/morphe-patches/commit/eee7e39bbb49e41f54963e3080321a2dadd45e45))
+* **daysbygone:** add Remove PairIP Protection patch ([4b32662](https://github.com/legendsciber/morphe-patches/commit/4b32662d1944aa2f587c894e586ab1c817a7ba8f))
+
 ## [1.61.1](https://github.com/legendsciber/morphe-patches/compare/v1.61.0...v1.61.1) (2026-12-21)
 
 ### 🐛 Bug Fixes

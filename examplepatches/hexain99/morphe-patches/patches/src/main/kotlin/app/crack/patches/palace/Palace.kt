@@ -89,6 +89,13 @@ internal fun embedPalace() = writeAsset("palace.hbc", patchResource("$RESOURCES/
 internal const val AI_PLUGIN = "ai"
 
 /**
+ * The plugin that puts a message going out together with what other plugins add to it, and lets
+ * each chat choose which of them do. A patch whose plugin adds to messages embeds this one too;
+ * embedding it from several patches writes the same file.
+ */
+internal const val CHAT_PLUGIN = "chat"
+
+/**
  * The Hermes bytecode of every plugin and chunk, by its path in the plugins' build output, such as
  * `about.hbc` or `chunks/<name>.hbc`. The patches file carries them all as one tar archive in XZ,
  * `crack-inject/plugins.tar.xz`, which the Gradle task `packPlugins` writes and the first plugin

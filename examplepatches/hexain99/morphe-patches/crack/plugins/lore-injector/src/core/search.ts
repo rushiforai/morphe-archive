@@ -14,7 +14,6 @@ import { errorMessage, isRecord } from '../../../lib/util.ts';
 import { embeddingSourceHash } from './embedding-text.ts';
 import {
   calcReinjectionScore,
-  type DecayConfig,
   detectActiveCharacters,
   graphOverlapScore,
   isRelatedToActive,
@@ -22,10 +21,10 @@ import {
   maintenanceRecallScore,
   relationshipGraphScore,
   resolveTemporalRecall,
-  type TemporalRecallCandidate,
   temporalRecencyScore,
   unresolvedPriorityScore,
 } from './memory.ts';
+import type { DecayConfig, TemporalRecallCandidate } from './memory.ts';
 
 export interface ScanConfig {
   scanRange?: number;
@@ -59,9 +58,9 @@ export interface SearchConfig extends ScanConfig, DecayConfig {
 
 export interface SearchSources {
   /** Embeds the query text. Absent when no embedding key is configured. */
-  embedQuery?: (text: string) => Promise<number[] | null>;
+  embedQuery?: (text: string) => Promise<Array<number> | null>;
   /** The stored embeddings of the given entries. */
-  embeddings?: (entryIds: number[]) => EmbeddingRow[];
+  embeddings?: (entryIds: Array<number>) => Array<EmbeddingRow>;
   /** Per entry ID, the turn it was last injected at in this chat, for entries that do not record it themselves. */
   lastMention?: Record<string, number> | null;
   /** Fuzzy trigger scores worked out before, kept for later searches. */
@@ -86,8 +85,8 @@ export interface Scored {
 
 export interface SearchResult {
   /** Entries with a score above zero, best first. */
-  scored: Scored[];
-  activeNames: string[];
+  scored: Array<Scored>;
+  activeNames: Array<string>;
   searchStats: {
     trigOnly: number;
     embOnly: number;
@@ -100,23 +99,31 @@ export interface SearchResult {
 
 /** Similarity of two strings by the two-character sequences they share, 0 to 1. */
 export function bigramSimilarity(a: string, b: string): number {
-  if (!a || !b) return 0;
+  if (!a || !b) {
+    return 0;
+  }
   const bigrams = (text: string) => {
     const set = new Set<string>();
-    for (let i = 0; i < text.length - 1; i++) set.add(text.substr(i, 2));
+    for (let i = 0; i < text.length - 1; i++) {
+      set.add(text.slice(i, i + 2));
+    }
     return set;
   };
   const A = bigrams(a.toLowerCase());
   const B = bigrams(b.toLowerCase());
-  if (A.size === 0 || B.size === 0) return 0;
+  if (A.size === 0 || B.size === 0) {
+    return 0;
+  }
   let shared = 0;
   A.forEach((bigram) => {
-    if (B.has(bigram)) shared++;
+    if (B.has(bigram)) {
+      shared++;
+    }
   });
   return (2 * shared) / (A.size + B.size);
 }
 
-export function cosineSimilarity(a: number[], b: number[]): number {
+function cosineSimilarity(a: Array<number>, b: Array<number>): number {
   let dot = 0;
   let na = 0;
   let nb = 0;
@@ -130,7 +137,7 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 }
 
 /** The configured window of recent messages that triggers are searched in, besides the user's message. */
-function scanWindow(recentMsgs: ChatMessage[], config: ScanConfig): string {
+function scanWindow(recentMsgs: Array<ChatMessage>, config: ScanConfig): string {
   const range = Math.max(1, config.scanRange || 6);
   const offset = Math.max(0, config.scanOffset || 0);
   const end = Math.max(0, recentMsgs.length - offset);
@@ -149,7 +156,7 @@ const WORD_SEPARATORS = /[\s,.!?;:"'()[\]{}]+/;
  * before the user sends, so `prepareTriggerScan` fills this in the background and a send compares
  * only the words it adds.
  */
-export type ScanMemo = Map<string, { words: string[]; best: Map<string, number> }>;
+export type ScanMemo = Map<string, { words: Array<string>; best: Map<string, number> }>;
 
 /** Windows kept in a memo: the chats whose logs are kept, each at a scan range or two. */
 const MAX_MEMO_WINDOWS = 6;
@@ -161,15 +168,21 @@ function windowSimilarity(window: string, pattern: string, memo?: ScanMemo): num
     known = { words: window.split(WORD_SEPARATORS), best: new Map() };
     memo.set(window, known);
     for (const oldest of memo.keys()) {
-      if (memo.size <= MAX_MEMO_WINDOWS) break;
+      if (memo.size <= MAX_MEMO_WINDOWS) {
+        break;
+      }
       memo.delete(oldest);
     }
   }
   const cached = known?.best.get(pattern);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) {
+    return cached;
+  }
   let best = 0;
   for (const word of known?.words || window.split(WORD_SEPARATORS)) {
-    if (word) best = Math.max(best, bigramSimilarity(word, pattern));
+    if (word) {
+      best = Math.max(best, bigramSimilarity(word, pattern));
+    }
   }
   known?.best.set(pattern, best);
   return best;
@@ -177,19 +190,24 @@ function windowSimilarity(window: string, pattern: string, memo?: ScanMemo): num
 
 /** Fills the memo for the fuzzy triggers of `entries` in the window `triggerScan` would search with these messages. */
 export function prepareTriggerScan(
-  recentMsgs: ChatMessage[],
-  entries: LoreEntry[],
+  recentMsgs: Array<ChatMessage>,
+  entries: Array<LoreEntry>,
   config: ScanConfig,
   memo: ScanMemo,
 ): void {
-  if (config.similarityMatch !== true) return;
+  if (config.similarityMatch !== true) {
+    return;
+  }
   const window = scanWindow(recentMsgs, config).toLowerCase();
   for (const entry of entries) {
-    if (entry.enabled === false) continue;
+    if (entry.enabled === false) {
+      continue;
+    }
     for (const raw of entry.triggers || []) {
       const trigger = raw.trim();
-      if (trigger.startsWith('~') && !trigger.includes('&&') && trigger.length > 1)
+      if (trigger.startsWith('~') && !trigger.includes('&&') && trigger.length > 1) {
         windowSimilarity(window, trigger.slice(1).toLowerCase(), memo);
+      }
     }
   }
 }
@@ -207,11 +225,11 @@ export interface TriggerHit {
  */
 export function triggerScan(
   userInput: string,
-  recentMsgs: ChatMessage[],
-  entries: LoreEntry[],
+  recentMsgs: Array<ChatMessage>,
+  entries: Array<LoreEntry>,
   config: ScanConfig = {},
   memo?: ScanMemo,
-): TriggerHit[] {
+): Array<TriggerHit> {
   const input = userInput.toLowerCase();
   const window = scanWindow(recentMsgs, config).toLowerCase();
   const pool = `${input} ${window}`;
@@ -221,7 +239,9 @@ export function triggerScan(
 
   function match(raw: string): number {
     const trigger = raw.trim();
-    if (!trigger) return 0;
+    if (!trigger) {
+      return 0;
+    }
     if (trigger.includes('&&')) {
       const parts = trigger
         .split('&&')
@@ -231,24 +251,36 @@ export function triggerScan(
     }
     if (trigger.startsWith('~')) {
       const pattern = trigger.slice(1).toLowerCase();
-      if (!similar || !pattern) return 0;
-      if (pool.includes(pattern)) return 0.9;
+      if (!similar || !pattern) {
+        return 0;
+      }
+      if (pool.includes(pattern)) {
+        return 0.9;
+      }
       // The pool's words are the message's and the window's: a space parts the two.
       let best = windowSimilarity(window, pattern, memo);
       for (const word of inputWords) {
-        if (word) best = Math.max(best, bigramSimilarity(word, pattern));
+        if (word) {
+          best = Math.max(best, bigramSimilarity(word, pattern));
+        }
       }
       return best >= 0.75 ? 0.7 * best : 0;
     }
     const lower = trigger.toLowerCase();
-    if (!pool.includes(lower)) return 0;
-    if (!strict || /[가-힣\u3400-\u9fff]/.test(lower)) return 1.0;
+    if (!pool.includes(lower)) {
+      return 0;
+    }
+    if (!strict || /[가-힣\u3400-\u9fff]/.test(lower)) {
+      return 1.0;
+    }
     return new RegExp(`(^|[^a-z0-9])${escapeRegExp(lower)}([^a-z0-9]|$)`, 'i').test(pool) ? 1.0 : 0;
   }
 
-  const hits: TriggerHit[] = [];
+  const hits: Array<TriggerHit> = [];
   for (const entry of entries) {
-    if (entry.enabled === false) continue;
+    if (entry.enabled === false) {
+      continue;
+    }
     for (const raw of entry.triggers || []) {
       const score = match(raw);
       if (score > 0) {
@@ -270,26 +302,34 @@ function isCurrent(row: EmbeddingRow, entry: LoreEntry): boolean {
 }
 
 function embeddingScores(
-  queryVector: number[],
-  entries: LoreEntry[],
-  rows: EmbeddingRow[],
+  queryVector: Array<number>,
+  entries: Array<LoreEntry>,
+  rows: Array<EmbeddingRow>,
 ): Map<number, number> {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   const scores = new Map<number, number>();
   for (const row of rows) {
     const entry = byId.get(row.entryId);
-    if (!entry || !isCurrent(row, entry)) continue;
+    if (!entry || !isCurrent(row, entry)) {
+      continue;
+    }
     let boost = 1.0;
-    if (row.field === 'condition') boost = 1.2;
-    if (row.schemaVersion && row.schemaVersion < 2) boost *= 0.95;
+    if (row.field === 'condition') {
+      boost = 1.2;
+    }
+    if (row.schemaVersion && row.schemaVersion < 2) {
+      boost *= 0.95;
+    }
     const similarity = cosineSimilarity(queryVector, row.vector) * boost;
-    if (similarity > (scores.get(row.entryId) ?? -Infinity)) scores.set(row.entryId, similarity);
+    if (similarity > (scores.get(row.entryId) ?? -Infinity)) {
+      scores.set(row.entryId, similarity);
+    }
   }
   return scores;
 }
 
 /** Whether any row is a current vector of an entry, so that a query has something to be compared with. */
-function hasCurrentEmbedding(entries: LoreEntry[], rows: EmbeddingRow[]): boolean {
+function hasCurrentEmbedding(entries: Array<LoreEntry>, rows: Array<EmbeddingRow>): boolean {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   return rows.some((row) => {
     const entry = byId.get(row.entryId);
@@ -303,8 +343,8 @@ function setting(value: number | undefined | null, fallback: number): number {
 
 export async function hybridSearch(
   userInput: string,
-  recentMsgs: ChatMessage[],
-  entries: LoreEntry[],
+  recentMsgs: Array<ChatMessage>,
+  entries: Array<LoreEntry>,
   config: SearchConfig = {},
   sources: SearchSources = {},
 ): Promise<SearchResult> {
@@ -347,8 +387,8 @@ export async function hybridSearch(
   // on its way while the trigger words are scanned.
   let similarities = new Map<number, number>();
   let embeddingOk = false;
-  let queryVector: Promise<number[] | null> | null = null;
-  let rows: EmbeddingRow[] = [];
+  let queryVector: Promise<Array<number> | null> | null = null;
+  let rows: Array<EmbeddingRow> = [];
   if (embeddingEnabled && sources.embedQuery && sources.embeddings) {
     const ids = enabled.map((entry) => entry.id);
     rows = ids.length ? sources.embeddings(ids) : [];
@@ -403,31 +443,40 @@ export async function hybridSearch(
   let trigOnly = 0;
   let embOnly = 0;
   let both = 0;
-  const scored: Scored[] = enabled.map((entry) => {
+  const scored: Array<Scored> = enabled.map((entry) => {
     const hit = triggerHits.get(entry.id);
     const tScore = hit ? hit.triggerScore : 0;
     const eSim = similarities.get(entry.id) || 0;
     const eScore = eSim > threshold ? eSim : 0;
-    if (tScore > 0 && eScore > 0) both++;
-    else if (tScore > 0) trigOnly++;
-    else if (eScore > 0) embOnly++;
+    if (tScore > 0 && eScore > 0) {
+      both++;
+    } else if (tScore > 0) {
+      trigOnly++;
+    } else if (eScore > 0) {
+      embOnly++;
+    }
 
     let score = triggerWeight * tScore + embeddingWeight * eScore;
     let matchedTrigger = hit ? hit.matchedTrigger : '';
 
     let lastMentioned: number | null = entry.lastMentionedTurn ?? lastMention?.[entry.id] ?? null;
     // A mention after the current turn means the counter was reset; treat the entry as unmentioned.
-    if (lastMentioned != null && turnCounter != null && lastMentioned > turnCounter)
+    if (lastMentioned != null && turnCounter != null && lastMentioned > turnCounter) {
       lastMentioned = null;
+    }
     if (decayEnabled && turnCounter != null && lastMentioned != null) {
       score *=
         1 + calcReinjectionScore(turnCounter - lastMentioned, entry.type, config, entry) * 0.5;
     }
     // A matched entry that was never injected gets a small head start.
-    if (decayEnabled && lastMentioned == null && (tScore > 0 || eScore > 0)) score *= 1.15;
+    if (decayEnabled && lastMentioned == null && (tScore > 0 || eScore > 0)) {
+      score *= 1.15;
+    }
 
     // An archived part of a split entry.
-    if (entry.rootId && entry.isCurrentArc === false) score *= 0.3;
+    if (entry.rootId && entry.isCurrentArc === false) {
+      score *= 0.3;
+    }
 
     if (activeNames.length > 0 && (entry.type === 'character' || entry.type === 'identity')) {
       score *= isRelatedToActive(entry, activeNames) ? activeBoost : inactivePenalty;
@@ -452,11 +501,14 @@ export async function hybridSearch(
         timelineRetrievalEnabled && isTimelineEvent(entry) ? recalled.get(entry.id) : undefined;
       const timelineRecall = recall ? recall.score : 0;
       if (recall) {
-        if (!matchedTrigger && recall.matchedTriggers.length)
+        if (!matchedTrigger && recall.matchedTriggers.length) {
           matchedTrigger = recall.matchedTriggers.join(',');
+        }
         let boost =
           timelineRecall * timelineRecallWeight * (temporalRecallHasCue ? 1 : timelineNoCuePenalty);
-        if (!temporalRecallHasCue && tScore <= 0 && eScore <= 0 && timelineRecall < 0.45) boost = 0;
+        if (!temporalRecallHasCue && tScore <= 0 && eScore <= 0 && timelineRecall < 0.45) {
+          boost = 0;
+        }
         score += boost;
       }
       Object.assign(components, {
@@ -470,8 +522,12 @@ export async function hybridSearch(
     }
 
     // An anchor can be injected without any match, but only while periodic recall is on.
-    if (entry.anchor && periodicRecallEnabled && score < 0.2) score = 0.2;
-    if (entry.anchor && temporalEnabled && periodicRecallEnabled) score += 0.4;
+    if (entry.anchor && periodicRecallEnabled && score < 0.2) {
+      score = 0.2;
+    }
+    if (entry.anchor && temporalEnabled && periodicRecallEnabled) {
+      score += 0.4;
+    }
 
     return { entry, score, tScore, eSim, matchedTrigger, components };
   });
@@ -501,12 +557,14 @@ export interface RerankConfig {
 
 function summaryOf(entry: LoreEntry): string {
   const summary = entry.summary;
-  if (typeof summary === 'object') return summary.compact || summary.full || summary.micro || '';
+  if (typeof summary === 'object') {
+    return summary.compact || summary.full || summary.micro || '';
+  }
   return summary || '';
 }
 
 /** The scores in a model's reply: {"scores":[5,4,...]} or [{"i":1,"s":5},...]. Null when it is neither. */
-function readRerankScores(reply: string, count: number): unknown[] | null {
+function readRerankScores(reply: string, count: number): Array<unknown> | null {
   const data: unknown = JSON.parse(
     reply
       .trim()
@@ -514,13 +572,21 @@ function readRerankScores(reply: string, count: number): unknown[] | null {
       .replace(/\s*```$/i, '')
       .trim(),
   );
-  if (isRecord(data)) return Array.isArray(data.scores) ? data.scores : null;
-  if (!Array.isArray(data)) return null;
-  const scores = new Array<unknown>(count);
+  if (isRecord(data)) {
+    return Array.isArray(data.scores) ? data.scores : null;
+  }
+  if (!Array.isArray(data)) {
+    return null;
+  }
+  const scores: Array<unknown> = Array.from({ length: count });
   for (const row of data) {
-    if (!isRecord(row)) continue;
+    if (!isRecord(row)) {
+      continue;
+    }
     const index = Number(row.i) - 1;
-    if (index >= 0 && index < count) scores[index] = row.s;
+    if (index >= 0 && index < count) {
+      scores[index] = row.s;
+    }
   }
   return scores;
 }
@@ -532,13 +598,15 @@ function readRerankScores(reply: string, count: number): unknown[] | null {
  */
 export async function smartRerank(
   query: string,
-  candidates: Scored[],
+  candidates: Array<Scored>,
   recentText: string,
   generate: (prompt: string) => Promise<string>,
   config: RerankConfig = {},
   opts: { deepSeek?: boolean; warn?: (message: string) => void } = {},
-): Promise<Scored[]> {
-  if (!candidates.length) return candidates;
+): Promise<Array<Scored>> {
+  if (!candidates.length) {
+    return candidates;
+  }
   const maxCandidates = config.rerankMaxCandidates || 8;
   const blendWeight = setting(config.rerankBlendWeight, 0.5);
   const minLlmScore = setting(config.rerankMinLlmScore, 2);
@@ -559,7 +627,9 @@ export async function smartRerank(
 
   try {
     const llmScores = readRerankScores(await generate(prompt), top.length);
-    if (!llmScores) return candidates;
+    if (!llmScores) {
+      return candidates;
+    }
 
     const scores = top.map((row) => row.score);
     const min = Math.min(...scores);
@@ -569,14 +639,18 @@ export async function smartRerank(
       const llmScore = typeof value === 'number' && value >= 1 && value <= 5 ? value : 3;
       let score =
         (1 - blendWeight) * ((row.score - min) / range) + blendWeight * ((llmScore - 1) / 4);
-      if (row.entry.anchor) score += anchorBoost;
+      if (row.entry.anchor) {
+        score += anchorBoost;
+      }
       return { ...row, origScore: row.score, llmScore, score };
     });
     const kept = reranked.filter((row) => row.llmScore > minLlmScore || row.entry.anchor);
-    if (kept.length === 0) return candidates;
+    if (kept.length === 0) {
+      return candidates;
+    }
     kept.sort((a, b) => b.score - a.score);
     const lowest = kept[kept.length - 1].score;
-    const rest: Scored[] = candidates
+    const rest: Array<Scored> = candidates
       .slice(maxCandidates)
       .map((row) => ({ ...row, origScore: row.score, score: Math.min(row.score, lowest * 0.99) }));
     return [...kept, ...rest];

@@ -21,8 +21,9 @@ public final class AudioStream {
     /** One range is the whole file: googlevideo serves it whole (2026-12-11, playback TV_SIMPLY and visionOS links). */
     private static final long RANGE = Long.MAX_VALUE / 4;
     private static final String USER_AGENT = "com.google.android.youtube/19.47.53 (Linux; U; Android 14) gzip";
+    /** Morphe 2.7.0's DOWNLOAD_CLIENTS (BaseInAppDownloadsPatch); visionOS left it: its streams stop after about a minute. */
     static final String[] CLIENTS = {
-            "VISIONOS_1_03", "VISIONOS_1_02", "ANDROID_VR_DASH", "TV_DASH", "ANDROID_CREATOR", "TV_SIMPLY"
+            "TV_DASH", "ANDROID_VR_DASH", "ANDROID_CREATOR", "TV_SIMPLY"
     };
 
     private AudioStream() {

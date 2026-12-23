@@ -43,6 +43,8 @@ public final class TwitchBadges {
 
     private static final Provider FFZ = new Provider("FrankerFaceZ", KEY_FFZ);
     private static final Provider CHATTERINO = new Provider("Chatterino", KEY_CHATTERINO);
+    /** FrankerFaceZ image URL and color -> the badge drawn from them, so a list loaded again only fetches what is missing. */
+    private static final Map<String, String> FFZ_IMAGES = new java.util.concurrent.ConcurrentHashMap<>();
 
     static final String KEY_PRONOUNS = "badges_pronouns";
 
@@ -69,8 +71,8 @@ public final class TwitchBadges {
             boolean pronouns = Settings.isEnabled(KEY_PRONOUNS);
             boolean sevenTv = Settings.isEnabled(TwitchSevenTvBadges.KEY);
             if (!ffz && !chatterino && !pronouns && !sevenTv) return badges;
-            if (ffz) FFZ.ensure(TwitchBadges::loadFfz);
-            if (chatterino) CHATTERINO.ensure(TwitchBadges::loadChatterino);
+            if (ffz) FFZ.ensure(TwitchBadges::loadFfz, null);
+            if (chatterino) CHATTERINO.ensure(TwitchBadges::loadChatterino, null);
             if (sevenTv) TwitchSevenTvBadges.ensure();
             List out = null;
             long id = ffz || chatterino || sevenTv ? userId(user) : 0;
@@ -108,10 +110,10 @@ public final class TwitchBadges {
         for (Provider provider : new Provider[]{FFZ,CHATTERINO}) {
             if (!Settings.isRegistered(provider.setting) || !Settings.isEnabled(provider.setting)) continue;
             for (Badge badge : provider.badges) {
-                if (Arrays.binarySearch(badge.users,id) >= 0 && out.size() < 32) out.add(new String[]{badge.name,badge.url});
+                if (Arrays.binarySearch(badge.users,id) >= 0 && out.size() < 32) out.add(new String[]{badge.title,badge.url});
             }
         }
-        if (TwitchSevenTvBadges.enabled()) {
+        if (TwitchSevenTvBadges.badgesEnabled()) {
             String[] badge = TwitchSevenTvBadges.cachedRn(id);
             if (badge != null && out.size() < 32) out.add(badge);
         }
@@ -181,7 +183,7 @@ public final class TwitchBadges {
     }
 
     /** The sender's Twitch user ID, or 0. IDs are 64-bit: current ones are above 1e9 and still growing. */
-    private static long userId(Object user) throws ReflectiveOperationException {
+    static long userId(Object user) throws ReflectiveOperationException {
         Field field = userIdField;
         if (field == null || userClass != user.getClass()) {
             field = null;
@@ -210,7 +212,7 @@ public final class TwitchBadges {
      * "users": { "<badge id>": [ <twitch user id>, ... ] } }. Its badge images are white glyphs that
      * FrankerFaceZ draws on the badge color, so they are composed here.
      */
-    private static Badge[] loadFfz() throws IOException {
+    private static Badge[] loadFfz(Provider provider) throws IOException {
         Map<String, String[]> meta = new HashMap<>();
         Map<String, long[]> users = new HashMap<>();
         TwitchThirdParty.getJson("https://api.frankerfacez.com/v1/badges/ids", reader -> {
@@ -242,8 +244,16 @@ public final class TwitchBadges {
         for (Map.Entry<String, long[]> entry : users.entrySet()) {
             String[] badge = meta.get(entry.getKey());
             if (badge == null || badge[3] == null || entry.getValue().length == 0) continue;
-            String image = composeFfz(badge[3], badge[2]);
-            if (image != null) out.add(new Badge("ffz-" + badge[1], image, entry.getValue(), badge[4]));
+            String image = FFZ_IMAGES.get(badge[3] + badge[2]);
+            if (image == null) {
+                image = composeFfz(badge[3], badge[2]);
+                if (image == null) {
+                    provider.incomplete = true;
+                    continue;
+                }
+                FFZ_IMAGES.put(badge[3] + badge[2], image);
+            }
+            out.add(new Badge("ffz-" + badge[1], image, entry.getValue(), badge[4]));
         }
         return out.toArray(NONE);
     }
@@ -287,7 +297,7 @@ public final class TwitchBadges {
     }
 
     /** Chatterino /badges: { "badges": [ { "tooltip", "image1", "image2", "image3", "users": [ "<id>" ] } ] }. */
-    private static Badge[] loadChatterino() throws IOException {
+    private static Badge[] loadChatterino(Provider provider) throws IOException {
         List<Badge> out = new ArrayList<>();
         TwitchThirdParty.getJson("https://api.chatterino.com/badges", reader -> {
             if (!TwitchThirdParty.beginObject(reader)) return null;
@@ -358,8 +368,8 @@ public final class TwitchBadges {
         return ids;
     }
 
-    /** The badge glyph at {@code url} drawn on {@code color}, as a PNG data URI Glide can load. */
-    private static String composeFfz(String url, String color) {
+    /** The badge glyph at {@code url} drawn on {@code color}, as a PNG data URI Glide can load; null if it can't be had. */
+    private static String composeFfz(String url, String color) throws TwitchThirdParty.Cancelled {
         try {
             byte[] png = TwitchThirdParty.getBytes(url, MAX_IMAGE_BYTES);
             Bitmap glyph = BitmapFactory.decodeByteArray(png, 0, png.length);
@@ -379,6 +389,8 @@ public final class TwitchBadges {
             glyph.recycle();
             badge.recycle();
             return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+        } catch (TwitchThirdParty.Cancelled e) {
+            throw e;
         } catch (IOException | RuntimeException e) {
             Logger.d("badges: FrankerFaceZ image " + url + " unavailable: " + e);
             return null;
@@ -393,7 +405,7 @@ public final class TwitchBadges {
     // Types
 
     private interface Loader {
-        Badge[] load() throws IOException;
+        Badge[] load(Provider provider) throws IOException;
     }
 
     /** One provider's badge list with its expiry. */
@@ -403,13 +415,14 @@ public final class TwitchBadges {
         volatile Badge[] badges = NONE;
         volatile long expires;
         TwitchThirdParty.Demand pending;
+        /** Set by a load that had to leave a badge out, and how many loads in a row did. */
+        boolean incomplete;
+        int incompleteLoads;
 
         Provider(String name, String setting) {
             this.name = name;
             this.setting = setting;
         }
-
-        void ensure(Loader loader) { ensure(loader,null); }
 
         synchronized void ensure(Loader loader, java.util.function.BooleanSupplier wanted) {
             if (expires != 0 && SystemClock.elapsedRealtime() < expires) return;
@@ -418,10 +431,15 @@ public final class TwitchBadges {
             TwitchThirdParty.Demand demand = pending;
             TwitchThirdParty.run(name + " badges", () -> Settings.isEnabled(setting) && demand.getAsBoolean(), () -> {
                 try {
-                    badges = loader.load();
+                    incomplete = false;
+                    badges = loader.load(this);
                     TwitchThirdParty.catalogChanged();
-                    expires = SystemClock.elapsedRealtime() + TTL_MS;
-                    Logger.d("badges: " + name + ": " + badges.length);
+                    // A missing image is tried again soon, but one that never comes doesn't keep the list loading.
+                    incompleteLoads = incomplete ? incompleteLoads + 1 : 0;
+                    expires = SystemClock.elapsedRealtime() + (incomplete && incompleteLoads <= 3 ? RETRY_MS : TTL_MS);
+                    Logger.d("badges: " + name + ": " + badges.length + (incomplete ? ", some images missing" : ""));
+                } catch (TwitchThirdParty.Cancelled e) {
+                    // Nothing wants the list any more. Not a failure: whoever asks next starts a new request at once.
                 } catch (IOException | RuntimeException e) {
                     expires = SystemClock.elapsedRealtime() + RETRY_MS;
                     Logger.d("badges: " + name + " unavailable: " + e);

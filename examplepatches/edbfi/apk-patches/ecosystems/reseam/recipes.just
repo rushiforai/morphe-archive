@@ -12,6 +12,11 @@ build version="0.0.0":
     sdk_version={{ quote(reseam_sdk_version) }}
     {{ reseam_environment }}
     cd ecosystems/reseam
+    # Reseam takes every folder here for a module. Git leaves a removed one's build output, which would fail the build.
+    for module in shared/* apps/*/extensions/*; do
+        [[ -e "$module/src" || -e "$module/build.gradle.kts" || ! -d "$module/build" ]] ||
+            { rm -r "$module/build" && rmdir "$module"; }
+    done
     RESEAM_BIN="$cli" RESEAM_RELEASE_VERSION={{ quote(version) }} ./gradlew unsignedBundle
 
 # Build the Reseam bundle and inspect it with a temporary test signature

@@ -1321,7 +1321,7 @@ public final class SBrowserXStrings {
             {"ko", "Material You 강조 색상", "시스템 배경화면 팔레트 사용 (Android 12+). 다시 시작이 필요할 수 있습니다."},
             {"zh", "Material You 强调色", "使用系统壁纸调色板（Android 12+）。可能需要重启。"},
             {"vi", "Màu nhấn Material You", "Dùng bảng màu hình nền hệ thống (Android 12+). Có thể cần khởi động lại."},
-            {"th", "สีเน้น Material You", "ใช้ชุดสีวอลเปเปอร์ของระบบ (Android 12+) อาจต้องรีสตาร์ท"},
+            {"sw", "Rangi za lafudhi za Material You", "Tumia rangi za mandhari ya mfumo (Android 12+). Huenda ikahitaji kuwasha upya."},
             {"id", "Warna aksen Material You", "Gunakan palet wallpaper sistem (Android 12+). Mungkin perlu mulai ulang."},
             {"fa", "رنگ‌های تاکیدی Material You", "استفاده از پالت رنگ تصویر زمینه سیستم (Android 12+). ممکن است نیاز به راه‌اندازی مجدد باشد."}
         };
@@ -1507,5 +1507,84 @@ public final class SBrowserXStrings {
         if (SBrowserXPrefs.COMPACT_BTN_HOME.equals(code)) return ru ? "Домой" : (uk ? "Додому" : "Home");
         if (SBrowserXPrefs.COMPACT_BTN_HIDE.equals(code)) return ru ? "Скрыть кнопку" : (uk ? "Сховати кнопку" : "Hide button");
         return ru ? "Новая вкладка" : (uk ? "Нова вкладка" : "New tab");
+    }
+
+    public static String tileFillStyleTitle() {
+        String l = getAppLang();
+        if (l == null) l = "en";
+        switch (l.toLowerCase(Locale.ROOT)) {
+            case "ru": return "Стиль подложки ярлыков";
+            case "uk": return "Стиль підкладки ярликів";
+            case "de": return "Kachelhintergrund-Stil";
+            case "fr": return "Style de fond des raccourcis";
+            case "es": return "Estilo de fondo de accesos directos";
+            case "it": return "Stile sfondo scorciatoie";
+            case "pt": return "Estilo do fundo dos atalhos";
+            case "pl": return "Styl tła skrótów";
+            case "tr": return "Kısayol arka plan stili";
+            case "nl": return "Achtergrondstijl van snelkoppelingen";
+            case "ar": return "نمط خلفية الاختصارات";
+            case "hi": return "शॉर्टकट पृष्ठभूमि शैली";
+            case "ja": return "ショートカットの背景スタイル";
+            case "ko": return "바로가기 배경 스타일";
+            case "zh": return "快捷方式背景样式";
+            case "vi": return "Kiểu nền lối tắt";
+            case "sw": return "Mtindo wa mandharinyuma ya mikato";
+            case "id": return "Gaya latar belakang pintasan";
+            case "fa": return "سبک پس‌زمینه میان‌برها";
+            default: return "Shortcut tile style";
+        }
+    }
+
+    public static String tileFillStyleLabel(int style) {
+        String l = getAppLang();
+        if (l == null) l = "en";
+        String lc = l.toLowerCase(Locale.ROOT);
+        if (style == 0) {
+            switch (lc) {
+                case "ru": return "Классический";
+                case "uk": return "Класичний";
+                case "de": return "Klassisch";
+                case "fr": return "Classique";
+                case "es": return "Clásico";
+                case "it": return "Classico";
+                case "pt": return "Clássico";
+                case "pl": return "Klasyczny";
+                case "tr": return "Klasik";
+                case "nl": return "Klassiek";
+                case "ar": return "كلاسيكي";
+                case "hi": return "क्लासिक";
+                case "ja": return "クラシック";
+                case "ko": return "클래식";
+                case "zh": return "经典";
+                case "vi": return "Cổ điển";
+                case "sw": return "Ya zamani";
+                case "id": return "Klasik";
+                case "fa": return "کلاسیک";
+                default: return "Classic";
+            }
+        }
+        switch (lc) {
+            case "ru": return "Гибрид (One UI)";
+            case "uk": return "Гібрид (One UI)";
+            case "de": return "Hybrid (One UI)";
+            case "fr": return "Hybride (One UI)";
+            case "es": return "Híbrido (One UI)";
+            case "it": return "Ibrido (One UI)";
+            case "pt": return "Híbrido (One UI)";
+            case "pl": return "Hybryda (One UI)";
+            case "tr": return "Hibrit (One UI)";
+            case "nl": return "Hybride (One UI)";
+            case "ar": return "هجين (One UI)";
+            case "hi": return "हाइब्रिड (One UI)";
+            case "ja": return "ハイブリッド (One UI)";
+            case "ko": return "하이브리드 (One UI)";
+            case "zh": return "混合 (One UI)";
+            case "vi": return "Kết hợp (One UI)";
+            case "sw": return "Mseto (One UI)";
+            case "id": return "Hibrida (One UI)";
+            case "fa": return "ترکیبی (One UI)";
+            default: return "Hybrid (One UI)";
+        }
     }
 }

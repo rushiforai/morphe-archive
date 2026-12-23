@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="schema_version" value="1" />
+    <boolean name="ir" value="false" />
+    <boolean name="bt" value="true" />
+    <boolean name="app" value="true" />
+    <boolean name="firmware" value="false" />
+    <boolean name="hue" value="true" />
+    <boolean name="govee" value="false" />
+    <boolean name="lifx" value="true" />
+    <boolean name="backup" value="false" />
+</map>

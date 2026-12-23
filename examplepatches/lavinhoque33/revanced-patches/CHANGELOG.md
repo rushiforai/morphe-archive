@@ -2,6 +2,10 @@
 
 ### Features
 
+* **YouTube Music – Downloads:** **Prefer official song audio** uses the saved song in both Song and Video
+  when their timing matches, so switching stays instant. For different cuts, **Save SponsorBlock skips for
+  downloads** can skip marked non-music sections, intros and credits even offline. It sends new and existing
+  stream download IDs to your SponsorBlock server. Both options are off by default (Music 7.25 and newer).
 * **YouTube Music – Offline mixes:** Open **Library → Downloads → Offline mixes** to play radio and mixes made
   from your stream downloads, online or offline. Start an offline radio from any downloaded song, or pick
   **Fresh rotation**, **Rediscover an artist**, **Album shuffle** or a **Road trip** mix that fits your journey.
@@ -29,19 +33,47 @@
   show as pins on the seekbar, and a small bar on the player jumps between them. The transcript panel also gets
   buttons to copy the transcript or save it as TXT, SRT or WebVTT, in any language the video has, or translated
   to the language of the app. Both are off by default.
+* **YouTube – Home:** **RVX → Feed → Restore Home feed** shows an undo button in the toolbar after Home is
+  refreshed. It brings back the feed the refresh replaced, as far as it was scrolled, and then becomes a redo
+  button. It is off by default.
+* **YouTube – Shorts:** **RVX → Captions → Auto captions visibility in Shorts** sets when captions are shown in
+  Shorts, apart from the setting of the regular videos. By default it is the same as for regular videos.
 
 ### Bug Fixes
 
+* **YouTube Music – Library:** The **Playlists** filter now shows downloaded playlists and **No Playlist**
+  without a connection, even after scrolling through Downloads.
+* **YouTube Music – Library:** Clearing a filter offline brings back saved albums and playlists, even after
+  opening a playlist and returning to the Library.
+* **YouTube Music – Downloads:** Checking downloaded playlists in the background no longer scrolls the list
+  back to the top when nothing has changed.
+* **YouTube – Startup:** Fixed a crash on startup after YouTube switched to a new layout on 21.49.128.
+* **YouTube – Subscriptions:** Hiding community posts also removes the shelf heading and **Create a post**
+  card on YouTube 21.49.128.
+* **YouTube Music – Mini-player:** After reopening Music, resuming the last song uses the saved playback
+  position instead of starting at 0:00 when the server has no progress (Music 9.40.51 and newer).
+  Music 9.50.51 and newer also keep saving your position when the app would otherwise save only the queue.
+* **YouTube – Description:** Hiding shopping links no longer leaves the top of the description with square corners.
 * **YouTube – Channel search:** Sorting a search with thousands of results no longer freezes the app. The first
   50 videos show, and **Show more** adds more of them.
+* **YouTube and YouTube Music – Settings:** Opening settings with debug alerts enabled no longer reports an
+  error for the custom font picker.
 * **YouTube Music – Library:** Online, the songs of **No Playlist** join Up next together and in the order shown,
   in front of the started song's radio (Music 9.15.51 and newer).
+* **YouTube Music – Settings:** The monochrome RVX icon now follows the text color in the light theme.
 * **YouTube Music – Stream downloads:** Fixed Music closing when you press play on a downloaded song that Music
   restored paused after reopening.
+* **YouTube – Shopping:** Hiding tagged products in Shorts or the banner in the player no longer removes items
+  from regular videos' product cards. **View products** opens the list even when popup ads are hidden.
+  Use **Hide shopping links** for the description.
 * **YouTube Music – Stream downloads:** Reopening Music offline keeps the whole restored queue. Before, only the
   song it stopped on was left and Next was disabled.
+* **YouTube – Comments:** Enhanced ambient mode now lights the comments list even if you go fullscreen before
+  opening comments.
 * **YouTube Music – Stream downloads:** Offline, the header above **Up next** names the album or playlist that
   plays instead of keeping the name of the queue before it.
+* **YouTube Music – Animated artwork:** Removed the oval behind the lyrics and seekbar when the fullscreen
+  player controls fade out.
 
 ## [1.73.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.72.1...v1.73.0) (2026-12-21)
 

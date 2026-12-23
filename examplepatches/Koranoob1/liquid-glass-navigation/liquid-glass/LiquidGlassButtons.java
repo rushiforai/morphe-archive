@@ -717,6 +717,7 @@ public final class LiquidGlassButtons {
     static final class ShortsVideoGlass {
         // V12.14.1: 10 copies a second (was 15) to lower the GPU readback cost.
         private static final long INTERVAL_MS = 100L;
+        private static final long STILL_MS = 1500L;
         private static final int SCALE = 4;
         private static final String LENS = """
             uniform shader video;
@@ -768,6 +769,7 @@ public final class LiquidGlassButtons {
         private long nextSearch, pauseUntil, nextPowerCheck;
         private int failures, searchBudget;
         private float density;
+        private long videoTime = -1L, videoTimeChanged;
 
         private final Runnable tick = this::capture;
 
@@ -797,6 +799,7 @@ public final class LiquidGlassButtons {
             }
             long now = android.os.SystemClock.uptimeMillis();
             main.postDelayed(tick, INTERVAL_MS);
+            final boolean still = videoStill(now);
             if (busy || now < pauseUntil || powerSaving(layer, now)) return;
             android.view.SurfaceView video = videoRef.get();
             if (video == null || !video.isAttachedToWindow() || !video.isShown()) {
@@ -815,6 +818,9 @@ public final class LiquidGlassButtons {
             float right = Math.min(layerAt[0] + regionInLayer.right, videoAt[0] + video.getWidth());
             float bottom = Math.min(layerAt[1] + regionInLayer.bottom, videoAt[1] + video.getHeight());
             if (right - left < 8f || bottom - top < 8f) return;
+            // V12.25.2: a paused Short shows the frame that was copied last, so no copy and no redraw.
+            if (still && front != null && frontWindow.left == left && frontWindow.top == top
+                    && frontWindow.right == right && frontWindow.bottom == bottom) return;
             // The surface buffer may differ from the View size; it is scaled to the View.
             frame.set(video.getHolder().getSurfaceFrame());
             if (frame.isEmpty()) frame.set(0, 0, video.getWidth(), video.getHeight());
@@ -844,6 +850,24 @@ public final class LiquidGlassButtons {
                     main.post(() -> copied(android.view.PixelCopy.ERROR_UNKNOWN, target, window));
                 }
             });
+        }
+
+        /**
+         * If the Short has stood at the same time long enough for its last frame to be copied.
+         * An unknown time, or a time that may be of another player, counts as playing.
+         */
+        private boolean videoStill(long now) {
+            long time = -1L;
+            try {
+                if (VideoInformation.isShortsPlayerInFront()) time = VideoInformation.getVideoTime();
+            } catch (RuntimeException | LinkageError ignored) {
+            }
+            if (time <= 0L || time != videoTime) {
+                videoTime = time;
+                videoTimeChanged = now;
+                return false;
+            }
+            return now - videoTimeChanged >= STILL_MS;
         }
 
         private void copied(int result, android.graphics.Bitmap bitmap, RectF window) {

@@ -9,7 +9,7 @@ internal val enableAndroidDebuggingPatch = resourcePatch(
     description = "Enables Android developer debugging capabilities. Including this patch can slow down the app.",
     default = false
 ) {
-    category("8. Advanced")
+    category("9. Advanced")
 
     execute {
         document("AndroidManifest.xml").use { document ->

@@ -1,7 +1,10 @@
 [versions]
 # Keep the patcher, fixture CLI and Manager floor together. Manager rejects a bundle built
-# against a newer patcher than it carries. These stable releases all carry patcher 2.9.0, which
-# went stable on 2026-12-11 with Manager 2.11.0 and desktop CLI 2.7.0. 2.9.0 keeps 2.8.2's smali,
+# against a newer patcher than it carries. These stable releases all carry patcher 2.9.1, which
+# went stable on 2026-12-20 with Manager 2.12.0 and desktop CLI 2.8.0. 2.9.1 keeps 2.9.0's smali
+# and Kotlin and moves ARSCLib to 07bc67108b, which reads APKs in parallel safely. The free register
+# search no longer recurses, and an APK with overlapping zip entries is rewritten before patching.
+# 2.9.0 (2026-12-11, Manager 2.11.0, desktop CLI 2.7.0) keeps 2.8.2's smali,
 # ARSCLib and Kotlin; it adds matchAllClasses() and removeClasses(), takes any register in
 # addInstructions(), fails a patch whose added registers would split explicit ones, and its smali
 # assembler refuses a literal or register an opcode can't hold (const/4 with 0x9, if-ne on v19),
@@ -28,23 +31,23 @@
 # set (PatchContexts passes null). 2.1.0 added bundle signature checks and refuses a class file
 # built for anything newer than Java 17. The 2.0 API matches a fingerprint string against the
 # whole literal, decodes only the resources a patch asks for, and hides compatiblePackages behind
-# compatibility (PatchListGenerator rebuilds the old field). 2.7.0, 2.8.x and 2.9.0 pull in MorpheApp's
-# ARSCLib e016e76dcc (2.4.0 and 2.5.0 pulled 50418a07a8, 2.3.0 675bed2de3), and
+# compatibility (PatchListGenerator rebuilds the old field). 2.9.1 pulls in MorpheApp's ARSCLib
+# 07bc67108b (2.7.0 to 2.9.0 pulled e016e76dcc, 2.4.0 and 2.5.0 pulled 50418a07a8, 2.3.0 675bed2de3), and
 # patches/build.gradle.kts provides that same build.
 # Manager 1.x refuses a 2.0 bundle with its update prompt, and desktop CLI 1.19 and newer write
 # its result's step list as stepResults where 1.18.1 wrote patchingSteps.
-morphe-patcher = "2.9.0"
-desktop-cli = "2.7.0"
+morphe-patcher = "2.9.1"
+desktop-cli = "2.8.0"
 # First stable Manager release that bundled the patcher above. The release fact check holds the
 # README's stated floor to this value. README names it as soon as the pin moves: a newer Manager
 # also loads the published release.
-manager-floor = "2.11.0"
+manager-floor = "2.12.0"
 # Read by the software.morphe.patches settings plugin, not by anything in this repo: 2.3.0 looks for a
 # smali library entry first and falls back to this bare version, so remove it and configuration
 # fails with "Library or version with alias smali not found in version catalog". The commit
 # resolves as com.github.MorpheApp.smali through JitPack. It is not waiting on an official
 # release, which google/smali 3.0.10 delivered on 2026-08-20: the pin has to be the commit the
-# patcher above requests (2.9.0 and 2.8.2 ask for a68ae1212f, 2.7.0 to 2.8.1 for aee934e659, 2.6.0 for
+# patcher above requests (2.8.2 to 2.9.1 ask for a68ae1212f, 2.7.0 to 2.8.1 for aee934e659, 2.6.0 for
 # 5a5249e22f, 2.5.0 and 2.4.0 for 5eaff5a2c9, 2.3.0 back to 2.0.1 for ac700e1942), because a
 # mismatch puts two copies of dexlib2 on the R8 classpath and buildAndroid fails with
 # "Classpath type already present".
@@ -58,12 +61,12 @@ gson = "2.15.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
 # The patch tests read fixture signing certificates with apksig and resource tables with ARSCLib.
-# Both track the exact builds the patcher above brings at run time (patcher 2.9.0's POM asks for
-# apksig 9.1.1 and ARSCLib e016e76dcc), so the tests run the same code Manager does. A newer apksig
+# Both track the exact builds the patcher above brings at run time (patcher 2.9.1's POM asks for
+# apksig 9.1.1 and ARSCLib 07bc67108b), so the tests run the same code Manager does. A newer apksig
 # here would replace the patcher's own copy on the test classpath. Move them with the patcher.
 apksig = "9.1.1"
 #noinspection GradleDependency
-arsclib = "e016e76dcc"
+arsclib = "07bc67108b"
 # 33.7.2 fixed CVE-2026-102554 (GHSA-xxph-c9ww-hj94, 4.0 to 33.7.1). CVE-2026-118042
 # (GHSA-v5x9-67m3-7m56, low) then covered 13.0 to 33.7.2: HashBiMap and LinkedHashMultimap built
 # from attacker-chosen keys went quadratic. 33.8.0 is its fix and the newest release, and the

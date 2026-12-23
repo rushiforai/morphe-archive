@@ -1771,7 +1771,8 @@
         "Crash report",
         "Settings screen design",
         "Save photos and videos",
-        "Don't save recent searches"
+        "Don't save recent searches",
+        "Hide that you're typing"
       ],
       "branches": [
         {
@@ -1795,7 +1796,9 @@
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/MetaSees.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/PageHero.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/explore/RecentSearches.java",
-        "patches/src/main/kotlin/app/morphe/patches/instagram/explore/recent"
+        "patches/src/main/kotlin/app/morphe/patches/instagram/explore/recent",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/direct/TypingStatus.java",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/direct/typing"
       ],
       "license": {
         "spdx": "GPL-3.0",
@@ -1813,7 +1816,7 @@
           "receipt": "https://github.com/SysAdminDoc/HushThreads/releases/download/v0.0.20/release-receipt-0.0.20.json"
         }
       },
-      "reason": "HushThreads' Instagram sibling, by the same maintainer. It patches Instagram only, and it's here because HushThreads ships code ported from it, each port with its own rule in provenance.json: the save engine and its Downloads rows (539b646), Change version code (b0a3eca), the crash report (19c6709), the settings screen's category cards, tiles, page hero and description sheet (5641a2a), and Don't save recent searches (da5815b). The watched paths are the HushGram files those ports came from, so a change there is one to look at for HushThreads. Fixture evidence is the v0.0.20 release receipt, which applied every patch to all ten Threads 458 variants.",
+      "reason": "HushThreads' Instagram sibling, by the same maintainer. It patches Instagram only, and it's here because HushThreads ships code ported from it, each port with its own rule in provenance.json: the save engine and its Downloads rows (539b646), Change version code (b0a3eca), the crash report (19c6709), the settings screen's category cards, tiles, page hero and description sheet (5641a2a), Don't save recent searches (da5815b), and Hide that you're typing (595ff5d). The watched paths are the HushGram files those ports came from, so a change there is one to look at for HushThreads. Fixture evidence is the v0.0.20 release receipt, which applied every patch to all ten Threads 458 variants.",
       "archived": false,
       "forks": [
         "ayush-xyton/HushGram",

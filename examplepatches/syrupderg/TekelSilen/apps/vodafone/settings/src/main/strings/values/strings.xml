@@ -14,6 +14,8 @@
     <string name="wheel_claimed">Gift claimed</string>
     <string name="block_trackers">Block trackers</string>
     <string name="block_trackers_summary">Stops analytics, ad tracking and session recording. Notifications keep working.</string>
+    <string name="widget_opacity">Background opacity</string>
+    <string name="widget_opacity_summary">How solid the background of all widgets is.</string>
     <string name="widget_internet">Internet</string>
     <string name="widget_internet_summary">Shows what is left of your internet.</string>
     <string name="widget_minutes">Minutes</string>
@@ -22,6 +24,12 @@
     <string name="widget_sms_summary">Shows what is left of your SMS.</string>
     <string name="widget_add_ons">Add-on packages</string>
     <string name="widget_add_ons_summary">Also shows the add-on packages of the types above.</string>
+    <string name="widget_filled">Filled small widgets</string>
+    <string name="widget_filled_summary">Widgets one row high fill up to what is left, with larger amounts, instead of showing rings.</string>
+    <string name="widget_hidden_add_ons">Hidden add-on packages</string>
+    <string name="widget_no_add_ons">No add-on packages yet. They appear here once the home screen has loaded your usage.</string>
+    <string name="widget_choice">What should this widget show?</string>
+    <string name="widget_choice_first">First usage</string>
     <string name="usage_on_home">Remaining usage</string>
     <string name="usage_on_home_summary">Shows your tariff and add-on packages on the home screen.</string>
     <string name="used_amounts">Used amounts</string>

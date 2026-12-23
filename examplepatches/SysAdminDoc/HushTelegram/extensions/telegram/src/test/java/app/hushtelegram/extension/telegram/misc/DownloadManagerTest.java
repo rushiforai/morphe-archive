@@ -13,10 +13,12 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import app.hushtelegram.extension.shared.SettingsContextRule;
+import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.shared.settings.HushTelegramPause;
 import app.hushtelegram.extension.shared.settings.PauseForTests;
 import app.hushtelegram.extension.shared.settings.SettingReadsForTests;
+import app.hushtelegram.extension.shared.ui.DialogThemeForTests;
 import app.hushtelegram.extension.telegram.settings.PatchFamily;
 import app.hushtelegram.extension.telegram.settings.PatchFamilyForTests;
 import app.hushtelegram.extension.telegram.settings.Settings;
@@ -151,6 +153,17 @@ public class DownloadManagerTest {
         assertNotNull(dialog);
         assertTrue(dialog.isShowing());
         assertTrue(report().contains("download list opened"));
+    }
+
+    @Test public void overADarkTelegramTheListAndItsWordsReadOnDark() {
+        Activity activity = DialogThemeForTests.lightWindow(Robolectric.buildActivity(Activity.class).create().start().resume().get());
+        active.add(new DownloadManager.Item("a", "movie.mp4", 1, true));
+        Utils.buildDark(() -> {
+            DownloadManager.show(activity);
+            return null;
+        });
+        AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertEquals(Collections.emptyList(), DialogThemeForTests.notDark(dialog));
     }
 
     @Test public void theSideMenuRowOpensIt() {

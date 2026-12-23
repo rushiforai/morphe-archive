@@ -44,21 +44,6 @@ if ($gradleHome.Substring(0,3) -ine 'E:\') { throw 'GRADLE_USER_HOME is writable
 $mavenLocal = Resolve-Input 'MORPHE_MAVEN_LOCAL' 'work/maven-local'
 # External Maven input is opt-in, read by Gradle; never populated or cleaned here.
 if ($env:MORPHE_MAVEN_LOCAL -and -not (Test-Path -LiteralPath $mavenLocal -PathType Container)) { throw 'Explicit MORPHE_MAVEN_LOCAL does not exist.' }
-# Morphe 2.0.0 eagerly reads both settings even when Gradle is offline.
-# Private properties may satisfy either value; never print or copy their contents.
-$packageUser = -not [string]::IsNullOrWhiteSpace($env:GITHUB_ACTOR)
-$packageToken = -not [string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)
-foreach ($props in @((Join-Path $repo 'gradle.properties'), (Join-Path $gradleHome 'gradle.properties'))) {
-    if (Test-Path -LiteralPath $props) {
-        foreach ($line in [IO.File]::ReadLines($props)) {
-            if ($line -match '^\s*gpr\.user\s*[=:]\s*\S+') { $packageUser = $true }
-            if ($line -match '^\s*gpr\.key\s*[=:]\s*\S+') { $packageToken = $true }
-        }
-    }
-}
-if (-not $packageUser -or -not $packageToken) {
-    throw 'Morphe package settings missing: supply process GITHUB_ACTOR/GITHUB_TOKEN or private gpr.user/gpr.key. Offline cached runs still need explicit nonempty placeholders; these do not authenticate online. See docs/DEVELOPMENT.md.'
-}
 foreach ($name in @('HTTP_PROXY','HTTPS_PROXY')) {
     $proxyValue = [Environment]::GetEnvironmentVariable($name, 'Process')
     if ($proxyValue) {

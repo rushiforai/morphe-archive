@@ -32,8 +32,6 @@ import io.github.jordanwoodson.patches.twitch.clips.hideSubscriptionInterface
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettings
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettingsPatch
 import io.github.jordanwoodson.patches.shared.bridge
-import io.github.jordanwoodson.patches.shared.invokeStatic
-import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.twitch.shared.lowParameters
 import io.github.jordanwoodson.patches.shared.invoke
 import io.github.jordanwoodson.patches.twitch.shared.requireFreeRegister

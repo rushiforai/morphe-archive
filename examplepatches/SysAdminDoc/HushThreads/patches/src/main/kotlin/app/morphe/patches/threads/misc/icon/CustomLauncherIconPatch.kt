@@ -8,8 +8,10 @@
 package app.morphe.patches.threads.misc.icon
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.enableStatus
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
@@ -126,10 +128,10 @@ private fun Element.drawInline(drawable: Element) {
 }
 
 /** Redraws the adaptive icon the manifest names, after a dry run on a throwaway copy. */
-private val launcherIconResourcePatch = resourcePatch {
+private val launcherIconResourcePatch = patch {
     execute {
         // Read with a plain parser: a document() closes by writing its file back.
-        val read = { path: String -> DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(get(path)) }
+        val read = { path: String -> DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(resourceFile(path)) }
         val icon = appResource(applicationIcon(read("AndroidManifest.xml")))
             ?: refuse("Threads' icon isn't one of its own resources")
         // Patcher 2.0 decodes only the files a patch asks for: an undecoded file does not exist yet.
@@ -147,7 +149,7 @@ private val launcherIconResourcePatch = resourcePatch {
  * swap at run time: its own shortcuts and HushThreads' settings shortcut belong to the main activity.
  */
 @Suppress("unused")
-val customLauncherIconPatch = bytecodePatch(
+val customLauncherIconPatch = patch(
     name = "Custom launcher icon",
     description = "Swaps the Threads icon on your home screen for the HushThreads logo, with a one-color version " +
         "for themed icons, so a patched copy is easy to spot. It isn't selected by default. Works as soon as you " +

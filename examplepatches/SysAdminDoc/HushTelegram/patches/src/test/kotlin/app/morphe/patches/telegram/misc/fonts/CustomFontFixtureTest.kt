@@ -232,7 +232,7 @@ class CustomFontFixtureTest {
     /** AndroidUtilities and the font file loaders the switch needs, and every class with a site. */
     private fun load(build: File): List<ClassDef> {
         val named = FixtureDex.classesWhere(build, { true }) { method ->
-            method.controlBody().any { it.controlString()?.startsWith("fonts/") == true || spec(it) != null } }
+            method.controlBody().any { it.controlString()?.startsWith("fonts/") == true || it.controlRef() == PHONE_MONOSPACE || spec(it) != null } }
         val utilities = FixtureDex.classes(build, setOf(ANDROID_UTILITIES)).values
         return (named + utilities).associateBy { it.type }.values.map(ImmutableClassDef::of)
     }

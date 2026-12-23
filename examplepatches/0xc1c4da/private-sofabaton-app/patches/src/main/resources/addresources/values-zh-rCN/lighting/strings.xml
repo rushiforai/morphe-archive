@@ -1,0 +1,7 @@
+<resources>
+    <string name="x2_lighting">智能照明设置</string>
+    <string name="x2_lighting_info">允许在设置时联网。关闭此选项不会影响 Hub 上已有的指令。</string>
+    <string name="x2_hue">Philips Hue</string>
+    <string name="x2_govee">Govee</string>
+    <string name="x2_lifx">LIFX</string>
+</resources>

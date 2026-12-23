@@ -11,7 +11,8 @@ import java.net.URL;
  * No Android types. Every failure is "no frame rate" (-1), never an exception.
  */
 final class FrameRateProbe {
-    static final long BUDGET_MS = 800L;
+    /** 2 s since 2026-11-21: with 0.8 s a redirect plus a cold TLS handshake lost the race and the switch waited for Stremio's own 4.4 s probe. */
+    static final long BUDGET_MS = 2000L;
     static final int HEAD_BYTES = 128 * 1024;
     static final int MOOV_CAP_BYTES = 1024 * 1024;
     private static final int HOPS = 5;

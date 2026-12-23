@@ -46,6 +46,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -198,6 +199,33 @@ public class RowChevronTest {
         float[] rtl = chevron.points();
         assertTrue("right to left, the tip isn't on the left", rtl[2] < rtl[0] && rtl[2] < rtl[4]);
         assertEquals("not mirrored about its centre", 48 - ltr[2], rtl[2], 0.01);
+    }
+
+    /** If your account gets suspended opens under itself, so its chevron points down, then up. */
+    @Test
+    public void aRowThatOpensUnderItselfPointsDownThenUp() {
+        SettingsDialog dialog = show();
+        SettingsNavigation navigation = SettingsL10nTest.pageOf(dialog).navigation;
+        ListView list = dialog.getView().findViewById(android.R.id.list);
+        for (int turn = 0; turn < 2; turn++) {
+            int at = -1;
+            for (int i = 0; i < navigation.getCount(); i++) {
+                if (SettingsNavigation.SUSPENDED.equals(navigation.getItem(i).getKey())) at = i;
+            }
+            View row = navigation.getView(at, null, list);
+            ImageView chevron = chevronOf(row);
+            assertNotNull("no chevron on a row a tap opens", chevron);
+            ScreenColors.Chevron drawn = (ScreenColors.Chevron) chevron.getDrawable();
+            drawn.setBounds(0, 0, 48, 72);
+            float[] points = drawn.points();
+            boolean open = turn == 1;
+            assertEquals("the arms aren't even", points[1], points[5], 0.01);
+            assertEquals(open ? "open, it doesn't point up" : "closed, it doesn't point down",
+                    open, points[3] < points[1]);
+            assertEquals("the tip isn't in the middle", 24, points[2], 0.01);
+            navigation.getItem(at).getOnPreferenceClickListener().onPreferenceClick(navigation.getItem(at));
+            ShadowLooper.idleMainLooper();
+        }
     }
 
     /** A row out of reach, such as Import while an export runs, dims its chevron with its text. */

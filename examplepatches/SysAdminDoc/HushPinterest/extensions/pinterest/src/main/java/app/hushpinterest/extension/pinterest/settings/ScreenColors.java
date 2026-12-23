@@ -17,8 +17,10 @@
 package app.hushpinterest.extension.pinterest.settings;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -33,9 +35,12 @@ import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.preference.Preference;
+import android.preference.PreferenceCategory;
 import android.preference.TwoStatePreference;
+import android.text.Layout;
 import android.util.SparseBooleanArray;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -153,15 +158,62 @@ final class ScreenColors {
         return heading;
     }
 
+    /** From this text size on, one long word can be wider than its row. */
+    private static final float LARGE_TEXT = 1.5f;
+
+    /** So can it at the usual text size on a screen narrower than this, such as a small phone at the largest display size. */
+    private static final int NARROW_SCREEN_DP = 300;
+
+    /** Whether a row's words have little room, for the size of the text or of the screen. */
+    static boolean crowded(Context context) {
+        Configuration screen = context.getResources().getConfiguration();
+        return screen.fontScale >= LARGE_TEXT || screen.screenWidthDp < NARROW_SCREEN_DP;
+    }
+
+    /** With less than this much of the screen's width per unit of text size, a row's words need its icon's room too. */
+    private static final int ICON_SCREEN_DP = 200;
+
+    /**
+     * Whether a row that has [icon] shows it. The icon is decoration, and at the largest text it
+     * left a switch's name a column a few letters wide. A category's tile stays, since nothing
+     * else shares its row, and so does the red ! the account notice speaks of.
+     */
+    private static boolean showsIcon(Preference preference, View icon, int tile) {
+        Configuration screen = icon.getResources().getConfiguration();
+        return tile != 0 || PinterestSees.marked(preference) || screen.screenWidthDp >= ICON_SCREEN_DP * screen.fontScale;
+    }
+
+    /**
+     * Has a word that's wider than its row split between syllables with a hyphen, in the language
+     * the words are in. Android's own rows cut it after any letter ("Notificat", "ions").
+     */
+    static void splitLongWords(TextView text) {
+        if (!crowded(text.getContext())) return;
+        text.setTextLocale(L10n.textLocale(text.getContext()));
+        text.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL);
+    }
+
     /** A row's title and summary, its switch if it has one, and its chevron if a tap opens something. */
     void paintRow(View row, Preference preference) {
+        boolean overview = onMainPage(preference);
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
-            title.setTextColor(dimmedWhenDisabled(this.title));
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-            title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            // Reset to defaults is a button: its name in the middle, in the heading blue.
+            boolean reset = SettingsNavigation.RESET.equals(preference.getKey());
+            title.setTextColor(dimmedWhenDisabled(reset ? heading : this.title));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 15 : 16);
+            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            // Across the row, so a switch's ? sits by the switch and they line up down the card.
+            ViewGroup.LayoutParams across = title.getLayoutParams();
+            if (across != null && across.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+                across.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                title.setLayoutParams(across);
+            }
+            title.setGravity(reset ? Gravity.CENTER : Gravity.START | Gravity.CENTER_VERTICAL);
+            title.setTextAlignment(reset ? View.TEXT_ALIGNMENT_GRAVITY : View.TEXT_ALIGNMENT_VIEW_START);
             title.setSingleLine(false);
             title.setMaxLines(Integer.MAX_VALUE);
+            splitLongWords(title);
             if (title.getParent() instanceof View) {
                 View text = (View) title.getParent();
                 text.setPadding(0, 0, 0, 0);
@@ -171,10 +223,11 @@ final class ScreenColors {
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary != null) {
             summary.setTextColor(dimmedWhenDisabled(this.summary));
-            summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            summary.setLineSpacing(dp(row, 2), 1);
+            summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 12 : 13);
+            summary.setLineSpacing(0, 1);
             summary.setSingleLine(false);
             summary.setMaxLines(Integer.MAX_VALUE);
+            splitLongWords(summary);
         }
         View widget = row.findViewById(android.R.id.switch_widget);
         if (widget instanceof Switch) {
@@ -223,13 +276,15 @@ final class ScreenColors {
                 ViewGroup frame = (ViewGroup) icon.getParent();
                 frame.setPaddingRelative(0, 0, dp(row, ICON_GAP_DP), 0);
                 frame.setMinimumWidth(0);
+                frame.setVisibility(showsIcon(preference, icon, tile) ? View.VISIBLE : View.GONE);
                 ViewGroup.LayoutParams size = frame.getLayoutParams();
                 size.width = dp(row, glyphSize + ICON_GAP_DP);
                 size.height = dp(row, glyphSize);
+                // Halfway down the row, whether its text takes one line or five.
                 if (size instanceof LinearLayout.LayoutParams) {
-                    ((LinearLayout.LayoutParams) size).gravity = android.view.Gravity.TOP;
+                    ((LinearLayout.LayoutParams) size).gravity = Gravity.CENTER_VERTICAL;
                 } else if (size instanceof android.widget.FrameLayout.LayoutParams) {
-                    ((android.widget.FrameLayout.LayoutParams) size).gravity = android.view.Gravity.TOP | android.view.Gravity.START;
+                    ((android.widget.FrameLayout.LayoutParams) size).gravity = Gravity.CENTER_VERTICAL | Gravity.START;
                 }
                 frame.setLayoutParams(size);
                 View line = frame;
@@ -241,6 +296,15 @@ final class ScreenColors {
             }
         }
         paintSurface(row, preference, true, true);
+    }
+
+    /**
+     * Whether [preference] is one of the main page's own rows (a category, a bottom row, the status
+     * card) rather than a setting on a category's card. Export and Import count as the main page's
+     * while they sit at its bottom.
+     */
+    static boolean onMainPage(Preference preference) {
+        return !(preference.getParent() instanceof PreferenceCategory) || CategoryTiles.color(preference) != 0;
     }
 
     /** A row on a page's card, alone on its own card while nothing says which rows share one. */
@@ -315,6 +379,13 @@ final class ScreenColors {
             title.setLetterSpacing(0.06f);
             title.setTextLocale(L10n.textLocale(title.getContext()));
             title.setAllCaps(true);
+            // The stock row keeps 16 dp over and under its text, which doubled the room around the
+            // name.
+            if (title.getParent() instanceof View && title.getParent() != row) {
+                View text = (View) title.getParent();
+                text.setPadding(0, 0, 0, 0);
+                text.setMinimumHeight(0);
+            }
         }
         row.setBackground(null);
         row.setForeground(null);
@@ -524,13 +595,24 @@ final class ScreenColors {
         return new RippleDrawable(ColorStateList.valueOf(half(DEFAULT.accent)), surface, mask);
     }
 
-    /** The search field and its clear button share one focused boundary. */
+    /**
+     * The search field and its clear button on one card, like the cards under it: no edge until
+     * either has focus.
+     */
     static void searchContainer(ViewGroup container) {
         container.setAddStatesFromChildren(true);
-        container.setBackground(DEFAULT.fieldSurface(container, 10));
+        container.setBackground(DEFAULT.loneCard(container));
+    }
+
+    /** A card with no edge of its own until focus outlines it. */
+    GradientDrawable loneCard(View view) {
+        GradientDrawable surface = new FocusSurface(view, rowOutline(), heading, CARD_RADIUS_DP);
+        surface.setColor(card);
+        return surface;
     }
 
     static void searchField(EditText field) {
+        textFace(field);
         field.setHighlightColor(half(DEFAULT.accent));
         DEFAULT.paintCursorAndHandles(field);
     }
@@ -574,7 +656,12 @@ final class ScreenColors {
         if (!(found instanceof ViewGroup)) return;
         ViewGroup frame = (ViewGroup) found;
         View chevron = frame.findViewWithTag(CHEVRON);
-        if (!opensSomething(preference)) {
+        // A row that opens under itself points down, and up while it's open.
+        int direction = 0;
+        if (preference instanceof SettingsRows.Row && ((SettingsRows.Row) preference).unfolds) {
+            direction = ((SettingsRows.Row) preference).unfolded ? -1 : 1;
+        }
+        if (direction == 0 && !opensSomething(preference)) {
             if (chevron != null) {
                 frame.removeView(chevron);
                 // Preference hides an empty frame only when it builds the row, which a recycled row
@@ -594,8 +681,9 @@ final class ScreenColors {
             frame.addView(image, new LinearLayout.LayoutParams(dp(row, 16), dp(row, 24)));
         }
         Drawable drawn = image.getDrawable();
-        if (!(drawn instanceof Chevron) || ((Chevron) drawn).color != summary) {
-            image.setImageDrawable(new Chevron(summary, dp(row, 2)));
+        if (!(drawn instanceof Chevron) || ((Chevron) drawn).color != summary
+                || ((Chevron) drawn).direction != direction) {
+            image.setImageDrawable(new Chevron(summary, dp(row, 2), direction));
         }
         image.setEnabled(preference.isEnabled());
         frame.setVisibility(View.VISIBLE);
@@ -608,12 +696,19 @@ final class ScreenColors {
     static final class Chevron extends Drawable {
         /** The colour it's drawn in on a row that can be tapped now. */
         final int color;
+        /** Zero points the way the row reads, one points down and minus one up. */
+        final int direction;
         private final ColorStateList colors;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
 
         Chevron(int color, float stroke) {
+            this(color, stroke, 0);
+        }
+
+        Chevron(int color, float stroke, int direction) {
             this.color = color;
+            this.direction = direction;
             colors = dimmedWhenDisabled(color);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(stroke);
@@ -633,6 +728,10 @@ final class ScreenColors {
             float reach = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -half / 2 : half / 2;
             float x = bounds.exactCenterX();
             float y = bounds.exactCenterY();
+            if (direction != 0) {
+                float tip = half / 2 * direction;
+                return new float[]{x - half, y - tip, x, y + tip, x + half, y - tip};
+            }
             return new float[]{x - reach, y - half, x + reach, y, x - reach, y + half};
         }
 
@@ -779,6 +878,11 @@ final class ScreenColors {
         for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
             Button button = dialog.getButton(which);
             if (button == null) continue;
+            // The strip the buttons sit in asks for Pinterest's language itself, so it doesn't follow
+            // the content above.
+            if (button.getParent() instanceof View) {
+                ((View) button.getParent()).setLayoutDirection(L10n.layoutDirection());
+            }
             boolean primary = which == AlertDialog.BUTTON_POSITIVE;
             RippleDrawable background = (RippleDrawable) buttonBackground(button, primary);
             // The framework button's own insets: the 48dp touch height keeps a 36dp fill, clear of
@@ -848,6 +952,7 @@ final class ScreenColors {
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setSingleLine(false);
         title.setMaxLines(Integer.MAX_VALUE);
+        splitLongWords(title);
     }
 
     /**
@@ -863,7 +968,16 @@ final class ScreenColors {
         field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         field.setTextColor(dimmedWhenDisabled(title));
         field.setHighlightColor(half(accent));
+        textFace(field);
         paintCursorAndHandles(field);
+    }
+
+    /**
+     * The face the rows' text has. A text field's own style can name another one, as Samsung's does,
+     * and that one isn't among the fonts a picked `Custom font` replaces.
+     */
+    private static void textFace(EditText field) {
+        field.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
     }
 
     /**

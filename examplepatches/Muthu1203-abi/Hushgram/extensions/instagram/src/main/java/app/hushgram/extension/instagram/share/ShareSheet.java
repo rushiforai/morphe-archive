@@ -24,6 +24,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.ToIntBiFunction;
 
+import app.hushgram.extension.instagram.misc.ShareShown;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -98,6 +99,7 @@ public final class ShareSheet {
     public static void searchBox(View box) {
         try {
             HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            ShareShown.made(box);
             if (box == null || !Utils.settingsReady() || !Settings.HIDE_SHARE_SHEET_SEARCH.get()) return;
             box.setVisibility(View.GONE);
             box.removeOnLayoutChangeListener(KEEP_HIDDEN);
@@ -168,6 +170,7 @@ public final class ShareSheet {
     public static void people(View list, View searchBar) {
         try {
             HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            ShareShown.made(list);
             if (list == null || !Utils.settingsReady() || !Settings.HIDE_SHARE_SHEET_PEOPLE.get()) return;
             EditText field = textField(searchBar);
             if (field == null) return;

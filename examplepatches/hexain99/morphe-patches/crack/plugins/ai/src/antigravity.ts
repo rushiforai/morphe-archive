@@ -37,9 +37,10 @@ import {
 import { aggregateQuotaSummary } from '../../node_modules/@cortexkit/antigravity-auth-core/dist/quota-manager.js';
 import { resolveModelWithVariant } from '../../node_modules/@cortexkit/antigravity-auth-core/dist/transform/model-resolver.js';
 import { encode } from 'qss';
-import { AbortError, type AbortSignalLike } from '@azure/abort-controller';
+import { AbortError } from '@azure/abort-controller';
+import type { AbortSignalLike } from '@azure/abort-controller';
 import { timeoutSignal } from '../../lib/timeout.ts';
-import type { Credential } from './credentials.ts';
+import type { CredentialOf } from './credentials.ts';
 import { isRecord } from '../../lib/util.ts';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -52,7 +53,7 @@ export const AGY_USER_AGENT = buildAntigravityHarnessUserAgent(undefined, 'darwi
  * The models, as [label, model]: the library's catalog. A model's thinking level is part of its
  * name on the wire, and a call picks it from its reasoning option (wireModel).
  */
-export const ANTIGRAVITY_MODELS: [label: string, model: string][] = Object.values(
+export const ANTIGRAVITY_MODELS: Array<[label: string, model: string]> = Object.values(
   getPublicModelDefinitions(),
 ).map((model) => [model.name.replace(/ \(Antigravity\)$/, ''), model.id]);
 export const ANTIGRAVITY_DEFAULT_MODEL = 'antigravity-gemini-4-neon';
@@ -89,17 +90,21 @@ export function wireModel(model: string, reasoning: string | undefined): string 
       ? [level]
       : []) {
     const route = resolveModelWithVariant(model, { thinkingLevel }).actualModel;
-    if (getAgyNativeModel(route)) return route;
+    if (getAgyNativeModel(route)) {
+      return route;
+    }
   }
   return resolveModelWithVariant(model).actualModel;
 }
 
 /** Every route a catalog model can be called at: its default, and each thinking level the library routes. */
-function routesOf(model: string): string[] {
+function routesOf(model: string): Array<string> {
   const routes = [resolveModelWithVariant(model).actualModel];
   for (const thinkingLevel of ['low', 'medium', 'high', 'xhigh'] as const) {
     const route = resolveModelWithVariant(model, { thinkingLevel }).actualModel;
-    if (getAgyNativeModel(route)) routes.push(route);
+    if (getAgyNativeModel(route)) {
+      routes.push(route);
+    }
   }
   return routes;
 }
@@ -108,7 +113,7 @@ function routesOf(model: string): string[] {
  * The catalog models a fetchAvailableModels answer offers, as their IDs. The answer maps routes,
  * such as "gemini-4-carbon-high", to their details, and lists only those the account can call.
  */
-export function offeredModels(answer: unknown): string[] {
+function offeredModels(answer: unknown): Array<string> {
   const routes = isRecord(answer) && isRecord(answer.models) ? answer.models : {};
   return ANTIGRAVITY_MODELS.map(([, id]) => id).filter((id) =>
     routesOf(id).some((route) => Object.prototype.hasOwnProperty.call(routes, route)),
@@ -117,15 +122,17 @@ export function offeredModels(answer: unknown): string[] {
 
 /** The catalog as [label, model], without the models a sign-in's account cannot call when it knows which. */
 export function antigravityModels(
-  credential?: Pick<Credential, 'models'> | null,
-): [label: string, model: string][] {
+  credential?: Pick<CredentialOf<'antigravity'>, 'models'> | null,
+): Array<[label: string, model: string]> {
   const offered = credential?.models.length ? credential.models : null;
   return offered ? ANTIGRAVITY_MODELS.filter(([, id]) => offered.includes(id)) : ANTIGRAVITY_MODELS;
 }
 
 /** Whether an Antigravity error says the account cannot call the model: a 404 of status NOT_FOUND (request-services.ts there). */
 export function modelUnavailable(status: number, body: string | undefined): boolean {
-  if (status !== 404 || !body) return false;
+  if (status !== 404 || !body) {
+    return false;
+  }
   let answer: unknown;
   try {
     answer = JSON.parse(body);
@@ -139,7 +146,7 @@ export function modelUnavailable(status: number, body: string | undefined): bool
 
 /** What a sign-in stores in its credential. */
 export type AntigravityTokens = Pick<
-  Credential,
+  CredentialOf<'antigravity'>,
   'accessToken' | 'refreshToken' | 'expiresAt' | 'email' | 'projectId' | 'models'
 >;
 
@@ -160,6 +167,14 @@ export interface Crypto {
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 export const base64Url = (base64: string): string =>
   base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+type QuotaSummaryAnswer = Parameters<typeof aggregateQuotaSummary>[0];
+
+/** Whether every group of an answer lists its buckets, which is all the library expects of it. */
+const isQuotaSummary = (value: unknown): value is QuotaSummaryAnswer =>
+  isRecord(value) &&
+  Array.isArray(value.groups) &&
+  value.groups.every((group: unknown) => isRecord(group) && Array.isArray(group.buckets));
 
 function parse(body: string): Record<string, unknown> {
   try {
@@ -193,7 +208,9 @@ export async function authorize(crypto: Crypto): Promise<Authorization> {
 function param(query: string, name: string): string | null {
   for (const pair of query.split('&')) {
     const [key, value = ''] = pair.split('=');
-    if (key === name) return decodeURIComponent(value.replace(/\+/g, ' '));
+    if (key === name) {
+      return decodeURIComponent(value.replace(/\+/g, ' '));
+    }
   }
   return null;
 }
@@ -202,22 +219,30 @@ function param(query: string, name: string): string | null {
  * The authorization code in what the user pasted: the address the browser was sent to, or the code
  * alone. Throws a message for the user when it is neither, or belongs to another sign-in.
  */
-export function codeFrom(pasted: string, authorization: Authorization): string {
+function codeFrom(pasted: string, authorization: Authorization): string {
   const input = pasted.trim();
-  if (!input) throw new Error('주소를 붙여넣을 것');
+  if (!input) {
+    throw new Error('주소를 붙여넣을 것');
+  }
   if (!/^https?:\/\//i.test(input)) {
     // Google's codes look like "4/0Ab...": a slash is fine, a broken address is not.
-    if (input.startsWith('//') || /[\s:?#&\\]/.test(input))
+    if (input.startsWith('//') || /[\s:?#&\\]/.test(input)) {
       throw new Error('로그인 후 이동한 주소가 아님');
+    }
     return input;
   }
   const query = input.replace(/#.*$/, '').split('?')[1] || '';
   const error = param(query, 'error');
-  if (error) throw new Error(`Google이 로그인을 거부함: ${error}`);
-  if (param(query, 'state') !== authorization.state)
+  if (error) {
+    throw new Error(`Google이 로그인을 거부함: ${error}`);
+  }
+  if (param(query, 'state') !== authorization.state) {
     throw new Error('다른 로그인의 주소임. 로그인을 다시 시작할 것');
+  }
   const code = param(query, 'code');
-  if (!code) throw new Error('주소에 인증 코드가 없음');
+  if (!code) {
+    throw new Error('주소에 인증 코드가 없음');
+  }
   return code;
 }
 
@@ -245,36 +270,48 @@ async function findProject(
   const headers = bootstrapHeaders(accessToken);
   let tier = 'free-tier';
   for (const base of ANTIGRAVITY_ENDPOINTS) {
-    if (signal?.aborted) throw new AbortError('aborted');
+    if (signal?.aborted) {
+      throw new AbortError('aborted');
+    }
     const r = await fetch(`${base}/v1internal:loadCodeAssist`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ metadata: buildAntigravityLoadCodeAssistMetadata() }),
-      signal: timeoutSignal(10000, signal),
+      signal: timeoutSignal(10_000, signal),
     }).catch(() => null);
-    if (!r?.ok) continue;
+    if (!r?.ok) {
+      continue;
+    }
     const answer = parse(await r.text());
     const project = projectOf(answer.cloudaicompanionProject);
-    if (project) return project;
+    if (project) {
+      return project;
+    }
     const tiers = Array.isArray(answer.allowedTiers) ? answer.allowedTiers.filter(isRecord) : [];
     tier = text((tiers.find((t) => t.isDefault === true) || tiers[0] || {}).id) || tier;
     break;
   }
   // Setting up a project takes a few seconds, which onboardUser reports by answering not done.
   for (let attempt = 0; attempt < 5; attempt++) {
-    if (signal?.aborted) throw new AbortError('aborted');
+    if (signal?.aborted) {
+      throw new AbortError('aborted');
+    }
     const r = await fetch(`${PROD}/v1internal:onboardUser`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ tierId: tier }),
-      signal: timeoutSignal(10000, signal),
+      signal: timeoutSignal(10_000, signal),
     }).catch(() => null);
-    if (!r?.ok) break;
+    if (!r?.ok) {
+      break;
+    }
     const answer = parse(await r.text());
     const project = isRecord(answer.response)
       ? projectOf(answer.response.cloudaicompanionProject)
       : '';
-    if (answer.done === true && project) return project;
+    if (answer.done === true && project) {
+      return project;
+    }
     await wait(3000);
   }
   return DEFAULT_PROJECT;
@@ -312,20 +349,25 @@ export async function completeLogin(
       redirect_uri: REDIRECT_URI,
       code_verifier: authorization.verifier,
     }),
-    signal: timeoutSignal(30000, signal),
+    signal: timeoutSignal(30_000, signal),
   });
   const body = await r.text();
-  if (!r.ok)
+  if (!r.ok) {
     throw new Error(`토큰 교환 실패 (HTTP ${r.status}) ${body.slice(0, 200).replace(/\n/g, ' ')}`);
+  }
   const answer = parse(body);
   const accessToken = text(answer.access_token);
   const refreshToken = text(answer.refresh_token);
-  if (!accessToken || !refreshToken) throw new Error('토큰 교환의 응답에 토큰이 없음');
+  if (!accessToken || !refreshToken) {
+    throw new Error('토큰 교환의 응답에 토큰이 없음');
+  }
   const user = await fetch('https://www.googleapis.com/oauth2/v1/userinfo?alt=json', {
     headers: { Authorization: `Bearer ${accessToken}`, 'User-Agent': AGY_USER_AGENT },
-    signal: timeoutSignal(30000, signal),
+    signal: timeoutSignal(30_000, signal),
   }).catch(() => null);
-  if (signal?.aborted) throw new AbortError('aborted');
+  if (signal?.aborted) {
+    throw new AbortError('aborted');
+  }
   const projectId = await findProject(fetch, accessToken, wait, signal);
   const models = (await fetchAntigravityModels(fetch, accessToken, projectId, signal)) ?? [];
   return {
@@ -347,32 +389,41 @@ export async function fetchAntigravityModels(
   accessToken: string,
   projectId: string,
   signal?: AbortSignalLike | null,
-): Promise<string[] | null> {
+): Promise<Array<string> | null> {
   const headers = bootstrapHeaders(accessToken);
   for (const base of ANTIGRAVITY_ENDPOINTS) {
     // A project that is not the account's is refused, and the account is then asked about without one.
     for (const body of projectId ? [{ project: projectId }, {}] : [{}]) {
-      if (signal?.aborted) return null;
+      if (signal?.aborted) {
+        return null;
+      }
       const r = await fetch(`${base}/v1internal:fetchAvailableModels`, {
         method: 'POST',
         headers,
         body: JSON.stringify(body),
-        signal: timeoutSignal(10000, signal),
+        signal: timeoutSignal(10_000, signal),
       }).catch(() => null);
-      if (r?.ok) return offeredModels(parse(await r.text()));
-      if (r?.status !== 403) break;
+      if (r?.ok) {
+        return offeredModels(parse(await r.text()));
+      }
+      if (r?.status !== 403) {
+        break;
+      }
     }
   }
   return null;
 }
 
 /** What renewing a sign-in changes. */
-export type RenewedTokens = Pick<Credential, 'accessToken' | 'refreshToken' | 'expiresAt'>;
+export type RenewedTokens = Pick<
+  CredentialOf<'antigravity'>,
+  'accessToken' | 'refreshToken' | 'expiresAt'
+>;
 
 /** A new access token for a sign-in. Google keeps the refresh token unless it sends another. */
 export async function refreshAntigravityTokens(
   fetch: typeof globalThis.fetch,
-  credential: Pick<Credential, 'refreshToken'>,
+  credential: Pick<CredentialOf<'antigravity'>, 'refreshToken'>,
   now = Date.now(),
 ): Promise<RenewedTokens> {
   const r = await fetch(TOKEN_URL, {
@@ -384,10 +435,12 @@ export async function refreshAntigravityTokens(
       client_id: CLIENT_ID,
       client_secret: CLIENT_SECRET,
     }),
-    signal: timeoutSignal(45000),
+    signal: timeoutSignal(45_000),
   });
   const body = await r.text();
-  if (!r.ok) throw new Error(`HTTP ${r.status} ${body.slice(0, 300).replace(/\n/g, ' ')}`);
+  if (!r.ok) {
+    throw new Error(`HTTP ${r.status} ${body.slice(0, 300).replace(/\n/g, ' ')}`);
+  }
   const answer = parse(body);
   return {
     accessToken: text(answer.access_token),
@@ -418,47 +471,61 @@ export interface QuotaReading {
  */
 export async function fetchAntigravityQuota(
   fetch: typeof globalThis.fetch,
-  credential: Pick<Credential, 'accessToken' | 'projectId'>,
+  credential: Pick<CredentialOf<'antigravity'>, 'accessToken' | 'projectId'>,
   signal?: AbortSignalLike | null,
-): Promise<QuotaReading[] | null> {
+): Promise<Array<QuotaReading> | null> {
   const body = JSON.stringify({ project: credential.projectId || DEFAULT_PROJECT });
   let failure = '';
   for (const base of ANTIGRAVITY_ENDPOINTS) {
-    if (signal?.aborted) throw new AbortError('aborted');
+    if (signal?.aborted) {
+      throw new AbortError('aborted');
+    }
     const r = await fetch(`${base}/v1internal:retrieveUserQuotaSummary`, {
       method: 'POST',
       headers: bootstrapHeaders(credential.accessToken),
       body,
-      signal: timeoutSignal(10000, signal),
+      signal: timeoutSignal(10_000, signal),
     }).catch((error: unknown) => {
       failure = error instanceof Error ? error.message : String(error);
       return null;
     });
-    if (signal?.aborted) throw new AbortError('aborted');
-    if (r?.status === 401) return null;
+    if (signal?.aborted) {
+      throw new AbortError('aborted');
+    }
+    if (r?.status === 401) {
+      return null;
+    }
     if (!r?.ok) {
-      if (r) failure = `HTTP ${r.status} ${(await r.text()).slice(0, 200).replace(/\n/g, ' ')}`;
+      if (r) {
+        failure = `HTTP ${r.status} ${(await r.text()).slice(0, 200).replace(/\n/g, ' ')}`;
+      }
       continue;
     }
     // The library reads each bucket's fields with care, but expects every group to list its buckets.
-    const list = (value: unknown): Record<string, unknown>[] =>
-      Array.isArray(value) ? (value as unknown[]).filter(isRecord) : [];
-    const summary = {
+    const list = (value: unknown): Array<Record<string, unknown>> =>
+      Array.isArray(value) ? (value as Array<unknown>).filter(isRecord) : [];
+    const summary: unknown = {
       groups: list(parse(await r.text()).groups).map((group) => ({
         ...group,
         buckets: list(group.buckets),
       })),
-    } as unknown as Parameters<typeof aggregateQuotaSummary>[0];
+    };
+    if (!isQuotaSummary(summary)) {
+      continue;
+    }
     const { groups } = aggregateQuotaSummary(summary);
-    const readings: QuotaReading[] = [];
-    for (const pool of Object.keys(groups) as (keyof typeof groups)[]) {
-      for (const window of groups[pool]?.windows || [])
+    const readings: Array<QuotaReading> = [];
+    for (const pool of Object.keys(groups).filter(
+      (key): key is keyof typeof groups => key in groups,
+    )) {
+      for (const window of groups[pool]?.windows || []) {
         readings.push({
           pool,
           window: window.window,
           remaining: window.remainingFraction,
-          ...(window.resetTime ? { resetTime: window.resetTime } : {}),
+          ...(window.resetTime ? { resetTime: window.resetTime } : null),
         });
+      }
     }
     return readings;
   }

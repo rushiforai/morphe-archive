@@ -139,6 +139,19 @@ public class VoiceChangerTest {
         assertTrue("echo " + around + " vs quiet " + before, around > 5 * before + 1000);
     }
 
+    /** A read head a hair before the delay line's start used to land one past its end, and the rest of the message kept the real voice. */
+    @Test public void aLongRecordingKeepsItsVoiceToTheEnd() {
+        int rate = 16000;
+        VoiceChanger.Effect effect = VoiceChanger.Effect.of(VoiceChanger.HORROR, rate);
+        for (int i = 0; i < 40 * rate; i++) {
+            try {
+                effect.next(1000);
+            } catch (RuntimeException failure) {
+                throw new AssertionError("the voice stopped after " + i / rate + " seconds", failure);
+            }
+        }
+    }
+
     @Test public void chunkSizeDoesntChangeTheSound() {
         for (String preset : VoiceChanger.PRESETS) {
             if (preset.isEmpty()) continue;

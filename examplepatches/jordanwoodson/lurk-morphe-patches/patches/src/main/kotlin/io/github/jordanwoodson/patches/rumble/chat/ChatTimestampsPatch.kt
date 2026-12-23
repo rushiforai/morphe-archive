@@ -63,7 +63,7 @@ val chatTimestampsPatch = bytecodePatch(
                     (code[it] as ReferenceInstruction).reference.toString() == contentCall
             }
             // The fourth argument (userName), followed back through copies to the getter's result.
-            val (write, name) = method.sourceOf((code[call] as RegisterRangeInstruction).startRegister + 3, call)
+            val (write, name) = method.sourceOf(RUMBLE, (code[call] as RegisterRangeInstruction).startRegister + 3, call)
             val getter = code[write - 1]
             if (code[write].opcode != Opcode.MOVE_RESULT_OBJECT || getter.opcode != Opcode.INVOKE_VIRTUAL ||
                 (getter as ReferenceInstruction).reference.toString() != userName

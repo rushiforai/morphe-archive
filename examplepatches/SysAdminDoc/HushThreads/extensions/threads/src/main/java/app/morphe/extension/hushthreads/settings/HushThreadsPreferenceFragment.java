@@ -158,6 +158,8 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
 
     /** The page's other dialogs that may still be on screen, including the report chooser. */
     private final List<Dialog> shownDialogs = new ArrayList<>();
+    /** The Saved posts list opened last. */
+    @Nullable private Dialog savedPosts;
 
     /**
      * Where the list was before the last section jump, as its first visible position and that row's
@@ -319,7 +321,11 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         Set<PatchFamily> build = PatchFamily.inThisBuild();
 
         if (build.contains(PatchFamily.HIDE_ADS) || build.contains(PatchFamily.HIDE_SUGGESTED_USERS)
-                || build.contains(PatchFamily.HIDE_INTEREST_PROMPTS) || build.contains(PatchFamily.HIDE_LIVE_CHATS)
+                || build.contains(PatchFamily.HIDE_INTEREST_PROMPTS) || build.contains(PatchFamily.HIDE_LIVE_CHATS) || build.contains(PatchFamily.HIDE_REPOSTS)
+                || build.contains(PatchFamily.HIDE_AI_LABELED_POSTS)
+                || build.contains(PatchFamily.HIDE_META_AI)
+                || build.contains(PatchFamily.HIDE_TRENDS)
+                || build.contains(PatchFamily.HIDE_ACTIVITY_SUGGESTIONS)
                 || build.contains(PatchFamily.RETURN_REFRESH) || build.contains(PatchFamily.VIDEO_AUTOPLAY)
                 || build.contains(PatchFamily.VIDEO_LOOPING)
                 || build.contains(PatchFamily.MAX_IMAGE_QUALITY) || build.contains(PatchFamily.SWIPE_TO_SEARCH)) {
@@ -350,6 +356,39 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                         L10n.t("Hide live chats"),
                         L10n.t("Live Chats cards come out of your feed before Threads shows them, leaving "
                                 + "ordinary posts untouched.")));
+            }
+            if (build.contains(PatchFamily.HIDE_REPOSTS)) {
+                // Read for each page Threads loads, so no restart line.
+                feed.addPreference(toggle(context, Settings.HIDE_REPOSTS, L10n.t("Hide reposts"),
+                        L10n.t("Reposts come out of For you and Following, every one or only those by the "
+                                + "accounts below. Original posts and quotes stay.")));
+                EditTextPreference accounts = CommentSettingsRows.repostAccountsRow(context);
+                feed.addPreference(accounts);
+                accounts.setDependency(Settings.HIDE_REPOSTS.key);
+            }
+            if (build.contains(PatchFamily.HIDE_AI_LABELED_POSTS)) {
+                // Read for each page Threads loads, so no restart line.
+                feed.addPreference(toggle(context, Settings.HIDE_AI_LABELED_POSTS, L10n.t("Hide AI-labeled posts"),
+                        L10n.t("Posts with an AI label, and reposts of them, come out of For you and "
+                                + "Following. One nobody labeled still shows.")));
+            }
+            if (build.contains(PatchFamily.HIDE_META_AI)) {
+                // Read each time Threads draws or builds one, so no restart line.
+                feed.addPreference(toggle(context, Settings.HIDE_META_AI, L10n.t("Hide Meta AI"),
+                        L10n.t("Takes away Ask Meta AI in search, in an empty inbox, on a post's page and in "
+                                + "a post's menu. Search, your messages and the post stay as they are.")));
+            }
+            if (build.contains(PatchFamily.HIDE_TRENDS)) {
+                // The ticker and the welcome card are fetched as the feed starts, so this one asks for a restart.
+                feed.addPreference(toggle(context, Settings.HIDE_TRENDS, L10n.t("Hide trends and promo cards"),
+                        L10n.t("Takes the trends ticker and the welcome card off the top of For you, and trending topic "
+                                + "cards out of your feed. Restart Threads to see the change.")));
+            }
+            if (build.contains(PatchFamily.HIDE_ACTIVITY_SUGGESTIONS)) {
+                // Read each time Activity loads, so no restart line.
+                feed.addPreference(toggle(context, Settings.HIDE_ACTIVITY_SUGGESTIONS, L10n.t("Hide Activity suggestions"),
+                        L10n.t("Takes accounts to follow and suggested threads out of your Activity list. Likes, "
+                                + "replies, follows and requests stay. Pull down in Activity to see the change.")));
             }
             if (build.contains(PatchFamily.RETURN_REFRESH)) {
                 feed.addPreference(toggle(context, Settings.BLOCK_RETURN_REFRESH,
@@ -383,13 +422,17 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         if (build.contains(PatchFamily.SANITIZE_SHARING_LINKS) || build.contains(PatchFamily.EXTERNAL_BROWSER)
                 || build.contains(PatchFamily.DISABLE_ANALYTICS) || build.contains(PatchFamily.SCREENSHOT_DETECTION)
                 || build.contains(PatchFamily.STRIP_PHOTO_METADATA) || build.contains(PatchFamily.SPOOF_SIM_REGION)
-                || build.contains(PatchFamily.DONT_SAVE_RECENT_SEARCHES)) {
+                || build.contains(PatchFamily.DONT_SAVE_RECENT_SEARCHES) || build.contains(PatchFamily.HIDE_TYPING)
+                || build.contains(PatchFamily.HIDE_SEEN)) {
             PreferenceCategory privacy = category(screen, L10n.t("Privacy"));
             if (build.contains(PatchFamily.SANITIZE_SHARING_LINKS)) {
                 privacy.addPreference(toggle(context, Settings.SANITIZE_SHARING_LINKS,
                         L10n.t("Remove tracking from shared links"),
                         L10n.t("Takes tracking tags such as xmt and slof off the post links you copy or share. A short "
                                 + "share link becomes the post's own link.")));
+                ShareDomainRow website = ShareDomainRow.create(context);
+                privacy.addPreference(website);
+                website.setDependency(Settings.SANITIZE_SHARING_LINKS.key);
             }
             if (build.contains(PatchFamily.EXTERNAL_BROWSER)) {
                 privacy.addPreference(toggle(context, Settings.OPEN_LINKS_EXTERNALLY,
@@ -403,13 +446,13 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                             + "off to send them as before.")));
                 int mask = SettingsStatus.analyticsAddressMask();
                 String coverage;
-                if (mask <= 0 || (mask & ~7) != 0) {
+                if (mask <= 0 || (mask & ~15) != 0) {
                     coverage = L10n.t("This build didn't record which report types it covers. Patch again to see "
                         + "them.");
                 } else {
                     List<String> matched = new ArrayList<>();
                     List<String> missing = new ArrayList<>();
-                    String[] kinds = {"PIGEON", "DEFAULT", "MQTT"};
+                    String[] kinds = {"PIGEON", "DEFAULT", "MQTT", "NATIVE"};
                     for (int i = 0; i < kinds.length; i++) {
                         ((mask & (1 << i)) != 0 ? matched : missing).add(kinds[i]);
                     }
@@ -443,28 +486,72 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                         L10n.t("Accounts and words you search for stay out of your Recent list, in Search and in "
                             + "messages. Searches already there stay until you clear them.")));
             }
+            if (build.contains(PatchFamily.HIDE_TYPING)) {
+                // Read each time you start typing, so no restart line.
+                privacy.addPreference(toggle(context, Settings.HIDE_TYPING, L10n.t("Hide that you're typing"),
+                        L10n.t("The people you're chatting with don't see when you're typing. You still see when "
+                            + "they type.")));
+            }
+            if (build.contains(PatchFamily.HIDE_SEEN)) {
+                // Read for each receipt, so no restart line.
+                privacy.addPreference(toggle(context, Settings.HIDE_SEEN, L10n.t("Hide that you've seen messages"),
+                        L10n.t("People don't see that you've seen their messages. You still see when they've seen "
+                            + "yours. A chat you've read can show as unread again later.")));
+            }
         }
 
-        if (build.contains(PatchFamily.FILTER_COMMENTS)) {
+        boolean filtersReplies = build.contains(PatchFamily.FILTER_COMMENTS);
+        boolean filtersFeed = build.contains(PatchFamily.FILTER_FEED_POSTS);
+        if (filtersReplies || filtersFeed) {
             PreferenceCategory comments = category(screen, L10n.t("Comments"));
-            comments.addPreference(toggle(context, Settings.FILTER_COMMENTS, L10n.t("Filter comments"),
-                    L10n.t("Replies matching the patterns below are left out of a post's replies, so a "
-                        + "spam reply never shows. A reply and the replies shown under it are checked and left "
-                        + "out as one. Normal replies keep their order.")));
+            // Read for each page Threads loads, so its summary carries no restart line.
+            SwitchPreference feed = !filtersFeed ? null : toggle(context, Settings.FILTER_FEED_POSTS,
+                    L10n.t("Filter feed posts"),
+                    L10n.t("Posts in For you and Following that match your blocked words and domains are left "
+                        + "out before Threads shows them. The posts that stay keep their order."));
+            if (filtersReplies) {
+                comments.addPreference(toggle(context, Settings.FILTER_COMMENTS, L10n.t("Filter comments"),
+                        L10n.t("Replies matching the patterns below are left out of a post's replies, so a "
+                            + "spam reply never shows. A reply and the replies shown under it are checked and left "
+                            + "out as one. Normal replies keep their order.")));
+            } else {
+                comments.addPreference(feed);
+            }
             EditTextPreference patterns = CommentSettingsRows.patternsRow(context);
             comments.addPreference(patterns);
-            SwitchPreference links = toggle(context, Settings.HIDE_COMMENT_LINKS,
-                    L10n.t("Hide comments with links"),
-                    L10n.t("Replies with a web link are left out, whatever the patterns say. "
-                        + "Add a bare site name such as shopee.vn as a pattern."));
-            comments.addPreference(links);
-            links.setDependency(Settings.FILTER_COMMENTS.key);
-            patterns.setDependency(Settings.FILTER_COMMENTS.key);
+            if (filtersReplies) {
+                SwitchPreference links = toggle(context, Settings.HIDE_COMMENT_LINKS,
+                        L10n.t("Hide comments with links"),
+                        L10n.t("Replies with a web link are left out, whatever the patterns say. "
+                            + "Add a bare site name such as shopee.vn as a pattern."));
+                comments.addPreference(links);
+                links.setDependency(Settings.FILTER_COMMENTS.key);
+                if (feed != null) comments.addPreference(feed);
+            }
+            // The list grays out with the one switch that reads it. With both, it stays open, since
+            // either can be on without the other, and search finds it by either patch's name.
+            if (filtersReplies != filtersFeed) {
+                patterns.setDependency((filtersReplies ? Settings.FILTER_COMMENTS : Settings.FILTER_FEED_POSTS).key);
+            } else {
+                SettingsNavigation.sharedBy(patterns, PatchFamily.FILTER_COMMENTS, PatchFamily.FILTER_FEED_POSTS);
+            }
         }
 
         saves = null;
         if (build.contains(PatchFamily.SAVE_MEDIA)) {
             PreferenceCategory downloads = category(screen, L10n.t("Downloads"));
+            // The saved videos and what their text files kept, read from this phone only.
+            Row gallery = new Row(context);
+            gallery.setKey("hushthreads_saved_posts");
+            gallery.setTitle(L10n.t("Saved posts"));
+            gallery.setSummary(L10n.t("Open saved videos and their comments."));
+            gallery.setPersistent(false);
+            gallery.setOnPreferenceClickListener(p -> {
+                // A second quick tap lands before the first one's window is up.
+                if (savedPosts == null || !savedPosts.isShowing()) savedPosts = SavedPostsGallery.show(context, this);
+                return true;
+            });
+            downloads.addPreference(mark(gallery, SettingsIcons.DOWNLOADS));
             downloads.addPreference(toggle(context, Settings.SAVE_MEDIA, L10n.t("Save photos and videos"),
                     L10n.t("Adds Save to a post's menu. A post with several photos or videos saves them all. Off or "
                         + "paused, you get Threads' normal menu.")));
@@ -482,6 +569,8 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                     SaveSettingsRows.textFileSummary(Settings.SAVE_POST_AUTHOR.key, leaf)));
             downloads.addPreference(toggle(context, Settings.SAVE_POST_TEXT, L10n.t("Save the post's text with a video"),
                     SaveSettingsRows.textFileSummary(Settings.SAVE_POST_TEXT.key, leaf)));
+            downloads.addPreference(toggle(context, Settings.SAVE_POST_LIKES, L10n.t("Save dates and counts with a video"),
+                    SaveSettingsRows.textFileSummary(Settings.SAVE_POST_LIKES.key, leaf)));
             // The replies are the ones Filter comments' hook kept, so without it the switch and
             // its two rows stay greyed out and say why.
             boolean replies = build.contains(PatchFamily.FILTER_COMMENTS);
@@ -502,6 +591,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         if (build.contains(PatchFamily.PURE_BLACK) || build.contains(PatchFamily.HEADER_LOGO)
                 || build.contains(PatchFamily.CUSTOM_FONT) || build.contains(PatchFamily.HIDE_INSTAGRAM_BUTTON)
                 || build.contains(PatchFamily.HIDE_CREATE_GROUP_BUTTON)
+                || build.contains(PatchFamily.HIDE_SHARE_SUGGESTIONS)
                 || build.contains(PatchFamily.HIDE_ACTIVITY_BADGE)
                 || build.contains(PatchFamily.HIDE_NOTIFICATION_PROMPTS)
                 || build.contains(PatchFamily.FLOATING_TAB_BAR)
@@ -537,6 +627,13 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                         L10n.t("Hide the Create group button"),
                         L10n.t("Picking two people or more on the share sheet only offers Send separately, "
                             + "without Create group. You can still start a group from your messages.")));
+            }
+            if (build.contains(PatchFamily.HIDE_SHARE_SUGGESTIONS)) {
+                // Read for each list the share sheet gets, so no restart line.
+                appearance.addPreference(toggle(context, Settings.HIDE_SHARE_SUGGESTIONS,
+                        L10n.t("Hide suggested people when sharing"),
+                        L10n.t("The share sheet lists only chats you already have, without people Threads suggests. "
+                            + "Search still finds anyone.")));
             }
             if (build.contains(PatchFamily.HIDE_ACTIVITY_BADGE)) {
                 appearance.addPreference(toggle(context, Settings.HIDE_ACTIVITY_BADGE, L10n.t("Hide the Activity badge"),
@@ -889,8 +986,16 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
 
     /** A manually created dialog must leave with the view that owns it. */
     private void trackDialog(Dialog dialog) {
+        trackDialog(dialog, null);
+    }
+
+    /** {@link #trackDialog(Dialog)}, running [cleanup] once the dialog goes, whoever closes it. */
+    void trackDialog(Dialog dialog, @Nullable Runnable cleanup) {
         shownDialogs.add(dialog);
-        dialog.setOnDismissListener(shownDialogs::remove);
+        dialog.setOnDismissListener(closed -> {
+            shownDialogs.remove(closed);
+            if (cleanup != null) cleanup.run();
+        });
     }
 
     /** Android 9 saves reports in the app's own folder rather than the shared Downloads folder. */
@@ -1257,11 +1362,17 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         if (setting == Settings.HIDE_ADS) icon = SettingsIcons.BLOCK;
         else if (setting == Settings.FILTER_COMMENTS) icon = SettingsIcons.BLOCK;
         else if (setting == Settings.HIDE_COMMENT_LINKS) icon = SettingsIcons.LINKS;
+        else if (setting == Settings.FILTER_FEED_POSTS) icon = SettingsIcons.BLOCK;
         else if (setting == Settings.HIDE_SUGGESTED_USERS) icon = SettingsIcons.PERSON;
         else if (setting == Settings.HIDE_SEARCH_SUGGESTIONS) icon = SettingsIcons.SEARCH;
         else if (setting == Settings.HIDE_SUGGESTED_THREADS) icon = SettingsIcons.FEED;
         else if (setting == Settings.HIDE_INTEREST_PROMPTS) icon = SettingsIcons.HELP;
         else if (setting == Settings.HIDE_LIVE_CHATS) icon = SettingsIcons.BLOCK;
+        else if (setting == Settings.HIDE_REPOSTS) icon = SettingsIcons.UPDATES;
+        else if (setting == Settings.HIDE_AI_LABELED_POSTS) icon = SettingsIcons.PHOTO;
+        else if (setting == Settings.HIDE_META_AI) icon = SettingsIcons.CHAT;
+        else if (setting == Settings.HIDE_TRENDS) icon = SettingsIcons.ANALYTICS;
+        else if (setting == Settings.HIDE_ACTIVITY_SUGGESTIONS) icon = SettingsIcons.HEART;
         else if (setting == Settings.BLOCK_RETURN_REFRESH) icon = SettingsIcons.BOOKMARK;
         else if (setting == Settings.RETURN_REFRESH_NO_LIMIT) icon = SettingsIcons.CLOCK;
         else if (setting == Settings.DISABLE_VIDEO_AUTOPLAY || setting == Settings.DISABLE_VIDEO_LOOPING
@@ -1275,15 +1386,19 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         else if (setting == Settings.STRIP_PHOTO_METADATA) icon = SettingsIcons.PHOTO;
         else if (setting == Settings.SPOOF_SIM_REGION) icon = SettingsIcons.SIM_CARD;
         else if (setting == Settings.DONT_SAVE_RECENT_SEARCHES) icon = SettingsIcons.SEARCH;
+        else if (setting == Settings.HIDE_TYPING) icon = SettingsIcons.CHAT;
+        else if (setting == Settings.HIDE_SEEN) icon = SettingsIcons.CHAT;
         else if (setting == Settings.SAVE_MEDIA) icon = SettingsIcons.DOWNLOADS;
         else if (setting == Settings.SAVE_POST_AUTHOR) icon = SettingsIcons.PERSON;
         else if (setting == Settings.SAVE_POST_TEXT) icon = SettingsIcons.CHAT;
+        else if (setting == Settings.SAVE_POST_LIKES) icon = SettingsIcons.HEART;
         else if (setting == Settings.SAVE_POST_REPLIES) icon = SettingsIcons.CHAT;
         else if (setting == Settings.PURE_BLACK) icon = SettingsIcons.MOON;
         else if (setting == Settings.HEADER_LOGO) icon = SettingsIcons.APPEARANCE;
         else if (setting == Settings.CUSTOM_FONT) icon = SettingsIcons.APPEARANCE;
         else if (setting == Settings.HIDE_INSTAGRAM_BUTTON) icon = SettingsIcons.CAMERA;
         else if (setting == Settings.HIDE_CREATE_GROUP_BUTTON) icon = SettingsIcons.SHARE;
+        else if (setting == Settings.HIDE_SHARE_SUGGESTIONS) icon = SettingsIcons.SHARE;
         else if (setting == Settings.HIDE_ACTIVITY_BADGE) icon = SettingsIcons.HEART;
         else if (setting == Settings.HIDE_NOTIFICATION_PROMPTS) icon = SettingsIcons.BLOCK;
         else if (setting == Settings.FLOATING_TAB_BAR) icon = SettingsIcons.APPEARANCE;

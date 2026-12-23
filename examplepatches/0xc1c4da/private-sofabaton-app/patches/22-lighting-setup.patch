@@ -1,0 +1,306 @@
+--- a/decoded/smali_classes4/kp.smali
++++ b/decoded/smali_classes4/kp.smali
+@@ -47,6 +47,13 @@
+ 
+     .line 4
+     .line 5
++    const-string v0, "lifx"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :setup_lifx
++    return-void
++
++    :setup_lifx
+     packed-switch p1, :pswitch_data_0
+ 
+     .line 6
+@@ -424,6 +431,10 @@
+     move-result-object p0
+ 
+     .line 201
++    const-string p1, "vendorSetup"
++    const-string v1, "lifx"
++    invoke-virtual {p0, p1, v1}, Ls00;->OooO0oo(Ljava/lang/String;Ljava/lang/String;)V
++
+     const-string p1, "keys"
+ 
+     .line 202
+--- a/decoded/smali_classes4/ng.smali
++++ b/decoded/smali_classes4/ng.smali
+@@ -36,7 +36,7 @@
+ 
+ # virtual methods
+ .method public final onClick(Landroid/view/View;)V
+-    .locals 2
++    .locals 3
+ 
+     .line 1
+     iget p1, p0, Lng;->OooO0O0:I
+@@ -47,6 +47,13 @@
+ 
+     .line 4
+     .line 5
++    const-string v0, "govee"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :setup_govee
++    return-void
++
++    :setup_govee
+     packed-switch p1, :pswitch_data_0
+ 
+     .line 6
+@@ -71,16 +78,11 @@
+     .line 17
+     move-result-object p1
+ 
+-    .line 18
+-    invoke-static {p1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+-
+-    .line 19
+-    .line 20
+-    .line 21
++    # Validate before header construction: errors must not echo a malformed key.
++    const-string v0, "[!-~]+"
++    invoke-virtual {p1, v0}, Ljava/lang/String;->matches(Ljava/lang/String;)Z
+     move-result v0
+-
+-    .line 22
+-    if-eqz v0, :cond_0
++    if-nez v0, :cond_0
+ 
+     .line 23
+     .line 24
+@@ -121,6 +123,15 @@
+ 
+     .line 41
+     .line 42
++    # Keep this credential out of shared interceptors and off redirects.
++    new-instance v1, Lokhttp3/OkHttpClient$Builder;
++    invoke-direct {v1}, Lokhttp3/OkHttpClient$Builder;-><init>()V
++    const/4 v2, 0x0
++    invoke-virtual {v1, v2}, Lokhttp3/OkHttpClient$Builder;->followRedirects(Z)Lokhttp3/OkHttpClient$Builder;
++    invoke-virtual {v1}, Lokhttp3/OkHttpClient$Builder;->build()Lokhttp3/OkHttpClient;
++    move-result-object v1
++    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->client(Lokhttp3/OkHttpClient;)Lcom/lzy/okgo/request/base/Request;
++
+     const-string v1, "Govee-API-Key"
+ 
+     .line 43
+--- a/decoded/smali_classes4/og.smali
++++ b/decoded/smali_classes4/og.smali
+@@ -35,12 +35,6 @@
+ .method public final onError(Lcom/lzy/okgo/model/Response;)V
+     .locals 0
+ 
+-    .line 1
+-    invoke-super {p0, p1}, Lcom/lzy/okgo/callback/AbsCallback;->onError(Lcom/lzy/okgo/model/Response;)V
+-
+-    .line 2
+-    .line 3
+-    .line 4
+     sget p0, Lwww/romateck/com/x/R$string;->x_fail:I
+ 
+     .line 5
+@@ -56,6 +50,15 @@
+ .method public final onSuccess(Lcom/lzy/okgo/model/Response;)V
+     .locals 9
+ 
++    # A preference can change between the request and command generation.
++    const-string v0, "govee"
++    invoke-static {v0}, Lorg/local/x2/FeaturePolicy;->enabled(Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :create_commands
++    return-void
++
++    :create_commands
++
+     .line 1
+     :try_start_0
+     invoke-virtual {p1}, Lcom/lzy/okgo/model/Response;->body()Ljava/lang/Object;
+@@ -68,13 +71,6 @@
+     .line 5
+     check-cast p1, Ljava/lang/String;
+ 
+-    .line 6
+-    .line 7
+-    invoke-static {p1}, Ljm0;->OooOoOO(Ljava/lang/String;)V
+-
+-    .line 8
+-    .line 9
+-    .line 10
+     new-instance v0, Lorg/json/JSONObject;
+ 
+     .line 11
+@@ -400,6 +396,10 @@
+     move-result-object p0
+ 
+     .line 172
++    const-string p1, "vendorSetup"
++    const-string v1, "govee"
++    invoke-virtual {p0, p1, v1}, Ls00;->OooO0oo(Ljava/lang/String;Ljava/lang/String;)V
++
+     const-string p1, "keys"
+ 
+     .line 173
+@@ -469,14 +469,7 @@
+     :catch_0
+     move-exception v0
+ 
+-    .line 204
+-    move-object p0, v0
+-
+-    .line 205
+-    invoke-virtual {p0}, Ljava/lang/Throwable;->printStackTrace()V
+-
+-    .line 206
+-    .line 207
+-    .line 208
++    sget p0, Lwww/romateck/com/x/R$string;->x_fail:I
++    invoke-static {p0}, Ljm0;->OooOoO(I)V
+     return-void
+ .end method
+--- a/decoded/smali_classes4/qj0.smali
++++ b/decoded/smali_classes4/qj0.smali
+@@ -52,6 +52,13 @@
+     .line 6
+     .line 7
+     .line 8
++    const-string p1, "lifx"
++    invoke-static {p0, p1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :setup_lifx
++    return-void
++
++    :setup_lifx
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+ 
+     .line 9
+@@ -77,6 +84,13 @@
+ 
+     .line 20
+     :pswitch_0
++    const-string p1, "govee"
++    invoke-static {p0, p1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :setup_govee
++    return-void
++
++    :setup_govee
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+ 
+     .line 21
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/GoveeActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/GoveeActivity.smali
+@@ -407,6 +407,12 @@
+     .line 9
+     iput-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/wifi/GoveeActivity;->OooO0O0:Landroid/widget/EditText;
+ 
++    # Password input: no keyboard learning or saved view-state copy of the key.
++    const/16 v0, 0x81
++    invoke-virtual {p1, v0}, Landroid/widget/TextView;->setInputType(I)V
++    const/4 v0, 0x0
++    invoke-virtual {p1, v0}, Landroid/view/View;->setSaveEnabled(Z)V
++
+     .line 10
+     .line 11
+     sget p1, Lwww/romateck/com/x/R$id;->open_net:I
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/LifxActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/LifxActivity.smali
+@@ -123,12 +123,6 @@
+     .line 54
+     move-result-object p0
+ 
+-    .line 55
+-    invoke-static {p0}, Lll0;->OooO(Ljava/lang/String;)V
+-
+-    .line 56
+-    .line 57
+-    .line 58
+     return-object p0
+ .end method
+ 
+@@ -227,12 +221,6 @@
+     .line 50
+     move-result-object p0
+ 
+-    .line 51
+-    invoke-static {p0}, Lll0;->OooO(Ljava/lang/String;)V
+-
+-    .line 52
+-    .line 53
+-    .line 54
+     return-object p0
+ .end method
+ 
+@@ -260,6 +248,12 @@
+     .line 9
+     iput-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/wifi/LifxActivity;->OooO0O0:Landroid/widget/EditText;
+ 
++    # Password input: no keyboard learning or saved view-state copy of the key.
++    const/16 v0, 0x81
++    invoke-virtual {p1, v0}, Landroid/widget/TextView;->setInputType(I)V
++    const/4 v0, 0x0
++    invoke-virtual {p1, v0}, Landroid/view/View;->setSaveEnabled(Z)V
++
+     .line 10
+     .line 11
+     sget p1, Lwww/romateck/com/x/R$id;->open_net:I
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/LightMsgActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/LightMsgActivity.smali
+@@ -511,6 +511,21 @@
+     .line 9
+     if-ne p1, v0, :cond_1
+ 
++    # This final setup screen can outlive the original opt-in.
++    invoke-virtual {p0}, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
++    move-result-object v0
++    const-string v2, "vendorSetup"
++    invoke-virtual {v0, v2}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
++    if-eqz v0, :missing_vendor
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :vendor_allowed
++    :missing_vendor
++    return-void
++
++    :vendor_allowed
++
+     .line 10
+     .line 11
+     iget-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/wifi/LightMsgActivity;->OooO0O0:Landroid/widget/EditText;
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/WfDevicesActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/wifi/WfDevicesActivity.smali
+@@ -673,6 +673,14 @@
+ 
+     .line 21
+     .line 22
++    # Only gate cloud discovery. NSD and local bridge probes remain independent.
++    const-string p1, "hue"
++    invoke-static {p1}, Lorg/local/x2/FeaturePolicy;->enabled(Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :hue_cloud
++    return-void
++
++    :hue_cloud
+     const-string p1, "https://discovery.meethue.com/"
+ 
+     .line 23
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/edit/SetIpActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/edit/SetIpActivity.smali
+@@ -881,6 +881,14 @@
+     .line 229
+     .line 230
+     :cond_5
++    # Only gate cloud discovery. NSD and local bridge probes remain independent.
++    const-string p1, "hue"
++    invoke-static {p1}, Lorg/local/x2/FeaturePolicy;->enabled(Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :hue_cloud
++    return-void
++
++    :hue_cloud
+     const-string p1, "https://discovery.meethue.com/"
+ 
+     .line 231

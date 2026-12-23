@@ -5,9 +5,11 @@
 package app.morphe.patches.telegram.misc.branding
 
 import app.morphe.Fixtures
+import app.morphe.patcher.InternalApi
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patcher.resource.ResourceMode
 import app.morphe.patches.telegram.misc.maps.ANDROID_NAMESPACE
 import app.morphe.patches.telegram.misc.maps.assertResourceTreeUnchanged
 import app.morphe.patches.telegram.misc.maps.resourceTree
@@ -16,6 +18,7 @@ import app.morphe.patches.telegram.misc.maps.readResourceXml
 import app.morphe.patches.telegram.misc.maps.withAndroidResourceXmlFactory
 import com.reandroid.apk.ApkModule
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
+import com.reandroid.arsc.model.ResourceEntry
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,6 +35,7 @@ import org.w3c.dom.Node
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.File
 import java.io.StringWriter
+import javax.imageio.ImageIO
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
@@ -39,6 +43,7 @@ import javax.xml.parsers.DocumentBuilderFactory
  * original. Morphe decodes the resources before a resource patch runs, which a unit test can't do
  * on a small APK, so the files and the manifest are checked through the two steps the patch takes
  * once its checks pass; the CLI run on the real APKs covers the decode and rebuild around them.
+ * Plus Messenger's own icons are the exception: that test decodes and rebuilds its real resources.
  */
 class HushTelegramIconFixtureTest {
     @Rule
@@ -58,7 +63,7 @@ class HushTelegramIconFixtureTest {
 
     @Test
     fun `a plain style tints the themed picture over one color`() {
-        assertEquals("only Telegram's own icon draws nothing", listOf(IconStyle.TELEGRAM), IconStyle.entries.filterNot { it.drawsIcon })
+        assertEquals("only an app's own icon draws nothing", listOf("telegram", "keep"), IconStyle.entries.filterNot { it.drawsIcon }.map { it.key })
         for (style in IconStyle.entries.filter { it.drawsIcon }) {
             val res = temporary.newFolder()
             addIconFiles(res, bundledIconPictures(), style)
@@ -175,6 +180,73 @@ class HushTelegramIconFixtureTest {
                 hushTelegramIconPatch.options.values.forEach { it.reset() }
             }
             assertResourceTreeUnchanged(before, manifest.parentFile)
+        }
+    }
+
+    /**
+     * Plus Messenger's launcher and notification icons are its own, so Telegram's icon has to be put
+     * there (#172, #180). Plus carries the pieces for one of its alternate icons, and this runs the
+     * patch on the whole app and reads what a phone would: the pictures behind the launcher icon
+     * against the ones Telegram's own launcher icon shows, and the picture behind a message's
+     * notification.
+     */
+    @OptIn(InternalApi::class)
+    @Test
+    fun `Telegram's own icon replaces Plus Messenger's in the launcher and the notifications`() {
+        val telegram = Fixtures.declaredBuilds().first { it.name.startsWith("telegram-web-") }
+        val plus = Fixtures.declaredBuilds().single { it.name.startsWith("plus-") }
+        val shown = ApkModule.loadApkFile(telegram).use { launcherIcon(it) }
+        assertEquals(setOf("icon", "roundIcon"), shown.keys)
+        val plusOwn = ApkModule.loadApkFile(plus).use { launcherIcon(it) }
+        assertNotEquals("Plus shows another icon as it ships", shown, plusOwn)
+
+        hushTelegramIconPatch.options["appName"] = "Chats"
+        hushTelegramIconPatch.options["iconStyle"] = "telegram"
+        val work = temporary.newFolder()
+        try {
+            decodedResources(plus, File(work, "patcher")).use { context ->
+                hushTelegramIconPatch.execute(context)
+                val resources = checkNotNull(context.get()?.resourcesApk) { "no resources came out" }
+                ApkModule.loadApkFile(resources).use { module ->
+                    val patched = launcherIcon(module)
+                    for ((attribute, layers) in shown) assertEquals("the launcher's $attribute", layers, patched[attribute])
+                    val application = module.androidManifest.applicationElement
+                    assertEquals("Chats", application.searchAttributeByResourceId(LABEL).dataAsString)
+
+                    val plane = module.xml(module.resource("drawable", "icon_plane").vector())
+                    val notification = module.resource("drawable", "notification")
+                    val drawn = module.xml(checkNotNull(notification.vector()) { "Plus's own notification picture is all there is" })
+                    assertEquals(planeOf(plane), planeOf(drawn))
+                    val fill = (drawn.getElementsByTagName("path").item(0) as Element).getAttribute("android:fillColor")
+                    assertTrue("a notification icon is plain white: $fill", fill.lowercase() in setOf("#ffffff", "#ffffffff"))
+                    assertTrue("Plus's pictures stay beside it", notification.count() > 1)
+                }
+            }
+        } finally {
+            hushTelegramIconPatch.options.values.forEach { it.reset() }
+        }
+    }
+
+    /** A Plus that stopped carrying Telegram's art, and a style that asks for none of it. */
+    @Test
+    fun `Plus Messenger without Telegram's art, or asked to keep its icon, is only renamed`() {
+        for (style in listOf("telegram", "keep")) {
+            withManifest(manifest().replace("org.telegram.messenger.web", PLUS)) { context, manifest ->
+                val res = manifest.parentFile.resolve("res")
+                val files = resourceTree(res)
+                hushTelegramIconPatch.options["appName"] = "Chats"
+                hushTelegramIconPatch.options["iconStyle"] = style
+                try {
+                    hushTelegramIconPatch.execute(context)
+                } finally {
+                    hushTelegramIconPatch.options.values.forEach { it.reset() }
+                }
+                assertResourceTreeUnchanged(files, res)
+                val (application, _) = resolveLaunchers(document(manifest.readText()))
+                assertEquals(style, "Chats", application.getAttribute("android:label"))
+                assertEquals(style, "@mipmap/ic_launcher", application.getAttribute("android:icon"))
+                assertEquals(style, "@mipmap/ic_launcher_round", application.getAttribute("android:roundIcon"))
+            }
         }
     }
 
@@ -352,12 +424,84 @@ class HushTelegramIconFixtureTest {
         }
     }
 
+    /** The build's resources as the patcher hands them to a patch, ready to be put back in an APK. */
+    private fun decodedResources(build: File, files: File): ResourcePatchContext {
+        val config = PatcherConfig(apkFile = build, temporaryFilesPath = files)
+        val context = ResourcePatchContext::class.java.getConstructor(PatcherConfig::class.java).newInstance(config)
+        fun call(on: Any, name: String, vararg mode: ResourceMode) =
+            on.javaClass.getMethod("$name\$morphe_patcher", *mode.map { it.javaClass }.toTypedArray()).invoke(on, *mode)
+        call(config, "initializeTemporaryFilesDirectories")
+        call(config, "setResourceMode", ResourceMode.FULL)
+        call(context, "decodeResources", ResourceMode.FULL)
+        return context
+    }
+
     private fun fixtureManifest(build: File): String = ApkModule.loadApkFile(build).use { module ->
         module.tableBlock // Attach the resource package the manifest decoder names references with.
         val xml = StringWriter()
         val serializer = XmlPullParserFactory.newInstance().newSerializer().apply { setOutput(xml) }
         module.androidManifest.serialize(serializer)
         xml.toString()
+    }
+
+    /**
+     * What each launcher attribute draws: the adaptive icon's layers, each picture as the shape it
+     * shows at xxhdpi, each gradient as its colors, each vector as its path. Two apps whose lists
+     * match show the same icon whatever their resources are called.
+     */
+    private fun launcherIcon(module: ApkModule): Map<String, List<Any?>> {
+        val application = module.androidManifest.applicationElement
+        return listOf("icon" to ICON_ATTRIBUTE, "roundIcon" to ROUND_ICON_ATTRIBUTE).associate { (name, id) ->
+            val entry = module.tableBlock.getResource(application.searchAttributeByResourceId(id).data)
+            val icon = module.xml(checkNotNull(entry.vector()) { "$name isn't adaptive" })
+            name to elements(icon).flatMap { layer -> listOf(layer.tagName) + drawn(module, layer) }
+        }
+    }
+
+    private fun drawn(module: ApkModule, holder: Element): List<Any?> {
+        val reference = holder.getAttribute("android:drawable")
+        if (reference.isEmpty()) return elements(holder).flatMap { drawn(module, it) }.ifEmpty { shape(holder) }
+        val (type, name) = reference.substringAfter('@').substringAfter(':').split('/')
+        val entry = module.resource(type, name)
+        val vector = entry.vector()
+        if (vector != null) return module.xml(vector).documentElement.let { root ->
+            elements(root).flatMap { drawn(module, it) }.ifEmpty { shape(root) }
+        }
+        val path = entry.asSequence().single { it.resConfig.qualifiers.startsWith("-xxhdpi") }.resValue.dataAsString
+        val image = module.getInputSource(path).openStream().use { ImageIO.read(it) }
+        val argb = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
+        // A clear pixel's color shows nothing, and two encoders leave different ones behind.
+        return listOf(image.width to image.height, argb.map { if (it ushr 24 == 0) 0 else it }.hashCode())
+    }
+
+    private fun shape(element: Element): List<Any?> = when (element.tagName) {
+        "gradient" -> listOf(element.getAttribute("android:angle").removeSuffix(".0")) +
+            // An opaque color reads the same with its alpha written out or left off.
+            listOf("startColor", "endColor").map { "#" + element.getAttribute("android:$it").lowercase().removePrefix("#").padStart(8, 'f') }
+        "path" -> listOf(element.getAttribute("android:pathData"))
+        else -> emptyList()
+    }
+
+    private fun planeOf(vector: Document) = (vector.getElementsByTagName("path").item(0) as Element).getAttribute("android:pathData")
+
+    private fun elements(parent: Node): List<Element> =
+        (0 until parent.childNodes.length).map { parent.childNodes.item(it) }.filterIsInstance<Element>()
+            .let { if (parent is Document) elements(it.single()) else it }
+
+    /** The file a phone on Android 8 or later picks over every density's picture, when there is one. */
+    private fun ResourceEntry.vector(): String? = asSequence().filterNot { it.isNull }
+        .map { it.resConfig.qualifiers to it.resValue.dataAsString }
+        .firstOrNull { (qualifiers, path) -> path.endsWith(".xml") && (qualifiers.isEmpty() || qualifiers.startsWith("-anydpi")) }?.second
+
+    private fun ApkModule.resource(type: String, name: String): ResourceEntry =
+        checkNotNull(tableBlock.getResource(tableBlock.pickOne(), type, name)) { "no $type/$name" }
+
+    private fun ApkModule.xml(path: String?): Document {
+        val xml = StringWriter()
+        val document = loadResXmlDocument(path)
+        document.setPackageBlock(tableBlock.pickOne())
+        document.serialize(XmlPullParserFactory.newInstance().newSerializer().apply { setOutput(xml) })
+        return document(xml.toString())
     }
 
     private fun document(xml: String): Document =
@@ -376,6 +520,13 @@ class HushTelegramIconFixtureTest {
             .map { it.nodeName to it.nodeValue }.sortedBy { it.first }
         val children = (0 until node.childNodes.length).map { node.childNodes.item(it) }.filter { it.nodeType == Node.ELEMENT_NODE }
         return listOf(node.nodeName, attributes, children.map { state(it) })
+    }
+
+    private companion object {
+        const val PLUS = "org.telegram.plus"
+        const val LABEL = 0x01010001
+        const val ICON_ATTRIBUTE = 0x01010002
+        const val ROUND_ICON_ATTRIBUTE = 0x0101052c
     }
 
     /** The width and height a PNG's header gives. */

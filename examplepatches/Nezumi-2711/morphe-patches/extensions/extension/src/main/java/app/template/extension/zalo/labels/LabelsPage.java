@@ -41,14 +41,6 @@ public final class LabelsPage {
         return row;
     }
 
-    /** "Manage labels": Zalo's own screen. */
-    public static View manageRow(Context context, boolean darkMode, boolean vietnamese) {
-        View row = SearchIndex.row(context, SearchIndex.of("labels_manage"),
-            ZaloUi.icon(context, "tag_horizontal", darkMode), true, darkMode, null);
-        row.setOnClickListener(view -> LabelTags.openManage(view.getContext()));
-        return row;
-    }
-
     /** "Move old folders": only while the retired folders still wait to be turned into labels. */
     public static View migrateRow(Context context, boolean darkMode, boolean vietnamese) {
         String title = vietnamese ? "Chuyển thư mục cũ" : "Move old folders";

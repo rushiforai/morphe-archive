@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.5.0** (`main`) · **10 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.6.0** (`main`) · **31 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -13,6 +13,90 @@
 | **MicroG sign-in support** | Routes Google Play services and Credential Manager Google sign-in to MicroG RE (app.revanced.android.gms). Install MicroG RE 7.6.1+ and open it once before signing in. Keep the Clone app patch enabled if you want to keep the original app installed. |
 | **True black OLED** | Uses pure black (#000000) for dark-theme backgrounds, surfaces, containers, top and bottom bars, and the dark splash screen instead of dark blue-grey. |
 | **Unlock paid features** | Unlocks Ad-Free, Premium, Premium+ and Unlimited (all growth curves, PDF reports, cloud limits and no ads), marks every tier as owned, hides the Play Billing upgrade catalog, and bypasses the app's Play license check. |
+
+---
+
+## LogicGames (com.andreasabbatini.logicgamestk)
+
+**Supported versions:** `1.2.4.2`
+
+| Patch | Details |
+|---|---|
+| **QoL tweaks** | Quality-of-life tweaks for the LogicGames family of apps: unlocks all puzzle sets without sharing, reviewing or installing other games; removes review prompts, the "More Free Logic Games" promo and other-game promo pages, the "More free apps" section at the bottom of the puzzle list, and the staggered tile-by-tile reveal animation on puzzle level pages; removes Play Games Services (settings row and sign-in); hides the dead "Upgrade to Remove Ads" and other-games settings rows; stops config downloads from the developer's server; makes the puzzle list, Settings and Game Services pages follow the dark theme; makes Instructions text fully visible instead of truncated lines with a toast; removes the empty ad-slot border on board pages; and adds an in-app "Hint wait" setting (minutes between hints; it shares its value with the tap-sound selection, which uses the same cycle control), and updates the first-hint pop-up wording to reference that setting instead of the original fixed 2 minutes. |
+| **Remove ads** | Blocks all ads in the LogicGames family of apps (LogicGames, LogicGames2-5, Parks: Seasons, Town and Country): disables the Google Mobile Ads SDK and the in-app promotional banner by neutralising the banner, interstitial and SDK initialisation paths in the app's managed DLL, removes the first-visit help labels that sit in the ad slot and the share/email buttons on the main page, fixes bottom-anchored content (board buttons, level-list and main-page buttons) being cut off at the bottom edge on modern Android, and disables the Mobile Ads auto-initialisation provider. |
+| **True black OLED** | Uses pure black (#000000) as the window background instead of the Holo theme gradient, so pages that do not paint their own background (such as the first-launch info page) are fully black on OLED screens. The main and board pages already use pure black from the app's dark theme. |
+
+---
+
+## LogicGames2 (com.andreasabbatini.logicgames2tk)
+
+**Supported versions:** `1.0.6.8`
+
+| Patch | Details |
+|---|---|
+| **QoL tweaks** | Quality-of-life tweaks for the LogicGames family of apps: unlocks all puzzle sets without sharing, reviewing or installing other games; removes review prompts, the "More Free Logic Games" promo and other-game promo pages, the "More free apps" section at the bottom of the puzzle list, and the staggered tile-by-tile reveal animation on puzzle level pages; removes Play Games Services (settings row and sign-in); hides the dead "Upgrade to Remove Ads" and other-games settings rows; stops config downloads from the developer's server; makes the puzzle list, Settings and Game Services pages follow the dark theme; makes Instructions text fully visible instead of truncated lines with a toast; removes the empty ad-slot border on board pages; and adds an in-app "Hint wait" setting (minutes between hints; it shares its value with the tap-sound selection, which uses the same cycle control), and updates the first-hint pop-up wording to reference that setting instead of the original fixed 2 minutes. |
+| **Remove ads** | Blocks all ads in the LogicGames family of apps (LogicGames, LogicGames2-5, Parks: Seasons, Town and Country): disables the Google Mobile Ads SDK and the in-app promotional banner by neutralising the banner, interstitial and SDK initialisation paths in the app's managed DLL, removes the first-visit help labels that sit in the ad slot and the share/email buttons on the main page, fixes bottom-anchored content (board buttons, level-list and main-page buttons) being cut off at the bottom edge on modern Android, and disables the Mobile Ads auto-initialisation provider. |
+| **True black OLED** | Uses pure black (#000000) as the window background instead of the Holo theme gradient, so pages that do not paint their own background (such as the first-launch info page) are fully black on OLED screens. The main and board pages already use pure black from the app's dark theme. |
+
+---
+
+## LogicGames3 (com.andreasabbatini.logicgames3tk)
+
+**Supported versions:** `1.0.4.1`
+
+| Patch | Details |
+|---|---|
+| **QoL tweaks** | Quality-of-life tweaks for the LogicGames family of apps: unlocks all puzzle sets without sharing, reviewing or installing other games; removes review prompts, the "More Free Logic Games" promo and other-game promo pages, the "More free apps" section at the bottom of the puzzle list, and the staggered tile-by-tile reveal animation on puzzle level pages; removes Play Games Services (settings row and sign-in); hides the dead "Upgrade to Remove Ads" and other-games settings rows; stops config downloads from the developer's server; makes the puzzle list, Settings and Game Services pages follow the dark theme; makes Instructions text fully visible instead of truncated lines with a toast; removes the empty ad-slot border on board pages; and adds an in-app "Hint wait" setting (minutes between hints; it shares its value with the tap-sound selection, which uses the same cycle control), and updates the first-hint pop-up wording to reference that setting instead of the original fixed 2 minutes. |
+| **Remove ads** | Blocks all ads in the LogicGames family of apps (LogicGames, LogicGames2-5, Parks: Seasons, Town and Country): disables the Google Mobile Ads SDK and the in-app promotional banner by neutralising the banner, interstitial and SDK initialisation paths in the app's managed DLL, removes the first-visit help labels that sit in the ad slot and the share/email buttons on the main page, fixes bottom-anchored content (board buttons, level-list and main-page buttons) being cut off at the bottom edge on modern Android, and disables the Mobile Ads auto-initialisation provider. |
+| **True black OLED** | Uses pure black (#000000) as the window background instead of the Holo theme gradient, so pages that do not paint their own background (such as the first-launch info page) are fully black on OLED screens. The main and board pages already use pure black from the app's dark theme. |
+
+---
+
+## LogicGames4 (com.andreasabbatini.logicgames4tk)
+
+**Supported versions:** `1.0.4.1`
+
+| Patch | Details |
+|---|---|
+| **QoL tweaks** | Quality-of-life tweaks for the LogicGames family of apps: unlocks all puzzle sets without sharing, reviewing or installing other games; removes review prompts, the "More Free Logic Games" promo and other-game promo pages, the "More free apps" section at the bottom of the puzzle list, and the staggered tile-by-tile reveal animation on puzzle level pages; removes Play Games Services (settings row and sign-in); hides the dead "Upgrade to Remove Ads" and other-games settings rows; stops config downloads from the developer's server; makes the puzzle list, Settings and Game Services pages follow the dark theme; makes Instructions text fully visible instead of truncated lines with a toast; removes the empty ad-slot border on board pages; and adds an in-app "Hint wait" setting (minutes between hints; it shares its value with the tap-sound selection, which uses the same cycle control), and updates the first-hint pop-up wording to reference that setting instead of the original fixed 2 minutes. |
+| **Remove ads** | Blocks all ads in the LogicGames family of apps (LogicGames, LogicGames2-5, Parks: Seasons, Town and Country): disables the Google Mobile Ads SDK and the in-app promotional banner by neutralising the banner, interstitial and SDK initialisation paths in the app's managed DLL, removes the first-visit help labels that sit in the ad slot and the share/email buttons on the main page, fixes bottom-anchored content (board buttons, level-list and main-page buttons) being cut off at the bottom edge on modern Android, and disables the Mobile Ads auto-initialisation provider. |
+| **True black OLED** | Uses pure black (#000000) as the window background instead of the Holo theme gradient, so pages that do not paint their own background (such as the first-launch info page) are fully black on OLED screens. The main and board pages already use pure black from the app's dark theme. |
+
+---
+
+## LogicGames5 (com.andreasabbatini.logicgames5tk)
+
+**Supported versions:** `1.0.3.9`
+
+| Patch | Details |
+|---|---|
+| **QoL tweaks** | Quality-of-life tweaks for the LogicGames family of apps: unlocks all puzzle sets without sharing, reviewing or installing other games; removes review prompts, the "More Free Logic Games" promo and other-game promo pages, the "More free apps" section at the bottom of the puzzle list, and the staggered tile-by-tile reveal animation on puzzle level pages; removes Play Games Services (settings row and sign-in); hides the dead "Upgrade to Remove Ads" and other-games settings rows; stops config downloads from the developer's server; makes the puzzle list, Settings and Game Services pages follow the dark theme; makes Instructions text fully visible instead of truncated lines with a toast; removes the empty ad-slot border on board pages; and adds an in-app "Hint wait" setting (minutes between hints; it shares its value with the tap-sound selection, which uses the same cycle control), and updates the first-hint pop-up wording to reference that setting instead of the original fixed 2 minutes. |
+| **Remove ads** | Blocks all ads in the LogicGames family of apps (LogicGames, LogicGames2-5, Parks: Seasons, Town and Country): disables the Google Mobile Ads SDK and the in-app promotional banner by neutralising the banner, interstitial and SDK initialisation paths in the app's managed DLL, removes the first-visit help labels that sit in the ad slot and the share/email buttons on the main page, fixes bottom-anchored content (board buttons, level-list and main-page buttons) being cut off at the bottom edge on modern Android, and disables the Mobile Ads auto-initialisation provider. |
+| **True black OLED** | Uses pure black (#000000) as the window background instead of the Holo theme gradient, so pages that do not paint their own background (such as the first-launch info page) are fully black on OLED screens. The main and board pages already use pure black from the app's dark theme. |
+
+---
+
+## Parks: Seasons (com.andreasabbatini.parksseasons)
+
+**Supported versions:** `1.0.9.4`
+
+| Patch | Details |
+|---|---|
+| **QoL tweaks** | Quality-of-life tweaks for the LogicGames family of apps: unlocks all puzzle sets without sharing, reviewing or installing other games; removes review prompts, the "More Free Logic Games" promo and other-game promo pages, the "More free apps" section at the bottom of the puzzle list, and the staggered tile-by-tile reveal animation on puzzle level pages; removes Play Games Services (settings row and sign-in); hides the dead "Upgrade to Remove Ads" and other-games settings rows; stops config downloads from the developer's server; makes the puzzle list, Settings and Game Services pages follow the dark theme; makes Instructions text fully visible instead of truncated lines with a toast; removes the empty ad-slot border on board pages; and adds an in-app "Hint wait" setting (minutes between hints; it shares its value with the tap-sound selection, which uses the same cycle control), and updates the first-hint pop-up wording to reference that setting instead of the original fixed 2 minutes. |
+| **Remove ads** | Blocks all ads in the LogicGames family of apps (LogicGames, LogicGames2-5, Parks: Seasons, Town and Country): disables the Google Mobile Ads SDK and the in-app promotional banner by neutralising the banner, interstitial and SDK initialisation paths in the app's managed DLL, removes the first-visit help labels that sit in the ad slot and the share/email buttons on the main page, fixes bottom-anchored content (board buttons, level-list and main-page buttons) being cut off at the bottom edge on modern Android, and disables the Mobile Ads auto-initialisation provider. |
+| **True black OLED** | Uses pure black (#000000) as the window background instead of the Holo theme gradient, so pages that do not paint their own background (such as the first-launch info page) are fully black on OLED screens. The main and board pages already use pure black from the app's dark theme. |
+
+---
+
+## Town and Country (com.andreasabbatini.townandcountry)
+
+**Supported versions:** `1.6.0.9`
+
+| Patch | Details |
+|---|---|
+| **QoL tweaks** | Quality-of-life tweaks for the LogicGames family of apps: unlocks all puzzle sets without sharing, reviewing or installing other games; removes review prompts, the "More Free Logic Games" promo and other-game promo pages, the "More free apps" section at the bottom of the puzzle list, and the staggered tile-by-tile reveal animation on puzzle level pages; removes Play Games Services (settings row and sign-in); hides the dead "Upgrade to Remove Ads" and other-games settings rows; stops config downloads from the developer's server; makes the puzzle list, Settings and Game Services pages follow the dark theme; makes Instructions text fully visible instead of truncated lines with a toast; removes the empty ad-slot border on board pages; and adds an in-app "Hint wait" setting (minutes between hints; it shares its value with the tap-sound selection, which uses the same cycle control), and updates the first-hint pop-up wording to reference that setting instead of the original fixed 2 minutes. |
+| **Remove ads** | Blocks all ads in the LogicGames family of apps (LogicGames, LogicGames2-5, Parks: Seasons, Town and Country): disables the Google Mobile Ads SDK and the in-app promotional banner by neutralising the banner, interstitial and SDK initialisation paths in the app's managed DLL, removes the first-visit help labels that sit in the ad slot and the share/email buttons on the main page, fixes bottom-anchored content (board buttons, level-list and main-page buttons) being cut off at the bottom edge on modern Android, and disables the Mobile Ads auto-initialisation provider. |
+| **True black OLED** | Uses pure black (#000000) as the window background instead of the Holo theme gradient, so pages that do not paint their own background (such as the first-launch info page) are fully black on OLED screens. The main and board pages already use pure black from the app's dark theme. |
 
 ---
 

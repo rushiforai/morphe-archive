@@ -6,11 +6,13 @@
  */
 package app.morphe.patches.threads.profile
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.download.IMAGE_URL
@@ -86,7 +88,7 @@ internal class FocusedPicture(
  * or doubled is refused before anything changes.
  */
 @Suppress("unused")
-val fullSizeProfilePicturePatch = bytecodePatch(
+val fullSizeProfilePicturePatch = patch(
     name = PATCH,
     description = "Opens a profile picture full size when you tap it on a profile, so you can zoom in and save it, " +
         "instead of Threads' small circle. Starts off. Turn it on in HushThreads settings > Appearance.",
@@ -102,7 +104,7 @@ val fullSizeProfilePicturePatch = bytecodePatch(
         val writeModel = profileModel(picture)
         val method = mutableClassDefBy(picture.method.definingClass).findMutableMethodOf(picture.method)
         method.requireLocals(PATCH, 3)
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 move-object/from16 v0, ${method.parameterRegister(picture.composer)}
@@ -138,7 +140,7 @@ private fun Instruction.readsSession(): MethodReference? {
 }
 
 /** Threads' enlarged profile picture: the one static, void method outside the extension carrying its note. */
-internal fun BytecodePatchContext.focusedPicture(): FocusedPicture {
+internal fun focusedPicture(): FocusedPicture {
     val method = classesNoted(FOCUSED_PICTURE_NOTE)
         .flatMap { it.methods }
         .distinctBy { it.signature() }
@@ -191,7 +193,7 @@ internal fun Method.storesUser(user: String, type: String): Boolean {
  * also answers itself for a session and a user for an id, but stores a user only through a public
  * method.
  */
-internal fun BytecodePatchContext.userCache(user: String): String {
+internal fun userCache(user: String): String {
     val caches = mutableListOf<String>()
     classDefForEach { classDef ->
         val type = classDef.type
@@ -206,7 +208,7 @@ internal fun BytecodePatchContext.userCache(user: String): String {
  * Finds what each [PROFILE_MODEL] stub calls and answers the step that writes them all. A stub
  * missing from the extension, or a call missing from the build, refuses here, before the hook goes in.
  */
-internal fun BytecodePatchContext.profileModel(picture: FocusedPicture): () -> Unit {
+internal fun profileModel(picture: FocusedPicture): () -> Unit {
     val stubs = mutableClassDefBy(PROFILE_MODEL).methods
     STUBS.forEach { name ->
         if (stubs.count { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) } != 1) {

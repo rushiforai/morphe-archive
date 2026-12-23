@@ -109,6 +109,12 @@ val revealSpoilersPatch = bytecodePatch(
     execute {
         val site = resolveRevealSpoilers()
         val timed = resolveTimedBlur()
+        val marks = try {
+            resolveStackedMarks().also { it.rehearse() }
+        } catch (unfit: Exception) {
+            patchLog.warning("Reveal spoilers: ${unfit.message}. The patch goes on without Filter zalgo text.")
+            null
+        }
         // Assembled on copies first, so a refusal leaves the app untouched.
         site.insertText(MutableMethod(ImmutableMethod.of(site.textCovers)))
         (site.media + timed.sites).groupBy { it.method }.forEach { (method, sites) ->
@@ -182,6 +188,10 @@ val revealSpoilersPatch = bytecodePatch(
             enableCapability("revealTimedMedia")
         } else {
             patchLog.warning("Reveal spoilers: ${timed.missing}. The patch goes on without showing view-once and timed media unblurred.")
+        }
+        if (marks != null) {
+            marks.apply(this)
+            enableCapability("filterZalgo")
         }
         applyChatReveal()
     }

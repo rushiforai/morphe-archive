@@ -36,10 +36,11 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val PATCH = "Dashboard page"
 internal const val HUSH_DASHBOARD_TIMELINE = "$EXTENSION_PACKAGE/rootmute/HushDashboardTimeline;"
-internal const val DASHBOARD_PAGE = "$ROOT_MUTES->dashboardPage(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;"
+internal const val DASHBOARD_PAGE = "$ROOT_MUTES->dashboardPage(Ljava/lang/Object;Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;"
 internal const val HUSH_POST_FACTS = "$EXTENSION_PACKAGE/timeline/HushPostFacts;"
-internal const val POST_FACTS = "$EXTENSION_PACKAGE/timeline/DashboardPosts;->facts(Ljava/lang/Object;)I"
-internal const val WRAPPED_POST_FACTS = "$ROOT_POST_WRAPPER->hushPostFacts:I"
+internal const val POST_NOTE = "$EXTENSION_PACKAGE/timeline/PostNote;"
+internal const val TAKE_POST_NOTE = "$EXTENSION_PACKAGE/timeline/DashboardPosts;->note(Ljava/lang/Object;)$POST_NOTE"
+internal const val WRAPPED_POST_NOTE = "$ROOT_POST_WRAPPER->hushPostFacts:$POST_NOTE"
 internal const val DASHBOARD_TAB = "Lcom/tumblr/tabbeddashboard/fragments/GraywaterTabFragment;"
 internal const val DASHBOARD_HOST = "Lcom/tumblr/tabbeddashboard/fragments/TabbedDashboardHostFragment;"
 internal const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
@@ -71,7 +72,7 @@ internal data class DashboardPagePlan(val delivery: MutableMethod, val wrapperCo
  * Hide liked posts, Hide your own reblogs and Hide reblogs of your posts. A dashboard page, a post
  * you open, a review queue and a Blaze list all come from one response, so parsing can't tell them
  * apart. The fragment a page is delivered to can, so the page is filtered there, and each card's
- * wrapper notes what the filter needs from its post as it's built. The community post switches
+ * wrapper takes a note of what the filter needs from its post as it's built, since it keeps no way back to the post. The community post switches
  * also filter the feeds in [FEED_TIMELINES], which carry a marker of their own.
  */
 internal val dashboardPagePatch = bytecodePatch {
@@ -81,11 +82,11 @@ internal val dashboardPagePatch = bytecodePatch {
 
 internal fun BytecodePatchContext.resolveDashboardPage(): DashboardPagePlan {
     requireExtensionHook(PATCH, DASHBOARD_PAGE)
-    requireExtensionHook(PATCH, POST_FACTS)
+    requireExtensionHook(PATCH, TAKE_POST_NOTE)
     requireStub(ROOT_MENU, "cardPayload")
     val face = classDefByOrNull(HUSH_POST_FACTS)
     requireShape(PATCH, face != null && AccessFlags.INTERFACE.isSet(face.accessFlags) && face.methods.count() == 1
-        && face.methods.single().let { it.name == "hushPostFacts" && it.hasShape(emptyList(), "I") && AccessFlags.ABSTRACT.isSet(it.accessFlags) },
+        && face.methods.single().let { it.name == "hushPostFacts" && it.hasShape(emptyList(), POST_NOTE) && AccessFlags.ABSTRACT.isSet(it.accessFlags) },
         "the post facts interface changed")
     val wrapper = classDefByOrNull(ROOT_POST_WRAPPER)
     requireShape(PATCH, wrapper != null && HUSH_POST_FACTS !in wrapper.interfaces && wrapper.methods.none { it.name == "hushPostFacts" }
@@ -118,7 +119,7 @@ private fun BytecodePatchContext.pageDelivery(): MutableMethod {
         !method.isStatic() && method.returnType == "V" && method.implementation != null &&
             method.parameterTypes.map(CharSequence::toString) == listOf(MODE, LIST, PAGE_LINKS, "Ljava/util/Map;", "Z")
     }.orEmpty().only(PATCH, "the method a timeline fragment gets its loaded page through")
-    // Both registers the hook names go into four-bit operands, and nothing may jump past it.
+    // The registers the hook names go into four-bit operands, and nothing may jump past it.
     requireShape(PATCH, delivery.implementation!!.registerCount <= 16 && !delivery.isJumpTarget(0),
         "the page delivery can't take a filter at its head")
     return mutableOf(delivery)
@@ -163,17 +164,17 @@ private fun BytecodePatchContext.requireFeeds() {
 internal fun BytecodePatchContext.applyDashboardPage(plan: DashboardPagePlan) {
     // What the page filter asks of a card, noted from the post the card's wrapper is built from.
     val wrapper = mutableClassDefBy(ROOT_POST_WRAPPER)
-    wrapper.instanceFields.add(ImmutableField(ROOT_POST_WRAPPER, "hushPostFacts", "I",
+    wrapper.instanceFields.add(ImmutableField(ROOT_POST_WRAPPER, "hushPostFacts", POST_NOTE,
         AccessFlags.PRIVATE.value or AccessFlags.FINAL.value, null, null, null).toMutable())
     wrapper.interfaces.add(HUSH_POST_FACTS)
-    wrapper.methods.add(ImmutableMethod(ROOT_POST_WRAPPER, "hushPostFacts", emptyList(), "I", AccessFlags.PUBLIC.value,
+    wrapper.methods.add(ImmutableMethod(ROOT_POST_WRAPPER, "hushPostFacts", emptyList(), POST_NOTE, AccessFlags.PUBLIC.value,
         null, null, MutableMethodImplementation(2)).toMutable().apply {
-        addInstructions(0, "iget v0, p0, $WRAPPED_POST_FACTS\nreturn v0")
+        addInstructions(0, "iget-object v0, p0, $WRAPPED_POST_NOTE\nreturn-object v0")
     })
     plan.wrapperConstructor.addInstructions(1, """
-        invoke-static { p1 }, $POST_FACTS
-        move-result v${plan.factsScratch}
-        iput v${plan.factsScratch}, p0, $WRAPPED_POST_FACTS
+        invoke-static { p1 }, $TAKE_POST_NOTE
+        move-result-object v${plan.factsScratch}
+        iput-object v${plan.factsScratch}, p0, $WRAPPED_POST_NOTE
     """)
     for (dashboard in ROOT_DASHBOARDS) mutableClassDefBy(dashboard).apply {
         interfaces.add(HUSH_DASHBOARD_TIMELINE)
@@ -200,7 +201,7 @@ internal fun BytecodePatchContext.applyDashboardPage(plan: DashboardPagePlan) {
             """)
         })
     }
-    plan.delivery.addInstructions(0, "invoke-static { p0, p2 }, $DASHBOARD_PAGE\nmove-result-object p2")
+    plan.delivery.addInstructions(0, "invoke-static { p0, p1, p2 }, $DASHBOARD_PAGE\nmove-result-object p2")
     writeStub(ROOT_MENU, "cardPayload", 2, """
         instance-of v0, p0, Ljgg;
         if-eqz v0, :timeline

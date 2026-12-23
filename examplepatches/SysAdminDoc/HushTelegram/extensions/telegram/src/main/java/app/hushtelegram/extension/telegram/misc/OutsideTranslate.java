@@ -23,6 +23,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.Logger;
@@ -31,6 +32,7 @@ import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
 import app.hushtelegram.extension.telegram.settings.Settings;
 import app.hushtelegram.extension.telegram.settings.SettingsEntry;
+import app.hushtelegram.extension.telegram.settings.SettingsLock;
 import app.hushtelegram.extension.telegram.settings.TranslateTargetPicker;
 
 /**
@@ -109,6 +111,8 @@ public final class OutsideTranslate {
     private static final String AI_MODEL = "ai_model";
     private static final String AI_KEY = "ai_key";
     private static final String AI_STYLE = "ai_style";
+    /** Whether the Translator app on this phone does it, in place of the AI service or Google. */
+    private static final String TRANSLATOR_APP = "translator_app";
     /** Plain text and the kinds of message that carry a caption. */
     private static final int[] TYPES = {0, 1, 3, 9, 14};
 
@@ -197,6 +201,11 @@ public final class OutsideTranslate {
     interface Fetcher {
         /** Sends the text to [service], the one the request was queued under, never whichever is saved by then. */
         GoogleTranslate.Result fetch(AiTranslate.Service service, String target, String text) throws Exception;
+
+        /** As above. [wanted] is asked again right before the text leaves by one that has to wait its turn first. */
+        default GoogleTranslate.Result fetch(AiTranslate.Service service, String target, String text, BooleanSupplier wanted) throws Exception {
+            return fetch(service, target, text);
+        }
     }
 
     private static final Object LOCK = new Object();
@@ -228,7 +237,16 @@ public final class OutsideTranslate {
     private static long busySaid = Long.MIN_VALUE;
     private static ExecutorService pool;
 
-    static Fetcher fetcher = OutsideTranslate::fetchWith;
+    static Fetcher fetcher = new Fetcher() {
+        @Override public GoogleTranslate.Result fetch(AiTranslate.Service service, String target, String text) throws Exception {
+            return fetch(service, target, text, () -> true);
+        }
+
+        @Override public GoogleTranslate.Result fetch(AiTranslate.Service service, String target, String text, BooleanSupplier wanted) throws Exception {
+            if (service.app) return InstalledTranslator.fetch(Utils.getContext(), target, text, wanted);
+            return service.enabled() ? AiTranslate.fetch(service, target, text) : GoogleTranslate.fetch(target, text);
+        }
+    };
     /** How formatting is read off Telegram's entities and made again at its new place. */
     static final TranslateMarkup.Entities ENTITIES = new TranslateMarkup.TelegramEntities();
     static LongSupplier clock = System::currentTimeMillis;
@@ -304,8 +322,10 @@ public final class OutsideTranslate {
                 APPLIED.remove(key);
                 return false;
             }
-            String shown = restored.text + "\n\n" + L10n.t("(Translated. Open the message menu for the original.)");
+            String note = Settings.TRANSLATE_MARK.get() ? L10n.t("Translated") : "";
+            String shown = note.isEmpty() ? restored.text : restored.text + "\n\n" + note;
             if (shown.equals(APPLIED.get(key)) && message.translated()) return true;
+            if (!note.isEmpty()) italicize(restored.entities, shown.length() - note.length(), note.length());
             message.apply(shown, restored.entities, target);
             APPLIED.put(key, shown);
             HookStatus.counted(FamilyNames.OUTSIDE_TRANSLATE, "message translated");
@@ -314,6 +334,15 @@ public final class OutsideTranslate {
             APPLIED.remove(key);
             HookStatus.threw(FamilyNames.OUTSIDE_TRANSLATE, "translated message", failure);
             return false;
+        }
+    }
+
+    /** Sets the note under a translation in italics, or leaves it plain on a Telegram whose italics can't be made. */
+    private static void italicize(ArrayList<Object> entities, int offset, int length) {
+        try {
+            entities.add(ENTITIES.italic(offset, length));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.OUTSIDE_TRANSLATE, "translated note's italics", failure);
         }
     }
 
@@ -451,7 +480,10 @@ public final class OutsideTranslate {
                 GoogleTranslate.Result result = null;
                 Throwable failure = null;
                 try {
-                    result = fetcher.fetch(provider, target, text);
+                    result = fetcher.fetch(provider, target, text, () -> sendable(key, asked));
+                } catch (InstalledTranslator.NotWanted dropped) {
+                    HookStatus.counted(FamilyNames.OUTSIDE_TRANSLATE, "translate request dropped before sending");
+                    return;
                 } catch (Throwable thrown) {
                     failure = thrown;
                 }
@@ -620,14 +652,8 @@ public final class OutsideTranslate {
         if (waiters == null) return;
         final List<Waiter> done = waiters;
         final boolean failed = result == null;
-        final boolean keyRefused = failure instanceof AiTranslate.KeyRefused;
         if (failed) {
-            // A refused key or a service out of reach is the service's answer, not a broken hook.
-            if (failure instanceof java.io.IOException) {
-                HookStatus.counted(FamilyNames.OUTSIDE_TRANSLATE, keyRefused ? "translate key refused" : "translate request failed");
-            } else {
-                HookStatus.threw(FamilyNames.OUTSIDE_TRANSLATE, "translate request", failure);
-            }
+            note(failure, "translate request");
         }
         Utils.runOnMainThread(() -> {
             try {
@@ -638,7 +664,7 @@ public final class OutsideTranslate {
                     if (!wanted(waiter.owner, waiter.dialog, waiter.id)) continue;
                     String chat = chatKey(waiter.owner, waiter.dialog);
                     if (failed) {
-                        toastOnce(chat, keyRefused);
+                        toastOnce(chat, said(failure));
                         continue;
                     }
                     synchronized (LOCK) {
@@ -652,15 +678,36 @@ public final class OutsideTranslate {
         });
     }
 
-    private static void toastOnce(String chat, boolean keyRefused) {
+    private static void toastOnce(String chat, String what) {
         synchronized (LOCK) {
             if (!TOASTED.add(chat)) return;
         }
-        Utils.showToastShort(keyRefused ? L10n.t("Your AI service didn't accept the key")
-                : L10n.t("Translation isn't available right now"));
+        Utils.showToastShort(what);
+    }
+
+    /** Counts why [what] failed. A refused key or a service out of reach is the service's answer, not a broken hook. */
+    static void note(Throwable failure, String what) {
+        if (failure instanceof AiTranslate.KeyRefused) HookStatus.counted(FamilyNames.OUTSIDE_TRANSLATE, "translate key refused");
+        else if (failure instanceof InstalledTranslator.Failed) HookStatus.counted(FamilyNames.OUTSIDE_TRANSLATE, failure.getMessage());
+        else if (failure instanceof java.io.IOException) HookStatus.counted(FamilyNames.OUTSIDE_TRANSLATE, what + " failed");
+        else HookStatus.threw(FamilyNames.OUTSIDE_TRANSLATE, what, failure);
+    }
+
+    /** What the person is told when a translation failed. */
+    static String said(Throwable failure) {
+        if (failure instanceof AiTranslate.KeyRefused) return L10n.t("Your AI service didn't accept the key");
+        if (failure instanceof InstalledTranslator.Failed) return ((InstalledTranslator.Failed) failure).why.said();
+        return L10n.t("Translation isn't available right now");
     }
 
     // The service: Google's web translate, or an AI service with the person's own key.
+
+    /** Another number once the service is saved again or the switch goes off, so a request can tell it's not wanted any more. */
+    static int generation() {
+        synchronized (LOCK) {
+            return generation;
+        }
+    }
 
     /** The saved service. Read once, then kept until it's saved again. */
     public static AiTranslate.Service service() {
@@ -671,16 +718,13 @@ public final class OutsideTranslate {
                     service = new AiTranslate.Service(saved.getString(AI_ADDRESS, AiTranslate.DEFAULT_ADDRESS),
                             saved.getString(AI_MODEL, AiTranslate.DEFAULT_MODEL), saved.getString(AI_KEY, ""),
                             saved.getString(AI_STYLE, ""));
+                    if (saved.getBoolean(TRANSLATOR_APP, false)) service = service.withApp();
                 } catch (Throwable unreadable) {
                     return AiTranslate.Service.GOOGLE;
                 }
             }
             return service;
         }
-    }
-
-    static GoogleTranslate.Result fetchWith(AiTranslate.Service service, String target, String text) throws Exception {
-        return service.enabled() ? AiTranslate.fetch(service, target, text) : GoogleTranslate.fetch(target, text);
     }
 
     /**
@@ -705,7 +749,7 @@ public final class OutsideTranslate {
             String kept = style == null ? service().style : style.trim();
             AiTranslate.Service next = new AiTranslate.Service(address.trim(), model.trim(), key.trim(), kept);
             try {
-                SharedPreferences.Editor edit = prefs().edit();
+                SharedPreferences.Editor edit = prefs().edit().remove(TRANSLATOR_APP);
                 if (next.enabled()) {
                     edit.putString(AI_ADDRESS, next.address).putString(AI_MODEL, next.model).putString(AI_KEY, next.key);
                     if (next.style.isEmpty()) edit.remove(AI_STYLE);
@@ -718,16 +762,41 @@ public final class OutsideTranslate {
                 HookStatus.threw(FamilyNames.OUTSIDE_TRANSLATE, "translation service", unsaved);
                 return false;
             }
-            synchronized (LOCK) {
-                service = next.enabled() ? next : null;
-                // A queued request would otherwise go to the service it wasn't queued for.
-                dropQueued();
-                CACHE.clear();
-                FAILED.clear();
-                TOASTED.clear();
-            }
+            changed(next.enabled() ? next : null);
         }
         return true;
+    }
+
+    /**
+     * Has the Translator app on this phone do it from now on. An AI service set before stays saved
+     * for going back to it, and gets nothing meanwhile.
+     *
+     * @return whether it was saved
+     */
+    public static boolean saveApp() {
+        synchronized (SERVICE_SAVE) {
+            AiTranslate.Service next = service().withApp();
+            try {
+                if (!prefs().edit().putBoolean(TRANSLATOR_APP, true).commit()) return false;
+            } catch (Throwable unsaved) {
+                HookStatus.threw(FamilyNames.OUTSIDE_TRANSLATE, "translation service", unsaved);
+                return false;
+            }
+            changed(next);
+        }
+        return true;
+    }
+
+    /** Another service is saved, [next] or whatever the file says when null. */
+    private static void changed(AiTranslate.Service next) {
+        synchronized (LOCK) {
+            service = next;
+            // A queued request would otherwise go to the service it wasn't queued for.
+            dropQueued();
+            CACHE.clear();
+            FAILED.clear();
+            TOASTED.clear();
+        }
     }
 
     // The language the translation is written in.
@@ -1100,6 +1169,7 @@ public final class OutsideTranslate {
                 tapFailed("no window for the language list");
                 return true;
             }
+            if (SettingsLock.refuses()) return true;
             TranslateTargetPicker.openInChat(window, () -> notifyDialog(dialog));
             HookStatus.counted(FamilyNames.OUTSIDE_TRANSLATE, "chat language list opened");
             return true;

@@ -1,0 +1,77 @@
+{
+  "name": "Soul Browser",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/soulbrowser",
+  "docs": "docs/soul-browser/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Ads",
+      "Privacy"
+    ],
+    "intro": {
+      "Ads": "Ads inside the app.",
+      "Privacy": "Permissions."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.mycompany.app.soulbrowser",
+  "package": "com.mycompany.app.soulbrowser",
+  "summary": "Hide the ads and remove the advertising ID.",
+  "owners": [
+    "Soul Soft"
+  ],
+  "apk": {
+    "release": "soul-browser",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "soul-browser.apks"
+  },
+  "android": {
+    "note": "Soul Browser 1.4.86 needs Android 12L (minSdk 32). The tested file has ARM code, which the emulator translates.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Various functions"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py soul-browser \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "1.4.86",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "16757636b5ef87879fdb6da98e1e9409348d848f7a67766a7a38379d768fe982",
+    "signer": "Soul Soft",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try some pages and a download on a phone: the emulator test only starts the app."
+  }
+}

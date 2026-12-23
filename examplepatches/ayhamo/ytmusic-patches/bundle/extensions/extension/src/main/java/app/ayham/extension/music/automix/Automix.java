@@ -22,8 +22,8 @@ import app.ayham.extension.music.features.PlayerTap;
  * Automix, the YT Music Extension's (BitChord web's AutoDJ) on the phone: the playing song and the
  * one the queue plays next are analysed, the mix between them is planned afresh every tick until
  * it is near (the loop mix when both have instrumental bars to loop, else the blend or filter mix of
- * the version picked in the settings), and our own decks play it. A song too short, a repeat-one,
- * or a pair the planner can only crossfade is left to Morphe's crossfade.
+ * Automix v2), and our own decks play it. A song too short, a repeat-one,
+ * or a pair the planner can only crossfade is left to Morphe's crossfade (none when it is off).
  */
 public final class Automix {
     static final String TAG = "AyhamAutomix";
@@ -52,8 +52,8 @@ public final class Automix {
     // ---------------------------------------------------------------------------------------------
     // Settings (Morphe's settings screen, its morphe_prefs file)
 
-    static final String KEY_ENABLED = "ayham_automix_enabled", KEY_VERSION = "ayham_automix_version",
-            KEY_BARS = "ayham_automix_bars", KEY_KEY_AWARE = "ayham_automix_key_aware",
+    static final String KEY_ENABLED = "ayham_automix_enabled",
+            KEY_BARS = "ayham_automix_bars",
             KEY_APPLE = "ayham_automix_apple_analysis";
 
     static SharedPreferences prefs(Context c) {
@@ -69,13 +69,15 @@ public final class Automix {
         return app != null && prefs(app).getBoolean(KEY_APPLE, true);
     }
 
+    /** The engine every feature plans with: Automix v2 (Planner version 3). Best Mix reads it too. */
+    static final int ENGINE = 3;
+
     static Planner.Settings settings() {
         SharedPreferences p = prefs(app);
         Planner.Settings s = new Planner.Settings();
-        // Original (1) is retired like on the PC: a saved 1 plays Classic (2); version 1's code stays for the audit
-        String v = p.getString(KEY_VERSION, "2");
-        s.version = "3".equals(v) ? 3 : 2;
-        s.keyAware = p.getBoolean(KEY_KEY_AWARE, false);
+        // Automix v2 only (the user, 2026-12-22), whatever was saved. It checks keys itself, so Classic's
+        // key-clash option is off. Versions 1 and 2 stay in the planner: the spec's cases plan with them.
+        s.version = ENGINE;
         String bars = p.getString(KEY_BARS, "auto");
         try {
             s.bars = "auto".equals(bars) ? 0 : Integer.parseInt(bars);
@@ -165,6 +167,29 @@ public final class Automix {
         if (e != null && e.running()) return 300;
         // No transition for the pair coming up (editor.md §2): no crossfade either, -1 says so
         return noTransition && enabled() ? -1 : 0;
+    }
+
+    /** What Morphe's crossfade plays when a song ends by itself, in seconds; 0 when it is off (its default). */
+    private static double morpheFadeSec() {
+        if (app == null) return 0;
+        SharedPreferences p = prefs(app);
+        if (!p.getBoolean("morphe_music_crossfade_enabled", false) || !p.getBoolean("morphe_music_crossfade_on_auto_advance", true)) return 0;
+        return fadeSec(p.getString("morphe_music_crossfade_duration", null));
+    }
+
+    /** Morphe's saved length, "MILLISECONDS_3000" (its default), in seconds. */
+    static double fadeSec(String saved) {
+        String digits = saved == null ? "" : saved.replaceAll("\\D", "");
+        return digits.isEmpty() ? 3 : Integer.parseInt(digits) / 1000.0;
+    }
+
+    /** A fallback is played by Morphe, not by our decks: the plan shows Morphe's length, not the planner's 12 s. */
+    static void morphesFade(Planner.Plan p, double dur, double fadeSec) {
+        if (!p.fallback || p.handoff || p.bridge) return;
+        p.noFade = !(fadeSec > 0);
+        if (p.noFade || !(dur > fadeSec)) return;
+        p.durationSec = fadeSec;
+        p.mixOutTrackTime = dur - fadeSec;
     }
 
     /** The playing song's pair is set to No transition: A plays to its end, then B from its start. */
@@ -299,8 +324,7 @@ public final class Automix {
             main.post(() -> done.accept("Best Mix is writing the queue, try again in a moment"));
             return;
         }
-        QueueOrder.end("Play these mixes");
-        freshQueue(ids, false, done);
+        freshQueue(ids, false, QueueOrder.replacing("Play these mixes", done));
     }
 
     /** Best Mix (best-mix.md rule 7): the song now next asked for at once, also while paused. */
@@ -719,7 +743,10 @@ public final class Automix {
     }
 
     private static void step() {
-        if (!enabled()) return;
+        if (!enabled()) {
+            normalSpeed();
+            return;
+        }
         Object player;
         try {
             player = PlayerTap.current();
@@ -818,7 +845,9 @@ public final class Automix {
         boolean speeds = Math.abs(sOut - 1) >= 1e-4 || Math.abs(sIn - 1) >= 1e-4;
         boolean noLoop = ov != null && !ov.loop() || speeds;
         MixOverride pick = ov != null && !ov.loop() ? ov : null;
-        Planner.Plan usual = Planner.plan(s, id, next, from, to, dur, pos, pos + EARLIEST_LEAD, sung, pick, sOut, sIn);
+        // a talking or silent end (SponsorBlock) is no part of the song: the mix comes before it
+        double ends = songEnd(id, dur, ov);
+        Planner.Plan usual = Planner.plan(s, id, next, from, to, ends, pos, pos + EARLIEST_LEAD, sung, pick, sOut, sIn);
         // a pair is looked at again when its lyrics arrive
         String pair = id + ">" + next + "|" + (sung.out != null ? "L" : "m") + (sung.in != null ? "L" : "m");
         if (!noLoop && next != null && from != null && to != null && !lyricsWait && (!pair.equals(loopKey)
@@ -832,8 +861,9 @@ public final class Automix {
         // Automix v2, Auto's blend and not the loop mix (decided on the usual blend's numbers): the curator
         // blend (analysis-cases.md "The curator blend"; the planner falls back to the usual blend where it doesn't fit)
         Planner.Plan curator = s.version == 3 && "blend".equals(usual.style) && usual.shape == null && !loopPending && !(lp != null && choice.loop)
-                ? Planner.plan(s, id, next, from, to, dur, pos, pos + EARLIEST_LEAD, sung, pick, sOut, sIn, true) : null;
+                ? Planner.plan(s, id, next, from, to, ends, pos, pos + EARLIEST_LEAD, sung, pick, sOut, sIn, true) : null;
         Planner.Plan p = curator != null && curator.curator ? curator : usual;
+        morphesFade(p, dur, morpheFadeSec());
         boolean loop = lp != null && choice.loop && lp.out.loopStart > pos + EARLIEST_LEAD;
         amx.choice = lp != null ? choiceWhy(choice, loop, lp.out.loopStart) : null;
         double takeover = loop ? lp.out.loopStart : p.mixOutTrackTime - Mix.HAND_LEAD * Mix.leadRate(p) - (p.style.equals("blend") ? p.rampSongSec : 0);
@@ -841,7 +871,7 @@ public final class Automix {
         if (!shown.equals(amx.shown)) {
             amx.shown = shown;
             String waiting = from == null && Analyzer.busy(id) ? " (analysing this song)" : next != null && to == null && Analyzer.busy(next) ? " (analysing the next song)" : "";
-            Log.i(TAG, String.format(Locale.US, "plan at %.1f s of %s (v%d%s, bars %s): %s%s", pos, id, s.version, s.keyAware && s.version == 2 ? ", key-aware" : "",
+            Log.i(TAG, String.format(Locale.US, "plan at %.1f s of %s (v%d, bars %s): %s%s", pos, id, s.version,
                     s.bars == 0 ? "auto" : String.valueOf(s.bars), shown, waiting));
         }
         amx.plan = p;
@@ -908,6 +938,61 @@ public final class Automix {
                 }
             });
         }, "Automix-build").start();
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Non-music parts, Morphe's SponsorBlock (playback.md "With other features" rule 6)
+
+    private static final String SPONSORBLOCK = "app.morphe.extension.shared.sponsorblock.SegmentPlaybackController";
+    /** Where the last mix brought its song in, and where it left it (seconds of that song; NaN: still in the mix). */
+    private static volatile double cameAt, cameTo = Double.NaN;
+
+    /**
+     * Injection point: Morphe's skip of a segment ([segment]: its SponsorSegment); true: not now. Nothing is
+     * skipped during a mix (its decks are lined up on YT's player), nor the part a mix brought the song in at.
+     */
+    public static boolean holdSkip(Object segment) {
+        try {
+            if (!enabled()) return false;
+            double start = segment.getClass().getField("start").getLong(segment) / 1000.0, end = segment.getClass().getField("end").getLong(segment) / 1000.0;
+            boolean hold = heldPart(mixRunning() && !amx.state.equals("armed"), curId != null && curId.equals(cameId), cameAt, cameTo, start, end);
+            if (hold) Log.i(TAG, String.format(Locale.US, "non-music part %.1f-%.1f s not skipped: a mix plays or brought the song in there", start, end));
+            return hold;
+        } catch (Throwable t) {
+            missing("SponsorSegment.start, end", t);
+            return false;
+        }
+    }
+
+    static boolean heldPart(boolean mixing, boolean cameByMix, double from, double to, double start, double end) {
+        return mixing || cameByMix && !Double.isNaN(to) && start <= to && end >= from;
+    }
+
+    /** Where song [id] ends for the plan: at the non-music part that runs to its end, unless [ov] goes out later. */
+    private static double songEnd(String id, double dur, MixOverride ov) {
+        try {
+            Class<?> sb = Class.forName(SPONSORBLOCK);
+            if (!id.equals(sb.getMethod("getCurrentVideoId").invoke(null))) return dur;
+            Object[] segments = (Object[]) sb.getMethod("getSegments").invoke(null);
+            if (segments == null) return dur;
+            double end = dur;
+            for (Object x : segments) {
+                Object category = x.getClass().getField("category").get(x);
+                Object does = category.getClass().getField("behaviour").get(category);
+                if (!String.valueOf(does).startsWith("SKIP_AUTOMATICALLY")) continue;
+                end = Math.min(end, endBefore(dur, x.getClass().getField("start").getLong(x) / 1000.0, x.getClass().getField("end").getLong(x) / 1000.0,
+                        ov != null && ov.out != null ? ov.out.sec : Double.NaN));
+            }
+            return end;
+        } catch (Throwable t) {
+            missing("SegmentPlaybackController's segments", t);
+            return dur;
+        }
+    }
+
+    /** The song's end with one skipped part start..end (crossfade.js cutNonMusicEnd); [saved]: a saved mix-out (NaN: none). */
+    static double endBefore(double dur, double start, double end, double saved) {
+        return end >= dur - 2 && start > dur / 2 && start > 30 && !(saved >= start - 1) ? start : dur;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -1158,7 +1243,7 @@ public final class Automix {
     public static String setOverride(String pairKey, MixOverride ov) {
         synchronized (Automix.class) {
             java.util.LinkedHashMap<String, MixOverride> m = overrides();
-            String refused = MixOverride.saveInto(m, pairKey, ov, settings().version == 3 ? 3 : 2, System.currentTimeMillis());
+            String refused = MixOverride.saveInto(m, pairKey, ov, System.currentTimeMillis());
             if (refused != null) return refused;
             ov = m.get(pairKey);
             writeOverrides(m);
@@ -1167,6 +1252,9 @@ public final class Automix {
         replanIfPlaying(pairKey);
         return null;
     }
+
+    /** The open editor's: an import replaced the playing pair's edit (the pair, the edit it had). Main thread. */
+    public static java.util.function.BiConsumer<String, MixOverride> replaced;
 
     /**
      * Many pairs' overrides saved at once (a mix file's import, mix-file.md): each as setOverride
@@ -1180,11 +1268,17 @@ public final class Automix {
         int saved = 0;
         synchronized (Automix.class) {
             java.util.LinkedHashMap<String, MixOverride> m = overrides();
-            why = MixOverride.saveAllInto(m, pairKeys, ovs, settings().version == 3 ? 3 : 2, System.currentTimeMillis());
+            MixOverride was = pairKeys.contains(playing) ? m.get(playing) : null;
+            MixOverride before = was == null ? null : was.copy();
+            why = MixOverride.saveAllInto(m, pairKeys, ovs, System.currentTimeMillis());
             for (int i = 0; i < why.size(); i++) {
                 if (why.get(i) != null) continue;
                 saved++;
-                if (pairKeys.get(i).equals(playing)) replan = true;
+                if (!pairKeys.get(i).equals(playing)) continue;
+                if (!replan && before != null) main.post(() -> {
+                    if (replaced != null) replaced.accept(playing, before);
+                });
+                replan = true;
             }
             if (saved > 0) writeOverrides(m);
         }
@@ -1394,7 +1488,7 @@ public final class Automix {
                     o.waiting = "Analysing " + names[k] + ": " + pr[0];
                     o.waitDone = (Float) pr[1];
                 } else if (out != null && "tooLong".equals(out[0])) {
-                    o.waiting = (k == 0 ? "This song" : "The next song") + " is over 15 minutes: not analysed, a plain crossfade";
+                    o.waiting = (k == 0 ? "This song" : "The next song") + " is over 15 minutes: not analysed, so no mix";
                     o.waitNoBar = true;
                 } else if (out != null) {
                     o.waiting = "Analysis of " + names[k] + " failed: " + out[1];
@@ -1463,6 +1557,8 @@ public final class Automix {
         // a fade planned because the analysis isn't there yet, with time left for it: only for now
         o.provisional = !live && loop == null && plan.fallback && o.waiting != null && !o.waitNoBar && o.waitingFor != null
                 && (Double.isNaN(o.left) || o.left > TAIL_LEAD);
+        // Morphe's crossfade is off and no mix of ours: no fade to draw
+        if (!live && loop == null && plan.noFade) o.why = o.describe();
         o.previewAt = Overview.previewAt(plan, loop);
         o.previewLateAt = Overview.previewLateAt(plan, loop, TAIL_LEAD);
         if (loopKey.startsWith(o.pairKey + "|")) {
@@ -1561,6 +1657,7 @@ public final class Automix {
         String no = noLoop != null ? " · no loop: " + noLoop : "";
         if (p.handoff) return "hand-over " + when + " · " + String.format(Locale.ROOT, "%.1f s", p.durationSec) + why + no;
         if (p.bridge) return "beatless bridge " + when + " · " + String.format(Locale.ROOT, "%.1f s", p.durationSec) + why + no;
+        if (p.noFade) return "no mix: plays to its end, then the next song" + why + no;
         if ("crossfade".equals(p.style)) return "crossfading " + when + " · " + String.format(Locale.ROOT, "%.0f s", p.durationSec) + why + no;
         if ("filter".equals(p.style)) return "filter mix " + when + " · " + length + why + no;
         String stretch = Math.abs(p.rate - 1) < 0.0005 ? "same tempo" : String.format(Locale.ROOT, "next at %.3f×", p.rate);
@@ -1583,11 +1680,14 @@ public final class Automix {
             // the song this mix brings in keeps the speed it gives it (spotify-mixes.md rule 10)
             cameId = e.m.inId;
             cameFrom = e.m.outId;
+            cameAt = e.m.loopPlan == null && e.m.plan != null ? e.m.plan.mixInTrackTime : 0;
+            cameTo = Double.NaN;
         }
 
         @Override
         public void onFinished(Engine e, boolean ok, String why) {
             if (engine == e) engine = null;
+            if (e.m.inId.equals(cameId)) cameTo = Math.max(cameAt, positionMs() / 1000.0);
             if (why != null && !why.equals("stale") && !why.equals("built too late")) Log.i(TAG, "mix ended" + (ok ? "" : ": " + why));
             // the moves heard, for "no effect three times running": only a mix that played to its end counts
             Planner.ended(e.m.loopPlan != null ? "loop" : Planner.moveOf(e.m.plan),
@@ -1890,10 +1990,29 @@ public final class Automix {
             Engine.speed(player, (float) want);
             speedSet = (float) want;
             Log.i(TAG, String.format(Locale.US, "%s plays at its playlist speed x%.5f", id, want));
+        } else if (off) {
+            speedSet = (float) want; // the mix that brought it in left it at that speed: ours to undo too
         } else if (!off && speedSet != 0 && Math.abs(now - 1) > 1e-6 && Math.abs(now - speedSet) < 1e-6) {
             Engine.speed(player, 1f);
             speedSet = 0;
         }
+    }
+
+    /** Automix switched off while a song plays at its playlist speed: back to x1 (playback.md, crossfade switched off). */
+    private static void normalSpeed() {
+        if (speedSet == 0 || mixRunning()) return;
+        Object player;
+        try {
+            player = PlayerTap.current();
+        } catch (Throwable t) {
+            return;
+        }
+        if (player == null) return;
+        if (Math.abs(Engine.speedOf(player) - speedSet) < 1e-6) {
+            Engine.speed(player, 1f);
+            Log.i(TAG, "automix is off: the song goes back from its playlist speed to x1");
+        }
+        speedSet = 0;
     }
 
     /**

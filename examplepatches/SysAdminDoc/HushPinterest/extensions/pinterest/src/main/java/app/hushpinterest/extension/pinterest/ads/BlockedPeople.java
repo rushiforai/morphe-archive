@@ -20,6 +20,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
@@ -112,6 +113,19 @@ public final class BlockedPeople {
             this.ids = ids;
             this.usernames = usernames;
             this.marked = marked;
+        }
+
+        /** The same people for the same filter, however they were read. */
+        @Override public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof Match)) return false;
+            Match match = (Match) other;
+            return marked == match.marked && family.equals(match.family) && ids.equals(match.ids)
+                    && usernames.equals(match.usernames);
+        }
+
+        @Override public int hashCode() {
+            return Objects.hash(family, ids, usernames, marked);
         }
 
         /** True when [user], a user model, is one of these people. */

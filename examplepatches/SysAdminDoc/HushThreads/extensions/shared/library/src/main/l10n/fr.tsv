@@ -1,0 +1,538 @@
+# French for HushThreads: the English key, a tab, the translation. One row per string.
+# Rows shared with https://github.com/SysAdminDoc/Hushfacebook are taken from its French table.
+# After editing, run python scripts/gen-l10n.py from the repository root.
+Saved posts	Publications enregistrées
+Open saved videos and their comments.	Ouvrir les vidéos enregistrées et leurs commentaires.
+Couldn't read saved videos.	Impossible de lire les vidéos enregistrées.
+No saved videos yet. Use Save video on a post to add one here.	Aucune vidéo enregistrée pour l'instant. Utilisez Enregistrer la vidéo sur une publication pour en ajouter une ici.
+Saved post	Publication enregistrée
+Unknown author	Auteur inconnu
+No post text was saved.	Aucun texte de publication n'a été enregistré.
+No comments were saved.	Aucun commentaire n'a été enregistré.
+Saved text is unavailable.	Le texte enregistré n'est pas disponible.
+Video unavailable	Vidéo non disponible
+Play	Lire
+Video position	Position dans la vidéo
+Saved reposts: %1$d	Republications enregistrées : %1$d
+Saved forwards: %1$d	Partages enregistrés : %1$d
+Saved comment	Commentaire enregistré
+No replies were saved.	Aucune réponse n'a été enregistrée.
+Open saved comment	Ouvrir le commentaire enregistré
+Saved likes: %1$d	J'aime enregistrés : %1$d
+Collapse replies to %1$s	Replier les réponses à %1$s
+Expand replies to %1$s	Déplier les réponses à %1$s
+View %1$d reply	Voir %1$d réponse
+View %1$d replies	Voir %1$d réponses
+Save dates and counts with a video	Enregistrer les dates et les compteurs avec une vidéo
+Saving a video also writes when each reply was posted and the likes, reposts and forwards Threads has loaded into a text file. They aren't updated later.	Enregistrer une vidéo écrit aussi dans un fichier texte quand chaque réponse a été publiée, ainsi que les J'aime, republications et partages que Threads a chargés. Ils ne sont pas mis à jour ensuite.
+Build %1$s	Build %1$s
+%1$d item in that file isn't a setting this version of HushThreads knows, so it'll be left out.	%1$d élément de ce fichier n'est pas un paramètre connu de cette version de HushThreads. Il sera ignoré.
+%1$d items in that file aren't settings this version of HushThreads knows, so they'll be left out.	%1$d éléments de ce fichier ne sont pas des paramètres connus de cette version de HushThreads. Ils seront ignorés.
+%1$d switch will change.	%1$d option va changer.
+%1$d switches will change.	%1$d options vont changer.
+%1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. C'est un choix fait lors du patch, donc Pause ne peut pas le désactiver. Pour l'écarter, patchez à nouveau sans ce patch.
+%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s. Ce sont des choix faits lors du patch, donc Pause ne peut pas les désactiver. Pour en écarter un, patchez à nouveau sans le patch indiqué entre parenthèses à sa suite.
+A diagnostic report is already being saved.	Un rapport de diagnostic est déjà en cours d'enregistrement.
+A file named %1$s in %2$s paused HushThreads.	Un fichier nommé %1$s dans %2$s a mis HushThreads en pause.
+About	À propos
+Advertising ID removed	Identifiant publicitaire retiré
+Android 11 and older don't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 et les versions antérieures n'indiquent pas quels liens s'ouvrent ici. Touchez pour ouvrir les paramètres de cette appli, puis Ouvrir par défaut.
+Android only sends Threads links to an app signed by Meta. Selecting the addresses sends their links here instead. Your other link settings stay as they are.	Android n'envoie les liens Threads qu'à une appli signée par Meta. Sélectionner les adresses envoie leurs liens ici à la place. Vos autres paramètres de liens ne changent pas.
+Android verified this app for Threads' web addresses, so their links open here.	Android a validé cette appli pour les adresses web de Threads, donc leurs liens s'ouvrent ici.
+Android's settings for this app didn't open. Open App info from Threads' icon, then Open by default.	Les paramètres Android de cette appli ne se sont pas ouverts. Ouvrez Infos sur l'appli depuis l'icône de Threads, puis Ouvrir par défaut.
+Back	Retour
+Cancel	Annuler
+Changing these	Pour les modifier
+Choose a settings file. Before anything is imported, you'll see how many switches it changes.	Choisissez un fichier de paramètres. Avant l'importation, vous verrez combien d'options il modifie.
+Clear diagnostic data	Effacer les données de diagnostic
+Copy a quick report or save the full one to Download/Morphe. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	Copiez un rapport rapide ou enregistrez le rapport complet dans Download/Morphe. Les liens, identifiants, cookies et jetons de connexion en sont exclus. Vérifiez qu'il ne contient pas d'autre texte privé avant de le partager.
+Copy quick report	Copier le rapport rapide
+Couldn't import the settings, and couldn't put back the ones you had. Check the switches on this screen.	Impossible d'importer les paramètres et de restaurer les vôtres. Vérifiez les options de cet écran.
+Couldn't import the settings. Nothing was changed.	Impossible d'importer les paramètres. Rien n'a été modifié.
+Couldn't open that file. Nothing was changed.	Fichier non ouvert. Rien n'a été modifié.
+Couldn't open the file picker. Try again.	Sélecteur de fichiers non ouvert. Réessayez.
+Couldn't put back the diagnostic data. Try again.	Données de diagnostic non restaurées. Réessayez.
+Couldn't save the settings file. Try again.	Fichier de paramètres non enregistré. Réessayez.
+Couldn't start that. Try again in a moment.	Lancement impossible. Réessayez dans un instant.
+Couldn't start the report export. Try again shortly.	Export du rapport non lancé. Réessayez bientôt.
+Couldn't turn HushThreads back on. Try again.	HushThreads n'a pas pu être réactivé. Réessayez.
+Debug logging	Journal de débogage
+Diagnostic data cleared. Tap again to put it back.	Diagnostic effacé. Touchez à nouveau pour le rétablir.
+Diagnostic data put back.	Données de diagnostic restaurées.
+Diagnostic report copied to the clipboard.	Rapport de diagnostic copié dans le presse-papiers.
+Clears the saved log, patch check results and any kept crash that a report would include.	Efface le journal enregistré, les résultats de vérification des patchs et tout plantage conservé qu'un rapport contiendrait.
+Every switch but Debug logging acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.	Toutes les options sauf Journal de débogage agissent comme si elles étaient désactivées, et ce qui a été choisi lors du patch reste en place. Vos paramètres ne changent pas.
+Export diagnostic report	Exporter le rapport de diagnostic
+Export settings	Exporter les paramètres
+Feed	Fil
+Turns off every HushThreads switch except Debug logging the next time Threads starts. What you chose when you patched stays, and your choices are saved.	Désactive toutes les options HushThreads sauf Journal de débogage au prochain démarrage de Threads. Ce que vous avez choisi lors du patch reste en place, et vos choix sont conservés.
+Hide ads	Masquer les publicités
+HushThreads %1$s on Threads %2$s	HushThreads %1$s sur Threads %2$s
+HushThreads %1$s targets Threads %2$s.	HushThreads %1$s est prévu pour Threads %2$s.
+HushThreads pauses when Threads restarts.	HushThreads se met en pause au redémarrage de Threads.
+HushThreads turns back on when Threads restarts.	HushThreads se réactive au redémarrage de Threads.
+It targets Threads %1$s.	Il est prévu pour Threads %1$s.
+None of Threads' web addresses are selected for this app, so their links open elsewhere. Tap to select them in Android's settings.	Aucune adresse web de Threads n'est sélectionnée pour cette appli, donc leurs liens s'ouvrent ailleurs. Touchez pour les sélectionner dans les paramètres Android.
+Only some of Threads' web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.	Seules certaines adresses web de Threads sont sélectionnées pour cette appli, et les liens vers les autres s'ouvrent ailleurs. Touchez pour les sélectionner dans les paramètres Android.
+Privacy	Confidentialité
+Save your switches to a file. Pause and Debug logging aren't included, and neither is the release check.	Enregistrez vos options dans un fichier. Pause, Journal de débogage et la vérification des versions n'en font pas partie.
+Saved. Restart Threads to apply this change.	Enregistré. Redémarrez Threads pour appliquer ce changement.
+Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.	Certains écrans de Threads vérifient qui a signé l'appli et échouent sur une appli patchée. Ce correctif leur permet de s'ouvrir à nouveau.
+Settings exported. The app holding the file wouldn't let HushThreads read it back, so it wasn't checked.	Paramètres exportés. L'appli qui détient le fichier n'a pas laissé HushThreads le relire, il n'a donc pas été vérifié.
+# context: summary of the Hide ads switch; For you and Following are the names of Threads' two feeds, written as the app shows them in this language
+Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.	Les publications sponsorisées sont retirées de Pour vous, de Suivis et des publications que vous ouvrez avant que Threads les affiche, sans laisser de vide.
+# context: summary of the Feed section link on the overview; the same two feed names as the Hide ads switch
+Sponsored posts in For you and Following	Publications sponsorisées dans Pour vous et Suivis
+# context: Feed overview summaries when suggestions alone, or both feed rules, are selected
+Suggested accounts in your feed	Comptes suggérés dans votre fil
+Ads and suggested accounts in your feed	Publicités et comptes suggérés dans votre fil
+Stop analytics uploads	Bloquer l'envoi des statistiques
+# context: xmt and slof are the tags' own names in the link and stay as they are
+Takes tracking tags such as xmt and slof off the post links you copy or share. A short share link becomes the post's own link.	Retire les balises de suivi comme xmt et slof des liens de publications que vous copiez ou partagez. Un lien de partage court devient le lien propre de la publication.
+The app holding that file is taking too long, so HushThreads stopped waiting. Nothing was changed.	L'appli qui détient ce fichier met trop de temps, HushThreads a cessé d'attendre. Rien n'a été modifié.
+The app holding the last settings file still hasn't answered. Try again later.	L'appli qui détient le dernier fichier de paramètres n'a toujours pas répondu. Réessayez plus tard.
+The app holding the settings file is taking too long, so HushThreads stopped waiting. That app may still finish saving it, so check the file before you rely on it.	L'appli qui détient le fichier de paramètres met trop de temps, HushThreads a cessé d'attendre. Elle peut encore finir de l'enregistrer, donc vérifiez le fichier avant de compter dessus.
+The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	Impossible de supprimer le fichier %1$s. Supprimez-le de %2$s, puis touchez à nouveau Reprendre.
+The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.	Le fichier de paramètres a été enregistré, mais sa relecture ne correspond pas à ce qui a été écrit. Enregistrez-le à nouveau dans un nouveau fichier.
+Stops most usage reports from reaching Meta. Some may still get through. Turn this off to send them as before.	Empêche la plupart des rapports d'utilisation d'atteindre Meta. Certains peuvent encore passer. Désactivez cette option pour les envoyer comme avant.
+Analytics address coverage	Adresses de statistiques couvertes
+Blocked: %1$s. Not found in this build: %2$s.	Bloquées : %1$s. Introuvables dans cette version : %2$s.
+This build didn't record which report types it covers. Patch again to see them.	Cette version n'a pas noté quels types de rapports elle couvre. Patchez à nouveau pour les voir.
+none	aucune
+Threads can't read your phone's advertising ID. The permission for it is gone from this build.	Threads ne peut pas lire l'identifiant publicitaire de votre téléphone. Cette version n'a plus l'autorisation nécessaire.
+Threads crashed or froze within a minute of starting three times in a row, so HushThreads paused itself.	Threads a planté ou s'est figé dans la minute suivant son démarrage trois fois de suite, donc HushThreads s'est mis en pause.
+Threads' web addresses are selected for this app in Android's settings, so their links open here.	Les adresses web de Threads sont sélectionnées pour cette appli dans les paramètres Android, donc leurs liens s'ouvrent ici.
+Tracking in links and analytics uploads	Suivi dans les liens et envoi des statistiques
+Try again, or go back to Threads.	Réessayez ou revenez à Threads.
+Until you resume, every switch but Debug logging acts as if it were off. Changes made when you patched stay in.	Jusqu'à la reprise, toutes les options sauf Journal de débogage agissent comme si elles étaient désactivées. Les modifications faites lors du patch restent en place.
+Full report saved to %1$s	Rapport complet enregistré dans %1$s
+GPL-3.0, with the notices of the projects this is built on	GPL-3.0, avec les mentions des projets dont celui-ci est issu
+HushThreads is on	HushThreads est activé
+HushThreads is paused	HushThreads est en pause
+HushThreads settings	Paramètres HushThreads
+HushThreads settings couldn't open	Impossible d'ouvrir les paramètres HushThreads
+Import	Importer
+Import settings	Importer les paramètres
+Importing settings	Importation des paramètres
+Licenses	Licences
+Links	Liens
+OK	OK
+Pause HushThreads	Mettre HushThreads en pause
+Re-signed build fix	Correctif de version resignée
+Reading the settings file	Lecture du fichier de paramètres
+Remove tracking from shared links	Retirer le suivi des liens partagés
+Retry	Réessayer
+Save full report	Enregistrer le rapport complet
+# The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
+Check for new HushThreads releases	Rechercher les nouvelles versions de HushThreads
+Once a day, when Threads starts, checks GitHub for a newer HushThreads and tells you here. Nothing is downloaded.	Une fois par jour, au démarrage de Threads, vérifie sur GitHub s'il existe un HushThreads plus récent et vous le signale ici. Rien n'est téléchargé.
+Check now	Vérifier maintenant
+Asks GitHub for the newest release right now, even with the switch above off.	Demande tout de suite à GitHub la dernière version, même si l'option ci-dessus est désactivée.
+Checking GitHub now.	Vérification sur GitHub en cours.
+HushThreads %1$s is out. Update it in Morphe Manager.	HushThreads %1$s est disponible. Mettez-le à jour dans Morphe Manager.
+Version %1$s for Threads %2$s	Version %1$s pour Threads %2$s
+You have the newest HushThreads release.	Vous avez la dernière version de HushThreads.
+The newest HushThreads release is %1$s.	La dernière version de HushThreads est la %1$s.
+Couldn't reach GitHub. Try again later.	Impossible de joindre GitHub. Réessayez plus tard.
+GitHub is turning away checks from this network for now. Try again later.	GitHub refuse pour l'instant les vérifications depuis ce réseau. Réessayez plus tard.
+GitHub sent back something HushThreads couldn't read. Try again later.	HushThreads n'a pas pu lire la réponse de GitHub. Réessayez plus tard.
+Saving the settings file	Enregistrement du fichier de paramètres
+Set when you patched	Choisi lors du patch
+Settings couldn't open	Les paramètres n'ont pas pu s'ouvrir
+Settings couldn't refresh completely. Reopen settings and try again.	Les paramètres n'ont pas pu être entièrement actualisés. Rouvrez-les et réessayez.
+Settings exported.	Paramètres exportés.
+Settings imported. %1$d switch changed.	Paramètres importés. %1$d option modifiée.
+Settings imported. %1$d switches changed.	Paramètres importés. %1$d options modifiées.
+Source code and issues	Code source et signalements
+Stays in while paused	Reste actif pendant la pause
+Tap to turn it back on.	Touchez pour le réactiver.
+That file is too large to be a settings file. Nothing was changed.	Ce fichier est trop volumineux pour être un fichier de paramètres. Rien n'a été modifié.
+That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	Ce fichier n'est pas du texte lisible, il a peut-être été endommagé en route. Rien n'a été modifié.
+That file lists a setting twice, so there's no telling which value to use. Nothing was changed.	Ce fichier contient deux fois le même paramètre, impossible de savoir quelle valeur utiliser. Rien n'a été modifié.
+That isn't a HushThreads settings file. Nothing was changed.	Ce n'est pas un fichier de paramètres HushThreads. Rien n'a été modifié.
+That settings file holds a value HushThreads can't read. Nothing was changed.	Ce fichier de paramètres contient une valeur que HushThreads ne peut pas lire. Rien n'a été modifié.
+That settings file is damaged or only partly downloaded. Nothing was changed.	Ce fichier de paramètres est endommagé ou téléchargé en partie seulement. Rien n'a été modifié.
+That settings file was written by a newer HushThreads than this one. Nothing was changed.	Ce fichier de paramètres vient d'un HushThreads plus récent que celui-ci. Rien n'a été modifié.
+The diagnostic report couldn't be saved yet. Try again in a moment.	Le rapport de diagnostic n'a pas encore pu être enregistré. Réessayez dans un instant.
+The diagnostic report couldn't be saved. Try again.	Le rapport de diagnostic n'a pas pu être enregistré. Réessayez.
+The file %1$s couldn't be removed. Delete it from %2$s to turn HushThreads back on.	Impossible de supprimer le fichier %1$s. Supprimez-le de %2$s pour réactiver HushThreads.
+Your choices are saved. Tap Resume, then restart Threads.	Vos choix sont enregistrés. Touchez Reprendre, puis redémarrez Threads.
+the re-signed build fix	le correctif de version resignée
+The setting couldn't finish updating. Its saved value is shown.	Le paramètre n'a pas pu finir de se mettre à jour. Sa valeur enregistrée est affichée.
+There's no diagnostic data to clear.	Il n'y a aucune donnée de diagnostic à effacer.
+There's no diagnostic data to put back.	Il n'y a aucune donnée de diagnostic à restaurer.
+They're chosen in Morphe Manager when you patch, and Pause doesn't turn them off. Patch again to change them.	Elles sont choisies dans Morphe Manager au moment du patch, et Pause ne les désactive pas. Patchez à nouveau pour les modifier.
+This phone has no file picker, so there's no way to choose a file here.	Ce téléphone n'a pas de sélecteur de fichiers, il n'est donc pas possible de choisir un fichier ici.
+Version	Version
+Record patch activity and show errors for a bug report. Leave off during normal use.	Enregistre l'activité des patchs et affiche les erreurs pour un signalement. À laisser désactivé en usage normal.
+You paused HushThreads.	Vous avez mis HushThreads en pause.
+Your switches already match that file, so nothing will change.	Vos options correspondent déjà à ce fichier, donc rien ne changera.
+Copy a short report to the clipboard.	Copier un rapport court dans le presse-papiers.
+Save the full report in Download/Morphe.	Enregistrer le rapport complet dans Download/Morphe.
+Settings imported.	Paramètres importés.
+No app on this phone can open the link. The address is %1$s.	Aucune appli de ce téléphone ne peut ouvrir le lien. L'adresse est %1$s.
+Pause, backup and diagnostics	Pause, sauvegarde et diagnostic
+Updates	Mises à jour
+Jump to a section	Aller à une section
+Go straight to one group of settings. Back returns to where you were.	Allez directement à un groupe de paramètres. Retour vous ramène où vous étiez.
+No matching settings	Aucun paramètre correspondant
+%1$d setting found	%1$d paramètre trouvé
+%1$d settings found	%1$d paramètres trouvés
+Try a different word or clear the search.	Essayez un autre mot ou effacez la recherche.
+Search settings	Rechercher dans les paramètres
+Clear search	Effacer la recherche
+Saves	Enregistrements
+No saves in progress.	Aucun enregistrement en cours.
+Pause	Pause
+Resume	Reprendre
+Undo	Annuler
+# context: Links section, the Supported links row. It reads Android's own per-app selection of Threads' web addresses (Android 12 and later) and opens Android's Open by default page for this app. Use the phone's own names for Open supported links, Open by default and App info.
+Supported links	Liens pris en charge
+Opening supported links is off for this app in Android's settings. Tap to turn it on.	L'ouverture des liens compatibles est désactivée pour cette appli dans les paramètres Android. Touchez pour l'activer.
+Android didn't say which links open here. Tap to check in Android's settings.	Android n'a pas indiqué quels liens s'ouvrent ici. Touchez pour vérifier dans les paramètres Android.
+Selecting links by hand	Sélectionner les liens à la main
+# context: an item in the sentence about what Pause can't turn off; the patch name Remove the advertising ID follows it in brackets, so it mustn't repeat that name
+the removed advertising ID permission	l'autorisation d'identifiant publicitaire retirée
+# context: optional feed rule and its scope
+Hide suggested users	Masquer les comptes suggérés
+Removes the cards that suggest accounts to follow, in your feed and on profiles. Normal posts and reposts stay.	Retire les cartes qui suggèrent des comptes à suivre, dans votre fil et sur les profils. Les publications et republications normales restent.
+Keep feed position on return	Garder la position dans le fil au retour
+Returning to Threads within ten minutes keeps your place. Pull to refresh still works.	Revenir à Threads dans les dix minutes conserve votre position. Tirer pour actualiser fonctionne toujours.
+No time limit	Sans limite de temps
+With the switch above on, your place stays however long you're away. Pull to refresh and a fresh start still load new posts.	Avec l'option ci-dessus activée, votre position est gardée quelle que soit la durée de votre absence. Tirer pour actualiser et un nouveau démarrage chargent toujours de nouvelles publications.
+Where you left off in your feed	Là où vous vous étiez arrêté dans votre fil
+Open links in your browser	Ouvrir les liens dans votre navigateur
+Links you tap open in your browser or the site's app, skipping Threads' link tracking. Threads and Instagram pages still open in Threads.	Les liens que vous touchez s'ouvrent dans votre navigateur ou l'appli du site, sans passer par le suivi des liens de Threads. Les pages Threads et Instagram s'ouvrent toujours dans Threads.
+Tap to play videos	Toucher pour lire les vidéos
+Videos in your feed wait for a tap instead of playing as you scroll.	Les vidéos de votre fil attendent que vous les touchiez au lieu de démarrer pendant le défilement.
+Videos in your feed	Vidéos dans votre fil
+# context: overview disclosure for default patches omitted from this build (Hushfacebook 814acd23)
+Tap to see which.	Touchez pour voir le détail.
+%1$d default patch isn't in this build	%1$d patch par défaut n'est pas dans cette version
+%1$d default patches aren't in this build	%1$d patchs par défaut ne sont pas dans cette version
+Not in this build: %1$s. Morphe Manager selects it by default. Patch again with it selected to get what it does.	Absent de cette version : %1$s. Morphe Manager le sélectionne par défaut. Patchez à nouveau en le sélectionnant pour en profiter.
+Not in this build: %1$s. Morphe Manager selects them by default. Patch again with them selected to get what they do.	Absents de cette version : %1$s. Morphe Manager les sélectionne par défaut. Patchez à nouveau en les sélectionnant pour en profiter.
+Appearance	Apparence
+Pure black dark mode	Mode sombre noir pur
+Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to see it. Restart Threads to see the change.	Le mode sombre utilise un vrai noir au lieu du gris foncé. Activez le mode sombre dans Threads pour le voir. Redémarrez Threads pour voir le changement.
+Hide the Instagram button	Masquer le bouton Instagram
+Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	Retire le bouton Instagram du haut des profils, le vôtre et ceux des autres. Redémarrez Threads pour voir le changement.
+Hide the Create group button	Masquer le bouton Créer un groupe
+Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	Choisir au moins deux personnes dans la fenêtre de partage ne propose plus que l'envoi séparé, sans Créer un groupe. Vous pouvez toujours créer un groupe depuis vos messages.
+# context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
+Hide suggested people when sharing	Masquer les personnes suggérées lors du partage
+The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	La fenêtre de partage n'affiche que les discussions que vous avez déjà, sans les personnes que Threads suggère. La recherche trouve toujours tout le monde.
+Hide ghost post bubbles	Masquer les bulles de publications fantômes
+Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	Retire les bulles de publications fantômes des photos de profil, sur les profils et dans la rangée en haut de votre fil. Redémarrez Threads pour voir le changement.
+Full size profile pictures	Photos de profil en taille réelle
+A profile picture you open on a profile shows full size, where you can zoom in and save it, instead of the small circle.	Une photo de profil ouverte sur un profil s'affiche en taille réelle, où vous pouvez zoomer et l'enregistrer, au lieu du petit cercle.
+Close	Fermer
+Couldn't load the picture. Try again in a moment.	Impossible de charger l'image. Réessayez dans un instant.
+Copy username	Copier le nom d'utilisateur
+Copy bio	Copier la bio
+Username copied	Nom d'utilisateur copié
+Bio copied	Bio copiée
+Turn features on or off	Activer ou désactiver des fonctionnalités
+%1$d saved in lower quality than on Threads.	%1$d enregistrés en qualité inférieure à Threads.
+%1$d saves stopped. Reopen the post and save again.	%1$d enregistrements arrêtés. Rouvrez la publication, réessayez.
+%1$d saves were interrupted	%1$d enregistrements ont été interrompus
+%1$s becomes the date and time of the save, %2$s the video's number on Threads, %3$s who posted it and %4$s the day it was posted. What a save doesn't know is left out, and a name with none of these gets the date added. When the name is already in the folder, the time of the save goes on the end. Invalid characters become underscores. Leave it blank to use the default, %5$s.	%1$s devient la date et l'heure de l'enregistrement, %2$s le numéro de la vidéo sur Threads, %3$s la personne qui l'a publiée et %4$s le jour de la publication. Ce qu'un enregistrement ignore est omis, et un nom sans aucun de ces éléments reçoit la date. Si le nom existe déjà dans le dossier, l'heure de l'enregistrement est ajoutée à la fin. Les caractères non valides deviennent des tirets bas. Laissez vide pour utiliser le nom par défaut, %5$s.
+%1$s of %2$s	%1$s sur %2$s
+%1$s so far	%1$s pour l'instant
+A save stopped. Reopen the post and save again.	Enregistrement arrêté. Rouvrez la publication et réessayez.
+A save was interrupted	Un enregistrement a été interrompu
+Adds Save to a post's menu. A post with several photos or videos saves them all. Off or paused, you get Threads' normal menu.	Ajoute Enregistrer au menu d'une publication. Une publication avec plusieurs photos ou vidéos les enregistre toutes. Option désactivée ou en pause, vous avez le menu normal de Threads.
+Best	Meilleure
+Cancel saving this carousel	Annuler l'enregistrement de ce carrousel
+Cancel saving this photo	Annuler l'enregistrement de cette photo
+Cancel saving this video	Annuler l'enregistrement de cette vidéo
+Carousel cancelled. Saved %1$d. Failed %2$d. Skipped %3$d.	Carrousel annulé. Enregistrés : %1$d. Échecs : %2$d. Ignorés : %3$d.
+Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s.	Choisissez un nom de dossier dans Movies et Pictures. Les caractères non valides deviennent des tirets bas. Laissez vide pour utiliser le dossier par défaut, %1$s.
+Copying to the gallery	Copie dans la galerie
+Download failed. Try again in a moment.	Échec du téléchargement. Réessayez dans un instant.
+Download quality	Qualité de téléchargement
+Downloading	Téléchargement
+Downloads	Téléchargements
+Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	Chaque vidéo s'enregistre en %1$s ou dans la qualité la plus proche en dessous. Une vidéo qui n'a rien d'aussi bas s'enregistre dans la qualité la plus proche au-dessus.
+Each video saves at its lowest quality, for the smallest file.	Chaque vidéo s'enregistre dans sa qualité la plus basse, pour le fichier le plus petit.
+Each video saves at the best quality the player streams.	Chaque vidéo s'enregistre dans la meilleure qualité diffusée par le lecteur.
+Example without post details	Exemple sans détails de publication
+File name	Nom du fichier
+File name set to %1$s.	Nom du fichier défini sur %1$s.
+Folder name	Nom du dossier
+Folder set to %1$s.	Dossier défini sur %1$s.
+Helps if WhatsApp, an editor like CapCut or InShot, or a gallery plays your saved video without sound. May lower quality.	Utile si WhatsApp, un éditeur comme CapCut ou InShot, ou une galerie lit votre vidéo enregistrée sans le son. Peut réduire la qualité.
+How far a photo or video you're saving has got, with a button to cancel it	Où en est l'enregistrement d'une photo ou d'une vidéo, avec un bouton pour l'annuler
+HushThreads saves	Enregistrements HushThreads
+Joining the picture and sound	Assemblage de l'image et du son
+Last carousel save	Dernier carrousel enregistré
+Link expired. Reopen the post and try again	Lien expiré. Rouvrez la publication et réessayez
+Not saved: a carousel can have at most %1$d pages	Non enregistré : un carrousel peut avoir au plus %1$d pages
+Not saved: that isn't a Threads photo or video	Non enregistré : ce n'est pas une photo ou une vidéo Threads
+Not saved: the file is over 512 MB	Non enregistré : le fichier dépasse 512 Mo
+Page %1$d of %2$d	Page %1$d sur %2$d
+Photos and videos you save from posts	Photos et vidéos que vous enregistrez depuis les publications
+Reopen the post and save again.	Rouvrez la publication et enregistrez à nouveau.
+Save	Enregistrer
+Save all	Tout enregistrer
+Save cancelled	Enregistrement annulé
+Save folder	Dossier d'enregistrement
+Save photo	Enregistrer la photo
+Save photos and videos	Enregistrer les photos et les vidéos
+Save video	Enregistrer la vidéo
+Save videos other apps can open	Enregistrer des vidéos lisibles par d'autres applis
+Saved %1$d. Failed %2$d. Skipped %3$d.	Enregistrés : %1$d. Échecs : %2$d. Ignorés : %3$d.
+Saved to %1$s	Enregistré dans %1$s
+Saved to %1$s in lower quality than on Threads	Enregistré dans %1$s en qualité inférieure à Threads
+Saved to the gallery	Enregistré dans la galerie
+Saved to the gallery in lower quality than on Threads	Enregistré dans la galerie en qualité inférieure à Threads
+Saving a carousel	Enregistrement d'un carrousel
+Saving a photo	Enregistrement d'une photo
+Saving a video	Enregistrement d'une vidéo
+Saving...	Enregistrement...
+Saving... You can cancel in HushThreads settings.	Enregistrement... Annuler : paramètres HushThreads.
+Smallest	La plus petite
+Video file name	Nom des fichiers vidéo
+Videos are named %1$s. Photos are always named %2$s followed by the date and time.	Les vidéos sont nommées %1$s. Les photos sont toujours nommées %2$s suivi de la date et de l'heure.
+Videos go to %1$s and photos to %2$s.	Les vidéos vont dans %1$s et les photos dans %2$s.
+Save the author with a video	Enregistrer l'auteur avec une vidéo
+Save the post's text with a video	Enregistrer le texte de la publication avec une vidéo
+Saving a video also writes the poster's username into a text file.	Enregistrer une vidéo écrit aussi le nom d'utilisateur de son auteur dans un fichier texte.
+Saving a video also writes the post's text and caption into a text file.	Enregistrer une vidéo écrit aussi le texte et la légende de la publication dans un fichier texte.
+The text file goes to %1$s and takes the video's name.	Le fichier texte va dans %1$s et prend le nom de la vidéo.
+Save replies with a video	Enregistrer les réponses avec une vidéo
+Saving a video also writes the replies Threads has already loaded into a text file. Open the post before you save it, so its replies are loaded.	Enregistrer une vidéo écrit aussi dans un fichier texte les réponses que Threads a déjà chargées. Ouvrez la publication avant de l'enregistrer pour que ses réponses soient chargées.
+Needs %1$s, which isn't in this build. Patch again with it selected to save replies.	Nécessite %1$s, absent de cette version. Patchez à nouveau en le sélectionnant pour enregistrer les réponses.
+Maximum replies	Nombre maximal de réponses
+The text file lists at most %1$s of the replies Threads has already loaded, in Threads' order.	Le fichier texte contient au plus %1$s des réponses que Threads a déjà chargées, dans l'ordre de Threads.
+Reply depth	Profondeur des réponses
+Replies to the post only	Réponses à la publication seulement
+Only replies to the post go in the text file.	Seules les réponses à la publication vont dans le fichier texte.
+Replies to the post, and the replies under them down to level %1$s. A reply's own replies are there only if you opened it in Threads.	Les réponses à la publication, et les réponses en dessous jusqu'au niveau %1$s. Les réponses d'une réponse n'y sont que si vous l'avez ouverte dans Threads.
+Version code raised	Code de version augmenté
+The version number is set as high as Android allows, so Google Play won't offer Meta's updates over this build. Threads still sees its real version. To go back to stock Threads, uninstall this one first, which deletes Threads' data on this phone. Later HushThreads builds need Change version code too, or they won't install over this one.	Le numéro de version est réglé au maximum permis par Android, donc Google Play ne proposera pas les mises à jour de Meta par-dessus cette version. Threads voit toujours sa vraie version. Pour revenir au Threads d'origine, désinstallez d'abord celui-ci, ce qui supprime les données de Threads sur ce téléphone. Les prochaines versions de HushThreads auront aussi besoin de Change version code, sinon elles ne s'installeront pas par-dessus celle-ci.
+the raised version code	le code de version augmenté
+Share sheet entry removed	Entrée du menu de partage retirée
+Threads doesn't show up when you share from other apps. Sharing from Threads to other apps still works.	Threads n'apparaît pas quand vous partagez depuis d'autres applis. Le partage depuis Threads vers d'autres applis fonctionne toujours.
+the removed share sheet entry	l'entrée du menu de partage retirée
+User certificates trusted	Certificats utilisateur approuvés
+Threads accepts security certificates you added to your phone. Its own checks on Meta's certificates are unchanged, so a proxy still can't read most of its traffic.	Threads accepte les certificats de sécurité que vous avez ajoutés à votre téléphone. Ses propres contrôles des certificats de Meta ne changent pas, donc un proxy ne peut toujours pas lire l'essentiel de son trafic.
+the user certificate trust	la confiance accordée aux certificats utilisateur
+Own package name	Nom de package propre
+This copy installs beside Threads as an app of its own, with its own sign-in.	Cette copie s'installe à côté de Threads comme une appli à part, avec sa propre connexion.
+the new package name	le nouveau nom de package
+Own app name	Nom d'appli propre
+The name under the app's icon.	Le nom affiché sous l'icône de l'appli.
+the new app name	le nouveau nom de l'appli
+Hide screenshots from Threads	Cacher les captures d'écran à Threads
+Threads isn't told when you take a screenshot, so it can't log it or react to it.	Threads n'est pas informé quand vous faites une capture d'écran, il ne peut donc ni la noter ni y réagir.
+Remove location from photos	Retirer la position des photos
+Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.	Les photos que vous publiez partent sans la position GPS ni les détails de l'appareil photo qu'elles contiennent. L'image elle-même ne change pas.
+Spoof SIM region	Simuler la région de la SIM
+Threads sees your SIM and network as the region picked below. Meta can still go by your connection and your account. Restart Threads to see the change.	Threads voit votre SIM et votre réseau dans la région choisie ci-dessous. Meta peut toujours se fier à votre connexion et à votre compte. Redémarrez Threads pour voir le changement.
+# context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
+Don't save recent searches	Ne pas enregistrer les recherches récentes
+Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	Les comptes et les mots que vous cherchez n'entrent pas dans votre liste Récents, dans la recherche comme dans les messages. Les recherches déjà présentes restent jusqu'à ce que vous les effaciez.
+# context: Hide that you're typing: the Privacy switch and its summary, about chats in Threads' messages
+Hide that you're typing	Masquer que vous êtes en train d'écrire
+The people you're chatting with don't see when you're typing. You still see when they type.	Les personnes avec qui vous discutez ne voient pas quand vous écrivez. Vous voyez toujours quand elles écrivent.
+# context: "Seen" is the small line under a message in a chat that says the other person has read it. The switch keeps yours from being sent.
+Hide that you've seen messages	Masquer que vous avez vu les messages
+People don't see that you've seen their messages. You still see when they've seen yours. A chat you've read can show as unread again later.	Les autres ne voient pas que vous avez vu leurs messages. Vous voyez toujours quand ils ont vu les vôtres. Une discussion déjà lue peut réapparaître comme non lue plus tard.
+SIM region	Région de la SIM
+Full size photos	Photos en taille réelle
+Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	Les photos se chargent dans la plus grande taille dont Threads dispose, et non dans une taille choisie pour votre écran. Elles sont plus nettes et consomment plus de données.
+No swipe into Search	Pas de balayage vers la recherche
+A sideways swipe on your feed no longer slides into Search. The Search button still opens it. Restart Threads to see the change.	Un balayage latéral sur votre fil n'ouvre plus la recherche. Le bouton Rechercher l'ouvre toujours. Redémarrez Threads pour voir le changement.
+# context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
+Support HushThreads	Soutenir HushThreads
+# context: reports use the app's own Downloads folder on Android 9, where the shared Downloads collection isn't available
+Copy a quick report or save the full one in Threads' own Downloads folder. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	Copiez un rapport rapide ou enregistrez le rapport complet dans le dossier Downloads propre à Threads. Les liens, identifiants, cookies et jetons de connexion en sont exclus. Vérifiez qu'il ne contient pas d'autre texte privé avant de le partager.
+Save the full report in Threads' own Downloads folder.	Enregistrer le rapport complet dans le dossier Downloads propre à Threads.
+# context: diagnostic clear row's title when its next tap restores what was cleared
+Restore diagnostic data	Restaurer les données de diagnostic
+# context: disabled backup row. The placeholder names the file action that is running on the other row
+%1$s. This action will be available when it finishes.	%1$s. Cette action sera disponible une fois l'opération terminée.
+# context: TalkBack action for a long press on the Threads logo in the feed header
+Open HushThreads settings	Ouvrir les paramètres HushThreads
+# context: what a screen reader announces while one change waits for a restart; the Tap to apply changes button under the settings restarts Threads
+Restart Threads to apply this change	Redémarrez Threads pour appliquer ce changement
+# context: the same with several changes waiting; %1$d is how many
+Restart Threads to apply %1$d changes	Redémarrez Threads pour appliquer %1$d changements
+Posts	Publications
+Copy text when you hold a post	Copier le texte en maintenant une publication
+Copy text on long press	Copier le texte par appui long
+Holding a post's text opens Copy text, on an opened post too, so you get the whole post with its links instead of picking out words.	Un appui long sur le texte d'une publication ouvre Copier le texte, sur une publication ouverte aussi, pour obtenir toute la publication avec ses liens au lieu de choisir des mots.
+Copy text and exact post times	Copie du texte et heures exactes des publications
+Show the date and time	Afficher la date et l'heure
+Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	Les publications et les réponses affichent la date et l'heure de leur mise en ligne au lieu de 3 h ou 2 j, au format 12 ou 24 heures de votre téléphone.
+# context: Show exact post times, second switch: its title and summary, under Show the date and time. 3h and 2d stand for the short "how long ago" Threads shows on a post; say it the way this language's Threads does, or describe it.
+Keep 3h or 2d too	Garder aussi 3 h ou 2 j
+With the switch above on, posts from the past week show 3h or 2d next to the date and time. Older posts show just the date and time.	Avec l'option ci-dessus activée, les publications de la semaine passée affichent 3 h ou 2 j à côté de la date et de l'heure. Les plus anciennes n'affichent que la date et l'heure.
+Report a problem	Signaler un problème
+Opens a GitHub report with your versions and settings filled in. Add what happened.	Ouvre un signalement GitHub avec vos versions et paramètres déjà remplis. Ajoutez ce qui s'est passé.
+Instagram won't open posts here	Instagram n'ouvre pas les publications ici
+Your Instagram is signed by Meta, and it only opens Threads posts and profiles in a Threads signed by Meta. Tapping one in Instagram shows an error saying it couldn't load the website. Posts you open in Threads itself work as usual. Patch Instagram with HushGram, signed with the same key as HushThreads, and it opens them here.	Votre Instagram est signé par Meta et n'ouvre les publications et profils Threads que dans un Threads signé par Meta. En toucher un dans Instagram affiche une erreur disant que le site n'a pas pu être chargé. Les publications que vous ouvrez dans Threads fonctionnent comme d'habitude. Patchez Instagram avec HushGram, signé avec la même clé que HushThreads, et il les ouvrira ici.
+Not saved: Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Non enregistré : sur Android 9, Threads a besoin de l'autorisation Stockage pour enregistrer. Activez-la dans les infos de l'appli Threads, sous Autorisations, puis enregistrez à nouveau.
+Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Sur Android 9, Threads a besoin de l'autorisation Stockage pour enregistrer. Activez-la dans les infos de l'appli Threads, sous Autorisations, puis enregistrez à nouveau.
+Not saved: the download was too slow. Try a faster connection.	Non enregistré : connexion trop lente. Essayez un autre réseau.
+Hide follow suggestions in Search	Masquer les suggestions de suivi dans la recherche
+Takes the Follow suggestions row off the Search screen. Your searches and topics stay.	Retire la rangée Suggestions de suivi de l'écran de recherche. Vos recherches et vos sujets restent.
+Hide suggested threads	Masquer les threads suggérés
+Takes the suggested threads off the bottom of a post you open. The post and its replies stay.	Retire les threads suggérés en bas d'une publication que vous ouvrez. La publication et ses réponses restent.
+Not saved: the proxy wants a password. Try another network.	Non enregistré : mot de passe de proxy requis. Changez de réseau.
+The proxy wants a password. Try another network.	Le proxy demande un mot de passe. Essayez un autre réseau.
+Settings shortcut on the app icon	Raccourci des paramètres sur l'icône de l'appli
+Puts HushThreads settings in the menu you get by holding Threads' icon. Off, it leaves that menu.	Place les paramètres HushThreads dans le menu qui s'affiche quand vous maintenez l'icône de Threads. Option désactivée, ils quittent ce menu.
+Settings row in Threads' settings	Ligne de paramètres dans les paramètres de Threads
+Adds a HushThreads row just above More settings in Threads' settings. Off, the row is gone the next time you open Threads' settings.	Ajoute une ligne HushThreads juste au-dessus de Plus de paramètres dans les paramètres de Threads. Option désactivée, la ligne disparaît à la prochaine ouverture des paramètres de Threads.
+Open settings from the logo	Ouvrir les paramètres depuis le logo
+A long press on the Threads logo at the top of the feed opens these settings. Off, the long press does nothing.	Un appui long sur le logo Threads en haut du fil ouvre ces paramètres. Option désactivée, l'appui long ne fait rien.
+Stays on, since it's the only way left into these settings.	Reste activé, car c'est le seul accès restant à ces paramètres.
+# context: a row near the bottom of the main page that shows every category's rows on one page
+Show all settings as a list	Afficher tous les paramètres en liste
+# context: the button under search while that list shows, back to the category cards
+Show settings by category	Afficher les paramètres par catégorie
+# context: a row on the main page's small card, under Show all settings as a list, that shows the categories as tiles
+Show categories as a grid	Afficher les catégories en grille
+# context: the same row while the tiles show, back to one row per category on the group cards
+Show categories as rows	Afficher les catégories en lignes
+# context: what a screen reader says about the If your account gets suspended row while its steps show
+Expanded	Déplié
+# context: what a screen reader says about the If your account gets suspended row while its steps are hidden
+Collapsed	Replié
+Version %1$s	Version %1$s
+Build %1$s (modified)	Build %1$s (modifié)
+Build %1$s (source known)	Build %1$s (source connue)
+Build %1$s (source unknown)	Build %1$s (source inconnue)
+Comments	Commentaires
+Spam replies by words or links	Réponses indésirables par mots ou liens
+Filter comments	Filtrer les commentaires
+Replies matching the patterns below are left out of a post's replies, so a spam reply never shows. A reply and the replies shown under it are checked and left out as one. Normal replies keep their order.	Les réponses correspondant aux motifs ci-dessous sont retirées des réponses d'une publication, donc une réponse indésirable ne s'affiche jamais. Une réponse et celles affichées en dessous sont vérifiées et retirées ensemble. Les réponses normales gardent leur ordre.
+Blocked words and domains	Mots et domaines bloqués
+# context: Filter feed posts: the Comments page switch and its summary. It matches feed posts against the same list as Filter comments, the row titled Blocked words and domains. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Filter feed posts	Filtrer les publications du fil
+Posts in For you and Following that match your blocked words and domains are left out before Threads shows them. The posts that stay keep their order.	Les publications de Pour vous et Suivis qui correspondent à vos mots et domaines bloqués sont retirées avant que Threads les affiche. Les publications qui restent gardent leur ordre.
+One pattern a line, or separated by commas. A shop's domain such as shopee.vn takes out the replies linking to it.	Un motif par ligne, ou séparés par des virgules. Le domaine d'une boutique comme shopee.vn retire les réponses qui y renvoient.
+One pattern a line, or separated by commas. Matched whatever the letter case.	Un motif par ligne, ou séparés par des virgules. Majuscules et minuscules sont traitées de la même façon.
+Hide comments with links	Masquer les commentaires avec des liens
+Replies with a web link are left out, whatever the patterns say. Add a bare site name such as shopee.vn as a pattern.	Les réponses avec un lien web sont retirées, quels que soient les motifs. Ajoutez un nom de site seul, comme shopee.vn, en tant que motif.
+Hide the like button	Masquer le bouton J'aime
+Takes the like button off posts and replies, with its count. Restart Threads to see the change.	Retire le bouton J'aime des publications et des réponses, avec son compteur. Redémarrez Threads pour voir le changement.
+Hide the reply button	Masquer le bouton Répondre
+Takes the reply button off posts and replies, with its count. Restart Threads to see the change.	Retire le bouton Répondre des publications et des réponses, avec son compteur. Redémarrez Threads pour voir le changement.
+Hide the repost button	Masquer le bouton Republier
+Takes the repost button off posts and replies, with its count. Restart Threads to see the change.	Retire le bouton Republier des publications et des réponses, avec son compteur. Redémarrez Threads pour voir le changement.
+Hide the share button	Masquer le bouton Partager
+Takes the share button off posts and replies. Restart Threads to see the change.	Retire le bouton Partager des publications et des réponses. Redémarrez Threads pour voir le changement.
+Hide the save button	Masquer le bouton Enregistrer
+Takes the save button off posts and replies, so you can't tap it by mistake. Restart Threads to see the change.	Retire le bouton Enregistrer des publications et des réponses, pour ne pas le toucher par erreur. Redémarrez Threads pour voir le changement.
+# context: Hold to repost: the Posts switch and its summary. Holding (a long press on) the repost button under a post reposts it at once instead of opening the quote composer; a tap still opens the repost menu.
+Hold to repost	Maintenir pour republier
+Holding the repost button reposts right away instead of starting a quote. Tapping it works as before.	Maintenir le bouton Republier republie tout de suite au lieu de commencer une citation. Le toucher fonctionne comme avant.
+Use the HushThreads logo	Utiliser le logo HushThreads
+Shows the HushThreads logo at the top of your feed in place of the Threads logo. It doesn't spin while the feed refreshes. Restart Threads to see the change.	Affiche le logo HushThreads en haut de votre fil à la place du logo Threads. Il ne tourne pas pendant l'actualisation du fil. Redémarrez Threads pour voir le changement.
+HushThreads icon	Icône HushThreads
+The app's icon on your home screen is the HushThreads logo.	L'icône de l'appli sur votre écran d'accueil est le logo HushThreads.
+the HushThreads icon	l'icône HushThreads
+Custom font	Police personnalisée
+Shows Threads' text in the font file you pick below. Icons keep their own font. Restart Threads to see the change.	Affiche le texte de Threads avec le fichier de police choisi ci-dessous. Les icônes gardent leur propre police. Redémarrez Threads pour voir le changement.
+Font file	Fichier de police
+No font picked yet. Pick a .ttf or .otf file.	Aucune police choisie. Choisissez un fichier .ttf ou .otf.
+A font file is picked. Tap to pick another, or hold to remove it.	Un fichier de police est choisi. Touchez pour en choisir un autre, ou maintenez pour le retirer.
+%1$s is picked. Tap to pick another, or hold to remove it.	%1$s est choisi. Touchez pour en choisir un autre, ou maintenez pour le retirer.
+Copying the font file	Copie du fichier de police
+Font file saved. Restart Threads to see it.	Police enregistrée. Redémarrez Threads pour la voir.
+Font file saved. Turn on Custom font to use it.	Police enregistrée. Activez Police personnalisée.
+That file is too large to be a font. Nothing was changed.	Ce fichier est trop gros pour une police. Rien n'a été modifié.
+That isn't a font file Android can use. Nothing was changed.	Android ne peut pas utiliser cette police. Rien n'a été modifié.
+Font file removed. Restart Threads to see the change.	Police retirée. Redémarrez Threads pour voir le changement.
+Font file removed.	Police retirée.
+Couldn't remove the font file. Try again.	Impossible de retirer le fichier de police. Réessayez.
+Hide interest prompts	Masquer les questions d'intérêt
+Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Retire les cartes qui demandent si une publication vous intéresse ou si les résultats de recherche étaient pertinents. Aucune réponse n'est donnée à votre place.
+# context: Hide reposts: the Feed switch and its summary, then the row under it that lists accounts (its title, its dialog's message and its summary). A repost is a post someone shares to their followers unchanged with Threads' Repost button; a quote adds their own text and stays. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide reposts	Masquer les republications
+Reposts come out of For you and Following, every one or only those by the accounts below. Original posts and quotes stay.	Les republications sont retirées de Pour vous et Suivis, toutes ou seulement celles des comptes ci-dessous. Les publications originales et les citations restent.
+Only reposts by	Seulement les republications de
+One username a line, or separated by commas. Leave it empty to hide every repost.	Un nom d'utilisateur par ligne, ou séparés par des virgules. Laissez vide pour masquer toutes les republications.
+Leave it empty to hide every repost, or list the usernames whose reposts you don't want.	Laissez vide pour masquer toutes les republications, ou indiquez les noms d'utilisateur dont vous ne voulez pas voir les republications.
+# context: Hide AI-labeled posts: the Feed switch and its summary. The label is the small "AI info" line Threads puts on a post made with AI, set by its author, by a tag in the file or by Meta. For you and Following are the names of Threads' two feeds, written as the app shows them in this language.
+Hide AI-labeled posts	Masquer les publications étiquetées IA
+Posts with an AI label, and reposts of them, come out of For you and Following. One nobody labeled still shows.	Les publications avec une étiquette IA, et leurs republications, sont retirées de Pour vous et Suivis. Une publication que personne n'a étiquetée s'affiche toujours.
+# context: Hide Meta AI: the Feed switch and its summary. Ask Meta AI is Threads' own label for the button and the menu row that open a chat with Meta AI, Meta's assistant: use the label Threads shows in this language (the post menu's Ask Meta AI row). Meta AI is a name and stays as it is. An empty inbox is the Messages screen before you have any conversations.
+Hide Meta AI	Masquer Meta AI
+Takes away Ask Meta AI in search, in an empty inbox, on a post's page and in a post's menu. Search, your messages and the post stay as they are.	Retire Demander à Meta AI dans la recherche, dans une boîte de réception vide, sur la page d'une publication et dans son menu. La recherche, vos messages et la publication ne changent pas.
+# context: "trends" are the topics Threads says people are talking about now (its string 0x7f14150f, "What's trending"). The ticker is the scrolling row of them at the top of For you, and the welcome card is the card Threads shows there to people new to it.
+Hide trends and promo cards	Masquer les tendances et les cartes promotionnelles
+Takes the trends ticker and the welcome card off the top of For you, and trending topic cards out of your feed. Restart Threads to see the change.	Retire le bandeau des tendances et la carte de bienvenue en haut de Pour vous, ainsi que les cartes de sujets tendance de votre fil. Redémarrez Threads pour voir le changement.
+# context: "Activity" is the name of the tab with your likes, replies and follows, written the way the app shows it. The suggestions are accounts to follow and threads by people you don't follow, which Threads mixes into that list.
+Hide Activity suggestions	Masquer les suggestions dans Activité
+Takes accounts to follow and suggested threads out of your Activity list. Likes, replies, follows and requests stay. Pull down in Activity to see the change.	Retire les comptes à suivre et les threads suggérés de votre liste Activité. Les J'aime, les réponses, les abonnements et les demandes restent. Tirez vers le bas dans Activité pour voir le changement.
+Hide the Activity badge	Masquer le badge Activité
+Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Retire le point rouge ou le nombre de l'onglet Activité, donc les nouvelles réponses et les J'aime n'affichent pas de badge. Les messages gardent le leur. Redémarrez Threads pour voir le changement.
+# context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
+Hide notification prompts	Masquer les invitations à activer les notifications
+Threads stops asking you to turn on notifications, in Activity and in your messages. Your notification settings stay as they are.	Threads cesse de vous demander d'activer les notifications, dans Activité et dans vos messages. Vos paramètres de notification ne changent pas.
+Floating tab bar	Barre d'onglets flottante
+The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	La barre d'onglets flotte au-dessus de votre fil, arrondie et translucide, avec l'onglet actif en évidence. Elle s'efface quand vous faites défiler vers le bas et revient quand vous remontez. Redémarrez Threads pour voir le changement.
+About your account	À propos de votre compte
+Threads doesn't allow changed versions of its app. So far we haven't seen any reports of Threads accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Threads n'autorise pas les versions modifiées de son appli. À ce jour, nous n'avons vu aucun signalement de compte Threads banni pour avoir utilisé ces patchs. Les options marquées d'un ! rouge changent ce que l'appli dit à Meta, donc Meta peut voir quand elles sont activées. Laissez-les désactivées si vous préférez garder cela pour vous.
+Got it	Compris
+Content	Contenu
+Media and storage	Médias et stockage
+Look	Apparence
+App	Application
+# context: the last row on a category page, which puts that page's switches back the way they started, then what it says after, with Undo, and after Undo
+Reset to defaults	Rétablir les valeurs par défaut
+This page is already at its defaults.	Cette page est déjà à ses valeurs par défaut.
+This page is back to its defaults.	Cette page est revenue à ses valeurs par défaut.
+Settings restored.	Paramètres restaurés.
+# context: the green button pinned under the settings while a change waits for Threads to restart; a tap restarts Threads and comes back to the same page
+Tap to apply changes	Touchez pour appliquer les changements
+# context: the red line under a switch that changes what the app tells Meta, beside the red ! mark
+Meta can see this.	Meta peut voir ceci.
+# context: the screen reader action on a switch row that opens the sheet with its description, the same sheet the ? button opens
+Show description	Afficher la description
+# context: the labels under the two pictures in that sheet, then what a screen reader says about them: %1$s is the setting's name, %2$s and %3$s are the Off and On labels
+Off	Désactivé
+On	Activé
+Picture: %1$s, %2$s, then %3$s	Image : %1$s, %2$s, puis %3$s
+If your account gets suspended	Si votre compte est suspendu
+What to do and how to appeal	Que faire et comment faire appel
+Open Threads or threads.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Ouvrez Threads ou threads.com, connectez-vous et suivez les étapes de l'écran de suspension. Il indique le délai dont vous disposez pour faire appel.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Il peut demander un selfie vidéo ou une photo de votre pièce d'identité. C'est la vérification habituelle de Meta.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Ne créez pas de nouveau compte pendant l'attente, et ignorez toute personne qui propose de récupérer votre compte contre de l'argent.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Une fois votre compte rétabli, désactivez les options marquées d'un ! rouge si vous préférez ne plus prendre ce risque.
+Open Threads' help page	Ouvrir la page d'aide de Threads
+Play videos once	Lire les vidéos une seule fois
+Videos stop at the end instead of starting over.	Les vidéos s'arrêtent à la fin au lieu de recommencer.
+Notification setup fix	Correctif d'inscription aux notifications
+Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	L'ancienne méthode d'inscription aux notifications de Threads pouvait planter sur Android 12 et versions ultérieures. Ce correctif évite ce plantage.
+the notification setup fix	le correctif d'inscription aux notifications
+# context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
+Interest prompts in your feed	Questions d'intérêt dans votre fil
+Trends and promo cards in your feed	Tendances et cartes promotionnelles dans votre fil
+Suggestions in your Activity list	Suggestions dans votre liste Activité
+Full size photos in your feed	Photos en taille réelle dans votre fil
+Swiping from your feed into Search	Balayage de votre fil vers la recherche
+# context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
+Copy text, post times and post buttons	Copie du texte, heures et boutons des publications
+Copy text and the buttons on posts	Copie du texte et boutons des publications
+Hide live chats	Masquer les discussions en direct
+Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Les cartes de discussions en direct sont retirées de votre fil avant que Threads les affiche, sans toucher aux publications ordinaires.
+Live Chats cards in your feed	Cartes de discussions en direct dans votre fil
+# context: the Feed heading's line on the main page when the build's only feed switches are Hide reposts or Hide Meta AI (Ask Meta AI is Threads' own button name).
+Reposts in your feed	Republications dans votre fil
+AI-labeled posts in your feed	Publications étiquetées IA dans votre fil
+Ask Meta AI in search and on posts	Demander à Meta AI dans la recherche et sur les publications
+# context: the Comments heading's line on the main page when the build has Filter feed posts and not Filter comments: the list of blocked words and domains also filters feed posts.
+Feed posts by words or domains	Publications du fil par mots ou domaines
+# context: a settings row that opens a box for one website address, for example example.com. Post links the person copies or shares outside Meta's apps then open on that website.
+Website for shared links	Site web pour les liens partagés
+Post links you copy or share keep Threads' address. Type a website to use instead.	Les liens de publications que vous copiez ou partagez gardent l'adresse de Threads. Saisissez un site web à utiliser à la place.
+# context: %1$s is the website the person typed, for example example.com
+Post links you copy or share open on %1$s instead of Threads.	Les liens de publications que vous copiez ou partagez s'ouvrent sur %1$s au lieu de Threads.
+Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Saisissez un site web capable d'afficher les publications Threads, et les liens de publications que vous copiez ou partagez s'y ouvriront. Ce site web voit chaque publication ouverte en passant par lui. Remettez threads.com dans un lien pour retrouver l'original. Les liens dans les discussions Threads, sur Instagram et dans votre statut WhatsApp restent sur Threads. Laissez vide pour garder l'adresse de Threads partout.
+# context: a short message after typing something that isn't a website address
+That isn't a website address.	Ce n'est pas l'adresse d'un site web.

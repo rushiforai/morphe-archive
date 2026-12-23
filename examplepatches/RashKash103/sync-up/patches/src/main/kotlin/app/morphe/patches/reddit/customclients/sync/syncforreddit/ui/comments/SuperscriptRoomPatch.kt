@@ -27,7 +27,7 @@ val superscriptRoomPatch = bytecodePatch(
         "the author's name above it.",
     default = true,
 ) {
-    category("6. Text")
+    category("7. Text")
 
     dependsOn(sharedExtensionPatch)
 

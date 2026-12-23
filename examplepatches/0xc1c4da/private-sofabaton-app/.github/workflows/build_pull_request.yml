@@ -1,0 +1,33 @@
+name: APK-free checks
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Keep the base branch update pointer, including on backmerges
+        run: git diff --exit-code HEAD^1 HEAD -- patches-bundle.json
+      - uses: ./.github/actions/setup
+        with:
+          android: 'true'
+      - name: Test, lint and build the Android bundle last
+        run: |
+          nix develop -c make test
+          nix develop -c ./gradlew lint
+          nix develop -c make bundle
+          nix develop -c node .github/release.mjs pr
+          git diff --exit-code -- README.md patches-list.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-test-${{ github.sha }}
+          path: out/candidate/patches-*.mpp
+          retention-days: 3
+          if-no-files-found: error

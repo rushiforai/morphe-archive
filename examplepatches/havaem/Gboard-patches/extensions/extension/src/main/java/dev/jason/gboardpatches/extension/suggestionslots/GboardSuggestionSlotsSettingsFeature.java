@@ -36,26 +36,36 @@ public final class GboardSuggestionSlotsSettingsFeature
     @Override public GboardPatchesSettingsContract.Screen buildScreen(
             GboardPatchesSettingsContract.FeatureHost host) {
         SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(host.getContext());
-        var count = new GboardPatchesSettingsContract.SliderRow(
-                text(R.string.gboard_patches_suggestion_slots_count_title),
+        // Gboard only works with 3 or 5 here, so this is a switch and not a count.
+        var toggle = new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_suggestion_slots_five_title),
                 text(R.string.gboard_patches_suggestion_slots_count_summary),
-                GboardSuggestionSlotsRuntime.STOCK, GboardSuggestionSlotsRuntime.MAX, 2,
-                GboardSuggestionSlotsRuntime.read(preferences), preferences != null,
-                String::valueOf,
+                preferences != null,
+                GboardSuggestionSlotsRuntime.read(preferences)
+                        == GboardSuggestionSlotsRuntime.MAX,
                 value -> {
                     if (!preferences.edit()
-                            .putInt(GboardSuggestionSlotsRuntime.PREF_COUNT, value).commit()) {
+                            .putInt(GboardSuggestionSlotsRuntime.PREF_COUNT,
+                                    value ? GboardSuggestionSlotsRuntime.MAX
+                                            : GboardSuggestionSlotsRuntime.STOCK)
+                            .commit()) {
                         throw new IllegalStateException("Unable to save suggestion slots");
                     }
-                })
-                .setDefaultValue(GboardSuggestionSlotsRuntime.DEFAULT,
-                        text(R.string.gboard_patches_suggestion_slots_reset));
+                },
+                new GboardPatchesSettingsContract.PreviewSpec(
+                        text(R.string.gboard_patches_suggestion_slots_five_title), "",
+                        GboardPatchesSettingsContract.PreviewLayout.STACKED,
+                        new GboardPatchesSettingsContract.PreviewImage(
+                                "settings-previews/suggestionslots/three_words.png", ""),
+                        new GboardPatchesSettingsContract.PreviewImage(
+                                "settings-previews/suggestionslots/five_words.png", "")))
+                .setMasterToggle(true);
         return new GboardPatchesSettingsContract.Screen(
                 getEntryTitle(), text(R.string.gboard_patches_header_badge), getEntryTitle(),
                 getEntrySummary(), List.of(),
                 List.of(new GboardPatchesSettingsContract.Section(
                         text(R.string.gboard_patches_flag_patch_section_feature),
-                        List.of(count))),
+                        List.of(toggle))),
                 GboardPatchesSettingsContract.RefreshPolicy.none(),
                 GboardPatchesSettingsContract.PanelStyle.FLAT);
     }

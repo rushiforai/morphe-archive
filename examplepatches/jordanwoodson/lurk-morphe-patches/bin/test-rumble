@@ -46,13 +46,36 @@ done
 if [[ $# -eq 0 ]]; then
     note "Compose trace labels and App Info rows"
     python3 -I "$ROOT/tests/rumble/verify_compose.py" "$apk" || failed=1
-    hooks="$(python3 -I "$ROOT/tests/rumble/expected_hooks.py" "$apk")"
+    hooks="$(python3 -I "$ROOT/tests/rumble/expected_hooks.py" "$apk")" || failed=1
     if [[ -n "$hooks" ]]; then
         note "extension hooks"
         # shellcheck disable=SC2086
         python3 -I "$ROOT/tests/verify_extension_calls.py" "$apk" $hooks || failed=1
+        note "settings and their defaults"
+        python3 -I "$ROOT/tests/rumble/verify_settings.py" "$apk" || failed=1
         note "settings read by code"
         python3 -I "$ROOT/tests/rumble/verify_switch_reads.py" "$apk" || failed=1
+        if [[ "$hooks" == *RumblePlayer.refreshable* ]]; then
+            note "Tap to refresh in the decoded code"
+            rm -rf "$out/apktool"
+            java -jar "$APKTOOL_JAR" d -f -r -p "$WORK/apktool-framework" -o "$out/apktool" "$apk" >/dev/null
+            python3 -I "$ROOT/tests/rumble/verify_refresh.py" "$out/apktool" || failed=1
+        fi
+        stock="$WORK/rumble/$(sed -n 's/.*AppTarget(version = "\([^"]*\)").*/\1/p' "$(app_constants rumble)")/apktool"
+        if [[ -d "$stock" ]] && python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1])
+from verify_extension_calls import registry_keys
+sys.exit("app_icon" not in registry_keys(sys.argv[2]))' "$ROOT/tests" "$apk"; then
+            note "launcher entries"
+            java -jar "$APKTOOL_JAR" d -f -s -p "$WORK/apktool-framework" -o "$out/resources" "$apk" >/dev/null
+            python3 -I "$ROOT/tests/verify_launcher_entries.py" "$out/resources" "$stock" || failed=1
+        else
+            note "skipped launcher entries: they need Lurk icon and a stock decode (bin/decompile rumble)"
+        fi
+    elif [[ "$(unzip -l "$apk")" == *assets/lurk/* ]]; then
+        note "FAILED: the APK is patched, but its settings registry can't be read, so its hooks and switches are unchecked"
+        failed=1
+    else
+        note "stock APK: no hooks or settings to check"
     fi
 fi
 exit $failed

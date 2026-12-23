@@ -42,10 +42,12 @@ export function createDecider(
     )
     .then(
       (rows) => {
-        for (const row of rows) chosen.set(row.name, row.value);
+        for (const row of rows) {
+          chosen.set(row.name, row.value);
+        }
         notify();
       },
-      (error) =>
+      (error: unknown) =>
         warn(
           `Cannot read which AI connection and model check with a decision model, so the learning connection's default does: ${errorMessage(error)}`,
         ),

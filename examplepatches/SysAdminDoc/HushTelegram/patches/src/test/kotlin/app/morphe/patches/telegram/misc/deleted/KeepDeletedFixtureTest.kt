@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.util.names.TelegramNames
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -54,6 +55,8 @@ private const val OBJECT = "Ljava/lang/Object;"
 /** The sparse array's put: (Object, long) on 13.3, androidx's own (long, Object) on 13.4. */
 private val CLEANUP_PUTS = listOf(listOf(OBJECT, "J"), listOf("J", OBJECT))
 private const val MESSAGES_STORAGE = "Lorg/telegram/messenger/MessagesStorage;"
+/** The options for how kept and edited messages look, and the bots one, each with its own row. */
+private val LOOKS = listOf("editedMark", "fadeKept", "keepDeletedSkipBots")
 
 /** The update loop, the push deletion, the bubble's time measuring and the runtime. */
 class KeepDeletedFixtureTest {
@@ -162,7 +165,7 @@ class KeepDeletedFixtureTest {
             assertEquals("$KEEP_DELETED->measuring(Ljava/lang/Object;)V", formatted[0].controlRef())
             assertEquals(listOf(plan.measuredMessage), formatted[0].namedRegisters())
             if (!same) {
-                assertEquals("$name: the time formatting is unchanged", startBefore, formatted.drop(1).map(::shape))
+                assertEquals("$name: the time formatting is unchanged", startBefore, withoutLook(formatted.drop(1)).map(::shape))
                 // Read independently: the measuring hands the formatting its own message in the parameter the hook reads.
                 val formatting = "${plan.start.definingClass}->${plan.start.name}("
                 val call = measure.single { it.controlRef()?.startsWith(formatting) == true && it.opcode == Opcode.INVOKE_STATIC }
@@ -379,7 +382,7 @@ class KeepDeletedFixtureTest {
         }
     }
 
-    @Test fun `a bubble on screen is drawn again through its own layout, which the patch leaves alone`() {
+    @Test fun `a bubble on screen is drawn again through its own layout, which only gets the hooks for the bar and the fade`() {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
             val context = context(build)
@@ -417,7 +420,229 @@ class KeepDeletedFixtureTest {
 
             val before = layout.controlBody().map(::shape)
             assertEquals(emptyList<String>(), PatchLogCapture.warnings { keepDeletedPatch.execute(context) })
-            assertEquals("$name: the layout isn't edited", before, layout.controlBody().map(::shape))
+            assertEquals("$name: only the edits bar's and the fade's hooks are in the layout", before, withoutBar(layout.controlBody()))
+        }
+    }
+
+    /** [body] without what the look of kept and edited messages puts in. */
+    private fun withoutLook(body: List<Instruction>): List<Instruction> {
+        val put = body.indices.flatMap { at ->
+            when (body[at].controlRef()) {
+                EDITED_MARK, FADED -> at..at + 1
+                SHOWING -> at..at
+                else -> IntRange.EMPTY
+            }
+        }.toSet()
+        return body.filterIndexed { at, _ -> at !in put }
+    }
+
+    @Test fun `your word for edited and the fade go in where Telegram reads its word, lays out a bubble and sets its strength`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = context(build)
+            assertEquals(emptyList<String>(), PatchLogCapture.warnings { messageTimePatch.execute(context) })
+            val plan = context.resolveKeepDeleted()
+            val bubble = context.tgMutableClassDefBy(plan.layout.definingClass)
+            val strength = bubble.methods.single { it.name == "setAlpha" && it.parameterTypes.map(CharSequence::toString) == listOf("F") }
+            val strengthBefore = strength.controlBody().map(::shape)
+            assertEquals(emptyList<String>(), PatchLogCapture.warnings { keepDeletedPatch.execute(context) })
+
+            // Telegram's word is read, goes over, and what comes back is what the time text starts with.
+            val format = plan.start.controlBody()
+            val asked = format.indices.single { format[it].controlRef() == EDITED_MARK }
+            val word = format[asked].namedRegisters().single()
+            assertEquals("$name: read right before", listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT),
+                (asked - 1..asked + 1).map { format[it].opcode })
+            assertEquals("$name: one register all the way", listOf(listOf(word), listOf(word)), listOf(asked - 1, asked + 1).map { format[it].namedRegisters() })
+            assertEquals("$name: it's Telegram's word for edited", EDITED_MESSAGE, format.take(asked - 1).last { it.controlRef() != null &&
+                it.opcode !in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) }.controlRef())
+            val next = format.drop(asked + 2).first { word in it.namedRegisters() }
+            assertTrue("$name: the text starts with it: ${next.controlRef()}", next.controlRef()?.contains("StringBuilder;->") == true)
+            assertTrue("$name: only the read leads into the hook", ControlFlow.of(plan.start).normal.let { flow ->
+                flow.indices.none { from -> from != asked - 1 && asked in flow[from] }
+            })
+
+            // Every way out of the layout says which message the bubble shows.
+            val layout = plan.layout.controlBody()
+            val ends = layout.indices.filter { layout[it].opcode == Opcode.RETURN_VOID }
+            assertTrue("$name: it returns", ends.isNotEmpty())
+            val self = plan.layout.localRegisterCount()
+            val flow = ControlFlow.of(plan.layout).normal
+            for (end in ends) {
+                assertEquals("$name: told at $end", SHOWING, layout[end - 1].controlRef())
+                assertEquals("$name: the bubble and its message", listOf(self, self + 1), layout[end - 1].namedRegisters())
+                assertTrue("$name: nothing jumps past it", flow.indices.none { from -> from != end - 1 && end in flow[from] })
+            }
+            assertEquals("$name: and nowhere else", ends.size, layout.count { it.controlRef() == SHOWING })
+
+            val patched = strength.controlBody()
+            val own = strength.localRegisterCount()
+            assertEquals("$name: the strength goes over first", FADED, patched[0].controlRef())
+            assertEquals(listOf(own, own + 1), patched[0].namedRegisters())
+            assertEquals("$name: and comes back in its place", listOf(Opcode.MOVE_RESULT, listOf(own + 1), null), shape(patched[1]))
+            assertEquals("$name: Telegram's own setAlpha follows", strengthBefore, patched.drop(2).map(::shape))
+            for (status in LOOKS) assertEquals("$name: $status", 1L, context.shows(status))
+        }
+    }
+
+    @Test fun `a look that can't go in leaves its own row out and keeps the others`() {
+        val peer = "Lorg/telegram/tgnet/TLRPC\$Peer;"
+        for ((build, status) in Fixtures.declaredBuilds().zip(LOOKS)) {
+            val name = "${build.name} $status"
+            val context = context(build)
+            assertEquals(emptyList<String>(), PatchLogCapture.warnings { messageTimePatch.execute(context) })
+            val plan = context.resolveKeepDeleted()
+            val bubble = context.tgMutableClassDefBy(plan.layout.definingClass)
+            when (status) {
+                "editedMark" -> {
+                    val body = plan.start.controlBody()
+                    plan.start.replaceInstruction(body.indices.single { body[it].controlRef() == EDITED_MESSAGE } + 2, "nop")
+                }
+                "fadeKept" -> assertTrue(bubble.methods.removeIf { it.name == "setAlpha" })
+                // The edit history reads a user's bot flag too, so it's the sender's ID that goes.
+                else -> assertTrue(context.tgMutableClassDefBy(peer).let { sender -> sender.fields.removeIf { it.origName == "user_id" } })
+            }
+            val warnings = PatchLogCapture.warnings { keepDeletedPatch.execute(context) }
+            assertEquals("$name: $warnings", 1, warnings.size)
+            assertTrue(warnings.single(), when (status) {
+                "editedMark" -> "without your own word for edited" in warnings.single()
+                "fadeKept" -> "without Fade deleted messages" in warnings.single()
+                else -> "without Leave out messages from bots" in warnings.single()
+            })
+            for (look in LOOKS) assertEquals("$name: $look", if (look == status) 0L else 1L, context.shows(look))
+            assertEquals("$name: the edited word", if (status == "editedMark") 0 else 1, plan.start.controlBody().count { it.controlRef() == EDITED_MARK })
+            assertEquals("$name: a layout with no fade says nothing", status != "fadeKept", plan.layout.controlBody().any { it.controlRef() == SHOWING })
+            assertEquals("$name: and messages are still kept", 1L, context.shows("keepDeleted"))
+        }
+    }
+
+    /** [body] without what the edits bar and the fade put in, and without the empty instructions around it. */
+    private fun withoutBar(body: List<Instruction>): List<List<Any?>> {
+        val put = body.indices.flatMap { at ->
+            when (body[at].controlRef()) {
+                "$EDIT_BAR->offered(${OBJECT}II)I" -> at - 3..at + 2
+                "$EDIT_BAR->count(${OBJECT}I)I" -> at - 2..at + 1
+                "$EDIT_BAR->label(Ljava/lang/String;)Ljava/lang/String;" -> at..at + 1
+                "$EDIT_BAR->pressed($OBJECT)I" -> at..at + 3
+                SHOWING -> at..at
+                else -> IntRange.EMPTY
+            }
+        }.toSet()
+        return body.indices.filter { it !in put && body[it].opcode != Opcode.NOP }.map { shape(body[it]) }
+    }
+
+    /** [method] without empty instructions and without the fade's own call in the layout. */
+    private fun stockShapes(method: Method) = method.controlBody().filter { it.opcode != Opcode.NOP && it.controlRef() != SHOWING }.map(::shape)
+
+    private fun BytecodePatchContext.shows(status: String) =
+        (tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == status }.controlBody().first() as WideLiteralInstruction).wideLiteral
+
+    @Test fun `an edited message borrows the comments bar and Telegram's own comments stay as they were`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = context(build)
+            assertEquals(emptyList<String>(), PatchLogCapture.warnings { messageTimePatch.execute(context) })
+            val (found, missing) = context.resolveEditBar(context.resolveKeepDeleted().layout)
+            assertEquals("$name: every place is there", null, missing)
+            val plan = found!!
+            val empty = TelegramNames.of(context).resourceId("string", NO_COMMENTS)
+            val stock = (plan.texts.map { it.method } + plan.pressed).associateWith(::stockShapes)
+            // Read independently: every class that says the bar is empty, and how often.
+            val replies = "${plan.bubble}->getRepliesCount()I"
+            assertEquals("$name: the layout, the compact bubble and the screen reader", 3, plan.texts.size)
+            assertEquals("$name: the layout and one more in the bubble, the third outside it", listOf(plan.bubble, plan.bubble),
+                plan.texts.map { it.method.definingClass }.filter { it == plan.bubble })
+            assertEquals("$name: every text is taken", plan.texts.map { t -> t.method.controlBody().count { (it as? NarrowLiteralInstruction)?.narrowLiteral == empty } },
+                plan.texts.map { it.labels.size })
+            assertEquals(emptyList<String>(), PatchLogCapture.warnings { keepDeletedPatch.execute(context) })
+            for ((method, before) in stock) assertEquals("$name: ${method.name} keeps Telegram's own code", before, withoutBar(method.controlBody()))
+
+            // The question: the bubble, whether the channel has comments and whether this one is linked, and a yes goes to the bar's part.
+            val layout = plan.layout.controlBody()
+            val asked = layout.indices.single { layout[it].controlRef() == "$EDIT_BAR->offered(${OBJECT}II)I" }
+            assertEquals("$name: asked right before Telegram's own two branches", listOf(Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.IF_EQZ, Opcode.IF_NEZ),
+                (asked + 1..asked + 4).map { layout[it].opcode })
+            val flow = ControlFlow.of(plan.layout)
+            val bar = (flow.normal[asked + 4] - (asked + 5)).single()
+            assertEquals("$name: a yes goes where Telegram's own yes goes", listOf(asked + 3, bar), flow.normal[asked + 2].sorted())
+            assertTrue("$name: the bar's part counts next", (bar until bar + 40).any { layout[it].controlRef() == replies })
+            val own = layout.take(asked).last { it.opcode == Opcode.IGET_BOOLEAN && it.namedRegisters().first() == layout[asked + 3].namedRegisters().single() }
+            assertEquals("$name: the bubble, then the two answers",
+                listOf(own.namedRegisters()[1], layout[asked + 3].namedRegisters().single(), layout[asked + 4].namedRegisters().single()),
+                (asked - 3..asked - 1).map { layout[it].namedRegisters()[1] })
+
+            for (text in plan.texts) {
+                val body = text.method.controlBody()
+                val counted = body.indices.filter { body[it].controlRef() == "$EDIT_BAR->count(${OBJECT}I)I" }
+                assertEquals("$name: ${text.method.name} counts", text.counts.size, counted.size)
+                for (call in counted) {
+                    assertEquals("$name: ${text.method.name} asks Telegram first", replies, body[call - 4].controlRef())
+                    val answer = body[call - 3].namedRegisters().single()
+                    assertEquals("$name: the bubble and its answer", listOf(body[call - 4].namedRegisters().first(), answer),
+                        listOf(body[call - 2].namedRegisters()[1], body[call - 1].namedRegisters()[1]))
+                    assertEquals("$name: and what comes back is what it shows", listOf(answer), body[call + 1].namedRegisters())
+                }
+                val named = body.indices.filter { body[it].controlRef() == "$EDIT_BAR->label(Ljava/lang/String;)Ljava/lang/String;" }
+                assertEquals("$name: ${text.method.name} names", text.labels.size, named.size)
+                for (call in named) {
+                    assertEquals("$name: right after the text is read", Opcode.MOVE_RESULT_OBJECT, body[call - 1].opcode)
+                    assertEquals(body[call - 1].namedRegisters(), body[call].namedRegisters())
+                    assertEquals(body[call - 1].namedRegisters(), body[call + 1].namedRegisters())
+                }
+            }
+
+            // A tap: the bubble goes over first, and only a no opens the comments.
+            val tap = plan.pressed.controlBody()
+            assertEquals("$EDIT_BAR->pressed($OBJECT)I", tap[0].controlRef())
+            assertEquals("$name: the bubble", listOf(plan.pressed.localRegisterCount() + 1), tap[0].namedRegisters())
+            assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID), (1..3).map { tap[it].opcode })
+            assertEquals("$name: a no runs Telegram's own", listOf(3, 4), ControlFlow.of(plan.pressed).normal[2].sorted())
+            assertTrue("$name: which opens the comments", tap.drop(4).any { it.controlRef() == COMMENTS_READ })
+
+            // Whether the chat screen takes the bubble's taps, which its class has to be public for.
+            val opens = context.tgMutableClassDefBy(EDIT_BAR).methods.single { it.name == "chatOpens" }.controlBody()
+            assertEquals("$name: ${opens.map { it.opcode }}", listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.INSTANCE_OF, Opcode.RETURN), opens.map { it.opcode })
+            assertEquals(listOf(plan.bubble, plan.delegate, plan.chat, null), opens.map { it.controlRef() })
+            assertEquals("$name: the taps class", plan.pressed.definingClass, plan.chat)
+            assertTrue("$name: the extension can name it", AccessFlags.PUBLIC.isSet(context.tgMutableClassDefBy(plan.chat).accessFlags))
+            assertEquals("$name: the bar shows in the settings", 1L, context.shows("editHistoryBar"))
+        }
+    }
+
+    @Test fun `a moved comments bar leaves the bar out and keeps the edit history`() {
+        class Case(val name: String, val reason: String, val change: (BytecodePatchContext, EditBarPlan) -> Unit)
+        val cases = listOf(
+            Case("the layout never says it's empty", "no longer says its comments bar is empty") { context, plan ->
+                val empty = TelegramNames.of(context).resourceId("string", NO_COMMENTS)
+                val body = plan.layout.controlBody()
+                body.indices.filter { (body[it] as? NarrowLiteralInstruction)?.narrowLiteral == empty }
+                    .forEach { plan.layout.replaceInstruction(it, "const v${body[it].namedRegisters().first()}, 0x7f010203") }
+            },
+            Case("the chat screen's tap goes elsewhere", "the chat screen's tap on the comments bar") { context, plan ->
+                context.tgMutableClassDefBy(plan.chat).methods.removeAll { it === plan.pressed || it.name == plan.pressed.name && it.parameterTypes == plan.pressed.parameterTypes }
+            },
+            Case("the question is another one", "the bubble's question whether it has a comments bar") { _, plan ->
+                val body = plan.layout.controlBody()
+                body.indices.filter { body[it].controlRef() == LINKED }.forEach { at ->
+                    plan.layout.replaceInstruction(at, "invoke-virtual/range {v${body[at].namedRegisters().first()} .. v${body[at].namedRegisters().first()}}, $MESSAGE_OBJECT->getId()I")
+                }
+            },
+        )
+        for (build in Fixtures.declaredBuilds()) for (case in cases) {
+            val where = "${build.name} ${case.name}"
+            val context = context(build)
+            assertEquals(emptyList<String>(), PatchLogCapture.warnings { messageTimePatch.execute(context) })
+            val layout = context.resolveKeepDeleted().layout
+            val plan = context.resolveEditBar(layout).first!!
+            case.change(context, plan)
+            val before = plan.texts.map { stockShapes(it.method) }
+            val warnings = PatchLogCapture.warnings { keepDeletedPatch.execute(context) }
+            assertEquals("$where: $warnings", 1, warnings.size)
+            assertTrue(warnings.single(), case.reason in warnings.single() &&
+                warnings.single().endsWith("The patch goes on with the edit history in the message menu only."))
+            assertEquals("$where: no hook of the bar", before, plan.texts.map { stockShapes(it.method) })
+            assertEquals("$where: the history stays", 1L, context.shows("keepEditHistory"))
+            assertEquals("$where: the bar's own line doesn't show", 0L, context.shows("editHistoryBar"))
         }
     }
 
@@ -453,8 +678,9 @@ class KeepDeletedFixtureTest {
     }
 
     private fun context(build: File): BytecodePatchContext {
-        val telegram = FixtureDex.classes(build, KEEP_DELETED_TYPES)
-        assertEquals("${build.name}: every class the extension reads", KEEP_DELETED_TYPES, telegram.keys)
+        val read = KEEP_DELETED_TYPES + KEPT_LOOK_TYPES
+        val telegram = FixtureDex.classes(build, read)
+        assertEquals("${build.name}: every class the extension reads", read, telegram.keys)
         val sparse = FixtureDex.classes(build, setOf(sparseType(build)))
         assertEquals("${build.name}: the renamed sparse array", setOf(sparseType(build)), sparse.keys)
         val dialog = FixtureDex.classes(build, setOf(TIMED_DIALOG_OBJECT))
@@ -470,11 +696,17 @@ class KeepDeletedFixtureTest {
             } || it.controlString() == TIMED_EMPTY_QUERY }
         }.filter { it.origType !in telegram.keys && it.origType !in sparse.keys && it.origType != TIMED_DIALOG_OBJECT }
             .distinctBy { it.type }.filter { host -> runnables.none { it.type == host.type } }.map(ImmutableClassDef::of)
+        // The comments bar's own classes: what says it's empty, and the chat screen's tap on it (#137).
+        val bar = FixtureDex.classesWhere(build, { true }) { m ->
+            val empty = TelegramNames.ambient?.resourceId("string", NO_COMMENTS)
+            m.controlBody().let { body -> body.any { it.controlRef() == COMMENTS_READ } && m.parameterTypes.size == 1 && m.returnType == "V" ||
+                body.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == empty } && body.any { it.controlRef()?.endsWith("->getRepliesCount()I") == true } }
+        }.map(ImmutableClassDef::of)
         // And what Keep chats you're removed from reads (#71), and where a secret chat's deletes wait (#120).
         val secret = FixtureDex.classes(build, setOf(SECRET_HELPER))
         assertEquals("${build.name}: SecretChatHelper", setOf(SECRET_HELPER), secret.keys)
         return PatchContexts.of((ExtensionDex.classes() + telegram.values + sparse.values + dialog.values + hosts + runnables +
-            removedHosts(build) + secret.values).distinctBy { it.type })
+            bar + removedHosts(build) + secret.values).distinctBy { it.type })
     }
 
     /** 13.2: what replaceMessageIfExists queues, and what that posts to the UI thread, where the event went. */

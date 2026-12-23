@@ -161,6 +161,11 @@ internal object GatheredSettings {
         pages[title] = Page(title, summary, icon, reference, files, ours, section)
     }
 
+    /** Takes back a screen another patch declared, for a patch whose own screen now leads to it. */
+    fun withoutPage(title: String) {
+        pages.remove(title)
+    }
+
     /** @return Every group asked for, in the order the patches asked. */
     fun asked(): Collection<Group> = groups.values
 

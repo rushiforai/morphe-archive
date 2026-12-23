@@ -1261,7 +1261,7 @@ module.exports = [
       // own grey (the three colour passes were joined with a screen blend, which joins their alphas: .76 grey came out
       // black) and, once the glass is calm, its own place (the copy zoomed for sharpness drew them a pixel lower).
       const bad = [];
-      for (const tier of [2, 1]) {
+      for (const tier of [2, 1]) for (const held of [false, true]) {
         const { p, ctx, errors } = await open("app/index.html", { light: true, touch: true, dpr: 2 });
         await p.evaluate(() => { for (const k of ["tut-tabs", "tut-clean", "tut-grouped", "tut-groups"]) localStorage.setItem("morphe-visual-editor-v1-" + k, "1"); });
         await p.evaluate(t => { uiPick("glass"); glassForced = t; glassTierApply(); design = "clean"; setPicker(false); renderAll(); }, tier); await sleep(800);
@@ -1271,15 +1271,23 @@ module.exports = [
         const geo = await p.evaluate(([s, t]) => { const b = document.querySelector(s); if (!b || $("phone").dataset.gt !== String(t) || !document.querySelector(".theme-glass")) return null;
           const r = b.getBoundingClientRect(), sp = [...b.querySelectorAll(":scope > span")], txt = e => { const q = document.createRange(); q.selectNodeContents(e); const x = q.getBoundingClientRect(); return [x.left - r.left, x.right - r.left]; };
           return { clip: { x: r.left, y: r.top - 6, width: r.width, height: r.height + 12 }, words: sp.map(txt), at: b.dataset.at, tap: [r.left + r.width * (b.dataset.at === "r" ? .27 : .73), r.top + r.height / 2] }; }, [sel, tier]);
-        if (!geo) { bad.push(`tier ${tier}: setup: no Glass toggle at that level`); await ctx.close(); continue; }
+        if (!geo) { bad.push(`tier ${tier} ${held ? "hold" : "tap"}: setup: no Glass toggle at that level`); await ctx.close(); continue; }
         const shot = async () => (await p.screenshot({ clip: geo.clip })).toString("base64");
         const before = await shot();
         // each frame: the picture, whether the copy draws each word, how pressed the glass is, where it is
         const look = () => p.evaluate(s => { const b = document.querySelector(s), c = document.querySelector(".lenscopy.lqcopy"), ss = [...liquidSessions][0], r = b && b.getBoundingClientRect(), q = document.querySelector(".lqbub")?.getBoundingClientRect();
           return { st: ss ? `${ss.zoomed ? "zoomed" : "plain"} p${ss.p.toFixed(2)} copy:${ss.twins.map(t => t.classList.contains("lensin") ? 1 : 0).join("")}${c && c.style.filter && c.style.filter !== "none" ? "+filter" : ""}${ss.zc ? ` zoomed copy:${ss.zc.twins.map(t => t.classList.contains("lensin") ? 1 : 0).join("")}${ss.zc.el.style.filter && ss.zc.el.style.filter !== "none" ? "+filter" : ""}` : ""}` : "", copy: !!c, lensin: b ? [...b.querySelectorAll(":scope > span")].map(e => e.classList.contains("lensin")) : [], p: ss ? ss.p : null, glass: q && r ? [q.left - r.left, q.right - r.left] : null }; }, sel);
-        await p.touchscreen.tap(geo.tap[0], geo.tap[1]);
+        if (held) {
+          const cdp = await ctx.newCDPSession(p);
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: geo.tap[0], y: geo.tap[1] }] });
+          await sleep(180);
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        } else {
+          await p.touchscreen.tap(...geo.tap);
+          ok(await p.evaluate(s => document.querySelector(s).getAnimations({ subtree: true }).some(a => a.id === "glass-slide"), sel), "quick tap missed slide");
+        }
         const frames = [];
-        for (let i = 0; i < 60; i++) { const st = await look(), img = await shot(); frames.push({ ...st, img }); if (!st.copy && !st.glass && i > 4) break; }
+        for (let i = 0; i < 60; i++) { const st = await look(), img = await shot(); frames.push({ ...st, img }); if (!st.copy && !st.glass && i > (held ? 4 : 10)) break; }
         await sleep(600); const after = await shot();
         // per picture: the darkest pixel, and each word's ink centre (device pixels), read in the page
         const m = await p.evaluate(async ([list, words]) => {
@@ -1293,10 +1301,10 @@ module.exports = [
             const col = words.map(([a, b]) => { const out = []; for (let x = Math.floor(a * k); x < Math.ceil(b * k); x++) { let sw = 0, sy = 0; for (let y = 0; y < H; y++) { const v = L((y * W + x) * 4); if (v < 200) { sw += 200 - v; sy += (200 - v) * y; } } out.push([(x + .5) / k, sw, sy]); } return out; });
             return { min, cy, col }; }); }, [[before, after, ...frames.map(f => f.img)], geo.words]);
         const [mb, ma] = m, fm = m.slice(2), rest = Math.min(mb.min, ma.min);
-        if (!frames.some(f => f.copy)) bad.push(`tier ${tier}: setup: the glass's copy of the words never showed (${frames.length} frames)`);
+        if (held && !frames.some(f => f.copy)) bad.push(`tier ${tier} ${held ? "hold" : "tap"}: setup: the glass's copy of the words never showed (${frames.length} frames)`);
         // colour: no frame darker than the words at rest (the glass's rim and the thumb are lighter than the grey words)
         const dark = fm.map((x, i) => [Math.round(x.min), i]).filter(([v]) => v < rest - 25);
-        if (dark.length) bad.push(`tier ${tier}: the words went darker than their own grey (${Math.round(rest)} at rest) in ${dark.length} frames: ${dark.slice(0, 6).map(([v, i]) => `frame ${i}: ${v}`).join(", ")}`);
+        if (dark.length) bad.push(`tier ${tier} ${held ? "hold" : "tap"}: the words went darker than their own grey (${Math.round(rest)} at rest) in ${dark.length} frames: ${dark.slice(0, 6).map(([v, i]) => `frame ${i}: ${v}`).join(", ")}`);
         // place: a word the copy draws while the glass is calm and clear of that word sits where it rests
         const moved = [];
         frames.forEach((f, i) => { if (!f.copy || f.p === null || Math.abs(f.p) > .15) return;
@@ -1314,9 +1322,9 @@ module.exports = [
           const ref0 = cyOn(ma.col[left], keep), now = cyOn(fm[i].col[left], keep), d = now - ref0;
           if (ref0 > 0 && now > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${left + 1} (the one left): ${d > 0 ? "+" : ""}${d.toFixed(2)} px [${f.st}]`); });
         const calm = frames.filter(f => f.copy && f.p !== null && Math.abs(f.p) <= .15).length;
-        if (!calm) bad.push(`tier ${tier}: setup: no frame with a calm glass and its copy (${frames.length} frames)`);
-        if (moved.length) bad.push(`tier ${tier}: words drawn by the glass's copy sit off their own place: ${moved.slice(0, 6).join(", ")}`);
-        if (errors.length) bad.push(`tier ${tier}: ${errors.join("; ")}`);
+        if (held && !calm) bad.push(`tier ${tier} ${held ? "hold" : "tap"}: setup: no frame with a calm glass and its copy (${frames.length} frames)`);
+        if (moved.length) bad.push(`tier ${tier} ${held ? "hold" : "tap"}: words drawn by the glass's copy sit off their own place: ${moved.slice(0, 6).join(", ")}`);
+        if (errors.length) bad.push(`tier ${tier} ${held ? "hold" : "tap"}: ${errors.join("; ")}`);
         await ctx.close();
       }
       // the same three-pass split bends the glass wheel's numbers and the unlock doors (layout.js lensInstance, split):

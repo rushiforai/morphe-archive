@@ -64,7 +64,7 @@ class MaxImageQualityFixtureTest {
 
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             assertEquals(where, 0, status(context))
-            assertEquals(where, stock.signature(), context.sizeChooser().signature())
+            assertEquals(where, stock.signature(), sizeChooser().signature())
             maxImageQualityPatch.execute(context)
 
             val patched = context.mutableClassDefBy(stock.definingClass).methods.single { it.signature() == stock.signature() }

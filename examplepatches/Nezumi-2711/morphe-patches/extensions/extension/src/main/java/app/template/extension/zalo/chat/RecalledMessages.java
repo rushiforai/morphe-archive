@@ -9,6 +9,8 @@ import android.text.TextPaint;
 import android.text.style.ForegroundColorSpan;
 import android.util.Base64;
 import android.view.View;
+import android.view.ViewGroup;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -23,13 +25,26 @@ import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 import app.template.extension.zalo.ui.ZaloUi;
 
-/** Keeps incoming recalled messages visible and labels them in the chat footer. */
+/** Keeps incoming recalled messages visible, labels them in the chat footer and fades their content. */
 public final class RecalledMessages {
     private RecalledMessages() { }
 
     private static final Object RECALL_LOCK = new Object();
 
+    /** Bound {@code ChatRow}s, with whether their content is drawn faded. */
     private static final WeakHashMap<View, Boolean> RECALL_ROWS = new WeakHashMap<>();
+
+    /** Bound rows built from child views (rich message, web content), with their message. */
+    private static final WeakHashMap<View, WeakReference<Object>> CONTENT_ROWS = new WeakHashMap<>();
+
+    private static final float FADED_ALPHA = 0.5f;
+
+    /** Canvas with an open fade layer and the save count below it. Drawing runs on the main thread only. */
+    private static Canvas fadeCanvas;
+
+    private static int fadeSaveCount;
+
+    private static boolean fadePaused;
 
     private static String recallAccount;
 
@@ -157,6 +172,7 @@ public final class RecalledMessages {
             return;
         }
         ArrayList<View> rows;
+        ArrayList<View> contentRows;
         int stored;
         synchronized (RECALL_LOCK) {
             String accountKey = loadRecallAccount(context);
@@ -171,10 +187,14 @@ public final class RecalledMessages {
             NezumiPrefs.of(context).edit()
                 .putStringSet(accountKey, new HashSet<>(recalledMessages)).apply();
             rows = new ArrayList<>(RECALL_ROWS.keySet());
+            contentRows = new ArrayList<>(CONTENT_ROWS.keySet());
             stored = recalledMessages.size();
         }
         for (View row : rows) {
             row.post(() -> refreshRecallRow(row));
+        }
+        for (View row : contentRows) {
+            row.post(() -> applyContentFade(row));
         }
         NezumiLog.i(Patch.KEEP_RECALLED_MESSAGES, "RecalledMessages", "target marked keys=" + keys.size() + " stored=" + stored
             + " visibleRows=" + rows.size());
@@ -266,12 +286,100 @@ public final class RecalledMessages {
         }
     }
 
-    public static void trackRecallRow(View row) {
+    private static boolean isFaded(Object message) {
+        return isRecalledMessagesKept(ZaloEnv.appContext(Patch.KEEP_RECALLED_MESSAGES)) && isMarkedRecall(message);
+    }
+
+    public static void trackRecallRow(View row, Object message) {
         if (row == null) return;
+        boolean faded = isFaded(message);
         synchronized (RECALL_LOCK) {
-            RECALL_ROWS.put(row, Boolean.TRUE);
+            RECALL_ROWS.put(row, faded);
         }
         NezumiLog.d(Patch.KEEP_RECALLED_MESSAGES, "RecalledMessages", "row tracked");
+    }
+
+    /**
+     * Opens a half-transparent layer around the content of a recalled {@code ChatRow}; {@link #endFade}
+     * closes it. Avatar, bubble background and reactions are drawn outside these calls.
+     */
+    public static void beginFade(View row, Canvas canvas) {
+        fadeCanvas = null;
+        boolean faded;
+        synchronized (RECALL_LOCK) {
+            faded = Boolean.TRUE.equals(RECALL_ROWS.get(row));
+        }
+        if (faded) openFadeLayer(canvas);
+    }
+
+    public static void endFade(Canvas canvas) {
+        if (fadeCanvas == null || fadeCanvas != canvas) return;
+        fadeCanvas = null;
+        canvas.restoreToCount(fadeSaveCount);
+    }
+
+    static void openFadeLayer(Canvas canvas) {
+        fadeSaveCount = canvas.saveLayerAlpha(null, Math.round(255 * FADED_ALPHA));
+        fadeCanvas = canvas;
+        fadePaused = false;
+    }
+
+    /** Closes the layer so the sender name or the recall label, drawn between content, stays opaque. */
+    public static void pauseFade(Canvas canvas) {
+        // Inside a nested save the layer cannot be closed without dropping that state: stay faded.
+        if (fadeCanvas == null || fadeCanvas != canvas || canvas.getSaveCount() != fadeSaveCount + 1) return;
+        canvas.restoreToCount(fadeSaveCount);
+        fadePaused = true;
+    }
+
+    public static void resumeFade(Canvas canvas) {
+        if (fadePaused && fadeCanvas == canvas) openFadeLayer(canvas);
+    }
+
+    /** Bind hook of the rows built from child views ({@code ChatLeftRichMessageMC}, {@code ChatRowWebContent}). */
+    public static void fadeContentRow(View row, Object message) {
+        if (row == null) return;
+        synchronized (RECALL_LOCK) {
+            CONTENT_ROWS.put(row, new WeakReference<>(message));
+        }
+        applyContentFade(row);
+        // The rich row inflates its footers later in the same bind.
+        if (isFaded(message)) row.post(() -> applyContentFade(row));
+    }
+
+    private static void applyContentFade(View row) {
+        try {
+            WeakReference<Object> message;
+            synchronized (RECALL_LOCK) {
+                message = CONTENT_ROWS.get(row);
+            }
+            float alpha = message != null && isFaded(message.get()) ? FADED_ALPHA : 1f;
+            View web = row.findViewById(viewId(row, "zinstant_layout"));
+            if (web != null) {
+                web.setAlpha(alpha);
+                return;
+            }
+            int bubble = viewId(row, "layout_parent_message");
+            int time = viewId(row, "chat_left_rich_msg_time");
+            ViewGroup parent = (ViewGroup) row;
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View child = parent.getChildAt(i);
+                if (child.getId() == time) continue;
+                if (child.getId() != bubble) {
+                    child.setAlpha(alpha);
+                    continue;
+                }
+                // The bubble's own background stays opaque, like in ChatRow.
+                ViewGroup content = (ViewGroup) child;
+                for (int j = 0; j < content.getChildCount(); j++) content.getChildAt(j).setAlpha(alpha);
+            }
+        } catch (RuntimeException failure) {
+            NezumiLog.swallowedOnce(Patch.KEEP_RECALLED_MESSAGES, "RecalledMessages", "content fade failed", failure);
+        }
+    }
+
+    private static int viewId(View row, String name) {
+        return row.getResources().getIdentifier(name, "id", row.getContext().getPackageName());
     }
 
     private static void refreshRecallRow(View row) {
@@ -328,7 +436,9 @@ public final class RecalledMessages {
             accent.setColor(ZaloUi.accentColor(ZaloUi.isDarkMode(context)));
             float offset = paint.measureText(text, 0, split);
             canvas.drawText(text, 0, split, x, y, paint);
+            pauseFade(canvas);
             canvas.drawText(text, split, text.length(), x + offset, y, accent);
+            resumeFade(canvas);
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.KEEP_RECALLED_MESSAGES, "RecalledMessages", "footer label color failed", failure);
             canvas.drawText(text, x, y, paint);

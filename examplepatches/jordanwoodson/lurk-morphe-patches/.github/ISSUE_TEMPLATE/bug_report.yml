@@ -26,7 +26,7 @@ body:
     attributes:
       label: Versions
       description: App version, Lurk release and Morphe Manager (or Desktop) version.
-      placeholder: "Twitch 31.x.y, Lurk v1.x.y, Manager 1.x.y"
+      placeholder: "Twitch 31.x.y, Lurk v1.x.y, Manager 2.x.y"
     validations:
       required: true
   - type: input
@@ -57,7 +57,7 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: For a crash or a patch that seems inactive, attach `adb logcat -s lurk AndroidRuntime` from around the moment it happens.
+      description: For a crash, **Report a problem** in Lurk settings fills in the last one from the past week. For a patch that seems inactive, attach `adb logcat -s lurk AndroidRuntime` from around the moment it happens.
       render: shell
   - type: checkboxes
     id: acknowledgements

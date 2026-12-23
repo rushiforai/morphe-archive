@@ -211,6 +211,7 @@ final class VideoCopyStore {
                 delete(videoId);
                 return false;
             }
+            DownloadSegments.onStored(videoId);
             return true;
         } catch (Exception ex) {
             Logger.printException(() -> "VideoCopy: could not retain v=" + videoId, ex);
@@ -224,6 +225,7 @@ final class VideoCopyStore {
         StreamSwapSources.invalidateVideoPair(videoId);
         if (songId != null && !songId.equals(videoId)) StreamSwapSources.invalidateVideoPair(songId);
         Storage.files.delete(videoId);
+        DownloadSegments.removed(videoId);
     }
 
     /** The audio copy of the song is deleted: its video copy goes with it. */
@@ -247,6 +249,7 @@ final class VideoCopyStore {
         Storage.files.ensureLoaded();
         for (String videoId : Storage.files.retainOnly(songIds, songIdsReadAt)) {
             StreamSwapSources.invalidate(videoId);
+            DownloadSegments.removed(videoId);
         }
     }
 

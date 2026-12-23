@@ -547,7 +547,7 @@ public final class LurkHttp {
      * A connected socket to {@code host}, through the system's proxy when there is one: with {@code tls}, after
      * a TLS handshake whose certificate was checked against the host name. The connect and each read of the
      * handshake are bounded by {@code timeoutMs}, which stays the socket's read timeout. Failures name the
-     * host only, never an address of the device.
+     * host only, never an address of the device or of its proxy.
      */
     public static Socket connect(String host, int port, boolean tls, int timeoutMs) throws IOException {
         Socket socket = reach(host, port, tls, timeoutMs);
@@ -589,7 +589,7 @@ public final class LurkHttp {
         }
         if (proxy.type() == Proxy.Type.HTTP && proxy.address() instanceof InetSocketAddress) {
             InetSocketAddress address = (InetSocketAddress) proxy.address();
-            Socket socket = direct(address.getHostString(), address.getPort(), timeoutMs);
+            Socket socket = direct(address.getHostString(), address.getPort(), timeoutMs, "the proxy");
             try {
                 tunnel(socket, host, port, timeoutMs);
                 return socket;
@@ -598,7 +598,7 @@ public final class LurkHttp {
                 throw e;
             }
         }
-        return direct(host, port, timeoutMs);
+        return direct(host, port, timeoutMs, host);
     }
 
     /** The system's proxy for {@code host}, as the platform's HTTP stack would pick it. */
@@ -616,12 +616,13 @@ public final class LurkHttp {
         return Proxy.NO_PROXY;
     }
 
-    private static Socket direct(String host, int port, int timeoutMs) throws IOException {
+    /** A socket to {@code host}, which failures call {@code name}. */
+    private static Socket direct(String host, int port, int timeoutMs, String name) throws IOException {
         InetAddress[] addresses;
         try {
             addresses = InetAddress.getAllByName(host);
         } catch (IOException | RuntimeException e) {
-            throw new IOException("no address for " + host);
+            throw new IOException("no address for " + name);
         }
         Exception last = null;
         for (int i = 0; i < Math.min(addresses.length, MAX_ADDRESSES); i++) {
@@ -635,8 +636,8 @@ public final class LurkHttp {
             }
         }
         // The platform's message names the device's own address and port: only the kind of failure is kept.
-        if (last instanceof SocketTimeoutException) throw new SocketTimeoutException("connecting to " + host + " timed out");
-        throw new IOException("no connection to " + host + (last == null ? "" : ": " + last.getClass().getSimpleName()));
+        if (last instanceof SocketTimeoutException) throw new SocketTimeoutException("connecting to " + name + " timed out");
+        throw new IOException("no connection to " + name + (last == null ? "" : ": " + last.getClass().getSimpleName()));
     }
 
     /** Asks an HTTP proxy for a tunnel to the host. Read byte by byte: what follows belongs to the tunnel. */

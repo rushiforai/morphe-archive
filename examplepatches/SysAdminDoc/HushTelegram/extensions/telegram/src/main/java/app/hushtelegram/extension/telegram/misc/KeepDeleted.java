@@ -94,6 +94,8 @@ public final class KeepDeleted {
          * chat auto-delete timer on the message: Keep view-once and timed media keeps those (#120).
          */
         final boolean timedMedia;
+        /** Whether a bot sent it. Only looked up while Leave out messages from bots is on. */
+        final boolean bot;
 
         Row(long dialog, int id, boolean mine, boolean timed, boolean guarded) {
             this(dialog, id, mine, timed, guarded, null, false);
@@ -104,6 +106,10 @@ public final class KeepDeleted {
         }
 
         Row(long dialog, int id, boolean mine, boolean timed, boolean guarded, Object message, boolean timedMedia) {
+            this(dialog, id, mine, timed, guarded, message, timedMedia, false);
+        }
+
+        Row(long dialog, int id, boolean mine, boolean timed, boolean guarded, Object message, boolean timedMedia, boolean bot) {
             this.dialog = dialog;
             this.id = id;
             this.mine = mine;
@@ -111,6 +117,7 @@ public final class KeepDeleted {
             this.guarded = guarded;
             this.message = message;
             this.timedMedia = timedMedia;
+            this.bot = bot;
         }
     }
 
@@ -287,7 +294,7 @@ public final class KeepDeleted {
                 return time;
             }
             HookStatus.counted(FamilyNames.KEEP_DELETED_MESSAGES, "label shown");
-            String word = L10n.t("deleted");
+            String word = KeptLook.deletedWord();
             String text = word + " " + time;
             LABELLED.set(new Label(text, word.length()));
             return text;
@@ -439,7 +446,17 @@ public final class KeepDeleted {
     static boolean keeps(Row row, long self, boolean own) {
         return (own || !row.mine)
                 && (!row.timed || row.timedMedia && KeepTimedMedia.on() || KeepSecretTimed.timerHeld(row.dialog))
-                && !row.guarded && row.dialog != self;
+                && !row.guarded && !row.bot && row.dialog != self;
+    }
+
+    /** Whether a message a bot sent goes the way Telegram deletes it. One that's already kept stays. */
+    static boolean skipsBots() {
+        try {
+            return Utils.settingsReady() && Settings.KEEP_DELETED_SKIP_BOTS.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "bots switch", failure);
+            return false;
+        }
     }
 
     /**

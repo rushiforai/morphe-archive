@@ -25,22 +25,32 @@ export const featureName = (feature: RegisteredFeature): string =>
 
 /** What a call was made for: the registered feature it named, or the IDs it gave when that feature is gone. */
 export function askerName(
-  features: readonly RegisteredFeature[],
+  features: ReadonlyArray<RegisteredFeature>,
   asker: AiFeatureRef | undefined,
 ): string {
-  if (!asker?.plugin) return '기능을 밝히지 않은 호출';
+  if (!asker?.plugin) {
+    return '기능을 밝히지 않은 호출';
+  }
   const ofPlugin = features.filter((feature) => feature.plugin.id === asker.plugin);
   const found = ofPlugin.find((feature) => feature.id === asker.feature);
-  if (found) return featureName(found);
+  if (found) {
+    return featureName(found);
+  }
   const plugin = ofPlugin[0]?.plugin.name ?? asker.plugin;
   return asker.feature ? `${plugin} · ${asker.feature}` : plugin;
 }
 
 /** Whether a feature sends, as far as its registration tells: not while it is off, and not while no chat turned it on. */
 function sending(feature: RegisteredFeature): string {
-  if (feature.enabled === false) return '꺼져 있음: 연결만 정해져 있고 보내지 않음';
-  if (!feature.chats) return '';
-  if (feature.chats.enabled === undefined) return '켠 채팅에서만 보냄';
+  if (feature.enabled === false) {
+    return '꺼져 있음: 연결만 정해져 있고 보내지 않음';
+  }
+  if (!feature.chats) {
+    return '';
+  }
+  if (feature.chats.enabled === undefined) {
+    return '켠 채팅에서만 보냄';
+  }
   return feature.chats.enabled
     ? `켠 채팅 ${feature.chats.enabled}개에서만 보냄`
     : '켠 채팅 없음: 연결만 정해져 있고 보내지 않음';
@@ -73,34 +83,37 @@ export const REMOVAL_UNCHECKED = '꺼져 있는 플러그인의 기능은 확인
 /** Features of one plugin, each by its label. */
 export interface PluginFeatures {
   plugin: string;
-  features: string[];
+  features: Array<string>;
 }
 
 /** One outcome of a removal: what it does, and the features it does it to, by plugin. */
 export interface RemovalOutcome {
   title: string;
   note: string;
-  plugins: PluginFeatures[];
+  plugins: Array<PluginFeatures>;
 }
 
-function byPlugin(features: readonly [plugin: string, label: string][]): PluginFeatures[] {
-  const groups: PluginFeatures[] = [];
+function byPlugin(features: ReadonlyArray<[plugin: string, label: string]>): Array<PluginFeatures> {
+  const groups: Array<PluginFeatures> = [];
   for (const [plugin, label] of features) {
     const group = groups.find((each) => each.plugin === plugin);
-    if (group) group.features.push(label);
-    else groups.push({ plugin, features: [label] });
+    if (group) {
+      group.features.push(label);
+    } else {
+      groups.push({ plugin, features: [label] });
+    }
   }
   return groups;
 }
 
 /** What removing a connection does to the features that use it, for the dialog that asks first: those an automatic choice moves, which keep sending, then those that stop. */
 export function removalOutcomes(
-  affected: readonly { feature: RegisteredFeature; after: AiResolution }[],
-): RemovalOutcome[] {
-  const stops = affected.flatMap(({ feature, after }): [string, string][] =>
+  affected: ReadonlyArray<{ feature: RegisteredFeature; after: AiResolution }>,
+): Array<RemovalOutcome> {
+  const stops = affected.flatMap(({ feature, after }): Array<[string, string]> =>
     after.ok ? [] : [[feature.plugin.name, feature.label]],
   );
-  const moves = affected.flatMap(({ feature, after }): [string, string][] =>
+  const moves = affected.flatMap(({ feature, after }): Array<[string, string]> =>
     after.ok ? [[feature.plugin.name, `${feature.label} → ${after.connection.name}`]] : [],
   );
   return [
@@ -143,7 +156,9 @@ export function usageLine(row: UsageRow): string {
 export type RunStatus = 'running' | 'done' | 'failed' | 'cancelled';
 
 export function runStatus({ error, endedAt }: AgentTranscript): RunStatus {
-  if (error) return error.code === 'cancelled' ? 'cancelled' : 'failed';
+  if (error) {
+    return error.code === 'cancelled' ? 'cancelled' : 'failed';
+  }
   return endedAt === undefined ? 'running' : 'done';
 }
 
@@ -158,8 +173,12 @@ const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
 /** What tells a run apart in the list: why it failed, that it goes on, or what the model said last. */
 export function runHeadline(run: AgentTranscript): string {
-  if (run.error) return run.error.message;
-  if (run.endedAt === undefined) return RUN_STATUS.running;
+  if (run.error) {
+    return run.error.message;
+  }
+  if (run.endedAt === undefined) {
+    return RUN_STATUS.running;
+  }
   const last = run.entries.reduce((text, entry) => (entry.type === 'text' ? entry.text : text), '');
   return oneLine(last) || '답변 없이 끝남';
 }
@@ -170,7 +189,9 @@ export function runDay({ startedAt }: AgentTranscript, now = new Date()): string
   const daysAgo = (days: number) =>
     new Date(now.getFullYear(), now.getMonth(), now.getDate() - days).toDateString() ===
     at.toDateString();
-  if (daysAgo(0)) return '오늘';
+  if (daysAgo(0)) {
+    return '오늘';
+  }
   return daysAgo(1) ? '어제' : `${at.getMonth() + 1}월 ${at.getDate()}일`;
 }
 
@@ -205,18 +226,21 @@ interface ToolStep {
 export type RunStep = Extract<TranscriptEntry, { text: string }> | ToolStep;
 
 /** The entries as steps, each result in the step of its call. An ID that comes again in a later call is that call's. */
-export function runSteps(entries: readonly TranscriptEntry[]): RunStep[] {
-  const steps: RunStep[] = [];
-  const waiting: { id: string; step: ToolStep }[] = [];
+export function runSteps(entries: ReadonlyArray<TranscriptEntry>): Array<RunStep> {
+  const steps: Array<RunStep> = [];
+  const waiting: Array<{ id: string; step: ToolStep }> = [];
   for (const entry of entries) {
-    if ('text' in entry) steps.push(entry);
-    else if (entry.type === 'tool-call') {
+    if ('text' in entry) {
+      steps.push(entry);
+    } else if (entry.type === 'tool-call') {
       const step: ToolStep = { type: 'tool', tool: entry.tool, input: entry.input };
       steps.push(step);
       waiting.push({ id: entry.id, step });
     } else {
       const at = waiting.findIndex(({ id }) => id === entry.id);
-      if (at >= 0) waiting.splice(at, 1)[0].step.end = entry;
+      if (at >= 0) {
+        waiting.splice(at, 1)[0].step.end = entry;
+      }
     }
   }
   return steps;
@@ -235,10 +259,14 @@ export function valueLine(value: unknown): string {
         : isRecord(part)
           ? '{…}'
           : String(part);
-  if (!isRecord(value)) return short(value);
+  if (!isRecord(value)) {
+    return short(value);
+  }
   return Object.entries(value)
     .map(([name, part]) => {
-      if (!Array.isArray(part)) return `${name}: ${short(part)}`;
+      if (!Array.isArray(part)) {
+        return `${name}: ${short(part)}`;
+      }
       const names = part.every((item) => typeof item === 'string' && item.length <= 12);
       return part.length && part.length <= 3 && names
         ? `${name}: ${part.join(', ')}`

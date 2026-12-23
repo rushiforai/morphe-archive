@@ -124,13 +124,14 @@ public final class DownloadManager {
     /** Opens the list over [activity]. */
     public static void show(Activity activity) {
         if (activity == null || activity.isFinishing()) return;
-        LinearLayout list = new LinearLayout(activity);
+        AlertDialog.Builder builder = Utils.dialogBuilder(activity);
+        LinearLayout list = new LinearLayout(builder.getContext());
         list.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(activity.getResources().getDisplayMetrics().density * 20);
         list.setPadding(pad, pad / 2, pad, 0);
-        ScrollView scroll = new ScrollView(activity);
+        ScrollView scroll = new ScrollView(builder.getContext());
         scroll.addView(list);
-        AlertDialog dialog = new AlertDialog.Builder(activity)
+        AlertDialog dialog = builder
                 .setTitle(L10n.t("Downloads"))
                 .setView(scroll)
                 .setPositiveButton(L10n.t("Close"), null)

@@ -35,6 +35,15 @@ import java.util.concurrent.RejectedExecutionException;
  * watched time is only committed when it has moved by a meaningful amount.
  */
 public final class SessionBudget {
+    /**
+     * The most one player callback may add to the watched time. The callbacks arrive several
+     * times a second while a video plays and stop when it does not, so a long gap means the app
+     * was away rather than that someone watched for an hour.
+     */
+    static final long MAX_TICK_MS = 5_000L;
+
+    /** Watched time is committed at this granularity; between writes it is only in memory. */
+    static final long WRITE_EVERY_MS = 30_000L;
 
     /** Reading and writing the record is not atomic on its own, so every path holds this. */
     private static final Object LOCK = new Object();
@@ -149,6 +158,16 @@ public final class SessionBudget {
     private SessionBudget() {
     }
 
+    /** Whether any budget or reminder is set, so the player's per-second report has anything to ask. */
+    public static boolean isCounting() {
+        return counting();
+    }
+
+    /**
+     * Whether anything is being counted at all. With no budget set and no hold running there is
+     * nothing to count and nothing to write, and this is checked before any lock is taken so the
+     * off case costs one settings read.
+     */
     private static boolean counting() {
         return Settings.SESSION_BUDGET_VIDEOS.get() > 0
                 || Settings.SESSION_BUDGET_MINUTES.get() > 0
@@ -183,6 +202,30 @@ public final class SessionBudget {
         }
     }
 
+    /**
+     * The player reported progress. Adds the time since the previous report, which is the only
+     * measure of watching available without a clock of our own running in the background.
+     *
+     * <p>Nothing is added while a hold is running: the feed is behind the overlay, and charging
+     * someone for a video they cannot see would empty tomorrow's budget as well as today's.
+     */
+    public static void noteWatching() {
+        if (!counting()) return;
+        synchronized (LOCK) {
+            load();
+            long now = clock.now();
+            rollOver(now);
+            long since = lastTickMs == 0 ? 0 : now - lastTickMs;
+            lastTickMs = now;
+            if (since <= 0 || since > MAX_TICK_MS) return;
+            if (lockUntilMs > now) return;
+            watchedMs += since;
+            // Committed in steps: a record on every callback is a blocking write several times
+            // a second, and losing at most half a minute to a kill is a fair trade for that.
+            if (watchedMs - writtenWatchedMs >= WRITE_EVERY_MS) save();
+        }
+    }
+
     // ---------------------------------------------------------------------- what it adds up to
 
     public static int videosSeen() {
@@ -198,6 +241,27 @@ public final class SessionBudget {
             load();
             rollOver(clock.now());
             return watchedMs;
+        }
+    }
+
+    /**
+     * How much of the day's watching budget is left, in milliseconds.
+     *
+     * <p>Negative when there is nothing counted in time to measure against, which is a
+     * different answer from zero: a budget counted only in videos never runs down in time, so
+     * anything drawing from the clock has nothing to draw.
+     */
+    public static long budgetRemainingMs() {
+        synchronized (LOCK) {
+            load();
+            rollOver(clock.now());
+            int minuteBudget = Settings.SESSION_BUDGET_MINUTES.get();
+            // Asked first, and before spent(). A budget counted only in videos runs out
+            // without any time having run down, and answering zero there told anything
+            // drawing from the clock that it had reached the end of a clock nobody set.
+            if (minuteBudget <= 0) return -1;
+            if (spent()) return 0;
+            return Math.max(0, minuteBudget * 60_000L - watchedMs);
         }
     }
 

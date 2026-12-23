@@ -115,9 +115,10 @@ public class TabSelectionDialogFitTest {
 
             // Every tab PineDrama can show, so the list is as tall as it ever gets.
             Settings.BOTTOM_NAVIGATION_OBSERVED_TABS.save(String.join(",",
-                    BottomNavigationTabOptions.HOME, BottomNavigationTabOptions.FRIENDS,
+                    BottomNavigationTabOptions.HOME, BottomNavigationTabOptions.DISCOVER,
+                    BottomNavigationTabOptions.REWARDS, BottomNavigationTabOptions.MY_LIST,
                     BottomNavigationTabOptions.PUBLISH, BottomNavigationTabOptions.INBOX,
-                    BottomNavigationTabOptions.PROFILE, BottomNavigationTabOptions.MALL));
+                    BottomNavigationTabOptions.PROFILE));
 
             TabSelectionPreference preference =
                     new TabSelectionPreference(activity, Settings.BOTTOM_NAVIGATION_TABS, true);

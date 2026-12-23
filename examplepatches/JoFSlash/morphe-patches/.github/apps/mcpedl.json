@@ -1,0 +1,77 @@
+{
+  "name": "MCPEDL",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/mcpedl",
+  "docs": "docs/mcpedl/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Ads",
+      "Privacy"
+    ],
+    "intro": {
+      "Ads": "Ads inside the app.",
+      "Privacy": "Trackers and permissions. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.overwolf.mcpedl",
+  "package": "com.overwolf.mcpedl",
+  "summary": "Hide the ads, turn off trackers and remove the advertising ID.",
+  "owners": [
+    "Overwolf"
+  ],
+  "apk": {
+    "release": "mcpedl",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "mcpedl.apks"
+  },
+  "android": {
+    "note": "MCPEDL 2.4.7 needs Android 12L (minSdk 32). The tested file has ARM code, which the emulator translates.",
+    "pull_request": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "34",
+        "android": "14",
+        "channel": "stable"
+      },
+      {
+        "api": "36",
+        "android": "16",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "To use MCPEDL"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py mcpedl \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "2.4.7",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "7e5492c33ef880ed6935085fa0c80ba63e01f5487b91fffd6c3d19d780e5fbea",
+    "signer": "Overwolf",
+    "emulator_api": 34,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try browsing and installing an addon on a phone: the emulator test only starts the app."
+  }
+}

@@ -78,4 +78,61 @@ final class PreSkip {
         if (segEnd - pos < MIN_REMAIN_S) return "under-3s";
         return null;
     }
+
+    /**
+     * True while the Skip button for an at-start segment must stay hidden: the first
+     * frame has not rendered, so the button would flash over the loading screen for a
+     * segment the pre-frame skip is about to jump past (or, when the skip is denied,
+     * the button simply appears with the picture instead). Pure.
+     */
+    static boolean holdButtonBeforeFirstFrame(boolean firstFrameRendered, double segStart) {
+        return !firstFrameRendered && segStart <= EPISODE_START_MAX_S;
+    }
+
+    /** How long the button hold lasts when the first frame never renders (uptime ms). */
+    static final long HOLD_MAX_MS = 10000L;
+
+    /**
+     * Time-bounded hold: the button must not stay hidden for ever when the
+     * first-picture callback never arrives. elapsedMs is now - firstReadyAt
+     * (or now - attachedAt when READY was never seen). Pure.
+     */
+    static boolean holdButtonBeforeFirstFrame(boolean firstFrameRendered, double segStart,
+                                              long elapsedMs) {
+        return !firstFrameRendered && segStart <= EPISODE_START_MAX_S && elapsedMs < HOLD_MAX_MS;
+    }
+
+    /** m:ss clock for the post-skip notice: 0 -> "0:00", 95 -> "1:35", 600 -> "10:00". Pure. */
+    static String clock(double seconds) {
+        long total = Math.max(0L, Math.round(seconds));
+        long minutes = total / 60L;
+        long secs = total % 60L;
+        return minutes + ":" + (secs < 10L ? "0" : "") + secs;
+    }
+
+    /** The post-frame notice text: "Intro skipped (0:00 to 1:35)". Pure. */
+    static String notice(String skippedText, double startSeconds, double endSeconds) {
+        return skippedText + " (" + clock(startSeconds) + " to " + clock(endSeconds) + ")";
+    }
+
+    /** Suffix marking a skip notice as undoable: the pill text keeps the skip fact first. Pure. */
+    static final String UNDO_SUFFIX = " \u2014 Undo";
+
+    /** The notice text with the way back appended: "Intro skipped (0:00 to 1:35) \u2014 Undo". Pure. */
+    static String undoText(String noticeText) {
+        return (noticeText == null ? "" : noticeText) + UNDO_SUFFIX;
+    }
+
+    /**
+     * Where an undo of an automatic skip lands (uptime ms): the watched position before the
+     * skip, never forward and never negative. -1 when there is nothing valid to go back to
+     * (unknown origin, or the origin is not before the skip target). Pure.
+     */
+    static long undoSeekMs(double fromSec, double targetSec) {
+        if (fromSec != fromSec || targetSec != targetSec) return -1L;
+        if (!(fromSec >= 0.0) || !(targetSec > 0.0)) return -1L;
+        if (!(fromSec < targetSec)) return -1L;
+        long ms = Math.round(fromSec * 1000.0);
+        return ms < 0L ? -1L : ms;
+    }
 }

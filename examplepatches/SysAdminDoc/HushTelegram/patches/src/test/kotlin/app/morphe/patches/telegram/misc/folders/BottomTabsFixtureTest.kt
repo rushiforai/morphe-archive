@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.folders
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -33,7 +34,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 /** The folder tabs moved above the bottom bar: where the chat list places, pads and blurs around them. */
 class BottomTabsFixtureTest {
@@ -262,7 +262,7 @@ class BottomTabsFixtureTest {
     }
 }
 
-private val BOTTOM_TABS_HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val BOTTOM_TABS_HOSTS = KeptClasses<String, ClassDef>()
 
 /** The chat list's view: the class whose onMeasure reads a yes-or-no float and its own bottom padding. */
 internal fun bottomTabsHosts(build: File): List<ClassDef> = BOTTOM_TABS_HOSTS.hostsOf(build.path) {

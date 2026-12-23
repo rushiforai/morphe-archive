@@ -28,6 +28,7 @@ public final class TwitchPlayback {
     /** Keep the native recommendation's manual Play card, without the countdown controls. */
     public static boolean showManualRecommendation(View container) {
         if (!Settings.isEnabled("autoplay_next_video_off")) return false;
+        if (container == null) return false;
         hideCountdown(container);
         container.setVisibility(View.VISIBLE);
         return true;

@@ -40,7 +40,7 @@ internal class SelectionScreenshotSites(
     val missing: String?,
     private val chat: String = "",
     private val fragmentView: String = "",
-    private val cell: String = "",
+    val cell: String = "",
     private val cellMessage: String = "",
 ) {
     fun apply(context: BytecodePatchContext) = context.writeStubs()
@@ -98,13 +98,21 @@ private fun BytecodePatchContext.selectionScreenshot(chat: String): SelectionScr
     controlShape(getter != null, "the chat screen's view getter is gone")
     requireReachable(getter.toString(), false)
 
-    val checked = chatClass.methods.flatMap { it.controlBody() }.filter { it.opcode == Opcode.INSTANCE_OF }.mapNotNull { it.controlRef() }.distinct()
-    val (cellType, cell) = checked.mapNotNull { type -> tgClassDefByOrNull(type)?.let { type to it } }.filter { (_, c) ->
+    val cell = chatMessageRow(chat)
+    val message = cell.methods.single { it.origName == "getMessageObject" && it.parameterTypes.isEmpty() && it.origReturnType == MESSAGE }.toString()
+    requireReachable(message, false)
+    return SelectionScreenshotSites(null, chat, getter.toString(), cell.type, message)
+}
+
+/** The one class [chat] checks its rows against that has both a message and an album. */
+internal fun BytecodePatchContext.chatMessageRow(chat: String): ClassDef {
+    fun Method.publicInstance() = AccessFlags.PUBLIC.isSet(accessFlags) && !AccessFlags.STATIC.isSet(accessFlags)
+    val checked = tgMutableClassDefBy(chat).methods.flatMap { it.controlBody() }.filter { it.opcode == Opcode.INSTANCE_OF }
+        .mapNotNull { it.controlRef() }.distinct()
+    val cell = checked.mapNotNull { tgClassDefByOrNull(it) }.filter { c ->
         c.methods.any { it.origName == "getMessageObject" && it.parameterTypes.isEmpty() && it.origReturnType == MESSAGE && it.publicInstance() } &&
             c.methods.any { it.origName == "getCurrentMessagesGroup" && it.parameterTypes.isEmpty() }
     }.controlSingle("the chat's message row")
     controlShape(AccessFlags.PUBLIC.isSet(cell.accessFlags), "the chat's message row is inaccessible")
-    val message = cell.methods.single { it.origName == "getMessageObject" && it.parameterTypes.isEmpty() && it.origReturnType == MESSAGE }.toString()
-    requireReachable(message, false)
-    return SelectionScreenshotSites(null, chat, getter.toString(), cellType, message)
+    return cell
 }

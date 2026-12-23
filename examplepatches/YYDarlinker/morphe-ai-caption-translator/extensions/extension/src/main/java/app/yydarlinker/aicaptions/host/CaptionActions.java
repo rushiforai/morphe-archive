@@ -1,5 +1,6 @@
 package app.yydarlinker.aicaptions.host;
 
+import app.yydarlinker.caption.contracts.CaptionContracts.Reason;
 import app.yydarlinker.aicaptions.CaptionDisplayPage;
 import app.yydarlinker.aicaptions.CaptionEventTimeline;
 import app.yydarlinker.aicaptions.CaptionPresentationBudget;
@@ -104,35 +105,8 @@ public final class CaptionActions {
         command(Action.CLEAR_CACHE, "");
     }
 
-    /**
-     * Records official CC off and stops the display, preserving the AI switch and language.
-     */
-    static void deactivateByUser() {
-        command(Action.DEACTIVATE, "user_off");
-    }
-
-    /** Stops a session because the native caption model reset on its own; the intent survives. */
-    static void deactivateAfterNativeReset() {
-        command(Action.DEACTIVATE, "native_reset");
-    }
-
-    /** Stops the display with the session; the intent is never written by a teardown. */
-    static void deactivateForTeardown() {
-        command(Action.DEACTIVATE, "teardown");
-    }
-
-    static void activate(Context c, String u) {
-        command(Action.ACTIVATE, u);
-    }
-
-    /** Starts [u]: untranslated when [original], else visible or only prewarmed. */
-    static void activate(Context c, String u, boolean original, boolean show) {
-        command(original ? Action.SOURCE : show ? Action.ACTIVATE : Action.PREWARM, u);
-    }
-
-    /** Shows (or, for an observed request, just registers) the untranslated captions of [u]. */
-    static void activateSource(Context c, String u) {
-        command(Action.SOURCE, u);
+    static void deactivate(Reason reason) {
+        command(Action.DEACTIVATE, reason.name());
     }
 
     static void onVideoId(String v) {

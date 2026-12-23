@@ -4,7 +4,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
 
 /**
- * The languages Lurk's own texts are translated into, by language tag. Each has a file in the patches'
+ * The languages Lurk's own texts are translated into, by language tag. Chinese goes by script: `zh-Hans` is
+ * Simplified, which the extension doesn't show to an app in Traditional. Each has a file in the patches'
  * resources, `lurk/strings/<tag>.json`:
  *
  * ```
@@ -20,7 +21,7 @@ import app.morphe.patcher.patch.ResourcePatchContext
  * Language choice. tests/shared/test_strings.py checks the files against the code and the registries, and
  * its `--update` adds what is missing and drops what nothing uses.
  */
-internal val LANGUAGES = listOf("es")
+internal val LANGUAGES = listOf("es", "fr", "zh-Hans")
 
 /** The Language choice's value that follows the app's language (extensions/shared Strings.SYSTEM). */
 private const val FOLLOW_APP = "system"

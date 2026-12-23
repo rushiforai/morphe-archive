@@ -53,7 +53,6 @@ public final class TwitchProvidersProbe {
                 check(started.await(2,TimeUnit.SECONDS),"workers occupied");
                 while(pool.getQueue().remainingCapacity()>0)pool.execute(()->{});
                 Settings.values.put("emotes_7tv","true");TwitchEmotes.onChatChannel("123");
-                check(((Set)field("TwitchEmotes","LOADING")).isEmpty(),"rejection clears loading");
                 check(((Map)field("TwitchEmotes","RN_REQUESTS")).isEmpty(),"rejection clears demand");
                 release.countDown();pool.shutdown();check(pool.awaitTermination(3,TimeUnit.SECONDS),"queue drains");
                 break;
@@ -102,7 +101,7 @@ public final class TwitchProvidersProbe {
                 if(args[0].equals("rn-native-demand"))TwitchEmotes.onChatChannel("123");
                 active.set(false);release.countDown();pool.shutdown();check(pool.awaitTermination(3,TimeUnit.SECONDS),"workers complete");
                 check(requests.get()==(args[0].equals("rn-native-demand")?2:0),"RN dispose preserves only native shared demand");
-                check(((Set)field("TwitchEmotes","LOADING")).isEmpty(),"dispose completion cleared loading");
+                check(((Map)field("TwitchEmotes","RN_REQUESTS")).isEmpty(),"dispose completion cleared loading");
                 break;
             }
             case "describe": {
@@ -138,13 +137,13 @@ public final class TwitchProvidersProbe {
                 Settings.values.put("emotes_7tv","true");seed("123","Kappa","lurk7s_test");
                 Method cached=TwitchEmotes.class.getDeclaredMethod("cachedRn",String.class);cached.setAccessible(true);
                 Map result=(Map)cached.invoke(null,"123");check(result.get("Kappa").equals("lurk7s_test"),"passive cache shares native data");
-                check(((Set)field("TwitchEmotes","LOADING")).isEmpty(),"passive snapshot never schedules missing globals");
+                check(((Map)field("TwitchEmotes","RN_REQUESTS")).isEmpty(),"passive snapshot never schedules missing globals");
                 break;
             }
             case "rn-frame-passive": {
                 Settings.values.put("emotes_7tv","true");
                 String frame=line("hello");check(TwitchEmotes.rnFrame(frame)==frame,"uncached RN frame stays stock");
-                check(((Set)field("TwitchEmotes","LOADING")).isEmpty(),"RN ingress does not create unowned provider requests");
+                check(((Map)field("TwitchEmotes","RN_REQUESTS")).isEmpty(),"RN ingress does not create unowned provider requests");
                 break;
             }
             case "queued-disable": case "badges-disable": case "pronouns-disable": {
@@ -168,8 +167,8 @@ public final class TwitchProvidersProbe {
                 Settings.values.put(key,"false");release.countDown();
                 pool.shutdown();check(pool.awaitTermination(3,TimeUnit.SECONDS),"workers complete");
                 check(requests.get()==0,"queued opt-out started "+requests.get()+" requests");
-                check(((Set)field("TwitchEmotes","LOADING")).isEmpty(),"cancelled loading flags cleared");
-                if(pronouns)check(((Set)field("TwitchPronouns","PENDING")).isEmpty(),"cancelled pronoun pending cleared");
+                check(((Map)field("TwitchEmotes","RN_REQUESTS")).isEmpty(),"cancelled loading flags cleared");
+                if(pronouns)check(((Map)field("TwitchPronouns","DEMAND")).isEmpty(),"cancelled pronoun pending cleared");
                 break;
             }
             default: throw new AssertionError(args[0]);

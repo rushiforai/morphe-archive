@@ -17,7 +17,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.preference.Preference;
-import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -37,7 +36,7 @@ import java.util.List;
 /**
  * The main page's categories as tiles in two columns (three on a screen 600 dp wide or more), in
  * place of their rows on the group cards. One row of the list holds the whole grid. A tile shows
- * the category's colored tile, its name and what its page holds, and a tap opens that page, as the
+ * the category's colored tile and its name, and a tap opens that page, as the
  * category's row does.
  */
 @SuppressWarnings("deprecation")
@@ -55,16 +54,14 @@ final class CategoryGrid extends Preference {
         void open(String id);
     }
 
-    /** One category on the grid: its route id, its name and what its page holds, if a line says it. */
+    /** One category on the grid: its route id and its name. */
     static final class Tile {
         final String id;
         final CharSequence title;
-        @Nullable final CharSequence detail;
 
-        Tile(String id, CharSequence title, @Nullable CharSequence detail) {
+        Tile(String id, CharSequence title) {
             this.id = id;
             this.title = title;
-            this.detail = detail;
         }
     }
 
@@ -178,18 +175,6 @@ final class CategoryGrid extends Preference {
         titleParams.topMargin = dp(context, 10);
         tile.addView(title, titleParams);
 
-        if (!TextUtils.isEmpty(category.detail)) {
-            TextView summary = new TextView(context);
-            summary.setId(android.R.id.summary);
-            summary.setText(category.detail);
-            summary.setTextColor(colors.summary);
-            summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            summary.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            summaryParams.topMargin = dp(context, 2);
-            tile.addView(summary, summaryParams);
-        }
         tile.setOnClickListener(tapped -> opener.open(category.id));
         tile.setAccessibilityDelegate(new TileSemantics(category));
         return tile;
@@ -209,7 +194,7 @@ final class CategoryGrid extends Preference {
         }
     }
 
-    /** A tile is a button, named by its category's name and what its page holds. */
+    /** A tile is a button, named by its category's name. */
     private final class TileSemantics extends View.AccessibilityDelegate {
         private final Tile category;
 
@@ -221,8 +206,7 @@ final class CategoryGrid extends Preference {
         public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
             super.onInitializeAccessibilityNodeInfo(host, info);
             info.setClassName(Button.class.getName());
-            info.setContentDescription(TextUtils.isEmpty(category.detail) ? category.title
-                    : TextUtils.concat(category.title, "\n", category.detail));
+            info.setContentDescription(category.title);
             info.setClickable(true);
             if (!info.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)) {
                 info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);

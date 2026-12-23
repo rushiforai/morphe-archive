@@ -9,7 +9,7 @@ package app.morphe.patches.threads.ads
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
 import app.morphe.util.ControlFlow
@@ -56,7 +56,7 @@ internal data class PermalinkAdResult(val index: Int, val list: Int, val result:
  * reader, the post's ad use case, copies the list and emits it. 458 (2026-12-08) moved the fetch to
  * a new class and kept the method's shape; the post's ads state holder reads the result there.
  */
-internal val permalinkAdsPatch = bytecodePatch {
+internal val permalinkAdsPatch = patch {
     dependsOn(threadsExtensionPatch)
     execute {
         val fetch = PermalinkAdFetchFingerprint.method

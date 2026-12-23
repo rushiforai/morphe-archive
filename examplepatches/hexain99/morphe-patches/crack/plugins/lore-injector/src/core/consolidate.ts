@@ -4,24 +4,39 @@
 import { isRecord } from '../../../lib/util.ts';
 import { cloneJson } from '../util.ts';
 import { read } from './read.ts';
-import { type EntryDraft, entryDraft, type LoreEntry } from './read-entry.ts';
+import { entryDraft } from './read-entry.ts';
+import type { EntryDraft, LoreEntry } from './read-entry.ts';
 
 type Fields = Record<string, unknown>;
 
 /** The kind of thing an entry is about, with the names models give one kind folded together. */
 export function canonicalMergeType(type: string | undefined): string {
   const value = (type || '').toLowerCase();
-  if (['character', 'identity', 'persona'].includes(value)) return 'character';
-  if (['rel', 'relationship'].includes(value)) return 'relationship';
-  if (['prom', 'promise'].includes(value)) return 'promise';
-  if (['location', 'place'].includes(value)) return 'location';
-  if (['item', 'object'].includes(value)) return 'item';
-  if (['event', 'scene', 'timeline_event'].includes(value)) return 'event';
-  if (['concept', 'setting', 'world'].includes(value)) return 'setting';
+  if (['character', 'identity', 'persona'].includes(value)) {
+    return 'character';
+  }
+  if (['rel', 'relationship'].includes(value)) {
+    return 'relationship';
+  }
+  if (['prom', 'promise'].includes(value)) {
+    return 'promise';
+  }
+  if (['location', 'place'].includes(value)) {
+    return 'location';
+  }
+  if (['item', 'object'].includes(value)) {
+    return 'item';
+  }
+  if (['event', 'scene', 'timeline_event'].includes(value)) {
+    return 'event';
+  }
+  if (['concept', 'setting', 'world'].includes(value)) {
+    return 'setting';
+  }
   return value || 'misc';
 }
 
-export function cosine(a: number[], b: number[]): number {
+export function cosine(a: Array<number>, b: Array<number>): number {
   let dot = 0;
   let normA = 0;
   let normB = 0;
@@ -45,8 +60,8 @@ export interface MergeCandidates {
 
 /** The entries whose vector is at least `threshold` close to that of another entry of the same kind. */
 export function findMergeCandidates(
-  entries: LoreEntry[],
-  vectors: Map<number, number[]>,
+  entries: Array<LoreEntry>,
+  vectors: Map<number, Array<number>>,
   threshold: number,
 ): MergeCandidates {
   const prepared = entries.filter((entry) => vectors.has(entry.id));
@@ -58,13 +73,16 @@ export function findMergeCandidates(
   };
   for (let left = 0; left < prepared.length; left++) {
     for (let right = left + 1; right < prepared.length; right++) {
-      if (canonicalMergeType(prepared[left].type) !== canonicalMergeType(prepared[right].type))
+      if (canonicalMergeType(prepared[left].type) !== canonicalMergeType(prepared[right].type)) {
         continue;
+      }
       const score = cosine(
         vectors.get(prepared[left].id) || [],
         vectors.get(prepared[right].id) || [],
       );
-      if (score < threshold) continue;
+      if (score < threshold) {
+        continue;
+      }
       note(prepared[left].id, score);
       note(prepared[right].id, score);
     }
@@ -75,22 +93,30 @@ export function findMergeCandidates(
 /** An entry's summary as one text: its longest form. */
 export function summaryText(entry: EntryDraft): string {
   const summary = entry.summary;
-  if (typeof summary === 'object') return summary.full || summary.compact || summary.micro || '';
+  if (typeof summary === 'object') {
+    return summary.full || summary.compact || summary.micro || '';
+  }
   return summary || entry.inject?.full || entry.inject?.compact || entry.inject?.micro || '';
 }
 
-const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
-const unique = (...lists: unknown[]): unknown[] =>
+const listOf = (value: unknown): Array<unknown> => (Array.isArray(value) ? value : []);
+const unique = (...lists: Array<unknown>): Array<unknown> =>
   Array.from(new Set(lists.flatMap(listOf).filter(Boolean)));
 
 /** `a` with `b` laid over it: lists joined, objects merged field by field, and other values replaced unless empty. */
 function mergeFields(a: unknown, b: unknown): Fields {
   const output: Fields = isRecord(a) ? cloneJson(a) : {};
-  if (!isRecord(b)) return output;
+  if (!isRecord(b)) {
+    return output;
+  }
   for (const [key, value] of Object.entries(b)) {
-    if (Array.isArray(value)) output[key] = unique(output[key], value);
-    else if (isRecord(value)) output[key] = mergeFields(output[key], value);
-    else if (value != null && value !== '') output[key] = value;
+    if (Array.isArray(value)) {
+      output[key] = unique(output[key], value);
+    } else if (isRecord(value)) {
+      output[key] = mergeFields(output[key], value);
+    } else if (value != null && value !== '') {
+      output[key] = value;
+    }
   }
   return output;
 }
@@ -100,12 +126,13 @@ const textOf = (value: unknown): string =>
 
 /** A summary in three lengths, whatever form it has. One that is plain text is its longest. */
 function levels(summary: unknown): { full: string; compact: string; micro: string } {
-  if (isRecord(summary))
+  if (isRecord(summary)) {
     return {
       full: textOf(summary.full),
       compact: textOf(summary.compact),
       micro: textOf(summary.micro),
     };
+  }
   return { full: textOf(summary), compact: '', micro: '' };
 }
 
@@ -113,8 +140,12 @@ function levels(summary: unknown): { full: string; compact: string; micro: strin
 function join(first: string, second: string): string {
   const x = first.trim();
   const y = second.trim();
-  if (!x) return y;
-  if (!y || x.includes(y)) return x;
+  if (!x) {
+    return y;
+  }
+  if (!y || x.includes(y)) {
+    return x;
+  }
   return y.includes(x) ? y : `${x} / ${y}`;
 }
 
@@ -145,8 +176,8 @@ const MAX_TRIGGERS = 12;
  * from the anchored entry, or else the oldest, joins what every entry lists, and lays the model's
  * entry over that: its summaries replace the joined ones, and its lists only add.
  */
-export function combineMerged(draft: EntryDraft, entries: LoreEntry[]): EntryDraft {
-  const sorted: Fields[] = entries
+export function combineMerged(draft: EntryDraft, entries: Array<LoreEntry>): EntryDraft {
+  const sorted: Array<Fields> = entries
     .slice()
     .sort((a, b) => (a.lastUpdated || a.ts || 0) - (b.lastUpdated || b.ts || 0));
   const base: Fields = cloneJson(

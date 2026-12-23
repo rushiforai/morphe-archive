@@ -1,0 +1,7 @@
+<resources>
+    <string name="x2_lighting">Smarte Beleuchtung einrichten</string>
+    <string name="x2_lighting_info">Onlinezugriff bei der Einrichtung erlauben. Bereits eingerichtete Hub-Befehle funktionieren auch ohne diesen Zugriff.</string>
+    <string name="x2_hue">Philips Hue</string>
+    <string name="x2_govee">Govee</string>
+    <string name="x2_lifx">LIFX</string>
+</resources>

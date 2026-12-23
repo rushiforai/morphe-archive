@@ -628,6 +628,7 @@ public final class DownloadedMarkers {
      * whose tracks have no stream copy: a remembered playlist is checked through the stream copies of its tracks.
      */
     private static void recoverEarlierPlaylists(Map<String, Long> nativePlaylists) {
+        boolean recovered = false;
         Map<Long, List<Long>> nativeTracks = null;
         Map<Long, String> videoIdByMediaId = null;
         for (Map.Entry<String, Long> saved : nativePlaylists.entrySet()) {
@@ -643,14 +644,17 @@ public final class DownloadedMarkers {
             if (videoIds != null) {
                 synchronized (PlaylistSync.MUTATION) {
                     try {
-                        if (!registry.hasSource(saved.getKey())) rememberSource(saved.getKey(), videoIds, null, false);
+                        if (!registry.hasSource(saved.getKey())) {
+                            rememberSource(saved.getKey(), videoIds, null, false);
+                            recovered = true;
+                        }
                     } catch (Exception ex) {
                         Logger.printException(() -> "Could not recover the tracks of a downloaded playlist", ex);
                     }
                 }
             }
         }
-        refreshLater();
+        if (recovered) refreshLater();
     }
 
     /** Checks in the background that the stream copies still exist; at most once in a while. */
@@ -678,11 +682,12 @@ public final class DownloadedMarkers {
         Set<String> knownBefore = registry.snapshot();
         Set<String> present = OfflineCopyStore.readyIds();
 
+        boolean changed;
         synchronized (PlaylistSync.MUTATION) {
-            registry.prune(knownBefore, present);
-            registry.setAliases(RawAudioStore.aliases());
+            changed = registry.revalidate(knownBefore, present, RawAudioStore.aliases());
         }
-        refreshLater();
+        // Binding playlist rows while scrolling starts this check. A page reload resets the scroll position.
+        if (changed) refreshLater();
     }
 
     /** Re-evaluates every known row and header on the main thread; requests made while queued are merged. */

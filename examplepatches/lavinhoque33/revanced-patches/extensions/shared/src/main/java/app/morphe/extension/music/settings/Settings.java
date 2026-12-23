@@ -677,6 +677,8 @@ public class Settings extends SharedYouTubeSettings {
             "morphe_music_downloaded_checkmarks", TRUE, false, downloadMethodIs(DownloadMethod.STREAM));
     public static final BooleanSetting START_DOWNLOADED_IN_AUDIO = new BooleanSetting(
             "morphe_music_start_downloaded_in_audio", TRUE, false, downloadMethodIs(DownloadMethod.STREAM));
+    public static final BooleanSetting PREFER_DOWNLOADED_SONG = new BooleanSetting(
+            "morphe_music_prefer_downloaded_song", FALSE, false, downloadMethodIs(DownloadMethod.STREAM));
     public static final BooleanSetting OFFLINE_MIXES = new BooleanSetting(
             "morphe_music_offline_mixes", TRUE, false, downloadMethodIs(DownloadMethod.STREAM));
     public static final BooleanSetting MIX_HISTORY = new BooleanSetting(
@@ -759,6 +761,9 @@ public class Settings extends SharedYouTubeSettings {
 
     // PreferenceScreen: SponsorBlock
     public static final BooleanSetting SB_ENABLED = new BooleanSetting("sb_enabled", TRUE);
+    public static final BooleanSetting SAVE_DOWNLOAD_SEGMENTS = new BooleanSetting(
+            "morphe_music_save_download_segments", FALSE, false,
+            parentsAll(downloadMethodIs(DownloadMethod.STREAM), parent(SB_ENABLED)));
     public static final BooleanSetting SB_TOAST_ON_CONNECTION_ERROR = new BooleanSetting("sb_toast_on_connection_error", TRUE);
     public static final BooleanSetting SB_TOAST_ON_SKIP = new BooleanSetting("sb_toast_on_skip", TRUE);
     public static final StringSetting SB_API_URL = new StringSetting("sb_api_url", "https://sponsor.ajay.app");

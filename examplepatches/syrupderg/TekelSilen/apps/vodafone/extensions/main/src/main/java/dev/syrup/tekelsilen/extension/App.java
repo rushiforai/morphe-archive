@@ -36,6 +36,18 @@ public final class App {
         return id == 0 ? fallback : resources.getString(id);
     }
 
+    /** Like {@link #string}, for a text that depends on a number, which it also contains. */
+    static String quantity(String name, int number, String fallback) {
+        Resources resources = resources();
+        int id = resources == null ? 0 : resources.getIdentifier(name, "plurals", context.getPackageName());
+        return id == 0 ? String.format(fallback, number) : resources.getQuantityString(id, number, number);
+    }
+
+    /** The app, or null if it has not started. */
+    static Context context() {
+        return context;
+    }
+
     private static synchronized Resources resources() {
         if (context == null) return null;
         Locale locale = Locale.getDefault();

@@ -15,7 +15,10 @@ import { refinerScreen } from './refiner.tsx';
 import { sessionScreen } from './session.tsx';
 import { snapshotsScreen } from './snapshots.tsx';
 
-const GROUPS: { title?: string; rows: { label: string; desc?: string; screen: Screen }[] }[] = [
+const GROUPS: Array<{
+  title?: string;
+  rows: Array<{ label: string; desc?: string; screen: Screen }>;
+}> = [
   {
     rows: [
       { label: '홈/주입 설정', desc: '현재 상태, 빠른 설정, 검색과 주입 방식', screen: homeScreen },

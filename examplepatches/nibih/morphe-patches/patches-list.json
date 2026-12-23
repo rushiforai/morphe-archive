@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0",
+  "version": "1.14.5",
   "patches": [
     {
       "name": "Accurate body composition",
@@ -592,7 +592,7 @@
     {
       "name": "Full book descriptions",
       "description": "Shows the whole book description in About document, including very short and very long ones.",
-      "default": true,
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -867,7 +867,7 @@
     {
       "name": "Library series dividers",
       "description": "Groups books by stored EPUB series metadata (calibre:series and EPUB3 belongs-to-collection), with a title-marker fallback, and draws a series header divider before each group.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -918,7 +918,7 @@
     {
       "name": "Page counter in long chapters",
       "description": "Keeps the page counter next to the chapter title in chapters of 1,000 pages or more.",
-      "default": true,
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {

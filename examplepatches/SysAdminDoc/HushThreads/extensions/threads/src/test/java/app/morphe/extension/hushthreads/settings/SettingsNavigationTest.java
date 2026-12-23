@@ -89,7 +89,11 @@ public class SettingsNavigationTest {
         Settings.RETURN_REFRESH_NO_LIMIT.resetToDefault();
         Settings.EXACT_POST_TIMES.resetToDefault();
         Settings.EXACT_POST_TIMES_KEEP_SHORT.resetToDefault();
+        Settings.HIDE_REPOSTS.resetToDefault();
+        app.morphe.extension.hushthreads.ads.RepostSettings.ACCOUNTS.resetToDefault();
+        app.morphe.extension.hushthreads.misc.ShareDomain.DOMAIN.resetToDefault();
         Settings.PURE_BLACK.resetToDefault();
+        Settings.SAVE_POST_LIKES.resetToDefault();
         Settings.HIDE_INSTAGRAM_BUTTON.resetToDefault();
         Settings.HIDE_GHOST_POST_BUBBLES.resetToDefault();
         BaseSettings.PAUSED.resetToDefault();
@@ -467,6 +471,51 @@ public class SettingsNavigationTest {
         ShadowLooper.idleMainLooper();
         assertFalse(noLimit.isEnabled());
         assertTrue(Settings.RETURN_REFRESH_NO_LIMIT.savedValue());
+    }
+
+    @Test public void theRepostAccountsFollowTheHideRepostsSwitchWithoutLosingTheList() {
+        Settings.HIDE_REPOSTS.save(false);
+        app.morphe.extension.hushthreads.ads.RepostSettings.ACCOUNTS.save("alice\nbob");
+        recreate();
+        page.navigation.open(page.findPreference(Settings.HIDE_REPOSTS.key));
+        android.preference.EditTextPreference accounts = (android.preference.EditTextPreference)
+                page.findPreference(app.morphe.extension.hushthreads.ads.RepostSettings.ACCOUNTS.key);
+        assertFalse(accounts.isEnabled());
+        assertEquals("alice\nbob", accounts.getText());
+        tap(Settings.HIDE_REPOSTS.key);
+        ShadowLooper.idleMainLooper();
+        assertTrue(accounts.isEnabled());
+        tap(Settings.HIDE_REPOSTS.key);
+        ShadowLooper.idleMainLooper();
+        assertFalse(accounts.isEnabled());
+        assertEquals("alice\nbob", app.morphe.extension.hushthreads.ads.RepostSettings.ACCOUNTS.savedValue());
+    }
+
+    @Test public void theWebsiteFollowsTheSharedLinksSwitchAndKeepsABareHost() {
+        page.navigation.open(page.findPreference(Settings.SANITIZE_SHARING_LINKS.key));
+        String key = app.morphe.extension.hushthreads.misc.ShareDomain.DOMAIN.key;
+        ShareDomainRow website = (ShareDomainRow) page.findPreference(key);
+        assertTrue(website.isEnabled());
+        assertTrue(website.getOnPreferenceChangeListener().onPreferenceChange(website, "example.com"));
+        assertFalse(website.getOnPreferenceChangeListener().onPreferenceChange(website, "https://Example.org/@a/post/b"));
+        ShadowLooper.idleMainLooper();
+        assertEquals("example.org", website.getText());
+        assertEquals("example.org", app.morphe.extension.hushthreads.misc.ShareDomain.DOMAIN.savedValue());
+        assertEquals(ShareDomainRow.summary("example.org"), String.valueOf(website.getSummary()));
+        // Something that isn't a website changes nothing.
+        assertFalse(website.getOnPreferenceChangeListener().onPreferenceChange(website, "not a website"));
+        assertEquals("example.org", website.getText());
+        tap(Settings.SANITIZE_SHARING_LINKS.key);
+        ShadowLooper.idleMainLooper();
+        assertFalse(website.isEnabled());
+        assertEquals("example.org", app.morphe.extension.hushthreads.misc.ShareDomain.DOMAIN.savedValue());
+        tap(Settings.SANITIZE_SHARING_LINKS.key);
+        ShadowLooper.idleMainLooper();
+        // Threads' own address is the same as none.
+        assertFalse(website.getOnPreferenceChangeListener().onPreferenceChange(website, "www.threads.com"));
+        ShadowLooper.idleMainLooper();
+        assertEquals("", app.morphe.extension.hushthreads.misc.ShareDomain.DOMAIN.savedValue());
+        assertEquals(ShareDomainRow.summary(""), String.valueOf(website.getSummary()));
     }
 
     @Test public void keepingTheShortTimeFollowsTheDateAndTimeSwitchWithoutLosingItsChoice() {
@@ -1246,6 +1295,9 @@ public class SettingsNavigationTest {
         assertTrue(contains(Settings.EXACT_POST_TIMES.key));
         search.setText("filter");
         assertTrue(contains(app.morphe.extension.hushthreads.comments.CommentSettings.FILTER_COMMENT_PATTERNS.key));
+        // The list both filters read hangs off neither switch, and takes both patches' names.
+        search.setText("filter feed posts");
+        assertTrue(contains(app.morphe.extension.hushthreads.comments.CommentSettings.FILTER_COMMENT_PATTERNS.key));
         search.setText("exact filter");
         assertFalse(contains(Settings.EXACT_POST_TIMES.key));
     }
@@ -1256,16 +1308,35 @@ public class SettingsNavigationTest {
         search.setText("text file");
         assertTrue(contains(Settings.SAVE_POST_AUTHOR.key));
         assertTrue(contains(Settings.SAVE_POST_TEXT.key));
+        assertTrue(contains(Settings.SAVE_POST_LIKES.key));
         assertTrue(contains(Settings.SAVE_POST_REPLIES.key));
         search.setText("Documents");
         assertTrue(contains(Settings.SAVE_POST_AUTHOR.key));
         assertTrue(contains(Settings.SAVE_POST_TEXT.key));
+        assertTrue(contains(Settings.SAVE_POST_LIKES.key));
         assertTrue(contains(Settings.SAVE_POST_REPLIES.key));
         assertFalse(contains(Settings.SAVE_MEDIA.key));
         search.setText("replies Threads has already loaded");
         assertTrue(contains(Settings.SAVE_POST_REPLIES.key));
         assertTrue(contains(app.morphe.extension.hushthreads.download.SaveSettings.REPLY_LIMIT.key));
         assertFalse(contains(Settings.SAVE_POST_TEXT.key));
+    }
+
+    /**
+     * Downloads opens with Saved posts. The switch that came with it, for dates and counts, sits
+     * beside the text file's other switches and starts off.
+     */
+    @Test public void downloadsListsSavedPostsFirstAndDatesAndCountsStartOff() {
+        tap("section_Downloads");
+        int gallery = position("hushthreads_saved_posts");
+        assertTrue(gallery >= 0 && gallery < position(Settings.SAVE_MEDIA.key));
+        int text = position(Settings.SAVE_POST_TEXT.key);
+        int counts = position(Settings.SAVE_POST_LIKES.key);
+        int replies = position(Settings.SAVE_POST_REPLIES.key);
+        assertTrue(text + " " + counts + " " + replies, text >= 0 && text < counts && counts < replies);
+        assertFalse(Settings.SAVE_POST_LIKES.savedValue());
+        tap(Settings.SAVE_POST_LIKES.key);
+        assertTrue(Settings.SAVE_POST_LIKES.savedValue());
     }
 
     /**
@@ -1356,10 +1427,11 @@ public class SettingsNavigationTest {
         recreate();
         assertEquals("Privacy", page.navigation.route());
         assertTrue(contains(Settings.SANITIZE_SHARING_LINKS.key));
-        // Privacy includes its seven switches, the SIM region under Spoof SIM region and the address
-        // coverage disclosed by this build, under its name and over Reset to defaults.
-        assertEquals(9, categoryCount("Privacy"));
-        assertEquals(1 + 9 + 1, list().getCount());
+        // Privacy includes its nine switches, the website under the shared links switch, the SIM region
+        // under Spoof SIM region and the address coverage disclosed by this build, under its name and
+        // over Reset to defaults.
+        assertEquals(12, categoryCount("Privacy"));
+        assertEquals(1 + 12 + 1, list().getCount());
         assertTrue(titles().contains("Analytics address coverage"));
         findSearch(dialog.getView()).setText("shared links");
         recreate();
@@ -1522,6 +1594,11 @@ public class SettingsNavigationTest {
                 {PatchFamily.VIDEO_LOOPING, "Videos in your feed"},
                 {PatchFamily.HIDE_INTEREST_PROMPTS, "Interest prompts in your feed"},
                 {PatchFamily.HIDE_LIVE_CHATS, "Live Chats cards in your feed"},
+                {PatchFamily.HIDE_REPOSTS, "Reposts in your feed"},
+                {PatchFamily.HIDE_AI_LABELED_POSTS, "AI-labeled posts in your feed"},
+                {PatchFamily.HIDE_META_AI, "Ask Meta AI in search and on posts"},
+                {PatchFamily.HIDE_TRENDS, "Trends and promo cards in your feed"},
+                {PatchFamily.HIDE_ACTIVITY_SUGGESTIONS, "Suggestions in your Activity list"},
                 {PatchFamily.MAX_IMAGE_QUALITY, "Full size photos in your feed"},
                 {PatchFamily.SWIPE_TO_SEARCH, "Swiping from your feed into Search"},
         };
@@ -1536,6 +1613,40 @@ public class SettingsNavigationTest {
         }
         PatchFamily.inBuildForTests = EnumSet.noneOf(PatchFamily.class);
         assertNull(SettingsNavigation.feedDetail());
+    }
+
+    /**
+     * Whichever single patch a build carries, a Feed or Comments link on the main page says what its
+     * page holds. A family added to either page without a line of its own left the link bare.
+     */
+    @Test
+    public void everyFeedAndCommentsLinkSaysWhatItsPageHolds() {
+        for (PatchFamily family : PatchFamily.values()) {
+            PatchFamily.inBuildForTests = EnumSet.of(family);
+            recreate();
+            for (String section : Arrays.asList("section_Feed", "section_Comments")) {
+                if (!contains(section)) continue;
+                Preference link = (Preference) list().getItemAtPosition(position(section));
+                assertFalse(family.name() + " " + section, android.text.TextUtils.isEmpty(link.getSummary()));
+            }
+        }
+    }
+
+    /** Comments' line follows the filters in the build: replies first, the feed when it's the only one. */
+    @Test
+    public void commentsLineFollowsTheBuild() {
+        Object[][] cases = {
+                {EnumSet.of(PatchFamily.FILTER_COMMENTS), "Spam replies by words or links"},
+                {EnumSet.of(PatchFamily.FILTER_FEED_POSTS), "Feed posts by words or domains"},
+                {EnumSet.of(PatchFamily.FILTER_COMMENTS, PatchFamily.FILTER_FEED_POSTS), "Spam replies by words or links"},
+        };
+        for (Object[] each : cases) {
+            @SuppressWarnings("unchecked") EnumSet<PatchFamily> build = (EnumSet<PatchFamily>) each[0];
+            PatchFamily.inBuildForTests = build;
+            recreate();
+            Preference comments = (Preference) list().getItemAtPosition(position("section_Comments"));
+            assertEquals(build.toString(), each[1], String.valueOf(comments.getSummary()));
+        }
     }
 
     /** Posts' line names Copy text, then the post times and the post buttons when the build has them. */

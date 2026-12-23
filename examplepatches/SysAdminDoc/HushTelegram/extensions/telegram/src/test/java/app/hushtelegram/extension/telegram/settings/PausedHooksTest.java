@@ -133,6 +133,7 @@ public class PausedHooksTest {
         Settings.CHAT_LIST_TITLE_TEXT.resetToDefault();
         ReleaseCheckForTests.forget();
         app.hushtelegram.extension.telegram.misc.DoNotDisturbForTests.forget();
+        app.hushtelegram.extension.telegram.misc.CodeFontForTests.restore();
     }
 
     /**
@@ -191,8 +192,8 @@ public class PausedHooksTest {
                 app.hushtelegram.extension.telegram.misc.CallRecorderForTests::takesAFrameAfterATap,
                 app.hushtelegram.extension.telegram.misc.CallRecorderForTests::addsARecordButton));
         // An unsent message's link preview is never asked for, on any compose surface, its draft
-        // stays off Telegram's server, what's typed in search stays here too, and a sent link's
-        // preview comes from the site its rule names.
+        // stays off Telegram's server, what's typed in search stays here too, a search is read for
+        // operators, and a sent link's preview comes from the site its rule names.
         probes.put(PatchFamily.DISABLE_DRAFT_PREVIEWS, Arrays.asList(
                 app.hushtelegram.extension.telegram.misc.DraftPreviews::skipChatPreview,
                 app.hushtelegram.extension.telegram.misc.DraftPreviews::skipSharePreview,
@@ -206,6 +207,7 @@ public class PausedHooksTest {
                 () -> app.hushtelegram.extension.telegram.misc.LocalSearch.keepsText("cat"),
                 () -> app.hushtelegram.extension.telegram.misc.LocalSearch.phones(new Object(), "+15551234",
                         true, true, true, true, false, 0, true, 0, 7, 0L, null),
+                app.hushtelegram.extension.telegram.misc.AdvancedSearchForTests::on,
                 app.hushtelegram.extension.telegram.misc.LinkPreviewRulesForTests::on));
         // Search's Apps tab neither loads nor draws the Popular apps list, and search keeps to your
         // own chats: no public tab, lookup, account match or hashtag posts, and Downloads opens
@@ -232,8 +234,12 @@ public class PausedHooksTest {
                 app.hushtelegram.extension.telegram.misc.ChannelPull::stopBottomPull,
                 app.hushtelegram.extension.telegram.misc.ChannelPull::keepChannelStill,
                 app.hushtelegram.extension.telegram.misc.ForumTopicPull::stopTopicPull,
-                app.hushtelegram.extension.telegram.misc.ForumTopicPull::keepTopicStill));
-        probes.put(PatchFamily.NORMAL_PASTE, Collections.singletonList(() -> {
+                app.hushtelegram.extension.telegram.misc.ForumTopicPull::keepTopicStill,
+                // Back from a pinned message is Telegram's own again.
+                app.hushtelegram.extension.telegram.misc.PinnedReturnForTests::on));
+        probes.put(PatchFamily.NORMAL_PASTE, Arrays.asList(app.hushtelegram.extension.telegram.misc.TextReplacementsForTests::replaces,
+                app.hushtelegram.extension.telegram.misc.MessageUndoForTests::offers,
+                () -> app.hushtelegram.extension.telegram.misc.LengthCounter.shown(3) == 3, () -> {
             android.content.ClipboardManager clipboard = (android.content.ClipboardManager) RuntimeEnvironment.getApplication()
                     .getSystemService(android.content.Context.CLIPBOARD_SERVICE);
             clipboard.setPrimaryClip(android.content.ClipData.newPlainText("text", "plain"));
@@ -254,7 +260,7 @@ public class PausedHooksTest {
                 () -> app.hushtelegram.extension.telegram.misc.DoubleTapReactions.rows(new Object(), false, false) == null,
                 () -> app.hushtelegram.extension.telegram.misc.DoubleTapReactions.spoken(new org.telegram.tgnet.TLRPC.TL_messageReactions()) == null,
                 () -> !app.hushtelegram.extension.telegram.misc.DoubleTapReactions.picker(true),
-                app.hushtelegram.extension.telegram.misc.DoubleTapReactions::hideEffect));
+                () -> app.hushtelegram.extension.telegram.misc.DoubleTapReactions.hideEffect(new Object())));
         probes.put(PatchFamily.HIDE_CONTACTS_BLOCK, Arrays.asList(
                 () -> app.hushtelegram.extension.telegram.misc.ContactsBlock.rows(new java.util.ArrayList<>(Collections.singletonList("contact"))) == null,
                 () -> !app.hushtelegram.extension.telegram.misc.ContactsBlock.placeholder(true)));
@@ -282,16 +288,23 @@ public class PausedHooksTest {
         probes.put(PatchFamily.USE_SYSTEM_FONT, Arrays.asList(
                 () -> app.hushtelegram.extension.telegram.misc.SystemFont.typeface("fonts/rmedium.ttf") != null,
                 () -> app.hushtelegram.extension.telegram.misc.SystemFont.built("fonts/rmono_var.ttf",
-                        android.graphics.Typeface.DEFAULT) != android.graphics.Typeface.DEFAULT));
+                        android.graphics.Typeface.DEFAULT) != android.graphics.Typeface.DEFAULT,
+                () -> {
+                    app.hushtelegram.extension.telegram.misc.CodeFontForTests.pickSerifAndStartAgain();
+                    return app.hushtelegram.extension.telegram.misc.SystemFont.monospace(
+                            android.graphics.Typeface.MONOSPACE) != android.graphics.Typeface.MONOSPACE;
+                }));
         // Night's window color, as Telegram reads it from the theme file, turns black, and with a
-        // picture saved the list pages' color comes back marked for the picture to show through.
+        // picture saved the list pages' color comes back marked for the picture to show through. A
+        // group's wallpaper is left out, and a reply takes the theme's color.
         probes.put(PatchFamily.AMOLED_BLACK, Arrays.asList(() -> {
             app.hushtelegram.extension.telegram.misc.BlackThemeForTests.useStandInIds();
             android.util.SparseIntArray night = new android.util.SparseIntArray();
             night.put(1, 0xFF181819);
             app.hushtelegram.extension.telegram.misc.BlackTheme.loaded("night.attheme", night);
             return night.get(1) == 0xFF000000;
-        }, () -> {
+        }, () -> app.hushtelegram.extension.telegram.misc.ChatWallpapers.group(new Object()) == null,
+                () -> app.hushtelegram.extension.telegram.misc.PlainReplies.plain(-1, 0), () -> {
             android.content.Context context = RuntimeEnvironment.getApplication();
             try {
                 app.hushtelegram.extension.telegram.misc.ListBackgroundForTests.keepPicture(context);
@@ -302,6 +315,9 @@ public class PausedHooksTest {
                 app.hushtelegram.extension.telegram.misc.ListBackgroundForTests.forget(context);
             }
         }));
+        // A finished set of theme colors moves into the phone's palette.
+        probes.put(PatchFamily.DYNAMIC_COLORS, Collections.singletonList(
+                app.hushtelegram.extension.telegram.misc.DynamicColorsForTests::recolors));
         // A chat that isn't being translated answers that its translate bar is hidden, and the
         // pinned message bar answers hidden too.
         probes.put(PatchFamily.HIDE_TRANSLATE_BAR, Arrays.asList(
@@ -310,12 +326,15 @@ public class PausedHooksTest {
         // A count comes back written in full.
         probes.put(PatchFamily.EXACT_NUMBERS, Collections.singletonList(
                 () -> app.hushtelegram.extension.telegram.misc.ExactNumbers.format(12345, null) != null));
-        // Spoiler text and media only the sender covered come back uncovered.
+        // Spoiler text and media only the sender covered come back uncovered, and a letter loses its fourth accent.
         probes.put(PatchFamily.REVEAL_SPOILERS, Arrays.asList(
                 app.hushtelegram.extension.telegram.misc.SpoilersForTests::textUncovered,
                 app.hushtelegram.extension.telegram.misc.SpoilersForTests::mediaUncovered,
                 app.hushtelegram.extension.telegram.misc.ChatRevealForTests::menuActive,
-                app.hushtelegram.extension.telegram.misc.ChatRevealForTests::searchActive));
+                app.hushtelegram.extension.telegram.misc.ChatRevealForTests::searchActive, () -> {
+                    CharSequence marked = new String(new char[]{'a', (char) 0x301, (char) 0x302, (char) 0x303, (char) 0x304});
+                    return app.hushtelegram.extension.telegram.misc.StackedMarks.clean(new Object(), marked) != marked;
+                }));
         // A drag closes the keyboard.
         probes.put(PatchFamily.HIDE_KEYBOARD_ON_SCROLL, Collections.singletonList(
                 () -> app.hushtelegram.extension.telegram.misc.ScrollKeyboardForTests.dragCloses()));
@@ -334,9 +353,11 @@ public class PausedHooksTest {
         // Message times get their seconds.
         probes.put(PatchFamily.MESSAGE_SECONDS, Collections.singletonList(
                 () -> app.hushtelegram.extension.telegram.misc.MessageTimeForTests.addsSeconds()));
-        // Any phone may blur chats.
-        probes.put(PatchFamily.ALLOW_CHAT_BLUR, Collections.singletonList(
-                () -> app.hushtelegram.extension.telegram.misc.ChatBlur.allowed()));
+        // Any phone may blur chats, the phone rates as slow, and windows ask for 60 Hz.
+        probes.put(PatchFamily.ALLOW_CHAT_BLUR, Arrays.asList(
+                () -> app.hushtelegram.extension.telegram.misc.ChatBlur.allowed(),
+                () -> app.hushtelegram.extension.telegram.misc.SlowerPhone.performanceClass() == 0,
+                () -> app.hushtelegram.extension.telegram.misc.RefreshRate.rate(120f) == 60f));
         // The next voice message doesn't start on its own.
         probes.put(PatchFamily.VOICE_ONE_AT_A_TIME, Collections.singletonList(
                 () -> app.hushtelegram.extension.telegram.misc.VoicePlaylist.queue(new java.util.ArrayList<>(Collections.singletonList("next"))) == null));
@@ -361,21 +382,28 @@ public class PausedHooksTest {
                 () -> app.hushtelegram.extension.telegram.misc.VoicePlayerForTests.voiceOpensThePlayer(),
                 () -> app.hushtelegram.extension.telegram.misc.VoiceSkipForTests.voiceGetsSkipButtons()));
         // A download the server didn't flag keeps Telegram's small pieces, Data Saver on a metered
-        // network holds neither automatic downloads nor the download mask, and a photo nobody pressed
-        // HD on and a video under 1000 MB go out at Telegram's usual quality.
+        // network holds neither automatic downloads nor the download mask, a photo nobody pressed HD on
+        // and a video under 1000 MB go out at Telegram's usual quality, and Telegram picks a story's
+        // copy, its bitrate and its canvas. Pictures, channel updates and notifications come in as usual.
         probes.put(PatchFamily.FASTER_DOWNLOADS, Arrays.asList(
                 () -> app.hushtelegram.extension.telegram.misc.DownloadSpeed.fast(false),
                 () -> app.hushtelegram.extension.telegram.misc.DataSaverDownloadsForTests.holdsOnMeteredDataSaver(),
                 () -> app.hushtelegram.extension.telegram.misc.DataSaverDownloadsForTests.holdsMaskOnMeteredDataSaver(),
                 () -> app.hushtelegram.extension.telegram.misc.MediaQuality.hdPhoto(false),
-                () -> app.hushtelegram.extension.telegram.misc.MediaQuality.videoLimit(0x3e800000L) < 0));
+                () -> app.hushtelegram.extension.telegram.misc.MediaQuality.videoLimit(0x3e800000L) < 0,
+                () -> app.hushtelegram.extension.telegram.misc.StoryQuality.smallerCopies(new java.util.ArrayList<>(Collections.singletonList("small"))) == null,
+                () -> app.hushtelegram.extension.telegram.misc.StoryQuality.videoBitrate(640_000) > 640_000,
+                () -> app.hushtelegram.extension.telegram.misc.StoryQuality.photoWidth(640) > 640,
+                () -> app.hushtelegram.extension.telegram.misc.UltraLiteForTests.on()));
         // A finished file from a message is queued for a copy in Download/Telegram, and so are one from
-        // a chat that doesn't allow saving and a view-once photo. An APK in Shared media gets its own icon.
+        // a chat that doesn't allow saving and a view-once photo. An APK in Shared media gets its own icon,
+        // and the Files tab makes room for its row of types.
         probes.put(PatchFamily.SAVE_DOWNLOADS, Arrays.asList(
                 () -> app.hushtelegram.extension.telegram.misc.SaveDownloadsForTests.queuesACopy(),
                 () -> app.hushtelegram.extension.telegram.misc.SaveDownloadsForTests.queuesARestrictedCopy(),
                 () -> app.hushtelegram.extension.telegram.misc.SaveDownloadsForTests.queuesATimedCopy(),
-                () -> app.hushtelegram.extension.telegram.misc.FileIconsForTests.on()));
+                () -> app.hushtelegram.extension.telegram.misc.FileIconsForTests.on(),
+                PausedHooksTest::filesTabHasTypes));
         // Flipping the switch on asks Telegram for the folders.
         probes.put(PatchFamily.CHAT_TYPE_FOLDERS, Collections.singletonList(
                 () -> app.hushtelegram.extension.telegram.misc.ChatTypeFoldersForTests.asksForFolders()));
@@ -385,9 +413,10 @@ public class PausedHooksTest {
         // A hidden archive stays out of the chat list.
         probes.put(PatchFamily.DISABLE_ARCHIVE_PULL, Collections.singletonList(
                 () -> app.hushtelegram.extension.telegram.misc.ArchivePullForTests.on()));
-        // The attachment camera starts on the rear lens.
-        probes.put(PatchFamily.REAR_CAMERA_FIRST, Collections.singletonList(
-                () -> !app.hushtelegram.extension.telegram.misc.RearCamera.front(true)));
+        // The attachment camera starts on the rear lens, and a photo skips the shutter sound.
+        probes.put(PatchFamily.REAR_CAMERA_FIRST, Arrays.asList(
+                () -> !app.hushtelegram.extension.telegram.misc.RearCamera.front(true),
+                () -> app.hushtelegram.extension.telegram.misc.CameraShutterForTests.quiets()));
         // The attachment gallery is built without its camera tile.
         probes.put(PatchFamily.HIDE_GALLERY_CAMERA_TILE, Collections.singletonList(
                 () -> !app.hushtelegram.extension.telegram.misc.GalleryCameraTile.tile(true)));
@@ -403,7 +432,9 @@ public class PausedHooksTest {
         // A blocked person's group messages are left out, and so are an ignored person's.
         probes.put(PatchFamily.HIDE_BLOCKED_IN_GROUPS, Arrays.asList(
                 () -> app.hushtelegram.extension.telegram.misc.BlockedSendersForTests.on(),
-                () -> app.hushtelegram.extension.telegram.misc.BlockedSendersForTests.ignoreListOn()));
+                () -> app.hushtelegram.extension.telegram.misc.BlockedSendersForTests.ignoreListOn(),
+                () -> app.hushtelegram.extension.telegram.misc.BlockedSendersForTests.repliesOn(),
+                () -> app.hushtelegram.extension.telegram.misc.BlockedSendersForTests.unblockAll()));
         // Messages that match a filter are left out.
         probes.put(PatchFamily.HIDE_BY_KEYWORD, Collections.singletonList(
                 () -> app.hushtelegram.extension.telegram.misc.MessageFiltersForTests.on()));
@@ -420,27 +451,34 @@ public class PausedHooksTest {
         probes.put(PatchFamily.KEEP_DELETED_MESSAGES, Arrays.asList(
                 () -> app.hushtelegram.extension.telegram.misc.KeepDeleted.on(),
                 () -> app.hushtelegram.extension.telegram.misc.KeepDeletedForTests.paintsRed()));
-        // A sticker, a GIF, a voice message, a round video message, a typed message, a call and a
-        // voice chat's join each ask first, under their own switches.
+        // A sticker, a GIF, a voice message, a round video message, a typed message, a tapped command, a call
+        // and a voice chat's join each ask first, under their own switches, and what's sent makes no sound.
         probes.put(PatchFamily.ASK_BEFORE_STICKER, Arrays.asList(
                 () -> app.hushtelegram.extension.telegram.misc.SendConfirmForTests.stickerOn(),
                 () -> app.hushtelegram.extension.telegram.misc.SendConfirmForTests.gifOn(),
                 () -> app.hushtelegram.extension.telegram.misc.SendConfirmForTests.voiceOn(),
                 () -> app.hushtelegram.extension.telegram.misc.SendConfirmForTests.roundVideoOn(),
                 () -> app.hushtelegram.extension.telegram.misc.SendConfirmForTests.messageOn(),
+                () -> app.hushtelegram.extension.telegram.misc.SendConfirmForTests.commandOn(),
                 () -> app.hushtelegram.extension.telegram.misc.SendConfirmForTests.callOn(),
-                () -> app.hushtelegram.extension.telegram.misc.SendConfirmForTests.joinOn()));
+                () -> app.hushtelegram.extension.telegram.misc.SendConfirmForTests.joinOn(),
+                () -> app.hushtelegram.extension.telegram.misc.SilentSendForTests.quiets()));
         // Translation only works while the switch is on.
-        probes.put(PatchFamily.OUTSIDE_TRANSLATE, Collections.singletonList(
-                () -> app.hushtelegram.extension.telegram.misc.OutsideTranslateForTests.active()));
+        probes.put(PatchFamily.OUTSIDE_TRANSLATE, Arrays.asList(
+                () -> app.hushtelegram.extension.telegram.misc.OutsideTranslateForTests.active(),
+                () -> app.hushtelegram.extension.telegram.misc.TranslateTypedForTests.on()));
         // A channel's bar keeps Search, Direct messages and Info, and its posts keep their share button.
         probes.put(PatchFamily.HIDE_CHANNEL_BUTTONS, Arrays.asList(
                 () -> app.hushtelegram.extension.telegram.misc.ChannelButtonsForTests.on(),
                 () -> app.hushtelegram.extension.telegram.misc.ChannelMuteForTests.on(),
                 () -> app.hushtelegram.extension.telegram.misc.ChannelShare.on()));
-        // The message box keeps its Send as button.
-        probes.put(PatchFamily.HIDE_SEND_AS, Collections.singletonList(
-                () -> app.hushtelegram.extension.telegram.misc.ChannelButtonsForTests.sendAsOn()));
+        // The message box keeps its Send as, gift, bot commands and AI buttons, and a channel's bell.
+        probes.put(PatchFamily.HIDE_SEND_AS, Arrays.asList(
+                () -> app.hushtelegram.extension.telegram.misc.ChannelButtonsForTests.sendAsOn(),
+                () -> !app.hushtelegram.extension.telegram.misc.MessageBar.gift(1),
+                () -> app.hushtelegram.extension.telegram.misc.MessageBar.slash(0),
+                () -> !app.hushtelegram.extension.telegram.misc.MessageBar.bell(1),
+                () -> !app.hushtelegram.extension.telegram.misc.MessageBar.ai(1)));
         // The main screen keeps its Contacts tab, and a swipe from Chats lands on its page. Its bar
         // keeps Telegram's 72 dp height.
         probes.put(PatchFamily.HIDE_CONTACTS_TAB, Arrays.asList(
@@ -480,10 +518,14 @@ public class PausedHooksTest {
                 // Instant lock shortens Auto-lock, and a pause gives the user's own delay back.
                 () -> app.hushtelegram.extension.telegram.misc.InstantLock.autoLockIn(60) != 60,
                 // Don't notify contacts asks for a quiet sign-up, and a pause leaves Telegram's own request.
-                () -> app.hushtelegram.extension.telegram.misc.QuietSignUp.noJoinedNotifications(0)));
-        // Links open in the browser, and Mini Apps and web pages inside Telegram get no location.
+                () -> app.hushtelegram.extension.telegram.misc.QuietSignUp.noJoinedNotifications(0),
+                // A photo sent as a file goes out as a copy without its details, and a pause sends the photo itself.
+                PausedHooksTest::photoCleaned));
+        // Links open in the browser, and Mini Apps and web pages inside Telegram get no location. A
+        // page opened inside it turns into an Instant View.
         probes.put(PatchFamily.OPEN_EXTERNAL_LINKS, Arrays.asList(
                 PausedHooksTest::externalBrowserOpened,
+                PausedHooksTest::instantViewOffered,
                 app.hushtelegram.extension.telegram.misc.MiniAppLocation::refuse,
                 () -> app.hushtelegram.extension.telegram.misc.MiniAppLocation.location(new android.location.Location("gps")) == null,
                 () -> app.hushtelegram.extension.telegram.misc.MiniAppLocation.refusePrompt("https://example.com",
@@ -508,9 +550,10 @@ public class PausedHooksTest {
         // The phone number screen offers a bot token sign-in.
         probes.put(PatchFamily.BOT_TOKEN_SIGN_IN, Collections.singletonList(
                 () -> app.hushtelegram.extension.telegram.misc.BotSignIn.offered(0)));
-        // A screenshot in a secret chat sends no notice.
-        probes.put(PatchFamily.SUPPRESS_SCREENSHOT_NOTIFICATION, Collections.singletonList(
-                () -> app.hushtelegram.extension.telegram.misc.ScreenshotNotification.suppress(1)));
+        // A screenshot in a secret chat sends no notice, and Telegram's windows stay out of screenshots.
+        probes.put(PatchFamily.SUPPRESS_SCREENSHOT_NOTIFICATION, Arrays.asList(
+                () -> app.hushtelegram.extension.telegram.misc.ScreenshotNotification.suppress(1),
+                app.hushtelegram.extension.telegram.misc.SecureWindows::on));
         // A chat and a message that forbid forwarding allow it, and a chat restricted for copyright or local law opens.
         probes.put(PatchFamily.BYPASS_CHANNEL_RESTRICTIONS, Arrays.asList(
                 () -> app.hushtelegram.extension.telegram.misc.ChannelRestrictions.isChatNoForwards(1) == 0,
@@ -539,13 +582,15 @@ public class PausedHooksTest {
         probes.put(PatchFamily.FREE_PROXIES, Arrays.asList(
                 () -> app.hushtelegram.extension.telegram.misc.FreeProxies.signInButton(1),
                 app.hushtelegram.extension.telegram.misc.V2RayProxies::wanted));
-        probes.put(PatchFamily.MY_MESSAGES, Collections.singletonList(
-                () -> app.hushtelegram.extension.telegram.misc.MyMessagesForTests.active()));
+        probes.put(PatchFamily.MY_MESSAGES, Arrays.asList(
+                () -> app.hushtelegram.extension.telegram.misc.MyMessagesForTests.active(),
+                PausedHooksTest::deleteMineOffered));
         probes.put(PatchFamily.TEXT_DIRECTION, Collections.singletonList(
                 () -> app.hushtelegram.extension.telegram.misc.TextDirectionForTests.active()));
         probes.put(PatchFamily.LYRICS, Arrays.asList(
                 () -> app.hushtelegram.extension.telegram.misc.LyricsForTests.lyrics(),
-                () -> app.hushtelegram.extension.telegram.misc.LyricsForTests.songDates()));
+                () -> app.hushtelegram.extension.telegram.misc.LyricsForTests.songDates(),
+                PausedHooksTest::sleepTimerOffered));
         probes.put(PatchFamily.CHAT_PREVIEW_BUTTONS, Collections.singletonList(
                 () -> app.hushtelegram.extension.telegram.misc.ChatPreviewForTests.active()));
         // New messages are looked at for forwarding.
@@ -602,6 +647,58 @@ public class PausedHooksTest {
         ShadowPackageManager manager = shadowOf(RuntimeEnvironment.getApplication().getPackageManager());
         for (String scheme : new String[]{"http", "https"}) manager.addResolveInfoForIntent(
                 new Intent(Intent.ACTION_VIEW, Uri.parse(scheme + "://")).addCategory(Intent.CATEGORY_BROWSABLE), info);
+    }
+
+    /** A build with the file types in it makes room for their row over the Files tab's list. */
+    private static boolean filesTabHasTypes() {
+        PatchFamilyForTests.installed(PatchFamily.Capability.FILE_TYPES);
+        try {
+            return app.hushtelegram.extension.telegram.misc.FileTypes.height(new android.view.View(RuntimeEnvironment.getApplication()), 1) > 0;
+        } finally {
+            PatchFamilyForTests.resetCapabilities();
+        }
+    }
+
+    /** A build whose player was patched for the sleep timer offers it. */
+    private static boolean sleepTimerOffered() {
+        PatchFamilyForTests.installed(PatchFamily.Capability.SLEEP_TIMER);
+        try {
+            return app.hushtelegram.extension.telegram.misc.LyricsForTests.sleepTimer();
+        } finally {
+            PatchFamilyForTests.resetCapabilities();
+        }
+    }
+
+    /** A build whose chat menu was patched for Delete my messages here offers it. */
+    private static boolean deleteMineOffered() {
+        PatchFamilyForTests.installed(PatchFamily.Capability.DELETE_MINE);
+        try {
+            return app.hushtelegram.extension.telegram.misc.MyMessagesForTests.deleteMine();
+        } finally {
+            PatchFamilyForTests.resetCapabilities();
+        }
+    }
+
+    /** A build whose browser was patched for Open links in Instant View opens an article as one. */
+    private static boolean instantViewOffered() {
+        PatchFamilyForTests.installed(PatchFamily.Capability.INSTANT_VIEW_LINKS);
+        try {
+            return app.hushtelegram.extension.telegram.misc.InstantViewLinksForTests.on();
+        } finally {
+            PatchFamilyForTests.resetCapabilities();
+        }
+    }
+
+    /** A JPEG with nothing but a comment to take out of it. */
+    private static boolean photoCleaned() {
+        java.io.File photo = new java.io.File(RuntimeEnvironment.getApplication().getCacheDir(), "paused.jpg");
+        try {
+            java.nio.file.Files.write(photo.toPath(), new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xFE, 0, 3, 'x',
+                    (byte) 0xFF, (byte) 0xDA, 0, 2, 1, (byte) 0xFF, (byte) 0xD9});
+        } catch (java.io.IOException failure) {
+            throw new AssertionError(failure);
+        }
+        return !photo.getPath().equals(app.hushtelegram.extension.telegram.misc.SentPhotos.clean(photo.getPath()));
     }
 
     /** A true probe is an actual sandbox launch; disabled and paused probes must launch nothing. */

@@ -1,3 +1,9 @@
+## 1.22.4-dev.2 (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Fixed Discord crashing when you came back to it while one of its videos was closing
+
 ## 1.22.4-dev.1 (2026-12-19)
 
 ### 🐛 Bug Fixes

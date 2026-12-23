@@ -114,8 +114,8 @@ A good place to stop, if you want one.	Хороший момент, чтобы �
 A green square in the top corner while PineDrama has the camera open, and an orange diamond while it records sound. They go when the access ends.	Зелёный квадрат в верхнем углу, пока у PineDrama открыта камера, и оранжевый ромб, пока идёт запись звука. Они исчезают, когда доступ заканчивается.
 Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. Leave empty to share PineDrama's own links. Only PineDrama links change, and only the website name.	Введите имя сайта, которое будет вместо tiktok.com в ссылках, которые вы отправляете или копируете, например vxtiktok.com. Оставьте пустым, чтобы отправлять обычные ссылки PineDrama. Меняются только ссылки PineDrama и только имя сайта.
 A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.	Небольшая метка в ленте показывает оставшиеся минуты или видео дневного бюджета, в зависимости от того, что ближе к концу.
-A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.	Нажатие на Главная или на вкладку Рекомендации, когда Рекомендации уже открыты, больше не перезагружает ленту. Видео, на котором вы остановились, никуда не денется.
-A video you paused stays paused when you come back to the app instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.	Видео, которое вы поставили на паузу, останется на паузе, когда вы вернётесь в приложение, вместо того чтобы начаться заново. Видео, которое проигрывалось, продолжится как обычно. Это работает на Android 10 и новее.
+A tap on Home, or on the tab you're already on at the top of the feed, no longer reloads the feed. The video you're on stays.	Нажатие на Главная или на уже открытую вкладку над лентой больше не перезагружает ленту. Видео, на котором вы остановились, никуда не денется.
+A video you paused in the feed stays paused when you come back to the app instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.	Видео, которое вы поставили на паузу в ленте, останется на паузе, когда вы вернётесь в приложение, вместо того чтобы начаться заново. Видео, которое проигрывалось, продолжится как обычно. Это работает на Android 10 и новее.
 AI-generated posts	Публикации, созданные ИИ
 A forced value applies to this copy of PineDrama whichever account is signed in. It can't get past a check the server makes.	Принудительное значение действует для этой копии PineDrama независимо от того, какой аккаунт выполнил вход. Проверку на стороне сервера оно обойти не может.
 Caption languages	Языки субтитров
@@ -273,7 +273,7 @@ Choose a preset to fill the SIM details.	Выберите пресет, чтоб
 Choose a subfolder under %1$s.	Выберите подпапку в %1$s.
 Choose what reaches your feed	Выберите, что попадает в вашу ленту
 Choose which bottom tabs stay visible.	Выберите, какие нижние вкладки остаются видимыми.
-Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.	Выберите, какие вкладки ленты остаются видимыми. Если остаётся только For You, название его вкладки скрывается.
+Choose which tabs above the feed stay visible. If only one is left, its name is hidden. If none would be left, they all stay.	Выберите, какие вкладки над лентой остаются видимыми. Если остаётся только одна, её название скрывается. Если не осталось бы ни одной, остаются все.
 Choose which rows and controls appear	Выберите, какие строки и элементы управления отображаются
 Clear all	Очистить всё
 Clear all Lab data (overrides, switch, recordings)	Очистить все данные Lab (переопределения, переключатель, записи)
@@ -383,8 +383,8 @@ Diagnostic data put back	Диагностические данные восст�
 Diagnostic report copied to the clipboard	Диагностический отчёт скопирован в буфер обмена
 Diagnostics	Диагностика
 Disable	Отключить
-Keep For You on a Home tap	Оставлять Рекомендации при нажатии на Главная
-Keep For You on a pull down	Оставлять Рекомендации при свайпе вниз
+Keep the feed on a Home tap	Оставлять ленту при нажатии на Главная
+Keep the feed on a pull down	Оставлять ленту при свайпе вниз
 Keep long press from quick sharing	Отключить быстрое «Поделиться» по долгому нажатию
 Keep long press from reposting	Отключить репост по долгому нажатию
 Confirm before following	Подтверждать перед подпиской
@@ -403,7 +403,6 @@ Download original photos	Загружать оригиналы фото
 Destination updated	Место назначения обновлено
 Downloads	Загрузки
 Drag to move, release to place	Перетащите, чтобы сдвинуть, отпустите, чтобы поставить
-Drama and Series	Драма и сериалы
 Shows PineDrama's text in your phone's font instead of TikTok Sans. Icons and gift animations keep their own fonts. Restart PineDrama to see the change.	Показывает текст PineDrama шрифтом вашего телефона вместо TikTok Sans. Значки и анимации подарков сохраняют свои шрифты. Перезапустите PineDrama, чтобы увидеть изменение.
 Hide the notification saying somebody new followed you before it reaches the drawer. Every other notification is left alone, and the follower still appears in the Inbox.	Скрывать уведомление о новом подписчике до того, как оно попадёт в шторку. Остальные уведомления не затрагиваются, а подписчик по-прежнему появляется во Входящих.
 Each area shows how many of the things HushPine looks for were found in this PineDrama and how many are missing.	Для каждой области показано, сколько из того, что ищет HushPine, найдено в этом PineDrama и сколько отсутствует.
@@ -430,7 +429,6 @@ Entry %1$d has a field with the wrong data type.	В записи %1$d поле �
 Entry %1$d isn't an object.	Запись %1$d не является объектом.
 Errors	Ошибки
 Expand activity list	Развернуть список активности
-Explore or Community	Обзор или Сообщество
 Export diagnostic report	Экспортировать диагностический отчёт
 Export loaded values	Экспортировать загруженные значения
 Exported %1$d loaded values	Экспортировано %1$d загруженных значений
@@ -465,7 +463,6 @@ Crop the video until it covers the whole window. On a tall phone the black strip
 Focus	Фокус
 Follow probe	Проверка подписки
 Following	Подписки
-For You	Рекомендации
 Works only with YTDLnis (com.deniscerri.ytdl). Picks audio or video when the save button sends it a link.	Работает только с YTDLnis (com.deniscerri.ytdl). Выбирает аудио или видео, когда кнопка сохранения отправляет ему ссылку.
 Works only with YTDLnis (com.deniscerri.ytdl). Starts the download in the background without showing its download card.	Работает только с YTDLnis (com.deniscerri.ytdl). Запускает загрузку в фоне, не показывая его карточку загрузки.
 Forced %1$d of %2$d gates	Включено: %1$d из %2$d
@@ -484,7 +481,6 @@ Forget the %1$s seen videos.|one	Забыть %1$s просмотренное в
 Forget the %1$s seen videos.|few	Забыть %1$s просмотренных видео.
 Forget the %1$s seen videos.|many	Забыть %1$s просмотренных видео.
 Forget what has been counted today and end any hold. The budgets themselves are left alone.	Забыть то, что было засчитано сегодня, и снять любую паузу. Сами бюджеты не изменяются.
-Friends	Друзья
 Full comment sort options	Полный набор вариантов сортировки комментариев
 Full license	Полная лицензия
 Full report saved to %1$s	Полный отчёт сохранён в %1$s
@@ -540,7 +536,7 @@ Hide every direct message conversation. Leaves the Inbox empty apart from whatev
 Hide the save button on the feed	Скрывать кнопку сохранения в ленте
 Hide the search button on the feed	Скрывать кнопку поиска в ленте
 Hide the tab names above the feed	Скрывать названия вкладок над лентой
-The Following and For You names above the feed go away. Swiping between the feeds and the search button stay as they are.	Названия Подписки и Рекомендации над лентой исчезают. Переключение между лентами свайпом и кнопка поиска остаются как есть.
+The tab names above the feed go away. Swiping between the tabs and the search button stay as they are. You can't hold a tab name to open HushPine settings then, so open them from Settings and privacy.	Названия вкладок над лентой исчезают. Переключение между вкладками свайпом и кнопка поиска остаются как есть. Тогда нельзя удерживать название вкладки, чтобы открыть настройки HushPine, поэтому открывайте их через «Настройки и конфиденциальность».
 Hide floating promotion badges, coins, and timer banners on the feed.	Скрывать плавающие рекламные значки, монеты и баннеры таймера в ленте.
 Hide floating promotions	Скрывать плавающую рекламу
 Hide inserted cards	Скрывать вставленные карточки
@@ -707,7 +703,6 @@ Move down	Переместить вниз
 Move left	Переместить влево
 Move right	Переместить вправо
 Move up	Переместить вверх
-Nearby	Рядом
 Never from these countries	Никогда из этих стран
 No	Нет
 No creator to block on this video	В этом видео нет автора для блокировки
@@ -774,7 +769,6 @@ Open the feed once so HushPine can see which bottom tabs PineDrama loaded.	От�
 Open the feed once so HushPine can see which tabs PineDrama loaded.	Откройте ленту один раз, чтобы HushPine увидел, какие вкладки загрузил PineDrama.
 Open the profile again and try once more	Откройте профиль ещё раз и повторите попытку
 Open the story again and try once more	Откройте историю ещё раз и повторите попытку
-Open PineDrama on	Открыть PineDrama на
 Opens github.com in your browser	Открывает github.com в вашем браузере
 Operator code	Код оператора
 Operator name	Название оператора
@@ -802,7 +796,6 @@ Playback	Воспроизведение
 Player	Плеер
 Playlist posts	Публикации из плейлиста
 Subscriber-only posts	Публикации только для платных подписчиков
-Popular	Популярное
 Popups	Всплывающие окна
 Press and hold a profile picture to save the full size original to your photo destination.	Нажмите и удерживайте фото профиля, чтобы сохранить оригинал в полном размере в папку для фото.
 Privacy	Конфиденциальность
@@ -811,7 +804,7 @@ Profile picture saved to %1$s	Фото профиля сохранено в %1$s
 Promotional music	Рекламная музыка
 Proof	Подтверждение
 Post age	Возраст публикации
-Pulling down at the top of For You no longer reloads it.	Потягивание вниз наверху «Рекомендаций» больше не обновляет ленту.
+Pulling down at the top of the feed no longer reloads it.	Потягивание вниз наверху ленты больше не обновляет её.
 Putting the settings back to their defaults	Настройки возвращаются к значениям по умолчанию
 Quality	Качество
 Quality, files, sounds and hand-off	Качество, файлы, звуки и передача
@@ -879,7 +872,6 @@ Returns %1$s	Возвращает %1$s
 Right column	Правая колонка
 Rows	Строки
 SIM country preset	Предустановка страны SIM
-STEM	STEM
 Clean up shared links	Очищать ссылки при отправке
 Save	Сохранить
 Save a profile picture on a long press	Сохранять фото профиля долгим нажатием
@@ -949,7 +941,6 @@ Settings restored. Restart PineDrama to apply all changes.	Настройки в
 Settings restored. The Feature Gate Lab rules were for another PineDrama version and were left out. Restart PineDrama to apply all changes.	Настройки восстановлены. Правила Feature Gate Lab относились к другой версии PineDrama и были пропущены. Перезапустите PineDrama, чтобы применить все изменения.
 Swap the website in shared links	Подменять сайт в отправляемых ссылках
 Share sheet	Меню «Поделиться»
-Shop	Shop
 Shop posts	Публикации Shop
 Show	Отображение
 Show search in LIVE	Показывать поиск в LIVE
@@ -981,6 +972,19 @@ Show the progress bar thumbnail	Показывать превью на поло�
 Show the whole Activity and New followers lists instead of stopping at a View all button.	Показывать списки «Активность» и «Новые подписчики» целиком, не останавливаясь на кнопке «Смотреть все».
 Show the whole video instead of cropping it to the window. Nothing changes on a tall phone, where it already fits. On a folding phone opened up, a squarer screen or a split view the sides or the ends stop being cut off. Photo slideshows get the same treatment on a squarer screen.	Показывать видео целиком, не обрезая его по размеру окна. На вытянутом телефоне, где оно и так помещается, ничего не меняется. На развёрнутом складном телефоне, более квадратном экране или в режиме разделённого экрана края или концы видео перестают обрезаться. Слайд-шоу из фотографий на более квадратном экране обрабатываются так же.
 Show what is left of the budget	Показывать остаток бюджета
+1 min left	Ещё 1 мин.
+%1$s min left	Ещё %1$s мин.
+%1$s min left|one	Ещё %1$s мин.
+%1$s min left|few	Ещё %1$s мин.
+%1$s min left|many	Ещё %1$s мин.
+1 video left	Ещё 1 видео
+%1$s videos left	Ещё %1$s видео
+%1$s videos left|one	Ещё %1$s видео
+%1$s videos left|few	Ещё %1$s видео
+%1$s videos left|many	Ещё %1$s видео
+Left PineDrama after no touch	PineDrama свёрнут: не было касаний
+Tap to start the feed	Нажмите, чтобы запустить ленту
+The feed is locked until %1$s. Messages, profiles and search still work.	Лента заблокирована до %1$s. Сообщения, профили и поиск работают как обычно.
 Show when the camera or microphone is in use	Показывать, когда используется камера или микрофон
 App lock	Блокировка приложения
 Lock PineDrama	Блокировать PineDrama
@@ -1045,6 +1049,13 @@ Story saved to %1$s	История сохранена в %1$s
 Structured value observed	Обнаружено структурированное значение
 System	Система
 Feed tabs to keep	Вкладки ленты, которые нужно оставить
+Short Video	Короткие видео
+AI fiction	ИИ-истории
+Drama	Драма
+Discover	Интересное
+Rewards	Награды
+My list	Мой список
+None picked, so they all stay	Ничего не выбрано, поэтому остаются все
 Hide the streak button in a chat and the reminder message that goes with it.	Скрывать кнопку серии в чате и напоминание, которое к ней прилагается.
 Tap again to follow	Нажмите ещё раз, чтобы подписаться
 Tap again to like	Нажмите ещё раз, чтобы лайкнуть
@@ -1273,10 +1284,10 @@ Your operator's name, like T-Mobile.	Название вашего операт�
 Your operator's numeric code, like 310260.	Числовой код вашего оператора, например 310260.
 Zero means the way out of the hold is always there. Any other number is how many times a day it works. Once they're used up, the hold stays until the day starts over. Ignored while the budget is locked, which removes the way out.	Ноль означает, что выход из блокировки всегда доступен. Любое другое число показывает, сколько раз в день он работает. Когда они закончатся, блокировка остаётся до начала нового дня. Игнорируется, пока лимит заблокирован, так как при этом выхода нет.
 Zero means no limit. Counts the videos HushPine advanced past for you, not the ones you swiped yourself, and starts again when the feed is rebuilt or you change this number.	Ноль означает отсутствие лимита. Считает видео, которые HushPine пролистал за вас, а не те, что вы пролистали сами, и начинает заново, когда лента перестраивается или вы меняете это число.
-Zero shows the notice and leaves the feed alone. Anything else covers the feed for that many minutes once a budget is reached. Messages, profiles and search keep working, and nothing in the feed is thrown away.	Ноль показывает уведомление и не трогает ленту. Любое другое значение закрывает ленту на столько минут после достижения лимита. Сообщения, профили и поиск продолжают работать, и ничего в ленте не теряется.
+Zero shows the notice and leaves the feed alone. Anything else covers the feed for that many minutes once a budget is reached. Messages, profiles, search and episodes opened from another tab keep working, and nothing in the feed is thrown away.	Ноль показывает уведомление и не трогает ленту. Любое другое значение закрывает ленту на столько минут после достижения лимита. Сообщения, профили, поиск и серии из другой вкладки продолжают работать, и ничего в ленте не теряется.
 Zero switches this off. A short reminder after that many minutes of watching, and again after the same again. Time on messages, a profile or search doesn't count, and nothing is shown while the feed is on hold.	Ноль отключает это. Короткое напоминание появляется после стольких минут просмотра и затем повторяется через столько же. Время в сообщениях, профиле или поиске не учитывается, и ничего не показывается, пока лента на паузе.
-Zero switches this off. Counts every video that comes up in the feed and tells you when you reach the limit. Separate from the auto-advance session limit under Playback, which counts only videos HushPine moved past for you.	Ноль отключает это. Считает каждое видео, показанное в ленте, и сообщает, когда вы достигнете лимита. Отдельно от лимита сеанса автопереключения в разделе «Воспроизведение», который считает только видео, пропущенные самим HushPine.
-Zero switches this off. Count the minutes the player spends running in the feed. Time on messages, a profile or search doesn't count.	Ноль отключает это. Считать минуты, которые плеер работает в ленте. Время в сообщениях, профиле или поиске не учитывается.
+Zero switches this off. Counts every video and episode that comes up and tells you when you reach the limit. Separate from the auto-advance session limit under Playback, which counts only videos HushPine moved past for you.	Ноль отключает это. Считает каждое показанное видео и серию и сообщает, когда вы достигнете лимита. Отдельно от лимита сеанса автопереключения в разделе «Воспроизведение», который считает только видео, пропущенные самим HushPine.
+Zero switches this off. Counts the minutes videos and episodes play. Time on messages, a profile or search doesn't count.	Ноль отключает это. Считает минуты воспроизведения видео и серий. Время в сообщениях, профиле или поиске не учитывается.
 collapsed	свёрнуто
 expanded	развёрнуто
 Hide the search bar below videos	Скрывать строку поиска под видео
@@ -1345,7 +1356,7 @@ Hide the Products block and product cards in search results.	Скрывать б
 Hide PineDrama's Auto scroll button	Скрывать кнопку автопрокрутки PineDrama
 Takes PineDrama's own Auto scroll action out of the video panel, the round Auto scroll button over videos, and the Auto scroll switch beside videos on tablets and unfolded foldables. Works with Auto-advance off too.	Убирает собственную функцию автопрокрутки PineDrama из панели видео, круглую кнопку автопрокрутки поверх видео и переключатель автопрокрутки рядом с видео на планшетах и раскрытых складных телефонах. Работает и при выключенном автоматическом переключении.
 Hide the unread badges on the bottom tabs	Скрывать значки непрочитанного на нижних вкладках
-Hide the red counts and dots on every bottom tab, Inbox and Profile included, and the bubble over Inbox that counts new likes, followers, comments and who's LIVE. The inbox itself still shows what came in.	Скрывать красные счётчики и точки на всех нижних вкладках, включая «Входящие» и «Профиль», а также всплывающий значок над «Входящими» с числом новых лайков, подписчиков, комментариев и тех, кто в LIVE. Сами входящие по-прежнему показывают, что пришло.
+Hide the red counts and dots on every bottom tab. The inbox itself still shows what came in.	Скрывать красные счётчики и точки на всех нижних вкладках. Сами входящие по-прежнему показывают, что пришло.
 Speed while you hold the video	Скорость при удержании видео
 Slide to change the hold speed	Смена скорости удержания свайпом
 While you hold a video, slide left or right to step through the speed menu's speeds, and a bubble shows the one you're on. Your next hold starts there. Letting go goes back to normal. A pull-down lock keeps the speed you slid to.	Удерживая видео, проведите влево или вправо, чтобы переключать скорости из меню скорости. Текущую показывает пузырь. Следующее удержание начнётся с неё. Когда отпустите, скорость станет обычной. Блокировка свайпом вниз сохраняет выбранную скорость.
@@ -1615,7 +1626,7 @@ Comment export failed	Не удалось экспортировать комм�
 Some of these notes are in English.	Часть этих заметок на английском языке.
 More than %1$d comments were loaded, so the rest aren't in the file.	Загружено больше %1$d комментариев, остальные в файл не попали.
 Lock the feed	Заблокировать ленту
-For You, Following and the other feed tabs stay behind a calm panel and won't swipe. Messages, profiles and search work as usual, a link to one video still opens that video, and the app opens on Inbox instead of the feed.	«Для вас», «Подписки» и другие вкладки ленты остаются за спокойной панелью и не листаются. Сообщения, профили и поиск работают как обычно, ссылка на одно видео по-прежнему открывает это видео, а приложение запускается во входящих, а не в ленте.
+Every tab at the top of the feed stays behind a calm panel and won't swipe. Messages, profiles and search work as usual, a link to one video still opens that video, and an episode you open from another tab still plays.	Все вкладки над лентой остаются за спокойной панелью и не листаются. Сообщения, профили и поиск работают как обычно, ссылка на одно видео по-прежнему открывает это видео, а серия, открытая из другой вкладки, по-прежнему воспроизводится.
 The feed is locked	Лента заблокирована
 Store PineDrama thinks it came from	Магазин, откуда PineDrama считает себя установленным
 Play Store	Play Store
@@ -1879,22 +1890,6 @@ Pick all	Выбрать все
 Picked %1$s. Save, then tap Pick all for more.	Выбрано %1$s. Сохраните и снова нажмите «Выбрать все».
 All loaded items are picked or saved. Scroll for more.	Всё загруженное выбрано или сохранено. Листайте дальше.
 
-Record LIVEs you watch	Записывать LIVE, которые вы смотрите
-Record	Запись
-Stop	Стоп
-Stop recording this LIVE	Остановить запись этого LIVE
-Record this LIVE from now	Записать этот LIVE с этого момента
-Saving the recording	Запись сохраняется
-LIVE recording saved to %1$s	Запись LIVE сохранена в %1$s
-LIVE ended or dropped. Recording saved to %1$s	LIVE завершён или прерван. Запись сохранена: %1$s
-Storage almost full. Recording saved to %1$s	Память почти заполнена. Запись сохранена: %1$s
-Size limit reached. Recording saved to %1$s	Достигнут лимит размера. Запись сохранена: %1$s
-PineDrama closed. What was recorded is saved to %1$s	PineDrama закрылся. Записанное сохранено в %1$s
-Recording stopped early. Saved to %1$s	Запись остановлена раньше. Сохранено в %1$s
-This LIVE's stream can't be saved	Трансляцию этого LIVE нельзя сохранить
-There isn't enough room on the phone to record	На телефоне не хватает места для записи
-Nothing was recorded	Ничего не записано
-The recording couldn't be saved. Try again.	Не удалось сохранить запись. Попробуйте ещё раз.
 Can't retry those photos. Save the post again.	Эти фото нельзя повторить. Сохраните публикацию снова.
 Show the time zone	Показывать часовой пояс
 Puts your time zone after the time to the second, like EDT.	Добавляет ваш часовой пояс после времени до секунды, например EDT.
@@ -1967,24 +1962,12 @@ Sorts a profile or Liked grid with pinned videos first. While an order is on, th
 Sort loaded videos on Liked grids	Сортировать загруженные видео в сетках «Понравилось»
 Same as profile grids	Как в сетках профиля
 Sort this grid	Сортировка этой сетки
-Recording this LIVE's screen	Идёт запись экрана этого LIVE
-Tap Stop or leave the room to save it.	Нажмите «Стоп» или выйдите из комнаты, чтобы сохранить запись.
 Allow photo comments	Разрешить комментарии с фото
 Show the gallery tab in the comment box, so you can add a photo to a comment. PineDrama turns it off for everyone, and its server still decides whether your account can post one.	Показывает вкладку галереи в поле комментария, чтобы можно было добавить фото к комментарию. PineDrama отключает её для всех, а может ли ваш аккаунт его опубликовать, всё равно решает его сервер.
 Lift text length limits	Снять ограничения длины текста
 Let comments, repost notes and your bio run past the length PineDrama's app stops at. PineDrama's servers can still turn down a long text.	Комментарии, заметки к репостам и описание профиля могут быть длиннее, чем позволяет приложение PineDrama. Серверы PineDrama всё равно могут отклонить длинный текст.
-This screen recording has no sound	В этой записи экрана нет звука
-Export recording files	Экспортировать файлы записи
-Delete recording files	Удалить файлы записи
-The publication state of these older recording files is unknown. Export a copy or delete the retained files.	Статус публикации этих старых файлов записи неизвестен. Экспортируйте копию или удалите сохранённые файлы.
-The screen recording did not finish. Its files can be exported but may not play.	Запись экрана не завершилась. Файлы можно экспортировать, но они могут не воспроизводиться.
-Recording files need recovery	Файлы записи требуют восстановления
-The recovery record is damaged. Export a copy of the recording files or delete them.	Запись восстановления повреждена. Экспортируйте копию файлов записи или удалите их.
-Export may be incomplete. The recordings are kept.	Экспорт может быть неполным. Записи сохранены.
-Some recording files remain. Try deleting them again.	Часть файлов записи осталась. Удалите снова.
 
 # context: Explicit recording Retry when the original stop reason was not retained.
-Recovered recording saved to %1$s	Восстановленная запись сохранена в %1$s
 
 # context: Settings search switch location action, gesture hint, and missing original row.
 Open setting location	Перейти к настройке
@@ -2000,6 +1983,9 @@ picture in picture PiP	картинка в картинке PiP
 search suggestions	подсказки поиска
 AI chat	чат ИИ
 AI Tako	ИИ Tako
+telemetry statistics	телеметрия статистика
+avatar rings	кольца аватара
+sanitize sharing links	очистка ссылок
 save photos	сохранить фото
 Lock the feed at set times	Блокировать ленту по расписанию
 The feed locks by itself during these hours, on your phone's clock. Write days and hours like Mon-Fri 21:00-07:00; Sat Sun 13:00-15:00. Leave the days out for every day. A time that ends earlier than it starts runs past midnight.	Лента блокируется сама в эти часы, по часам телефона. Пишите дни и часы так: Mon-Fri 21:00-07:00; Sat Sun 13:00-15:00. Без дней значит каждый день. Время, которое заканчивается раньше, чем начинается, переходит через полночь.
@@ -2106,6 +2092,27 @@ Skip the puzzle PineDrama shows while you're just browsing. A puzzle right after
 Hide CAPTCHA popups in HushPine skips these	Такое скрывает «Скрывать всплывающие окна CAPTCHA»
 # context: a toast when Hide CAPTCHA popups skipped a puzzle, naming that switch for anyone stuck
 Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.	Сбой? Выключите «Скрывать всплывающие окна CAPTCHA».
+# context: Inbox, the heading over the rows for messages someone unsent
+Unsent messages	Отозванные сообщения
+Keep unsent messages	Сохранять отозванные сообщения
+When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.	Когда кто-то отзывает сообщение, оно остаётся в вашем чате и не исчезает. Сообщения, которые вы отзываете сами, по-прежнему удаляются.
+# context: the status line under Keep unsent messages; %1$d is how many messages are kept
+Kept so far: %1$d	Сохранено на данный момент: %1$d
+Mark kept messages	Помечать сохранённые сообщения
+Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.	Добавляет (отозвано) после текста сохранённого сообщения, чтобы вы отличали его от остальных.
+# context: the mark after the text of a kept message in a chat; use the same word as in Mark kept messages' summary
+(unsent)	(отозвано)
+# context: Inbox, the row that removes every kept message, and its toasts
+Clear kept messages	Удалить сохранённые сообщения
+Removes every message that was kept. Each chat shows PineDrama's usual notice that a message was unsent.	Удаляет все сохранённые сообщения. В каждом чате появится обычное уведомление PineDrama о том, что сообщение отозвано.
+Nothing has been kept	Ничего не сохранено
+Removing the kept messages	Удаляем сохранённые сообщения
+# context: toast after Clear kept messages removed them all; %1$d is how many
+Removed: %1$d	Удалено: %1$d
+# context: toast after Clear kept messages couldn't remove some; keep it within two short lines
+Some are still there. Open your Inbox, then try again.	Некоторые остались. Откройте Входящие и повторите.
+# context: toast when Clear kept messages is tapped before PineDrama's chat service has started; keep it within two short lines
+PineDrama isn't ready. Open your Inbox first.	PineDrama не готов. Сначала откройте Входящие.
 # context: the red line under a switch with a red ! whose use might get the account banned, also in its help sheet
 TikTok can see this. Using it might get your account banned.	TikTok это видит. Из-за этого ваш аккаунт могут заблокировать.
 # context: Feed screen, Around the video: the switch that stops the share button's prompt after a like
@@ -2127,6 +2134,10 @@ Caption height	Высота субтитров
 Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d.	Поднимает субтитры над местом PineDrama, когда телефон стоит вертикально. Укажите 0 для места PineDrama или до %1$d.
 Caption height in landscape	Высота субтитров в горизонтальном положении
 Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d.	Поднимает субтитры над местом PineDrama, когда телефон лежит горизонтально. Укажите 0 для места PineDrama или до %1$d.
+Keep captions in Clear display	Оставлять субтитры в чистом виде
+Show the current spoken caption while the other controls are hidden.	Показывать текущую произносимую строку субтитров, пока остальные элементы управления скрыты.
+Caption height in Clear display	Высота субтитров в чистом виде
+Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.	Поднимает оставленную строку субтитров в чистом виде над её обычным местом. Укажите 0 для обычного места или до %1$d.
 Caption boldness	Жирность субтитров
 Light	Тонкая
 Normal	Обычная
@@ -2212,3 +2223,8 @@ Hide location labels	Скрывать метки геолокации
 Hide place badges on videos. Videos and your location permissions stay unchanged.	Скрывать значки мест на видео. Видео и разрешения на геолокацию остаются без изменений.
 Keep the search button	Оставить кнопку поиска
 PineDrama can take search off the feed and Discover for some accounts. Turn this on to put it back. PineDrama may still turn down the searches themselves.	PineDrama может убрать поиск из ленты и вкладки Обзор для некоторых аккаунтов. Включите, чтобы вернуть его. Сами запросы PineDrama всё равно может отклонить.
+Show settings by category	Показать настройки по категориям
+Show categories as rows	Показать категории строками
+That file turned off the %1$s switch	Этот файл выключил переключатель «%1$s»
+That file changed the website in shared links to %1$s	Этот файл заменил сайт в отправляемых ссылках на %1$s
+That file made the save button send links to %1$s	После этого файла кнопка сохранения отправляет ссылки в %1$s

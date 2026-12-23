@@ -14,7 +14,8 @@ calls TwitchFillScreen.measure on each layout of the player. Checked: the switch
 left out of the container's padding, the video scaled to cover the player, views reaching into the strip
 padded and the rest left alone), the player next to the chat, portrait, picture-in-picture, a vertical and an
 ultrawide video, the cutout on the right, the player leaving the window, a padding Twitch changed meanwhile,
-Android 10's window cutout mode and the React Native player's resize mode. The hooks themselves are checked
+Android 10's window cutout mode, the React Native player's resize mode, and Use the camera cutout area, which
+does the same without the crop and also beside the chat. The hooks themselves are checked
 in a patched APK (bin/verify-hooks) and on the emulator (docs/twitch.md, Fill screen).
 """
 import os
@@ -31,6 +32,24 @@ STUBS = {
             public android.content.res.Resources resources = new android.content.res.Resources();
             public android.content.res.Resources getResources() { return resources; }
             public String getPackageName() { return "tv.twitch.android.app"; }
+            public Context getApplicationContext() { return this; }
+        }
+    """,
+    # Only for TwitchContext's toast, which nothing here shows.
+    "android/os/Looper.java": "package android.os; public class Looper { public static Looper getMainLooper() { return null; } }",
+    "android/os/Handler.java": """
+        package android.os;
+        public class Handler {
+            public Handler(Looper looper) { }
+            public boolean post(Runnable work) { work.run(); return true; }
+        }
+    """,
+    "android/widget/Toast.java": """
+        package android.widget;
+        public class Toast {
+            public static final int LENGTH_SHORT = 0;
+            public static Toast makeText(android.content.Context context, CharSequence text, int length) { return new Toast(); }
+            public void show() { }
         }
     """,
     "android/content/ContextWrapper.java": """
@@ -191,6 +210,14 @@ STUBS = {
             public void setAttributes(WindowManager.LayoutParams a) { attributes = a; sets++; }
         }
     """,
+    "io/github/jordanwoodson/extension/shared/Guarded.java": """
+        package io.github.jordanwoodson.extension.shared;
+        public class Guarded {
+            public static void run(String what, Runnable action) { action.run(); }
+            public static Runnable task(String what, Runnable action) { return action; }
+            public static android.os.Handler handler(String what) { return new android.os.Handler(null); }
+        }
+    """,
     "io/github/jordanwoodson/extension/shared/Logger.java": """
         package io.github.jordanwoodson.extension.shared;
         public class Logger { public static void d(String message) { } }
@@ -294,6 +321,29 @@ public class FillScreenProbe {
             throw new AssertionError("the theatre doesn't settle");
         }
 
+        /**
+         * The phone turned half way round: the cutout changes sides and Twitch's insets listener runs. As on the
+         * device, the player is only sized again when the space beside the padding got another width.
+         */
+        void flip() {
+            int left = cutLeft;
+            cutLeft = cutRight;
+            cutRight = left;
+            insets();
+            container.insetRequests = 1;
+            for (int i = 0; i < 6; i++) {
+                if (container.insetRequests == 0) return;
+                dispatchInsets();
+                if (container.width - container.paddingLeft - container.paddingRight != presenter.width) {
+                    layout();
+                } else {
+                    presenter.left = container.paddingLeft;
+                }
+                View.runPosted();
+            }
+            throw new AssertionError("the theatre doesn't settle after a half turn");
+        }
+
         int[] at(View view) {
             int[] xy = new int[2];
             view.getLocationInWindow(xy);
@@ -320,6 +370,14 @@ public class FillScreenProbe {
         check(!t.player.clipChildren, what + ": player lets the video container draw past its bounds");
         check(t.overlay.paddingLeft == t.cutLeft && t.overlay.paddingRight == t.cutRight, what + ": overlay kept clear of the cutout");
         check(t.details.paddingLeft == t.cutLeft, what + ": a view in the player kept clear of the cutout");
+        check(t.banner.paddingLeft == 0 && t.banner.paddingRight == 0, what + ": a view clear of the strip left alone");
+    }
+
+    /** The player reaches into the strip and is {@code width} wide; the video in it is as Twitch fits it. */
+    static void uncropped(Theatre t, int width, String what) {
+        check(t.container.paddingLeft == 0 && t.container.paddingRight == 0, what + ": cutout left out of the container's padding");
+        check(t.player.width == width, what + ": player " + t.player.width + " wide");
+        check(t.surface.scaleX == 1f && t.player.clipChildren, what + ": video not scaled");
         check(t.banner.paddingLeft == 0 && t.banner.paddingRight == 0, what + ": a view clear of the strip left alone");
     }
 
@@ -443,6 +501,56 @@ public class FillScreenProbe {
         check(TwitchFillScreen.surfaceResizeMode(rnSurface, Mode.FIT, rn.player.width, rn.player.height, 16f / 9f) == Mode.FIT,
             "React Native: switch off keeps FIT");
 
+        // Use the camera cutout area: the same player without the crop.
+        Settings.values.put("ignore_cutout", true);
+        Theatre c = new Theatre();
+        c.dispatchInsets();
+        c.settle();
+        uncropped(c, W, "cutout area");
+        check(c.overlay.paddingLeft == CUT && c.details.paddingLeft == CUT, "cutout area: the buttons stay clear of the camera");
+        // Next to the chat the player and its video grow, as the strip is on the player's side.
+        c.chatBeside = true;
+        c.settle();
+        uncropped(c, Math.round(W * 0.7f), "cutout area beside the chat");
+        check(c.overlay.paddingLeft == CUT, "cutout area beside the chat: the buttons stay clear of the camera");
+        // With the camera on the chat's side everything is Twitch's.
+        c.flip();
+        stock(c, "cutout area, camera on the chat's side");
+        c.flip();
+        uncropped(c, Math.round(W * 0.7f), "cutout area beside the chat, turned back");
+        c.flip();
+        c.chatBeside = false;
+        c.settle();
+        uncropped(c, W, "cutout area, camera on the right");
+        check(c.overlay.paddingRight == CUT, "cutout area, camera on the right: the buttons stay clear of it");
+        c.flip();
+        uncropped(c, W, "cutout area, half turn without the chat");
+        check(c.overlay.paddingLeft == CUT && c.overlay.paddingRight == 0, "cutout area, half turn: the buttons stay clear of the camera");
+        c.activity.resources.configuration.orientation = android.content.res.Configuration.ORIENTATION_PORTRAIT;
+        c.settle();
+        stock(c, "cutout area, portrait");
+        // Without a cutout at the sides there is nothing to use.
+        Theatre none = new Theatre();
+        none.cutLeft = 0;
+        none.insets();
+        none.dispatchInsets();
+        none.settle();
+        stock(none, "cutout area without a cutout");
+        check(none.container.insetRequests == 0, "no cutout: Twitch's padding left alone");
+        check(TwitchFillScreen.surfaceResizeMode(rnSurface, Mode.FIT, rn.player.width, rn.player.height, 16f / 9f) == Mode.FIT,
+            "React Native: the cutout area alone keeps FIT");
+        // Both: Fill screen's crop without the chat, only the strip beside it.
+        Settings.values.put("fill_screen", true);
+        Theatre both = new Theatre();
+        both.dispatchInsets();
+        both.settle();
+        filled(both, "both switches");
+        both.chatBeside = true;
+        both.settle();
+        uncropped(both, Math.round(W * 0.7f), "both switches beside the chat");
+        Settings.values.put("ignore_cutout", false);
+        Settings.values.put("fill_screen", false);
+
         // Android 8, which Twitch still runs on: no cutouts and no cutout mode. The sizing hooks run without either.
         android.os.Build.VERSION.SDK_INT = 26;
         Settings.values.put("fill_screen", true);
@@ -477,10 +585,11 @@ def run(output, repo):
         source.parent.mkdir(parents=True, exist_ok=True)
         source.write_text(content, encoding="utf-8")
         sources.append(str(source))
-    helper = repo / "extensions/shared/src/main/java/io/github/jordanwoodson/extension/shared/twitch/TwitchFillScreen.java"
+    helpers = [repo / "extensions/shared/src/main/java/io/github/jordanwoodson/extension/shared/twitch" / name
+               for name in ("TwitchFillScreen.java", "TwitchContext.java")]
     (output / "FillScreenProbe.java").write_text(PROBE, encoding="utf-8")
     classes = output / "classes"
-    subprocess.run([java_tool("javac"), "-d", str(classes), *sources, str(helper), str(output / "FillScreenProbe.java")],
+    subprocess.run([java_tool("javac"), "-d", str(classes), *sources, *map(str, helpers), str(output / "FillScreenProbe.java")],
                    check=True)
     subprocess.run([java_tool("java"), "-XX:-UsePerfData", "-cp", str(classes), "FillScreenProbe"], check=True)
 

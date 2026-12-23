@@ -119,7 +119,6 @@ final class FullscreenPlayerOverlay extends FrameLayout {
 
         bottomContainer = new LinearLayout(context);
         bottomContainer.setOrientation(LinearLayout.VERTICAL);
-        bottomContainer.setBackground(GlassActionButtons.createGlass(bottomContainer));
         addView(bottomContainer, new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         updateBottomInset();

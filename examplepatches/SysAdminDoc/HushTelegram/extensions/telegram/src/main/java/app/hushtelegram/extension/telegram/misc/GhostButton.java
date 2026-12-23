@@ -29,6 +29,7 @@ import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
 import app.hushtelegram.extension.telegram.settings.PatchFamily;
 import app.hushtelegram.extension.telegram.settings.Settings;
+import app.hushtelegram.extension.telegram.settings.SettingsLock;
 
 /**
  * A ghost on the chat list's top bar that turns Ghost mode on and off with one tap (#62). It
@@ -189,6 +190,7 @@ public final class GhostButton {
     /** A tap on the ghost, as if the user had: answers whether Ghost mode is now on. */
     static boolean tap() {
         boolean now = !ghostMode();
+        if (SettingsLock.refuses()) return !now;
         if (!Settings.GHOST_MODE.save(now)) {
             Utils.showToastShort(L10n.t("Couldn't save that. It's back to the saved value. Try again."));
             return !now;

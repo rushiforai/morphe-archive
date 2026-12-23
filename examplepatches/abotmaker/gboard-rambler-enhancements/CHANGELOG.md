@@ -1,5 +1,133 @@
 # Changelog
 
+## [4.0.0](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v3.0.2...v4.0.0) (2026-12-22)
+
+**Unlock Gboard's Rambler AI voice typing on more Android phones, with more control and extra features. It now works without GboardWu, too.** If you already use both packs, update as usual: your keyboard's name and settings stay the same. It's still a good idea to save a backup first under **Data & backup**, which is called **Backup & restore** after the update.
+
+### ✨ New Features
+
+* **Gboard - Works on its own:** You no longer need GboardWu. Patch Gboard 18.8.3 with just this pack and you get **Gboard Rambler**, a separate keyboard next to Google's Gboard, with Rambler and AI Rewrite already on. Already using GboardWu? You can keep using it if you wish
+* **Gboard - Slide while you talk:** Hold the space bar to talk, then slide up to go hands-free or left to cancel
+* **Gboard - Quick actions:** Polish, shorten, translate or change the tone of your text with one tap, or describe your own edit. Tap **Original** to go back *(needs an AI service)*
+* **Gboard - Speak one language, send another:** Translate what you say, everywhere or only in the apps you choose *(needs an AI service)*
+* **Gboard - Custom prompts:** Let AI change your text right after you speak, always, in chosen apps, or when you start with a certain word *(needs an AI service)*
+* **Gboard - Pause and carry on:** Tap the pause button or slide right on the space bar, think, then continue without losing what you said
+* **Gboard - Backup AI service:** Pick a second AI service that steps in when your main one fails
+* **Gboard - Easier start:** New users see a short welcome with a **Try it** button. If Rambler is off, turn it on with one tap at the top of the settings
+* **Gboard - Something not working?:** Make a report to share when you need help. It never includes your text or API keys, and nothing is sent until you choose
+* **Gboard - How to enable:** Sliding and Pause are on by default. You can turn Pause off under **Rambler Enhancements -> Dictation**. Quick actions, translation and custom prompts are under **Translate & AI actions**, and the backup service is under **AI service -> Advanced**
+
+### ✨ Improvements
+
+* **Gboard - Simpler settings:** The main screen is grouped by what you want to do, the texts are in plain language, and technical options are tucked away under **Advanced**. Your past dictations are one tap away on the stats card
+* **Gboard - Search finds everything:** Search every setting, and also your saved words, shortcuts, prompts and past dictations. Any part of a word works, and so do small typos
+* **Gboard - Clearer AI errors:** See what went wrong, such as no internet, a wrong key or a used-up limit, and tap **Retry**. Your text stays as it was
+* **Gboard - Made for Gboard 18.8.3:** This is now the recommended version. The older 18.5.4 still works, but only together with GboardWu
+* **Gboard - Russian & Ukrainian:** Both translations are updated for the new settings
+* **Gboard - Removed:** The experimental **Prefer native Indic script** switch is gone because it didn't work reliably. A custom prompt can change the script instead *(needs an AI service)*
+
+### 🐛 Bug Fixes
+
+* **Gboard - Lost dictations on a slow connection:** Fix your words sometimes disappearing without a message when you let go of the space bar
+* **Gboard - Microphone staying on:** Fix Rambler sometimes listening on after a space bar hold was interrupted. Your words are kept
+* **Gboard - Private text stays out of history:** Words you dictate in password fields or private (incognito) tabs are no longer saved
+* **Gboard - Learning from your fixes:** Fix a word sometimes never being learned, however often you corrected it
+* **Gboard - Your own AI server:** Fix servers on your phone or home network, such as Ollama, never connecting. On Android 17, the keyboard asks for permission first
+* **Gboard - App counts in the settings:** Fix odd codes such as `%1$d apps` showing instead of the number of apps
+
+## [4.0.0-dev.3](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.0-dev.2...v4.0.0-dev.3) (2026-12-22)
+
+**This is a test version.** It has passed all automatic tests and is installed on one real phone, together with GboardWu. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings. Reports from people who don't use GboardWu help the most.
+
+### ✨ Improvements
+
+* **Gboard - Search finds everything:** The search bar in the settings now looks through every page and pop-up, and also your saved words, learned fixes, shortcuts, prompts, app rules and past dictations. It never searches your API keys
+* **Gboard - Easier to find things:** Type any part of a word, in any order. Small typos are fine too. The words you searched for are highlighted, and tapping a result takes you to the right setting
+* **Gboard - Search in dictation history:** You can now type the words in any order there too
+
+### 🐛 Bug Fixes
+
+* **Gboard - Learning from your fixes:** Fix a word sometimes never being learned, however often you corrected it. This happened when a wrong spelling had been learned first, or when you left the word uncorrected once
+* **Gboard - How to enable:** Learning is off until you turn it on under **Rambler Enhancements -> Voice actions and replacements -> Auto-learn from my fixes**
+
+## [4.0.0-dev.2](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.0-dev.1...v4.0.0-dev.2) (2026-12-22)
+
+**This is a test version.** The fixes below have been tested on an emulator, but not on a real phone yet. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings. Reports from people who don't use GboardWu help the most.
+
+### 🐛 Bug Fixes
+
+* **Gboard - Lost dictations on a slow connection:** Fix your words sometimes disappearing without a message when you let go of the space bar. They are now typed as soon as Google replies. If you have no connection, tap **Retry** on the keyboard once you're back online
+* **Gboard - "Rambler is off" shown by mistake:** Fix the settings saying Rambler is off while it's on, if you use GboardWu
+
+### ✨ Improvements
+
+* **Gboard - More helpful reports:** If a dictation stops on its own, a report from **Rambler Enhancements -> Help** now shows what stopped it. It still never includes your text
+
+## [4.0.0-dev.1](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v3.1.0-dev.2...v4.0.0-dev.1) (2026-12-22)
+
+**This is a test version.** It has been tested on an emulator, but not on a real phone yet. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings. It helps most to know how it works without GboardWu, and how the update went if you use both. Root installs without GboardWu are not tested yet.
+
+### ✨ New Features
+
+* **Gboard - Works on its own:** You no longer need GboardWu. Patch Gboard with just this pack and you get **Gboard Rambler**, a separate keyboard next to Google's Gboard, with Rambler and AI Rewrite already on
+* **Gboard - Still works with GboardWu:** If you use both packs, update as usual. Your keyboard's name and settings stay the same
+* **Gboard - Easier start:** New users see a short welcome with a **Try it** button. If Rambler is off, a card at the top of the settings lets you turn it on with one tap
+* **Gboard - Spare AI service:** Pick a second AI service that steps in when your main one fails
+* **Gboard - Something not working?:** Make a report with your phone model, settings and recent errors, then copy it, share it or open a GitHub issue. It never includes your text or API keys, and nothing is sent until you choose
+* **Gboard - How to enable:** The spare service is under **Rambler Enhancements -> AI service -> Advanced**, and the report is under **Rambler Enhancements -> Help**
+
+### ✨ Improvements
+
+* **Gboard - Made for Gboard 18.8.3:** This is now the recommended version. The older 18.5.4 still works, but only together with GboardWu
+* **Gboard - Simpler settings:** The main screen is grouped by what you want to do, texts are in plain language, and technical options are tucked away under **Advanced**. Searching for an old name still finds most settings
+* **Gboard - Dictation history on the main screen:** Open your past dictations right from the stats card
+* **Gboard - Clearer AI errors:** See what went wrong, such as no internet, a wrong key or a used-up limit, and tap **Retry**. Your text stays as it was
+* **Gboard - Russian & Ukrainian:** Both translations are updated for the new settings
+
+### 🐛 Bug Fixes
+
+* **Gboard - Microphone staying on:** Fix Rambler sometimes listening on after a space bar hold was interrupted. Your words are kept
+* **Gboard - Private text stays out of history:** Words you dictate in password fields or private (incognito) tabs are no longer saved
+* **Gboard - Your own AI server:** Fix servers on your phone or home network, such as Ollama, never connecting. On Android 17, the keyboard asks for permission first
+
+## [3.1.0-dev.2](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v3.1.0-dev.1...v3.1.0-dev.2) (2026-12-21)
+
+### ✨ New Features
+
+* **Gboard - Quick Actions:** Tap a button on your keyboard to instantly translate, fix grammar, or change the tone of everything you wrote, with a 1-tap "Original" to go back
+* **Gboard - Custom edit:** Tap the pencil button in Quick Actions, type or speak what you want (like "make it shorter" or "translate to Hindi"), and it's applied right away. You can keep editing as many times as you like
+* **Gboard - Pause & resume dictation:** Pause while speaking, think for a moment, then continue without losing what you've said (experimental)
+* **Gboard - Undo after AI edits:** A small "Original" button lets you bring back your text after an AI edit
+* **Gboard - How to enable:** Open **Rambler Enhancements -> AI post-processing -> Quick Actions**, choose when it appears, then add Quick Actions to your keyboard from the 4-dots menu
+
+### ✨ Improvements
+
+* **Gboard - Quick Actions look:** The buttons and edit box now match your keyboard theme
+* **Gboard - Quick Actions behavior:** Quick Actions stay open while you have text, and you can choose how long they stay before hiding
+* **Gboard - Combining edits:** Quick Actions buttons now build on your custom edit instead of discarding it
+
+### 🐛 Bug Fixes
+
+* **Gboard - Custom edit:** Fix the edit box closing right after opening, and spoken edits not being applied
+* **Gboard - Pause & resume:** Fix the pause bar disappearing, the play button freezing, and buttons turning white
+
+## [3.1.0-dev.1](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v3.0.2...v3.1.0-dev.1) (2026-12-20)
+
+### ✨ New Features
+
+* **Gboard - Spacebar swipe gestures:** Hold Spacebar to blur the keyboard and slide left to Cancel or up to Lock hands-free (on by default)
+* **Gboard - AI post-processing:** New hub screen to run BYOK translation or custom prompts right after dictation (opt-in)
+* **Gboard - Voice translation:** Auto-translate dictations globally or per app with tone options and optional bilingual output
+* **Gboard - Custom prompts:** Run saved instructions automatically per app or via spoken triggers, with starter prompts included
+* **Gboard - App rules in AI post-processing:** Optionally forward per-app tone, casing, and punctuation rules while preserving the target language
+* **Gboard - Russian & Ukrainian translations:** Sync all 103 new settings strings and Slavic plural forms
+
+### 🐛 Bug Fixes
+
+* **Gboard - App count badges:** Fix literal `%1$d apps: %2$s` placeholders shown on 5 settings badges
+* **Gboard - AI post-processing:** Prevent same-field keyboard reloads from cancelling in-flight requests and relax trailing-space matching
+* **Gboard - Custom Instructions:** Remove the unreliable experimental "Prefer native Indic script" toggle in favor of AI post-processing
+
 ## [3.0.2](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v3.0.1...v3.0.2) (2026-12-18)
 
 ### ✨ New Features

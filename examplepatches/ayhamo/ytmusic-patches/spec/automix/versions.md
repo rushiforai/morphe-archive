@@ -1,20 +1,16 @@
-# Automix: where Original and Advanced differ
+# Automix: its rules
 
-Phase 3 builds one engine part by part, keeping the better version of each part.
-This lists every place the code branches on the version (`version === 2` in
-`src/automix/automix.js`, `m.v2` in `src/automix/crossfade.js`), as of commit 11c69dd.
+One engine, on every pair: **Automix v2** (the user, 2026-12-22 [all]: "no more automix v2 test,
+its official v2"). There is no version setting, and no separate switch for clashing keys (v2 scores
+keys itself, "Keys" below). A saved `automixVersion` or `automixKeyAware` is deleted at start; an
+override's old `engine` field is ignored and not kept.
 
-"Original" (version 1) is BitChord web's automix, the one the plan calls "Web".
-"Advanced" (version 2, "Advanced AutoDJ") adds ideas from the BitChord phone app.
+What it was built from, for reading the dated notes below and older reports: **Original** (version 1,
+BitChord web's automix) and **Classic**, first called Advanced (version 2, ideas from the BitChord
+phone). Both are gone from the code and from the golden files; v2 (version 3 in the golden files:
+`v3`, `v3lyrics`, `v3lrc`) keeps Classic's planning and sound, listed here, and adds Orchard's.
 
-**Now (end of Phase 3):** the user picks between two engines. **Classic** is
-version 2 (Advanced's planning and sound shape; the loop code is shared, so it
-plays Web's loops). **Automix v2** is version 3 (below). Original is retired: a
-saved version 1 plays Classic, and the golden files hold only versions 2 and 3.
-Version 1's code paths stay until the code audit. The tables below are the
-record of how Original and Advanced differed.
-
-## Shared by both (no choice to make)
+## The base
 
 | Part | Behaviour |
 |---|---|
@@ -26,43 +22,19 @@ record of how Original and Advanced differed.
 | After the mix | The incoming deck glides back to ×1.0 at 0.25% per 0.25 s; the stream deck (Phase 2) takes over. |
 | Where a song is sung | From its synced lyrics, each line only as long as it is sung, with the vocal mask's gaps cut out; else the vocal mask. Rules under "Where a song is sung" below. |
 | Analysis length | A song over 15 minutes (900 s; 8 minutes, 480 s, until 2026-12-01) isn't analysed: "too long", its own outcome, not a failure, never retried. It mixes as a song without an analysis does. Rules under "Analysis length" below. |
+| Song end | Mix-outs count from where the music ends (`musicEnd`: trailing silence or applause cut, at most 20 s) |
+| Incoming cue | Lands the next song's phrase before its full energy at the blend's end, never more than a quarter into the song (`capIncomingSkip`) |
+| Vocals | Measures how much both songs sing at once (lyrics or vocal mask); moves the blend by up to ±8 bars when another point halves the overlap (`rerouteForVocals`) |
+| Fader | The new song at full level by the bass swap; the old song held, then down after it. A vocal clash moves both towards a vocal-safe pair |
+| Bass | High-pass bass cut (20 → 200 Hz), swapped in one short step on a bar near the middle |
+| Highs | The old song closes through a low-pass (20 kHz → 2.2 kHz, lower on a clash); the new song opens through a high-pass entry |
+| Filter mix | Old: low-pass 7 kHz → 300 Hz (a muffle) plus the bass cut; new: high-pass entry open by 60-78% |
 
-## Planning: Advanced only
-
-| Part | Original | Advanced | Where |
-|---|---|---|---|
-| Song end | Mix-out against the song's full length | Against where the music ends (`musicEnd`: trailing silence or applause cut, at most 20 s) | `planFor`, `filterMix` |
-| Incoming cue | Lands the next song's pre-full-energy phrase at the blend's end, however far in | Same, but never more than a quarter into the song (`capIncomingSkip`) | `planFor` |
-| Vocals | Not considered for blends | Measures how much both songs sing at once (lyrics or vocal mask); moves the blend by up to ±8 bars when another point halves the overlap (`rerouteForVocals`) | `planFor` |
-| Key clash | Not considered | Optional toggle: clashing keys get a 2–4 bar blend (`keysClash`) | `planFor` |
-| Analysis | `contentEndSec` not needed | Re-analyses cached songs without `contentEndSec` | `get` (line ~195) |
-
-## Sound shape: Advanced only
-
-| Part | Original | Advanced (`djShape`) |
-|---|---|---|
-| Fader | Equal power (sin/cos) | New song at full level by the bass swap; old song held, then falls after it. A vocal clash moves both towards a vocal-safe pair |
-| Bass | Low shelf −12 dB (−6 dB under 8 bars), swapped within one bar at the midpoint | High-pass bass cut (20→200 Hz), swapped in one short step on a bar near the middle |
-| Highs (blend) | High shelf ±8 dB cross over the whole blend | Old song closes through a low-pass (20 kHz → 2.2 kHz, lower on a clash); new song opens through a high-pass entry |
-| Filter mix | Old: high-pass 20 → 1800 Hz; new: low-pass 350 Hz → open | Old: low-pass 7 kHz → 300 Hz (a muffle) plus bass cut; new: high-pass entry opening by 60–78% |
-| Toast | "Automix" | "Advanced AutoDJ" |
-
-## What Phase 3 has to decide by ear
-
-Planning parts: Advanced's are fixes (no silence mixed, no deep skips, fewer
-vocal clashes), so the merged engine keeps them unless a test pair says
-otherwise. The sound shape is a matter of taste: the listening set (PLAN.md,
-Phase 3) is played in both shapes and the user picks per style (blend,
-filter mix).
-
-## Automix v2 (version 3): Orchard's pieces on top of Advanced
-
-Advanced's planning and sound shapes stay (`adv()` is true for 2 and 3);
-what v2 adds checks `version === 3`, so Original and Advanced plan as before.
+## Orchard's pieces
 
 | Piece | Rule | Where |
 |---|---|---|
-| Tempo | Up to 4% apart: a constant stretch as before. 4-12% (8% until 2026-12-01): a beat-locked geometric glide on both decks, one rate per beat; the playing song starts at x1.0, the next ends at x1.0 (`glideSteps`); Classic's own limits (+25%, -10%) don't apply to v2, whose glide slows a song only at its quiet end. Over 12%: no beatmatch. A loop mix keeps 8% (`V2_LOOP_MAX_STRETCH`): both loops are heard at the ramped tempo, and Stereo Love → Midnight Sun (11%) is never a loop | `planFor`, `planLoopMix`; crossfade.js `glideOutgoing`, `deckGlideIn` |
+| Tempo | Up to 4% apart: a constant stretch as before. 4-12% (8% until 2026-12-01): a beat-locked geometric glide on both decks, one rate per beat; the playing song starts at x1.0, the next ends at x1.0 (`glideSteps`); the glide slows a song only at its quiet end. Over 12%: no beatmatch. A loop mix keeps 8% (`V2_LOOP_MAX_STRETCH`): both loops are heard at the ramped tempo, and Stereo Love → Midnight Sun (11%) is never a loop | `planFor`, `planLoopMix`; crossfade.js `glideOutgoing`, `deckGlideIn` |
 | Sub-bass veto | `subBassRatio` (log10 of 25-60 Hz over 60-250 Hz energy, the song's middle 60%) 0.9 or more apart: no blend or loop | host.js `lowEnd`; `subBassContrast` |
 | Beatmatch or do nothing | A pair that can't be beatmatched is never overlapped: a beatless bridge if both songs have 4+ s of beatless edge (`bassCurve`), else a straight hand-over at the playing song's music end (1.5 s fade). Since 2026-12-01 an effect comes first where one fits: the next song with no beat grid takes the "Tempo too far apart" ladder; a sub-bass or key clash, no room for a blend, or no drop-in or muffle takes an echo out (12 s, then 24 s back) before the hand-over. The playing song with no beat grid still hands over | `handoff`, `beatlessBridge`, `unmatchedMix`, `echoOrHandoff` |
 | Bass swap | Moved off the middle bar when the playing song is mid-line there, to the nearest clear bar (a quarter to three quarters in) | `vocalSafeSwap`, `djShape` |
@@ -126,7 +98,7 @@ Orchard `pairTransitionEvidence.js` and `earmark/analysis/track.rs`, Prism
      blend is: a candidate the planner's length doesn't fit at is skipped and
      the next one tried, down to the natural point. Vaina Loca's v2 blend is 2
      bars (4.95 s) for its keys (F# major → C minor, 0.307 < 0.55: a short
-     blend), not for its anchor; Classic's is 4 bars.
+     blend), not for its anchor.
 
 7. **Phone logs, 2026-11-24.** Before this rule every blend followed
    `naturalMixOut`: the analysed music ends only 0.5-6 s before the file ends,
@@ -143,7 +115,7 @@ mixes in one listening were that. Now, Automix v2's own plan (not a pick from
 the editor, not a length picked), in this order:
 
 1. **The beatless bridge**, when both songs have one (as before).
-2. **A filter mix** (no beatmatch; as Classic's): placed by "Where the blend
+2. **A filter mix** (no beatmatch): placed by "Where the blend
    sits" with its own length (at most 8 bars), the next song on its first
    downbeat at its own speed. Taken when both sing over 30% of it or less
    (`V2_CLASH_MAX`).
@@ -363,7 +335,7 @@ exported mixes loop, spotify-mixes.md rule 6; its presets are §2's).
    ladder shape (drop-in, muffle, echo out), not a fallback, hand-over or bridge,
    the curator blend included. Nothing of the editor picked for the pair except a
    length: no preset but Auto, no lanes, no `family`, no window, beat match Auto, no
-   cues and no late entry. Classic, the loop mix, the filter mix and the ladder's
+   cues and no late entry. The loop mix, the filter mix and the ladder's
    moves plan as before. With nothing below fitting, the blend is today's, curve for
    curve. The tools are decided again on every plan, from the same analysis, so a
    pair keeps its tools from tick to tick; only the moves heard (rule 8) change them.
@@ -469,6 +441,31 @@ exported mixes loop, spotify-mixes.md rule 6; its presets are §2's).
    **[PC]** `autoTools` in `src/automix/automix.js`; the tail on Auto's own fader plays
    through `crossfade.js` `autoSends` (the preset path plays the rest).
 
+10. **[all] The build-up into the next song's drop** (the user, 2026-12-22: "build it", from
+   djacademy.01's S&M x Barbra Streisand tutorial). Tried before every tool above; when it
+   fits it plays alone. The window ends on the next song's drop. The playing song plays
+   on, then the beat just heard rolls: the whole beat for half the roll, half of it for a
+   quarter, a quarter of it for the last quarter, while its lows thin out, its last bar
+   chopped once per repeat. The next song builds under it, steps back to 0.45 over the last bar so the
+   short repeats are heard, and takes over on the drop.
+   - **The drop** (`dropOf`): B's first downbeat where the mean amplitude of the 4 bars after
+     is at least 1.4 x that of the 2 bars before (of steps next to each other the strongest), 0.9 of
+     B's usual level or more, with a beat (bass mean 0.5 or more over 2 bars); the window's length of
+     B before it is there and audible (0.1 of its usual level). B's mix-in moves to the drop less
+     the window, at most 60 s and a quarter into the song.
+   - **Fits when:** no glide; 4 bars or more, an even number; both beat grids 0.6 or more; no severe
+     key clash; B sung under 0.5 before the drop (or unknown); both singing 0.3 of the window or less.
+   - **The roll** starts half-way, or when A is mid-line or quiet there a bar later, then a bar
+     earlier (2 bars at least): A at 0.7 of its usual level or more until there, its last beat 0.6,
+     and unsung (under 0.3) over the beat after it. A's voice unknown: no build-up.
+   - **Never within two mixes** of the last one heard (stricter than rule 8).
+   - **On the plan:** `cuesOut` (mix-file.md rule 2: the same beat, its loop 1, 1/2, 1/4), `mixInTrackTime`,
+     `clash` and `trim` for the new place (the trim never turns A down: B's window before its drop is quieter
+     than B as a whole, which lowered A by up to 6 dB under the roll until 2026-12-22), `preset: custom` with its curves (`buildCurves`), an
+     echo of half a beat on the last chops, `tools` `{moves: ['build', 'echoTail'], why, build: true}`.
+   - The phone builds it too (the user, 2026-12-22); until an app has A's cue jumps it leaves this rule out. On 174 songs it plays for 34 of about 4,900 blends.
+   **[PC]** `buildUp`, `dropOf`, `buildCurves` in `src/automix/automix.js`.
+
 Fixtures: the golden plans of Automix v2 carry the tools each pair gets
 (`scripts/automix_fixtures.mjs`); `scripts/test_automix_plan.mjs` "Auto's tools"
 checks each rule's condition and the rotation.
@@ -492,8 +489,7 @@ and memory for a song that mixes at its very end, if at all.
    about 1 GB an hour), while the models only run on its opening and its end.
 
 Fixture rule: Vaina Loca → SI NO ES CONTIGO's blend under Automix v2 starts at
-158.4 s and ends where its outro begins (163.5 s, where the bass drops out); Classic
-starts at 160.98 s.
+158.4 s and ends where its outro begins (163.5 s, where the bass drops out).
 Not taken from Orchard: its beat-entry anchor (the playing song's bass leaving
 is in the novelty's bass part) and its length preference (16 beats, then 8,
 32, 4): the blend's length stays the planner's.

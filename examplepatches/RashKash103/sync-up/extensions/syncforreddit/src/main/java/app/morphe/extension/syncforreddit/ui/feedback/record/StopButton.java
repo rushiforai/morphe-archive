@@ -41,7 +41,7 @@ import app.morphe.extension.shared.Logger;
  */
 public final class StopButton {
     /** The button on each screen it was added to, so all of them can be taken off again. */
-    private static final Map<Activity, View> shown = new WeakHashMap<>();
+    private static final Map<Activity, View> shown = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     /** Where the reader left it, as a share of the room, or below zero for the starting place. */
     private static float across = -1f;

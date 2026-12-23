@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-17.
  * Written by lavinhoque33, 2026-11-07.
@@ -62,9 +63,12 @@ final class DownloadedRegistry {
         aliases.put(alias, songId);
     }
 
-    void setAliases(Map<String, String> known) {
+    boolean setAliases(Map<String, String> known) {
+        if (aliases.equals(known)) return false;
+
         aliases.keySet().retainAll(known.keySet());
         aliases.putAll(known);
+        return true;
     }
 
     boolean add(String videoId) {
@@ -90,14 +94,16 @@ final class DownloadedRegistry {
     }
 
     /**
-     * Forgets the tracks that were known before a check of the store and are absent from its result.
-     * A track that was added while the check ran was not known before it and is never forgotten.
+     * Only remove copies known before the scan. A download completed during it has its own notification.
+     * The alias index is read under the mutation lock, after the scan.
      */
-    void prune(Set<String> knownBefore, Set<String> stillPresent) {
-        Set<String> gone = new HashSet<>(knownBefore);
-        gone.removeAll(stillPresent);
-        tracks.removeAll(gone);
-        aliases.values().removeAll(gone);
+    boolean revalidate(Set<String> knownBefore, Set<String> stillPresent, Map<String, String> currentAliases) {
+        boolean changed = false;
+        for (String id : knownBefore) {
+            if (!stillPresent.contains(id) && tracks.remove(id)) changed = true;
+        }
+
+        return setAliases(currentAliases) || changed;
     }
 
     void putSource(String sourceId, List<String> videoIds) {

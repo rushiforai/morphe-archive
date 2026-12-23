@@ -8,9 +8,10 @@
 package app.morphe.patches.threads.misc.push
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.enableStatus
@@ -61,7 +62,7 @@ internal data class PushBroadcast(val method: Method, val call: Int)
  * is the one it aimed at a package. The patch refuses rather than guessing when it finds otherwise.
  */
 @Suppress("unused")
-val fixPushRegistrationPatch = bytecodePatch(
+val fixPushRegistrationPatch = patch(
     name = PATCH,
     description = "Stops a crash Threads can hit on Android 12 and later when it signs up for notifications the old " +
         "way, which it only does when Google Play services is very old or turns down the newer way. Notifications " +
@@ -82,7 +83,7 @@ val fixPushRegistrationPatch = bytecodePatch(
 }
 
 /** Finds the push sign-up's getBroadcast call, read apart from the change so a test can check it. */
-internal fun BytecodePatchContext.pushSignUpBroadcast(): PushBroadcast {
+internal fun pushSignUpBroadcast(): PushBroadcast {
     val method = classDefByStrings(INVALID_PACKAGE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
         .flatMap { it.methods }

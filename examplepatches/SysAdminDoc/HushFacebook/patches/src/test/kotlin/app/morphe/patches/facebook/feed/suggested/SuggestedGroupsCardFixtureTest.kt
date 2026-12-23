@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -169,6 +170,73 @@ class SuggestedGroupsCardFixtureTest {
     }
 
     @Test
+    fun `each declared build asks the extension before a joined group's feed picks a drawing`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val promotion = "Lcom/facebook/graphql/model/GraphQLQuickPromotionNativeTemplateFeedUnit;"
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val pickers = FixtureDex.methodsWhere(bundle, { dex -> promotion in dex.typeSection }, ::picksGroupFeedRow)
+                assertEquals("$name: pickers", 1, pickers.size)
+                val picker = pickers.single()
+                // Positive control: a group's own section, the one naming itself GroupsFeedCsrSectionSpec, hands
+                // its rows to a helper class that asks this picker.
+                fun Instruction.asksPicker() = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == picker.definingClass && it.name == picker.name
+                } == true
+                val callers = FixtureDex.methodsWhere(bundle, { dex -> picker.definingClass in dex.typeSection }) { method ->
+                    method.implementation?.instructions?.any { it.asksPicker() } == true
+                }
+                val askers = callers.map { it.definingClass }.toSet()
+                val sections = FixtureDex.classesHolding(bundle, "GroupsFeedCsrSectionSpec")
+                assertTrue("$name: the group feed's section never reaches the picker", sections.any { section ->
+                    section.methods.any { method ->
+                        method.implementation?.instructions?.any { instruction ->
+                            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)
+                                ?.let { it.definingClass != section.type && it.definingClass in askers } == true
+                        } == true
+                    }
+                })
+                // Every caller tests the answer for null right away, so a yes leaves a gap and nothing else.
+                for (caller in callers) {
+                    val code = caller.code()
+                    for (index in code.indices.filter { code[it].asksPicker() }) {
+                        val answer = code[index + 1]
+                        assertEquals("$name: ${caller.definingClass} takes the answer", Opcode.MOVE_RESULT_OBJECT, answer.opcode)
+                        assertEquals("$name: ${caller.definingClass} tests the answer", Opcode.IF_EQZ, code[index + 2].opcode)
+                        assertEquals("$name: ${caller.definingClass} tests that register", (answer as OneRegisterInstruction).registerA,
+                            (code[index + 2] as OneRegisterInstruction).registerA)
+                    }
+                }
+
+                val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(picker.definingClass)).values.toList())
+                val code = picker.code()
+                hookGroupFeedSuggestions()
+                val patched = context.mutableClassDefBy(picker.definingClass).methods
+                    .single { patchedMethod ->
+                        patchedMethod.name == picker.name &&
+                            patchedMethod.parameterTypes.map(CharSequence::toString) == picker.parameterTypes.map(CharSequence::toString)
+                    }.code()
+                assertEquals("$name: five instructions added", code.size + 5, patched.size)
+                assertEquals("$name: the extension asked first", HIDES_IN_GROUP_FEED,
+                    ((patched[0] as ReferenceInstruction).reference as MethodReference).toString())
+                assertEquals("$name: it's handed the unit", picker.implementation!!.registerCount - 2,
+                    (patched[0] as RegisterRangeInstruction).startRegister)
+                assertEquals("$name: the guard",
+                    listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT),
+                    patched.subList(0, 5).map { it.opcode })
+                assertEquals("$name: null returned on a yes", (patched[3] as OneRegisterInstruction).registerA,
+                    (patched[4] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the rest is Facebook's", code.map { it.opcode }, patched.drop(5).map { it.opcode })
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
     fun `each declared build hands the Discover page's read to the extension`() {
         val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
@@ -194,9 +262,9 @@ class SuggestedGroupsCardFixtureTest {
                 val field = (read as ReferenceInstruction).reference as FieldReference
                 assertEquals("$name: the page is read off the section's own prop", section.definingClass, field.definingClass)
                 // A section with no page lays out nothing: the test of the read skips to the answer, or
-                // in 590's Android 9 build (`LX/0Qek;->A0d`, read 2026-12-13) skips past it to the layout.
+                // on 591's phone builds (arm64 `LX/15Qf`, read 2026-12-22) skips past it to the layout.
                 val test = code.drop(at + 1).first { it.opcode in DISCOVER_PAGE_TESTS && (it as OneRegisterInstruction).registerA == read.registerA }
-                assertEquals("$name: how the read is tested", if (name.contains("-590.") && name.contains("-minapi")) Opcode.IF_NEZ else Opcode.IF_EQZ,
+                assertEquals("$name: how the read is tested", if (name.contains("-591.") && !name.contains("-minapi")) Opcode.IF_NEZ else Opcode.IF_EQZ,
                     test.opcode)
 
                 hookGroupsDiscoverPage()
@@ -236,8 +304,8 @@ class SuggestedGroupsCardFixtureTest {
                 val holders = FixtureDex.classesHolding(bundle, DISCOVER_SUBTAB_QUERY)
                     .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
                 // 590's Android 9 build asks a string table for the query's name in the component's
-                // constructor (LX/0PY9;->A00 in LX/0fc0;-><init>, read 2026-12-14), so the classes asking
-                // a holder for it come too.
+                // constructor (LX/0PY9;->A00 in LX/0fc0;-><init>, read 2026-12-14), and so does 591's
+                // (LX/0000;->A00, 2026-12-22), so the classes asking a holder for it come too.
                 val tables = holders.associateBy { it.type }
                 val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
                 val askers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in tables } }) { method ->
@@ -246,7 +314,7 @@ class SuggestedGroupsCardFixtureTest {
                 val classes = (holders + FixtureDex.classes(bundle, askers.map { it.definingClass }.toSet()).values)
                     .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
                 assertEquals("$name: a constructor asks a string table for $DISCOVER_SUBTAB_QUERY",
-                    name.contains("-590.") && name.contains("-minapi"), askers.any { method -> holders.none { it.type == method.definingClass } })
+                    name.contains("-591.") && name.contains("-minapi"), askers.any { method -> holders.none { it.type == method.definingClass } })
                 val context = PatchContexts.of(classes)
                 val renders = discoverSubtabRenders()
                 assertEquals("$name: Discover subtab renders", 1, renders.size)

@@ -8,6 +8,7 @@ import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -114,6 +115,10 @@ public final class TwitchStreamInfo {
 
         @Override
         public void onGlobalLayout() {
+            Guarded.run("compact stream info: layout", this::arrange);
+        }
+
+        private void arrange() {
             boolean wanted = wanted();
             if (wanted == compact && (wanted && Settings.isEnabled(HIDE_CATEGORY)) == categoryHidden) {
                 if (compact) center();

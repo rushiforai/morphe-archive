@@ -1,6 +1,7 @@
 package app.tikkamasalla.stremio.tuning;
 
 import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.hardware.display.DisplayManager;
@@ -19,6 +20,7 @@ import java.util.regex.Pattern;
 
 import app.tikkamasalla.stremio.diag.PlaybackDiary;
 import app.tikkamasalla.stremio.introskip.IntroSkipPrefs;
+import app.tikkamasalla.stremio.introskip.PortHooks;
 
 /**
  * Glue of the silent frame-rate switch (the logic is in FrameRateCore) for 1.6.12, 1.10.4 and 1.12.0. On 1.6.12 Stremio's own matcher then sees
@@ -29,9 +31,52 @@ public final class FrameRateSwitch {
     private static final String TAG = "FrameRate";
     private static final FrameRateCore CORE = new FrameRateCore();
 
-    /** One file's frame rate survives a player retry: the same URL is not read twice. */
-    private static String lastUrl;
-    private static float lastFps = -1f;
+    /**
+     * Recent URLs' frame rates: a retried file is never read twice, and consecutive files that share an
+     * encoding keep their rate across the binge without another head read. Only usable rates are kept:
+     * a failed/timed-out read stays uncached, so a retry (e.g. a warmed-up torrent) reads the header
+     * again instead of replaying the failure. Bounded LRU (no show names,
+     * no addresses leave the process: log lines keep masking URLs). All touches are on the main thread
+     * (stores arrive through the handler posts below); synchronized anyway, the cost is one map lookup.
+     */
+    private static final int FPS_CACHE_SIZE = 24;
+    private static final java.util.LinkedHashMap<String, Float> FPS_CACHE =
+            new java.util.LinkedHashMap<String, Float>(FPS_CACHE_SIZE + 2, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<String, Float> eldest) {
+                    return size() > FPS_CACHE_SIZE;
+                }
+            };
+
+    /** The cached frame rate for this URL, or null on a miss. Never throws. */
+    static Float cachedFps(String url) {
+        try {
+            if (url == null) return null;
+            synchronized (FPS_CACHE) {
+                return FPS_CACHE.get(url);
+            }
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** Remember this URL's frame rate. Unknown reads are not cached: a retry must read the header again. */
+    static void storeFps(String url, float fps) {
+        try {
+            if (url == null || !FrameRateModes.usableFps(fps)) return;
+            synchronized (FPS_CACHE) {
+                FPS_CACHE.put(url, Float.valueOf(fps));
+            }
+        } catch (Throwable ignored) {
+            // Fail soft: the next start simply reads the header again.
+        }
+    }
+
+    static int fpsCacheSize() {
+        synchronized (FPS_CACHE) {
+            return FPS_CACHE.size();
+        }
+    }
 
     private FrameRateSwitch() {
     }
@@ -74,10 +119,12 @@ public final class FrameRateSwitch {
     /** Hook in PlayerFragment.mediaPlayer: a stream is about to play in the internal player. */
     public static void onStreamStart(Object fragment, final String url) {
         try {
+            gateLine();
             if (Build.VERSION.SDK_INT < 23 || !isSilent(PlayerTuning.matchMode())) return;
             final FrameRateCore.Session session = CORE.start(new FragmentHost(fragment), fragment);
-            if (url != null && url.equals(lastUrl)) {
-                CORE.onHeader(session, lastFps, 0L);
+            Float hit = cachedFps(url);
+            if (url != null && hit != null) {
+                CORE.onHeader(session, hit.floatValue(), 0L);
                 return;
             }
             Thread thread = new Thread(new Runnable() {
@@ -90,8 +137,7 @@ public final class FrameRateSwitch {
                         @Override
                         public void run() {
                             try {
-                                lastUrl = url;
-                                lastFps = fps;
+                                storeFps(url, fps);
                                 CORE.onHeader(session, fps, ms);
                             } catch (Throwable t) {
                                 fail("header", t);
@@ -121,10 +167,164 @@ public final class FrameRateSwitch {
     /** Hook at the top of PlayerFragment.restoreDisplayMode (runs when the player closes). True: skip Stremio's reset. */
     public static boolean onRestore(Object fragment) {
         try {
-            return Build.VERSION.SDK_INT >= 23 && CORE.onClose(new FragmentHost(fragment), fragment);
+            if (Build.VERSION.SDK_INT < 23) return false;
+            FragmentHost host = new FragmentHost(fragment);
+            ensureForegroundWatcher(host.activityRef());
+            return CORE.onClose(host, fragment, endedWithNextFragment(fragment));
         } catch (Throwable t) {
             fail("close", t);
             return false;
+        }
+    }
+
+    // ---- close reason: viewer Back vs ended-into-next --------------------------------------------------
+    //
+    // At restoreDisplayMode time the player is usually already released, so "playback ended" is read
+    // best-effort (live player first, then the PortHooks snapshots, which Unload may have cleared).
+    // Anything unreadable means "viewer exit": the safe direction, identical to stock.
+
+    /** Position this close to the duration at close time counts as ended (or within this fraction). */
+    static final long ENDED_MS = 20000L;
+    static final double ENDED_FRAC = 0.03;
+
+    static boolean nearEnd(long posMs, long durMs) {
+        if (durMs <= 0L || posMs < 0L) return false;
+        long remaining = durMs - posMs;
+        if (remaining < 0L) remaining = 0L;
+        return remaining <= ENDED_MS || remaining <= (long) (ENDED_FRAC * durMs);
+    }
+
+    /** The live player's ended state: TRUE/FALSE, or null when it cannot be asked (released already). */
+    private static Boolean playerEnded(Object player) {
+        try {
+            if (player == null) return null;
+            Object st = player.getClass().getMethod("getPlaybackState").invoke(player);
+            if (st instanceof Integer && ((Integer) st).intValue() == 4) return Boolean.TRUE; // Player.STATE_ENDED
+            Object posObj = player.getClass().getMethod("getCurrentPosition").invoke(player);
+            Object durObj = player.getClass().getMethod("getDuration").invoke(player);
+            if (posObj instanceof Long && durObj instanceof Long) {
+                long pos = ((Long) posObj).longValue();
+                long dur = ((Long) durObj).longValue();
+                if (dur > 0L && pos >= 0L) return nearEnd(pos, dur) ? Boolean.TRUE : Boolean.FALSE;
+            }
+        } catch (Throwable ignored) {
+            // Released player: fall back to the PortHooks snapshots.
+        }
+        return null;
+    }
+
+    private static boolean portHooksEnded() {
+        try {
+            return nearEnd(PortHooks.positionMs(), PortHooks.durationMs());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 1.6.12: the closing playback ended and a next episode is queued (auto-next / binge). */
+    static boolean endedWithNextFragment(Object fragment) {
+        try {
+            Boolean ended = playerEnded(fieldOf(fragment, "player"));
+            if (ended == null) ended = portHooksEnded() ? Boolean.TRUE : Boolean.FALSE;
+            if (!ended.booleanValue()) return false;
+            return hasClassicNext(fragment);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 1.10.4 / 1.12.0: same question for a Compose matcher host. */
+    static boolean endedWithNextMatcher(MatcherHost host) {
+        try {
+            Boolean ended = playerEnded(host.player());
+            if (ended == null) ended = portHooksEnded() ? Boolean.TRUE : Boolean.FALSE;
+            if (!ended.booleanValue()) return false;
+            String next;
+            String cur;
+            try {
+                next = PortHooks.nextVideoId();
+                cur = PortHooks.streamId();
+            } catch (Throwable ignored) {
+                return false;
+            }
+            if (next != null && next.length() > 0) return true;
+            return cur != null && cur.length() > 0 && PortHooks.hadNextVideoFor(cur);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** The classic player view model names a binge or next video (same read as NextPrep.playerContext). */
+    private static boolean hasClassicNext(Object fragment) {
+        try {
+            Object vm = viewModelOf(fragment);
+            if (vm == null) return false;
+            Object state = call(call(vm, "getState"), "getValue");
+            if (state == null) return false;
+            if (call(state, "getBingeVideo") != null) return true;
+            return call(state, "getNextVideo") != null;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static Object viewModelOf(Object frag) {
+        for (Class<?> c = frag.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Method getter = c.getDeclaredMethod("getViewModel");
+                getter.setAccessible(true);
+                Object vm = getter.invoke(frag);
+                if (vm != null) return vm;
+            } catch (Throwable ignored) {
+                // Delegate or superclass.
+            }
+            try {
+                Field delegate = c.getDeclaredField("viewModel$delegate");
+                delegate.setAccessible(true);
+                Object vm = call(delegate.get(frag), "getValue");
+                if (vm != null) return vm;
+            } catch (Throwable ignored) {
+                // Superclass.
+            }
+        }
+        return null;
+    }
+
+    // ---- foreground watcher: a pending restore fires at once when the app backgrounds ----------------
+    //
+    // No patch anchor exists for this (and none is added): the callback is registered from the extension
+    // once per process on the closing activity's application. It only ever fires a pending revert early;
+    // a new stream still cancels the revert first via start().
+
+    private static volatile boolean foregroundWatcher;
+
+    private static void ensureForegroundWatcher(Activity activity) {
+        if (foregroundWatcher) return;
+        Application app = null;
+        try {
+            app = activity != null ? activity.getApplication() : null;
+        } catch (Throwable ignored) {
+            return;
+        }
+        if (app == null) return;
+        foregroundWatcher = true;
+        try {
+            app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+                @Override public void onActivityCreated(Activity a, android.os.Bundle b) {}
+                @Override public void onActivityStarted(Activity a) {}
+                @Override public void onActivityResumed(Activity a) {}
+                @Override public void onActivityPaused(Activity a) {}
+                @Override public void onActivityStopped(Activity a) {
+                    try {
+                        CORE.onForegroundLost();
+                    } catch (Throwable ignored) {
+                    }
+                }
+                @Override public void onActivitySaveInstanceState(Activity a, android.os.Bundle b) {}
+                @Override public void onActivityDestroyed(Activity a) {}
+            });
+        } catch (Throwable ignored) {
+            foregroundWatcher = false;
         }
     }
 
@@ -137,6 +337,31 @@ public final class FrameRateSwitch {
         }
     }
 
+    /** Logcat copy of the fr.* events (the diary is not in logcat): one short line each, addresses masked. Never throws. */
+    private static void mirror(String name, Object[] kv) {
+        try {
+            StringBuilder sb = new StringBuilder(64).append(name);
+            for (int i = 0; kv != null && i + 1 < kv.length; i += 2) {
+                String v = String.valueOf(kv[i + 1]);
+                if (v.contains("://")) v = "<url>";
+                if (v.length() > 60) v = v.substring(0, 60);
+                sb.append(' ').append(kv[i]).append('=').append(v);
+            }
+            Log.i(TAG, sb.toString());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** One line per stream start saying whether the early switch may act and, if not, which condition says no. Never throws. */
+    private static void gateLine() {
+        try {
+            String mode = PlayerTuning.matchMode();
+            Log.i(TAG, "fr.gate silent=" + isSilent(mode) + " mode=" + mode + " supported=" + FrameRateModes.supported()
+                    + " notice=" + showNotice() + " sdk=" + Build.VERSION.SDK_INT);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void fail(String where, Throwable t) {
         Log.w(TAG, where + ": " + t);
         PlaybackDiary.err("fr." + where, t);
@@ -146,8 +371,10 @@ public final class FrameRateSwitch {
     // These builds hand the stream to the engine before the media probe runs (Exo prepares paused, mpv starts
     // at once, VLC starts then pauses), and Stremio's loading artwork already hides at the first duration
     // event. So the hold cannot sit behind the probe alone: the engine's load (mpv/VLC) or prepare (Exo) is
-    // stashed here and replayed when the core releases the start. Nothing buffers and no frame is rendered
-    // meanwhile, so the loading screen covers the whole display switch like on 1.6.12.
+    // stashed here and replayed when the core releases the start. Only a paused Exo prepare is replayed
+    // early during the display re-sync (it buffers without presenting); mpv starts presenting at once, so its
+    // load stays held until the release and nothing buffers for it meanwhile, and the loading screen covers
+    // the whole display switch like on 1.6.12.
 
     /** A deferred engine start nobody released (probe error, a hook that never came) must not hang: replay it. */
     static final long DEFER_MAX_MS = 12000L;
@@ -158,6 +385,8 @@ public final class FrameRateSwitch {
         final Object arg;
         final long startMs;
         final boolean prepare;
+        /** The load was replayed early (display reported, settle still held): replay must not run twice. */
+        boolean replayed;
         Runnable watchdog;
 
         Pending(MatcherHost host, Object player, Object arg, long startMs, boolean prepare) {
@@ -252,6 +481,11 @@ public final class FrameRateSwitch {
         host.post(next.watchdog, DEFER_MAX_MS);
         host.event("fr.defer", "kind", prepare ? "prepare" : "load", "build", FrameRateModes.build());
         host.bind(player);
+        if (owner.changedAt >= 0L && pending == next) {
+            // The display already reported the new mode (a late engine load during the re-sync):
+            // buffer now, the held play still waits for the settle.
+            preloadPending("late");
+        }
         if (host.noProbe) {
             // The engine was changed on an open page: Stremio does not probe a second time, so its last answer stands.
             host.post(new Runnable() {
@@ -282,6 +516,33 @@ public final class FrameRateSwitch {
         pending = null;
         next.host.loadIssued = true;
         next.host.event("fr.replay", "why", why);
+        if (!next.replayed) replay(next);
+    }
+
+    /**
+     * Loads the stashed paused Exo prepare early (the display reported the new mode: the re-sync runs now)
+     * without presenting: buffering overlaps the settle, the held play still shows the first frame on time.
+     * mpv/VLC loads start presenting at once, so they stay held until the release (ZERO story cut first).
+     * A superseded player keeps its stash: burning replayed on a replay_skip would hang the start, the
+     * release still replays or the close drops it. Idempotent; the watchdog stays armed for a probe that
+     * never answers, the release still plays.
+     */
+    private static void preloadPending(String why) {
+        Pending next = pending;
+        if (next == null || next.replayed || !next.prepare) return;
+        Object player = next.player.get();
+        if (player != null && !next.host.isCurrent(player)) {
+            next.host.event("fr.preload_skip", "why", why);
+            return;
+        }
+        next.replayed = true;
+        next.host.loadIssued = true;
+        next.host.event("fr.preload", "why", why);
+        replay(next);
+    }
+
+    /** Invokes the stashed engine call, unless its player was superseded meanwhile. Never throws. */
+    private static void replay(Pending next) {
         Object player = next.player.get();
         if (player != null && !next.host.isCurrent(player)) {
             next.host.event("fr.replay_skip", "why", "superseded");
@@ -336,6 +597,29 @@ public final class FrameRateSwitch {
     }
 
     // ---- shared reflection helpers and the header read (1.10.4 / 1.12.0) -----------------------------------------
+
+    private static Method altRatesMethod;
+    private static boolean altRatesResolved;
+
+    /**
+     * Seamless (QMS/VRR) rates of this mode, or null. API 31+, read once and cached: on older devices
+     * this never reflects (no per-mode NoSuchMethodException on the UI thread).
+     */
+    static float[] alternatives(Display.Mode mode) {
+        if (mode == null || Build.VERSION.SDK_INT < 31) return null;
+        try {
+            if (!altRatesResolved) {
+                altRatesMethod = Display.Mode.class.getMethod("getAlternativeRefreshRates");
+                altRatesResolved = true;
+            }
+            if (altRatesMethod == null) return null;
+            Object rates = altRatesMethod.invoke(mode);
+            if (rates instanceof float[]) return ((float[]) rates).clone();
+        } catch (Throwable ignored) {
+            altRatesResolved = true;
+        }
+        return null;
+    }
 
     private static Object fieldOf(Object target, String name) {
         if (target == null) return null;
@@ -414,8 +698,9 @@ public final class FrameRateSwitch {
 
     /** Header read for the matcher builds: same cache and budget as the 1.6.12 start hook. */
     private static void probeHeader(final FrameRateCore.Session session, final String url) {
-        if (url != null && url.equals(lastUrl)) {
-            deliverHeader(session, lastFps, 0L);
+        Float hit = cachedFps(url);
+        if (url != null && hit != null) {
+            deliverHeader(session, hit.floatValue(), 0L);
             return;
         }
         Thread thread = new Thread(new Runnable() {
@@ -428,8 +713,7 @@ public final class FrameRateSwitch {
                     @Override
                     public void run() {
                         try {
-                            lastUrl = url;
-                            lastFps = fps;
+                            storeFps(url, fps);
                             deliverHeader(session, fps, ms);
                         } catch (Throwable t) {
                             fail("header", t);
@@ -597,7 +881,8 @@ public final class FrameRateSwitch {
             if (activity == null) return false;
             MatcherHost host = new MatcherHost(activity, null);
             host.setMatcher(matcher);
-            return CORE.onClose(host, matcher);
+            ensureForegroundWatcher(host.activityRef());
+            return CORE.onClose(host, matcher, endedWithNextMatcher(host));
         } catch (Throwable t) {
             fail("close110", t);
             return false;
@@ -606,7 +891,8 @@ public final class FrameRateSwitch {
 
     private static boolean close(MatcherHost host, Object key) {
         if (pending != null && pending.host == host) dropPending("close");
-        return CORE.onClose(host, key);
+        ensureForegroundWatcher(host.activityRef());
+        return CORE.onClose(host, key, endedWithNextMatcher(host));
     }
 
     // ---- 1.12.0 hooks ----------------------------------------------------------------------------------------------
@@ -860,7 +1146,7 @@ public final class FrameRateSwitch {
     // ---- the host -----------------------------------------------------------------------------------------------
 
     /** Host of the Compose builds (1.10.4 / 1.12.0): window of the activity, start held by the deferred load. */
-    private static final class MatcherHost implements FrameRateCore.Host {
+    private static final class MatcherHost implements FrameRateCore.Host, FrameRateCore.Preloader {
         private final WeakReference<Activity> activity;
         private final WeakReference<Object> manager;
         private WeakReference<Object> matcher = new WeakReference<Object>(null);
@@ -882,6 +1168,10 @@ public final class FrameRateSwitch {
 
         Object player() {
             return playerRef.get();
+        }
+
+        Activity activityRef() {
+            return activity.get();
         }
 
         Object matcher() {
@@ -944,7 +1234,7 @@ public final class FrameRateSwitch {
         @Override
         public FrameRateModes.Mode currentMode() {
             Display display = display();
-            return display != null ? FragmentHost.convert(display.getMode()) : null;
+            return display != null ? convert(display.getMode()) : null;
         }
 
         @Override
@@ -953,8 +1243,42 @@ public final class FrameRateSwitch {
             if (display == null) return null;
             Display.Mode[] all = display.getSupportedModes();
             FrameRateModes.Mode[] out = new FrameRateModes.Mode[all.length];
-            for (int i = 0; i < all.length; i++) out[i] = FragmentHost.convert(all[i]);
+            // Plain base-rate entries: pick() only reads altHz on the current mode, and the per-entry
+            // engine scan plus reflective alternative-rate read would run N times on the main thread.
+            for (int i = 0; i < all.length; i++) {
+                Display.Mode m = all[i];
+                out[i] = new FrameRateModes.Mode(m.getModeId(), m.getPhysicalWidth(), m.getPhysicalHeight(),
+                        m.getRefreshRate());
+            }
             return out;
+        }
+
+        /**
+         * Display mode with seamless rates only for the Exo engine: mpv/VLC never emit Media3's
+         * Surface.setFrameRate hint, so handing them altHz would "stay" on the current mode and leave
+         * the fps juddering at the base rate instead of switching. Unbound player: no alternatives
+         * (a full switch is the safe direction).
+         */
+        private FrameRateModes.Mode convert(Display.Mode mode) {
+            return new FrameRateModes.Mode(mode.getModeId(), mode.getPhysicalWidth(), mode.getPhysicalHeight(),
+                    mode.getRefreshRate(), exoEngine(player()) ? alternatives(mode) : null);
+        }
+
+        /** True when the bound engine prepares instead of loading (Uri, long): the Exo shape. */
+        private static boolean exoEngine(Object p) {
+            if (p == null) return false;
+            String load = loadName();
+            for (Class<?> type = p.getClass(); type != null; type = type.getSuperclass()) {
+                Method[] methods = type.getDeclaredMethods();
+                for (int i = 0; i < methods.length; i++) {
+                    if (!methods[i].getName().equals(load) || methods[i].getReturnType() != void.class) continue;
+                    Class<?>[] ps = methods[i].getParameterTypes();
+                    if (ps.length == 2 && ps[1] == long.class && "android.net.Uri".equals(ps[0].getName())) {
+                        return false;
+                    }
+                }
+            }
+            return true;
         }
 
         @Override
@@ -1034,6 +1358,20 @@ public final class FrameRateSwitch {
             return matcherFinished(matcher()) != null;
         }
 
+        /**
+         * The display reported the new mode: buffer the stashed paused Exo prepare now (it overlaps the
+         * settle and the TV lock; an mpv/VLC load stays held: it would present at once), the held play
+         * still fires on release. Best-effort, never throws.
+         */
+        @Override
+        public void preload() {
+            try {
+                if (pending != null && pending.host == this) preloadPending("sync");
+            } catch (Throwable t) {
+                fail("preload", t);
+            }
+        }
+
         @Override
         public void release() {
             try {
@@ -1064,6 +1402,7 @@ public final class FrameRateSwitch {
         @Override
         public void event(String name, Object... keyValues) {
             PlaybackDiary.ev(name, keyValues);
+            mirror(name, keyValues);
         }
     }
 
@@ -1085,6 +1424,10 @@ public final class FrameRateSwitch {
             this.activity = new WeakReference<Activity>(found);
         }
 
+        Activity activityRef() {
+            return activity.get();
+        }
+
         @Override
         public long now() {
             return android.os.SystemClock.elapsedRealtime();
@@ -1098,7 +1441,8 @@ public final class FrameRateSwitch {
         }
 
         private static FrameRateModes.Mode convert(Display.Mode mode) {
-            return new FrameRateModes.Mode(mode.getModeId(), mode.getPhysicalWidth(), mode.getPhysicalHeight(), mode.getRefreshRate());
+            return new FrameRateModes.Mode(mode.getModeId(), mode.getPhysicalWidth(), mode.getPhysicalHeight(),
+                    mode.getRefreshRate(), alternatives(mode));
         }
 
         @Override
@@ -1113,7 +1457,12 @@ public final class FrameRateSwitch {
             if (display == null) return null;
             Display.Mode[] all = display.getSupportedModes();
             FrameRateModes.Mode[] out = new FrameRateModes.Mode[all.length];
-            for (int i = 0; i < all.length; i++) out[i] = convert(all[i]);
+            // Plain base-rate entries: pick() only reads altHz on the current mode.
+            for (int i = 0; i < all.length; i++) {
+                Display.Mode m = all[i];
+                out[i] = new FrameRateModes.Mode(m.getModeId(), m.getPhysicalWidth(), m.getPhysicalHeight(),
+                        m.getRefreshRate());
+            }
             return out;
         }
 
@@ -1238,6 +1587,7 @@ public final class FrameRateSwitch {
         @Override
         public void event(String name, Object... keyValues) {
             PlaybackDiary.ev(name, keyValues);
+            mirror(name, keyValues);
         }
     }
 }

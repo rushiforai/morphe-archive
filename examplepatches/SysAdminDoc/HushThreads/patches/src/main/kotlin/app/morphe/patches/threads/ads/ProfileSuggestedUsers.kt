@@ -8,8 +8,10 @@ package app.morphe.patches.threads.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.threads.feed.reaching
@@ -123,7 +125,7 @@ internal class ProfileSuggestionTargets(
  * suggestions that aren't ready. The hook goes at the start of the row's path and leaves by that
  * other side.
  */
-internal fun BytecodePatchContext.profileSuggestionTargets(): ProfileSuggestionTargets {
+internal fun profileSuggestionTargets(): ProfileSuggestionTargets {
     val suggested = suggestedRow()
     val row = suggested.method
     val profile = classesNoted(PROFILE_UI)
@@ -146,7 +148,7 @@ internal fun BytecodePatchContext.profileSuggestionTargets(): ProfileSuggestionT
  * Threads' suggested accounts row, found by its kept source note, with the default-argument
  * overloads its own class keeps next to it, which callers use instead.
  */
-internal fun BytecodePatchContext.suggestedRow(): SuggestedRow {
+internal fun suggestedRow(): SuggestedRow {
     val row = classesNoted(SUGGESTED_ROW_NOTE)
         .flatMap { it.methods }
         .filter { it.holdsNote(SUGGESTED_ROW_NOTE) }
@@ -320,7 +322,7 @@ private fun RowCall.rowData(): Pair<String, String> {
  * keeps in a field, its constructor fills that field from one parameter, and the screen builds the
  * lambda once, from a list it reads out of a field and checks for null right away.
  */
-private fun BytecodePatchContext.carousel(screen: RowCall, list: String, profile: List<Method>): ProfileCarousel {
+private fun carousel(screen: RowCall, list: String, profile: List<Method>): ProfileCarousel {
     val lambda = screen.method
     val owner = lambda.definingClass
     val index = screen.callee.parameterTypes.indices.filter { screen.callee.parameterTypes[it].toString() == list }
@@ -406,7 +408,7 @@ private fun BytecodePatchContext.carousel(screen: RowCall, list: String, profile
  * The profile view model's suggestions row: the one method of [PROFILE_VIEW_MODEL] that makes a
  * [rowType], the check that is the only way there, and a register free at the start of that path.
  */
-private fun BytecodePatchContext.headerRow(rowType: String): ProfileRow {
+private fun headerRow(rowType: String): ProfileRow {
     val viewModel = classDefByOrNull(PROFILE_VIEW_MODEL)
         ?: throw PatchException("$PATCH: Threads carries no profile view model $PROFILE_VIEW_MODEL")
     val builder = viewModel.methods.filter { method -> method.implementation?.instructions?.any { it.allocates(rowType) } == true }

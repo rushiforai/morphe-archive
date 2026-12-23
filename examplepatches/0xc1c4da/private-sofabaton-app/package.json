@@ -1,0 +1,16 @@
+{
+  "name": "private-sofabaton-release",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "lint": "node --check .github/release.mjs && node --check .github/publish.mjs && node --check .github/signature.mjs && node --check .github/release.test.mjs",
+    "test": "node --test .github/release.test.mjs",
+    "catalog": "node .github/release.mjs catalog"
+  },
+  "devDependencies": {
+    "conventional-commits-parser": "6.2.1",
+    "semver": "7.7.3",
+    "yaml": "2.8.3"
+  }
+}

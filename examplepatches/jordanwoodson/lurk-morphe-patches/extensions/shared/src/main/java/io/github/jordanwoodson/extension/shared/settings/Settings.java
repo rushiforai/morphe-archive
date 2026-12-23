@@ -49,6 +49,8 @@ public final class Settings {
     static final String AUTO_PAUSED = "auto_paused";
     static final String CRASH_STREAK = "crash_streak";
     private static final String SHORTCUT_STAMP = "shortcut";
+    /** The Lurk version whose changes the user has seen, or that was there first. */
+    private static final String NOTES_VERSION = "notes_version";
     /** Never changes: launchers keep pinned shortcuts by ID. */
     private static final String SHORTCUT_ID = "lurk_settings";
     /**
@@ -530,6 +532,30 @@ public final class Settings {
         }
     }
 
+    /**
+     * Whether Lurk was updated since the user last saw what a version changed, and this one changed something
+     * for the app. The first version whose settings are opened only notes itself: nothing was updated yet.
+     */
+    static boolean hasNews(Registry registry) {
+        SharedPreferences state = state();
+        if (state == null || registry.version.isEmpty()) return false;
+        try {
+            String seen = state.getString(NOTES_VERSION, null);
+            if (registry.version.equals(seen)) return false;
+            if (seen != null && !registry.notes.isEmpty()) return true;
+        } catch (RuntimeException e) {
+            Logger.d("settings: notes version: " + e);
+        }
+        newsSeen(registry);
+        return false;
+    }
+
+    /** The user has seen what this version changed. */
+    static void newsSeen(Registry registry) {
+        SharedPreferences state = state();
+        if (state != null) state.edit().putString(NOTES_VERSION, registry.version).apply();
+    }
+
     /** Pauses or unpauses Lurk from the next start. Either way, a pause Lurk made itself is forgotten. */
     static void setPaused(boolean paused) {
         SharedPreferences state = state();
@@ -649,9 +675,14 @@ public final class Settings {
         @Override
         public void uncaughtException(Thread thread, Throwable failure) {
             try {
-                onCrash();
+                CrashReport.keep(failure);
             } catch (Throwable ignored) {
                 // Never stand in the way of the crash itself.
+            }
+            try {
+                onCrash();
+            } catch (Throwable ignored) {
+                // Nor here.
             }
             if (previous != null) {
                 previous.uncaughtException(thread, failure);
@@ -713,7 +744,7 @@ public final class Settings {
         return file(PREFERENCES);
     }
 
-    private static SharedPreferences state() {
+    static SharedPreferences state() {
         return file(STATE);
     }
 
@@ -733,7 +764,7 @@ public final class Settings {
         }
     }
 
-    private static Context context() {
+    static Context context() {
         Context current = context;
         if (current == null) {
             // Before Application.onCreate(), for instance in a content provider.

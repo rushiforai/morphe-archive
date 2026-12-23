@@ -5,7 +5,8 @@
 import type { AiChoice } from '../../ai/src/api.ts';
 import type { StoredDocuments } from '../../lib/documents.ts';
 import { errorMessage, isRecord } from '../../lib/util.ts';
-import { readSetup, type Setup } from './template.ts';
+import { readSetup } from './template.ts';
+import type { Setup } from './template.ts';
 
 /**
  * The connection and model that draft templates: '' for the first connection that writes, and for
@@ -70,9 +71,11 @@ export function createStore(documents: StoredDocuments, warn: (message: string) 
     .read('settings')
     .then((text) => {
       const stored: unknown = text == null ? null : JSON.parse(text);
-      if (!isRecord(stored)) return;
+      if (!isRecord(stored)) {
+        return;
+      }
       // A choice made while the read ran is newer than what was read.
-      if (!aiChosen)
+      if (!aiChosen) {
         ai = {
           credential: typeof stored.credential === 'string' ? stored.credential : '',
           model: typeof stored.model === 'string' ? stored.model : '',
@@ -82,7 +85,10 @@ export function createStore(documents: StoredDocuments, warn: (message: string) 
               ? stored.reasoningBudget
               : ai.reasoningBudget,
         };
-      if (!spoilersChosen) preventSpoilers = stored.preventSpoilers === true;
+      }
+      if (!spoilersChosen) {
+        preventSpoilers = stored.preventSpoilers === true;
+      }
     })
     .catch((error: unknown) => warn(`Cannot read the settings: ${errorMessage(error)}`));
 
@@ -110,12 +116,17 @@ export function createStore(documents: StoredDocuments, warn: (message: string) 
           .then(
             (setup) => {
               // A save made while the read ran is newer than what was read.
-              if (known.has(name)) return known.get(name)!;
+              const saved = known.get(name);
+              if (saved !== undefined) {
+                return saved;
+              }
               known.set(name, setup);
               return setup;
             },
             (error: unknown) => {
-              if (rooms.get(name) === read) rooms.delete(name);
+              if (rooms.get(name) === read) {
+                rooms.delete(name);
+              }
               throw error;
             },
           );

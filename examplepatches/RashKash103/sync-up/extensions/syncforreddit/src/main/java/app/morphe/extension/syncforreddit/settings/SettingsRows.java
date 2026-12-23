@@ -66,6 +66,11 @@ public final class SettingsRows {
             Logger.printInfo(() -> "Could not fade a settings row: " + ex);
         }
         try {
+            showTheLock(row, holder.itemView);
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "Could not show a style's lock on a row: " + ex);
+        }
+        try {
             if (BESIDE_SYNCS_OWN.containsKey(row)) {
                 lineTheIconUp(holder.itemView);
             }
@@ -75,6 +80,98 @@ public final class SettingsRows {
         // While the screen is being recorded, nothing private is drawn on a row: every kind of
         // row passes through here as it draws, which is what makes this the one place to ask.
         app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen.row(holder.itemView);
+    }
+
+    /** The rows a style's lock turned off, so only those are turned on again. */
+    private static final Map<Preference, Boolean> LOCKED = new WeakHashMap<>();
+
+    /**
+     * Whether a row is one of the settings search's results, which carries the key of the row it
+     * leads to and is answered by the search's own listener, {@code pa.o1$c}. A result must go on
+     * leading to a row a style holds, where the row says why it cannot be changed.
+     */
+    private static boolean isSearchResult(Preference row) {
+        for (Class<?> type = row.getClass(); type != null; type = type.getSuperclass()) {
+            for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                if (field.getType() != Preference.d.class) continue;
+                try {
+                    field.setAccessible(true);
+                    Object listening = field.get(row);
+                    if (listening != null && listening.getClass().getName().equals("pa.o1$c")) {
+                        return true;
+                    }
+                } catch (Throwable ignored) {
+                    // Not readable; taken as an ordinary row.
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A row whose setting a style is holding is turned off, drawn faded, and says which style
+     * holds it: what it shows is not what is read while the style is chosen.
+     */
+    private static void showTheLock(Preference row, View itemView) {
+        String style = isSearchResult(row) ? null : StyleLocks.holder(row.r());
+        if (style == null) {
+            if (LOCKED.remove(row) != null) row.q0(true);
+            return;
+        }
+        boolean first = LOCKED.put(row, Boolean.TRUE) == null;
+        itemView.setAlpha(FADED);
+        // Turning the row off is not enough on its own: a row of ours with a tap handler of its
+        // own still had it run, so the font and the icon set both opened their pickers while
+        // locked. The tap is taken off the drawn row too, for every row at once; Sync's binding
+        // gives it back the next time the row is drawn, which is how lifting the lock restores it.
+        // Posted: this runs at the start of the row's binding, and androidx sets the tap after.
+        itemView.post(() -> {
+            if (!LOCKED.containsKey(row) || StyleLocks.holder(row.r()) == null) return;
+            itemView.setOnClickListener(null);
+            itemView.setClickable(false);
+            showTheValueHeld(row, itemView);
+        });
+        if (!first && !row.I()) return;
+        // Once per row: each of these has the row drawn again, which comes back through here.
+        // Some rows write their own summary as their screen loads, so the note is set on the row
+        // rather than on what it has drawn. A screen opened afresh after the lock is lifted
+        // writes its own again.
+        if (first) {
+            row.D0("Set by the " + style + " style. Turn off Use the style's choices on its page "
+                    + "to change it");
+        }
+        if (row.I()) row.q0(false);
+    }
+
+    /**
+     * A locked switch shows what the style holds it at, not what is stored: Menus as dropdowns
+     * stored off read as off while Expressive was dropping every menu down. The library's own
+     * listener on the switch is taken off first, since it saves on every change, and would have
+     * written the style's value into the reader's own setting; the next binding puts it back,
+     * which is also how the reader's own value is shown again once the lock is lifted.
+     */
+    private static void showTheValueHeld(Preference row, View itemView) {
+        Object held = StyleLocks.locked(row.r());
+        if (!(held instanceof Boolean)) return;
+        android.widget.CompoundButton widget = switchIn(itemView);
+        if (widget == null || widget.isChecked() == (Boolean) held) return;
+        widget.setOnCheckedChangeListener(null);
+        widget.setChecked((Boolean) held);
+    }
+
+    @androidx.annotation.Nullable
+    private static android.widget.CompoundButton switchIn(View view) {
+        if (view instanceof android.widget.CompoundButton) {
+            return (android.widget.CompoundButton) view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                android.widget.CompoundButton found = switchIn(group.getChildAt(at));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     /**
@@ -148,8 +245,14 @@ public final class SettingsRows {
                 like[0] = theirs;
                 like[1] = secondWordsIn(other, theirs);
             }
+            // From the row's own left edge, not the window's: rows can be moved in from the
+            // sides by margins of their own (the glass look's cards are), and a neighbour
+            // measured after its margin against a row measured before its own came out a
+            // whole margin off.
             theirs.getLocationInWindow(at);
-            int left = at[0] - Math.round(theirs.getTranslationX());
+            int[] rowAt = new int[2];
+            other.getLocationInWindow(rowAt);
+            int left = at[0] - rowAt[0] - Math.round(theirs.getTranslationX());
             Integer count = seen.get(left);
             seen.put(left, count == null ? 1 : count + 1);
         }
@@ -172,8 +275,10 @@ public final class SettingsRows {
             summary.setTextSize(TypedValue.COMPLEX_UNIT_PX, like[1].getTextSize());
         }
         words.getLocationInWindow(at);
+        int[] ownAt = new int[2];
+        itemView.getLocationInWindow(ownAt);
         // As with the icon, the move already made is taken out first, so a rebind is safe.
-        float mine = at[0] - block.getTranslationX();
+        float mine = at[0] - ownAt[0] - block.getTranslationX();
         float move = usual - mine;
         // Only a small correction: a neighbour laid out some other way is no guide at all.
         if (Math.abs(move) <= TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 24f,

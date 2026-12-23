@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.volume
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -39,7 +40,6 @@ import org.w3c.dom.Element
 import org.xml.sax.InputSource
 import java.io.File
 import java.io.StringReader
-import java.util.concurrent.ConcurrentHashMap
 import javax.xml.parsers.DocumentBuilderFactory
 
 /** Where a tap on a video reaches the extension, and what the stubs read from Telegram. */
@@ -305,7 +305,7 @@ class ExternalVideoFixtureTest {
     }
 }
 
-private val EXTERNAL_VIDEO_HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val EXTERNAL_VIDEO_HOSTS = KeptClasses<String, ClassDef>()
 
 /** The viewer, the chat cell, the streaming loader with its request class, and what the stubs read. */
 internal fun externalVideoHosts(build: File): List<ClassDef> = EXTERNAL_VIDEO_HOSTS.hostsOf(build.path) {

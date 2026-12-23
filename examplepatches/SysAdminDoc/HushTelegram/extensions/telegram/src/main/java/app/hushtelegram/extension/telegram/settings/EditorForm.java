@@ -4,14 +4,25 @@
  */
 package app.hushtelegram.extension.telegram.settings;
 
+import android.app.AlertDialog;
 import android.content.Context;
+import android.os.Build;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.window.OnBackInvokedDispatcher;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.Utils;
 
 /** A scrollable dialog body with persistent labels and a readable validation result. */
 final class EditorForm extends ScrollView {
@@ -20,6 +31,7 @@ final class EditorForm extends ScrollView {
     static final String ANSWER = "hushtelegram_editor_answer";
     private final LinearLayout fields;
     private final TextView error;
+    private final List<EditText> typed = new ArrayList<>();
     private EditText invalid;
     private TextView answer;
 
@@ -32,13 +44,7 @@ final class EditorForm extends ScrollView {
         fields.setOrientation(LinearLayout.VERTICAL);
         fields.setPaddingRelative(dp(20), dp(8), dp(20), dp(12));
         addView(fields, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        TextView note = new TextView(context);
-        note.setText(instructions);
-        note.setTextColor(ScreenColors.DEFAULT.summary);
-        note.setTextSize(14);
-        note.setLineSpacing(dp(2), 1);
-        note.setPadding(0, 0, 0, dp(16));
-        fields.addView(note);
+        fields.addView(note(instructions, 0, 16));
         error = new TextView(context);
         error.setTag(ERROR);
         error.setTextColor(ScreenColors.DEFAULT.error);
@@ -50,6 +56,7 @@ final class EditorForm extends ScrollView {
     }
 
     void add(EditText field, String label) {
+        typed.add(field);
         TextView name = new TextView(getContext());
         name.setText(label);
         name.setTextColor(ScreenColors.DEFAULT.summary);
@@ -82,6 +89,26 @@ final class EditorForm extends ScrollView {
             }
             @Override public void afterTextChanged(Editable s) { }
         });
+    }
+
+    /** Puts a few words of explanation under the fields added so far. */
+    void add(String words) {
+        fields.addView(note(words, 20, 4), fields.getChildCount() - 1);
+    }
+
+    private TextView note(String words, int above, int below) {
+        TextView note = new TextView(getContext());
+        note.setText(words);
+        note.setTextColor(ScreenColors.DEFAULT.summary);
+        note.setTextSize(14);
+        note.setLineSpacing(dp(2), 1);
+        note.setPadding(0, dp(above), 0, dp(below));
+        return note;
+    }
+
+    /** Puts a control under the fields added so far. */
+    void add(View control) {
+        fields.addView(control, fields.getChildCount() - 1, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
     }
 
     void refuse(EditText field, String reason) {
@@ -127,6 +154,42 @@ final class EditorForm extends ScrollView {
         answer.setVisibility(GONE);
         fields.addView(answer, fields.getChildCount() - 1);
         return answer;
+    }
+
+    /**
+     * Keeps a tap beside {@code dialog}, or one Back too many, from throwing away what was typed.
+     * The tap never closes it. With a field changed since the dialog opened, Back says so and the
+     * next Back closes it, unless more was typed in between. Cancel still closes at once. What's in
+     * a {@code scratch} field is never saved, so it isn't kept either.
+     */
+    void keepEdits(AlertDialog dialog, EditText... scratch) {
+        List<EditText> kept = new ArrayList<>(typed);
+        kept.removeAll(Arrays.asList(scratch));
+        List<String> opened = texts(kept);
+        List<List<String>> said = new ArrayList<>();
+        java.util.function.BooleanSupplier stays = () -> {
+            List<String> now = texts(kept);
+            if (now.equals(opened) || said.contains(now)) return false;
+            said.clear();
+            said.add(now);
+            Utils.showToastLong(L10n.t("Go back again to drop your changes."));
+            return true;
+        };
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.setOnKeyListener((shown, code, event) -> code == KeyEvent.KEYCODE_BACK
+                && event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled() && stays.getAsBoolean());
+        // Where the app takes Android 13's back callbacks, neither the gesture nor the key reaches the listener.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            dialog.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> {
+                if (!stays.getAsBoolean()) dialog.cancel();
+            });
+        }
+    }
+
+    private static List<String> texts(List<EditText> fields) {
+        List<String> texts = new ArrayList<>();
+        for (EditText field : fields) texts.add(field.getText().toString());
+        return texts;
     }
 
     private int dp(int value) {

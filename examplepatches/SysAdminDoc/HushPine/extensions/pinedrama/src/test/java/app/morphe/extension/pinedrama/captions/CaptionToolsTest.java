@@ -19,6 +19,7 @@ import org.junit.Before;
 import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -596,6 +597,431 @@ public class CaptionToolsTest {
                 HookStatus.anyMissing());
         HookStatus.clear();
         CaptionStyle.resetLookupsForTests();
+    }
+
+    @Test public void clearDisplayKeepsOnlyTheCurrentCueAndHidesOnFocusLossOrVideoChange() throws Exception {
+        try (var owner = Robolectric.buildActivity(CaptionActivity.class).setup().visible()) {
+            var activity = owner.get();
+            Utils.setContext(activity);
+            FrameLayout source = new FrameLayout(activity);
+            source.setBackgroundColor(0xFF181825);
+            activity.setContentView(source);
+            owner.windowFocusChanged(true);
+            Settings.KEEP_CAPTIONS_CLEAR_DISPLAY.save(true);
+            Settings.CAPTION_TEXT_SIZE.save(24);
+            CaptionTools.onVideoChanged("one");
+            CaptionTools.onCaption(source, "one", "EXPANDED", "Current spoken caption");
+            CaptionTools.onClear(new Video("one"), true);
+            TextView caption = find(activity.getWindow().getDecorView(), "Current spoken caption");
+            assertNotNull(caption);
+            assertEquals(View.VISIBLE, caption.getVisibility());
+            app.morphe.extension.pinedrama.UiCapture.save(activity.getWindow().getDecorView(), "clear-display-captions.png");
+            owner.windowFocusChanged(false);
+            CaptionTools.refresh();
+            assertEquals(View.GONE, caption.getVisibility());
+            owner.windowFocusChanged(true);
+            CaptionTools.refresh();
+            assertEquals(View.VISIBLE, caption.getVisibility());
+            // Caption boldness reaches the kept line, and PineDrama default gives it back the font
+            // it started with.
+            Typeface start = caption.getTypeface();
+            Settings.CAPTION_FONT_WEIGHT.save("700");
+            CaptionTools.refresh();
+            assertEquals(700, caption.getTypeface().getWeight());
+            assertEquals("'wght' 700", caption.getFontVariationSettings());
+            Settings.CAPTION_FONT_WEIGHT.save("default");
+            CaptionTools.refresh();
+            assertSame(start, caption.getTypeface());
+            assertNull(caption.getFontVariationSettings());
+            CaptionTools.onCaption(source, null, "HIDDEN", "");
+            assertEquals(View.GONE, caption.getVisibility());
+            CaptionTools.onCaption(source, null, "EXPANDED", "Another cue");
+            assertEquals(View.VISIBLE, caption.getVisibility());
+            CaptionTools.onVideoChanged("two");
+            CaptionTools.onCaption(source, "one", "EXPANDED", "Stale cue");
+            CaptionTools.onClear(new Video("one"), true);
+            assertEquals(View.GONE, caption.getVisibility());
+        }
+    }
+
+    /**
+     * Clear display carried over a swipe. On 47.9.3 PineDrama clears the incoming video about
+     * 25 ms before the feed names it current, so the kept line came back on the first video only:
+     * every video after a swipe got its cues with clear display off.
+     */
+    @Test public void clearDisplayCarriedOverASwipeKeepsTheCaptionOnTheNextVideo() {
+        try (var owner = Robolectric.buildActivity(CaptionActivity.class).setup().visible()) {
+            var activity = owner.get();
+            Utils.setContext(activity);
+            FrameLayout source = new FrameLayout(activity);
+            activity.setContentView(source);
+            owner.windowFocusChanged(true);
+            Settings.KEEP_CAPTIONS_CLEAR_DISPLAY.save(true);
+            CaptionTools.onVideoChanged("first");
+            CaptionTools.onCaption(source, "first", "EXPANDED", "First cue");
+            CaptionTools.onClear(new Video("first"), true);
+            TextView caption = find(activity.getWindow().getDecorView(), "First cue");
+            assertNotNull(caption);
+            assertEquals(View.VISIBLE, caption.getVisibility());
+
+            // The order the swipe arrived in on the emulator: the old video leaves clear
+            // display, the new one enters it, and only then does the feed name it current.
+            CaptionTools.onClear(new Video("first"), false);
+            CaptionTools.onClear(new Video("second"), true);
+            CaptionTools.onVideoChanged("second");
+            CaptionTools.onCaption(source, "second", "EXPANDED", "Second cue");
+            assertEquals("Second cue", caption.getText().toString());
+            assertEquals("the kept caption stayed away after the swipe", View.VISIBLE, caption.getVisibility());
+
+            // A signal for a video the feed never landed on doesn't carry to the one it did.
+            CaptionTools.onClear(new Video("skipped"), true);
+            CaptionTools.onVideoChanged("third");
+            CaptionTools.onCaption(source, "third", "EXPANDED", "Third cue");
+            assertEquals(View.GONE, caption.getVisibility());
+        }
+    }
+
+    /**
+     * In clear display the comments open from a gesture (double tap), and their sheet is part of
+     * the feed's window, so the kept line sat on top of the comment list. It goes while the
+     * sheet covers the feed and comes back once PineDrama parks the sheet below the screen.
+     */
+    @Test public void theKeptCaptionStaysOffTheCommentSheet() {
+        try (var owner = Robolectric.buildActivity(CaptionActivity.class).setup().visible()) {
+            var activity = owner.get();
+            Utils.setContext(activity);
+            FrameLayout content = new FrameLayout(activity);
+            FrameLayout source = new FrameLayout(activity);
+            content.addView(source);
+            activity.setContentView(content);
+            owner.windowFocusChanged(true);
+            FrameLayout sheet = new FrameLayout(activity);
+            sheet.setId(View.generateViewId());
+            TextView title = new TextView(activity);
+            title.setId(View.generateViewId());
+            sheet.addView(title, new FrameLayout.LayoutParams(200, 80));
+            app.morphe.extension.pinedrama.blockauthor.FeedVisibility.resolveForTests(
+                    activity.getPackageName(), "48.3.3:hzm", sheet.getId());
+            app.morphe.extension.pinedrama.blockauthor.FeedVisibility.resolveForTests(
+                    activity.getPackageName(), "48.3.3:ku6", title.getId());
+            try {
+                Settings.KEEP_CAPTIONS_CLEAR_DISPLAY.save(true);
+                CaptionTools.onVideoChanged("double-tapped");
+                CaptionTools.onCaption(source, "double-tapped", "EXPANDED", "Spoken over the comments");
+                CaptionTools.onClear(new Video("double-tapped"), true);
+                View decor = activity.getWindow().getDecorView();
+                TextView caption = find(decor, "Spoken over the comments");
+                assertNotNull(caption);
+                assertEquals(View.VISIBLE, caption.getVisibility());
+
+                // The double tap opens the comments: PineDrama adds its sheet over the feed.
+                content.addView(sheet, new FrameLayout.LayoutParams(-1, -1));
+                lay(decor);
+                decor.getViewTreeObserver().dispatchOnPreDraw();
+                assertEquals("the kept caption covered the comment sheet", View.GONE, caption.getVisibility());
+                CaptionTools.onCaption(source, null, "EXPANDED", "Still talking");
+                assertEquals("a new cue brought the line back over the comments", View.GONE, caption.getVisibility());
+
+                // Closed, the sheet stays inflated below the screen.
+                sheet.setTranslationY(content.getHeight() + 100f);
+                decor.getViewTreeObserver().dispatchOnPreDraw();
+                assertEquals("the kept caption didn't come back after the comments closed",
+                        View.VISIBLE, caption.getVisibility());
+                assertEquals("Still talking", caption.getText().toString());
+            } finally {
+                app.morphe.extension.pinedrama.blockauthor.FeedVisibility.resolveForTests(
+                        activity.getPackageName(), "48.3.3:hzm", 0);
+                app.morphe.extension.pinedrama.blockauthor.FeedVisibility.resolveForTests(
+                        activity.getPackageName(), "48.3.3:ku6", 0);
+            }
+        }
+    }
+
+    /**
+     * Clear display dropped the kept line to a fixed 96 dp, near the bottom edge and below where
+     * the reader had been looking. It ends where PineDrama's caption strip ended now, keeps
+     * the old spot until a strip has been seen, and carries the spot to the next video.
+     */
+    @Test @Config(qualifiers = "w360dp-h780dp-xxhdpi")
+    public void theKeptCaptionEndsWherePineDramaDrewTheCaption() {
+        try (var owner = Robolectric.buildActivity(CaptionActivity.class).setup().visible()) {
+            var activity = owner.get();
+            Utils.setContext(activity);
+            int stripId = View.generateViewId();
+            CaptionStyle.resolveForTests("48.3.3:d9j", stripId);
+            FrameLayout source = new FrameLayout(activity);
+            FrameLayout strip = new FrameLayout(activity);
+            strip.setId(stripId);
+            FrameLayout.LayoutParams spot = new FrameLayout.LayoutParams(-1, 90, android.view.Gravity.BOTTOM);
+            spot.bottomMargin = 700;
+            source.addView(strip, spot);
+            activity.setContentView(source);
+            owner.windowFocusChanged(true);
+            Settings.KEEP_CAPTIONS_CLEAR_DISPLAY.save(true);
+            View decor = activity.getWindow().getDecorView();
+
+            CaptionTools.onVideoChanged("first");
+            strip.setVisibility(View.GONE);
+            CaptionTools.onCaption(source, "first", "EXPANDED", "Before any strip");
+            lay(decor);
+            decor.getViewTreeObserver().dispatchOnPreDraw();
+            CaptionTools.onClear(new Video("first"), true);
+            TextView caption = find(decor, "Before any strip");
+            assertNotNull(caption);
+            int fallback = Math.round(12 * activity.getResources().getDisplayMetrics().density) * 8;
+            assertEquals("with no strip seen yet the line should sit about where PineDrama's would",
+                    Math.max(fallback, decor.getHeight() / 5),
+                    ((FrameLayout.LayoutParams) caption.getLayoutParams()).bottomMargin);
+
+            CaptionTools.onClear(new Video("first"), false);
+            strip.setVisibility(View.VISIBLE);
+            CaptionTools.onCaption(source, null, "EXPANDED", "Where PineDrama drew it");
+            lay(decor);
+            decor.getViewTreeObserver().dispatchOnPreDraw();
+            int stripBottom = bottom(strip);
+            CaptionTools.onClear(new Video("first"), true);
+            lay(decor);
+            assertEquals(View.VISIBLE, caption.getVisibility());
+            assertEquals("Where PineDrama drew it", caption.getText().toString());
+            assertEquals("the kept line should end where PineDrama's strip ended", stripBottom, bottom(caption));
+
+            // Automatic clear display can clear the next video before its first caption shows.
+            CaptionTools.onVideoChanged("second");
+            strip.setVisibility(View.GONE);
+            CaptionTools.onCaption(source, "second", "EXPANDED", "The next video");
+            CaptionTools.onClear(new Video("second"), true);
+            lay(decor);
+            assertEquals(View.VISIBLE, caption.getVisibility());
+            assertEquals("the spot should carry over to the next video", stripBottom, bottom(caption));
+        }
+    }
+
+    /**
+     * Each height moves only its own caption. Caption height lifts PineDrama's strip but not
+     * the kept line in Clear display, which still starts from PineDrama's own spot, and the Clear
+     * display height lifts only the kept line.
+     */
+    @Test @Config(qualifiers = "w360dp-h780dp-xxhdpi")
+    public void eachCaptionHeightMovesOnlyItsOwnCaption() {
+        try (var owner = Robolectric.buildActivity(CaptionActivity.class).setup().visible()) {
+            var activity = owner.get();
+            Utils.setContext(activity);
+            int stripId = View.generateViewId();
+            CaptionStyle.resolveForTests("48.3.3:d9j", stripId);
+            FrameLayout source = new FrameLayout(activity);
+            FrameLayout strip = new FrameLayout(activity);
+            strip.setId(stripId);
+            FrameLayout.LayoutParams spot = new FrameLayout.LayoutParams(-1, 90, android.view.Gravity.BOTTOM);
+            spot.bottomMargin = 700;
+            source.addView(strip, spot);
+            activity.setContentView(source);
+            owner.windowFocusChanged(true);
+            Settings.KEEP_CAPTIONS_CLEAR_DISPLAY.save(true);
+            View decor = activity.getWindow().getDecorView();
+
+            CaptionTools.onVideoChanged("lifted");
+            CaptionTools.onCaption(source, "lifted", "EXPANDED", "At PineDrama's spot");
+            lay(decor);
+            int tiktokBottom = bottom(strip);
+
+            Settings.CAPTION_BOTTOM_OFFSET.save(40);
+            CaptionTools.onCaption(source, null, "EXPANDED", "Lifted cue");
+            lay(decor);
+            int lift = Math.round(dp(40));
+            assertEquals("Caption height didn't lift PineDrama's caption", tiktokBottom - lift, bottom(strip));
+            decor.getViewTreeObserver().dispatchOnPreDraw();
+            decor.getViewTreeObserver().dispatchOnPreDraw();
+            CaptionTools.onClear(new Video("lifted"), true);
+            lay(decor);
+            TextView caption = find(decor, "Lifted cue");
+            assertNotNull(caption);
+            assertEquals(View.VISIBLE, caption.getVisibility());
+            assertEquals("Caption height moved the kept line too", tiktokBottom, bottom(caption));
+
+            CaptionTools.onClear(new Video("lifted"), false);
+            Settings.CAPTION_CLEAR_DISPLAY_OFFSET.save(30);
+            CaptionTools.onClear(new Video("lifted"), true);
+            lay(decor);
+            assertEquals("the Clear display height didn't lift the kept line",
+                    tiktokBottom - Math.round(dp(30)), bottom(caption));
+
+            CaptionTools.onClear(new Video("lifted"), false);
+            Settings.CAPTION_BOTTOM_OFFSET.save(0);
+            CaptionTools.onCaption(source, null, "EXPANDED", "Back at PineDrama's spot");
+            lay(decor);
+            assertEquals("PineDrama's caption didn't go back to its spot", tiktokBottom, bottom(strip));
+            assertEquals(0, source.getTranslationY(), 0.01f);
+        }
+    }
+
+    /**
+     * PineDrama draws a video's first caption during the swipe, before the feed names that
+     * video current, and doesn't send it again. Dropping it left the kept line empty until the
+     * second caption, seconds in. A caption PineDrama hides on that video stays hidden.
+     */
+    @Test public void theFirstCaptionDrawnDuringTheSwipeIsKept() {
+        try (var owner = Robolectric.buildActivity(CaptionActivity.class).setup().visible()) {
+            var activity = owner.get();
+            Utils.setContext(activity);
+            FrameLayout content = new FrameLayout(activity);
+            FrameLayout first = new FrameLayout(activity);
+            FrameLayout second = new FrameLayout(activity);
+            FrameLayout third = new FrameLayout(activity);
+            content.addView(first);
+            content.addView(second);
+            content.addView(third);
+            activity.setContentView(content);
+            owner.windowFocusChanged(true);
+            Settings.KEEP_CAPTIONS_CLEAR_DISPLAY.save(true);
+            CaptionTools.onVideoChanged("first");
+            CaptionTools.onCaption(first, "first", "EXPANDED", "First video");
+            CaptionTools.onClear(new Video("first"), true);
+            TextView caption = find(activity.getWindow().getDecorView(), "First video");
+            assertNotNull(caption);
+
+            CaptionTools.onCaption(second, "second", "EXPANDED", "Opening line");
+            assertEquals("the next video's line showed before the swipe landed",
+                    "First video", caption.getText().toString());
+            CaptionTools.onClear(new Video("first"), false);
+            CaptionTools.onClear(new Video("second"), true);
+            CaptionTools.onVideoChanged("second");
+            assertEquals("the line drawn during the swipe was lost", "Opening line", caption.getText().toString());
+            assertEquals(View.VISIBLE, caption.getVisibility());
+
+            CaptionTools.onCaption(third, "third", "HIDDEN", "Already burned into the video");
+            CaptionTools.onClear(new Video("second"), false);
+            CaptionTools.onClear(new Video("third"), true);
+            CaptionTools.onVideoChanged("third");
+            assertEquals("a caption PineDrama hides came back", View.GONE, caption.getVisibility());
+        }
+    }
+
+    /**
+     * PineDrama's caption renderer holds the frame it draws into and isn't that
+     * frame, so the early line, stored by frame, was looked up by renderer, found nothing, and the
+     * kept line still waited for the second caption.
+     */
+    @Test public void theFirstCaptionIsKeptWhenTheRendererHoldsItsFrame() {
+        try (var owner = Robolectric.buildActivity(CaptionActivity.class).setup().visible()) {
+            var activity = owner.get();
+            Utils.setContext(activity);
+            FrameLayout content = new FrameLayout(activity);
+            FrameLayout first = new FrameLayout(activity);
+            FrameLayout second = new FrameLayout(activity);
+            content.addView(first);
+            content.addView(second);
+            activity.setContentView(content);
+            owner.windowFocusChanged(true);
+            CaptionTools.RendererForTests firstRenderer = () -> first;
+            CaptionTools.RendererForTests secondRenderer = () -> second;
+            Settings.KEEP_CAPTIONS_CLEAR_DISPLAY.save(true);
+            CaptionTools.onVideoChanged("first");
+            CaptionTools.onCaption(firstRenderer, "first", "EXPANDED", "First video");
+            CaptionTools.onClear(new Video("first"), true);
+            TextView caption = find(activity.getWindow().getDecorView(), "First video");
+            assertNotNull(caption);
+
+            CaptionTools.onCaption(secondRenderer, "second", "EXPANDED", "Opening line");
+            CaptionTools.onClear(new Video("first"), false);
+            CaptionTools.onClear(new Video("second"), true);
+            CaptionTools.onVideoChanged("second");
+            assertEquals("the line drawn during the swipe was lost", "Opening line", caption.getText().toString());
+            assertEquals(View.VISIBLE, caption.getVisibility());
+
+            CaptionTools.onCaption(secondRenderer, null, "EXPANDED", "Second line");
+            assertEquals("a later line on the same renderer didn't follow", "Second line", caption.getText().toString());
+        }
+    }
+
+    /**
+     * Every frame used to overwrite the spot, so the last frame of a strip sliding away in a swipe
+     * stuck, and the next video's line went halfway up or down to the edge. A window of another
+     * height can't use a spot read in this one either.
+     */
+    @Test @Config(qualifiers = "w360dp-h780dp-xxhdpi")
+    public void aStripCaughtMidSwipeOrInAnotherWindowSizeDoesNotPlaceTheLine() {
+        try (var owner = Robolectric.buildActivity(CaptionActivity.class).setup().visible()) {
+            var activity = owner.get();
+            Utils.setContext(activity);
+            int stripId = View.generateViewId();
+            CaptionStyle.resolveForTests("48.3.3:d9j", stripId);
+            FrameLayout source = new FrameLayout(activity);
+            FrameLayout strip = new FrameLayout(activity);
+            strip.setId(stripId);
+            FrameLayout.LayoutParams spot = new FrameLayout.LayoutParams(-1, 90, android.view.Gravity.BOTTOM);
+            spot.bottomMargin = 700;
+            source.addView(strip, spot);
+            activity.setContentView(source);
+            owner.windowFocusChanged(true);
+            Settings.KEEP_CAPTIONS_CLEAR_DISPLAY.save(true);
+            View decor = activity.getWindow().getDecorView();
+
+            CaptionTools.onVideoChanged("first");
+            CaptionTools.onCaption(source, "first", "EXPANDED", "Settled");
+            lay(decor);
+            decor.getViewTreeObserver().dispatchOnPreDraw();
+            decor.getViewTreeObserver().dispatchOnPreDraw();
+            int settled = bottom(strip);
+            for (int margin : new int[] {800, 900, 1000}) {
+                spot.bottomMargin = margin;
+                strip.setLayoutParams(spot);
+                lay(decor);
+                decor.getViewTreeObserver().dispatchOnPreDraw();
+            }
+            strip.setVisibility(View.GONE);
+            CaptionTools.onClear(new Video("first"), true);
+            lay(decor);
+            TextView caption = find(decor, "Settled");
+            assertNotNull(caption);
+            assertEquals(View.VISIBLE, caption.getVisibility());
+            assertEquals("a strip read partway through a swipe shouldn't move the line", settled, bottom(caption));
+
+            CaptionTools.onClear(new Video("first"), false);
+            android.util.DisplayMetrics screen = decor.getResources().getDisplayMetrics();
+            layAt(decor, screen.heightPixels - 300);
+            CaptionTools.onClear(new Video("first"), true);
+            int fallback = Math.round(12 * activity.getResources().getDisplayMetrics().density) * 8;
+            assertEquals("a spot read in a taller window should give way to the old one",
+                    fallback, ((FrameLayout.LayoutParams) caption.getLayoutParams()).bottomMargin);
+        }
+    }
+
+    @Test public void preDrawTracksFocusAndSourceAttachmentWithoutAnotherCaption() {
+        try (var owner = Robolectric.buildActivity(CaptionActivity.class).setup().visible()) {
+            var activity = owner.get();
+            Utils.setContext(activity);
+            FrameLayout content = new FrameLayout(activity);
+            FrameLayout source = new FrameLayout(activity);
+            content.addView(source);
+            activity.setContentView(content);
+            owner.windowFocusChanged(true);
+            Settings.KEEP_CAPTIONS_CLEAR_DISPLAY.save(true);
+            CaptionTools.onVideoChanged("predraw-video");
+            CaptionTools.onCaption(source, "predraw-video", "EXPANDED", "A continuing cue");
+            CaptionTools.onClear(new Video("predraw-video"), true);
+            View decor = activity.getWindow().getDecorView();
+            TextView caption = find(decor, "A continuing cue");
+            assertNotNull(caption);
+            assertEquals(View.VISIBLE, caption.getVisibility());
+
+            owner.windowFocusChanged(false);
+            decor.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(View.GONE, caption.getVisibility());
+            owner.windowFocusChanged(true);
+            decor.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(View.VISIBLE, caption.getVisibility());
+
+            content.removeView(source);
+            assertFalse(source.isAttachedToWindow());
+            decor.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals("a detached renderer must stop lending its cue to the overlay",
+                    View.GONE, caption.getVisibility());
+            content.addView(source);
+            assertTrue(source.isAttachedToWindow());
+            decor.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals("reattaching the current renderer should restore its cue",
+                    View.VISIBLE, caption.getVisibility());
+        }
     }
 
     private static void lay(View decor) {

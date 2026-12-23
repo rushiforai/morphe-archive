@@ -39,6 +39,8 @@ public class MainTabsTest {
         PauseForTests.resume();
         SettingReadsForTests.mend(Settings.HIDE_CONTACTS_TAB);
         Settings.HIDE_CONTACTS_TAB.resetToDefault();
+        SettingReadsForTests.mend(Settings.HIDE_NEWS_TAB);
+        Settings.HIDE_NEWS_TAB.resetToDefault();
         SettingReadsForTests.mend(Settings.COMPACT_TAB_BAR);
         Settings.COMPACT_TAB_BAR.resetToDefault();
         SettingReadsForTests.mend(Settings.HIDE_NEW_MESSAGE);
@@ -125,6 +127,29 @@ public class MainTabsTest {
         SettingReadsForTests.breakReads(Settings.HIDE_CONTACTS_TAB);
         assertFalse(MainTabs.on());
         assertFalse(MainTabs.blocksSwipe(0, true));
+        assertFalse(HookStatus.missing(FamilyNames.HIDE_CONTACTS_TAB).isEmpty());
+    }
+
+    @Test public void hideNewsTabBlocksNewsOnlyWhenOnAndUnpaused() {
+        assertFalse(Settings.HIDE_NEWS_TAB.get());
+        assertTrue(MainTabs.newsTabAllowed(true));
+        assertFalse(MainTabs.newsTabAllowed(false));
+        assertFalse(report().contains("News tab hidden"));
+
+        Settings.HIDE_NEWS_TAB.save(true);
+        assertFalse(MainTabs.newsTabAllowed(true));
+        assertFalse(MainTabs.newsTabAllowed(false));
+        assertTrue(report().contains("News tab hidden"));
+
+        for (HushTelegramPause.Reason reason : HushTelegramPause.Reason.values()) {
+            if (reason == HushTelegramPause.Reason.NONE) continue;
+            PauseForTests.pause(reason);
+            assertTrue(reason.name(), MainTabs.newsTabAllowed(true));
+            PauseForTests.resume();
+        }
+        SettingsContextRule.withoutContext(() -> assertTrue(MainTabs.newsTabAllowed(true)));
+        SettingReadsForTests.breakReads(Settings.HIDE_NEWS_TAB);
+        assertTrue(MainTabs.newsTabAllowed(true));
         assertFalse(HookStatus.missing(FamilyNames.HIDE_CONTACTS_TAB).isEmpty());
     }
 

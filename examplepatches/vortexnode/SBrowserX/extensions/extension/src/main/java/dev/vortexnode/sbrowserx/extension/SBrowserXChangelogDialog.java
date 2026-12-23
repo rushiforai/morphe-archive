@@ -1,5 +1,10 @@
 package dev.vortexnode.sbrowserx.extension;
 
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Path;
+
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Intent;
@@ -29,7 +34,7 @@ import java.lang.reflect.Method;
  * Shown once on first launch after updating SBrowserX.
  */
 public final class SBrowserXChangelogDialog {
-    public static final String CURRENT_VERSION = "1.6.3";
+    public static final String CURRENT_VERSION = "1.6.4";
     private static final String ACK_KEY_VERSION = CURRENT_VERSION + "-release";
     private static volatile boolean sShowing = false;
 
@@ -194,7 +199,7 @@ public final class SBrowserXChangelogDialog {
                         removedHeader, textPrimary, hRemoved, removedBody, cardStroke));
             }
             final LinearLayout[] historyCardRef = new LinearLayout[] { null };
-            if (scrollToHistory || (!manualMode && !freshInstall)) {
+            if (scrollToHistory) {
                 String[][] historyEntries = SBrowserXChangelogLocales.getHistory(lang);
                 String historyTitle = SBrowserXChangelogLocales.getHistoryTitle(lang);
                 if (historyEntries != null && historyEntries.length > 0) {
@@ -488,8 +493,8 @@ public final class SBrowserXChangelogDialog {
                     }
                     final String mKey = part.substring(6, part.length() - 2).trim();
                     final boolean isAnim = SBrowserXChangelogMedia.isAnimated(mKey);
-                    final android.graphics.drawable.Drawable animDr = isAnim ? SBrowserXChangelogMedia.decodeDrawable(mKey) : null;
-                    final Bitmap bmp = (animDr == null) ? SBrowserXChangelogMedia.decode(mKey) : null;
+                    final android.graphics.drawable.Drawable animDr = isAnim ? SBrowserXChangelogMedia.decodeDrawable(act, mKey) : null;
+                    final Bitmap bmp = (animDr == null) ? SBrowserXChangelogMedia.decode(act, mKey) : null;
                     if (animDr != null || bmp != null) {
                         boolean isWide = (bmp != null) && (bmp.getWidth() > bmp.getHeight() * 2);
                         FrameLayout imgBox = new FrameLayout(act);
@@ -558,7 +563,7 @@ public final class SBrowserXChangelogDialog {
             Bitmap[] bmps = new Bitmap[mediaKeys.length];
             int validCount = 0;
             for (int i = 0; i < mediaKeys.length; i++) {
-                bmps[i] = SBrowserXChangelogMedia.decode(mediaKeys[i]);
+                bmps[i] = SBrowserXChangelogMedia.decode(act, mediaKeys[i]);
                 if (bmps[i] != null) validCount++;
             }
             if (validCount > 0) {
@@ -594,6 +599,7 @@ public final class SBrowserXChangelogDialog {
                     iv.setAdjustViewBounds(true);
                     imgBox.addView(iv, new FrameLayout.LayoutParams(
                             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+                    imgBox.addView(makeExpandBadge(act, d), makeExpandBadgeLp(d));
                     imgBox.setOnClickListener(v -> showZoomedPreview(act, bmp, d));
 
                     if (isWide) {
@@ -637,7 +643,7 @@ public final class SBrowserXChangelogDialog {
 
     private static void showZoomedMedia(Activity act, String mediaKey, Bitmap bmp, float d) {
         android.graphics.drawable.Drawable animDr = (mediaKey != null && SBrowserXChangelogMedia.isAnimated(mediaKey))
-                ? SBrowserXChangelogMedia.decodeDrawable(mediaKey) : null;
+                ? SBrowserXChangelogMedia.decodeDrawable(act, mediaKey) : null;
         if (act == null || (animDr == null && bmp == null) || act.isFinishing()) return;
         try {
             final Dialog zoomDlg = new Dialog(act, android.R.style.Theme_Translucent_NoTitleBar);
@@ -865,8 +871,8 @@ public final class SBrowserXChangelogDialog {
         for (int i = 0; i < keys.length; i++) {
             final String mKey = keys[i];
             final boolean isAnim = SBrowserXChangelogMedia.isAnimated(mKey);
-            final android.graphics.drawable.Drawable animDr = isAnim ? SBrowserXChangelogMedia.decodeDrawable(mKey) : null;
-            final Bitmap bmp = (animDr == null) ? SBrowserXChangelogMedia.decode(mKey) : null;
+            final android.graphics.drawable.Drawable animDr = isAnim ? SBrowserXChangelogMedia.decodeDrawable(act, mKey) : null;
+            final Bitmap bmp = (animDr == null) ? SBrowserXChangelogMedia.decode(act, mKey) : null;
             if (animDr == null && bmp == null) continue;
 
             boolean isWide = (animDr != null) || (bmp != null && bmp.getWidth() > bmp.getHeight() * 2);
@@ -893,6 +899,7 @@ public final class SBrowserXChangelogDialog {
             iv.setOnClickListener(v -> showZoomedMedia(act, mKey, bmp, d));
             imgBox.addView(iv, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            imgBox.addView(makeExpandBadge(act, d), makeExpandBadgeLp(d));
             imgBox.setOnClickListener(v -> showZoomedMedia(act, mKey, bmp, d));
 
             if (isWide) {
@@ -926,5 +933,60 @@ public final class SBrowserXChangelogDialog {
 
     private static int dp(float d, int v) {
         return Math.round(v * d);
+    }
+
+    private static View makeExpandBadge(Context context, float density) {
+        View icon = new View(context) {
+            private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            {
+                strokePaint.setColor(Color.WHITE);
+                strokePaint.setStyle(Paint.Style.STROKE);
+                strokePaint.setStrokeWidth(2.0f * density);
+                strokePaint.setStrokeCap(Paint.Cap.ROUND);
+                strokePaint.setStrokeJoin(Paint.Join.ROUND);
+            }
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                float w = getWidth();
+                float h = getHeight();
+                float cx = w * 0.5f;
+                float cy = h * 0.5f;
+                float reach = Math.min(w, h) * 0.25f;
+                float gap = Math.min(w, h) * 0.065f;
+                float head = Math.min(w, h) * 0.135f;
+
+                // Top-right arrow
+                canvas.drawLine(cx + gap, cy - gap, cx + reach, cy - reach, strokePaint);
+                Path topHead = new Path();
+                topHead.moveTo(cx + reach - head, cy - reach);
+                topHead.lineTo(cx + reach, cy - reach);
+                topHead.lineTo(cx + reach, cy - reach + head);
+                canvas.drawPath(topHead, strokePaint);
+
+                // Bottom-left arrow
+                canvas.drawLine(cx - gap, cy + gap, cx - reach, cy + reach, strokePaint);
+                Path botHead = new Path();
+                botHead.moveTo(cx - reach + head, cy + reach);
+                botHead.lineTo(cx - reach, cy + reach);
+                botHead.lineTo(cx - reach, cy + reach - head);
+                canvas.drawPath(botHead, strokePaint);
+            }
+        };
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xCC0F172A);
+        bg.setCornerRadius(dp(density, 999));
+        bg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x88FFFFFF);
+        icon.setBackground(bg);
+        return icon;
+    }
+
+    private static FrameLayout.LayoutParams makeExpandBadgeLp(float density) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                dp(density, 32), dp(density, 32),
+                Gravity.BOTTOM | Gravity.END);
+        lp.rightMargin = dp(density, 7);
+        lp.bottomMargin = dp(density, 7);
+        return lp;
     }
 }

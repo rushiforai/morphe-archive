@@ -272,6 +272,46 @@ public final class GridSort {
     }
 
     /**
+     * Called as a HushPine settings page closes. PineDrama loads the profile beside a video ahead of
+     * time, so a grid filled before its order was changed would open in the old one, with no chip.
+     */
+    public static void settingsClosed() {
+        MAIN.post(() -> {
+            List<Object> adapters;
+            synchronized (ORIGINALS) {
+                adapters = new ArrayList<>(ORIGINALS.keySet());
+            }
+            for (Object adapter : adapters) resort(adapter);
+        });
+    }
+
+    /** Gives a grid that's already filled the order its setting has now. */
+    private static void resort(Object adapter) {
+        try {
+            List<?> original;
+            synchronized (ORIGINALS) {
+                original = ORIGINALS.get(adapter);
+            }
+            Field items = Reflect.field(adapter.getClass(), "mmItems");
+            Object held = items == null ? null : items.get(adapter);
+            if (original == null || !(held instanceof List)) return;
+            List<?> shown = (List<?>) held;
+            // A video that left the grid since PineDrama's last list stays gone.
+            List<?> order = moved(original, shown) ? rebuilt(original, shown) : original;
+            if (order == null) return;
+            if (!moved(original, order)) order = original;
+            List<?> out = sorted(order, orderFor(adapter));
+            if (moved(shown, out)) {
+                items.set(adapter, out);
+                refresh(adapter);
+            }
+            showChip(adapter, gridView(adapter));
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Could not re-sort a loaded grid", ex);
+        }
+    }
+
+    /**
      * Notes the list PineDrama handed over and its own order of it, and returns how many videos the
      * adapter held before it.
      */

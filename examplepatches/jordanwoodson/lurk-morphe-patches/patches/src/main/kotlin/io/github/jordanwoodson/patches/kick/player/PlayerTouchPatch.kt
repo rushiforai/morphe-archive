@@ -17,6 +17,7 @@ import io.github.jordanwoodson.patches.shared.invokeStatic
 /** Smali descriptor of the extension's player touch class. */
 internal const val KICK_TOUCH = "Lio/github/jordanwoodson/extension/shared/kick/KickTouch;"
 private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
+private const val SCREEN_STACK = "Lcom/swmansion/rnscreens/ScreenStack;"
 
 /**
  * Kick's player controls are React Native views over the native player view, and they take the touches, so Lurk's
@@ -64,6 +65,8 @@ internal val kickPlayerTouchPatch = bytecodePatch {
                 )
             },
         )
+        // KickTouch finds an open sheet by the name of the view that holds Kick's screens.
+        classDefByOrNull(SCREEN_STACK) ?: throw PatchException("Kick: React Native's ScreenStack is missing or renamed")
         Locators.record("kick.player_touch.activity", activity.type)
         Locators.record("kick.player_touch.player_view", playerView)
     }

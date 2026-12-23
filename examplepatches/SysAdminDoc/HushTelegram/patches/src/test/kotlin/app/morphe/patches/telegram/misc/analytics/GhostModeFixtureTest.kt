@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.hostsOf
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.util.names.origRef
 import app.morphe.util.names.addInstructionsWithLabels
@@ -47,13 +48,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import app.morphe.util.names.origName
 import app.morphe.util.names.origString
 import app.morphe.util.names.origType
 import app.morphe.util.names.tgMutableClassDefBy
 
-private val GHOST_MODE_HOST_CACHE = ConcurrentHashMap<String, List<ClassDef>>()
+private val GHOST_MODE_HOST_CACHE = KeptClasses<String, ClassDef>()
 
 /**
  * The classes Ghost mode's gate needs from [build]: its ConnectionsManager. A test that runs Disable

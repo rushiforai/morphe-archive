@@ -39,6 +39,8 @@ final class PlayerSwipes {
     private float startX, startY, startLevel;
     private WeakReference<TextView> note = new WeakReference<>(null);
     private boolean brightened;
+    /** The brightness last chosen with a swipe; it comes back each time the player fills the screen again. */
+    private static float chosen = -1;
 
     PlayerSwipes(Activity activity) {
         this.activity = activity;
@@ -143,6 +145,7 @@ final class PlayerSwipes {
             attributes.screenBrightness = Math.max(0.01f, level);
             activity.getWindow().setAttributes(attributes);
             brightened = true;
+            chosen = attributes.screenBrightness;
             showNote("Brightness " + Math.round(attributes.screenBrightness * 100) + "%");
         } else if (side == VOLUME) {
             AudioManager audio = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
@@ -155,8 +158,16 @@ final class PlayerSwipes {
 
     /** After each layout: the phone's brightness comes back once the player no longer fills the screen. */
     void tick() {
+        boolean filling = on() && player() != null;
+        if (filling && !brightened && chosen >= 0) {
+            WindowManager.LayoutParams attributes = activity.getWindow().getAttributes();
+            attributes.screenBrightness = chosen;
+            activity.getWindow().setAttributes(attributes);
+            brightened = true;
+            return;
+        }
         if (!brightened) return;
-        if (on() && player() != null) return;
+        if (filling) return;
         brightened = false;
         WindowManager.LayoutParams attributes = activity.getWindow().getAttributes();
         attributes.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;

@@ -176,6 +176,22 @@ public class MessageMenuToolsTest {
         assertEquals("Forwarding to Saved Messages", ShadowToast.getTextOfLatestToast().replaceAll("[\\u2068\\u2069]", ""));
     }
 
+    /** Ask assistant's prompts and Read as text's options open through the same list, so it can't speak of forwarding. */
+    @Test public void aListThatCantOpenSaysThatAndNothingAboutForwarding() {
+        Settings.MESSAGE_MENU_FAST_FORWARD.save(true);
+        MessageMenu.chooseRow(Menu.host, "Text options", new java.util.AbstractList<String>() {
+            @Override public String get(int index) {
+                throw new IllegalStateException("no label");
+            }
+
+            @Override public int size() {
+                return 1;
+            }
+        }, Settings.MESSAGE_MENU_FAST_FORWARD, index -> {});
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Couldn't open that. Try again.", ShadowToast.getTextOfLatestToast());
+    }
+
     @Test public void aRefusedSendSaysSoAndNothingSendsWhenOff() {
         Settings.MESSAGE_MENU_FAST_FORWARD.save(true);
         Tools.result = 1;

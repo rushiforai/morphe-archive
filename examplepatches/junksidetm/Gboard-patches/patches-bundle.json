@@ -1,7 +1,7 @@
 {
   "created_at": "2026-12-19T00:45:00",
   "description": "### ✨ Gboard Patches v5.1.0 — Upstream Sync (Gboard 18.8.3) + Fork Customizations\n\nSynchronizes upstream `jasonwu1994/Gboard-patches` through `v5.1.0` (`b699763`) while preserving all fork enhancements.\n\n#### ✨ Upstream Highlights (Gboard 18.8.3):\n* **Second Toolbar Row Auto-Close & Pin:** Auto-hide the second toolbar row after tapping a button, with a quick pin toggle in Edit toolbar buttons.\n* **Frosted Glass on Emoji, GIF & Sticker Pages:** Extends Frosted Glass background and key transparency to picker pages.\n* **Emoji Kitchen Browse & Script Actions:** Browse Emoji Kitchen combinations and pin script actions to the toolbar.\n* **AI Writing Tools & Smart Compose:** Restored server backend support, inline suggestions, landscape cutout fill, and one-handed Frosted Glass.\n* **Web Clipboard Security & Clipboard Fix:** Wrong pairing code lockout limit and pinned recent-clip fix.\n\n#### 🎨 Preserved Fork Suite:\n* **Expressive Keyboard (Beta)**\n* **Custom Emoji Font (.ttf)**\n* **English-only UI (Zhuyin removed)**\n* **English US & India Rambler + Universal Advanced Voice Typing**\n* **Permanent Cursor Trackpad & Persistent AI Writing Tools**",
-  "download_url": "https://github.com/junksidetm/Gboard-patches/releases/download/v5.1.0/patches-5.1.0.mpp",
+  "download_url": "https://github.com/mrdarksidetm/Gboard-patches/releases/download/v5.1.0/patches-5.1.0.mpp",
   "signature_download_url": "",
   "version": "5.1.0"
 }

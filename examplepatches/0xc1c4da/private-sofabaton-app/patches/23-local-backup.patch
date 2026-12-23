@@ -1,0 +1,927 @@
+--- /dev/null
++++ b/decoded/res/values-de/x2_backup.xml
+@@ -0,0 +1,25 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_backup_disconnected">Verbinden Sie sich zum Sichern oder Wiederherstellen mit Ihrem X2-Hub.</string>
++    <string name="x2_backup_interrupted">Die Sicherungssitzung wurde beendet. Prüfen Sie den Hub, bevor Sie erneut beginnen.</string>
++    <string name="x2_backup_picker_error">Lokale Datei nicht verfügbar. Versuchen Sie es mit einem anderen Dateianbieter.</string>
++    <string name="x2_backup_scope">Umfang der Sicherung</string>
++    <string name="x2_backup_coverage">IR-, Bluetooth- und RF-Geräte, Aktivitäten, Tasten, Reihenfolge, Eingänge, Makros und Zuordnungen. Keine WLAN-Befehle, Zugangsdaten, Kopplungen, Wiederholungseinstellungen oder unbekannten Einträge. Bluetooth eventuell erneut koppeln.</string>
++    <string name="x2_backup_local">Wählen Sie einen Ordner auf diesem Gerät. Die Dateiauswahl fordert nur lokale Speicherorte an. Ob der Dateianbieter diese Vorgabe beachtet, hängt von ihm ab.</string>
++    <string name="x2_backup_export">Verschlüsselte Sicherung exportieren</string>
++    <string name="x2_backup_merge">Einstellungen zusammenführen</string>
++    <string name="x2_backup_review">Öffnen Sie eine .x2backup-Datei zum Vergleich mit dem Hub. Prüfen Sie jede Änderung und lösen Sie Konflikte vor der Übernahme. Die Vorschau ändert nichts. Der Hub wird nie zurückgesetzt.</string>
++    <string name="x2_backup_open">Sicherung öffnen</string>
++    <string name="x2_backup_preview">Vorschau anzeigen</string>
++    <string name="x2_backup_safety">Sicherheitskopie</string>
++    <string name="x2_backup_safety_info">Speichern Sie vor der Übernahme die aktuellen Hub-Einstellungen in einer neuen verschlüsselten Datei. Wählen Sie dazu eine andere Datei als die geöffnete Sicherung.</string>
++    <string name="x2_backup_destination">Speicherort für Sicherheitskopie wählen</string>
++    <string name="x2_backup_confirm">Sicherheitskopie speichern und danach die ausgewählten Änderungen auf den verbundenen Hub übertragen? Lassen Sie den Hub bis zum Abschluss verbunden.</string>
++    <string name="x2_backup_apply">Speichern und übernehmen</string>
++    <string name="x2_backup_unlock_info">Geben Sie die Passphrase ein, mit der diese Sicherung verschlüsselt wurde.</string>
++    <string name="x2_backup_password_info">Wählen Sie eine starke Passphrase für diese Datei. Bewahren Sie sie sicher auf. Eine verlorene Passphrase lässt sich nicht wiederherstellen.</string>
++    <string name="x2_backup_password">Passphrase</string>
++    <string name="x2_backup_repeat">Passphrase bestätigen</string>
++    <string name="x2_backup_required">Geben Sie eine Passphrase ein.</string>
++    <string name="x2_backup_mismatch">Die Passphrasen stimmen nicht überein.</string>
++</resources>
+--- /dev/null
++++ b/decoded/res/values-en-rUS/x2_backup.xml
+@@ -0,0 +1,25 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_backup_disconnected">Connect to your X2 hub to back up or restore settings.</string>
++    <string name="x2_backup_interrupted">The backup session ended. Check the hub before starting again.</string>
++    <string name="x2_backup_picker_error">Could not open a local document. Try a different file provider.</string>
++    <string name="x2_backup_scope">What the backup covers</string>
++    <string name="x2_backup_coverage">Includes IR, Bluetooth and RF devices, activities, learned keys, button order, power mode, inputs, macros and mappings. Excludes Wi-Fi commands, credentials, pairing, retry settings and unknown types. Bluetooth may need pairing again.</string>
++    <string name="x2_backup_local">Choose a folder on this device. The file picker requests local storage only, but the provider decides whether to honor that request.</string>
++    <string name="x2_backup_export">Export encrypted backup</string>
++    <string name="x2_backup_merge">Restore by merging</string>
++    <string name="x2_backup_review">Open a .x2backup file to compare it with the hub. Review each change and resolve conflicts before applying. Preview makes no changes. The hub is never reset.</string>
++    <string name="x2_backup_open">Open backup</string>
++    <string name="x2_backup_preview">Preview changes</string>
++    <string name="x2_backup_safety">Safety backup</string>
++    <string name="x2_backup_safety_info">Before applying changes, save the current hub settings to a new encrypted file. Choose a different file from the one you opened.</string>
++    <string name="x2_backup_destination">Choose safety backup location</string>
++    <string name="x2_backup_confirm">Save the safety backup, then apply the selected changes to the connected hub? Keep the hub connected until the merge finishes.</string>
++    <string name="x2_backup_apply">Save and apply changes</string>
++    <string name="x2_backup_unlock_info">Enter the passphrase used to encrypt this backup.</string>
++    <string name="x2_backup_password_info">Choose a strong passphrase for this file. Keep it safe. A lost passphrase cannot be recovered.</string>
++    <string name="x2_backup_password">Passphrase</string>
++    <string name="x2_backup_repeat">Confirm passphrase</string>
++    <string name="x2_backup_required">Enter a passphrase.</string>
++    <string name="x2_backup_mismatch">The passphrases do not match.</string>
++</resources>
+--- /dev/null
++++ b/decoded/res/values-fr/x2_backup.xml
+@@ -0,0 +1,25 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_backup_disconnected">Connectez le hub X2 pour sauvegarder ou restaurer les réglages.</string>
++    <string name="x2_backup_interrupted">Session interrompue. Vérifiez le hub avant de recommencer.</string>
++    <string name="x2_backup_picker_error">Impossible d’ouvrir le document local. Essayez un autre fournisseur de fichiers.</string>
++    <string name="x2_backup_scope">Contenu de la sauvegarde</string>
++    <string name="x2_backup_coverage">Appareils IR, Bluetooth et RF, activités, touches apprises, ordre, alimentation, entrées, macros et affectations. Les commandes Wi-Fi, identifiants, appairages, paramètres de répétition et types inconnus sont exclus. Un nouvel appairage Bluetooth peut être nécessaire.</string>
++    <string name="x2_backup_local">Choisissez un dossier sur cet appareil. Le sélecteur demande uniquement des fichiers locaux, mais le fournisseur peut ignorer cette demande.</string>
++    <string name="x2_backup_export">Exporter la sauvegarde chiffrée</string>
++    <string name="x2_backup_merge">Restaurer par fusion</string>
++    <string name="x2_backup_review">Ouvrez un fichier .x2backup pour le comparer au hub. Vérifiez les modifications et résolvez les conflits. L’aperçu ne modifie rien. Le hub ne sera pas réinitialisé.</string>
++    <string name="x2_backup_open">Ouvrir la sauvegarde</string>
++    <string name="x2_backup_preview">Aperçu des modifications</string>
++    <string name="x2_backup_safety">Copie de sécurité</string>
++    <string name="x2_backup_safety_info">Avant d’appliquer les modifications, enregistrez les réglages actuels dans un nouveau fichier chiffré distinct du fichier ouvert.</string>
++    <string name="x2_backup_destination">Choisir où enregistrer la copie</string>
++    <string name="x2_backup_confirm">Enregistrer la copie de sécurité et appliquer les modifications au hub connecté ? Gardez le hub connecté jusqu’à la fin.</string>
++    <string name="x2_backup_apply">Enregistrer et appliquer</string>
++    <string name="x2_backup_unlock_info">Saisissez la phrase secrète utilisée pour chiffrer la sauvegarde.</string>
++    <string name="x2_backup_password_info">Choisissez une phrase secrète robuste et conservez-la en lieu sûr. Elle ne peut pas être récupérée.</string>
++    <string name="x2_backup_password">Phrase secrète</string>
++    <string name="x2_backup_repeat">Confirmer la phrase secrète</string>
++    <string name="x2_backup_required">Saisissez une phrase secrète.</string>
++    <string name="x2_backup_mismatch">Les phrases secrètes sont différentes.</string>
++</resources>
+--- /dev/null
++++ b/decoded/res/values-ja-rJP/x2_backup.xml
+@@ -0,0 +1,25 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_backup_disconnected">設定をバックアップまたは復元するには、X2 ハブに接続してください。</string>
++    <string name="x2_backup_interrupted">バックアップが中断されました。再開前にハブを確認してください。</string>
++    <string name="x2_backup_picker_error">ローカルファイルを開けません。別のファイルプロバイダをお試しください。</string>
++    <string name="x2_backup_scope">バックアップの内容</string>
++    <string name="x2_backup_coverage">赤外線・Bluetooth・RF 機器、アクティビティ、学習済みキー、順序、電源、入力、マクロ、割り当てが対象です。Wi-Fi コマンド、認証情報、ペアリング、再試行設定、未対応の項目は含みません。Bluetooth は再ペアリングが必要な場合があります。</string>
++    <string name="x2_backup_local">端末内のフォルダを選んでください。ローカルのみを指定しますが、プロバイダによっては無視されます。</string>
++    <string name="x2_backup_export">暗号化して書き出す</string>
++    <string name="x2_backup_merge">統合して復元</string>
++    <string name="x2_backup_review">.x2backup ファイルを開いてハブと比較し、変更を確認して競合を解決してください。プレビューでは変更されません。ハブは初期化されません。</string>
++    <string name="x2_backup_open">バックアップを開く</string>
++    <string name="x2_backup_preview">変更をプレビュー</string>
++    <string name="x2_backup_safety">安全用バックアップ</string>
++    <string name="x2_backup_safety_info">適用前に現在のハブ設定を別の新しい暗号化ファイルに保存します。開いたファイルとは異なる場所を選んでください。</string>
++    <string name="x2_backup_destination">安全用の保存先を選択</string>
++    <string name="x2_backup_confirm">安全用バックアップを保存して、接続中のハブに変更を適用しますか？完了まで接続を維持してください。</string>
++    <string name="x2_backup_apply">保存して適用</string>
++    <string name="x2_backup_unlock_info">暗号化に使用したパスフレーズを入力してください。</string>
++    <string name="x2_backup_password_info">強力なパスフレーズを設定し、安全に保管してください。紛失しても復旧できません。</string>
++    <string name="x2_backup_password">パスフレーズ</string>
++    <string name="x2_backup_repeat">パスフレーズの確認</string>
++    <string name="x2_backup_required">パスフレーズを入力してください。</string>
++    <string name="x2_backup_mismatch">パスフレーズが一致しません。</string>
++</resources>
+--- /dev/null
++++ b/decoded/res/values-zh-rCN/x2_backup.xml
+@@ -0,0 +1,25 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_backup_disconnected">请连接 X2 中枢以备份或恢复设置。</string>
++    <string name="x2_backup_interrupted">备份会话已结束。请先检查中枢，再重新开始。</string>
++    <string name="x2_backup_picker_error">无法打开本地文件。请尝试其他文件提供程序。</string>
++    <string name="x2_backup_scope">备份内容</string>
++    <string name="x2_backup_coverage">包括红外、蓝牙和射频设备、活动、学习的按键、排序、电源模式、输入源、宏和映射。不包括 Wi-Fi 命令、凭据、配对、重试设置和未知类型。蓝牙设备可能需要重新配对。</string>
++    <string name="x2_backup_local">请选择本机文件夹。文件选择器仅请求本地存储，但提供程序可能忽略此要求。</string>
++    <string name="x2_backup_export">导出加密备份</string>
++    <string name="x2_backup_merge">合并恢复</string>
++    <string name="x2_backup_review">打开 .x2backup 文件，与中枢比较。请先检查更改并解决冲突。预览不会更改设置，也不会重置中枢。</string>
++    <string name="x2_backup_open">打开备份</string>
++    <string name="x2_backup_preview">预览更改</string>
++    <string name="x2_backup_safety">安全备份</string>
++    <string name="x2_backup_safety_info">应用更改前，请将当前中枢设置保存到新的加密文件中。请选择与已打开文件不同的文件。</string>
++    <string name="x2_backup_destination">选择安全备份位置</string>
++    <string name="x2_backup_confirm">保存安全备份并将所选更改应用到已连接的中枢？完成前请保持连接。</string>
++    <string name="x2_backup_apply">保存并应用</string>
++    <string name="x2_backup_unlock_info">请输入加密备份时使用的密码。</string>
++    <string name="x2_backup_password_info">请设置强密码并妥善保管。密码丢失后无法找回。</string>
++    <string name="x2_backup_password">密码</string>
++    <string name="x2_backup_repeat">确认密码</string>
++    <string name="x2_backup_required">请输入密码。</string>
++    <string name="x2_backup_mismatch">两次密码不一致。</string>
++</resources>
+--- /dev/null
++++ b/decoded/res/values-zh-rTW/x2_backup.xml
+@@ -0,0 +1,25 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_backup_disconnected">請連接 X2 中樞以備份或還原設定。</string>
++    <string name="x2_backup_interrupted">備份作業已結束。請先檢查中樞，再重新開始。</string>
++    <string name="x2_backup_picker_error">無法開啟本機檔案。請嘗試其他檔案提供者。</string>
++    <string name="x2_backup_scope">備份內容</string>
++    <string name="x2_backup_coverage">包括紅外線、藍牙和射頻裝置、活動、學習的按鍵、排序、電源模式、輸入來源、巨集和對應。不含 Wi-Fi 指令、憑證、配對、重試設定和未知類型。藍牙裝置可能需要重新配對。</string>
++    <string name="x2_backup_local">請選擇本機資料夾。檔案選擇器只要求本機儲存空間，但提供者可能忽略此要求。</string>
++    <string name="x2_backup_export">匯出加密備份</string>
++    <string name="x2_backup_merge">合併還原</string>
++    <string name="x2_backup_review">開啟 .x2backup 檔案以與中樞比較。請先檢查變更並解決衝突。預覽不會變更設定，也不會重設中樞。</string>
++    <string name="x2_backup_open">開啟備份</string>
++    <string name="x2_backup_preview">預覽變更</string>
++    <string name="x2_backup_safety">安全備份</string>
++    <string name="x2_backup_safety_info">套用變更前，請將目前的中樞設定儲存至新的加密檔案。請選擇與已開啟檔案不同的檔案。</string>
++    <string name="x2_backup_destination">選擇安全備份位置</string>
++    <string name="x2_backup_confirm">儲存安全備份並將所選變更套用到已連接的中樞？完成前請保持連線。</string>
++    <string name="x2_backup_apply">儲存並套用</string>
++    <string name="x2_backup_unlock_info">請輸入加密此備份時使用的密碼。</string>
++    <string name="x2_backup_password_info">請設定高強度密碼並妥善保管。遺失密碼後無法復原。</string>
++    <string name="x2_backup_password">密碼</string>
++    <string name="x2_backup_repeat">確認密碼</string>
++    <string name="x2_backup_required">請輸入密碼。</string>
++    <string name="x2_backup_mismatch">兩次密碼不一致。</string>
++</resources>
+--- /dev/null
++++ b/decoded/res/values/x2_backup.xml
+@@ -0,0 +1,25 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="x2_backup_disconnected">Connect to your X2 hub to back up or restore settings.</string>
++    <string name="x2_backup_interrupted">The backup session ended. Check the hub before starting again.</string>
++    <string name="x2_backup_picker_error">Could not open a local document. Try a different file provider.</string>
++    <string name="x2_backup_scope">What the backup covers</string>
++    <string name="x2_backup_coverage">Includes IR, Bluetooth and RF devices, activities, learned keys, button order, power mode, inputs, macros and mappings. Excludes Wi-Fi commands, credentials, pairing, retry settings and unknown types. Bluetooth may need pairing again.</string>
++    <string name="x2_backup_local">Choose a folder on this device. The file picker requests local storage only, but the provider decides whether to honor that request.</string>
++    <string name="x2_backup_export">Export encrypted backup</string>
++    <string name="x2_backup_merge">Restore by merging</string>
++    <string name="x2_backup_review">Open a .x2backup file to compare it with the hub. Review each change and resolve conflicts before applying. Preview makes no changes. The hub is never reset.</string>
++    <string name="x2_backup_open">Open backup</string>
++    <string name="x2_backup_preview">Preview changes</string>
++    <string name="x2_backup_safety">Safety backup</string>
++    <string name="x2_backup_safety_info">Before applying changes, save the current hub settings to a new encrypted file. Choose a different file from the one you opened.</string>
++    <string name="x2_backup_destination">Choose safety backup location</string>
++    <string name="x2_backup_confirm">Save the safety backup, then apply the selected changes to the connected hub? Keep the hub connected until the merge finishes.</string>
++    <string name="x2_backup_apply">Save and apply changes</string>
++    <string name="x2_backup_unlock_info">Enter the passphrase used to encrypt this backup.</string>
++    <string name="x2_backup_password_info">Choose a strong passphrase for this file. Keep it safe. A lost passphrase cannot be recovered.</string>
++    <string name="x2_backup_password">Passphrase</string>
++    <string name="x2_backup_repeat">Confirm passphrase</string>
++    <string name="x2_backup_required">Enter a passphrase.</string>
++    <string name="x2_backup_mismatch">The passphrases do not match.</string>
++</resources>
+--- /dev/null
++++ b/decoded/smali_classes4/org/local/x2/StockHub$Call.smali
+@@ -0,0 +1,204 @@
++.class final Lorg/local/x2/StockHub$Call;
++.super Ld60;
++.implements Lwww/romateck/com/x/utils/SocketUtils$StateListener;
++
++.field private final owner:Lorg/local/x2/StockHub;
++.field private final reply:Lorg/local/x2/HubPort$Reply;
++.field private final target:Ljava/lang/String;
++.field listener:Lo90;
++.field pages:Lorg/local/x2/StockHub$Pages;
++.field power:Lwww/romateck/com/x/backup/get/PowerStateGets;
++.field private mapping:Z
++
++.method constructor <init>(Lorg/local/x2/StockHub;Lorg/local/x2/HubPort$Reply;Ljava/lang/String;)V
++    .locals 0
++    invoke-direct {p0}, Ld60;-><init>()V
++    iput-object p1, p0, Lorg/local/x2/StockHub$Call;->owner:Lorg/local/x2/StockHub;
++    iput-object p2, p0, Lorg/local/x2/StockHub$Call;->reply:Lorg/local/x2/HubPort$Reply;
++    iput-object p3, p0, Lorg/local/x2/StockHub$Call;->target:Ljava/lang/String;
++    return-void
++.end method
++
++.method final send(Ljava/util/List;)V
++    .locals 3
++    # q90 silently ignores empty command lists. Never report one as an ACK.
++    const/4 v0, 0x0
++    invoke-interface {p1, v0}, Ljava/util/List;->get(I)Ljava/lang/Object;
++    move-result-object v1
++    check-cast v1, [B
++    const/4 v2, 0x3
++    aget-byte v1, v1, v2
++    const/16 v2, 0x3e
++    if-ne v1, v2, :install
++    const/4 v0, 0x1
++    iput-boolean v0, p0, Lorg/local/x2/StockHub$Call;->mapping:Z
++    :install
++    sget-object v0, Lp90;->OooO00o:Lq90;
++    iput-object p0, p0, Lorg/local/x2/StockHub$Call;->listener:Lo90;
++    invoke-virtual {v0, p0}, Lq90;->OooO0o0(Lo90;)V
++    invoke-virtual {v0, p1}, Lq90;->OooO0Oo(Ljava/util/List;)V
++    return-void
++.end method
++
++# Drop ownership before calling user code; q90 invokes onInterrupt synchronously
++# while replacing the listener. Do not call its global EventBus cache reset.
++.method final detach()Z
++    .locals 4
++    iget-object v0, p0, Lorg/local/x2/StockHub$Call;->owner:Lorg/local/x2/StockHub;
++    iget-object v1, v0, Lorg/local/x2/StockHub;->active:Lorg/local/x2/StockHub$Call;
++    const/4 v2, 0x0
++    if-eq v1, p0, :active
++    return v2
++    :active
++    iput-object v2, v0, Lorg/local/x2/StockHub;->active:Lorg/local/x2/StockHub$Call;
++    iget-object v0, p0, Lorg/local/x2/StockHub$Call;->listener:Lo90;
++    if-eqz v0, :done
++    sget-object v1, Lp90;->OooO00o:Lq90;
++    iget-object v3, v1, Lq90;->OooO00o:Lo90;
++    if-ne v3, v0, :done
++    iput-object v2, v1, Lq90;->OooO00o:Lo90;
++    iput v2, v1, Lq90;->OooO0OO:I
++    iget-object v0, v1, Lq90;->OooO0O0:Ljava/util/ArrayList;
++    invoke-virtual {v0}, Ljava/util/ArrayList;->clear()V
++    :done
++    const/4 v0, 0x1
++    return v0
++.end method
++
++.method public fail()V
++    .locals 2
++    invoke-virtual {p0}, Lorg/local/x2/StockHub$Call;->detach()Z
++    move-result v0
++    if-eqz v0, :end
++    iget-object v0, p0, Lorg/local/x2/StockHub$Call;->reply:Lorg/local/x2/HubPort$Reply;
++    const-string v1, "X2 request interrupted or invalid response"
++    invoke-interface {v0, v1}, Lorg/local/x2/HubPort$Reply;->failed(Ljava/lang/String;)V
++    :end
++    return-void
++.end method
++
++.method final done(Ljava/lang/String;)V
++    .locals 2
++    iget-object v0, p0, Lorg/local/x2/StockHub$Call;->owner:Lorg/local/x2/StockHub;
++    invoke-virtual {v0}, Lorg/local/x2/StockHub;->identity()Ljava/lang/String;
++    move-result-object v0
++    iget-object v1, p0, Lorg/local/x2/StockHub$Call;->target:Ljava/lang/String;
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-nez v0, :deliver
++    invoke-virtual {p0}, Lorg/local/x2/StockHub$Call;->fail()V
++    return-void
++    :deliver
++    invoke-virtual {p0}, Lorg/local/x2/StockHub$Call;->detach()Z
++    move-result v0
++    if-eqz v0, :end
++    iget-object v0, p0, Lorg/local/x2/StockHub$Call;->reply:Lorg/local/x2/HubPort$Reply;
++    invoke-interface {v0, p1}, Lorg/local/x2/HubPort$Reply;->done(Ljava/lang/String;)V
++    :end
++    return-void
++.end method
++
++.method public success()V
++    .locals 1
++    const-string v0, "true"
++    invoke-virtual {p0, v0}, Lorg/local/x2/StockHub$Call;->done(Ljava/lang/String;)V
++    return-void
++.end method
++
++# d60 also dispatches disconnect and interrupt here while incomplete.
++.method public onFail(I)V
++    .locals 0
++    invoke-super {p0, p1}, Ld60;->onFail(I)V
++    invoke-virtual {p0}, Lorg/local/x2/StockHub$Call;->fail()V
++    return-void
++.end method
++
++.method public onServerClosed()V
++    .locals 0
++    invoke-virtual {p0}, Lorg/local/x2/StockHub$Call;->fail()V
++    return-void
++.end method
++
++.method public onCreatedFail()V
++    .locals 0
++    invoke-virtual {p0}, Lorg/local/x2/StockHub$Call;->fail()V
++    return-void
++.end method
++
++.method public onAccept()V
++    .locals 0
++    # Don't let d60 replay a pending write on a new connection.
++    invoke-virtual {p0}, Lorg/local/x2/StockHub$Call;->fail()V
++    return-void
++.end method
++
++.method public onReceived(Lr90;)V
++    .locals 4
++    :try_start
++    iget-object v0, p1, Lr90;->OooO0O0:[B
++    array-length v1, v0
++    const/4 v2, 0x6
++    if-lt v1, v2, :bad
++    const/4 v2, 0x2
++    aget-byte v2, v0, v2
++    and-int/lit16 v2, v2, 0xff
++    add-int/lit8 v2, v2, 0x5
++    if-ne v1, v2, :bad
++    invoke-static {v0}, Lwww/romateck/com/x/utils/HexUtils;->check([B)Z
++    move-result v2
++    if-eqz v2, :bad
++
++    iget-object v2, p0, Lorg/local/x2/StockHub$Call;->pages:Lorg/local/x2/StockHub$Pages;
++    if-eqz v2, :single
++    # Calling d60.onReceived on the first page would mark it complete,
++    # suppressing disconnect/interrupt on subsequent pages.
++    invoke-virtual {v2, p1}, Lorg/local/x2/StockHub$Pages;->onReceive(Lr90;)V
++    return-void
++
++    :single
++    const/4 v2, 0x3
++    aget-byte v3, v0, v2
++    iget-object v2, p0, Lorg/local/x2/StockHub$Call;->power:Lwww/romateck/com/x/backup/get/PowerStateGets;
++    if-eqz v2, :ack
++    # PowerStateGets returns 0 for malformed frames as well as actual mode 0.
++    const/16 v0, 0x42
++    if-ne v3, v0, :bad
++    const/4 v0, 0x7
++    if-lt v1, v0, :bad
++    invoke-virtual {v2, p1}, Lwww/romateck/com/x/backup/get/PowerStateGets;->parse(Lr90;)Ljava/lang/Integer;
++    move-result-object v0
++    invoke-static {v0}, Lcom/alibaba/fastjson/JSON;->toJSONString(Ljava/lang/Object;)Ljava/lang/String;
++    move-result-object v0
++    invoke-virtual {p0, v0}, Lorg/local/x2/StockHub$Call;->done(Ljava/lang/String;)V
++    return-void
++
++    :ack
++    # q90 consumes intermediate ACKs. KeyToKeySets also uses the 0x3e reply.
++    const/4 v1, 0x3
++    if-ne v3, v1, :mapping
++    const/4 v1, 0x4
++    aget-byte v0, v0, v1
++    if-nez v0, :bad
++    goto :acknowledged
++    :mapping
++    const/16 v1, 0x3e
++    if-ne v3, v1, :bad
++    iget-boolean v1, p0, Lorg/local/x2/StockHub$Call;->mapping:Z
++    if-eqz v1, :bad
++    :acknowledged
++    invoke-super {p0, p1}, Ld60;->onReceived(Lr90;)V
++    :try_end
++    .catch Ljava/lang/RuntimeException; {:try_start .. :try_end} :error
++    return-void
++    :error
++    move-exception v0
++    :bad
++    invoke-virtual {p0}, Lorg/local/x2/StockHub$Call;->fail()V
++    return-void
++.end method
++
++.method public onReceive(Lr90;)V
++    .locals 0
++    invoke-virtual {p0}, Lorg/local/x2/StockHub$Call;->success()V
++    return-void
++.end method
+--- /dev/null
++++ b/decoded/smali_classes4/org/local/x2/StockHub$Pages.smali
+@@ -0,0 +1,167 @@
++.class final Lorg/local/x2/StockHub$Pages;
++.super Lz90;
++
++# Use the stock multi-object assembler, not its independent retry timer:
++# the caller serializes and times out requests on the main thread.
++.field private final call:Lorg/local/x2/StockHub$Call;
++.field final getter:Lwww/romateck/com/x/backup/get/XGets;
++.field private final opcode:I
++.field private objects:I
++.field private records:I
++
++.method constructor <init>(Lorg/local/x2/StockHub$Call;Ljava/lang/String;)V
++    .locals 2
++    invoke-direct {p0}, Lz90;-><init>()V
++    iput-object p1, p0, Lorg/local/x2/StockHub$Pages;->call:Lorg/local/x2/StockHub$Call;
++    const-string v0, "devices"
++    invoke-virtual {v0, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :activities
++    new-instance v0, Lwww/romateck/com/x/backup/get/DeviceGets;
++    invoke-direct {v0}, Lwww/romateck/com/x/backup/get/DeviceGets;-><init>()V
++    const/16 v1, 0xb
++    goto :ready
++    :activities
++    const-string v0, "activities"
++    invoke-virtual {v0, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :keys
++    new-instance v0, Lwww/romateck/com/x/backup/get/ActivityGets;
++    invoke-direct {v0}, Lwww/romateck/com/x/backup/get/ActivityGets;-><init>()V
++    const/16 v1, 0x3b
++    goto :ready
++    :keys
++    const-string v0, "keys"
++    invoke-virtual {v0, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :macros
++    new-instance v0, Lwww/romateck/com/x/backup/get/CodesGets;
++    invoke-direct {v0}, Lwww/romateck/com/x/backup/get/CodesGets;-><init>()V
++    const/16 v1, 0xd
++    goto :ready
++    :macros
++    const-string v0, "macros"
++    invoke-virtual {v0, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :mappings
++    new-instance v0, Lwww/romateck/com/x/backup/get/MacroGets;
++    invoke-direct {v0}, Lwww/romateck/com/x/backup/get/MacroGets;-><init>()V
++    const/16 v1, 0x13
++    goto :ready
++    :mappings
++    const-string v0, "mappings"
++    invoke-virtual {v0, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :sort
++    new-instance v0, Lwww/romateck/com/x/backup/get/KeyToKeyGets;
++    invoke-direct {v0}, Lwww/romateck/com/x/backup/get/KeyToKeyGets;-><init>()V
++    const/16 v1, 0x3d
++    goto :ready
++    :sort
++    const-string v0, "sort"
++    invoke-virtual {v0, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :source
++    new-instance v0, Lwww/romateck/com/x/backup/get/KeySortGets;
++    invoke-direct {v0}, Lwww/romateck/com/x/backup/get/KeySortGets;-><init>()V
++    const/16 v1, 0x63
++    goto :ready
++    :source
++    const-string v0, "source"
++    invoke-virtual {v0, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :invalid
++    new-instance v0, Lwww/romateck/com/x/backup/get/InputGets;
++    invoke-direct {v0}, Lwww/romateck/com/x/backup/get/InputGets;-><init>()V
++    const/16 v1, 0x47
++    :ready
++    check-cast v0, Lwww/romateck/com/x/backup/get/XGets;
++    iput-object v0, p0, Lorg/local/x2/StockHub$Pages;->getter:Lwww/romateck/com/x/backup/get/XGets;
++    iput v1, p0, Lorg/local/x2/StockHub$Pages;->opcode:I
++    return-void
++    :invalid
++    new-instance v0, Ljava/lang/IllegalArgumentException;
++    invoke-direct {v0}, Ljava/lang/IllegalArgumentException;-><init>()V
++    throw v0
++.end method
++
++.method public onReceive(Lr90;)V
++    .locals 6
++    iget-object v0, p1, Lr90;->OooO0O0:[B
++    array-length v1, v0
++    const/16 v2, 0x9
++    if-lt v1, v2, :bad
++    const/4 v2, 0x3
++    aget-byte v2, v0, v2
++    iget v3, p0, Lorg/local/x2/StockHub$Pages;->opcode:I
++    if-ne v2, v3, :bad
++    const/4 v2, 0x5
++    const/4 v4, 0x2
++    invoke-static {v0, v2, v4}, Lwww/romateck/com/x/utils/HexUtils;->bytes2Int([BII)I
++    move-result v2
++    const/4 v4, 0x1
++    iget v5, p0, Lorg/local/x2/StockHub$Pages;->objects:I
++    if-eq v2, v4, :first_page
++    if-eqz v5, :bad
++    goto :collect
++    :first_page
++    const/16 v2, 0xb
++    if-lt v1, v2, :bad
++    const/4 v2, 0x7
++    aget-byte v2, v0, v2
++    and-int/lit16 v2, v2, 0xff
++    if-eqz v5, :first_object
++    if-ne v2, v5, :bad
++    goto :collect
++    :first_object
++    if-nez v2, :nonempty
++    # z90 waits forever for a first object when a header reports none.
++    # Only accept an explicit, payload-free zero count, never a failed read.
++    const/16 v2, 0xb
++    if-ne v1, v2, :bad
++    invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
++    move-result-object v0
++    invoke-virtual {p0, v0}, Lorg/local/x2/StockHub$Pages;->onReceives(Ljava/util/List;)V
++    return-void
++    :nonempty
++    iput v2, p0, Lorg/local/x2/StockHub$Pages;->objects:I
++    const/16 v5, 0x3d
++    if-ne v3, v5, :count
++    # KeyToKeyGets reads a single aggregate with a separate mapping count.
++    if-ne v2, v4, :bad
++    const/16 v2, 0xc
++    if-lt v1, v2, :bad
++    const/16 v2, 0xa
++    aget-byte v2, v0, v2
++    and-int/lit16 v2, v2, 0xff
++    :count
++    iput v2, p0, Lorg/local/x2/StockHub$Pages;->records:I
++    :collect
++    invoke-super {p0, p1}, Lz90;->onReceive(Lr90;)V
++    return-void
++    :bad
++    iget-object v0, p0, Lorg/local/x2/StockHub$Pages;->call:Lorg/local/x2/StockHub$Call;
++    invoke-virtual {v0}, Lorg/local/x2/StockHub$Call;->fail()V
++    return-void
++.end method
++
++.method public onReceives(Ljava/util/List;)V
++    .locals 3
++    iget-object v0, p0, Lorg/local/x2/StockHub$Pages;->getter:Lwww/romateck/com/x/backup/get/XGets;
++    invoke-interface {v0, p1}, Lwww/romateck/com/x/backup/get/XGets;->parse(Ljava/util/List;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, Ljava/util/List;
++    # Several stock parsers catch exceptions and return the records so far.
++    invoke-interface {v0}, Ljava/util/List;->size()I
++    move-result v1
++    iget v2, p0, Lorg/local/x2/StockHub$Pages;->records:I
++    iget-object p1, p0, Lorg/local/x2/StockHub$Pages;->call:Lorg/local/x2/StockHub$Call;
++    if-ne v1, v2, :bad
++    invoke-static {v0}, Lcom/alibaba/fastjson/JSON;->toJSONString(Ljava/lang/Object;)Ljava/lang/String;
++    move-result-object v0
++    invoke-virtual {p1, v0}, Lorg/local/x2/StockHub$Call;->done(Ljava/lang/String;)V
++    return-void
++    :bad
++    invoke-virtual {p1}, Lorg/local/x2/StockHub$Call;->fail()V
++    return-void
++.end method
+--- /dev/null
++++ b/decoded/smali_classes4/org/local/x2/StockHub$Sets.smali
+@@ -0,0 +1,195 @@
++.class final Lorg/local/x2/StockHub$Sets;
++.super Ljava/lang/Object;
++
++# Only caller-normalized JSON reaches this adapter. The target class is always
++# a literal stock bean or bean array; don't interpret special keys or AutoType.
++.method private static bean(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
++    .locals 3
++    sget-object v0, Lcom/alibaba/fastjson/parser/Feature;->SafeMode:Lcom/alibaba/fastjson/parser/Feature;
++    sget-object v1, Lcom/alibaba/fastjson/parser/Feature;->IgnoreAutoType:Lcom/alibaba/fastjson/parser/Feature;
++    sget-object v2, Lcom/alibaba/fastjson/parser/Feature;->DisableSpecialKeyDetect:Lcom/alibaba/fastjson/parser/Feature;
++    filled-new-array {v0, v1, v2}, [Lcom/alibaba/fastjson/parser/Feature;
++    move-result-object v0
++    invoke-static {p0, p1, v0}, Lcom/alibaba/fastjson/JSON;->parseObject(Ljava/lang/String;Ljava/lang/Class;[Lcom/alibaba/fastjson/parser/Feature;)Ljava/lang/Object;
++    move-result-object v0
++    return-object v0
++.end method
++
++.method static encode(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
++    .locals 5
++    const-string v0, "editDevice"
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :edit_activity
++    const-string v0, "devices"
++    const/4 v1, 0x0
++    goto :edit
++    :edit_activity
++    const-string v0, "editActivity"
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :create
++    const-string v0, "activities"
++    const/4 v1, 0x1
++    :edit
++    invoke-static {v0, p1}, Lorg/local/x2/StockHub$Sets;->encode(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
++    move-result-object v0
++    invoke-static {v0, v1}, Lorg/local/x2/X2Frames;->edit(Ljava/util/List;Z)Ljava/util/List;
++    move-result-object v0
++    return-object v0
++    :create
++    const-string v0, "devices"
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :activities
++    const-class v0, Lwww/romateck/com/x/backup/bean/BackupDevice;
++    invoke-static {p1, v0}, Lorg/local/x2/StockHub$Sets;->bean(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, Lwww/romateck/com/x/backup/bean/BackupDevice;
++    new-instance v1, Lwww/romateck/com/x/backup/set/DeviceSets;
++    invoke-direct {v1}, Lwww/romateck/com/x/backup/set/DeviceSets;-><init>()V
++    invoke-virtual {v1, v0}, Lwww/romateck/com/x/backup/set/DeviceSets;->parse(Lwww/romateck/com/x/backup/bean/BackupDevice;)Ljava/util/List;
++    move-result-object v0
++    return-object v0
++
++    :activities
++    const-string v0, "activities"
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :power
++    const-class v0, Lwww/romateck/com/x/backup/bean/BackupDevice;
++    invoke-static {p1, v0}, Lorg/local/x2/StockHub$Sets;->bean(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, Lwww/romateck/com/x/backup/bean/BackupDevice;
++    new-instance v1, Lwww/romateck/com/x/backup/set/ActivitySets;
++    invoke-direct {v1}, Lwww/romateck/com/x/backup/set/ActivitySets;-><init>()V
++    invoke-virtual {v1, v0}, Lwww/romateck/com/x/backup/set/ActivitySets;->parse(Lwww/romateck/com/x/backup/bean/BackupDevice;)Ljava/util/List;
++    move-result-object v0
++    return-object v0
++
++    :power
++    const-string v0, "power"
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :keys
++    const-class v0, Lwww/romateck/com/x/backup/bean/BackupDevice;
++    invoke-static {p1, v0}, Lorg/local/x2/StockHub$Sets;->bean(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, Lwww/romateck/com/x/backup/bean/BackupDevice;
++    new-instance v1, Lwww/romateck/com/x/backup/set/PowerStateSets;
++    invoke-direct {v1}, Lwww/romateck/com/x/backup/set/PowerStateSets;-><init>()V
++    invoke-virtual {v1, v0}, Lwww/romateck/com/x/backup/set/PowerStateSets;->parse(Lwww/romateck/com/x/backup/bean/BackupDevice;)Ljava/util/List;
++    move-result-object v0
++    return-object v0
++
++    :keys
++    const-string v0, "keys"
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :macros
++    const-class v0, [Lwww/romateck/com/x/backup/bean/BackupKey;
++    invoke-static {p1, v0}, Lorg/local/x2/StockHub$Sets;->bean(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, [Lwww/romateck/com/x/backup/bean/BackupKey;
++    # CodesSets skips a zero/one-byte code without adjusting the batch count.
++    # Reject such a batch before any packets are handed to q90.
++    array-length v1, v0
++    const/16 v2, 0xff
++    if-gt v1, v2, :invalid
++    const/4 v2, 0x4
++    :check_key
++    if-eqz v1, :encode_keys
++    add-int/lit8 v1, v1, -0x1
++    aget-object v3, v0, v1
++    iget-object v3, v3, Lwww/romateck/com/x/backup/bean/BackupKey;->librarydata:Ljava/lang/String;
++    invoke-virtual {v3}, Ljava/lang/String;->length()I
++    move-result v3
++    if-lt v3, v2, :invalid
++    goto :check_key
++    :encode_keys
++    invoke-static {v0}, Ljava/util/Arrays;->asList([Ljava/lang/Object;)Ljava/util/List;
++    move-result-object v0
++    new-instance v1, Lwww/romateck/com/x/backup/set/CodesSets;
++    invoke-direct {v1}, Lwww/romateck/com/x/backup/set/CodesSets;-><init>()V
++    invoke-virtual {v1, v0}, Lwww/romateck/com/x/backup/set/CodesSets;->parse(Ljava/util/List;)Ljava/util/List;
++    move-result-object v0
++    return-object v0
++
++    :macros
++    const-string v0, "macros"
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :sort
++    const-class v0, Lwww/romateck/com/x/backup/bean/BackupMacro;
++    invoke-static {p1, v0}, Lorg/local/x2/StockHub$Sets;->bean(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, Lwww/romateck/com/x/backup/bean/BackupMacro;
++    new-instance v1, Lwww/romateck/com/x/backup/set/MacroSets;
++    invoke-direct {v1}, Lwww/romateck/com/x/backup/set/MacroSets;-><init>()V
++    invoke-virtual {v1, v0}, Lwww/romateck/com/x/backup/set/MacroSets;->parse(Lwww/romateck/com/x/backup/bean/BackupMacro;)Ljava/util/List;
++    move-result-object v0
++    return-object v0
++
++    :sort
++    const-string v0, "sort"
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :source
++    const-class v0, Lwww/romateck/com/x/backup/bean/BackupkeySort;
++    invoke-static {p1, v0}, Lorg/local/x2/StockHub$Sets;->bean(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, Lwww/romateck/com/x/backup/bean/BackupkeySort;
++    new-instance v1, Lwww/romateck/com/x/backup/set/KeySortSets;
++    invoke-direct {v1}, Lwww/romateck/com/x/backup/set/KeySortSets;-><init>()V
++    invoke-virtual {v1, v0}, Lwww/romateck/com/x/backup/set/KeySortSets;->parse(Lwww/romateck/com/x/backup/bean/BackupkeySort;)Ljava/util/List;
++    move-result-object v0
++    return-object v0
++
++    :source
++    const-string v0, "source"
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :mappings
++    const-class v0, Lwww/romateck/com/x/backup/bean/BackupSource;
++    invoke-static {p1, v0}, Lorg/local/x2/StockHub$Sets;->bean(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, Lwww/romateck/com/x/backup/bean/BackupSource;
++    new-instance v1, Lwww/romateck/com/x/backup/set/InputSets;
++    invoke-direct {v1}, Lwww/romateck/com/x/backup/set/InputSets;-><init>()V
++    invoke-virtual {v1, v0}, Lwww/romateck/com/x/backup/set/InputSets;->parse(Lwww/romateck/com/x/backup/bean/BackupSource;)Ljava/util/List;
++    move-result-object v1
++    iget-object v0, v0, Lwww/romateck/com/x/backup/bean/BackupSource;->key_num:Ljava/lang/String;
++    invoke-static {v1, v0}, Lorg/local/x2/X2Frames;->input(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
++    move-result-object v0
++    return-object v0
++
++    :mappings
++    const-string v0, "mappings"
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v0
++    if-eqz v0, :invalid
++    const-class v0, [Lwww/romateck/com/x/backup/bean/BackupMapping;
++    invoke-static {p1, v0}, Lorg/local/x2/StockHub$Sets;->bean(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, [Lwww/romateck/com/x/backup/bean/BackupMapping;
++    new-instance v1, Lwww/romateck/com/x/backup/set/KeyToKeySets;
++    invoke-direct {v1}, Lwww/romateck/com/x/backup/set/KeyToKeySets;-><init>()V
++    new-instance v2, Ljava/util/ArrayList;
++    invoke-direct {v2}, Ljava/util/ArrayList;-><init>()V
++    const/4 v3, 0x0
++    :next
++    array-length v4, v0
++    if-ge v3, v4, :done
++    aget-object v4, v0, v3
++    invoke-virtual {v1, v4}, Lwww/romateck/com/x/backup/set/KeyToKeySets;->parse(Lwww/romateck/com/x/backup/bean/BackupMapping;)[B
++    move-result-object v4
++    invoke-virtual {v2, v4}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
++    add-int/lit8 v3, v3, 0x1
++    goto :next
++    :done
++    return-object v2
++    :invalid
++    new-instance v0, Ljava/lang/IllegalArgumentException;
++    invoke-direct {v0}, Ljava/lang/IllegalArgumentException;-><init>()V
++    throw v0
++.end method
+--- /dev/null
++++ b/decoded/smali_classes4/org/local/x2/StockHub.smali
+@@ -0,0 +1,153 @@
++.class public final Lorg/local/x2/StockHub;
++.super Ljava/lang/Object;
++.implements Lorg/local/x2/HubPort;
++
++# q90 delivers events on MAIN. Each operation owns a fresh, single-use listener.
++.field active:Lorg/local/x2/StockHub$Call;
++
++.method public constructor <init>()V
++    .locals 0
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++    return-void
++.end method
++
++.method public identity()Ljava/lang/String;
++    .locals 4
++    sget-object v0, Lp90;->OooO00o:Lq90;
++    iget-boolean v0, v0, Lq90;->OooO0Oo:Z
++    if-eqz v0, :absent
++    sget-object v0, Ld5;->OooO00o:Ls10;
++    invoke-virtual {v0}, Ls10;->OooOOOO()Z
++    move-result v1
++    if-eqz v1, :absent
++    iget-object v0, v0, Ls10;->OooO0OO:Ljava/lang/Object;
++    check-cast v0, Lwww/romateck/com/x/bean/HubBean;
++    if-eqz v0, :absent
++    iget-object v1, v0, Lwww/romateck/com/x/bean/HubBean;->mac:Ljava/lang/String;
++    invoke-static {v1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
++    move-result v2
++    if-nez v2, :absent
++    new-instance v2, Ljava/lang/StringBuilder;
++    invoke-direct {v2, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
++    const/16 v3, 0x7c
++    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
++    iget v1, v0, Lwww/romateck/com/x/bean/HubBean;->hardware_version:I
++    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
++    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
++    iget v1, v0, Lwww/romateck/com/x/bean/HubBean;->firmware_version:I
++    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
++    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++    move-result-object v0
++    return-object v0
++    :absent
++    const/4 v0, 0x0
++    return-object v0
++.end method
++
++.method private begin(Lorg/local/x2/HubPort$Reply;)Lorg/local/x2/StockHub$Call;
++    .locals 2
++    iget-object v0, p0, Lorg/local/x2/StockHub;->active:Lorg/local/x2/StockHub$Call;
++    if-nez v0, :busy
++    invoke-virtual {p0}, Lorg/local/x2/StockHub;->identity()Ljava/lang/String;
++    move-result-object v0
++    if-eqz v0, :absent
++    new-instance v1, Lorg/local/x2/StockHub$Call;
++    invoke-direct {v1, p0, p1, v0}, Lorg/local/x2/StockHub$Call;-><init>(Lorg/local/x2/StockHub;Lorg/local/x2/HubPort$Reply;Ljava/lang/String;)V
++    iput-object v1, p0, Lorg/local/x2/StockHub;->active:Lorg/local/x2/StockHub$Call;
++    return-object v1
++    :busy
++    const-string v0, "X2 operation already in progress"
++    goto :fail
++    :absent
++    const-string v0, "X2 not connected"
++    :fail
++    invoke-interface {p1, v0}, Lorg/local/x2/HubPort$Reply;->failed(Ljava/lang/String;)V
++    const/4 v0, 0x0
++    return-object v0
++.end method
++
++.method public read(Ljava/lang/String;ILorg/local/x2/HubPort$Reply;)V
++    .locals 3
++    invoke-direct {p0, p3}, Lorg/local/x2/StockHub;->begin(Lorg/local/x2/HubPort$Reply;)Lorg/local/x2/StockHub$Call;
++    move-result-object v0
++    if-eqz v0, :end
++    :try_start
++    invoke-static {p2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
++    move-result-object v1
++    const-string v2, "power"
++    invoke-virtual {v2, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v2
++    if-eqz v2, :multi
++    new-instance v2, Lwww/romateck/com/x/backup/get/PowerStateGets;
++    invoke-direct {v2}, Lwww/romateck/com/x/backup/get/PowerStateGets;-><init>()V
++    iput-object v2, v0, Lorg/local/x2/StockHub$Call;->power:Lwww/romateck/com/x/backup/get/PowerStateGets;
++    invoke-virtual {v2, v1}, Lwww/romateck/com/x/backup/get/PowerStateGets;->get(Ljava/lang/Integer;)Ljava/util/List;
++    move-result-object v1
++    goto :send
++    :multi
++    new-instance v2, Lorg/local/x2/StockHub$Pages;
++    invoke-direct {v2, v0, p1}, Lorg/local/x2/StockHub$Pages;-><init>(Lorg/local/x2/StockHub$Call;Ljava/lang/String;)V
++    iput-object v2, v0, Lorg/local/x2/StockHub$Call;->pages:Lorg/local/x2/StockHub$Pages;
++    iget-object v2, v2, Lorg/local/x2/StockHub$Pages;->getter:Lwww/romateck/com/x/backup/get/XGets;
++    invoke-interface {v2, v1}, Lwww/romateck/com/x/backup/get/XGets;->get(Ljava/lang/Object;)Ljava/util/List;
++    move-result-object v1
++    :send
++    invoke-virtual {v0, v1}, Lorg/local/x2/StockHub$Call;->send(Ljava/util/List;)V
++    :try_end
++    .catch Ljava/lang/RuntimeException; {:try_start .. :try_end} :bad
++    :end
++    return-void
++    :bad
++    move-exception v1
++    invoke-virtual {v0}, Lorg/local/x2/StockHub$Call;->fail()V
++    return-void
++.end method
++
++.method public write(Ljava/lang/String;Ljava/lang/String;Lorg/local/x2/HubPort$Reply;)V
++    .locals 2
++    invoke-direct {p0, p3}, Lorg/local/x2/StockHub;->begin(Lorg/local/x2/HubPort$Reply;)Lorg/local/x2/StockHub$Call;
++    move-result-object v0
++    if-eqz v0, :end
++    :try_start
++    invoke-static {p1, p2}, Lorg/local/x2/StockHub$Sets;->encode(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
++    move-result-object v1
++    invoke-virtual {v0, v1}, Lorg/local/x2/StockHub$Call;->send(Ljava/util/List;)V
++    :try_end
++    .catch Ljava/lang/RuntimeException; {:try_start .. :try_end} :bad
++    :end
++    return-void
++    :bad
++    move-exception v1
++    invoke-virtual {v0}, Lorg/local/x2/StockHub$Call;->fail()V
++    return-void
++.end method
++
++.method public sync(Lorg/local/x2/HubPort$Reply;)V
++    .locals 2
++    invoke-direct {p0, p1}, Lorg/local/x2/StockHub;->begin(Lorg/local/x2/HubPort$Reply;)Lorg/local/x2/StockHub$Call;
++    move-result-object v0
++    if-eqz v0, :end
++    :try_start
++    # LoadOkActivity's helper installs its own d60. Remember exactly that listener.
++    invoke-static {v0}, Lwww/romateck/com/x/utils/SocketUtils;->snyAll(Lwww/romateck/com/x/utils/SocketUtils$StateListener;)V
++    sget-object v1, Lp90;->OooO00o:Lq90;
++    iget-object v1, v1, Lq90;->OooO00o:Lo90;
++    iput-object v1, v0, Lorg/local/x2/StockHub$Call;->listener:Lo90;
++    :try_end
++    .catch Ljava/lang/RuntimeException; {:try_start .. :try_end} :bad
++    :end
++    return-void
++    :bad
++    move-exception v1
++    invoke-virtual {v0}, Lorg/local/x2/StockHub$Call;->fail()V
++    return-void
++.end method
++
++.method public cancel()V
++    .locals 1
++    iget-object v0, p0, Lorg/local/x2/StockHub;->active:Lorg/local/x2/StockHub$Call;
++    if-eqz v0, :end
++    invoke-virtual {v0}, Lorg/local/x2/StockHub$Call;->detach()Z
++    :end
++    return-void
++.end method

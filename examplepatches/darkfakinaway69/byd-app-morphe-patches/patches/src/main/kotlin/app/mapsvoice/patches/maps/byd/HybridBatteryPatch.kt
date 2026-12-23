@@ -35,7 +35,7 @@ private const val INFO_TITLE = "BatteryOnArrivalInfo(icon="
 private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val PERCENT_TEXT = ", percentText="
-private const val SERVICES_PACKAGE = "com.overlay.byd.destroyer.services"
+private const val SERVICES_PACKAGE = "com.gil.byd.destroyer.services"
 
 private val logger = Logger.getLogger("app.mapsvoice.patches.maps.byd.HybridBatteryPatch")
 

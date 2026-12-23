@@ -23,7 +23,6 @@ import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
-import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -712,7 +711,7 @@ final class RamblerWaveformDialogs {
             action.run();
         } catch (Throwable throwable) {
             try {
-                Log.w(TAG, "Failed to " + operation, throwable);
+                RamblerLog.w(TAG, "Failed to " + operation, throwable);
             } catch (Throwable ignored) {
                 // Fail closed.
             }

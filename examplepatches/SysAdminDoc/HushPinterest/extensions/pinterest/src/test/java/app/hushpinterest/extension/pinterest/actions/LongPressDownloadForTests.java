@@ -64,17 +64,24 @@ public final class LongPressDownloadForTests {
     /** The same for the Copy button. */
     public static boolean addsCopyButton() { return adds(LongPressDownload.COPY_TAG); }
 
+    /** The same for the Delete button, on a pin the signed-in account pinned. */
+    public static boolean addsDeleteButton() { return adds(LongPressDownload.DELETE_TAG); }
+
     private static boolean adds(String tag) {
         int label = LongPressDownloadTest.NativeMenu.label, copyLabel = LongPressDownloadTest.NativeMenu.copyLabel;
         LongPressDownloadTest.NativeMenu.label = android.R.string.ok;
         LongPressDownloadTest.NativeMenu.copyLabel = android.R.string.copy;
+        int deleteLabel = LongPressDownloadTest.NativeMenu.deleteLabel;
+        LongPressDownloadTest.NativeMenu.deleteLabel = LongPressDownloadTest.DELETE;
+        Object pin = Map.of("id", "123456", "images",
+                Map.of("orig", Map.of("url", "https://i.pinimg.com/originals/123456.jpg")));
+        LongPressDownloadTest.NativeMenu.mine.add(pin);
         try {
             LongPressDownloadTest.Menu menu = new LongPressDownloadTest.Menu(RuntimeEnvironment.getApplication());
             List<Object> buttons = new ArrayList<>();
             buttons.add(new LongPressDownloadTest.Button(menu.getContext()));
             menu.layout(buttons);
-            menu.show(new LongPressDownloadTest.Event(Map.of("id", "123456", "images",
-                    Map.of("orig", Map.of("url", "https://i.pinimg.com/originals/123456.jpg")))));
+            menu.show(new LongPressDownloadTest.Event(pin));
             for (Object item : menu.items) {
                 if (tag.equals(((android.view.View) item).getTag())) return true;
             }
@@ -82,6 +89,8 @@ public final class LongPressDownloadForTests {
         } finally {
             LongPressDownloadTest.NativeMenu.label = label;
             LongPressDownloadTest.NativeMenu.copyLabel = copyLabel;
+            LongPressDownloadTest.NativeMenu.deleteLabel = deleteLabel;
+            LongPressDownloadTest.NativeMenu.mine.remove(pin);
         }
     }
 

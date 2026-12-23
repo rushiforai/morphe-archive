@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.drafts
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -37,7 +38,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The classes Fix link previews reads on [build]: SendMessagesHelper, its send parameters, the
@@ -170,7 +170,7 @@ class LinkPreviewRulesFixtureTest {
     companion object {
         internal val SLICE = setOf(RULES_SEND_HELPER, RULES_SEND_PARAMS, RULES_INPUT_WEB_PAGE, RULES_MEDIA_WEB_PAGE,
             RULES_PENDING_PAGE, RULES_MESSAGE_MEDIA, RULES_WEB_PAGE)
-        internal val SLICES = ConcurrentHashMap<String, List<Pair<String, ClassDef>>>()
+        internal val SLICES = KeptClasses<String, Pair<String, ClassDef>>()
         private const val CHOSEN = "$RULES_SEND_PARAMS->mediaWebPage:$RULES_MEDIA_WEB_PAGE"
         private const val PAGE = "$RULES_MESSAGE_MEDIA->webpage:$RULES_WEB_PAGE"
         private const val URL = "$RULES_WEB_PAGE->url:Ljava/lang/String;"

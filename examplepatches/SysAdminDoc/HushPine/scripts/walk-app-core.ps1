@@ -48,14 +48,13 @@ $WalkLabels = @{
 
 # What the walk opens. MainFeed is swiped first, OtherFeeds are visited from it and Tabs are the
 # bottom tabs after Home. LynxTabs never go idle, so uiautomator can't read them. GearOpensSettings
-# is a Profile button that opens Settings and privacy itself, not a sheet holding it. HiddenPages
-# are HushPine pages whose patches PineDrama doesn't take. The receipt's profile name comes from
-# walk-receipt.ps1's $WalkProfilePackages.
+# is a Profile button that opens Settings and privacy itself, not a sheet holding it. The receipt's
+# profile name comes from walk-receipt.ps1's $WalkProfilePackages.
 $WalkProfiles = @{
     'com.ss.android.ttmd.video' = @{
         Package = 'com.ss.android.ttmd.video'; App = 'PineDrama'; Labels = $WalkLabels
         MainFeed = 'MainTab'; MainFeedName = 'Main tab'; OtherFeeds = @('Following', 'Drama'); Tabs = @('Discover', 'Rewards', 'Inbox', 'Profile'); Activity = $false
-        LynxTabs = @('Rewards'); GearOpensSettings = $true; HiddenPages = @('Feed tabs', 'Screen time')
+        LynxTabs = @('Rewards'); GearOpensSettings = $true
     }
 }
 

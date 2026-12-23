@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (.gitlab-ci.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "Block telemetry & tracking",
@@ -53,6 +53,276 @@
             },
             {
               "version": "A.2026.11.07",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "QoL tweaks",
+      "description": "Quality-of-life tweaks for the LogicGames family of apps: unlocks all puzzle sets without sharing, reviewing or installing other games; removes review prompts, the \"More Free Logic Games\" promo and other-game promo pages, the \"More free apps\" section at the bottom of the puzzle list, and the staggered tile-by-tile reveal animation on puzzle level pages; removes Play Games Services (settings row and sign-in); hides the dead \"Upgrade to Remove Ads\" and other-games settings rows; stops config downloads from the developer's server; makes the puzzle list, Settings and Game Services pages follow the dark theme; makes Instructions text fully visible instead of truncated lines with a toast; removes the empty ad-slot border on board pages; and adds an in-app \"Hint wait\" setting (minutes between hints; it shares its value with the tap-sound selection, which uses the same cycle control), and updates the first-hint pop-up wording to reference that setting instead of the original fixed 2 minutes.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.andreasabbatini.logicgamestk",
+          "name": "LogicGames",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.4.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames2tk",
+          "name": "LogicGames2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.6.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames3tk",
+          "name": "LogicGames3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames4tk",
+          "name": "LogicGames4",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames5tk",
+          "name": "LogicGames5",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.parksseasons",
+          "name": "Parks: Seasons",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.townandcountry",
+          "name": "Town and Country",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Blocks all ads in the LogicGames family of apps (LogicGames, LogicGames2-5, Parks: Seasons, Town and Country): disables the Google Mobile Ads SDK and the in-app promotional banner by neutralising the banner, interstitial and SDK initialisation paths in the app's managed DLL, removes the first-visit help labels that sit in the ad slot and the share/email buttons on the main page, fixes bottom-anchored content (board buttons, level-list and main-page buttons) being cut off at the bottom edge on modern Android, and disables the Mobile Ads auto-initialisation provider.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.andreasabbatini.logicgamestk",
+          "name": "LogicGames",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.4.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames2tk",
+          "name": "LogicGames2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.6.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames3tk",
+          "name": "LogicGames3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames4tk",
+          "name": "LogicGames4",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames5tk",
+          "name": "LogicGames5",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.parksseasons",
+          "name": "Parks: Seasons",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.townandcountry",
+          "name": "Town and Country",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0.9",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -141,6 +411,141 @@
             },
             {
               "version": "A.2026.11.07",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "True black OLED",
+      "description": "Uses pure black (#000000) as the window background instead of the Holo theme gradient, so pages that do not paint their own background (such as the first-launch info page) are fully black on OLED screens. The main and board pages already use pure black from the app's dark theme.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.andreasabbatini.logicgamestk",
+          "name": "LogicGames",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.4.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames2tk",
+          "name": "LogicGames2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.6.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames3tk",
+          "name": "LogicGames3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames4tk",
+          "name": "LogicGames4",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames5tk",
+          "name": "LogicGames5",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.parksseasons",
+          "name": "Parks: Seasons",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.townandcountry",
+          "name": "Town and Country",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0.9",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

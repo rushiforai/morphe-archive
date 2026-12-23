@@ -36,6 +36,13 @@ public final class ExternalProgress {
     private static final String RESULT_CLASS =
             "com.stremio.common.players.ExternalPlayerContract$ExternalPlayerResult";
     private static final long SNAPSHOT_TTL_MS = 120000L;
+    /** Launch extra carrying Stremio's "Test: skip sources" mode to Vimu's own engine (All when absent). */
+    static final String X_TEST_SOURCES = "tikka.test_sources";
+    /** Launch extras carrying one prefetched subtitle file (RAM only) to Vimu's loopback server. */
+    static final String X_SUB_BODY_URL = "subs.body_url";
+    static final String X_SUB_BODY = "subs.body";
+    /** Binder-safe cap for the handed-over subtitle body; larger bodies are refetched as today. */
+    static final int SUB_BODY_MAX = 256 * 1024;
 
     private static volatile Context appContext;
 
@@ -52,6 +59,15 @@ public final class ExternalProgress {
     private static volatile int capEnableIdx = -1;
     private static volatile String capUserLang = "";
     private static volatile String capUserAudioLang = "";
+    /**
+     * The app's configured preferred audio language (Stremio profile/settings value
+     * {@code viewModel.getSettings().getAudioLanguage()}, captured at external launch).
+     * "" when never captured (e.g. internal-only playback): the caller skips rule 3.
+     */
+    public static String profileAudioLang() {
+        String s = capUserAudioLang;
+        return s == null ? "" : s;
+    }
     private static volatile String capEnableUri = "";
     private static volatile String capSubLang = "";
     private static volatile String capSubLabel = "";
@@ -239,6 +255,29 @@ public final class ExternalProgress {
             if (incomingVideoId == null || incomingVideoId.length() == 0) return false;
             if (Ids.parse(incomingVideoId).episode <= 0) return false;
             return !incomingVideoId.equals(finishedVideoId);
+        }
+
+        /**
+         * null when incoming is the episode the binge flag was set for: the next one the player model named, or
+         * the one right after the finished episode of the same show. Else why the flag is refused (HANG-1).
+         */
+        static String bingeRefusal(String finished, String next, String incoming) {
+            if (!known(finished, incoming)) return "unknown-episode";
+            if (incoming.equals(next)) return null;
+            if (!show(finished).equals(show(incoming))) return "other-show";
+            Ids a = Ids.parse(finished);
+            Ids b = Ids.parse(incoming);
+            boolean follows = a.episode > 0 && (b.season == a.season ? b.episode == a.episode + 1
+                    : b.season == a.season + 1 && b.episode == 1);
+            return follows ? null : "other-episode";
+        }
+
+        /** The id without its episode part: "tt1:2:3" to "tt1", "kitsu:7:3" to "kitsu:7". */
+        private static String show(String videoId) {
+            String id = videoId.trim().toLowerCase(java.util.Locale.US);
+            int cut = id.indexOf(':');
+            if (cut > 0 && !id.startsWith("tt")) cut = id.indexOf(':', cut + 1);
+            return cut > 0 ? id.substring(0, cut) : id;
         }
 
         static long completionDuration(long reportedDuration, long knownDuration, long startMs, long openMs) {
@@ -527,7 +566,8 @@ public final class ExternalProgress {
             // (stock opened the next episode and starts the player) is the binge relaunch. It is marked
             // in flight so ensureExplicitPlayer() addresses the learned player, never a chooser.
             if (composeBinge() && Gate.composeBingeLaunch(armed, launchedAt - armedAt, isBingeEnabled(),
-                    launchVideoId, resultVideoId, COMPOSE_BINGE_TTL_MS)) {
+                    launchVideoId, resultVideoId, COMPOSE_BINGE_TTL_MS)
+                    && Gate.bingeRefusal(bingeAfter, bingeNext, launchVideoId) == null) {
                 bingeInFlightUntil = launchedAt + BINGE_INFLIGHT_MS;
                 Log.i(TAG, "binge: compose relaunch of " + clip(launchVideoId) + " after "
                         + clip(resultVideoId == null ? "" : resultVideoId));
@@ -535,14 +575,22 @@ public final class ExternalProgress {
             stopInternalPlayer(lastBingeFragment == null ? null : lastBingeFragment.get());
             ensureExplicitPlayer(intent);
             applyHandoff(intent);
+            applyVimuTestMode(intent);
             // One-ahead hand-off: attached only when already verified for this exact
             // link; never waited for, so a slow check simply launches without it.
             try {
                 String oa = app.tikkamasalla.stremio.oneahead.OneAheadTrigger.handoffFor(
-                        appContext, launchVideoId, String.valueOf(intent.getData()));
+                        appContext, launchVideoId, String.valueOf(intent.getData()), launchDuration / 1000.0);
+                // "Test: skip sources": the hand-off carries only the sources the mode allows.
+                oa = app.tikkamasalla.stremio.introskip.TestSources.filterHandoff(
+                        app.tikkamasalla.stremio.introskip.IntroSkipPrefs.testSources(appContext), oa);
                 if (oa != null) {
                     intent.putExtra(app.tikkamasalla.stremio.oneahead.OneAheadShow.EXTRA, oa);
-                    Log.i(TAG, "one-ahead hand-off attached vid=" + launchVideoId);
+                    Log.i(TAG, "one-ahead hand-off attached vid=" + launchVideoId + " ranges="
+                            + app.tikkamasalla.stremio.oneahead.OneAheadShow.rangesOf(oa));
+                } else {
+                    Log.i(TAG, "one-ahead hand-off none vid=" + launchVideoId + " stored="
+                            + app.tikkamasalla.stremio.oneahead.OneAheadTrigger.hasResultFile(appContext, launchVideoId));
                 }
             } catch (Throwable ignored) {
                 // One-ahead is optional.
@@ -640,6 +688,93 @@ public final class ExternalProgress {
     }
 
     /**
+     * Vimu parity for "Test: skip sources": hands Stremio's current mode to Vimu's own engine, which
+     * withholds the same sources for this launch. Default (All) sends nothing: Vimu runs exactly as
+     * today. No package yet means the system resolver may still offer Vimu (the launch that follows
+     * is a chooser pick): attach, since other players ignore unknown tikka.* extras, exactly like
+     * the hand-off extras above. Never logs stream addresses (the mode only). Any failure: Vimu
+     * runs as today.
+     */
+    private static void applyVimuTestMode(Intent intent) {
+        try {
+            if (intent == null) return;
+            String pkg = intent.getComponent() != null
+                    ? intent.getComponent().getPackageName() : intent.getPackage();
+            if (pkg != null && !pkg.startsWith("net.gtvbox.")) return;
+            String mode = app.tikkamasalla.stremio.introskip.IntroSkipPrefs.testSources(appContext);
+            if (mode == null || app.tikkamasalla.stremio.introskip.TestSources.ALL.equals(mode)) return;
+            intent.putExtra(X_TEST_SOURCES, mode);
+            Log.i(TAG, "vimu test-sources mode=" + mode);
+        } catch (Throwable error) {
+            Log.w(TAG, "applyVimuTestMode", error);
+        }
+    }
+
+    /**
+     * The prefetched body is worth handing over only for a subtitle actually selected:
+     * an unselected top body wastes Binder/RAM and could evict a live loopback entry.
+     * Pure: the body, the prefetched top index, its urls, and the profile-ranked pick.
+     */
+    static boolean seedBodyFor(byte[] body, int top, String[] urls, List<Integer> picked) {
+        return body != null && body.length > 0 && body.length <= SUB_BODY_MAX
+                && top >= 0 && urls != null && top < urls.length && urls[top] != null
+                && picked != null && picked.contains(top);
+    }
+
+    /**
+     * Sub-prefetch: the capture holds no addon subtitles (the core list had not loaded yet). When Prepare next
+     * fetched this exact launch's list in the background, hand that over instead, ranked here with the real
+     * profile language through the same SubPick call as the normal path. Direct addon urls (the same files the
+     * proxied ones serve); nothing selected yet. Any failure: Vimu launches exactly as it does today.
+     */
+    private static void applyVimuSubsPrefetched(Intent intent) {
+        try {
+            String vid = launchVideoId;
+            if (vid == null || vid.length() == 0) return;
+            String streamUrl = "", fileName = "";
+            try {
+                String[] load = launchLoadArgs;
+                if (load != null && load[0] != null && load[0].length() > 0) {
+                    org.json.JSONObject stream = new org.json.JSONObject(load[0]);
+                    streamUrl = stream.optString("url", "");
+                    org.json.JSONObject hints = stream.optJSONObject("behaviorHints");
+                    if (hints != null) fileName = hints.optString("filename", "");
+                }
+            } catch (Throwable ignored) {
+                // No stream identity: no substitution.
+            }
+            app.tikkamasalla.stremio.introskip.SubPrefetch.Entry e =
+                    app.tikkamasalla.stremio.introskip.SubPrefetch.entryFor(vid, streamUrl, fileName, 0L);
+            if (e == null || e.urls.length == 0) return;
+            List<Integer> picked = SubPick.pick(java.util.Arrays.asList(e.names),
+                    java.util.Arrays.asList(e.langs), -1, capUserLang);
+            if (picked.isEmpty()) return;
+            android.net.Uri[] outUris = new android.net.Uri[picked.size()];
+            String[] outNames = new String[picked.size()];
+            String[] outLangs = new String[picked.size()];
+            for (int i = 0; i < outUris.length; i++) {
+                int k = picked.get(i);
+                outUris[i] = android.net.Uri.parse(e.urls[k]);
+                outNames[i] = e.names[k];
+                outLangs[i] = e.langs[k];
+            }
+            intent.putExtra("subs", outUris);
+            intent.putExtra("subs.name", outNames);
+            intent.putExtra("subs.lang", outLangs);
+            // RAM-only local hand-off: Vimu serves these bytes from its loopback server (with an
+            // explicit Content-Length) instead of refetching them; no disk on either side, and the
+            // bytes are exactly the file at body_url. Oversize or absent: Vimu fetches as today.
+            if (seedBodyFor(e.body, e.top, e.urls, picked)) {
+                intent.putExtra(X_SUB_BODY_URL, e.urls[e.top]);
+                intent.putExtra(X_SUB_BODY, e.body);
+            }
+            Log.i(TAG, "vimu subs picked " + picked.size() + " of " + e.urls.length + " (sub-prefetch)");
+        } catch (Throwable error) {
+            Log.w(TAG, "applyVimuSubsPrefetched", error);
+        }
+    }
+
+    /**
      * Vimu: hands over a short filtered list (selected first, then the user's language, then
      * English, no SDH labels, max 6). Everything is built before the first putExtra, so any
      * failure leaves the Intent exactly as it was.
@@ -650,6 +785,7 @@ public final class ExternalProgress {
             String[] names = capSubNames;
             String[] langs = capSubLangs;
             if (uris.length == 0 || names.length != uris.length || langs.length != uris.length) {
+                applyVimuSubsPrefetched(intent);
                 return;
             }
             List<Integer> picked = SubPick.pick(java.util.Arrays.asList(names),
@@ -1022,6 +1158,14 @@ public final class ExternalProgress {
     private static volatile long parsedAt;
     private static volatile long launchedAt;
     private static volatile boolean externalSessionOpen;
+    /** True while an external player session is open (Vimu): playback even when Stremio is paused. */
+    public static boolean externalPlaying() {
+        return externalSessionOpen;
+    }
+    /** When the open external session was launched (ms), 0 without one. */
+    public static long externalSince() {
+        return externalSessionOpen ? launchedAt : 0L;
+    }
     private static volatile long bingeInFlightUntil;
     private static volatile java.lang.ref.WeakReference<Object> lastBingeFragment;
     private static final java.util.concurrent.atomic.AtomicBoolean BINGE_ARMED =
@@ -1043,6 +1187,8 @@ public final class ExternalProgress {
     /** Compose builds: same window as BINGE_TTL_MS (one number for both flows). */
     private static final long COMPOSE_BINGE_TTL_MS = BINGE_TTL_MS;
     private static volatile long bingeArmedAt;
+    /** The finished episode the flag was set after, and the next one as the player model named it ("" unknown). */
+    private static volatile String bingeAfter = "", bingeNext = "";
     private static final long LAUNCH_WATCH_MS = 8000L;
     private static volatile boolean pausedSinceLaunch;
     private static volatile android.app.Application.ActivityLifecycleCallbacks launchCallbacks;
@@ -1127,7 +1273,7 @@ public final class ExternalProgress {
             if (rec != null && !completed && (data == null || position <= 0L || duration <= 0L)) {
                 journalWhy = data == null ? "fallback-no-data" : "fallback-no-position";
                 JournalPolicy.Row got = JournalClient.queryBounded(ctx, JOURNAL_QUERY_MS);
-                String reject = JournalPolicy.reject(got, rec.launchId, rec.appliedAt);
+                String reject = JournalPolicy.reject(got, rec.launchId, Math.abs(rec.appliedAt));
                 if (reject == null) {
                     row = got;
                     position = row.positionMs;
@@ -1421,7 +1567,13 @@ public final class ExternalProgress {
             HandoffRecord rec = new HandoffRecord(id, launchVideoId, position, launchedAt, 0L);
             rec.loadArgs = launchLoadArgs;
             HandoffRecord.save(ctx, rec);
-            if (target != null && target.startsWith("net.gtvbox.")) startHeartbeat(ctx, rec);
+            if (target != null && target.startsWith("net.gtvbox.")) {
+                startHeartbeat(ctx, rec);
+                if (!"movie".equals(capMediaType)) {
+                    ExternalSkips.start(ctx, heartbeatGen, id, target, launchVideoId, String.valueOf(intent.getData()),
+                            launchLoadArgs, intent.getStringExtra(app.tikkamasalla.stremio.oneahead.OneAheadShow.EXTRA));
+                }
+            }
         } catch (Throwable error) {
             Log.w(TAG, "beginHandoff", error);
         }
@@ -1496,6 +1648,11 @@ public final class ExternalProgress {
         BINGE_ARMED.set(false);
         keepAlive(false);
         HandoffRecord.clear(journalContext());
+    }
+
+    /** True while the external session that got this heartbeat number is still the open one. */
+    static boolean sessionOpen(int gen) {
+        return externalSessionOpen && heartbeatGen == gen;
     }
 
     private static void stopHeartbeat() {
@@ -1577,7 +1734,7 @@ public final class ExternalProgress {
             }
             dispatchProgress(vm, row.positionMs, row.durationMs); // never marks watched mid-session
             rec.appliedAt = row.updatedAt;
-            HandoffRecord.saveApplied(ctx, rec.appliedAt);
+            HandoffRecord.saveApplied(ctx, -rec.appliedAt); // negative: only the running core has it, see applyResume
             logRow(row, true, "heartbeat");
         } catch (Throwable error) {
             Log.w(TAG, "applyHeartbeat", error);
@@ -1603,17 +1760,23 @@ public final class ExternalProgress {
             remember(context);
             if (resumeWatchInstalled || !(appContext instanceof android.app.Application)) return;
             resumeWatchInstalled = true;
+            clearLeftoverBinge(appContext);
             ((android.app.Application) appContext).registerActivityLifecycleCallbacks(
                     new android.app.Application.ActivityLifecycleCallbacks() {
                         @Override public void onActivityResumed(android.app.Activity activity) {
                             resumeCheck(RESUME_ACTIVITY_GAP_MS);
+                            app.tikkamasalla.stremio.oneahead.OneAheadTrigger.noteResumed(activity);
                         }
                         @Override public void onActivityCreated(android.app.Activity a, Bundle b) { }
                         @Override public void onActivityStarted(android.app.Activity a) { }
-                        @Override public void onActivityPaused(android.app.Activity a) { }
+                        @Override public void onActivityPaused(android.app.Activity a) {
+                            app.tikkamasalla.stremio.oneahead.OneAheadTrigger.notePaused(a);
+                        }
                         @Override public void onActivityStopped(android.app.Activity a) { }
                         @Override public void onActivitySaveInstanceState(android.app.Activity a, Bundle b) { }
-                        @Override public void onActivityDestroyed(android.app.Activity a) { }
+                        @Override public void onActivityDestroyed(android.app.Activity a) {
+                            app.tikkamasalla.stremio.oneahead.OneAheadTrigger.noteDestroyed(a);
+                        }
                     });
             Log.i(TAG, "start watch installed");
         } catch (Throwable error) {
@@ -1652,7 +1815,10 @@ public final class ExternalProgress {
     private static void applyResume(Context ctx, HandoffRecord rec, JournalPolicy.Row row) {
         try {
             if (externalSessionOpen || row == null) return; // a newer launch took over / no journal
-            String reject = JournalPolicy.reject(row, rec.launchId, rec.appliedAt);
+            // HANG-1b: the core writes the library only now and then. A row it was given by a process that is gone
+            // (no launch in this one) may never have been written, so it counts as new, for requireForward to judge.
+            boolean unsaved = launchVideoId.isEmpty() && row.updatedAt <= -rec.appliedAt;
+            String reject = JournalPolicy.reject(row, rec.launchId, unsaved ? 0L : Math.abs(rec.appliedAt));
             if (reject != null) {
                 logRow(row, false, reject);
                 if ("launch-mismatch".equals(reject) && row.updatedAt > rec.launchedAt) {
@@ -1669,13 +1835,14 @@ public final class ExternalProgress {
                 return;
             }
             Object vm = loadedVm(rec.videoId);
+            if (unsaved && vm != null) return; // the viewer plays it again: his place counts
             if (vm == null) {
                 if (!rec.launchId.equals(coldLogged)) {
                     coldLogged = rec.launchId;
                     Log.i(TAG, "journal pending (cold) launch=" + rec.launchId);
                 }
                 logRow(row, false, "no-model");
-                startCold(ctx, rec, row, ended ? out.watchedReason : null);
+                startCold(ctx, rec, row, ended ? out.watchedReason : null, unsaved);
                 return;
             }
             dispatchProgress(vm, row.positionMs, row.durationMs);
@@ -1699,7 +1866,7 @@ public final class ExternalProgress {
      * releases it (ColdRecovery). Any failure keeps the record and says why.
      */
     private static void startCold(final Context ctx, final HandoffRecord rec,
-                                  final JournalPolicy.Row row, String watchedReason) {
+                                  final JournalPolicy.Row row, String watchedReason, final boolean unsaved) {
         try {
             String why = ColdRecovery.skipReason(rec.loadArgs, rec.coldTries, externalSessionOpen,
                     loadedVm("") != null, coldRunning);
@@ -1708,16 +1875,17 @@ public final class ExternalProgress {
                 return;
             }
             coldRunning = true;
-            rec.coldTries++;
-            HandoffRecord.saveColdTries(ctx, rec.coldTries);
             final boolean ended = JournalPolicy.isFinal(row.state);
             final long coldAt = System.currentTimeMillis();
             final ColdRecovery.Session session = new ColdRecovery.Session(new ColdRecovery.Loader() {
+                @Override public boolean coreReady() throws Exception { return ColdRecovery.stockCoreReady(); }
                 @Override public Object load(String[] args) throws Exception {
+                    HandoffRecord.saveColdTries(ctx, ++rec.coldTries); // waiting for the core is no try
                     return ColdRecovery.stockLoad(args);
                 }
                 @Override public String videoIdOf(Object vm) { return currentVideoId(vm); }
-                @Override public void progress(Object vm, long positionMs, long durationMs) {
+                @Override public void progress(Object vm, long positionMs, long durationMs) throws Exception {
+                    if (unsaved) requireForward(vm, positionMs);
                     dispatchProgress(vm, positionMs, durationMs);
                 }
                 @Override public void watched(Object vm, long positionMs, long durationMs, String reason) {
@@ -1745,7 +1913,8 @@ public final class ExternalProgress {
                     }
                     coldRunning = false;
                     if (state == ColdRecovery.DONE) {
-                        Log.i(TAG, "journal applied (cold) launch=" + rec.launchId + " pos=" + row.positionMs);
+                        Log.i(TAG, "journal applied (cold) launch=" + rec.launchId + " pos=" + row.positionMs
+                                + " core_wait_ms=" + session.coreWaitMs);
                         if (ended) {
                             HandoffRecord.clear(ctx);
                         } else {
@@ -1753,7 +1922,8 @@ public final class ExternalProgress {
                             HandoffRecord.saveColdTries(ctx, 0); // the attempt cap is for failures
                         }
                     } else {
-                        Log.i(TAG, "journal cold failed launch=" + rec.launchId + " why=" + session.failure);
+                        Log.i(TAG, "journal cold failed launch=" + rec.launchId + " why=" + session.failure
+                                + " core_wait_ms=" + session.coreWaitMs);
                     }
                 }
             });
@@ -1761,6 +1931,15 @@ public final class ExternalProgress {
             coldRunning = false;
             Log.w(TAG, "startCold", error);
         }
+    }
+
+    /** Throws unless the library is on the model's episode and behind this position. */
+    private static void requireForward(Object vm, long position) throws Exception {
+        Object at = invoke(invoke(invoke(invoke(vm, "getState"), "getValue"), "getLibraryItem"), "getState");
+        String video = string(invoke(at, "getVideoId"));
+        Object offset = invoke(at, "getTimeOffset");
+        if (video.equals(currentVideoId(vm)) && ((Long) offset) < position) return;
+        throw new IllegalStateException("library at " + video + " " + offset + " ms, journal " + position);
     }
 
     /** Id of the episode the player view model holds right now, or "". */
@@ -1831,6 +2010,8 @@ public final class ExternalProgress {
     private static void armBinge() {
         try {
             if (!isBingeEnabled() || "movie".equals(capMediaType)) return;
+            bingeAfter = launchVideoId == null ? "" : launchVideoId;
+            bingeNext = nextVideoId(loadedVm(bingeAfter));
             BINGE_ARMED.set(true);
             bingeArmedAt = System.currentTimeMillis();
             Context context = appContext;
@@ -1838,9 +2019,33 @@ public final class ExternalProgress {
             context.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE)
                     .edit().putBoolean(KEY_PENDING, true)
                     .putLong(KEY_ARMED_AT, System.currentTimeMillis()).apply();
-            Log.i(TAG, "binge armed");
+            Log.i(TAG, "binge armed after=" + bingeAfter + " next=" + bingeNext);
         } catch (Throwable ignored) {
             // Binge is optional.
+        }
+    }
+
+    /** A flag left by a process that was killed before the next episode started is worth nothing now. */
+    private static void clearLeftoverBinge(Context context) {
+        try {
+            android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE);
+            if (!prefs.getBoolean(KEY_PENDING, false)) return;
+            prefs.edit().putBoolean(KEY_PENDING, false).apply();
+            Log.i(TAG, "binge flag cleared why=cold-start");
+        } catch (Throwable ignored) {
+            // maybeBinge refuses it: this process does not know which episode it was for.
+        }
+    }
+
+    /** Id of the episode the player model names as the next one, or "". */
+    private static String nextVideoId(Object vm) {
+        try {
+            Object state = invoke(invoke(vm, "getState"), "getValue");
+            Object video = invoke(state, "getBingeVideo");
+            if (video == null) video = invoke(state, "getNextVideo");
+            return video == null ? "" : string(invoke(video, "getId"));
+        } catch (Throwable ignored) {
+            return "";
         }
     }
 
@@ -1897,6 +2102,10 @@ public final class ExternalProgress {
             long now = System.currentTimeMillis();
             playbackStartedAt = now;
             if (fragment != null) playerFragment = new java.lang.ref.WeakReference<>(fragment);
+            HandoffRecord old = HandoffRecord.load(journalContext());
+            if (old != null && !externalSessionOpen && Gate.show(old.videoId).equals(Gate.show(videoIdOf(fragment)))) {
+                HandoffRecord.saveApplied(appContext, now); // this show goes on here: Vimu's rows until now are history
+            }
             resumeCheck();
             app.tikkamasalla.stremio.introskip.StreamAutoPick.notePlayerStart();
             int seq = BINGE_SEQ.incrementAndGet();
@@ -1963,6 +2172,13 @@ public final class ExternalProgress {
                 Log.i("BingeDbg", "startStreamPlayback seq=" + seq + " pending=true inFlight=" + inFlight
                         + " internalPlaying=" + isInternalPlaying(fragment) + " action=PASS_MOVIE");
                 PlaybackDiary.ev(context, "binge", "seq", seq, "action", "PASS_MOVIE", "vid", incoming);
+                return false;
+            }
+            String refused = Gate.bingeRefusal(bingeAfter, bingeNext, incoming);
+            if (refused != null) {
+                Log.i(TAG, "binge flag refused why=" + refused + " after=" + bingeAfter + " next=" + bingeNext
+                        + " incoming=" + incoming);
+                PlaybackDiary.ev(context, "binge", "seq", seq, "action", "PASS_OTHER", "vid", incoming);
                 return false;
             }
             try {

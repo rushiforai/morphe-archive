@@ -3409,7 +3409,6 @@ Glass ring on the chat's avatar	حلقة زجاجية حول صورة المحا
 Hold a message with text and tap Translate. Google Translate's pop-up opens over the chat, or, without the Translate app, Google Translate on the web translates it into Tamil.	اضغط مطولًا على رسالة فيها نص ثم انقر على ترجمة. تفتح نافذة ترجمة Google فوق المحادثة، أو من دون تطبيق الترجمة تترجمها ترجمة Google على الويب إلى التاميلية.
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	تم استيراد %1$d من إدخالات التعيين. أعِد تشغيل Instagram لتظهر الأسماء في MetaConfig.
 Instagram	Instagram
-Invisible Share touch area	منطقة لمس مخفية للمشاركة
 No app can translate this	لا يوجد تطبيق يمكنه ترجمة هذا
 Open MetaConfig directly when long pressing Home.	يفتح MetaConfig مباشرةً عند الضغط مطولًا على الرئيسية.
 Puts a ring of glass round the profile picture in a chat's top bar.	يضع حلقة زجاجية حول صورة الملف الشخصي في الشريط العلوي للمحادثة.
@@ -3489,3 +3488,35 @@ Settings Meta can see	إعدادات يمكن لـ Meta رؤيتها
 Every switch with the red ! in one list, each with the category it's in.	كل مفتاح عليه علامة ! الحمراء في قائمة واحدة، مع الفئة التي يوجد فيها.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	المسافة فوق شريط التبويبات
+Fully clear sheets	أوراق شفافة تمامًا
+With Glass share and comments sheets on, the share sheet turns fully see-through, so the reel behind shows as it plays, with a blur behind the button row alone. Names turn white, and the search bar and the round buttons turn to clear glass. Comments and menus keep Instagram's own look.	مع تفعيل أوراق المشاركة والتعليقات الزجاجية، تصبح ورقة المشاركة شفافة تمامًا، فيظهر المقطع خلفها أثناء تشغيله، مع تمويه خلف صف الأزرار فقط. تصبح الأسماء بيضاء، ويصبح شريط البحث والأزرار الدائرية زجاجًا شفافًا. تحتفظ التعليقات والقوائم بمظهر إنستغرام الأصلي.
+Ask before each save	السؤال قبل كل حفظ
+A box asks for the file's name and folder before a save starts. What you pick is for that save only. Leave the name empty for the usual one. Profile pictures save without asking.	يسألك مربع عن اسم الملف ومجلده قبل بدء الحفظ. ما تختاره يخص هذا الحفظ فقط. اترك الاسم فارغًا لاستخدام الاسم المعتاد. تُحفظ صور الملفات الشخصية بدون سؤال.
+Ask for videos	السؤال عند حفظ الفيديو
+Reels, feed videos, stories and chat videos.	مقاطع ريلز وفيديوهات الموجز والقصص وفيديوهات الدردشة.
+Ask for photos	السؤال عند حفظ الصور
+Feed photos, covers, stories and chat photos. A post with several pages asks once and numbers them.	صور الموجز والأغلفة والقصص وصور الدردشة. المنشور متعدد الصفحات يسأل مرة واحدة ويرقّم صفحاته.
+Ask for audio	السؤال عند حفظ الصوت
+A reel's sound, whole songs and voice messages. The folders you pick for them are kept apart from the ones for photos and videos.	صوت الريلز والأغاني الكاملة والرسائل الصوتية. تُحفظ المجلدات التي تختارها لها منفصلة عن مجلدات الصور والفيديو.
+Ask only when you hold Download	السؤال فقط عند الضغط المطوّل على تنزيل
+A tap on a Download icon saves at once. Press and hold the icon to get the box. Saves from a menu don't ask.	النقر على أيقونة التنزيل يحفظ فورًا. اضغط مطوّلًا على الأيقونة لفتح المربع. الحفظ من القائمة لا يسأل.
+Save as	حفظ باسم
+Leave empty for the usual name	اتركه فارغًا لاستخدام الاسم المعتاد
+Each page gets its number at the end of the name.	يُضاف رقم كل صفحة في نهاية الاسم.
+Folder	المجلد
+Type a folder name	اكتب اسمًا للمجلد
+Save Instants	حفظ Instants
+Lists the Instants your friends send as Instagram loads them, so you can save one to your phone. They stay listed for up to a week, or until Instagram's link to them runs out. The list stays on this phone.	يعرض قائمة بمحتوى Instants الذي يرسله أصدقاؤك عندما يحمّله إنستغرام، لتتمكن من حفظه على هاتفك. يبقى في القائمة لمدة تصل إلى أسبوع أو حتى تنتهي صلاحية رابط إنستغرام. تبقى القائمة على هذا الهاتف.
+Clear the Instants list	مسح قائمة Instants
+Takes every Instant off the list. The ones you saved stay on your phone.	يزيل كل محتوى Instants من القائمة. ما حفظته يبقى على هاتفك.
+Gallery photos in Instants	صور المعرض في Instants
+Adds a gallery button to the Instants camera. Pick a photo, pinch and drag to frame it, then tap the shutter to send it. Tap the X to go back to the camera. Photos only, not videos.	يضيف زر المعرض إلى كاميرا Instants. اختر صورة، واضبط إطارها بإصبعين وبالسحب، ثم اضغط زر الالتقاط لإرسالها. اضغط X للعودة إلى الكاميرا. للصور فقط، وليس الفيديو.
+Instants to save	محتوى Instants للحفظ
+Nothing here yet. With Save Instants on, the Instants your friends send show up here as Instagram loads them.	لا شيء هنا بعد. عند تشغيل حفظ Instants، يظهر هنا ما يرسله أصدقاؤك عندما يحمّله إنستغرام.
+Tap to see and save them. On the list: %1$d.	اضغط لعرضها وحفظها. في القائمة: %1$d.
+Instants list cleared.	تم مسح قائمة Instants.
+Couldn't clear the Instants list. Try again.	تعذّر مسح قائمة Instants. حاول مرة أخرى.
+Tap one to save it. Hold it to take it off the list.	اضغط على عنصر لحفظه. اضغط مطولًا لإزالته من القائمة.
+Video, %s	فيديو، %s
+Photo, %s	صورة، %s
+Pick a photo from your gallery	اختر صورة من معرضك

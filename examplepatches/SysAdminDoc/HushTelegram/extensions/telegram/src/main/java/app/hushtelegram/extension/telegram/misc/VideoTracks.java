@@ -5,7 +5,6 @@
 package app.hushtelegram.extension.telegram.misc;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -304,7 +303,7 @@ public final class VideoTracks {
             rows[i + 1] = names[i];
             if (tracks.get(i).same(chosen)) checked = i + 1;
         }
-        new AlertDialog.Builder(activity)
+        Utils.dialogBuilder(activity)
                 .setTitle(type == TEXT ? L10n.t("Subtitles") : L10n.t("Audio track"))
                 .setSingleChoiceItems(rows, checked, (dialog, which) -> {
                     dialog.dismiss();

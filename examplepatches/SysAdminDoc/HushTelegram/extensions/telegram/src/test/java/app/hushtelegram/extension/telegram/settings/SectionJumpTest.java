@@ -37,9 +37,9 @@ import java.util.List;
 import app.hushtelegram.extension.shared.SettingsContextRule;
 
 /**
- * At a large text size the settings page runs past one screen. Every section is a heading on the
- * one list, a tap opens it in place under its heading, and a jump from search or a link brings that
- * heading to the top. Back on the list closes the dialog; from Changed switches it goes home first.
+ * At a large text size the settings page runs past one screen. The main page lists every section
+ * under its group's name, a tap or a jump from search opens that section as its own page from the
+ * top, and Back goes home once before it closes the dialog.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30, qualifiers = "w411dp-h891dp-xxhdpi")
@@ -61,58 +61,72 @@ public class SectionJumpTest {
     }
 
     @Test
-    public void theHomeListsEverySectionHeadingInOrderAndOpensThemInPlace() {
+    public void theHomeListsEverySectionInItsGroupAndOpensEachAsItsOwnPage() {
         SettingsDialog dialog = show();
         HushTelegramPreferenceFragment page = page(dialog);
         ListView list = laidOut(dialog);
 
-        // HushTelegram is on and nothing is waiting, so no status card: the headings lead the list.
+        // HushTelegram is on and nothing is waiting, so no status card: a group's name leads the list.
         List<String> keys = new ArrayList<>();
         for (int i = 0; i < list.getCount(); i++) keys.add(String.valueOf(((Preference) list.getItemAtPosition(i)).getKey()));
-        // Changed switches, Report a problem and Support HushTelegram close the list and open pages or web links.
-        assertEquals(SettingsNavigation.CHANGED, keys.get(keys.size() - 3));
-        assertEquals(SettingsNavigation.REPORT, keys.get(keys.size() - 2));
+        assertTrue(((Preference) list.getItemAtPosition(0)) instanceof SettingsNavigation.GroupLabel);
+        List<String> headings = new ArrayList<>();
+        for (String key : keys) if (key.startsWith("section_")) headings.add(key);
+        // Changed switches ends the App group, then Report a problem follows the groups.
+        int last = keys.indexOf(headings.get(headings.size() - 1));
+        assertEquals(SettingsNavigation.CHANGED, keys.get(last + 1));
+        assertEquals(SettingsNavigation.REPORT, keys.get(last + 2));
         assertEquals(HushTelegramPreferenceFragment.SUPPORT, keys.get(keys.size() - 1));
-        List<String> headings = keys.subList(0, keys.size() - 3);
+        // Every section but Settings backup, whose Export and Import sit at the bottom of the page.
         List<String> expected = new ArrayList<>();
-        for (Preference section : page.sections()) expected.add("section_" + section.getTitle());
+        for (Preference section : page.sections()) {
+            if (!"Settings backup".contentEquals(String.valueOf(section.getTitle()))) expected.add("section_" + section.getTitle());
+        }
         assertEquals(new java.util.HashSet<>(expected), new java.util.HashSet<>(headings));
         assertEquals(expected.size(), headings.size());
-        // The switch sections lead in the order the pages are drawn, then the tools.
+        assertTrue(keys.contains("action_export_settings"));
+        assertTrue(keys.contains("action_import_settings"));
+        // The switch sections lead, grouped by what they're about, then the app's own pages.
         assertEquals("section_Ads", headings.get(0));
-        assertTrue(headings.contains("section_Updates"));
-        assertTrue(headings.contains("section_Links"));
         assertTrue(headings.indexOf("section_Privacy") < headings.indexOf("section_Links"));
-        assertEquals("section_About", headings.get(headings.size() - 1));
+        assertTrue(headings.indexOf("section_Links") < headings.indexOf("section_Look and feel"));
+        assertTrue(headings.indexOf("section_Look and feel") < headings.indexOf("section_Updates"));
 
-        // A tap opens a section under its heading, and the list is that much longer.
-        int closed = list.getCount();
-        Preference links = (Preference) list.getItemAtPosition(headings.indexOf("section_Links"));
+        // A tap opens the section as its own page, its name on top and its rows under it.
+        Preference links = (Preference) list.getItemAtPosition(keys.indexOf("section_Links"));
         assertTrue(links.getOnPreferenceClickListener().onPreferenceClick(links));
         relayout(list);
-        assertTrue(page.navigation.isExpanded("Links"));
-        assertEquals(closed + ((android.preference.PreferenceCategory) sectionTitled(page, "Links")).getPreferenceCount(),
-                list.getCount());
+        assertTrue(page.navigation.showing("Links"));
+        assertEquals(SettingsNavigation.PAGE_PREFIX + "Links", ((Preference) list.getItemAtPosition(0)).getKey());
+        assertTrue(list.getCount() > ((android.preference.PreferenceCategory) sectionTitled(page, "Links")).getPreferenceCount());
+        for (int i = 0; i < list.getCount(); i++) {
+            assertFalse("another section's link is on the Links page",
+                    String.valueOf(((Preference) list.getItemAtPosition(i)).getKey()).startsWith("section_"));
+        }
     }
 
     @Test
-    public void aSectionComesToTheTopInPlaceAndBackClosesTheDialog() {
+    public void aJumpOpensTheSectionsPageFromTheTopAndBackGoesHomeThenCloses() {
         SettingsDialog dialog = show();
         HushTelegramPreferenceFragment page = page(dialog);
         ListView list = laidOut(dialog);
         assertEquals(0, list.getFirstVisiblePosition());
-        int closed = list.getCount();
 
         Preference privacy = sectionTitled(page, "Privacy");
         assertTrue(page.jumpTo(privacy));
         relayout(list);
-        assertTrue(page.navigation.isExpanded("Privacy"));
-        assertEquals(closed + ((android.preference.PreferenceCategory) privacy).getPreferenceCount(), list.getCount());
-        assertEquals("section_Privacy", ((Preference) list.getItemAtPosition(list.getFirstVisiblePosition())).getKey());
+        assertTrue(page.navigation.showing("Privacy"));
+        assertEquals(0, list.getFirstVisiblePosition());
+        assertEquals(SettingsNavigation.PAGE_PREFIX + "Privacy", ((Preference) list.getItemAtPosition(0)).getKey());
 
-        // The section stays open on the list it was opened on, so there is no earlier place to go back to.
         dialog.getDialog().onBackPressed();
-        assertFalse("Back should close the dialog from the list", dialog.getDialog().isShowing());
+        relayout(list);
+        assertTrue("Back from a page should go home first", dialog.getDialog().isShowing());
+        assertFalse(page.navigation.showing("Privacy"));
+        assertEquals("section_Ads", ((Preference) list.getItemAtPosition(1)).getKey());
+
+        dialog.getDialog().onBackPressed();
+        assertFalse("Back on the main page should close the dialog", dialog.getDialog().isShowing());
     }
 
     @Test
@@ -128,12 +142,12 @@ public class SectionJumpTest {
         assertNotNull(changed);
         assertTrue(page.navigation != null && changed.getOnPreferenceClickListener().onPreferenceClick(changed));
         relayout(list);
-        assertEquals("No changed switches", ((Preference) list.getItemAtPosition(0)).getTitle());
+        assertEquals("No changed switches", ((Preference) list.getItemAtPosition(1)).getTitle());
 
         dialog.getDialog().onBackPressed();
         relayout(list);
         assertTrue("Back closed the dialog instead of going home", dialog.getDialog().isShowing());
-        assertEquals("section_Ads", ((Preference) list.getItemAtPosition(0)).getKey());
+        assertEquals("section_Ads", ((Preference) list.getItemAtPosition(1)).getKey());
 
         dialog.getDialog().onBackPressed();
         assertFalse("a second Back should close the dialog", dialog.getDialog().isShowing());

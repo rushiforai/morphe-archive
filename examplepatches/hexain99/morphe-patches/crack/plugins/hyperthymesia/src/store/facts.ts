@@ -8,19 +8,18 @@
 import { and, eq, inArray, sql } from 'drizzle-orm/sql';
 import {
   checkpoint,
-  type CheckpointCause,
   cue,
-  type CueKind,
   evidence,
   extractionWork,
   node,
-  type NodeKind,
   revision,
   role,
   room,
   span,
 } from '../schema.ts';
-import { type RoomHead, staleHead } from './graph.ts';
+import type { CheckpointCause, CueKind, NodeKind } from '../schema.ts';
+import { staleHead } from './graph.ts';
+import type { RoomHead } from './graph.ts';
 import type { LearnedBatch } from '../learn/history.ts';
 import type { Orm } from '../../../lib/database.ts';
 
@@ -47,8 +46,8 @@ export interface Change {
   title: string;
   body: string;
   value: string | null;
-  roles: readonly RoleDraft[];
-  cues: readonly { kind: CueKind; term: string }[];
+  roles: ReadonlyArray<RoleDraft>;
+  cues: ReadonlyArray<{ kind: CueKind; term: string }>;
   span: SpanDraft;
 }
 
@@ -63,8 +62,8 @@ export interface Batch {
   through: number;
   /** The hash of everything learned so far with this batch's messages. */
   inputHash: string;
-  changes: readonly Change[];
-  confirmations?: readonly Confirmation[];
+  changes: ReadonlyArray<Change>;
+  confirmations?: ReadonlyArray<Confirmation>;
   /** Whether the player asked for it with 지금 배우기. */
   manual?: boolean;
   /** The model's summary of what it learned, or '' for none. */
@@ -79,10 +78,10 @@ export interface StoredRole {
 
 /** What goes with revisions, by revision ID. */
 export interface Attached {
-  roles: ReadonlyMap<number, readonly StoredRole[]>;
-  cues: ReadonlyMap<number, readonly string[]>;
+  roles: ReadonlyMap<number, ReadonlyArray<StoredRole>>;
+  cues: ReadonlyMap<number, ReadonlyArray<string>>;
   /** The hashes of the messages each revision cites. */
-  cites?: ReadonlyMap<number, readonly string[]>;
+  cites?: ReadonlyMap<number, ReadonlyArray<string>>;
 }
 
 /**
@@ -95,15 +94,15 @@ export interface Amendment {
     title?: string;
     body?: string;
     value?: string | null;
-    roles?: readonly StoredRole[];
-    cues?: readonly { kind: CueKind; term: string }[];
+    roles?: ReadonlyArray<StoredRole>;
+    cues?: ReadonlyArray<{ kind: CueKind; term: string }>;
   } | null;
 }
 
 /** What a revision cites and is found by, to show the player. */
 export interface Cited {
-  quotes: { pos: number; quote: string }[];
-  cues: { kind: CueKind; term: string }[];
+  quotes: Array<{ pos: number; quote: string }>;
+  cues: Array<{ kind: CueKind; term: string }>;
 }
 
 /** What the player did: changed entries, deleted one, or took a delete back with 되돌리기. */
@@ -111,7 +110,7 @@ export type PlayerCause = Extract<CheckpointCause, 'edit' | 'delete' | 'restore'
 
 export interface Facts {
   /** The batches learned along the room's chain, oldest first, also those of a chain the room shares. None for a room without a head. */
-  learned(chatId: string): Promise<LearnedBatch[]>;
+  learned(chatId: string): Promise<Array<LearnedBatch>>;
   /** Records the attempt on a batch: only the newest ticket of a room can commit. */
   begin(chatId: string, target: number, ticket: string, batchKey: string): Promise<void>;
   /**
@@ -133,7 +132,7 @@ export interface Facts {
   amend(
     chatId: string,
     from: RoomHead,
-    changes: readonly Amendment[],
+    changes: ReadonlyArray<Amendment>,
     cause: PlayerCause,
   ): Promise<RoomHead>;
   /**
@@ -146,7 +145,7 @@ export interface Facts {
   forget(
     chatId: string,
     from: RoomHead,
-    present: readonly string[],
+    present: ReadonlyArray<string>,
     covers: { through: number; inputHash: string },
   ): Promise<RoomHead>;
   /**
@@ -156,14 +155,14 @@ export interface Facts {
    * saying the same: a pin holds through revisions that only cite fewer messages, and through no
    * other, whatever they say.
    */
-  attached(revisions: readonly number[], head: number | null): Promise<Attached>;
+  attached(revisions: ReadonlyArray<number>, head: number | null): Promise<Attached>;
   /**
    * Of the pairs of revisions, those whose second has the title, body, value, and roles of the
    * first, as `pairKey` names them: what it cites or is found by may differ.
    */
-  same(pairs: readonly (readonly [number, number])[]): Promise<Set<string>>;
+  same(pairs: ReadonlyArray<readonly [number, number]>): Promise<Set<string>>;
   /** The excerpts, in the order of their messages, and cues of the revisions for a room at checkpoint `head`, by revision ID. */
-  cited(revisions: readonly number[], head: number | null): Promise<Map<number, Cited>>;
+  cited(revisions: ReadonlyArray<number>, head: number | null): Promise<Map<number, Cited>>;
 }
 
 const text = (value: PalaceSqlValue | undefined): string =>
@@ -211,7 +210,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
   function amendAt(
     chatId: string,
     from: RoomHead,
-    changes: readonly Amendment[],
+    changes: ReadonlyArray<Amendment>,
     written: { cause: CheckpointCause; throughPos: number; inputHash: string },
     present?: ReadonlySet<string>,
   ): Promise<RoomHead> {
@@ -222,8 +221,9 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         .returning({ id: checkpoint.id });
       for (const [seq, change] of changes.entries()) {
         const found = await tx.select().from(revision).where(eq(revision.id, change.from));
-        if (!found.length || found[0].op !== 'put')
+        if (!found.length || found[0].op !== 'put') {
           throw staleHead(`Revision ${change.from} is no longer there to change`);
+        }
         const base = found[0];
         const kept = {
           checkpointId: added.id,
@@ -249,7 +249,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
           })
           .returning({ id: revision.id });
         const roles = put.roles ?? (await tx.select().from(role).where(eq(role.rev, base.id)));
-        if (roles.length)
+        if (roles.length) {
           await tx.insert(role).values(
             roles.map(({ name, target, exactRev }) => ({
               rev: stored.id,
@@ -258,6 +258,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
               exactRev,
             })),
           );
+        }
         const cites = (
           await tx
             .select({ spanId: evidence.spanId, hash: span.messageHash })
@@ -266,14 +267,16 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
             .innerJoin(revision, eq(revision.id, evidence.rev))
             .where(and(eq(evidence.rev, base.id), supports(from.head)))
         ).filter((cite) => !present || present.has(cite.hash));
-        if (cites.length)
+        if (cites.length) {
           await tx.insert(evidence).values(cites.map(({ spanId }) => ({ rev: stored.id, spanId })));
+        }
         const cues = put.cues ?? (await tx.select().from(cue).where(eq(cue.rev, base.id)));
-        if (cues.length)
+        if (cues.length) {
           await tx
             .insert(cue)
             .values(cues.map(({ kind, term }) => ({ rev: stored.id, kind, term })))
             .onConflictDoNothing();
+        }
       }
       const moved = await tx
         .update(room)
@@ -286,24 +289,29 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
           ),
         )
         .returning({ head: room.head });
-      if (!moved.length)
+      if (!moved.length) {
         throw staleHead(`Room ${chatId} has moved on from checkpoint ${from.head}`);
+      }
       return { ...from, head: added.id };
     });
   }
 
-  async function same(pairs: readonly (readonly [number, number])[]): Promise<Set<string>> {
-    if (!pairs.length) return new Set();
+  async function same(pairs: ReadonlyArray<readonly [number, number]>): Promise<Set<string>> {
+    if (!pairs.length) {
+      return new Set();
+    }
     const ids = [...new Set(pairs.flat())];
     const says = new Map<number, string>();
-    for (const row of await orm.select().from(revision).where(inArray(revision.id, ids)))
+    for (const row of await orm.select().from(revision).where(inArray(revision.id, ids))) {
       says.set(row.id, JSON.stringify([row.nodeId, row.op, row.title, row.body, row.value]));
-    const links = new Map<number, string[]>();
-    for (const row of await orm.select().from(role).where(inArray(role.rev, ids)))
+    }
+    const links = new Map<number, Array<string>>();
+    for (const row of await orm.select().from(role).where(inArray(role.rev, ids))) {
       links.set(
         row.rev,
         (links.get(row.rev) || []).concat(JSON.stringify([row.name, row.target, row.exactRev])),
       );
+    }
     const all = (rev: number) => `${says.get(rev)}${(links.get(rev) || []).sort().join()}`;
     return new Set(
       pairs
@@ -320,7 +328,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         checkpoint: Number(row.id),
         through: Number(row.through_pos),
         hash: text(row.input_hash),
-        ...(row.cause === 'forget' ? { restart: true } : {}),
+        ...(row.cause === 'forget' ? { restart: true } : null),
       }));
     },
 
@@ -345,7 +353,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
             summary: batch.summary || null,
           })
           .returning({ id: checkpoint.id });
-        const revisions: number[] = [];
+        const revisions: Array<number> = [];
         const spans = new Map<string, number>();
         const cite = async ({ pos, hash, lo, hi, quote }: SpanDraft) => {
           const place = `${pos}:${lo}:${hi}`;
@@ -361,7 +369,9 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
           return spanId;
         };
         for (const [seq, change] of batch.changes.entries()) {
-          if (change.create) await tx.insert(node).values({ id: change.nodeId, ...change.create });
+          if (change.create) {
+            await tx.insert(node).values({ id: change.nodeId, ...change.create });
+          }
           const [stored] = await tx
             .insert(revision)
             .values({
@@ -394,17 +404,19 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
             );
           }
           await tx.insert(evidence).values({ rev: stored.id, spanId: await cite(change.span) });
-          if (change.cues.length)
+          if (change.cues.length) {
             await tx
               .insert(cue)
               .values(change.cues.map((each) => ({ rev: stored.id, ...each })))
               .onConflictDoNothing();
+          }
         }
-        for (const confirmation of batch.confirmations || [])
+        for (const confirmation of batch.confirmations || []) {
           await tx
             .insert(evidence)
             .values({ rev: confirmation.rev, spanId: await cite(confirmation.span) })
             .onConflictDoNothing();
+        }
         const released = await tx
           .update(extractionWork)
           .set({ ticket: null, batchKey: null })
@@ -416,8 +428,9 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
             ),
           )
           .returning({ chatId: extractionWork.chatId });
-        if (!released.length)
+        if (!released.length) {
           throw staleHead(`Room ${chatId} has a newer attempt than ${work.ticket}`);
+        }
         const moved = await tx
           .update(room)
           .set({ head: added.id })
@@ -429,8 +442,9 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
             ),
           )
           .returning({ head: room.head });
-        if (!moved.length)
+        if (!moved.length) {
           throw staleHead(`Room ${chatId} has moved on from checkpoint ${from.head}`);
+        }
         return { ...from, head: added.id };
       });
     },
@@ -442,7 +456,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
       const hashes = new Set(present);
       const revisions = new Map<
         string,
-        { id: number; op: string; gone: boolean; partly: boolean }[]
+        Array<{ id: number; op: string; gone: boolean; partly: boolean }>
       >();
       for (const row of await db.query(CHAIN_REVISIONS, [chatId])) {
         const cites = typeof row.cites === 'string' ? row.cites.split(' ') : [];
@@ -461,15 +475,22 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
       const current = new Map<string, number>();
       for (const [nodeId, list] of revisions) {
         const newest = list[list.length - 1];
-        if (newest.op !== 'put') continue;
+        if (newest.op !== 'put') {
+          continue;
+        }
         current.set(nodeId, newest.id);
         if (!newest.gone) {
-          if (newest.partly) changes.set(nodeId, { from: newest.id, put: {} });
+          if (newest.partly) {
+            changes.set(nodeId, { from: newest.id, put: {} });
+          }
           continue;
         }
         const kept = list.filter((each) => !each.gone).pop();
-        if (kept?.op === 'put') current.set(nodeId, kept.id);
-        else current.delete(nodeId);
+        if (kept?.op === 'put') {
+          current.set(nodeId, kept.id);
+        } else {
+          current.delete(nodeId);
+        }
         changes.set(
           nodeId,
           kept?.op === 'put' ? { from: kept.id, put: {} } : { from: newest.id, put: null },
@@ -501,10 +522,12 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
     },
 
     async attached(revisions, head) {
-      const roles = new Map<number, StoredRole[]>();
-      const cues = new Map<number, string[]>();
-      const cites = new Map<number, string[]>();
-      if (!revisions.length) return { roles, cues, cites };
+      const roles = new Map<number, Array<StoredRole>>();
+      const cues = new Map<number, Array<string>>();
+      const cites = new Map<number, Array<string>>();
+      if (!revisions.length) {
+        return { roles, cues, cites };
+      }
       const ids = [...revisions];
       for (const row of await orm.select().from(role).where(inArray(role.rev, ids))) {
         roles.set(
@@ -531,9 +554,14 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         : [];
       /** For each pin, the target's revisions after the pinned one up to the one asked for, when only `forget` wrote them. */
       const trims = pinned.flatMap((each) => {
-        const was = each.exactRev!;
+        const was = each.exactRev;
+        if (was === null) {
+          return [];
+        }
         const now = written.find((row) => row.nodeId === each.target && ids.includes(row.id))?.id;
-        if (now === undefined || now <= was) return [];
+        if (now === undefined || now <= was) {
+          return [];
+        }
         const between = written.filter(
           (row) => row.nodeId === each.target && row.id > was && row.id <= now,
         );
@@ -542,23 +570,30 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
           : [];
       });
       const unchanged = await same(trims.flatMap((trim) => trim.pairs));
-      for (const trim of trims)
-        if (trim.pairs.every(([was, id]) => unchanged.has(pairKey(was, id))))
+      for (const trim of trims) {
+        if (trim.pairs.every(([was, id]) => unchanged.has(pairKey(was, id)))) {
           trim.pin.exactRev = trim.now;
-      for (const row of await orm.select().from(cue).where(inArray(cue.rev, ids)))
+        }
+      }
+      for (const row of await orm.select().from(cue).where(inArray(cue.rev, ids))) {
         cues.set(row.rev, (cues.get(row.rev) || []).concat(row.term));
+      }
       const cited = await orm
         .select({ rev: evidence.rev, hash: span.messageHash })
         .from(evidence)
         .innerJoin(span, eq(span.id, evidence.spanId))
         .innerJoin(revision, eq(revision.id, evidence.rev))
         .where(and(inArray(evidence.rev, ids), supports(head)));
-      for (const row of cited) cites.set(row.rev, (cites.get(row.rev) || []).concat(row.hash));
+      for (const row of cited) {
+        cites.set(row.rev, (cites.get(row.rev) || []).concat(row.hash));
+      }
       return { roles, cues, cites };
     },
     async cited(revisions, head) {
       const cited = new Map<number, Cited>();
-      if (!revisions.length) return cited;
+      if (!revisions.length) {
+        return cited;
+      }
       const ids = [...revisions];
       const of = (rev: number): Cited => {
         const held = cited.get(rev) || { quotes: [], cues: [] };
@@ -572,9 +607,12 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         .innerJoin(revision, eq(revision.id, evidence.rev))
         .where(and(inArray(evidence.rev, ids), supports(head)))
         .orderBy(span.pos, span.lo);
-      for (const row of quotes) of(row.rev).quotes.push({ pos: row.pos, quote: row.quote });
-      for (const row of await orm.select().from(cue).where(inArray(cue.rev, ids)))
+      for (const row of quotes) {
+        of(row.rev).quotes.push({ pos: row.pos, quote: row.quote });
+      }
+      for (const row of await orm.select().from(cue).where(inArray(cue.rev, ids))) {
         of(row.rev).cues.push({ kind: row.kind, term: row.term });
+      }
       return cited;
     },
   };

@@ -38,7 +38,14 @@ public final class DkaBridge {
     private static final Pattern VIDEO_ID = Pattern.compile("^[A-Za-z0-9_-]{11}$");
     private static final long SAME_ID_MIN_INTERVAL_MS = 2000;
 
-    private static final String MORPHE_MUSIC_SETTINGS = "app.morphe.extension.music.settings.Settings";
+    /**
+     * Classes that hold Morphe's own "Discord Rich Presence" switch (DISCORD_RPC_ENABLED). Newer
+     * Morphe keeps one switch shared by YouTube and YouTube Music; older YouTube Music had its own.
+     */
+    private static final String[] MORPHE_DISCORD_RPC_SETTINGS = {
+            "app.morphe.extension.shared.settings.SharedYouTubeSettings",
+            "app.morphe.extension.music.settings.Settings",
+    };
 
     private static volatile Context context;
     private static String lastVideoId = "";
@@ -113,26 +120,30 @@ public final class DkaBridge {
     }
 
     /**
-     * Morphe's YouTube Music has its own built-in Discord Rich Presence patch. With it switched on
-     * together with DKA-Kizzy, two presences would be put on the same Discord profile, so this logs
-     * a warning (once). It is checked on the first video, never at app start: Morphe's Settings
-     * class needs the app context, and touching it earlier could break Morphe's own start-up.
-     * Everything here is reflection and failures are ignored, so it works with any Morphe version.
+     * Morphe's YouTube and YouTube Music have their own built-in Discord Rich Presence patch. With it
+     * switched on together with DKA-Kizzy, two presences would be put on the same Discord profile, so
+     * this logs a warning (once). It is checked on the first video, never at app start: Morphe's
+     * Settings classes need the app context, and touching them earlier could break Morphe's own
+     * start-up. Everything here is reflection and failures are ignored, so it works with any Morphe
+     * version.
      */
     private static void warnIfMorpheDiscordRpcIsOn() {
         synchronized (DkaBridge.class) {
             if (checkedMorpheDiscordRpc) return;
             checkedMorpheDiscordRpc = true;
         }
-        try {
-            Object setting = Class.forName(MORPHE_MUSIC_SETTINGS).getField("DISCORD_RPC_ENABLED").get(null);
-            Object value = setting.getClass().getMethod("get").invoke(setting);
-            if (Boolean.TRUE.equals(value)) {
-                Log.w(TAG, "Morphe's own Discord Rich Presence is also on. Both it and DKA-Kizzy show a "
-                        + "presence on your Discord profile: switch one of them off.");
+        for (String settingsClass : MORPHE_DISCORD_RPC_SETTINGS) {
+            try {
+                Object setting = Class.forName(settingsClass).getField("DISCORD_RPC_ENABLED").get(null);
+                Object value = setting.getClass().getMethod("get").invoke(setting);
+                if (Boolean.TRUE.equals(value)) {
+                    Log.w(TAG, "Morphe's own Discord Rich Presence is also on. Both it and DKA-Kizzy show a "
+                            + "presence on your Discord profile: switch one of them off.");
+                    return;
+                }
+            } catch (Throwable ignored) {
+                // this class or setting does not exist in this Morphe version: try the next one
             }
-        } catch (Throwable ignored) {
-            // not YouTube Music, an older Morphe, or the setting moved: nothing to warn about
         }
     }
 

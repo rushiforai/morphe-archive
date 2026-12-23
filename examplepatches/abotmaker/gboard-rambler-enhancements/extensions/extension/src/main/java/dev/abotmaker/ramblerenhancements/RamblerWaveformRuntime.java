@@ -9,7 +9,6 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.SystemClock;
 import android.provider.Settings;
-import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,6 +27,7 @@ public final class RamblerWaveformRuntime {
     private static final long SPEECH_STALE_MS = 260L;
     private static final long COMMIT_SIGNAL_TTL_MS = 650L;
     private static final long COMMIT_FALLBACK_RESET_MS = 500L;
+    private static final float INLINE_BUTTON_TOUCH_TRIM_DP = 11.0f;
 
     private static final Object LOCK = new Object();
     private static final WeakHashMap<Drawable, Session> SESSIONS =
@@ -303,9 +303,7 @@ public final class RamblerWaveformRuntime {
             session.wasExitFade = state.exitFade;
 
             float widthDp = bounds.width() / Math.max(1.0f, density);
-            computeEdgeInsetsDp(hostView, widthDp, density, session.edgeInsets);
-            RamblerCloseButton.reserveWaveformSpace(hostView, density, session.edgeInsets);
-            float windowFadeDp = widthDp >= 220.0f ? 28.0f : 16.0f;
+            float windowFadeDp = computeVisualEdgeInsetsDp(hostView, widthDp, density, session.edgeInsets);
 
             if (settings.isAndroidWaveListening()
                     && stage == HexDotScopeSimulation.Stage.RECORDING) {
@@ -367,6 +365,25 @@ public final class RamblerWaveformRuntime {
         return RamblerWaveformSettings.snapshot(context);
     }
 
+    static float computeVisualEdgeInsetsDp(
+            View hostView, float widthDp, float density, float[] outInsets) {
+        computeEdgeInsetsDp(hostView, widthDp, density, outInsets);
+        float baseLead = outInsets[0];
+        float baseTrail = outInsets[1];
+        RamblerCloseButton.reserveWaveformSpace(hostView, density, outInsets);
+        RamblerPauseButton.reserveWaveformSpace(hostView, density, outInsets);
+        boolean trimmed = false;
+        if (outInsets[0] > baseLead + 1.0f) {
+            outInsets[0] = Math.max(baseLead, outInsets[0] - INLINE_BUTTON_TOUCH_TRIM_DP);
+            trimmed = true;
+        }
+        if (outInsets[1] > baseTrail + 1.0f) {
+            outInsets[1] = Math.max(baseTrail, outInsets[1] - INLINE_BUTTON_TOUCH_TRIM_DP);
+            trimmed = true;
+        }
+        return widthDp >= 220.0f ? (trimmed ? 18.0f : 28.0f) : (trimmed ? 14.0f : 16.0f);
+    }
+
     private static void computeEdgeInsetsDp(
             View hostView, float widthDp, float density, float[] outInsets) {
         float defaultLead = widthDp >= 220.0f ? 44.0f : 12.0f;
@@ -388,7 +405,10 @@ public final class RamblerWaveformRuntime {
         int count = group.getChildCount();
         for (int i = 0; i < count; i++) {
             View child = group.getChildAt(i);
-            if (child == null || child.getVisibility() != View.VISIBLE) {
+            if (child == null
+                    || child.getVisibility() != View.VISIBLE
+                    || child instanceof RamblerCloseButton
+                    || child instanceof RamblerPauseButton) {
                 continue;
             }
             float childAlpha = child.getAlpha();
@@ -509,7 +529,7 @@ public final class RamblerWaveformRuntime {
 
     private static void logWarningSafely(String message, Throwable throwable) {
         try {
-            Log.w(TAG, message, throwable);
+            RamblerLog.w(TAG, message, throwable);
         } catch (Throwable ignored) {
             // Hooks must never throw into Gboard.
         }

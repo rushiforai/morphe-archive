@@ -20,6 +20,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+import app.morphe.extension.music.sponsorblock.SegmentPlaybackController;
+
 /**
  * Loopback URLs are opaque engine-routing tokens, never HTTP endpoints; no listener or socket is needed. The raw
  * audio copy of a song and the two streams of a video copy (its video-only stream and its own audio) are announced
@@ -31,6 +33,8 @@ final class StreamSwapSources {
     static final String KIND_VIDEO = "video";
     /** The audio stream of a video copy, the music video's own. */
     static final String KIND_VIDEO_AUDIO = "vaudio";
+    /** The song's own file when it is the soundtrack of a pair, never a standalone raw stream. */
+    static final String KIND_SONG = "song";
 
     /** What a token serves: a file of a kind (the raw audio copy or a stream of a video copy), itag and length. */
     record Served(String kind, File file, int itag, long length, String digest, long fileModified) {
@@ -95,7 +99,7 @@ final class StreamSwapSources {
 
     private static PlaybackSourceInspector.LocalFormat inspectionFormat(Source media) {
         PlaybackSourceInspector.Source source = switch (media.served.kind()) {
-            case KIND_RAW -> PlaybackSourceInspector.Source.CACHED_AUDIO;
+            case KIND_RAW, KIND_SONG -> PlaybackSourceInspector.Source.CACHED_AUDIO;
             case KIND_VIDEO_AUDIO -> PlaybackSourceInspector.Source.CACHED_VIDEO_AUDIO;
             case KIND_VIDEO -> PlaybackSourceInspector.Source.CACHED_VIDEO;
             default -> null;
@@ -104,11 +108,13 @@ final class StreamSwapSources {
     }
 
     static void select(List<Source> sources) {
-        selected.put(sources.get(0).videoId, sources);
+        String id = sources.get(0).videoId;
+        List<Source> previous = selected.put(id, sources);
+        if (previous == null || !previous.equals(sources)) SegmentPlaybackController.sourceChanged(id);
     }
 
     static void selectOnline(String videoId) {
-        selected.remove(videoId);
+        if (selected.remove(videoId) != null) SegmentPlaybackController.sourceChanged(videoId);
     }
 
     /** No storage access: the current item's accepted sources, not merely the existence of a downloaded copy. */
@@ -132,6 +138,15 @@ final class StreamSwapSources {
         return video.available && sources.get(1).available ? video.copyId : null;
     }
 
+    /** SponsorBlock timestamps belong to the audio being heard, not necessarily the queue entry. */
+    @Nullable
+    static String audioId(String videoId) {
+        List<Source> sources = selected.get(videoId);
+        if (sources == null) return null;
+        Source audio = sources.get(sources.size() - 1);
+        return audio.available ? audio.copyId : null;
+    }
+
     /** The accepted sources are the raw audio copy alone: no video of a copy, no online stream. */
     static boolean playsRaw(String videoId) {
         List<Source> sources = selected.get(videoId);
@@ -143,6 +158,18 @@ final class StreamSwapSources {
     @Nullable
     static Source issue(String videoId, RawAudioFiles.Entry raw, String formatUrl) {
         return issue(videoId, videoId, Served.of(raw), formatUrl);
+    }
+
+    @Nullable
+    static Source issueAlias(String videoId, String copyId, RawAudioFiles.Entry raw) {
+        return issue(videoId, copyId, Served.of(raw), null);
+    }
+
+    @Nullable
+    static Source issueSong(String videoId, String songId, RawAudioFiles.Entry raw) {
+        // The video URL never describes the song's bytes, even if both formats have the same itag.
+        return issue(videoId, songId, new Served(KIND_SONG, raw.file(), raw.itag(), raw.length(), raw.digest(),
+                raw.fileModified()), null);
     }
 
     /** The source of the saved video-only stream, announced under the native response's queue ID. */
@@ -208,6 +235,7 @@ final class StreamSwapSources {
     }
 
     static synchronized void invalidateVideoPair(String videoId) {
+        invalidateLatest(streamKey(videoId, KIND_SONG));
         invalidateLatest(streamKey(videoId, KIND_VIDEO));
         invalidateLatest(streamKey(videoId, KIND_VIDEO_AUDIO));
         if (!playsRaw(videoId)) selected.remove(videoId);

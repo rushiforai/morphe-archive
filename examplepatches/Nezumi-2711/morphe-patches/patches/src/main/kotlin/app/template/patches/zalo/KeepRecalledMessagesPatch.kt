@@ -46,7 +46,7 @@ private object IncomingDeleteControlFingerprint : Fingerprint(
 @Suppress("unused")
 val keepRecalledMessagesPatch = patch(
     name = "Keep recalled messages",
-    description = "Keeps received messages and locally available photos after the sender recalls them.",
+    description = "Keeps received messages and locally available photos after the sender recalls them, and shows them faded.",
     default = true,
 ) {
     compatibleWith(Compatibility(
@@ -164,7 +164,10 @@ val keepRecalledMessagesPatch = patch(
             return v1
         """.trimIndent(), ExternalLabel("nezumi_original_time_visibility", list[2]))
 
-        bind.addInstructions(0, "invoke-static {p0}, $RECALLED_MESSAGES->trackRecallRow(Landroid/view/View;)V")
+        bind.addInstructions(0, "invoke-static {p0, p1}, " +
+            "$RECALLED_MESSAGES->trackRecallRow(Landroid/view/View;Ljava/lang/Object;)V")
+
+        val fadeHooks = hookContentFade(row.methods.toList(), message)
 
         // ChatRow.c0(Canvas, Z): draws the footer time string (field A2, which carries the recall
         // label) with one drawText per branch: in-bubble (paint T6) and pill (paint V6). Route both
@@ -238,6 +241,7 @@ val keepRecalledMessagesPatch = patch(
             invoke-static {p1}, $RECALLED_MESSAGES->isIncomingRecall(Ljava/lang/Object;)Z
             move-result p2
         """.trimIndent(), ExternalLabel("nezumi_rich_time_shown", richTime.implementation!!.instructions.first()))
+        richTime.addInstructions(0, FADE_CONTENT_ROW)
 
         // ChatRowWebContentPlus.setChatContent(h04): `iget-boolean vX, style, sy3.f` gates the time
         // view; the first setText after it fills that view with the a47 time string.
@@ -268,8 +272,65 @@ val keepRecalledMessagesPatch = patch(
         """.trimIndent(), ExternalLabel("nezumi_web_time_shown", webList[styleIndex + 1]))
 
         registerHooks(PatchId.KEEP_RECALLED_MESSAGES, undo, control, deleteBatch, *timeTextCallers.toTypedArray(),
-            timeVisible, bind, footerDraw, richTime, webTime)
+            timeVisible, bind, footerDraw, richTime, webTime, *fadeHooks.toTypedArray())
 
         attachNezumiSettings("attachRecalledMessages")
     }
+}
+
+private const val FADE_CONTENT_ROW =
+    "invoke-static {p0, p1}, $RECALLED_MESSAGES->fadeContentRow(Landroid/view/View;Ljava/lang/Object;)V"
+
+/**
+ * Fades the content of recalled rows. ChatRow.U(Canvas) draws everything inside the bubble (header, media,
+ * text, in-bubble footer) and nothing else, so the layer goes around its call in onDraw. Rows with child
+ * views (video, GIF) draw them, and sometimes U, in dispatchDraw. The sender name that some rows draw inside
+ * U is lifted out of the layer. Returns the edited methods.
+ */
+private fun hookContentFade(row: List<MutableMethod>, message: String): List<MutableMethod> {
+    val chatRow = "Lcom/zing/zalo/ui/chat/chatrow/ChatRow;"
+    val begin = "$RECALLED_MESSAGES->beginFade(Landroid/view/View;Landroid/graphics/Canvas;)V"
+    val end = "$RECALLED_MESSAGES->endFade(Landroid/graphics/Canvas;)V"
+    fun MutableMethod.calls(vararg names: String) = instructionList().withIndex().filter { (_, instruction) ->
+        methodOf(instruction)?.let { it.definingClass == chatRow && it.name in names } == true
+    }
+    // Replaced in place: branches to the return must reach endFade too.
+    fun MutableMethod.endBeforeReturn() {
+        val index = instructionList().withIndex().single { it.value.opcode == Opcode.RETURN_VOID }.index
+        replaceInstruction(index, "invoke-static/range {p1 .. p1}, $end")
+        addInstructions(index + 1, "return-void")
+    }
+
+    val draw = row.one("onDraw", listOf(CANVAS), "V")
+    val content = draw.calls("U").single()
+    val call = content.value as FiveRegisterInstruction
+    draw.addInstructions(content.index + 1, "invoke-static {v${call.registerD}}, $end")
+    draw.addInstructions(content.index, "invoke-static {v${call.registerC}, v${call.registerD}}, $begin")
+
+    val drawChildren = row.one("dispatchDraw", listOf(CANVAS), "V")
+    drawChildren.endBeforeReturn()
+    drawChildren.addInstructions(0, "invoke-static {p0, p1}, $begin")
+
+    // ChatRowZaloVideo draws its title, badges and play button after super.dispatchDraw.
+    val drawVideo = mutableClassDefBy("Lcom/zing/zalo/ui/chat/chatrow/ChatRowZaloVideo;").methods.toList()
+        .one("dispatchDraw", listOf(CANVAS), "V")
+    drawVideo.endBeforeReturn()
+    drawVideo.addInstructions(drawVideo.calls("dispatchDraw").single().index + 1,
+        "invoke-static/range {p0 .. p1}, $begin")
+
+    // ChatRow.X: e0 draws the sender name, d0 the icon next to it.
+    val header = row.one("X", listOf(CANVAS), "V")
+    val names = header.calls("e0", "d0")
+    check(names.size == 2) { "ChatRow.X: expected two sender name calls, found ${names.size}" }
+    names.reversed().forEach { (index, _) ->
+        header.addInstructions(index + 1, "invoke-static {p1}, $RECALLED_MESSAGES->resumeFade(Landroid/graphics/Canvas;)V")
+        header.addInstructions(index, "invoke-static {p1}, $RECALLED_MESSAGES->pauseFade(Landroid/graphics/Canvas;)V")
+    }
+
+    // ChatRowWebContentPlus calls super, so this covers both web content rows.
+    val webContent = mutableClassDefBy("Lcom/zing/zalo/ui/chat/chatrow/ChatRowWebContent;").methods.toList()
+        .one("setChatContent", listOf(message), "V")
+    webContent.addInstructions(0, FADE_CONTENT_ROW)
+
+    return listOf(draw, drawChildren, drawVideo, header, webContent)
 }

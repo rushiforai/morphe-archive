@@ -1,6 +1,7 @@
 // Changing many settings at once: the quick presets, and the reset. Both start from the defaults
 // and keep the API connection and everything stored per chat, as the userscript does.
-import { type Config, defaultSettings, THINKING_FEATURES } from '../defaults.ts';
+import { defaultSettings, THINKING_FEATURES } from '../defaults.ts';
+import type { Config } from '../defaults.ts';
 import type { Store } from '../store/store.ts';
 import { cloneJson } from '../util.ts';
 
@@ -121,7 +122,7 @@ export const PRESETS: Record<'beginner' | 'minimal' | 'advanced', Preset> = {
 };
 
 /** The named settings that are set, including ones only the userscript knows, which a backup can bring. */
-function pick(config: Config, keys: string[]): Record<string, unknown> {
+function pick(config: Config, keys: Array<string>): Record<string, unknown> {
   const all: Record<string, unknown> = config;
   return Object.fromEntries(
     keys.filter((key) => all[key] !== undefined).map((key) => [key, cloneJson(all[key])]),

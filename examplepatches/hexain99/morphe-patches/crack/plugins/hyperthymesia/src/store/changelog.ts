@@ -3,9 +3,11 @@
 // the history shows the same entries the memory page does and nothing the view filters out. A
 // rewind's "before" is the head the room left, so it lists what the rewind took back.
 import type { CheckpointCause } from '../schema.ts';
-import { type Attached, pairKey } from './facts.ts';
+import { pairKey } from './facts.ts';
+import type { Attached } from './facts.ts';
 import type { Graph } from './graph.ts';
-import { type Entry, prepareView } from './view.ts';
+import { prepareView } from './view.ts';
+import type { Entry } from './view.ts';
 
 export interface EntryChange {
   change: 'added' | 'changed' | 'removed';
@@ -27,13 +29,13 @@ export interface LogItem {
   /** For a rewind, the first message learned again, and how many learned batches and player edits it took back. */
   rewound?: { from: number; learned: number; edits: number };
   /** For a change of collections, which ones, from what release to what, null for off. */
-  collections?: { title: string; was: number | null; release: number | null }[];
-  changes: EntryChange[];
+  collections?: Array<{ title: string; was: number | null; release: number | null }>;
+  changes: Array<EntryChange>;
 }
 
 export interface Changelog {
   /** Newest first. */
-  items: LogItem[];
+  items: Array<LogItem>;
   /** Whether older items are left out. */
   more: boolean;
   /** The nodes the room shows now, whose entries the memory page can open. */
@@ -42,15 +44,15 @@ export interface Changelog {
 
 export interface ChangelogDeps {
   graph: Pick<Graph, 'room' | 'chain' | 'candidatesAt' | 'collections'>;
-  attached(revisions: readonly number[], head: number | null): Promise<Attached>;
-  same(pairs: readonly (readonly [number, number])[]): Promise<Set<string>>;
+  attached(revisions: ReadonlyArray<number>, head: number | null): Promise<Attached>;
+  same(pairs: ReadonlyArray<readonly [number, number]>): Promise<Set<string>>;
 }
 
-const PLAYER: readonly (CheckpointCause | null)[] = ['edit', 'delete', 'restore'];
+const PLAYER: ReadonlySet<CheckpointCause | null> = new Set(['edit', 'delete', 'restore']);
 
 /**
  * The newest `limit` steps of the room's change history. A player's step that changed no entry is
- * left out.
+ * left out, and so is one that only turned on or off a collection deleted since.
  */
 export async function readChangelog(
   deps: ChangelogDeps,
@@ -59,11 +61,15 @@ export async function readChangelog(
 ): Promise<Changelog> {
   const { graph } = deps;
   const head = await graph.room(chatId);
-  if (!head) return { items: [], more: false, present: new Set() };
+  if (!head) {
+    return { items: [], more: false, present: new Set() };
+  }
   const steps = await graph.chain(head.head);
   const views = new Map<number, Promise<Map<string, Entry>>>();
   const viewAt = (checkpoint: number | null) => {
-    if (checkpoint === null) return Promise.resolve(new Map<string, Entry>());
+    if (checkpoint === null) {
+      return Promise.resolve(new Map<string, Entry>());
+    }
     let view = views.get(checkpoint);
     if (!view) {
       view = graph.candidatesAt(checkpoint).then(async (candidates) => {
@@ -94,8 +100,10 @@ export async function readChangelog(
   for (const step of [...steps].reverse()) {
     learnedThrough.set(step.id, through);
     pinsBefore.set(step.id, pins);
-    if (step.learned) through = step.throughPos;
-    if (step.pins.length)
+    if (step.learned) {
+      through = step.throughPos;
+    }
+    if (step.pins.length) {
       pins = new Map([
         ...pins,
         ...step.pins.map(({ collectionId, release }): [string, number | null] => [
@@ -103,26 +111,37 @@ export async function readChangelog(
           release,
         ]),
       ]);
+    }
   }
 
   const listed = steps.filter((step) => step.cause !== null);
-  const items: LogItem[] = [];
+  const items: Array<LogItem> = [];
   let read = 0;
   for (const step of listed) {
-    if (items.length === limit) break;
+    if (items.length === limit) {
+      break;
+    }
     read++;
-    const cause = step.cause!;
+    const cause = step.cause;
+    if (cause === null) {
+      continue;
+    }
     const before = await viewAt(cause === 'rewind' ? step.rewoundFrom : step.parentId);
     const after = await viewAt(step.id);
-    const changes: EntryChange[] = [];
+    const changes: Array<EntryChange> = [];
     for (const [nodeId, entry] of after) {
       const was = before.get(nodeId);
-      if (!was) changes.push({ change: 'added', entry });
-      else if (was.revision !== entry.revision)
+      if (!was) {
+        changes.push({ change: 'added', entry });
+      } else if (was.revision !== entry.revision) {
         changes.push({ change: 'changed', entry, before: was });
+      }
     }
-    for (const [nodeId, entry] of before)
-      if (!after.has(nodeId)) changes.push({ change: 'removed', entry });
+    for (const [nodeId, entry] of before) {
+      if (!after.has(nodeId)) {
+        changes.push({ change: 'removed', entry });
+      }
+    }
     // Taking out deleted messages leaves an entry that others still support saying what it said.
     if (cause === 'forget') {
       const unchanged = await deps.same(
@@ -130,18 +149,24 @@ export async function readChangelog(
           each.before ? [[each.before.revision, each.entry.revision]] : [],
         ),
       );
-      for (let index = changes.length - 1; index >= 0; index--)
-        if (
-          changes[index].before &&
-          unchanged.has(pairKey(changes[index].before!.revision, changes[index].entry.revision))
-        )
+      for (let index = changes.length - 1; index >= 0; index--) {
+        const before = changes[index].before;
+        if (before && unchanged.has(pairKey(before.revision, changes[index].entry.revision))) {
           changes.splice(index, 1);
+        }
+      }
     }
-    if (!changes.length && (PLAYER.includes(cause) || cause === 'forget')) continue;
+    const unpinned = cause === 'pin' && !step.pins.length;
+    if (!changes.length && (PLAYER.has(cause) || cause === 'forget' || unpinned)) {
+      continue;
+    }
     const item: LogItem = { checkpoint: step.id, at: step.at, cause, changes };
-    if (step.learned && cause !== 'forget' && cause !== 'reset')
+    if (step.learned && cause !== 'forget' && cause !== 'reset') {
       item.messages = { from: (learnedThrough.get(step.id) || 0) + 1, through: step.throughPos };
-    if (step.summary) item.summary = step.summary;
+    }
+    if (step.summary) {
+      item.summary = step.summary;
+    }
     if (cause === 'rewind') {
       const onto = steps.find((each) => each.id === step.parentId);
       const left = step.rewoundFrom === null ? [] : await graph.chain(step.rewoundFrom);
@@ -150,7 +175,7 @@ export async function readChangelog(
       item.rewound = {
         from: (onto?.throughPos || 0) + 1,
         learned: taken.filter((each) => each.learned).length,
-        edits: taken.filter((each) => PLAYER.includes(each.cause)).length,
+        edits: taken.filter((each) => PLAYER.has(each.cause)).length,
       };
     } else if (step.pins.length && cause !== 'reset') {
       const had = pinsBefore.get(step.id);

@@ -39,14 +39,15 @@ val disableDoubleTapReactionsPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.telegram())
     execute {
         val sites = resolveDoubleTapReactions()
-        listOf("reactionRows", "reactionPicker", "reactionSelection", "emojiPackNote").forEach(::requireStatusMethod)
+        listOf("reactionRows", "reactionPicker", "reactionSelection", "reactionChats", "emojiPackNote").forEach(::requireStatusMethod)
         controlHook(DOUBLE_TAP_REACTIONS, "rows", listOf("Ljava/lang/Object;", "Z", "Z"), "Ljava/lang/Object;")
         controlHook(DOUBLE_TAP_REACTIONS, "picker", listOf("Z"), "Z")
         controlHook(DOUBLE_TAP_REACTIONS, "spoken", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;")
         controlHook(DOUBLE_TAP_REACTIONS, "selection", listOf("Ljava/util/List;"), "Ljava/util/List;")
         controlHook(DOUBLE_TAP_REACTIONS, "packNote", listOf("I"), "Z")
         controlHook(DOUBLE_TAP_REACTIONS, "unreadRow", listOf("I"), "Z")
-        controlHook(DOUBLE_TAP_REACTIONS, "hideEffect", emptyList(), "Z")
+        controlHook(DOUBLE_TAP_REACTIONS, "hideEffect", listOf("Ljava/lang/Object;"), "Z")
+        controlHook(ABOUT_HOOK.substringBefore("->"), "about", listOf("Ljava/lang/Object;"), "V")
         val rows = resolveReactionRows()
         val unread = resolveHiddenRowUnread()
         val effect = resolveReactionEffect()
@@ -75,6 +76,11 @@ val disableDoubleTapReactionsPatch = bytecodePatch(
             enableCapability("reactionPicker")
         } else {
             patchLog.warning("Disable double-tap reactions: ${picker.missing}. The patch goes on without the reaction picker switch.")
+        }
+        // The choice covers both switches, so it's only there when each of them can tell its chat.
+        if (rows.missing == null && picker.missing == null) {
+            if (picker.blind == null) enableCapability("reactionChats")
+            else patchLog.warning("Disable double-tap reactions: ${picker.blind}. The patch goes on without the choice of where to hide reactions.")
         }
         if (selection.missing == null) {
             selection.apply()

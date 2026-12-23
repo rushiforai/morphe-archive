@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Copyright (C) 2026 lavinhoque33.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-17.
  * Written by lavinhoque33, 2026-11-17 (adapted port).
@@ -42,6 +43,7 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.utils.ResourceType;
 import app.morphe.extension.shared.utils.ResourceUtils;
+import app.morphe.extension.youtube.shared.PlayerType;
 
 /**
  * Makes the watch page transparent, so the light surfaces underneath the window show through.
@@ -90,6 +92,8 @@ final class SeeThroughPage {
      */
     private static final int PIVOT_BAR_ID = ResourceUtils.getIdentifier(ResourceType.ID, "pivot_bar");
     private static final int PANEL_WRAPPER_ID = ResourceUtils.getIdentifier(ResourceType.ID, "engagement_panel_wrapper");
+    private static final int FULLSCREEN_HOLDER_ID =
+            ResourceUtils.getIdentifier(ResourceType.ID, "fullscreen_engagement_panel_holder");
     /** The bar at the bottom of the page that opens the playlist. It lies over the list of the page. */
     private static final int PLAYLIST_BAR_ID = ResourceUtils.getIdentifier(ResourceType.ID, "playlist_entry_point_bar");
     /** How much of the page color stays on the bar, so that it still shows as a bar. */
@@ -132,6 +136,7 @@ final class SeeThroughPage {
     private static WeakReference<LightDrawable> pageBackdropLightRef = new WeakReference<>(null);
     private static final List<WeakReference<View>> systemBarBackgrounds = new ArrayList<>(2);
     private static WeakReference<ViewGroup> panelWrapperRef = new WeakReference<>(null);
+    private static boolean fullscreenPanels;
     /** The views of the panels that show the light in place of their background, with that background. */
     private static final IdentityHashMap<View, Drawable> panelBackgrounds = new IdentityHashMap<>();
     /** The layers of the panels that are drawn in place of what is under them. */
@@ -172,10 +177,7 @@ final class SeeThroughPage {
         SeeThroughPage.pageColor = pageColor;
         SeeThroughPage.appPageColor = appPageColor;
         playerRef = new WeakReference<>(player);
-        ViewGroup panelWrapper = panelWrapperRef.get();
-        if (PANEL_WRAPPER_ID != 0 && (panelWrapper == null || !panelWrapper.isAttachedToWindow())) {
-            panelWrapperRef = new WeakReference<>(page.findViewById(PANEL_WRAPPER_ID) instanceof ViewGroup found ? found : null);
-        }
+        updatePanelWrapper(page);
         clearBackgrounds(page, player, page.getWidth() / 3, pageColor, 0);
         lightPageContent(page);
         lightPageInfoPanel(page);
@@ -202,6 +204,22 @@ final class SeeThroughPage {
             View bar = id == 0 ? null : root.findViewById(id);
             clear(bar);
             if (bar != null) systemBarBackgrounds.add(new WeakReference<>(bar));
+        }
+    }
+
+    // YouTube moves the panel into the player overlay in fullscreen. The original wrapper
+    // can stay attached and empty, even if the panel has never opened on the watch page.
+    private static void updatePanelWrapper(View page) {
+        ViewGroup current = panelWrapperRef.get();
+        fullscreenPanels = PlayerType.getCurrent() == PlayerType.WATCH_WHILE_FULLSCREEN;
+        int preferredId = fullscreenPanels && FULLSCREEN_HOLDER_ID != 0 ? FULLSCREEN_HOLDER_ID : PANEL_WRAPPER_ID;
+        if (current != null && current.isAttachedToWindow() && current.getId() == preferredId) return;
+
+        View wrapper = fullscreenPanels && FULLSCREEN_HOLDER_ID != 0
+                ? page.getRootView().findViewById(FULLSCREEN_HOLDER_ID) : null;
+        if (wrapper == null && PANEL_WRAPPER_ID != 0) wrapper = page.findViewById(PANEL_WRAPPER_ID);
+        if (wrapper != current) {
+            panelWrapperRef = new WeakReference<>(wrapper instanceof ViewGroup group ? group : null);
         }
     }
 
@@ -286,7 +304,7 @@ final class SeeThroughPage {
                 continue;
             }
             // A panel of a tablet is as wide as a column.
-            lightPanel(panel, null, panel.getWidth() / 3, lists, 0);
+            lightPanel(panel, null, panel.getWidth() / 3, lists || !panelShown, 0);
             shown = true;
             if (player != null && player.isShown()) {
                 panel.getLocationInWindow(panelLocation);
@@ -725,8 +743,10 @@ final class SeeThroughPage {
                 drawable.setAlpha(0);
             }
         }
-        // A panel opens, and changes what it shows, while the page stays as it is.
-        lightPanels(false);
+        // The panel can move to another holder before the next periodic scan of the page.
+        boolean moved = fullscreenPanels != (PlayerType.getCurrent() == PlayerType.WATCH_WHILE_FULLSCREEN);
+        if (moved && hostRef.get() instanceof ViewGroup page) updatePanelWrapper(page);
+        lightPanels(moved);
         lightPlaylistBar();
         // The headers that stick to the top of the list, such as the filter chips, are see-through too,
         // so the list is not drawn below them.

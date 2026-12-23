@@ -1,0 +1,12 @@
+{
+  "branches": ["main", { "name": "dev", "prerelease": "dev" }],
+  "tagFormat": "v${version}",
+  "initialVersion": "1.0.0",
+  "releaseRules": {
+    "feat": "minor",
+    "bump": "patch",
+    "fix": "patch",
+    "perf": "patch",
+    "revert": "patch"
+  }
+}

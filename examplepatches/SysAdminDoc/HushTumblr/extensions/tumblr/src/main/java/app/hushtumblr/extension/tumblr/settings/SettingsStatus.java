@@ -40,6 +40,10 @@ public final class SettingsStatus {
     public static boolean galleryAltTextCaptions() { return false; }
     public static boolean shareVideoLinks() { return false; }
     public static boolean fitFullScreenVideos() { return false; }
+    public static boolean saveAllPhotos() { return false; }
+    public static boolean photoMenu() { return false; }
+    public static boolean quickTags() { return false; }
+    public static boolean quickTagRow() { return false; }
     public static boolean fullScreenVideoFit() { return false; }
     public static boolean fullScreenStaysOnBlog() { return false; }
     public static boolean blogViewer() { return false; }
@@ -60,6 +64,8 @@ public final class SettingsStatus {
     public static boolean nativePostTimestamps() { return false; }
     public static boolean filterActivityNotifications() { return false; }
     public static boolean activityNotificationList() { return false; }
+    public static boolean mutualActivity() { return false; }
+    public static boolean mutedActivity() { return false; }
     private SettingsStatus() {
     }
 
@@ -96,6 +102,8 @@ public final class SettingsStatus {
     public static boolean giftMessagePopup() { return false; }
     public static boolean lineBetweenPosts() { return false; }
     public static boolean postLine() { return false; }
+    public static boolean pauseAnimatedAvatars() { return false; }
+    public static boolean animatedAvatarFlags() { return false; }
     public static boolean appFont() { return false; }
     public static boolean fontChoice() { return false; }
     public static boolean turnOffScreenshotSharing() { return false; }
@@ -120,6 +128,9 @@ public final class SettingsStatus {
     public static boolean fixHardToReadText() { return false; }
     public static boolean readableText() { return false; }
     public static boolean readableCounts() { return false; }
+    public static boolean readableTabs() { return false; }
+    public static boolean plainPostText() { return false; }
+    public static boolean postTextStyle() { return false; }
     public static boolean darkSearchBarAndFollow() { return false; }
     public static boolean darkControls() { return false; }
     public static boolean morePostsLikeThis() { return false; }
@@ -155,6 +166,10 @@ public final class SettingsStatus {
     public static boolean ownReblogPosts() { return false; }
     public static boolean hideReblogsOfYours() { return false; }
     public static boolean reblogsOfYours() { return false; }
+    public static boolean hideRepeatedReblogs() { return false; }
+    public static boolean repeatedReblogs() { return false; }
+    public static boolean dimSeenPosts() { return false; }
+    public static boolean seenPosts() { return false; }
     public static boolean hideLikedPosts() { return false; }
     public static boolean likedPosts() { return false; }
     public static boolean hideFollowedInForYou() { return false; }
@@ -167,6 +182,7 @@ public final class SettingsStatus {
     public static boolean textPosts() { return false; }
     public static boolean hidePostsWithWords() { return false; }
     public static boolean postWords() { return false; }
+    public static boolean tagPress() { return false; }
     public static boolean hideFilteredPosts() { return false; }
     public static boolean filteredPosts() { return false; }
     public static boolean darkBackground() { return false; }
@@ -185,6 +201,8 @@ public final class SettingsStatus {
     public static boolean sideMenuRows() { return false; }
     public static boolean reorderTabs() { return false; }
     public static boolean tabOrder() { return false; }
+    public static boolean startTab() { return false; }
+    public static boolean launchTab() { return false; }
     public static boolean fixPushNotifications() { return false; }
     public static boolean firebaseCertificate() { return false; }
 }

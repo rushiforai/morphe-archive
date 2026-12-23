@@ -4,8 +4,8 @@
     if (global.LurkTwitchChat !== undefined || global[1998063107] !== undefined) return;
     let owners, original, overlayContext, columnContext, config = {}, installed = false;
     const received = new Map(), delayed = new Map(), snapshots = new WeakMap(), rowIndexes = new WeakMap();
-    const LIMIT = 1000, catalogs = new Map(), stripes = new Map();
-    let nextOwner = 0, columnWidth = 0;
+    const WIDTHS = [20,25,35,40], LIMIT = 1000, catalogs = new Map(), stripes = new Map();
+    let nextOwner = 0, columnWidth;
     const providerSubscribers = new Map();
     let providerTimer, providerToken;
     function stopProviders() {
@@ -172,19 +172,20 @@
 
     // The offline composer can open before the first message. It owns its own room subscription
     // without a chatter or badge lookup, and shares the catalog cache with message rows.
-    function useCatalog(enabled, channel, user, userId, composer) {
+    // `viewed` is the channel whose chat is open; in a shared chat a row's `channel` can be another one.
+    function useCatalog(enabled, channel, user, userId, composer, viewed) {
         const R = owners.react, ref = R.useRef(null), refresh = R.useState(0)[1];
         const owner = ref.current;
         R.useEffect(()=>{
             if (!enabled) return;
             // Each committed identity owns a distinct lease; retired effects cannot release its replacement.
             const lease={id:String(++nextOwner),channel,user,userId,active:false};
-            lease.active = data({op:'acquire',id:lease.id,channel,user,userId,composer}).active === true;
+            lease.active = data({op:'acquire',id:lease.id,channel,user,userId,composer,viewed}).active === true;
             ref.current=lease;
             const unsubscribe=lease.active ? subscribeProvider(lease,refresh) : ()=>{};
             if (lease.active) refresh(value=>value+1);
             return ()=>{unsubscribe();lease.active=false;data({op:'release',id:lease.id});if(ref.current===lease)ref.current=null;};
-        },[enabled,channel,user,userId,composer,config.revision]);
+        },[enabled,channel,user,userId,composer,viewed,config.revision]);
         if (!enabled || !owner || !owner.active || owner.channel!==channel || owner.user!==user || owner.userId!==userId) return null;
         let cached = catalogs.get(channel);
         const snapshot = data({op:'catalog',id:owner.id,generation:cached ? cached.generation : -1});
@@ -203,7 +204,7 @@
         // useChatData(login, active, ..., userID, channelID, ...)
         const channel = String(args[4] || '');
         const enabled = !!(settings.emotes && (settings.picker || settings.bareMin) && /^[0-9]{1,12}$/.test(channel));
-        const lease = useCatalog(enabled,channel,'','',true);
+        const lease = useCatalog(enabled,channel,'','',true,channel);
         const catalog = lease && lease.cached;
         const sections = stock && stock.emoteSections, suggestions = stock && stock.emoteSuggestions;
         const additions = owners.react.useMemo(()=>{
@@ -255,7 +256,7 @@
         const channel = String(line.sourceRoomID || props.channelID || '');
         const enabled = !!config.providers && normal(origin,props.maskedRanges) && !line.deleted;
         const user = String(line.user || '').toLowerCase(), userId = String(line.userId || '');
-        const lease = useCatalog(enabled,channel,user,userId,false);
+        const lease = useCatalog(enabled,channel,user,userId,false,String(props.channelID || channel));
         if (!lease) return {};
         const {cached,snapshot,owner} = lease;
         const changes = {}, message = {}, native = Array.isArray(line.emotes) ? line.emotes : [];
@@ -311,27 +312,35 @@
         return owners.react.cloneElement(tree,{style:typeof stock==='function' ? state=>style(stock(state)) : style(stock)});
     }
 
-    function trackWidth(expanded,collapsed,wide,enabled) {
-        if(columnWidth && !expanded) {
-            if(collapsed==='33.3333%')collapsed=columnWidth+'%';
-            else if(collapsed==='66.6667%')collapsed=(100-columnWidth)+'%';
-        }
-        return original.column(expanded,collapsed,wide,enabled);
+    // Landscape chat width. Twitch splits the screen between video and chat here, for the column, the background behind
+    // it and the zoom alike, and keeps the answer: the shares are read from it at every render, so they follow a
+    // change in Lurk settings. A chat that the user widened, and a screen without video, keep Twitch's split.
+    function chosenWidth() {
+        if(columnWidth!==undefined)return columnWidth;
+        const flags=cachedSettings();
+        return flags.appearance && WIDTHS.indexOf(flags.width)>=0 ? flags.width : 0;
+    }
+    function columnSplit(options) {
+        const stock=original.split(options);
+        if(!options || options.expanded || !options.showsLocalVideo || !stock)return stock;
+        return {get chat() {const width=chosenWidth();return width ? width+'%' : stock.chat;},
+            get player() {const width=chosenWidth();return width ? (100-width)+'%' : stock.player;}};
     }
     function stage(props) {
         config=cachedSettings();
         const active=config.appearance && props.mode==='landscape-column-chat' &&
             !props.pipFloatSettled && !props.pipCompactFrame && !props.isTheatreDocked;
         const old=columnWidth;
-        columnWidth=active && [20,25,35,40].indexOf(config.width)>=0 ? config.width : 0;
+        columnWidth=active && WIDTHS.indexOf(config.width)>=0 ? config.width : 0;
         let result;
         try {result=original.stage(props);} finally {columnWidth=old;}
         const R=owners.react, animated=owners.native.Animated && owners.native.Animated.View;
         const after=result.afterPlayerRegion;
-        // Pinned foreground: Fragment[Animated.View[header?,chat View], four siblings].
-        if(!R.isValidElement(after) || after.type!==R.Fragment || !Array.isArray(after.props.children) || after.props.children.length!==5)return result;
+        // Pinned foreground: Fragment[column[header?,chat View], siblings]. The column is a TheatreEntryChromeView, which
+        // hands its style to an Animated.View.
+        if(!R.isValidElement(after) || after.type!==R.Fragment || !Array.isArray(after.props.children))return result;
         const foreground=after.props.children[0];
-        if(!animated || !R.isValidElement(foreground) || foreground.type!==animated ||
+        if(!animated || !R.isValidElement(foreground) || foreground.props.alwaysAnimated!==true ||
             !Array.isArray(foreground.props.children) || foreground.props.children.length!==2)return result;
         const header=foreground.props.children[0], content=foreground.props.children[1];
         if((header!=null && (!R.isValidElement(header) || header.type!==owners.native.View)) ||
@@ -364,7 +373,9 @@
         }
         // Stable neutral Provider preserves chat state across opacity/default/exclusion changes.
         const children=foreground.props.children.slice();
-        children[1]=R.cloneElement(content,{children:R.createElement(columnContext.Provider,{value:opacity},content.props.children)});
+        const provide=part=>R.cloneElement(part,{children:R.createElement(columnContext.Provider,{value:opacity},part.props.children)});
+        if(header!=null)children[0]=provide(header);
+        children[1]=provide(content);
         const regions=after.props.children.slice();
         regions[0]=R.cloneElement(foreground,{children,...(opacity===null ? {} : {style:[foreground.props.style,{backgroundColor:color}]})});
         return Object.assign({},result,{beforePlayerRegion:root,afterPlayerRegion:R.cloneElement(after,{children:regions})});
@@ -372,19 +383,23 @@
     function classicColumn(props) {
         const R=owners.react, opacity=R.useContext(columnContext), result=original.classicColumn(props);
         if([25,50,75].indexOf(opacity)<0 || props.layoutMode!=='landscape-column-chat')return result;
-        // Original column owns these covering fills; fallback/composer/header surfaces stay stock.
+        // Original column owns these covering fills; fallback/composer surfaces stay stock.
         if(!R.isValidElement(result) || result.type!==owners.native.View || result.props.testID!=='theatre-chat')return result;
         const boundary=result.props.children;
         if(!R.isValidElement(boundary) || boundary.props.name!=='RightColumn' || boundary.props.level!=='error' || typeof boundary.props.renderFallback!=='function')return result;
-        const latency=boundary.props.children;
-        if(!R.isValidElement(latency) || latency.props.name!=='TheaterChatArea' || latency.props.reportOnMount!==true)return result;
-        const area=latency.props.children;
+        const area=boundary.props.children;
         if(!R.isValidElement(area) || area.type!==owners.chatArea.ChatArea)return result;
         const rootStyle=owners.native.StyleSheet.flatten(result.props.style)||{}, areaStyle=owners.native.StyleSheet.flatten(area.props.style)||{};
         if(rootStyle.flex!==1 || areaStyle.flex!==1 || typeof rootStyle.backgroundColor!=='string' || rootStyle.backgroundColor!==areaStyle.backgroundColor)return result;
         const next=R.cloneElement(area,{style:[area.props.style,{backgroundColor:'transparent'}]});
-        return R.cloneElement(result,{style:[result.props.style,{backgroundColor:'transparent'}],children:
-            R.cloneElement(boundary,{children:R.cloneElement(latency,{children:next})})});
+        return R.cloneElement(result,{style:[result.props.style,{backgroundColor:'transparent'}],children:R.cloneElement(boundary,{children:next})});
+    }
+    // The CHAT label paints the column's color once more.
+    function columnHeader(props) {
+        const R=owners.react, opacity=R.useContext(columnContext), result=original.columnHeader(props);
+        if([25,50,75].indexOf(opacity)<0 || !R.isValidElement(result) || result.type!==owners.native.View ||
+            result.props.testID!=='chat-column-header')return result;
+        return R.cloneElement(result,{style:[result.props.style,{backgroundColor:'transparent'}]});
     }
 
     function row(props) {
@@ -477,6 +492,32 @@
         },[store,channel]);
         return store;
     }
+    // Compact stream info: with the video on its side, the channel buttons move from the row of their own up beside
+    // the title. Upright, folded away, switched off or built differently, the bar stays as Twitch drew it.
+    function channelMetadata(props) {
+        const R=owners.react, flags=cachedSettings(), compact=flags.compactInfo===true && !props.isPortraitMetadata && !props.collapsed;
+        const result=original.channelMetadata(props);
+        if(!compact)return result;
+        const is=(element,id)=>R.isValidElement(element) && element.props.testID===id;
+        const parts=element=>R.isValidElement(element) && Array.isArray(element.props.children) ? element.props.children : [];
+        const bar=parts(result);
+        if(!is(result,'channel-metadata') || bar.length!==3 || !is(bar[0],'channel-metadata-collapsible'))return result;
+        const body=bar[0].props.children, rows=parts(body), header=parts(rows[0]), lines=parts(header[1]);
+        if(rows.length!==3 || header.length!==2 || lines.length!==3)return result;
+        const short=flags.hideCategory===true, text=short && is(lines[2],'stream-category') ?
+            R.cloneElement(header[1],{children:[lines[0],lines[1],null]}) : header[1];
+        const row=[header[0],text], buttons=parts(bar[2]);
+        let below=bar[2];
+        if(is(bar[2],'channel-metadata-persistent-row') && buttons.length===2 && is(buttons[1],'channel-metadata-actions')) {
+            // Twitch stretches the buttons over a row that fills the width; beside the title they are as wide as their text.
+            const actions=buttons[1].props.children, wide=R.isValidElement(actions) && actions.props.expanded===true && Array.isArray(actions.props.buttons);
+            row.push(buttons[0],R.cloneElement(buttons[1],{style:[buttons[1].props.style,{flex:0,maxWidth:'60%'}],
+                children:wide ? R.cloneElement(actions,{expanded:false,buttons:actions.props.buttons.map(button=>Object.assign({},button,{fullWidth:false}))}) : actions}));
+            below=null;
+        }
+        const top=R.cloneElement(rows[0],{children:row});
+        return R.cloneElement(result,{children:[R.cloneElement(bar[0],{children:R.cloneElement(body,{children:[top,short ? null : rows[1],rows[2]]})}),bar[1],below]});
+    }
     function restore() {
         if (!installed) return;
         stopProviders();
@@ -484,8 +525,8 @@
         owners.row.ChatMessageRow=original.row;owners.body.MessageBody=original.body;
         owners.time.TimestampPart=original.timestamp;owners.time.formatTimestamp=original.format;
         owners.store.useChatSelector=original.selector;owners.store.useChatStore=original.store;
-        owners.stage.useClassicStagePresentation=original.stage;owners.column.useColumnTrackWidth=original.column;
-        owners.classicColumn.ClassicChatColumn=original.classicColumn;
+        owners.stage.useClassicStagePresentation=original.stage;owners.split.resolveColumnSplit=original.split;
+        owners.classicColumn.ClassicChatColumn=original.classicColumn;owners.columnHeader.ChatColumnHeader=original.columnHeader;owners.info.ChannelMetadata=original.channelMetadata;
         owners.overlayHost.OneChatOverlayHost=original.overlayHost;owners.theatreStore.useTheatreChatStore=original.theatreStore;
         installed=false;received.clear();delayed.clear();catalogs.clear();stripes.clear();verdicts.clear();
     }
@@ -493,8 +534,8 @@
         const contract = JSON.parse(raw);
         if (!owners) {
             const found = {};
-            for (const key of ['react','native','row','body','time','store','metrics','badges','stage','column','overlayHost','theatreStore','classicColumn','chatArea','chatData','completion']) found[key] = global.__r(contract[key]);
-            for (const pair of [['row','ChatMessageRow'],['body','MessageBody'],['time','TimestampPart'],['time','formatTimestamp'],['store','useChatStore'],['store','useChatSelector'],['stage','useClassicStagePresentation'],['column','useColumnTrackWidth'],['overlayHost','OneChatOverlayHost'],['theatreStore','useTheatreChatStore'],['classicColumn','ClassicChatColumn'],['chatData','useChatData'],['completion','createEmoteProvider']]) {
+            for (const key of ['react','native','row','body','time','store','metrics','badges','stage','split','overlayHost','theatreStore','classicColumn','columnHeader','chatArea','chatData','completion','info']) found[key] = global.__r(contract[key]);
+            for (const pair of [['row','ChatMessageRow'],['body','MessageBody'],['time','TimestampPart'],['time','formatTimestamp'],['store','useChatStore'],['store','useChatSelector'],['stage','useClassicStagePresentation'],['split','resolveColumnSplit'],['overlayHost','OneChatOverlayHost'],['theatreStore','useTheatreChatStore'],['classicColumn','ClassicChatColumn'],['columnHeader','ChatColumnHeader'],['chatData','useChatData'],['completion','createEmoteProvider'],['info','ChannelMetadata']]) {
                 const descriptor = Object.getOwnPropertyDescriptor(found[pair[0]],pair[1]);
                 if (!descriptor || !descriptor.writable || !descriptor.value) throw Error('Twitch chat owner contract: '+pair[1]);
             }
@@ -509,18 +550,20 @@
             original={chatData:owners.chatData.useChatData,completion:owners.completion.createEmoteProvider,
                 row:owners.row.ChatMessageRow,body:owners.body.MessageBody,timestamp:owners.time.TimestampPart,
                 format:owners.time.formatTimestamp,store:owners.store.useChatStore,selector:owners.store.useChatSelector,
-                stage:owners.stage.useClassicStagePresentation,column:owners.column.useColumnTrackWidth,
-                overlayHost:owners.overlayHost.OneChatOverlayHost,theatreStore:owners.theatreStore.useTheatreChatStore,classicColumn:owners.classicColumn.ClassicChatColumn};
+                stage:owners.stage.useClassicStagePresentation,split:owners.split.resolveColumnSplit,
+                overlayHost:owners.overlayHost.OneChatOverlayHost,theatreStore:owners.theatreStore.useTheatreChatStore,classicColumn:owners.classicColumn.ClassicChatColumn,columnHeader:owners.columnHeader.ChatColumnHeader,
+                channelMetadata:owners.info.ChannelMetadata};
         }
         configStale=true;config=cachedSettings();
-        if (!config.timestamps && !config.deleted && !config.keywords && !config.appearance && !config.providers) {restore();return;}
+        if (!config.timestamps && !config.deleted && !config.keywords && !config.appearance && !config.providers &&
+            !config.compactInfo) {restore();return;}
         if (installed) return;
         owners.chatData.useChatData=chatData;owners.completion.createEmoteProvider=createEmoteProvider;
         owners.row.ChatMessageRow=owners.react.memo(row);owners.body.MessageBody=body;
         owners.time.TimestampPart=timestamp;owners.time.formatTimestamp=format;
         owners.store.useChatSelector=selected;owners.store.useChatStore=useStore;
-        owners.stage.useClassicStagePresentation=stage;owners.column.useColumnTrackWidth=trackWidth;
-        owners.classicColumn.ClassicChatColumn=classicColumn;
+        owners.stage.useClassicStagePresentation=stage;owners.split.resolveColumnSplit=columnSplit;
+        owners.classicColumn.ClassicChatColumn=classicColumn;owners.columnHeader.ChatColumnHeader=columnHeader;owners.info.ChannelMetadata=channelMetadata;
         owners.overlayHost.OneChatOverlayHost=overlayHost;owners.theatreStore.useTheatreChatStore=theatreStore;
         installed=true;
         global.console.log('Lurk Twitch: chat consumers installed');

@@ -12,6 +12,7 @@ import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 private const val SHOW_DELETED = "chat_show_deleted"
 private const val IGNORE_CLEARS = "chat_ignore_clears"
@@ -94,6 +95,7 @@ private fun moderatorViewAtDocumentStart() {
     WebViewConstructorFingerprint.kickMatch("RNCWebView constructor").method.apply {
         val returns = implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
         val last = returns.singleOrNull()?.index ?: throw PatchException("Kick: RNCWebView's constructor no longer returns once")
-        addInstructions(last, "invoke-static/range { p0 .. p0 }, $KICK_CHAT->onWebViewCreated(Landroid/webkit/WebView;)V")
+        val page = thisRegister()
+        addInstructions(last, "invoke-static/range { v$page .. v$page }, $KICK_CHAT->onWebViewCreated(Landroid/webkit/WebView;)V")
     }
 }

@@ -18,4 +18,12 @@ public class ProblemTest {
         assertFalse(Problem.LABEL_FAILED.heading.contains("update"));
         for (Problem p : Problem.values()) assertTrue(p.code.startsWith("E") && !p.description.isEmpty());
     }
+
+    /** With no ad-free stream the ad is served empty (BlankedAds): E2 must not say that it plays. */
+    @Test
+    public void noAdFreeStreamSaysTheStreamHolds() {
+        String said = Problem.BACKUPS_UNAVAILABLE.description;
+        assertTrue(said, said.contains("served empty") && said.contains("holds its last picture"));
+        assertFalse(said, said.contains("ads play"));
+    }
 }

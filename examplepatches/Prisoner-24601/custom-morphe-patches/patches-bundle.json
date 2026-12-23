@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T00:48:25",
-  "description": "## [1.18.0](https://github.com/Prisoner-24601/custom-morphe-patches/compare/v1.17.0...v1.18.0) (2026-12-22)\n\n### ✨ New Features\n\n* Fix downloads: skip the visionOS streams of Morphe Patches 2.6, which can get stuck at 0% ([d1685c3](https://github.com/Prisoner-24601/custom-morphe-patches/commit/d1685c3a44663b0e31f329eadc537d9da1c473af))",
-  "download_url": "https://github.com/Prisoner-24601/custom-morphe-patches/releases/download/v1.18.0/patches-1.18.0.mpp",
+  "created_at": "2026-12-22T11:14:19",
+  "description": "## [1.19.0](https://github.com/Prisoner-24601/custom-morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-22)\n\n### 🐛 Bug Fixes\n\n* Comments menu item and Keyboard top comments shortcut work with Morphe Patches 2.5 and newer ([9d90f1e](https://github.com/Prisoner-24601/custom-morphe-patches/commit/9d90f1eb7de8a3adf45ac14f304747f4fc406d44))\n\n### ✨ New Features\n\n* Remove the Fix downloads and Keyboard fullscreen shortcut patches, which Morphe Patches 2.7 replaces ([b0c7c1e](https://github.com/Prisoner-24601/custom-morphe-patches/commit/b0c7c1e58313c32259bc9c7c5367c9732b24e698))",
+  "download_url": "https://github.com/Prisoner-24601/custom-morphe-patches/releases/download/v1.19.0/patches-1.19.0.mpp",
   "signature_download_url": "",
-  "version": "1.18.0"
+  "version": "1.19.0"
 }

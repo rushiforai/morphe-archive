@@ -418,7 +418,11 @@ private fun asWritten(row: Element): String {
     val attributes = (0 until row.attributes.length)
         .map { row.attributes.item(it) }
         .joinToString("\n    ") { "${it.nodeName}=\"${escaped(it.nodeValue)}\"" }
-    return "<${row.tagName}\n    $attributes />"
+    // Sync writes some of its lists' summaries from the screen's own code, which a copy here
+    // does not run, so a list with none says what it is set to instead of nothing.
+    val says = if (row.tagName.endsWith("ListPreference") && !row.hasAttribute("android:summary"))
+        "\n    android:summary=\"%s\"" else ""
+    return "<${row.tagName}\n    $attributes$says />"
 }
 
 /** @return The value with the five characters an XML attribute cannot hold written as entities. */

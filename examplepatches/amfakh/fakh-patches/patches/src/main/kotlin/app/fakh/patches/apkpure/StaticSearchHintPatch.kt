@@ -8,14 +8,15 @@ package app.fakh.patches.apkpure
 import app.fakh.patches.apkpure.shared.Constants.COMPATIBILITY_APKPURE
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 
 /** Receives the rotating search hints from the server and starts flipping the search box text. */
 private val searchHintsFingerprint = Fingerprint(
     definingClass = "Lcom/apkpure/aegon/main/activity/MainTabActivity;",
-    name = "X",
     returnType = "V",
     parameters = listOf("Ljava/util/List;"),
+    filters = listOf(methodCall(definingClass = "Lcom/apkpure/aegon/widgets/search_box/MarqueeView;", name = "setData")),
 )
 
 @Suppress("unused")

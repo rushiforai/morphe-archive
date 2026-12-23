@@ -62,7 +62,7 @@ val autoBackupPatch = bytecodePatch(
         "Settings, Backup, without being asked each time. Adds the rows to that screen.",
     default = true,
 ) {
-    category("8. Advanced")
+    category("9. Advanced")
 
     dependsOn(sharedExtensionPatch, autoBackupSettingsPatch)
 

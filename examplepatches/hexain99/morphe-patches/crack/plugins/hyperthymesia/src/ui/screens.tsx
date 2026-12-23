@@ -1,63 +1,55 @@
-// The plugin's screens, in Crack's navigator. A room's screen holds what the chat chose for itself: its
-// memory plugin, which an app without the lore injector does not offer, and its own choice of the
+// The plugin's screens, in Crack's navigator. A room's screen holds what the chat chose for itself: whether
+// it uses the plugin, which an app without the lore injector does not ask, and its own choice of the
 // two switches a chat may set apart from every chat, with pages for what it remembers, how that
 // changed, the collections it uses, and learning from the chat now.
 // The shared screen holds what every chat has in common: where the features send what, the
 // switches, how chats learn, the encoder they find by, the AI connections they ask, and pages for
 // the encoder packs on the device, the collections with their rules, and the file of every chat's memory. Each reads what it shows from the database when it
 // opens and when it comes back on top, so it shows what the screens above it changed.
+import { wikiCollectionId } from '../app.ts';
 import type { App } from '../app.ts';
+import type { StoryWiki } from '../../../lib/story-wiki.ts';
 import { packBytes } from '../embed/packs.ts';
-import { type IndexStatus, indexStatus, type PackState } from '../embed/semantic.ts';
-import {
-  decidable,
-  type Destination,
-  type Destinations,
-  type Feature,
-  type FeatureWords,
-} from '../room/destinations.ts';
-import { type Collection, isStaleHead, type Rule } from '../store/graph.ts';
+import { indexStatus } from '../embed/semantic.ts';
+import type { IndexStatus, PackState } from '../embed/semantic.ts';
+import { decidable } from '../room/destinations.ts';
+import type { Destination, Destinations, Feature, FeatureWords } from '../room/destinations.ts';
+import { isStaleHead } from '../store/graph.ts';
+import type { Collection, Rule } from '../store/graph.ts';
 import type { Amendment, Cited } from '../store/facts.ts';
 import { MEMORY_FORMAT } from '../store/backup.ts';
 import type { EntryChange, LogItem } from '../store/changelog.ts';
+import { wikiRules } from '../wiki-rules.ts';
+import type { PageRules } from '../wiki-rules.ts';
 import { VALUE_ROLE } from '../learn/contract.ts';
-import { type Entry, LEARNED_SOURCE, type RoomView } from '../store/view.ts';
-import { crack, crackIcon, type IconPaths, type IconProps, showToast } from '../../../lib/crack.ts';
-import {
-  type AiChoice,
-  type AiConnection,
-  type AiFeature,
-  type Provider,
-  SETTINGS_PLACE,
-  useAi,
-} from '../../../ai/src/api.ts';
+import { LEARNED_SOURCE } from '../store/view.ts';
+import type { Entry, RoomView } from '../store/view.ts';
+import { crack, crackIcon, showToast } from '../../../lib/crack.ts';
+import type { IconPaths, IconProps } from '../../../lib/crack.ts';
+import { SETTINGS_PLACE, getAi } from '../../../ai/src/api.ts';
+import type { AiChoice, AiConnection, AiFeature } from '../../../ai/src/api.ts';
 import {
   ButtonRow,
+  Details,
   LinkRow,
   Note,
   NumberRow,
-  type Option,
   Section,
   SelectRow,
   TextRow,
 } from '../../../lib/kit.tsx';
+import type { Detail, Option } from '../../../lib/kit.tsx';
 import {
-  type Component,
   Fragment,
   h,
-  type Node,
   useEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from '../../../lib/react.ts';
-import {
-  defineScreen,
-  type Navigation,
-  ScreenPage,
-  type ScreenProps,
-  useVisits,
-} from '../../../lib/screen.tsx';
+import type { Component, Node } from '../../../lib/react.ts';
+import { defineScreen, ScreenPage, useVisits } from '../../../lib/screen.tsx';
+import type { Navigation, ScreenProps } from '../../../lib/screen.tsx';
 import { errorMessage } from '../../../lib/util.ts';
 
 export const UI_TITLE = 'Hyperthymesia';
@@ -66,9 +58,9 @@ export const SHARED_TITLE = 'Hyperthymesia 설정';
 const SHARED_ROW = '모든 채팅 공통 설정';
 
 const OPT_IN_LABEL = '이 채팅에서 Hyperthymesia 사용';
-const OPT_IN_NOTE = '이 채팅에서만 로어 인젝터를 멈추며, 끄면 원래대로 돌아옵니다.';
+
 const NEW_CHATS_LABEL = '새 채팅에서 Hyperthymesia 사용';
-const NEW_CHATS_NOTE = '직접 켜거나 끈 채팅은 그대로입니다. 끄면 새 채팅은 로어 인젝터를 씁니다.';
+const NEW_CHATS_NOTE = '직접 켜거나 끈 채팅은 그대로입니다.';
 const OWN_TITLE = '이 채팅만 따로';
 const FOLLOW_LABEL = '공통 설정 따르기';
 const OWN_NOTE = ' 채팅마다 따로 켜거나 끌 수 있습니다.';
@@ -128,6 +120,9 @@ const SEMANTIC_NOTE =
   '모델을 켜면 자동으로 떠올릴 기억을 낱말 대신 뜻이 가까운 것으로만 찾습니다. 아직 준비되지 않은 기억은 찾지 않고, 모델이 멈추거나 답하지 못하면 아무 기억도 떠올리지 않습니다. 모든 채팅이 같은 모델을 씁니다. 내려받은 모델은 이 기기에서만 돌아가고, 클라우드 모델은 채팅의 기억과, 잠시 멈춘 뒤의 쓰는 글을 그 모델의 AI 연결로 보냅니다. ‘AI 답변으로도 기억 찾기’나 ‘답변을 기억과 대조’를 켜면 AI의 답변도 보냅니다.';
 const PACKS_TITLE = '의미 검색 모델·연결';
 const LIBRARY_TITLE = '규칙 모음 관리';
+const WIKI_TITLE = '스토리 위키에서 가져오기';
+const WIKI_NOTE =
+  '고른 문서의 글을 제목별로 나눠 규칙으로 저장합니다. 긴 글은 여러 규칙으로 나뉘고, 스포일러로 가린 글과 그림은 빠집니다.';
 const BACKUP_TITLE = '기억 내보내기·가져오기';
 const BACKUP_NOTE =
   '모든 채팅의 기억과 변경 기록, 규칙 모음을 한 파일로 Download 폴더에 저장하고, 그 파일을 이 기기나 다른 기기에서 가져옵니다. 가져오면 파일에 있는 채팅과 규칙 모음은 파일의 내용으로 바뀌고, 파일에 없는 것은 그대로입니다. 채팅마다 켠 설정과 AI 연결은 파일에 들어가지 않습니다.';
@@ -136,6 +131,7 @@ const PASSWORD_NOTE =
 const RESET_TITLE = '이 채팅의 기억 초기화';
 const RESET_NOTE =
   '이 채팅이 배운 기억과 직접 고친 기억, 변경 기록을 모두 지웁니다. 되돌릴 수 없습니다. 채팅 설정과 사용 중인 규칙 모음, 분기한 채팅을 포함한 다른 채팅의 기억은 그대로입니다. AI 학습이 켜져 있으면 대화를 처음부터 다시 배웁니다.';
+const DELETE_COLLECTION_TITLE = '규칙 모음 삭제';
 const STALE_NOTE = '다른 화면에서 먼저 바뀌었습니다. 화면을 다시 열어 주세요.';
 
 /**
@@ -149,11 +145,13 @@ function useLoaded<T>(
   const [value, setValue] = useState<T | null>(initial);
   const [turn, setTurn] = useState(0);
   useEffect(() => {
-    if (!turn && initial !== null) return;
+    if (!turn && initial !== null) {
+      return;
+    }
     let shown = true;
     load().then(
       (loaded) => shown && setValue(loaded),
-      (error) => shown && fail(error),
+      (error: unknown) => shown && fail(error),
     );
     return () => {
       shown = false;
@@ -196,11 +194,11 @@ interface SharedParams {
 }
 
 /** A stored connection ID as the choice the picker shows: the connection, or none chosen yet. */
-const choiceOf = (id: string | undefined, provider?: Provider): AiChoice =>
-  id ? { kind: 'explicit', id, provider } : { kind: 'unselected' };
+const choiceOf = (id: string | undefined): AiChoice =>
+  id ? { kind: 'explicit', id } : { kind: 'unselected' };
 
 /** A hook: the AI connections, none until they have loaded, and whether they have. */
-function useCredentials(app: App): { loaded: boolean; credentials: readonly AiConnection[] } {
+function useCredentials(app: App): { loaded: boolean; credentials: ReadonlyArray<AiConnection> } {
   const [loaded] = useLoaded(async () => {
     await app.ai?.ready;
     return true;
@@ -222,16 +220,40 @@ const modelName = (credential: AiConnection, model: string) =>
 
 /** Whether the chat uses this plugin, or undefined until that is known. */
 function useOwned(app: App, chatId: string): boolean | undefined {
-  const owner = useSyncExternalStore(
+  return useSyncExternalStore(
     (onChange) => app.choices.onChange(onChange),
-    () => app.choices.owner(chatId),
+    () => app.choices.uses(chatId),
   );
-  return owner === undefined ? undefined : owner === 'hyperthymesia';
 }
 
 /** `read` of a store that calls back when it changes, kept current. */
 function useStored<T>(store: Pick<App['rerolls'], 'onChange'>, read: () => T): T {
   return useSyncExternalStore((onChange) => store.onChange(onChange), read);
+}
+
+/** A full-width button, in red, for what cannot be undone. */
+function DestructiveButton(props: { label: string; onPress(): Promise<void> }) {
+  const { Pressable, Typo } = crack();
+  return (
+    <Pressable
+      height={36}
+      rounded={6}
+      ph={16}
+      bg="brandForeground"
+      border
+      borderColor="destructive"
+      items="center"
+      justify="center"
+      pressedEffect
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      onPress={() => void props.onPress()}
+    >
+      <Typo size="sm" weight="medium" fontColor="destructive" leading="none">
+        {props.label}
+      </Typo>
+    </Pressable>
+  );
 }
 
 const onOff = (on: boolean) => (on ? '켬' : '끔');
@@ -443,7 +465,9 @@ function DevicePack(props: { app: App; state: PackState; used: boolean; source: 
   const { Button, IconButton, Typo, View } = crack();
   const { state, used } = props;
   const semantic = props.app.semantic;
-  if (!semantic) return null;
+  if (!semantic) {
+    return null;
+  }
   const { pack, installed, downloading } = state;
   const size = megabytes(packBytes(pack));
   const status = installed
@@ -522,10 +546,11 @@ function CloudPack(props: { app: App; state: PackState; used: boolean }) {
   const { state, used } = props;
   const { pack, installed } = state;
   const semantic = props.app.semantic;
-  if (!semantic || !pack.cloud) return null;
-  const provider = pack.cloud.provider;
+  if (!semantic || !pack.cloud) {
+    return null;
+  }
   // The ai plugin as it runs, for the rows it hands out.
-  const ai = props.app.ai && useAi();
+  const ai = props.app.ai && getAi();
   // The row under the note says why a pack cannot be sent, so the note says only that it is.
   const status = installed ? `AI 연결로 보냄${used ? ' · 사용 중' : ''}` : '';
   return (
@@ -539,15 +564,16 @@ function CloudPack(props: { app: App; state: PackState; used: boolean }) {
       {ai ? (
         <ai.AiConnectionRow
           operation="embed"
-          providers={[provider]}
-          choice={choiceOf(state.credential, provider)}
+          providers={pack.cloud.providers}
+          choice={choiceOf(state.credential)}
           label={`${pack.title} AI 연결`}
           onChange={(_choice, connection) => {
-            if (connection)
+            if (connection) {
               act(
                 () => semantic.connect(pack.id, connection.id),
                 () => {},
               );
+            }
           }}
         />
       ) : state.missing ? (
@@ -705,7 +731,7 @@ interface RoomState {
 
 function Room(props: RoomParams & { visits: number }) {
   const { app, chatId } = props;
-  const { Pressable, Switch, Typo } = crack();
+  const { Switch } = crack();
   const owned = useOwned(app, chatId);
   const { choice, status } = useLearning(app, chatId);
   const { credentials } = useCredentials(app);
@@ -716,8 +742,9 @@ function Room(props: RoomParams & { visits: number }) {
   const setLearnOwn = (on: boolean | null) =>
     act(
       async () => {
-        if (on && !app.learning.model() && credentials.length)
+        if (on && !app.learning.model() && credentials.length) {
           await app.learning.setModel({ credential: credentials[0].id, model: '' });
+        }
         await app.learning.setOwn(chatId, on);
       },
       () => {},
@@ -732,7 +759,9 @@ function Room(props: RoomParams & { visits: number }) {
   });
   const { through } = status;
   useEffect(() => {
-    if (through || props.visits) reload();
+    if (through || props.visits) {
+      reload();
+    }
   }, [through, props.visits]);
   const semantic = useSemantic(app);
   const index = semantic ? indexStatus(semantic, chatId) : null;
@@ -740,7 +769,9 @@ function Room(props: RoomParams & { visits: number }) {
   const [opening, setOpening] = useState(false);
   const pending = useRef(false);
   const openMemory = () => {
-    if (pending.current) return;
+    if (pending.current) {
+      return;
+    }
     pending.current = true;
     setOpening(true);
     const done = () => {
@@ -752,7 +783,7 @@ function Room(props: RoomParams & { visits: number }) {
         done();
         memoryScreen.open({ app, chatId, loaded });
       },
-      (error) => {
+      (error: unknown) => {
         done();
         showToast(errorMessage(error), 'error');
       },
@@ -766,7 +797,9 @@ function Room(props: RoomParams & { visits: number }) {
       secondaryLabel: '취소',
       backdropDismiss: false,
     });
-    if (pressed === 'primary') act(() => app.reset(chatId), reload);
+    if (pressed === 'primary') {
+      act(() => app.reset(chatId), reload);
+    }
   };
   const learning = !choice
     ? '꺼짐'
@@ -782,12 +815,9 @@ function Room(props: RoomParams & { visits: number }) {
           <Switch
             accessibilityLabel={OPT_IN_LABEL}
             label={OPT_IN_LABEL}
-            description={OPT_IN_NOTE}
             disabled={owned === undefined}
             value={!!owned}
-            onValueChange={(value) =>
-              act(() => app.choices.set(chatId, value ? 'hyperthymesia' : 'lore-injector'), reload)
-            }
+            onValueChange={(value) => act(() => app.choices.set(chatId, value), reload)}
           />
         )}
         <Note text={app.choices.everyRoom ? EVERY_ROOM_NOTE : OPT_IN_EFFECT_NOTE} />
@@ -848,24 +878,7 @@ function Room(props: RoomParams & { visits: number }) {
           tone={indexed?.tone}
           onPress={() => sharedScreen.open({ app, chatId })}
         />
-        <Pressable
-          height={36}
-          rounded={6}
-          ph={16}
-          bg="brandForeground"
-          border
-          borderColor="destructive"
-          items="center"
-          justify="center"
-          pressedEffect
-          accessibilityRole="button"
-          accessibilityLabel={RESET_TITLE}
-          onPress={() => void reset()}
-        >
-          <Typo size="sm" weight="medium" fontColor="destructive" leading="none">
-            {RESET_TITLE}
-          </Typo>
-        </Pressable>
+        <DestructiveButton label={RESET_TITLE} onPress={reset} />
       </Section>
       <Section title="AI 학습">
         <LinkRow
@@ -887,7 +900,7 @@ function Room(props: RoomParams & { visits: number }) {
 
 /** The connections learning and the checks ask, in a line. */
 function connectionsOf(sent: Destinations): string {
-  const named = (to: Destination[], what: string) =>
+  const named = (to: Array<Destination>, what: string) =>
     to.length ? [`${what}: ${to[0].credential.name}`] : [];
   return (
     [
@@ -911,7 +924,9 @@ function Backup(props: SharedParams) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ text: string; ok: boolean } | null>(null);
   const [password, setPassword] = useState('');
-  if (!userFiles) return null;
+  if (!userFiles) {
+    return null;
+  }
   const run = (work: () => Promise<string | null>) => {
     setBusy(true);
     setResult(
@@ -937,7 +952,9 @@ function Backup(props: SharedParams) {
   const importFile = () =>
     run(async () => {
       const picked = await userFiles.openText();
-      if (!picked) return null;
+      if (!picked) {
+        return null;
+      }
       const file = await app.readMemories(picked.text, password);
       const rooms = file.tables.room.length;
       const collections = file.tables.collection.length;
@@ -947,7 +964,9 @@ function Backup(props: SharedParams) {
         primaryLabel: '가져오기',
         secondaryLabel: '취소',
       });
-      if (pressed !== 'primary') return null;
+      if (pressed !== 'primary') {
+        return null;
+      }
       await app.importMemories(file);
       return `채팅 ${rooms}개와 규칙 모음 ${collections}개를 가져왔습니다.`;
     });
@@ -988,8 +1007,8 @@ const backupScreen = defineScreen<SharedParams>('hyperthymesia/backup', (props) 
 ));
 
 /** The collections this device has, each switched on or off for the room. */
-function Collections(props: RoomParams) {
-  const { app, chatId } = props;
+function Collections(props: RoomParams & { wiki: boolean }) {
+  const { app, chatId, wiki } = props;
   const { Button, Switch, View } = crack();
   const [collections, reload] = useLoaded(async () => {
     await app.ready;
@@ -1043,12 +1062,26 @@ function Collections(props: RoomParams) {
       <Section title={MODEL_TITLE}>
         <LinkRow
           label={LIBRARY_TITLE}
-          desc="모음을 만들고, 모음의 규칙을 고칩니다."
+          desc="모음을 만들거나 지우고, 모음의 규칙을 고칩니다."
           onPress={() => libraryScreen.open({ app, chatId })}
         />
+        {wiki ? (
+          <LinkRow
+            label={WIKI_TITLE}
+            desc="이 스토리의 위키 문서를 골라 규칙으로 저장합니다."
+            onPress={() => wikiScreen.open({ app, chatId })}
+          />
+        ) : null}
       </Section>
     </Fragment>
   );
+}
+
+/** The room's collections, read again on each visit, with whether its story has a wiki, asked once. */
+function CollectionsPage(props: RoomParams & { visits: number }) {
+  const { app, chatId, visits } = props;
+  const [wiki] = useLoaded(() => app.hasWiki(chatId));
+  return <Collections key={visits} app={app} chatId={chatId} wiki={wiki === true} />;
 }
 
 /** The collections this device has, for every room: each opens to its rules, and new ones are made here. */
@@ -1058,8 +1091,9 @@ function Library(props: SharedParams) {
   const [collections] = useLoaded(async () => {
     await app.ready;
     const listed = [];
-    for (const collection of await app.graph.collections())
+    for (const collection of await app.graph.collections()) {
       listed.push({ collection, rules: (await app.graph.rules(collection.head)).length });
+    }
     return listed;
   });
   return (
@@ -1082,8 +1116,13 @@ function Library(props: SharedParams) {
         fullWidth
         label="규칙 모음 만들기"
         onPress={() => {
+          const taken = new Set(collections?.map(({ collection }) => collection.title));
+          let number = taken.size + 1;
+          while (taken.has(`규칙 모음 ${number}`)) {
+            number++;
+          }
           app.ready
-            .then(() => app.graph.createCollection(`규칙 모음 ${(collections?.length || 0) + 1}`))
+            .then(() => app.graph.createCollection(`규칙 모음 ${number}`))
             .then(
               (created) => collectionScreen.open({ app, chatId, collectionId: created.id }),
               fail,
@@ -1106,7 +1145,7 @@ const collectionsScreen = defineScreen<RoomParams>('hyperthymesia/collections', 
   <Page
     {...props}
     title={COLLECTIONS_TITLE}
-    content={(visits) => <Collections key={visits} {...props.route.params} />}
+    content={(visits) => <CollectionsPage visits={visits} {...props.route.params} />}
   />
 ));
 
@@ -1153,13 +1192,6 @@ const CUE_KINDS: Record<string, string> = {
   condition: '조건',
 };
 
-interface Detail {
-  label: string;
-  /** Plain text, or chips. */
-  value: string | string[];
-  quote?: string;
-}
-
 /**
  * What the room learned at `revision`, the phase of its promise, and the title of a node the room
  * knows. An authored rule is not learned, so it has neither.
@@ -1179,20 +1211,21 @@ function learnedOf(view: RoomView, revision: number) {
 }
 
 /** What one entry shows when it is open, from what the room's view holds: nothing it filtered out. */
-export function detailsOf(entry: Entry, view: RoomView, cited: Cited | undefined): Detail[] {
+export function detailsOf(entry: Entry, view: RoomView, cited: Cited | undefined): Array<Detail> {
   const { known, phase, titleOf } = learnedOf(view, entry.revision);
   const kind = KINDS[entry.kind] || entry.kind;
-  if (!known)
+  if (!known) {
     return [
       { label: '종류', value: kind },
       { label: '출처', value: `규칙 모음 · ${entry.source}` },
       { label: '버전', value: `r${entry.revision} · 이 채팅에 고정된 버전` },
     ];
+  }
   const value =
     known.kind === 'state' && known.value
       ? `${PREDICATES[known.predicate] || known.predicate} = ${titleOf(known.value) || known.value}`
       : '';
-  const details: Detail[] = [
+  const details: Array<Detail> = [
     {
       label: '종류',
       value: [kind, phase ? PHASES[phase.value || ''] || phase.value : value]
@@ -1201,66 +1234,30 @@ export function detailsOf(entry: Entry, view: RoomView, cited: Cited | undefined
     },
   ];
   const how = known.edited ? EDITED : ORIGINS[known.origin];
-  if (how) details.push({ label: '확인한 방법', value: how });
+  if (how) {
+    details.push({ label: '확인한 방법', value: how });
+  }
   const roles = known.roles.flatMap((role) =>
     titleOf(role.target) ? [`${ROLE_NAMES[role.name] || role.name} · ${titleOf(role.target)}`] : [],
   );
-  if (roles.length) details.push({ label: '관련 인물·물건', value: roles });
-  for (const { pos, quote } of cited?.quotes || [])
+  if (roles.length) {
+    details.push({ label: '관련 인물·물건', value: roles });
+  }
+  for (const { pos, quote } of cited?.quotes || []) {
     details.push({ label: '근거', value: `메시지 ${pos}`, quote });
-  if (cited?.cues.length)
+  }
+  if (cited?.cues.length) {
     details.push({
       label: '찾는 말',
       value: cited.cues.map((cue) => `${cue.term} · ${CUE_KINDS[cue.kind] || cue.kind}`),
     });
+  }
   const earlier = known.earlier ? ` · 이전 버전 ${known.earlier}개` : '';
   details.push({
     label: '버전',
     value: `r${known.revision}${earlier} · ${known.edited ? EDITED : `메시지 ${known.pos}에서 ${known.earlier ? '바뀜' : '배움'}`}`,
   });
   return details;
-}
-
-export function Details(props: { body: string; details: Detail[] }) {
-  const { Typo, View } = crack();
-  return (
-    <View gap={12} pb={8}>
-      <Typo size="sm">{props.body}</Typo>
-      <View bg="secondary" rounded={12} ph={14} pv={12} gap={8}>
-        {props.details.map((detail, index) => (
-          <View key={index} row gap={14}>
-            <Typo size="xs" fontColor="mutedForeground" style={{ width: 84 }}>
-              {detail.label}
-            </Typo>
-            <View flex gap={2}>
-              {detail.quote ? (
-                <View style={{ borderLeftWidth: 2, paddingLeft: 8 }} borderColor="border">
-                  <Typo size="xs">{`“${detail.quote}”`}</Typo>
-                </View>
-              ) : null}
-              {Array.isArray(detail.value) ? (
-                <View row gap={4} style={{ flexWrap: 'wrap' }}>
-                  {detail.value.map((chip) => (
-                    <View key={chip} border rounded={6} ph={6}>
-                      <Typo size="xs">{chip}</Typo>
-                    </View>
-                  ))}
-                </View>
-              ) : (
-                <Typo
-                  size="xs"
-                  weight={detail.quote ? undefined : 'medium'}
-                  fontColor={detail.quote ? 'mutedForeground' : undefined}
-                >
-                  {detail.value}
-                </Typo>
-              )}
-            </View>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
 }
 
 interface MemoryParams extends RoomParams {
@@ -1301,18 +1298,24 @@ function Memory(props: MemoryParams & { navigation: Navigation }) {
   const [state, reload] = useLoaded(() => loadMemory(app, chatId), props.loaded);
   const { through } = status;
   useEffect(() => {
-    if (through) reload();
+    if (through) {
+      reload();
+    }
   }, [through]);
   const toggle = (nodeId: string) =>
     setOpen((before) => {
       const next = new Set(before);
-      if (!next.delete(nodeId)) next.add(nodeId);
+      if (!next.delete(nodeId)) {
+        next.add(nodeId);
+      }
       return next;
     });
   const edit = (entry: Entry) => {
-    if (entry.collectionId)
+    if (entry.collectionId) {
       ruleScreen.open({ app, chatId, collectionId: entry.collectionId, nodeId: entry.nodeId });
-    else memoryEditScreen.open({ app, chatId, revision: entry.revision });
+    } else {
+      memoryEditScreen.open({ app, chatId, revision: entry.revision });
+    }
   };
   const shown =
     state &&
@@ -1322,7 +1325,9 @@ function Memory(props: MemoryParams & { navigation: Navigation }) {
         ? state.view.find(query)
         : state.view.entries);
   useEffect(() => {
-    if (visits) reload();
+    if (visits) {
+      reload();
+    }
   }, [visits]);
   const remove = (entry: Entry) =>
     act(
@@ -1436,7 +1441,7 @@ interface MemoryEditParams extends RoomParams {
   revision: number;
 }
 
-const PHASE_OPTIONS: Option[] = [
+const PHASE_OPTIONS: Array<Option> = [
   ['아직 지키지 않음', 'open'],
   ['지킬 때가 됨', 'due'],
   ['지킴', 'fulfilled'],
@@ -1457,20 +1462,22 @@ function MemoryEditor(
   const [value, setValue] = useState(known?.value || '');
   const [cues, setCues] = useState(props.cited?.cues || []);
   const [typed, setTyped] = useState('');
-  if (!known)
+  if (!known) {
     return (
       <Section>
         <Note text="이 기억은 이미 바뀌었습니다. 목록에서 다시 열어 주세요." />
       </Section>
     );
-  const people: Option[] = view.known
+  }
+  const people: Array<Option> = view.known
     .filter((each) => each.kind === 'entity')
     .map((each) => [each.title, each.nodeId]);
   const complete = !!title.trim() && !!body.trim();
   const addCue = () => {
     const term = typed.trim();
-    if (term && !cues.some((cue) => cue.term === term))
+    if (term && !cues.some((cue) => cue.term === term)) {
       setCues([...cues, { kind: 'phrase', term }]);
+    }
     setTyped('');
   };
   const changeValue = (next: string) => {
@@ -1487,7 +1494,7 @@ function MemoryEditor(
     const roles = valueRole
       ? known.roles.map((role) => (role.name === valueRole ? { ...role, target: value } : role))
       : undefined;
-    const changes: Amendment[] = [
+    const changes: Array<Amendment> = [
       {
         from: known.revision,
         put: {
@@ -1499,11 +1506,12 @@ function MemoryEditor(
         },
       },
     ];
-    if (phase && phaseValue !== phase.value)
+    if (phase && phaseValue !== phase.value) {
       changes.push({
         from: phase.revision,
         put: { title: `${title.trim()} · ${phaseValue}`, value: phaseValue },
       });
+    }
     act(() => app.amend(chatId, changes, 'edit'), props.back);
   };
   return (
@@ -1595,7 +1603,9 @@ function MemoryEditPage(props: MemoryEditParams & { back: () => void }) {
       cited: (await props.app.cited(props.chatId, [props.revision])).get(props.revision),
     };
   });
-  if (!state) return null;
+  if (!state) {
+    return null;
+  }
   return <MemoryEditor {...props} view={state.view} cited={state.cited} />;
 }
 
@@ -1642,8 +1652,12 @@ function whenOf(at: number): string {
 /** What a step did, as its row's title: what caused it and what it touched. */
 function headlineOf(item: LogItem): string {
   const cause = CAUSES[item.cause];
-  if (item.rewound) return `${cause} · 메시지 ${item.rewound.from}부터`;
-  if (item.messages) return `${cause} · 메시지 ${item.messages.from}~${item.messages.through}`;
+  if (item.rewound) {
+    return `${cause} · 메시지 ${item.rewound.from}부터`;
+  }
+  if (item.messages) {
+    return `${cause} · 메시지 ${item.messages.from}~${item.messages.through}`;
+  }
   if (item.collections?.length) {
     const what = item.collections.map(
       ({ title, was, release }) =>
@@ -1656,7 +1670,9 @@ function headlineOf(item: LogItem): string {
 
 /** How many entries a step added, changed, and removed. */
 function countsOf(item: LogItem): string {
-  if (item.cause === 'reset') return '이전 기억을 모두 지움';
+  if (item.cause === 'reset') {
+    return '이전 기억을 모두 지움';
+  }
   const counts = (['added', 'changed', 'removed'] as const).flatMap((change) => {
     const count = item.changes.filter((each) => each.change === change).length;
     return count ? [`${CHANGES[change]} ${count}`] : [];
@@ -1698,7 +1714,9 @@ function ChangeRow(props: { change: EntryChange; present: boolean; onPress: () =
       )}
     </View>
   );
-  if (!props.present) return <View pv={4}>{content}</View>;
+  if (!props.present) {
+    return <View pv={4}>{content}</View>;
+  }
   return (
     <Pressable
       row
@@ -1731,15 +1749,21 @@ function Changes(props: RoomParams & { visits: number }) {
   });
   const { through } = status;
   useEffect(() => {
-    if (through || props.visits || limit > CHANGELOG_PAGE) reload();
+    if (through || props.visits || limit > CHANGELOG_PAGE) {
+      reload();
+    }
   }, [through, props.visits, limit]);
   const toggle = (checkpoint: number) =>
     setOpen((before) => {
       const next = new Set(before);
-      if (!next.delete(checkpoint)) next.add(checkpoint);
+      if (!next.delete(checkpoint)) {
+        next.add(checkpoint);
+      }
       return next;
     });
-  if (!log) return null;
+  if (!log) {
+    return null;
+  }
   return (
     <Section>
       {log.items.length ? null : (
@@ -1819,17 +1843,31 @@ interface CollectionParams extends SharedParams {
 async function loadCollection(
   app: App,
   collectionId: string,
-): Promise<{ collection: Collection; rules: Rule[] } | null> {
+): Promise<{ collection: Collection; rules: Array<Rule> } | null> {
   await app.ready;
   const collection = (await app.graph.collections()).find((each) => each.id === collectionId);
   return collection ? { collection, rules: await app.graph.rules(collection.head) } : null;
 }
 
-function CollectionRules(props: CollectionParams) {
+function CollectionRules(props: CollectionParams & { back: () => void }) {
   const { app, chatId, collectionId } = props;
   const { Button } = crack();
   const [state] = useLoaded(() => loadCollection(app, collectionId));
-  if (!state) return null;
+  if (!state) {
+    return null;
+  }
+  const remove = async () => {
+    const pressed = await crack().showDialog({
+      title: DELETE_COLLECTION_TITLE,
+      description: `이 모음과 규칙 ${state.rules.length}개를 지웁니다. 되돌릴 수 없습니다. 이 모음을 켜 둔 모든 채팅에서 규칙이 빠져 더는 떠올리지 않고, 모음을 켜고 끈 변경 기록도 사라집니다. 이미 보낸 메시지에 붙은 기억은 그대로 볼 수 있습니다.`,
+      primaryLabel: '삭제',
+      secondaryLabel: '취소',
+      backdropDismiss: false,
+    });
+    if (pressed === 'primary') {
+      act(() => app.deleteCollection(collectionId), props.back);
+    }
+  };
   return (
     <Fragment>
       <Section>
@@ -1837,7 +1875,9 @@ function CollectionRules(props: CollectionParams) {
           label="모음 이름"
           value={state.collection.title}
           onChange={(title) => {
-            if (title.trim()) app.graph.renameCollection(collectionId, title.trim()).catch(fail);
+            if (title.trim()) {
+              app.graph.renameCollection(collectionId, title.trim()).catch(fail);
+            }
           }}
         />
       </Section>
@@ -1859,6 +1899,9 @@ function CollectionRules(props: CollectionParams) {
           onPress={() => ruleScreen.open({ app, chatId, collectionId })}
         />
       </Section>
+      <Section>
+        <DestructiveButton label={DELETE_COLLECTION_TITLE} onPress={remove} />
+      </Section>
     </Fragment>
   );
 }
@@ -1867,7 +1910,13 @@ const collectionScreen = defineScreen<CollectionParams>('hyperthymesia/collectio
   <Page
     {...props}
     title={COLLECTIONS_TITLE}
-    content={(visits) => <CollectionRules key={visits} {...props.route.params} />}
+    content={(visits) => (
+      <CollectionRules
+        key={visits}
+        {...props.route.params}
+        back={() => props.navigation.goBack()}
+      />
+    )}
   />
 ));
 
@@ -1926,7 +1975,9 @@ function RuleEditor(props: RuleParams & { collection: Collection; rule?: Rule; b
 
 function RulePage(props: RuleParams & { back: () => void }) {
   const [state] = useLoaded(() => loadCollection(props.app, props.collectionId));
-  if (!state) return null;
+  if (!state) {
+    return null;
+  }
   return (
     <RuleEditor
       {...props}
@@ -1944,12 +1995,148 @@ const ruleScreen = defineScreen<RuleParams>('hyperthymesia/rule', (props) => (
   />
 ));
 
-const SENT: readonly [what: 'turns' | 'drafts' | 'memories' | 'replies', label: string][] = [
-  ['turns', '끝난 대화 턴'],
-  ['drafts', '쓰던 메시지'],
-  ['memories', '기억'],
-  ['replies', '답변'],
-];
+/** What reading the wiki came to. */
+type WikiRead =
+  | { state: 'reading'; pages: number }
+  | { state: 'none' }
+  | { state: 'failed'; error: string }
+  | {
+      state: 'read';
+      story: StoryWiki['story'];
+      /** The name of the collection the rules go in. */
+      into: string;
+      pages: Array<PageRules>;
+      unread: number;
+    };
+
+/** The pages of the wiki of the chat's story, each with a switch, and importing the ones switched on. */
+function Wiki(props: RoomParams & { back: () => void }) {
+  const { app, chatId } = props;
+  const { Button, Switch } = crack();
+  const [read, setRead] = useState<WikiRead>({ state: 'reading', pages: 0 });
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    let shown = true;
+    const load = async (): Promise<WikiRead> => {
+      const wiki = await app.wiki?.read(
+        chatId,
+        (pages) => shown && setRead({ state: 'reading', pages }),
+        () => !shown,
+      );
+      if (!wiki) {
+        return { state: 'none' };
+      }
+      const { story, unread } = wiki;
+      const now = await loadCollection(app, wikiCollectionId(story.id));
+      // A rule the collection already has stays as it is, so what the player changed in it is kept.
+      const held = new Set(now?.rules.map((rule) => rule.title));
+      const pages = wikiRules(wiki.pages)
+        .filter((page) => page.rules.length)
+        .map((page) => ({ ...page, rules: page.rules.filter((rule) => !held.has(rule.title)) }));
+      return { state: 'read', story, into: now?.collection.title ?? story.name, pages, unread };
+    };
+    load().then(
+      (loaded) => shown && setRead(loaded),
+      (error: unknown) => shown && setRead({ state: 'failed', error: errorMessage(error) }),
+    );
+    return () => {
+      shown = false;
+    };
+  }, []);
+  if (read.state !== 'read') {
+    return (
+      <Section>
+        {read.state === 'reading' ? (
+          <Note text={`위키를 읽는 중입니다. 문서 ${read.pages}개를 읽었습니다.`} />
+        ) : read.state === 'none' ? (
+          <Note text="이 스토리에는 위키가 없습니다." />
+        ) : (
+          <Note text={`위키를 읽지 못했습니다: ${read.error}`} tone="error" />
+        )}
+      </Section>
+    );
+  }
+  const open = read.pages.filter((page) => page.rules.length);
+  const all = open.length > 0 && open.every((page) => picked.has(page.id));
+  const rules = open.flatMap((page) => (picked.has(page.id) ? page.rules : []));
+  return (
+    <Fragment>
+      <Section>
+        <Note
+          text={`${WIKI_NOTE} 규칙은 ‘${read.into}’ 모음에 들어가고, 이 채팅에서 바로 켜집니다.`}
+        />
+        {read.unread ? (
+          <Note text={`문서 ${read.unread}개는 읽지 못해 목록에 없습니다.`} tone="error" />
+        ) : null}
+        <Button
+          size="default"
+          fullWidth
+          label={rules.length ? `규칙 ${rules.length}개 가져오기` : '가져올 문서를 고르세요'}
+          disabled={!rules.length}
+          loading={saving}
+          onPress={() => {
+            setSaving(true);
+            app.importWiki(chatId, read.story, rules).then(props.back, (error: unknown) => {
+              setSaving(false);
+              fail(error);
+            });
+          }}
+        />
+      </Section>
+      <Section title="문서">
+        {read.pages.length ? null : <Note text="위키에 가져올 글이 없습니다." />}
+        {open.length > 1 ? (
+          <Switch
+            accessibilityLabel="모두 고르기"
+            label="모두 고르기"
+            value={all}
+            onValueChange={(on) => setPicked(new Set(on ? open.map((page) => page.id) : []))}
+          />
+        ) : null}
+        {read.pages.map((page) => (
+          <Switch
+            key={page.id}
+            accessibilityLabel={page.title}
+            label={page.title}
+            description={
+              page.rules.length ? `규칙 ${page.rules.length}개` : '이미 모두 가져왔습니다.'
+            }
+            disabled={!page.rules.length}
+            value={picked.has(page.id)}
+            onValueChange={(on) => {
+              const next = new Set(picked);
+              if (on) {
+                next.add(page.id);
+              } else {
+                next.delete(page.id);
+              }
+              setPicked(next);
+            }}
+          />
+        ))}
+      </Section>
+    </Fragment>
+  );
+}
+
+const wikiScreen = defineScreen<RoomParams>('hyperthymesia/wiki', (props) => (
+  <Page
+    {...props}
+    title={WIKI_TITLE}
+    content={() => <Wiki {...props.route.params} back={() => props.navigation.goBack()} />}
+  />
+));
+
+const SENT_LABELS: FeatureWords['data'] = {
+  turns: '끝난 대화 턴',
+  drafts: '쓰던 메시지',
+  memories: '기억',
+  replies: '답변',
+};
+const SENT = (['turns', 'drafts', 'memories', 'replies'] as const).map(
+  (what) => [what, SENT_LABELS[what]] as const,
+);
 const FEATURES: Record<Feature, string> = {
   learn: LEARN_LABEL,
   links: '연결된 기억 확인',
@@ -1959,11 +2146,11 @@ const FEATURES: Record<Feature, string> = {
 };
 
 /** The features that ask an AI connection, in this screen's words, with the page where the player chooses their connections. It opens without a chat. */
-export const aiFeatures = (app: App): AiFeature[] =>
+export const aiFeatures = (app: App): Array<AiFeature> =>
   app.features(
     {
       features: FEATURES,
-      data: Object.fromEntries(SENT) as FeatureWords['data'],
+      data: SENT_LABELS,
       sameAsLearning: SAME_AS_LEARNING,
     },
     { place: `앱 설정 > ${SHARED_TITLE}`, open: () => sharedScreen.open({ app }) },
@@ -2022,7 +2209,7 @@ function Shared(props: SharedParams & { visits: number }) {
   const { app, chatId } = props;
   const { Switch } = crack();
   // The ai plugin as it runs, for the picker it hands out.
-  const ai = app.ai && useAi();
+  const ai = app.ai && getAi();
   const chosen = useLearnModel(app);
   const byDefault = useStored(app.choices, () => app.choices.byDefault());
   const consented = useStored(app.consents, () => app.consents.common());
@@ -2047,7 +2234,9 @@ function Shared(props: SharedParams & { visits: number }) {
     return (await app.graph.collections()).length;
   });
   useEffect(() => {
-    if (props.visits) reload();
+    if (props.visits) {
+      reload();
+    }
   }, [props.visits]);
   const asked = chosen && credentials.find((each) => each.id === chosen.credential);
   const deciding = credentials.find((each) => each.id === (decider || chosen?.credential));
@@ -2068,8 +2257,9 @@ function Shared(props: SharedParams & { visits: number }) {
   const learnEvery = (on: boolean) =>
     act(
       async () => {
-        if (on && !chosen && credentials.length)
+        if (on && !chosen && credentials.length) {
           await app.learning.setModel({ credential: credentials[0].id, model: '' });
+        }
         await app.learning.setCommon(on);
       },
       () => {},
@@ -2190,7 +2380,7 @@ function Shared(props: SharedParams & { visits: number }) {
               defaultModel: `연결의 기본 모델${asked?.defaultModel ? ` (${asked.defaultModel})` : ''}`,
             }}
             onChange={(selection, connection) => {
-              if (connection)
+              if (connection) {
                 act(
                   () =>
                     app.learning.setModel({
@@ -2201,6 +2391,7 @@ function Shared(props: SharedParams & { visits: number }) {
                     }),
                   () => {},
                 );
+              }
             }}
           />
         ) : (
@@ -2265,9 +2456,12 @@ function Shared(props: SharedParams & { visits: number }) {
                 selection.connection.kind === 'explicit' ? selection.connection.id : '';
               act(
                 async () => {
-                  if (credential !== decider) await app.decider.set(credential);
-                  if (selection.model !== decisionModel)
+                  if (credential !== decider) {
+                    await app.decider.set(credential);
+                  }
+                  if (selection.model !== decisionModel) {
                     await app.decider.setModel(selection.model);
+                  }
                 },
                 () => {},
               );
@@ -2320,6 +2514,7 @@ export function registerScreens(): () => void {
     collectionsScreen.register(),
     collectionScreen.register(),
     ruleScreen.register(),
+    wikiScreen.register(),
     backupScreen.register(),
   ];
   return () => undo.forEach((each) => each());

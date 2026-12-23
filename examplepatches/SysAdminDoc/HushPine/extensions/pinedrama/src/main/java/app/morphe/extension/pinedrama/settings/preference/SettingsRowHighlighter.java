@@ -27,14 +27,12 @@ final class SettingsRowHighlighter {
 
     private SettingsRowHighlighter() {}
 
-    static void scrollToPreference(ListView list, String key) {
-        scrollToPreference(list, key, true);
-    }
+    /** The room a flashed row gets above it, on top of whatever is pinned there. */
+    static final int ROOM_ABOVE_DP = 24;
 
-    /** A search result's row is flashed; a restart's return row comes back as it was left. */
-    static void scrollToPreference(ListView list, String key, boolean highlight) {
-        if (list == null) return;
-        scrollToPreference(list, key, highlight ? SettingsUi.dp(list.getContext(), 24) : 0, highlight);
+    /** Where a row goes. Not IntSupplier: java.util.function needs API 24. */
+    interface RowTop {
+        int now();
     }
 
     /** Puts [key]'s row [top] pixels under the list's top edge. */
@@ -122,9 +120,10 @@ final class SettingsRowHighlighter {
 
     /**
      * Scrolls again after each layout pass until [key]'s row is on screen (e.g., while an opened
-     * page's rows arrive or the soft keyboard closes).
+     * page's rows arrive or the soft keyboard closes). [top] is asked each time, since what's
+     * pinned over the list is only known once those rows are there.
      */
-    static void scrollUntilLaidOut(ListView list, String key) {
+    static void scrollUntilLaidOut(ListView list, String key, RowTop top) {
         long deadline = SystemClock.uptimeMillis() + 1000;
         ViewTreeObserver.OnGlobalLayoutListener listener = new ViewTreeObserver.OnGlobalLayoutListener() {
             @Override public void onGlobalLayout() {
@@ -147,7 +146,7 @@ final class SettingsRowHighlighter {
                 }
                 // Before the page's rows reach the adapter there is nothing to scroll to yet. The
                 // row keeps the room above it the first scroll gave it, without a second flash.
-                if (position >= 0) scrollToPreference(list, key, SettingsUi.dp(list.getContext(), 24), false);
+                if (position >= 0) scrollToPreference(list, key, top.now(), false);
             }
         };
         list.getViewTreeObserver().addOnGlobalLayoutListener(listener);

@@ -1,7 +1,7 @@
 <h1 align="center">Gboard Patches</h1>
 
 <p align="center">
-  Morphe patches for Gboard, based on <a href="https://github.com/jasonwu1994/Gboard-patches">jasonwu1994/Gboard-patches</a> with extra features.
+  Everything in <a href="https://github.com/jasonwu1994/Gboard-patches">jasonwu1994/Gboard-patches</a>, plus custom stickers, a text expander, and per-app keyboard settings.
 </p>
 
 <p align="center">
@@ -14,13 +14,13 @@
   <a href="https://ko-fi.com/havaem"><img height="40" alt="Buy me a coffee on Ko-fi" src="https://storage.ko-fi.com/cdn/kofi5.png?v=3"></a>
 </p>
 
-## Overview
-
-A fork of [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches). Every upstream patch is here and I keep merging upstream, plus a few things I wanted for myself. Those are listed below; the upstream list is folded at the bottom.
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#whats-added-in-this-fork">Features</a> ·
+  <a href="https://github.com/havaem/Gboard-patches/issues">Report a bug or request a feature</a>
+</p>
 
 ## What's added in this fork
-
-Features built in this fork on top of everything upstream ships.
 
 <details>
   <summary><code>Custom Stickers</code></summary>
@@ -33,77 +33,131 @@ Features built in this fork on top of everything upstream ships.
 
   Stickers can carry any number of tags, such as <code>cười</code> or <code>haha</code>. Typing a matching word, ignoring case and accents, shows the sticker above the keyboard to send with one tap. Tagged stickers show a <b>#</b> on the grid, and <b>Tag stickers</b> lists every sticker in a pack with its tags.
 
+  <p>
+    <img width="400" alt="Typing haha suggests matching stickers above the keyboard" src="patches/src/main/resources/settings-previews/customstickers/typing_suggestion.png">
+  </p>
+
   Note: Messenger only treats images with a transparent background as stickers and sends anything else as a photo, so use Remove background or Outline on photos.
 </details>
 
 <details>
   <summary><code>Text Expander</code></summary>
 
-  Type a shortcut such as <code>;addr</code>, press Space, and it expands into the saved text. Shortcuts are managed under <b>Patches → Keyboard tools → Text Expander</b>, never fire in password fields, and are triggered only by the on-screen Space key.
+  Type a shortcut such as <code>;addr</code>, press Space, and it expands into the saved text. Shortcuts are managed under <b>Patches → Keyboard Tools &amp; Shortcuts → Text Expander</b>, never fire in password fields, and are triggered only by the on-screen Space key.
 
   Text can include <code>{date}</code>, <code>{time}</code>, <code>{clipboard}</code>, and <code>{cursor}</code> for the final cursor position. Dates and times can be shifted and formatted, for example <code>{date+7d}</code>, <code>{date-1m}</code>, <code>{time:HH:mm}</code>, or <code>{date+1d:EEEE dd/MM}</code> (units <code>d</code>, <code>w</code>, <code>m</code>, <code>y</code>, <code>h</code>, <code>min</code>).
 
   A shortcut can be limited to selected apps, so <code>;hi</code> can be formal in Gmail and casual elsewhere; the app-specific one wins. Matching shortcuts are suggested above the keyboard while typing, and shortcuts can be exported and imported between phones.
 
+  <p>
+    <img width="400" alt="Typing ;addr suggests the saved address" src="patches/src/main/resources/settings-previews/textexpander/shortcut_typed.png">
+    <img width="400" alt="Pressing Space expands ;addr into the saved address" src="patches/src/main/resources/settings-previews/textexpander/shortcut_expanded.png">
+  </p>
+
   Optionally, Space also replaces shortcuts from Gboard's and Android's personal dictionary, which Gboard normally only offers as a suggestion. A Text Expander shortcut with the same name takes priority.
 
   Selecting accented text shows a <b>Remove accents</b> chip that turns <code>Nguyễn Văn Á</code> into <code>Nguyen Van A</code>, handy for usernames, file names, and plain SMS.
 
+  <p>
+    <img width="400" alt="Remove accents chip shown for selected text" src="patches/src/main/resources/settings-previews/textexpander/remove_accents.png">
+  </p>
+
   Optionally (off by default), with text selected, typing an opening mark such as <code>(</code>, <code>[</code>, <code>"</code>, <code>*</code> or <code>“</code> wraps the selection instead of replacing it: <code>word</code> becomes <code>(word)</code>. The text stays selected, so typing <code>*</code> twice makes <code>**word**</code>.
+
+  <p>
+    <img width="400" alt="Typing ( with word selected gives (word)" src="patches/src/main/resources/settings-previews/textexpander/wrap_selection.png">
+  </p>
 </details>
 
 <details>
   <summary><code>Vietnamese Tone Style</code></summary>
 
   Choose where the tone mark goes in words ending in oa, oe, and uy: old style (<code>hòa</code>, <code>thủy</code>) or new style (<code>hoà</code>, <code>thuỷ</code>). Gboard's own output is kept until you pick one.
+
+  <p>
+    <img width="400" alt="Tone mark position choices" src="assets/readme/vietnamese_tone_style.png">
+  </p>
 </details>
 
 <details>
   <summary><code>Per-App Language</code></summary>
 
   Remembers the keyboard language you last used in each app and switches to it when the keyboard opens there, so Zalo can stay in Vietnamese while a terminal stays in English. Remembered apps are listed in settings and can be forgotten with a tap; languages removed from Gboard are skipped.
+
+  <p>
+    <img width="400" alt="Remembered language for each app" src="assets/readme/per_app_language.png">
+  </p>
 </details>
 
 <details>
   <summary><code>Per-App Suggestions Off</code></summary>
 
   Turns off the suggestion strip and autocorrect only in the apps you choose, such as terminals or flashcard apps. Gboard otherwise ignores an app's request to hide suggestions unless the app is one of Google's.
+
+  <p>
+    <img width="400" alt="Apps without suggestions" src="assets/readme/per_app_suggestions_off.png">
+  </p>
 </details>
 
 <details>
   <summary><code>Suggestion Strip Slots</code></summary>
 
-  Lets the suggestion strip above the keys show 5 words instead of Gboard's 3. It stays at 3 until you pick 5 under <b>Patches → Keyboard Tools &amp; Shortcuts → Suggestion Strip Slots</b>. The best match stays in the middle. A new count shows after the keyboard reloads, for example after switching apps.
+  Lets the suggestion strip above the keys show 5 words instead of Gboard's 3. Off by default: turn on <b>Show 5 words</b> under <b>Patches → Keyboard Tools &amp; Shortcuts → Suggestion Strip Slots</b>. It applies after the keyboard reloads.
+
+  <p>
+    <img width="400" alt="Default strip with 3 words" src="patches/src/main/resources/settings-previews/suggestionslots/three_words.png">
+    <img width="400" alt="Strip with 5 words" src="patches/src/main/resources/settings-previews/suggestionslots/five_words.png">
+  </p>
 </details>
 
 <details>
   <summary><code>Swipe Space to Switch Language</code></summary>
 
   Swipe right on the space bar for the next keyboard language and left for the previous one, instead of moving the cursor. With only one language enabled, the swipe still moves the cursor. Off by default in the patch list; needs Android 9 or later.
+
+  <p>
+    <img width="400" alt="Space bar with arrows for switching language" src="patches/src/main/resources/settings-previews/spaceswipe/swipe_space.png">
+  </p>
 </details>
 
 <details>
   <summary><code>Autocorrect Toolbar Button</code></summary>
 
   <b>Toolbar Editing Buttons</b> gains an <b>Autocorrect on/off</b> button that flips Gboard's own Auto-correction setting with one tap and shows whether it is now on or off.
+
+  <p>
+    <img width="400" alt="Toolbar button that turns autocorrect on or off" src="assets/readme/autocorrect_button.png">
+  </p>
 </details>
 
 <details>
   <summary><code>Clipboard Search</code></summary>
 
   Adds a Search button to the clipboard header in <b>Clipboard Enhancements</b>. Matching ignores case and accents, so <code>tieng viet</code> finds <code>Tiếng Việt</code>, and <code>#link</code>, <code>#image</code>, or <code>#text</code> limits results to one kind of clip.
+
+  <p>
+    <img width="400" alt="Searching the clipboard for tieng viet finds Tiếng Việt" src="patches/src/main/resources/settings-previews/clipboard/search.png">
+  </p>
 </details>
 
 <details>
   <summary><code>Always Incognito in Selected Apps</code></summary>
 
   Lets <b>Incognito Mode Toggle</b> turn Incognito mode on automatically in the apps you choose.
+
+  <p>
+    <img width="400" alt="Apps that always open in Incognito mode" src="assets/readme/always_incognito.png">
+  </p>
 </details>
 
 <details>
   <summary><code>Bug Report</code></summary>
 
   <b>More settings → Bug report</b> saves app versions, patched features, settings, and recent logs to one text file to attach to an issue. Text settings are recorded as their length only.
+
+  <p>
+    <img width="400" alt="Bug report screen" src="assets/readme/bug_report.png">
+  </p>
 </details>
 
 <details>
@@ -518,10 +572,15 @@ Adjusts the seven bottom-row slot sizes on the Zhuyin keyboard, including <code>
 
 ## Install
 
-Add this repository as a Morphe source:
+You need [Morphe](https://morphe.software) and the Gboard **18.8.3** APK for **arm64-v8a**. Other versions are not supported.
 
-- [Open in Morphe](https://morphe.software/add-source?github=havaem/Gboard-patches)
-- Or manually add `https://github.com/havaem/Gboard-patches`
+1. [Add this source to Morphe](https://morphe.software/add-source?github=havaem/Gboard-patches), or add `https://github.com/havaem/Gboard-patches` manually.
+2. Select Gboard 18.8.3 and patch it.
+3. Install the patched app, then enable it as a keyboard in Android settings.
+
+It installs next to the official Gboard under the name **GboardHavaem**.
+
+**Coming from the original project?** Both use the same default package name, so they can't be installed side by side unless you change it in **Package Rename**. Save your settings with **Backup & Restore** before switching.
 
 ## Build
 

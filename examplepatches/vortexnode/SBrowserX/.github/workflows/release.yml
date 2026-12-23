@@ -16,6 +16,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Verify release invariants
+        run: python3 scripts/verify_release.py
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -43,9 +48,8 @@ jobs:
           version="$(awk -F= '/^[[:space:]]*version[[:space:]]*=/ { value=$2; sub(/^[[:space:]]+/, "", value); sub(/[[:space:]]*#.*/, "", value); sub(/[[:space:]]+$/, "", value); print value; exit }' gradle.properties)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
-          (cd patches/build/libs && sha256sum "patches-${version}.mpp" > SHA256SUMS)
 
-      - name: Publish Release
+      - name: Publish Release (single .mpp asset)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
@@ -53,16 +57,18 @@ jobs:
           generate_release_notes: true
           files: |
             patches/build/libs/patches-${{ steps.meta.outputs.version }}.mpp
-            patches/build/libs/SHA256SUMS
 
-      - name: Generate and upload 20-locale release-notes-i18n.json
+      - name: Generate and commit 20-locale release-notes-i18n.json to main
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release view "${{ steps.meta.outputs.tag }}" --json body -q .body > /tmp/release-body.md
           python3 .github/scripts/gen_release_notes_i18n.py \
-            --body-file /tmp/release-body.md \
-            --out patches/build/libs/release-notes-i18n.json
-          gh release upload "${{ steps.meta.outputs.tag }}" patches/build/libs/release-notes-i18n.json --clobber
+            --bundle-file patches-bundle.json \
+            --out release-notes-i18n.json
+          if [ -n "$(git status --porcelain release-notes-i18n.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add release-notes-i18n.json
+            git commit -m "chore(release): update release-notes-i18n.json for ${{ steps.meta.outputs.tag }} [skip ci]"
+            git push origin main
+          fi

@@ -6,15 +6,18 @@ package app.hushtelegram.extension.telegram.settings;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.preference.Preference;
 import android.text.InputType;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.EditText;
+import android.widget.TextView;
 
 import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.telegram.misc.AiTranslate;
+import app.hushtelegram.extension.telegram.misc.InstalledTranslator;
 import app.hushtelegram.extension.telegram.misc.OutsideTranslate;
 
 /**
@@ -25,11 +28,14 @@ import app.hushtelegram.extension.telegram.misc.OutsideTranslate;
  */
 final class TranslateServiceEditor {
     static final String KEY = "action_translate_service";
+    /** Tag of the button that picks the Translator app, for the tests. */
+    static final String APP = "hushtelegram_translate_app";
 
     private TranslateServiceEditor() {}
 
     /** What the row says under its title: which service the text goes to. */
     static String summary(AiTranslate.Service service) {
+        if (service.app) return L10n.t("The Translator app on this phone. Tap to change it.");
         return service.enabled()
                 ? L10n.f("Your AI service at %1$s, model %2$s.", service.host(), service.model)
                 : L10n.t("Google's web translate. Tap to use an AI service with your own key.");
@@ -61,6 +67,14 @@ final class TranslateServiceEditor {
         for (EditText field : new EditText[]{address, model, style, key}) {
             fields.add(field, field.getHint().toString());
         }
+        // Said before it can be picked, since what that app does with the text isn't ours to promise.
+        fields.add(L10n.t("Or let Translator do it, a free app by David Ventura you install yourself from its GitHub page (0.8.8 or "
+                + "newer). It translates on the phone, in the languages you download in it. Bold and other formatting may not come "
+                + "through. It's still another developer's app, so it can read the text you translate, keep it in its own log and "
+                + "use the internet."));
+        TextView app = AssistantEditor.textButton(address.getContext(), APP, L10n.t("Use the Translator app"));
+        fields.add(app);
+        TextView answer = fields.answer();
 
         AlertDialog dialog = new AlertDialog.Builder(HushTelegramPreferenceFragment.themed(activity))
                 .setTitle(L10n.t("Translation service"))
@@ -70,6 +84,7 @@ final class TranslateServiceEditor {
                 .setNegativeButton(L10n.t("Cancel"), null)
                 .show();
         ScreenColors.dialog(dialog);
+        fields.keepEdits(dialog);
         // The keyboard makes room rather than covering Save and Cancel.
         if (dialog.getWindow() != null) dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         // Set after show, so a service that can't be saved keeps the dialog and what was typed.
@@ -113,6 +128,25 @@ final class TranslateServiceEditor {
                 }
                 row.setSummary(summary(OutsideTranslate.service()));
                 Utils.showToastShort(L10n.t("Back to Google's web translate."));
+                dialog.dismiss();
+            });
+        });
+        Context context = activity.getApplicationContext();
+        app.setOnClickListener(v -> {
+            InstalledTranslator.Why[] unusable = {null};
+            HushTelegramPreferenceFragment.save(dialog, () -> {
+                unusable[0] = InstalledTranslator.check(context);
+                return unusable[0] == null && OutsideTranslate.saveApp();
+            }, landed -> {
+                if (!landed) {
+                    String reason = unusable[0] != null ? unusable[0].said() : L10n.t("Couldn't save the translation service. Try again in a moment.");
+                    answer.setText(reason);
+                    answer.setVisibility(View.VISIBLE);
+                    Utils.showToastLong(reason);
+                    return;
+                }
+                row.setSummary(summary(OutsideTranslate.service()));
+                Utils.showToastShort(L10n.t("The Translator app does it from now on."));
                 dialog.dismiss();
             });
         });

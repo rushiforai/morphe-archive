@@ -1,0 +1,67 @@
+{
+  "name": "DeepL",
+  "patches": "patches/src/main/kotlin/app/jofslash/patches/deepl",
+  "docs": "docs/deepl/README.md",
+  "readme": {
+    "style": "generated",
+    "order": [
+      "Interface",
+      "Privacy"
+    ],
+    "intro": {
+      "Interface": "What pops up in the app.",
+      "Privacy": "Trackers. They change nothing you see."
+    }
+  },
+  "store": "https://play.google.com/store/apps/details?id=com.deepl.mobiletranslator",
+  "package": "com.deepl.mobiletranslator",
+  "summary": "Stop the rating prompts and turn off crash reports.",
+  "owners": [
+    "DeepL SE"
+  ],
+  "apk": {
+    "release": "deepl",
+    "version": "first",
+    "asset": "*.apks",
+    "file": "deepl.apks"
+  },
+  "android": {
+    "note": "DeepL 26.50 needs Android 8 (minSdk 26). The tested file has 32-bit ARM code, which the Android 11 emulator can still translate and newer ones can't.",
+    "pull_request": [
+      {
+        "api": "30",
+        "android": "11",
+        "channel": "stable"
+      }
+    ],
+    "full": [
+      {
+        "api": "30",
+        "android": "11",
+        "channel": "stable"
+      }
+    ]
+  },
+  "checks": {
+    "grant": [
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "screen": "Translate text"
+  },
+  "check": [
+    "python3 .github/scripts/check_app.py deepl \"$APK\" --cli \"$CLI\" --install --expect-screen --compare-original --adb adb"
+  ],
+  "versions": {
+    "pattern": "\\d+(\\.\\d+)+",
+    "example": "26.50",
+    "source": "hand",
+    "play_country": "US",
+    "file": "apks",
+    "cert_sha256": "efedf66e6429f7f0c6796f64ad08a6d1f05582bf21483656deb400651d1ef5be",
+    "signer": "DeepL SE",
+    "emulator_api": 30,
+    "check_flags": "--expect-screen",
+    "shows": "shows its own screen",
+    "phone_test": "try a translation and the camera on a phone: the emulator test only starts the app."
+  }
+}

@@ -1,0 +1,90 @@
+--- a/decoded/smali_classes4/jm0.smali
++++ b/decoded/smali_classes4/jm0.smali
+@@ -1786,6 +1786,8 @@
+     .locals 2
+ 
+     .line 1
++    # EMClient.logout removed (privacy patch — EMClient not initialized)
++    return-void
+     invoke-static {}, Lcom/hyphenate/chat/EMClient;->getInstance()Lcom/hyphenate/chat/EMClient;
+ 
+     .line 2
+--- a/decoded/smali_classes4/www/romateck/com/u1/ChooseProductActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/u1/ChooseProductActivity.smali
+@@ -1336,6 +1336,7 @@
+     .line 72
+     .line 73
+     :skip_appupdate
++    const/4 v2, 0x0
+     const/4 p1, 0x1
+ 
+     .line 74
+@@ -1373,6 +1374,8 @@
+ 
+     .line 90
+     .line 91
++    # EMClient.logout removed (privacy patch — EMClient not initialized)
++    goto :skip_emclient_logout
+     invoke-static {}, Lcom/hyphenate/chat/EMClient;->getInstance()Lcom/hyphenate/chat/EMClient;
+ 
+     .line 92
+@@ -1397,6 +1400,7 @@
+     .line 101
+     .line 102
+     .line 103
++    :skip_emclient_logout
+     goto :goto_2
+ 
+     .line 104
+--- a/decoded/smali_classes4/www/romateck/com/u1/ui/UMainActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/u1/ui/UMainActivity.smali
+@@ -399,29 +399,7 @@
+     .line 178
+     .line 179
+     .line 180
+-    sget-object p1, Lwww/thl/mvp/base/Urls;->GETUNREADNUM:Ljava/lang/String;
+-
+-    .line 181
+-    .line 182
+-    invoke-static {p1}, Lcom/lzy/okgo/OkGo;->post(Ljava/lang/String;)Lcom/lzy/okgo/request/PostRequest;
+-
+-    .line 183
+-    .line 184
+-    .line 185
+-    move-result-object p1
+-
+-    .line 186
+-    new-instance v1, Lgj;
+-
+-    .line 187
+-    .line 188
+-    invoke-direct {v1, v0}, Lgj;-><init>(I)V
+-
+-    .line 189
+-    .line 190
+-    .line 191
+-    invoke-virtual {p1, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
+-
++    # GETUNREADNUM removed (privacy patch)
+     .line 192
+     .line 193
+     .line 194
+@@ -449,6 +427,8 @@
+ 
+     .line 205
+     :cond_1
++    # FirebaseMessaging token request removed (privacy patch)
++    return-void
+     invoke-static {}, Lcom/google/firebase/messaging/FirebaseMessaging;->getInstance()Lcom/google/firebase/messaging/FirebaseMessaging;
+ 
+     .line 206
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/ScanActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/ScanActivity.smali
+@@ -2710,6 +2710,7 @@
+     .line 55
+     .line 56
+     :skip_sysmsg
++    const/4 v2, 0x0
+     invoke-virtual {p0}, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
+ 
+     .line 57

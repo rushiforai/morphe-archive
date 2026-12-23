@@ -1,0 +1,111 @@
+name: Morphe release
+run-name: ${{ inputs.operation || 'stage' }} ${{ github.ref_name }} · ${{ inputs.tested_sha256 || github.sha }}
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Stage a signed bundle or promote a tested stage run
+        type: choice
+        required: true
+        options: [stage, promote]
+      stage_run:
+        description: Promotion only — successful stage run ID
+        type: string
+      tested_sha256:
+        description: Promotion only — exact signed .mpp SHA-256 from the completed local matrix
+        type: string
+
+permissions: {}
+env:
+  GPG_FINGERPRINT: ${{ vars.GPG_FINGERPRINT }}
+concurrency:
+  group: morphe-release
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    if: >-
+      github.repository == '0xc1c4da/private-sofabaton-app' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') &&
+      (inputs.operation == 'stage' || (github.event_name == 'push' && vars.MORPHE_AUTO_STAGE == 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    environment: morphe-stage
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          android: 'true'
+      - name: Require protected head and owner review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: nix develop -c node .github/publish.mjs stage
+      - name: Prepare release version and check the unsigned build
+        run: |
+          nix develop -c node .github/release.mjs prepare
+          nix develop -c make test
+          nix develop -c ./gradlew lint
+          nix develop -c make bundle
+          nix develop -c npm run catalog
+      - name: Final Android build with project signing key
+        env:
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: |
+          test -n "$MORPHE_SIGNING_KEY"
+          nix develop -c ./gradlew --no-daemon --no-build-cache --rerun-tasks :patches:buildAndroid
+      - name: Verify signer and DEX, record signed SHA-256
+        run: nix develop -c node .github/release.mjs stage
+      - name: Add a detached OpenPGP signature over the final Morphe bundle
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: nix develop -c node .github/signature.mjs sign out/candidate/patches-*.mpp
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
+        with:
+          subject-path: out/candidate/patches-*.mpp
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-${{ github.sha }}
+          path: |
+            out/candidate/patches-*.mpp
+            out/candidate/patches-*.mpp.asc
+            out/candidate/patches-*.mpp.sha256
+            out/candidate/patches-list.json
+          retention-days: 14
+          if-no-files-found: error
+
+  promote:
+    name: Approve tested SHA-256 ${{ inputs.tested_sha256 }} from stage ${{ inputs.stage_run }}
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.operation == 'promote' &&
+      inputs.stage_run && inputs.tested_sha256 &&
+      github.repository == '0xc1c4da/private-sofabaton-app' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: morphe-promote
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Verify tested artifact, publish, verify public assets and advance this channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_RUN: ${{ inputs.stage_run }}
+          TESTED_SHA256: ${{ inputs.tested_sha256 }}
+        run: nix develop -c node .github/publish.mjs promote

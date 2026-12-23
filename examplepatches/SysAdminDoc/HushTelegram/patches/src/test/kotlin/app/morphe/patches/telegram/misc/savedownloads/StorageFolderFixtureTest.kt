@@ -22,6 +22,7 @@ import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
+import app.morphe.patches.telegram.misc.localcontrols.controlString
 import app.morphe.util.call
 import app.morphe.util.namedRegisters
 import app.morphe.util.names.origParameterTypes
@@ -62,6 +63,10 @@ class StorageFolderFixtureTest {
 
     private fun Instruction.shape() = listOf(opcode, namedRegisters(), controlRef())
 
+    // start's own check for a downloaded file, which files that share a name swap for the extension's.
+    private fun Instruction.startShape() = if (controlRef() == SAME_NAME_EXISTS)
+        listOf(Opcode.INVOKE_VIRTUAL, namedRegisters().take(1), "Ljava/io/File;->exists()Z") else shape()
+
     private fun BytecodePatchContext.flag(name: String) = (tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == name }
         .controlBody().first() as WideLiteralInstruction).wideLiteral
 
@@ -93,10 +98,11 @@ class StorageFolderFixtureTest {
                 assertTrue(name, context.resolveStorageFolder().ownFolder)
                 assertEquals(emptyList<String>(), PatchLogCapture.warnings { saveDownloadsPatch.execute(context) })
                 assertEquals(name, stock, context.mediaPaths().controlBody().map { it.shape() })
-                assertEquals(name, stockStart, context.loadStart().controlBody().map { it.shape() })
+                assertEquals(name, stockStart, context.loadStart().controlBody().map { it.startShape() })
                 assertEquals(name, 0, context.attachPaths().sumOf { m -> m.controlBody().count { it.controlRef() == STORAGE_OLDER_FILE } })
                 assertEquals(name, 1, context.attachPaths().sumOf { m -> m.controlBody().count { it.controlRef() == KNOWN_FILE } })
                 assertEquals(name, 0L, context.flag("storageFolder"))
+                assertEquals(name, 0L, context.flag("storageKinds"))
                 assertEquals(name, 1L, context.flag("galleryFolder"))
                 assertEquals(name, 1L, context.flag("knownFiles"))
                 assertEquals(name, 1L, context.flag("saveDownloads"))
@@ -163,7 +169,7 @@ class StorageFolderFixtureTest {
             assertEquals(name, STORAGE_STORE_NAME, start[n - 2].controlRef())
             assertEquals(name, STORAGE_STORE_PATH, start[n - 3].controlRef())
             assertEquals(name, stockStart.filter { it[0] != Opcode.NOP },
-                start.filterIndexed { i, _ -> i != n && i != n + 1 }.map { it.shape() }.filter { it[0] != Opcode.NOP })
+                start.filterIndexed { i, _ -> i != n && i != n + 1 }.map { it.startShape() }.filter { it[0] != Opcode.NOP })
 
             val edits = context.mediaPaths().controlBody()
             val calls = edits.indices.filter { edits[it].controlRef() == STORAGE_TELEGRAM_FOLDER }
@@ -181,8 +187,32 @@ class StorageFolderFixtureTest {
             assertEquals(name, Opcode.IPUT_OBJECT, edits[j + 2].opcode)
             assertEquals(name, STORAGE_TELEGRAM_PATH, edits[j + 2].controlRef())
             assertEquals(name, folder, edits[j + 2].namedRegisters().first())
+
+            // Each of Telegram's six folders goes past the extension right after new File(telegramPath, name) (#164).
+            val kinds = edits.indices.filter { edits[it].controlRef() == STORAGE_KIND_FOLDER }
+            assertEquals(name, 6, kinds.size)
+            val folderNames = kinds.map { k ->
+                val made = edits[k - 1]
+                val (kept, parent, folderName) = made.namedRegisters()
+                assertEquals(name, GALLERY_FILE_IN, made.controlRef())
+                assertEquals(name, Opcode.INVOKE_STATIC_RANGE, edits[k].opcode)
+                assertEquals(name, listOf(kept), edits[k].namedRegisters())
+                assertEquals(name, Opcode.MOVE_RESULT_OBJECT, edits[k + 1].opcode)
+                assertEquals(name, listOf(kept), edits[k + 1].namedRegisters())
+                assertTrue(name, k > j + 2)
+                val read = (k - 3..k - 2).single { edits[it].controlRef() == STORAGE_TELEGRAM_PATH }
+                assertEquals(name, parent, edits[read].namedRegisters().first())
+                assertEquals(name, Opcode.NEW_INSTANCE, edits[read - 1].opcode)
+                (k - 2 downTo 0).first { edits[it].opcode == Opcode.CONST_STRING && edits[it].namedRegisters().single() == folderName }
+                    .let { edits[it].controlString() }
+            }
+            assertEquals(name, STORAGE_KIND_NAMES.sorted(), folderNames.map { it.toString() }.sorted())
+            // The public Pictures and Movies copies make Telegram Images and Video from another folder, and stay.
+            assertTrue(name, stock.count { it[0] == Opcode.INVOKE_DIRECT && it[2] == GALLERY_FILE_IN } > 8)
+            val hooked = setOf(j, j + 1) + kinds.flatMap { listOf(it, it + 1) }
             assertEquals(name, stock.filter { it[0] != Opcode.NOP },
-                edits.filterIndexed { i, _ -> i != j && i != j + 1 }.map { it.shape() }.filter { it[0] != Opcode.NOP })
+                edits.filterIndexed { i, _ -> i !in hooked }.map { it.shape() }.filter { it[0] != Opcode.NOP })
+            assertEquals(name, 1L, context.flag("storageKinds"))
             assertEquals(name, 1L, context.flag("storageFolder"))
             assertEquals(name, 1L, context.flag("galleryFolder"))
             assertEquals(name, 1L, context.flag("knownFiles"))
@@ -231,6 +261,38 @@ class StorageFolderFixtureTest {
             // Another account's files don't need the storage folder.
             assertEquals(why, 1, context.attachPath().controlBody().count { it.controlRef() == KNOWN_FILE })
             assertEquals(why, 1L, context.flag("knownFiles"))
+        }
+    }
+
+    @Test fun `changed folders inside Telegram's own keep every folder moving and the storage folder goes on`() {
+        val build = Fixtures.declaredBuilds().first()
+        fun BytecodePatchContext.loads(folder: String) = mediaPaths().controlBody().let { body ->
+            body.indices.single { body[it].opcode == Opcode.CONST_STRING && body[it].controlString() == folder }
+        }
+        val shapes = listOf<Pair<String, (BytecodePatchContext) -> Unit>>(
+            // Stories made under another name leaves five of the six.
+            "Telegram's folders inside its own changed (5 places)" to { context ->
+                val at = context.loads("Telegram Stories")
+                val register = context.mediaPaths().getInstruction(at).namedRegisters().single()
+                context.mediaPaths().replaceInstruction(at, "const-string v$register, \"Telegram Tales\"")
+            },
+            // A jump onto the instruction after a make would skip that folder's hook.
+            "ImageLoader.createMediaPaths makes Telegram's folders differently" to { context ->
+                val method = context.mediaPaths()
+                val body = method.controlBody()
+                val after = (context.loads("Telegram Audio") until body.size).first { body[it].controlRef() == GALLERY_FILE_IN } + 1
+                method.addInstructionsWithLabels(0, "goto :hush_after", ExternalLabel("hush_after", method.getInstruction(after)))
+            },
+        )
+        for ((why, change) in shapes) {
+            val context = context(build)
+            change(context)
+            val warnings = PatchLogCapture.warnings { saveDownloadsPatch.execute(context) }
+            assertEquals(why, listOf("Save downloaded files: $why. The patch goes on without Folders to keep in shared storage."), warnings)
+            assertEquals(why, 0, context.mediaPaths().controlBody().count { it.controlRef() == STORAGE_KIND_FOLDER })
+            assertEquals(why, 1, context.mediaPaths().controlBody().count { it.controlRef() == STORAGE_TELEGRAM_FOLDER })
+            assertEquals(why, 1L, context.flag("storageFolder"))
+            assertEquals(why, 0L, context.flag("storageKinds"))
         }
     }
 
@@ -286,7 +348,7 @@ class StorageFolderFixtureTest {
             },
         )
         fun BytecodePatchContext.loader() = tgMutableClassDefBy(LOAD_OPERATION).methods.filter { it.origName != "onFinishLoadingFile" }
-            .map { m -> m.controlBody().map { it.shape() } }
+            .map { m -> m.controlBody().map { it.startShape() } }
         for ((why, change) in shapes) {
             val context = context(build)
             change(context)

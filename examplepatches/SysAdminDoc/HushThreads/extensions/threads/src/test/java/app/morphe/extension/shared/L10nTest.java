@@ -43,16 +43,21 @@ public class L10nTest {
 
     private static final String KEY = "Stop analytics uploads";
 
+    /** Languages with no table, so a phone set to one reads English or its next language. */
+    private static final Locale DUTCH = new Locale("nl", "NL");
+    private static final Locale HINDI = new Locale("hi", "IN");
+
     @Test
     public void everyLanguageTheBundleCarriesHasATableWithTheKey() {
-        assertEquals(Arrays.asList("ar", "de", "es", "in", "it", "ko", "pt-rbr", "ru", "tr", "zh-rtw"),
+        assertEquals(Arrays.asList("ar", "de", "es", "fr", "in", "it", "ja", "ko", "pt-rbr", "ru", "tr", "vi", "zh",
+                        "zh-rtw"),
                 Arrays.asList(L10nTranslations.LANGUAGES));
         for (String language : L10nTranslations.LANGUAGES) {
             Map<String, String> table = L10nTranslations.of(language);
             assertNotNull(language, table);
             assertTrue(language + " has no row for " + KEY, table.containsKey(KEY));
         }
-        assertNull("a language with no table has a table", L10nTranslations.of("fr"));
+        assertNull("a language with no table has a table", L10nTranslations.of("nl"));
     }
 
     @Test
@@ -72,17 +77,21 @@ public class L10nTest {
         // to it reads English rather than a neighbour's spelling it never asked for.
         assertEquals(table("pt-rbr").get(KEY), L10n.t(in(new Locale("pt", "BR")), KEY));
         assertEquals(KEY, L10n.t(in(new Locale("pt", "PT")), KEY));
-        // The Chinese table is Taiwan's Traditional script. Android hands a zh-rTW string to every
-        // phone that writes Traditional, Hong Kong and Macau included, and Simplified to none.
+        // Taiwan's table is Traditional script. Android hands a zh-rTW string to every phone that
+        // writes Traditional, Hong Kong and Macau included, and every other Chinese phone reads the
+        // Simplified table, whatever its region.
         String traditional = table("zh-rtw").get(KEY);
         assertEquals(traditional, L10n.t(in(Locale.TAIWAN), KEY));
         assertEquals(traditional, L10n.t(in(new Locale("zh", "HK")), KEY));
         assertEquals(traditional, L10n.t(in(new Locale("zh", "MO")), KEY));
         assertEquals(traditional, L10n.t(in(Locale.forLanguageTag("zh-Hant")), KEY));
         assertEquals(traditional, L10n.t(in(Locale.forLanguageTag("zh-Hant-HK")), KEY));
-        assertEquals(KEY, L10n.t(in(Locale.SIMPLIFIED_CHINESE), KEY));
-        assertEquals(KEY, L10n.t(in(Locale.forLanguageTag("zh-Hans-HK")), KEY));
-        assertEquals(KEY, L10n.t(in(Locale.CHINESE), KEY));
+        String simplified = table("zh").get(KEY);
+        assertNotEquals(traditional, simplified);
+        assertEquals(simplified, L10n.t(in(Locale.SIMPLIFIED_CHINESE), KEY));
+        assertEquals(simplified, L10n.t(in(new Locale("zh", "SG")), KEY));
+        assertEquals(simplified, L10n.t(in(Locale.forLanguageTag("zh-Hans-HK")), KEY));
+        assertEquals(simplified, L10n.t(in(Locale.CHINESE), KEY));
         assertEquals(Arrays.asList("zh-rhk", "zh-rtw", "zh"), L10n.tags(in(new Locale("zh", "HK"))));
     }
 
@@ -98,10 +107,10 @@ public class L10nTest {
     @Test
     public void aSecondLanguageAnswersWhenTheFirstHasNoTable() {
         // Android reads string resources down the whole list, and so does the catalog.
-        assertEquals(table("de").get(KEY), L10n.t(in(Locale.FRANCE, Locale.GERMANY), KEY));
+        assertEquals(table("de").get(KEY), L10n.t(in(DUTCH, Locale.GERMANY), KEY));
         assertEquals("the first language with a table wins", table("es").get(KEY),
-                L10n.t(in(Locale.JAPAN, new Locale("es", "ES"), Locale.GERMANY), KEY));
-        assertEquals(Arrays.asList("fr-rfr", "fr", "de-rde", "de"), L10n.tags(in(Locale.FRANCE, Locale.GERMANY)));
+                L10n.t(in(HINDI, new Locale("es", "ES"), Locale.GERMANY), KEY));
+        assertEquals(Arrays.asList("nl-rnl", "nl", "de-rde", "de"), L10n.tags(in(DUTCH, Locale.GERMANY)));
     }
 
     /**
@@ -112,10 +121,10 @@ public class L10nTest {
     @Test
     public void englishAnswersWhereThePhoneListsIt() {
         assertEquals(KEY, L10n.t(in(Locale.US, Locale.GERMANY), KEY));
-        assertEquals(KEY, L10n.t(in(Locale.FRANCE, Locale.US, Locale.GERMANY), KEY));
+        assertEquals(KEY, L10n.t(in(DUTCH, Locale.US, Locale.GERMANY), KEY));
         assertEquals("the English list word, not German's", "a, b, and c",
                 L10n.join(in(Locale.US, Locale.GERMANY), Arrays.asList("a", "b", "c")));
-        assertEquals(table("de").get(KEY), L10n.t(in(Locale.FRANCE, Locale.GERMANY, Locale.US), KEY));
+        assertEquals(table("de").get(KEY), L10n.t(in(DUTCH, Locale.GERMANY, Locale.US), KEY));
     }
 
     /** Portugal's Portuguese first and Brazil's second: the Brazilian table answers. */
@@ -133,11 +142,11 @@ public class L10nTest {
      */
     @Test
     public void aSecondLanguagesTextTakesItsOwnListWordAndPluralRule() {
-        assertEquals("a, b und c", L10n.join(in(Locale.FRANCE, Locale.GERMANY), Arrays.asList("a", "b", "c")));
-        Context indonesianSecond = in(Locale.FRANCE, new Locale("in", "ID"));
-        // French calls 1 "one"; Indonesian has no such form.
+        assertEquals("a, b und c", L10n.join(in(DUTCH, Locale.GERMANY), Arrays.asList("a", "b", "c")));
+        Context indonesianSecond = in(DUTCH, new Locale("in", "ID"));
+        // Dutch calls 1 "one"; Indonesian has no such form.
         assertEquals("other", L10n.pluralCategory(indonesianSecond, 1));
-        assertEquals("one", L10n.pluralCategory(in(Locale.FRANCE, Locale.US), 1));
+        assertEquals("one", L10n.pluralCategory(in(DUTCH, Locale.US), 1));
     }
 
     @Test
@@ -160,8 +169,8 @@ public class L10nTest {
     @Test
     public void englishAndEveryLanguageWithNoTableReadTheEnglish() {
         assertEquals(KEY, L10n.t(in(Locale.US), KEY));
-        assertEquals(KEY, L10n.t(in(Locale.FRANCE), KEY));
-        assertEquals(KEY, L10n.t(in(Locale.JAPAN, Locale.CHINA), KEY));
+        assertEquals(KEY, L10n.t(in(DUTCH), KEY));
+        assertEquals(KEY, L10n.t(in(DUTCH, HINDI), KEY));
         // A string nobody translated is its own English, never an empty label.
         assertEquals("Not a key of any table", L10n.t(in(Locale.GERMANY), "Not a key of any table"));
         assertEquals("", L10n.t(in(Locale.GERMANY), ""));
@@ -178,9 +187,9 @@ public class L10nTest {
         String german = table("de").get("Full report saved to %1$s");
         assertNotNull(german);
         assertEquals(String.format(german, "Download/HushThreads"), L10n.f(in(Locale.GERMANY), "Full report saved to %1$s", "Download/HushThreads"));
-        // Numbers are written the phone's way even in English: a French phone reads 4,2.
-        assertEquals("4,2 MB of 9 MB", L10n.f(in(Locale.FRANCE), "%1$s of %2$s",
-                String.format(L10n.locale(in(Locale.FRANCE)), "%.1f MB", 4.2), "9 MB"));
+        // Numbers are written the phone's way even in English: a Dutch phone reads 4,2.
+        assertEquals("4,2 MB of 9 MB", L10n.f(in(DUTCH), "%1$s of %2$s",
+                String.format(L10n.locale(in(DUTCH)), "%.1f MB", 4.2), "9 MB"));
     }
 
     @Test
@@ -193,11 +202,12 @@ public class L10nTest {
         assertEquals("a, b y c", L10n.join(in(new Locale("es", "ES")), three));
         assertEquals("a, b ve c", L10n.join(in(new Locale("tr", "TR")), three));
         assertEquals("a, b e c", L10n.join(in(new Locale("pt", "BR")), three));
+        assertEquals("a, b et c", L10n.join(in(Locale.FRANCE), three));
         // Android calls Indonesian "in", which ICU knows as "id".
         String indonesian = L10n.join(in(new Locale("in", "ID")), three);
         assertTrue(indonesian, indonesian.contains(" dan c"));
-        // A French phone has no French table, so the sentence is English and so is its "and".
-        assertEquals("a, b, and c", L10n.join(in(Locale.FRANCE), three));
+        // A Dutch phone has no Dutch table, so the sentence is English and so is its "and".
+        assertEquals("a, b, and c", L10n.join(in(DUTCH), three));
     }
 
     @Test
@@ -220,10 +230,12 @@ public class L10nTest {
         Context indonesian = in(new Locale("in", "ID"));
         assertEquals("other", L10n.pluralCategory(indonesian, 1));
         assertEquals(String.format(table("in").get(other), "x"), L10n.quantity(indonesian, 1, one, other, "x"));
-        // The form follows the language the text is in: French calls 0 "one", English doesn't, and
-        // a French phone reads English here.
-        assertEquals("other", L10n.pluralCategory(in(Locale.FRANCE), 0));
-        assertEquals(String.format(other, "x"), L10n.quantity(in(Locale.FRANCE), 0, one, other, "x"));
+        // The form follows the language the text is in: Hindi calls 0 "one", English doesn't, and
+        // a Hindi phone reads English here. French calls 0 "one" too, and has a table to say it.
+        assertEquals("other", L10n.pluralCategory(in(HINDI), 0));
+        assertEquals(String.format(other, "x"), L10n.quantity(in(HINDI), 0, one, other, "x"));
+        assertEquals("one", L10n.pluralCategory(in(Locale.FRANCE), 0));
+        assertEquals(String.format(table("fr").get(one), "x"), L10n.quantity(in(Locale.FRANCE), 0, one, other, "x"));
         // A language with a form English lacks keeps it as a |category row of the other form.
         Map<String, String> polish = new java.util.HashMap<>();
         polish.put(other, "o");
@@ -279,6 +291,20 @@ public class L10nTest {
         String formatted = L10n.f(mirrored, "Full report saved to %1$s", "Download/HushThreads");
         assertTrue(formatted, formatted.contains("Download/HushThreads"));
         assertFalse(formatted, formatted.contains(override + "Download"));
+    }
+
+    /** Only an Arabic line that would start from the left gets the mark, whether its first word is ours or a value's. */
+    @Test
+    public void anArabicLineThatStartsInLatinIsMarkedRightToLeft() {
+        Context arabic = in(new Locale("ar"));
+        String mark = String.valueOf((char) 0x200F);
+        assertEquals(mark + table("ar").get("HushThreads is on"), L10n.t(arabic, "HushThreads is on"));
+        assertEquals(table("ar").get(KEY), L10n.t(arabic, KEY));
+        assertEquals(mark + table("ar").get("%1$s of %2$s").replace("%1$s", "4 MB").replace("%2$s", "9 MB"),
+                L10n.f(arabic, "%1$s of %2$s", "4 MB", "9 MB"));
+        assertEquals("no row for it, so it stays English", "HushThreads has no row for this",
+                L10n.t(arabic, "HushThreads has no row for this"));
+        assertEquals(table("de").get("HushThreads is on"), L10n.t(in(Locale.GERMANY), "HushThreads is on"));
     }
 
     @Test

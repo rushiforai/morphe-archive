@@ -9,6 +9,15 @@ import org.telegram.tgnet.TLRPC;
 /** Test stand-in for the peer-to-dialog rule the extension borrows, and the message a reaction row reads. */
 public class MessageObject {
     public TLRPC.Message messageOwner;
+    public boolean isOauthPush;
+
+    public long getDialogId() {
+        return getDialogId(messageOwner);
+    }
+
+    public static long getDialogId(TLRPC.Message message) {
+        return message.dialog_id != 0 || message.peer_id == null ? message.dialog_id : getPeerId(message.peer_id);
+    }
 
     public static long getPeerId(TLRPC.Peer peer) {
         if (peer == null) return 0;

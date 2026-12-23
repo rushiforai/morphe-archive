@@ -1,8 +1,7 @@
-// Which rooms use this plugin: the stored choices, kept in memory, where both memory plugins read
-// them (api.ts). A room the player switched keeps its choice by its chat ID; every other room, a new
-// one or a fork too, follows the choice for new rooms. An app without the lore injector uses
-// everyRoomChoices instead, which leaves the stored choices alone.
-import type { MemoryPlugin, RoomChoice } from '../api.ts';
+// Which rooms use this plugin: the stored choices, kept in memory so nothing waits on the database
+// to decide what to do with a message being sent. A room the player switched keeps its choice by
+// its chat ID; every other room, a new one or a fork too, follows the choice for new rooms. An app
+// without the lore injector uses everyRoomChoices instead, which leaves the stored choices alone.
 import { readSettings, storeSettings } from './consent.ts';
 import { optIn } from '../schema.ts';
 import type { Orm } from '../../../lib/database.ts';
@@ -10,17 +9,21 @@ import { errorMessage } from '../../../lib/util.ts';
 
 const DEFAULT = 'opt_in.default';
 
-export interface RoomChoices extends RoomChoice {
+export interface RoomChoices {
   /** True in an app without the lore injector, where every room uses this plugin and none can switch. */
   everyRoom: boolean;
+  /** Resolves once the stored choices are in memory. It never rejects: choices that cannot load count as never made. */
+  loaded: Promise<void>;
+  /** Whether the room uses this plugin, or undefined while the stored choices still load. */
+  uses(chatId: string): boolean | undefined;
+  /** Calls back with the room whose choice changed, and with null when the choices have loaded or the choice for new rooms changed. Returns the undo. */
+  onChange(listener: (chatId: string | null) => void): () => void;
   /** Stores the room's choice, then puts it in force. Rejects, with the choice as it was, when it cannot be stored. */
-  set(chatId: string, plugin: MemoryPlugin): Promise<void>;
+  set(chatId: string, uses: boolean): Promise<void>;
   /** Whether the rooms nobody switched use this plugin. */
   byDefault(): boolean;
   /** Stores whether the rooms nobody switched use this plugin, then puts it in force. Rejects, with it as it was, when it cannot be stored. */
   setDefault(on: boolean): Promise<void>;
-  /** Ends this plugin's part: every room is the lore injector's again, as in an app without this plugin. */
-  stop(): void;
 }
 
 /** `ready` resolves once the database can be read. */
@@ -33,10 +36,7 @@ export function createRoomChoices(
   let switched: Map<string, boolean> | null = null;
   /** Whether the rooms nobody switched use this plugin. */
   let byDefault = false;
-  let stopped = false;
-  /** How often each room's choice changed since the app started. */
-  const generations = new Map<string, number>();
-  /** The rooms asked about since the app started, which a change of the default or a stop concerns. */
+  /** The rooms asked about since the app started, which a change of the default concerns. */
   const asked = new Set<string>();
   const listeners = new Set<(chatId: string | null) => void>();
 
@@ -57,8 +57,7 @@ export function createRoomChoices(
         byDefault = settings.get(DEFAULT) === '1';
         return rows.map((row): [string, boolean] => [row.chatId, row.on]);
       },
-      (error) => {
-        // Without its database this plugin runs in no room, so none is taken from the lore injector.
+      (error: unknown) => {
         warn(`Cannot read which chats use this plugin, so none does: ${errorMessage(error)}`);
         byDefault = false;
         return [];
@@ -69,79 +68,55 @@ export function createRoomChoices(
       notify(null);
     });
 
-  function owner(chatId: string): MemoryPlugin | undefined {
+  function uses(chatId: string): boolean | undefined {
     asked.add(chatId);
-    if (stopped) return 'lore-injector';
-    if (!switched) return undefined;
-    return (switched.get(chatId) ?? byDefault) ? 'hyperthymesia' : 'lore-injector';
-  }
-
-  const generation = (chatId: string) => generations.get(chatId) || 0;
-  /** Tells each room that its choice changed. */
-  function changed(chatIds: readonly string[]): void {
-    chatIds.forEach((chatId) => {
-      generations.set(chatId, generation(chatId) + 1);
-      notify(chatId);
-    });
+    return switched ? (switched.get(chatId) ?? byDefault) : undefined;
   }
 
   return {
     everyRoom: false,
     loaded,
-    owner,
-    claim(chatId, plugin) {
-      if (owner(chatId) !== plugin) return () => false;
-      const claimed = generation(chatId);
-      return () => owner(chatId) === plugin && generation(chatId) === claimed;
-    },
+    uses,
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    async set(chatId, plugin) {
+    async set(chatId, on) {
       await loaded;
-      if (!switched || stopped || owner(chatId) === plugin) return;
-      const on = plugin === 'hyperthymesia';
+      if (!switched || uses(chatId) === on) {
+        return;
+      }
       await orm
         .insert(optIn)
         .values({ chatId, on })
         .onConflictDoUpdate({ target: optIn.chatId, set: { on } });
       switched.set(chatId, on);
-      changed([chatId]);
+      notify(chatId);
     },
     byDefault: () => byDefault,
     async setDefault(on) {
       await loaded;
-      if (!switched || stopped || byDefault === on) return;
+      if (!switched || byDefault === on) {
+        return;
+      }
       await storeSettings(orm, { [DEFAULT]: on ? '1' : '0' });
       byDefault = on;
-      changed([...asked].filter((chatId) => !switched?.has(chatId)));
+      [...asked].filter((chatId) => !switched?.has(chatId)).forEach(notify);
       notify(null);
-    },
-    stop() {
-      if (stopped) return;
-      stopped = true;
-      changed([...asked]);
     },
   };
 }
 
 /** The choice in an app without the lore injector: every room uses this plugin, and no stored opt-in is read or written. */
 export function everyRoomChoices(): RoomChoices {
-  let stopped = false;
-  const owner = (): MemoryPlugin => (stopped ? 'lore-injector' : 'hyperthymesia');
   return {
     everyRoom: true,
     loaded: Promise.resolve(),
-    owner,
-    claim: (_chatId, plugin) => (owner() === plugin ? () => owner() === plugin : () => false),
+    uses: () => true,
     onChange: () => () => {},
     set: () => Promise.reject(new Error('An app without the lore injector has no choice to make')),
     byDefault: () => true,
     setDefault: () =>
       Promise.reject(new Error('An app without the lore injector has no choice to make')),
-    stop() {
-      stopped = true;
-    },
   };
 }

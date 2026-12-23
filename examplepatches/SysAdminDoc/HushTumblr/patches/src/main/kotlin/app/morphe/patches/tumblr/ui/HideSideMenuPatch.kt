@@ -50,11 +50,15 @@ internal const val SIDE_MENU_HOME = "side_nav_row_home"
 /** The Go Premium row's label, which the builder's own row maker reads. */
 internal const val SIDE_MENU_PREMIUM = "side_nav_row_go_premium"
 
+/** The Communities and Activity rows' labels. */
+internal const val SIDE_MENU_COMMUNITIES_LABEL = "$CORE_STRINGS->communities_title"
+internal const val SIDE_MENU_ACTIVITY_LABEL = "$APP_STRINGS->activity"
+
 /** The rows the builder makes in place, each by the label it reads, with the hook that adds it. */
 internal val SIDE_MENU_LABELED_ROWS = listOf(
     "$APP_STRINGS->explore" to SIDE_MENU_EXPLORE_HOOK,
-    "$CORE_STRINGS->communities_title" to SIDE_MENU_COMMUNITIES_HOOK,
-    "$APP_STRINGS->activity" to SIDE_MENU_ACTIVITY_HOOK,
+    SIDE_MENU_COMMUNITIES_LABEL to SIDE_MENU_COMMUNITIES_HOOK,
+    SIDE_MENU_ACTIVITY_LABEL to SIDE_MENU_ACTIVITY_HOOK,
     "$APP_STRINGS->tumblrmart" to SIDE_MENU_TUMBLRMART_HOOK,
 )
 
@@ -109,16 +113,7 @@ val hideSideMenuPatch = bytecodePatch(
  */
 internal fun BytecodePatchContext.resolveSideMenuRows(): List<SideMenuSite> {
     (SIDE_MENU_LABELED_ROWS.map { it.second } + SIDE_MENU_PREMIUM_HOOK).forEach { requireExtensionHook(PATCH, it) }
-    val builders = mutableListOf<Pair<ClassDef, Method>>()
-    classDefForEach { owner ->
-        if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
-        for (method in owner.methods) {
-            if (!method.isStatic() && method.parameterTypes.isEmpty() && method.returnType == "Ljava/util/List;" &&
-                method.instructionList().any { it.readsLabel(CORE_STRINGS, SIDE_MENU_HOME) }
-            ) builders += owner to method
-        }
-    }
-    val (owner, builder) = builders.only(PATCH, "the method that builds the side menu's rows")
+    val (owner, builder) = sideMenuBuilder(PATCH)
     val body = builder.instructionList()
     val where = "${builder.definingClass}->${builder.name}"
     val adds = body.indices.filter { body[it].isListAdd() }
@@ -148,6 +143,20 @@ internal fun BytecodePatchContext.resolveSideMenuRows(): List<SideMenuSite> {
     requireShape(PATCH, sites.map { it.at }.zipWithNext().all { (a, b) -> a < b }, "$where doesn't add its rows in the order the hooks expect")
     requireShape(PATCH, sites.map { it.list }.toSet().size == 1, "$where adds its rows to more than one list")
     return sites
+}
+
+/** The side menu's rows' builder and its class, found by the Home label only it reads, for [patch]. */
+internal fun BytecodePatchContext.sideMenuBuilder(patch: String): Pair<ClassDef, Method> {
+    val builders = mutableListOf<Pair<ClassDef, Method>>()
+    classDefForEach { owner ->
+        if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
+        for (method in owner.methods) {
+            if (!method.isStatic() && method.parameterTypes.isEmpty() && method.returnType == "Ljava/util/List;" &&
+                method.instructionList().any { it.readsLabel(CORE_STRINGS, SIDE_MENU_HOME) }
+            ) builders += owner to method
+        }
+    }
+    return builders.only(patch, "the method that builds the side menu's rows")
 }
 
 /** The add at [at], checked to hand the list the row made right before it. */

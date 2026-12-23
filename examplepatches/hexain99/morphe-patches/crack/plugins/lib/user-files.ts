@@ -17,16 +17,16 @@ interface DocumentPicker {
   /** Rejects with the code OPERATION_CANCELED when the user backs out. */
   pick(options: {
     mode: 'import';
-    type: string[];
+    type: Array<string>;
     allowMultiSelection: false;
     allowVirtualFiles: false;
     requestLongTermAccess: false;
-  }): Promise<unknown[]>;
+  }): Promise<Array<unknown>>;
   /** Copies picked files into the app's cache, where they can be read as files. */
   keepLocalCopy(options: {
-    files: { uri: string; fileName: string }[];
+    files: Array<{ uri: string; fileName: string }>;
     destination: 'cachesDirectory';
-  }): Promise<unknown[]>;
+  }): Promise<Array<unknown>>;
 }
 
 function isDocumentPicker(module: unknown): module is DocumentPicker {
@@ -43,9 +43,10 @@ export function nativeUserFiles(): UserFiles {
   return {
     async openText() {
       const picker = native().TurboModuleRegistry.get('RNDocumentPicker');
-      if (!isDocumentPicker(picker))
+      if (!isDocumentPicker(picker)) {
         throw new Error('이 앱 버전에서는 파일을 열 수 없음. JSON 직접 입력을 사용해 주세요.');
-      let picked: unknown[];
+      }
+      let picked: Array<unknown>;
       try {
         picked = await picker.pick({
           mode: 'import',
@@ -55,12 +56,18 @@ export function nativeUserFiles(): UserFiles {
           requestLongTermAccess: false,
         });
       } catch (error) {
-        if (isRecord(error) && error.code === 'OPERATION_CANCELED') return null;
+        if (isRecord(error) && error.code === 'OPERATION_CANCELED') {
+          return null;
+        }
         throw error;
       }
       const file = picked.find(isRecord);
-      if (!file) return null;
-      if (text(file.error)) throw new Error(text(file.error));
+      if (!file) {
+        return null;
+      }
+      if (text(file.error)) {
+        throw new Error(text(file.error));
+      }
       const name = text(file.name) || 'lore.json';
       const [copy] = await picker.keepLocalCopy({
         files: [{ uri: text(file.uri), fileName: name }],

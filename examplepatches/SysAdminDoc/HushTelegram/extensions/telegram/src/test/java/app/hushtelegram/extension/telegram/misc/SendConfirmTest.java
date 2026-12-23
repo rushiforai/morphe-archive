@@ -23,7 +23,9 @@ import app.hushtelegram.extension.shared.settings.PauseForTests;
 import app.hushtelegram.extension.shared.settings.SettingReadsForTests;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
 import app.hushtelegram.extension.telegram.settings.Settings;
+import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -50,7 +52,7 @@ public class SendConfirmTest {
     /** Built when a test runs, after the rule gave the settings a context; run alone, a field here would load Settings without one. */
     private static List<BooleanSetting> switches() {
         return Arrays.asList(Settings.ASK_BEFORE_STICKER, Settings.ASK_BEFORE_GIF, Settings.ASK_BEFORE_VOICE_VIDEO, Settings.ASK_BEFORE_ROUND_VIDEO,
-                Settings.ASK_BEFORE_MESSAGE, Settings.ASK_BEFORE_CALL, Settings.ASK_BEFORE_JOIN);
+                Settings.ASK_BEFORE_MESSAGE, Settings.ASK_BEFORE_COMMAND, Settings.ASK_BEFORE_CALL, Settings.ASK_BEFORE_JOIN);
     }
 
     @Before public void reset() { restore(); }
@@ -58,6 +60,7 @@ public class SendConfirmTest {
         // A question left up would read as one still showing to the next test's preview send.
         for (Dialog dialog : ShadowDialog.getShownDialogs()) dialog.dismiss();
         PauseForTests.resume();
+        SendConfirm.recorder = SendConfirm.TELEGRAM;
         for (BooleanSetting setting : switches()) {
             SettingReadsForTests.mend(setting);
             setting.resetToDefault();
@@ -98,6 +101,8 @@ public class SendConfirmTest {
         assertTrue(SendConfirm.stripSticker(new Object(), 0L));
         assertTrue(SendConfirm.text(view, 0, 1, 0, 1, 0L));
         assertTrue(SendConfirm.textReordered(view, 1, 0, 0, 0L, 1));
+        assertTrue(SendConfirm.command(view, new Object(), "/start", 0, 0));
+        assertNull("nothing waits, so an empty box is Telegram's to read", SendConfirm.fieldAfterCommand(null));
         assertTrue(SendConfirm.join(new Object(), null, 0, null, window, null, null));
         assertNull("no question was put", ShadowDialog.getLatestDialog());
         assertTrue(String.join("\n", HookStatus.report()).contains(FamilyNames.ASK_BEFORE_STICKER));
@@ -495,6 +500,165 @@ public class SendConfirmTest {
         assertEquals(2, stopped.get());
     }
 
+    /**
+     * Telegram's older voice recorder as its code has it: one queue, a pause in two steps that closes
+     * the microphone, and an end that forgets the clip when it finds no open microphone, unless the
+     * recorder's state says the clip is held for sending (3).
+     */
+    private static final class OlderRecorder implements SendConfirm.VoiceRecorder {
+        final Deque<Runnable> queue = new ArrayDeque<>();
+        boolean newer, broken, paused, clip = true, microphone = true;
+        int state, sent, forgotten, opened, drafts;
+
+        void pause() {
+            queue.add(() -> {
+                if (!clip) return;
+                paused = !paused;
+                if (!paused) {
+                    queue.add(() -> { microphone = true; opened++; });
+                } else if (microphone) {
+                    state = 4;
+                    microphone = false;
+                    queue.add(() -> drafts++);
+                }
+            });
+        }
+
+        @Override public boolean queue(Object media, Runnable work) {
+            if (broken) throw new IllegalStateException("no queue");
+            return queue.add(work);
+        }
+
+        @Override public boolean hold(Object media) {
+            if (newer || !paused || microphone || !clip) return false;
+            state = 3;
+            return true;
+        }
+
+        /** The hook in front, then the older recorder's queued end. The newer one sends a paused clip at once. */
+        @Override public void stop(Object media, int send, boolean notify, int scheduleDate, boolean once, long stars) {
+            if (!SendConfirm.voice(media, send, notify, scheduleDate, once, stars)) return;
+            if (newer) {
+                end(send);
+                return;
+            }
+            queue.add(() -> {
+                if (state == 3) {
+                    state = 0;
+                    end(send);
+                } else if (!microphone) {
+                    clip = false;
+                    forgotten++;
+                } else {
+                    state = send;
+                    microphone = false;
+                    end(send);
+                }
+            });
+        }
+
+        private void end(int send) {
+            if (send != 0 && clip) {
+                sent++;
+                drafts = 0;
+            }
+            clip = false;
+        }
+
+        /** Runs both threads until neither has anything left. */
+        void run() {
+            ShadowLooper.idleMainLooper();
+            while (!queue.isEmpty()) {
+                queue.remove().run();
+                ShadowLooper.idleMainLooper();
+            }
+        }
+
+        void waitOutThePreview() {
+            ShadowLooper.idleMainLooper((SendConfirm.PREVIEW_TRIES + 1) * SendConfirm.PREVIEW_STEP_MS, TimeUnit.MILLISECONDS);
+        }
+    }
+
+    /** Send on a held clip that no chat bar shows a preview of. */
+    private static OlderRecorder sendHeld(OlderRecorder recorder) {
+        Settings.ASK_BEFORE_VOICE_VIDEO.save(true);
+        SendConfirm.recorder = recorder;
+        SendConfirm.sendHeldVoice(recorder, window(), 1, true, 0, false, 0L);
+        return recorder;
+    }
+
+    @Test public void theOlderRecordersPausedClipGoesOutOnceWhenItHasNoPreview() {
+        OlderRecorder alone = new OlderRecorder();
+        alone.pause();
+        alone.run();
+        SendConfirm.answered(3, () -> alone.stop(alone, 1, true, 0, false, 0L));
+        alone.run();
+        assertEquals("ending it the plain way forgets the clip", Arrays.asList(0, 1), Arrays.asList(alone.sent, alone.forgotten));
+
+        OlderRecorder held = new OlderRecorder();
+        held.pause();
+        held.run();
+        assertEquals("the pause leaves a draft", 1, held.drafts);
+        sendHeld(held);
+        held.run();
+        assertEquals("it looks for the preview first", 0, held.sent);
+        held.waitOutThePreview();
+        held.run();
+        assertEquals("sent once, forgotten never", Arrays.asList(1, 0), Arrays.asList(held.sent, held.forgotten));
+        assertEquals("the microphone stays off", Arrays.asList(false, 0), Arrays.asList(held.microphone, held.opened));
+        assertEquals("and the draft is gone", 0, held.drafts);
+        held.waitOutThePreview();
+        held.run();
+        assertEquals(1, held.sent);
+        assertFalse("the pass is used up", SendConfirm.passed(3));
+    }
+
+    @Test public void aPauseStillWaitingOnTheOlderRecordersQueueGoesFirst() {
+        OlderRecorder slow = new OlderRecorder();
+        slow.pause();
+        sendHeld(slow);
+        slow.waitOutThePreview();
+        assertEquals("the pause hasn't run yet", Arrays.asList(true, 0), Arrays.asList(slow.microphone, slow.sent));
+        slow.run();
+        assertEquals("the pause, its draft, then the send, once", Arrays.asList(1, 0, 0), Arrays.asList(slow.sent, slow.forgotten, slow.drafts));
+        assertEquals(Arrays.asList(false, 0), Arrays.asList(slow.microphone, slow.opened));
+    }
+
+    @Test public void onlyTheOlderRecordersPausedClipIsMarkedAsHeld() {
+        // The newer recorder sends a paused clip by itself.
+        OlderRecorder newer = new OlderRecorder();
+        newer.newer = true;
+        newer.paused = true;
+        newer.microphone = false;
+        sendHeld(newer).waitOutThePreview();
+        newer.run();
+        assertEquals(Arrays.asList(1, 0), Arrays.asList(newer.sent, newer.state));
+
+        // A recording that never paused ends as Telegram ends one, with its microphone.
+        OlderRecorder live = new OlderRecorder();
+        sendHeld(live).waitOutThePreview();
+        live.run();
+        assertEquals(Arrays.asList(1, 1, false), Arrays.asList(live.sent, live.state, live.microphone));
+
+        // A clip deleted meanwhile stays deleted.
+        OlderRecorder gone = new OlderRecorder();
+        gone.pause();
+        gone.run();
+        sendHeld(gone);
+        gone.clip = false;
+        gone.waitOutThePreview();
+        gone.run();
+        assertEquals(Arrays.asList(0, false), Arrays.asList(gone.sent, gone.microphone));
+
+        // With no queue to reach, the recording still ends, once.
+        OlderRecorder broken = new OlderRecorder();
+        broken.broken = true;
+        sendHeld(broken).waitOutThePreview();
+        broken.run();
+        assertEquals(1, broken.sent);
+        assertTrue(String.join("\n", HookStatus.report()).contains("voice queue"));
+    }
+
     @Test public void aRoundVideoAsksOnceItsPausedClipShowsAndNeverForOneTelegramDropped() {
         Activity window = window();
         View bar = new View(window);
@@ -696,6 +860,103 @@ public class SendConfirmTest {
         assertFalse(last.isShowing());
         assertFalse("asked", SendConfirm.textReordered(bar, 1, 0, 0, 0L, 1));
         assertNotSame(last, ShadowDialog.getLatestDialog());
+        ShadowDialog.getLatestDialog().dismiss();
+    }
+
+    /** Every text the question shows, joined. */
+    private static String words(View root) {
+        if (root instanceof TextView) return ((TextView) root).getText() + "\n";
+        StringBuilder all = new StringBuilder();
+        if (root instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) root).getChildCount(); i++) all.append(words(((ViewGroup) root).getChildAt(i)));
+        return all.toString();
+    }
+
+    private static View decor(Dialog dialog) {
+        return dialog.getWindow().getDecorView();
+    }
+
+    @Test public void aTappedCommandAsksByNameAndSendRunsItOnceWithItsReplyClosedAfter() {
+        Activity window = window();
+        View bar = new View(window);
+        window.setContentView(bar);
+        Settings.ASK_BEFORE_MESSAGE.save(true);
+        assertTrue("the typed message's switch leaves commands alone", SendConfirm.command(bar, null, "/start", 0, 0));
+        Settings.ASK_BEFORE_COMMAND.save(true);
+        assertTrue("a long press only writes it in the message box", SendConfirm.command(bar, null, "/start", 1, 0));
+        assertTrue("no window", SendConfirm.command(new Object(), null, "/start", 0, 0));
+        assertNull(ShadowDialog.getLatestDialog());
+
+        List<String> ran = new java.util.ArrayList<>();
+        assertFalse("asked instead", SendConfirm.askAboutCommand(bar, "/start", () -> ran.add("send"), () -> ran.add("close the reply")));
+        // The chat reads its message box right after, and closes the reply above an empty one.
+        assertEquals("the reply stays for Send", "", String.valueOf(SendConfirm.fieldAfterCommand(null)));
+        assertEquals("a box with text reads as it is", "draft", SendConfirm.fieldAfterCommand("draft"));
+        Dialog dialog = ShadowDialog.getLatestDialog();
+        assertTrue("names the command: " + words(decor(dialog)), words(decor(dialog)).contains("/start"));
+        assertFalse("a second tap asks nothing more", SendConfirm.command(bar, null, "/stop", 0, 0));
+        assertSame(dialog, ShadowDialog.getLatestDialog());
+        TextView send = button(decor(dialog), "Send");
+        send.performClick();
+        send.performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals(Arrays.asList("send", "close the reply"), ran);
+        assertFalse(dialog.isShowing());
+        assertNull("the question is over", SendConfirm.fieldAfterCommand(null));
+
+        // From a profile the chat never looks at its message box, so Send leaves the reply to Telegram.
+        ran.clear();
+        assertFalse(SendConfirm.askAboutCommand(bar, "/help", () -> ran.add("send"), () -> ran.add("close the reply")));
+        button(decor(ShadowDialog.getLatestDialog()), "Send").performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals(Arrays.asList("send"), ran);
+
+        ran.clear();
+        assertFalse(SendConfirm.askAboutCommand(bar, "/help", () -> ran.add("send"), () -> ran.add("close the reply")));
+        SendConfirm.fieldAfterCommand(null);
+        button(decor(ShadowDialog.getLatestDialog()), "Cancel").performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("Cancel sends nothing and leaves the reply up", Arrays.asList(), ran);
+        assertNull(SendConfirm.fieldAfterCommand(null));
+
+        AtomicBoolean through = new AtomicBoolean();
+        SendConfirm.answered(9, () -> through.set(SendConfirm.command(bar, null, "/start", 0, 0)));
+        assertTrue("the answered command goes through", through.get());
+        assertFalse("and used its pass up", SendConfirm.passed(9));
+    }
+
+    @Test public void leavingTheChatOrTelegramDropsTheQuestionAboutACommand() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        Activity window = controller.get();
+        FrameLayout chat = new FrameLayout(window);
+        View bar = new View(window);
+        chat.addView(bar);
+        window.setContentView(chat);
+        AtomicInteger sent = new AtomicInteger();
+        assertFalse(SendConfirm.askAboutCommand(bar, "/start", sent::incrementAndGet, sent::incrementAndGet));
+        Dialog left = ShadowDialog.getLatestDialog();
+        assertTrue(left.isShowing());
+        chat.removeView(bar);
+        ShadowLooper.idleMainLooper();
+        assertFalse("the chat is gone", left.isShowing());
+        assertNull(SendConfirm.fieldAfterCommand(null));
+
+        chat.addView(bar);
+        assertFalse(SendConfirm.askAboutCommand(bar, "/start", sent::incrementAndGet, sent::incrementAndGet));
+        Dialog behind = ShadowDialog.getLatestDialog();
+        assertNotSame(left, behind);
+        try (ActivityController<Activity> other = Robolectric.buildActivity(Activity.class).setup()) {
+            other.pause();
+            assertTrue("another window's pause leaves it", behind.isShowing());
+        }
+        controller.pause();
+        ShadowLooper.idleMainLooper();
+        assertFalse("Telegram went to the background", behind.isShowing());
+        assertEquals("nothing went out", 0, sent.get());
+
+        // And nothing keeps listening: the next question is dropped by its own chat only.
+        controller.resume();
+        assertFalse(SendConfirm.askAboutCommand(bar, "/start", sent::incrementAndGet, sent::incrementAndGet));
+        assertTrue(ShadowDialog.getLatestDialog().isShowing());
         ShadowDialog.getLatestDialog().dismiss();
     }
 

@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -22,6 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -38,7 +38,7 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
 public final class TwitchLatency {
     static final String KEY = "latency_badge";
     private static final long TICK_MS = 1000;
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Handler MAIN = Guarded.handler("latency");
     private static final Object TAG = new Object();
     private static int theatreId = -1;
     /** A tag's delay counts for this long: Twitch tags every segment, about every two seconds. */

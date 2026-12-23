@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.restrictions
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
@@ -31,7 +32,6 @@ import app.morphe.util.names.origRef
 import app.morphe.util.names.origReturnType
 import app.morphe.util.names.tgMutableClassDefBy
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 private const val MESSAGES_CONTROLLER = "Lorg/telegram/messenger/MessagesController;"
 private const val MESSAGE_OBJECT = "Lorg/telegram/messenger/MessageObject;"
@@ -47,7 +47,7 @@ internal val FORWARD_HOSTS = setOf(
     "Lorg/telegram/tgnet/TLRPC\$PhotoSize;", "Lorg/telegram/messenger/ImageLocation;", "Lorg/telegram/messenger/AndroidUtilities;",
 ) + REFERENCE_HOSTS
 
-private val FORWARD_GATE_OWNERS = ConcurrentHashMap<String, List<ClassDef>>()
+private val FORWARD_GATE_OWNERS = KeptClasses<String, ClassDef>()
 
 /**
  * Every class whose Forward, Copy, Save or share button branches on a message's or chat's own

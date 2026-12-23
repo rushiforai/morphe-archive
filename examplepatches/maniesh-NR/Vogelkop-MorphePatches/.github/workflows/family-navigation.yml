@@ -1,0 +1,194 @@
+name: Opera family cold and warm navigation
+on:
+  push:
+    branches: [compat/official-opera-snapshot]
+    paths: ['.github/workflows/family-navigation.yml']
+permissions:
+  contents: read
+  packages: read
+jobs:
+  navigate:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: stable
+            url: 'https://get.opera.com/ftp/pub/opera/android/10500/Opera_105_1_5290_92006_Generic_Opera_arm8_LZMA.apk'
+            digest: 38188323e0988d9a683eb1d88e5b67353513dfeaf98f3285c1021d70d7d89369
+            pkg: com.opera.browser
+            image: 15.0.0_64only-latest
+            patches: 'Remove ad & tracking permissions|Disable ad modules|Remove sponsored Speed Dial|Disable Acceptable Ads whitelist|Disable analytics & tracking|Quiet suggestions and notification defaults|Quiet promotional defaults|Private usage and suggestion defaults|Enable ad blocking on first use|Disable live scores by default|Disable news feed by default|Disable Rewards by default|Disable bundled Opera Site Fixes|Local appearance without daily check-ins|Hide VPN Pro banners'
+          - app: mini
+            url: 'https://get.opera.com/ftp/pub/opera/android/mini/99.8.2254.3041/operamini-99.8.2254.3041.apk'
+            digest: e901f7da2cc293a00e001124e616755ddab4d0ada45eb82d99c5701448b869e0
+            pkg: com.opera.mini.native
+            image: 15.0.0-latest
+            patches: 'Remove ad & tracking permissions|Limit Mini measurement endpoints|Mini private defaults|Mini without MiniPay and mobile missions|Mini Speed Dial only|Mini quiet sports defaults'
+          - app: gx
+            url: 'https://download.opera.com/download/get/?download_url=https%3A%2F%2Foperagx.gg%2Fmobile-lp-android&nothanks=yes&partner=www&product=android-gx'
+            digest: 5281ce9ce695e1ae35faaf71e6e5db7d4eb2590c45dc52aa04a39c61c7b8abff
+            pkg: com.opera.gx
+            image: 15.0.0_64only-latest
+            patches: 'Remove ad & tracking permissions|Remove sponsored Speed Dial|Disable analytics & tracking|GX ad blocking and promotion defaults|GX quiet start page'
+    name: Android 15 / ${{ matrix.app }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 24
+    env:
+      APP: ${{ matrix.app }}
+      PKG: ${{ matrix.pkg }}
+      SOURCE: ${{ matrix.url }}
+      DIGEST: ${{ matrix.digest }}
+      PATCHES: ${{ matrix.patches }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify the official input and apply selected patches
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -w '%{url_effective}\n' -fsSL --retry 2 --max-time 240 --proto '=https' --proto-redir '=https' "$SOURCE" -o "$RUNNER_TEMP/in.apk"
+          sha256sum "$RUNNER_TEMP/in.apk"
+          echo "$DIGEST  $RUNNER_TEMP/in.apk" | sha256sum -c -
+          export JAVA_HOME="${JAVA_HOME_21_ARM64:-$JAVA_HOME}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          # Use upstream Maven endpoints on hosted runners.
+          sed -i '/maven.aliyun.com/d; /mavenLocal()/a\        mavenCentral()' settings.gradle.kts
+          ./gradlew patchTestApk "-PtestApk=$RUNNER_TEMP/in.apk" "-PtestPackage=$PKG" "-PtestPatchNames=$PATCHES" "-PtestOut=$RUNNER_TEMP/out.apk"
+      - name: Install in an isolated Android environment and test navigation
+        run: |
+          set -eu
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          mkdir results
+          sudo modprobe binder_linux devices=binder,hwbinder,vndbinder
+          grep binder /proc/filesystems
+          docker pull redroid/redroid:${{ matrix.image }}
+          docker image inspect redroid/redroid:${{ matrix.image }} --format '{{.Architecture}} {{index .RepoDigests 0}}'
+          sudo apt-get update -qq
+          sudo apt-get install -y adb apksigner zipalign aapt > /dev/null
+          uname -r
+          docker network create --internal lab
+          docker run --privileged --network lab --name android -d redroid/redroid:${{ matrix.image }} androidboot.redroid_gpu_mode=guest androidboot.use_memfd=1 androidboot.redroid_width=720 androidboot.redroid_height=1280
+          addr="$(docker inspect --format '{{.NetworkSettings.Networks.lab.IPAddress}}' android):5555"
+          ready=false
+          for i in $(seq 1 36); do
+            if [ "$(docker inspect -f '{{.State.Running}}' android)" != true ]; then
+              docker logs --tail 40 android
+              exit 1
+            fi
+            timeout 10 adb connect "$addr" || true
+            if [ "$(timeout 8 adb -s "$addr" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then
+              adb -s "$addr" shell getprop ro.product.cpu.abilist
+              adb -s "$addr" shell getprop ro.build.version.release
+              ready=true
+              break
+            fi
+            sleep 4
+          done
+          if [ "$ready" != true ]; then
+            docker logs --tail 40 android
+            echo "Android did not boot. No app test was run." >&2
+            exit 1
+          fi
+          export ANDROID_SERIAL="$addr"
+          adb shell getprop >results/boot.txt || true
+          adb logcat -b all -d |tail -4000 >results/android.txt || true
+          adb logcat -b crash -d | tail -40
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb shell uname -m | tr -d '\r')" = aarch64
+          adb shell getprop ro.product.cpu.abilist32
+          test "$(adb shell getprop ro.build.version.sdk |tr -d '\r')" = 35
+          cd "$RUNNER_TEMP"
+          keytool -genkeypair -alias fixture -keystore test.jks -storepass test-only -keypass test-only -dname 'CN=Disposable CI Test' -keyalg RSA -keysize 2048 -validity 1
+          zipalign -f -p 4 out.apk aligned.apk
+          apksigner sign --v4-signing-enabled false --ks test.jks --ks-pass pass:test-only --out signed.apk aligned.apk
+          adb install signed.apk
+          mkdir page
+          python3 -m http.server 8765 --directory page --bind 127.0.0.1 >requests.log 2>&1 &
+          adb reverse tcp:8765 tcp:8765
+          adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent 82
+          adb logcat -c
+          python3 - <<'PY'
+          import os, subprocess, time, pathlib, xml.etree.ElementTree as ET, re
+          pkg=os.environ["PKG"]
+          def adb(*args):
+              result=subprocess.run(["adb","shell",*map(str,args)],text=True,timeout=45,stdout=subprocess.PIPE)
+              if result.returncode:
+                  print(result.stdout,flush=True)
+                  result.check_returncode()
+              return result.stdout.strip()
+          def launch():
+              component=adb("cmd","package","resolve-activity","--brief","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-p",pkg).splitlines()[-1]
+              assert component.startswith(pkg+"/"), component
+              print(adb("am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",component),flush=True)
+              time.sleep(24)
+          import secrets
+          marker=secrets.token_hex(12)
+          def view(step):
+              script=('if (!localStorage.probe) localStorage.probe="'+marker+'";' if step=='cold' else '')
+              script+='fetch("/seen-'+step+'-"+(localStorage.probe||"missing"),{cache:"no-store"})'
+              pathlib.Path("page/seen-"+step+"-"+marker).write_text("OK")
+              pathlib.Path("page/"+step+".html").write_text('<h1>Test '+step+'</h1><script>'+script+'</script>')
+              adb("am","start","-W","-a","android.intent.action.VIEW","-d","http://127.0.0.1:8765/"+step+".html","-p",pkg)
+          launch()
+          for step in ("cold","warm"):
+              if step=="warm":
+                  adb("am","force-stop",pkg)
+                  launch()
+              view(step)
+              for i in range(20):
+                  time.sleep(4)
+                  log=pathlib.Path("requests.log").read_text()
+                  if f'GET /seen-{step}-{marker} HTTP' in log: break
+                  if f'GET /seen-{step}-missing HTTP' in log: raise SystemExit("Page executed but storage was missing on "+step)
+                  adb("uiautomator","dump","/data/local/tmp/test.xml")
+                  nodes=list(ET.fromstring(adb("cat","/data/local/tmp/test.xml")).iter("node"))
+                  labels=[(x.get("text") or x.get("content-desc") or "").lower().strip() for x in nodes]
+                  print(step,i," ".join(labels)[:700],flush=True)
+                  actions=["don’t allow","don't allow","deny","decline all","reject all","not now","no thanks","skip","deselect all","continue without accepting","use without sharing","manage options","customize settings","go to settings","manage","customize","manage choices","privacy settings","manage preferences","deny all","reject","decline","skip setup","no, thanks","continue without consent","not interested","no, thank you","start browsing"]
+                  screen=" ".join(labels)
+                  if "data collection" in screen and "select all" in labels and not any(x.get("checked")=="true" for x in nodes): actions+=["confirm"]
+                  if not any(t in screen for t in ["consent","personaliz","share data","usage statistics","partners","data collection"]):
+                      if any(t in screen for t in ["terms of service","license agreement","quick setup","block annoying ads","save up to 90%","browser tour"]): actions+=["next","continue"]
+                  if "isn't compatible with the latest version of android" in screen: actions.append("ok")
+                  # Mini keeps the underlying sharing screen in the accessibility tree.
+                  # Handle only the pinned build's foreground license sheet.
+                  hit=None
+                  if os.environ["APP"]=="mini" and ("end user license agreement" in screen or "ok, i accept" in labels):
+                      # The modal button may appear before its WebView has loaded.
+                      # Never tap the underlying settings or Allow during that gap.
+                      if "end user license agreement" not in screen:
+                          continue
+                      buttons=[x for x,l in zip(nodes,labels) if l=="ok, i accept" and x.get("package")==pkg and x.get("enabled")=="true"]
+                      close=[n for n in nodes if n.get("resource-id","").endswith(":id/close_button") and n.get("package")==pkg]
+                      if len(buttons)!=1 or not close:
+                          print("Mini modal controls",[(l[:45],x.get('resource-id')) for x,l in zip(nodes,labels) if x.get('clickable')=='true'][-18:],flush=True)
+                          raise SystemExit("Unrecognized Mini license dialog")
+                      hit=buttons[0]
+                      print("Mini license sheet identified separately from sharing choices",flush=True)
+                  if hit is None: hit=next((x for a in actions for x,l in zip(nodes,labels) if l==a and x.get("enabled")=="true"),None)
+                  if hit is None and any(t in screen for t in ("data collection","collect data","personalized","privacy preferences","consent")):
+                      toggles=[x for x in nodes if x.get('checkable')=='true' and x.get('enabled')=='true' and not x.get('class','').endswith('RadioButton')]
+                      selected=[x for x in toggles if x.get('checked')=='true']
+                      if selected: hit=selected[0]
+                      elif toggles: hit=next((x for x,l in zip(nodes,labels) if l in ("save choices","confirm choices","save settings","confirm","save preferences","save and continue") and x.get("enabled")=="true"),None)
+                  if hit is None:
+                      if i in (4,10,17):
+                          print("Controls",[(l[:45],x.get("resource-id")) for x,l in zip(nodes,labels) if x.get("clickable")=="true"][-16:],flush=True)
+                      if i in (4,8,12,16): view(step)
+                      continue
+                  x,y,u,v=map(int,re.findall(r'\d+',hit.get("bounds")))
+                  print("Tapped",hit.get("text"),hit.get("resource-id"),flush=True)
+                  adb("input","tap",(x+u)//2,(y+v)//2)
+              else:
+                  print(pathlib.Path("requests.log").read_text()[-1400:])
+                  raise SystemExit("No confirmed script and storage callback for "+step)
+              pid=adb("pidof",pkg)
+              time.sleep(12)
+              assert pid and adb("pidof",pkg)==pid
+              print("PASS",step,"callback with the original local storage marker")
+          PY
+      - if: always()
+        run: docker rm -f android || true

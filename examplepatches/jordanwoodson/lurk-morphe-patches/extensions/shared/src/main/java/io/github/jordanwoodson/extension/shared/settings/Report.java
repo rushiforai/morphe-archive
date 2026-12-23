@@ -8,8 +8,8 @@ import java.util.Map;
 
 /**
  * The GitHub bug report form (.github/ISSUE_TEMPLATE/bug_report.yml) with what Lurk knows filled in: the
- * app, the app and Lurk versions, the Android version and device, and every switch's state. Text settings
- * (word and user lists) are named, never quoted. Nothing is sent until the person submits the form.
+ * app, the app and Lurk versions, the Android version and device, every switch's state and the last crash
+ * ({@link CrashReport}). Text settings (word and user lists) are named, never quoted. Nothing is sent until the person submits the form.
  */
 final class Report {
     /** The project page, which the settings screen's "Star Lurk on GitHub" row opens. */
@@ -23,23 +23,32 @@ final class Report {
 
     /**
      * The form's URL. {@code values} is key to value as text ({@link Settings#values()}), {@code device} is
-     * like "Android 16 (API 36), Google Pixel 8".
+     * like "Android 16 (API 36), Google Pixel 8", {@code crash} the last crash's text or null.
      */
     static String url(Registry registry, Map<String, String> values, boolean paused, String appVersion,
-                      String device) {
+                      String device, String crash) {
         String versions = registry.app + " " + appVersion + ", Lurk v" + registry.version
                 + ", Manager or Desktop version: ";
-        String full = url(registry.app, versions, device, settings(registry, values, paused, false));
-        if (full.length() <= MAX_URL) return full;
-        return url(registry.app, versions, device, settings(registry, values, paused, true));
+        String url = url(registry.app, versions, device, settings(registry, values, paused, false), crash);
+        if (url.length() <= MAX_URL) return url;
+        String changed = settings(registry, values, paused, true);
+        url = url(registry.app, versions, device, changed, crash);
+        // The crash's first lines say the most.
+        while (url.length() > MAX_URL && crash != null) {
+            int end = crash.lastIndexOf('\n');
+            crash = end < 0 ? null : crash.substring(0, end);
+            url = url(registry.app, versions, device, changed, crash);
+        }
+        return url;
     }
 
-    private static String url(String app, String versions, String device, String patches) {
+    private static String url(String app, String versions, String device, String patches, String crash) {
         return FORM + "?template=bug_report.yml"
                 + "&app=" + encode(app)
                 + "&versions=" + encode(versions)
                 + "&device=" + encode(device)
-                + "&patches=" + encode(patches);
+                + "&patches=" + encode(patches)
+                + (crash == null ? "" : "&logs=" + encode(crash));
     }
 
     /** The "Patches selected" field: the Lurk settings, all of them or only those changed from the defaults. */

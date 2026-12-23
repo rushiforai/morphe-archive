@@ -45,4 +45,13 @@ afterEvaluate {
 dependencies {
     compileOnly("androidx.media3:media3-common:1.8.0")
     compileOnly("androidx.preference:preference:1.2.1")
+    // Text models for the credits-text scan: the Java API rides the extension dex (AGP
+    // mergeDexRelease dexes runtime-classpath jars; no other bundled-library precedent
+    // exists here — media3/preference stay compileOnly because the host app provides them
+    // at run time, while no host ships ai.onnxruntime). Minify is off for this module
+    // (no proguard files anywhere in the repo, so the morphe plugin leaves
+    // setMinifyEnabled(false)): no keep rules needed. The native .so stay OUT of the dex
+    // and are resolved from the app files dir via onnxruntime.native.path (CreditsModels).
+    // Same version the keyframe-probe measured.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
 }

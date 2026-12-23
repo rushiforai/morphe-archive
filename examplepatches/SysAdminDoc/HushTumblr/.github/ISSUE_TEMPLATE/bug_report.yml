@@ -71,8 +71,10 @@ body:
       options:
         - Collapse long posts
         - Dark background color
+        - Dim seen posts
         - Disable analytics
         - Disable update prompts
+        - Download all photos
         - Filter activity notifications
         - Fit full-screen videos
         - Fix push notifications
@@ -97,6 +99,7 @@ body:
         - Hide posts with these words
         - Hide reblogs
         - Hide reblogs of your posts
+        - Hide repeated reblogs
         - Hide suggested blogs
         - Hide suggested communities
         - Hide suggested tags
@@ -125,6 +128,9 @@ body:
         - More images per post
         - Mute posts locally
         - Open replies without the keyboard
+        - Pause animated avatars
+        - Plain post text
+        - Quick tags
         - Remove ad tracking permissions
         - Reorder the bottom bar
         - Reveal allowed mature content
@@ -135,6 +141,7 @@ body:
         - Show post timestamps
         - Skip review prompts
         - Spoof signature for Google sign-in
+        - Start on another tab
         - Tags open the blog's tag search
         - Tap to play feed videos
         - Text size

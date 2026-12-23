@@ -7,30 +7,38 @@ import org.junit.Test;
 
 public class FullArtTest {
 
+    // Morphe 2.7.0's Apple Music player: the cover's size and fade
+
     @Test
-    public void fadeCurveRunsFromZeroToOne() {
-        assertEquals(0f, FullArt.smoother(0f), 1e-6f);
-        assertEquals(0.5f, FullArt.smoother(0.5f), 1e-6f);
-        assertEquals(1f, FullArt.smoother(1f), 1e-6f);
+    public void coverIsAtMost13TimesTheWidth() {
+        assertEquals(1404, FullArt.coverSide(1080, 1500f)); // the S21 FE, the title below it
     }
 
     @Test
-    public void fadeCurveIsClampedOutsideTheBand() {
-        assertEquals(0f, FullArt.smoother(-0.3f), 1e-6f);
-        assertEquals(1f, FullArt.smoother(1.7f), 1e-6f);
+    public void coverEndsAtTheTitleOnAShorterScreen() {
+        assertEquals(1265, FullArt.coverSide(1080, 1200f)); // the faint end of its fade 6% of the width under the title's top
     }
 
     @Test
-    public void fadeCurveRisesSmoothly() {
-        float last = -1;
-        for (int i = 0; i <= 16; i++) {
-            float v = FullArt.smoother(i / 16f);
-            assertTrue("rises at stop " + i, v >= last);
-            last = v;
-        }
-        // flat at both ends (smootherStep), so the banner's edge never shows a step
-        assertTrue(FullArt.smoother(1 / 16f) < 0.01f);
-        assertTrue(FullArt.smoother(15 / 16f) > 0.99f);
+    public void coverIsNeverNarrowerThanTheScreen() {
+        assertEquals(1440, FullArt.coverSide(1440, 1200f));
+    }
+
+    private static int[] alphas(float e) {
+        int[] a = FullArt.fadeColors(e);
+        for (int i = 0; i < a.length; i++) a[i] >>>= 24;
+        return a;
+    }
+
+    @Test
+    public void coverFadesAtMorphesStops() {
+        // 0xFF, 0xCC, 0x66, 0 at 74, 84, 92 and 100% of its height
+        org.junit.Assert.assertArrayEquals(new int[]{255, 204, 102, 0}, alphas(1f));
+    }
+
+    @Test
+    public void cardIsNotFaded() {
+        org.junit.Assert.assertArrayEquals(new int[]{255, 255, 255, 255}, alphas(0f));
     }
 
     @Test

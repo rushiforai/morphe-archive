@@ -41,7 +41,6 @@ import app.morphe.extension.tiktok.settings.Settings;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -68,6 +67,12 @@ public final class SeeThroughBottomBar {
             super(Color.TRANSPARENT);
         }
 
+        /** TikTok's color for its bar on this page, kept for it and not painted (#776). */
+        @Override
+        public void setColor(int color) {
+            keepTheirColor(this, color);
+        }
+
         @Override
         public void setAlpha(int alpha) {
             fade = alpha;
@@ -78,7 +83,7 @@ public final class SeeThroughBottomBar {
         void fill(int color) {
             if (filled == color) return;
             filled = color;
-            setColor(color);
+            super.setColor(color);
             super.setAlpha(fade);
         }
     }
@@ -175,7 +180,7 @@ public final class SeeThroughBottomBar {
      * How far the pill {@code bar}'s background draws reaches above the bar, 0 without a pill.
      * Worked out from the bar's size, so it holds before the pill's first draw.
      */
-    static int riseOver(View bar) {
+    public static int riseOver(View bar) {
         if (bar == null || !(bar.getBackground() instanceof FloatingBackground) || bar.getHeight() <= 0) return 0;
         Rect pill = new Rect();
         pillBounds(new Rect(0, 0, bar.getWidth(), bar.getHeight()), ((FloatingBackground) bar.getBackground()).density,
@@ -265,12 +270,19 @@ public final class SeeThroughBottomBar {
     /** The bar's shown tabs, left to right. */
     static List<View> shownTabs(ViewGroup bar) {
         List<View> tabs = new ArrayList<>();
+        shownTabs(bar, tabs);
+        return tabs;
+    }
+
+    /** Adds the bar's shown tabs to {@code tabs}, left to right, making nothing: this runs each frame. */
+    private static void shownTabs(ViewGroup bar, List<View> tabs) {
         for (int i = 0; i < bar.getChildCount(); i++) {
             View tab = bar.getChildAt(i);
-            if (tab.getVisibility() == View.VISIBLE && tab.getWidth() > 0) tabs.add(tab);
+            if (tab.getVisibility() != View.VISIBLE || tab.getWidth() <= 0) continue;
+            int at = tabs.size();
+            while (at > 0 && tabs.get(at - 1).getLeft() > tab.getLeft()) at--;
+            tabs.add(at, tab);
         }
-        Collections.sort(tabs, (one, other) -> Integer.compare(one.getLeft(), other.getLeft()));
-        return tabs;
     }
 
     /** Tabs this class moved to spread them over the pill, with the offset it gave each. */
@@ -291,7 +303,9 @@ public final class SeeThroughBottomBar {
      */
     static void placeTabs(ViewGroup bar, Rect pill, float density) {
         if (pill.isEmpty()) return;
-        List<View> tabs = shownTabs(bar);
+        List<View> tabs = PLACED;
+        tabs.clear();
+        shownTabs(bar, tabs);
         float inner = TAB_INNER_DP * density;
         boolean centerIcons = Settings.HIDE_BOTTOM_TAB_LABELS.get();
         for (int k = 0; k < tabs.size(); k++) {
@@ -299,10 +313,68 @@ public final class SeeThroughBottomBar {
             float middle = (tab.getLeft() + tab.getRight()) / 2f;
             offset(tab, Math.round(slotMiddle(pill.left + inner, pill.right - inner, tabs.size(), k) - middle),
                     MOVED, true);
-            float icon = centerIcons ? iconMiddle(tab) : Float.NaN;
+            float icon = centerIcons ? knownIconMiddle(tab) : Float.NaN;
             if (Float.isNaN(icon)) icon = tab.getHeight() / 2f;
             offset(tab, Math.round(pill.exactCenterY() - (tab.getTop() + icon)), LIFTED, false);
         }
+        // Never held past the call: a tab holds its whole activity.
+        tabs.clear();
+    }
+
+    /** The tabs {@link #placeTabs} is placing, kept as a list so a frame makes none. Main thread only. */
+    private static final List<View> PLACED = new ArrayList<>();
+
+    /** An {@link #iconMiddle} already worked out, for as long as the tab is laid out the same. */
+    private static final class IconSpot {
+        long layout;
+        float middle;
+        /** When to look again, for a tab whose picture hadn't drawn yet. */
+        long until;
+    }
+
+    private static final Map<View, IconSpot> ICONS = new WeakHashMap<>();
+    /** Icons measured since the process started, for the tests. */
+    static int iconsMeasured;
+
+    /**
+     * {@link #iconMiddle}, worked out again only once something in {@code tab} moved, changed its
+     * size, showed or hid. The pill's tabs are placed before every frame, 60 to 120 times a second
+     * over a playing video, and each time every icon was found again through two new lists and a
+     * point for each picture (#759).
+     */
+    static float knownIconMiddle(View tab) {
+        long layout = layoutOf(tab, 0);
+        long now = SystemClock.uptimeMillis();
+        IconSpot spot = ICONS.get(tab);
+        if (spot != null && spot.layout == layout && now < spot.until) return spot.middle;
+        if (spot == null) ICONS.put(tab, spot = new IconSpot());
+        iconsMeasured++;
+        spot.middle = iconMiddle(tab);
+        spot.layout = layout;
+        double[] drawn = DRAWN.get(tab);
+        // One already past its time is left from a size the tab had before.
+        spot.until = drawn != null && Double.isNaN(drawn[2]) && drawn[3] > now ? (long) drawn[3] : Long.MAX_VALUE;
+        return spot.middle;
+    }
+
+    /** One number for everything {@link #pictures} reads of {@code view}, made without making anything. */
+    private static long layoutOf(View view, int depth) {
+        if (view.getVisibility() != View.VISIBLE || depth > 8) return 7;
+        long sum = view.getWidth() * 31L + view.getHeight();
+        if (view instanceof ViewGroup && ((ViewGroup) view).getChildCount() > 0) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                sum = sum * 1000003L + Float.floatToIntBits(child.getLeft() + child.getTranslationX());
+                sum = sum * 1000003L + Float.floatToIntBits(
+                        child.getTop() + child.getTranslationY() + BottomBarHeight.drawnTop(child));
+                sum = sum * 1000003L + layoutOf(child, depth + 1);
+            }
+            return sum;
+        }
+        if (view instanceof android.widget.TextView) return sum * 31L + 1;
+        boolean empty = view.willNotDraw() && view.getBackground() == null && view.getForeground() == null;
+        return sum * 31L + (empty ? 2 : 3);
     }
 
     /** Tabs this class moved up or down to put their icons in the pill's middle, with the offset each got. */
@@ -321,7 +393,7 @@ public final class SeeThroughBottomBar {
             else tab.setTranslationY(shift);
         }
         if (shift == 0f) moved.remove(tab);
-        else moved.put(tab, shift);
+        else if (ours == null || ours != shift) moved.put(tab, shift);
     }
 
     /**
@@ -383,9 +455,11 @@ public final class SeeThroughBottomBar {
     }
 
     /** The drawn middle each tab had at its size, and when an empty one may be tried again. */
-    private static final Map<View, float[]> DRAWN = new WeakHashMap<>();
+    private static final Map<View, double[]> DRAWN = new WeakHashMap<>();
     /** How long a tab whose picture hadn't drawn yet (Fresco loads it late) waits for another look. */
     static final long DRAWN_RETRY_MS = 500;
+    /** The longest a tab whose picture still hasn't drawn waits. */
+    static final long DRAWN_RETRY_MAX_MS = 16_000;
     /** The alpha a pixel needs to count as part of the picture, so a soft shadow's fringe doesn't. */
     static final int DRAWN_ALPHA = 0x40;
 
@@ -398,10 +472,10 @@ public final class SeeThroughBottomBar {
         int width = tab.getWidth(), height = tab.getHeight();
         if (width <= 0 || height <= 0) return Float.NaN;
         long now = SystemClock.uptimeMillis();
-        float[] known = DRAWN.get(tab);
+        double[] known = DRAWN.get(tab);
         if (known != null && known[0] == width && known[1] == height
-                && (!Float.isNaN(known[2]) || now < known[3])) {
-            return known[2];
+                && (!Double.isNaN(known[2]) || now < known[3])) {
+            return (float) known[2];
         }
         float middle = Float.NaN;
         Bitmap pixels = null;
@@ -424,7 +498,11 @@ public final class SeeThroughBottomBar {
         } finally {
             if (pixels != null) pixels.recycle();
         }
-        DRAWN.put(tab, new float[]{width, height, middle, now + DRAWN_RETRY_MS});
+        // A picture that never draws here waits longer each time. Each look draws the whole tab
+        // into a bitmap, on Android 9 and up through the GPU, on the main thread.
+        long wait = Float.isNaN(middle) && known != null && known[0] == width && known[1] == height
+                ? Math.min(DRAWN_RETRY_MAX_MS, (long) known[4] * 2) : DRAWN_RETRY_MS;
+        DRAWN.put(tab, new double[]{width, height, middle, now + wait, wait});
         return middle;
     }
 
@@ -1600,11 +1678,15 @@ public final class SeeThroughBottomBar {
      * background this class holds.
      */
     static boolean tabsOnLight(ViewGroup bar) {
-        int[] inks = new int[2];
+        // Main thread only, before each frame, so one pair serves them all.
+        int[] inks = INKS;
+        inks[0] = inks[1] = 0;
         countInks(bar, 0, inks);
         if (inks[0] + inks[1] > 0) return inks[0] > inks[1];
         return isLight(BACKGROUNDS.get(bar));
     }
+
+    private static final int[] INKS = new int[2];
 
     /** Counts {@code group}'s shown labels a few levels down: dark ink in [0], the rest in [1]. */
     private static void countInks(ViewGroup group, int depth, int[] inks) {
@@ -1657,8 +1739,13 @@ public final class SeeThroughBottomBar {
             lens = new TabLens(density, this, null, !clear);
         }
 
+        /** Over TikTok's own bar its color is taken as it comes; the clear one keeps it unpainted (#776). */
         @Override
         public void setColor(int color) {
+            if (clear) {
+                keepTheirColor(this, color);
+                return;
+            }
             base = color;
             super.setColor(color);
         }
@@ -1681,7 +1768,8 @@ public final class SeeThroughBottomBar {
         void fill(int color) {
             if (filled == color) return;
             filled = color;
-            setColor(color);
+            base = color;
+            super.setColor(color);
             super.setAlpha(fade);
         }
 
@@ -1856,6 +1944,22 @@ public final class SeeThroughBottomBar {
         if (!(original instanceof ColorDrawable)) return;
         int color = ((ColorLensBackground) current).baseColor();
         if (((ColorDrawable) original).getColor() != color) ((ColorDrawable) original).setColor(color);
+    }
+
+    /**
+     * TikTok sets its bar's color for the page it moves to, white on a light Profile, black on
+     * Friends, and Android repaints a {@link ColorDrawable} background in place, our clear one
+     * included, so a solid band stood behind the tabs on every page but the feed (#776). The color
+     * goes to TikTok's own background instead, for {@link #stripColor} and for the way back.
+     */
+    private static void keepTheirColor(Drawable clear, int color) {
+        ViewGroup bar = barOf(clear);
+        if (bar == null) return;
+        Drawable theirs = BACKGROUNDS.get(bar);
+        if (theirs instanceof ColorDrawable) ((ColorDrawable) theirs).setColor(color);
+        else BACKGROUNDS.put(bar, new ColorDrawable(color));
+        // A pass before the next frame fills the bar the new color where it's filled.
+        bar.invalidate();
     }
 
     /** Bars whose background this class replaced, with the drawable each had. */

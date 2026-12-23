@@ -1,3 +1,34 @@
+## [4.11.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.3...v4.11.0) (2026-12-22)
+
+### Bug Fixes
+
+* a blocked ad is never told in a toast ([6009f2e](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/6009f2e946bf6048ece37932113194e4ac1ac97a))
+* Home's lists are no longer pulled back to the top when scrolled right after the app starts ([26925bf](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/26925bf22eb1ba72c69ca790e628ee41437e666f))
+* the ad blocker's E2 message says the stream holds its last picture, not that ads play under a cover ([6eb7261](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/6eb7261612639a01d9666684720572c3706f4b1f))
+* the ad label no longer shows over Home or on the mini player as a stream is minimised ([f291acd](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/f291acd249823c1840dd4accfa5cb81c5de73b59))
+
+### New Features
+
+* a Behaviour page in Settings: streams can open in full screen, Open on Following moved there ([5a8f78a](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/5a8f78a384d3aca0a70f873f7932d0bc4e07b627))
+
+## [4.11.0-dev.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.4-dev.1...v4.11.0-dev.1) (2026-12-22)
+
+### Bug Fixes
+
+* Home's lists are no longer pulled back to the top when scrolled right after the app starts ([26925bf](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/26925bf22eb1ba72c69ca790e628ee41437e666f))
+* the ad label no longer shows over Home or on the mini player as a stream is minimised ([f291acd](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/f291acd249823c1840dd4accfa5cb81c5de73b59))
+
+### New Features
+
+* a Behaviour page in Settings: streams can open in full screen, Open on Following moved there ([5a8f78a](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/5a8f78a384d3aca0a70f873f7932d0bc4e07b627))
+
+## [4.10.4-dev.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.3...v4.10.4-dev.1) (2026-12-22)
+
+### Bug Fixes
+
+* a blocked ad is never told in a toast ([6009f2e](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/6009f2e946bf6048ece37932113194e4ac1ac97a))
+* the ad blocker's E2 message says the stream holds its last picture, not that ads play under a cover ([6eb7261](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/6eb7261612639a01d9666684720572c3706f4b1f))
+
 ## [4.10.3](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.2...v4.10.3) (2026-12-18)
 
 ### Bug Fixes

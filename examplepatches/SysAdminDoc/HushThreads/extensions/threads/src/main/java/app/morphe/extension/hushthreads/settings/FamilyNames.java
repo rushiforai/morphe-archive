@@ -23,6 +23,11 @@ public final class FamilyNames {
     public static final String HIDE_SUGGESTED_USERS = "Hide suggested users";
     public static final String HIDE_INTEREST_PROMPTS = "Hide interest prompts";
     public static final String HIDE_LIVE_CHATS = "Hide live chats";
+    public static final String HIDE_REPOSTS = "Hide reposts";
+    public static final String HIDE_AI_LABELED_POSTS = "Hide AI-labeled posts";
+    public static final String HIDE_META_AI = "Hide Meta AI";
+    public static final String HIDE_TRENDS = "Hide trends and promo cards";
+    public static final String HIDE_ACTIVITY_SUGGESTIONS = "Hide Activity suggestions";
     public static final String RETURN_REFRESH = "Block background-return feed refresh";
     public static final String VIDEO_AUTOPLAY = "Disable video autoplay";
     public static final String VIDEO_LOOPING = "Disable video looping";
@@ -36,11 +41,14 @@ public final class FamilyNames {
     public static final String STRIP_PHOTO_METADATA = "Strip photo location and camera data";
     public static final String SPOOF_SIM_REGION = "Spoof SIM region";
     public static final String DONT_SAVE_RECENT_SEARCHES = "Don't save recent searches";
+    public static final String HIDE_TYPING = "Hide that you're typing";
+    public static final String HIDE_SEEN = "Hide that you've seen messages";
     public static final String PURE_BLACK = "Pure black dark mode";
     public static final String HEADER_LOGO = "HushThreads header logo";
     public static final String CUSTOM_FONT = "Custom font";
     public static final String HIDE_INSTAGRAM_BUTTON = "Hide the Instagram button";
     public static final String HIDE_CREATE_GROUP_BUTTON = "Hide the Create group button";
+    public static final String HIDE_SHARE_SUGGESTIONS = "Hide suggested people when sharing";
     public static final String HIDE_ACTIVITY_BADGE = "Hide the Activity badge";
     public static final String HIDE_NOTIFICATION_PROMPTS = "Hide notification prompts";
     public static final String FLOATING_TAB_BAR = "Floating tab bar";
@@ -57,6 +65,7 @@ public final class FamilyNames {
     public static final String REMOVE_SHARE_TARGETS = "Remove share targets";
     public static final String TRUST_USER_CERTIFICATES = "Trust user-added certificates";
     public static final String FILTER_COMMENTS = "Filter comments";
+    public static final String FILTER_FEED_POSTS = "Filter feed posts";
     public static final String CHANGE_PACKAGE_NAME = "Change package name";
     public static final String CHANGE_APP_NAME = "Change app name";
     public static final String CUSTOM_LAUNCHER_ICON = "Custom launcher icon";

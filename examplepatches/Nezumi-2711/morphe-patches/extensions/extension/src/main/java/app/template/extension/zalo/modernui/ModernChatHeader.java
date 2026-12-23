@@ -132,7 +132,8 @@ public final class ModernChatHeader {
         private final int middleId;
         private final int pickerId;
         private final int pickerFragmentId;
-        private WeakReference<View> pickerBar;
+        private final int previewId;
+        private WeakReference<View> pickerFragment;
         private boolean pickerCovers;
         private final int[] pickerLoc = new int[2];
         private final int[] barLoc = new int[2];
@@ -144,6 +145,7 @@ public final class ModernChatHeader {
             middleId = id("actionbar_middle_container");
             pickerId = id("zalo_action_bar");
             pickerFragmentId = id("quick_picker_fragment");
+            previewId = id("landing_page_black_background");
         }
 
         void activate(ModernChat.Look look, String conversationId) {
@@ -200,8 +202,9 @@ public final class ModernChatHeader {
 
         /**
          * The raised holder draws above every lower-elevation sibling, including the compose panel, so a quick
-         * picker dragged to full screen (its own action bar at the top) ended up under the chat header. While
-         * the picker's action bar reaches into the header's area, the holder drops back to its stock elevation.
+         * picker dragged to full screen (its own action bar at the top) ended up under the chat header, and so did
+         * the photo preview it opens (close and edit buttons at the top). While either reaches into the header's
+         * area, the holder drops back to its stock elevation.
          */
         private void syncPickerOverlap() {
             if (raisedHolder == null) return;
@@ -212,20 +215,25 @@ public final class ModernChatHeader {
         }
 
         private boolean pickerCoversHeader() {
-            View picker = pickerBar != null ? pickerBar.get() : null;
-            if (picker == null || !picker.isAttachedToWindow()) {
-                if (pickerId == 0 || pickerFragmentId == 0) return false;
-                // zalo_action_bar is shared by many screens: look only inside the quick picker.
-                View fragment = bar.getRootView().findViewById(pickerFragmentId);
-                picker = fragment == null ? null : fragment.findViewById(pickerId);
-                pickerBar = picker == null ? null : new WeakReference<>(picker);
-                if (picker == null) return false;
+            View fragment = pickerFragment != null ? pickerFragment.get() : null;
+            if (fragment == null || !fragment.isAttachedToWindow()) {
+                if (pickerFragmentId == 0) return false;
+                fragment = bar.getRootView().findViewById(pickerFragmentId);
+                pickerFragment = fragment == null ? null : new WeakReference<>(fragment);
             }
-            if (!picker.isShown() || picker.getHeight() == 0) return false;
-            picker.getLocationOnScreen(pickerLoc);
+            if (fragment == null || !fragment.isShown()) return false;
+            // zalo_action_bar is shared by many screens: look only inside the quick picker. The preview is found by
+            // its backdrop, since its top panel slides away while a photo is being edited.
+            return coversHeader(fragment, pickerId) || coversHeader(fragment, previewId);
+        }
+
+        private boolean coversHeader(View fragment, int id) {
+            View view = id == 0 ? null : fragment.findViewById(id);
+            if (view == null || !view.isShown() || view.getHeight() == 0) return false;
+            view.getLocationOnScreen(pickerLoc);
             bar.getLocationOnScreen(barLoc);
             return pickerLoc[1] < barLoc[1] + bar.getHeight()
-                    && pickerLoc[1] + picker.getHeight() > barLoc[1];
+                    && pickerLoc[1] + view.getHeight() > barLoc[1];
         }
 
         private void lowerHolder() {

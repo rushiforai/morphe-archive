@@ -2,7 +2,7 @@
 
 This document is for maintaining the patch bundle. End-user instructions live in
 [README.md](README.md). The bundle supports multiple apps (Child Growth Tracker,
-TuneIn Radio, Unolingo); each app has its own package under
+LogicGames, TuneIn Radio, Unolingo); each app has its own package under
 `patches/src/main/kotlin/io/github/slyakotdev/patches/<app>/` and its own
 supported-version file in `scripts/` (see `scripts/check_app_update.py`).
 
@@ -40,6 +40,10 @@ A scheduled GitLab pipeline (`.gitlab-ci.yml`, job `check_app_update`) runs dail
 app's supported-version file:
 
 - Child Growth Tracker: `scripts/latest-app-version.txt`
+- LogicGames: `scripts/latest-logicgames-version.txt` (and `latest-logicgames2-version.txt`,
+  `latest-logicgames3-version.txt`, `latest-logicgames4-version.txt`,
+  `latest-logicgames5-version.txt`, `latest-parksseasons-version.txt`,
+  `latest-townandcountry-version.txt` for the rest of the LogicGames family)
 - Unolingo: `scripts/latest-unolingo-version.txt`
 
 When a store reports a different version, it opens (or reuses) a GitLab issue per
@@ -126,6 +130,9 @@ Known original signing certificates:
 - Child Growth Tracker (`com.abqappsource.childgrowthtracker`):
   SHA-1 `6052f40276dbf50187aa2413e01bdabc5cad43a4`
   (`CN=Tyler Voskuilen, O=ABQ App Source`).
+- LogicGames (`com.andreasabbatini.logicgamestk`):
+  SHA-1 `cc20e9e74030ac7a72a9483e531e77271ddbac6b`
+  (`CN=Andrea Sabbatini`).
 
 Morphe accepts `.apk`, `.xapk`, `.apks` and `.apkm`. A `.apk+` bundle is a zip containing
 `base.apk`, `split_config.*.apk`, `icon.png` and `apk+.json`; repack it as an `.xapk` by adding a
@@ -157,6 +164,120 @@ patches depend on:
 - **Unolingo** `1.9.8` (not obfuscated): `UnolingoDatabase.onCreate(SQLiteDatabase)`
   (seed strings `CREATE TABLE levels/puzzles/...`, `loadStoreTables` calls) and
   the `purchased` flag handling in `UnolingoProvider.onCreate()Z`.
+- **LogicGames family** (Xamarin/.NET for Android; same developer/code base, per-app IL
+  sites in `logicgames/pro/AppProfiles.kt`, selected at patch time by
+  `detectLogicGamesProfile` from the assembly name in `assemblies/assemblies.manifest`):
+  LogicGames `1.2.4.2` (“100 Logic Games - Time Killers”, `com.andreasabbatini.logicgamestk`),
+  LogicGames2 `1.0.6.8` (`...logicgames2tk`), LogicGames3 `1.0.4.1` (`...logicgames3tk`),
+  LogicGames4 `1.0.4.1` (`...logicgames4tk`), LogicGames5 `1.0.3.9` (`...logicgames5tk`),
+  Parks: Seasons `1.0.9.4` (`...parksseasons`), Town and Country `1.6.0.9`
+  (`...townandcountry`). Entry counts / entry-0 DLL sizes: LG 43 / 543,232, LG2 49 / 460,800,
+  LG3 39 / 408,576, LG4 45 / 411,648, LG5 47 / 457,216, Parks 45 / 304,128, T&C 37 / 609,280.
+  - The app code is not in DEX. `assemblies/assemblies.blob` is an XABA assembly store holding
+    XALZ-wrapped LZ4-compressed PE assemblies, with the app's own DLL as entry 0 (LogicGames
+    1.2.4.2: 543,232 bytes uncompressed, SHA-256
+    `b8a5e6a5b34e81a94b000de4346cef3a9788c5e8d280634d28ccf74b0eac5779`).
+    The hashes in `assemblies/assemblies.manifest` and `libxamarin-app.so` are assembly-name
+    hashes used for lookup, not content checksums. The newer apps also have a Facebook
+    interstitial (`AdInterstitial_Facebook.LoadAd`/`ShowAd`), stubbed alongside the Droid one;
+    the set-gate switch exists only in LG–LG5 (Parks/T&C open sets directly); Parks/T&C use
+    the older settings enum (`Separator` = 5) and have no “Upgrade to Remove Ads” row.
+  - **Remove ads**: `logicgames/pro/RemoveAdsPatch.kt` edits the raw `assemblies/assemblies.blob`
+    via `resourceFile(...)`: it decompresses entry 0, replaces the IL bodies of
+    `LogicGames.AdHelper` (`Initialize`, `get_InterstitialTimeoutElapsed`, `AddStaticBanner`,
+    `PlaceAdBanner`, `LoadAdBanner`, `CreateInterstitial`, `CreateAdMobBanner`, `LoadAdmobAd`)
+    and `LogicGames.AdInterstitial_Droid` (`LoadAd`, `ShowAd`) with nop/return stubs at PE file
+    offsets `0x2118c`, `0x21160`, `0x212f0`, `0x21328`, `0x21377`, `0x21448`, `0x21530`,
+    `0x21568`, `0x38d18`, `0x38d4c` (per-app offsets/prefixes in `AppProfiles.kt`), re-encodes
+    entry 0 as an XALZ literal-only LZ4 block, rebuilds
+    the XABA entry offsets (later entries shift) and writes the blob back (Morphe keeps the entry
+    STORED). It also disables `com.google.android.gms.ads.MobileAdsInitProvider` in the manifest.
+    If the DLL SHA-256 or IL prefixes change in an update, locate these methods again and update
+    the offsets and prefixes in the patch. `AdHelper.InitializeAdBanner` has exception handlers and
+    is left untouched; its effects are neutralised by the stubbed methods above.
+  - **Remove ads (layout)**: the same DLL edit also (a) stubs
+    `BaseBoardPage.CreateRulesInfoPanel()` (PE offset `0x29e9c`, keeping its first 7 IL bytes that
+    set `bottomPanelInitialized = true`) — the “Tap … for Rules / for Hint” help labels live in the
+    ad container and would otherwise persist once ads are gone; and (b) skips the
+    `ViewGroup.AddView` calls for `MainActivity.emailLink`/`shareLink1`/`shareLink2`/`shareText`
+    in `CreateLabels` (PE base `0x26c28`, IL offsets `0x465`/`0x4d8`/`0x54a`/`0x5d7`, replaced with
+    pop/pop/nop/nop/nop), removing the main-page share/email buttons and text; and (c) rewrites
+    the API-35+ segment of `SizeHelper.Init` (PE base `0x25e9c`, IL `0x2e..0x77`, fat-header
+    maxstack raised 4 -> 8 for the dup) so `ScreenHeight = displayHeight - displayHeight/12 -
+    navigation_bar_height` (in LG3–LG5/Parks/T&C the same rewrite applies to the later
+    adjust-after-check segment, IL `0x44..0x7f`, with no branch change): on API 35+
+    `Display.GetSize` returns the full panel height and the
+    navigation dimen is 0 under gesture navigation, so bottom-anchored content (board bottom
+    bar, level-list `More` button, main-page buttons) ran underneath the gesture bar. Do not
+    also pad these pages' content views: padding squeezes the board's bottom bar (its buttons
+    measure against the remaining parent height). The flow-layout first-launch page is handled
+    separately by a DEX hook in the same patch that registers `extensions/extension`'s
+    `InsetsHelper` from `LogicGamesApplication.onCreate` (`logicgames/pro/Fingerprints.kt`),
+    padding only that page's content view by the navigation-bar inset.
+  - **QoL tweaks**: `logicgames/pro/QolPatch.kt` (shares the blob machinery in
+    `AssembliesBlob.kt`; edits are prefix-checked and compose with Remove ads in any order).
+    It (a) replaces the set-gate `switch` in `ProgressHelper.OpenGamePuzzle` (PE `0x25459` in
+    LG 1.2.4.2) with pop + branch to the open-puzzle path, unlocking every set (LG–LG5 only);
+    (b) stubs the promo navigation
+    helpers (`GoToSharePage`, `GoToPleaseReviewPage`, `GoToPleaseCheckOtherGame`,
+    `GoToPleaseCheckParksLandscapesPage`/`GoToPleaseCheckParksCanticaPage`, `OpenMoreGamesPage`) and hides the
+    main-page promo button (`roundButtons[4]` fade-in in `StartButtonsAnimation` becomes
+    `set_Visibility(GONE)`); (c) stubs `BaseBoardPage.CheckGameServicesFirstNotice` -> true,
+    `GameServicesPage.Helper_OnSignInFailed` -> void and `GameServicesHelper.SignIn`/`Connect`
+    -> void (Play Games cannot sign in on a re-signed build); (d) makes the hint wait read
+    `AppDelegate.ClickSound` at runtime — in LG 1.2.4.2 by rewriting both `GiveHint`
+    remaining-seconds computations and branching over its clock-skew guard, in LG2–LG5 by
+    rewriting the bonanza threshold in `BaseBoardPage.get_SecondsBeforeNextHint` (and raising
+    its 420 s skew guard to 600 s), and in Parks/T&C by rewriting `GiveHint`'s threshold
+    compare and remaining-seconds segment — and changes the fresh-install default
+    `ClickSound` 3 -> 0 in `InitializeSettingsDefaults`; (e) converts the dead settings
+    rows (Play Games Services, “More Free Logic Games”, other-games links) to `Separator`
+    in the embedded types array and blanks their title/description strings in
+    `SettingsListView.ctor`, and repurposes one dead row as a `CycleText` Hint wait row
+    (type 3, title/description shortened in place in the #US heap, icon blanked) — row 2
+    (the former “Upgrade to Remove Ads” row) where present, otherwise row 0 (Play Games
+    Services; LG4/Parks/T&C) — both cycle rows share the `ClickSound` value through the
+    existing handler/display init, so hint wait and tap sound are coupled. Note Parks/T&C
+    hard-code their CycleText rows by position in `SettingsAdapter.GetView` (position 3 =
+    tap sound, 4 = Parks theme), so their two `position != 3` tests are widened to
+    `position > 3` (`patchCycleTextPositionChecks`) or the position-0 Hint wait row falls
+    through with no view created and crashes in `Setup`;
+    (f) drops the `GetWebAddress` call in
+    `DownloadHelper.DownloadConfigFile` (pop/pop) so no config is downloaded (cached config
+    still loads); (g) removes the `SetMaxLines(2)` cap in `InstructionsListViewItemCell.ctor`
+    and the position-5 toast in `InstructionsPage.tableView_ItemClick` (pop edits — the pop
+    count must match `ShowAlert`'s argument pushes: 3 in LogicGames/Town and Country, 2
+    elsewhere), and item
+    5's string in `InstructionsPage..cctor` is repointed at the note text so it is visible
+    inline; and (h) zeroes the ad-container border width in
+    `BaseBoardPage.BuildMainInterface` (the slot height is kept because the quick-input panel
+    sizes itself from the container); and (i) darkens the puzzle list / Settings /
+    Game Services pages by retargeting their hardcoded `Color.*` calls at the theme-aware
+    `AppDelegate` brush getters (same-size call-token swaps in `AllColoursHelper`'s three
+    brush getters, `PuzzleListView..ctor`, `PuzzleListItem..ctor` and
+    `PuzzleListHeaderItem..ctor`). The header's dots icon stays the light-theme variant
+    (no dark-named string exists in the heap); and (j) removes the “More free apps/games”
+    section at the bottom of the puzzle list by branching over its header + `MenuContentLink`
+    rows in `PuzzleListPage.OnCreate` (their taps call the stubbed promo navigation, so the
+    rows would be dead); and (k) removes the level-tile reveal stagger in
+    `GameBoardListPage` — both `PostDelayed(40)` delays (in `FillGameBoards`/`StartPopulateTimer`
+    and `DoBoardTilesAction`) become 0, tiles start at alpha 1.0 instead of 0.0 in
+    `CreateBoardTile`, and `GameBoardPuzzle.FadeIn` (600ms fade, only called from there) is
+    stubbed — so level pages, including via the “More” button, appear instantly.
+    (l) rewrites the first-hint pop-up's hard-coded “every 2 minutes” heap string to refer
+    to the Hint wait setting (same allocation; the overwrite helper now handles ECMA
+    compressed heap-length encodings, not just 1-byte lengths). This is deliberately inside
+    QoL tweaks with the Hint wait setting: without QoL tweaks neither the setting nor the
+    wording change applies, so the original text stays accurate.
+    Separately, `SizeHelper`'s height allowance
+    is `height/12` and the extension's `InsetsHelper` pads every activity's content by the
+    display-cutout top inset (plus the navigation-bar bottom inset on the first-launch
+    page), keeping content clear of punch-hole cameras under edge-to-edge.
+  - **True black OLED**: `logicgames/theme/TrueBlackOledPatch.kt` switches the application theme
+    from `Theme.Holo.NoActionBar.Fullscreen` to `Theme.Black.NoTitleBar.Fullscreen` so the window
+    background is solid `#000000` behind pages that do not paint their own background. The dark
+    theme's `BackgroundBrush` (`AppDelegate.CreateColors`) is already `Color.Black`, so the main
+    and board pages were already pure black.
 
 Steps:
 
@@ -186,6 +307,7 @@ current `gradle.properties` version; the release pipeline bumps it.)
 
 ```text
 extensions/extension/src/main/java/io/github/slyakotdev/extension/
+├── logicgames/   InsetsHelper.java
 └── tunein/       StationShortcutHelper.java, StreamRequestHelper.java
 
 patches/src/main/kotlin/io/github/slyakotdev/patches/
@@ -197,6 +319,10 @@ patches/src/main/kotlin/io/github/slyakotdev/patches/
 │   └── shared/   Constants.kt (compatibility declaration)
 ├── tunein/
 │   ├── pro/      Fingerprints.kt, UnlockPremiumPatch.kt, StationShortcutsPatch.kt, QolPatch.kt, BlockTelemetryPatch.kt, DeveloperSettingsPatch.kt
+│   ├── theme/    TrueBlackOledPatch.kt
+│   └── shared/   Constants.kt
+├── logicgames/
+│   ├── pro/      RemoveAdsPatch.kt, QolPatch.kt (+ AssembliesBlob.kt shared blob editing, Fingerprints.kt; patches assemblies/assemblies.blob + manifest, hooks insets helper)
 │   ├── theme/    TrueBlackOledPatch.kt
 │   └── shared/   Constants.kt
 └── unolingo/

@@ -85,6 +85,7 @@ val freeProxiesPatch = bytecodePatch(
         "proxy list, refreshed every 6 hours. Telegram connects through them unless you use a proxy of your own. " +
         "The phone number screen also always has the proxy button, so you can add one before you sign in, " +
         "and Proxy order puts Telegram's proxy list in an order of your own, with pinned proxies on top. " +
+        "IPv4 or IPv6 sets which of the two Telegram connects over first. " +
         "V2Ray-style servers routes Telegram through your own VMess, VLESS, Trojan and Shadowsocks servers by way " +
         "of a proxy that runs inside Telegram. Finding proxies and V2Ray-style servers start off. Turn them on in " +
         "HushTelegram settings > Chat list.",
@@ -111,7 +112,18 @@ val freeProxiesPatch = bytecodePatch(
             patchLog.warning("$PATCH: ${unfit.message}. The patch goes on without Check all now.")
             null
         }
+        // And so does the choice between IPv4 and IPv6.
+        val first = try {
+            resolveIpFirst()
+        } catch (unfit: PatchException) {
+            patchLog.warning("$PATCH: ${unfit.message}. The patch goes on without IPv4 or IPv6 first.")
+            null
+        }
         writeProxyStubs(calls)
+        if (first != null) {
+            first.apply()
+            enableCapability("ipFirst")
+        }
         if (check != null) {
             check.apply(this)
             enableCapability("proxyCheckAll")

@@ -2,7 +2,7 @@
 # Decompile an app's base APK into $WORK/<app>/<version>/:
 #   jadx/     Java sources and resources (jadx), for reading the code
 #   apktool/  smali and decoded resources (apktool), for writing smali and checking registers
-#   hermes/   Hermes disassembly and decompiled JS, React Native apps only (Kick)
+#   hermes/   Hermes disassembly and decompiled JS, for an app with a Hermes bundle (Kick, Twitch)
 # Usage: bin/decompile <app> [version] [--no-java] [--no-smali] [--no-hermes] [--force]
 # One run per app version at a time: a second one (another worktree, another agent) waits for the first
 # and then finds its output, instead of both writing the same directories.

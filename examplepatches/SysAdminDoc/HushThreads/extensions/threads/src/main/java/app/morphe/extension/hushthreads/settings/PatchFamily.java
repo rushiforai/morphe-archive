@@ -45,6 +45,16 @@ public enum PatchFamily {
             Settings.HIDE_INTEREST_PROMPTS),
     HIDE_LIVE_CHATS(FamilyNames.HIDE_LIVE_CHATS, "hideLiveChats", null,
             Settings.HIDE_LIVE_CHATS),
+    HIDE_REPOSTS(FamilyNames.HIDE_REPOSTS, "hideReposts", null,
+            Settings.HIDE_REPOSTS),
+    HIDE_AI_LABELED_POSTS(FamilyNames.HIDE_AI_LABELED_POSTS, "hideAiLabeledPosts", null,
+            Settings.HIDE_AI_LABELED_POSTS),
+    HIDE_META_AI(FamilyNames.HIDE_META_AI, "hideMetaAi", null,
+            Settings.HIDE_META_AI),
+    HIDE_TRENDS(FamilyNames.HIDE_TRENDS, "hideTrends", null,
+            Settings.HIDE_TRENDS),
+    HIDE_ACTIVITY_SUGGESTIONS(FamilyNames.HIDE_ACTIVITY_SUGGESTIONS, "hideActivitySuggestions", null,
+            Settings.HIDE_ACTIVITY_SUGGESTIONS),
     RETURN_REFRESH(FamilyNames.RETURN_REFRESH, "returnRefresh", null,
             Settings.BLOCK_RETURN_REFRESH, Settings.RETURN_REFRESH_NO_LIMIT),
     VIDEO_AUTOPLAY(FamilyNames.VIDEO_AUTOPLAY, "disableVideoAutoplay", null,
@@ -70,9 +80,13 @@ public enum PatchFamily {
             Settings.SPOOF_SIM_REGION),
     DONT_SAVE_RECENT_SEARCHES(FamilyNames.DONT_SAVE_RECENT_SEARCHES, "dontSaveRecentSearches", null,
             Settings.DONT_SAVE_RECENT_SEARCHES),
+    HIDE_TYPING(FamilyNames.HIDE_TYPING, "hideTyping", null,
+            Settings.HIDE_TYPING),
+    HIDE_SEEN(FamilyNames.HIDE_SEEN, "hideSeen", null,
+            Settings.HIDE_SEEN),
     SAVE_MEDIA(FamilyNames.SAVE_MEDIA, "saveMedia", null,
             Settings.SAVE_MEDIA, Settings.DOWNLOAD_COMPATIBLE, Settings.SAVE_POST_AUTHOR, Settings.SAVE_POST_TEXT,
-            Settings.SAVE_POST_REPLIES),
+            Settings.SAVE_POST_LIKES, Settings.SAVE_POST_REPLIES),
     PURE_BLACK(FamilyNames.PURE_BLACK, "pureBlack", null,
             Settings.PURE_BLACK),
     HEADER_LOGO(FamilyNames.HEADER_LOGO, "headerLogo", null,
@@ -83,6 +97,8 @@ public enum PatchFamily {
             Settings.HIDE_INSTAGRAM_BUTTON),
     HIDE_CREATE_GROUP_BUTTON(FamilyNames.HIDE_CREATE_GROUP_BUTTON, "hideCreateGroupButton", null,
             Settings.HIDE_CREATE_GROUP_BUTTON),
+    HIDE_SHARE_SUGGESTIONS(FamilyNames.HIDE_SHARE_SUGGESTIONS, "hideShareSuggestions", null,
+            Settings.HIDE_SHARE_SUGGESTIONS),
     HIDE_ACTIVITY_BADGE(FamilyNames.HIDE_ACTIVITY_BADGE, "hideActivityBadge", null,
             Settings.HIDE_ACTIVITY_BADGE),
     HIDE_NOTIFICATION_PROMPTS(FamilyNames.HIDE_NOTIFICATION_PROMPTS, "hideNotificationPrompts", null,
@@ -102,6 +118,8 @@ public enum PatchFamily {
             Settings.EXACT_POST_TIMES, Settings.EXACT_POST_TIMES_KEEP_SHORT),
     FILTER_COMMENTS(FamilyNames.FILTER_COMMENTS, "filterComments", null,
             Settings.FILTER_COMMENTS, Settings.HIDE_COMMENT_LINKS),
+    FILTER_FEED_POSTS(FamilyNames.FILTER_FEED_POSTS, "filterFeedPosts", null,
+            Settings.FILTER_FEED_POSTS),
     // A manifest can't be switched at run time: the permission is gone from the APK whether or not
     // HushThreads is paused.
     REMOVE_AD_ID(FamilyNames.REMOVE_AD_ID, "removeAdId", "the removed advertising ID permission"),
@@ -254,12 +272,12 @@ public enum PatchFamily {
         }
         if (inBuild.contains(DISABLE_ANALYTICS)) {
             int mask = SettingsStatus.analyticsAddressMask();
-            if (mask <= 0 || (mask & ~7) != 0) {
+            if (mask <= 0 || (mask & ~15) != 0) {
                 lines.add("analytics addresses: coverage not recorded");
             } else {
                 List<String> matched = new ArrayList<>();
                 List<String> missing = new ArrayList<>();
-                String[] kinds = {"PIGEON", "DEFAULT", "MQTT"};
+                String[] kinds = {"PIGEON", "DEFAULT", "MQTT", "NATIVE"};
                 for (int i = 0; i < kinds.length; i++) {
                     ((mask & (1 << i)) != 0 ? matched : missing).add(kinds[i]);
                 }

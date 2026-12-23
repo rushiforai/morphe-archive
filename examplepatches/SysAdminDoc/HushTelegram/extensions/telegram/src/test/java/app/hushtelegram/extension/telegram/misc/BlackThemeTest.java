@@ -31,13 +31,20 @@ public class BlackThemeTest {
     private static final int[] IDS = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
     private static final int WINDOW = 1, ACTION_BAR = 5, WALLPAPER = 10, IN_BUBBLE = 100, TEXT = 101;
     private static final int BLACK = 0xFF000000;
+    /** Stand-in ids for the chat background's colors: the wallpaper, then its three gradient colors. */
+    private static final int[] BACKGROUND_IDS = {WALLPAPER, 20, 21, 22};
 
-    @Before public void reset() { restore(); BlackTheme.ids = IDS.clone(); }
+    @Before public void reset() {
+        restore();
+        BlackTheme.ids = IDS.clone();
+        BlackTheme.backgroundIds = BACKGROUND_IDS.clone();
+    }
     @After public void restore() {
         PauseForTests.resume();
         SettingReadsForTests.mend(Settings.AMOLED_BLACK);
         Settings.AMOLED_BLACK.resetToDefault();
         BlackTheme.ids = null;
+        BlackTheme.backgroundIds = null;
         HookStatus.clear();
     }
 
@@ -68,10 +75,43 @@ public class BlackThemeTest {
         Settings.AMOLED_BLACK.save(true);
         assertEquals(40, BlackTheme.patternIntensity(night, null, 40));
         BlackTheme.loaded("night.attheme", night);
-        assertEquals(-40, BlackTheme.patternIntensity(night, null, 40));
+        assertTrue(BlackTheme.patternIntensity(night, null, 40) <= -40);
         // A picked wallpaper, and a pattern Telegram already draws over black, stay as they are.
         assertEquals(40, BlackTheme.patternIntensity(night, new Object(), 40));
         assertEquals(-35, BlackTheme.patternIntensity(night, null, -35));
+    }
+
+    /**
+     * The first four take colors and strength from Telegram's own accents of its Dark theme. The strengths
+     * expected here were worked out apart from the app: the one whose pattern is as far from black, in
+     * CIE lightness, as Telegram's own is from the background it's drawn on.
+     */
+    @Test public void aPatternStandsOutFromBlackAsMuchAsItDidFromItsBackground() {
+        assertStrength(-98, 38, 0xFF0E141A, 0xFF172431, 0xFF0F171E, 0xFF141C2B);
+        assertStrength(-70, 29, 0xFF162325, 0xFF0E1718, 0xFF1E2E2E, 0xFF121F1F);
+        assertStrength(-60, 21, 0xFF171A1B, 0xFF212328, 0xFF181A1D, 0xFF212228);
+        // Too dark to match, so it's drawn as strong as it goes.
+        assertStrength(-100, 50, 0xFF100F13, 0xFF221A27, 0xFF0E0F13, 0xFF271D29);
+        // Brighter colors already stand out more over black, so the strength stays.
+        assertStrength(-40, 40, 0xFF6C7FA6, 0xFF2E344B, 0xFF7874A7, 0xFF333258);
+        // One plain color with a pattern.
+        assertStrength(-39, 20, 0xFF303030);
+    }
+
+    private static void assertStrength(int expected, int intensity, int... background) {
+        Settings.AMOLED_BLACK.save(true);
+        SparseIntArray colors = night();
+        BlackTheme.loaded("darkblue.attheme", colors);
+        // Telegram lays the accent's background over the theme's before it builds the drawable.
+        for (int i = 0; i < background.length; i++) colors.put(BACKGROUND_IDS[i], background[i]);
+        assertEquals(expected, BlackTheme.patternIntensity(colors, null, intensity));
+    }
+
+    @Test public void aBackgroundColorTelegramNoLongerNamesLeavesTheRest() {
+        BlackTheme.backgroundIds = new int[] {-1, -1, -1, -1};
+        assertStrength(-38, 38, 0xFF0E141A, 0xFF172431, 0xFF0F171E, 0xFF141C2B);
+        BlackTheme.backgroundIds = new int[] {WALLPAPER, -1, -1, -1};
+        assertStrength(-39, 20, 0xFF303030);
     }
 
     @Test public void lightThemesAndThemeFilesKeepTheirColors() {

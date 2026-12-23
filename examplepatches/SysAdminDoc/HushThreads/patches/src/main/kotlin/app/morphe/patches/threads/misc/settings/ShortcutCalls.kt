@@ -8,7 +8,8 @@
 package app.morphe.patches.threads.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -99,7 +100,7 @@ private fun Method.makesShortcutCall(): Boolean =
  * shortcut back in front after each. Answers how many calls it sent. A build that makes none has
  * nothing that could rank its own shortcuts ahead, so none isn't a failure.
  */
-internal fun BytecodePatchContext.rerouteShortcutCalls(): Int {
+internal fun rerouteShortcutCalls(): Int {
     val callers = mutableListOf<String>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach

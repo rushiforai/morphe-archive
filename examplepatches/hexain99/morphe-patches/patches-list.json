@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "2026.12.2",
+  "version": "2026.12.3",
   "patches": [
     {
       "name": "Collapsible code blocks",
@@ -71,6 +71,40 @@
       "options": []
     },
     {
+      "name": "External image gallery",
+      "description": "Adds \"외부 이미지\" to chat settings: a gallery of a story's externally hosted images from a URL template, which your AI connection can draft from the author's pinned comment and replies.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.wrtn.character",
+          "name": "Crack",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Extract chat text",
       "description": "Adds \"대화 텍스트 추출\" to story chat settings to save chats as txt files.",
       "default": true,
@@ -108,7 +142,7 @@
       "name": "Extract native libraries",
       "description": "Unpacks native libraries at install for arm64-translating x86_64 emulators.",
       "default": false,
-      "category": null,
+      "category": "Developer",
       "compatiblePackages": [
         {
           "packageName": "com.wrtn.character",
@@ -141,7 +175,7 @@
     {
       "name": "Fill cut-off footers",
       "description": "Uses your AI connection to finish cut-off reply footers, such as status panels. Off by default per chat.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -251,10 +285,63 @@
       ]
     },
     {
+      "name": "Image cache size",
+      "description": "Sets how much storage and memory Crack uses to keep images it has loaded.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.wrtn.character",
+          "name": "Crack",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "diskCacheMb",
+          "title": "Disk cache size (MB)",
+          "description": "Storage for downloaded images. Crack uses 512.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 4096,
+          "values": null
+        },
+        {
+          "key": "memoryCacheMb",
+          "title": "Memory cache size (MB)",
+          "description": "Memory for decoded images. Crack uses 50.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 256,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Inject JavaScript",
       "description": "Runs a custom JS or Hermes bundle from a URL or file before Crack's bundle.",
       "default": false,
-      "category": null,
+      "category": "Developer",
       "compatiblePackages": [
         {
           "packageName": "com.wrtn.character",
@@ -372,40 +459,6 @@
       "options": []
     },
     {
-      "name": "My works tab instead of Kuji",
-      "description": "Replaces the 쿠지 bottom tab with 내 작품.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.wrtn.character",
-          "name": "Crack",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#111111",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.2.12",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "NewX: Custom account order",
       "description": "Lets you reorder your logged-in accounts in the account switcher, the side menu, and the post composer's account picker. Change the order in Piko Settings > Accounts. Requires Piko's NewX patches.",
       "default": false,
@@ -425,6 +478,13 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -453,6 +513,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
             }
           ]
         }
@@ -480,73 +547,12 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "No seasonal app icons",
-      "description": "Keeps the default launcher icon and restores it if a seasonal one is active.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.wrtn.character",
-          "name": "Crack",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#111111",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "12.53.0-prod.01",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Number chat turns",
-      "description": "Shows the turn number at the bottom of each reply in story chats.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.wrtn.character",
-          "name": "Crack",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#111111",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.2.12",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -599,8 +605,8 @@
       ]
     },
     {
-      "name": "Redirect Cracker shop to web",
-      "description": "Replaces the in-app Cracker shop with the web shop in the browser.",
+      "name": "Quality of life",
+      "description": "Stops the 홈 tab from switching homes, puts 내 작품 in place of the 쿠지 tab, shows the unsafety badge on story pages, opens story thumbnails, opens the Cracker shop on the web, and keeps the default app icon. Each has a switch in the app's settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -630,22 +636,80 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "shopUrl",
-          "title": "Shop URL",
-          "description": "Web page to open instead of the in-app Cracker shop.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "https://crack.wrtn.ai/cracker",
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
       "name": "Show developer tools",
       "description": "Adds the internal \"개발자 도구\" menu and Storybook to Settings.",
       "default": false,
+      "category": "Developer",
+      "compatiblePackages": [
+        {
+          "packageName": "com.wrtn.character",
+          "name": "Crack",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show reply details",
+      "description": "Shows the turn number, letter count, time, and crackers spent under each reply in story chats. On by default, with a switch per chat.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.wrtn.character",
+          "name": "Crack",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spending statistics",
+      "description": "Adds a page to MY that charts the crackers and money you spent, with your top stories, chat modes, and extras.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {

@@ -199,9 +199,11 @@ public final class DownloadHistoryPreference extends DialogPreference implements
                         names[i] = pinName(jobs.get(i));
                         details[i] = detail(jobs.get(i));
                     }
-                    list.setAdapter(new ChoiceCards(ScreenColors.DEFAULT, names, details));
-                    if (landing != null) HistoryReturn.scrollTo(list, landing);
+                    // A tap on a row reads the history again first, and a filled list starts at its top.
+                    Bundle at = landing != null ? landing : HistoryReturn.scrollOf(list);
                     landing = null;
+                    list.setAdapter(new ChoiceCards(ScreenColors.DEFAULT, names, details));
+                    HistoryReturn.scrollTo(list, at);
                     list.setVisibility(jobs.isEmpty() ? View.GONE : View.VISIBLE);
                     messageStyle(jobs.isEmpty());
                     message.setText(L10n.t(getContext(), found == null ? "Couldn't check Downloads. Try again."

@@ -19,5 +19,15 @@ class StringIdsTest {
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.byteInputStream())
         val ids = stringIds(document.getElementsByTagName("public"))
         assertEquals(mapOf("account" to 0x7f15003a, "audio_only_label" to 0x7f1500f0), ids)
+        assertEquals(mapOf("account" to 0x7f0800b3), resourceIds(document.getElementsByTagName("public"), "drawable"))
+    }
+
+    @Test
+    fun eachRowHasAnIconOfItsOwnAndAMissingOneIsNamed() {
+        assertEquals(RowIcons.names.size, RowIcons.names.toSet().size)
+        RowIcons.find(RowIcons.names.withIndex().associate { it.value to it.index })
+        assertEquals(listOf(0, 1, 2, 3), listOf(RowIcons.vpn, RowIcons.debug, RowIcons.interfaces, RowIcons.behaviour))
+        val missing = runCatching { RowIcons.find(emptyMap()) }.exceptionOrNull()
+        assertEquals(true, missing?.message?.contains(RowIcons.names.first()))
     }
 }

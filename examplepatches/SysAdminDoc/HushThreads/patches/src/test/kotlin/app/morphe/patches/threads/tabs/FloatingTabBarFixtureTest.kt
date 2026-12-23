@@ -9,10 +9,10 @@ import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.threads.feed.swipesearch.TABS_NOTE
 import app.morphe.patches.threads.misc.extension.SETTINGS_STATUS
@@ -48,7 +48,7 @@ import java.io.File
  * right before checking it, the overlaid bar's color and modifier go through the extension right
  * before Threads uses them, each tab's modifier goes through it with whether it's the tab you're on,
  * and the extension's four stubs are written to call Threads' own padding, graphics layer,
- * background and rounded shape. What 512908289 holds was read off by hand.
+ * background and rounded shape. What 513008701 holds was read off by hand.
  */
 class FloatingTabBarFixtureTest {
     @Test
@@ -63,7 +63,7 @@ class FloatingTabBarFixtureTest {
             val where = build.name
             val context = context(build)
             assertEquals(where, 0, status(context))
-            val sites = context.floatingTabBarSites()
+            val sites = floatingTabBarSites()
             BY_HAND[where.substringAfterLast('-').substringBefore('.')]?.let { hand ->
                 assertEquals(where, hand.screen, sites.screen.definingClass)
                 assertEquals(where, hand.gate, sites.gate)
@@ -100,7 +100,7 @@ class FloatingTabBarFixtureTest {
             val button = loop[sites.buttonCall].getReference<MethodReference>()!!
             assertTrue(where, context.classDefBy(button.definingClass).methods.single { it.same(button) }.holdsNote(BDS_TAB_BAR_BUTTON))
             // The compose button's hook goes in above the background; its own test reads it.
-            val composeCall = context.composeButtonSites(sites).call
+            val composeCall = composeButtonSites(sites).call
 
             floatingTabBarPatch.execute(context)
 
@@ -175,7 +175,7 @@ class FloatingTabBarFixtureTest {
     @Test
     fun `a second tabs screen is refused before anything changes`() {
         for (build in Fixtures.declaredBuilds()) {
-            val screen = context(build).floatingTabBarSites().screen.definingClass
+            val screen = context(build).run { floatingTabBarSites() }.screen.definingClass
             val copy = copy(fixture(build).classes.single { it.type == screen }, "LHushThreadsOtherTabsScreen;")
             val context = PatchContexts.of(classes(build) + copy)
             val error = assertThrows(build.name, PatchException::class.java) { floatingTabBarPatch.execute(context) }
@@ -189,10 +189,10 @@ class FloatingTabBarFixtureTest {
     fun `a branch onto the bar's call is refused before anything changes`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val sites = context.floatingTabBarSites()
+            val sites = floatingTabBarSites()
             // A goto onto the bar's call from right above it: the same code, reached by a branch.
             context.mutableClassDefBy(sites.content.definingClass).findMutableMethodOf(sites.content).apply {
-                addInstructionsWithLabels(sites.barCall, "goto :x", ExternalLabel("x", getInstruction(sites.barCall)))
+                addInstructions(sites.barCall, "goto :x", ExternalLabel("x", getInstruction(sites.barCall)))
             }
             val error = assertThrows(build.name, PatchException::class.java) { floatingTabBarPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("the call of the bottom bar") &&
@@ -205,7 +205,7 @@ class FloatingTabBarFixtureTest {
      * The compose button Threads keeps under the overlaid bar: its modifier goes through the
      * extension with what the lambda Threads hands it for how far the bar has slid away answers, and
      * the extension's fade stub is written to call Threads' own graphics layer with both scales and
-     * the alpha. What 512908288 holds was read off by hand.
+     * the alpha. What 513008725 holds was read off by hand.
      */
     @Test
     fun `each declared build fades the compose button through the extension`() {
@@ -215,8 +215,8 @@ class FloatingTabBarFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val where = build.name
             val context = context(build)
-            val sites = context.floatingTabBarSites()
-            val compose = context.composeButtonSites(sites)
+            val sites = floatingTabBarSites()
+            val compose = composeButtonSites(sites)
             val content = sites.content.body()
             composeByHand[where.substringAfterLast('-').substringBefore('.')]?.let { hand ->
                 assertEquals(where, hand.call, compose.call)
@@ -306,11 +306,11 @@ class FloatingTabBarFixtureTest {
     fun `a branch onto the compose button's call is refused before anything changes`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val sites = context.floatingTabBarSites()
-            val call = context.composeButtonSites(sites).call
+            val sites = floatingTabBarSites()
+            val call = composeButtonSites(sites).call
             // A goto onto the button's call from right above it: the same code, reached by a branch.
             context.mutableClassDefBy(sites.content.definingClass).findMutableMethodOf(sites.content).apply {
-                addInstructionsWithLabels(call, "goto :x", ExternalLabel("x", getInstruction(call)))
+                addInstructions(call, "goto :x", ExternalLabel("x", getInstruction(call)))
             }
             val error = assertThrows(build.name, PatchException::class.java) { floatingTabBarPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("the call of the compose button") &&
@@ -341,12 +341,13 @@ class FloatingTabBarFixtureTest {
     private class ComposeHand(val call: Int, val modifierRegister: Int, val slideRegister: Int, val button: String)
 
     /**
-     * What 512908288 holds for the compose button, read off by hand from its dex: `LX/8vT;->invoke`
-     * hands the button the lambda `LX/9nU;` makes for its case 0x17, which boxes `LX/1tR;->A01()F`.
+     * What 513008725 holds for the compose button, read off by hand from its dex: `LX/00H3;->invoke`
+     * hands the button the lambda `LX/0Qho;` it makes at 711, which boxes the scroll-away state's
+     * `A01()F`.
      */
     private val composeByHand = mapOf(
-        "512908288" to ComposeHand(1204, 49, 51,
-            "LX/5aX;->A00(LX/0LM;LX/0CE;LX/0CE;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;IIJ)V"),
+        "513008725" to ComposeHand(796, 32, 34,
+            "LX/04yE;->A00(LX/00MU;LX/00DP;LX/00DP;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;IIJ)V"),
     )
 
     /** No method calls a hook, the stubs are as the extension ships them, and the status is still off. */
@@ -464,17 +465,17 @@ class FloatingTabBarFixtureTest {
     )
 
     private companion object {
-        /** What 512908289 holds, read off by hand from its dex. */
+        /** What 513008701 holds, read off by hand from its dex. */
         val BY_HAND = mapOf(
-            "512908289" to Hand(
-                screen = "LX/1cW;", gate = 1210, gateRegister = 130,
-                content = "LX/8hF;", background = 1247, colorRegister = 6, barCall = 1330, barModifierRegister = 49,
-                loop = "LX/1tN;", buttonCall = 290, tabModifierRegister = 22, selectedRegister = 31,
-                modifier = "LX/Bfm;", shape = "LX/03O;",
-                padding = "LX/1tK;->A0J(LX/Bfm;FF)LX/Bfm;",
-                layer = "LX/0TB;->A02(LX/Bfm;LX/03O;FFFFFFFIIJZ)LX/Bfm;",
+            "513008701" to Hand(
+                screen = "LX/1aw;", gate = 1264, gateRegister = 131,
+                content = "LX/0I1;", background = 842, colorRegister = 6, barCall = 924, barModifierRegister = 31,
+                loop = "LX/1qV;", buttonCall = 296, tabModifierRegister = 22, selectedRegister = 31,
+                modifier = "LX/02I;", shape = "LX/06Z;",
+                padding = "LX/1qS;->A0L(LX/02I;FF)LX/02I;",
+                layer = "LX/0VL;->A02(LX/02I;LX/06Z;FFFFFFFIIJZ)LX/02I;",
                 layerMask = 0xfe7df,
-                paint = "LX/0SV;->A01(LX/Bfm;LX/03O;J)LX/Bfm;",
+                paint = "LX/0VD;->A01(LX/02I;LX/06Z;J)LX/02I;",
             ),
         )
 

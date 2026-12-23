@@ -43,6 +43,8 @@ def fixture_bundle(path, ids):
     with zipfile.ZipFile(path, 'w') as z:
         z.writestr('META-INF/MANIFEST.MF', f'Version: 1.5.8\nPatcher-Version: {bundle.PATCHER_VERSION}\nSource: YYDarlinker/morphe-ai-caption-translator\n')
         z.writestr('classes.dex', fixture_dex(['root']))
+        z.writestr('META-INF/morphe/patch-classes', 'version=1\nmax-class-file-version=61\nfixture.PatchKt\n')
+        z.writestr('fixture/PatchKt.class', b'')
         z.writestr('extensions/extension.mpe', dex)
         z.writestr('captionlocales/index.txt', '\n'.join(f'locale{i}' for i in range(14)))
         for i in range(14):
@@ -183,11 +185,15 @@ class VerificationContract(unittest.TestCase):
         import scan_delivery_credentials
         path = self.root / ('nested-' + 'x' * 150) / ('nested-' + 'y' * 100) / 'scan.txt'
         current.long_path(path.parent).mkdir(parents=True)
-        marker = 'fixture_credential_for_long_path_check_9917'
-        current.long_path(path).write_text(marker, encoding='utf8')
-        with patch.object(scan_delivery_credentials.os, 'environ', {'M7A_FIXTURE_SECRET': marker}):
+        marker = 'ghp_' + 'X' * 36
+        fixture = current.long_path(path)
+        fixture.write_text(marker, encoding='utf8')
+        try:
             report = scan_delivery_credentials.scan([self.root])
-        self.assertEqual([str(path)], report['matches'])
+            self.assertEqual([str(path)], report['matches'])
+            self.assertNotIn(marker, str(report))
+        finally:
+            fixture.unlink()
 
     def test_missing_module_report_rejected(self):
         receipt = self.receipt()

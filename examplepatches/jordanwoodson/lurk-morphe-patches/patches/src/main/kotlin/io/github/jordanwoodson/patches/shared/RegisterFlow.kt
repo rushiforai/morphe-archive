@@ -93,9 +93,7 @@ internal fun MutableMethod.neverDereferenced(register: Int, dereference: (Instru
     everyPath(0) { instruction ->
         when {
             dereference(instruction) -> false
-            instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA.let {
-                it == register || instruction.isWide() && it == register - 1
-            } -> true
+            instruction.writes(register) -> true
             else -> null
         }
     }
@@ -103,7 +101,8 @@ internal fun MutableMethod.neverDereferenced(register: Int, dereference: (Instru
 /**
  * Walks every path from [index] (branches, switch cases and the exception handlers of instructions that
  * can throw) until [decide] settles it: true ends the path as fine, false fails the walk, null goes on.
- * A path that returns or throws ends fine; one that runs off the code fails.
+ * A path that returns or throws ends fine; one that runs off the code fails. An instruction that throws hasn't
+ * written its register, so its handlers are followed even when it settles the path.
  */
 private fun MutableMethod.everyPath(index: Int, decide: (Instruction) -> Boolean?): Boolean {
     val instructions = implementation!!.instructions
@@ -113,12 +112,10 @@ private fun MutableMethod.everyPath(index: Int, decide: (Instruction) -> Boolean
         var i = pending.removeLast()
         path@ while (visited.add(i)) {
             val instruction = instructions.getOrNull(i) ?: return false
-            when (decide(instruction)) {
-                true -> break@path
-                false -> return false
-                null -> Unit
-            }
+            val settled = decide(instruction)
+            if (settled == false) return false
             if (instruction.opcode.canThrow()) pending += handlers(i)
+            if (settled == true) break@path
             val opcode = instruction.opcode
             when {
                 opcode == Opcode.PACKED_SWITCH || opcode == Opcode.SPARSE_SWITCH -> {
@@ -177,16 +174,14 @@ internal fun MutableMethod.requireUnwritten(app: AppCode, register: Int, from: I
 internal fun MutableMethod.requireKept(app: AppCode, from: Int, to: Int, register: Int, what: String) {
     val instructions = implementation!!.instructions
     for (i in from + 1 until to) {
-        val instruction = instructions[i]
-        val written = instruction.opcode.setsRegister() && (instruction as OneRegisterInstruction).registerA.let {
-            it == register || instruction.isWide() && it + 1 == register
-        }
-        if (written) throw app.error("$what register v$register is overwritten")
+        if (instructions[i].writes(register)) throw app.error("$what register v$register is overwritten")
     }
     instructions.forEachIndexed { i, instruction ->
-        if (i in from..to) return@forEachIndexed
-        val target = (instruction as? BuilderOffsetInstruction)?.target?.location?.index ?: return@forEachIndexed
-        if (target in from + 1..to) throw app.error("$what is reachable without v$register")
+        if (i in from..to || instruction !is BuilderOffsetInstruction) return@forEachIndexed
+        // A switch points to its table; the table has the cases.
+        val table = instruction.target.location.instruction as? BuilderSwitchPayload
+        val targets = table?.switchElements?.map { it.target.location.index } ?: listOf(instruction.target.location.index)
+        if (targets.any { it in from + 1..to }) throw app.error("$what is reachable without v$register")
     }
     implementation!!.tryBlocks.forEach { block ->
         block.exceptionHandlers.forEach { handler ->
@@ -199,13 +194,17 @@ internal fun MutableMethod.requireKept(app: AppCode, from: Int, to: Int, registe
 
 /**
  * The register the instruction at [index] writes without reading it. Nothing else can be using it just before
- * that instruction, so code inserted there may use it.
+ * that instruction, so code inserted there may use it. When the instruction can throw, its exception handlers still
+ * see the old value, so they must not read it either.
  */
 internal fun MutableMethod.overwrittenNext(app: AppCode, index: Int): Int {
     val instruction = implementation!!.instructions[index]
     val written = (instruction as? OneRegisterInstruction)?.registerA
     if (written == null || !instruction.opcode.setsRegister() || instruction.reads(written)) {
         throw app.error("${instruction.opcode} in $definingClass->$name doesn't free a register")
+    }
+    if (instruction.opcode.canThrow() && !handlers(index).all { isFreeRegister(it, written) }) {
+        throw app.error("an exception handler in $definingClass->$name still reads v$written")
     }
     return written
 }
@@ -214,13 +213,14 @@ internal fun MutableMethod.overwrittenNext(app: AppCode, index: Int): Int {
  * Follows [register], as it is just before the instruction at [index], back through object moves to the
  * instruction that produced it, and returns that instruction's index and the register it wrote.
  */
-internal fun MutableMethod.sourceOf(register: Int, index: Int): Pair<Int, Int> {
+internal fun MutableMethod.sourceOf(app: AppCode, register: Int, index: Int): Pair<Int, Int> {
     val code = implementation!!.instructions
     var current = register
     var at = index
     while (true) {
         val wanted = current
-        at = (at - 1 downTo 0).first { code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == wanted }
+        at = (at - 1 downTo 0).firstOrNull { code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == wanted }
+            ?: throw app.error("nothing in $definingClass->$name sets v$wanted before instruction $index")
         if (code[at].opcode in MOVES) current = (code[at] as TwoRegisterInstruction).registerB else return at to current
     }
 }
@@ -265,10 +265,19 @@ private fun Instruction.reads(register: Int): Boolean = when {
     opcode == Opcode.CHECK_CAST || isInPlace() -> true
     opcode.format == Format.Format35c || opcode.format == Format.Format3rc -> true
     this is ThreeRegisterInstruction -> registerB == register || registerC == register ||
-        (opcode.setsWideRegister() && (registerB + 1 == register || registerC + 1 == register))
-    this is TwoRegisterInstruction -> registerB == register || (opcode.setsWideRegister() && registerB + 1 == register)
+        (opcode.wideFirstSource() && registerB + 1 == register) || (opcode.wideSecondSource() && registerC + 1 == register)
+    this is TwoRegisterInstruction -> registerB == register || (opcode.wideFirstSource() && registerB + 1 == register)
     else -> false
 }
+
+/** Whether vB is a register pair: moves, conversions from, and arithmetic and comparisons of a long or double. */
+private fun Opcode.wideFirstSource() = WIDE_SOURCE.containsMatchIn(name)
+
+/** Whether vC is one: as vB, but a shift takes its distance as an int. */
+private fun Opcode.wideSecondSource() = wideFirstSource() && !name.startsWith("sh") && !name.startsWith("ushr")
+
+/** The names with a wide source: not `int-to-long`, whose source is an int, nor `iget-wide` and `aget-wide`. */
+private val WIDE_SOURCE = Regex("^(move-wide|(long|double)-to-|cmp[lg]?-(long|double)|[a-z]+-(long|double)(/|$))")
 
 // Opcode.name is the smali mnemonic ("move-wide/from16", "add-int/2addr"), not the enum constant's name.
 

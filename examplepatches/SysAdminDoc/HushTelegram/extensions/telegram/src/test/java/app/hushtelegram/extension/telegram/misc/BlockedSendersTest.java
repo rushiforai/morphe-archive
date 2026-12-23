@@ -34,8 +34,11 @@ public class BlockedSendersTest {
         Settings.HIDE_BLOCKED_IN_GROUPS.resetToDefault();
         Settings.IGNORE_LIST.resetToDefault();
         Settings.IGNORED_USERS.resetToDefault();
+        Settings.IGNORED_IN_GROUPS.resetToDefault();
+        Settings.HIDDEN_VOICES.resetToDefault();
         HookStatus.clear();
         BlockedSenders.resetPaging();
+        BlockedSenders.resetForTests();
     }
 
     @Test public void offByDefaultEveryMessageKeepsItsType() {

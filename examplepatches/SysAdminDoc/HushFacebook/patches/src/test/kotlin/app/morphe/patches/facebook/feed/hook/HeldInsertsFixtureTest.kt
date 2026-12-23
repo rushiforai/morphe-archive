@@ -45,13 +45,13 @@ class HeldInsertsFixtureTest {
 
     /**
      * How many places applyReadyBatches asks the holder's layout check, per build. 589 (arm64
-     * `LX/01Tj;->A0W`) asks it once, in the loop over a batch's inserts. 590.1.0.55.111 (arm64
-     * `LX/01ez;->A0c`, read 2026-12-12) also asks it in a second loop behind a config flag and of a
+     * `LX/01Tj;->A0W`) asks it once, in the loop over a batch's inserts. 591.1.0.61.56 (arm64
+     * `LX/01h5;->A0e`, read 2026-12-22) also asks it in a second loop behind a config flag and of a
      * batch's only insert, with an if-ne against a 1.
      */
     private val siteCounts = mapOf(
         "589.0.0.103.55" to 1,
-        "590.1.0.55.111" to 3,
+        "591.1.0.61.56" to 3,
     )
 
     @Test
@@ -93,14 +93,17 @@ class HeldInsertsFixtureTest {
 
                 // #755: Litho can attach the same row after its media fetcher has closed.
                 // Of the two attach callbacks, only one checked for CLOSED before subscribing.
-                val fetchers = FixtureDex.classesHolding(bundle, "Calling method of closed() fetcher")
-                val register = fetchers.flatMap { it.methods }.single { method ->
+                // 591's Android 9 fetcher asks a string table for its message.
+                val message = "Calling method of closed() fetcher"
+                val register = FixtureDex.methodsNaming(bundle, message) { method ->
                     method.parameterTypes.size == 1 && method.returnType == "V" &&
                         method.implementation?.instructions?.any {
                             it.call() == "Ljava/util/concurrent/CopyOnWriteArrayList;->add(Ljava/lang/Object;)Z"
                         } == true
-                }
-                val close = fetchers.single { it.type == register.definingClass }.methods.single { m ->
+                }.single()
+                val fetchers = FixtureDex.classesHolding(bundle, message) +
+                    FixtureDex.classes(bundle, setOf(register.definingClass)).values
+                val close = fetchers.last().methods.single { m ->
                     m.parameterTypes.isEmpty() && m.returnType == "V" && m.implementation?.instructions?.any {
                         it.call() == "Ljava/util/concurrent/CopyOnWriteArrayList;->clear()V"
                     } == true

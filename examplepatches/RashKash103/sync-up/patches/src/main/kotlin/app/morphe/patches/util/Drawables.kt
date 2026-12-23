@@ -26,5 +26,13 @@ internal fun ResourcePatchContext.drawableNamed(name: String): String? {
         return null
     }
 
-    return if (root == "vector") "@drawable/$name" else null
+    // `Icon sets` turns each icon it replaces into a drawable naming a theme attribute, and
+    // keeps Sync's own drawing beside it, so either form means the icon is real.
+    if (root == "vector") return "@drawable/$name"
+    val stock = try {
+        document("res/drawable/sync_up_icon_stock_$name.xml").use { it.documentElement.tagName }
+    } catch (ex: Exception) {
+        null
+    }
+    return if (stock == "vector" && (root == "layer-list" || root == "selector")) "@drawable/$name" else null
 }

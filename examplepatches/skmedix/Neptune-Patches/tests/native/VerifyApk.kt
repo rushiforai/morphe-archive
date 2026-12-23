@@ -101,6 +101,12 @@ fun main(args: Array<String>) {
     val foregroundCalls = foregroundStart.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
     check(foregroundCalls.none { it.definingClass == "Landroid/app/Service;" && it.name == "startForeground" } &&
         foregroundCalls.count { it.definingClass == app.venus.patches.FOREGROUND_GUARD } == 2) { "Foreground service start isn't guarded" }
+    // A video's released player ends the resume instead of crashing it.
+    val resumePosition = venus(app.venus.patches.VIDEO_VIEW, "updateResumePosition", "V", listOf()).implementation!!.instructions.toList()
+    check(resumePosition[1].opcode == Opcode.IF_NEZ && resumePosition[2].opcode == Opcode.RETURN_VOID) { "updateResumePosition isn't guarded" }
+    val videoResume = venus(app.venus.patches.VIDEO_VIEW, "onHostResume", "V", listOf()).implementation!!.instructions.toList()
+    val seek = videoResume.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == app.venus.patches.Names.smali(app.venus.patches.VIDEO_SEEK) }
+    check(seek >= 0 && videoResume[seek + 1].opcode == Opcode.IGET_OBJECT && videoResume[seek + 2].opcode == Opcode.IF_EQZ) { "Video resume isn't guarded" }
     // Icons from the web download only through RemoteIcons, which leaves a failed one empty.
     val iconFetches = classList.flatMap { c -> c.methods.filter { m -> m.name == "invokeSuspend" &&
         app.venus.patches.references(m).let { r -> "Landroid/graphics/BitmapFactory;->decodeStream(Ljava/io/InputStream;)Landroid/graphics/Bitmap;" in r &&

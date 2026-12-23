@@ -11,6 +11,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.telegram.misc.extension.enableCapability
 import app.morphe.patches.telegram.misc.extension.enableStatus
 import app.morphe.patches.telegram.misc.extension.freeLocalsAt
 import app.morphe.patches.telegram.misc.extension.patchLog
@@ -30,6 +31,7 @@ import app.morphe.util.names.tgMutableClassDefBy
 private const val PATCH = "Suppress screenshot notification"
 
 private const val SCREENSHOT_NOTIFICATION = "$EXTENSION_PACKAGE/misc/ScreenshotNotification;"
+private const val SECURE_WINDOWS = "$EXTENSION_PACKAGE/misc/SecureWindows;"
 private const val SCREENSHOT_SUPPRESS = "$SCREENSHOT_NOTIFICATION->suppress(I)Z"
 
 private const val SCREENSHOT_REQUEST = "Lorg/telegram/tgnet/TLRPC\$TL_messages_sendScreenshotNotification;"
@@ -50,7 +52,9 @@ private const val SCREENSHOT_SECRET = "Lorg/telegram/tgnet/TLRPC\$TL_decryptedMe
 val suppressScreenshotNotificationPatch = bytecodePatch(
     name = PATCH,
     description = "Stops Telegram from telling the other person you took a screenshot, in regular and " +
-        "secret chats. Starts off. Turn it on in HushTelegram settings > Privacy.",
+        "secret chats. A second switch, Hide Telegram from screenshots, keeps all of Telegram out of screenshots, " +
+        "screen recordings, casts and the recent apps list. Both start off. Turn them on in HushTelegram settings > " +
+        "Privacy. Telegram can see the first one.",
     default = true,
 ) {
     category("Privacy")
@@ -60,6 +64,10 @@ val suppressScreenshotNotificationPatch = bytecodePatch(
     execute {
         requireStatusMethod("suppressScreenshotNotification")
         controlHook(SCREENSHOT_NOTIFICATION, "suppress", listOf("I"), "Z")
+        // The second switch needs nothing of Telegram's: the extension marks every window as Android takes it.
+        requireStatusMethod("secureWindows")
+        controlHook(SECURE_WINDOWS, "onTelegramStart", listOf("Landroid/content/Context;"), "V")
+        enableCapability("secureWindows")
 
         val candidates = classDefsMentioning(Mention.reference(SCREENSHOT_REQUEST)).flatMap { classDef ->
             classDef.methods.filter { method ->

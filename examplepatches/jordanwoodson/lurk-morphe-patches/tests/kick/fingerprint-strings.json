@@ -5,6 +5,7 @@
       "Failed to open share dialog",
       "InsiderEvent-build",
       "android.intent.extra.TEXT",
+      "com.google.android.gms.auth.GOOGLE_SIGN_IN",
       "configuration",
       "ddSdkConfiguration",
       "isNewTask",

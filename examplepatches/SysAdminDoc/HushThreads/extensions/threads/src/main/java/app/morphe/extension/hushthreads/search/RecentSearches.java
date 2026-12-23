@@ -24,8 +24,14 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * first in all three, and a false skips the method, so nothing new reaches Recent while the switch
  * is on. Searches already there stay until you clear them, and searching itself works as before.
  *
- * <p>With the switch off, HushThreads paused, the settings not read yet or anything thrown, the
- * answer is true and Threads saves the search as it always has.
+ * <p>460 adds a job that runs each time you come back to Threads. The first time, it sends the
+ * searches saved on the phone to the servers. After that it swaps the phone's list for theirs, and a
+ * search the servers were never told about is gone. The patch asks {@link #allowSync} where the job
+ * starts, so while the switch is on the job waits and the list stays as it is. It runs the next time
+ * you come back with the switch off.
+ *
+ * <p>With the switch off, HushThreads paused, the settings not read yet or anything thrown, both
+ * answers are true and Threads saves and syncs as it always has.
  */
 public final class RecentSearches {
     /** The step a failure is reported under. */
@@ -33,6 +39,12 @@ public final class RecentSearches {
 
     /** What's counted for each search kept out of Recent. */
     static final String SKIPPED = "kept out of Recent";
+
+    /** The step a failure in {@link #allowSync} is reported under. */
+    static final String SYNC = "sync recent searches";
+
+    /** What's counted each time the job is held back. Apart from {@link #SKIPPED}, since nobody searched. */
+    static final String HELD = "sync held back";
 
     private RecentSearches() {
     }
@@ -43,13 +55,26 @@ public final class RecentSearches {
     }
 
     static boolean keepWhen(BooleanSupplier on) {
+        return goAhead(on, SKIPPED, SAVE);
+    }
+
+    /** First thing in the job that sends the phone's searches to the servers and takes their list. False holds it back. */
+    public static boolean allowSync() {
+        return allowSyncWhen(RecentSearches::switchedOn);
+    }
+
+    static boolean allowSyncWhen(BooleanSupplier on) {
+        return goAhead(on, HELD, SYNC);
+    }
+
+    private static boolean goAhead(BooleanSupplier on, String count, String step) {
         try {
             HookStatus.invoked(FamilyNames.DONT_SAVE_RECENT_SEARCHES);
             if (!on.getAsBoolean()) return true;
-            HookStatus.counted(FamilyNames.DONT_SAVE_RECENT_SEARCHES, SKIPPED);
+            HookStatus.counted(FamilyNames.DONT_SAVE_RECENT_SEARCHES, count);
             return false;
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.DONT_SAVE_RECENT_SEARCHES, SAVE, failure);
+            HookStatus.threw(FamilyNames.DONT_SAVE_RECENT_SEARCHES, step, failure);
             return true;
         }
     }

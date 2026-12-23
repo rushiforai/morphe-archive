@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  * Mix files (spec/automix/mix-file.md, the extension's readMixFile, writeMixFile, mixChanges and
  * importPlan): one or more pairs' overrides in one JSON file, so a mix made in one app plays in
  * another. Reading refuses a file that isn't one and skips a mix it can't use; each override is
- * normalized as the editor saves it, without this app's engine and savedAt.
+ * normalized as the editor saves it, without this app's savedAt.
  */
 public final class MixFile {
     public static final String FORMAT = "vivi-mix";
@@ -111,11 +111,10 @@ public final class MixFile {
         return new Song((String) id, text(m.get("title")), text(m.get("artist")));
     }
 
-    /** The override as a mix file carries it: normalized, without engine and savedAt; null: Auto. */
+    /** The override as a mix file carries it: normalized, without savedAt; null: Auto. */
     public static MixOverride carried(MixOverride o) {
         MixOverride n = MixOverride.normalize(o);
         if (n == null) return null;
-        n.engine = 0;
         n.savedAt = 0;
         return n;
     }
@@ -304,7 +303,7 @@ public final class MixFile {
     }
 
     /**
-     * Whether two overrides carry the same edit (rule 5): engine, savedAt and gridBpm aside, the beat
+     * Whether two overrides carry the same edit (rule 5): savedAt and gridBpm aside, the beat
      * match as it plays (beatMatchOf; a loop mix has none), so an own export's "auto" is the saved
      * mix's unwritten Auto (automix.js sameMix, 2026-11-27).
      */
@@ -337,8 +336,9 @@ public final class MixFile {
                 {"mix-out", pos(a.out), pos(b.out)},
                 {"mix-in", pos(a.in), pos(b.in)},
                 {"lock", a.lock ? "on" : "off", b.lock ? "on" : "off"},
-                // B's cue jumps (mix-file.md rule 2)
-                {"B cues", MixOverride.cueText(a.cuesIn), MixOverride.cueText(b.cuesIn)}};
+                // each song's cue jumps (mix-file.md rule 2)
+                {"A cues", MixOverride.cueText(a.cuesOut, "A"), MixOverride.cueText(b.cuesOut, "A")},
+                {"B cues", MixOverride.cueText(a.cuesIn, "B"), MixOverride.cueText(b.cuesIn, "B")}};
         List<String> out = new ArrayList<>();
         for (int i = 0; i < rows.length; i++) {
             String[] r = rows[i];

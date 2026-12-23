@@ -11,8 +11,6 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.Setting;
 
-import java.util.List;
-
 /**
  * What holding the repost button under a post does (#39).
  *
@@ -97,7 +95,7 @@ public final class HoldToRepost {
         Object post = model == null ? null : post(model);
         String why = whyNot(model, post,
                 model != null && asksFirst(model),
-                post == null ? null : repostRow(repostRows(post)));
+                post == null ? null : rowName(offeredRow(post)));
         if (why == null) repostWith(model);
         return why;
     }
@@ -117,15 +115,9 @@ public final class HoldToRepost {
         return null;
     }
 
-    /** The name of the first repost row among the menu's [rows], or null when there's none. */
-    static String repostRow(List<?> rows) {
-        if (rows == null) return null;
-        for (Object row : rows) {
-            if (!(row instanceof Enum)) continue;
-            String name = ((Enum<?>) row).name();
-            if (name.equals(REPOST_ROW) || name.equals(REMOVE_ROW) || name.equals(REPOST_OFF_ROW)) return name;
-        }
-        return null;
+    /** The name Threads gives the menu's [row], or null for no row. */
+    static String rowName(Object row) {
+        return row instanceof Enum ? ((Enum<?>) row).name() : null;
     }
 
     /**
@@ -150,10 +142,11 @@ public final class HoldToRepost {
     }
 
     /**
-     * The repost rows the menu's factory picks for the post (Repost, Remove or a greyed Repost), from
-     * the post the way the factory picks them, in a new list. The patch writes the calls in.
+     * The repost row the menu would offer for the post (Repost, Remove or a greyed Repost), picked
+     * from the post the way the menu's factory picks it, or null when it would offer none. The patch
+     * writes the reads in.
      */
-    static List<?> repostRows(Object post) {
+    static Object offeredRow(Object post) {
         return null;
     }
 

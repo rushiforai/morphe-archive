@@ -101,7 +101,7 @@ public final class HidePhone {
     private static volatile SharedPreferences watched;
 
     /**
-     * Watches the switch from the first number Telegram shows, so a flip (the switch, a quick setup
+     * Watches the switch from the first number Telegram shows, so a flip (the switch, a page's Reset
      * or an import) redraws the numbers already on screen. Telegram 13.2 keeps its Settings tab
      * built, and the number at its top kept the old look until a restart.
      */

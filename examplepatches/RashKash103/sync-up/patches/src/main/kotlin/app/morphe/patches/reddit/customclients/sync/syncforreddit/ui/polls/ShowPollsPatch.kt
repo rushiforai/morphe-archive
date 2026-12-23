@@ -33,7 +33,7 @@ val showPollsPatch = bytecodePatch(
             "post.",
     default = true,
 ) {
-    category("6. Text")
+    category("7. Text")
 
     dependsOn(sharedExtensionPatch, richContent)
 

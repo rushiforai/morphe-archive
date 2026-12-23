@@ -1,3 +1,9 @@
+## [1.26.11](https://github.com/Troupster/Twitchster/compare/v1.26.10...v1.26.11) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* The brightness set with a swipe comes back when the player fills the screen again ([300dfd9](https://github.com/Troupster/Twitchster/commit/300dfd98c9ec4ea7d0818a59e61373fa37441810))
+
 ## [1.26.10](https://github.com/Troupster/Twitchster/compare/v1.26.9...v1.26.10) (2026-12-21)
 
 ### 🐛 Bug Fixes

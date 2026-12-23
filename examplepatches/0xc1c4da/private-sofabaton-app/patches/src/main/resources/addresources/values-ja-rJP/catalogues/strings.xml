@@ -1,0 +1,7 @@
+<resources>
+    <string name="x2_generic_ir_name">赤外線機器</string>
+    <string name="x2_databases">オンラインデータベース</string>
+    <string name="x2_databases_info">オンラインで機器を検索し、コードをダウンロードします。赤外線コマンドの学習はオフラインでも可能です。</string>
+    <string name="x2_ir_database">赤外線 (IR) データベース</string>
+    <string name="x2_bt_database">Bluetooth データベース</string>
+</resources>

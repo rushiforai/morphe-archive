@@ -8,8 +8,9 @@ package app.morphe.patches.threads.ads
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
@@ -78,7 +79,7 @@ internal class SearchCarousel(
  * was checked. Search's other call to the row draws suggestions mixed into its trends list, and
  * other screens' calls sit under their own notes, so neither is touched.
  */
-internal fun BytecodePatchContext.searchSuggestionTargets(): SearchCarousel {
+internal fun searchSuggestionTargets(): SearchCarousel {
     val suggested = suggestedRow()
     val calls = classesNoted(DISCOVERY_UI)
         .filterNot { it.type == suggested.method.definingClass }

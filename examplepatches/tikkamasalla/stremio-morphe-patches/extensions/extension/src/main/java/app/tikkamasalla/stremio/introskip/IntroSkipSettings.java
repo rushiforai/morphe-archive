@@ -49,11 +49,44 @@ public final class IntroSkipSettings {
     public static final String T_SHOWLIST = "Always show stream list";
     public static final String S_SHOWLIST = "Never auto-pick, always show every stream";
     public static final String T_PREPARE = "Prepare next episode";
-    public static final String S_PREPARE = "Near the end, find the next episode's stream and skip times so Next starts at once";
+    public static final String S_PREPARE = "While you watch, find the next episode's stream and skip times so Next starts at once";
+    public static final String T_ONLY_CACHED = "My stream list only shows cached streams";
+    public static final String S_ONLY_CACHED = "On: a stream with no 'not cached' mark is treated as cached. Turn off if your addons also list streams that are not cached.";
     public static final String T_ONEAHEAD = "Fingerprint Lookahead";
-    public static final String S_ONEAHEAD = "Finds skip times by matching audio across episodes";
+    public static final String S_ONEAHEAD = "Finds skip times for this episode and the next by matching audio across episodes";
     public static final String T_BORROW = "Borrow chapters from other releases";
     public static final String S_BORROW = "Copies intro and credits marks from another release of the same episode when the audio lines up";
+    public static final String T_CREDITS_TEXT = "Read credits text";
+    public static final String S_CREDITS_TEXT = "Find end credits and anime next-episode cards by reading on-screen text. Needs the text models installed.";
+    public static final String T_TEST_SOURCES = "Test: skip sources";
+    public static final String S_TEST_SOURCES = "For testing. Limits which sources may skip, so one feature can be checked at a time. Leave on All.";
+    private static final String[] TEST_CLASSIC_VALUES = {TestSources.ALL, TestSources.NO_CHAPTERS,
+            TestSources.DEVICE_ONLY, TestSources.DB_ONLY};
+    private static final String[] TEST_CLASSIC_LABELS = {"All (normal)", "No chapters",
+            "No chapters, no databases", "Databases only"};
+    /** The four classic modes, then one mode per part: each part (chapters, credits text, theme song, listener, detector) alone. */
+    public static final String[] TEST_SOURCES_VALUES = join(TEST_CLASSIC_VALUES, new String[]{
+            TestSources.CHAPTERS_ONLY, TestSources.TEXT_ONLY, TestSources.THEME_ONLY,
+            TestSources.LISTENER_ONLY, TestSources.DETECTOR_ONLY});
+    public static final String[] TEST_SOURCES_LABELS = join(TEST_CLASSIC_LABELS, new String[]{
+            "Chapters only", "Credits text only", "Theme song only", "Listener only", "Detector only"});
+    /** One line per value for the TV screen: the description, then what that mode lets act. */
+    public static final String[] TEST_SOURCES_SUMMARIES = {
+            S_TEST_SOURCES + " All (normal): every source acts as usual.",
+            S_TEST_SOURCES + " No chapters: the file's chapter marks are ignored.",
+            S_TEST_SOURCES + " No chapters, no databases: only on-device results act.",
+            S_TEST_SOURCES + " Databases only: chapters and on-device results are ignored.",
+            S_TEST_SOURCES + " Chapters only: only the file's chapter marks act.",
+            S_TEST_SOURCES + " Credits text only: only the on-screen credits text scan acts.",
+            S_TEST_SOURCES + " Theme song only: only theme-song matches act.",
+            S_TEST_SOURCES + " Listener only: only the look-ahead listener's intro match acts.",
+            S_TEST_SOURCES + " Detector only: only the audio detector result acts."};
+
+    private static String[] join(String[] a, String[] b) {
+        String[] out = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
+    }
 
     private IntroSkipSettings() {
     }
@@ -119,12 +152,17 @@ public final class IntroSkipSettings {
                 IntroSkipPrefs.isShowListEnabled(context));
         addSwitch(section, context, IntroSkipPrefs.KEY_PREPARE_NEXT, T_PREPARE, S_PREPARE,
                 IntroSkipPrefs.isPrepareNextEnabled(context));
+        addSwitch(section, context, IntroSkipPrefs.KEY_ONLY_CACHED, T_ONLY_CACHED, S_ONLY_CACHED,
+                IntroSkipPrefs.isOnlyCachedList(context));
         addSwitch(section, context, IntroSkipPrefs.KEY_ONEAHEAD, T_ONEAHEAD, S_ONEAHEAD,
                 IntroSkipPrefs.isOneAheadEnabled(context));
         addSwitch(section, context, IntroSkipPrefs.KEY_BORROW, T_BORROW, S_BORROW,
                 IntroSkipPrefs.isBorrowEnabled(context));
+        addSwitch(section, context, IntroSkipPrefs.KEY_CREDITS_TEXT, T_CREDITS_TEXT,
+                S_CREDITS_TEXT, IntroSkipPrefs.isCreditsTextEnabled(context));
         addSwitch(section, context, IntroSkipPrefs.KEY_DIARY, T_DIARY, S_DIARY,
                 IntroSkipPrefs.isDiaryEnabled(context));
+        addTestSources(section, testSourcesRow(context), IntroSkipPrefs.testSources(context));
         addForgetPlayer(section, context);
     }
 
@@ -167,6 +205,34 @@ public final class IntroSkipSettings {
         section.addPreference(row);
         row.setValue(stored);
         row.setSummary(modeSummary(stored));
+    }
+
+    private static void addTestSources(PreferenceCategory section, ListPreference row, String stored) {
+        section.addPreference(row);
+        row.setValue(stored);
+    }
+
+    private static ListPreference testSourcesRow(Context context) {
+        final ListPreference row = new ListPreference(context);
+        row.setKey(IntroSkipPrefs.KEY_TEST_SOURCES);
+        row.setTitle(T_TEST_SOURCES);
+        row.setSummary(S_TEST_SOURCES);
+        row.setEntries(TEST_SOURCES_LABELS);
+        row.setEntryValues(TEST_SOURCES_VALUES);
+        row.setPersistent(false);
+        row.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+            @Override
+            public boolean onPreferenceChange(Preference preference, Object newValue) {
+                try {
+                    IntroSkipPrefs.prefs(preference.getContext()).edit()
+                            .putString(IntroSkipPrefs.KEY_TEST_SOURCES, String.valueOf(newValue)).apply();
+                } catch (Throwable ignored) {
+                    return false;
+                }
+                return true;
+            }
+        });
+        return row;
     }
 
     private static void addCredits(PreferenceCategory section, ListPreference row, String stored) {

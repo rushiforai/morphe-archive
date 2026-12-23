@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.restrictions
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
@@ -31,9 +32,8 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
-private val BANNED_ALERT_HOSTS = ConcurrentHashMap<String, List<ClassDef>>()
+private val BANNED_ALERT_HOSTS = KeptClasses<String, ClassDef>()
 
 /**
  * What the banned channel's button needs from [build] (#71): the chat screen's slice Outside translate

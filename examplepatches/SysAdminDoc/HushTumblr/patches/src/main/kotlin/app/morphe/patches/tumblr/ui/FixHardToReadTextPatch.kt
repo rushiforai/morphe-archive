@@ -52,6 +52,7 @@ private const val PATCH = "Fix hard-to-read text"
 internal const val READABLE_TEXT = "$EXTENSION_PACKAGE/ui/ReadableText;"
 internal const val RELATED_TAG_HEIGHT_HOOK = "$READABLE_TEXT->relatedTagHeight(Landroid/view/View;I)I"
 internal const val BLOG_SEARCH_BOX_HOOK = "$READABLE_TEXT->blogSearchBox(Landroid/graphics/drawable/Drawable;II)I"
+internal const val TAB_ROW_HOOK = "$READABLE_TEXT->tabRow(Landroid/view/View;)V"
 internal const val ENGAGEMENT_COUNT_HOOK = "$READABLE_TEXT->engagementCount(Ljava/lang/String;)V"
 internal const val COUNT_AUTO_SIZE_HOOK =
     "$READABLE_TEXT->countAutoSize(Ljava/lang/String;Ljava/lang/Object;J)Ljava/lang/Object;"
@@ -94,6 +95,9 @@ internal const val BLOG_SEARCH_TYPING = "Lcom/tumblr/ui/widget/blogpages/search/
 
 /** 0.2 as a float, the strength of the tint Tumblr gives the search box. */
 internal const val SEARCH_BOX_TINT = 0x3e4ccccd
+
+/** The screen with tabs across its top that the dashboard, Explore and a community build on. Its name is kept. */
+internal const val TAB_HOST = "Lcom/tumblr/tabbedhost/fragment/TabHostFragment;"
 
 private const val LAYOUT_PARAMS = "Landroid/view/ViewGroup\$LayoutParams;"
 private const val SET_LAYOUT_PARAMS = "Landroid/view/View;->setLayoutParams($LAYOUT_PARAMS)V"
@@ -140,7 +144,7 @@ internal class CountAutoSizeSite(
 internal class ReadableCountsPlan(val count: FooterCountSite, val text: CountAutoSizeSite)
 
 /**
- * Three places where Tumblr's layout leaves text unreadable, each fixed where the value is set.
+ * Four places where Tumblr's layout leaves text unreadable, each fixed where the value is set.
  *
  * [TAG_CAROUSEL] builds each related tag under a trending topic with a `LinearLayout.LayoutParams`
  * whose height is the fixed [RELATED_TAG_HEIGHT], while the tag's text is sized in sp. At a bigger
@@ -163,6 +167,11 @@ internal class ReadableCountsPlan(val count: FooterCountSite, val text: CountAut
  * count goes on one line with soft wrap off and shrinks only as far as it must. Any other text, or
  * a null answer, keeps Tumblr's call as it was. A soft site ([keepCountsOnOneLine]): when it's
  * missing, the rest of the patch still goes in and the build reports the counts as not handled.
+ *
+ * [TAB_HOST] keeps the row of tabs each screen built on it gets from its layout in a field, through
+ * one setter it calls as the view is made. The row is as tall as an action bar in every layout, so
+ * at the biggest text sizes its names are cut off. `ReadableText.tabRow` gets the row first thing
+ * in the setter and makes it taller when a name needs it. A soft site too ([growTabRows]).
  */
 @Suppress("unused")
 val fixHardToReadTextPatch = bytecodePatch(
@@ -170,7 +179,8 @@ val fixHardToReadTextPatch = bytecodePatch(
     description = "Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in" +
         " half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last" +
         " digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the" +
-        " words show over a bright header. On by default. Turn it off in Tumblr settings > HushTumblr > Interface.",
+        " words show over a bright header. The row of tabs across the top of a screen grows when their names don't" +
+        " fit. On by default. Turn it off in Tumblr settings > HushTumblr > Interface.",
     default = true,
 ) {
     category("Appearance")
@@ -181,7 +191,8 @@ val fixHardToReadTextPatch = bytecodePatch(
         requireStatusMethod("fixHardToReadText")
         requireStatusMethod("readableText")
         requireStatusMethod("readableCounts")
-        // All three found and checked before any edit, so a refusal leaves the APK as it was.
+        requireStatusMethod("readableTabs")
+        // Both found and checked before any edit, so a refusal leaves the APK as it was.
         val tag = resolveRelatedTagHeight()
         val boxes = resolveBlogSearchBoxes()
         tag.method.addInstructions(
@@ -197,8 +208,40 @@ val fixHardToReadTextPatch = bytecodePatch(
         enableCapability("readableText")
         // A soft site: without it, the tags and the search boxes are still fixed and counts wrap as Tumblr has them.
         if (keepCountsOnOneLine()) enableCapability("readableCounts")
+        // And without this one, a row of tabs keeps its height.
+        if (growTabRows()) enableCapability("readableTabs")
         enableStatus("fixHardToReadText")
     }
+}
+
+/**
+ * Hands the row of tabs of each screen built on [TAB_HOST] to the extension, or leaves it alone with
+ * a warning when this build's host keeps its row another way. True when the hook went in.
+ */
+internal fun BytecodePatchContext.growTabRows(): Boolean {
+    val setter = try {
+        resolveTabRowSetter()
+    } catch (refused: PatchException) {
+        patchLog.warning("${refused.message}, so the tabs across the top keep Tumblr's height")
+        return false
+    }
+    setter.addInstructions(0, "invoke-static/range { p1 .. p1 }, $TAB_ROW_HOOK")
+    return true
+}
+
+/** The one method of [TAB_HOST] that takes the row of tabs, returns nothing and stores that row in a field. */
+internal fun BytecodePatchContext.resolveTabRowSetter(): MutableMethod {
+    requireExtensionHook(PATCH, TAB_ROW_HOOK)
+    val host = classDefByOrNull(TAB_HOST)
+    requireShape(PATCH, host != null, "there's no $TAB_HOST")
+    val setter = host!!.methods.filter { method ->
+        val row = method.implementation?.let { it.registerCount - 1 }
+        !method.isStatic() && method.hasShape(listOf(TAB_LAYOUT), "V") && method.instructionList().any {
+            it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerA == row && it.fieldRef()?.type == TAB_LAYOUT
+        }
+    }.only(PATCH, "the tab host's setter for its row of tabs")
+    requireShape(PATCH, !setter.isJumpTarget(0), "the tab host's setter jumps back to its start")
+    return mutableOf(setter)
 }
 
 /**

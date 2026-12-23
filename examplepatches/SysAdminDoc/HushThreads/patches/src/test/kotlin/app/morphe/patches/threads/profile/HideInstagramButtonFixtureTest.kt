@@ -10,7 +10,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -70,7 +69,7 @@ class HideInstagramButtonFixtureTest {
 
             val context = context(build)
             assertEquals(where, 0, status(context))
-            val row = context.buttonRow()
+            val row = buttonRow()
             assertEquals(where, stock.signature(), row.method.signature())
             assertEquals(where, parameter, row.parameter)
             assertEquals(where, guard, row.guard)
@@ -100,7 +99,7 @@ class HideInstagramButtonFixtureTest {
     fun `a flag written over before its check is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val row = context.buttonRow()
+            val row = buttonRow()
             val register = row.method.parameterRegisterNumber(row.parameter)
             context.mutable(row.method).addInstructions(row.guard, "const/16 v$register, 0x1")
             val error = assertThrows(build.name, PatchException::class.java) { hideInstagramButtonPatch.execute(context) }
@@ -114,7 +113,7 @@ class HideInstagramButtonFixtureTest {
     fun `a second Instagram button tag is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val row = context.buttonRow()
+            val row = buttonRow()
             val method = context.mutable(row.method)
             val register = (method.body()[row.tag] as OneRegisterInstruction).registerA
             method.addInstructions(row.tag + 1, "const-string v$register, \"$INSTAGRAM_BUTTON_TAG\"")
@@ -128,9 +127,9 @@ class HideInstagramButtonFixtureTest {
     fun `a jump into the button past its check is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val row = context.buttonRow()
+            val row = buttonRow()
             val method = context.mutable(row.method)
-            method.addInstructionsWithLabels(0, "goto :button", ExternalLabel("button", method.getInstruction(row.tag)))
+            method.addInstructions(0, "goto :button", ExternalLabel("button", method.getInstruction(row.tag)))
             val error = assertThrows(build.name, PatchException::class.java) { hideInstagramButtonPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("not only past the check"))
             assertEquals(build.name, 0, status(context))

@@ -1,3 +1,28 @@
+## [2.1.0](https://github.com/YYDarlinker/morphe-ai-caption-translator/compare/v2.0.3...v2.1.0) (2026-12-22)
+
+> **Requires Morphe Patches 2.7.0** with **Morphe Manager 2.11.0+** or **Morphe Desktop 2.7.0+** (Morphe Patcher 2.9.0; earlier versions are no longer supported).
+>
+> **Upgrading from v2.0.3 or earlier:** Your saved API profiles and encrypted keys are kept, but **AI captions start turned off after upgrading**. Open settings and turn AI captions back on once to confirm API usage.
+
+### ✨ New compared to v2.0.3
+
+* **Bilingual captions**: Follows Morphe's dual-caption settings to show a second line alongside your AI translation—using the video's original wording or an existing subtitle track when available, and automatically filling in a missing third language via Google Translate (with Microsoft Translate fallback, without using your AI API key).
+* **Follow Morphe & Android caption styles**: Automatically mirrors your Morphe caption style (font, size, colors, edges, dual-line order and spacing) or Android system caption style. If Morphe's Captions patch is turned off or not installed, the add-on's own size and background controls appear automatically.
+* **Miniplayer captions**: AI captions now appear in the minimized player when enabled by your Morphe miniplayer settings.
+* **Separate saved positions & quick reset**: Regular/fullscreen videos and Shorts now remember their caption positions separately, with a reset option in settings.
+
+### 🔧 Improvements
+
+* **Smoother playback & switching**: More responsive across seeking, fullscreen/portrait switches, Picture-in-Picture, and Shorts dragging. Native captions stay visible until AI captions are ready, and return cleanly whenever AI captions are turned off or cannot be displayed.
+* **Cleaner subtitle text**: Removes stray HTML tags (such as `<b>` / `</b>`) and encoded entities from translated captions.
+* **Clearer fallback behavior**: Existing subtitles in your chosen target language are still shown without calling your API; if that track fails to load, the add-on falls back to your configured API so subtitles keep working.
+
+### 🎯 Verified compatibility
+
+* **Official companion**: Morphe Patches `2.7.0`
+* **YouTube**: `21.35.448` (stable), `21.47.485` / `21.49.128` / `21.50.524` (experimental)
+* **Android**: Android 10 (API 29) or newer
+
 ## [2.0.3](https://github.com/YYDarlinker/morphe-ai-caption-translator/compare/v2.0.2...v2.0.3) (2026-12-08)
 
 > **Requires Morphe Manager 2.10.2+ or Morphe Desktop 2.6.3+** (built on Morphe Patcher 2.8.2; earlier versions are no longer supported).

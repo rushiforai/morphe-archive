@@ -36,7 +36,9 @@ export function saveEntryVersion(
   const dropped = new Set(
     versions.slice(0, Math.max(0, versions.length - MAX_ENTRY_VERSIONS)).map((row) => row.id),
   );
-  if (dropped.size) db.entryVersions.deleteWhere((row) => dropped.has(row.id));
+  if (dropped.size) {
+    db.entryVersions.deleteWhere((row) => dropped.has(row.id));
+  }
 }
 
 /** Stores a pack's entries as a snapshot of it, keeping the newest 3. */
@@ -64,7 +66,9 @@ export function createSnapshot(
   const dropped = new Set(
     snapshots.slice(0, Math.max(0, snapshots.length - MAX_PACK_SNAPSHOTS)).map((row) => row.id),
   );
-  if (dropped.size) db.snapshots.deleteWhere((row) => dropped.has(row.id));
+  if (dropped.size) {
+    db.snapshots.deleteWhere((row) => dropped.has(row.id));
+  }
 }
 
 /** Removes an entry's vectors, so the next embedding pass makes them again from its new text. */

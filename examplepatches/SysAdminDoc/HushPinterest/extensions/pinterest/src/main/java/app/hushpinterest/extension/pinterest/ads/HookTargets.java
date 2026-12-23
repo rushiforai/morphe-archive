@@ -76,6 +76,7 @@ public final class HookTargets {
                 case "feedList": return L10n.t("promoted pins in feed pages");
                 case "pagedResponse": return L10n.t("promoted pins in paged results");
                 case "modelList": return L10n.t("promoted pins in bookmarked lists");
+                case "sectionPage": return L10n.t("promoted pins in visual search");
                 case "TextAdView": return L10n.t("text ads");
                 case "LegacyPromotedCloseupActionButtonModule": return L10n.t("ad buttons on pin closeups");
                 case "PromotedPinCloseupFloatingActionBarModule": return L10n.t("floating ad bars on pin closeups");

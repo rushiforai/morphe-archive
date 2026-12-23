@@ -27,7 +27,8 @@ import java.net.URL
  * 3. Every Palace plugin other patches embed in `assets/crack-inject/plugins/`, sorted by name.
  * 4. Every enabled plugin the user installed from a URL ([UrlPlugins]), in the order of its index.
  * 5. Every file in `files/crack-inject/preloads/`, sorted by name.
- * 6. The bundle downloaded from the patch's bundle URL, cached at `cache/crack-inject/bundle.js`.
+ * 6. With a bundle URL in the patch, the bundle downloaded from it, cached at
+ *    `cache/crack-inject/bundle.js`.
  * 7. Otherwise, the bundle the patch embedded at `assets/crack-inject/bundle.js`.
  *
  * A script may be JavaScript source or Hermes bytecode.
@@ -97,7 +98,8 @@ object ScriptLoader {
 
             val bundle = cachedBundle()
             awaitDownload(if (bundle.isFile) CACHED_DOWNLOAD_TIMEOUT_MS else DOWNLOAD_TIMEOUT_MS)
-            if (bundle.isFile) {
+            // The cache outlives an update to a build that has no bundle URL.
+            if (bundleUrl().isNotEmpty() && bundle.isFile) {
                 runFile(delegate, bundle)
             } else if (hasAsset(ASSET_BUNDLE)) {
                 runAsset(delegate, ASSET_BUNDLE)
@@ -183,6 +185,11 @@ object ScriptLoader {
             }
             if (code != HttpURLConnection.HTTP_OK) {
                 Log.e(TAG, "Bundle download failed with HTTP $code")
+                return
+            }
+            // A sign-in or error page can answer 200 too, and Crack crashes when it runs one.
+            if (connection.contentType.orEmpty().startsWith("text/html", ignoreCase = true)) {
+                Log.e(TAG, "Bundle download failed: ${connection.url.host} answered with a web page")
                 return
             }
 

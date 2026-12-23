@@ -5,7 +5,6 @@
 package app.hushtelegram.extension.telegram.misc;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 
 import java.util.ArrayList;
@@ -139,7 +138,7 @@ public final class AdminTools {
         }
         String[] rows = new String[tools.size()];
         for (int i = 0; i < rows.length; i++) rows[i] = tools.get(i).label();
-        new AlertDialog.Builder(activity)
+        Utils.dialogBuilder(activity)
                 .setTitle(L10n.t("Admin tools"))
                 .setItems(rows, (shown, which) -> open(chat, tools.get(which), details))
                 .show();

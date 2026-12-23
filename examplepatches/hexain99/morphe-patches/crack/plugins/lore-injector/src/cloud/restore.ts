@@ -3,14 +3,8 @@
 import type { App } from '../app.ts';
 import { buildEmbeddingOpts } from '../providers/embed.ts';
 import { apiMissingReason } from '../providers/generate.ts';
-import {
-  analyzeBackupConflicts,
-  type Backup,
-  type BackupAnalysis,
-  type ConflictPlan,
-  importFullBackup,
-  type ImportReport,
-} from '../store/backup.ts';
+import { analyzeBackupConflicts, importFullBackup } from '../store/backup.ts';
+import type { Backup, BackupAnalysis, ConflictPlan, ImportReport } from '../store/backup.ts';
 import { TABLE_NAMES } from '../store/db.ts';
 import type { Store } from '../store/store.ts';
 import { errorMessage } from '../../../lib/util.ts';
@@ -26,14 +20,18 @@ export interface EmbedRestoreResult {
 /** Makes the vectors of the packs an import touched. Never rejects: lore without vectors still works. */
 async function embedTouchedPacks(
   app: App,
-  packNames: string[],
+  packNames: Array<string>,
   onStatus: (message: string) => void,
 ): Promise<EmbedRestoreResult> {
   const packs = Array.from(new Set(packNames.filter(Boolean)));
-  if (!packs.length) return { skipped: true, reason: '복원된 로어팩 없음' };
+  if (!packs.length) {
+    return { skipped: true, reason: '복원된 로어팩 없음' };
+  }
   const config = app.store.settings.config;
   const missing = apiMissingReason(config, app.ai.resolve, 'embed');
-  if (missing) return { skipped: true, reason: missing };
+  if (missing) {
+    return { skipped: true, reason: missing };
+  }
   const opts = buildEmbeddingOpts(
     config,
     app.ai.resolve,
@@ -57,11 +55,14 @@ async function embedTouchedPacks(
 
 /** What happened to the vectors, as the end of the result line. */
 export function embedRestoreSuffix(result: EmbedRestoreResult): string {
-  if (result.skipped)
+  if (result.skipped) {
     return result.reason
       ? ` / 검색 준비 생략: ${result.reason.replace('임베딩용', '의미 검색용')}`
       : '';
-  if (result.failed) return ` / 검색 준비 실패: ${result.error}`;
+  }
+  if (result.failed) {
+    return ` / 검색 준비 실패: ${result.error}`;
+  }
   return ` / 검색 준비 ${result.count || 0}개 완료`;
 }
 

@@ -12,12 +12,14 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.PatchLogCapture
 import app.morphe.patches.threads.misc.extension.SETTINGS_STATUS
+import app.morphe.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -27,16 +29,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.io.File
 
 /**
  * Disable analytics on each declared build: all three kinds of address site are there, and after
  * the patch every address Threads gets from them has been through the extension, with nothing
- * else in those methods moved.
+ * else in those methods moved. The two server flags that could hand the sending to native code ask
+ * the extension too.
  */
 class DisableAnalyticsFixtureTest {
     private val endpoint = "$EXTENSION_PACKAGE/misc/Analytics;->endpoint(Ljava/lang/String;)Ljava/lang/String;"
     private val loggingUrl = "https://graph.facebook.com/logging_client_events"
     private val markers = setOf(loggingUrl, "/pigeon_nest", "analytics_endpoint")
+    private val nativeUploads = "$EXTENSION_PACKAGE/misc/Analytics;->nativeUploads()Z"
+    private val appUploader = "$EXTENSION_PACKAGE/misc/Analytics;->appUploader(I)Z"
+    private val nativeSwitch = "Lcom/facebook/falco/fabric/FFSingletonJNILogger;->setOneFabricV2Upload()V"
+    private val bridge = "Lcom/facebook/falco/sampling/FFSamplingBridgeJava;"
 
     @Test
     fun `the extension's endpoint takes and answers a string, and never names the real address`() {
@@ -55,19 +63,19 @@ class DisableAnalyticsFixtureTest {
             PigeonUrlFingerprint.clearMatch()
             MqttSettingsFingerprint.clearMatch()
             val where = build.name
-            val classes = FixtureDex.classesWhere(build, { dex -> markers.any { it in dex.stringSection } }) { method ->
-                method.instructions().any { it.string() in markers }
-            }
+            val uploader = uploaderOf(build)
+            val classes = appClasses(build, uploader)
             val methods = classes.flatMap { it.methods }
             val pigeon = methods.filter { it.isPigeonBuilder() }
             assertEquals("$where: the Pigeon logger's address builders", 1, pigeon.size)
             val mqtt = methods.filter { it.isMqttSettings() }
             assertEquals("$where: the MQTT settings constructors", 1, mqtt.size)
             val defaults = methods.associateWith { it.defaultAnswers() }.filterValues { it.isNotEmpty() }
-            assertEquals(
-                "$where: methods answering $loggingUrl as it is (a provider and the shared-string pool)",
-                2, defaults.values.sumOf { it.size },
-            )
+            // One provider or two answer it as it is, and so does the shared-string pool. A build whose
+            // MQTT settings don't ask the pool load it themselves, and their answer is wrapped too.
+            assertTrue("$where: ${defaults.keys.map { it.definingClass }}", defaults.values.sumOf { it.size } in 2..3)
+            val holders = methods.filter { method -> method.instructions().any { it.string() == loggingUrl } }
+            assertEquals("$where: places that load $loggingUrl and aren't covered", emptyList<Method>(), holders - defaults.keys - mqtt.toSet())
 
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             // Every kind of site is on the declared build, so the patch has nothing to warn about.
@@ -101,14 +109,50 @@ class DisableAnalyticsFixtureTest {
 
             val settings = after(mqtt.single())
             val key = settings.indexOfFirst { it.string() == "analytics_endpoint" }
-            val read = (key until settings.size).first { settings[it].opcode == Opcode.MOVE_RESULT_OBJECT }
+            // The setting itself is what the JSON object answers, not the pool's default handed to it.
+            val read = (key until settings.size).first {
+                (settings[it] as? ReferenceInstruction)?.reference.toString().startsWith("Lorg/json/JSONObject;->")
+            } + 1
+            assertEquals("$where: the setting's result", Opcode.MOVE_RESULT_OBJECT, settings[read].opcode)
             assertWrapped("$where: the MQTT analytics address", settings, read + 1, (settings[read] as OneRegisterInstruction).registerA)
             assertEquals("$where: one call in the MQTT settings", 1, settings.count { it.isEndpointCall() })
 
             val appCalls = classes.flatMap { it.methods }.sumOf { method -> after(method).count { it.isEndpointCall() } }
-            assertEquals("$where: every call the patch added, and no others", returns + 2 + 1, appCalls)
+            assertEquals("$where: every call the patch added, and no others", returns + defaults.values.sumOf { it.size } + 1, appCalls)
             val extensionCalls = ExtensionDex.classes().sumOf { classDef -> context.mutableClassDefBy(classDef.type).callCount() }
             assertEquals("$where: calls put into the extension", 0, extensionCalls)
+
+            // The queue is set up in two classes, and one method makes both.
+            val switches = methods.filter { it.calls(nativeSwitch).isNotEmpty() }
+            assertEquals("$where: classes that can tell native code to upload", 2, switches.map { it.definingClass }.toSet().size)
+            switches.forEach { method ->
+                val now = after(method)
+                val at = now.indices.single { now[it].reference() == nativeSwitch }
+                assertEquals("$where: ${method.definingClass}: three added", method.instructions().size + 3, now.size)
+                assertEquals("$where: asked right before", nativeUploads, now[at - 3].reference())
+                assertEquals(Opcode.MOVE_RESULT, now[at - 2].opcode)
+                val answer = (now[at - 2] as OneRegisterInstruction).registerA
+                assertEquals(Opcode.IF_EQZ, now[at - 1].opcode)
+                assertEquals(answer, (now[at - 1] as OneRegisterInstruction).registerA)
+                assertEquals("$where: a no steps over the call and nothing else",
+                    now[at - 1].codeUnits + now[at].codeUnits, (now[at - 1] as OffsetInstruction).codeOffset)
+                assertTrue("$where: v$answer is still wanted after the call",
+                    answer !in RegisterLiveness.of(method).liveInto(at - 2))
+            }
+            val maker = methods.single { it.creations(uploader).isNotEmpty() }
+            val made = after(maker)
+            assertEquals("$where: uploaders made", 2, made.count { it.creates(uploader) })
+            assertEquals("$where: two added per uploader", maker.instructions().size + 4, made.size)
+            made.indices.filter { made[it].creates(uploader) }.forEach { at ->
+                val flag = (made[at - 1] as OneRegisterInstruction).registerA
+                assertEquals(Opcode.IF_EQZ, made[at - 1].opcode)
+                assertEquals("$where: back in the same register", flag, (made[at - 2] as OneRegisterInstruction).registerA)
+                assertEquals(Opcode.MOVE_RESULT, made[at - 2].opcode)
+                assertEquals("$where: the flag goes through the extension", appUploader, made[at - 3].reference())
+                assertEquals(flag, (made[at - 3] as RegisterRangeInstruction).startRegister)
+                assertEquals(Opcode.IGET_BOOLEAN, made[at - 4].opcode)
+                assertEquals("$where: the flag it read", flag, (made[at - 4] as OneRegisterInstruction).registerA)
+            }
 
             val status = context.mutableClassDefBy(SETTINGS_STATUS).methods
                 .single { it.name == "disableAnalytics" }.instructions()
@@ -117,38 +161,40 @@ class DisableAnalyticsFixtureTest {
             assertEquals(Opcode.RETURN, status[1].opcode)
             val coverage = context.mutableClassDefBy(SETTINGS_STATUS).methods
                 .single { it.name == "analyticsAddressMask" }.instructions()
-            assertEquals("$where: all address kinds recorded", 7, (coverage.first() as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals("$where: all address kinds and the native route recorded", 15, (coverage.first() as NarrowLiteralInstruction).narrowLiteral)
         }
     }
 
     @Test
     fun `each partial address selection persists its exact coverage and zero matches refuse`() {
         for (build in Fixtures.declaredBuilds()) {
-            val classes = FixtureDex.classesWhere(build, { dex -> markers.any { it in dex.stringSection } }) { method ->
-                method.instructions().any { it.string() in markers }
-            }
-            for (mask in 0..7) {
+            val uploader = uploaderOf(build)
+            val classes = appClasses(build, uploader)
+            for (mask in 0..15) {
                 PigeonUrlFingerprint.clearMatch()
                 MqttSettingsFingerprint.clearMatch()
                 val selected = classes.map { source ->
                     val methods = source.methods.filter { method ->
                         (mask and 1 != 0 && method.isPigeonBuilder()) ||
                             (mask and 2 != 0 && method.defaultAnswers().isNotEmpty()) ||
-                            (mask and 4 != 0 && method.isMqttSettings())
+                            (mask and 4 != 0 && method.isMqttSettings()) ||
+                            (mask and 8 != 0 && (source.type == bridge || method.calls(nativeSwitch).isNotEmpty() ||
+                                method.creations(uploader).isNotEmpty()))
                     }
                     ImmutableClassDef(source.type, source.accessFlags, source.superclass, source.interfaces,
                         source.sourceFile, source.annotations, source.fields, methods)
                 }.filter { it.methods.any() }
                 val context = PatchContexts.of(ExtensionDex.classes() + selected)
-                if (mask == 0) {
+                // Keeping native code out stops nothing while no address is replaced.
+                if (mask and 7 == 0) {
                     assertThrows(PatchException::class.java) { disableAnalyticsPatch.execute(context) }
                 } else {
                     var output = emptyList<String>()
                     val warnings = PatchLogCapture.warnings {
                         output = PatchLogCapture.info { disableAnalyticsPatch.execute(context) }
                     }
-                    assertEquals("mask $mask: missing target kinds", 3 - Integer.bitCount(mask), warnings.size)
-                    val kinds = listOf("PIGEON", "DEFAULT", "MQTT")
+                    assertEquals("mask $mask: missing target kinds", 4 - Integer.bitCount(mask), warnings.size)
+                    val kinds = listOf("PIGEON", "DEFAULT", "MQTT", "NATIVE")
                     val found = kinds.filterIndexed { i, _ -> mask and (1 shl i) != 0 }.joinToString()
                     val missing = kinds.filterIndexed { i, _ -> mask and (1 shl i) == 0 }.joinToString().ifEmpty { "none" }
                     assertEquals(listOf("Disable analytics: matched $found; missing $missing."), output)
@@ -166,6 +212,30 @@ class DisableAnalyticsFixtureTest {
             }
         }
     }
+
+    /** The type of the app's own uploader, which the class native code hands its batches to keeps. */
+    private fun uploaderOf(build: File): String =
+        FixtureDex.classes(build, setOf(bridge)).getValue(bridge).fields.single { it.name == "sUploader" }.type
+
+    /** Every class with something Disable analytics works on, and the one that keeps the uploader. */
+    private fun appClasses(build: File, uploader: String): List<ClassDef> =
+        FixtureDex.classesWhere(build, { dex ->
+            markers.any { it in dex.stringSection } || "setOneFabricV2Upload" in dex.stringSection || uploader in dex.typeSection
+        }) { method ->
+            method.definingClass == bridge || method.instructions().any {
+                it.string() in markers || it.reference() == nativeSwitch || it.creates(uploader)
+            }
+        }
+
+    private fun Method.calls(callee: String): List<Int> =
+        instructions().let { body -> body.indices.filter { body[it].reference() == callee } }
+
+    private fun Method.creations(type: String): List<Int> =
+        instructions().let { body -> body.indices.filter { body[it].creates(type) } }
+
+    private fun Instruction.creates(type: String): Boolean = opcode == Opcode.NEW_INSTANCE && reference() == type
+
+    private fun Instruction.reference(): String? = (this as? ReferenceInstruction)?.reference?.toString()
 
     /** At [index], the endpoint call on [register] and its result back into the same register. */
     private fun assertWrapped(where: String, instructions: List<Instruction>, index: Int, register: Int) {
@@ -186,8 +256,7 @@ class DisableAnalyticsFixtureTest {
 
     private fun Method.isMqttSettings(): Boolean {
         if (name != "<init>" || params() != listOf("Lorg/json/JSONObject;")) return false
-        val strings = instructions().mapNotNull { it.string() }.toSet()
-        return "analytics_endpoint" in strings && loggingUrl in strings
+        return instructions().any { it.string() == "analytics_endpoint" }
     }
 
     /** The indexes where this method loads the default address and returns it at once. */

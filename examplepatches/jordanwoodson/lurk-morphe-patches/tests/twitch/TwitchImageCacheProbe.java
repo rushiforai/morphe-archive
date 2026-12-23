@@ -230,6 +230,7 @@ public final class TwitchImageCacheProbe {
         }
         for (File file : dir.listFiles()) file.delete();
         dir.delete();
+        System.out.println("PASS third-party image cache: " + args[0]);
     }
 
     static Object field(String name) throws Exception {

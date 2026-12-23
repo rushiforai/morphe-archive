@@ -9,17 +9,14 @@
 package app.gemini.patches.capabilities
 
 import app.gemini.patches.shared.Constants
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private fun Method.loadsString(text: String): Boolean =
@@ -30,9 +27,10 @@ private fun Method.loadsString(text: String): Boolean =
 /**
  * Shared unnamed hook for Gemini's central capability gate and local media-generation gate.
  *
- * Register-safe: only inserts prefix branches into methods with at least one free local register
- * (never aliasing `p0`/`this`). For the zero-local `Set.contains(Enum)` helper, replaces its
- * straight-line body with a direct call to `GeminiFlags.overrideOrContains(Enum, Set)`.
+ * Only hooks capability *availability* (`(Enum)I` on the master table, which drives `g(Enum)`
+ * and `f(int)`, plus `(Enum)Z` on the local media-generation device gate). Deliberately leaves
+ * the master table's `Set.contains(Enum)` active-tool-selection helper untouched so composer
+ * modes like Chat / Task switching are never clobbered.
  */
 internal val geminiCapabilityHook = bytecodePatch {
     compatibleWith(Constants.COMPATIBILITY_GEMINI)
@@ -68,7 +66,8 @@ internal val geminiCapabilityHook = bytecodePatch {
 
             val mutable = mutableClassDefBy(def)
             if (isMasterTable) {
-                // Hook the state lookup `(Enum)I` — covers `i(Enum)`, `g(Enum)`, and `f(int)`.
+                // Hook ONLY the state availability lookup `(Enum)I` — covers `i(Enum)`, `g(Enum)`, and `f(int)`.
+                // Do NOT hook `h(Enum)` (`Set.contains`), which tracks currently selected composer tools.
                 mutable.methods.filter { m ->
                     !AccessFlags.STATIC.isSet(m.accessFlags) &&
                         m.parameterTypes == paramsMatch &&
@@ -93,46 +92,30 @@ internal val geminiCapabilityHook = bytecodePatch {
                 }
             }
 
-            mutable.methods.filter { m ->
-                !AccessFlags.STATIC.isSet(m.accessFlags) &&
-                    m.parameterTypes == paramsMatch &&
-                    m.returnType == "Z" &&
-                    m.implementation != null
-            }.forEach { method ->
-                val impl = method.implementation!!
-                val ins = 1 + method.parameterTypes.size
-                if (impl.registerCount - ins >= 1) {
-                    method.addInstructionsWithLabels(
-                        0,
-                        """
-                            invoke-static {p1}, Lapp/jigar/extension/GeminiFlags;->overrideBool(Ljava/lang/Enum;)Ljava/lang/Boolean;
-                            move-result-object v0
-                            if-eqz v0, :jigar_real_bool
-                            invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
-                            move-result v0
-                            return v0
-                        """.trimIndent(),
-                        ExternalLabel("jigar_real_bool", method.getInstruction(0)),
-                    )
-                    hookedBool++
-                } else if (isMasterTable) {
-                    // Only replace the `Set.contains(Enum)` helper — skip `g(Enum)` which already calls `i(Enum)`.
-                    val setFieldRef = impl.instructions.firstNotNullOfOrNull { instruction ->
-                        val f = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                        if (f != null && f.definingClass == def.type && f.type == "Ljava/util/Set;") f else null
-                    } ?: return@forEach
-                    val count = impl.instructions.count()
-                    method.removeInstructions(0, count)
-                    method.addInstructions(
-                        0,
-                        """
-                            iget-object p0, p0, ${def.type}->${setFieldRef.name}:Ljava/util/Set;
-                            invoke-static {p1, p0}, Lapp/jigar/extension/GeminiFlags;->overrideOrContains(Ljava/lang/Enum;Ljava/util/Set;)Z
-                            move-result p0
-                            return p0
-                        """.trimIndent(),
-                    )
-                    hookedBool++
+            if (isMediaGate) {
+                mutable.methods.filter { m ->
+                    !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                        m.parameterTypes == paramsMatch &&
+                        m.returnType == "Z" &&
+                        m.implementation != null
+                }.forEach { method ->
+                    val impl = method.implementation!!
+                    val ins = 1 + method.parameterTypes.size
+                    if (impl.registerCount - ins >= 1) {
+                        method.addInstructionsWithLabels(
+                            0,
+                            """
+                                invoke-static {p1}, Lapp/jigar/extension/GeminiFlags;->overrideBool(Ljava/lang/Enum;)Ljava/lang/Boolean;
+                                move-result-object v0
+                                if-eqz v0, :jigar_real_bool
+                                invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+                                move-result v0
+                                return v0
+                            """.trimIndent(),
+                            ExternalLabel("jigar_real_bool", method.getInstruction(0)),
+                        )
+                        hookedBool++
+                    }
                 }
             }
         }

@@ -64,6 +64,14 @@ public final class DarkMode {
 
     private static final ThreadLocal<Paint> PAINT = ThreadLocal.withInitial(Paint::new);
 
+    /** Set on a thread while the app creates its start screen on it. */
+    private static final ThreadLocal<Boolean> STARTING = new ThreadLocal<>();
+
+    /** These load web pages that are not texts of the app: ads, captchas and the payment pages of banks. */
+    private static final String[] OTHER_PAGES = {
+            "com.netmera.", "com.hcaptcha.", "com.vodafone.selfservis.core.payment.",
+    };
+
     private static final Map<Bitmap, Boolean> LIGHT_PICTURES = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Bitmap, Boolean> LIGHT_BACKGROUNDS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Bitmap, Boolean> DARK_ICONS = Collections.synchronizedMap(new WeakHashMap<>());
@@ -144,6 +152,23 @@ public final class DarkMode {
     }
 
     // Compose
+
+    /** Called before the app shows its start screen, and after it did. */
+    @Export
+    public static void beginStart() {
+        STARTING.set(true);
+    }
+
+    @Export
+    public static void endStart() {
+        STARTING.remove();
+    }
+
+    /** Whether a background that is set now belongs to the start screen. */
+    @Export
+    public static boolean isStarting() {
+        return STARTING.get() != null;
+    }
 
     /** The background of the logo while the app starts. Compose keeps colors in the upper half of a long. */
     @Export
@@ -470,13 +495,36 @@ public final class DarkMode {
         }
     }
 
-    /**
-     * Called when the app shows a text as a small web page. Real websites stay as they are,
-     * because their photos would be inverted too.
-     */
+    /** Instead of {@link WebView#loadData}. */
     @Export
-    public static void webText(WebView page) {
-        if (page == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
+    public static void loadData(WebView page, String data, String mimeType, String encoding) {
+        page.loadData(data, mimeType, encoding);
+        // The video player shows subtitles this way, as the only one that encodes them.
+        if (!"base64".equals(encoding) && isAppText()) webText(page);
+    }
+
+    /** Instead of {@link WebView#loadDataWithBaseURL}. */
+    @Export
+    public static void loadDataWithBaseURL(WebView page, String baseUrl, String data, String mimeType,
+            String encoding, String historyUrl) {
+        page.loadDataWithBaseURL(baseUrl, data, mimeType, encoding, historyUrl);
+        if (isAppText()) webText(page);
+    }
+
+    /** Whether the page that is being loaded is a text of the app, by the class that loads it. */
+    private static boolean isAppText() {
+        for (StackTraceElement caller : new Throwable().getStackTrace()) {
+            String name = caller.getClassName();
+            if (name.equals(DarkMode.class.getName())) continue;
+            for (String other : OTHER_PAGES) if (name.startsWith(other)) return false;
+            return true;
+        }
+        return true;
+    }
+
+    /** Darkens a text page. Real websites stay as they are, because their photos would be inverted too. */
+    private static void webText(WebView page) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
         if (!TEXT_PAGES.containsKey(page)) TEXT_PAGES.put(page, false);
         updateTextPages();
     }

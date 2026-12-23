@@ -15,13 +15,13 @@ object Constants {
         name = "Facer",
         packageName = "com.jeremysteckling.facerrel",
         signatures = setOf("062c0e02a3ff728381a6c86117fba8770373d3e17d0f19802638d8cabc5285a6"),
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0x2BADE3,
         formFactor = FormFactor.MOBILE,
         targets = listOf(
             AppTarget(
-                version = "7.0.85_11173083_mobile_receiver.phone",
-                versionCode = 11173083,
+                version = "7.0.86_11173253_mobile_receiver.phone",
+                versionCode = 11173253,
                 description = "Phone",
             ),
         ),
@@ -36,8 +36,8 @@ object Constants {
         formFactor = FormFactor.WEARABLE,
         targets = listOf(
             AppTarget(
-                version = "7.0.85_11173084_wear_receiver.watch",
-                versionCode = 11173084,
+                version = "7.0.86_11173254_wear_receiver.watch",
+                versionCode = 11173254,
                 description = "Wear OS",
             ),
         ),

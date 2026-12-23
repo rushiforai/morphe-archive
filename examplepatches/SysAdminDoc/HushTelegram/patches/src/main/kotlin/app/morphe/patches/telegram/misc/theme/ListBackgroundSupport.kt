@@ -8,6 +8,9 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.telegram.misc.extension.localRegisterCount
+import app.morphe.patches.telegram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.telegram.misc.extension.requireParameterIntact
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.requireThisIntact
 import app.morphe.patches.telegram.misc.extension.writeStub
@@ -15,6 +18,7 @@ import app.morphe.patches.telegram.misc.localcontrols.Mention
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlField
 import app.morphe.patches.telegram.misc.localcontrols.controlHook
+import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.localcontrols.controlShape
 import app.morphe.patches.telegram.misc.localcontrols.controlSingle
 import app.morphe.patches.telegram.misc.localcontrols.forEachClassMentioning
@@ -28,6 +32,7 @@ import app.morphe.util.names.origName
 import app.morphe.util.names.tgClassDefByOrNull
 import app.morphe.util.names.tgMutableClassDefBy
 import app.morphe.util.names.tgMutableClassDefByOrNull
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -192,6 +197,77 @@ internal fun BytecodePatchContext.resolveBarFade(): BarFadeSite {
 
 /** What the bar fade's gradient builder divides each alpha step by. */
 private const val FADE_DIVISOR = 285
+
+/**
+ * Where a screen's header has asked whether chat blur is on, before it draws: the register holding
+ * the answer, and the ones holding the header itself and the paint it lays over the blur.
+ */
+internal class GlassHeaderSite(val draw: MutableMethod, val at: Int, val enabled: Int, val header: Int, val over: Int) {
+    /** The hook, on a copy first so a refusal leaves the app untouched. */
+    fun rehearse() = insert(MutableMethod(ImmutableMethod.of(draw)))
+
+    fun insert(target: MutableMethod = draw) = target.addInstructions(at, """
+        invoke-static {v$header, v$over, v$enabled}, $GLASS_HOOK
+        move-result v$enabled
+    """)
+}
+
+internal const val GLASS_HOOK = "$LIST_BACKGROUND->glass($OBJECT" + "Landroid/graphics/Paint;I)Z"
+
+/** drawBlurRect(canvas, y, bounds, scrim), which Plus Messenger gives a flag or two more. */
+internal val GLASS_HEADER = listOf("Landroid/graphics/Canvas;", "F", "Landroid/graphics/Rect;", "Landroid/graphics/Paint;")
+private const val GLASS_HEADER_PAINT = 3
+internal const val CHAT_BLUR_ENABLED = "Lorg/telegram/messenger/SharedConfig;->chatBlurEnabled()Z"
+
+/** Whether [method] draws a header over a blurred copy of what's under it: it takes a bar's bounds and paint and asks about chat blur. */
+internal fun drawsGlassHeader(method: Method) = !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+    method.parameterTypes.map { it.toString() }.take(GLASS_HEADER.size) == GLASS_HEADER &&
+    method.controlBody().any { it.controlRef() == CHAT_BLUR_ENABLED }
+
+/**
+ * Every place Telegram draws a header over its own blurred copy of the rows: the chat list, topics
+ * and, on Plus Messenger, the frame every screen shares. Each asks once whether chat blur is on
+ * and paints the plain color when it isn't.
+ */
+internal fun BytecodePatchContext.resolveGlassHeaders(): List<GlassHeaderSite> {
+    controlHook(LIST_BACKGROUND, "glass", listOf(OBJECT, "Landroid/graphics/Paint;", "I"), "Z")
+    val draws = mutableListOf<MutableMethod>()
+    forEachClassMentioning(Mention.member("Lorg/telegram/messenger/SharedConfig;", "chatBlurEnabled")) { cls ->
+        if (cls.methods.any(::drawsGlassHeader)) draws += tgMutableClassDefBy(cls.type).methods.filter(::drawsGlassHeader)
+    }
+    controlShape(draws.isNotEmpty(), "no header asks about chat blur")
+    return draws.map { draw ->
+        val body = draw.controlBody()
+        val asked = body.indices.filter { body[it].controlRef() == CHAT_BLUR_ENABLED }.controlSingle("header's blur check")
+        val at = asked + 2
+        controlShape(at < body.size && body[asked + 1].opcode == Opcode.MOVE_RESULT, "a header no longer reads its blur check")
+        val enabled = body[asked + 1].namedRegisters().single()
+        controlShape(body[at].opcode in setOf(Opcode.IF_EQZ, Opcode.IF_NEZ) && body[at].namedRegisters() == listOf(enabled) && enabled < 16,
+            "a header no longer acts on its blur check")
+        val flow = ControlFlow.of(draw)
+        controlShape(flow.normal.withIndex().none { (i, next) -> i != at - 1 && at in next } && flow.exceptional.none { at in it },
+            "something jumps past a header's blur check")
+        GlassHeaderSite(draw, at, enabled, draw.lowRegisterAt(at, null, flow), draw.lowRegisterAt(at, GLASS_HEADER_PAINT, flow))
+    }
+}
+
+/**
+ * A register below v16 holding [parameter], or `this` for null, at [at]: its own when it's that low,
+ * otherwise the one a method with many locals copies it down to first.
+ */
+private fun Method.lowRegisterAt(at: Int, parameter: Int?, flow: ControlFlow): Int {
+    fun intactAt(index: Int) = if (parameter == null) requireThisIntact("AMOLED black", listOf(index))
+        else requireParameterIntact("AMOLED black", parameter, listOf(index))
+    val own = if (parameter == null) localRegisterCount() else parameterRegisterNumber(parameter)
+    if (own < 16) return own.also { intactAt(at) }
+    val body = controlBody()
+    val copy = (0 until at).filter { i ->
+        body[i].opcode in setOf(Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) && body[i].namedRegisters()[1] == own &&
+            body[i].namedRegisters()[0].let { it < 16 && flow.writesReaching(at, it) == setOf(i) }
+    }.controlSingle("header's own copy of its ${if (parameter == null) "view" else "paint"}")
+    intactAt(copy)
+    return body[copy].namedRegisters()[0]
+}
 
 /**
  * Finds every target, or throws naming the first one missing, before anything is changed.

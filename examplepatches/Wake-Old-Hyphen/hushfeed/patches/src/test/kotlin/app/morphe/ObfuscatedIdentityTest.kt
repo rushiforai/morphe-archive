@@ -12,7 +12,7 @@ import org.junit.Test
  * <p>The ROADMAP's first gate for this was a grep for `LX/xxxx;` class names, and it missed
  * nearly everything of the same kind: method and field names passed as strings (`"LIZ"`,
  * `"LJFF"`), short member names compared by `name ==`, prefixes (`startsWith("LX/")`), merged
- * lambda groups (`LY/...;`), Java binary names (`X.0D7x`) and shortened resource entry names
+ * lambda groups (`LY/...;`), Java binary names (`X.0D8a`) and shortened resource entry names
  * (`o1k`, `a3y`, `kzj`). Each of them is right on 46.2.3 and means something else, or nothing,
  * on the next build, and a patch that applies with one of them in it can do nothing or do the
  * wrong thing without a word.
@@ -28,8 +28,8 @@ class ObfuscatedIdentityTest {
     @Test
     fun `java binary class names are inventoried as exact tokens`() {
         assertEquals(
-            setOf("X.1CPU"),
-            identitiesIn("""Class.forName("X.1CPU")""", extensionTree = true),
+            setOf("X.167u"),
+            identitiesIn("""Class.forName("X.167u")""", extensionTree = true),
         )
         assertTrue(
             identitiesIn("""Class.forName("LX.0Lze")""", extensionTree = true).isEmpty(),
@@ -97,8 +97,8 @@ class ObfuscatedIdentityTest {
                 fields[2].split(',').map { "$EXTENSION/${fields[0]}|${it.substringAfter(':')}" }
             }.toSet()
         val viewIds = recorded().filter { it.startsWith("$EXTENSION/") }.filterNot { line ->
-            val name = line.substringAfter('|')
-            MEMBER_NAME.matches(name) || JAVA_BINARY_TYPE.matches(name) || '/' in name
+            val (path, name) = line.split('|')
+            MEMBER_NAME.matches(name) || JAVA_BINARY_TYPE.matches(name) || '/' in name || isCalledMethod(path, name)
         }
         assertTrue("the record holds no view id for the extension, so this compares nothing", viewIds.isNotEmpty())
         val unanchored = viewIds - anchored
@@ -108,6 +108,12 @@ class ObfuscatedIdentityTest {
             unanchored.isEmpty(),
         )
     }
+
+    /** Whether [path] calls [name] through `Reflect.invoke`: `ri1` is a method there, not a view id. */
+    private fun isCalledMethod(path: String, name: String) =
+        Regex("""Reflect\.invoke\([^"]*"${Regex.escape(name)}"""").containsMatchIn(File(repo(), path).readText())
+
+    private fun repo() = if (File("src/main/kotlin").isDirectory) File("..") else File(".")
 
     private fun recorded(): Set<String> {
         val text = javaClass.getResourceAsStream("/obfuscated-identities.txt")
@@ -119,7 +125,7 @@ class ObfuscatedIdentityTest {
     }
 
     private fun scan(): Set<String> {
-        val repo = if (File("src/main/kotlin").isDirectory) File("..") else File(".")
+        val repo = repo()
         val patches = File(repo, "patches/src/main/kotlin")
         val extension = File(repo, "extensions/tiktok/src/main/java")
         assertTrue("could not find the sources from ${File(".").absolutePath}", patches.isDirectory && extension.isDirectory)
@@ -158,10 +164,10 @@ class ObfuscatedIdentityTest {
         /** A whole name of the shape [MEMBER_LITERAL] finds: `LIZ`, `LJFF`, `LL`. */
         val MEMBER_NAME = Regex("""L[IJLZF]{1,19}""")
 
-        /** A class R8 named for one build: `LX/0lpQ;`, or a merged lambda group `LY/...;`. */
+        /** A class R8 named for one build: `LX/0lIg;`, or a merged lambda group `LY/...;`. */
         val OBFUSCATED_TYPE = Regex("""L[XY]/[0-9A-Za-z_$]+;""")
 
-        /** The Java binary spelling of an R8 class name: `X.0FUz`. */
+        /** The Java binary spelling of an R8 class name: `X.0FVX`. */
         val JAVA_BINARY_TYPE = Regex("""(?<![0-9A-Za-z_$])X\.[0-9A-Za-z]{4}(?![0-9A-Za-z_$])""")
 
         /** A member name of the shape R8 gives TikTok's: `"LIZ"`, `"LJFF"`, `"LLJJIJIIJIL"`. */

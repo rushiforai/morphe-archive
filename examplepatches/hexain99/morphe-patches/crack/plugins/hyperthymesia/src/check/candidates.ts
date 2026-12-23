@@ -30,7 +30,7 @@ export interface Pair {
 /** How many of a sentence's words an entry must hold. */
 const WORDS_NEEDED = 2;
 /** The most pairs one reply is checked for. */
-export const PAIRS = 3;
+const PAIRS = 3;
 /** How many sentences before a sentence go with it, and how many after. */
 const BEFORE = 2;
 const AFTER = 1;
@@ -38,7 +38,7 @@ const AFTER = 1;
 const SENTENCES = /[^.!?。…\n]+[.!?。…]*["'”’」』)\]*]*/g;
 
 /** The reply's sentences, in order, without the white space around them. */
-export function sentences(reply: string): string[] {
+export function sentences(reply: string): Array<string> {
   return (reply.match(SENTENCES) || []).map((sentence) => sentence.trim()).filter(Boolean);
 }
 
@@ -56,9 +56,9 @@ const RANK: Partial<Record<string, number>> = { rule: 0, state: 1, promise: 2, e
 export function candidates(
   view: RoomView,
   reply: string,
-  tail: readonly string[],
-  near?: ReadonlyMap<number, readonly { revision: number; score: number }[]>,
-): Pair[] {
+  tail: ReadonlyArray<string>,
+  near?: ReadonlyMap<number, ReadonlyArray<{ revision: number; score: number }>>,
+): Array<Pair> {
   const said = fold(reply);
   const unsure = new Set(
     tail.flatMap((text) =>
@@ -77,24 +77,36 @@ export function candidates(
   const best = new Map<Entry, { index: number; score: number }>();
   const offer = (entry: Entry, index: number, score: number) => {
     const held = best.get(entry);
-    if (checkable(entry) && (!held || score > held.score)) best.set(entry, { index, score });
+    if (checkable(entry) && (!held || score > held.score)) {
+      best.set(entry, { index, score });
+    }
   };
   // What is linked ranks under every entry the sentence's own words, or its meaning, found.
   const withLinked = (entry: Entry, index: number, score: number) => {
     offer(entry, index, score);
-    for (const linked of view.linked(entry)) if (linked.mutable) offer(linked, index, 0);
+    for (const linked of view.linked(entry)) {
+      if (linked.mutable) {
+        offer(linked, index, 0);
+      }
+    }
   };
-  if (!near)
+  if (!near) {
     all.forEach((sentence, index) => {
-      for (const match of view.matches(sentence))
-        if (match.terms.length >= WORDS_NEEDED) withLinked(match.entry, index, match.score);
+      for (const match of view.matches(sentence)) {
+        if (match.terms.length >= WORDS_NEEDED) {
+          withLinked(match.entry, index, match.score);
+        }
+      }
     });
+  }
   near?.forEach((found, index) => {
     const nearest =
       found.length && index < all.length
         ? view.entries.find((entry) => entry.revision === found[0].revision)
         : undefined;
-    if (nearest) withLinked(nearest, index, found[0].score);
+    if (nearest) {
+      withLinked(nearest, index, found[0].score);
+    }
   });
   return [...best]
     .sort(([a, x], [b, y]) => (RANK[a.kind] ?? 0) - (RANK[b.kind] ?? 0) || y.score - x.score)

@@ -17,7 +17,8 @@ import android.os.SystemClock;
  * Routes the app through Cloudflare WARP ({@link WarpVpnService}) while it is in the foreground and
  * back to the normal connection when it goes to the background (switching apps, home, recents,
  * screen off). In the background the app usually only plays audio, which the home connection
- * handles; at peak hours the home connection to YouTube's caches is the slow part.
+ * handles; at peak hours the home connection to YouTube's caches is the slow part. So it runs on
+ * Wi-Fi only; on mobile data the check waits for Wi-Fi.
  *
  * The first time, Android asks for VPN permission (once per app launch until granted). If another
  * VPN already covers the app when it comes to the foreground, it is left alone.
@@ -79,7 +80,8 @@ public final class Warp {
                 nextAttempt = 0;
                 delay = 250;
             } else if (!WarpVpnService.running() && SystemClock.elapsedRealtime() >= nextAttempt) {
-                if (!otherVpnActive(context) && requested() && VpnService.prepare(context) == null) {
+                if (onWifi(context) && !otherVpnActive(context) && requested()
+                        && VpnService.prepare(context) == null) {
                     launch(context);
                 }
             }
@@ -114,6 +116,11 @@ public final class Warp {
             Log.i("WARP: another VPN is active, left alone");
             return;
         }
+        if (!onWifi(activity)) {
+            follow(activity);
+            Log.i("WARP: not on Wi-Fi, left off");
+            return;
+        }
         wanted = true;
         startIfPermitted(activity);
     }
@@ -138,6 +145,13 @@ public final class Warp {
         main.removeCallbacks(check);
         wanted = false;
         WarpVpnService.stop();
+    }
+
+    private static boolean onWifi(Context context) {
+        if (Config.get().warpMobile) return true;
+        ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
+        NetworkCapabilities caps = cm.getNetworkCapabilities(cm.getActiveNetwork());
+        return caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
     }
 
     static boolean otherVpnActive(Context context) {

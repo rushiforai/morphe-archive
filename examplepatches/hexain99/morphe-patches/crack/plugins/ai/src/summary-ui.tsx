@@ -12,19 +12,21 @@ import {
   featureName,
   REMOVAL_UNCHECKED,
   REMOVAL_UNUSED,
-  type RemovalOutcome,
   removalOutcomes,
   removalTitle,
   usageLine,
 } from './summary.ts';
-import { sumUsage, usageByModel, type UsageRow } from './usage.ts';
+import type { RemovalOutcome } from './summary.ts';
+import { sumUsage, usageByModel } from './usage.ts';
+import type { UsageRow } from './usage.ts';
 
 /** A feature as a row, which opens its plugin's settings when they open without a chat. */
 function FeatureRow(props: { use: FeatureUse }) {
   const { feature, resolution } = props.use;
   const open = feature.settings?.open;
-  if (open)
+  if (open) {
     return <LinkRow label={featureName(feature)} desc={featureDetails(props.use)} onPress={open} />;
+  }
   return (
     <ItemRow
       label={featureName(feature)}
@@ -37,8 +39,13 @@ function FeatureRow(props: { use: FeatureUse }) {
 const NO_FEATURES = '이 연결을 쓰는 등록된 기능 없음.';
 
 /** Under the connection's own rows: how many features it answers, as a row that opens their list. */
-export function ConnectionFeaturesRow(props: { uses: readonly FeatureUse[]; onPress: () => void }) {
-  if (!props.uses.length) return <Note text={NO_FEATURES} />;
+export function ConnectionFeaturesRow(props: {
+  uses: ReadonlyArray<FeatureUse>;
+  onPress: () => void;
+}) {
+  if (!props.uses.length) {
+    return <Note text={NO_FEATURES} />;
+  }
   return (
     <LinkRow
       label={`이 연결을 쓰는 기능 ${props.uses.length}개`}
@@ -49,7 +56,7 @@ export function ConnectionFeaturesRow(props: { uses: readonly FeatureUse[]; onPr
 }
 
 /** The features one connection answers, each opening its settings when they open without a chat. */
-export function ConnectionFeatures(props: { name: string; uses: readonly FeatureUse[] }) {
+export function ConnectionFeatures(props: { name: string; uses: ReadonlyArray<FeatureUse> }) {
   return (
     <Section title={props.name}>
       <Note text={COVERAGE} />
@@ -62,8 +69,10 @@ export function ConnectionFeatures(props: { name: string; uses: readonly Feature
 }
 
 /** The features whose choice stands for no connection: none chosen yet, none to take, or one that is gone. */
-export function UnconnectedFeatures(props: { uses: readonly FeatureUse[] }) {
-  if (!props.uses.length) return null;
+export function UnconnectedFeatures(props: { uses: ReadonlyArray<FeatureUse> }) {
+  if (!props.uses.length) {
+    return null;
+  }
   return (
     <Section title="연결이 없는 기능">
       <Note text="아래 기능은 연결을 고를 때까지 AI를 부르지 않음." />
@@ -108,7 +117,7 @@ const REMOVAL_CONTENT_HEIGHT = 420;
 /** Asks before a connection is removed, naming the features that stop and those that move to another connection. */
 export async function confirmRemoval(
   name: string,
-  affected: readonly { feature: RegisteredFeature; after: AiResolution }[],
+  affected: ReadonlyArray<{ feature: RegisteredFeature; after: AiResolution }>,
 ): Promise<boolean> {
   const { View, showDialog } = crack();
   const { ScrollView } = native();
@@ -136,8 +145,8 @@ export async function confirmRemoval(
 
 /** The session's usage: each connection and model with its totals, and under them what each feature asked for. */
 export function UsageContent(props: {
-  rows: readonly UsageRow[];
-  features: readonly RegisteredFeature[];
+  rows: ReadonlyArray<UsageRow>;
+  features: ReadonlyArray<RegisteredFeature>;
 }) {
   const { rows, features } = props;
   return (

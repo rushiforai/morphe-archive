@@ -27,6 +27,11 @@ public final class CaptionAddonSupport {
         return activity.get();
     }
 
+    /** The shared extension and strings are present even when Captions was skipped. */
+    public static boolean hasCaptionViewport() {
+        return false;
+    }
+
     public static boolean aiInstalled() {
         return false;
     } // Bound to the selected patch at patch time.

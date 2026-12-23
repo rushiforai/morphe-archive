@@ -687,19 +687,64 @@ public final class SBrowserXHooks {
         return withAlpha(rgb, navAlpha);
     }
 
+    private static volatile boolean sNavBlurResolved;
+    private static volatile Method sNavSetBlurInfoMethod;
+    private static volatile java.lang.reflect.Constructor<?> sNavBlurBuilderCtor;
+    private static volatile Method sNavBlurSetRadiusMethod;
+    private static volatile Method sNavBlurSetBgColorMethod;
+    private static volatile Method sNavBlurBuildMethod;
+
+    private static void ensureNavBlurReflection() {
+        if (sNavBlurResolved) return;
+        synchronized (SBrowserXHooks.class) {
+            if (sNavBlurResolved) return;
+            try {
+                Class<?> infoCls = Class.forName("android.view.SemBlurInfo");
+                Method setBlur = View.class.getMethod("semSetBlurInfo", infoCls);
+                Class<?> builderCls = Class.forName("android.view.SemBlurInfo$Builder");
+                java.lang.reflect.Constructor<?> ctor = builderCls.getConstructor(int.class);
+                Method setRadius = null;
+                Method setBg = null;
+                try { setRadius = builderCls.getMethod("setRadius", int.class); } catch (Throwable ignored) {}
+                try { setBg = builderCls.getMethod("setBackgroundColor", int.class); } catch (Throwable ignored) {}
+                Method build = builderCls.getMethod("build");
+
+                sNavSetBlurInfoMethod = setBlur;
+                sNavBlurBuilderCtor = ctor;
+                sNavBlurSetRadiusMethod = setRadius;
+                sNavBlurSetBgColorMethod = setBg;
+                sNavBlurBuildMethod = build;
+            } catch (Throwable ignored) {
+                // Device does not expose SemBlurInfo API.
+            } finally {
+                sNavBlurResolved = true;
+            }
+        }
+    }
+
     private static void applyOneUiNavBlur(View navView, boolean enable, int tintColor) {
         if (navView == null) return;
         try {
-            Method setBlur = View.class.getMethod("semSetBlurInfo", Class.forName("android.view.SemBlurInfo"));
+            ensureNavBlurReflection();
+            Method setBlur = sNavSetBlurInfoMethod;
+            if (setBlur == null) return;
             if (!enable) {
                 setBlur.invoke(navView, new Object[] { null });
                 return;
             }
-            Class<?> builderCls = Class.forName("android.view.SemBlurInfo$Builder");
-            Object builder = builderCls.getConstructor(int.class).newInstance(0); // BLUR_MODE_WINDOW = 0
-            try { builderCls.getMethod("setRadius", int.class).invoke(builder, 64); } catch (Throwable ignored) {}
-            try { builderCls.getMethod("setBackgroundColor", int.class).invoke(builder, tintColor); } catch (Throwable ignored) {}
-            Object info = builderCls.getMethod("build").invoke(builder);
+            java.lang.reflect.Constructor<?> ctor = sNavBlurBuilderCtor;
+            Method build = sNavBlurBuildMethod;
+            if (ctor == null || build == null) return;
+            Object builder = ctor.newInstance(0); // BLUR_MODE_WINDOW = 0
+            Method setRadius = sNavBlurSetRadiusMethod;
+            if (setRadius != null) {
+                try { setRadius.invoke(builder, 64); } catch (Throwable ignored) {}
+            }
+            Method setBg = sNavBlurSetBgColorMethod;
+            if (setBg != null) {
+                try { setBg.invoke(builder, tintColor); } catch (Throwable ignored) {}
+            }
+            Object info = build.invoke(builder);
             setBlur.invoke(navView, info);
         } catch (Throwable ignored) {}
     }
@@ -1886,10 +1931,27 @@ public final class SBrowserXHooks {
             Object suggestPref = findPref.invoke(fragment, "search_suggestions");
 
             String lang = SBrowserXStrings.getAppLang(act);
-            boolean ru = "ru".equalsIgnoreCase(lang);
-            boolean uk = "uk".equalsIgnoreCase(lang);
-            String title = ru ? "Пользоват. поисковая система"
-                    : (uk ? "Користув. пошукова система" : "Custom search engine");
+            String title = loc20(lang,
+                    "Custom search engine",
+                    "Пользоват. поисковая система",
+                    "Користув. пошукова система",
+                    "Benutzerdefinierte Suchmaschine",
+                    "Moteur de recherche personnalisé",
+                    "Motor de búsqueda personalizado",
+                    "Motore di ricerca personalizzato",
+                    "Mecanismo de busca personalizado",
+                    "Niestandardowa wyszukiwarka",
+                    "Özel arama motoru",
+                    "Aangepaste zoekmachine",
+                    "محرك بحث مخصص",
+                    "कस्टम खोज इंजन",
+                    "カスタム検索エンジン",
+                    "사용자 지정 검색 엔진",
+                    "自定义搜索引擎",
+                    "Công cụ tìm kiếm tùy chỉnh",
+                    "Injini ya utafutaji maalum",
+                    "Mesin pencari kustom",
+                    "موتور جستجوی سفارشی");
 
             java.util.List<SBrowserXSearchEngineManager.CustomEngine> list = SBrowserXSearchEngineManager.getCustomEngines(act);
             SBrowserXSearchEngineManager.CustomEngine active = null;
@@ -1907,7 +1969,14 @@ public final class SBrowserXHooks {
             }
             boolean enabled = SBrowserXPrefs.isCustomSearchEngineEnabled(act) && active != null;
             String summary = active != null ? active.label
-                    : (ru ? "Не настроено" : (uk ? "Не налаштовано" : "Not configured"));
+                    : loc20(lang,
+                            "Not configured", "Не настроено", "Не налаштовано",
+                            "Nicht konfiguriert", "Non configuré", "No configurado",
+                            "Non configurato", "Não configurado", "Nie skonfigurowano",
+                            "Yapılandırılmadı", "Niet geconfigureerd", "غير مُهيأ",
+                            "कॉन्फ़िगर नहीं किया गया", "未設定", "구성되지 않음",
+                            "未配置", "Chưa cấu hình", "Haijasanidiwa",
+                            "Belum dikonfigurasi", "پیکربندی نشده");
 
             Class<?> prefCls = Class.forName("androidx.preference.Preference");
             Class<?> catCls = Class.forName("androidx.preference.PreferenceCategory");
@@ -2053,8 +2122,12 @@ public final class SBrowserXHooks {
         try {
             if (menu.findItem(EDIT_SEARCH_ENGINE_ADD_ID) != null) return;
             Context ctx = SBrowserXPrefs.getAppContext();
-            boolean isRu = "ru".equalsIgnoreCase(SBrowserXStrings.getAppLang(ctx));
-            android.view.MenuItem item = menu.add(0, EDIT_SEARCH_ENGINE_ADD_ID, 0, isRu ? "+ Добавить" : "+ Add");
+            String seLang = SBrowserXStrings.getAppLang(ctx);
+            android.view.MenuItem item = menu.add(0, EDIT_SEARCH_ENGINE_ADD_ID, 0, loc20(seLang,
+                    "+ Add", "+ Добавить", "+ Додати", "+ Hinzufügen", "+ Ajouter",
+                    "+ Añadir", "+ Aggiungi", "+ Adicionar", "+ Dodaj", "+ Ekle",
+                    "+ Toevoegen", "+ إضافة", "+ जोड़ें", "+ 追加", "+ 추가",
+                    "+ 添加", "+ Thêm", "+ Ongeza", "+ Tambah", "+ افزودن"));
             item.setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS);
         } catch (Throwable ignored) {}
     }
@@ -2064,7 +2137,7 @@ public final class SBrowserXHooks {
         try {
             final android.app.Activity act = (android.app.Activity) fragment.getClass().getMethod("getActivity").invoke(fragment);
             if (act == null || act.isFinishing()) return true;
-            boolean isRu = "ru".equalsIgnoreCase(SBrowserXStrings.getAppLang(act));
+            String seLang = SBrowserXStrings.getAppLang(act);
             float d = act.getResources().getDisplayMetrics().density;
             int pad = Math.round(18 * d);
             android.widget.LinearLayout box = new android.widget.LinearLayout(act);
@@ -2072,7 +2145,14 @@ public final class SBrowserXHooks {
             box.setPadding(pad, Math.round(10 * d), pad, Math.round(4 * d));
 
             android.widget.EditText etName = new android.widget.EditText(act);
-            etName.setHint(isRu ? "Название (например, SearXNG)" : "Name (e.g. SearXNG)");
+            etName.setHint(loc20(seLang,
+                    "Name (e.g. SearXNG)", "Название (например, SearXNG)", "Назва (наприклад, SearXNG)",
+                    "Name (z. B. SearXNG)", "Nom (ex. SearXNG)", "Nombre (ej. SearXNG)",
+                    "Nome (es. SearXNG)", "Nome (ex. SearXNG)", "Nazwa (np. SearXNG)",
+                    "Ad (örn. SearXNG)", "Naam (bijv. SearXNG)", "الاسم (مثل SearXNG)",
+                    "नाम (उदा. SearXNG)", "名前（例: SearXNG）", "이름(예: SearXNG)",
+                    "名称（例如 SearXNG）", "Tên (vd. SearXNG)", "Jina (mf. SearXNG)",
+                    "Nama (mis. SearXNG)", "نام (مثلاً SearXNG)"));
             etName.setSingleLine(true);
             box.addView(etName);
 
@@ -2083,23 +2163,75 @@ public final class SBrowserXHooks {
             box.addView(etUrl);
 
             new android.app.AlertDialog.Builder(act)
-                    .setTitle(isRu ? "Добавить поисковую систему" : "Add custom search engine")
-                    .setMessage(isRu
-                            ? "Укажите URL поиска с %s на месте запроса."
-                            : "Enter a search URL with %s for the query.")
+                    .setTitle(loc20(seLang,
+                            "Add custom search engine", "Добавить поисковую систему", "Додати пошукову систему",
+                            "Suchmaschine hinzufügen", "Ajouter un moteur de recherche", "Añadir motor de búsqueda",
+                            "Aggiungi motore di ricerca", "Adicionar mecanismo de busca", "Dodaj wyszukiwarkę",
+                            "Özel arama motoru ekle", "Zoekmachine toevoegen", "إضافة محرك بحث مخصص",
+                            "कस्टम खोज इंजन जोड़ें", "カスタム検索エンジンを追加", "사용자 지정 검색 엔진 추가",
+                            "添加自定义搜索引擎", "Thêm công cụ tìm kiếm", "Ongeza injini ya utafutaji",
+                            "Tambah mesin pencari kustom", "افزودن موتور جستجوی سفارشی"))
+                    .setMessage(loc20(seLang,
+                            "Enter a search URL with %s for the query.",
+                            "Укажите URL поиска с %s на месте запроса.",
+                            "Вкажіть URL пошуку з %s замість запиту.",
+                            "Gib eine Such-URL mit %s für die Anfrage ein.",
+                            "Saisissez une URL de recherche avec %s pour la requête.",
+                            "Introduce una URL de búsqueda con %s para la consulta.",
+                            "Inserisci un URL di ricerca con %s per la query.",
+                            "Informe uma URL de pesquisa com %s para a consulta.",
+                            "Podaj adres URL wyszukiwania z %s zamiast zapytania.",
+                            "Sorgu için %s içeren bir arama URL'si girin.",
+                            "Voer een zoek-URL in met %s voor de zoekopdracht.",
+                            "أدخل عنوان URL للبحث مع %s لموضع الاستعلام.",
+                            "क्वेरी के लिए %s वाला खोज URL दर्ज करें।",
+                            "クエリの位置に %s を含む検索 URL を入力してください。",
+                            "검색어 위치에 %s가 포함된 검색 URL을 입력하세요.",
+                            "请输入包含 %s 作为查询词的搜索 URL。",
+                            "Nhập URL tìm kiếm có %s cho từ khóa.",
+                            "Weka URL ya utafutaji yenye %s kwa hoja.",
+                            "Masukkan URL pencarian dengan %s untuk kueri.",
+                            "نشانی جستجو را با %s در جای عبارت وارد کنید."))
                     .setView(box)
-                    .setPositiveButton(isRu ? "Добавить" : "Add", (dlg, w) -> {
+                    .setPositiveButton(loc20(seLang,
+                            "Add", "Добавить", "Додати", "Hinzufügen", "Ajouter",
+                            "Añadir", "Aggiungi", "Adicionar", "Dodaj", "Ekle",
+                            "Toevoegen", "إضافة", "जोड़ें", "追加", "추가",
+                            "添加", "Thêm", "Ongeza", "Tambah", "افزودن"), (dlg, w) -> {
                         String err = SBrowserXSearchEngineManager.addCustomEngine(
                                 act, etName.getText().toString(), etUrl.getText().toString());
                         if (err == null) {
                             android.widget.Toast.makeText(act,
-                                    isRu ? "Добавлено!" : "Added!",
+                                    loc20(seLang,
+                                            "Added!", "Добавлено!", "Додано!", "Hinzugefügt!", "Ajouté !",
+                                            "¡Añadido!", "Aggiunto!", "Adicionado!", "Dodano!", "Eklendi!",
+                                            "Toegevoegd!", "تمت الإضافة!", "जोड़ा गया!", "追加しました！", "추가됨!",
+                                            "已添加！", "Đã thêm!", "Imeongezwa!", "Ditambahkan!", "افزوده شد!"),
                                     android.widget.Toast.LENGTH_SHORT).show();
                             try { act.recreate(); } catch (Throwable ignored) {}
                         } else if ("BLOCKED_RU".equals(err)) {
                             android.widget.Toast.makeText(act,
-                                    isRu ? "Российские поисковые системы заблокированы в SBrowserX"
-                                            : "Removed Russian search engines are not allowed",
+                                    loc20(seLang,
+                                            "Removed Russian search engines are not allowed",
+                                            "Российские поисковые системы заблокированы в SBrowserX",
+                                            "Російські пошукові системи заблоковано в SBrowserX",
+                                            "Entfernte russische Suchmaschinen sind nicht erlaubt",
+                                            "Les moteurs de recherche russes supprimés ne sont pas autorisés",
+                                            "No se permiten los motores de búsqueda rusos eliminados",
+                                            "I motori di ricerca russi rimossi non sono consentiti",
+                                            "Mecanismos de busca russos removidos não são permitidos",
+                                            "Usunięte rosyjskie wyszukiwarki są niedozwolone",
+                                            "Kaldırılan Rus arama motorlarına izin verilmez",
+                                            "Verwijderde Russische zoekmachines zijn niet toegestaan",
+                                            "محركات البحث الروسية المحذوفة غير مسموح بها",
+                                            "हटाए गए रूसी खोज इंजन की अनुमति नहीं है",
+                                            "削除されたロシアの検索エンジンは許可されていません",
+                                            "제거된 러시아 검색 엔진은 허용되지 않습니다",
+                                            "不允许使用已移除的俄罗斯搜索引擎",
+                                            "Không cho phép công cụ tìm kiếm Nga đã xóa",
+                                            "Injini za utafutaji za Kirusi zilizoondolewa haziruhusiwi",
+                                            "Mesin pencari Rusia yang dihapus tidak diizinkan",
+                                            "موتورهای جستجوی روسی حذف‌شده مجاز نیستند"),
                                     android.widget.Toast.LENGTH_LONG).show();
                         } else {
                             android.widget.Toast.makeText(act, err, android.widget.Toast.LENGTH_SHORT).show();
@@ -2947,6 +3079,11 @@ public final class SBrowserXHooks {
                 bpCls.getMethod("persistBoolean", String.class, boolean.class)
                         .invoke(sDmuInstance, "pref_content_dark_mode", nightEnabled);
             }
+            Context ctx = SBrowserXPrefs.getAppContext();
+            if (ctx != null) {
+                ctx.getSharedPreferences(ctx.getPackageName() + "_preferences", Context.MODE_PRIVATE)
+                        .edit().putInt("sbx_last_night_theme", nightEnabled ? 1 : 0).apply();
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -2998,7 +3135,23 @@ public final class SBrowserXHooks {
                 if (isForceAdaptiveDarkEnabled()) return 1;
                 if (browserNight) {
                     try {
+                        Context ctx = SBrowserXPrefs.getAppContext();
+                        android.content.SharedPreferences sp = ctx != null
+                                ? ctx.getSharedPreferences(ctx.getPackageName() + "_preferences", Context.MODE_PRIVATE)
+                                : null;
+                        int lastTheme = sp != null ? sp.getInt("sbx_last_night_theme", -1) : -1;
                         Class<?> bpCls = Class.forName("com.sec.android.app.sbrowser.common.device.setting_preference.BrowserPreferences");
+                        // If the browser switched to Dark automatically via system theme without calling
+                        // onBrowserNightModeChanged(true), heal the stale false persisted from Light Mode.
+                        if (lastTheme == 0) {
+                            bpCls.getMethod("persistBoolean", String.class, boolean.class)
+                                    .invoke(darkModeUtils, "pref_content_dark_mode", true);
+                            sp.edit().putInt("sbx_last_night_theme", 1).apply();
+                            return 1;
+                        }
+                        if (sp != null && lastTheme == -1) {
+                            sp.edit().putInt("sbx_last_night_theme", 1).apply();
+                        }
                         Object persisted = bpCls.getMethod("getPersistedBoolean", String.class, boolean.class)
                                 .invoke(darkModeUtils, "pref_content_dark_mode", true);
                         if (persisted instanceof Boolean) {
@@ -3203,57 +3356,96 @@ public final class SBrowserXHooks {
             + "if(!st){st=document.createElement('style');st.id=id;root.appendChild(st);}"
             + "var css='img,picture,video,canvas{filter:none !important;opacity:1 !important;}';"
             + "var amoled=__AMOLED__;"
+            + "var sel='body,main,article,section,header,footer,nav,aside,ul,li,div,table,tr,td,th';"
             + "if(amoled){"
             + "css+='html,body{background-color:#000000 !important;}';"
-            + "var paint=function(){"
-            + "try{"
-            + "var els=document.querySelectorAll('body,main,article,section,header,footer,nav,aside,ul,li,div,table,tr,td,th');"
-            + "var lim=Math.min(els.length,1200);"
-            + "for(var i=0;i<lim;i++){"
-            + "var el=els[i];"
-            + "if(el.getAttribute('data-sbx-amoled'))continue;"
+            + "var paintEl=function(el){"
+            + "if(!el||el.nodeType!==1||el.getAttribute('data-sbx-amoled'))return;"
             + "var cs=getComputedStyle(el);"
-            + "if(cs.backgroundImage&&cs.backgroundImage!=='none')continue;"
+            + "if(cs.backgroundImage&&cs.backgroundImage!=='none')return;"
             + "var bg=cs.backgroundColor;"
-            + "if(!bg||bg==='transparent'||bg==='rgba(0, 0, 0, 0)')continue;"
+            + "if(!bg||bg==='transparent'||bg==='rgba(0, 0, 0, 0)')return;"
             + "var m=bg.match(/^rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?/);"
-            + "if(!m)continue;"
-            + "if(m[4]!==undefined&&parseFloat(m[4])<0.7)continue;"
+            + "if(!m)return;"
+            + "if(m[4]!==undefined&&parseFloat(m[4])<0.7)return;"
             + "var r=+m[1],g=+m[2],b=+m[3];"
             + "var mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx-mn;"
             + "var isDarkNeutral=(mx<=64&&sat<=18);"
             + "var isLightNeutral=(mn>=200&&sat<=20);"
-            + "if(!isDarkNeutral&&!isLightNeutral)continue;"
+            + "if(!isDarkNeutral&&!isLightNeutral)return;"
             + "if(isLightNeutral){"
             + "var tn=el.tagName;"
-            + "if(tn==='BUTTON'||tn==='INPUT'||tn==='SELECT'||tn==='TEXTAREA'||el.getAttribute('role')==='button')continue;"
-            + "if(el.offsetWidth>0&&el.offsetHeight>0&&(el.offsetWidth<48||el.offsetHeight<32))continue;"
+            + "if(tn==='BUTTON'||tn==='INPUT'||tn==='SELECT'||tn==='TEXTAREA'||el.getAttribute('role')==='button')return;"
+            + "if(el.offsetWidth>0&&el.offsetHeight>0&&(el.offsetWidth<48||el.offsetHeight<32))return;"
             + "}"
             + "el.setAttribute('data-sbx-amoled','1');"
             + "el.style.setProperty('background-color','#000000','important');"
+            + "};"
+            + "var queue=[];var qTimer=null;var queued=typeof WeakSet!=='undefined'?new WeakSet():null;"
+            + "var pushOne=function(el){"
+            + "if(!el||el.nodeType!==1||el.getAttribute('data-sbx-amoled'))return;"
+            + "if(queued){if(queued.has(el))return;queued.add(el);}"
+            + "queue.push(el);"
+            + "if(!qTimer){qTimer=setTimeout(flush,120);}"
+            + "};"
+            + "var flush=function(){"
+            + "qTimer=null;"
+            + "try{"
+            + "var processed=0;"
+            + "while(queue.length&&processed<600){"
+            + "var node=queue.shift();"
+            + "if(queued)queued.delete(node);"
+            + "if(!node||!node.isConnected)continue;"
+            + "paintEl(node);processed++;"
             + "}"
-            + "}catch(e){}};"
-            + "paint();"
+            + "if(queue.length){qTimer=setTimeout(flush,80);}"
+            + "}catch(e){}"
+            + "};"
+            + "var enqueueSubtree=function(n){"
+            + "if(!n||n.nodeType!==1)return;"
+            + "pushOne(n);"
+            + "if(n.querySelectorAll){"
+            + "var kids=n.querySelectorAll(sel);"
+            + "for(var k=0;k<kids.length;k++){pushOne(kids[k]);}"
+            + "}"
+            + "};"
+            + "var paintAll=function(){"
+            + "try{"
+            + "var els=document.querySelectorAll(sel);"
+            + "for(var i=0;i<els.length;i++){pushOne(els[i]);}"
+            + "}catch(e){}"
+            + "};"
+            + "paintAll();"
             + "if(!window.__sbxAmoledObs){"
-            + "window.__sbxAmoledObs=1;"
-            + "if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',paint,{once:true});}"
-            + "window.addEventListener('load',paint,{once:true});"
-            + "setTimeout(paint,350);setTimeout(paint,1200);"
-            + "var tm=null;var mo=new MutationObserver(function(){if(tm)return;tm=setTimeout(function(){tm=null;paint();},200);});"
+            + "var mo=new MutationObserver(function(muts){"
+            + "for(var i=0;i<muts.length;i++){"
+            + "var added=muts[i].addedNodes;"
+            + "if(!added)continue;"
+            + "for(var j=0;j<added.length;j++){"
+            + "var an=added[j];"
+            + "if(an&&an.nodeType===1)enqueueSubtree(an);"
+            + "}"
+            + "}"
+            + "});"
             + "if(document.documentElement)mo.observe(document.documentElement,{childList:true,subtree:true});"
-            + "setTimeout(function(){try{mo.disconnect();}catch(e){}},6000);"
+            + "window.__sbxAmoledObs=mo;"
+            + "if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',paintAll,{once:true});}"
+            + "window.addEventListener('load',paintAll,{once:true});"
+            + "setTimeout(paintAll,350);setTimeout(paintAll,1200);"
             + "}"
             + "}else{"
+            + "try{if(window.__sbxAmoledObs){window.__sbxAmoledObs.disconnect();window.__sbxAmoledObs=null;}}catch(e){}"
             + "try{var prev=document.querySelectorAll('[data-sbx-amoled]');for(var j=0;j<prev.length;j++){prev[j].style.removeProperty('background-color');prev[j].removeAttribute('data-sbx-amoled');}}catch(e){}"
             + "}"
             + "st.textContent=css;"
             + "})();";
 
     private static final String SBROWSERX_REMOVE_AMOLED_JS =
-            "(function(){var st=document.getElementById('sbrowserx-amoled-css');if(st&&st.parentNode)st.parentNode.removeChild(st);try{var prev=document.querySelectorAll('[data-sbx-amoled]');for(var j=0;j<prev.length;j++){prev[j].style.removeProperty('background-color');prev[j].removeAttribute('data-sbx-amoled');}}catch(e){}})();";
+            "(function(){try{if(window.__sbxAmoledObs){window.__sbxAmoledObs.disconnect();window.__sbxAmoledObs=null;}}catch(e){}var st=document.getElementById('sbrowserx-amoled-css');if(st&&st.parentNode)st.parentNode.removeChild(st);try{var prev=document.querySelectorAll('[data-sbx-amoled]');for(var j=0;j<prev.length;j++){prev[j].style.removeProperty('background-color');prev[j].removeAttribute('data-sbx-amoled');}}catch(e){}})();";
 
     private static final String SBROWSERX_FORCE_LIGHT_JS =
             "(function(){"
+            + "try{if(window.__sbxAmoledObs){window.__sbxAmoledObs.disconnect();window.__sbxAmoledObs=null;}}catch(e){}"
             + "var st=document.getElementById('sbrowserx-amoled-css');if(st&&st.parentNode)st.parentNode.removeChild(st);"
             + "try{var prev=document.querySelectorAll('[data-sbx-amoled]');for(var j=0;j<prev.length;j++){prev[j].style.removeProperty('background-color');prev[j].removeAttribute('data-sbx-amoled');}}catch(e){}"
             + "var root=document.head||document.documentElement;if(!root)return;"
@@ -3341,10 +3533,9 @@ public final class SBrowserXHooks {
             if (applyPref != null) {
                 applyPref.getClass().getMethod("setVisible", boolean.class).invoke(applyPref, false);
             }
-            boolean darkSubVisible = isBrowserNightMode(SBrowserXPrefs.getAppContext());
             Object amoledPref = findPref.invoke(fragment, "sbrowserx_dark_amoled");
             if (amoledPref != null) {
-                amoledPref.getClass().getMethod("setVisible", boolean.class).invoke(amoledPref, darkSubVisible);
+                amoledPref.getClass().getMethod("setVisible", boolean.class).invoke(amoledPref, true);
             }
         } catch (Throwable ignored) {}
     }
@@ -4335,19 +4526,46 @@ public final class SBrowserXHooks {
             Object extPref = findPref.invoke(fragment, "sbrowserx_settings_extensions");
             if (extPref != null) {
                 String lang = SBrowserXStrings.getAppLang();
-                String extSum = "ru".equals(lang) ? "Управление расширениями и Chrome Web Store"
-                        : ("uk".equals(lang) ? "Керування розширеннями та Chrome Web Store"
-                        : "Manage extensions & Chrome Web Store");
+                String extSum = loc20(lang,
+                        "Manage extensions & Chrome Web Store",
+                        "Управление расширениями и Chrome Web Store",
+                        "Керування розширеннями та Chrome Web Store",
+                        "Erweiterungen & Chrome Web Store verwalten",
+                        "Gérer les extensions et Chrome Web Store",
+                        "Gestionar extensiones y Chrome Web Store",
+                        "Gestisci estensioni e Chrome Web Store",
+                        "Gerenciar extensões e Chrome Web Store",
+                        "Zarządzaj rozszerzeniami i Chrome Web Store",
+                        "Uzantıları ve Chrome Web Store'u yönet",
+                        "Extensies en Chrome Web Store beheren",
+                        "إدارة الإضافات ومتجر Chrome الإلكتروني",
+                        "एक्सटेंशन और Chrome Web Store प्रबंधित करें",
+                        "拡張機能とChromeウェブストアを管理",
+                        "확장 프로그램 및 Chrome 웹 스토어 관리",
+                        "管理扩展程序和 Chrome 应用商店",
+                        "Quản lý tiện ích và Chrome Web Store",
+                        "Dhibiti viendelezi na Chrome Web Store",
+                        "Kelola ekstensi & Chrome Web Store",
+                        "مدیریت افزونه‌ها و فروشگاه Chrome");
                 setAccentSummary(extPref, ctx, extSum);
             }
 
             Object bmPref = findPref.invoke(fragment, "sbrowserx_settings_bookmarks");
             if (bmPref != null) {
                 String lang = SBrowserXStrings.getAppLang();
-                String bmTitle = "ru".equals(lang) ? "Закладки"
-                        : ("uk".equals(lang) ? "Закладки" : "Bookmarks");
-                String bmSum = "ru".equals(lang) ? "Быстрый переход"
-                        : ("uk".equals(lang) ? "Швидкий перехід" : "Quick access");
+                String bmTitle = loc20(lang,
+                        "Bookmarks", "Закладки", "Закладки", "Lesezeichen", "Favoris",
+                        "Marcadores", "Segnalibri", "Favoritos", "Zakładki", "Yer imleri",
+                        "Bladwijzers", "الإشارات المرجعية", "बुकमार्क", "ブックマーク", "북마크",
+                        "书签", "Dấu trang", "Alamisho", "Markah", "نشانک‌ها");
+                String bmSum = loc20(lang,
+                        "Quick access", "Быстрый переход", "Швидкий перехід",
+                        "Schnellzugriff", "Accès rapide", "Acceso rápido",
+                        "Accesso rapido", "Acesso rápido", "Szybki dostęp",
+                        "Hızlı erişim", "Snelle toegang", "وصول سريع",
+                        "त्वरित पहुँच", "クイックアクセス", "빠른 액세스",
+                        "快速访问", "Truy cập nhanh", "Ufikiaji wa haraka",
+                        "Akses cepat", "دسترسی سریع");
                 bmPref.getClass().getMethod("setTitle", CharSequence.class).invoke(bmPref, bmTitle);
                 setAccentSummary(bmPref, ctx, bmSum);
             }
@@ -4355,9 +4573,27 @@ public final class SBrowserXHooks {
             Object hub = findPref.invoke(fragment, "sbrowserx_settings_hub");
             if (hub != null) {
                 String lang = SBrowserXStrings.getAppLang();
-                String summary = "ru".equals(lang) ? "Логи • Подсветка новинок • Перезапуск"
-                        : ("uk".equals(lang) ? "Логи • Підсвічування новинок • Перезапуск"
-                        : "Logs • New badges • Restart");
+                String summary = loc20(lang,
+                        "Logs • New badges • Restart",
+                        "Логи • Подсветка новинок • Перезапуск",
+                        "Логи • Підсвічування новинок • Перезапуск",
+                        "Protokolle • Neu-Markierungen • Neustart",
+                        "Journaux • Badges Nouveauté • Redémarrer",
+                        "Registros • Insignias nuevas • Reiniciar",
+                        "Log • Badge novità • Riavvia",
+                        "Registros • Selos novos • Reiniciar",
+                        "Logi • Nowości • Restart",
+                        "Günlükler • Yeni rozetler • Yeniden başlat",
+                        "Logboeken • Nieuw-badges • Herstarten",
+                        "السجلات • شارات الجديد • إعادة التشغيل",
+                        "लॉग • नए बैज • पुनः प्रारंभ करें",
+                        "ログ • 新着バッジ • 再起動",
+                        "로그 • 새 항목 표시 • 다시 시작",
+                        "日志 • 新功能角标 • 重启",
+                        "Nhật ký • Nhãn mới • Khởi động lại",
+                        "Kumbukumbu • Beji mpya • Anza upya",
+                        "Log • Lencana baru • Mulai ulang",
+                        "گزارش‌ها • نشان‌های جدید • راه‌اندازی مجدد");
                 hub.getClass().getMethod("setTitle", CharSequence.class)
                         .invoke(hub, titleWithTealDot("SBrowserX", SBrowserXPrefs.isAnyHubFeatureNew(ctx)));
                 setAccentSummary(hub, ctx, summary);
@@ -4369,9 +4605,27 @@ public final class SBrowserXHooks {
                         || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_INSTALLER);
                 applyTealDotToExistingTitle(extTopPref, extNew);
                 String langExt = SBrowserXStrings.getAppLang();
-                String extSummary = "ru".equals(langExt) ? "Набор расширений • Установка из файла • Chrome Web Store"
-                        : ("uk".equals(langExt) ? "Набір розширень • Встановлення з файлу • Chrome Web Store"
-                        : "Extension pack • Install from file • Chrome Web Store");
+                String extSummary = loc20(langExt,
+                        "Extension pack • Install from file • Chrome Web Store",
+                        "Набор расширений • Установка из файла • Chrome Web Store",
+                        "Набір розширень • Встановлення з файлу • Chrome Web Store",
+                        "Erweiterungspaket • Aus Datei installieren • Chrome Web Store",
+                        "Pack d'extensions • Installer depuis un fichier • Chrome Web Store",
+                        "Paquete de extensiones • Instalar desde archivo • Chrome Web Store",
+                        "Pacchetto estensioni • Installa da file • Chrome Web Store",
+                        "Pacote de extensões • Instalar de arquivo • Chrome Web Store",
+                        "Pakiet rozszerzeń • Instaluj z pliku • Chrome Web Store",
+                        "Uzantı paketi • Dosyadan yükle • Chrome Web Store",
+                        "Extensiepakket • Installeren uit bestand • Chrome Web Store",
+                        "حزمة الإضافات • تثبيت من ملف • متجر Chrome الإلكتروني",
+                        "एक्सटेंशन पैक • फ़ाइल से इंस्टॉल करें • Chrome Web Store",
+                        "拡張機能パック • ファイルからインストール • Chromeウェブストア",
+                        "확장 프로그램 팩 • 파일에서 설치 • Chrome 웹 스토어",
+                        "扩展包 • 从文件安装 • Chrome 应用商店",
+                        "Gói tiện ích • Cài đặt từ tệp • Chrome Web Store",
+                        "Kifurushi cha viendelezi • Sakinisha kutoka faili • Chrome Web Store",
+                        "Paket ekstensi • Pasang dari file • Chrome Web Store",
+                        "بسته افزونه‌ها • نصب از فایل • فروشگاه Chrome");
                 setAccentSummary(extTopPref, ctx, extSummary);
             }
 
@@ -4386,14 +4640,16 @@ public final class SBrowserXHooks {
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_POPUP_BLUR)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_TABS_LONG_PRESS)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_MATERIAL_YOU)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BLUR_SLIDERS_163)));
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BLUR_SLIDERS_163)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_AMOLED_164)));
             applyTealDotToKey(findPref, fragment, "privacy",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_WEBRTC)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_FINGERPRINT));
             applyTealDotToKey(findPref, fragment, "sites_and_contents",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER_163));
-            applyTealDotToKey(findPref, fragment, "useful_features", false);
+            applyTealDotToKey(findPref, fragment, "useful_features",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_TRANSLATE_164));
             applyTealDotToKey(findPref, fragment, "sbrowserx_settings_bookmarks",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BOOKMARKS_V163));
             applyTealDotToKey(findPref, fragment, "sbrowserx_material_you_accent",
@@ -4404,7 +4660,8 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_SEARCH_ENGINE_CHC));
             try {
                 boolean spNew = SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY)
-                        || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_START_PAGE_ICONS_163);
+                        || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_START_PAGE_ICONS_163)
+                        || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_TILE_FILL_STYLE_164);
                 Object mainScreen = fragment.getClass().getMethod("getPreferenceScreen").invoke(fragment);
                 Object hpPref = findHomepagePreferenceRecursive(mainScreen);
                 if (hpPref != null) {
@@ -4422,10 +4679,48 @@ public final class SBrowserXHooks {
             Object aboutMorphe = findPref.invoke(fragment, "sbrowserx_about_morphe");
             if (aboutMorphe != null) {
                 String lang = SBrowserXStrings.getAppLang();
-                String mTitle = "ru".equals(lang) ? "Источник патчей для Morphe"
-                        : ("uk".equals(lang) ? "Джерело патчів для Morphe" : "Morphe patch source");
-                String mSum = "ru".equals(lang) ? "Официальный репозиторий"
-                        : ("uk".equals(lang) ? "Офіційний репозиторій" : "Official repository");
+                String mTitle = loc20(lang,
+                        "Morphe patch source",
+                        "Источник патчей для Morphe",
+                        "Джерело патчів для Morphe",
+                        "Morphe-Patch-Quelle",
+                        "Source de correctifs Morphe",
+                        "Fuente de parches de Morphe",
+                        "Sorgente patch Morphe",
+                        "Fonte de patches Morphe",
+                        "Źródło łatek Morphe",
+                        "Morphe yama kaynağı",
+                        "Morphe-patchbron",
+                        "مصدر تصحيحات Morphe",
+                        "Morphe पैच स्रोत",
+                        "Morpheパッチソース",
+                        "Morphe 패치 소스",
+                        "Morphe 补丁源",
+                        "Nguồn bản vá Morphe",
+                        "Chanzo cha viraka vya Morphe",
+                        "Sumber patch Morphe",
+                        "منبع پچ‌های Morphe");
+                String mSum = loc20(lang,
+                        "Official repository",
+                        "Официальный репозиторий",
+                        "Офіційний репозиторій",
+                        "Offizielles Repository",
+                        "Dépôt officiel",
+                        "Repositorio oficial",
+                        "Repository ufficiale",
+                        "Repositório oficial",
+                        "Oficjalne repozytorium",
+                        "Resmi depo",
+                        "Officiële repository",
+                        "المستودع الرسمي",
+                        "आधिकारिक रिपॉज़िटरी",
+                        "公式リポジトリ",
+                        "공식 저장소",
+                        "官方仓库",
+                        "Kho lưu trữ chính thức",
+                        "Hazina rasmi",
+                        "Repositori resmi",
+                        "مخزن رسمی");
                 aboutMorphe.getClass().getMethod("setTitle", CharSequence.class).invoke(aboutMorphe, mTitle);
                 setAccentSummary(aboutMorphe, ctx, mSum);
                 bindUrlClick(aboutMorphe, ctx, "https://morphe.software/add-source?github=vortexnode/SBrowserX");
@@ -4441,11 +4736,35 @@ public final class SBrowserXHooks {
             Object aboutScreenPref = findPref.invoke(fragment, "sbrowserx_about_screen");
             if (aboutScreenPref != null) {
                 String langAb = SBrowserXStrings.getAppLang();
-                String abTitle = "ru".equals(langAb) ? "О SBrowserX"
-                        : ("uk".equals(langAb) ? "Про SBrowserX" : "About SBrowserX");
-                String abSum = "ru".equals(langAb) ? "Версия • Обновления • GitHub • Telegram • Morphe"
-                        : ("uk".equals(langAb) ? "Версія • Оновлення • GitHub • Telegram • Morphe"
-                        : "Version • Updates • GitHub • Telegram • Morphe");
+                String abTitle = loc20(langAb,
+                        "About SBrowserX", "О SBrowserX", "Про SBrowserX",
+                        "Über SBrowserX", "À propos de SBrowserX", "Acerca de SBrowserX",
+                        "Info su SBrowserX", "Sobre o SBrowserX", "O SBrowserX",
+                        "SBrowserX hakkında", "Over SBrowserX", "حول SBrowserX",
+                        "SBrowserX के बारे में", "SBrowserXについて", "SBrowserX 정보",
+                        "关于 SBrowserX", "Giới thiệu về SBrowserX", "Kuhusu SBrowserX",
+                        "Tentang SBrowserX", "درباره SBrowserX");
+                String abSum = loc20(langAb,
+                        "Version • Updates • GitHub • Telegram • Morphe",
+                        "Версия • Обновления • GitHub • Telegram • Morphe",
+                        "Версія • Оновлення • GitHub • Telegram • Morphe",
+                        "Version • Updates • GitHub • Telegram • Morphe",
+                        "Version • Mises à jour • GitHub • Telegram • Morphe",
+                        "Versión • Actualizaciones • GitHub • Telegram • Morphe",
+                        "Versione • Aggiornamenti • GitHub • Telegram • Morphe",
+                        "Versão • Atualizações • GitHub • Telegram • Morphe",
+                        "Wersja • Aktualizacje • GitHub • Telegram • Morphe",
+                        "Sürüm • Güncellemeler • GitHub • Telegram • Morphe",
+                        "Versie • Updates • GitHub • Telegram • Morphe",
+                        "الإصدار • التحديثات • GitHub • Telegram • Morphe",
+                        "संस्करण • अपडेट • GitHub • Telegram • Morphe",
+                        "バージョン • 更新 • GitHub • Telegram • Morphe",
+                        "버전 • 업데이트 • GitHub • Telegram • Morphe",
+                        "版本 • 更新 • GitHub • Telegram • Morphe",
+                        "Phiên bản • Cập nhật • GitHub • Telegram • Morphe",
+                        "Toleo • Masasisho • GitHub • Telegram • Morphe",
+                        "Versi • Pembaruan • GitHub • Telegram • Morphe",
+                        "نسخه • به‌روزرسانی‌ها • GitHub • Telegram • Morphe");
                 aboutScreenPref.getClass().getMethod("setTitle", CharSequence.class).invoke(aboutScreenPref, abTitle);
                 applyTealDotToExistingTitle(aboutScreenPref,
                         SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_ABOUT_SCREEN)
@@ -4455,12 +4774,49 @@ public final class SBrowserXHooks {
             Object whatsNewPref = findPref.invoke(fragment, "sbrowserx_about_whats_new");
             if (whatsNewPref != null) {
                 String langWn = SBrowserXStrings.getAppLang();
-                String wnTitle = "ru".equals(langWn) ? "Что нового в v" + SBrowserXChangelogDialog.CURRENT_VERSION
-                        : ("uk".equals(langWn) ? "Що нового у v" + SBrowserXChangelogDialog.CURRENT_VERSION
-                        : "What's new in v" + SBrowserXChangelogDialog.CURRENT_VERSION);
-                String wnSum = "ru".equals(langWn) ? "Новые функции • Улучшения • Исправления"
-                        : ("uk".equals(langWn) ? "Нові функції • Покращення • Виправлення"
-                        : "New features • Improvements • Fixes");
+                String wnVer = SBrowserXChangelogDialog.CURRENT_VERSION;
+                String wnTitle = loc20(langWn,
+                        "What's new in v" + wnVer,
+                        "Что нового в v" + wnVer,
+                        "Що нового у v" + wnVer,
+                        "Neu in v" + wnVer,
+                        "Nouveautés de la v" + wnVer,
+                        "Novedades en v" + wnVer,
+                        "Novità nella v" + wnVer,
+                        "Novidades na v" + wnVer,
+                        "Co nowego w v" + wnVer,
+                        "v" + wnVer + " yenilikleri",
+                        "Nieuw in v" + wnVer,
+                        "ما الجديد في v" + wnVer,
+                        "v" + wnVer + " में नया क्या है",
+                        "v" + wnVer + " の新機能",
+                        "v" + wnVer + "의 새로운 기능",
+                        "v" + wnVer + " 新功能",
+                        "Có gì mới trong v" + wnVer,
+                        "Kipi kipya kwenye v" + wnVer,
+                        "Apa yang baru di v" + wnVer,
+                        "چه چیز جدید در v" + wnVer);
+                String wnSum = loc20(langWn,
+                        "New features • Improvements • Fixes",
+                        "Новые функции • Улучшения • Исправления",
+                        "Нові функції • Покращення • Виправлення",
+                        "Neue Funktionen • Verbesserungen • Fehlerbehebungen",
+                        "Nouvelles fonctions • Améliorations • Correctifs",
+                        "Nuevas funciones • Mejoras • Correcciones",
+                        "Nuove funzioni • Miglioramenti • Correzioni",
+                        "Novos recursos • Melhorias • Correções",
+                        "Nowe funkcje • Ulepszenia • Poprawki",
+                        "Yeni özellikler • İyileştirmeler • Düzeltmeler",
+                        "Nieuwe functies • Verbeteringen • Oplossingen",
+                        "ميزات جديدة • تحسينات • إصلاحات",
+                        "नई सुविधाएँ • सुधार • फ़िक्स",
+                        "新機能 • 改善 • 修正",
+                        "새 기능 • 개선 사항 • 수정 사항",
+                        "新功能 • 改进 • 修复",
+                        "Tính năng mới • Cải tiến • Bản vá",
+                        "Vipengele vipya • Maboresho • Marekebisho",
+                        "Fitur baru • Peningkatan • Perbaikan",
+                        "قابلیت‌های جدید • بهبودها • رفع اشکال");
                 whatsNewPref.getClass().getMethod("setTitle", CharSequence.class).invoke(whatsNewPref, wnTitle);
                 applyTealDotToExistingTitle(whatsNewPref,
                         SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_WHATS_NEW_MENU));
@@ -4470,10 +4826,24 @@ public final class SBrowserXHooks {
             Object verHistPref = findPref.invoke(fragment, "sbrowserx_about_version_history");
             if (verHistPref != null) {
                 String langVh = SBrowserXStrings.getAppLang();
-                String vhTitle = "ru".equals(langVh) ? "История версий"
-                        : ("uk".equals(langVh) ? "Історія версій" : "Version history");
-                String vhSum = "ru".equals(langVh) ? "Журнал прошлых обновлений"
-                        : ("uk".equals(langVh) ? "Журнал попередніх оновлень" : "Log of previous updates");
+                String vhTitle = loc20(langVh,
+                        "Version history", "История версий", "Історія версій",
+                        "Versionsverlauf", "Historique des versions", "Historial de versiones",
+                        "Cronologia versioni", "Histórico de versões", "Historia wersji",
+                        "Sürüm geçmişi", "Versiegeschiedenis", "سجل الإصدارات",
+                        "संस्करण इतिहास", "バージョン履歴", "버전 기록",
+                        "版本历史", "Lịch sử phiên bản", "Historia ya matoleo",
+                        "Riwayat versi", "تاریخچه نسخه‌ها");
+                String vhSum = loc20(langVh,
+                        "Log of previous updates", "Журнал прошлых обновлений", "Журнал попередніх оновлень",
+                        "Protokoll früherer Updates", "Journal des mises à jour précédentes",
+                        "Registro de actualizaciones anteriores", "Registro degli aggiornamenti precedenti",
+                        "Registro de atualizações anteriores", "Dziennik poprzednich aktualizacji",
+                        "Önceki güncellemelerin günlüğü", "Logboek van eerdere updates",
+                        "سجل التحديثات السابقة", "पिछले अपडेट का लॉग",
+                        "以前の更新履歴", "이전 업데이트 기록", "历史更新日志",
+                        "Nhật ký các bản cập nhật trước", "Kumbukumbu ya masasisho ya awali",
+                        "Catatan pembaruan sebelumnya", "گزارش به‌روزرسانی‌های قبلی");
                 verHistPref.getClass().getMethod("setTitle", CharSequence.class).invoke(verHistPref, vhTitle);
                 applyTealDotToExistingTitle(verHistPref,
                         SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_WHATS_NEW_MENU));
@@ -4484,8 +4854,14 @@ public final class SBrowserXHooks {
             if (testLangPref != null) {
                 if (isTestBuild()) {
                     String lang = SBrowserXStrings.getAppLang();
-                    String tTitle = "ru".equals(lang) ? "Тестовый язык"
-                            : ("uk".equals(lang) ? "Тестова мова" : "Test language");
+                    String tTitle = loc20(lang,
+                            "Test language", "Тестовый язык", "Тестова мова",
+                            "Testsprache", "Langue de test", "Idioma de prueba",
+                            "Lingua di test", "Idioma de teste", "Język testowy",
+                            "Test dili", "Testtaal", "لغة الاختبار",
+                            "परीक्षण भाषा", "テスト言語", "테스트 언어",
+                            "测试语言", "Ngôn ngữ thử nghiệm", "Lugha ya majaribio",
+                            "Bahasa uji", "زبان آزمایشی");
                     testLangPref.getClass().getMethod("setTitle", CharSequence.class).invoke(testLangPref, tTitle);
                     setAccentSummary(testLangPref, ctx, getCurrentTestLanguageLabel(ctx));
                     bindTestLanguageClick(testLangPref, fragment, ctx);
@@ -4504,12 +4880,6 @@ public final class SBrowserXHooks {
                     SBrowserXStrings.get(SBrowserXStrings.FINGERPRINT_SUMMARY),
                     SBrowserXPrefs.isFingerprintProtectionEnabled(ctx),
                     checked -> SBrowserXPrefs.setFingerprintProtectionEnabled(ctx, checked));
-
-            bindNativeSwitch(findPref, fragment, "sbrowserx_privacy_hide_adblockers",
-                    SBrowserXStrings.get(SBrowserXStrings.HIDE_ADBLOCKERS_TITLE),
-                    SBrowserXStrings.get(SBrowserXStrings.HIDE_ADBLOCKERS_SUMMARY),
-                    SBrowserXPrefs.isHideSamsungAdBlockersEnabled(ctx),
-                    checked -> SBrowserXPrefs.setHideSamsungAdBlockersEnabled(ctx, checked));
 
             Object extDlMinPref = findPref.invoke(fragment, "sbrowserx_external_downloader_min_size");
             if (extDlMinPref != null) {
@@ -4706,14 +5076,16 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER_163));
             applyTealDotToKey(findPref, fragment, "sbrowserx_dark_amoled",
-                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_AMOLED));
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_AMOLED)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_AMOLED_164));
             applyTealDotToKey(findPref, fragment, "sbrowserx_layout_transparency",
                     (SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BOTTOM_BLUR)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_MORE_MENU_BLUR)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_POPUP_BLUR)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BLUR_SLIDERS_163)));
             applyTealDotToKey(findPref, fragment, "sbrowserx_useful_translate",
-                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_GOOGLE_TRANSLATE));
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_GOOGLE_TRANSLATE)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_TRANSLATE_164));
 
             bindNativeSwitch(findPref, fragment, "sbrowserx_unlimited_tabs",
                     SBrowserXStrings.get(SBrowserXStrings.UNLIMITED_TABS_TITLE),
@@ -4900,10 +5272,48 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_PER_SITE_ZOOM));
 
             String langShort = SBrowserXStrings.getAppLang();
-            String backupShort = "ru".equals(langShort) ? "Локальное копирование • Google Диск"
-                    : ("uk".equals(langShort) ? "Локальне копіювання • Google Диск" : "Local backup • Google Drive");
-            String assistShort = "ru".equals(langShort) ? "ИИ-помощник • Переводчик"
-                    : ("uk".equals(langShort) ? "ШІ-помічник • Перекладач" : "AI assistant • Translator");
+            String backupShort = loc20(langShort,
+                    "Local backup • Google Drive",
+                    "Локальное копирование • Google Диск",
+                    "Локальне копіювання • Google Диск",
+                    "Lokales Backup • Google Drive",
+                    "Sauvegarde locale • Google Drive",
+                    "Copia local • Google Drive",
+                    "Backup locale • Google Drive",
+                    "Backup local • Google Drive",
+                    "Kopia lokalna • Dysk Google",
+                    "Yerel yedekleme • Google Drive",
+                    "Lokale back-up • Google Drive",
+                    "نسخ احتياطي محلي • Google Drive",
+                    "स्थानीय बैकअप • Google Drive",
+                    "ローカルバックアップ • Google ドライブ",
+                    "로컬 백업 • Google 드라이브",
+                    "本地备份 • Google 云端硬盘",
+                    "Sao lưu cục bộ • Google Drive",
+                    "Hifadhi ya ndani • Google Drive",
+                    "Cadangan lokal • Google Drive",
+                    "پشتیبان محلی • Google Drive");
+            String assistShort = loc20(langShort,
+                    "AI assistant • Translator",
+                    "ИИ-помощник • Переводчик",
+                    "ШІ-помічник • Перекладач",
+                    "KI-Assistent • Übersetzer",
+                    "Assistant IA • Traducteur",
+                    "Asistente IA • Traductor",
+                    "Assistente IA • Traduttore",
+                    "Assistente IA • Tradutor",
+                    "Asystent AI • Tłumacz",
+                    "YZ asistanı • Çevirmen",
+                    "AI-assistent • Vertaler",
+                    "مساعد الذكاء الاصطناعي • المترجم",
+                    "AI सहायक • अनुवादक",
+                    "AIアシスタント • 翻訳",
+                    "AI 어시스턴트 • 번역기",
+                    "AI 助手 • 翻译",
+                    "Trợ lý AI • Trình dịch",
+                    "Msaidizi wa AI • Mtafsiri",
+                    "Asisten AI • Penerjemah",
+                    "دستیار هوش مصنوعی • مترجم");
 
             Object sbPref = findPref.invoke(fragment, "sbrowserx_sync_backup");
             if (sbPref != null) {
@@ -4957,6 +5367,202 @@ public final class SBrowserXHooks {
                     }
                 } catch (Throwable ignored2) {}
             }
+
+            scrollAndHighlightFromSearchIfNeeded(fragment);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Exact scroll + native One UI ripple pulse for SBrowserX settings search targets.
+     * Bypasses Samsung's FragmentCommonHelper.getIndexOfPreferenceScreen() which miscomputes
+     * indices when custom PreferenceCategories/sliders/visibility toggles are present.
+     */
+    private static void scrollAndHighlightFromSearchIfNeeded(final Object fragment) {
+        if (fragment == null) return;
+        try {
+            String targetKey = null;
+            boolean isStockSearchKey = false;
+            android.os.Bundle args = null;
+            try {
+                Object argsObj = fragment.getClass().getMethod("getArguments").invoke(fragment);
+                if (argsObj instanceof android.os.Bundle) {
+                    args = (android.os.Bundle) argsObj;
+                    targetKey = args.getString(SBrowserXSettingsSearch.EXTRA_SCROLL_TO_KEY);
+                    if (targetKey == null || targetKey.isEmpty()) {
+                        String stockKey = args.getString("setting_search_key");
+                        if (stockKey != null && !stockKey.isEmpty()) {
+                            targetKey = stockKey;
+                            isStockSearchKey = true;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+            Activity act = null;
+            try {
+                Object actObj = fragment.getClass().getMethod("getActivity").invoke(fragment);
+                if (actObj instanceof Activity) act = (Activity) actObj;
+            } catch (Throwable ignored) {}
+            if ((targetKey == null || targetKey.isEmpty()) && act != null && act.getIntent() != null) {
+                targetKey = act.getIntent().getStringExtra(SBrowserXSettingsSearch.EXTRA_SCROLL_TO_KEY);
+                if (targetKey != null && !targetKey.isEmpty()) {
+                    act.getIntent().removeExtra(SBrowserXSettingsSearch.EXTRA_SCROLL_TO_KEY);
+                }
+            } else if (!isStockSearchKey && targetKey != null && !targetKey.isEmpty() && args != null) {
+                args.remove(SBrowserXSettingsSearch.EXTRA_SCROLL_TO_KEY);
+                if (act != null && act.getIntent() != null) {
+                    act.getIntent().removeExtra(SBrowserXSettingsSearch.EXTRA_SCROLL_TO_KEY);
+                }
+            }
+            if (targetKey == null || targetKey.isEmpty()) return;
+
+            final String finalKey = targetKey;
+            // For Samsung stock search keys (like "Labs" in UsefulFeaturesPreferenceFragment),
+            // run slightly after Samsung's 200ms FragmentCommonHelper pass so our exact
+            // centered scroll + One UI ripple has the final word!
+            final long delayMs = isStockSearchKey ? 420L : 220L;
+            final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            h.postDelayed(() -> attemptExactScrollAndRipple(fragment, finalKey, h, 0), delayMs);
+        } catch (Throwable ignored) {}
+    }
+
+    private static int findFlatVisiblePrefPosition(Object prefGroup, String targetKey, int[] counter) {
+        if (prefGroup == null || targetKey == null) return -1;
+        try {
+            int count = (Integer) prefGroup.getClass().getMethod("getPreferenceCount").invoke(prefGroup);
+            for (int i = 0; i < count; i++) {
+                Object p = prefGroup.getClass().getMethod("getPreference", int.class).invoke(prefGroup, i);
+                if (p == null) continue;
+                boolean visible = true;
+                try {
+                    Object v = p.getClass().getMethod("isVisible").invoke(p);
+                    if (v instanceof Boolean) visible = (Boolean) v;
+                } catch (Throwable ignored) {}
+                if (!visible) continue;
+
+                Object keyObj = null;
+                try {
+                    keyObj = p.getClass().getMethod("getKey").invoke(p);
+                } catch (Throwable ignored) {}
+                if (targetKey.equals(keyObj)) {
+                    return counter[0];
+                }
+                counter[0]++;
+
+                // Recurse into nested PreferenceGroup (e.g., PreferenceCategory / PreferenceScreen)
+                try {
+                    p.getClass().getMethod("getPreferenceCount");
+                    int nested = findFlatVisiblePrefPosition(p, targetKey, counter);
+                    if (nested >= 0) return nested;
+                } catch (NoSuchMethodException ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        return -1;
+    }
+
+    private static void triggerNativeOneUiRipple(final android.view.View itemView,
+                                                 final android.os.Handler h) {
+        if (itemView == null) return;
+        try {
+            final android.graphics.drawable.Drawable bg = itemView.getBackground();
+            final float cx = itemView.getWidth() * 0.5f;
+            final float cy = itemView.getHeight() * 0.5f;
+            try {
+                itemView.drawableHotspotChanged(cx, cy);
+            } catch (Throwable ignored) {}
+            if (bg instanceof android.graphics.drawable.LayerDrawable
+                    || bg instanceof android.graphics.drawable.StateListDrawable) {
+                try {
+                    bg.setHotspot(cx, cy);
+                } catch (Throwable ignored) {}
+                bg.setState(new int[] {
+                        android.R.attr.state_pressed,
+                        android.R.attr.state_enabled
+                });
+                h.postDelayed(() -> {
+                    try {
+                        bg.setState(new int[0]);
+                    } catch (Throwable ignored) {}
+                }, 600L);
+            }
+            itemView.setPressed(true);
+            h.postDelayed(() -> {
+                try {
+                    itemView.setPressed(false);
+                } catch (Throwable ignored) {}
+            }, 600L);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void attemptExactScrollAndRipple(final Object fragment, final String key,
+                                                    final android.os.Handler h, final int attempt) {
+        try {
+            Object lvObj = fragment.getClass().getMethod("getListView").invoke(fragment);
+            if (!(lvObj instanceof android.view.ViewGroup)) {
+                if (attempt < 5) h.postDelayed(() -> attemptExactScrollAndRipple(fragment, key, h, attempt + 1), 160L);
+                return;
+            }
+            final android.view.ViewGroup listView = (android.view.ViewGroup) lvObj;
+            if (!listView.isShown() || listView.getHeight() == 0) {
+                if (attempt < 5) h.postDelayed(() -> attemptExactScrollAndRipple(fragment, key, h, attempt + 1), 160L);
+                return;
+            }
+
+            // 1. Resolve exact flat visible adapter position (no R8-sensitive APIs)
+            int pos = -1;
+            try {
+                Object screen = fragment.getClass().getMethod("getPreferenceScreen").invoke(fragment);
+                if (screen != null) {
+                    pos = findFlatVisiblePrefPosition(screen, key, new int[] { 0 });
+                }
+            } catch (Throwable ignored) {}
+            if (pos < 0) {
+                if (attempt < 3) h.postDelayed(() -> attemptExactScrollAndRipple(fragment, key, h, attempt + 1), 200L);
+                return;
+            }
+
+            // 2. Scroll target item directly to vertical center of the RecyclerView viewport
+            final int finalPos = pos;
+            final int approxRowH = Math.round(72f * listView.getResources().getDisplayMetrics().density);
+            final int centerOffset = Math.max(0, (listView.getHeight() - approxRowH) / 2);
+            boolean scrolledWithOffset = false;
+            try {
+                Object lm = listView.getClass().getMethod("getLayoutManager").invoke(listView);
+                if (lm != null) {
+                    lm.getClass().getMethod("scrollToPositionWithOffset", int.class, int.class)
+                            .invoke(lm, finalPos, centerOffset);
+                    scrolledWithOffset = true;
+                }
+            } catch (Throwable ignored) {}
+            if (!scrolledWithOffset) {
+                try {
+                    listView.getClass().getMethod("scrollToPosition", int.class).invoke(listView, finalPos);
+                } catch (Throwable ignored) {}
+            }
+
+            // 3. Fine-tune exact vertical center using real measured itemView height + fire native One UI ripple
+            h.postDelayed(() -> {
+                try {
+                    Object vh = listView.getClass()
+                            .getMethod("findViewHolderForAdapterPosition", int.class)
+                            .invoke(listView, finalPos);
+                    if (vh == null) return;
+                    java.lang.reflect.Field f = vh.getClass().getField("itemView");
+                    Object itemObj = f.get(vh);
+                    if (!(itemObj instanceof android.view.View)) return;
+                    final android.view.View itemView = (android.view.View) itemObj;
+
+                    int itemCenter = (itemView.getTop() + itemView.getBottom()) / 2;
+                    int viewCenter = listView.getHeight() / 2;
+                    int dy = itemCenter - viewCenter;
+                    if (Math.abs(dy) > 24) {
+                        try {
+                            listView.getClass().getMethod("smoothScrollBy", int.class, int.class)
+                                    .invoke(listView, 0, dy);
+                        } catch (Throwable ignored) {}
+                    }
+                    h.postDelayed(() -> triggerNativeOneUiRipple(itemView, h), 180L);
+                } catch (Throwable ignored) {}
+            }, 140L);
         } catch (Throwable ignored) {}
     }
 
@@ -5017,9 +5623,27 @@ public final class SBrowserXHooks {
 
     public static String getExternalDownloaderMinSizeTitle() {
         String lang = SBrowserXStrings.getAppLang();
-        return "ru".equalsIgnoreCase(lang) ? "Минимальный размер для менеджера"
-                : ("uk".equalsIgnoreCase(lang) ? "Мінімальний розмір для менеджера"
-                : "Minimum size for download manager");
+        return loc20(lang,
+                "Minimum size for download manager",
+                "Минимальный размер для менеджера",
+                "Мінімальний розмір для менеджера",
+                "Mindestgröße für Download-Manager",
+                "Taille minimale pour le gestionnaire",
+                "Tamaño mínimo para el gestor",
+                "Dimensione minima per il gestore",
+                "Tamanho mínimo para o gerenciador",
+                "Minimalny rozmiar dla menedżera",
+                "İndirme yöneticisi için en küçük boyut",
+                "Minimale grootte voor downloadbeheer",
+                "الحد الأدنى لحجم مدير التنزيل",
+                "डाउनलोड मैनेजर के लिए न्यूनतम आकार",
+                "ダウンローダーの最小サイズ",
+                "다운로드 관리자 최소 크기",
+                "下载管理器最小文件大小",
+                "Kích thước tối thiểu cho trình tải",
+                "Ukubwa wa chini kwa meneja wa upakuaji",
+                "Ukuran minimum untuk pengelola unduhan",
+                "حداقل اندازه برای مدیر دانلود");
     }
 
     public static String getExternalDownloaderMinSizeSummary(Context ctx) {
@@ -5029,16 +5653,32 @@ public final class SBrowserXHooks {
         if (minBytes <= 0L) {
             return sizeStr;
         }
-        return "ru".equalsIgnoreCase(lang) ? ("От " + sizeStr + " (меньшие качает браузер)")
-                : ("uk".equalsIgnoreCase(lang) ? ("Від " + sizeStr + " (менші качає браузер)")
-                : ("From " + sizeStr + " (smaller stay in browser)"));
+        return loc20(lang,
+                "From " + sizeStr + " (smaller stay in browser)",
+                "От " + sizeStr + " (меньшие качает браузер)",
+                "Від " + sizeStr + " (менші качає браузер)",
+                "Ab " + sizeStr + " (kleinere lädt der Browser)",
+                "À partir de " + sizeStr + " (plus petits dans le navigateur)",
+                "Desde " + sizeStr + " (menores en el navegador)",
+                "Da " + sizeStr + " (più piccoli nel browser)",
+                "A partir de " + sizeStr + " (menores no navegador)",
+                "Od " + sizeStr + " (mniejsze w przeglądarce)",
+                sizeStr + " ve üzeri (küçükler tarayıcıda kalır)",
+                "Vanaf " + sizeStr + " (kleiner blijft in browser)",
+                "من " + sizeStr + " (الأصغر يبقى في المتصفح)",
+                sizeStr + " से (छोटे ब्राउज़र में रहते हैं)",
+                sizeStr + " 以上（未満はブラウザで取得）",
+                sizeStr + " 이상 (미만은 브라우저에서 다운로드)",
+                "从 " + sizeStr + " 起（更小的留在浏览器）",
+                "Từ " + sizeStr + " (nhỏ hơn tải bằng trình duyệt)",
+                "Kuanzia " + sizeStr + " (ndogo hubaki kwenye kivinjari)",
+                "Mulai " + sizeStr + " (lebih kecil tetap di browser)",
+                "از " + sizeStr + " (کوچک‌تر در مرورگر می‌ماند)");
     }
 
     public static void showExternalDownloaderMinSizeDialog(Activity act, Runnable onChanged) {
         if (act == null || act.isFinishing() || act.isDestroyed()) return;
         final String lang = SBrowserXStrings.getAppLang();
-        final boolean ru = "ru".equalsIgnoreCase(lang);
-        final boolean uk = "uk".equalsIgnoreCase(lang);
 
         final long[] presetBytes = new long[]{
                 0L,
@@ -5056,7 +5696,14 @@ public final class SBrowserXHooks {
             labels[i] = SBrowserXPrefs.formatFileSizeThreshold(presetBytes[i], lang);
             if (presetBytes[i] == current) checked = i;
         }
-        labels[presetBytes.length] = ru ? "Свой размер..." : (uk ? "Власний розмір..." : "Custom size...");
+        labels[presetBytes.length] = loc20(lang,
+                "Custom size...", "Свой размер...", "Власний розмір...",
+                "Eigene Größe...", "Taille personnalisée...", "Tamaño personalizado...",
+                "Dimensione personalizzata...", "Tamanho personalizado...", "Własny rozmiar...",
+                "Özel boyut...", "Aangepaste grootte...", "حجم مخصص...",
+                "कस्टम आकार...", "カスタムサイズ...", "사용자 지정 크기...",
+                "自定义大小...", "Kích thước tùy chỉnh...", "Ukubwa maalum...",
+                "Ukuran kustom...", "اندازه دلخواه...");
 
         new android.app.AlertDialog.Builder(act)
                 .setTitle(getExternalDownloaderMinSizeTitle())
@@ -5069,14 +5716,16 @@ public final class SBrowserXHooks {
                         showCustomMinSizeInputDialog(act, onChanged);
                     }
                 })
-                .setNegativeButton(ru ? "Отмена" : (uk ? "Скасувати" : "Cancel"), null)
+                .setNegativeButton(loc20(lang,
+                        "Cancel", "Отмена", "Скасувати", "Abbrechen", "Annuler",
+                        "Cancelar", "Annulla", "Cancelar", "Anuluj", "İptal",
+                        "Annuleren", "إلغاء", "रद्द करें", "キャンセル", "취소",
+                        "取消", "Hủy", "Ghairi", "Batal", "لغو"), null)
                 .show();
     }
 
     private static void showCustomMinSizeInputDialog(Activity act, Runnable onChanged) {
         final String lang = SBrowserXStrings.getAppLang();
-        final boolean ru = "ru".equalsIgnoreCase(lang);
-        final boolean uk = "uk".equalsIgnoreCase(lang);
         final boolean night = isBrowserNightMode(act);
 
         float density = act.getResources().getDisplayMetrics().density;
@@ -5109,7 +5758,11 @@ public final class SBrowserXHooks {
         input.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f);
         input.setTextColor(textPrimary);
         input.setHintTextColor(textSecondary);
-        input.setHint(ru ? "Например, 2" : (uk ? "Наприклад, 2" : "e.g. 2"));
+        input.setHint(loc20(lang,
+                "e.g. 2", "Например, 2", "Наприклад, 2", "z. B. 2", "ex. 2",
+                "ej. 2", "es. 2", "ex. 2", "np. 2", "örn. 2",
+                "bijv. 2", "مثال: 2", "उदा. 2", "例: 2", "예: 2",
+                "例如 2", "vd. 2", "mf. 2", "mis. 2", "مثلاً 2"));
         input.setGravity(android.view.Gravity.CENTER_VERTICAL);
         input.setPadding(dp14, 0, dp14, 0);
         input.setMinHeight(dp48);
@@ -5122,10 +5775,11 @@ public final class SBrowserXHooks {
                 android.widget.LinearLayout.LayoutParams.MATCH_PARENT, dp48);
         box.addView(input, inputLp);
 
+        boolean cyrUnits = "ru".equalsIgnoreCase(lang) || "uk".equalsIgnoreCase(lang);
         String[] units = new String[]{
-                ru || uk ? "КБ" : "KB",
-                ru || uk ? "МБ" : "MB",
-                ru || uk ? "ГБ" : "GB"
+                cyrUnits ? "КБ" : "KB",
+                cyrUnits ? "МБ" : "MB",
+                cyrUnits ? "ГБ" : "GB"
         };
         final int[] selectedUnit = new int[]{1};
         long current = SBrowserXPrefs.getExternalDownloaderMinSizeBytes(act);
@@ -5194,15 +5848,37 @@ public final class SBrowserXHooks {
         hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f);
         hint.setTextColor(textSecondary);
         hint.setPadding(0, dp12, 0, dp4);
-        hint.setText(ru ? "0 = передавать все файлы (включая картинки). Если сервер не сообщил размер, картинки качает браузер."
-                : (uk ? "0 = передавати всі файли (включно з картинками). Якщо розмір невідомий, картинки качає браузер."
-                : "0 = forward all files (including images). If size is unknown, images stay in browser."));
+        hint.setText(loc20(lang,
+                "0 = forward all files (including images). If size is unknown, images stay in browser.",
+                "0 = передавать все файлы (включая картинки). Если сервер не сообщил размер, картинки качает браузер.",
+                "0 = передавати всі файли (включно з картинками). Якщо розмір невідомий, картинки качає браузер.",
+                "0 = alle Dateien weiterleiten (inkl. Bilder). Bei unbekannter Größe bleiben Bilder im Browser.",
+                "0 = tout transférer (images incluses). Si la taille est inconnue, les images restent dans le navigateur.",
+                "0 = enviar todos los archivos (incl. imágenes). Si el tamaño es desconocido, quedan en el navegador.",
+                "0 = inoltra tutti i file (incl. immagini). Se la dimensione è sconosciuta, restano nel browser.",
+                "0 = encaminhar todos os arquivos (incl. imagens). Se o tamanho for desconhecido, ficam no navegador.",
+                "0 = przekazuj wszystkie pliki (ze zdjęciami). Przy nieznanym rozmiarze obrazy zostają w przeglądarce.",
+                "0 = tüm dosyaları aktar (resimler dahil). Boyut bilinmiyorsa resimler tarayıcıda kalır.",
+                "0 = alle bestanden doorsturen (incl. afbeeldingen). Bij onbekende grootte blijven afbeeldingen in browser.",
+                "0 = تحويل كل الملفات (بما فيها الصور). إذا كان الحجم مجهولاً تبقى الصور في المتصفح.",
+                "0 = सभी फ़ाइलें भेजें (छवियों सहित)। यदि आकार अज्ञात हो, तो छवियाँ ब्राउज़र में रहती हैं।",
+                "0 = すべてのファイルを転送（画像含む）。サイズ不明の画像はブラウザに残ります。",
+                "0 = 모든 파일 전달(이미지 포함). 크기를 알 수 없으면 이미지는 브라우저에 남습니다.",
+                "0 = 转发所有文件（含图片）。若大小未知，图片留在浏览器中。",
+                "0 = chuyển tiếp mọi tệp (gồm ảnh). Nếu không rõ kích thước, ảnh ở lại trình duyệt.",
+                "0 = peleka faili zote (pamoja na picha). Ikiwa ukubwa haujulikani, picha hubaki kwenye kivinjari.",
+                "0 = teruskan semua file (termasuk gambar). Jika ukuran tidak diketahui, gambar tetap di browser.",
+                "0 = ارسال همه فایل‌ها (شامل تصاویر). اگر اندازه نامشخص باشد، تصاویر در مرورگر می‌مانند."));
         box.addView(hint);
 
         new android.app.AlertDialog.Builder(act)
                 .setTitle(getExternalDownloaderMinSizeTitle())
                 .setView(box)
-                .setPositiveButton(ru ? "Сохранить" : (uk ? "Зберегти" : "Save"), (d, w) -> {
+                .setPositiveButton(loc20(lang,
+                        "Save", "Сохранить", "Зберегти", "Speichern", "Enregistrer",
+                        "Guardar", "Salva", "Salvar", "Zapisz", "Kaydet",
+                        "Opslaan", "حفظ", "सहेजें", "保存", "저장",
+                        "保存", "Lưu", "Hifadhi", "Simpan", "ذخیره"), (d, w) -> {
                     String raw = input.getText() != null ? input.getText().toString().trim() : "";
                     long num = 0L;
                     if (!raw.isEmpty()) {
@@ -5219,7 +5895,11 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.setExternalDownloaderMinSizeBytes(act, bytes);
                     if (onChanged != null) onChanged.run();
                 })
-                .setNegativeButton(ru ? "Отмена" : (uk ? "Скасувати" : "Cancel"), null)
+                .setNegativeButton(loc20(lang,
+                        "Cancel", "Отмена", "Скасувати", "Abbrechen", "Annuler",
+                        "Cancelar", "Annulla", "Cancelar", "Anuluj", "İptal",
+                        "Annuleren", "إلغاء", "रद्द करें", "キャンセル", "취소",
+                        "取消", "Hủy", "Ghairi", "Batal", "لغو"), null)
                 .show();
     }
 
@@ -5570,10 +6250,50 @@ public final class SBrowserXHooks {
 
             final Context toastCtx = act != null ? act : ctx;
             final boolean alreadyExists = exists;
-            final boolean ru = "ru".equalsIgnoreCase(SBrowserXStrings.getAppLang());
+            final String scLang = SBrowserXStrings.getAppLang();
             final String msg = alreadyExists
-                    ? (ru ? "Ярлык уже добавлен на стартовую страницу." : "Shortcut is already on your Start Page.")
-                    : (ru ? "Ярлык быстрого доступа сохранён." : "Quick access shortcut saved.");
+                    ? loc20(scLang,
+                            "Shortcut is already on your Start Page.",
+                            "Ярлык уже добавлен на стартовую страницу.",
+                            "Ярлик уже додано на стартову сторінку.",
+                            "Verknüpfung ist bereits auf der Startseite.",
+                            "Le raccourci est déjà sur la page d'accueil.",
+                            "El acceso directo ya está en la página de inicio.",
+                            "La scorciatoia è già nella pagina iniziale.",
+                            "O atalho já está na página inicial.",
+                            "Skrót jest już na stronie startowej.",
+                            "Kısayol zaten başlangıç sayfasında.",
+                            "Snelkoppeling staat al op de startpagina.",
+                            "الاختصار موجود بالفعل في صفحة البداية.",
+                            "शॉर्टकट पहले से आपके स्टार्ट पेज पर है।",
+                            "ショートカットは既にスタートページにあります。",
+                            "바로가기가 이미 시작 페이지에 있습니다.",
+                            "快捷方式已在起始页上。",
+                            "Lối tắt đã có trên trang bắt đầu.",
+                            "Njia ya mkato tayari ipo kwenye ukurasa wa mwanzo.",
+                            "Pintasan sudah ada di halaman awal.",
+                            "میان‌بر از قبل در صفحه شروع است.")
+                    : loc20(scLang,
+                            "Quick access shortcut saved.",
+                            "Ярлык быстрого доступа сохранён.",
+                            "Ярлик швидкого доступу збережено.",
+                            "Schnellzugriffs-Verknüpfung gespeichert.",
+                            "Raccourci d'accès rapide enregistré.",
+                            "Acceso directo guardado.",
+                            "Scorciatoia di accesso rapido salvata.",
+                            "Atalho de acesso rápido salvo.",
+                            "Zapisano skrót szybkiego dostępu.",
+                            "Hızlı erişim kısayolu kaydedildi.",
+                            "Snelkoppeling opgeslagen.",
+                            "تم حفظ اختصار الوصول السريع.",
+                            "त्वरित पहुँच शॉर्टकट सहेजा गया।",
+                            "クイックアクセスショートカットを保存しました。",
+                            "빠른 실행 바로가기가 저장되었습니다.",
+                            "已保存快速访问快捷方式。",
+                            "Đã lưu lối tắt truy cập nhanh.",
+                            "Njia ya mkato ya ufikiaji wa haraka imehifadhiwa.",
+                            "Pintasan akses cepat disimpan.",
+                            "میان‌بر دسترسی سریع ذخیره شد.");
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 try {
                     android.widget.Toast.makeText(toastCtx, msg, android.widget.Toast.LENGTH_SHORT).show();
@@ -6893,13 +7613,26 @@ public final class SBrowserXHooks {
                 menu.add(0, CUSTOM_TAB_MENU_TRANSLATE_ID, 2, label);
             }
             String lang = SBrowserXStrings.getAppLang();
-            boolean ru = "ru".equals(lang) || "uk".equals(lang);
             if (menu.findItem(CUSTOM_TAB_MENU_SUMMARIZE_ID) == null) {
-                String sumLabel = ru ? "Сводка (Gemini AI)" : "Summarize (Gemini AI)";
+                String sumLabel = loc20(lang,
+                        "Summarize (Gemini AI)", "Сводка (Gemini AI)", "Підсумок (Gemini AI)",
+                        "Zusammenfassen (Gemini AI)", "Résumer (Gemini AI)", "Resumir (Gemini AI)",
+                        "Riassumi (Gemini AI)", "Resumir (Gemini AI)", "Podsumuj (Gemini AI)",
+                        "Özetle (Gemini AI)", "Samenvatten (Gemini AI)", "تلخيص (Gemini AI)",
+                        "सारांश (Gemini AI)", "要約 (Gemini AI)", "요약 (Gemini AI)",
+                        "摘要 (Gemini AI)", "Tóm tắt (Gemini AI)", "Fupisha (Gemini AI)",
+                        "Ringkas (Gemini AI)", "خلاصه (Gemini AI)");
                 menu.add(0, CUSTOM_TAB_MENU_SUMMARIZE_ID, 3, sumLabel);
             }
             if (menu.findItem(CUSTOM_TAB_MENU_READER_ID) == null) {
-                String readerLabel = ru ? "Режим чтения" : "Reader Mode";
+                String readerLabel = loc20(lang,
+                        "Reader Mode", "Режим чтения", "Режим читання",
+                        "Lesemodus", "Mode lecture", "Modo lectura",
+                        "Modalità lettura", "Modo leitura", "Tryb czytania",
+                        "Okuyucu modu", "Leesmodus", "وضع القراءة",
+                        "रीडर मोड", "リーダーモード", "읽기 모드",
+                        "阅读模式", "Chế độ đọc", "Hali ya kusoma",
+                        "Mode baca", "حالت مطالعه");
                 menu.add(0, CUSTOM_TAB_MENU_READER_ID, 4, readerLabel);
             }
         } catch (Throwable t) {
@@ -8698,8 +9431,11 @@ public final class SBrowserXHooks {
 
             if (seekPref != null) {
                 String lang = SBrowserXStrings.getAppLang();
-                String opLbl = "ru".equals(lang) ? "Прозрачность"
-                        : ("uk".equals(lang) ? "Прозорість" : "Opacity");
+                String opLbl = loc20(lang,
+                        "Opacity", "Прозрачность", "Прозорість", "Deckkraft", "Opacité",
+                        "Opacidad", "Opacità", "Opacidade", "Przezroczystość", "Opaklık",
+                        "Dekking", "الشفافية", "अपारदर्शिता", "不透明度", "불투명도",
+                        "不透明度", "Độ mờ", "Uwazi", "Opasitas", "شفافیت");
                 seekPref.getClass().getMethod("setTitle", CharSequence.class).invoke(seekPref, opLbl);
                 setAccentSummary(seekPref, ctx, initialPct + "%");
                 seekPref.getClass().getMethod("setEnabled", boolean.class).invoke(seekPref, applicable);
@@ -8897,10 +9633,19 @@ public final class SBrowserXHooks {
             }
         }
         String lang = SBrowserXStrings.getAppLang();
-        String title = "ru".equals(lang) ? "Тестовый язык"
-                : ("uk".equals(lang) ? "Тестова мова" : "Test language");
-        String cancel = "ru".equals(lang) ? "Отмена"
-                : ("uk".equals(lang) ? "Скасувати" : "Cancel");
+        String title = loc20(lang,
+                "Test language", "Тестовый язык", "Тестова мова",
+                "Testsprache", "Langue de test", "Idioma de prueba",
+                "Lingua di test", "Idioma de teste", "Język testowy",
+                "Test dili", "Testtaal", "لغة الاختبار",
+                "परीक्षण भाषा", "テスト言語", "테스트 언어",
+                "测试语言", "Ngôn ngữ thử nghiệm", "Lugha ya majaribio",
+                "Bahasa uji", "زبان آزمایشی");
+        String cancel = loc20(lang,
+                "Cancel", "Отмена", "Скасувати", "Abbrechen", "Annuler",
+                "Cancelar", "Annulla", "Cancelar", "Anuluj", "İptal",
+                "Annuleren", "إلغاء", "रद्द करें", "キャンセル", "취소",
+                "取消", "Hủy", "Ghairi", "Batal", "لغو");
         new android.app.AlertDialog.Builder(act)
                 .setTitle(title)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
@@ -9047,14 +9792,8 @@ public final class SBrowserXHooks {
 
             android.widget.Button template = (android.widget.Button) licBtn;
             String lang = SBrowserXStrings.getAppLang();
-            boolean ru = "ru".equals(lang);
-            boolean uk = "uk".equals(lang);
 
             String[][] entries = new String[][] {
-                    { ru ? "Разрешения" : (uk ? "Дозволи" : "Permissions"),
-                      "com.sec.android.app.sbrowser.settings.NoticePermissionsFragment" },
-                    { ru ? "Журнал уведомлений о конфиденц." : (uk ? "Журнал сповіщень про конфіденц." : "Privacy notice history"),
-                      "com.sec.android.app.sbrowser.settings.notice.NoticeListFragment" },
                     { "Debug settings",
                       "com.sec.android.app.sbrowser.settings.debug.DebugSettingsFragment" }
             };
@@ -9622,5 +10361,35 @@ public final class SBrowserXHooks {
 
     public static String coerceToString(Object o) {
         return o == null ? null : o.toString();
+    }
+
+    private static String loc20(String langRaw,
+                                String en, String ru, String uk, String de, String fr,
+                                String es, String it, String pt, String pl, String tr,
+                                String nl, String ar, String hi, String ja, String ko,
+                                String zh, String vi, String sw, String id, String fa) {
+        String l = langRaw == null ? "en" : langRaw.toLowerCase(java.util.Locale.ROOT);
+        switch (l) {
+            case "ru": return ru;
+            case "uk": return uk;
+            case "de": return de;
+            case "fr": return fr;
+            case "es": return es;
+            case "it": return it;
+            case "pt": return pt;
+            case "pl": return pl;
+            case "tr": return tr;
+            case "nl": return nl;
+            case "ar": return ar;
+            case "hi": return hi;
+            case "ja": return ja;
+            case "ko": return ko;
+            case "zh": return zh;
+            case "vi": return vi;
+            case "sw": return sw;
+            case "id": return id;
+            case "fa": return fa;
+            default: return en;
+        }
     }
 }

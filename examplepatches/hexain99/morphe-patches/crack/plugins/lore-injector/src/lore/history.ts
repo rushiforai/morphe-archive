@@ -2,25 +2,27 @@
 // read in the background when the chat opens and when a reply finishes, and a send uses that read
 // once: only when its newest message is the one Crack says the send follows, since an edit, a
 // reroll, or a deletion in Crack's own UI is not seen here. Otherwise the send reads the log itself.
-import type { CrackChat } from '../platform/crack.ts';
-import type { RawChatMessage } from '../types.ts';
+import type { CrackChat, RawChatMessage } from '../../../lib/crack-chat.ts';
 
 export interface ChatHistory {
   /**
    * The chat's newest messages, oldest first, and whether they came from the background read.
    * `lastId` is the ID of the newest message Crack knows, when it says. Rejects when the log cannot be read.
    */
-  read(chatId: string, lastId?: string): Promise<{ messages: RawChatMessage[]; cached: boolean }>;
+  read(
+    chatId: string,
+    lastId?: string,
+  ): Promise<{ messages: Array<RawChatMessage>; cached: boolean }>;
   /** Reads the chat's log in the background for the next send. */
   refresh(chatId: string): void;
   /** The messages the next send gets from the background read, once it ends; null when the send will read the log itself. */
-  peek(chatId: string): Promise<RawChatMessage[] | null>;
+  peek(chatId: string): Promise<Array<RawChatMessage> | null>;
   /** The chat API, with edits made through it applied to the logs kept here. */
   chat: CrackChat;
 }
 
 interface Kept {
-  messages: RawChatMessage[];
+  messages: Array<RawChatMessage>;
   /** How many messages were asked for: fewer came back only when the chat has no more. */
   count: number;
   /** A send used it already. */
@@ -46,7 +48,9 @@ export function createChatHistory(chat: CrackChat, count: () => number): ChatHis
       ),
     );
     for (const oldest of kept.keys()) {
-      if (kept.size <= MAX_CHATS) break;
+      if (kept.size <= MAX_CHATS) {
+        break;
+      }
       kept.delete(oldest);
     }
   }
@@ -62,7 +66,7 @@ export function createChatHistory(chat: CrackChat, count: () => number): ChatHis
   async function read(
     chatId: string,
     lastId?: string,
-  ): Promise<{ messages: RawChatMessage[]; cached: boolean }> {
+  ): Promise<{ messages: Array<RawChatMessage>; cached: boolean }> {
     const wanted = count();
     const log = await usable(chatId);
     // Without lastId, the log is trusted only as far as the last reply: it is read again after each.
@@ -87,7 +91,9 @@ export function createChatHistory(chat: CrackChat, count: () => number): ChatHis
         if (result.ok) {
           void kept.get(chatId)?.then((log) => {
             const message = log?.messages.find((item) => item.id === messageId);
-            if (message) message.content = text;
+            if (message) {
+              message.content = text;
+            }
           });
         }
         return result;

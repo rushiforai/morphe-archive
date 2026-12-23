@@ -1,0 +1,47 @@
+diff --git a/decoded/AndroidManifest.xml b/decoded/AndroidManifest.xml
+index 9ea45a82..a844a3d6 100644
+--- a/decoded/AndroidManifest.xml
++++ b/decoded/AndroidManifest.xml
+@@ -161,11 +161,6 @@
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="www.romateck.com.u1.backup.ui.U3LoadingActivity"/>
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="www.romateck.com.u1.backup.ui.U3LoadOkActivity"/>
+         <service android:enabled="true" android:excludeFromRecents="true" android:exported="false" android:foregroundServiceType="dataSync" android:name="www.romateck.com.u1.ble.BleService3"/>
+-        <service android:exported="false" android:name="www.romateck.com.u1.MyFirebaseMessagingService">
+-            <intent-filter>
+-                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
+-            </intent-filter>
+-        </service>
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="www.romateck.com.x.XMainActivity"/>
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="www.romateck.com.x.ui.activity.GuideActivity"/>
+         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="www.romateck.com.x.ui.activity.FqaActivity"/>
+@@ -519,30 +514,6 @@
+             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>
+         </provider>
+         <activity android:name="www.romateck.com.crash.CrashActivity" android:theme="@style/AppTheme"/>
+-        <receiver android:exported="true" android:name="com.google.firebase.iid.FirebaseInstanceIdReceiver" android:permission="com.google.android.c2dm.permission.SEND">
+-            <intent-filter>
+-                <action android:name="com.google.android.c2dm.intent.RECEIVE"/>
+-            </intent-filter>
+-            <meta-data android:name="com.google.android.gms.cloudmessaging.FINISHED_AFTER_HANDLED" android:value="true"/>
+-        </receiver>
+-        <service android:directBootAware="true" android:exported="false" android:name="com.google.firebase.messaging.FirebaseMessagingService">
+-            <intent-filter android:priority="-500">
+-                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
+-            </intent-filter>
+-        </service>
+-        <service android:directBootAware="true" android:exported="false" android:name="com.google.firebase.components.ComponentDiscoveryService">
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingKtxRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsKtxRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-            <meta-data android:name="com.google.firebase.components:com.google.firebase.datatransport.TransportRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+-        </service>
+-        <receiver android:enabled="true" android:exported="false" android:name="com.google.android.gms.measurement.AppMeasurementReceiver"/>
+-        <service android:enabled="true" android:exported="false" android:name="com.google.android.gms.measurement.AppMeasurementService"/>
+-        <service android:enabled="true" android:exported="false" android:name="com.google.android.gms.measurement.AppMeasurementJobService" android:permission="android.permission.BIND_JOB_SERVICE"/>
+-        <provider android:authorities="www.romateck.com.u1.firebaseinitprovider" android:directBootAware="true" android:exported="false" android:initOrder="100" android:name="com.google.firebase.provider.FirebaseInitProvider"/>
+         <activity android:exported="false" android:name="com.google.android.gms.common.api.GoogleApiActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+         <uses-library android:name="androidx.window.extensions" android:required="false"/>
+         <uses-library android:name="androidx.window.sidecar" android:required="false"/>

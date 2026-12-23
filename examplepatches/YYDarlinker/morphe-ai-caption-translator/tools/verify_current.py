@@ -133,6 +133,7 @@ def main(argv=None):
     parser.add_argument('--evidence-dir', type=Path)
     parser.add_argument('--mode', choices=('candidate', 'release'), default='candidate')
     parser.add_argument('--version')
+    parser.add_argument('--rc-version', help='candidate-only Gradle version override for device testing')
     parser.add_argument('--build-id')
     parser.add_argument('--offline', action='store_true')
     parser.add_argument('--rerun-tests', action='store_true', help='force these two Test tasks only')
@@ -172,6 +173,13 @@ def main(argv=None):
             raise ValueError('release requires release-<version> build ID')
         if a.mode == 'candidate' and build_id != prop('captionBuildId'):
             raise ValueError('expected build ID differs from current source')
+        if a.rc_version:
+            if a.mode != 'candidate' or a.version or a.build_id or not re.fullmatch(
+                    r'(?:0|[1-9][0-9]*)(?:[.](?:0|[1-9][0-9]*)){2}', a.rc_version):
+                raise ValueError('--rc-version requires a stable version in candidate mode without other overrides')
+            summary.update(source_version=version, source_build_id=build_id)
+            version = a.rc_version
+            build_id = f'release-{version}'
         summary.update(version=version, build_id=build_id)
         steps.run('localization', py + ['tools/check_localization.py'])
         steps.run('source-boundaries', py + ['tools/verify_integration.py', '--source-only', '--output', evidence / 'source-boundaries.json'])
@@ -188,7 +196,9 @@ def main(argv=None):
                 '-Ptranslation.live=false']
         if a.mode == 'candidate':
             command += ['-Pverification.buildRoot=' + (candidate / 'gradle').relative_to(ROOT).as_posix()]
-        if a.mode == 'release':
+        if a.rc_version:
+            command += ['-Pversion=' + version]
+        if a.mode == 'release' or a.rc_version:
             command += ['-PcaptionBuildId=' + build_id]
         if a.rerun_tests:
             command += ['-Pverification.rerunTests=true']
@@ -233,7 +243,8 @@ def main(argv=None):
         summary['source_unchanged_during_verification'] = True
         write_json(evidence / 'summary.json', summary)
         steps.run('credential-scan', py + ['tools/scan_delivery_credentials.py', '--path', evidence, '--path', artifacts['mpp']['path'],
-                   '--path', artifacts['mpe']['path'], '--output', evidence / 'credential-scan.json'])
+                   '--path', artifacts['mpe']['path'], '--source-manifest', evidence / 'source-manifest-after.json',
+                   '--output', evidence / 'credential-scan.json'])
         summary['status'] = 'passed'
     except Exception as exc:
         summary['error'] = str(exc)

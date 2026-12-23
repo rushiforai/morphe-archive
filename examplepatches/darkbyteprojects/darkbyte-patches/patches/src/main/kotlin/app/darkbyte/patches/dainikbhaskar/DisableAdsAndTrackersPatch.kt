@@ -21,8 +21,8 @@ private val disableBhaskarServerTrackingPatch = patch {
         NonDbTrackingFetchFingerprint.method.addInstructions(
             0,
             """
-                new-instance v0, Lgu6;
-                invoke-direct {v0}, Lgu6;-><init>()V
+                new-instance v0, Lsw6;
+                invoke-direct {v0}, Lsw6;-><init>()V
                 return-object v0
             """
         )

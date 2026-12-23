@@ -1,0 +1,27 @@
+<resources>
+    <string name="x2_files">ローカルファイル</string>
+    <string name="x2_files_info">この端末で、暗号化された X2 のバックアップを手動で書き出したり、復元したりできます。</string>
+    <string name="x2_local_backup">ローカルバックアップと復元</string>
+    <string name="x2_backup_disconnected">設定をバックアップまたは復元するには、X2 ハブに接続してください。</string>
+    <string name="x2_backup_interrupted">バックアップが中断されました。再開前にハブを確認してください。</string>
+    <string name="x2_backup_picker_error">ローカルファイルを開けません。別のファイルプロバイダをお試しください。</string>
+    <string name="x2_backup_scope">バックアップの内容</string>
+    <string name="x2_backup_coverage">赤外線・Bluetooth・RF 機器、アクティビティ、学習済みキー、順序、電源、入力、マクロ、割り当てが対象です。Wi-Fi コマンド、認証情報、ペアリング、再試行設定、未対応の項目は含みません。Bluetooth は再ペアリングが必要な場合があります。</string>
+    <string name="x2_backup_local">端末内のフォルダを選んでください。ローカルのみを指定しますが、プロバイダによっては無視されます。</string>
+    <string name="x2_backup_export">暗号化して書き出す</string>
+    <string name="x2_backup_merge">統合して復元</string>
+    <string name="x2_backup_review">.x2backup ファイルを開いてハブと比較し、変更を確認して競合を解決してください。プレビューでは変更されません。ハブは初期化されません。</string>
+    <string name="x2_backup_open">バックアップを開く</string>
+    <string name="x2_backup_preview">変更をプレビュー</string>
+    <string name="x2_backup_safety">安全用バックアップ</string>
+    <string name="x2_backup_safety_info">適用前に現在のハブ設定を別の新しい暗号化ファイルに保存します。開いたファイルとは異なる場所を選んでください。</string>
+    <string name="x2_backup_destination">安全用の保存先を選択</string>
+    <string name="x2_backup_confirm">安全用バックアップを保存して、接続中のハブに変更を適用しますか？完了まで接続を維持してください。</string>
+    <string name="x2_backup_apply">保存して適用</string>
+    <string name="x2_backup_unlock_info">暗号化に使用したパスフレーズを入力してください。</string>
+    <string name="x2_backup_password_info">強力なパスフレーズを設定し、安全に保管してください。紛失しても復旧できません。</string>
+    <string name="x2_backup_password">パスフレーズ</string>
+    <string name="x2_backup_repeat">パスフレーズの確認</string>
+    <string name="x2_backup_required">パスフレーズを入力してください。</string>
+    <string name="x2_backup_mismatch">パスフレーズが一致しません。</string>
+</resources>

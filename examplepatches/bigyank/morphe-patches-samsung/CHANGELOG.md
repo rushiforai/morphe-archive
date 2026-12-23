@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/bigyank/morphe-patches-samsung/compare/v1.5.0...v1.6.0) (2026-12-22)
+
+### ✨ New Features
+
+* add Samsung Health 7.1.4.003 support ([c65cb1a](https://github.com/bigyank/morphe-patches-samsung/commit/c65cb1a678d91b78df5d0250051685987098b16d)), closes [#18](https://github.com/bigyank/morphe-patches-samsung/issues/18)
+
 ## [1.5.0](https://github.com/bigyank/morphe-patches-samsung/compare/v1.4.0...v1.5.0) (2026-12-20)
 
 ### ⚠ BREAKING CHANGES

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Disable ads and trackers",
@@ -18,12 +18,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "17.3.0",
+              "version": "17.4.0",
               "versionCodes": {
-                "ARM64_V8A": 705,
-                "ARMEABI_V7A": 705,
-                "X86_64": 705,
-                "X86": 705
+                "ARM64_V8A": 706,
+                "ARMEABI_V7A": 706,
+                "X86_64": 706,
+                "X86": 706
               },
               "isExperimental": false,
               "minSdk": null,
@@ -50,8 +50,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "17.2.0",
-              "versionCodes": null,
+              "version": "17.4.0",
+              "versionCodes": {
+                "ARM64_V8A": 706,
+                "ARMEABI_V7A": 706,
+                "X86_64": 706,
+                "X86": 706
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -77,12 +82,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "17.3.0",
+              "version": "17.4.0",
               "versionCodes": {
-                "ARM64_V8A": 705,
-                "ARMEABI_V7A": 705,
-                "X86_64": 705,
-                "X86": 705
+                "ARM64_V8A": 706,
+                "ARMEABI_V7A": 706,
+                "X86_64": 706,
+                "X86": 706
               },
               "isExperimental": false,
               "minSdk": null,
@@ -109,8 +114,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "17.2.0",
-              "versionCodes": null,
+              "version": "17.4.0",
+              "versionCodes": {
+                "ARM64_V8A": 706,
+                "ARMEABI_V7A": 706,
+                "X86_64": 706,
+                "X86": 706
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -136,8 +146,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "17.2.0",
-              "versionCodes": null,
+              "version": "17.4.0",
+              "versionCodes": {
+                "ARM64_V8A": 706,
+                "ARMEABI_V7A": 706,
+                "X86_64": 706,
+                "X86": 706
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -163,12 +178,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "17.3.0",
+              "version": "17.4.0",
               "versionCodes": {
-                "ARM64_V8A": 705,
-                "ARMEABI_V7A": 705,
-                "X86_64": 705,
-                "X86": 705
+                "ARM64_V8A": 706,
+                "ARMEABI_V7A": 706,
+                "X86_64": 706,
+                "X86": 706
               },
               "isExperimental": false,
               "minSdk": null,
@@ -195,8 +210,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "17.2.0",
-              "versionCodes": null,
+              "version": "17.4.0",
+              "versionCodes": {
+                "ARM64_V8A": 706,
+                "ARMEABI_V7A": 706,
+                "X86_64": 706,
+                "X86": 706
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null

@@ -39,6 +39,9 @@ final class TranslateMarkup {
 
         /** A new entity like [entity], over [length] characters from [offset]. */
         Object copy(Object entity, int offset, int length) throws ReflectiveOperationException;
+
+        /** A new italic entity over [length] characters from [offset]. */
+        Object italic(int offset, int length) throws ReflectiveOperationException;
     }
 
     /** What goes to the service, and what reading its answer back needs. */
@@ -320,8 +323,17 @@ final class TranslateMarkup {
                 if (Modifier.isStatic(modifiers) || Modifier.isFinal(modifiers)) continue;
                 field.set(made, field.get(entity));
             }
-            HostNames.field(type, "offset").setInt(made, offset);
-            HostNames.field(type, "length").setInt(made, length);
+            return place(made, offset, length);
+        }
+
+        @Override public Object italic(int offset, int length) throws ReflectiveOperationException {
+            Class<?> type = Class.forName("org.telegram.tgnet.TLRPC$TL_messageEntityItalic", true, TranslateMarkup.class.getClassLoader());
+            return place(type.getConstructor().newInstance(), offset, length);
+        }
+
+        private static Object place(Object made, int offset, int length) throws ReflectiveOperationException {
+            HostNames.field(made.getClass(), "offset").setInt(made, offset);
+            HostNames.field(made.getClass(), "length").setInt(made, length);
             return made;
         }
     }

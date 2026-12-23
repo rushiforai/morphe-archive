@@ -23,7 +23,7 @@ import app.hushtumblr.extension.tumblr.settings.PatchFamily;
 import app.hushtumblr.extension.tumblr.settings.Settings;
 
 /**
- * What Tumblr's bottom bar leaves out.
+ * The unread counts Tumblr's bottom bar and side menu leave out.
  *
  * <p>The Dashboard, Communities and Notifications tabs each have an unread badge, hidden until
  * Tumblr has something to count. The bar shows one with a pop-in animation whose start makes it
@@ -31,6 +31,10 @@ import app.hushtumblr.extension.tumblr.settings.Settings;
  * returns when it has no badge. {@link #unreadBadge} is put first in that method and hands it no
  * badge while that badge's switch is on, so the next count leaves it hidden. Each badge is told
  * apart by its view id, which Tumblr keeps by name.
+ *
+ * <p>Accounts with Tumblr's side menu have no Communities tab. Its Home, Communities and Activity
+ * rows show the counts there, so each row's count goes through its tab's switch too, and a zero
+ * draws none.
  */
 public final class BottomBar {
     private BottomBar() {}
@@ -39,6 +43,8 @@ public final class BottomBar {
     static final String DASHBOARD = "dashboard_badge";
     static final String COMMUNITIES = "communities_badge";
     static final String NOTIFICATIONS = "notification_badge";
+
+    static final String MENU_COUNT_HIDDEN = "side menu count hidden";
 
     /** Each badge by its view id name, with the switch that hides it and what the report counts. */
     static final Map<String, Badge> BADGES;
@@ -95,6 +101,41 @@ public final class BottomBar {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.HIDE_UNREAD_DOTS, "switch read", failure);
             return badge;
+        }
+    }
+
+    /** Injected where the side menu has the count for its Home row. Never throws. */
+    public static int menuHomeCount(int count) {
+        return menuCount(count, DASHBOARD);
+    }
+
+    /** Injected where the side menu has the count for its Communities row. Never throws. */
+    public static int menuCommunitiesCount(int count) {
+        return menuCount(count, COMMUNITIES);
+    }
+
+    /** Injected where the side menu has the count for its Activity row, the Notifications tab's. Never throws. */
+    public static int menuActivityCount(int count) {
+        return menuCount(count, NOTIFICATIONS);
+    }
+
+    /**
+     * Zero while the switch for [name]'s badge is on, so the side menu draws no count on that row.
+     * [count] itself with the switch off, paused, before HushTumblr has its settings, or when
+     * anything here fails.
+     */
+    private static int menuCount(int count, String name) {
+        if (count <= 0 || !Utils.settingsReady()) return count;
+        try {
+            if (!PatchFamily.Capability.UNREAD_DOTS.installed()) return count;
+            HookStatus.invoked(FamilyNames.HIDE_UNREAD_DOTS);
+            Badge which = BADGES.get(name);
+            if (which == null || !which.setting.get()) return count;
+            HookStatus.counted(FamilyNames.HIDE_UNREAD_DOTS, MENU_COUNT_HIDDEN);
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_UNREAD_DOTS, "side menu count", failure);
+            return count;
         }
     }
 

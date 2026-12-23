@@ -3024,7 +3024,6 @@ Glass ring on the chat's avatar	Скляне кільце довкола фот�
 Hold a message with text and tap Translate. Google Translate's pop-up opens over the chat, or, without the Translate app, Google Translate on the web translates it into Tamil.	Утримуйте повідомлення з текстом і торкніться «Перекласти». Над чатом відкриється вікно Google Перекладача, а без застосунку Перекладач Google Перекладач у браузері перекладе його тамільською.
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	Імпортовано записів: %1$d. Перезапустіть Instagram, щоб побачити назви в MetaConfig.
 Instagram	Instagram
-Invisible Share touch area	Невидима область дотику «Поділитися»
 No app can translate this	Немає застосунку для перекладу
 Open MetaConfig directly when long pressing Home.	Відкривати MetaConfig одразу при довгому натисканні на «Головну».
 Puts a ring of glass round the profile picture in a chat's top bar.	Додає скляне кільце довкола фото профілю у верхній панелі чату.
@@ -3107,3 +3106,35 @@ Settings Meta can see	Налаштування, які бачить Meta
 Every switch with the red ! in one list, each with the category it's in.	Усі перемикачі з червоним знаком ! в одному списку, біля кожного вказано його розділ.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	Відступ над панеллю вкладок
+Fully clear sheets	Повністю прозорі панелі
+With Glass share and comments sheets on, the share sheet turns fully see-through, so the reel behind shows as it plays, with a blur behind the button row alone. Names turn white, and the search bar and the round buttons turn to clear glass. Comments and menus keep Instagram's own look.	Коли ввімкнено скляні панелі «Поділитися» й коментарів, панель «Поділитися» стає повністю прозорою, і рілс за нею видно під час відтворення. Розмиття лишається тільки за рядом кнопок. Імена стають білими, а рядок пошуку й круглі кнопки стають прозорим склом. Коментарі й меню зберігають вигляд Instagram.
+Ask before each save	Питати перед кожним збереженням
+A box asks for the file's name and folder before a save starts. What you pick is for that save only. Leave the name empty for the usual one. Profile pictures save without asking.	Перед збереженням вікно запитає назву файлу й папку. Вибір діє лише для цього збереження. Залиште назву порожньою, щоб узяти звичайну. Фото профілю зберігаються без запитань.
+Ask for videos	Питати для відео
+Reels, feed videos, stories and chat videos.	Reels, відео зі стрічки, історії та відео з чатів.
+Ask for photos	Питати для фото
+Feed photos, covers, stories and chat photos. A post with several pages asks once and numbers them.	Фото зі стрічки, обкладинки, історії та фото з чатів. Для допису з кількома сторінками запитання одне, а сторінки нумеруються.
+Ask for audio	Питати для аудіо
+A reel's sound, whole songs and voice messages. The folders you pick for them are kept apart from the ones for photos and videos.	Звук Reels, повні пісні та голосові повідомлення. Вибрані для них папки зберігаються окремо від папок для фото й відео.
+Ask only when you hold Download	Питати лише під час утримання Завантажити
+A tap on a Download icon saves at once. Press and hold the icon to get the box. Saves from a menu don't ask.	Дотик до значка завантаження зберігає одразу. Утримуйте значок, щоб відкрити вікно. Під час збереження з меню запитання немає.
+Save as	Зберегти як
+Leave empty for the usual name	Залиште порожнім для звичайної назви
+Each page gets its number at the end of the name.	Номер кожної сторінки додається в кінець назви.
+Folder	Папка
+Type a folder name	Введіть назву папки
+Save Instants	Зберігати Instants
+Lists the Instants your friends send as Instagram loads them, so you can save one to your phone. They stay listed for up to a week, or until Instagram's link to them runs out. The list stays on this phone.	Складає список Instants від друзів, коли Instagram їх завантажує, щоб ви могли зберегти їх на телефон. Вони лишаються в списку до тижня або доки не закінчиться дія посилання Instagram. Список зберігається лише на цьому телефоні.
+Clear the Instants list	Очистити список Instants
+Takes every Instant off the list. The ones you saved stay on your phone.	Прибирає зі списку всі Instants. Збережені залишаться на телефоні.
+Gallery photos in Instants	Фото з галереї в Instants
+Adds a gallery button to the Instants camera. Pick a photo, pinch and drag to frame it, then tap the shutter to send it. Tap the X to go back to the camera. Photos only, not videos.	Додає кнопку галереї до камери Instants. Виберіть фото, налаштуйте кадр двома пальцями й перетягуванням, а потім торкніться кнопки зйомки, щоб надіслати. Торкніться X, щоб повернутися до камери. Лише фото, без відео.
+Instants to save	Instants для збереження
+Nothing here yet. With Save Instants on, the Instants your friends send show up here as Instagram loads them.	Тут поки порожньо. Коли ввімкнено «Зберігати Instants», тут з'являються Instants від друзів, щойно Instagram їх завантажує.
+Tap to see and save them. On the list: %1$d.	Торкніться, щоб переглянути й зберегти. У списку: %1$d.
+Instants list cleared.	Список Instants очищено.
+Couldn't clear the Instants list. Try again.	Не вдалося очистити список Instants. Спробуйте ще раз.
+Tap one to save it. Hold it to take it off the list.	Торкніться, щоб зберегти. Утримуйте, щоб прибрати зі списку.
+Video, %s	Відео, %s
+Photo, %s	Фото, %s
+Pick a photo from your gallery	Виберіть фото з галереї

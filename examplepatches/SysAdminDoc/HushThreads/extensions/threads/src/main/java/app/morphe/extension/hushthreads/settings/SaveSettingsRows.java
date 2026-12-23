@@ -200,7 +200,8 @@ final class SaveSettingsRows {
 
     /** The switches that put a part of the post in a saved video's text file, in the order drawn. */
     static final String[] TEXT_FILE_SWITCHES = {
-            Settings.SAVE_POST_AUTHOR.key, Settings.SAVE_POST_TEXT.key, Settings.SAVE_POST_REPLIES.key };
+            Settings.SAVE_POST_AUTHOR.key, Settings.SAVE_POST_TEXT.key, Settings.SAVE_POST_LIKES.key,
+            Settings.SAVE_POST_REPLIES.key };
 
     /**
      * A text file switch's summary for the save folder [leaf]: what the switch [key] puts in the
@@ -214,6 +215,9 @@ final class SaveSettingsRows {
         } else if (Settings.SAVE_POST_REPLIES.key.equals(key)) {
             what = L10n.t("Saving a video also writes the replies Threads has already loaded into a text file. "
                     + "Open the post before you save it, so its replies are loaded.");
+        } else if (Settings.SAVE_POST_LIKES.key.equals(key)) {
+            what = L10n.t("Saving a video also writes when each reply was posted and the likes, reposts and forwards "
+                    + "Threads has loaded into a text file. They aren't updated later.");
         } else {
             what = L10n.t("Saving a video also writes the post's text and caption into a text file.");
         }

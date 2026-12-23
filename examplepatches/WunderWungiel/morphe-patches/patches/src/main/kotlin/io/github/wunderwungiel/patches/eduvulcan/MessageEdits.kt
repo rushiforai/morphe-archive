@@ -88,20 +88,6 @@ internal object MessageEdits {
             replacement = NativeReplacement.Bytes(hex("a0835ff800f040b87033409110ca46f91f00106b61000054c0c20091c0035fd6f34ef417")),
             offset = 32,
         ),
-        NativeEdit(
-            name = "Extend executable segment to include widget selector code",
-            pattern = NativePattern(hex("0100000005000000000076000000000000007600000000000000760000000000a0e3b30000000000a0e3b300000000000000010000000000")),
-            before = hex("a0e3b30000000000a0e3b30000000000"),
-            replacement = NativeReplacement.Bytes(hex("c4e3b30000000000c4e3b30000000000")),
-            offset = 32,
-        ),
-        NativeEdit(
-            name = "Extend text section to include widget selector code",
-            pattern = NativePattern(hex("1400000001000000060000000000000000007600000000000000760000000000a0e3b30000000000000000000000000040000000000000000000000000000000")),
-            before = hex("a0e3b30000000000"),
-            replacement = NativeReplacement.Bytes(hex("c4e3b30000000000")),
-            offset = 32,
-        ),
         // _MessageItemContent: name the recipients only in Sent. Deleted then shows the sender, like its avatar.
         NativeEdit(
             name = "Deleted list sender",
@@ -129,9 +115,7 @@ internal object MessageEdits {
         )
     }
 
-    private val build = EduVulcanBuild.nativeBuild(
-        EduVulcanBuild.messagesSha256, gates + paths, mapOf(EduVulcanBuild.premiumSha256 to EduVulcanBuild.combinedSha256),
-    )
+    private val builds = EduVulcanBuild.messagesBuilds(gates + paths)
 
-    fun apply(library: ByteArray): ByteArray = NativePatcher.apply(library, listOf(build))
+    fun apply(library: ByteArray): ByteArray = NativePatcher.apply(library, builds)
 }

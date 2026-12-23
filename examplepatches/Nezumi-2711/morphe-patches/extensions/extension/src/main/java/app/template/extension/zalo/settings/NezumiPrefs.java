@@ -30,7 +30,7 @@ public final class NezumiPrefs {
     public static final String GROUP_NOTIFICATIONS_BY_CONVERSATION = "group_notifications_by_conversation";
     public static final String HIDE_MEDIA_BOX = "hide_media_box";
     public static final String HIDE_BUSINESS_BOX = "hide_business_box";
-    /** Me tab: hide the zBusiness promotion rows; default off. */
+    /** Me tab: hide the zBusiness rows, Business accounts included; default on. */
     public static final String HIDE_ME_TAB_ZBUSINESS = "hide_me_tab_zbusiness";
     /** Me tab: hide the zCloud row while the account has no zCloud plan; default off. */
     public static final String HIDE_ME_TAB_ZCLOUD = "hide_me_tab_zcloud";

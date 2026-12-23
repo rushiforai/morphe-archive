@@ -37,38 +37,6 @@ MaterialTidal is an open-source collection of **Morphe** patches for the Android
 
 ---
 
-## Previews
-
-> [!NOTE]
-> Screenshots are loaded from [`docs/previews/`](docs/previews/). Add `home.png`, `player.png`, `lyrics.png`, `library.png`, `settings.png`, and `queue.png` there to populate the gallery.
-
-<div align="center">
-<table>
-  <tr>
-    <td align="center"><b>Home &amp; Floating Dock</b></td>
-    <td align="center"><b>M3 Full Player</b></td>
-    <td align="center"><b>Karaoke Lyrics</b></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/previews/home.png" width="220" alt="M3 Homepage &amp; Floating Dock" /></td>
-    <td align="center"><img src="docs/previews/player.png" width="220" alt="M3 Full Player" /></td>
-    <td align="center"><img src="docs/previews/lyrics.png" width="220" alt="Syllable-Synced Karaoke Lyrics" /></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Library &amp; Playlists</b></td>
-    <td align="center"><b>In-App Patch Settings</b></td>
-    <td align="center"><b>Play Queue</b></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/previews/library.png" width="220" alt="M3 Library &amp; Playlists" /></td>
-    <td align="center"><img src="docs/previews/settings.png" width="220" alt="In-App MaterialTidal Settings" /></td>
-    <td align="center"><img src="docs/previews/queue.png" width="220" alt="Expressive Play Queue" /></td>
-  </tr>
-</table>
-</div>
-
----
-
 ## Installation
 
 ### 1. Morphe Manager (Recommended — Auto-Updates)

@@ -356,8 +356,6 @@ function startPacer(
       // than the encoder working through zeros at full effort every frame.
       let packet = silence;
       if (!audio.resting) {
-        for (let index = 0; index < samples.length; index++)
-          samples[index] = Math.max(-1, Math.min(1, samples[index]!));
         packet = opus.encodeFloat(samples);
       }
       const content = shareLive() ? share : undefined;

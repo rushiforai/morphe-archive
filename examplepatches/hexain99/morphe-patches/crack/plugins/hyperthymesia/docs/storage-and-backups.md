@@ -4,7 +4,7 @@ Hyperthymesia stores authored rules, learned facts, settings, and cached vectors
 
 ## Immutable graph model
 
-- **Collections and rules (`src/store/graph.ts`):** authored rules live in collections. Each save or delete adds a release (a checkpoint with one new revision). Nothing stored is updated except a collection's head and a room's head (and `rewound_from` when a rewind becomes unreachable).
+- **Collections and rules (`src/store/graph.ts`):** authored rules live in collections. Each save or delete adds a release (a checkpoint with one new revision), and importing a story's wiki adds one release with a revision for each rule. Deleting a collection removes its row and pins (see [Deleting a collection](#deleting-a-collection)). Nothing stored is updated except a collection's head and a room's head (and `rewound_from` when a rewind becomes unreachable).
 - **Room heads:** each chat has one head checkpoint. Turning a collection on, off, or to a newer release adds a checkpoint with a pin and moves the head only if it still equals the head that was read.
 - **Foreign keys:** `src/store/open.ts` enables `PRAGMA foreign_keys = ON`, reads the setting back, and refuses to store anything if it is off.
 
@@ -41,6 +41,18 @@ A revision's link to a vector (`vector_ref`) stays while the revision is retaine
 
 **"이 채팅의 기억 초기화"** under "기억 관리" on a chat's page confirms once and gives that chat a new root checkpoint (`cause = 'reset'`) that pins the releases the chat used. It counts as learned through no message, so the chat learns its history again from the first message if learning is on, and a fork never picks up checkpoints after the reset. Switches, learning settings, the encoder, and delivery records stay. Nothing is deleted immediately: the old chain is removed on the next start unless a fork's head or a rewind it shows still reaches it, and the change history starts at the reset. A fork that has not yet adopted its original's checkpoints finds only the reset after the original resets.
 
+### Deleting a collection
+
+**"규칙 모음 삭제"** on a collection's page under "규칙 모음 관리" confirms once, then deletes the `collection` row and every pin of it in one transaction (`deleteCollection` in `src/store/graph.ts`).
+
+- **Chats:** no chat uses its rules from then on, whichever release it pinned. A picked rule still in a draft goes stale, as when a single rule is deleted.
+- **Forks and rewinds:** pins go from old checkpoints too, so a chat that rewinds to one or forks from one does not get the rules back. A write that read the chat's pins before the deletion drops them (`collectionIds`).
+- **Change history:** the rows that turned the collection on or off go, and its rules no longer show as added or removed.
+- **Sent messages:** delivery records hold each reminder's title, sentence, and reason, so a pill still opens, without the details read from the room's view. A reroll recalls from what the chat still holds. If the message was sent with a picked rule of the collection, the reroll goes without any memories and says so.
+- **Releases and vectors:** the next sweep deletes the releases with their rules and the vectors no other revision uses. An export made before that still carries the unread rows, but no collection or pin leads to them.
+- **Import:** a file exported before the deletion brings the collection back, on in the chats that used it in the file.
+- **Same ID again:** a wiki import after the deletion makes a new collection with the same ID (`wiki:<story ID>`). No old pin is left to turn it on in another chat.
+
 ### Not deleted
 
 Nothing belonging to a chat deleted inside Crack is deleted (the plugin is not notified when a chat is deleted), and per-chat switches and delivery records stay. Nothing limits the database's size.
@@ -51,7 +63,7 @@ Nothing belonging to a chat deleted inside Crack is deleted (the plugin is not n
 - `collection` holds a collection's title and newest release (left open by the reference).
 - Saving a rule from a chat moves that chat's pin to the new release when it was on the release edited. Every other chat stays on the release it pinned and is offered "새 버전 쓰기".
 - Every rule is `kind = 'rule'`, `origin = 'authored'`.
-- Every revision is `audience = 'public'`, and no node is `kind = 'knowledge'`. Migration `0006` made the rows stored as `restricted` (rules and learned entries once marked `비밀`) public and deleted every `knowledge` row with its links, excerpts, and cues. The column and the check still allow the old values because SQLite changes them only by rebuilding the table, which foreign keys refuse inside a migration's transaction. Importing an older file does the same to its rows.
+- Every revision is `audience = 'public'`, and no node is `kind = 'knowledge'`. Migration `0004` made the rows stored as `restricted` (rules and learned entries once marked `비밀`) public and deleted every `knowledge` row with its links, excerpts, and cues. The column and the check still allow the old values because SQLite changes them only by rebuilding the table, which foreign keys refuse inside a migration's transaction. Importing an older file does the same to its rows.
 - `setting` holds values shared across rooms by name: `opt_in.default`, the switches (`inline`, `rerolls`, `recall_check`, `reply_recall`, `reply_check`, `learn`), how rooms learn (`learn.auto`, `learn.turns`, `learn.hold_back`), the encoder (`encoder`), and the AI connections and models they use (`learn.credential`, `learn.model`, `learn.reasoning`, `learn.reasoning_budget`, `decide.credential`, `decide.model`, `embed.credential.<pack>`). `chat_override` holds a room's own `inline` or `learn` where it differs, and `opt_in.on` holds rooms the player switched.
 - A learned row is `origin = 'scene'`. A promise's phase is its own `state` node with the promise as `subject`, so the promise's terms are written once.
 - `checkpoint` also stores `created_at`, `cause`, and (for a rewind) `rewound_from`, all set once on insert so the change history is read from the chain.

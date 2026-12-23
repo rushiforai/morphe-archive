@@ -17,9 +17,8 @@ val wheelOnHome = patch(PatchStrings.wheelOnHome) {
     dependsOn(appLinks)
 
     execute {
-        val bill = methodOf(POSTPAID_BILL, "<init>")
-        gate(HomeSettings.wheelOnHome) { bill.after { WheelCard.add(thisObject) } }
-        log.info("Gift wheel: ${bill.descriptor} adds the card next to the bill.")
+        gate(HomeSettings.wheelOnHome) { createBill.after { WheelCard.add(thisObject) } }
+        log.info("Gift wheel: ${createBill.descriptor} adds the card next to the bill.")
     }
 }
 
@@ -30,7 +29,6 @@ val skipHappyAnimation = patch(PatchStrings.skipHappyAnimation) {
 
     execute {
         // The extension also darkens the page, so it runs whether or not the animation is skipped.
-        val pageStarted = webClient.method("onPageStarted")
         pageStarted.before { HappyPage.onPageStarted(param(0), param(1)) }
         log.info("Happy: ${pageStarted.descriptor} skips the welcome animation.")
     }

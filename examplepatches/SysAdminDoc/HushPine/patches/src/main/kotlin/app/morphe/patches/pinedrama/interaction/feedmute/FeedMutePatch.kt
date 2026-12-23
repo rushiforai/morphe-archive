@@ -15,12 +15,10 @@ import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.pinedrama.misc.settings.settingsPatch
-import app.morphe.patches.pinedrama.shared.guardAtEntry
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.cloneMutable
-import app.morphe.util.findMutableMethodOf
 import app.morphe.util.singleOrPatchException
 import app.morphe.util.writeRegister
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -36,8 +34,8 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
-private const val PATCH = "Mute feed videos"
-private const val FEED_MUTE = "Lapp/morphe/extension/pinedrama/playback/FeedMute;"
+internal const val PATCH = "Mute feed videos"
+internal const val FEED_MUTE = "Lapp/morphe/extension/pinedrama/playback/FeedMute;"
 private const val HANDLER_THREAD = "Landroid/os/HandlerThread;"
 private const val LOOPER = "Landroid/os/Looper;"
 private const val HANDLER = "Landroid/os/Handler;"
@@ -49,8 +47,7 @@ private const val MESSAGE = "Landroid/os/Message;"
  * - the feed engine's player field and the player type that declares `getSourceId()`, from the
  *   first thing the engine's play() reads off itself and casts;
  * - TTVideoEngine's public setIsMute forwarder, the `(Z)V` that calls the impl logging it;
- * - the player session's focus request, the `()V` beside its give-up that calls the manager's
- *   request, and the session's own give-up.
+ * - the player session and its give-up of the focus.
  */
 internal class FeedMuteMembers(
     val engine: String,
@@ -59,7 +56,6 @@ internal class FeedMuteMembers(
     val setMute: MethodReference,
     val session: String,
     val sessionAbandon: String,
-    val sessionRequest: String,
 )
 
 /**
@@ -172,15 +168,24 @@ private fun requirePublic(what: String, flags: Int) {
     }
 }
 
+/** The player session's focus request: the `()V` beside its give-up that calls the manager's. */
+internal fun sessionFocusRequest(session: ClassDef, focusRequest: Method): Method {
+    val request = session.methods.filter {
+        isInstance(it) && it.returnType == "V" && it.parameterTypes.isEmpty() && it.invokes(focusRequest)
+    }.singleOrPatchException("$PATCH: the player session's focus request in ${session.type}")
+    requirePublic("the player session ${session.type}", session.accessFlags)
+    requirePublic("${session.type}->${request.name}()", request.accessFlags)
+    return request
+}
+
 /**
- * Reads the members off the four fingerprinted methods. [classOf] gives a class or null; the
+ * Reads the members off the three fingerprinted methods. [classOf] gives a class or null; the
  * patch reads the app with it and the fixture test the APKs, so both run this code.
  */
 internal fun resolveFeedMuteMembers(
     enginePlay: Method,
     setIsMuteImpl: Method,
     sessionAbandon: Method,
-    focusRequest: Method,
     classOf: (String) -> ClassDef?,
 ): FeedMuteMembers {
     val body = enginePlay.implementation ?: throw PatchException("$PATCH: the engine's play() has no body.")
@@ -223,9 +228,6 @@ internal fun resolveFeedMuteMembers(
     }
     val session = classOf(abandon.session)
         ?: throw PatchException("$PATCH: ${abandon.session} isn't in this build.")
-    val request = session.methods.filter {
-        isInstance(it) && it.returnType == "V" && it.parameterTypes.isEmpty() && it.invokes(focusRequest)
-    }.singleOrPatchException("$PATCH: the player session's focus request in ${session.type}")
 
     val engine = classOf(enginePlay.definingClass)!!
     requirePublic("the engine ${engine.type}", engine.accessFlags)
@@ -235,7 +237,6 @@ internal fun resolveFeedMuteMembers(
     requirePublic("TTVideoEngine->${forwarder.name}(Z)", forwarder.accessFlags)
     requirePublic("TTVideoEngine->isMute()", isMute.accessFlags)
     requirePublic("the player session ${session.type}", session.accessFlags)
-    requirePublic("${session.type}->${request.name}()", request.accessFlags)
     requirePublic("${session.type}->${sessionAbandon.name}()", sessionAbandon.accessFlags)
     val declared = generateSequence(engine) { classOf(it.superclass ?: return@generateSequence null) }
         .firstNotNullOfOrNull { owner -> owner.fields.singleOrNull { it.name == field.name && it.type == field.type } }
@@ -249,7 +250,6 @@ internal fun resolveFeedMuteMembers(
         setMute = forwarder,
         session = session.type,
         sessionAbandon = sessionAbandon.name,
-        sessionRequest = request.name,
     )
 }
 
@@ -317,7 +317,7 @@ val feedMutePatch = bytecodePatch(
     category("Playback")
     // The mute button is one of Block author button's controls, and its creator tracking is what
     // tells the extension which video is the feed's.
-    dependsOn(settingsPatch, sharedExtensionPatch, blockAuthorPatch)
+    dependsOn(settingsPatch, sharedExtensionPatch, blockAuthorPatch, feedFocusPatch)
     compatibleWith(*AppCompatibilities.pineDrama())
 
     execute {
@@ -330,7 +330,6 @@ val feedMutePatch = bytecodePatch(
             FeedEnginePlayFingerprint.method,
             EngineSetIsMuteFingerprint.method,
             SimAudioSessionAbandonFingerprint.method,
-            SimAudioFocusRequestFingerprint.method,
         ) { classDefByOrNull(it) }
         val page = resolvePageFocus(
             AbandonAudioFocusFingerprint.matchAllOrNull().orEmpty().map { it.originalClassDef },
@@ -360,31 +359,14 @@ val feedMutePatch = bytecodePatch(
                 it.addInstruction(0, "invoke-static/range { p0 .. p0 }, $FEED_MUTE->onEnginePlay(Ljava/lang/Object;)V")
             }
 
-        // The player session's lasting grant and the page helper's transient one, turned down
-        // while muted with a feed video in front.
-        mutableClassDefBy(members.session).methods
-            .single { it.name == members.sessionRequest && it.parameterTypes.isEmpty() }
-            .guardAtEntry(PATCH, "invoke-static/range { p0 .. p0 }, $FEED_MUTE->holdSessionFocus(Ljava/lang/Object;)Z", "return-void")
-        mutableClassDefBy(page.helper).findMutableMethodOf(page.request)
-            .guardAtEntry(PATCH, "invoke-static/range { p0 .. p0 }, $FEED_MUTE->holdPageFocus(Ljava/lang/Object;)Z", "return-void")
-
         installFeedMuteBridges(members, page)
     }
 }
 
 /** Writes PineDrama's members into FeedMute's bridge methods, whose own bodies serve the tests. */
 private fun installFeedMuteBridges(members: FeedMuteMembers, page: PageFocus) {
-    val feedMute = mutableClassDefBy(FEED_MUTE)
-    fun rewrite(name: String, locals: Int, body: String) {
-        val original = feedMute.methods.filter { it.name == name }
-            .singleOrPatchException("$PATCH: FeedMute's $name bridge")
-        val bridge = original.cloneMutable(additionalRegisters = locals)
-        feedMute.methods.remove(original)
-        feedMute.methods.add(bridge)
-        bridge.addInstructions(0, body)
-    }
     val field = members.playerField
-    rewrite("engineSourceId", 2, """
+    rewriteFeedMuteBridge("engineSourceId", 2, """
         check-cast p0, ${members.engine}
         iget-object v0, p0, ${field.definingClass}->${field.name}:${field.type}
         instance-of v1, v0, ${members.player}
@@ -397,29 +379,39 @@ private fun installFeedMuteBridges(members: FeedMuteMembers, page: PageFocus) {
         const/4 v0, 0x0
         return-object v0
     """)
-    rewrite("engineIsMute", 1, """
+    rewriteFeedMuteBridge("engineIsMute", 1, """
         check-cast p0, $TT_VIDEO_ENGINE
         invoke-virtual { p0 }, $TT_VIDEO_ENGINE->isMute()Z
         move-result v0
         return v0
     """)
-    rewrite("setEngineMute", 1, """
+    rewriteFeedMuteBridge("setEngineMute", 1, """
         check-cast p0, $TT_VIDEO_ENGINE
         invoke-virtual { p0, p1 }, $TT_VIDEO_ENGINE->${members.setMute.name}(Z)V
         return-void
     """)
-    for ((name, member) in listOf("abandonSessionFocus" to members.sessionAbandon, "requestSessionFocus" to members.sessionRequest)) {
-        rewrite(name, 1, """
-            check-cast p0, ${members.session}
-            invoke-virtual { p0 }, ${members.session}->$member()V
-            return-void
-        """)
-    }
-    for ((name, member) in listOf("abandonPageFocus" to page.abandon.name, "requestPageFocus" to page.request.name)) {
-        rewrite(name, 1, """
-            check-cast p0, ${page.helper}
-            invoke-virtual { p0, p1 }, ${page.helper}->$member($FOCUS_CONTEXT)V
-            return-void
-        """)
-    }
+    rewriteFeedMuteBridge("abandonSessionFocus", 1, sessionBridge(members.session, members.sessionAbandon))
+    rewriteFeedMuteBridge("abandonPageFocus", 1, pageBridge(page.helper, page.abandon.name))
 }
+
+internal fun rewriteFeedMuteBridge(name: String, locals: Int, body: String) {
+    val feedMute = mutableClassDefBy(FEED_MUTE)
+    val original = feedMute.methods.filter { it.name == name }
+        .singleOrPatchException("$PATCH: FeedMute's $name bridge")
+    val bridge = original.cloneMutable(additionalRegisters = locals)
+    feedMute.methods.remove(original)
+    feedMute.methods.add(bridge)
+    bridge.addInstructions(0, body)
+}
+
+internal fun sessionBridge(session: String, member: String) = """
+    check-cast p0, $session
+    invoke-virtual { p0 }, $session->$member()V
+    return-void
+"""
+
+internal fun pageBridge(helper: String, member: String) = """
+    check-cast p0, $helper
+    invoke-virtual { p0, p1 }, $helper->$member($FOCUS_CONTEXT)V
+    return-void
+"""

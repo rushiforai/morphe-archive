@@ -111,10 +111,14 @@ public final class DeliveryPromotionPolicy {
         return get(o,"snippetGoogleAdData")!=null;
     }
     private static boolean adCta(Object o){
-        Object text=get(get(o,"bottomOverlayButton"),"text");
+        return promoButton(get(o,"bottomOverlayButton"))||
+            promoButton(get(get(get(o,"mediaContent"),"mediaData"),"bottomOverlayButton"));
+    }
+    private static boolean promoButton(Object button){
+        Object text=get(button,"text");
         if(!(text instanceof String))return false;
         String n=normalize((String)text);
-        return n.equals("apply now")||n.equals("shop now")||n.equals("buy now")||
+        return n.equals("scratch now")||n.equals("apply now")||n.equals("shop now")||n.equals("buy now")||
             n.equals("know more")||n.equals("learn more")||n.equals("explore now")||
             n.equals("view offer")||n.equals("claim now")||n.equals("visit website")||
             n.equals("install now")||n.equals("download now")||n.equals("play now")||
@@ -134,8 +138,20 @@ public final class DeliveryPromotionPolicy {
         Object media=get(get(o,"mediaContent"),"mediaData");
         return get(media,"clickAction")==null&&get(media,"bottomOverlayButton")==null;
     }
+    // Only called for a tracking response or its map holder. Never strip
+    // unrecognised media, operational banners or a mixed order-control list.
+    static boolean promoPager(Object pager){
+        return type(pager,PAGER)&&adRow(pager,true);
+    }
+    static void filterBanners(Object response){
+        Object banner=get(response,"bannerData");
+        if(type(banner,"com.blinkit.commons.ui.base.data.BannerData"))
+            filterListField(banner,"bannerList",true);
+    }
     private static boolean adRow(Object raw,boolean header){
         Object o=unwrap(raw);
+        if(header&&type(o,"com.zomato.ui.lib.organisms.snippets.crystal.headerbannertype1.CrystalHeaderBannerDataType1"))
+            return !essentialCard(o)&&promoButton(get(o,"buttonData"));
         if(mediaCard(o))return !essentialCard(o)&&(adBadge(o)||adCta(o));
         if(!type(o,PAGER)&&!type(o,MONET))return false;
         Object required=get(o,"mandatoryItemIds");

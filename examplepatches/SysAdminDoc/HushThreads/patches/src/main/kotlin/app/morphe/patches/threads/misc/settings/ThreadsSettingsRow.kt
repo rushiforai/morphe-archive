@@ -7,8 +7,10 @@
 package app.morphe.patches.threads.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.classesNoted
 import app.morphe.patches.threads.misc.extension.holdsNote
@@ -74,7 +76,7 @@ internal data class SettingsRowSite(
  * the row it draws Accounts Center with, so it looks, scales and reads to TalkBack like its
  * neighbors, and a tap opens the HushThreads screen through SettingsEntry like the other ways in.
  */
-internal fun BytecodePatchContext.addThreadsSettingsRow() {
+internal fun addThreadsSettingsRow() {
     val site = settingsRowSite()
     implementFunction0(SETTINGS_ROW_CLICK)
     val composerType = site.row.parameterTypes[0]
@@ -108,13 +110,13 @@ internal fun BytecodePatchContext.addThreadsSettingsRow() {
  * Tells the extension's [type] that its part of the settings patch went in: its patchedIn() stub
  * answers true, and the settings screen offers that way in's switch.
  */
-internal fun BytecodePatchContext.answerInBuild(type: String) = writeStub(type, "patchedIn", 1, """
+internal fun answerInBuild(type: String) = writeStub(type, "patchedIn", 1, """
     const/4 v0, 0x1
     return v0
 """)
 
 /** Makes the extension's [type] a Kotlin Function0, which it already answers with invoke(). */
-internal fun BytecodePatchContext.implementFunction0(type: String, patch: String = PATCH) {
+internal fun implementFunction0(type: String, patch: String = PATCH) {
     val function0 = classDefByOrNull(FUNCTION0)
         ?: throw PatchException("$patch: Threads carries no $FUNCTION0")
     if (!AccessFlags.INTERFACE.isSet(function0.accessFlags) ||
@@ -140,7 +142,7 @@ internal fun BytecodePatchContext.implementFunction0(type: String, patch: String
  * call a shortened overload of the row that only copies its five parameters into the row's call
  * beside literals; the hook goes in front of that call instead of at the goto.
  */
-internal fun BytecodePatchContext.settingsRowSite(): SettingsRowSite {
+internal fun settingsRowSite(): SettingsRowSite {
     val row = classesNoted(ROW_NOTE).flatMap { it.methods }
         .filter { it.holdsNote(ROW_NOTE) }
         .distinctBy { it.signature() }
@@ -291,7 +293,7 @@ private val SHORTENED_ROW_ARGUMENTS = mapOf(0 to 0, 1 to 1, 3 to 2, 4 to 3, 5 to
  * whole body copies those into the row's call as [SHORTENED_ROW_ARGUMENTS] says, with literals for
  * the rest (no Integer, the two words the shared run passed before, and no badge), then returns.
  */
-private fun BytecodePatchContext.requireShortenedRow(row: Method, reference: MethodReference) {
+private fun requireShortenedRow(row: Method, reference: MethodReference) {
     val params = row.parameterTypes.map { it.toString() }
     val what = reference.signature()
     val overload = classDefBy(row.definingClass).methods.singleOrNull { it.signature() == what }
@@ -349,7 +351,7 @@ private val MOVES = OBJECT_MOVES + setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode
 private val EXITS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.THROW)
 
 /** Each constant of [type] by name, with the ordinal its static initializer gives it. */
-private fun BytecodePatchContext.enumOrdinals(type: String): Map<String, Int> {
+private fun enumOrdinals(type: String): Map<String, Int> {
     val classDef = classDefByOrNull(type) ?: throw PatchException("$PATCH: Threads carries no $type")
     if (classDef.superclass != "Ljava/lang/Enum;") throw PatchException("$PATCH: $type isn't an enum")
     val initializer = classDef.methods.singleOrNull { it.name == "<clinit>" }

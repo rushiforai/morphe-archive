@@ -241,7 +241,8 @@ export class FfmpegDecoder implements Decoder {
     startSeconds: number,
     input?: StreamInput,
     // A stream keeps more ahead, to ride out a slow patch on the far end.
-    private aheadFrames = sampleRate * (input ? 30 : 10),
+    // A local file needs less buffer since seeks are instant.
+    private aheadFrames = sampleRate * (input ? 30 : 5),
   ) {
     this.process = Bun.spawn(
       [

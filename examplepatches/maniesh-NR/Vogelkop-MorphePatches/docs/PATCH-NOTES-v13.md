@@ -1,5 +1,21 @@
 # Opera Beta 104.0.5262.91143 — custom v13 (universal)
 
+> **ERRATUM (2026-12-17, Execution 8 audit) — read before this document.**
+> v13 is **convicted unbootable and must not be installed**: it carries the
+> same broken `bo3` as v11/v12 (bo3 byte-identical across v11/v12/v13;
+> miniverify REJECT). The root-cause section below records the 2026-11-16
+> MoE round-1 panel analysis, which attributed the v12 startup crash to the
+> AB.1–AB.4 updater set. **That causation hypothesis was rejected** as soon
+> as the first real crash stack arrived (load-time `bo3` register-type
+> `VerifyError` produced by the PT.1/PT.3 const deletions); see
+> [`moe/2026-11-16-v14-logcat/ROOT-CAUSE-ADJUDICATION.md`](moe/2026-11-16-v14-logcat/ROOT-CAUSE-ADJUDICATION.md)
+> and [`PATCH-NOTES-v14.md`](PATCH-NOTES-v14.md). The text below is preserved
+> unchanged as a historical investigation record and is superseded by those
+> documents. AB.1–AB.4 remain disabled for a separately documented
+> updater-integrity defect (the `k9d` content-hash pairing invariant,
+> [`updater-hardening-spec.md`](updater-hardening-spec.md) §1) — not because
+> they caused the startup crash.
+
 **v13 = v12 with the four updater patches (AB.1–AB.4) reverted to stock.
 Single-variable fix for the v12 startup crash, produced by a Mixture-of-Experts
 panel analysis (2026-11-16).**

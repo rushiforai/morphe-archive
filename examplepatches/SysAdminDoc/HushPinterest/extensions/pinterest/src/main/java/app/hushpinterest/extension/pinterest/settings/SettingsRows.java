@@ -125,6 +125,9 @@ final class SettingsRows {
     static final class Row extends Preference implements ImmediateAction {
         /** Set on a row whose tap does what it says at once, which then goes without a chevron. */
         boolean actsAtOnce;
+        /** Set on a row that opens in place under itself, whose chevron points down, or up while it's {@link #unfolded}. */
+        boolean unfolds;
+        boolean unfolded;
 
         Row(Context context) {
             super(context);
@@ -155,6 +158,9 @@ final class SettingsRows {
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            // The row says it's a switch and whether it's on. Read as well, the drawn one said both again.
+            View drawn = view.findViewById(android.R.id.switch_widget);
+            if (drawn != null) drawn.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             boolean behind = DescriptionInfo.behindInfo(this);
             if (behind) DescriptionInfo.bind(view, this, ScreenColors.DEFAULT);
             // A switch that changes what the app tells Pinterest wears a red ! and says so in red.
@@ -300,6 +306,8 @@ final class SettingsRows {
             if (position != AdapterView.INVALID_POSITION) {
                 list.onInitializeAccessibilityNodeInfoForItem(host, position, info);
             }
+            // With a keyboard the list selects whichever row the reader is on.
+            info.setSelected(false);
             info.setClassName(role.getName());
             if (preference instanceof TwoStatePreference) {
                 info.setCheckable(true);

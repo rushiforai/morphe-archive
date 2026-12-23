@@ -3869,7 +3869,6 @@ Glass ring on the chat's avatar	채팅 프로필 사진의 유리 테두리
 Hold a message with text and tap Translate. Google Translate's pop-up opens over the chat, or, without the Translate app, Google Translate on the web translates it into Tamil.	텍스트가 있는 메시지를 길게 누르고 번역을 탭하세요. 채팅 위에 Google 번역 팝업이 열리고, 번역 앱이 없으면 웹의 Google 번역이 타밀어로 번역합니다.
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	매핑 항목 %1$d개를 가져왔습니다. MetaConfig에 이름을 표시하려면 Instagram을 다시 시작하세요.
 Instagram	Instagram
-Invisible Share touch area	보이지 않는 공유 터치 영역
 No app can translate this	이 내용을 번역할 앱이 없습니다
 Open MetaConfig directly when long pressing Home.	홈을 길게 누르면 MetaConfig를 바로 엽니다.
 Puts a ring of glass round the profile picture in a chat's top bar.	채팅 상단 바의 프로필 사진 둘레에 유리 테두리를 둡니다.
@@ -3949,3 +3948,35 @@ Settings Meta can see	Meta가 볼 수 있는 설정
 Every switch with the red ! in one list, each with the category it's in.	빨간 ! 표시가 있는 모든 스위치를 한 목록에 모으고, 각각 속한 카테고리를 함께 보여 줍니다.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	탭 바 위 간격
+Fully clear sheets	완전히 투명한 시트
+With Glass share and comments sheets on, the share sheet turns fully see-through, so the reel behind shows as it plays, with a blur behind the button row alone. Names turn white, and the search bar and the round buttons turn to clear glass. Comments and menus keep Instagram's own look.	유리 공유 및 댓글 시트가 켜져 있으면 공유 시트가 완전히 투명해져 뒤의 릴스가 재생되는 모습이 보이고, 버튼 줄 뒤만 흐려집니다. 이름은 흰색으로, 검색창과 둥근 버튼은 투명한 유리로 바뀝니다. 댓글과 메뉴는 Instagram 원래 모습을 유지합니다.
+Ask before each save	저장하기 전에 항상 묻기
+A box asks for the file's name and folder before a save starts. What you pick is for that save only. Leave the name empty for the usual one. Profile pictures save without asking.	저장하기 전에 파일 이름과 폴더를 묻는 창이 나옵니다. 선택한 내용은 그 저장에만 적용됩니다. 평소 이름을 쓰려면 이름을 비워 두세요. 프로필 사진은 묻지 않고 저장합니다.
+Ask for videos	동영상 저장할 때 묻기
+Reels, feed videos, stories and chat videos.	릴스, 피드 동영상, 스토리, 채팅 동영상.
+Ask for photos	사진 저장할 때 묻기
+Feed photos, covers, stories and chat photos. A post with several pages asks once and numbers them.	피드 사진, 커버, 스토리, 채팅 사진. 여러 장인 게시물은 한 번만 묻고 번호를 붙입니다.
+Ask for audio	오디오 저장할 때 묻기
+A reel's sound, whole songs and voice messages. The folders you pick for them are kept apart from the ones for photos and videos.	릴스의 소리, 전체 노래, 음성 메시지. 여기서 고른 폴더는 사진과 동영상 폴더와 따로 기억합니다.
+Ask only when you hold Download	다운로드를 길게 누를 때만 묻기
+A tap on a Download icon saves at once. Press and hold the icon to get the box. Saves from a menu don't ask.	다운로드 아이콘을 탭하면 바로 저장합니다. 아이콘을 길게 누르면 창이 나옵니다. 메뉴에서 저장할 때는 묻지 않습니다.
+Save as	다른 이름으로 저장
+Leave empty for the usual name	평소 이름을 쓰려면 비워 두세요
+Each page gets its number at the end of the name.	각 페이지 번호가 이름 끝에 붙습니다.
+Folder	폴더
+Type a folder name	폴더 이름을 입력하세요
+Save Instants	Instants 저장
+Lists the Instants your friends send as Instagram loads them, so you can save one to your phone. They stay listed for up to a week, or until Instagram's link to them runs out. The list stays on this phone.	친구가 보낸 Instants를 Instagram이 불러오는 대로 목록에 담아 휴대폰에 저장할 수 있게 합니다. 최대 일주일 동안, 또는 Instagram 링크가 만료될 때까지 목록에 남습니다. 목록은 이 휴대폰에만 보관됩니다.
+Clear the Instants list	Instants 목록 지우기
+Takes every Instant off the list. The ones you saved stay on your phone.	목록에서 모든 Instants를 뺍니다. 저장한 것은 휴대폰에 그대로 남습니다.
+Gallery photos in Instants	Instants에서 갤러리 사진 사용
+Adds a gallery button to the Instants camera. Pick a photo, pinch and drag to frame it, then tap the shutter to send it. Tap the X to go back to the camera. Photos only, not videos.	Instants 카메라에 갤러리 버튼을 추가합니다. 사진을 고르고 두 손가락과 드래그로 구도를 맞춘 다음 셔터를 누르면 전송됩니다. X를 누르면 카메라로 돌아갑니다. 사진만 가능하고 동영상은 안 됩니다.
+Instants to save	저장할 Instants
+Nothing here yet. With Save Instants on, the Instants your friends send show up here as Instagram loads them.	아직 아무것도 없습니다. Instants 저장을 켜 두면 친구가 보낸 Instants가 Instagram이 불러오는 대로 여기에 나타납니다.
+Tap to see and save them. On the list: %1$d.	눌러서 보고 저장하세요. 목록에 있는 수: %1$d.
+Instants list cleared.	Instants 목록을 지웠습니다.
+Couldn't clear the Instants list. Try again.	Instants 목록을 지우지 못했습니다. 다시 시도하세요.
+Tap one to save it. Hold it to take it off the list.	누르면 저장됩니다. 길게 누르면 목록에서 빠집니다.
+Video, %s	동영상, %s
+Photo, %s	사진, %s
+Pick a photo from your gallery	갤러리에서 사진 선택

@@ -466,11 +466,30 @@ final class MediaStoreWriter implements Downloader.Sink {
         return video ? "video/mp4" : "image/jpeg";
     }
 
+    /**
+     * The name {@link #name} gives a photo or a video saved at [now] that nothing in the folder has
+     * yet, without its extension: what the box Ask before each save shows starts with.
+     */
+    static String usualName(boolean video, PostDetails details, Date now) {
+        String byPost = FileNameTemplate.byPost() ? FileNameTemplate.postName(now, details, false) : null;
+        if (byPost != null) return byPost;
+        String template = FileNameTemplate.current();
+        if (video) return FileNameTemplate.videoName(template, now, details);
+        if (FileNameTemplate.namesPhotos(template)) return FileNameTemplate.photoName(template, now, details, false);
+        return FileNameTemplate.PHOTO_PREFIX + FileNameTemplate.stamp(now);
+    }
+
     private String name(String mime, Uri collection) {
         String suffix = audio ? AUDIO_SUFFIX : EXTENSIONS.get(mime);
         if (suffix == null) suffix = video ? ".mp4" : ".jpg";
 
         Date now = new Date();
+        if (details.chosenName != null) {
+            // Typed for this save alone in the box Ask before each save shows. A file that already has
+            // the name is never written over: the time of the save goes on the end.
+            String name = details.chosenName + suffix;
+            return inSaveFolder(collection, name) ? details.chosenName + "_" + FileNameTemplate.clock(now) + suffix : name;
+        }
         if (FileNameTemplate.byPost()) {
             // Name saves by account and post time: a photo and a video alike, when the save knows both.
             String byPost = FileNameTemplate.postName(now, details, false);

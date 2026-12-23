@@ -17,13 +17,14 @@ import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
 import io.github.jordanwoodson.patches.shared.apps.KICK
-import io.github.jordanwoodson.patches.shared.parameterRegister
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.requireLowRegisters
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.addInstructionsIfEnabled
 import io.github.jordanwoodson.patches.shared.settings.isEnabled
 import io.github.jordanwoodson.patches.shared.settings.requireLocals
+import io.github.jordanwoodson.patches.shared.thisRegister
 import org.w3c.dom.Element
 
 private const val KEY = "disable_analytics"
@@ -68,18 +69,22 @@ val disableAnalyticsPatch = bytecodePatch(
         // Resolve the original React Native completion contract, without dispatching an event task. The method has
         // one local, so the promise stays in its parameter register: refuse a version where that is above v15.
         FirebaseEventFingerprint.located("Firebase event bridge", "firebase_log_event").apply {
-            requireLowRegisters("Firebase event bridge", parameterRegister(3))
+            val promise = argumentRegister(2, REACT_PROMISE)
+            requireLowRegisters("Firebase event bridge", promise)
             addInstructionsIfEnabled(KEY, """
                 const/4 v0, 0x0
-                invoke-interface { p3, v0 }, $REACT_PROMISE->resolve(Ljava/lang/Object;)V
+                invoke-interface { v$promise, v0 }, $REACT_PROMISE->resolve(Ljava/lang/Object;)V
                 return-void
             """)
         }
         // No scratch registers required: only transform the existing boolean argument.
-        FirebaseCollectionFingerprint.kickMatch("Firebase collection setter").method.addInstructions(0, """
-            invoke-static/range { p1 .. p1 }, $PRIVACY->allowAnalyticsCollection(Z)Z
-            move-result p1
-        """)
+        FirebaseCollectionFingerprint.kickMatch("Firebase collection setter").method.apply {
+            val enabled = argumentRegister(0, "Z")
+            addInstructions(0, """
+                invoke-static/range { v$enabled .. v$enabled }, $PRIVACY->allowAnalyticsCollection(Z)Z
+                move-result v$enabled
+            """)
+        }
 
         listOf(
             InsiderInitFingerprint to "Insider initialization",
@@ -113,19 +118,22 @@ val disableAnalyticsPatch = bytecodePatch(
             """)
         }
         // The promise is copied next to the value, so the call never depends on how many locals Datadog adds.
-        DatadogBridgeFingerprint.located("Datadog React initialization", "datadog_initialize").addInstructionsIfEnabled(KEY, """
-            move-object/from16 v0, p2
-            const/4 v1, 0x0
-            invoke-interface { v0, v1 }, $REACT_PROMISE->resolve(Ljava/lang/Object;)V
-            return-void
-        """, locals = 2)
+        DatadogBridgeFingerprint.located("Datadog React initialization", "datadog_initialize").apply {
+            addInstructionsIfEnabled(KEY, """
+                move-object/from16 v0, v${argumentRegister(1, REACT_PROMISE)}
+                const/4 v1, 0x0
+                invoke-interface { v0, v1 }, $REACT_PROMISE->resolve(Ljava/lang/Object;)V
+                return-void
+            """, locals = 2)
+        }
         // Kick's JavaScript takes a missing nonce as an empty one and sends the playback request without it. An
         // unresolved promise would hold the request back; a rejection would report that PAL failed to load.
         PalNonceFingerprint.located("PAL nonce loader", "pal_generate_nonce").apply {
-            requireLowRegisters("PAL nonce loader", parameterRegister(3))
+            val promise = argumentRegister(2, EXPO_PROMISE)
+            requireLowRegisters("PAL nonce loader", promise)
             addInstructionsIfEnabled(KEY, """
                 const/4 v0, 0x0
-                invoke-interface { p3, v0 }, $EXPO_PROMISE->resolve(Ljava/lang/Object;)V
+                invoke-interface { v$promise, v0 }, $EXPO_PROMISE->resolve(Ljava/lang/Object;)V
                 return-void
             """)
         }
@@ -138,8 +146,9 @@ val disableAnalyticsPatch = bytecodePatch(
         }
         if (initialization != KICK.startup) throw PatchException("Kick: settings must initialize before analytics collection")
         // Also restores Firebase's enabled default after switching the patch off and restarting.
+        val application = startup.thisRegister()
         startup.addInstructions(KICK.startup.size, """
-            invoke-static/range { p0 .. p0 }, $FIREBASE->getInstance(Landroid/content/Context;)Lcom/google/firebase/analytics/FirebaseAnalytics;
+            invoke-static/range { v$application .. v$application }, $FIREBASE->getInstance(Landroid/content/Context;)Lcom/google/firebase/analytics/FirebaseAnalytics;
             move-result-object v1
             ${isEnabled(KEY, "v0")}
             xor-int/lit8 v0, v0, 0x1
@@ -149,14 +158,14 @@ val disableAnalyticsPatch = bytecodePatch(
         // FingerprintJS Pro: Kick fingerprints the device through its own proxy on kick.com when a signed-in session
         // starts (tagged with the user ID and username, cached for a day) and for sign-up and age assurance, which
         // send the request ID to Kick. Blocked, the request fails the way the module reports the SDK's network error. Its
-        // one entry point, getVisitorData, keeps the promise in p4 after seven locals: copy it low.
+        // one entry point, getVisitorData, keeps the promise after seven locals: copy it low.
         FingerprintDataFingerprint.located("FingerprintJS visitor data", "fingerprintjs_visitor_data").apply {
             requireLocals(3)
             addInstructionsWithLabels(0, """
                 invoke-static { }, $PRIVACY->blockFingerprint()Z
                 move-result v0
                 if-eqz v0, :lurk_fpjs
-                move-object/from16 v0, p4
+                move-object/from16 v0, v${argumentRegister(3, REACT_PROMISE)}
                 const-string v1, "network_error"
                 const-string v2, "Network error"
                 invoke-interface { v0, v1, v2 }, $REACT_PROMISE->reject(Ljava/lang/String;Ljava/lang/String;)V

@@ -68,6 +68,7 @@ public final class ApiIdPrompt {
         if (store.saved()) builder.setNeutralButton(L10n.t("Remove"), null);
         AlertDialog dialog = builder.show();
         ScreenColors.dialog(dialog);
+        form.keepEdits(dialog);
         // The keyboard makes room rather than covering Save and Cancel.
         if (dialog.getWindow() != null) dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 

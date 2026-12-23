@@ -1,6 +1,8 @@
 package app.morphe.extension.pinedrama.settings.preference;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -75,6 +77,11 @@ public class SettingsSearchAliasesTest {
         assertFinds(search, "ai", "Hide the Tako chat");
         assertFinds(search, "ai", "Hide suggested replies");
         assertFinds(search, "save photos", "Download original photos");
+        // The patches' own names in Morphe.
+        assertFinds(search, "telemetry", "Stop analytics and tracking");
+        assertFinds(search, "avatar rings", "Remove story rings");
+        assertFinds(search, "avatar rings", "Remove the LIVE ring");
+        assertFinds(search, "sanitize", "Clean up shared links");
     }
 
     @Test public void anUnselectedChoiceFindsItsRowOnceAndOpensTheChoices() throws Exception {
@@ -107,6 +114,9 @@ public class SettingsSearchAliasesTest {
     @Test public void exactTitlesStillRankFirst() throws Exception {
         PineDramaPreferenceFragment search = attachSearch();
         assertEquals("Sound format", search(search, "sound format").get(0));
+        // Two rows whose titles sit whole inside the title of the switch above them.
+        assertEquals("Default playback speed", search(search, "default playback speed").get(0));
+        assertEquals("Offline videos limit", search(search, "offline videos limit").get(0));
     }
 
     @Test @Config(sdk = 28, qualifiers = "de")
@@ -114,6 +124,47 @@ public class SettingsSearchAliasesTest {
         PineDramaPreferenceFragment search = attachSearch();
         String photos = L10n.t(owner.get(), "Download original photos").toString();
         assertTrue("Fotos speichern did not find " + photos, search(search, "Fotos speichern").contains(photos));
+    }
+
+    /** Morphe lists the patches in English, whatever language HushPine's settings are in. */
+    @Test @Config(sdk = 28, qualifiers = "de")
+    public void anEnglishNameFindsTheTranslatedRow() throws Exception {
+        PineDramaPreferenceFragment search = attachSearch();
+        for (String name : new String[]{"Automatic Clear display", "Keep captions in Clear display"}) {
+            String shown = L10n.t(owner.get(), name).toString();
+            assertNotEquals("the fixture isn't translated", name, shown);
+            List<String> found = search(search, name);
+            assertTrue(name + " did not find " + shown + ": " + found, found.contains(shown));
+            assertEquals("a whole title isn't the first result: " + found, shown, found.get(0));
+        }
+        // Part of a name, in small letters, the way people type it.
+        assertTrue(search(search, "clear display")
+                .contains(L10n.t(owner.get(), "Automatic Clear display").toString()));
+    }
+
+    /** The English names aren't on the screen, so a row that shows what was typed comes first. */
+    @Test @Config(sdk = 28, qualifiers = "de")
+    public void aShownTitleComesBeforeRowsFoundByTheirEnglishNames() throws Exception {
+        PineDramaPreferenceFragment search = attachSearch();
+        String archive = L10n.t(owner.get(), "Hide archive").toString();
+        String englishOnly = L10n.t(owner.get(), "Keep the search button").toString();
+        List<String> found = search(search, "arch");
+        assertEquals("the row about the archive isn't first: " + found, archive, found.get(0));
+        assertTrue("arch no longer finds " + englishOnly + " by its English name: " + found,
+                found.contains(englishOnly));
+        // Its English title sits whole inside the one of the switch above it.
+        assertEquals(L10n.t(owner.get(), "Default playback speed").toString(),
+                search(search, "default playback speed").get(0));
+    }
+
+    /** A tap opens the choices only when nothing else about the row, its English name included, has the query. */
+    @Test public void aRowFoundByItsEnglishNameOpensItsPage() {
+        SettingsSearchController.SearchResult row = new SettingsSearchController.SearchResult(
+                PineDramaPreferenceFragment.Section.BEHAVIOR, "store", "Aussehen", "", "App", "", "Store app, Tablet");
+        assertTrue("the choice alone has it", row.foundByChoiceOnly("store app"));
+        row.alsoFoundBy("Look like the store app");
+        assertFalse("its English name has it too", row.foundByChoiceOnly("store app"));
+        assertTrue("only the choices have this one", row.foundByChoiceOnly("tablet"));
     }
 
     private static void assertFinds(PineDramaPreferenceFragment search, String query, String title) throws Exception {

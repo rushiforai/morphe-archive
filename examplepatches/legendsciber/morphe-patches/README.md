@@ -9,7 +9,7 @@ This is a collection of [Morphe](https://github.com/MorpheApp) patches maintaine
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.61.1](https://github.com/legendsciber/morphe-patches/releases/tag/v1.61.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;37 patches total
+> **[v1.63.0](https://github.com/legendsciber/morphe-patches/releases/tag/v1.63.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;39 patches total
 <details open>
 <summary>📦 Age Of War 2&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -70,6 +70,22 @@ This is a collection of [Morphe](https://github.com/MorpheApp) patches maintaine
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Dan The Man Free IAP](#dan-the-man-free-iap) | All in-app purchases are granted instantly and free without Google Play billing. |  |
+
+</details>
+
+<details open>
+<summary>📦 Days Bygone&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.11.1 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Days Bygone Free IAP](#days-bygone-free-iap) | Every in-app purchase is granted instantly and free without Google Play billing: ruby packs, hero and weapon bundles, skins, monthly packs, No Ads, 2x Speed and other paid store items use the game's own purchase grant path. Purchase buttons stay enabled even without loaded Play Store products. |  |
+| [Days Bygone Remove PairIP Protection](#days-bygone-remove-pairip-protection) | Removes the mandatory PairIP startup, signature and Google Play license gates so Days Bygone launches without Google Play services, while restoring its encrypted strings and reflected activity callbacks, and repairing the PairIP-protected native libraries. |  |
 
 </details>
 
@@ -283,8 +299,8 @@ This is a collection of [Morphe](https://github.com/MorpheApp) patches maintaine
 
 **🎯 Supported versions:**
 
-| 3.73.0 |
-| :---: |
+| 3.73.0 | 3.73.1 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|

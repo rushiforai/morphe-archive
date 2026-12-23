@@ -18,6 +18,8 @@ final class ColdRecovery {
     static final int MAX_TRIES = 3;
     static final long POLL_MS = 500L;
     static final long LOAD_TIMEOUT_MS = 30000L;
+    /** How long one session waits for the core to finish loading; the next resume starts another one. */
+    static final long CORE_TIMEOUT_MS = 30000L;
     /** The core applies TimeChanged asynchronously: keep the model this long before releasing it. */
     static final long SETTLE_MS = 3000L;
 
@@ -30,6 +32,13 @@ final class ColdRecovery {
 
     /** What a session needs from the app: reflective in production, a fake in tests. */
     interface Loader {
+        /**
+         * The stock app's core has finished loading. Reading the core earlier (every PlayerViewModelImpl
+         * does, in its constructor) panics in Rust while it holds the lock the loading needs: the main
+         * thread never comes back and the core never starts (HANG-1).
+         */
+        boolean coreReady() throws Exception;
+
         /** Builds a headless Player view model and starts loading the six args. */
         Object load(String[] args) throws Exception;
 
@@ -37,7 +46,7 @@ final class ColdRecovery {
         String videoIdOf(Object vm);
 
         /** The stock UpdateProgress path (never marks watched by itself). */
-        void progress(Object vm, long positionMs, long durationMs);
+        void progress(Object vm, long positionMs, long durationMs) throws Exception;
 
         void watched(Object vm, long positionMs, long durationMs, String reason);
 
@@ -67,7 +76,9 @@ final class ColdRecovery {
         private final long position, duration;
         private final String watchedReason;
         private Object vm;
-        private long startedAt, appliedAt;
+        private long startedAt, appliedAt, waitingSince = -1L;
+        /** How long this session waited for the core (0 = it was ready at once). */
+        long coreWaitMs;
         private boolean applied;
         String failure = "";
 
@@ -89,6 +100,11 @@ final class ColdRecovery {
             try {
                 if (vm == null) {
                     if (loader.realPlayerPresent()) return fail("player-open", false);
+                    if (waitingSince < 0L) waitingSince = now;
+                    coreWaitMs = now - waitingSince;
+                    if (!loader.coreReady()) {
+                        return coreWaitMs > CORE_TIMEOUT_MS ? fail("core-not-ready", false) : WAITING;
+                    }
                     vm = loader.load(args);
                     startedAt = now;
                     return WAITING;
@@ -127,11 +143,27 @@ final class ColdRecovery {
         }
     }
 
+    /**
+     * The signal the stock app itself waits for before it reads the core: StremioApi.coreLoadingJob, the
+     * coroutine that runs Core.initialize on a background thread. Only asked, never awaited.
+     */
+    static boolean stockCoreReady() throws Exception {
+        ClassLoader loader = ColdRecovery.class.getClassLoader();
+        Class<?> apiClass = Class.forName("com.stremio.common.api.StremioApi", false, loader);
+        Object job = apiClass.getMethod("getCoreLoadingJob").invoke(koinGet(koin(loader), apiClass));
+        return Boolean.TRUE.equals(Class.forName("kotlinx.coroutines.Job", false, loader)
+                .getMethod("isCompleted").invoke(job));
+    }
+
+    private static Object koin(ClassLoader loader) throws Exception {
+        Class<?> platform = Class.forName("org.koin.mp.KoinPlatform", false, loader);
+        return platform.getMethod("getKoin").invoke(platform.getField("INSTANCE").get(null));
+    }
+
     /** Reflective glue to the stock app (1.6.12 class names): headless Player view model, started loading. */
     static Object stockLoad(String[] args) throws Exception {
         ClassLoader loader = ColdRecovery.class.getClassLoader();
-        Class<?> platform = Class.forName("org.koin.mp.KoinPlatform", false, loader);
-        Object koin = platform.getMethod("getKoin").invoke(platform.getField("INSTANCE").get(null));
+        Object koin = koin(loader);
         Class<?> apiClass = Class.forName("com.stremio.common.api.StremioApi", false, loader);
         Class<?> serverClass = Class.forName("com.stremio.common.api.StreamingServerApi", false, loader);
         Class<?> implClass = Class.forName("com.stremio.common.viewmodels.PlayerViewModelImpl", false, loader);

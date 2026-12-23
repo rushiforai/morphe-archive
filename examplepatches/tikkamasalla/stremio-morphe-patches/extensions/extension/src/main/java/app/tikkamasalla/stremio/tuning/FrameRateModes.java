@@ -24,12 +24,19 @@ public final class FrameRateModes {
         final int width;
         final int height;
         final float hz;
+        /** Other refresh rates this mode can show without an HDMI re-sync (QMS/VRR), or null. */
+        final float[] altHz;
 
         Mode(int id, int width, int height, float hz) {
+            this(id, width, height, hz, null);
+        }
+
+        Mode(int id, int width, int height, float hz, float[] altHz) {
             this.id = id;
             this.width = width;
             this.height = height;
             this.hz = hz;
+            this.altHz = altHz == null ? null : altHz.clone();
         }
     }
 
@@ -131,14 +138,40 @@ public final class FrameRateModes {
         return k >= 1 && Math.abs(hz - k * fps) <= TOLERANCE * hz;
     }
 
+    /** The base rate or any seamless alternative rate fits: no HDMI re-sync is needed on this mode. */
+    static boolean fitsMode(Mode mode, float fps) {
+        if (mode == null) return false;
+        if (isMultiple(mode.hz, fps)) return true;
+        if (mode.altHz != null) {
+            for (int i = 0; i < mode.altHz.length; i++) {
+                if (isMultiple(mode.altHz[i], fps)) return true;
+            }
+        }
+        return false;
+    }
+
     /**
-     * The mode to show this frame rate on: the current one when it already fits, else a mode of the same resolution.
+     * The mode to show this frame rate on: the current one when it already fits (base rate or a seamless
+     * alternative rate: QMS/VRR switches the rate with no HDMI re-sync, the Media3 seamless hint carries it),
+     * else a mode of the same resolution. Other modes are still judged by their base rate: selecting another
+     * mode id always re-syncs, whatever alternatives it lists.
      * Film (about 24 fps) takes its exact rate first. Everything else takes the lowest full rate first (25 on 50,
      * 29.97 on 59.94, 30 on 60) and falls back to 25p or 30p. NONE: unusable frame rate, or no mode fits.
      */
     static int pick(Mode[] modes, Mode current, float fps) {
         if (modes == null || current == null || !usableFps(fps)) return NONE;
-        if (isMultiple(current.hz, fps)) return current.id;
+        if (fitsMode(current, fps)) return current.id;
+        return pickBase(modes, current, fps);
+    }
+
+    /**
+     * The best same-resolution mode whose base rate fits, ignoring every seamless
+     * alternative rate (selecting another mode id always re-syncs). NONE when no
+     * base rate fits. Split out so a pinned-away seamless stay can fall back to a
+     * held base-rate switch instead of an unheld unpin.
+     */
+    static int pickBase(Mode[] modes, Mode current, float fps) {
+        if (modes == null || current == null || !usableFps(fps)) return NONE;
         boolean film = fps >= 23.5f && fps <= 24.5f;
         Mode best = null;
         for (Mode mode : modes) {

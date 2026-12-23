@@ -7,7 +7,8 @@ import { NOTICES } from 'palace:notices';
 import { crack } from '../../lib/crack.ts';
 import { LinkRow, Note, Section } from '../../lib/kit.tsx';
 import { Fragment, h, useState } from '../../lib/react.ts';
-import { defineScreen, ScreenPage, type ScreenProps } from '../../lib/screen.tsx';
+import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
+import type { ScreenProps } from '../../lib/screen.tsx';
 import { registerSettingRow } from '../../lib/setting-list.ts';
 
 const TITLE = 'Palace 정보';

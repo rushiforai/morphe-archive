@@ -7,7 +7,9 @@ package app.morphe.patches.telegram.misc.mymessages
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
+import app.morphe.stateDigest
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
@@ -26,9 +28,12 @@ import app.morphe.util.names.origName
 import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.origRef
 import app.morphe.util.names.tgMutableClassDefBy
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -49,15 +54,17 @@ class MyMessagesFixtureTest {
     private fun Instruction.shape() = listOf(opcode, namedRegisters(), origRef())
     private fun Instruction.buildRef() = (this as? ReferenceInstruction)?.reference?.toString()
 
-    /** Outside translate's slice of the chat screen, plus the user and chat classes the stubs read and Admin tools' screens. */
-    private fun hosts(build: File): List<ClassDef> =
+    /** Outside translate's slice of the chat screen, plus the user and chat classes the stubs read, and the screens Admin tools and a bot's topics use. */
+    internal fun hosts(build: File): List<ClassDef> =
         (OutsideTranslateFixtureTest().hosts(build) + FixtureDex.classes(build, setOf(user, chat)).values.map(ImmutableClassDef::of) +
             adminHosts(build)).distinctBy { it.type }
 
     /**
-     * The member lists, every screen they open with their base classes, and the chat details Admin
-     * tools reads. A whole-APK search, so once per build. Every test that runs My messages needs
-     * these, or the patch goes on without Admin tools and logs it.
+     * The member lists, every screen they open with their base classes, the chat details Admin tools
+     * reads, what the list of a bot's topics is found by: the topic list, its menu, the way Telegram
+     * opens a topic and the chat list, and what Jump to first message asks and shows. A whole-APK
+     * search, so once per build. Every test that runs My messages needs these, or the patch goes on
+     * without the three and logs it.
      */
     internal fun adminHosts(build: File): List<ClassDef> = adminCache.getOrPut(build.path) {
         FixtureDex.namedBy(build) {
@@ -67,7 +74,8 @@ class MyMessagesFixtureTest {
             }
             val opened = lists.flatMap { it.methods }.flatMap { m -> m.controlBody().mapNotNull { it.call() } }
                 .filter { it.name == "<init>" && it.definingClass.inTelegramPackage("Lorg/telegram/ui/") }.map { it.definingClass }.toSet()
-            val loaded = (lists + FixtureDex.classes(build, opened + ADMIN_FIXED).values).distinctBy { it.type }.toMutableList()
+            val topics = topicHosts(build)
+            val loaded = (lists + topics + FixtureDex.classes(build, opened + ADMIN_FIXED + TOPIC_FIXED + FIRST_MESSAGE_TYPES + DeleteMineFixtureTest.DELETE_MINE_HOSTS + topics.titleBars() + jumpSpinner(build)).values).distinctBy { it.type }.toMutableList()
             var next = loaded.mapNotNull { it.superclass }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet() - loaded.map { it.type }.toSet()
             while (next.isNotEmpty()) {
                 val more = FixtureDex.classes(build, next).values
@@ -77,6 +85,28 @@ class MyMessagesFixtureTest {
             loaded.map(ImmutableClassDef::of)
         }
     }
+
+    /** The spinner the chat's jump to a date makes, which Jump to first message shows as well. */
+    private fun jumpSpinner(build: File): Set<String> =
+        FixtureDex.methodsWhere(build, { true }) { it.jumpsToDate(it.definingClass) }
+            .flatMap { m -> m.controlBody().filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { it.controlRef() } }.toSet()
+
+    private fun topicHosts(build: File): List<ClassDef> {
+        val found = FixtureDex.classesWhere(build, { true }) { m ->
+            m.name == "<init>" && m.parameterTypes.map(CharSequence::toString) == listOf(BUNDLE) &&
+                m.controlBody().mapNotNull { it.controlString() }.let { "for_select" in it && "chat_id" in it } ||
+                m.origParameterTypes == listOf("I") && m.controlBody().any { it.controlRef() == VIEW_AS_MESSAGES } ||
+                AccessFlags.STATIC.isSet(m.accessFlags) && m.origParameterTypes.let { it.size == 5 && "Lorg/telegram/tgnet/TLRPC\$TL_forumTopic;" in it && BUNDLE in it } ||
+                m.origName == "presentFragment" && m.returnType == "Z" && m.parameterTypes.size == 1
+        }
+        // Many screens have a presentFragment of their own. The chat list is the one that also makes topic lists.
+        val made = found.filter { c -> c.methods.any { m -> m.name == "<init>" && m.controlBody().any { it.controlString() == "for_select" } } }
+            .map { "${it.type}-><init>($BUNDLE)V" }.toSet()
+        return found.filter { c -> c.methods.none { it.origName == "presentFragment" } || c.methods.any { m -> m.controlBody().any { it.call()?.toString() in made } } }
+    }
+
+    private fun List<ClassDef>.titleBars() = flatMap { it.methods }.flatMap { m -> m.controlBody().mapNotNull { it.call() } }
+        .filter { it.name == "setUserAvatar" }.map { it.definingClass }.toSet()
 
     @Test fun `the header updater and click delegate ask first and the search takes Telegram's own steps`() {
         for (build in Fixtures.declaredBuilds()) {
@@ -133,6 +163,10 @@ class MyMessagesFixtureTest {
                 stub("chatOf").controlBody().single { it.opcode == Opcode.IGET_OBJECT }.buildRef())
             assertEquals("$name: the item adder Telegram's own Translate uses", site.header.lazyAdd.toString(),
                 stub("addHeaderItem").controlBody().single { it.opcode == Opcode.INVOKE_VIRTUAL }.buildRef())
+            // The ignore list's item (#127) reads the group it's in through the chat's own dialog ID.
+            assertEquals("$name: the chat's dialog ID", site.header.dialogGetter.toString(),
+                stub("dialog").controlBody().single { it.opcode == Opcode.INVOKE_VIRTUAL }.buildRef())
+            assertEquals("$name: cast to the chat first", site.chat, stub("dialog").controlBody().first().buildRef())
 
             val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "myMessages" }.controlBody()
             assertEquals(1L, (status.first() as WideLiteralInstruction).wideLiteral)
@@ -188,6 +222,116 @@ class MyMessagesFixtureTest {
         assertEquals("$name: adminTools", 1L, (status.first() as WideLiteralInstruction).wideLiteral)
     }
 
+    @Test fun `a bot's topics open in its chat's place and View as messages leads back`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+            val site = context.resolveMyMessages()
+            val topics = context.resolveBotTopics(site)
+            if (name.contains("-74219")) {
+                assertEquals("Lwvb;", topics.list)
+                assertEquals("Lgf3;->presentFragment(${topics.base})Z", topics.entry.toString())
+                assertEquals("Lwvb;->U0(Z)V", topics.shown.toString())
+                assertEquals("Lhvb;->b(I)V", topics.click.toString())
+                assertEquals("Lwvb;->M0(Lvr1;)V", topics.toTopics.toString())
+                assertEquals(setOf("Lwvb;->L0", "Lbk4;->h"), topics.peers.map { it.method.toString().substringBefore('(') }.toSet())
+                assertEquals(listOf("Lwvb;->J:Z", "Lvr1;->Ia:Z", "Lvr1;->r4:Lorg/telegram/tgnet/TLRPC\$TL_forumTopic;"),
+                    listOf(topics.leaving, topics.fromTopics, topics.topic).map { it.toString() })
+            }
+            val hooked = listOf(topics.entry, topics.shown, topics.click) + topics.peers.map { it.method }
+            val before = hooked.map { ImmutableMethod.of(it).controlBody() }
+            assertEquals(emptyList<String>(), PatchLogCapture.warnings { myMessagesPatch.execute(context) })
+
+            val entry = topics.entry.controlBody()
+            val self = topics.entry.implementation!!.registerCount - 2
+            assertEquals("$name: the screen to open goes through the extension", listOf(
+                listOf(Opcode.INVOKE_STATIC_RANGE, listOf(self, self + 1), "$BOT_TOPICS->opens(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
+                listOf(Opcode.MOVE_RESULT_OBJECT, listOf(self + 1), null)), entry.take(2).map { it.shape() })
+            assertEquals("$name: and comes back as a screen", listOf(Opcode.CHECK_CAST, topics.base), listOf(entry[2].opcode, entry[2].buildRef()))
+            assertEquals("$name: stock opening", before[0].map { it.shape() }, entry.drop(3).map { it.shape() })
+
+            val shown = topics.shown.controlBody()
+            assertEquals("$name: the topic list's update", listOf(Opcode.INVOKE_STATIC_RANGE, listOf(topics.shown.implementation!!.registerCount - 2),
+                "$BOT_TOPICS->listShown(Ljava/lang/Object;)V"), shown[0].shape())
+            assertEquals("$name: stock update", before[1].map { it.shape() }, shown.drop(1).map { it.shape() })
+
+            val clicked = topics.click.controlBody().filter { it.opcode != Opcode.NOP }
+            val top = topics.click.implementation!!.registerCount - 2
+            assertEquals("$name: the topic list's menu", listOf(Opcode.INVOKE_STATIC_RANGE, listOf(top, top + 1),
+                "$BOT_TOPICS->listClick(Ljava/lang/Object;I)Z"), clicked[0].shape())
+            assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID), clicked.subList(1, 4).map { it.opcode })
+            assertEquals("$name: a no runs Telegram's code", setOf(3, 4), ControlFlow.of(topics.click).normal[2].toSet())
+            assertEquals("$name: stock choices", before[2].filter { it.opcode != Opcode.NOP }.map { it.shape() }, clicked.drop(4).map { it.shape() })
+
+            topics.peers.forEachIndexed { i, peer ->
+                val stock = before[3 + i]
+                val body = peer.method.controlBody()
+                assertEquals("$name: ${peer.method.name} keeps its length", stock.size, body.size)
+                assertEquals("$name: ${peer.method.name}'s one call", listOf(peer.at), body.indices.filter { body[it].shape() != stock[it].shape() })
+                assertEquals("$name: in the registers Telegram's call used", listOf(Opcode.INVOKE_STATIC, stock[peer.at].namedRegisters(),
+                    "$BOT_TOPICS->peer(${BUNDLE}Ljava/lang/String;J)V"), body[peer.at].shape())
+            }
+            context.assertTopicStubs(name, site, topics)
+        }
+    }
+
+    private fun BytecodePatchContext.assertTopicStubs(name: String, site: MyMessagesSite, topics: BotTopicsSite) {
+        // The list's own View as Messages item: the number it's added to the menu with, next to its text.
+        val labeled = tgMutableClassDefBy(topics.list).methods.flatMap { m ->
+            val body = m.controlBody()
+            body.indices.filter { body[it].controlRef() == "Lorg/telegram/messenger/R\$string;->TopicViewAsMessages:I" }.map { at ->
+                val add = (at + 1..body.lastIndex).first { i -> body[i].call()?.origParameterTypes?.let { it.take(2) == listOf("I", "I") && it.size == 3 } == true }
+                val number = body[add].namedRegisters()[1]
+                (body.take(add).last { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == number } as NarrowLiteralInstruction).narrowLiteral
+            }
+        }
+        assertEquals("$name: View as Messages in the topic list's menu", listOf(topics.messagesItem), labeled)
+
+        val stubs = tgMutableClassDefBy(BOT_TOPICS)
+        fun body(stub: String) = stubs.methods.single { it.origName == stub }.controlBody()
+        fun refs(stub: String) = body(stub).mapNotNull { it.controlRef() }
+        val messages = "Lorg/telegram/messenger/MessagesController;"
+        val controller = "Lorg/telegram/messenger/TopicsController;"
+        assertEquals("$name: messagesItem", topics.messagesItem, (body("messagesItem").first() as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$name: bot", listOf("$messages->getInstance(I)$messages", "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "$messages->getUser(Ljava/lang/Long;)$user", "Lorg/telegram/messenger/UserObject;->isBotForum($user)Z"), refs("bot"))
+        assertEquals("$name: empty", listOf("$messages->getInstance(I)$messages", "$messages->topicsController:$controller", "$controller->endIsReached(J)Z",
+            "$controller->getTopics(J)Ljava/util/ArrayList;", "Ljava/util/ArrayList;->isEmpty()Z"), refs("empty"))
+        assertEquals("$name: the list of a bot's topics takes its negative ID", 1, body("list").count { it.opcode == Opcode.NEG_LONG })
+        val open = body("openChat")
+        val at = { ref: String -> open.indexOfFirst { it.buildRef() == ref } }
+        val order = listOf(at("${site.chat}-><init>($BUNDLE)V"), at(topics.fromTopics.toString()), at(topics.leaving.toString()),
+            open.indexOfFirst { it.controlRef()?.endsWith("->presentFragment(${topics.base})Z") == true || it.buildRef() == "${topics.base}->presentFragment(${topics.base})Z" })
+        assertTrue("$name: the chat is marked and the list set to go before it opens: $order", order.all { it >= 0 } && order == order.sorted())
+        assertTrue("$name: a chat with a bot opens by its user ID", open.any { it.controlString() == "user_id" } && open.none { it.controlString() == "chat_id" })
+        assertEquals("$name: openList", listOf(site.chat, topics.toTopics.toString()), body("openList").mapNotNull { it.buildRef() })
+        assertEquals("$name: a list open for a pick has no dialog of its own", listOf(topics.list, topics.selecting.toString(), topics.dialog.toString()),
+            body("listDialog").mapNotNull { it.buildRef() })
+        for (stub in stubs.methods.filter { it.origName in TOPIC_STUBS }) for (instruction in stub.controlBody()) {
+            assertTrue("$name: ${stub.name} ${instruction.opcode}", instruction.namedRegisters().all { it < stub.implementation!!.registerCount })
+        }
+        val status = tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "botTopics" }.controlBody()
+        assertEquals("$name: botTopics", 1L, (status.first() as WideLiteralInstruction).wideLiteral)
+    }
+
+    @Test fun `a build that opens topics another way keeps My messages and Admin tools and changes no topic list`() {
+        val build = Fixtures.declaredBuilds().first()
+        val probe = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+        val found = probe.resolveBotTopics(probe.resolveMyMessages())
+        val opener = found.peers.map { it.method.definingClass }.single { it != found.list }
+        val context = PatchContexts.of(ExtensionDex.classes() + hosts(build).filter { it.type != opener })
+        fun state() = (listOf(found.list, found.entry.definingClass, found.click.definingClass).flatMap { context.tgMutableClassDefBy(it).methods } +
+            context.tgMutableClassDefBy(BOT_TOPICS).methods.filter { it.origName in TOPIC_STUBS }).map { m -> m.toString() to stateDigest(m.controlBody().map { it.shape() }) }
+        val before = state()
+        val warnings = PatchLogCapture.warnings { myMessagesPatch.execute(context) }
+        assertTrue(warnings.toString(), warnings.single().contains("opens a topic") && warnings.single().contains("without the list of a bot's topics"))
+        for ((flag, on) in listOf("myMessages" to 1L, "adminTools" to 1L, "botTopics" to 0L)) {
+            val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == flag }.controlBody()
+            assertEquals(flag, on, (status.first() as WideLiteralInstruction).wideLiteral)
+        }
+        assertEquals(before, state())
+    }
+
     @Test fun `a build whose member lists can't be found keeps My messages without Admin tools`() {
         val build = Fixtures.declaredBuilds().first()
         val probe = PatchContexts.of(ExtensionDex.classes() + hosts(build))
@@ -206,11 +350,15 @@ class MyMessagesFixtureTest {
     }
 
     private companion object {
-        val adminCache = mutableMapOf<String, List<ClassDef>>()
+        val adminCache = KeptClasses<String, ClassDef>()
         const val RIGHTS = "Lorg/telegram/tgnet/TLRPC\$TL_chatAdminRights;"
         val ADMIN_FIXED = setOf("Lorg/telegram/tgnet/TLRPC\$ChatFull;", RIGHTS, "Lorg/telegram/tgnet/TLRPC\$ExportedChatInvite;",
             "Lorg/telegram/tgnet/TLRPC\$TL_chatInviteExported;")
         val ADMIN_STUBS = setOf("rights", "chatFull", "activity", "recentActions", "members", "inviteLinks")
+        const val BUNDLE = "Landroid/os/Bundle;"
+        const val VIEW_AS_MESSAGES = "Lorg/telegram/tgnet/TLRPC\$TL_channels_toggleViewForumAsMessages;-><init>()V"
+        val TOPIC_FIXED = setOf("Lorg/telegram/messenger/MessagesController;", "Lorg/telegram/messenger/TopicsController;", "Lorg/telegram/messenger/UserObject;")
+        val TOPIC_STUBS = setOf("arguments", "account", "bot", "name", "empty", "list", "listDialog", "dress", "listOf", "messagesItem", "openChat", "last", "openList")
     }
 
     /** Both patches put their calls at the top of the same updater and delegate, whichever runs first. */

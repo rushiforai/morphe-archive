@@ -1,3 +1,36 @@
+## [1.5.0](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.4.0...v1.5.0) (2026-12-22)
+
+### ✨ New Features
+
+* **Dainik Bhaskar - Unlock Premium:** Persist API version toggle state using SharedPreferences ([1e87b2f](https://github.com/darkbyteprojects/darkbyte-patches/commit/1e87b2f09a73b24ecd2d6f21c2c88cf570d22839))
+* **Dainik Bhaskar:** bump version `17.3.0` to `17.4.0` ([d8f1343](https://github.com/darkbyteprojects/darkbyte-patches/commit/d8f134313bb6bd41a8fc320d99810683b3cbb5be))
+* **Divya Bhaskar - Unlock Premium:** Persist API version toggle state using SharedPreferences ([1bfc2d0](https://github.com/darkbyteprojects/darkbyte-patches/commit/1bfc2d092f1d089b472475a04249a13888062140))
+* **Divya Bhaskar:** bump version `17.2.0` to `17.4.0` ([a97c5d2](https://github.com/darkbyteprojects/darkbyte-patches/commit/a97c5d20058e69ac8db6659539a759235f48c554))
+
+## [1.5.0-dev.4](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.5.0-dev.3...v1.5.0-dev.4) (2026-12-22)
+
+### ✨ New Features
+
+* **Dainik Bhaskar:** bump version `17.3.0` to `17.4.0` ([d8f1343](https://github.com/darkbyteprojects/darkbyte-patches/commit/d8f134313bb6bd41a8fc320d99810683b3cbb5be))
+
+## [1.5.0-dev.3](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.5.0-dev.2...v1.5.0-dev.3) (2026-12-17)
+
+### ✨ New Features
+
+* **Dainik Bhaskar - Unlock Premium:** Persist API version toggle state using SharedPreferences ([1e87b2f](https://github.com/darkbyteprojects/darkbyte-patches/commit/1e87b2f09a73b24ecd2d6f21c2c88cf570d22839))
+
+## [1.5.0-dev.2](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.5.0-dev.1...v1.5.0-dev.2) (2026-12-17)
+
+### ✨ New Features
+
+* **Divya Bhaskar - Unlock Premium:** Persist API version toggle state using SharedPreferences ([1bfc2d0](https://github.com/darkbyteprojects/darkbyte-patches/commit/1bfc2d092f1d089b472475a04249a13888062140))
+
+## [1.5.0-dev.1](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.4.0...v1.5.0-dev.1) (2026-12-17)
+
+### ✨ New Features
+
+* **Divya Bhaskar:** bump version `17.2.0` to `17.4.0` ([a97c5d2](https://github.com/darkbyteprojects/darkbyte-patches/commit/a97c5d20058e69ac8db6659539a759235f48c554))
+
 ## [1.4.0](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.3.1...v1.4.0) (2026-12-15)
 
 ### ✨ New Features

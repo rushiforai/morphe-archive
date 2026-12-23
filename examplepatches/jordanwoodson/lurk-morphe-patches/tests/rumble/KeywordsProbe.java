@@ -29,8 +29,7 @@ public final class KeywordsProbe {
         Object init = ProbeSupport.allocate(initType);
         ProbeSupport.set(init, "messages", messages);
         ProbeSupport.set(init, "users", users);
-        Method history = ProbeSupport.method("rumble.chat.history_getter",
-                "Lcom/rumble/network/dto/livechat/LiveChatInitData;->f()Ljava/util/List;");
+        Method history = ProbeSupport.method("rumble.chat.history_getter");
 
         Object modifier = modifierCompanion();
         Method highlight = Class.forName(CHAT).getMethod("highlight", Object.class, Object.class);
@@ -83,6 +82,12 @@ public final class KeywordsProbe {
         ProbeSupport.check(highlight.invoke(null, modifier, entity("viewer", "GOOD GAME all")) != modifier,
                 "highlight words, any case");
         ProbeSupport.check(highlight.invoke(null, modifier, entity("viewer", "kekwait")) == modifier, "whole words only");
+        // Android's own regular expressions, which the host's aren't: a script without spaces, and the Chinese comma.
+        ProbeSupport.setting("chat_highlight_words", "剧透，lol");
+        ProbeSupport.check(highlight.invoke(null, modifier, entity("viewer", "别剧透啊")) != modifier, "a Chinese word in a sentence");
+        ProbeSupport.check(highlight.invoke(null, modifier, entity("viewer", "哈哈LOL")) != modifier, "a Latin word beside Chinese");
+        ProbeSupport.check(highlight.invoke(null, modifier, entity("viewer", "lollipop")) == modifier, "still whole Latin words");
+        ProbeSupport.setting("chat_highlight_words", "kekw, good game");
         ProbeSupport.setting("chat_keywords", "false");
         ProbeSupport.check(highlight.invoke(null, modifier, entity("viewer", "good game")) == modifier, "off: no tint");
 
@@ -111,19 +116,16 @@ public final class KeywordsProbe {
 
     /** A message entity with its userName and message fields, as the chat patches found them. */
     private static Object entity(String userName, String text) throws Exception {
-        Object entity = ProbeSupport.allocate(ProbeSupport.type("rumble.chat.entity", "LKe/l;"));
-        ProbeSupport.set(entity, ProbeSupport.fieldName("rumble.chat.entity_user_name", "LKe/l;->d:Ljava/lang/String;"),
+        Object entity = ProbeSupport.allocate(ProbeSupport.type("rumble.chat.entity"));
+        ProbeSupport.set(entity, ProbeSupport.fieldName("rumble.chat.entity_user_name"),
                 userName);
-        ProbeSupport.set(entity, ProbeSupport.fieldName("rumble.chat.entity_message", "LKe/l;->f:Ljava/lang/String;"), text);
+        ProbeSupport.set(entity, ProbeSupport.fieldName("rumble.chat.entity_message"), text);
         return entity;
     }
 
     /** Compose's Modifier interface: the message row's first parameter. */
     private static Class<?> modifierType() throws Exception {
-        return ProbeSupport.method("rumble.chat.message_row",
-                "Lic/X;->d(Lt1/o;LKe/l;Ljava/util/Map;LKe/k;Lkotlin/jvm/functions/Function1;"
-                        + "Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;"
-                        + "Lkotlin/jvm/functions/Function1;LZ0/r;II)V").getParameterTypes()[0];
+        return ProbeSupport.method("rumble.chat.message_row").getParameterTypes()[0];
     }
 
     /** Compose's Modifier: the companion every modifier chain starts from. */

@@ -11,11 +11,16 @@ import app.morphe.PatchContexts
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,11 +31,15 @@ import app.morphe.util.names.origReturnType
 import app.morphe.util.names.origString
 import app.morphe.util.names.tgMutableClassDefBy
 
+/** The search row's `setAd`, which keeps the sponsored account the row's text for a screen reader asks about. */
+internal fun storesASponsoredPeer(method: Method) = method.name == "setAd" && method.parameterTypes.map { it.toString() } == listOf(SPONSORED_PEER)
+
 /**
  * Hide ads on each declared build: the messages controller's `getSponsoredMessages(long)`,
  * `VideoAds.load()` and global search's sponsored accounts request are all there, found by what
  * they build rather than by name, and the patch, run over the build's own classes, puts the
- * extension's question in front of each one and leaves the rest of the method alone.
+ * extension's question in front of each one and leaves the rest of the method alone. The search
+ * row's text for a screen reader goes through the extension too, with the sponsored account.
  */
 class HideAdsFixtureTest {
     private val videoAds = "Lorg/telegram/messenger/video/VideoAds;"
@@ -43,6 +52,8 @@ class HideAdsFixtureTest {
             val classes = FixtureDex.classes(build, setOf(MESSAGES_CONTROLLER, videoAds))
             assertEquals("$where: the messages controller and VideoAds", setOf(MESSAGES_CONTROLLER, videoAds), classes.keys)
             val searchClass = FixtureDex.classesWhere(build, { true }, ::asksForSponsoredPeers).single()
+            val row = FixtureDex.classesWhere(build, { true }, ::storesASponsoredPeer).single()
+            val words = FixtureDex.classes(build, setOf(LOCALE_CONTROLLER)).values
 
             val sponsored = classes.getValue(MESSAGES_CONTROLLER).methods.single { method ->
                 method.origReturnType == "Lorg/telegram/messenger/MessagesController\$SponsoredMessagesInfo;" &&
@@ -51,7 +62,7 @@ class HideAdsFixtureTest {
             val video = classes.getValue(videoAds).methods.single { it.origName == "load" && it.parameterTypes.isEmpty() }
             val search = searchClass.methods.single(::asksForSponsoredPeers)
 
-            val context = PatchContexts.of(ExtensionDex.classes() + classes.values + searchClass)
+            val context = PatchContexts.of(ExtensionDex.classes() + classes.values + searchClass + row + words)
             val warnings = PatchLogCapture.warnings { hideAdsPatch.execute(context) }
             assertEquals("$where: the patch log", emptyList<String>(), warnings)
 
@@ -59,6 +70,10 @@ class HideAdsFixtureTest {
                 "$where: search", search,
                 context.tgMutableClassDefBy(searchClass.type).methods.single { it.sameSignatureAs(search) },
             )
+
+            assertRowNamed("$where: search row", row, context.tgMutableClassDefBy(row.type))
+            val word = context.tgMutableClassDefBy(ads).methods.single { it.origName == "adWord" }.instructions()
+            assertTrue("$where: the badge's word is Telegram's own", word.any { it.origRef()?.contains("LocaleController;->getString(I)") == true })
 
             assertHooked(
                 "$where: getSponsoredMessages", sponsored,
@@ -83,6 +98,61 @@ class HideAdsFixtureTest {
                 assertEquals(Opcode.RETURN, capability[1].opcode)
             }
         }
+    }
+
+    @Test
+    fun `a row that no longer tells a screen reader its text in one place costs only the badge's word`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val where = build.name
+            val classes = FixtureDex.classes(build, setOf(MESSAGES_CONTROLLER, videoAds, LOCALE_CONTROLLER))
+            val searchClass = FixtureDex.classesWhere(build, { true }, ::asksForSponsoredPeers).single()
+            val row = FixtureDex.classesWhere(build, { true }, ::storesASponsoredPeer).single() as FixtureDex.FixtureClassDef
+            val silent = FixtureDex.FixtureClassDef(row.versionCode, ImmutableClassDef(
+                row.type, row.accessFlags, row.superclass, row.interfaces, row.sourceFile, row.annotations, row.fields,
+                row.methods.filter { it.name != DESCRIBE },
+            ))
+            val context = PatchContexts.of(ExtensionDex.classes() + classes.values + searchClass + silent)
+            val warnings = PatchLogCapture.warnings { hideAdsPatch.execute(context) }
+            assertEquals(
+                where,
+                listOf("Hide ads: the search row doesn't describe itself to a screen reader. A screen reader won't say that a sponsored search row is an ad."),
+                warnings,
+            )
+            val word = context.tgMutableClassDefBy(ads).methods.single { it.origName == "adWord" }.instructions()
+            assertEquals("$where: the word's stub is left alone", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), word.map { it.opcode })
+            val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "hideAds" }.instructions()
+            assertEquals("$where: the switch still works", 1, (status[0] as NarrowLiteralInstruction).narrowLiteral)
+        }
+    }
+
+    /**
+     * [patched]'s text for a screen reader goes through the extension with the account the row's
+     * `setAd` stored, right before the row hands it over, and nothing else moved.
+     */
+    private fun assertRowNamed(where: String, original: ClassDef, patched: ClassDef) {
+        val stored = original.methods.single(::storesASponsoredPeer).instructions().single { it.opcode == Opcode.IPUT_OBJECT }
+        val field = (stored as ReferenceInstruction).reference.toString()
+        val before = original.methods.single { it.name == DESCRIBE }.instructions()
+        val method = patched.methods.single { it.name == DESCRIBE }
+        val after = method.instructions()
+        assertEquals("$where: instructions added", before.size + 3, after.size)
+        val read = after.indexOfFirst { it.opcode == Opcode.IGET_OBJECT && (it as ReferenceInstruction).reference.toString() == field }
+        assertTrue("$where: reads the sponsored account", read > 0)
+        val self = method.implementation!!.registerCount - 2
+        val ad = after[read] as TwoRegisterInstruction
+        assertEquals("$where: from the row itself", self, ad.registerB)
+        val call = after[read + 1] as FiveRegisterInstruction
+        assertEquals(
+            "$ads->rowText(Ljava/lang/CharSequence;Ljava/lang/Object;)Ljava/lang/CharSequence;",
+            (after[read + 1] as ReferenceInstruction).reference.origString(),
+        )
+        assertEquals("$where: hands over the account", ad.registerA, call.registerD)
+        val hand = after[read + 3] as FiveRegisterInstruction
+        assertTrue("$where: right before the row's text", after[read + 3].origRef()?.endsWith("AccessibilityNodeInfo;->setText(Ljava/lang/CharSequence;)V") == true)
+        assertEquals("$where: the text goes in", hand.registerD, call.registerC)
+        assertEquals("$where: and comes back", hand.registerD, (after[read + 2] as OneRegisterInstruction).registerA)
+        assertTrue("$where: the account's register is its own", ad.registerA !in setOf(self, self + 1, hand.registerD))
+        assertEquals("$where: nothing else moved", before.map { it.opcode }, (after.subList(0, read) + after.subList(read + 3, after.size)).map { it.opcode })
     }
 
     /**
@@ -149,4 +219,9 @@ class HideAdsFixtureTest {
 
     private fun Method.sameSignatureAs(other: Method) = name == other.name && returnType == other.returnType &&
         parameterTypes.map { it.toString() } == other.parameterTypes.map { it.toString() }
+
+    private companion object {
+        const val DESCRIBE = "onInitializeAccessibilityNodeInfo"
+        const val LOCALE_CONTROLLER = "Lorg/telegram/messenger/LocaleController;"
+    }
 }

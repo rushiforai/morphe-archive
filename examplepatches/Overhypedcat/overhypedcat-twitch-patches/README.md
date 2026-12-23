@@ -35,12 +35,14 @@ lock and a few player options.
   the screen is tapped three times. The screen stays horizontal while locked.
 - **Switches and settings.** Each feature is switched in the video player's Options, under **Patches**, in every
   layout; a line under each switch says what it is doing right now, or what went wrong. The app's Settings get a **Patch settings** group with
-  the VPN servers, Interface and Debug mode.
+  the VPN servers, Interface, Behaviour and Debug mode.
 - **Interface.** Switches, all off until switched on, that hide the stories on Home, the banners above chat (top
   gifters, hype train, predictions, polls, the pinned message), the gift and subscribe buttons over the video in full
   screen with chat open, on-screen celebrations and message effects, and the "Changed to No Chat" message a double
-  tap on the stream gives as it switches chat's layout, and that open the app on Home's Following tab. Each switch
-  says what it does under its name.
+  tap on the stream gives as it switches chat's layout. Each switch says what it does under its name.
+- **Behaviour.** Two switches, off until switched on: the app opens on Home's Following tab, and a stream you open
+  starts horizontal, in full screen (turned back upright, it stays upright until it is opened again).
+- **Steady Home lists.** A list on Home scrolled right after the app starts no longer jumps back to its top.
 - **Debug mode.** Shows what the patches do in a movable, foldable window and writes everything, including the
   video player's connections, the video's state and the phone's load, to
   `Downloads/TwitchMorphed-log-<date>.txt` for problem reports. Access tokens are removed from the log. It stays on
@@ -48,7 +50,7 @@ lock and a few player options.
   which the app says when it next starts.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v4.10.3](https://github.com/Overhypedcat/overhypedcat-twitch-patches/releases/tag/v4.10.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
+> **[v4.11.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/releases/tag/v4.11.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
 <details open>
 <summary>Twitch&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
 <br>
@@ -66,7 +68,7 @@ lock and a few player options.
 | [Block client-side ads](#block-client-side-ads) | Makes the app treat every ad eligibility check like a Turbo viewer, so it never starts the ads it plays itself (a black screen while their ad server is blocked). |  |
 | [Block stream ads](#block-stream-ads) | Replaces ad-laden live playlists with ad-free ones from other player types, and serves the ad empty when no clean playlist exists, so the stream holds its last picture. |  |
 | [Highest quality](#highest-quality) | Adds a Highest quality switch to the video player's Options: with it on, every stream starts at its highest quality instead of Auto. A quality chosen afterwards stays as chosen. |  |
-| [Interface](#interface) | Adds an Interface row to Patch settings with switches, all off until switched on, that hide the stories on Home, the banners above chat (top gifters, hype train, predictions, polls, the pinned message), the gift and subscribe buttons beside full screen chat, on-screen celebrations, and the message that names chat's layout when a double tap switches it, and that open the app on Home's Following tab. |  |
+| [Interface](#interface) | Adds an Interface row to Patch settings with switches, all off until switched on, that hide the stories on Home, the banners above chat (top gifters, hype train, predictions, polls, the pinned message), the gift and subscribe buttons beside full screen chat, on-screen celebrations, and the message that names chat's layout when a double tap switches it. Adds a Behaviour row with switches, off until switched on, that open the app on Home's Following tab and open streams in full screen. Home's lists no longer jump back up when scrolled right after the app starts. |  |
 | [Patch settings](#patch-settings) | Adds a Patch settings group to the app's Settings (VPN servers for the quality unlock, and Debug mode: a live log window and a log file in Downloads), and the patches' switches to the video player's Options. |  |
 | [Patch switches in the vertical view](#patch-switches-in-the-vertical-view) | Adds a Patches row to the video player's Options in the vertical view, which opens the patches' switches (the vertical view's Options can't hold them itself). |  |
 | [Quality unlock](#quality-unlock) | Unlocks the higher qualities (1440p) Twitch offers only in some countries: a stream's playlist is also asked for through your WireGuard VPN server, and when it offers more, that stream plays through the VPN. Nothing else in the app uses it. Servers are added in Settings, Patch settings. |  |
@@ -141,7 +143,12 @@ video player is Amazon IVS, whose classes the extension compiles against through
   text, as an element and as a ToastAndroid toast, together with the snackbar it sits in (drawn right after it;
   other snackbars stay). Closing the Interface page after a change
   restarts React Native's screens with the new script. The gift and subscribe buttons beside full screen chat are
-  their own element of that layout. The Following tab is tapped once a start.
+  their own element of that layout.
+- **Behaviour.** The Following tab is tapped once a start. A stream's screen is told from the mini player by its
+  height; once it opens, Twitch has let go of its upright hold and the first picture shows, the function behind the player's rotate button is
+  called, so turning back, leaving and auto-rotate work as after that button.
+- **Steady Home lists.** For a while after a list on Home got its content, Twitch's script answers each scroll with
+  a jump to the top. Such a jump (not animated) is dropped while the list is moving.
 
 ## Requirements
 

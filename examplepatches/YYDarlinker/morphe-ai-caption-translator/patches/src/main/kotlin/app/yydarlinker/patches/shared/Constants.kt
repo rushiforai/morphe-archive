@@ -17,8 +17,9 @@ object Constants {
         // Explicit YouTube targets verified with the corresponding official patch bundle.
         // This is a finite list; new versions still require structural/composition verification.
         targets = listOf(
-            AppTarget(version = "21.49.124", minSdk = 29, isExperimental = true),
-            AppTarget(version = "21.47.483", minSdk = 29, isExperimental = true),
+            AppTarget(version = "21.50.524", minSdk = 29, isExperimental = true),
+            AppTarget(version = "21.49.128", minSdk = 29, isExperimental = true),
+            AppTarget(version = "21.47.485", minSdk = 29, isExperimental = true),
             AppTarget(version = "21.35.448", minSdk = 29)
         )
     )

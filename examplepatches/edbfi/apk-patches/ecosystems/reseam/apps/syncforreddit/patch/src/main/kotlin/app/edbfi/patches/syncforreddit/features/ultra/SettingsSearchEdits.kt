@@ -2,6 +2,7 @@
 
 package app.edbfi.patches.syncforreddit.features.ultra
 
+import app.edbfi.extension.syncforreddit.settingssearch.bindings.SettingsSearch
 import app.reseam.patch.Type
 import app.reseam.patch.after
 import app.reseam.patch.before
@@ -13,15 +14,6 @@ import app.reseam.patch.methods
 import app.reseam.patch.points
 
 private const val PREFERENCE_GROUP = "androidx.preference.PreferenceGroup"
-private const val STRING_UTILS = "org.apache.commons.lang3.StringUtils"
-
-/**
- * Rows of the cloud backup, Restore comment and purchase that Search lists once Ultra is on, though no screen shows
- * them: the cloud shortcut, the Manage card, the signup card and Restore removed comments. Morphe lists the same keys
- * in its extension's `SettingsSearch.java`: change both.
- */
-private val retiredRows = listOf("ultra_cloud", "ultra_manage_preference", "ultra_signup_preference", "ultra_removed")
-private const val CLOUD_BACKUP_ROWS = "ultra_backup_"
 
 private val settingsSearch = klass("Settings search") {
     sourceFile("SearchPreferencesFragment.java")
@@ -89,23 +81,10 @@ internal fun resolveSettingsSearchEdits(): () -> Unit {
         }.captureAs("indexable", Type.Boolean)
     }
     rows.forEach { it.index }
-    val startsWith = indexablePreference.points("Compare a key's prefix") {
-        invokeStatic {
-            owner(STRING_UTILS)
-            name("startsWith")
-            params("java.lang.CharSequence", "java.lang.CharSequence")
-            returns(Type.Boolean)
-        }
-    }.all.map { it.callee() }.distinctBy { it.descriptor }.single()
 
     return {
         indexablePreference.before {
-            for (key in retiredRows) {
-                whenTrue(string(key).callVirtual("java.lang.String", "equals", "(Ljava/lang/Object;)Z", param(0))) {
-                    returnFalse()
-                }
-            }
-            whenTrue(call(startsWith, param(0), string(CLOUD_BACKUP_ROWS))) { returnFalse() }
+            whenTrue(SettingsSearch.isRetired(param(0))) { returnFalse() }
         }
         // Search reads each screen's layout without the screen's own code, so only the layout's visibility counts.
         rows.forEach { row ->

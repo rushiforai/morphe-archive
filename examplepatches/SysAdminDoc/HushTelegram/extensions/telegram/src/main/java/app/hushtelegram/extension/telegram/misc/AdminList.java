@@ -381,16 +381,19 @@ public final class AdminList {
             this.activity = activity;
             this.broadcast = broadcast;
             int pad = (int) (20 * activity.getResources().getDisplayMetrics().density);
-            LinearLayout content = new LinearLayout(activity);
+            // The rows are built with the dialog's own theme, so their words read on it.
+            AlertDialog.Builder builder = Utils.dialogBuilder(activity);
+            Context themed = builder.getContext();
+            LinearLayout content = new LinearLayout(themed);
             content.setOrientation(LinearLayout.VERTICAL);
-            status = new TextView(activity);
+            status = new TextView(themed);
             status.setPadding(pad, pad / 2, pad, pad / 2);
             status.setText(L10n.t(activity, "Loading..."));
-            list = new ListView(activity);
+            list = new ListView(themed);
             list.setVisibility(View.GONE);
             content.addView(status, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             content.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            dialog = new AlertDialog.Builder(activity)
+            dialog = builder
                     .setTitle(L10n.t(activity, "Administrators"))
                     .setView(content)
                     .setPositiveButton(L10n.t(activity, "Close"), null)
@@ -411,7 +414,7 @@ public final class AdminList {
             }
             status.setVisibility(View.GONE);
             list.setVisibility(View.VISIBLE);
-            list.setAdapter(new ArrayAdapter<Admin>(activity, android.R.layout.simple_list_item_2, android.R.id.text1, admins) {
+            list.setAdapter(new ArrayAdapter<Admin>(list.getContext(), android.R.layout.simple_list_item_2, android.R.id.text1, admins) {
                 @Override public View getView(int position, @Nullable View convertView, ViewGroup parent) {
                     View row = super.getView(position, convertView, parent);
                     Admin admin = getItem(position);
@@ -422,7 +425,7 @@ public final class AdminList {
             });
             list.setOnItemClickListener((parent, view, position, id) -> {
                 Admin admin = admins.get(position);
-                new AlertDialog.Builder(activity)
+                Utils.dialogBuilder(activity)
                         .setTitle(admin.name)
                         .setMessage(details(admin))
                         .setPositiveButton(L10n.t(activity, "Close"), null)

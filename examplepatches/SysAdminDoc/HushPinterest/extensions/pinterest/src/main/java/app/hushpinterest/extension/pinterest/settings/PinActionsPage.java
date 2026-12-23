@@ -106,6 +106,12 @@ final class PinActionsPage {
                         L10n.t("Adds Copy to a grid pin's long-press menu. It puts the full-size picture on the clipboard, "
                             + "ready to paste into other apps. Videos don't get it.")), SettingsIcons.DOWNLOADS));
             }
+            // Delete stands on Pinterest's edit screen: a build where its alert wasn't found has no row for it.
+            if (build.contains(PatchFamily.LONG_PRESS_DOWNLOAD) && PatchFamily.Capability.LONG_PRESS_DELETE.installed()) {
+                actions.addPreference(mark(toggle(context, Settings.LONG_PRESS_DELETE, L10n.t("Long-press delete"),
+                        L10n.t("Adds Delete to the long-press menu on pins you made, and Unsave Pin on pins you saved. "
+                            + "Pinterest asks before it removes one. Other people's pins don't get it.")), SettingsIcons.DELETE));
+            }
             // Its own hook in the menu's touch handling: a build where that wasn't found has no row.
             if (build.contains(PatchFamily.LONG_PRESS_DOWNLOAD) && PatchFamily.Capability.LONG_PRESS_STAYS.installed()) {
                 actions.addPreference(mark(toggle(context, Settings.LONG_PRESS_STAYS, L10n.t("Keep the long-press menu open"),
@@ -149,7 +155,8 @@ final class PinActionsPage {
     /**
      * A switch for one of Pinterest's long-press buttons. Turning on the last of the three while
      * Long-press download, view and copy are all off would leave a menu with nothing in it, which
-     * keeps Pinterest's whole menu instead, so a toast says so then.
+     * keeps Pinterest's whole menu instead, so a toast says so then. Long-press delete doesn't count,
+     * since most pins aren't yours and never get its button.
      */
     static SwitchPreference longPressChoice(Context context, BooleanSetting setting, String title, String summary) {
         SwitchPreference row = toggle(context, setting, title, summary);

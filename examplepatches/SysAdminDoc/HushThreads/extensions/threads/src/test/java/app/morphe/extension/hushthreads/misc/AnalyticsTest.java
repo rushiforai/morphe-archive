@@ -5,6 +5,7 @@
 package app.morphe.extension.hushthreads.misc;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -18,6 +19,8 @@ import java.net.URI;
 
 import app.morphe.extension.hushthreads.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.settings.HushThreadsPause;
+import app.morphe.extension.shared.settings.PauseForTests;
 
 /** Where Disable analytics sends Threads' event log uploads with its switch on, and off. */
 @RunWith(RobolectricTestRunner.class)
@@ -28,6 +31,7 @@ public class AnalyticsTest {
     @After
     public void restore() {
         Settings.DISABLE_ANALYTICS.resetToDefault();
+        PauseForTests.resume();
     }
 
     /** Each kind of address the patch hands over: the Pigeon logger's, the default, the MQTT setting's. */
@@ -56,5 +60,32 @@ public class AnalyticsTest {
         Settings.DISABLE_ANALYTICS.save(false);
         String upload = "https://graph.facebook.com/logging_client_events";
         assertEquals(upload, Analytics.endpoint(upload));
+    }
+
+    /** Whatever Meta's server says, the queue keeps the app's uploader and native code never sends. */
+    @Test
+    public void theQueueStaysWithTheUploaderWhoseAddressIsReplaced() {
+        assertTrue(Analytics.appUploader(1));
+        assertTrue("the server took the app's uploader away", Analytics.appUploader(0));
+        assertFalse("native code was told to send by itself", Analytics.nativeUploads());
+    }
+
+    @Test
+    public void theSwitchOffLeavesBothServerFlagsAlone() {
+        Settings.DISABLE_ANALYTICS.save(false);
+        assertTrue(Analytics.appUploader(1));
+        assertFalse(Analytics.appUploader(0));
+        assertTrue(Analytics.nativeUploads());
+    }
+
+    @Test
+    public void pausedOrBeforeTheSettingsAreReadyBothServerFlagsAreLeftAlone() {
+        SettingsContextRule.withoutContext(() -> {
+            assertFalse(Analytics.appUploader(0));
+            assertTrue(Analytics.nativeUploads());
+        });
+        PauseForTests.pause(HushThreadsPause.Reason.SWITCH);
+        assertFalse(Analytics.appUploader(0));
+        assertTrue(Analytics.nativeUploads());
     }
 }

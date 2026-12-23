@@ -22,7 +22,7 @@ public class SavedEditsCapTest {
 
     /** Automix.setOverride's own step (MixOverride.saveInto), without the app's storage. */
     private static String save(LinkedHashMap<String, MixOverride> saved, String key, MixOverride ov) {
-        return MixOverride.saveInto(saved, key, ov, 3, 1234);
+        return MixOverride.saveInto(saved, key, ov, 1234);
     }
 
     @Test
@@ -34,7 +34,7 @@ public class SavedEditsCapTest {
         assertTrue(saved.containsKey("a0>b0"));
         assertTrue(saved.containsKey("l699>m699"));
         // stamped as saved
-        assertEquals(3, saved.get("l699>m699").engine);
+        assertFalse("no engine kept", saved.get("l699>m699").toJson().containsKey("engine"));
         assertEquals(1234, saved.get("l699>m699").savedAt);
         // nothing but Auto removes the pair
         assertNull(save(saved, "a1>b1", new MixOverride()));
@@ -54,7 +54,7 @@ public class SavedEditsCapTest {
         }
         keys.add("u>v");
         ovs.add(edit(false));
-        for (String w : MixOverride.saveAllInto(saved, keys, ovs, 2, 99)) assertNull(w);
+        for (String w : MixOverride.saveAllInto(saved, keys, ovs, 99)) assertNull(w);
         assertEquals(604, saved.size());
     }
 }

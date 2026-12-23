@@ -50,6 +50,28 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting MUTE_ROOT_POSTS = new BooleanSetting("hushtumblr_mute_root_posts", FALSE);
     public static final BooleanSetting SHOW_IMAGE_DESCRIPTIONS = new BooleanSetting("hushtumblr_show_image_descriptions", FALSE);
     public static final BooleanSetting SHARE_VIDEO_LINKS = new BooleanSetting("hushtumblr_share_video_links", FALSE);
+
+    /**
+     * Long-pressing a photo in a post with more than one offers to save them all ({@link
+     * app.hushtumblr.extension.tumblr.ui.PhotoPress}). Read with each long press. Off to start.
+     */
+    public static final BooleanSetting SAVE_ALL_PHOTOS =
+            new BooleanSetting("hushtumblr_save_all_photos", FALSE);
+
+    /**
+     * Photos saved together are named after their blog, their post and their place in it instead of
+     * Tumblr's own file names. Off to start.
+     */
+    public static final BooleanSetting SAVE_NAMES_BY_POST =
+            new BooleanSetting("hushtumblr_save_names_by_post", FALSE);
+
+    /**
+     * The tag screen gets a row of the sets in {@link TextSettings#TAG_SETS} ({@link
+     * app.hushtumblr.extension.tumblr.ui.QuickTags}). Read as that screen opens and at each tap. Off
+     * to start.
+     */
+    public static final BooleanSetting QUICK_TAGS =
+            new BooleanSetting("hushtumblr_quick_tags", FALSE);
     public static final BooleanSetting FIT_FULL_SCREEN_VIDEOS = new BooleanSetting("hushtumblr_fit_full_screen_videos", FALSE);
     /** Full screen stays on the blog (#28). Read as each post opens full screen, so it needs no restart. */
     public static final BooleanSetting FULL_SCREEN_STAYS_ON_BLOG = new BooleanSetting("hushtumblr_full_screen_stays_on_blog", FALSE);
@@ -82,6 +104,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting WORDS_REBLOG_TRAIL = new BooleanSetting("hushtumblr_words_reblog_trail", TRUE);
     public static final BooleanSetting WORDS_TAGS = new BooleanSetting("hushtumblr_words_tags", TRUE);
     public static final BooleanSetting WORDS_SUMMARY = new BooleanSetting("hushtumblr_words_summary", TRUE);
+    /** Touch and hold a tag to add it to the hidden words ({@link app.hushtumblr.extension.tumblr.ui.TagPress}). Off to start. */
+    public static final BooleanSetting TAG_PRESS_TO_HIDE = new BooleanSetting("hushtumblr_tag_press_to_hide", FALSE);
     public static final BooleanSetting HIDE_NOTIFICATION_LIKES = new BooleanSetting("hushtumblr_hide_notification_likes", FALSE);
     public static final BooleanSetting HIDE_NOTIFICATION_REBLOGS = new BooleanSetting("hushtumblr_hide_notification_reblogs", FALSE);
     public static final BooleanSetting HIDE_NOTIFICATION_REPLIES = new BooleanSetting("hushtumblr_hide_notification_replies", FALSE);
@@ -89,6 +113,22 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_NOTIFICATION_MENTIONS = new BooleanSetting("hushtumblr_hide_notification_mentions", FALSE);
     public static final BooleanSetting HIDE_NOTIFICATION_ASKS = new BooleanSetting("hushtumblr_hide_notification_asks", FALSE);
     public static final BooleanSetting HIDE_NOTIFICATION_BOOPS = new BooleanSetting("hushtumblr_hide_notification_boops", FALSE);
+
+    /**
+     * The activity list keeps only what mutuals did, by the flag Tumblr's server puts on each item
+     * ({@link app.hushtumblr.extension.tumblr.notifications.ActivityNotifications}). Read as the
+     * list loads. Off to start.
+     */
+    public static final BooleanSetting ACTIVITY_FROM_MUTUALS =
+            new BooleanSetting("hushtumblr_activity_from_mutuals", FALSE);
+    /**
+     * Likes, reblogs, replies and reactions leave the activity list when they're on a post the
+     * account muted, with Tumblr's own Mute notifications or on HushTumblr's list
+     * ({@link app.hushtumblr.extension.tumblr.notifications.ActivityNotifications}). Read as the
+     * list loads. Off to start.
+     */
+    public static final BooleanSetting HIDE_MUTED_ACTIVITY =
+            new BooleanSetting("hushtumblr_hide_muted_activity", FALSE);
     /**
      * Ads and paid Blaze posts leave each page of posts Tumblr loads, and Tumblr's own requests to
      * its ad networks are turned off ({@link app.hushtumblr.extension.tumblr.timeline.TimelineFilter},
@@ -184,6 +224,13 @@ public class Settings extends BaseSettings {
     /** Draws a line in the gap above each timeline post. Read at every draw, so it needs no restart. */
     public static final BooleanSetting LINE_BETWEEN_POSTS =
             new BooleanSetting("hushtumblr_line_between_posts", FALSE);
+
+    /**
+     * Blogs with a moving avatar show the still picture Tumblr keeps for them ({@link
+     * app.hushtumblr.extension.tumblr.flags.FeatureSwitches}). Off to start.
+     */
+    public static final BooleanSetting PAUSE_ANIMATED_AVATARS =
+            new BooleanSetting("hushtumblr_pause_animated_avatars", FALSE, true);
     /** Swaps Tumblr's own font as fonts load. Tumblr keeps what it loaded for as long as it runs. */
     public static final BooleanSetting APP_FONT = new BooleanSetting("hushtumblr_app_font", FALSE, true);
     /** Text size (#23): the size itself is {@link TextSettings#TEXT_SIZE_PERCENT}. Read as each screen opens. */
@@ -192,6 +239,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting MORE_IMAGES_PER_POST = new BooleanSetting("hushtumblr_more_images_per_post", FALSE, true);
     /** Fix hard-to-read text (#24): on to start. Read as each tag row and each blog search screen is built. */
     public static final BooleanSetting FIX_HARD_TO_READ_TEXT = new BooleanSetting("hushtumblr_fix_hard_to_read_text", TRUE);
+
+    /**
+     * Post text is drawn without the fonts and colors its author picked ({@link
+     * app.hushtumblr.extension.tumblr.ui.PlainPostText}). Read as each paragraph is drawn. Off to
+     * start.
+     */
+    public static final BooleanSetting PLAIN_POST_TEXT =
+            new BooleanSetting("hushtumblr_plain_post_text", FALSE);
     /** Dark search bar and Follow button (#24). Explore finds its bar once and keeps the screen, so both bar switches wait for a restart. */
     public static final BooleanSetting DARK_SEARCH_BAR = new BooleanSetting("hushtumblr_dark_search_bar", FALSE, true);
     public static final BooleanSetting HIDE_SEARCH_BAR_LABEL = new BooleanSetting("hushtumblr_hide_search_bar_label", FALSE, true);
@@ -428,6 +483,36 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtumblr_hide_reblogs_of_yours", FALSE);
 
     /**
+     * A post several blogs reblogged shows once on a dashboard tab, and further reblogs of it leave
+     * the pages that load after ({@link app.hushtumblr.extension.tumblr.timeline.RepeatedReblogs}).
+     * Off to start.
+     */
+    public static final BooleanSetting HIDE_REPEATED_REBLOGS =
+            new BooleanSetting("hushtumblr_hide_repeated_reblogs", FALSE);
+
+    /**
+     * With Hide repeated reblogs on, a repeat whose blogger added something of their own leaves too.
+     * Off to start.
+     */
+    public static final BooleanSetting HIDE_REPEATS_WITH_COMMENTS =
+            new BooleanSetting("hushtumblr_hide_repeats_with_comments", FALSE);
+
+    /**
+     * A dashboard post you scrolled past on an earlier load comes back dimmed ({@link
+     * app.hushtumblr.extension.tumblr.timeline.SeenPosts}). The posts it remembers are kept on the
+     * phone, 30 days at most. Off to start.
+     */
+    public static final BooleanSetting DIM_SEEN_POSTS =
+            new BooleanSetting("hushtumblr_dim_seen_posts", FALSE);
+
+    /**
+     * With Dim seen posts on, a refresh takes the seen posts out. A page Tumblr kept from your last
+     * visit still shows them dimmed. Off to start.
+     */
+    public static final BooleanSetting HIDE_SEEN_POSTS =
+            new BooleanSetting("hushtumblr_hide_seen_posts", FALSE);
+
+    /**
      * Posts the signed-in account had liked when Tumblr sent them leave each page of the dashboard
      * and the feeds that load like it. Likes and blog pages keep them
      * ({@link app.hushtumblr.extension.tumblr.timeline.PostRules}).
@@ -558,6 +643,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting REORDER_TABS =
             new BooleanSetting("hushtumblr_reorder_tabs", FALSE, true);
+
+    /**
+     * Opens Tumblr on {@link TextSettings#START_TAB_CHOICE} instead of the dashboard when its icon
+     * starts it ({@link app.hushtumblr.extension.tumblr.ui.BottomBarTabs#startTab}). Off to start.
+     */
+    public static final BooleanSetting START_TAB =
+            new BooleanSetting("hushtumblr_start_tab", FALSE);
 
     /**
      * Once a day, when Tumblr starts, ask api.github.com whether a newer HushTumblr release is

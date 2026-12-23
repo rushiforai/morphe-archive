@@ -1,3 +1,9 @@
+## [1.37.1](https://github.com/callMeBeyonder/morphe-patches/compare/v1.37.0...v1.37.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **alphaprogression:** restore local notification receivers gutted by PairIP bypass ([703910d](https://github.com/callMeBeyonder/morphe-patches/commit/703910d8688a876443ad9a784fcec00af404fde8))
+
 ## [1.37.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.36.0...v1.37.0) (2026-12-19)
 
 ### ✨ New Features

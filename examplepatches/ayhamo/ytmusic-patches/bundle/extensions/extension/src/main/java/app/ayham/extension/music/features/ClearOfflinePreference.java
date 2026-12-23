@@ -8,8 +8,8 @@ import android.widget.Toast;
 import java.util.Locale;
 
 /**
- * The "Clear downloaded lyrics / animated art / canvas" rows of Fork settings: the kind comes from
- * the row's key. Shows the size; a tap deletes that kind for every downloaded song (the songs stay).
+ * The "Clear downloaded animated art / canvas" rows of Fork settings: the kind comes from the
+ * row's key (the lyrics are cleared in Morphe's own Clear lyrics cache). Shows the size; a tap deletes that kind for every downloaded song (the songs stay).
  */
 @SuppressWarnings("deprecation")
 public class ClearOfflinePreference extends Preference {
@@ -31,12 +31,11 @@ public class ClearOfflinePreference extends Preference {
 
     private String kind() {
         String k = getKey() == null ? "" : getKey();
-        return k.endsWith("lyrics") ? OfflineIndex.LYRICS : k.endsWith("art") ? OfflineIndex.ART : OfflineIndex.CANVAS;
+        return k.endsWith("art") ? OfflineIndex.ART : OfflineIndex.CANVAS;
     }
 
     private String name() {
-        String k = kind();
-        return k.equals(OfflineIndex.LYRICS) ? "lyrics" : k.equals(OfflineIndex.ART) ? "animated art" : "canvas";
+        return kind().equals(OfflineIndex.ART) ? "animated art" : "canvas";
     }
 
     @Override

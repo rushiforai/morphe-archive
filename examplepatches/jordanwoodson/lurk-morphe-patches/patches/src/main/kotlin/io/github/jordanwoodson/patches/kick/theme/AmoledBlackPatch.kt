@@ -15,6 +15,7 @@ import io.github.jordanwoodson.patches.kick.shared.kickHermesPatch
 import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
 import io.github.jordanwoodson.patches.shared.settings.Section
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 private const val KEY = "amoled_black"
 
@@ -52,7 +53,8 @@ val amoledBlackPatch = bytecodePatch(
                 it.opcode == Opcode.INVOKE_SUPER && ((it as ReferenceInstruction).reference as MethodReference).name == "onCreate"
             }
             if (superCreate < 0) throw PatchException("Kick: MainActivity.onCreate no longer calls its superclass")
-            addInstructions(superCreate + 1, "invoke-static/range { p0 .. p0 }, " +
+            val activity = thisRegister()
+            addInstructions(superCreate + 1, "invoke-static/range { v$activity .. v$activity }, " +
                 "Lio/github/jordanwoodson/extension/shared/kick/KickTheme;->applyWindow(Landroid/app/Activity;)V")
         }
 

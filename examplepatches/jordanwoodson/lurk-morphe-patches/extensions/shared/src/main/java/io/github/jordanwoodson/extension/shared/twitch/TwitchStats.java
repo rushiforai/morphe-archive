@@ -1,6 +1,7 @@
 package io.github.jordanwoodson.extension.shared.twitch;
 
 import android.os.SystemClock;
+import android.view.View;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -9,7 +10,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -38,6 +41,12 @@ public final class TwitchStats {
     };
 
     private TwitchStats() {
+    }
+
+    /** Injection point: a player control has looked up its stats button, which Twitch gives no name. */
+    public static void button(View button) {
+        if (button == null) return;
+        Guarded.run("video stats button", () -> button.setContentDescription(Strings.t("Video stats")));
     }
 
     /** Injection point: Twitch parses a master playlist. Keeps its stream's start, by serving ID. */

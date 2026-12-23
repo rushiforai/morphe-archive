@@ -147,7 +147,7 @@ public final class Haptics {
     private static long lastAt;
 
     /** Each pull-to-refresh's state: whether it is past the point where letting go refreshes. */
-    private static final Map<View, Boolean> PULLED_FAR_ENOUGH = new WeakHashMap<>();
+    private static final Map<View, Boolean> PULLED_FAR_ENOUGH = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -220,6 +220,24 @@ public final class Haptics {
     /** A tap felt through the screen in front, where its switch is on. */
     public static void felt(int kind, String trigger) {
         if (allows(trigger)) felt(kind);
+    }
+
+    /** When a vote was last felt on the tap, ahead of its request. */
+    private static long aheadAt;
+
+    /**
+     * A vote felt on the tap itself, where the glass look shows the vote at once. Its request,
+     * going out a moment later, is then not felt a second time.
+     */
+    public static void ahead(@Nullable View view, int kind) {
+        if (!allows(VOTES)) return;
+        aheadAt = android.os.SystemClock.uptimeMillis();
+        perform(view, kind);
+    }
+
+    /** @return Whether a vote was just felt on its tap. */
+    static boolean feltAhead() {
+        return android.os.SystemClock.uptimeMillis() - aheadAt < 3000;
     }
 
     /** A tap felt through a view, where its switch is on. */

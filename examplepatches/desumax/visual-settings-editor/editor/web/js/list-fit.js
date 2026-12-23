@@ -7,7 +7,7 @@ import { $ } from "./dom.js";
 import { I, esc, PLAYER_BUTTONS, PREF, section, design, shownTitle, cleanBroken } from "./core.js";
 import { OFF_LIST } from "./stories/version.js";
 import { DIRECT_PARENT, PARENT_OF, KIDS, kidVisible, sectionKeys } from "./stories/members.js";
-import { listQuiet } from "./list.js";
+import { fitLinesSoon, listQuiet } from "./list.js";
 import { rowHTML, overOf, peekKid, peekPar } from "./list-render.js";
 import { GLIDE_REDUCED, BAND_PILL, bandAttrs, ULK_MS } from "./list-glide.js";
 import { glassPlain } from "./layout.js";
@@ -346,32 +346,61 @@ function packBullets(root) {
 // tabs' doesn't match the length of the other toggles"; Off / On is narrower than Hide / Show): each half as wide as the
 // widest word of the toggles in its box, its sub-settings, or the list's own cards. Set before the columns are packed.
 const STD_WORDS = new Set(["Off", "On", "Hide", "Show"]);
+// Measure all four labels together on a change of type. A Range on a live switch sees its card's
+// animated scale, and a word below the first page has no box yet. CSS widths see neither problem.
+const toggleMeasures = new Map();
+if (document.fonts) document.fonts.addEventListener("loadingdone", () => { toggleMeasures.clear(); fitLinesSoon(); });
+function toggleWidths(span) {
+  const cs = getComputedStyle(span), font = cs.font || `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const key = [font, cs.letterSpacing, cs.paddingLeft, cs.paddingRight, document.fonts?.status].join("|");
+  if (toggleMeasures.has(key)) return toggleMeasures.get(key);
+  const probe = document.createElement("div"), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  probe.style.cssText = "position:fixed;visibility:hidden;contain:strict;pointer-events:none";
+  probe.style.font = font; probe.style.letterSpacing = cs.letterSpacing;
+  for (const word of STD_WORDS) {
+    const el = document.createElement("span"); el.style.cssText = "display:block;width:max-content";
+    el.textContent = word; probe.append(el);
+  }
+  document.body.append(probe);
+  const widths = new Map([...probe.children].map(el => [el.textContent, Math.max(34, Math.ceil(parseFloat(getComputedStyle(el).width) + pad))]));
+  probe.remove();
+  toggleMeasures.set(key, widths);
+  return widths;
+}
 function evenToggles(root) {
   // (each group measured whole, whatever part of the list is being fitted: fitted from a few of its cards, a box took
   // the narrower size, packed two to a line, then went back to one to a line at the next full pass, a jump)
-  const std = t => [...t.querySelectorAll(":scope > span")].every(x => STD_WORDS.has(x.textContent.trim()));
   const SEL = ".row > .side > .lt7", groupOf = t => t.closest(".shared[data-area], .kids") || t.closest("#list") || root;
-  const groups = new Set([...root.querySelectorAll(SEL)].filter(std).map(groupOf));
-  // (a group not laid out, folded or hidden, keeps its sizes: measured there, it lost them)
-  // (each word measured as its text plus the half's padding, as it is with no size set: the sizes were cleared, measured
-  // and set again a group at a time on every redraw, a forced layout per group; now read once, written only when changed)
-  const rng = document.createRange();
-  // (a word's width is kept with the word, for the design and fonts it was measured in)
-  const look = [document.documentElement.className, document.fonts ? document.fonts.status : "", ($("list") || root).className].join("|");
-  const natural = x => { const sig = look + "|" + x.textContent; if (x._ltW && x._ltW[0] === sig) return x._ltW[1];
-    const cs = getComputedStyle(x); rng.selectNodeContents(x); const v = Math.max(34, rng.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)); x._ltW = [sig, v]; return v; };
-  const set = [...groups].map(g => [...g.querySelectorAll(SEL)].filter(t => std(t) && groupOf(t) === g && t.offsetWidth)).filter(ts => ts.length)
-    // (sized by the cards that are unlocked: a locked one may be about to fold away, hideLocked, and its wider words made
-    // the box one to a line for a frame, the list jumped)
-    .map(ts => [ts, Math.ceil(Math.max(0, ...ts.filter(t => !t.closest(".row.dis")).flatMap(t => [...t.querySelectorAll(":scope > span")].map(natural))))]);
+  const groups = new Set([...root.querySelectorAll(SEL)].map(groupOf)), set = [];
+  for (const g of groups) {
+    const ts = [], words = new Set();
+    let sample;
+    for (const t of g.querySelectorAll(SEL)) {
+      if (groupOf(t) !== g) continue;
+      // growwait defers layout only. Reserve room for those words before painting the first page
+      // (Playback and Feed), without unfolding hidden rows or letting locks widen a group.
+      if (!t.offsetWidth && (!t.closest(".growwait") || t.closest(".gone, .row.hide, .secfold, [hidden]"))) continue;
+      const spans = [...t.querySelectorAll(":scope > span")], labels = spans.map(x => x.textContent.trim());
+      if (labels.length !== 2 || !labels.every(word => STD_WORDS.has(word))) continue;
+      ts.push(t);
+      if (t.closest(".row.dis")) continue;
+      sample ||= spans[0];
+      labels.forEach(word => words.add(word));
+    }
+    if (!ts.length) continue;
+    const widths = sample && toggleWidths(sample);
+    set.push([ts, Math.max(0, ...[...words].map(word => widths.get(word)))]);
+  }
   set.forEach(([ts, w]) => ts.forEach(t => { const v = w > 0 ? w + "px" : ""; if (t.style.getPropertyValue("--lt-half") !== v) { if (v) t.style.setProperty("--lt-half", v); else t.style.removeProperty("--lt-half"); } }));
 }
-function fitLines(root) {
+function fitLines(root, togglesReady = false) {
   // (a box showing a locked card, which spans it and stops the columns being packed, keeps the columns it had: drawn
   // again with a locked card that was about to fold away, the box went one to a line for a frame and the list jumped)
   const held = b => [...b.querySelectorAll(":scope > .row.dis")].some(r => r.offsetWidth);
   root.querySelectorAll(TWO_COLS).forEach(b => { if (held(b)) return; if (b.classList.contains("fit1")) b.classList.remove("one", "fit1"); b.style.gridTemplateColumns = ""; });
-  evenToggles(root);
+  // The first page includes the whole group's words. Revealing an already fitted
+  // member changes no widths. Rechecking every sibling in every batch was quadratic.
+  if (!togglesReady) evenToggles(root);
   packCols(root);
   packBullets(root);
   const one = [...root.querySelectorAll(TWO_COLS)].filter(b => !held(b)).filter(b => { const t = [...b.querySelectorAll(":scope > .row:not(.dis) .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 >= t.length; }); // (a locked card spans the box and is not counted: one about to fold away made its box one to a line for a frame) (a third of the names cut or more: one to a line, every name whole)
@@ -467,7 +496,7 @@ function titleClear({ t, row, lh, k }, split, pill) {
 // many titles wrap: Dec 4, the Niconico comments taps on GitHub's machines.)
 const titleFits = new Map();
 const titleSig = (t, row) => { const sd = row.querySelector(":scope > .side"), sm = row.querySelector(":scope > .txt > .sum");
-  return [row.offsetWidth, document.documentElement.className, $("phone").className, document.fonts ? document.fonts.status : "", glassPlain(t), sd ? glassPlain(sd) : "", sm ? sm.textContent : ""].join("\u0001"); };
+  return [row.offsetWidth, t.parentElement.clientWidth, document.documentElement.className, $("phone").className, document.fonts ? document.fonts.status : "", glassPlain(t), sd ? glassPlain(sd) : "", sm ? sm.textContent : ""].join("\u0001"); };
 function titleUse(t, f) { titleSet(t, f.ext, f.split, f.pill); if (f.pill) { t.style.setProperty("--tpx", f.tpx); t.style.setProperty("--tpy", f.tpy); } }
 function fitTitles(root) {
   const all = [...root.querySelectorAll(FIT_TITLE)].filter(t => !t.closest(".kin.duo2") && !t.querySelector(".tw"));
@@ -610,8 +639,9 @@ expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () 
   FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS,
   colOrder: () => colOrder, packCols: () => packCols, TWO_COLS: () => TWO_COLS, packTry: () => packTry,
   bulletsAfterFont: () => bulletsAfterFont, packBullets: () => packBullets, STD_WORDS: () => STD_WORDS,
-  evenToggles: () => evenToggles, fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks,
-  TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
+  toggleMeasures: () => toggleMeasures, toggleWidths: () => toggleWidths, evenToggles: () => evenToggles,
+  fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP,
+  FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
   titlePillPlace: () => titlePillPlace, LENS_NODES: () => LENS_NODES, titleInk: () => titleInk,
   titleClear: () => titleClear, titleFits: () => titleFits, titleSig: () => titleSig, titleUse: () => titleUse,
   fitTitles: () => fitTitles, titleTokens: () => titleTokens, titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS,
@@ -623,8 +653,8 @@ expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () 
   AREA_OVER: v => (AREA_OVER = v), AREA_WORD: v => (AREA_WORD = v), AREA_WIDE: v => (AREA_WIDE = v),
   gatherAreas: v => (gatherAreas = v), areaCard: v => (areaCard = v), colOrder: v => (colOrder = v),
   packCols: v => (packCols = v), packTry: v => (packTry = v), packBullets: v => (packBullets = v),
-  evenToggles: v => (evenToggles = v), fitLines: v => (fitLines = v), fitLocks: v => (fitLocks = v),
-  titleSet: v => (titleSet = v), titlePillPlace: v => (titlePillPlace = v), titleInk: v => (titleInk = v),
-  titleClear: v => (titleClear = v), titleUse: v => (titleUse = v), fitTitles: v => (fitTitles = v),
-  titleWords: v => (titleWords = v), titleReflowAll: v => (titleReflowAll = v), mqLast: v => (mqLast = v),
-  slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v) });
+  toggleWidths: v => (toggleWidths = v), evenToggles: v => (evenToggles = v), fitLines: v => (fitLines = v),
+  fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v), titlePillPlace: v => (titlePillPlace = v),
+  titleInk: v => (titleInk = v), titleClear: v => (titleClear = v), titleUse: v => (titleUse = v),
+  fitTitles: v => (fitTitles = v), titleWords: v => (titleWords = v), titleReflowAll: v => (titleReflowAll = v),
+  mqLast: v => (mqLast = v), slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v) });

@@ -32,16 +32,22 @@ internal const val DEFAULT_ICON = "org.telegram.messenger.DefaultIcon"
 /** Where scripts/gen-launcher-icon.py writes the pictures, inside the patch file. */
 private const val BUNDLED = "/hushtelegram/icon"
 
+/** Telegram's launcher icon as added to Plus Messenger. */
+internal const val TELEGRAM_ICON = "hush_telegram_launcher"
+
 /**
  * How the adaptive icon looks. The plain styles draw the H and plane alone in [glyph] over
  * [background]; launchers older than Android 8 show the badge whichever is picked. [TELEGRAM]
- * draws nothing and leaves Telegram's own icon in place, for someone who only wants a new name.
+ * leaves Telegram's own icon in place, and gives Plus Messenger, whose own icon is another one,
+ * Telegram's launcher and notification icons. [KEEP] leaves whatever icon the app came with, for
+ * someone who only wants a new name.
  */
 internal enum class IconStyle(val key: String, val label: String, val background: String?, val glyph: String?) {
     HUSHTELEGRAM("hushtelegram", "HushTelegram colors", ICON_BACKGROUND, null),
     WHITE_ON_BLACK("white-on-black", "White on black", "#FF000000", "#FFFFFFFF"),
     BLACK_ON_WHITE("black-on-white", "Black on white", "#FFFFFFFF", "#FF000000"),
     TELEGRAM("telegram", "Telegram's own icon", null, null),
+    KEEP("keep", "The icon the app came with", null, null),
     ;
 
     /** Whether the style adds HushTelegram's pictures and points the launcher at them. */
@@ -54,7 +60,7 @@ internal enum class IconStyle(val key: String, val label: String, val background
  * which older versions skip.
  */
 internal fun adaptiveIcon(style: IconStyle): String {
-    val background = requireNotNull(style.background) { "${style.label} keeps Telegram's icon and draws none" }
+    val background = requireNotNull(style.background) { "${style.label} draws no HushTelegram icon" }
     // A bitmap's tint keeps only the picture's shape (SRC_IN), so the themed picture becomes the glyph.
     val foreground = when (val glyph = style.glyph) {
         null -> """<foreground android:drawable="@mipmap/${ICON}_foreground" />"""
@@ -76,10 +82,11 @@ internal fun adaptiveIcon(style: IconStyle): String {
 val hushTelegramIconPatch = resourcePatch(
     name = PATCH,
     description = "Gives your patched Telegram HushTelegram's own home screen icon, with a themed version on Android 13 " +
-        "and up, and can change the name under it. Pick Telegram's own icon as the icon style to keep Telegram's icon " +
-        "and change only the name. An alternate icon picked in Telegram's settings keeps its own " +
+        "and up, and can change the name under it. Pick Telegram's own icon as the icon style to have Telegram's icon " +
+        "instead. On Plus Messenger that brings Telegram's home screen and notification icons in place of Plus's. " +
+        "An alternate icon picked in the app's settings keeps its own " +
         "look. It isn't selected by default. Turn on Expert mode in Morphe Manager to pick it and name the app. " +
-        "Only patching again without it puts Telegram's icon back.",
+        "Only patching again without it puts the app's first icon back.",
     default = false,
 ) {
     category("Interface")
@@ -94,7 +101,8 @@ val hushTelegramIconPatch = resourcePatch(
         values = IconStyle.entries.associate { it.label to it.key },
         description = "HushTelegram colors is the blue badge. The plain styles draw just the H and plane, white on " +
             "black or black on white, on Android 8 and up. Every style keeps the themed icon on Android 13. " +
-            "Telegram's own icon leaves Telegram's icon as it is, so only the app name changes.",
+            "Telegram's own icon is Telegram's blue plane, on Plus Messenger in the notifications too. " +
+            "The icon the app came with changes nothing but the app name.",
         required = true,
     )
     execute { applyHushTelegramIcon(appName, iconStyle) }
@@ -109,11 +117,11 @@ internal fun checkedIconStyle(raw: String?): IconStyle {
             IconStyle.entries.joinToString { it.key } + ". Nothing was changed.")
 }
 
-/** The name as it goes in the manifest, or null to keep Telegram's. */
-internal fun checkedAppName(raw: String?): String? {
+/** The name as it goes in the manifest, or null when none was typed. A refusal names [patch] and [option]. */
+internal fun checkedAppName(raw: String?, patch: String = PATCH, option: String = "appName"): String? {
     val name = raw?.trim().orEmpty()
     if (name.isEmpty()) return null
-    fun refuse(why: String): Nothing = throw PatchException("$PATCH: appName $why Nothing was changed.")
+    fun refuse(why: String): Nothing = throw PatchException("$patch: $option $why Nothing was changed.")
     if (name.length > MAX_APP_NAME) refuse("is longer than $MAX_APP_NAME characters.")
     // A leading @ or ? would be read as a resource reference, and aapt2 reads quotes and
     // backslashes in a manifest value as escapes.
@@ -152,18 +160,102 @@ private object HushTelegramIconFiles
 internal fun ResourcePatchContext.applyHushTelegramIcon(rawName: String?, rawStyle: String? = null) {
     val style = checkedIconStyle(rawStyle)
     val name = checkedAppName(rawName)
-    if (!style.drawsIcon && name == null) {
-        patchLog.warning("$PATCH: ${style.label} with no app name leaves the icon and name as Telegram has them.")
+    // Checked on a read-only copy first, so a refusal leaves the manifest's bytes alone.
+    val manifest = readResourceXml(this["AndroidManifest.xml"], PATCH)
+    resolveLaunchers(manifest)
+    val plus = manifest.documentElement.getAttribute("package") == AppCompatibilities.PLUS_PACKAGE
+    val telegramFiles = if (plus && style == IconStyle.TELEGRAM) telegramIconFiles() else null
+    if (!style.drawsIcon && telegramFiles == null && name == null) {
+        patchLog.warning("$PATCH: ${style.label} with no app name leaves the icon and name as they are.")
         return
     }
-    val pictures = if (style.drawsIcon) bundledIconPictures() else emptyMap()
-    // Checked on a read-only copy first, so a refusal leaves the manifest's bytes alone.
-    resolveLaunchers(readResourceXml(this["AndroidManifest.xml"], PATCH))
     // Patcher 2.0 decodes only the files a patch asks for, and an undecoded file doesn't exist yet,
     // so each path is asked for before the check that Telegram has nothing there.
-    if (style.drawsIcon) addIconFiles(get("res", false), pictures, style) { decode("res/$it") }
-    document("AndroidManifest.xml").use { showIcon(it, name, style.drawsIcon) }
+    if (style.drawsIcon) {
+        addIconFiles(get("res", false), bundledIconPictures(), style) { decode("res/$it") }
+    } else if (telegramFiles != null) {
+        writeNewFiles(get("res", false), telegramFiles.mapValues { it.value.toByteArray() }) { decode("res/$it") }
+    }
+    document("AndroidManifest.xml").use {
+        when {
+            style.drawsIcon -> showIcon(it, name)
+            telegramFiles != null -> showIcon(it, name, "@mipmap/$TELEGRAM_ICON")
+            else -> showIcon(it, name, null)
+        }
+    }
 }
+
+private const val PLANE = "drawable-anydpi-v24/icon_plane.xml"
+private const val NOTIFICATION = "drawable-anydpi-v24/notification.xml"
+
+/**
+ * Telegram's art as Plus Messenger's own resources hold it: the plane's shape, and the plane as
+ * telegram.org's Telegram puts it on its launcher icon, which Plus keeps as alternate icon 2's
+ * foreground. The last is the picture Plus shows for a message, which the plane goes in place of.
+ */
+private val TELEGRAM_ART = listOf("res/$PLANE", "res/mipmap-*/icon_2_foreground_sa.*", "res/drawable-*/notification.*")
+
+/**
+ * Telegram's launcher and notification icons for Plus Messenger, by their path under res, put
+ * together from the parts Plus already carries, so the patch file ships none of Telegram's
+ * pictures. Null, with a warning, for a Plus that stopped carrying one of them.
+ */
+private fun ResourcePatchContext.telegramIconFiles(): Map<String, String>? {
+    val missing = TELEGRAM_ART.firstOrNull { listDecodableFiles(it).isEmpty() }
+    val plane = if (missing != null) null else {
+        decode("res/$PLANE")
+        planePath(readResourceXml(get("res/$PLANE", false), PATCH))
+    }
+    if (plane == null) {
+        patchLog.warning("$PATCH: this Plus Messenger doesn't carry Telegram's icon the way 13.4.3.0 does " +
+            "(${missing ?: PLANE}), so its own icons stay.")
+        return null
+    }
+    return mapOf(
+        "mipmap-anydpi-v26/$TELEGRAM_ICON.xml" to TELEGRAM_ADAPTIVE_ICON,
+        NOTIFICATION to telegramNotification(plane),
+    )
+}
+
+/** The one shape the plane's vector draws, or null when it isn't one shape. */
+internal fun planePath(vector: Document): String? {
+    val paths = vector.getElementsByTagName("path")
+    if (vector.documentElement.tagName != "vector" || paths.length != 1) return null
+    return (paths.item(0) as Element).getAttribute("android:pathData").takeIf { it.matches(PATH_DATA) }
+}
+
+private val PATH_DATA = Regex("[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\\s-]+")
+
+/**
+ * The launcher icon of the Telegram that telegram.org offers: its blue, light at the top, and the
+ * plane, out to the edge of whatever shape the launcher cuts. The Play one sits in a white ring.
+ */
+private val TELEGRAM_ADAPTIVE_ICON = """
+    <?xml version="1.0" encoding="utf-8"?>
+    <adaptive-icon xmlns:android="$ANDROID_NAMESPACE">
+        <background>
+            <shape>
+                <gradient android:angle="90" android:startColor="#FF289AD1" android:endColor="#FF38AEEB" />
+            </shape>
+        </background>
+        <foreground android:drawable="@mipmap/icon_2_foreground_sa" />
+        <monochrome android:drawable="@drawable/icon_plane" />
+    </adaptive-icon>
+""".trimIndent() + "\n"
+
+/**
+ * The plane as Telegram sizes it for a notification: 22 by 19 of the 24 points, where the
+ * launcher's vector leaves it a wide margin. Every density picks this over Plus's pictures.
+ */
+private fun telegramNotification(plane: String) = """
+    <?xml version="1.0" encoding="utf-8"?>
+    <vector xmlns:android="$ANDROID_NAMESPACE" android:width="24dp" android:height="24dp"
+        android:viewportWidth="30.93" android:viewportHeight="30.93">
+        <group android:translateX="-28.02" android:translateY="-29.6">
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="$plane" />
+        </group>
+    </vector>
+""".trimIndent() + "\n"
 
 /**
  * Writes the pictures and the adaptive icon under [res], refusing before the first write when it
@@ -174,31 +266,28 @@ internal fun addIconFiles(
     pictures: Map<String, ByteArray>,
     style: IconStyle = IconStyle.HUSHTELEGRAM,
     decode: (String) -> Unit = {},
-) {
+) = writeNewFiles(res, pictures + ("mipmap-anydpi-v26/$ICON.xml" to adaptiveIcon(style).toByteArray()), decode)
+
+private fun writeNewFiles(res: File, files: Map<String, ByteArray>, decode: (String) -> Unit) {
     if (!res.isDirectory) throw PatchException("$PATCH: Telegram's resources weren't decoded. Nothing was changed.")
-    val adaptivePath = "mipmap-anydpi-v26/$ICON.xml"
-    val paths = pictures.keys + adaptivePath
-    paths.forEach(decode)
-    val adaptive = res.resolve(adaptivePath)
-    paths.map { res.resolve(it) }.firstOrNull { it.exists() }?.let {
+    files.keys.forEach(decode)
+    files.keys.map { res.resolve(it) }.firstOrNull { it.exists() }?.let {
         throw PatchException("$PATCH: this Telegram already has ${it.relativeTo(res).invariantSeparatorsPath}. Nothing was changed.")
     }
-    for ((path, bytes) in pictures) res.resolve(path).apply { parentFile.mkdirs() }.writeBytes(bytes)
-    adaptive.apply { parentFile.mkdirs() }.writeText(adaptiveIcon(style))
+    for ((path, bytes) in files) res.resolve(path).apply { parentFile.mkdirs() }.writeBytes(bytes)
 }
 
 /**
- * Points the application at the icon when [icon] is set, and at [name] when there is one. The
- * default launcher entry shows the application's icon and name unless it names its own, and then
- * it gets the new ones too.
+ * Points the application at [icon] unless it's null, and at [name] when there is one. The default
+ * launcher entry shows the application's icon and name unless it names its own, and then it gets
+ * the new ones too.
  */
-internal fun showIcon(manifest: Document, name: String?, icon: Boolean = true) {
+internal fun showIcon(manifest: Document, name: String?, icon: String? = ICON_REFERENCE) {
     val (application, defaultIcon) = resolveLaunchers(manifest)
-    if (icon) {
-        application.setAttribute("android:icon", ICON_REFERENCE)
-        application.setAttribute("android:roundIcon", ICON_REFERENCE)
+    if (icon != null) {
         for (attribute in listOf("android:icon", "android:roundIcon")) {
-            if (defaultIcon.hasAttribute(attribute)) defaultIcon.setAttribute(attribute, ICON_REFERENCE)
+            application.setAttribute(attribute, icon)
+            if (defaultIcon.hasAttribute(attribute)) defaultIcon.setAttribute(attribute, icon)
         }
     }
     if (name != null) {

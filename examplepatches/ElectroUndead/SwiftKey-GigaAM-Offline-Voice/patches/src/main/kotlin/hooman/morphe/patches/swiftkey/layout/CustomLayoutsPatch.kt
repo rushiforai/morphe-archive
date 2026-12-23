@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -26,27 +27,31 @@ private const val RUNTIME_CLASS = "Lapp/morphe/extension/swiftkey/CustomLayoutsR
 
 private val CUSTOM_LAYOUT_TITLES = linkedMapOf(
     "custom_layout_ru_jazzuri" to "Jazzuri",
-    "custom_layout_ru_chyk" to "Kureichyk (9 кл.)",
-    "custom_layout_ru_llerik" to "Llerik (8 кл., 4 ряда)",
-    "custom_layout_ru_4row" to "4-рядная (RU)",
+    "custom_layout_ru_chyk" to "Kureichyk (9 keys)",
+    "custom_layout_ru_llerik" to "Llerik (8 keys, 4 rows)",
+    "custom_layout_ru_4row" to "4-row (RU)",
     "custom_layout_ru_kirhe_ruen" to "Kirhe (RU+EN)",
-    "custom_layout_ru_srow" to "С рядом символов (RU)",
-    "custom_layout_ru_fullpc" to "Компьютерная (PC RU)",
-    "custom_layout_ru_win_arr" to "Русская (стрелки)",
-    "custom_layout_ru_lim_arr" to "Русская компактная (стрелки)",
-    "custom_layout_ru_kirhe_ruen_arr" to "Kirhe RU+EN (стрелки)",
-    "custom_layout_ru_jazzuri_arr" to "Jazzuri (стрелки)",
-    "custom_layout_ru_chyk_arr" to "Kureichyk 9 кл. (стрелки)",
-    "custom_layout_ru_llerik_arr" to "Llerik 8 кл. (стрелки)",
-    "custom_layout_ru_4row_arr" to "4-рядная RU (стрелки)",
-    "custom_layout_ru_srow_arr" to "С рядом символов RU (стрелки)",
+    "custom_layout_ru_kirhe" to "Kirhe (RU)",
+    "custom_layout_ru_srow" to "Symbols row (RU)",
+    "custom_layout_ru_fullpc" to "PC layout (RU)",
+    "custom_layout_ru_win_arr" to "Russian (arrows)",
+    "custom_layout_ru_lim_arr" to "Russian compact (arrows)",
+    "custom_layout_ru_kirhe_ruen_arr" to "Kirhe RU+EN (arrows)",
+    "custom_layout_ru_kirhe_arr" to "Kirhe RU (arrows)",
+    "custom_layout_ru_jazzuri_arr" to "Jazzuri (arrows)",
+    "custom_layout_ru_chyk_arr" to "Kureichyk 9 keys (arrows)",
+    "custom_layout_ru_llerik_arr" to "Llerik 8 keys (arrows)",
+    "custom_layout_ru_4row_arr" to "4-row RU (arrows)",
+    "custom_layout_ru_srow_arr" to "Symbols row RU (arrows)",
     "custom_layout_en_chyk" to "Kureichyk (EN)",
     "custom_layout_en_llerik" to "Llerik (EN)",
     "custom_layout_en_kirhe_enru" to "Kirhe (EN+RU)",
+    "custom_layout_en_kirhe" to "Kirhe (EN)",
     "custom_layout_en_srow" to "Symbols Row (EN)",
     "custom_layout_en_fullpc" to "Full PC (EN)",
     "custom_layout_en_qwerty_arr" to "QWERTY (arrows)",
     "custom_layout_en_kirhe_enru_arr" to "Kirhe EN+RU (arrows)",
+    "custom_layout_en_kirhe_arr" to "Kirhe EN (arrows)",
     "custom_layout_en_chyk_arr" to "Kureichyk EN (arrows)",
     "custom_layout_en_llerik_arr" to "Llerik EN (arrows)",
     "custom_layout_en_srow_arr" to "Symbols Row EN (arrows)",
@@ -58,7 +63,7 @@ private val layoutEnumFingerprint = Fingerprint(
 )
 
 private val customLayoutsResourcesPatch = resourcePatch(
-    description = "Добавляет 25 кастомных раскладок из мода Tanh / 4PDA (включая Kirhe только парными RU+EN/EN+RU — обычной и со стрелками < > у пробела — и другие варианты со стрелками).",
+    description = "Adds 29 custom layouts from the Tanh / 4PDA mod (including Kirhe in five variants: RU, EN, RU+EN, EN+RU and arrow variants with < > next to the space bar).",
 ) {
     compatibleWith(swiftKeyCompatibility)
 
@@ -98,17 +103,69 @@ private val customLayoutsResourcesPatch = resourcePatch(
                 }
             }
         }
+        val ruStrings = get("res/values-ru/strings.xml")
+        if (ruStrings.exists()) {
+            val ruTitles = linkedMapOf(
+                "custom_layout_ru_jazzuri" to "Jazzuri",
+                "custom_layout_ru_chyk" to "Курейчик (9 клавиш)",
+                "custom_layout_ru_llerik" to "Llerik (8 клавиш, 4 ряда)",
+                "custom_layout_ru_4row" to "4-рядная (RU)",
+                "custom_layout_ru_kirhe_ruen" to "Kirhe (RU+EN)",
+                "custom_layout_ru_kirhe" to "Kirhe (RU)",
+                "custom_layout_ru_srow" to "Символьный ряд (RU)",
+                "custom_layout_ru_fullpc" to "ПК-раскладка (RU)",
+                "custom_layout_ru_win_arr" to "Русская (стрелки)",
+                "custom_layout_ru_lim_arr" to "Русская компакт (стрелки)",
+                "custom_layout_ru_kirhe_ruen_arr" to "Kirhe RU+EN (стрелки)",
+                "custom_layout_ru_kirhe_arr" to "Kirhe RU (стрелки)",
+                "custom_layout_ru_jazzuri_arr" to "Jazzuri (стрелки)",
+                "custom_layout_ru_chyk_arr" to "Курейчик 9 кл. (стрелки)",
+                "custom_layout_ru_llerik_arr" to "Llerik 8 кл. (стрелки)",
+                "custom_layout_ru_4row_arr" to "4-рядная RU (стрелки)",
+                "custom_layout_ru_srow_arr" to "Символьный ряд RU (стрелки)",
+                "custom_layout_en_chyk" to "Курейчик (EN)",
+                "custom_layout_en_llerik" to "Llerik (EN)",
+                "custom_layout_en_kirhe_enru" to "Kirhe (EN+RU)",
+                "custom_layout_en_kirhe" to "Kirhe (EN)",
+                "custom_layout_en_srow" to "Символьный ряд (EN)",
+                "custom_layout_en_fullpc" to "Полная ПК (EN)",
+                "custom_layout_en_qwerty_arr" to "QWERTY (стрелки)",
+                "custom_layout_en_kirhe_enru_arr" to "Kirhe EN+RU (стрелки)",
+                "custom_layout_en_kirhe_arr" to "Kirhe EN (стрелки)",
+                "custom_layout_en_chyk_arr" to "Курейчик EN (стрелки)",
+                "custom_layout_en_llerik_arr" to "Llerik EN (стрелки)",
+                "custom_layout_en_srow_arr" to "Символьный ряд EN (стрелки)",
+            )
+            document("res/values-ru/strings.xml").use { doc ->
+                val root = doc.documentElement
+                for ((name, value) in ruTitles) {
+                    val existing = (0 until root.childNodes.length).asSequence()
+                        .mapNotNull { root.childNodes.item(it) as? Element }
+                        .firstOrNull { it.getAttribute("name") == name }
+                    if (existing != null) {
+                        existing.textContent = value
+                    } else {
+                        root.appendChild(
+                            doc.createElement("string").apply {
+                                setAttribute("name", name)
+                                textContent = value
+                            },
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
 @Suppress("unused")
 val customLayoutsPatch = bytecodePatch(
-    name = "Кастомные раскладки (Tanh / Kirhe / стрелки у пробела)",
-    description = "Добавляет 25 кастомных раскладок из мода Tanh и 4PDA (15 русских + 10 английских: Kirhe только парными RU+EN/EN+RU в двух видах — обычная и со стрелками курсора < > у пробела, Jazzuri, Kureichyk 9 кл., Llerik 8 кл., 4-рядная, с рядом символов, PC, а также версии со стрелками, включая штатные Русскую и QWERTY) отдельными пунктами в списке раскладок SwiftKey, не заменяя штатные.",
+    name = "Custom layouts (Tanh / Kirhe / space arrows)",
+    description = "Author: ElectroUndead · source: https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice\n\nAdds 29 custom layouts from the Tanh and 4PDA mod (17 Russian + 12 English: Kirhe RU, Kirhe (RU+EN), Kirhe EN, Kirhe (EN+RU) and variants with cursor arrows < > next to the space bar, Jazzuri, Kureichyk 9 keys, Llerik 8 keys, 4-row, symbols row, PC, as well as arrow versions, including stock Russian and QWERTY) as separate items in the SwiftKey layouts list, without replacing the stock ones.",
     default = false,
 ) {
     compatibleWith(swiftKeyCompatibility)
-    dependsOn(customLayoutsResourcesPatch)
+    dependsOn(customLayoutsResourcesPatch, punctuationSpacingResourcesPatch)
     extendWith("extensions/swiftkey.mpe")
 
     execute {
@@ -188,7 +245,90 @@ val customLayoutsPatch = bytecodePatch(
         // to SwiftKey's native LANGUAGE_NEXT (-3) switch action, and scale down single-digit
         // labels (0-9) so top number rows look balanced next to letter rows.
         hookKirheLangSwitchAndDigitScale()
+
+        // 5. Hook SwiftKey's raw layout stream wrapper (Lbd0/e;.<init>(I, Resources)V) so
+        // user-imported layout JSON files from Mod settings override bundled resources at runtime.
+        hookLayoutResourceLoader()
     }
+}
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.hookLayoutResourceLoader() {
+    var targetClassType: String? = null
+    var targetCtorSig: String? = null
+    var intFieldRef: String? = null
+    var longFieldRef: String? = null
+
+    classDefForEach { cls ->
+        if (targetClassType != null) return@classDefForEach
+        if (!cls.interfaces.contains("Ljava/io/Closeable;")) return@classDefForEach
+        val fields = cls.instanceFields.toList()
+        if (fields.size != 3) return@classDefForEach
+        val intF = fields.singleOrNull { it.type == "I" } ?: return@classDefForEach
+        val longF = fields.singleOrNull { it.type == "J" } ?: return@classDefForEach
+        if (fields.none { it.type == "Ljava/io/InputStream;" }) return@classDefForEach
+
+        val ctor = cls.methods.singleOrNull { m ->
+            m.name == "<init>" &&
+                m.parameterTypes.map(CharSequence::toString) == listOf("I", "Landroid/content/res/Resources;") &&
+                m.implementation != null
+        } ?: return@classDefForEach
+
+        val insns = ctor.implementation!!.instructions.toList()
+        val hasOpenFd = insns.any {
+            (it as? ReferenceInstruction)?.reference?.toString() ==
+                "Landroid/content/res/Resources;->openRawResourceFd(I)Landroid/content/res/AssetFileDescriptor;"
+        }
+        val hasOpenStream = insns.any {
+            (it as? ReferenceInstruction)?.reference?.toString() ==
+                "Landroid/content/res/Resources;->openRawResource(I)Ljava/io/InputStream;"
+        }
+        if (hasOpenFd && hasOpenStream) {
+            targetClassType = cls.type
+            targetCtorSig = ctor.toString()
+            intFieldRef = "${cls.type}->${intF.name}:I"
+            longFieldRef = "${cls.type}->${longF.name}:J"
+        }
+    }
+
+    val clsType = targetClassType
+        ?: throw PatchException("Could not locate SwiftKey layout resource loader class")
+    val ctor = mutableClassDefBy(clsType).methods.single { it.toString() == targetCtorSig }
+    val insns = ctor.instructions.toList()
+
+    val openIdx = insns.indexOfLast {
+        (it as? ReferenceInstruction)?.reference?.toString() ==
+            "Landroid/content/res/Resources;->openRawResource(I)Ljava/io/InputStream;"
+    }
+    if (openIdx < 0) {
+        throw PatchException("Could not find openRawResource call in $ctor")
+    }
+    val openInsn = insns[openIdx] as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+    val resReg = openInsn.registerC
+    val idReg = openInsn.registerD
+
+    // Replace Resources.openRawResource(resId) with CustomLayoutsRuntime.openLayoutResource(res, resId)
+    ctor.replaceInstruction(
+        openIdx,
+        "invoke-static {v$resReg, v$idReg}, $RUNTIME_CLASS->openLayoutResource(Landroid/content/res/Resources;I)Ljava/io/InputStream;",
+    )
+
+    // Before return-void, override the cache key field (long) if a user-imported layout is active,
+    // so SwiftKey's layout caches immediately pick up newly imported or reset layouts.
+    val updatedInsns = ctor.instructions.toList()
+    val retIdx = updatedInsns.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+    if (retIdx < 0) {
+        throw PatchException("Could not find return-void in $ctor")
+    }
+    ctor.addInstructions(
+        retIdx,
+        """
+            iget v0, p0, $intFieldRef
+            iget-wide v2, p0, $longFieldRef
+            invoke-static {p2, v0, v2, v3}, $RUNTIME_CLASS->resolveLayoutCacheKey(Landroid/content/res/Resources;IJ)J
+            move-result-wide v0
+            iput-wide v0, p0, $longFieldRef
+        """.trimIndent(),
+    )
 }
 
 private fun app.morphe.patcher.patch.BytecodePatchContext.hookKirheLangSwitchAndDigitScale() {

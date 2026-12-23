@@ -173,7 +173,7 @@ function setPicker(open, src) {
   if (open) { placeSeg3(); glassSample(); } // drawn while hidden: its thumb is placed once it can be measured
   $("secPill").setAttribute("aria-expanded", String(open));
   document.documentElement.classList.toggle("pickopen", open);
-  if (open) fitMenu();
+  if (open) fitMenu(true);
 }
 hook("setPicker", f => { setPicker = f; }); // set from another file
 // The card menu fills its space without scrolling while screens are grouped into tabs (on
@@ -181,9 +181,19 @@ hook("setPicker", f => { setPicker = f; }); // set from another file
 // them leave, split evenly, and their contents are zoomed to it: smaller on a shorter screen (or larger
 // text), a little larger on a taller one, never below MENU_ZOOM[0] (then the menu scrolls) or above [1].
 const MENU_ZOOM = [.7, 1.2], GTS_MAX = 1.5, GTS_MIN = .7; // (the tab lines at most half as large again; smaller only while the longest line would be cut)
-function fitMenu() {
+function fitMenu(reopening = false) {
   const grid = $("pickGrid"), pk = $("picker"), pg = grid.querySelector(".pg.pgroups");
   if (!pg || !pk.clientHeight) { if (!pg) { grid.classList.remove("gfit"); if (pk.clientHeight) fitWords(grid); } return; }
+  // Back often reveals the same fitted grid. Only reuse it on reopening.
+  // A rebuild, font event or resize still runs the full measurement.
+  const signature = () => {
+    const cs = getComputedStyle(pk);
+    return [pk.clientWidth, pk.clientHeight, grid.clientWidth, innerWidth, innerHeight,
+      devicePixelRatio, cs.paddingTop, cs.paddingBottom, cs.getPropertyValue("--tx"),
+      cs.font, $("phone").className, document.fonts?.status, grid.__pickHtml?.replace(/ aria-current="(?:true|false)"/g, "")].join("|");
+  };
+  if (reopening === true && pg._fitKey && grid.classList.contains("gfit") && pg._fitKey === signature() + "|" + grid.style.cssText) return;
+  pg._fitKey = null;
   grid.classList.remove("gfit");
   const cards = [...pg.children]; if (!cards.length) return;
   // columns as laid out (two; three on a phone turned sideways, app.css)
@@ -234,6 +244,11 @@ function fitMenu() {
   grid.style.setProperty("--gch", Math.floor(rowH) + "px"); grid.style.setProperty("--gz", z.toFixed(4));
   grid.classList.add("gfit");
   fitWords(grid);
+  // The first fit after rotation can resize the footer labels, changing
+  // the height left for the cards. Reuse only a confirmed stable layout.
+  const layoutKey = signature() + "|" + grid.style.cssText;
+  if (pg._lastFit === layoutKey) pg._fitKey = layoutKey;
+  pg._lastFit = layoutKey;
 }
 // A word too long for its line is never split: the text gets smaller, to the largest size at which its longest word
 // fits ("Miscellaneous" broke before its last "s" on a menu card). Two words on two lines are fine.
@@ -312,14 +327,19 @@ function renderStage() {
   // every redraw faded the greyed parts (times, seekbar, Cast): Player icon style
   const swapFrom = same ? slotParts(st) : null;
   const src = scene(); st._scene = src; // (what it was drawn from: commitAnswer compares)
-  paint(st, src.replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), markFixed, fillFingers);
-  const root = st.firstElementChild; if (root && !ownHeight(root)) root.style.height = SCENE_H + "px";
+  paint(st, src.replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), markFixed, fillFingers, stage => {
+    // Set the final height before paint flushes styles for the transition.
+    const root = stage.firstElementChild;
+    if (root && !ownHeight(root)) root.style.height = SCENE_H + "px";
+  });
   if (section === "flyout") { st.dataset.flysub = flySub || ""; if (flyFrom && flyFrom.html && flyFrom.sub !== (flySub || "")) flyTransition(st, flyFrom, flySub || ""); }
   st.querySelectorAll(".inner-scroll").forEach((e, i) => { if (scrollers[i]) e.scrollTop = scrollers[i]; });
   st.querySelectorAll('[style*="overflow-x:auto"]').forEach((e, i) => { e.dataset.hs = ""; if (hscroll[i]) e.scrollLeft = hscroll[i]; });
   hugComponents(st);
   if (swapFrom) slotSwap(st, swapFrom);
-  st.querySelectorAll(".c").forEach(fitRing);
+  // A new preview has no visible rings on ordinary, unselected parts.
+  // Selection, ghost reveal and flash fit those parts when they are used.
+  st.querySelectorAll(".c.sel, .c.ghost, .c.flash").forEach(fitRing);
   const sel = st.querySelector(".c.sel"); if (sel) watchRing(sel); wakeRings();
   // a part the selected setting just added but that is no part of its own (the action buttons of Feed card
   // layout's longest option) is scrolled into the preview, or the change happens below its edge unseen

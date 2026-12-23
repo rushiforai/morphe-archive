@@ -3,7 +3,8 @@
 // it was made from, so nothing that was filtered out can show up in a search, a count, or a label.
 import type { Attached, StoredRole } from './facts.ts';
 import type { Candidate } from './graph.ts';
-import { indexEntries, type SearchIndex } from './search.ts';
+import { indexEntries } from './search.ts';
+import type { SearchIndex } from './search.ts';
 
 export interface Entry {
   revision: number;
@@ -14,9 +15,9 @@ export interface Entry {
   /** Where the entry is from, for the player to read: the title of its collection, or the chat. */
   source: string;
   /** Words the entry is also found by. Never shown or sent. */
-  cues?: readonly string[];
+  cues?: ReadonlyArray<string>;
   /** The hashes of the messages a learned entry cites. */
-  cites?: readonly string[];
+  cites?: ReadonlyArray<string>;
   /** Whether later turns can change what the entry says: a state, or a promise still open. */
   mutable?: boolean;
   /** The collection a rule is from. */
@@ -25,25 +26,25 @@ export interface Entry {
 
 /** A row the room may show, with what it links to, for the learner to tell a model what is known. */
 export interface Known extends Candidate {
-  roles: readonly StoredRole[];
+  roles: ReadonlyArray<StoredRole>;
 }
 
 export interface RoomView extends SearchIndex {
   chatId: string;
   /** In the order the entries were first written. */
-  entries: readonly Entry[];
+  entries: ReadonlyArray<Entry>;
   /** What the room learned from its chat and may show, whether or not it is an entry. */
-  known: readonly Known[];
+  known: ReadonlyArray<Known>;
   /**
    * The entries one role away from the entry, in either direction, in the order they were first
    * written. A role that pins what its target said links the two only while the target still says it.
    */
-  linked(entry: Entry): readonly Entry[];
+  linked(entry: Entry): ReadonlyArray<Entry>;
 }
 
 export const LEARNED_SOURCE = '대화에서 배움';
 /** The phases in which a promise no longer binds. */
-export const CLOSED_PHASES: readonly string[] = ['fulfilled', 'abandoned'];
+export const CLOSED_PHASES: ReadonlyArray<string> = ['fulfilled', 'abandoned'];
 
 const NOTHING: Attached = { roles: new Map(), cues: new Map() };
 
@@ -55,7 +56,7 @@ const NOTHING: Attached = { roles: new Map(), cues: new Map() };
  */
 export function prepareView(
   chatId: string,
-  candidates: readonly Candidate[],
+  candidates: ReadonlyArray<Candidate>,
   attached: Attached = NOTHING,
 ): RoomView {
   const shown = new Set(candidates.map((candidate) => candidate.nodeId));
@@ -90,12 +91,19 @@ export function prepareView(
         source: authored ? candidate.source : LEARNED_SOURCE,
       };
       const cues = attached.cues.get(candidate.revision);
-      if (cues?.length) entry.cues = cues;
+      if (cues?.length) {
+        entry.cues = cues;
+      }
       const cites = attached.cites?.get(candidate.revision);
-      if (cites?.length) entry.cites = cites;
-      if (candidate.collectionId) entry.collectionId = candidate.collectionId;
-      if (!authored && (candidate.kind === 'state' || candidate.kind === 'promise'))
+      if (cites?.length) {
+        entry.cites = cites;
+      }
+      if (candidate.collectionId) {
+        entry.collectionId = candidate.collectionId;
+      }
+      if (!authored && (candidate.kind === 'state' || candidate.kind === 'promise')) {
         entry.mutable = true;
+      }
       return entry;
     });
   const known = visible
@@ -110,8 +118,9 @@ export function prepareView(
         !target ||
         target === entry ||
         (role.exactRev !== null && role.exactRev !== target.revision)
-      )
+      ) {
         continue;
+      }
       links.get(entry)?.add(target);
       links.get(target)?.add(entry);
     }

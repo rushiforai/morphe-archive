@@ -19,7 +19,20 @@ public final class TwitchPrivacy {
      * launch opens the main screen too, in Twitch's own signed-out mode.
      */
     public static boolean opensMainScreen(boolean signedIn) {
-        return signedIn || Settings.isEnabled("watch_without_login");
+        guest = !signedIn && Settings.isEnabled("watch_without_login");
+        return signedIn || guest;
+    }
+
+    /** Whether the main screen was last opened for a signed-out viewer. */
+    private static volatile boolean guest;
+
+    /**
+     * Injection point: whether Home opens in its React Native version. On a phone that version has nothing for a
+     * signed-out viewer but "Log in to see your feed" (Twitch never gets there: it asks for an account first), while
+     * native Home lists live streams. So a guest gets native Home, and an account the version Twitch chose.
+     */
+    public static boolean opensReactHome(boolean chosen) {
+        return chosen && !guest;
     }
 
     private static boolean initialized;

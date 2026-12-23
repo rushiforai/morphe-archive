@@ -17,6 +17,8 @@ import okhttp3.ResponseBody;
 import org.junit.Test;
 
 public class ImageServerTest {
+    private static final String PREFIX = app.edbfi.runtime.syncforreddit.imageserver.ImageServer.PREFIX;
+
     @Test
     public void failsImageServerLinksWithEveryFixOff() {
         // The extension's switches are off until patches turn them on: the image client the hook builds then fails
@@ -32,7 +34,7 @@ public class ImageServerTest {
                     .body(ResponseBody.create(new byte[0], null)).build();
         }).build();
         for (String link : new String[] {"imgur-album-SrvAlb8", "https://tenor.com/view/x-gif-1", "https://example.org/"}) {
-            try (Response response = client.newCall(new Request.Builder().url(ImageServer.PREFIX + link).build()).execute()) {
+            try (Response response = client.newCall(new Request.Builder().url(PREFIX + link).build()).execute()) {
                 fail("Expected a failure for " + link + ", got " + response.code());
             } catch (IOException expected) {
                 // The image server's link fails on the phone.

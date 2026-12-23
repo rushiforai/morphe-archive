@@ -85,9 +85,10 @@ while IFS= read -r name; do
 done < <(awk '/^(INFO: )?Name: /{sub(/^(INFO: )?Name: /, ""); name=$0} /^Enabled: false/{print name}' "$listing")
 
 note "patching $slug $version with all $total patches ($(( ${#enable[@]} / 2 )) of them off by default), ignoring the version targets (log: $out/patch.log)"
+patched="$WORK/out/$slug-$version-patched.apk"
+rm -f "$patched"  # when Morphe writes none, the stages below must not read the last run's
 "$ROOT/bin/patch" "$slug" "$version" --no-build -- -f --continue-on-error -r "$out/result.json" "${enable[@]}" \
     >"$out/patch.log" 2>&1 || note "Morphe exited with an error; the summary says what it got to"
-patched="$WORK/out/$slug-$version-patched.apk"
 
 # Each stage adds "<name>\t<ok|FAIL|check|wait|skipped>\t<detail>" to this file; the summary prints it.
 stages="$out/stages.tsv"
@@ -115,7 +116,7 @@ else
     stage hooks skipped "the patches stage didn't pass"
 fi
 
-# Morphe Patcher 2.0 compares fingerprint strings exactly; Morphe Desktop here still matches a part.
+# Morphe compares fingerprint strings exactly, so one that is no longer whole fails its patch above: this names it.
 if python3 -I "$ROOT/tests/verify_fingerprint_strings.py" --version "$version" "$slug" >"$out/fingerprints.log" 2>&1; then
     stage fingerprints ok "every fingerprint string is a whole dex string of $version"
 else
@@ -148,9 +149,11 @@ elif ! passed patches; then
 elif cut -f2 "$stages" | grep -qx FAIL; then
     echo "Next: every patch applies; fix what the failed stages above report, then run bin/bump again."
 elif grep -q "AppTarget(version = \"$version\"" "$constants"; then
-    echo "Next: run the probes (bin/test-$slug*) and try the app. ${constants#"$ROOT"/} already targets $version."
+    echo "Next: install a build with the default patches (this one has a clone's package name), run the probes"
+    echo "(bin/test-$slug*) and try the app. ${constants#"$ROOT"/} already targets $version."
 else
-    echo "Next: run the probes (bin/test-$slug*) and try the app, then set $version in ${constants#"$ROOT"/},"
+    echo "Next: install a build with the default patches (this one has a clone's package name), run the probes"
+    echo "(bin/test-$slug*) and try the app, then set $version in ${constants#"$ROOT"/},"
     echo "run python3 tests/verify_fingerprint_strings.py --update, and commit as bump($slug): support <App> $version."
     if ! grep -q "^manager link"$'\t'"ok"$'\t' "$stages"; then
         echo "Keep that commit on a branch until bin/manager-link $slug $version passes (APKMirror lists $version as stable)."

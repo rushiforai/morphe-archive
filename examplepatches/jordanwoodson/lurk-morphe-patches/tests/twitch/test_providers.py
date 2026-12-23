@@ -112,6 +112,12 @@ public class JsonReader implements AutoCloseable {
     } while (depth > 0);
   }
   public void close() {} }'''
+# FrankerFaceZ badge images are decoded and drawn; the pixels don't matter here.
+for name, unexpected in (('Bitmap', 'throw new AssertionError("unexpected image rendering");'),
+                         ('BitmapFactory', 'throw new AssertionError("unexpected image decoding");')):
+    double = LOADING[f'android/graphics/{name}.java']
+    assert unexpected in double
+    LOADING[f'android/graphics/{name}.java'] = double.replace(unexpected, 'return new Bitmap();')
 LOADING['android/os/SystemClock.java'] = '''package android.os; public class SystemClock {
   public static volatile long offset;
   public static long elapsedRealtime(){return java.lang.System.nanoTime()/1000000+offset;}}'''
@@ -125,11 +131,12 @@ if __name__ == '__main__':
             'describe'], extra=PLATFORM | JSON_DOUBLE)
 
     # Issues 97 and 100: FrankerFaceZ's fallback to BetterTTV's copy, services loading independently of each
-    # other and of the shared pool, retries after a failure, and cancelled loads stored as nothing.
+    # other and of the shared pool, retries after a failure, and cancelled loads stored as nothing. FrankerFaceZ's
+    # badge images: one that fails is tried again soon, a cancelled load resumes at once.
     run('TwitchEmoteLoadingProbe', ['twitch/TwitchEmotes.java', 'LurkHttp.java', 'twitch/TwitchThirdParty.java', 'twitch/TwitchImageCache.java', 'twitch/TwitchContext.java', 'twitch/TwitchEmoteFavorites.java',
         'twitch/TwitchBadges.java', 'twitch/TwitchPronouns.java', 'twitch/TwitchSevenTvBadges.java'],
         Path(__file__).with_name('TwitchEmoteLoadingProbe.java').read_text(),
-        ['ffz-fallback', 'independent', 'retry', 'cancelled'], extra=LOADING | JSON_DOUBLE)
+        ['ffz-fallback', 'independent', 'retry', 'rn-retry', 'cancelled', 'ffz-badge-images'], extra=LOADING | JSON_DOUBLE)
 
     # Completion ordering uses tokenized HTTP bodies and a drawing boundary; cache/scheduling code is production.
     completion=dict(PLATFORM)

@@ -24,7 +24,7 @@ import type { Entry } from './view.ts';
 export interface Match {
   entry: Entry;
   /** The distinct terms the text and the entry share. */
-  terms: readonly string[];
+  terms: ReadonlyArray<string>;
   score: number;
 }
 
@@ -34,9 +34,9 @@ export interface SearchIndex {
    * word of whose title, then of whose cues, then whose title holds it, then whose text holds it,
    * then those that share a term with it. All of them for ''.
    */
-  find(query: string): Entry[];
+  find(query: string): Array<Entry>;
   /** The entries that share a term with the text, best first. */
-  matches(text: string): Match[];
+  matches(text: string): Array<Match>;
 }
 
 /** Text as it is compared: composed, in lower case, with every run of white space as one space. */
@@ -67,10 +67,12 @@ const RELATIVE_TIME = new Set([
 ]);
 
 /** The terms of a text, one per word that gives one, in order and with repeats. */
-export function terms(text: string): string[] {
+export function terms(text: string): Array<string> {
   const words = fold(text).match(WORDS) || [];
   return words.flatMap((word) => {
-    if (!isHangul(word)) return word.length >= 3 ? [word] : [];
+    if (!isHangul(word)) {
+      return word.length >= 3 ? [word] : [];
+    }
     const term = word.slice(0, 2);
     return word.length >= 2 && !RELATIVE_TIME.has(term) && !isGeneric(word) ? [term] : [];
   });
@@ -79,7 +81,7 @@ export function terms(text: string): string[] {
 const K1 = 1.2;
 const B = 0.75;
 
-export function indexEntries(entries: readonly Entry[]): SearchIndex {
+export function indexEntries(entries: ReadonlyArray<Entry>): SearchIndex {
   const documents = entries.map((entry) => {
     const counts = new Map<string, number>();
     const found = `${entry.title} ${entry.body} ${(entry.cues || []).join(' ')}`;
@@ -108,11 +110,13 @@ export function indexEntries(entries: readonly Entry[]): SearchIndex {
     document.counts.forEach((_, term) => holders.set(term, (holders.get(term) || 0) + 1)),
   );
 
-  function matches(text: string): Match[] {
+  function matches(text: string): Array<Match> {
     const asked = [...new Set(terms(text))];
-    const found = documents.flatMap((document): Match[] => {
+    const found = documents.flatMap((document): Array<Match> => {
       const shared = asked.filter((term) => document.counts.has(term));
-      if (!shared.length) return [];
+      if (!shared.length) {
+        return [];
+      }
       const score = shared.reduce((sum, term) => {
         const count = document.counts.get(term) || 0;
         const held = holders.get(term) || 0;
@@ -132,7 +136,9 @@ export function indexEntries(entries: readonly Entry[]): SearchIndex {
     matches,
     find(query) {
       const asked = fold(query);
-      if (!asked) return entries.slice();
+      if (!asked) {
+        return entries.slice();
+      }
       const jamo = disassemble(asked);
       const tier = (document: (typeof documents)[number]) =>
         document.titleJamo.startsWith(jamo)

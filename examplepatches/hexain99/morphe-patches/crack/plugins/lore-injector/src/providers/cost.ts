@@ -65,14 +65,16 @@ export interface CostEvent {
   cost?: number;
 }
 
-export function normalizeModel(model: string): string {
+function normalizeModel(model: string): string {
   const m = model.trim().toLowerCase();
   return (m.startsWith('models/') ? m.slice(7) : m).replace(/^(tuned-|ft-)/, '');
 }
 
 function priceOf(model: string): Price | null {
   const m = normalizeModel(model);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const prefix = Object.keys(PRICING)
     .sort((a, b) => b.length - a.length)
     .find((key) => m.startsWith(key));
@@ -80,12 +82,17 @@ function priceOf(model: string): Price | null {
 }
 
 /** The cost in US dollars, or null for a model without a known price or a call whose tokens the provider did not report. */
-export function computeCost(event: CostEvent): number | null {
-  if (typeof event.cost === 'number' && Number.isFinite(event.cost) && event.cost >= 0)
+function computeCost(event: CostEvent): number | null {
+  if (typeof event.cost === 'number' && Number.isFinite(event.cost) && event.cost >= 0) {
     return event.cost;
-  if (event.uncounted) return null;
+  }
+  if (event.uncounted) {
+    return null;
+  }
   const price = priceOf(event.model);
-  if (!price) return null;
+  if (!price) {
+    return null;
+  }
   const { inTok, outTok, cacheHitTok: hit = 0, cacheMissTok: miss = 0 } = event;
   if (price.cacheHitIn != null && (hit > 0 || miss > 0)) {
     const other = Math.max(0, inTok - hit - miss);
@@ -149,13 +156,13 @@ export interface CostBreakdown {
   unknown: number;
   estimated: number;
   /** Costliest first, then the most called. */
-  byModel: CostRow[];
-  byFeature: CostRow[];
-  byChat: CostRow[];
+  byModel: Array<CostRow>;
+  byFeature: Array<CostRow>;
+  byChat: Array<CostRow>;
 }
 
 /** Sums the calls in all and by model, feature, and chat, as the userscript's log screen does. */
-export function breakdownCosts(events: CostRecord[]): CostBreakdown {
+export function breakdownCosts(events: Array<CostRecord>): CostBreakdown {
   const groups = {
     byModel: new Map<string, CostRow>(),
     byFeature: new Map<string, CostRow>(),
@@ -165,9 +172,14 @@ export function breakdownCosts(events: CostRecord[]): CostBreakdown {
   for (const event of events) {
     const known = !event.unknown && event.usd != null;
     total.calls++;
-    if (known) total.usd += event.usd || 0;
-    else total.unknown++;
-    if (event.estimated) total.estimated++;
+    if (known) {
+      total.usd += event.usd || 0;
+    } else {
+      total.unknown++;
+    }
+    if (event.estimated) {
+      total.estimated++;
+    }
     for (const [group, key] of [
       [groups.byModel, event.model || '?'],
       [groups.byFeature, event.feature || '?'],
@@ -185,9 +197,14 @@ export function breakdownCosts(events: CostRecord[]): CostBreakdown {
       row.calls++;
       row.inTok += event.inTok || 0;
       row.outTok += event.outTok || 0;
-      if (event.estimated) row.estimated++;
-      if (known) row.usd += event.usd || 0;
-      else row.unknown++;
+      if (event.estimated) {
+        row.estimated++;
+      }
+      if (known) {
+        row.usd += event.usd || 0;
+      } else {
+        row.unknown++;
+      }
       group.set(key, row);
     }
   }
@@ -203,13 +220,13 @@ export function breakdownCosts(events: CostRecord[]): CostBreakdown {
 
 export interface CostLog {
   record(event: CostEvent): CostRecord;
-  events(): CostRecord[];
+  events(): Array<CostRecord>;
   cumulative(): CostTotal;
   clear(): void;
 }
 
 export function createCostLog(values: Values, now: () => number = Date.now): CostLog {
-  const events = () => values.get<CostRecord[]>(LOG_KEY, []);
+  const events = () => values.get<Array<CostRecord>>(LOG_KEY, []);
 
   function cumulative(): CostTotal {
     // A total stored by an older version may lack the fields added since.
@@ -247,10 +264,18 @@ export function createCostLog(values: Values, now: () => number = Date.now): Cos
       const total = cumulative();
       total.usd += usd || 0;
       total.count++;
-      if (record.unknown) total.unknownCount++;
-      if (record.estimated) total.estimatedCount++;
-      if (!total.firstTs || record.ts < total.firstTs) total.firstTs = record.ts;
-      if (!total.lastTs || record.ts > total.lastTs) total.lastTs = record.ts;
+      if (record.unknown) {
+        total.unknownCount++;
+      }
+      if (record.estimated) {
+        total.estimatedCount++;
+      }
+      if (!total.firstTs || record.ts < total.firstTs) {
+        total.firstTs = record.ts;
+      }
+      if (!total.lastTs || record.ts > total.lastTs) {
+        total.lastTs = record.ts;
+      }
       for (const [group, key] of [
         [total.byFeature, record.feature],
         [total.byModel, record.model],

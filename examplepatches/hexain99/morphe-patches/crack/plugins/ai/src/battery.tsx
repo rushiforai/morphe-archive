@@ -1,7 +1,8 @@
 import { crack } from '../../lib/crack.ts';
 import { ButtonRow, Note, Section } from '../../lib/kit.tsx';
 import { h, native, useEffect, useState } from '../../lib/react.ts';
-import { defineScreen, type Navigation, ScreenPage } from '../../lib/screen.tsx';
+import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
+import type { Navigation } from '../../lib/screen.tsx';
 import { errorMessage } from '../../lib/util.ts';
 
 export const BATTERY_TITLE = '배터리 최적화 해제';
@@ -12,7 +13,9 @@ export function useBatteryExempt(): boolean {
   const [exempt, setExempt] = useState(() => palace.native.ignoresBatteryOptimizations());
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') setExempt(palace.native.ignoresBatteryOptimizations());
+      if (state === 'active') {
+        setExempt(palace.native.ignoresBatteryOptimizations());
+      }
     });
     return () => subscription.remove();
   }, []);

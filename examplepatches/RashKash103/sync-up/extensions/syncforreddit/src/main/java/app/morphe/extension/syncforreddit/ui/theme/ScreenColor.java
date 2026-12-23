@@ -91,6 +91,7 @@ public final class ScreenColor {
                 activity.startActivityForResult(ColorFromPicture.pickerIntent(activity),
                         ASKED_PICTURE);
             });
+            presets(hex);
             Logger.printInfo(() -> "eyedropper: offered");
         } catch (Throwable ex) {
             Logger.printInfo(() -> "eyedropper: not offered: " + ex);
@@ -147,6 +148,60 @@ public final class ScreenColor {
         at.setMarginEnd(dp(context, endDp));
         ((ViewGroup) hex.getParent()).addView(button, at);
         return true;
+    }
+
+    /** The colors offered ready-made under the dialog's swatch. */
+    private static final int[] PRESETS = {
+            0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF7CB342, 0xFF43A047, 0xFF00897B,
+            0xFF00ACC1, 0xFF1E88E5, 0xFF3949AB, 0xFF8E24AA, 0xFFD81B60, 0xFF6D4C41,
+            0xFF546E7A, 0xFF9E9E9E, 0xFFFFFFFF, 0xFF000000,
+    };
+
+    /**
+     * A row of ready-made colors under the dialog's swatch, each a circle that writes itself
+     * into the hex field when tapped, which is all the dialog needs to take it up. Sync's dialog
+     * has only its sliders and the hex field, so there was no quick way to a plain color.
+     */
+    private static void presets(EditText hex) {
+        // The nearest column above the swatch: the swatch is nested a layer or two down.
+        View swatch = (View) hex.getParent();
+        android.widget.LinearLayout column = null;
+        while (swatch.getParent() instanceof ViewGroup) {
+            ViewGroup above = (ViewGroup) swatch.getParent();
+            if (above instanceof android.widget.LinearLayout && ((android.widget.LinearLayout) above)
+                    .getOrientation() == android.widget.LinearLayout.VERTICAL) {
+                column = (android.widget.LinearLayout) above;
+                break;
+            }
+            swatch = above;
+        }
+        if (column == null) return;
+        Context context = hex.getContext();
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(context);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setContentDescription("Preset colors");
+        android.widget.LinearLayout row = new android.widget.LinearLayout(context);
+        int side = dp(context, 16);
+        row.setPadding(side, dp(context, 12), side, dp(context, 4));
+        for (int color : PRESETS) {
+            View circle = new View(context);
+            android.graphics.drawable.GradientDrawable round =
+                    new android.graphics.drawable.GradientDrawable();
+            round.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            round.setColor(color);
+            round.setStroke(Math.max(1, dp(context, 1)), 0x33888888);
+            circle.setBackground(round);
+            circle.setContentDescription(String.format(Locale.US, "#%06X", color & 0xFFFFFF));
+            circle.setOnClickListener(v -> write(hex, color));
+            android.widget.LinearLayout.LayoutParams size =
+                    new android.widget.LinearLayout.LayoutParams(dp(context, 34), dp(context, 34));
+            size.setMarginEnd(dp(context, 10));
+            row.addView(circle, size);
+        }
+        scroll.addView(row);
+        column.addView(scroll, column.indexOfChild(swatch) + 1,
+                new android.widget.LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     /** From every activity's onActivityResult, before anything else sees it. */

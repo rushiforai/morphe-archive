@@ -6,9 +6,11 @@
  */
 package app.morphe.patches.threads.notifications
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.enableStatus
@@ -78,7 +80,7 @@ internal class PromptChecks(
  * go straight to a branch. Anything else and the patch refuses before anything changes.
  */
 @Suppress("unused")
-val hideNotificationPromptsPatch = bytecodePatch(
+val hideNotificationPromptsPatch = patch(
     name = PATCH,
     description = "Keeps Threads from asking you to turn on notifications, in Activity and in your messages. Your " +
         "notification settings don't change. Starts off. Turn it on in HushThreads settings > Appearance.",
@@ -108,7 +110,7 @@ private fun hook(name: String, register: Int) =
     """
 
 /** Finds and checks everything the hooks need, changing nothing. */
-internal fun BytecodePatchContext.promptChecks(): PromptChecks {
+internal fun promptChecks(): PromptChecks {
     val filters = mutableListOf<Method>()
     val permissionReaders = mutableListOf<Method>()
     classDefForEach { classDef ->
@@ -160,7 +162,7 @@ private val INSTANCE_CALLS = setOf(
 )
 
 /** Throws unless [pacer] is Threads' reachability pacer: a boolean question whose body reads [LAST_DISMISS]. */
-private fun BytecodePatchContext.requirePacer(pacer: MethodReference) {
+private fun requirePacer(pacer: MethodReference) {
     val method = classDefByOrNull(pacer.definingClass)?.methods?.singleOrNull {
         it.name == pacer.name && it.parameterTypes.isEmpty() && it.returnType == "Z" && it.implementation != null &&
             !AccessFlags.STATIC.isSet(it.accessFlags)

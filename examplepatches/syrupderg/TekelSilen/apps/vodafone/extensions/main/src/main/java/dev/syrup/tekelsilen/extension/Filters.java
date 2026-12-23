@@ -1,11 +1,13 @@
 package dev.syrup.tekelsilen.extension;
 
 import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
 import android.view.View;
 import android.widget.LinearLayout;
 
 import app.reseam.runtime.Export;
 
+import dev.syrup.tekelsilen.vodafone.settings.MenuSettings;
 import dev.syrup.tekelsilen.vodafone.settings.OtherSettings;
 
 import com.netmera.NetmeraPushObject;
@@ -14,11 +16,11 @@ import com.vodafone.selfservis.core.model.squad.growth.profile.account.releatedm
 import com.vodafone.selfservis.core.ui.components.tray.model.BottomNavigationItem;
 import com.vodafone.selfservis.core.ui.components.tray.model.SubItem;
 import com.vodafone.selfservis.core.ui.components.tray.model.TrayModel;
+import com.vodafone.selfservis.feature.squad.shared.model.loyalty.LoyaltyCampaign;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
 /** Called by the patched app to drop unwanted entries. */
 @SuppressWarnings("unused")
@@ -26,7 +28,7 @@ public final class Filters {
     /** Id of the "Tarife ve paketler" category. The app itself relies on these ids for the icons. */
     private static final int TARIFF_CATEGORY = 2;
 
-    /** The sections of the account menu in Turkish and English. */
+    /** The settings, permissions and security sections of the account menu, in Turkish and English. */
     private static final String[][] MENU_SECTIONS = {
             {"Ayarlar", "Settings"},
             {"İzinler 2", "Permissions 2"},
@@ -77,15 +79,19 @@ public final class Filters {
         return kept;
     }
 
-    /** Removes "Eğlence" (shortcut4) and "Bana ne var?" (shortcut3). */
+    /**
+     * Instead of {@link ShortcutManager#setDynamicShortcuts}. Leaves out "Eğlence" (shortcut4) and
+     * "Bana ne var?" (shortcut3).
+     */
     @Export
-    public static List<ShortcutInfo> shortcuts(List<ShortcutInfo> shortcuts) {
+    public static boolean setDynamicShortcuts(ShortcutManager manager, List<ShortcutInfo> shortcuts) {
+        if (!MenuSettings.cleanShortcuts.getValue()) return manager.setDynamicShortcuts(shortcuts);
         List<ShortcutInfo> kept = new ArrayList<>();
         for (ShortcutInfo shortcut : shortcuts) {
             String id = shortcut.getId();
             if (!id.equals("shortcut3") && !id.equals("shortcut4")) kept.add(shortcut);
         }
-        return kept;
+        return manager.setDynamicShortcuts(kept);
     }
 
     /**
@@ -103,6 +109,12 @@ public final class Filters {
         return kept;
     }
 
+    /** Null instead of a list of Vodafone Happy campaigns, as if there are none. Any other list stays as it is. */
+    @Export
+    public static List<?> withoutLoyaltyCampaigns(List<?> list) {
+        return list != null && !list.isEmpty() && list.get(0) instanceof LoyaltyCampaign ? null : list;
+    }
+
     /** Only hides the tab. The item stays in the list, because the app addresses tabs by position. */
     @Export
     public static void hideAdvantagesTab(List<BottomNavigationItem> items, TrayModel tray) {
@@ -118,14 +130,17 @@ public final class Filters {
         }
     }
 
-    /** Whether an entry of the account menu belongs to the section with this title, in either language. */
+    /**
+     * The section of an entry of the account menu, under the title that the app shows for it. The server names
+     * it in Turkish or English, whichever the title is in. Any other name stays as it is.
+     */
     @Export
-    public static boolean isMenuSection(Object name, Object title) {
-        if (Objects.equals(name, title)) return true;
-        for (String[] section : MENU_SECTIONS) {
-            List<String> names = Arrays.asList(section);
-            if (names.contains(name) && names.contains(title)) return true;
+    public static String menuSectionName(String name, String settings, String permissions, String security) {
+        String[] titles = {settings, permissions, security};
+        for (int i = 0; i < titles.length; i++) {
+            List<String> names = Arrays.asList(MENU_SECTIONS[i]);
+            if (names.contains(name) && names.contains(titles[i])) return titles[i];
         }
-        return false;
+        return name;
     }
 }

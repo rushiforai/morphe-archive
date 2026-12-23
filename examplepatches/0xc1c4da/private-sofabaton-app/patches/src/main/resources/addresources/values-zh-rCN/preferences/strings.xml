@@ -1,0 +1,10 @@
+<resources>
+    <string name="x2_preferences_title">隐私设置</string>
+    <string name="x2_back">返回</string>
+    <string name="x2_feature_disabled">此功能已在“隐私设置”中关闭。请前往该页面开启此功能后再继续。</string>
+    <string name="x2_always_off">始终关闭</string>
+    <string name="x2_always_off_info">此版本已禁用遥测、客服聊天、推送通知和问卷调查。</string>
+    <string name="x2_reset_preferences">重置隐私设置</string>
+    <string name="x2_reset_info">要将此页面的设置恢复为默认值吗？Hub 设置和备份文件不会受到影响。</string>
+    <string name="x2_reset">重置</string>
+</resources>

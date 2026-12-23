@@ -111,7 +111,7 @@ internal class NewChatOpenSite(val method: MutableMethod, val entry: Int, privat
         val target = into(method)
         val before = target.counted()
         target.addInstructionsAtControlFlowLabel(entry, code(target))
-        // smali drops an instruction it can't build and only logs it, so count what went in.
+        // A patcher before 2.9 drops an instruction it can't build and only logs it, so count what went in.
         if (target.counted() - before != size) {
             throw IllegalStateException("the check in ${method.definingClass}->${method.name} didn't compile whole")
         }

@@ -105,8 +105,8 @@ const nav = {
   },
   // a few frames without transitions: what changes now is in place at once (the menu put away or taking over)
   quiet() {
-    const c = document.documentElement.classList, n = ++quietN; c.add("peekreset");
-    requestAnimationFrame(() => requestAnimationFrame(() => { if (n === quietN) c.remove("peekreset"); }));
+    const c = document.documentElement.classList, still = $("picker").dataset, n = ++quietN; c.add("peekreset"); still.still = "";
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (n === quietN) { c.remove("peekreset"); delete still.still; } }));
   },
 };
 let quietN = 0;

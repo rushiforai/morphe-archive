@@ -81,18 +81,18 @@ private val unlockEpaperSubPatch = patch {
             0,
             """
                 const/4 v0, 0x0
-                iput-boolean v0, p0, Lur3;->e:Z
+                iput-boolean v0, p0, Lys3;->e:Z
             """
         )
         EpaperResponseHandlerFingerprint.method.addInstructions(
             0,
             """
-                iget-object v0, p1, Lrs2;->b:Ljava/lang/String;
-                iget-object v1, p1, Lrs2;->c:Ljava/util/List;
-                iget-boolean v2, p1, Lrs2;->d:Z
+                iget-object v0, p1, Lur2;->b:Ljava/lang/String;
+                iget-object v1, p1, Lur2;->c:Ljava/util/List;
+                iget-boolean v2, p1, Lur2;->d:Z
                 const/4 v3, 0x0
-                new-instance v4, Lrs2;
-                invoke-direct {v4, v3, v0, v1, v2}, Lrs2;-><init>(ILjava/lang/String;Ljava/util/List;Z)V
+                new-instance v4, Lur2;
+                invoke-direct {v4, v3, v0, v1, v2}, Lur2;-><init>(ILjava/lang/String;Ljava/util/List;Z)V
                 move-object p1, v4
             """
         )
@@ -246,7 +246,7 @@ val unlockPremiumPatch = patch(
     default = true
 ) {
     compatibleWith(DIVYABHASKAR_COMPATIBILITY)
-    extendWith("extensions/extension.mpe")
+    extendWith("extensions/divyabhaskar.mpe")
 
     dependsOn(dismissMediaPreviewNudgeAndVideoGatePatch)
     dependsOn(hideNewsFeedAdsPatch)

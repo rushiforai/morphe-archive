@@ -28,6 +28,8 @@ public final class Settings {
             new StringSetting("liquid_glass_dock_frost", "20", NOT_REQUIRED);
     public static final StringSetting LIQUID_GLASS_DOCK_RIM =
             new StringSetting("liquid_glass_dock_rim", "0", NOT_REQUIRED);
+    public static final BooleanSetting LIQUID_GLASS_DOCK_PREMIUM_GLASS =
+            new BooleanSetting("liquid_glass_dock_premium_glass", false, NOT_REQUIRED);
 
     public static final BooleanSetting PREVIEW_CHATS =
             new BooleanSetting("preview_chats", true, NOT_REQUIRED);

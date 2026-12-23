@@ -15,6 +15,7 @@ import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstruction
 import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
 import io.github.jordanwoodson.patches.shared.argumentRegister
+import io.github.jordanwoodson.patches.shared.requireLowRegisters
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
@@ -26,8 +27,8 @@ private const val DEFAULT_KEY = "default_speed"
 /**
  * Rumble keeps the picked speed per scope (video page, other) in an in-memory store, which the player service
  * resets to 1x. This hidden patch passes the store through RumblePlayback: picks (onSpeedPicked), resets
- * (onSpeedReset) and reads (rememberedSpeed, which returns Rumble's own value as null). Shared by Remember
- * playback speed and Default playback speed.
+ * (onSpeedReset) and reads (rememberedSpeed, which gets the scope and returns null for Rumble's own value). Shared
+ * by Remember playback speed and Default playback speed.
  */
 internal val speedStorePatch = bytecodePatch(
     description = "Lets the Rumble patches choose the playback speed.",
@@ -57,11 +58,13 @@ internal val speedStorePatch = bytecodePatch(
         reset.addInstruction(0, "invoke-static { }, $RUMBLE_PLAYBACK->onSpeedReset()V")
         get.apply {
             requireLocals(1)
+            val scopeRegister = argumentRegister(0, scope)
+            requireLowRegisters("the speed store's getter", scopeRegister)
             addInstructionsWithLabels(
                 0,
                 """
                     sget-object v0, $normal
-                    invoke-static { v0 }, $RUMBLE_PLAYBACK->rememberedSpeed(Ljava/lang/Enum;)Ljava/lang/Enum;
+                    invoke-static { v0, v$scopeRegister }, $RUMBLE_PLAYBACK->rememberedSpeed(Ljava/lang/Enum;Ljava/lang/Enum;)Ljava/lang/Enum;
                     move-result-object v0
                     if-eqz v0, :original
                     check-cast v0, ${speed.type}

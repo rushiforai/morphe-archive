@@ -1,3 +1,79 @@
+## [2026.12.3](https://github.com/hexain99/morphe-patches/compare/v2026.12.2...v2026.12.3) (2026-12-23)
+
+### ⚠ BREAKING CHANGES
+
+* **Crack:** Remove footer fill from character chats so only story chats can use it
+* **Crack:** Remove secret entries from Hyperthymesia so every entry may reach the AI
+* **Crack:** Rename Number chat turns patch to Show reply details, so a saved selection of patches must use the new name
+* **Crack:** Replace the patches for opening the Cracker shop on the web, the 내 작품 tab, and the default app icon with Quality of life, so a saved selection of patches must use the new name and the shop's shopUrl option is gone
+
+### ✨ New Features
+
+* **Crack:** Add External image gallery patch that browses a story's externally hosted images from chat settings on a black page with a thumbnail strip to seek through them, with a template that an AI model can draft from the author's comment and replies, or at once from a preview link in them
+* **Crack:** Add 스포일러 방지 switch to the external images settings that blurs images a chat has not shown yet
+* **Crack:** Add 기억 붙여 다시 생성 to the continuity check's flag dialog to regenerate a flagged reply with the memory attached
+* **Crack:** Add 에이전트 학습 switch to Hyperthymesia so the learner can use a model that calls tools
+* **Crack:** Add 에이전트 실행 기록 row to the AI settings that shows each tool run as a timeline and updates it live while a run goes on
+* **Crack:** Offer GPT-6 Luna, Microsoft Decision 1.1, and Clef 2 as OpenRouter decision models
+* **Crack:** Add a thinking level slider under every AI model picker, including cut-off reply filling, image template drafting, memory learning, the user note AI, and each lore injector feature
+* **Crack:** Add 스토리 위키에서 가져오기 to a chat's Hyperthymesia 규칙 모음 page, shown when the story has a wiki with text outside spoilers, to import its wiki pages as rules in one collection per story
+* **Crack:** Add 붙일 내용과 순서 row to a chat's 채팅방 설정 that opens 메시지에 붙이는 내용, where each plugin that adds to messages has a switch for the chat and a handle to set its order
+* **Crack:** Show chips above the chat input for what the switched-on plugins would add to a draft, with the exact text, its size, and when it is taken out, and hold Send until the draft is ready
+* **Crack:** Add 규칙 모음 삭제 to the end of a Hyperthymesia rule collection's page to delete the collection with its rules and every pin of it after one confirmation
+* **Crack:** Add 위키 문서 골라 변환 to 지식 변환 in the lore injector to convert the pages you pick from the chat story's wiki into lore, leaving out what the author hid as spoilers, and keep the step and last result of a conversion when you leave the screen and come back
+* **Crack:** Add Show reply details patch that shows each story reply's turn number, length, time, and cracker cost under it, with an 이 채팅에서 답변 정보 보기 switch in the chat's settings to turn it off for that chat
+* **Crack:** Add Quality of life patch with switches on the 편의 기능 screen in the app's settings to stop a tap on the 홈 tab from switching homes, show the unsafety badge on story pages, and open story thumbnails at full size
+* **Crack:** Add Image cache size patch that raises Crack's disk image cache to 4096 MB and its memory cache to 256 MB, with diskCacheMb and memoryCacheMb options to set other sizes
+* **Crack:** Add Spending statistics patch with a 통계 보기 row under 활동 in MY that charts the crackers and money an account spent and lists the stories, chat modes, and extras they went to, and keeps working them out with a progress notification after the page is closed
+* **Crack:** Add an OpenAI API connection that takes only a key and calls OpenAI's own API with GPT-6 Luna as the default model, apart from the OpenAI-compatible connection
+
+### 🔧 Improvements
+
+* **Crack:** Speed up encrypted exports by running their cryptography natively instead of in JavaScript
+* **Crack:** Ask before removing an AI connection and list which features move to another connection and which stop
+* **Crack:** Fill footers only in replies Crack marks as cut off
+* **Crack:** Put plugins' settings rows in their own section between 테마 and 서비스 이용약관
+* **Crack:** Leave out of automatic recall the memories that only the six newest messages taught
+* **Crack:** Search the story's last reply by semantic search in Hyperthymesia chats that find by semantic search alone, including with a cloud model
+* **Crack:** Pair a reply's sentences with memories by semantic search in the reply check of Hyperthymesia
+* **Crack:** Never fall back to keyword matching in Hyperthymesia recall while semantic search is on
+* **Crack:** Show each chat's semantic search index state in Hyperthymesia
+* **Crack:** Share Hyperthymesia's settings across chats on one Hyperthymesia 설정 screen with per-chat overrides
+* **Crack:** Enable External image gallery and Fill cut-off footers by default
+* **Crack:** Group the developer patches apart from the user-facing patches in Morphe's patch list
+* **Crack:** List OpenRouter's Gemini, Claude, and GPT models from the providers' own lists
+* **Crack:** Tell the Hyperthymesia learner the 120 memories its batch is most about in long stories
+* **Crack:** Keep the lines that establish a memory as its sources instead of storing copies of it
+* **Crack:** Discard a learning answer with an invalid observation and ask the model once more
+* **Crack:** Draft external image templates with a model that calls tools and checks its draft, and tell a connection of the custom format, which cannot call tools, which format to use instead
+* **Crack:** Send AI requests with the AI plugin's own Gemini, Anthropic, and OpenAI request formats, and try Antigravity's production host right after the daily one fails
+* **Crack:** Let the learning model read in full the messages a memory was learned from
+* **Crack:** Offer the free Decider Flash on OpenRouter in place of the retiring paid one
+* **Crack:** Move connection management to its own 연결 관리 screen, opened from the first row of the AI connection settings menu
+* **Crack:** Open 연결 관리 directly from the plugin connection picker link and name it in the messages that say where to add a connection
+* **Crack:** Retry AI tool runs with another reasoning form, then none, when a server refuses how the first request states the thinking level
+* **Crack:** Show a dropdown instead of the thinking level slider when Crack has no slider available
+* **Crack:** Index Hyperthymesia memories with a cloud model four requests at a time, and retry after a provider's rate limit instead of stopping with an error
+* **Crack:** Let Hyperthymesia and the lore injector work in the same chat, and remove the note that Hyperthymesia stops the lore injector
+
+### 🐛 Bug Fixes
+
+* **Crack:** Recall memories for a suggested reply the player chooses so it is sent with reminders
+* **Crack:** Encode the chat the player opens first after the semantic search model changes so it recalls memories sooner
+* **Crack:** Hide adult stories' external image galleries in Recents
+* **Crack:** Tell an empty @ search in a toast instead of drawing it over the chat
+* **Crack:** Refuse invalid Hyperthymesia memory files before the player is asked to confirm the import
+* **Crack:** Accept learning quotes whose line breaks the model escaped twice
+* **Crack:** Drop the Gemini models Google has retired from the model lists
+* **Crack:** Stop the app from crashing at every launch when the patch's bundle URL answers with a sign-in web page
+* **Crack:** Stop two Hyperthymesia learning runs started at once in one chat from failing, so the second joins the first and both report the same counts
+* **Crack:** Ignore a late answer of the lore injector's AI 응답 교정 check after it timed out or its chat was cancelled
+* **Crack:** Keep a cancelled automatic lore extraction waiting until resume instead of starting it again after the delay
+
+### 🚀 Updated App Support
+
+* **NewX:** Support 12.53.0-prod.01
+
 ## [2026.12.2](https://github.com/hexain99/morphe-patches/compare/v2026.12.1...v2026.12.2) (2026-12-21)
 
 ### ✨ New Features

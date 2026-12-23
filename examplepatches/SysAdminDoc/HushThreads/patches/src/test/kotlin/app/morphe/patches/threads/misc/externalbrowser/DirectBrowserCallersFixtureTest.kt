@@ -9,7 +9,6 @@ import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -76,6 +75,13 @@ internal class BrowserFixture(
 ) {
     val immersive get() = callers.single { it.note(IMMERSIVE_FRAGMENT) }
     val card get() = callers.single { it.readsCardMode() }
+    /**
+     * 460's two for Threads' own help pages: the class holding both names the module they open them
+     * from. ARMv7 has one of them folded into a lambda, which reads that class's one field first.
+     */
+    val help get() = callers.filter { it.note("cip_native_help") }.map { it.definingClass }.toSet().let { types ->
+        callers.filter { caller -> caller.definingClass in types || caller.code().any { it.ref().substringBefore("->") in types } }
+    }
     val ad get() = direct.single { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Landroid/content/Intent;" }
     val media get() = direct.single { it.name == "invokeSuspend" }
 
@@ -93,7 +99,7 @@ internal class BrowserFixture(
                 !AccessFlags.STATIC.isSet(m.accessFlags) && m.code().any { it.ref() == launcher.toString() }
             }
         }
-    private val direct get() = callers.filterNot { it === launcherHelper || it.note(IMMERSIVE_FRAGMENT) || it.readsCardMode() }
+    private val direct get() = callers.filterNot { it === launcherHelper || it.note(IMMERSIVE_FRAGMENT) || it.readsCardMode() || it in help }
 }
 
 internal fun browserFixture(build: File): BrowserFixture {
@@ -124,12 +130,13 @@ internal fun browserFixture(build: File): BrowserFixture {
  */
 class DirectBrowserCallersFixtureTest {
     @Test
-    fun `each declared build makes the browser Intent in five places and the lead form opens links through the launcher`() {
+    fun `each declared build makes the browser Intent in seven places and the lead form opens links through the launcher`() {
         for (build in Fixtures.declaredBuilds()) {
             val fixture = browserFixture(build)
             val reference = fixture.factory.toString()
-            assertEquals(build.name, 5, fixture.callers.size)
-            assertEquals(5, fixture.callers.sumOf { m -> m.code().count { it.ref() == reference } })
+            assertEquals(build.name, 7, fixture.callers.size)
+            assertEquals(build.name, 2, fixture.help.size)
+            assertEquals(7, fixture.callers.sumOf { m -> m.code().count { it.ref() == reference } })
             assertEquals(6, setOf(fixture.launcher, fixture.launcherHelper, fixture.immersive, fixture.card, fixture.ad, fixture.media).size)
 
             // 451 through 453 built the browser Intent in a lead form helper of its own. 454 hands the
@@ -224,9 +231,9 @@ class DirectBrowserCallersFixtureTest {
             assertEquals(1, (openerCode[6] as NarrowLiteralInstruction).narrowLiteral)
             assertEquals("${build.name}: ad opener stock", openerStock.map { it.key() }, openerCode.drop(8).map { it.key() })
 
-            // The helper, the immersive screen, the factory and the ad click handler are untouched,
+            // The helper, the immersive screen, the factory, the ad click handler and the help pages are untouched,
             // and so is 458's static launcher work when the hook went in the method that runs it.
-            val untouched = listOf(fixture.launcherHelper, fixture.immersive, fixture.factory, fixture.request) +
+            val untouched = listOf(fixture.launcherHelper, fixture.immersive, fixture.factory, fixture.request) + fixture.help +
                 listOfNotNull(fixture.launcher.takeIf { it !== fixture.hooked })
             for (unchanged in untouched) {
                 val actual = context.mutable(unchanged)
@@ -253,7 +260,7 @@ class DirectBrowserCallersFixtureTest {
                 "media false" to "the media viewer's ending for an ad with no web link no longer reaches its state setter",
                 "media context" to "the media viewer's browser gets a context other than the one it captured",
                 "media half" to "a browser value with half a long written over it",
-                "unknown caller" to "Threads' browser Intent has 6 callers, not five",
+                "unknown caller" to "Threads' browser Intent has 6 callers besides its help pages, not five",
             )
             for ((fault, expected) in cases) {
                 val context = PatchContexts.of(ExtensionDex.classes() + fixture.classes)
@@ -292,7 +299,7 @@ class DirectBrowserCallersFixtureTest {
                         val test = body[guard] as TwoRegisterInstruction
                         val past = method.getInstruction(body.destination(guard) + 1)
                         method.removeInstruction(guard)
-                        method.addInstructionsWithLabels(guard, "if-ne v${test.registerA}, v${test.registerB}, :past", ExternalLabel("past", past))
+                        method.addInstructions(guard, "if-ne v${test.registerA}, v${test.registerB}, :past", ExternalLabel("past", past))
                     }
                     "media context" -> {
                         val contextRegister = body[call].args()[0]

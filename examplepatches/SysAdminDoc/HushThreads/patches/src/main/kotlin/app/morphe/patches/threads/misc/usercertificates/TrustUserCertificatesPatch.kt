@@ -5,8 +5,8 @@
 package app.morphe.patches.threads.misc.usercertificates
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.enableStatus
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
@@ -72,7 +72,7 @@ private fun Element.descendants(tag: String): List<Element> =
         .flatMap { child -> listOfNotNull(child.takeIf { it.tagName == tag }) + child.descendants(tag) }
 
 /** The resource half: Threads' own config. The manifest is only read. */
-internal val trustUserCertificatesResourcePatch = resourcePatch {
+internal val trustUserCertificatesResourcePatch = patch {
     execute {
         val path = document("AndroidManifest.xml").use { configPath(it) }
         document(path).use { trustUserCertificates(it) }
@@ -89,7 +89,7 @@ internal val trustUserCertificatesResourcePatch = resourcePatch {
  * Neither reads the network security config, so their checks stay as they are.
  */
 @Suppress("unused")
-val trustUserCertificatesPatch = bytecodePatch(
+val trustUserCertificatesPatch = patch(
     name = "Trust user-added certificates",
     description = "Lets Threads accept security certificates you installed yourself, such as for a work network or " +
         "a debugging proxy. Meta's own checks stay, so a proxy can't read most traffic. It isn't selected" +

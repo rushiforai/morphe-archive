@@ -36,7 +36,7 @@ import app.template.extension.zalo.ui.ZaloUi;
 
 /**
  * The "Chat File Keeper" section (ZVault in code) of Nezumi's Settings: on/off, server, passphrase, network and size rules,
- * per-conversation settings, a status line, and (developer mode, toggled by tapping the status line 7 times)
+ * per-conversation settings, the status ({@link VaultDashboard}), and (developer mode, toggled by tapping its state card 7 times)
  * the testing tools.
  */
 public final class ZVaultSettings {
@@ -62,7 +62,7 @@ public final class ZVaultSettings {
             () -> introDialog(context, dark, vi, setupRows));
 
         LinearLayout group = ZaloUi.linkedRows(list, context, dark);
-        View[] children = new View[8];
+        View[] children = new View[9];
         SearchIndex.Entry enabledEntry = SearchIndex.of("vault_enabled");
         String enabledLabel = enabledEntry.title(vi);
         View enabled = SearchIndex.toggleRow(group, context, enabledEntry, "cloud_upload",
@@ -117,6 +117,40 @@ public final class ZVaultSettings {
             passphraseDialog(context, dark, vi, passNote);
         });
 
+        SearchIndex.Entry textEntry = SearchIndex.of("vault_text");
+        children[7] = SearchIndex.toggleRow(group, context, textEntry, "chat_settings",
+            prefs.getBoolean(VaultConfig.TEXT_ENABLED, false), dark, (button, checked) -> {
+                prefs.edit().putBoolean(VaultConfig.TEXT_ENABLED, checked)
+                    .putLong(VaultConfig.TEXT_ENABLED_AT, System.currentTimeMillis()).apply();
+                if (checked) VaultWorker.kick(5_000);
+            });
+        note(children[7], textEntry.title(vi), vi ? "Khoảng mỗi giờ" : "About once an hour", dark);
+
+        SearchIndex.Entry restoreEntry = SearchIndex.of("vault_text_restore");
+        View restore = SearchIndex.row(context, restoreEntry, ZaloUi.icon(context, "chat_settings", dark), true, dark, null);
+        Runnable restoreNote = new Runnable() {
+            @Override
+            public void run() {
+                note(restore, restoreEntry.title(vi), TextRestore.describe(vi), dark, TextRestore.failed());
+                if (TextRestore.running() && (restore.isAttachedToWindow() || restore.getParent() == null)) {
+                    restore.postDelayed(this, 500);
+                }
+            }
+        };
+        restoreNote.run();
+        restore.setOnClickListener(view -> {
+            if (!VaultServices.active()) {
+                Toast.makeText(context, vi ? "Hãy thiết lập máy chủ và mật khẩu kho trước" : "Set up the server and passphrase first",
+                    Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (TextRestore.running()) return;
+            TextRestore.request(context);
+            restoreNote.run();
+        });
+        group.addView(restore);
+        children[8] = restore;
+
         SearchIndex.Entry wifiEntry = SearchIndex.of("vault_wifi");
         String wifiLabel = wifiEntry.title(vi);
         children[2] = SearchIndex.toggleRow(group, context, wifiEntry, "wifi", VaultConfig.wifiOnly(context), dark,
@@ -138,10 +172,9 @@ public final class ZVaultSettings {
         group.addView(perChat);
         children[5] = perChat;
 
-        // Status line; 7 taps toggle developer mode.
         SearchIndex.Entry statusEntry = SearchIndex.of("vault_status");
         String statusLabel = statusEntry.title(vi);
-        View status = SearchIndex.row(context, statusEntry, ZaloUi.icon(context, "status", dark), false, dark, null);
+        View status = SearchIndex.row(context, statusEntry, ZaloUi.icon(context, "status", dark), true, dark, null);
         Runnable statusNote = () -> refreshStatus(context, status, statusLabel, dark, vi);
         statusNote.run();
         group.addView(status);
@@ -154,24 +187,14 @@ public final class ZVaultSettings {
         buildDevRows(devGroup, context, dark, vi);
         devGroup.setVisibility(VaultConfig.devMode(context) && VaultConfig.enabled(context) ? View.VISIBLE : View.GONE);
 
-        int[] taps = { 0 };
-        long[] firstTap = { 0 };
-        status.setOnClickListener(view -> {
-            long now = System.currentTimeMillis();
-            if (now - firstTap[0] > 3000) {
-                firstTap[0] = now;
-                taps[0] = 0;
-            }
-            statusNote.run();
-            if (++taps[0] < 7) return;
-            taps[0] = 0;
+        status.setOnClickListener(view -> VaultDashboard.show(context, statusLabel, dark, vi, () -> {
             boolean dev = !VaultConfig.devMode(context);
             prefs.edit().putBoolean(VaultConfig.DEV_MODE, dev).apply();
             devGroup.setVisibility(dev ? View.VISIBLE : View.GONE);
             ZaloUi.trimGroupDividers(list);
             Toast.makeText(context, dev ? (vi ? "Đã bật chế độ nhà phát triển " + VaultNotifier.FEATURE_NAME : VaultNotifier.FEATURE_NAME + " developer mode on")
                 : (vi ? "Đã tắt chế độ nhà phát triển " + VaultNotifier.FEATURE_NAME : VaultNotifier.FEATURE_NAME + " developer mode off"), Toast.LENGTH_SHORT).show();
-        });
+        }, statusNote));
 
         boolean on = prefs.getBoolean(VaultConfig.ENABLED, false);
         for (View child : children) {
@@ -209,6 +232,22 @@ public final class ZVaultSettings {
         note(delete, deleteLabel, vi ? "Để thử khôi phục từ kho" : "To test restoring from the vault", dark);
         delete.setOnClickListener(view -> deleteLocalDialog(context, dark, vi));
         group.addView(delete);
+
+        String checkLabel = vi ? "Sao lưu tin nhắn ngay và kiểm tra" : "Back up messages now and verify";
+        View check = ZaloUi.row(context, checkLabel, ZaloUi.icon(context, "simulate", dark), true, dark, null);
+        note(check, checkLabel, vi ? "Đọc lại mọi gói từ máy chủ" : "Reads every pack back from the server", dark);
+        check.setOnClickListener(view -> {
+            check.setEnabled(false);
+            VaultServices.BACKFILL.execute(() -> {
+                String report = TextBackup.runAndVerify(context.getApplicationContext());
+                NezumiLog.i(Patch.CHAT_FILE_KEEPER, TAG, "message backup check: " + report);
+                VaultServices.MAIN.post(() -> {
+                    check.setEnabled(true);
+                    note(check, checkLabel, report, dark);
+                });
+            });
+        });
+        group.addView(check);
     }
 
     // ==================== per-conversation settings ====================
@@ -688,7 +727,7 @@ public final class ZVaultSettings {
         return notice;
     }
 
-    private static TextView section(Context context, boolean dark, String title) {
+    static TextView section(Context context, boolean dark, String title) {
         TextView label = ZaloUi.text(context, title, dark);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         label.setTextColor(ZaloUi.groupColor(dark));
@@ -697,7 +736,7 @@ public final class ZVaultSettings {
         return label;
     }
 
-    private static TextView small(Context context, boolean dark, String value, float sp) {
+    static TextView small(Context context, boolean dark, String value, float sp) {
         TextView text = ZaloUi.text(context, value, dark);
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         text.setTextColor(ZaloUi.secondaryText(dark));
@@ -706,7 +745,7 @@ public final class ZVaultSettings {
     }
 
     /** A rounded tile with a centred Zalo icon. */
-    private static View iconTile(Context context, String icon, boolean dark, int sizeDp, int radiusDp, int fill,
+    static View iconTile(Context context, String icon, boolean dark, int sizeDp, int radiusDp, int fill,
             int tint, int iconDp) {
         android.widget.FrameLayout tile = new android.widget.FrameLayout(context);
         tile.setBackground(rounded(fill, radiusDp, context));
@@ -764,7 +803,7 @@ public final class ZVaultSettings {
         flow.addView(item);
     }
 
-    private static LinearLayout titled(Context context, boolean dark, CharSequence title, String text, float sp) {
+    static LinearLayout titled(Context context, boolean dark, CharSequence title, String text, float sp) {
         LinearLayout column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
         TextView head = ZaloUi.text(context, "", dark);
@@ -794,7 +833,7 @@ public final class ZVaultSettings {
         return out;
     }
 
-    private static GradientDrawable rounded(int color, float radiusDp, Context context) {
+    static GradientDrawable rounded(int color, float radiusDp, Context context) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
         shape.setCornerRadius(px(context, radiusDp));
@@ -802,7 +841,7 @@ public final class ZVaultSettings {
     }
 
     /** {@code amount} of {@code top} over {@code base}, opaque. */
-    private static int blend(int top, int base, float amount) {
+    static int blend(int top, int base, float amount) {
         int r = Math.round(((top >> 16) & 0xFF) * amount + ((base >> 16) & 0xFF) * (1 - amount));
         int g = Math.round(((top >> 8) & 0xFF) * amount + ((base >> 8) & 0xFF) * (1 - amount));
         int b = Math.round((top & 0xFF) * amount + (base & 0xFF) * (1 - amount));
@@ -852,50 +891,17 @@ public final class ZVaultSettings {
             String text;
             boolean error = false;
             try {
-                VaultStore store = VaultServices.store();
-                long uploaded = store.uploadedCount();
-                long pending = store.pendingCount();
-                long lost = store.lostCount();
-                SharedPreferences prefs = VaultConfig.prefs(context);
-                long lastUpload = prefs.getLong(VaultConfig.LAST_UPLOAD, 0);
-                String lastError = prefs.getString(VaultConfig.LAST_ERROR, null);
-                long lastErrorAt = prefs.getLong(VaultConfig.LAST_ERROR_AT, 0);
-                long hookFailingSince = prefs.getLong(VaultConfig.HOOK_FAILING_SINCE, 0);
-                long backfillDoneAt = prefs.getLong(VaultConfig.BACKFILL_DONE_AT, 0);
-                int backfillAdded = prefs.getInt(VaultConfig.BACKFILL_ADDED, 0);
-                StringBuilder builder = new StringBuilder()
-                    .append(vi ? "Đã sao lưu " : "Backed up ").append(uploaded)
-                    .append(vi ? " · Đang chờ " : " · Pending ").append(pending);
-                if (lost > 0) builder.append(vi ? " · Đã mất " : " · Missed ").append(lost);
-                builder.append('\n').append(vi ? "Lần tải lên cuối: " : "Last upload: ")
-                    .append(lastUpload > 0 ? DateUtils.getRelativeTimeSpanString(lastUpload) : (vi ? "chưa có" : "never"));
-                if (lastError != null && lastErrorAt > lastUpload) {
-                    builder.append('\n').append(vi ? "Lỗi gần nhất: " : "Last error: ").append(lastError)
-                        .append(" (").append(DateUtils.getRelativeTimeSpanString(lastErrorAt)).append(')');
-                    error = true;
-                }
-                if (VaultBackfill.running()) {
-                    builder.append('\n').append(vi ? "Đang quét bù…" : "Backfilling…");
-                } else if (backfillDoneAt > 0) {
-                    builder.append('\n').append(vi ? "Quét bù: +" : "Backfill: +").append(backfillAdded)
-                        .append(vi ? " tệp (" : backfillAdded == 1 ? " file (" : " files (")
-                        .append(DateUtils.getRelativeTimeSpanString(backfillDoneAt)).append(')');
-                }
-                if (hookFailingSince != 0 || ZVault.bridgeBroken()) {
-                    builder.append('\n').append(vi ? "Lỗi: không tương thích với thiết bị này — hãy gửi bug log"
-                        : "Error: not compatible with this device — please send a bug log");
-                    error = true;
-                }
-                text = builder.toString();
+                VaultStatus status = VaultStatus.load(context);
+                VaultStatus.State state = status.state(System.currentTimeMillis());
+                text = status.summary(state, vi);
+                error = state == VaultStatus.State.ERROR || state == VaultStatus.State.INCOMPATIBLE;
             } catch (RuntimeException failure) {
                 NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "status unavailable", failure);
                 text = vi ? "Không đọc được trạng thái" : "Status unavailable";
             }
             String shown = text;
             boolean warn = error;
-            VaultServices.MAIN.post(() -> {
-                note(row, label, shown, dark, warn);
-            });
+            VaultServices.MAIN.post(() -> note(row, label, shown, dark, warn));
         });
     }
 
@@ -909,17 +915,19 @@ public final class ZVaultSettings {
         ZaloUi.setRowNote(ZaloUi.rowTitle(row), label, note, warn ? ERROR_COLOR : ZaloUi.secondaryText(dark));
     }
 
-    private static String hostOf(String endpoint) {
+    static String hostOf(String endpoint) {
         int start = endpoint.indexOf("://");
         String rest = start >= 0 ? endpoint.substring(start + 3) : endpoint;
         int slash = rest.indexOf('/');
         return slash >= 0 ? rest.substring(0, slash) : rest;
     }
 
-    private static String formatSize(long bytes) {
+    static String formatSize(long bytes) {
         if (bytes < 0) return "?";
         if (bytes < 1024 * 1024) return Math.max(1, bytes / 1024) + " KB";
-        return String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+        double mb = bytes / (1024.0 * 1024.0);
+        return mb < 1024 ? String.format(java.util.Locale.US, "%.1f MB", mb)
+            : String.format(java.util.Locale.US, "%.1f GB", mb / 1024);
     }
 
     private static LinearLayout box(Context context, boolean dark) {

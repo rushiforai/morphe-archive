@@ -426,7 +426,6 @@ public final class NowPlayingSettings {
     /** The card sizes (1/3, 2/3, 3/3) and which are enabled (kept in the card's preferences). */
     static final class Styles {
         static final int THIRD = 0, TWO_THIRDS = 1, FULL = 2;
-        static final int SMALL = THIRD, LARGE = FULL;
         static final String KEY = "styles";
         private static final String[] NAMES = {"third", "two_thirds", "full"};
         static final String[] LABELS = {"1/3", "2/3", "3/3"};
@@ -439,7 +438,7 @@ public final class NowPlayingSettings {
         }
 
         static String description(int style) {
-            return style == THIRD ? "Compact one-third height card"
+            return style == THIRD ? "One-third height card"
                     : style == TWO_THIRDS ? "Two-thirds height card"
                     : "Full height card";
         }
@@ -449,20 +448,10 @@ public final class NowPlayingSettings {
             boolean[] on = new boolean[NAMES.length];
             boolean any = false;
             for (String part : saved.split(",")) {
-                String p = part.trim();
-                if ("small".equals(p)) {
-                    on[THIRD] = true;
+                int i = index(part.trim());
+                if (i >= 0) {
+                    on[i] = true;
                     any = true;
-                } else if ("large".equals(p)) {
-                    on[TWO_THIRDS] = true;
-                    on[FULL] = true;
-                    any = true;
-                } else {
-                    int i = index(p);
-                    if (i >= 0) {
-                        on[i] = true;
-                        any = true;
-                    }
                 }
             }
             if (!any) on = new boolean[]{true, true, true};
@@ -480,9 +469,6 @@ public final class NowPlayingSettings {
         }
 
         static int index(String name) {
-            if ("small".equals(name)) return THIRD;
-            if ("medium".equals(name)) return TWO_THIRDS;
-            if ("large".equals(name)) return FULL;
             for (int i = 0; i < NAMES.length; i++) if (NAMES[i].equals(name)) return i;
             return -1;
         }

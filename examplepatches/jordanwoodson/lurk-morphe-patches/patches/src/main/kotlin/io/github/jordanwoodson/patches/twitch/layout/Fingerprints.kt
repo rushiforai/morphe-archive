@@ -58,3 +58,10 @@ internal object PlayerConfigurationFingerprint : Fingerprint(
     parameters = emptyList(),
     strings = listOf("PlayerConfiguration(crashReporterUtil=", ", forceExoPlayer=", ", contentFormat="),
 )
+
+// ExoPlayer 2's HLS media playlist, told from Media3's by the type of its DRM data.
+internal object ExoMediaPlaylistFingerprint : Fingerprint(
+    name = "<init>",
+    custom = { method, _ -> method.parameterTypes.lastOrNull()?.toString() == "Ljava/util/Map;" &&
+        method.parameterTypes.any { it.toString() == "Lcom/google/android/exoplayer2/drm/DrmInitData;" } },
+)

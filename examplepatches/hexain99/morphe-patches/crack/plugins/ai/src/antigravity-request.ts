@@ -40,41 +40,50 @@ const MIN_SIGNATURE_LENGTH = 50;
  * a call. Gemini takes the results of calls that carry the model's own signature in a model turn.
  */
 function placeToolResults(contents: unknown, claude: boolean): void {
-  const turns = (Array.isArray(contents) ? (contents as unknown[]) : []).filter(isRecord);
+  const turns = (Array.isArray(contents) ? (contents as Array<unknown>) : []).filter(isRecord);
   const partsOf = (turn: Record<string, unknown>) =>
-    Array.isArray(turn.parts) ? (turn.parts as unknown[]).filter(isRecord) : [];
+    Array.isArray(turn.parts) ? (turn.parts as Array<unknown>).filter(isRecord) : [];
   const signed = new Set<string>();
   for (const turn of turns) {
     let signedTurn = false;
     let calls = 0;
     for (const part of partsOf(turn)) {
       const call = part.functionCall;
-      if (!isRecord(call)) continue;
+      if (!isRecord(call)) {
+        continue;
+      }
       if (claude) {
         delete part.thoughtSignature;
         continue;
       }
       // Only the first call of a turn carries the turn's signature. One without any tells the validator to skip it.
-      if (!calls++ && typeof part.thoughtSignature !== 'string')
+      if (!calls++ && typeof part.thoughtSignature !== 'string') {
         part.thoughtSignature = SKIP_THOUGHT_SIGNATURE;
+      }
       const signature = part.thoughtSignature;
-      if (typeof signature === 'string')
+      if (typeof signature === 'string') {
         signedTurn =
           signature.length >= MIN_SIGNATURE_LENGTH && signature !== SKIP_THOUGHT_SIGNATURE;
-      if (signedTurn) signed.add(String(call.id ?? call.name));
+      }
+      if (signedTurn) {
+        signed.add(String(call.id ?? call.name));
+      }
     }
   }
   for (const turn of turns) {
     const parts = partsOf(turn);
-    if (turn.role !== 'user' || !parts.length) continue;
+    if (turn.role !== 'user' || !parts.length) {
+      continue;
+    }
     if (
       parts.every(
         (part) =>
           isRecord(part.functionResponse) &&
           signed.has(String(part.functionResponse.id ?? part.functionResponse.name)),
       )
-    )
+    ) {
       turn.role = 'model';
+    }
   }
 }
 
@@ -103,14 +112,16 @@ export function antigravityBody(
   applyAgyNativeGenerationConfig(call.model, generationConfig);
   const request: Record<string, unknown> = { ...generateContent, generationConfig };
   delete request.toolConfig;
-  if (isRecord(request.systemInstruction))
+  if (isRecord(request.systemInstruction)) {
     request.systemInstruction = { role: 'user', ...request.systemInstruction };
+  }
   // Claude's validation refuses a tool without parameters and schema keywords Gemini's takes.
-  if (claude)
-    normalizeClaudeTools(
-      request,
-      (schema) => toGeminiSchema(schema, { claudeValidated: true }) as Record<string, unknown>,
-    );
+  if (claude) {
+    normalizeClaudeTools(request, (schema) => {
+      const converted: unknown = toGeminiSchema(schema, { claudeValidated: true });
+      return isRecord(converted) ? converted : {};
+    });
+  }
   normalizeGeminiTools(request);
   placeToolResults(request.contents, claude);
   const metadata = buildAgyAgentRequestMetadata(session, request, call.model, now);
@@ -136,19 +147,26 @@ export function joinAntigravityStream(body: string): Record<string, unknown> {
   const unwrap = (event: unknown): Record<string, unknown> | null =>
     isRecord(event) && isRecord(event.response) ? event.response : isRecord(event) ? event : null;
   const events = sseData(body);
-  if (!events.length && body.trim().startsWith('{')) return unwrap(parse(body)) ?? {};
-  let answer: Record<string, unknown> = {};
+  if (!events.length && body.trim().startsWith('{')) {
+    return unwrap(parse(body)) ?? {};
+  }
+  const answer: Record<string, unknown> = {};
   let candidate: Record<string, unknown> | null = null;
-  const parts: unknown[] = [];
+  const parts: Array<unknown> = [];
   for (const data of events) {
     const chunk = unwrap(parse(data));
-    if (!chunk) continue;
-    answer = { ...answer, ...chunk };
+    if (!chunk) {
+      continue;
+    }
+    Object.assign(answer, chunk);
     const first: unknown = Array.isArray(chunk.candidates) ? chunk.candidates[0] : undefined;
-    if (!isRecord(first)) continue;
-    candidate = { ...(candidate || {}), ...first };
-    if (isRecord(first.content) && Array.isArray(first.content.parts))
-      parts.push(...(first.content.parts as unknown[]));
+    if (!isRecord(first)) {
+      continue;
+    }
+    candidate = Object.assign(candidate ?? {}, first);
+    if (isRecord(first.content) && Array.isArray(first.content.parts)) {
+      parts.push(...(first.content.parts as Array<unknown>));
+    }
   }
   return candidate
     ? { ...answer, candidates: [{ ...candidate, content: { role: 'model', parts } }] }

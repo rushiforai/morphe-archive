@@ -603,7 +603,9 @@ module.exports = [
         await p.evaluate(async ([d, K]) => { theme = "glass"; applyTheme(); glassForced = 1; glassTierApply(); design = d; setPicker(false); renderAll(); goToSetting(K); await new Promise(r => setTimeout(r, 1400)); }, [d, K]);
         // Morphe's availability for the setting it unlocks, as the app keeps it; its answer to a change comes a moment later
         await p.evaluate(KID => { ext.liveAvail[KID] = true; window.__mv = 0; const t0 = performance.now(); const f = () => { if (performance.now() - t0 > 1500) return;
-          if (document.querySelector("#list .glayer, #list glide-layer, #list .lqhold") || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running")) window.__mv++; requestAnimationFrame(f); }; requestAnimationFrame(f); }, KID);
+          if (document.querySelector("#list .glayer, #list glide-layer, #list .lqhold") || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running")
+            || [...document.querySelectorAll("#list .lt7 > i")].some(x => x.getAnimations().some(a => a.id === "glass-slide"))) window.__mv++; // (a quick tap's slide, Dec 21)
+          requestAnimationFrame(f); }; requestAnimationFrame(f); }, KID);
         const t = await p.$(`#list [data-row="${K}"] .lt7, #list [data-row="${K}"] .sw`); ok(!!t, `${d}: setup: no toggle on Custom playback speed menu`);
         await t.tap(); await sleep(90);
         await p.evaluate(KID => morpheAvailability({ [KID]: false }), KID); await sleep(1600);

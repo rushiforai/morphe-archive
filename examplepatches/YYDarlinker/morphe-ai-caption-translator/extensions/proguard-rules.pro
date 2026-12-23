@@ -1,4 +1,8 @@
--dontobfuscate
+# Isolate the HTTP stack from host/add-on classes while preserving our patch ABI,
+# reflective members and library consumer rules (notably PublicSuffixDatabase).
+-repackageclasses 'app.yydarlinker.aicaptions.internal.http'
+-keepnames class !okhttp3.**,!okio.**,!kotlin.**,**
+-keepclassmembernames class ** { *; }
 -dontoptimize
 -keepattributes *
 # Referenced and, for some stubs, rebound from patch bytecode after shrinking.
@@ -22,6 +26,9 @@
 }
 # Android PreferenceInflater calls these constructors from generated settings XML.
 -keep class app.yydarlinker.aicaptions.settings.CaptionSettingsPreference {
+    public <init>(...);
+}
+-keep class app.yydarlinker.aicaptions.settings.CaptionStyleCategory {
     public <init>(...);
 }
 -keep class app.yydarlinker.aicaptions.settings.CaptionSettingsSwitch {

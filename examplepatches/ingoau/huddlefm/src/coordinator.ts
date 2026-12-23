@@ -1036,6 +1036,11 @@ export class Coordinator {
   private pausedTimer?: ReturnType<typeof setTimeout>;
   private pausedWarningTimer?: ReturnType<typeof setTimeout>;
   private renderTimer?: ReturnType<typeof setTimeout>;
+  // The previous track's decoder is kept warm for 30 s so that Previous
+  // plays it back without a fresh decode. After that, the decoder and its
+  // buffer are released — by then, Previous restarts the current track.
+  private preloadPreviousTimer?: ReturnType<typeof setTimeout>;
+  private preloadPreviousExpired = false;
   // The app is restarting while the media plays on; see suspendForRestart.
   private updating = false;
   // A status was asked of media that played on through a restart.
@@ -1316,6 +1321,7 @@ export class Coordinator {
 
   async start() {
     const startedAt = Date.now();
+    const earlyPosted = Boolean(this.initialPlayer);
     this.log.info({ event: "start_started" }, "Starting session");
     this.store.createSession({
       id: this.id,
@@ -1349,6 +1355,11 @@ export class Coordinator {
     }
     this.uiTs = await this.postInitialPlayer();
     this.store.setUi(this.id, this.uiTs, this.revision);
+    // The early player may have posted before createSession above, so the
+    // companion message record it tried to write had no session row yet.
+    // Record it now that the row exists.
+    if (earlyPosted)
+      this.messagePosted(this.id, this.room.uiChannelId, this.uiTs);
     if (this.config.aprilFools) void this.queueOpener();
     // As for someone joining later, sending a listener's optional prompt
     // must not hold up everyone else's controls.
@@ -1789,6 +1800,7 @@ export class Coordinator {
   async action(interaction: Interaction) {
     this.scrobbling?.syncAnalyticsUser(interaction.userId);
     const ending = this.endingAction(interaction);
+    const channelDefaults = channelRoleActions.has(interaction.actionId);
     // Settings opens with a trigger ID that expires after three seconds, which
     // a role lookup can outlast. When one has to ask Slack, a loading view
     // opens first and Settings replaces it, as updates need no trigger ID.
@@ -1797,11 +1809,11 @@ export class Coordinator {
       this.roleLookups(interaction.userId, ending, true).length
         ? await this.openSettingsLoading(interaction)
         : undefined;
-    await this.primeRoles(
-      interaction.userId,
-      ending,
-      channelRoleActions.has(interaction.actionId),
-    );
+    // Resolve roles only when there is something to look up: once a
+    // user's roles are cached the check returns nothing, so the await
+    // adds no Slack round trip and falls through immediately.
+    if (this.roleLookups(interaction.userId, ending, channelDefaults).length)
+      await this.primeRoles(interaction.userId, ending, channelDefaults);
     this.log.debug(
       {
         event: "action_received",
@@ -3108,7 +3120,7 @@ export class Coordinator {
           ok: false as const,
           error: "Volume must be between 0 and 100.",
         };
-      await this.setVolume(userId, Math.round(percent * 100) / 10_000);
+      this.setVolume(userId, Math.round(percent * 100) / 10_000);
       return {
         ok: true as const,
         volumePercent: Math.round(this.volume * 100),
@@ -3131,7 +3143,7 @@ export class Coordinator {
         100,
         Math.max(0, Math.round(this.volume * 100) + change),
       );
-      await this.setVolume(userId, percent / 100);
+      this.setVolume(userId, percent / 100);
       return {
         ok: true as const,
         volumePercent: Math.round(this.volume * 100),
@@ -6919,6 +6931,9 @@ export class Coordinator {
     next.streamRetries = 0;
     if (next.live) next.liveSince = Date.now();
     await this.useCachedVideo(next);
+    // Build the play message while running the state bookkeeping below,
+    // so the media command is sent as early as possible.
+    const playMsg = this.playMessage(next);
     // An autoplay pick only counts towards fairness and discovery cadence
     // once it actually plays; a queued pick can still be displaced by a
     // manual add, and Previous can bring a played one back.
@@ -6938,6 +6953,12 @@ export class Coordinator {
       playbackSeconds: this.playbackSeconds,
     });
     this.clearSkipVotes();
+    // Send the play command to media before the deferred bookkeeping, so
+    // audio starts while the rest runs.
+    this.sendMedia(await playMsg);
+    if (this.playbackSeconds)
+      this.sendMedia({ type: "seek", seconds: this.playbackSeconds });
+    if (paused) this.sendMedia({ type: "pause" });
     this.audit.record("track.started", undefined, {
       sessionId: this.id,
       ...auditTrack(next),
@@ -6960,12 +6981,8 @@ export class Coordinator {
       "Track started",
     );
     this.startScrobbling(next, 0);
-    await this.markWatched(next);
+    this.markWatched(next);
     this.noteSessionRecommendations();
-    this.sendMedia(await this.playMessage(next));
-    if (this.playbackSeconds)
-      this.sendMedia({ type: "seek", seconds: this.playbackSeconds });
-    if (paused) this.sendMedia({ type: "pause" });
     this.jellyfinUi?.playing(next, this.playbackSeconds, paused, true);
     if (next.live) this.sendLyrics(next);
     else if (!this.videoMode)
@@ -6998,7 +7015,14 @@ export class Coordinator {
           this.sendMedia({ type: "lyrics", entryId: next.id, ...lyrics });
         } else this.sendMedia({ type: "lyrics_unavailable", entryId: next.id });
       });
+    clearTimeout(this.preloadPreviousTimer);
+    this.preloadPreviousExpired = false;
     this.syncPreloads();
+    if (this.history.at(-1)?.filePath)
+      this.preloadPreviousTimer = setTimeout(() => {
+        this.preloadPreviousExpired = true;
+        this.syncPreloads();
+      }, 30_000);
     await this.render();
     this.refreshIdle();
     this.scheduleAutoplay();
@@ -7029,21 +7053,16 @@ export class Coordinator {
   }
 
   private async playMessage(entry: Entry) {
-    // A listener can take their name off the songs they added.
-    const requesterLabel = entry.automatic
-      ? "Autoplay recommendation"
-      : entry.requesterId === this.botUserId
+    // Run the display name lookup and file existence checks concurrently.
+    const namePromise =
+      entry.automatic ||
+      entry.requesterId === this.botUserId ||
+      !entry.requesterId
         ? undefined
-        : entry.requesterId
-          ? `Added by ${await this.slack.displayName(entry.requesterId)}`
-          : "Added by a listener";
+        : this.slack.displayName(entry.requesterId);
     const coverPath = entry.stream
       ? entry.stream.cover
       : entry.filePath && embeddedArtworkPath(entry.filePath);
-    const localArtwork =
-      coverPath && (await Bun.file(coverPath).exists())
-        ? this.mediaArtworkUrl(entry)
-        : undefined;
     // In video mode a prepared video shows on the screen share, with its
     // captions for when they are on.
     const shown =
@@ -7053,10 +7072,21 @@ export class Coordinator {
     const captionsFile = entry.stream
       ? entry.stream.subtitles
       : entry.filePath && captionsPath(entry.filePath);
+    const [hasCover, hasCaptions, displayName] = await Promise.all([
+      coverPath ? Bun.file(coverPath).exists() : false,
+      shown && captionsFile ? Bun.file(captionsFile).exists() : false,
+      namePromise,
+    ]);
+    const requesterLabel = entry.automatic
+      ? "Autoplay recommendation"
+      : entry.requesterId === this.botUserId
+        ? undefined
+        : entry.requesterId
+          ? `Added by ${displayName}`
+          : "Added by a listener";
+    const localArtwork = hasCover ? this.mediaArtworkUrl(entry) : undefined;
     const captions =
-      shown && captionsFile && (await Bun.file(captionsFile).exists())
-        ? resolvePath(captionsFile)
-        : undefined;
+      hasCaptions && captionsFile ? resolvePath(captionsFile) : undefined;
     return {
       type: "play",
       entryId: entry.id,
@@ -7104,7 +7134,13 @@ export class Coordinator {
     // A stream is never preloaded, and nothing past it is either: it plays
     // next, so nothing may crossfade in ahead of it.
     const next = first?.filePath ? first : undefined;
-    const entries = [next, this.history.at(-1)].filter(
+    // Keep the previous track's decoder warm only while Previous would
+    // go back to it.  After 30 s the decoder and its buffer are released,
+    // saving one ffmpeg process and ~1.8 MB.
+    const previous = this.preloadPreviousExpired
+      ? undefined
+      : this.history.at(-1);
+    const entries = [next, previous].filter(
       (entry, index, all): entry is Entry =>
         Boolean(entry?.filePath) &&
         all.findIndex((other) => other?.id === entry?.id) === index,
@@ -7848,7 +7884,7 @@ export class Coordinator {
 
   private async changeVolume(interaction: Interaction, delta: number) {
     if (!(await this.require(interaction, "volume"))) return;
-    await this.setVolume(
+    this.setVolume(
       interaction.userId,
       Math.max(
         0,
@@ -7857,7 +7893,7 @@ export class Coordinator {
     );
   }
 
-  private async setVolume(userId: string, volume: number) {
+  private setVolume(userId: string, volume: number) {
     const previous = this.volume;
     this.volume = volume;
     this.sendMedia({ type: "volume", value: volume });
@@ -7871,7 +7907,7 @@ export class Coordinator {
     this.notifyIntegrations("volume.changed", {
       volumePercent: Math.round(volume * 100),
     });
-    await this.render();
+    this.render();
   }
 
   private canRemove(userId: string, entry: Entry) {
@@ -11427,6 +11463,7 @@ export class Coordinator {
     this.stopWork();
     void this.closeVideoRequest("The session ended.");
     clearTimeout(this.queueModalTimer);
+    clearTimeout(this.preloadPreviousTimer);
     this.queueViews.clear();
     this.store.endSession(
       this.id,

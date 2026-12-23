@@ -68,8 +68,10 @@ val hideChannelBarButtonsPatch = bytecodePatch(
         val plan = resolveChannelBarButtons()
         val mute = resolveChannelMute(plan)
         val share = resolveChannelShare()
+        val classic = resolveClassicChannelBar(plan)
         // Assembled on copies first, so a refusal leaves the app untouched.
         mute.rehearse()
+        classic.rehearse(mute)
         writeStub(CHANNEL_BUTTONS, "sideButtons", 1, "const/16 v0, ${plan.mask}\nreturn v0")
         writeStub(CHANNEL_BUTTONS, "place", 4, """
             check-cast p0, ${plan.bar}
@@ -89,6 +91,12 @@ val hideChannelBarButtonsPatch = bytecodePatch(
             enableCapability("hideChannelShare")
         } else {
             patchLog.warning("$PATCH: ${share.missing}. The patch goes on without the share button switch.")
+        }
+        if (classic.missing == null) {
+            classic.apply(this, mute)
+            enableCapability("classicChannelBar")
+        } else {
+            patchLog.warning("$PATCH: ${classic.missing}. The patch goes on without the classic channel bottom bar.")
         }
     }
 }

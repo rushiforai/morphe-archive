@@ -38,6 +38,7 @@ public class CaptionOrderTest {
         SettingReadsForTests.mend(Settings.CAPTION_ORDER);
         Settings.CAPTION_ORDER.resetToDefault();
         CaptionOrder.after(null, 0);
+        CaptionOrder.before(null, 0, null);
         HookStatus.clear();
     }
 
@@ -103,6 +104,80 @@ public class CaptionOrderTest {
         CaptionOrder.before(order, 1, PROVIDER);
         order.add(3);
         assertNull(CaptionOrder.after(order, 0));
+    }
+
+    @Test public void aSkippedChangeReloadsOnceTheCaptionsSplitAgain() {
+        // Photos 1 (captioned), 2 (none) and 3 (captioned). Removing 3 leaves one caption, so
+        // dragging 2 in front is left alone. Undo brings 3 back behind it: 2 stays first, but the
+        // field still holds 1's caption.
+        ArrayList<Object> order = order(1, 2, 3);
+        CaptionOrder.before(order, 0, PROVIDER);
+        order.remove(2);
+        assertNull(CaptionOrder.after(order, 1));
+        CaptionOrder.before(order, 1, PROVIDER);
+        Collections.swap(order, 0, 1);
+        assertNull(CaptionOrder.after(order, 1));
+        CaptionOrder.before(order, 1, PROVIDER);
+        order.add(3);
+        assertSame(PROVIDER, CaptionOrder.after(order, 0));
+
+        // Answered once: the next change behind the same first photo leaves the field alone.
+        CaptionOrder.before(order, 0, PROVIDER);
+        order.remove(2);
+        assertNull(CaptionOrder.after(order, 1));
+        CaptionOrder.before(order, 1, PROVIDER);
+        order.add(3);
+        assertNull(CaptionOrder.after(order, 0));
+    }
+
+    @Test public void aSkippedChangeIsForgottenOnceItNoLongerMatters() {
+        // Dragged away and back while one caption covers all: the field holds the right caption.
+        ArrayList<Object> order = order(1, 2);
+        skipDrag(order);
+        skipDrag(order);
+        assertNull(split(order, PROVIDER));
+
+        // Another gallery's photos have nothing to do with it.
+        order = order(1, 2);
+        skipDrag(order);
+        assertNull(split(order, new Object()));
+
+        // Everything unpicked, then a new pick.
+        order = order(1, 2);
+        skipDrag(order);
+        CaptionOrder.before(order, 1, PROVIDER);
+        order.clear();
+        assertNull(CaptionOrder.after(order, 1));
+        assertNull(split(order(2, 1), PROVIDER));
+
+        // The photo viewer split the captions itself and loaded the field as it closed.
+        order = order(1, 2);
+        skipDrag(order);
+        CaptionOrder.before(order, 0, PROVIDER);
+        order.add(3);
+        assertNull(CaptionOrder.after(order, 0));
+
+        // Turned off in between.
+        order = order(1, 2);
+        skipDrag(order);
+        Settings.CAPTION_ORDER.save(false);
+        assertNull(split(order, PROVIDER));
+        Settings.CAPTION_ORDER.save(true);
+        assertNull(split(order, PROVIDER));
+    }
+
+    /** Swaps the first two photos while one caption covers all of them. */
+    private static void skipDrag(ArrayList<Object> order) {
+        CaptionOrder.before(order, 1, PROVIDER);
+        Collections.swap(order, 0, 1);
+        assertNull(CaptionOrder.after(order, 1));
+    }
+
+    /** Adds a captioned photo at the end, which gives the photos their own captions. */
+    private static Object split(ArrayList<Object> order, Object provider) {
+        CaptionOrder.before(order, 1, provider);
+        order.add(9);
+        return CaptionOrder.after(order, 0);
     }
 
     @Test public void eachChangeAnswersOnce() {

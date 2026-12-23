@@ -31,6 +31,7 @@ import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import app.morphe.extension.facebook.ads.MarketplaceSellers;
 import app.morphe.extension.facebook.chats.ChatBackground;
 import app.morphe.extension.facebook.comments.CommentOrder;
 import app.morphe.extension.facebook.comments.CommentsHeight;
@@ -77,6 +78,7 @@ import app.morphe.extension.facebook.navigation.FeedsSubtab;
 import app.morphe.extension.facebook.navigation.StartTab;
 import app.morphe.extension.facebook.navigation.TabOrder;
 import app.morphe.extension.facebook.feed.FoldLines;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.notifications.QuietHour;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -122,13 +124,13 @@ import app.morphe.extension.shared.settings.StringSetting;
  */
 public final class SettingsBackup {
     /**
-     * Far more than a settings file needs: one is a few hundred bytes, or about 104 KB at most with
-     * both word lists filling the room they share, the sources list filling its own and every
-     * other value at its longest, switches and the 2 KB of share sheet items included. That leaves
-     * about 8 KB for switches to come. SettingsBackupTest's longest-file check fails once they've
-     * used it; raise this then.
+     * Far more than a settings file needs: one is a few hundred bytes, or about 116 KB at most with
+     * both word lists filling the room they share, the sources and Marketplace sellers lists filling
+     * their own and every other value at its longest, switches and the 2 KB of share sheet items
+     * included. That leaves about 12 KB for switches to come. SettingsBackupTest's longest-file check
+     * fails once they've used it; raise this then.
      */
-    public static final int MAX_BYTES = 112 * 1024;
+    public static final int MAX_BYTES = 128 * 1024;
     public static final String FORMAT = "hushfacebook-settings";
     /** The file shape this build writes and the newest it reads. A file declaring more is refused. */
     static final int SCHEMA = 1;
@@ -176,6 +178,10 @@ public final class SettingsBackup {
             Settings.BACK_LEAVES_FACEBOOK,
             Settings.HIDE_AI_DETECTED_POSTS,
             Settings.HIDE_AI_LABELLED_POSTS,
+            Settings.AI_POSTS_ON_FEED,
+            Settings.AI_POSTS_IN_GROUPS,
+            Settings.AI_POSTS_ON_TIMELINES,
+            Settings.AI_POSTS_IN_SEARCH,
             Settings.HIDE_META_AI_FEED_UNITS,
             Settings.HIDE_AI_CHARACTER_POSTS,
             Settings.HIDE_AI_DETECTED_REELS,
@@ -244,6 +250,7 @@ public final class SettingsBackup {
             Settings.SEE_WHO_SHARED,
             Settings.PHOTO_CAROUSEL,
             Settings.ROUNDED_FEED_MEDIA,
+            Settings.SKIP_SENSITIVE_COVERS,
             Settings.TURN_OFF_AUTO_TRANSLATION,
             Settings.HIDE_SEE_TRANSLATION,
             Settings.TRANSLATE_EVERY_COMMENT,
@@ -258,6 +265,7 @@ public final class SettingsBackup {
             Settings.HIDE_SEEN_STORIES,
             Settings.SEEN_STORIES_LAST,
             Settings.KEEP_STORY_ORDER,
+            Settings.KEEP_STORIES_PLACE,
             Settings.SHOW_ONLY_WATCHED_STORIES,
             Settings.HIDE_PASSED_STORIES,
             Settings.GRAY_WATCHED_STORIES,
@@ -324,6 +332,9 @@ public final class SettingsBackup {
             Settings.HIDE_MARKETPLACE_FEED,
             Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS,
             Settings.HIDE_EBAY_MARKETPLACE_LISTINGS,
+            Settings.HIDE_MADE_UP_MARKETPLACE_PRICES,
+            Settings.HIDE_FREE_MARKETPLACE_LISTINGS,
+            Settings.MARKETPLACE_WORDS,
             Settings.SHOW_SELLER_VIEW_PROFILE,
             Settings.REMOVE_LISTING_GAP,
             Settings.BLOCK_GAME_ADS,
@@ -398,6 +409,7 @@ public final class SettingsBackup {
             Settings.UNCROPPED_FEED_REELS,
             Settings.DONT_SEND_REEL_WATCH_HISTORY,
             Settings.NEWEST_REELS_FIRST,
+            Settings.DEFAULT_GROUP_ORDER,
             Settings.PROFILE_REELS_MOST_VIEWED,
             Settings.PROFILE_REELS_SORT_BUTTONS,
             Settings.HOLD_ANALYTICS_UPLOADS,
@@ -468,6 +480,7 @@ public final class SettingsBackup {
             Settings.HIDE_COMMENT_BOX,
             Settings.OPEN_REPLY_THREADS,
             Settings.LOAD_WHOLE_REPLY_THREADS,
+            Settings.MISSING_REPLIES_ON_WEB,
             Settings.SHOW_HIDDEN_COMMENTS,
             Settings.HIDE_REPLIES_BUTTON,
             Settings.TAP_ANYWHERE_ON_VIEW_MORE_REPLIES,
@@ -560,6 +573,7 @@ public final class SettingsBackup {
             Settings.SHOW_REEL_DOWNLOAD_BUTTON,
             Settings.QUEUE_REEL_SAVES,
             Settings.REEL_CAST_BUTTON,
+            Settings.REEL_NOT_INTERESTED_BUTTON,
             Settings.COPY_REEL_CAPTION,
             Settings.DOWNLOAD_VIDEOS,
             Settings.CLIPBOARD_DOWNLOAD,
@@ -569,6 +583,7 @@ public final class SettingsBackup {
             Settings.COPY_TEXT_LENS,
             Settings.MARKETPLACE_PHOTO_SAVE,
             Settings.COPY_FEED_PHOTOS,
+            Settings.FULL_SIZE_PHOTOS,
             Settings.SAVE_FILES_TO_DOWNLOADS,
             Settings.OPEN_IN_ANOTHER_APP,
             Settings.POST_MENU_DOWNLOAD_FIRST,
@@ -582,6 +597,7 @@ public final class SettingsBackup {
             Settings.SAVED_SHORTCUT,
             Settings.WATCH_HISTORY_SHORTCUT,
             Settings.LIKES_SHORTCUT,
+            Settings.STORIES_SHORTCUT,
             Settings.FREE_STUFF_SHORTCUT,
             Settings.SETTINGS_SHORTCUT,
             Settings.SETTINGS_LOGO_PRESS,
@@ -893,6 +909,12 @@ public final class SettingsBackup {
     static final EnumSetting<ReelsOrder> REELS_ORDER = Settings.REELS_ORDER;
 
     /**
+     * The order groups open in (D#763), held in a file as its {@link GroupOrder#fileValue}. Anything
+     * else refuses the whole file, as a comment order does.
+     */
+    static final EnumSetting<GroupOrder> GROUP_ORDER = Settings.GROUP_ORDER;
+
+    /**
      * Burn-in guard and its Dim after wait (#288), held in a file as their {@link BurnInMode#fileValue}
      * and {@link BurnInWait#fileValue}. Anything else refuses the whole file, as a reels order does.
      */
@@ -1049,6 +1071,13 @@ public final class SettingsBackup {
     static final StringSetting SHARE_ITEMS = Settings.HIDDEN_SHARE_ITEMS;
 
     /**
+     * The Marketplace sellers to hide, held in a file exactly as their row stores them: a line each,
+     * the seller's number, a space and their name. A list {@link MarketplaceSellers#clean} would
+     * change refuses the whole file.
+     */
+    static final StringSetting MARKETPLACE_SELLERS = Settings.HIDDEN_MARKETPLACE_SELLERS;
+
+    /**
      * The kinds of 3-dot menu row to hide, held in a file exactly as their row stores them: Facebook's
      * kind names, commas between. A kind this build doesn't name is carried like any other. A list
      * {@link PostMenuItems#clean} would change refuses the whole file, as a share items list does. The
@@ -1166,7 +1195,7 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, MARKETPLACE_SELLERS, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, GROUP_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
@@ -1281,6 +1310,7 @@ public final class SettingsBackup {
         private static final String CEILING_NAME = "hide_posts_over_reactions";
         private static final String POST_AGE_NAME = "hide_posts_older_than";
         private static final String SHARE_ITEMS_NAME = "hidden_share_items";
+        private static final String MARKETPLACE_SELLERS_NAME = "hidden_marketplace_sellers";
         private static final String POST_MENU_ITEMS_NAME = "hidden_post_menu_items";
         private static final String MENU_ORDER_NAME = "menu_order";
         private static final String MENU_TILES_NAME = "hidden_menu_tiles";
@@ -1299,6 +1329,7 @@ public final class SettingsBackup {
         private static final String LOGO_EMOJI_NAME = "logo_emoji";
         private static final String ACCENT_CUSTOM_NAME = "accent_custom";
         private static final String REELS_ORDER_NAME = "reels_order";
+        private static final String GROUP_ORDER_NAME = "group_order";
         private static final String BURN_IN_NAME = "burn_in_guard";
         private static final String BURN_IN_WAIT_NAME = "burn_in_wait";
         private static final String CLEAN_RETURN_NAME = "reel_clean_return";
@@ -1412,6 +1443,9 @@ public final class SettingsBackup {
         /** The clean list of share sheet items to hide the file holds, or null when it names none. Set once, as it's read. */
         @Nullable
         String shareItems;
+        /** The clean list of Marketplace sellers to hide the file holds, or null when it names none. Set once, as it's read. */
+        @Nullable
+        String marketplaceSellers;
         /** The clean list of 3-dot menu rows to hide the file holds, or null when it names none. Set once, as it's read. */
         @Nullable
         String postMenuItems;
@@ -1470,6 +1504,9 @@ public final class SettingsBackup {
         /** What the file says Sort loaded reels sorts by, or null when it names none. Set once, as it's read. */
         @Nullable
         ReelsOrder reelsOrder;
+        /** The order the file says groups open in, or null when it names none. Set once, as it's read. */
+        @Nullable
+        GroupOrder groupOrder;
         /** What the file says Burn-in guard does, or null when it names none. Set once, as it's read. */
         @Nullable
         BurnInMode burnIn;
@@ -1730,6 +1767,8 @@ public final class SettingsBackup {
             if (postAgeChange != null) changes.put(AGE, postAgeChange);
             String shareItemsChange = shareItemsChange();
             if (shareItemsChange != null) changes.put(SHARE_ITEMS, shareItemsChange);
+            String marketplaceSellersChange = marketplaceSellersChange();
+            if (marketplaceSellersChange != null) changes.put(MARKETPLACE_SELLERS, marketplaceSellersChange);
             String postMenuItemsChange = postMenuItemsChange();
             if (postMenuItemsChange != null) changes.put(POST_MENU_ITEMS, postMenuItemsChange);
             String menuOrderChange = menuOrderChange();
@@ -1769,6 +1808,8 @@ public final class SettingsBackup {
             if (accentCustomChange != null) changes.put(ACCENT_CUSTOM, accentCustomChange);
             ReelsOrder reelsOrderChange = reelsOrderChange();
             if (reelsOrderChange != null) changes.put(REELS_ORDER, reelsOrderChange);
+            GroupOrder groupOrderChange = groupOrderChange();
+            if (groupOrderChange != null) changes.put(GROUP_ORDER, groupOrderChange);
             BurnInMode burnInChange = burnInChange();
             if (burnInChange != null) changes.put(BURN_IN, burnInChange);
             BurnInWait burnInWaitChange = burnInWaitChange();
@@ -1996,6 +2037,14 @@ public final class SettingsBackup {
             return shareItems.equals(ShareSheetItems.clean(SHARE_ITEMS.savedValue())) ? null : shareItems;
         }
 
+        /** The Marketplace sellers to hide this file sets, or null when it names none or the ones already set. */
+        @Nullable
+        String marketplaceSellersChange() {
+            if (marketplaceSellers == null) return null;
+            return marketplaceSellers.equals(MarketplaceSellers.clean(MARKETPLACE_SELLERS.savedValue()))
+                    ? null : marketplaceSellers;
+        }
+
         /** The 3-dot menu rows to hide this file sets, or null when it names none or the ones already set. */
         @Nullable
         String postMenuItemsChange() {
@@ -2139,6 +2188,12 @@ public final class SettingsBackup {
             return reelsOrder == null || reelsOrder == REELS_ORDER.savedValue() ? null : reelsOrder;
         }
 
+        /** The order groups open in after this file, or null when it names none or the one already set. */
+        @Nullable
+        GroupOrder groupOrderChange() {
+            return groupOrder == null || groupOrder == GROUP_ORDER.savedValue() ? null : groupOrder;
+        }
+
         /** What Burn-in guard does after this file, or null when it names none or the one already set. */
         @Nullable
         BurnInMode burnInChange() {
@@ -2269,6 +2324,7 @@ public final class SettingsBackup {
             if (breakReels != null) state.putString(BREAK_REELS_NAME, breakReels.fileValue);
             if (watchedKeep != null) state.putString(WATCHED_KEEP_NAME, watchedKeep.fileValue);
             if (shareItems != null) state.putString(SHARE_ITEMS_NAME, shareItems);
+            if (marketplaceSellers != null) state.putString(MARKETPLACE_SELLERS_NAME, marketplaceSellers);
             if (postMenuItems != null) state.putString(POST_MENU_ITEMS_NAME, postMenuItems);
             if (menuOrder != null) state.putString(MENU_ORDER_NAME, menuOrder);
             if (menuTiles != null) state.putString(MENU_TILES_NAME, menuTiles);
@@ -2289,6 +2345,7 @@ public final class SettingsBackup {
             for (Map.Entry<StringSetting, String> colour : topBarColors.entrySet()) state.putString(colour.getKey().key, colour.getValue());
             if (accentCustom != null) state.putString(ACCENT_CUSTOM_NAME, accentCustom);
             if (reelsOrder != null) state.putString(REELS_ORDER_NAME, reelsOrder.fileValue);
+            if (groupOrder != null) state.putString(GROUP_ORDER_NAME, groupOrder.fileValue);
             if (burnIn != null) state.putString(BURN_IN_NAME, burnIn.fileValue);
             if (burnInWait != null) state.putString(BURN_IN_WAIT_NAME, burnInWait.fileValue);
             if (cleanReturn != null) state.putString(CLEAN_RETURN_NAME, cleanReturn.fileValue);
@@ -2365,6 +2422,9 @@ public final class SettingsBackup {
             Object shareItems = state.get(SHARE_ITEMS_NAME);
             read.shareItems = shareItems instanceof String && ShareSheetItems.isClean((String) shareItems)
                     ? (String) shareItems : null;
+            Object marketplaceSellers = state.get(MARKETPLACE_SELLERS_NAME);
+            read.marketplaceSellers = marketplaceSellers instanceof String
+                    && MarketplaceSellers.isClean((String) marketplaceSellers) ? (String) marketplaceSellers : null;
             Object postMenuItems = state.get(POST_MENU_ITEMS_NAME);
             read.postMenuItems = postMenuItems instanceof String && PostMenuItems.isClean((String) postMenuItems)
                     ? (String) postMenuItems : null;
@@ -2385,6 +2445,7 @@ public final class SettingsBackup {
                     ? (String) tabOrder : null;
             read.homeFeed = FeedsSubtab.fromFile(state.get(HOME_FEED_NAME));
             read.reelsOrder = ReelsOrder.fromFile(state.get(REELS_ORDER_NAME));
+            read.groupOrder = GroupOrder.fromFile(state.get(GROUP_ORDER_NAME));
             read.burnIn = BurnInMode.fromFile(state.get(BURN_IN_NAME));
             read.burnInWait = BurnInWait.fromFile(state.get(BURN_IN_WAIT_NAME));
             read.cleanReturn = CleanReturn.fromFile(state.get(CLEAN_RETURN_NAME));
@@ -2483,6 +2544,7 @@ public final class SettingsBackup {
             switches.put(REELS_QUALITY.key, of(REELS_QUALITY).fileValue);
             switches.put(STORIES_QUALITY.key, of(STORIES_QUALITY).fileValue);
             switches.put(REELS_ORDER.key, of(REELS_ORDER).fileValue);
+            switches.put(GROUP_ORDER.key, of(GROUP_ORDER).fileValue);
             switches.put(BURN_IN.key, of(BURN_IN).fileValue);
             switches.put(BURN_IN_WAIT.key, of(BURN_IN_WAIT).fileValue);
             switches.put(CLEAN_RETURN.key, of(CLEAN_RETURN).fileValue);
@@ -2518,6 +2580,7 @@ public final class SettingsBackup {
             switches.put(KEPT.key, PostWords.clean(of(KEPT)));
             switches.put(SOURCES.key, PostSources.clean(of(SOURCES)));
             switches.put(SHARE_ITEMS.key, ShareSheetItems.clean(of(SHARE_ITEMS)));
+            switches.put(MARKETPLACE_SELLERS.key, MarketplaceSellers.clean(of(MARKETPLACE_SELLERS)));
             switches.put(POST_MENU_ITEMS.key, PostMenuItems.clean(of(POST_MENU_ITEMS)));
             switches.put(MENU_ORDER.key, MenuOrder.clean(of(MENU_ORDER)));
             switches.put(MENU_TILES.key, MenuTiles.clean(of(MENU_TILES)));
@@ -2683,6 +2746,7 @@ public final class SettingsBackup {
         ReactionCeiling ceiling = null;
         PostAge postAge = null;
         String shareItems = null;
+        String marketplaceSellers = null;
         String postMenuItems = null;
         String menuOrder = null;
         String menuTiles = null;
@@ -2703,6 +2767,7 @@ public final class SettingsBackup {
         Map<StringSetting, String> topBarColors = new LinkedHashMap<>();
         String accentCustom = null;
         ReelsOrder reelsOrder = null;
+        GroupOrder groupOrder = null;
         BurnInMode burnIn = null;
         BurnInWait burnInWait = null;
         CleanReturn cleanReturn = null;
@@ -2892,6 +2957,11 @@ public final class SettingsBackup {
                 if (reelsOrder == null) throw new Rejected(Reason.VALUE, "Not a reels order: " + name);
                 continue;
             }
+            if (GROUP_ORDER.key.equals(name)) {
+                groupOrder = GroupOrder.fromFile(values.opt(name));
+                if (groupOrder == null) throw new Rejected(Reason.VALUE, "Not a group order: " + name);
+                continue;
+            }
             if (BURN_IN.key.equals(name)) {
                 burnIn = BurnInMode.fromFile(values.opt(name));
                 if (burnIn == null) throw new Rejected(Reason.VALUE, "Not a burn-in guard choice: " + name);
@@ -3070,6 +3140,14 @@ public final class SettingsBackup {
                 shareItems = (String) value;
                 continue;
             }
+            if (MARKETPLACE_SELLERS.key.equals(name)) {
+                Object value = values.opt(name);
+                if (!(value instanceof String) || !MarketplaceSellers.isClean((String) value)) {
+                    throw new Rejected(Reason.VALUE, "Not one clean list of Marketplace sellers: " + name);
+                }
+                marketplaceSellers = (String) value;
+                continue;
+            }
             if (POST_MENU_ITEMS.key.equals(name)) {
                 Object value = values.opt(name);
                 if (!(value instanceof String) || !PostMenuItems.isClean((String) value)) {
@@ -3176,6 +3254,7 @@ public final class SettingsBackup {
         read.breakReels = breakReels;
         read.watchedKeep = watchedKeep;
         read.shareItems = shareItems;
+        read.marketplaceSellers = marketplaceSellers;
         read.postMenuItems = postMenuItems;
         read.menuOrder = menuOrder;
         read.menuTiles = menuTiles;
@@ -3196,6 +3275,7 @@ public final class SettingsBackup {
         read.topBarColors.putAll(topBarColors);
         read.accentCustom = accentCustom;
         read.reelsOrder = reelsOrder;
+        read.groupOrder = groupOrder;
         read.burnIn = burnIn;
         read.burnInWait = burnInWait;
         read.cleanReturn = cleanReturn;

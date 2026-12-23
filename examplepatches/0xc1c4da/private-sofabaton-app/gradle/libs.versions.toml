@@ -1,0 +1,14 @@
+[versions]
+morphe-patcher = "2.9.0"
+morphe-patches-library = "2.5.0-dev.2"
+smali = "a68ae1212f"
+
+[libraries]
+smali = { module = "com.github.MorpheApp.smali:smali", version.ref = "smali" }
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
+morphe-patches-library = { module = "io.github.morpheapp:morphe-patches-library", version.ref = "morphe-patches-library" }
+junit = "junit:junit:4.13.2"
+robolectric = "org.robolectric:robolectric:4.17"
+
+[plugins]
+android-library = { id = "com.android.library" }

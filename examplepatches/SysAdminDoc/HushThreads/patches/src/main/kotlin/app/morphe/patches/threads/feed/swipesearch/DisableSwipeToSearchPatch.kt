@@ -7,9 +7,10 @@
 package app.morphe.patches.threads.feed.swipesearch
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.ads.sourceOrNull
@@ -81,7 +82,7 @@ internal class SwipePage(
  * parameter the constructor hasn't written over. Anything else is refused rather than guessed.
  */
 @Suppress("unused")
-val disableSwipeToSearchPatch = bytecodePatch(
+val disableSwipeToSearchPatch = patch(
     name = PATCH,
     description = "Stops a sideways swipe on your feed from sliding into Search. The Search button still opens " +
         "Search. Threads only has the swipe on some accounts. Good if you keep landing in Search while you scroll. " +
@@ -113,7 +114,7 @@ private fun Method.signature() = "$definingClass->$name(${parameterTypes.joinToS
 private fun FieldReference.descriptor() = "$definingClass->$name:$type"
 
 /** The home pager's check and the constructor that stores what it reads. Throws unless each is the only one. */
-internal fun BytecodePatchContext.swipePage(): SwipePage {
+internal fun swipePage(): SwipePage {
     val sites = classesNoted(TABS_NOTE)
         .flatMap { it.methods }
         .distinctBy { it.signature() }
@@ -157,7 +158,7 @@ private fun Method.searchPageChecks(): List<Pair<Int, Int>> {
  * The page enum's constants by field name, for the enum [type]: each constant's name is the last
  * string loaded before its static field is set. Null unless [type] is an enum.
  */
-private fun BytecodePatchContext.pageNames(type: String): Map<String, String>? {
+private fun pageNames(type: String): Map<String, String>? {
     val enum = classDefByOrNull(type) ?: return null
     if (enum.superclass != "Ljava/lang/Enum;") return null
     val code = enum.methods.singleOrNull { it.name == "<clinit>" }?.implementation?.instructions?.toList() ?: return null
@@ -174,7 +175,7 @@ private fun BytecodePatchContext.pageNames(type: String): Map<String, String>? {
 }
 
 /** Throws unless the check at [guard] in [screen] is the home pager's: an array of FEED and SEARCH from the page enum. */
-private fun BytecodePatchContext.requirePages(screen: Method, guard: Int, array: Int) {
+private fun requirePages(screen: Method, guard: Int, array: Int) {
     val code = screen.implementation!!.instructions.toList()
     val search = code[guard + 1].getReference<FieldReference>()!!
     val pages = code[array] as FiveRegisterInstruction
@@ -201,7 +202,7 @@ private fun BytecodePatchContext.requirePages(screen: Method, guard: Int, array:
  * The one write of [flag], as the mutable constructor that writes it and the index of the
  * `iput-boolean`. Throws unless [flag] is a final field of its class, written once, in a constructor.
  */
-private fun BytecodePatchContext.flagStore(flag: FieldReference): Pair<MutableMethod, Int> {
+private fun flagStore(flag: FieldReference): Pair<MutableMethod, Int> {
     val owner = mutableClassDefBy(flag.definingClass)
     val field = owner.fields.singleOrNull { it.name == flag.name && it.type == flag.type }
     if (field == null || !AccessFlags.FINAL.isSet(field.accessFlags) || AccessFlags.STATIC.isSet(field.accessFlags)) {

@@ -8,8 +8,8 @@ import app.morphe.extension.shared.settings.StringSetting;
 
 /**
  * What a reply is matched against, which isn't a switch. {@link
- * app.morphe.extension.hushthreads.settings.Settings} holds only switches, which is all a settings
- * file carries, so the patterns are kept here, the way a save's choices are.
+ * app.morphe.extension.hushthreads.settings.Settings} holds only switches, so the patterns are
+ * kept here, the way a save's choices are. A settings file carries them as a value.
  */
 public final class CommentSettings {
     private CommentSettings() {

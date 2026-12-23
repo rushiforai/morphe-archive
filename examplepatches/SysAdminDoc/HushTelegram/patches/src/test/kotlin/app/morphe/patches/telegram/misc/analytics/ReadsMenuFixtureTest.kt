@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.analytics
 import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
+import app.morphe.KeptClasses
 import app.morphe.PatchContexts
 import app.morphe.hostsOf
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
@@ -30,9 +31,8 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
-private val READS_MENU_HOST_CACHE = ConcurrentHashMap<String, List<ClassDef>>()
+private val READS_MENU_HOST_CACHE = KeptClasses<String, ClassDef>()
 
 /**
  * The chat screen's slice Send read receipts in a chat's menu needs from [build] (#69), the one Outside

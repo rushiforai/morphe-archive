@@ -53,14 +53,28 @@ public final class SdhAvoid {
     private static final Map<Activity, TrackSession> SESSIONS = new WeakHashMap<Activity, TrackSession>();
     private static final Map<String, Boolean> URL_VERDICTS =
             new ConcurrentHashMap<String, Boolean>();
-    private static final ExecutorService NET = Executors.newCachedThreadPool();
+    private static final ExecutorService NET = Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory() {
+        @Override public Thread newThread(Runnable r) {
+            Thread t = new Thread(r, "SdhAvoid-NET");
+            t.setDaemon(true);
+            return t;
+        }
+    });
     private static final Set<String> INFLIGHT = new HashSet<String>();
     private static volatile Context lastApp;
-    /**
-     * True while the cue cleaner may run: the selected subtitle track is English and is hearing-impaired
-     * (by label or content) or no full-dialogue English track remains to switch to.
-     */
+    /** True while the selected subtitle track is English text; the cleaning switch is read in the hook. */
     private static volatile boolean cleanActive;
+    /** Log name of that track. */
+    private static volatile String trackName = "";
+    /** Playback's view is gone: the cleaning counts are written out. */
+    private static final View.OnAttachStateChangeListener VIEW_GONE = new View.OnAttachStateChangeListener() {
+        @Override public void onViewAttachedToWindow(View view) {
+        }
+
+        @Override public void onViewDetachedFromWindow(View view) {
+            SdhClean.flush();
+        }
+    };
     private static final long USER_GRACE_MS = 15000L;
     private static final int SAMPLE_CUES = 40;
     private static final int MAX_SWITCHES_PER_MEDIA = 4;
@@ -87,6 +101,8 @@ public final class SdhAvoid {
                         SESSIONS.put(activity, session);
                     }
                     session.offer(player);
+                    playerView.removeOnAttachStateChangeListener(VIEW_GONE);
+                    playerView.addOnAttachStateChangeListener(VIEW_GONE);
                 } catch (Throwable error) {
                     Log.w(TAG, "hook failed", error);
                 }
@@ -95,19 +111,41 @@ public final class SdhAvoid {
     }
 
     /**
-     * Smali hook target for SubtitleView.setCues(List): rewrites each cue with
+     * Smali hook target for SubtitleView.setCues(List): rewrites each English cue with
      * the cleaner when enabled, drops cues that become empty. Same list
      * reference back when nothing changed, original list on any failure.
      */
     public static List cleanCues(List cues) {
+        List shown = cleaned(cues);
+        app.tikkamasalla.stremio.introskip.ButtonLane.note(shown);
+        return shown;
+    }
+
+    private static List cleaned(List cues) {
         try {
             cues = LateSubsCues.pick(cues);
-            if (cues == null || cues.isEmpty()) return cues;
+            if (cues == null || cues.isEmpty()) {
+                SdhClean.gap();
+                return cues;
+            }
+            // Overlap stagger (1.6.12 only, no setting): same-spot text cues stack one line apart.
+            // Runs before the cleaning gate on purpose: layout, not cleanup.
+            cues = SubOverlap.separate(cues);
             Context app = lastApp;
-            if (app == null || !(cleanActive || LateSubsCues.isDrawing()) || !SdhPrefs.isCleanEnabled(app)) return cues;
+            boolean late = LateSubsCues.isDrawing();
+            if (app == null || !(late ? LateSubsCues.isDrawingEnglish() : cleanActive)
+                    || !SdhPrefs.isCleanEnabled(app)) {
+                SdhClean.end();
+                return cues;
+            }
+            SdhClean.begin(late ? LateSubsCues.drawingName() : trackName, playVid());
             List<Object> out = new ArrayList<Object>(cues.size());
+            String[] came = new String[cues.size()];
+            String[] shown = new String[cues.size()];
             boolean changed = false;
+            int at = -1;
             for (Object item : cues) {
+                at++;
                 if (!(item instanceof Cue)) {
                     out.add(item);
                     continue;
@@ -119,11 +157,13 @@ public final class SdhAvoid {
                     continue;
                 }
                 String raw = text.toString();
-                if (!SdhLabels.isSoundCue(raw)) {
+                String cleaned = SdhClean.clean(raw);
+                came[at] = raw;
+                shown[at] = cleaned;
+                if (cleaned == raw) {
                     out.add(item);
                     continue;
                 }
-                String cleaned = SdhLabels.cleanCueText(raw);
                 if (cleaned == null) {
                     changed = true;
                     continue;
@@ -136,10 +176,40 @@ public final class SdhAvoid {
                 }
                 changed = true;
             }
+            SdhClean.frame(came, shown, System.nanoTime() / 1000000L);
             return changed ? out : cues;
         } catch (Throwable error) {
             return cues;
         }
+    }
+
+    private static String playVid() {
+        try {
+            return app.tikkamasalla.stremio.oneahead.OneAheadTrigger.currentPlayVid();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    /** Every English text track is cleaned, whatever its label, its score or the tracks beside it. */
+    static boolean cleans(String lang, boolean bitmap) {
+        return "en".equals(lang) && !bitmap;
+    }
+
+    /** The two switches are independent: either one needs the player listener. */
+    static boolean listens(boolean avoid, boolean clean) {
+        return avoid || clean;
+    }
+
+    /** The add-on file's address for a track id, or null. 1.6.12 ids carry the period prefix: "1:https://...". */
+    static String addonUrl(String id) {
+        if (id == null) return null;
+        int colon = id.indexOf(':');
+        boolean prefixed = colon > 0;
+        for (int i = 0; prefixed && i < colon; i++) prefixed = Character.isDigit(id.charAt(i));
+        String url = prefixed ? id.substring(colon + 1) : id;
+        String lower = url.toLowerCase(Locale.US);
+        return lower.startsWith("http://") || lower.startsWith("https://") ? url : null;
     }
 
     private static Activity activityOf(Context context) {
@@ -171,13 +241,13 @@ public final class SdhAvoid {
         private final Activity activity;
         private Player player;
         private boolean closed;
-        private String mediaKey = "";
+        private volatile String mediaKey = "";
         private final Set<String> switchedAway = new HashSet<String>();
         private final Set<String> sdhContent = new HashSet<String>();
         private final List<String> sample = new ArrayList<String>();
         private String samplingId;
         private int switches;
-        private int generation;
+        private volatile int generation;
         private boolean userLocked;
         private String lastAutoId;
         private String lastSeenId;
@@ -197,9 +267,15 @@ public final class SdhAvoid {
                     } catch (Throwable error) {
                         Log.w(TAG, "rank failed", error);
                     }
+                } else if ("onPlaybackStateChanged".equals(name) && args.length == 1) {
+                    // Idle or ended.
+                    if (Integer.valueOf(1).equals(args[0]) || Integer.valueOf(4).equals(args[0])) SdhClean.flush();
                 } else if ("onMediaItemTransition".equals(name) && args.length == 2) {
                     try {
                         resetMedia();
+                        mediaKey = mediaKey();
+                        // A replaced item can keep equal tracks, which reports no track change.
+                        updateCleaner(selectedOf(textEntries()));
                     } catch (Throwable error) {
                         Log.w(TAG, "reset failed", error);
                     }
@@ -218,8 +294,8 @@ public final class SdhAvoid {
         }
 
         void offer(Player next) {
-            if (!SdhPrefs.isAvoidEnabled(activity)) {
-                // Setting off: no listener on the player at all.
+            if (!listens(SdhPrefs.isAvoidEnabled(activity), SdhPrefs.isCleanEnabled(activity))) {
+                // Both settings off: no listener on the player at all.
                 try {
                     if (player != null) player.removeListener(listener);
                 } catch (Throwable ignored) {
@@ -227,6 +303,7 @@ public final class SdhAvoid {
                 }
                 player = null;
                 cleanActive = false;
+                SdhClean.end();
                 return;
             }
             if (next == player) return;
@@ -251,6 +328,7 @@ public final class SdhAvoid {
         }
 
         private void resetMedia() {
+            SdhClean.end();
             mediaKey = "";
             cleanActive = false;
             switchedAway.clear();
@@ -337,26 +415,20 @@ public final class SdhAvoid {
 
         private void evaluate() {
             if (player == null) return;
-            if (!SdhPrefs.isAvoidEnabled(activity)) return;
             String key = mediaKey();
             if (!key.equals(mediaKey)) {
                 resetMedia();
                 mediaKey = key;
             }
             List<Entry> entries = textEntries();
-            if (entries.isEmpty()) return;
-            Entry selected = null;
-            for (Entry entry : entries) {
-                if (entry.selected) {
-                    selected = entry;
-                    break;
-                }
-            }
-            if (selected == null) {
-                cleanActive = false;
+            if (entries.isEmpty()) {
+                updateCleaner(null);
                 return;
             }
-            updateCleaner(entries, selected);
+            Entry selected = selectedOf(entries);
+            updateCleaner(selected);
+            if (!SdhPrefs.isAvoidEnabled(activity)) return;
+            if (selected == null) return;
             if (!"en".equals(selected.lang)) {
                 // Other languages use brackets for signs and names: leave them untouched.
                 samplingId = null;
@@ -432,27 +504,19 @@ public final class SdhAvoid {
             else switchTo(best, "label");
         }
 
-        /**
-         * The cleaner runs only on an English track that is SDH (label, role or content verdict), or when
-         * no other same-language track that is not SDH is left to switch to. A normal dialogue track
-         * with alternatives is shown untouched.
-         */
-        private void updateCleaner(List<Entry> entries, Entry selected) {
-            boolean on = false;
-            if ("en".equals(selected.lang)) {
-                on = selected.kind == SdhLabels.KIND_SDH || sdhContent.contains(selected.id);
-                if (!on) {
-                    boolean alternative = false;
-                    for (Entry entry : entries) {
-                        if (entry.id.equals(selected.id) || sdhContent.contains(entry.id)) continue;
-                        if (!entry.lang.equals(selected.lang) || entry.kind == SdhLabels.KIND_SDH) continue;
-                        alternative = true;
-                        break;
-                    }
-                    on = !alternative;
-                }
+        private Entry selectedOf(List<Entry> entries) {
+            for (Entry entry : entries) {
+                if (entry.selected) return entry;
             }
-            cleanActive = on;
+            return null;
+        }
+
+        private void updateCleaner(Entry selected) {
+            cleanActive = selected != null && cleans(selected.lang, selected.bitmap);
+            String url = selected == null ? null : addonUrl(selected.format.id);
+            trackName = selected == null ? "" : url == null ? selected.id : SdhLabels.redactUrl(url);
+            // The session opens with the first cue (cleanCues); a track without cleaning closes it here.
+            if (!cleanActive && !LateSubsCues.isDrawing()) SdhClean.end();
         }
 
         private void logState(List<Entry> entries, Entry selected) {
@@ -475,10 +539,7 @@ public final class SdhAvoid {
         }
 
         private boolean isAddon(Entry entry) {
-            String id = entry.format.id;
-            if (id == null) return false;
-            String lower = id.toLowerCase(Locale.US);
-            return lower.startsWith("http://") || lower.startsWith("https://");
+            return addonUrl(entry.format.id) != null;
         }
 
         private void armSampling(Entry selected) {
@@ -523,7 +584,6 @@ public final class SdhAvoid {
                 if (entry.id.equals(id) && entry.selected) current = entry;
             }
             if (current == null) return;
-            updateCleaner(entries, current);
             String prefLang = current.lang;
             Entry next = null;
             List<Entry> pool = new ArrayList<Entry>();
@@ -553,8 +613,19 @@ public final class SdhAvoid {
         }
 
         private void resolveAddon(final Entry entry, final List<Entry> pool) {
-            final String url = entry.format.id;
+            final String url = addonUrl(entry.format.id);
             if (url == null) return;
+            try {
+                android.content.Context ctx = null;
+                try {
+                    ctx = activity.getApplicationContext();
+                } catch (Throwable ignored) {
+                    // In-memory only.
+                }
+                app.tikkamasalla.stremio.introskip.SubPrefetch.rememberFromUrl(ctx, url);
+            } catch (Throwable ignored) {
+                // Learning is best effort.
+            }
             Boolean known = URL_VERDICTS.get(url);
             if (known != null) {
                 onAddonVerdict(entry, pool, url, known.booleanValue());
@@ -563,6 +634,7 @@ public final class SdhAvoid {
             if (!INFLIGHT.add(url)) return;
             final int gen = generation;
             final String media = mediaKey;
+            final String startVid = app.tikkamasalla.stremio.oneahead.OneAheadTrigger.currentPlayVid();
             NET.execute(new Runnable() {
                 @Override
                 public void run() {
@@ -576,9 +648,22 @@ public final class SdhAvoid {
                             List<String> cues = SdhLabels.parseSubtitleFile(url, body);
                             if (cues.size() > 200) cues = cues.subList(0, 200);
                             double score = SdhLabels.scoreCues(cues);
-                            Log.i(TAG, "addon score " + url + " = " + score
+                            Log.i(TAG, "addon score " + SdhLabels.redactUrl(url) + " = " + score
                                     + " over " + cues.size() + " cues");
                             sdh = score >= SdhLabels.SDH_THRESHOLD;
+                            if (!sdh && entry.kind == SdhLabels.KIND_FULL
+                                    && gen == generation && media.equals(mediaKey)
+                                    && startVid != null && !startVid.isEmpty()) {
+                                try {
+                                    if (startVid.equals(app.tikkamasalla.stremio.oneahead.OneAheadTrigger.currentPlayVid())
+                                            && gen == generation && media.equals(mediaKey)) {
+                                        SubCues.noteTrack(startVid, body, true);
+                                        Log.i(TAG, SubCues.gapShadowLine(startVid, 0.0, 0.0));
+                                        String rs = SubCues.recapShadowLineIfIntroKnown(startVid);
+                                        if (rs != null) Log.i(TAG, rs);
+                                    }
+                                } catch (Throwable ignored) { }
+                            }
                         }
                     } catch (Throwable error) {
                         Log.w(TAG, "addon fetch failed", error);
@@ -607,7 +692,7 @@ public final class SdhAvoid {
             if (!sdh) {
                 List<Entry> fresh = textEntries();
                 for (Entry candidate : fresh) {
-                    if (url.equals(candidate.format.id)) {
+                    if (url.equals(addonUrl(candidate.format.id))) {
                         if (candidate.selected) return;
                         switchTo(candidate, "addon verified");
                         return;
@@ -616,7 +701,7 @@ public final class SdhAvoid {
                 return;
             }
             sdhContent.add(entry.id);
-            Log.i(TAG, "addon is SDH, trying next: " + url);
+            Log.i(TAG, "addon is SDH, trying next: " + SdhLabels.redactUrl(url));
             evaluate();
         }
 

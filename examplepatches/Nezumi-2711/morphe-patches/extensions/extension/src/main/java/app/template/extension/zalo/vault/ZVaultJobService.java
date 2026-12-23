@@ -72,7 +72,8 @@ public final class ZVaultJobService extends JobService {
         try {
             JobScheduler scheduler = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (scheduler == null) return;
-            boolean wanted = VaultServices.active() && !VaultServices.store().unfinished(1).isEmpty();
+            boolean wanted = VaultServices.active()
+                && (TextBackup.enabled(context) || !VaultServices.store().unfinished(1).isEmpty());
             if (!wanted) {
                 cancel(scheduler, JOB_MAIN);
                 cancel(scheduler, JOB_ESCALATION);

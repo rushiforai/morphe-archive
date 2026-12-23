@@ -6,7 +6,10 @@ package app.morphe.patches.telegram.ads
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.newInstance
+import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -16,20 +19,26 @@ import app.morphe.patches.telegram.misc.extension.enableCapability
 import app.morphe.patches.telegram.misc.extension.enableStatus
 import app.morphe.patches.telegram.misc.extension.freeLocalsAt
 import app.morphe.patches.telegram.misc.extension.handleTargets
+import app.morphe.patches.telegram.misc.extension.patchLog
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.returnEarlyWhen
 import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
+import app.morphe.patches.telegram.misc.extension.writeStub
+import app.morphe.patches.telegram.misc.localcontrols.requireReachable
 import app.morphe.patches.telegram.misc.settings.settingsPatch
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.indexOfFirstInstruction
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.util.names.origDefiningClass
 import app.morphe.util.names.origName
 import app.morphe.util.names.origString
 import app.morphe.util.names.tgFingerprint
+import app.morphe.util.names.tgMutableClassDefBy
 
 private const val PATCH = "Hide ads"
 
@@ -76,6 +85,22 @@ internal object SearchSponsoredPeersFingerprint : Fingerprint(
     filters = listOf(newInstance(GET_SPONSORED_PEERS)),
 )
 
+internal const val SPONSORED_PEER = "Lorg/telegram/tgnet/TLRPC\$TL_sponsoredPeer;"
+
+/**
+ * The search row's `setAd`, which only stores the sponsored account the row shows, null on an
+ * ordinary result. The row's class is renamed in every build, but a view's setters aren't.
+ */
+internal object SearchRowSetAdFingerprint : Fingerprint(
+    name = "setAd",
+    returnType = "V",
+    parameters = listOf(SPONSORED_PEER),
+)
+
+private const val AD_WORD = "Lorg/telegram/messenger/R\$string;->SearchAd:I"
+private const val TELEGRAM_STRING = "Lorg/telegram/messenger/LocaleController;->getString(I)Ljava/lang/String;"
+private const val NODE_INFO = "Landroid/view/accessibility/AccessibilityNodeInfo;"
+
 /**
  * Keeps Telegram from asking for sponsored messages.
  *
@@ -92,6 +117,10 @@ internal object SearchSponsoredPeersFingerprint : Fingerprint(
  * 2026-10-01, after a signed-in phone showed an Ad row above the results for "news" and "music"
  * and Telegram's own request log showed `contacts.getSponsoredPeers` and then
  * `messages.viewSponsoredMessage` going out for it.
+ *
+ * With the switch off that row is back, and Telegram draws its Ad badge without putting it in the
+ * row's text for a screen reader, so TalkBack read it as an ordinary result (S22, 2026-10-30).
+ * [nameSearchAds] has the row say it. A build that can't have that keeps the three requests.
  */
 @Suppress("unused")
 val hideAdsPatch = bytecodePatch(
@@ -137,7 +166,54 @@ val hideAdsPatch = bytecodePatch(
             }
         }
 
+        nameSearchAds()?.let { patchLog.warning("$PATCH: $it. A screen reader won't say that a sponsored search row is an ad.") }
+
         enableStatus("hideAds")
+    }
+}
+
+/**
+ * Passes the text a search row gives a screen reader through the extension, together with the
+ * sponsored account the row shows, right before the row hands it over.
+ *
+ * @return why this build can't have it, with nothing changed, or null once it does
+ */
+private fun BytecodePatchContext.nameSearchAds(): String? {
+    val setAd = SearchRowSetAdFingerprint.methodOrNull ?: return "no row has a setAd for a sponsored account"
+    val ad = setAd.instructions.mapNotNull { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? FieldReference)
+            ?.takeIf { instruction.opcode == Opcode.IPUT_OBJECT && it.type == SPONSORED_PEER && it.definingClass == setAd.definingClass }
+    }.singleOrNull() ?: return "the search row's setAd doesn't store the sponsored account in one field of its own"
+    val describe = tgMutableClassDefBy(setAd.definingClass).methods.singleOrNull {
+        it.name == "onInitializeAccessibilityNodeInfo" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(NODE_INFO)
+    } ?: return "the search row doesn't describe itself to a screen reader"
+    val handOver = describe.instructions.withIndex().filter { (_, it) ->
+        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == "$NODE_INFO->setText(Ljava/lang/CharSequence;)V"
+    }.singleOrNull() ?: return "the search row doesn't hand a screen reader its text in one place"
+    val call = handOver.value as? FiveRegisterInstruction ?: return "the search row hands over its text from a register out of reach"
+    val row = describe.implementation!!.registerCount - 2
+    if (row > 15) return "the search row is out of an instance field read's reach"
+    return try {
+        requireReachable(AD_WORD, static = true)
+        requireReachable(TELEGRAM_STRING, static = true)
+        val sponsored = describe.freeLocalsAt(PATCH, handOver.index, 1).single()
+        writeStub(ADS, "adWord", 1, """
+            sget v0, $AD_WORD
+            invoke-static {v0}, $TELEGRAM_STRING
+            move-result-object v0
+            return-object v0
+        """)
+        describe.addInstructionsAtControlFlowLabel(
+            handOver.index,
+            """
+                iget-object v$sponsored, v$row, $ad
+                invoke-static {v${call.registerD}, v$sponsored}, $ADS->rowText(Ljava/lang/CharSequence;Ljava/lang/Object;)Ljava/lang/CharSequence;
+                move-result-object v${call.registerD}
+            """,
+        )
+        null
+    } catch (e: PatchException) {
+        e.message
     }
 }
 

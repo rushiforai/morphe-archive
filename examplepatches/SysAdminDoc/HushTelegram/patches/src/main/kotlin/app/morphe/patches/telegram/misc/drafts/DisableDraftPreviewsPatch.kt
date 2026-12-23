@@ -106,8 +106,9 @@ val disableDraftPreviewsPatch = bytecodePatch(
     name = PATCH,
     description = "Keeps Telegram from looking up a link's preview before you send the message. Sent messages still get" +
         " a preview. The same page has Keep drafts on this phone, so unsent drafts stop syncing to your other devices," +
-        " and Keep searches on this phone, so what you type in the main search isn't sent to Telegram. Each starts" +
-        " off. Turn them on in HushTelegram settings > Privacy.",
+        " and Keep searches on this phone, so what you type in the main search isn't sent to Telegram. Search operators" +
+        " and regex adds from:, type:, dates and patterns to message search. Each starts off. Turn them on in" +
+        " HushTelegram settings > Privacy. Telegram can see the first three.",
     default = true,
 ) {
     category("Privacy")
@@ -119,11 +120,13 @@ val disableDraftPreviewsPatch = bytecodePatch(
         DraftPreviewTarget.entries.forEach { requireStatusMethod(it.capability) }
         requireStatusMethod("localDrafts")
         requireStatusMethod("localSearch")
+        requireStatusMethod("advancedSearch")
         requireStatusMethod("linkPreviewRules")
         // Every builder, skip target and borrowed register is checked before the first edit.
         val hooks = resolveDraftPreviewHooks()
         val drafts = resolveLocalDraftHook()
         val search = resolveLocalSearch()
+        val operators = resolveAdvancedSearch()
         // Link preview rules only touch the start of a message's send, so a build that sends
         // differently keeps the rest of the patch.
         val previewRules = try {
@@ -147,6 +150,14 @@ val disableDraftPreviewsPatch = bytecodePatch(
         enableCapability("localDrafts")
         search.apply()
         enableCapability("localSearch")
+        operators.missing?.let {
+            patchLog.warning("$PATCH: $it. " + if (operators.gate == null) "The patch goes on without Search operators and regex."
+                else "Search inside a chat goes without the Regex and Match case buttons.")
+        }
+        if (operators.gate != null) {
+            operators.apply()
+            enableCapability("advancedSearch")
+        }
         for ((target, hook) in hooks) {
             hook.method.addInstructionsAtControlFlowLabel(hook.index, hook.code,
                 ExternalLabel("hush_done", hook.method.getInstruction(hook.finish)))

@@ -57,7 +57,7 @@ public class UnanalysedSavedMixTest {
         assertTrue(p.fallback);
         assertNull(p.preset);
         assertFalse(p.unanalysed);
-        assertTrue(String.valueOf(p.warnings), says(p, "a plain fade instead of the saved mix"));
+        assertTrue(String.valueOf(p.warnings), says(p, "the saved mix can't play"));
         // no pick: the placeholder as before, no note
         assertNull(plan(null, null, 150, 10, null).warnings);
     }

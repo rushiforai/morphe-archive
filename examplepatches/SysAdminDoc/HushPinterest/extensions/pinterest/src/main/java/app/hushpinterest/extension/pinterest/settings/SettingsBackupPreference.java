@@ -619,6 +619,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_long_press_view": return L10n.t("Long-press view");
             case "hushpinterest_viewer_arrows": return L10n.t("Arrows in View");
             case "hushpinterest_long_press_copy": return L10n.t("Long-press copy");
+            case "hushpinterest_long_press_delete": return L10n.t("Long-press delete");
             case "hushpinterest_long_press_menu_stays": return L10n.t("Keep the long-press menu open");
             case "hushpinterest_long_press_hide_save": return L10n.t("Hide Save in the long-press menu");
             case "hushpinterest_long_press_hide_send": return L10n.t("Hide Send in the long-press menu");
@@ -639,6 +640,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_hide_home_tabs": return L10n.t("Hide Home tabs");
             case "hushpinterest_search_tab_keyboard": return L10n.t("Second Search tap opens the keyboard");
             case "hushpinterest_hide_nav_badge": return L10n.t("Hide Notifications dot");
+            case "hushpinterest_messages_tab": return L10n.t("Messages tab");
             case "hushpinterest_hide_header_buttons": return L10n.t("Hide header buttons");
             case "hushpinterest_hide_creator_hub": return L10n.t("Hide Creator Hub and board suggestions");
             case "hushpinterest_black_bottom_bar": return L10n.t("Black bottom bar");

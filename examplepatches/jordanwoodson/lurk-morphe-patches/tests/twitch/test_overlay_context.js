@@ -14,12 +14,12 @@ const modules={react:React,native:{NativeModules:{TwitchRNFeedSettings:{getLurkC
  const q=JSON.parse(raw);calls.push(q);if(q.op==='acquire')leases.set(q.id,q);if(q.op==='release')leases.delete(q.id);
  const lease=leases.get(q.id);return JSON.stringify(q.op==='config'?config:q.op==='acquire'?{active:true}:q.op==='catalog'&&lease?{...lease,generation:1,emotes:{Kappa:'lurk7s_'+lease.channel},badges:[{title:'provider',url:'https://example.test/badge.png'},{title:'he/him',url:'data:image/png;base64,AA=='}]}:{});
  }}}},row:{ChatMessageRow:{type:p=>{rows.set(p.message.id,p);return null;}}},body:{MessageBody:()=>null},time:{TimestampPart:()=>null,formatTimestamp:()=>''},
- store:{useChatStore:()=>{},useChatSelector:()=>{}},metrics:{ChatTextMetricsContext:{},ChatFontScaleContext:{}},badges:{badgeKey:(s,v)=>s+'/'+v},stage:{useClassicStagePresentation:()=>{}},column:{useColumnTrackWidth:()=>{}},
+ store:{useChatStore:()=>{},useChatSelector:()=>{}},metrics:{ChatTextMetricsContext:{},ChatFontScaleContext:{}},badges:{badgeKey:(s,v)=>s+'/'+v},stage:{useClassicStagePresentation:()=>{}},split:{resolveColumnSplit:()=>{}},info:{ChannelMetadata:()=>null},
  theatreStore:{useTheatreChatStore:p=>stores[p.channelLogin]},
  overlayHost:{OneChatOverlayHost:p=>{const identity=React.useRef({});hostInstances.set(p.channelLogin,identity.current);modules.theatreStore.useTheatreChatStore({channelLogin:p.channelLogin});return React.createElement(ChatLine,{line:p.line,...p.rowContext});}}
 };
 function ChatLine(p){const {type,...message}=p.line;return React.createElement(modules.row.ChatMessageRow,{message,openURL:action,onPressEmote:action,onReply:action,onOpenThread:action,...p.rowContext,...('channelID'in p?{channelID:p.channelID}:{}),...('chatStore'in p?{chatStore:p.chatStore}:{})});}
-modules.classicColumn={ClassicChatColumn:()=>null};modules.chatArea={ChatArea:()=>null};
+modules.classicColumn={ClassicChatColumn:()=>null};modules.columnHeader={ChatColumnHeader:()=>null};modules.chatArea={ChatArea:()=>null};
 const originalHost=modules.overlayHost.OneChatOverlayHost,originalStore=modules.theatreStore.useTheatreChatStore;
 modules.chatData={useChatData:()=>null};modules.completion={createEmoteProvider:()=>null};
 const global={console,__r:id=>modules[id],RN$registerCallableModule:()=>{},setTimeout:()=>1,clearTimeout:()=>{}};global.globalThis=global;

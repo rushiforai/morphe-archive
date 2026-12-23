@@ -262,6 +262,9 @@ Hide gift purchase popups	Скрывать предложения купить �
 Hides the pop-up suggesting you buy a gift for a blog. You can still open gifting yourself.	Скрывает всплывающее окно с предложением купить подарок для блога. Открыть подарки вы всё равно можете сами.
 Line between posts	Линия между постами
 Draws a thin line in the gap between posts, so it's easier to see where one ends and the next begins.	Рисует тонкую линию в промежутке между постами, чтобы было проще видеть, где заканчивается один и начинается следующий.
+# context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
+Pause animated avatars	Останавливать анимированные аватары
+Shows a still picture for blogs with a moving avatar.	Показывает неподвижную картинку у блогов с движущимся аватаром.
 # context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
 Text size	Размер текста
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Делает текст в Tumblr крупнее или мельче, чем задано размером шрифта телефона. Размер выбирается ниже.
@@ -272,8 +275,12 @@ Couldn't save the size. Try again.	Не удалось сохранить раз
 More images per post	Больше изображений в посте
 Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	Позволяет добавлять в пост до 30 изображений вместо 10, как на сайте Tumblr.
 Fix hard-to-read text	Исправлять плохо читаемый текст
+# context: a switch on the Interface page. It takes away the fonts and colors a post's author picked.
+Plain post text	Простой текст постов
+# context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
+Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	Показывает текст постов шрифтом и цветом приложения вместо рукописного, антиквенного или чат-шрифта и цветов, выбранных автором. Ссылки и код остаются как есть.
 # context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
-Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header.	Вмещает связанные теги под популярной темой при крупном тексте, где Tumblr обрезает их наполовину, и держит счётчики под постом в одной строке, чуть уменьшая их, если места мало, чтобы последние цифры не переносились на вторую строку. А ещё затемняет поле ввода при поиске по блогу, чтобы слова были видны на светлом заголовке.
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	Вмещает связанные теги под популярной темой при крупном тексте, где Tumblr обрезает их наполовину, и держит счётчики под постом в одной строке, чуть уменьшая их, если места мало, чтобы последние цифры не переносились на вторую строку. А ещё затемняет поле ввода при поиске по блогу, чтобы слова были видны на светлом заголовке. Ряд вкладок вверху экрана становится выше, если названия не помещаются.
 Dark search bar and Follow button	Тёмная строка поиска и кнопка «Читать»
 Dark search bar	Тёмная строка поиска
 Turns the white search bar on Explore dark.	Делает белую строку поиска в «Обзоре» тёмной.
@@ -358,11 +365,11 @@ Takes the Save button out of the footer under posts, when Tumblr shows one.	Уб
 # context: the bottom bar's unread badges, the small dots and numbers on the Dashboard, Communities and Notifications tabs, one switch per tab. Use Tumblr's own names for the tabs in your language.
 Hide unread dots	Скрывать точки непрочитанного
 Hide the Dashboard count	Скрывать счётчик вкладки «Лента»
-Hides the unread count on the bottom bar's Dashboard tab. One already showing goes when Tumblr next updates its counts.	Скрывает счётчик непрочитанного на вкладке «Лента» нижней панели. Уже видимый счётчик исчезнет, когда Tumblr в следующий раз обновит счётчики.
+Hides the unread count on the bottom bar's Dashboard tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Скрывает счётчик непрочитанного на вкладке «Лента» нижней панели и в её строке бокового меню. Уже видимый счётчик исчезнет, когда Tumblr в следующий раз обновит счётчики.
 Hide the Communities count	Скрывать счётчик вкладки «Сообщества»
-Hides the unread count on the bottom bar's Communities tab. One already showing goes when Tumblr next updates its counts.	Скрывает счётчик непрочитанного на вкладке «Сообщества» нижней панели. Уже видимый счётчик исчезнет, когда Tumblr в следующий раз обновит счётчики.
+Hides the unread count on the bottom bar's Communities tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Скрывает счётчик непрочитанного на вкладке «Сообщества» нижней панели и в её строке бокового меню. Уже видимый счётчик исчезнет, когда Tumblr в следующий раз обновит счётчики.
 Hide the Notifications count	Скрывать счётчик вкладки «Уведомления»
-Hides the unread count on the bottom bar's Notifications tab. One already showing goes when Tumblr next updates its counts.	Скрывает счётчик непрочитанного на вкладке «Уведомления» нижней панели. Уже видимый счётчик исчезнет, когда Tumblr в следующий раз обновит счётчики.
+Hides the unread count on the bottom bar's Notifications tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Скрывает счётчик непрочитанного на вкладке «Уведомления» нижней панели и в её строке бокового меню. Уже видимый счётчик исчезнет, когда Tumblr в следующий раз обновит счётчики.
 # Post filters on the Feed page, and the word list
 Hide reblogs	Скрывать реблоги
 Takes reblogs out of your dashboard and other feeds, and keeps the posts people made themselves.	Убирает реблоги из вашей ленты и других лент, оставляя посты, которые люди создали сами.
@@ -398,6 +405,10 @@ Hide the Notifications tab	Скрывать вкладку «Уведомлен�
 Takes the Notifications button off the bottom bar.	Убирает с нижней панели кнопку «Уведомления».
 Reorder the bottom bar	Свой порядок нижней панели
 Puts the bottom bar's tabs in the order set below.	Располагает вкладки нижней панели в порядке, заданном ниже.
+Start on another tab	Открывать на другой вкладке
+Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	Открывает Tumblr на вкладке, выбранной ниже, когда вы запускаете его со значка. Ссылки и уведомления по-прежнему ведут туда, куда должны.
+Start tab	Начальная вкладка
+Couldn't save the tab. Try again.	Не удалось сохранить вкладку. Попробуйте ещё раз.
 Tab order	Порядок вкладок
 Tap a tab to move it up	Нажмите на вкладку, чтобы поднять её выше
 Tumblr's order	Порядок Tumblr
@@ -424,6 +435,15 @@ Couldn't save the tab order. Your earlier order is unchanged. Try again.	Не у
 Filter activity notifications	Фильтровать уведомления активности
 Hide ask notifications	Скрывать уведомления о вопросах
 Hide boop notifications	Скрывать уведомления о тыках
+# context: a switch on the Notifications page. Mutuals are blogs you follow that follow you back.
+Activity only from mutuals	Активность только от взаимных подписок
+# context: the switch above. The button is Tumblr's own filter button on the Activity screen.
+Hides likes, reblogs, replies, follows, mentions, asks and boops from everyone else. Anonymous asks go too, but they're still in your inbox. The button above the list says when this is on.	Скрывает лайки, реблоги, ответы, подписки, упоминания, вопросы и тыки от всех остальных. Анонимные вопросы тоже скрываются, но остаются в ваших входящих. Кнопка над списком показывает, что это включено.
+# context: the next two rows are a switch on the Notifications page. Mute notifications is the choice in Tumblr's own post menu, so use the words Tumblr shows in your language.
+Hide activity on muted posts	Скрывать активность на скрытых постах
+Hides likes, reblogs, replies and reactions on posts where you've picked Tumblr's Mute notifications, and on your own posts you've muted locally. By itself, Tumblr's choice only stops push notifications.	Скрывает лайки, реблоги, ответы и реакции на постах, для которых вы выбрали в Tumblr «Отключить уведомления», и на ваших постах, скрытых на устройстве. Сама настройка Tumblr отключает только push-уведомления.
+# context: on the filter button above the activity list. %1$s is Tumblr's name for the filter in use, like All activity.
+%1$s, only mutuals	%1$s, только взаимные
 Hide follow notifications	Скрывать уведомления о новых читателях
 Hide likes	Скрывать отметки «Нравится»
 Hide mention notifications	Скрывать уведомления об упоминаниях
@@ -444,6 +464,22 @@ Takes all of your own posts, originals and reblogs, out of your dashboard. Your 
 # context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
 Hide reblogs of your posts	Скрывать реблоги ваших постов
 Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	Убирает из вашей ленты реблоги ваших постов, сделанные другими. В вашем блоге и в остальном Tumblr они по-прежнему видны.
+# context: a switch on the Feed page and the one under it. A repeated reblog is another blog's reblog of a post your dashboard has already shown.
+Hide repeated reblogs	Скрывать повторные реблоги
+When several blogs you follow reblog the same post, your dashboard shows the first one and skips the rest until you refresh. Reblogs with something added stay.	Когда несколько блогов, на которые вы подписаны, реблогают один и тот же пост, лента показывает первый реблог и пропускает остальные, пока вы её не обновите. Реблоги с дополнениями остаются.
+Hide repeats with comments too	Скрывать и повторы с комментариями
+When repeated reblogs are hidden, hide the ones where the blogger added something as well.	Когда повторные реблоги скрыты, скрывать и те, где блогер что-то добавил от себя.
+# context: a switch on the Feed page and the one under it. A seen post is one you scrolled past on your dashboard before.
+Dim seen posts	Приглушать просмотренные посты
+Posts you scrolled past on your dashboard are dimmed the next time it loads. The list of what you've seen stays on this phone, for up to 30 days.	Посты, которые вы уже пролистали в ленте, при следующей загрузке показываются приглушёнными. Список просмотренного хранится на этом телефоне не дольше 30 дней.
+Hide seen posts instead	Вместо этого скрывать просмотренные посты
+With Dim seen posts on, a refresh leaves them out. Posts still there from your last visit stay dimmed until you refresh.	Если включено «Приглушать просмотренные посты», после обновления их не будет. Посты с прошлого посещения остаются приглушёнными, пока вы не обновите ленту.
+# context: a row under the switch above. It empties the list of posts you've seen, not the posts.
+Clear seen posts	Очистить список просмотренных
+Nothing to clear yet.	Пока нечего очищать.
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as seen.	Забывает посты, отмеченные на этом телефоне как просмотренные (%1$s).
+Seen posts cleared. Tap again to put them back.	Список просмотренных очищен. Нажмите ещё раз, чтобы вернуть его.
 Hide liked posts	Скрывать понравившиеся посты
 Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	Убирает из вашей ленты посты, которым вы уже поставили «Нравится». В ваших отметках «Нравится» и в остальном Tumblr они по-прежнему видны.
 Hide followed blogs in For you	Скрывать подписки в «Для вас»
@@ -452,6 +488,15 @@ Match current post text	Проверять текст текущего пост�
 Match reblog trail text	Проверять текст цепочки реблогов
 Match current post tags	Проверять теги текущего поста
 Match post summaries	Проверять краткие описания постов
+# context: switch under Hide posts with these words. A long press on a tag under a post adds it to the Words to hide list.
+Touch and hold a tag to hide it	Скрывать тег долгим нажатием
+Adds the tag under a post to Words to hide, with an Undo. Works while Match current post tags is on. A tap still opens the tag.	Добавляет тег под постом в «Слова для скрытия», с возможностью отмены. Работает, пока включено «Проверять теги текущего поста». Обычное нажатие по-прежнему открывает тег.
+# context: the lines after a long press on a tag; %1$s is the tag, such as #cats
+%1$s is already in your words to hide	%1$s уже есть в списке слов для скрытия
+Couldn't save the word. Your list may be full.	Не удалось сохранить слово. Возможно, список заполнен.
+Hiding posts with %1$s from now on	Посты с %1$s теперь скрываются
+%1$s isn't hidden anymore	%1$s больше не скрывается
+Couldn't undo that. Edit Words to hide instead.	Не удалось отменить. Измените «Слова для скрытия» вручную.
 Hidden and allowed words use the same selected fields. Other post filters still apply.	Скрываемые и разрешённые слова проверяются в одних и тех же выбранных полях. Другие фильтры постов продолжают действовать.
 Allowed words	Разрешённые слова
 Allowed words keep a post when the word filter would hide it. Other filters still apply.	Разрешённые слова оставляют пост, который фильтр слов скрыл бы. Другие фильтры продолжают действовать.
@@ -572,12 +617,87 @@ No app can share this link	Нет приложения, чтобы подели�
 Save video	Сохранить видео
 Saving to Downloads	Сохранение в «Загрузки»
 Video saved to Downloads	Видео сохранено в «Загрузки»
+# context: a switch on the Posts page.
+Download all photos	Скачать все фото
+# context: a switch on the Posts page, named after XKit's Quick Tags. A tag set is a named list of tags the person saved.
+Quick tags	Быстрые теги
+# context: the switch above.
+Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	Добавляет ряд ваших наборов тегов на экран, где вы ставите теги к посту. Одно касание добавляет весь набор.
+# context: the row under Quick tags that opens the list of sets.
+Your tag sets	Ваши наборы тегов
+# context: that row's summary with nothing in it.
+The list is empty. Tap to add a set, or save one from the tag screen.	Список пуст. Нажмите, чтобы добавить набор, или сохраните его на экране тегов.
+# context: that row's summary. %1$s is the names of the sets with commas between them.
+Your sets: %1$s	Ваши наборы: %1$s
+# context: the label of the box the sets are typed in, one a line. Keep the colon and the commas, since that's the form the app reads.
+Name: tag, tag, tag	Название: тег, тег, тег
+# context: above that box.
+Each line is a set: its name, a colon, then its tags with commas between them.	В каждой строке один набор: название, двоеточие, затем теги через запятую.
+# context: under that box when a line can't be read. The end is an example, so use words that fit your language.
+Each line needs a name, a colon and up to 30 tags, like art: my art, sketches.	В каждой строке нужны название, двоеточие и до 30 тегов, например арт: мои рисунки, наброски.
+# context: a toast after saving that box.
+Tag sets saved	Наборы тегов сохранены
+# context: what a screen reader says for a set's button on Tumblr's tag screen. %1$s is the set's name.
+Add the tags in %1$s	Добавить теги из набора %1$s
+# context: the last button in that row. It keeps the post's tags as a new set.
+Save these tags	Сохранить эти теги
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Not every tag fit.	Больше тегов добавить нельзя. Поместились не все.
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Take a tag off first.	Больше тегов добавить нельзя. Сначала уберите один.
+# context: a toast after tapping a set.
+The post has those tags already.	У поста уже есть эти теги.
+# context: a toast after tapping Save these tags on a post with none.
+Add a tag or two first, then save them as a set.	Сначала добавьте один-два тега, затем сохраните их как набор.
+# context: a toast after tapping Save these tags.
+Couldn't save the tags. Your list may be full.	Не удалось сохранить теги. Возможно, ваш список заполнен.
+# context: a toast after tapping Save these tags. %1$s is the name of the set that has the same tags.
+You have those tags as %1$s	Эти теги уже сохранены как %1$s
+# context: a toast after tapping Save these tags. %1$s is the new set's name, its first tag.
+Saved as %1$s. You can rename it in HushTumblr settings.	Сохранено как %1$s. Переименовать можно в настройках HushTumblr.
+Adds a choice to the menu you get when you long-press a photo, to save every photo in the post at once.	Добавляет в меню, которое открывается при долгом нажатии на фото, пункт для сохранения всех фото поста сразу.
+Name photos after the blog and post	Называть фото по блогу и посту
+# context: Download all photos is the switch above it.
+Photos saved with Download all photos get names like staff_7654321_2.png: the blog, the post's number and the photo's place in it.	Фото, сохранённые через «Скачать все фото», получают имена вроде staff_7654321_2.png: блог, номер поста и место фото в нём.
+# context: a row under Download all photos, and the title of its list: the phone folder saved photos and videos go to.
+Save folder	Папка для сохранения
+# context: %1$s is a folder's name, or Downloads.
+Download all photos and saved videos go to %1$s. Tap to change.	«Скачать все фото» и сохранённые видео попадают в %1$s. Нажмите, чтобы изменить.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't save to %1$s anymore, so files go to Downloads. Tap to pick a folder again.	Tumblr больше не может сохранять в %1$s, поэтому файлы попадают в «Загрузки». Нажмите, чтобы снова выбрать папку.
+# context: the phone's own Download folder.
+Downloads	Загрузки
+Choose a folder	Выбрать папку
+# context: stands in for a folder's name when the phone doesn't give one, as in Saving photos to your folder.
+your folder	вашу папку
+This phone has no folder picker, so files keep going to Downloads.	На этом телефоне нет выбора папок, поэтому файлы по-прежнему попадают в «Загрузки».
+Couldn't open the folder picker. Try again.	Не удалось открыть выбор папки. Попробуйте ещё раз.
+Couldn't use that folder. Try another one.	Не удалось использовать эту папку. Попробуйте другую.
+# context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
+Download all %1$d photos	Скачать все фото (%1$d)
+# context: %1$s is a folder's name.
+Saving to %1$s	Сохраняется в %1$s
+# context: %1$s is a folder's name.
+Video saved to %1$s	Видео сохранено в %1$s
+Saving photos to Downloads	Фото сохраняются в «Загрузки»
+# context: %1$s is a folder's name.
+Saving photos to %1$s	Фото сохраняются в %1$s
+Photos saved to Downloads	Фото сохранены в «Загрузки»
+# context: %1$s is a folder's name.
+Photos saved to %1$s	Фото сохранены в %1$s
+Couldn't save the photos	Не удалось сохранить фото
+# context: shown when a save is tapped again while its files are still on their way.
+Already saving	Уже сохраняется
+Already saved	Уже сохранено
+# context: some of the photos couldn't be downloaded.
+Saved %1$d of %2$d photos	Сохранено фото: %1$d из %2$d
 Couldn't save the video	Не удалось сохранить видео
 ad networks at launch	рекламные сети при запуске
 Explore's sponsored header	спонсорский заголовок в «Обзоре»
 long reblog trail entries	длинные записи в цепочке реблогов
 # context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
 counts under a post	счётчики под постом
+tabs across the top	вкладки вверху экрана
 opening a cut post in place	открытие свёрнутого поста на месте
 LiveRamp at launch	LiveRamp при запуске
 Crashlytics at launch	Crashlytics при запуске
@@ -678,3 +798,11 @@ Takes the people Tumblr adds out of the menu that opens when you long-press Tumb
 # context: switch under Sharper images on the Posts page that loads a still frame for animated GIFs in feeds
 Pause feed GIFs	Приостанавливать GIF в ленте
 Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates.	Загружает статичный кадр для анимированных GIF в лентах, если у Tumblr он есть. В полноэкранном режиме анимация сохраняется.
+# context: row under Hide reblogs on the Feed page to keep reblogs from listed blogs
+Always show reblogs from these blogs	Всегда показывать реблоги этих блогов
+One blog name a line	По одному имени блога в строке
+When reblogs are hidden, keep reblogs from these blogs. Other post filters still apply.	Когда реблоги скрыты, реблоги этих блогов остаются видимыми. Остальные фильтры постов продолжают действовать.
+Enter valid Tumblr blog names, one a line.	Введите корректные имена блогов Tumblr, по одному в строке.
+Blogs saved	Блоги сохранены
+The list is empty. Tap to add blog names.	Список пуст. Нажмите, чтобы добавить имена блогов.
+Always shows reblogs from: %1$s	Всегда показывает реблоги от: %1$s

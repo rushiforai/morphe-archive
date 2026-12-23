@@ -12,6 +12,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0068FF,
         targets = listOf(
+            AppTarget(version = "26.12.02"),
             AppTarget(version = "26.12.01"),
             AppTarget(version = "26.11.01"),
         ),
@@ -58,6 +59,25 @@ object Constants {
                 version = "2.5.2",
                 minSdk = 27,
                 description = "Android 8.1+ (universal)",
+            ),
+        ),
+    )
+
+    val COMPATIBILITY_BLOCK_BLAST = Compatibility(
+        name = "Block Blast!",
+        packageName = "com.block.juggle",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x4CAF50,
+        targets = listOf(
+            AppTarget(
+                version = "11.2.2",
+                minSdk = 25,
+                description = "Android 7.1+ (XAPK)",
+            ),
+            AppTarget(
+                version = "10.4.5",
+                minSdk = 25,
+                description = "Android 7.1+ (XAPK)",
             ),
         ),
     )

@@ -44,8 +44,8 @@ desktop.ini
 
 # Bundle signing key (never commit)
 morphe-signing.key
-/docs/dev
 
 # Python bytecode of the release scripts
 __pycache__/
 *.pyc
+/dev

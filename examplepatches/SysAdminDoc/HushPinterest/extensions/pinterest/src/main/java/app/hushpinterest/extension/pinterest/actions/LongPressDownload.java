@@ -21,6 +21,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
@@ -65,6 +66,11 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  * localized "Copy" string. Releasing on it puts the pin's full-size picture on the clipboard through
  * {@link CopyImage}. Like View it has its own switch, needs nothing of Download, and skips videos.
  *
+ * <p>Long-press delete adds a last button to pins of yours and to no other pin, with Pinterest's trash can
+ * and its own words: "Delete" for a pin you made, "Unsave Pin" for one you saved. Pinterest's own check
+ * says whether a pin is yours. Releasing on it opens the alert the pin's edit screen opens, and that
+ * alert's own button deletes the pin the way Pinterest does. Nothing here sends anything.
+ *
  * <p>Keep the long-press menu open (#48) changes what the lift that opened the round menu does when it
  * lands on no button: Pinterest closes the menu, and with the switch on it stays open for a tap.
  * {@link #menuTouch} runs ahead of the menu's own touch handling for that. The newer list closes
@@ -76,6 +82,7 @@ public final class LongPressDownload {
     static final String ITEM_TAG = "hushpinterest_long_press_download";
     static final String VIEW_TAG = "hushpinterest_long_press_view";
     static final String COPY_TAG = "hushpinterest_long_press_copy";
+    static final String DELETE_TAG = "hushpinterest_long_press_delete";
 
     /** What {@link #buttonKind} answers: one of Pinterest's buttons the switches can hide, or anything else. */
     static final int OTHER = 0, SAVE = 1, SEND = 2, SEARCH = 3, SEND_APP = 4;
@@ -124,7 +131,22 @@ public final class LongPressDownload {
     /** Rewritten to Pinterest's Pair of its clipboard icon and the string resource [label]. */
     private static Object composeCopyIconAndLabel(int label) { return null; }
 
-    private static volatile int foundViewLabel, foundCopyLabel;
+    /** Rewritten to build the menu button Delete gets: Pinterest's trash can and the string resource [label]. */
+    private static View deleteItem(Context context, int label) { return null; }
+
+    /** Rewritten to Pinterest's Pair of its trash can icon and the string resource [label]. */
+    private static Object composeDeleteIconAndLabel(int label) { return null; }
+
+    /** Rewritten to Pinterest's own check that the signed-in account is the one who pinned [pin]. */
+    private static boolean ownPin(Object pin) { return false; }
+
+    /**
+     * Rewritten to show the alert Pinterest's edit screen shows when you tap Delete there, its cancel
+     * and its delete included. Nothing is deleted until the alert's own button is tapped.
+     */
+    private static void confirmDelete(Context context, Object pin) {}
+
+    private static volatile int foundViewLabel, foundCopyLabel, foundDeleteLabel, foundUnsaveLabel;
 
     /** Pinterest's own "View" string, translated in every language it ships, or 0 in a build without it. */
     static int viewLabel(Context context) {
@@ -136,6 +158,20 @@ public final class LongPressDownload {
     static int copyLabel(Context context) {
         int known = foundCopyLabel;
         return known != 0 ? known : (foundCopyLabel = label(context, "copy"));
+    }
+
+    /**
+     * Pinterest's own words for taking a pin of yours away, the same way: "Unsave Pin" for one you
+     * [saved], "Delete" for one you made, or for both in a build without the first.
+     */
+    static int deleteLabel(Context context, boolean saved) {
+        if (saved) {
+            int unsave = foundUnsaveLabel;
+            if (unsave == 0) unsave = foundUnsaveLabel = label(context, "one_tap_unsave_pin");
+            if (unsave != 0) return unsave;
+        }
+        int known = foundDeleteLabel;
+        return known != 0 ? known : (foundDeleteLabel = label(context, "delete_confirm"));
     }
 
     private static int label(Context context, String name) {
@@ -226,6 +262,32 @@ public final class LongPressDownload {
         }
     }
 
+    /** Whether Delete goes in on a pin of yours. It needs its switch and its hook, and nothing of Download. */
+    static boolean deleting() {
+        try {
+            return Utils.settingsReady() && PatchFamily.Capability.LONG_PRESS_DELETE.installed()
+                    && Settings.LONG_PRESS_DELETE.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "delete switch read", failure);
+            return false;
+        }
+    }
+
+    /** Whether the signed-in account pinned [pin]. A check that fails reads as someone else's pin. */
+    private static boolean yours(Object pin) {
+        try {
+            return pin != null && ownPin(pin);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "own pin check", failure);
+            return false;
+        }
+    }
+
+    /** Whether a pin of yours is one you saved from somebody else, by the flag Pinterest sends with it. */
+    private static boolean saved(Object pin) {
+        return Boolean.TRUE.equals(PinMedia.field(pin, "is_repin"));
+    }
+
     /** Whether a lift on no button leaves the round menu open. It needs its switch and its hook only. */
     static boolean staying() {
         try {
@@ -259,8 +321,8 @@ public final class LongPressDownload {
     /** Extend the newer native menu's options. Its separate app shortcuts stay native. */
     public static ArrayList<Object> composeItems(ArrayList<Object> nativeItems, Object event) {
         HookStatus.invoked(FamilyNames.LONG_PRESS_DOWNLOAD);
-        boolean download = active(), choosing = choosing(), viewing = viewing(), copying = copying();
-        if (!(download || choosing || viewing || copying) || nativeItems == null) return nativeItems;
+        boolean download = active(), choosing = choosing(), viewing = viewing(), copying = copying(), deleting = deleting();
+        if (!(download || choosing || viewing || copying || deleting) || nativeItems == null) return nativeItems;
         try {
             Object pin = eventPin(event);
             if (pin == null) return nativeItems;
@@ -295,6 +357,15 @@ public final class LongPressDownload {
                 items.add(Proxy.newProxyInstance(face.getClassLoader(), new Class<?>[]{face}, new MenuOption(id, icon, COPY)));
                 added++;
                 HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "copy added to newer long-press menu");
+            }
+            int deleteLabel = deleting && id != null && yours(pin) ? deleteLabel(Utils.getContext(), saved(pin)) : 0;
+            if (deleteLabel != 0) {
+                Class<?> face = composeOptionType();
+                Object icon = composeDeleteIconAndLabel(deleteLabel);
+                if (face == null || icon == null) return nativeItems;
+                items.add(Proxy.newProxyInstance(face.getClassLoader(), new Class<?>[]{face}, new MenuOption(id, icon, DELETE)));
+                added++;
+                HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "delete added to newer long-press menu");
             }
             if (items.isEmpty() || items.equals(nativeItems)) return nativeItems;
             if (choosing && items.size() < nativeItems.size() + added) {
@@ -337,6 +408,21 @@ public final class LongPressDownload {
             }
             return true;
         }
+        if (option.kind == DELETE) {
+            try {
+                Context context = Utils.getActivity();
+                if (!option.used.compareAndSet(false, true) || context == null || !deleting() || selectedPin == null
+                        || !option.id.equals(modelId(selectedPin)) || !yours(selectedPin)) {
+                    HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "stale newer menu delete refused");
+                } else {
+                    confirmDelete(context, selectedPin);
+                    HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "newer long-press delete asked");
+                }
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "newer long-press delete", failure);
+            }
+            return true;
+        }
         try {
             if (!option.used.compareAndSet(false, true) || !active() || selectedPin == null
                     || !option.id.equals(modelId(selectedPin))) {
@@ -357,9 +443,10 @@ public final class LongPressDownload {
     }
 
     /** Which of our options a {@link MenuOption} is. */
-    private static final int DOWNLOAD = 0, VIEW = 1, COPY = 2;
+    private static final int DOWNLOAD = 0, VIEW = 1, COPY = 2, DELETE = 3;
+    private static final String[] NAMES = {"Download", "View", "Copy", "Delete"};
 
-    /** Our Download, View or Copy option in the newer list. */
+    /** Our Download, View, Copy or Delete option in the newer list. */
     private static final class MenuOption implements InvocationHandler {
         final String id;
         final Object icon;
@@ -375,10 +462,10 @@ public final class LongPressDownload {
         @Override public Object invoke(Object proxy, Method method, Object[] args) {
             switch (method.getName()) {
                 case "iconAndLabel": return icon;
-                case "getAnalyticsName": return kind == VIEW ? "view" : kind == COPY ? "copy" : "download";
+                case "getAnalyticsName": return NAMES[kind].toLowerCase(Locale.ROOT);
                 case "equals": return args != null && args.length == 1 && proxy == args[0];
                 case "hashCode": return System.identityHashCode(proxy);
-                case "toString": return kind == VIEW ? "View pin option" : kind == COPY ? "Copy pin option" : "Download pin option";
+                case "toString": return NAMES[kind] + " pin option";
                 default: throw new UnsupportedOperationException("Unknown menu option method");
             }
         }
@@ -392,8 +479,8 @@ public final class LongPressDownload {
     public static void show(Object menu, Object event) {
         HookStatus.invoked(FamilyNames.LONG_PRESS_DOWNLOAD);
         opened(menu);
-        boolean download = active(), choosing = choosing(), viewing = viewing(), copying = copying();
-        if (!(download || choosing || viewing || copying) || !(menu instanceof ViewGroup)) return;
+        boolean download = active(), choosing = choosing(), viewing = viewing(), copying = copying(), deleting = deleting();
+        if (!(download || choosing || viewing || copying || deleting) || !(menu instanceof ViewGroup)) return;
         try {
             Object pin = eventPin(event);
             if (pin == null) return;
@@ -406,7 +493,7 @@ public final class LongPressDownload {
             for (Object laid : laidOut) {
                 if (!(laid instanceof View)) return;
                 Object tag = ((View) laid).getTag();
-                if (ITEM_TAG.equals(tag) || VIEW_TAG.equals(tag) || COPY_TAG.equals(tag)) return;
+                if (ITEM_TAG.equals(tag) || VIEW_TAG.equals(tag) || COPY_TAG.equals(tag) || DELETE_TAG.equals(tag)) return;
             }
             List<Object> buttons = new ArrayList<>();
             int dropped = 0;
@@ -442,7 +529,16 @@ public final class LongPressDownload {
                 copy.setOnClickListener(clicked -> copy(clicked, heldMenu, heldPin, id));
                 buttons.add(copy);
             }
-            if (item == null && view == null && copy == null && dropped == 0) return;
+            int deleteLabel = deleting && id != null && yours(pin) ? deleteLabel(group.getContext(), saved(pin)) : 0;
+            View delete = deleteLabel != 0 ? deleteItem(group.getContext(), deleteLabel) : null;
+            if (delete != null) {
+                delete.setTag(DELETE_TAG);
+                WeakReference<Object> heldMenu = new WeakReference<>(menu);
+                WeakReference<Object> heldPin = new WeakReference<>(pin);
+                delete.setOnClickListener(clicked -> askToDelete(clicked, heldMenu, heldPin, id));
+                buttons.add(delete);
+            }
+            if (item == null && view == null && copy == null && delete == null && dropped == 0) return;
             if (buttons.isEmpty()) {
                 // A menu with no button would open on nothing, so this pin keeps Pinterest's.
                 HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "long-press menu kept whole, every button was hidden");
@@ -454,12 +550,13 @@ public final class LongPressDownload {
             laidOut.clear();
             layoutItems(menu, buttons);
             // Pinterest's buttons went out of the menu and back in, so they get their springs back
-            // before the show method springs them in. Download, View and Copy were never out.
+            // before the show method springs them in. Download, View, Copy and Delete were never out.
             for (int at = 0; at < kept; at++) springsReattached(buttons.get(at));
             Logger.printDebug(() -> "Long-press menu after changes: " + laidOut.size() + " laid out, " + group.getChildCount() + " children");
             if (item != null) HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "download button added to long-press menu");
             if (view != null) HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "view button added to long-press menu");
             if (copy != null) HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "copy button added to long-press menu");
+            if (delete != null) HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "delete button added to long-press menu");
             if (dropped > 0) HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "Pinterest buttons hidden in long-press menu");
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "change long-press menu", failure);
@@ -517,6 +614,23 @@ public final class LongPressDownload {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "long-press copy", failure);
+        }
+    }
+
+    /** The finger let go on Delete: Pinterest asks first, in its own alert, and deletes only from there. */
+    private static void askToDelete(View clicked, WeakReference<Object> heldMenu, WeakReference<Object> heldPin, String id) {
+        try {
+            if (!deleting()) return;
+            Object menu = heldMenu.get();
+            Object pin = heldPin.get();
+            if (menu == null || pin == null || !id.equals(menuModel(menu)) || !yours(pin)) {
+                HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "closed menu delete refused");
+                return;
+            }
+            confirmDelete(clicked.getContext(), pin);
+            HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "long-press delete asked");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "long-press delete", failure);
         }
     }
 

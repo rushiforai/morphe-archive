@@ -3,12 +3,11 @@ package io.github.jordanwoodson.extension.shared.twitch;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 
 import java.lang.ref.WeakReference;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Tabletop;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -43,7 +42,7 @@ public final class TwitchFold implements Tabletop.App {
         if (activity == null) return;
         try {
             main = new WeakReference<>(activity);
-            new Handler(Looper.getMainLooper()).post(() -> {
+            Guarded.handler("tabletop").post(() -> {
                 if (!activity.isDestroyed()) Tabletop.attach(activity, APP);
             });
         } catch (RuntimeException e) {

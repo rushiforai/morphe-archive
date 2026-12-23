@@ -9,7 +9,6 @@ import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -297,7 +296,7 @@ class ReturnRefreshFixtureTest {
             // One path to a call asks another key, so that call's key is no single number.
             val call = calls.first()
             val split = context(fixture)
-            split.mutableMethod(fixture.warm).addInstructionsWithLabels(
+            split.mutableMethod(fixture.warm).addInstructions(
                 call,
                 """
                     if-eqz v$answer, :keep
@@ -340,7 +339,7 @@ class ReturnRefreshFixtureTest {
 
             val jumped = context(fixture)
             val helper = jumped.mutableMethod(fixture.hotStart)
-            helper.addInstructionsWithLabels(0, "goto :store", ExternalLabel("store", helper.getInstruction(store)))
+            helper.addInstructions(0, "goto :store", ExternalLabel("store", helper.getInstruction(store)))
             val skipped = assertThrows("$build jumped", PatchException::class.java) { blockReturnRefreshPatch.execute(jumped) }
             assertTrue(skipped.message.orEmpty(), skipped.message.orEmpty().contains("not only from the instruction before"))
             assertEquals(build.name, 0, status(jumped))

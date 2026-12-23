@@ -18,12 +18,13 @@ import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
+import android.os.SystemClock;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.TwoStatePreference;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.ImageSpan;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -127,12 +128,13 @@ public class SwitchHelpTest {
         TextView title = view.findViewById(android.R.id.title);
         assertEquals("the description shows under the name", View.GONE,
                 view.findViewById(android.R.id.summary).getVisibility());
-        assertEquals("the ? is read out with the name", "Hide ads", String.valueOf(title.getContentDescription()));
-        Spanned shown = (Spanned) title.getText();
-        ImageSpan[] marks = shown.getSpans(0, shown.length(), ImageSpan.class);
-        assertEquals(1, marks.length);
-        assertTrue(marks[0].getDrawable() instanceof DescriptionInfo.Mark);
-        assertEquals("the ? isn't at the end of the name", shown.length(), shown.getSpanEnd(marks[0]));
+        assertEquals("the name isn't alone in its text", "Hide ads", title.getText().toString());
+        assertNull("a screen reader reads something else than the name", title.getContentDescription());
+        assertTrue("no ? at the end of the name's line",
+                title.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark);
+        View toggle = view.findViewById(android.R.id.switch_widget);
+        int gap = left(toggle, view) - left(title, view) - title.getWidth();
+        assertTrue("the ? sits " + gap + " px from the switch", gap >= 0 && gap <= 2 * dp(16));
 
         AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
         assertEquals(Switch.class.getName(), String.valueOf(info.getClassName()));
@@ -212,6 +214,48 @@ public class SwitchHelpTest {
     }
 
     /** [row] as the settings list binds it. */
+    /**
+     * A switch greyed out by another one still opens its sheet from its ?, which says what to turn
+     * on first. A touch on its name does nothing, and the switch stays as it was.
+     */
+    @Test public void aGreyedOutSwitchStillOpensItsSheet() {
+        TwoStatePreference row = (TwoStatePreference) page.findPreference(Settings.HIDE_ADS.key);
+        boolean before = Settings.HIDE_ADS.savedValue();
+        row.setEnabled(false);
+        TextView title = bound(row).findViewById(android.R.id.title);
+        assertEquals(ScreenColors.dimmedWhenDisabled(ScreenColors.DEFAULT.title)
+                .getColorForState(new int[0], 0), title.getCurrentTextColor());
+        Dialog settings = ShadowDialog.getLatestDialog();
+        assertFalse("a touch on the name was taken", press(title, dp(8)));
+        assertSame("the name opened the sheet", settings, ShadowDialog.getLatestDialog());
+
+        assertTrue(press(title, title.getWidth() - dp(8)));
+        Dialog sheet = ShadowDialog.getLatestDialog();
+        assertNotSame("the ? of a greyed-out switch opens nothing", settings, sheet);
+        assertEquals("Hide ads", HelpSheet.title(sheet).getText().toString());
+        assertEquals(String.valueOf(row.getSummary()), HelpSheet.text(sheet).getText().toString());
+        assertEquals(before, Settings.HIDE_ADS.savedValue());
+    }
+
+    /** Whether [view] took a tap at [x] across it. */
+    private static boolean press(View view, float x) {
+        long now = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, view.getHeight() / 2f, 0);
+        MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, x, view.getHeight() / 2f, 0);
+        boolean taken = view.dispatchTouchEvent(down);
+        view.dispatchTouchEvent(up);
+        down.recycle();
+        up.recycle();
+        ShadowLooper.idleMainLooper();
+        return taken;
+    }
+
+    private static int left(View view, View row) {
+        int x = 0;
+        for (View at = view; at != row; at = (View) at.getParent()) x += at.getLeft();
+        return x;
+    }
+
     private View bound(Preference row) {
         assertNotNull("the row isn't in the build", row);
         ListAdapter rows = page.getPreferenceScreen().getRootAdapter();

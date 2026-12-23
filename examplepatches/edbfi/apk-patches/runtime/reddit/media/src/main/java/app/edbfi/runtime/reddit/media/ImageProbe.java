@@ -19,6 +19,8 @@ import java.util.Map;
  */
 public final class ImageProbe implements GalleryRepair.Probe {
     static final int REMEMBERED = 256;
+    /** How long after a gallery's first lookup another may start: they run one after another. */
+    static final long LOOKUP_MS = 15_000;
     private static final String TAG = "edbfi";
     // The answer to a HEAD has no body.
     private static final int MAX_BYTES = 64 * 1024;
@@ -32,7 +34,8 @@ public final class ImageProbe implements GalleryRepair.Probe {
         this(Http.NETWORK, timeoutMs, remember);
     }
 
-    ImageProbe(final Http.Transport transport, final int timeoutMs, boolean remember) {
+    /** As {@link #ImageProbe(int, boolean)}, over {@code transport}: a fake in tests. */
+    public ImageProbe(final Http.Transport transport, final int timeoutMs, boolean remember) {
         this(new GalleryRepair.Probe() {
             @Override
             public boolean exists(String url) throws IOException {
@@ -58,12 +61,7 @@ public final class ImageProbe implements GalleryRepair.Probe {
 
     @Override
     public boolean exists(String url) throws IOException {
-        if (answers != null) {
-            synchronized (answers) {
-                Boolean answer = answers.get(url);
-                if (answer != null) return answer;
-            }
-        }
+        if (remembers(url)) return true;
         boolean answer = network.exists(url);
         if (answer && answers != null) {
             synchronized (answers) {
@@ -71,6 +69,56 @@ public final class ImageProbe implements GalleryRepair.Probe {
             }
         }
         return answer;
+    }
+
+    private boolean remembers(String url) {
+        if (answers == null) return false;
+        synchronized (answers) {
+            return answers.get(url) != null;
+        }
+    }
+
+    /** This probe for one gallery's repair. */
+    public Lookup lookup() {
+        return new Lookup(LOOKUP_MS);
+    }
+
+    /**
+     * One gallery's lookups. {@link #LOOKUP_MS} after the first, the next one fails instead of being sent, and
+     * {@link GalleryRepair} sends none after a failed one: a gallery of lost images on a slow connection still opens,
+     * without them.
+     */
+    public final class Lookup implements GalleryRepair.Probe {
+        private final long limitNanos;
+        private long startedNanos;
+        private boolean started;
+        private boolean failed;
+
+        Lookup(long limitMs) {
+            limitNanos = limitMs * 1_000_000;
+        }
+
+        @Override
+        public boolean exists(String url) throws IOException {
+            if (remembers(url)) return true;
+            long now = System.nanoTime();
+            if (!started) {
+                started = true;
+                startedNanos = now;
+            }
+            try {
+                if (now - startedNanos > limitNanos) throw new IOException("No time left to look up " + url);
+                return ImageProbe.this.exists(url);
+            } catch (IOException error) {
+                failed = true;
+                throw error;
+            }
+        }
+
+        /** Whether a lookup failed, so an image left out of the gallery may still exist. */
+        public boolean failed() {
+            return failed;
+        }
     }
 
     static boolean head(Http.Transport transport, String url, int timeoutMs) throws IOException {

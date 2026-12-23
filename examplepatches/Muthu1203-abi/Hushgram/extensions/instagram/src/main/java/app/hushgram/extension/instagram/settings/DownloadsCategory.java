@@ -123,6 +123,27 @@ final class DownloadsCategory {
                         L10n.t("Adds Save to the menu you get by holding a photo or video in a chat. One sent to be "
                                 + "viewed once or replayed never gets it, even with Keep in chat on.")));
             }
+            // Every save comes past it, so it closes the list of what can be saved.
+            downloads.addPreference(toggle(context, Settings.ASK_BEFORE_SAVE, L10n.t("Ask before each save"),
+                    L10n.t("A box asks for the file's name and folder before a save starts. What you pick is for that "
+                            + "save only. Leave the name empty for the usual one. Profile pictures save without asking.")));
+            downloads.addPreference(toggle(context, Settings.ASK_FOR_VIDEOS, L10n.t("Ask for videos"),
+                    L10n.t("Reels, feed videos, stories and chat videos.")));
+            downloads.addPreference(toggle(context, Settings.ASK_FOR_PHOTOS, L10n.t("Ask for photos"),
+                    L10n.t("Feed photos, covers, stories and chat photos. A post with several pages asks once and "
+                            + "numbers them.")));
+            if (build.contains(PatchFamily.REEL_DOWNLOAD) || build.contains(PatchFamily.VOICE_MESSAGE)) {
+                downloads.addPreference(toggle(context, Settings.ASK_FOR_AUDIO, L10n.t("Ask for audio"),
+                        L10n.t("A reel's sound, whole songs and voice messages. The folders you pick for them are kept "
+                                + "apart from the ones for photos and videos.")));
+            }
+            if (build.contains(PatchFamily.REEL_DOWNLOAD) || build.contains(PatchFamily.STORY_DOWNLOAD)
+                    || build.contains(PatchFamily.VIDEO_DOWNLOAD)) {
+                downloads.addPreference(toggle(context, Settings.ASK_ONLY_WHEN_HELD,
+                        L10n.t("Ask only when you hold Download"),
+                        L10n.t("A tap on a Download icon saves at once. Press and hold the icon to get the box. Saves "
+                                + "from a menu don't ask.")));
+            }
             if (build.contains(PatchFamily.REEL_DOWNLOAD) || build.contains(PatchFamily.VIDEO_DOWNLOAD)) {
                 downloads.addPreference(toggle(context, Settings.OPEN_IN_PLAYER, L10n.t("Open in another player"),
                         L10n.t("Adds a row next to Download on a reel and a feed video that plays it in an app you "

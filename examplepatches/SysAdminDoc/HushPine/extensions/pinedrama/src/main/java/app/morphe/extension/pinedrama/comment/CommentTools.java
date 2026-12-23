@@ -299,10 +299,7 @@ public final class CommentTools {
         if (itemView == null || manager == null) {
             return;
         }
-        // Before the switches below: a sheet is open whichever of the comment tools are on,
-        // and this is the only callback that says so.
-        app.morphe.extension.pinedrama.playback.PausePlayback.onCommentCellBound(itemView);
-        CommentLikeTouchTarget.onCellBound(itemView);
+        CommentBlockTouchTarget.onCellBound(itemView);
 
         boolean block = Settings.BLOCK_FROM_COMMENT.get();
         if (!block) {
@@ -589,7 +586,7 @@ public final class CommentTools {
         if (button != null) {
             ControlTouchListener listener = existingControl(button);
             if (listener != null) listener.handBack(button);
-            CommentLikeTouchTarget.detachBlockHalo(button);
+            CommentBlockTouchTarget.detachBlockHalo(button);
             // The native thumbs down control uses touch handling; this click belongs to the takeover.
             button.setOnClickListener(null);
             button.setClickable(state.buttonClickable);
@@ -699,7 +696,7 @@ public final class CommentTools {
         control(button).blocking = true;
         button.setOnClickListener(CommentTools::onDislikeTapped);
         // About 40 x 24 dp on the S25's sheet; the halo grows it toward 48 x 48 in blank space.
-        CommentLikeTouchTarget.attachBlockHalo(button);
+        CommentBlockTouchTarget.attachBlockHalo(button);
         if (icon != null) {
             control(icon).blocking = true;
             // One target for the row rather than two, so the label and the state are in one

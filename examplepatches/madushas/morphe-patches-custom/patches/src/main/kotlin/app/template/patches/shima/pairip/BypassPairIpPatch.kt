@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.SHIMA_COMPATIBILITY
 import app.template.patches.shared.killPairIpFull
 import app.template.patches.shared.pairIPManifestPatch
+import app.template.patches.shared.requirePairIpLicenseCheck
 
 /**
  * Bypasses Shima+'s PairIP (Google Play application-licensing) protection.
@@ -30,6 +31,10 @@ val shimaBypassPairIpPatch = bytecodePatch(
     )
 
     execute {
+        // Fail closed if the licence anchors move: the shared killer tolerates
+        // absent VM classes on purpose, so an app-specific patch must assert
+        // the licence half it depends on is really there.
+        requirePairIpLicenseCheck()
         killPairIpFull()
     }
 }

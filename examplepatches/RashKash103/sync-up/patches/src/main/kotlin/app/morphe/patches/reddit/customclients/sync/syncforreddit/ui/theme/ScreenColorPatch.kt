@@ -78,8 +78,8 @@ private val eyedropperIconPatch = resourcePatch(
 val screenColorPatch = bytecodePatch(
     name = "Pick colors from the screen or a picture",
     description = "Adds a button to Sync's color picker for taking a theme color from a " +
-        "picture, such as a screenshot, and on Android 17 and later an eyedropper for anything " +
-        "on the screen.",
+        "picture, such as a screenshot, on Android 17 and later an eyedropper for anything on " +
+        "the screen, and a row of preset colors.",
     default = true,
 ) {
     category("5. Interface")

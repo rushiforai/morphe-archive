@@ -20848,6 +20848,8 @@ m Lorg/telegram/messenger/FileLoader; getPathToMessage (Lorg/telegram/tgnet/TLRP
 m Lorg/telegram/messenger/BuildVars; isBetaApp ()Z Lx91; a ()Z
 m Lorg/telegram/messenger/ApplicationLoader; startPushService ()V Lorg/telegram/messenger/a; s ()V
 m Lorg/telegram/messenger/UserConfig; hasPremiumOnAccounts ()Z Lmce; p ()Z
+m Lorg/telegram/messenger/TopicsController; getTopics (J)Ljava/util/ArrayList; Lgxd; l (J)Ljava/util/ArrayList;
+m Lorg/telegram/messenger/TopicsController; endIsReached (J)Z Lgxd; e (J)Z
 # added by hand: formatString(key, fallback, res, args), which R8 kept on Plus with the resource first
 m Lorg/telegram/messenger/LocaleController; formatString (Ljava/lang/String;Ljava/lang/String;I[Ljava/lang/Object;)Ljava/lang/String; Lwe7; b0 (ILjava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
 # added by hand: classes the 13.4 match lost or placed on another class, matched by shape and checked on the dex
@@ -20908,3 +20910,5 @@ f Lorg/telegram/messenger/MessageObject$GroupedMessages; messages Ljava/util/Arr
 f Lorg/telegram/messenger/MediaDataController; enabledReactionsList Ljava/util/ArrayList; Lwy7; n Ljava/util/ArrayList;
 m Lorg/telegram/messenger/MessagesController; addFilter (Lorg/telegram/messenger/MessagesController$DialogFilter;Z)V Lhl8; u5 (Lnk8;Z)V
 m Lorg/telegram/messenger/MessagesController$DialogFilter; includesDialog (Lorg/telegram/messenger/AccountInstance;JLorg/telegram/tgnet/TLRPC$Dialog;)Z Lnk8; b (Ln6;JLorg/telegram/tgnet/TLRPC$Dialog;Z)Z
+# added by hand: updateInterfaceWithMessages, every new message of a chat, kept with the mode first (mode, dialog, messages)
+m Lorg/telegram/messenger/MessagesController; updateInterfaceWithMessages (JLjava/util/ArrayList;I)Z Lhl8; Y5 (IJLjava/util/ArrayList;)Z

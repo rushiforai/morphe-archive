@@ -30,7 +30,8 @@ import java.util.Map;
 /**
  * The release check's connection, through the platform's HttpURLConnection. The two translators,
  * {@link app.hushtelegram.extension.telegram.misc.GoogleTranslate} and
- * {@link app.hushtelegram.extension.telegram.misc.AiTranslate}, are the only other code in the
+ * {@link app.hushtelegram.extension.telegram.misc.AiTranslate}, and Ask assistant's
+ * {@link app.hushtelegram.extension.telegram.misc.AssistantClient} are the only other code in the
  * extension that opens one.
  *
  * <p>{@link ReleaseCheck} decides what may be asked and reads what comes back. This sends one GET

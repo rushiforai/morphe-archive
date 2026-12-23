@@ -1,68 +1,107 @@
 # Validation
 
-> Разделы ниже описывают историю проверок. Текущая приёмка бандлов **0.7.16** (25 патчей, SwiftKey 9.13.21.4) и **0.7.16-beta.1** (25 патчей, SwiftKey Beta 9.13.22.5) суммирована в верхнем разделе; предыдущие приёмки (`0.7.15`, `0.7.11`, `0.7.10`, `0.7.1`, `0.6.0`) сохранены ниже.
+> The sections below describe the validation history. The current acceptance of bundles **0.7.24** (19 patches, SwiftKey 9.13.21.4) and **0.7.24-beta.1** (19 patches, SwiftKey Beta 9.13.22.5) is summarized in the top section; earlier acceptances (`0.7.16`, `0.7.15`, `0.7.11`, `0.7.10`, `0.7.1`, `0.6.0`) are kept below.
 
-## Текущий бандл 0.7.16 / 0.7.16-beta.1 (2026-12-21, SwiftKey 9.13.21.4 и Beta 9.13.22.5)
+## Current bundle 0.7.24 / 0.7.24-beta.1 (2026-12-22, SwiftKey 9.13.21.4 and Beta 9.13.22.5)
 
-Изменение 0.7.16 относительно 0.7.15: в Kirhe остались только парные раскладки — обычная пара RU+EN/EN+RU и пара со стрелками у пробела; четыре одиночные раскладки Kirhe удалены (всего 25 кастомных раскладок: RU15 + EN10). Отдельная пара со стрелками справа вверху у цифр (бывшая 0.7.17) отменена владельцем и не публиковалась.
+Changes since 0.7.22: replaced Unicode symbols on all 24 graphic buttons of the Text editing panel with a uniform `24×24` vector `KeyIconDrawable` (`25dp`, `1.8dp` stroke) and aligned the overlay top edge to `282dp` cleanly below the prediction strip; verified visually on physical Vivo V2419A and via `--validate --bytecode-mode FULL` (`18/18` standalone, `19/19` clone, `18/18` beta).
 
-- Morphe `--validate --bytecode-mode FULL`: main **24/24** (`com.touchtype.swiftkey`) и **25/25** (`com.touchtype.swiftkey.modded`) на стоковом 9.13.21.4; beta **24/24** (`com.touchtype.swiftkey.beta`) на стоковой бете 9.13.22.5 (APKMirror-бандл, склеены только base + arm64 + en/ru + xxhdpi: 44,7 МБ, `res/raw-*/lp.zip` ровно en+ru), `failed=0`.
-- JVM-тесты расширения и генерация каталога: `gradlew.bat buildAndroid :extensions:swiftkey:test --console=plain` — пройдены (main и beta-worktree).
-- Состав собранных APK: только `arm64-v8a`, `resources.arsc` и все 13 `res/raw/fx_*` без сжатия (`ZIP_STORED`), `.so` сжаты (`DEFLATED`), модель `assets/ggml-small-q4_1.bin` отсутствует, подпись тем же ключом (`5b9cb820...`). Размеры: main standalone/clone по 95042199 Б, beta 98683401 Б; `.mpp` main 59673689 Б, beta 59677114 Б.
-- Живая проверка на эмуляторе MuMu (обе сборки — main standalone и beta):
-  - `Kirhe RU+EN` по умолчанию: кнопка `En` переключает на английскую раскладку с английским нижним рядом без прыжков, обратно по `Ru` — тоже; цифры `0–9` уменьшены, `-` в норме;
-  - раздел **«Звук и вибрация»** открывается без ошибок; `logcat`: `Registered 25 custom layouts`, `Resolved 25/25`, `AndroidRuntime:E` чист (только служебный SIGSEGV uiautomator);
-  - Vivo в этом прогоне не перезапускалась (установка блокируется подтверждением OriginOS на экране); для main установка и открытие настроек на Vivo подтверждены в раунде 0.7.15.
-- Не проверялось в этом прогоне: живая голосовая диктовка GigaAM (ONNX/GGUF, код диктовки в 0.7.16 не менялся; полностью прогнана в 0.7.15 на Vivo). Стоковый баннер «Включенные языки: Русский» оставлен как есть (появляется один раз до нажатия OK/смены языков, подавления нет).
+## Bundle 0.7.22 / 0.7.22-beta.1 (2026-12-22, SwiftKey 9.13.21.4 and Beta 9.13.22.5)
 
-## Бандл 0.7.15-gigaam-mods (2026-12-21, SwiftKey 9.13.21.4)
+Changes since 0.7.21: streamlined Morphe Manager list to 19 public patches (hid 4 technical patches as internal dependencies of GigaAM, merged 3 privacy patches into `Disable telemetry and tracking`); verified `--validate --bytecode-mode FULL` (`18/18` standalone, `19/19` clone, `18/18` beta).
 
-- Morphe `--validate --bytecode-mode FULL` (0.7.15, см. ниже как историю). Актуальная приёмка — раздел 0.7.16 выше.
+## Bundle 0.7.21 / 0.7.21-beta.1 (2026-12-22, SwiftKey 9.13.21.4 and Beta 9.13.22.5)
 
-- Morphe `--validate --bytecode-mode FULL` на компактном оригинальном APK 9.13.21.4 (`base` + `arm64-v8a` + `ru`/`en`/`uk` + `xxhdpi`/`xxxhdpi`, без `Camera` и лишних `LanguagesBundled`): **24/24** (`com.touchtype.swiftkey`) и **25/25** (`com.touchtype.swiftkey.modded`), `failed=0`.
-- JVM-тесты расширения и генерация каталога: `gradlew.bat buildAndroid :extensions:swiftkey:test --console=plain` — пройдены.
-- Состав обоих собранных APK (`80.3 МБ` каждый): только `arm64-v8a`, `resources.arsc` и все 13 `res/raw/fx_*` без сжатия (`ZIP_STORED`), `.so` сжаты (`DEFLATED`, `extractNativeLibs=true`), модель `assets/ggml-small-q4_1.bin` отсутствует, `res/raw/punctuation_default.json` содержит правила для `-`, `—` и `–`, подпись тем же ключом (`5b9cb820...`).
-- Живая проверка на эмуляторе MuMu (Android 15, `1440x3120`):
-  - кнопка `En` / `Ru` переключает `Kirhe RU+EN (стрелки)` ↔ `Kirhe EN+RU (arrows)` в обе стороны;
-  - цифры `0–9` уменьшены (`0.78`), клавиша `-` в `Kirhe` рендерится корректно как при включённых, так и при выключенных водяных знаках подсказок;
-  - ввод в поле `Попробуйте свои настройки` дал точную строку `'hi-a hi-a hi — hi — hi – hi'` (дефис без пробелов и со снятием автопробела, тире `—` и `–` с одиночным пробелом с обеих сторон без удвоения);
-  - раздел **«Звук и вибрация»** открывается без ошибок; `clone` (`com.touchtype.swiftkey.modded`) стартует рядом с оригиналом; `logcat` (`AndroidRuntime:E`) чист.
-- Не проверялось в этом прогоне: физическое устройство Vivo (отключено владельцем), живая голосовая диктовка GigaAM (ONNX/GGUF, код диктовки не менялся), ветка `beta`.
+Changes since 0.7.20: hid `Fix dash and hyphen spacing` from the public Morphe list as an internal dependency of `Custom layouts`; verified `--validate --bytecode-mode FULL` (`24/24` standalone, `25/25` clone, `24/24` beta) and confirmed `res/raw/punctuation_default.json` rules applied automatically.
 
-## Бандл 0.7.11-gigaam-mods (2026-12-18, SwiftKey 9.13.21.4)
+## Bundle 0.7.20 / 0.7.20-beta.1 (2026-12-22, SwiftKey 9.13.21.4 and Beta 9.13.22.5)
 
-- Morphe `--validate --bytecode-mode FULL` на оригинальном APK 9.13.21.4: все **24/24** (обычный пакет `com.touchtype.swiftkey`) и **25/25** (клон `com.touchtype.swiftkey.modded`) патчей применяются без ошибок (`failed=0`).
-- JVM-тесты расширения и генерация каталога: `gradlew.bat buildAndroid :extensions:swiftkey:test generatePatchesList --console=plain` — пройдены.
-- Состав обоих собранных APK (`v0.7.11`, 100,5 МБ каждый): только `arm64-v8a`, `libsherpa-onnx-jni.so` и `libtranscribe_jni.so` на месте, стоковая модель `assets/ggml-small-q4_1.bin` вырезана (`hasWhisper=0`), все 13 `res/raw/fx_*` и `resources.arsc` без сжатия (`ZIP_STORED`), подпись тем же ключом (`5b9cb820...`).
-- Живая проверка на Redmi Note 7: клон `SwiftKey-GigaAM-9.13.21.4-mods-0.7.11-clone-signed.apk` встал поверх `0.7.9` с тем же ключом; свайп по пробелу при выбранных `Kirhe (RU+EN)` и `Kureichyk (EN)` переключает строго 2 раскладки по кругу без лишней штатной `RUSSIAN_WIN`; раздел **«Звук и вибрация»** открывается без ошибок (`Профиль звука` доступен); `logcat` (`AndroidRuntime:E`) чист.
+Changes since 0.7.19: lowered Text editing panel overlay height to `272dp` so SwiftKey's prediction/candidate strip stays fully visible above the panel; verified visually on physical Vivo V2419A.
 
-## Бандл 0.7.10-gigaam-mods (2026-12-17, SwiftKey 9.13.21.4)
+## Bundle 0.7.19 / 0.7.19-beta.1 (2026-12-22, SwiftKey 9.13.21.4 and Beta 9.13.22.5)
 
-- Morphe `--validate --bytecode-mode FULL` на оригинальном APK 9.13.21.4: все **25/25** патчей применяются без ошибок (`failed=0`).
-- JVM-тесты расширения: `gradlew.bat buildAndroid :extensions:swiftkey:test --console=plain` — пройдены.
-- Состав собранных APK (`0.7.9` обычный и клон, ~100,5 МБ): только `arm64-v8a`, `libsherpa-onnx-jni.so` и `libtranscribe_jni.so` на месте, стоковая модель `assets/ggml-small-q4_1.bin` вырезана (`hasWhisper=0`), все `res/raw/fx_*` без сжатия (`ZIP_STORED`), в `assets/themes/` добавлена 67-я тема `black_glossy_tight` (130 файлов, запись в `themelist.json`).
-- Манифест `.mpp` (`0.7.10`): `Name: SwiftKey GigaAM Offline Voice & Mods`, `Author: ElectroUndead (based on M1zir, gusruben, Tanh, kureichyk)`, `Version: 0.7.10`. Удалённый источник `raw.githubusercontent.com/.../patches-bundle.json` проверен на Redmi Note 7 и Vivo (Morphe Manager успешно загрузил `0.7.10`).
-- Живая проверка на Redmi Note 7: клон `0.7.9` встал поверх `0.7.8` с тем же ключом, тема **`Black Glossy Tight`** выбрана и отрисовывается чисто, 29 кастомных раскладок (`Kirhe`, `Llerik` и др.) и панель `123` с BB-кодами работают, раздел **«Звук и вибрация»** открывается без ошибок, `logcat` (`AndroidRuntime:E`) чист.
+Changes since 0.7.18: added separate Morphe patch **Text editing panel** (`default = true`, 5x6 D-pad overlay invoked by swipe down on spacebar with cursor, direct `setSelection` selection mode, word/line select, case toggle, clipboard actions, monochrome clipboard icon, haptic feedback & press highlight) and a live toggle in Mod settings.
 
-## Бандл 0.7.1-gigaam-mods (2026-12-17, SwiftKey 9.13.21.4)
+- `gradlew.bat buildAndroid :extensions:swiftkey:test --console=plain`: BUILD SUCCESSFUL on both `main` (`0.7.19`) and `beta` (`0.7.19-beta.1`).
+- Morphe `--validate --bytecode-mode FULL`:
+  - `main` standalone (`com.touchtype.swiftkey`): **25/25**, `success=true`, `failedPatches=[]`, `171 129 495 B`;
+  - `main` clone (`com.touchtype.swiftkey.modded`): **26/26**, `success=true`, `failedPatches=[]`, `171 129 495 B`;
+  - `beta` (`com.touchtype.swiftkey.beta`, `9.13.22.5`): **25/25**, `success=true`, `failedPatches=[]`, `287 869 283 B`.
+- Packaging checks: `arm64-v8a` only, `assets/ggml-small-q4_1.bin` absent, `extractNativeLibs="false"`, all `.so` (18/16), `resources.arsc` and `res/raw/fx_*` (13) stored (`ZIP_STORED`), `zipalign -P 16 -f 4` verified, signed with the same keystore.
+- Live check on physical **Vivo V2419A** (Android 17, OriginOS 7, ADB): `standalone`, `clone` and `beta` installed via `adb install -r` (`Success`) and launched with zero `AndroidRuntime:E` errors; 5x6 Text editing panel (`✎`, `Aa`, `≡`, `<···>` + arrows, Cut/Copy/Paste, Tab/Enter/Space) verified live in **Google Keep** and **WPS Office**; Mod settings toggle verified visually.
 
-- Morphe `--validate --bytecode-mode FULL` на оригинальном APK 9.13.21.4: все 21 патч применяются (прогон со всеми включёнными патчами); дефолтный набор — 8/8 применяется в прогоне по умолчанию. Включение патчей по именам (`-e` + `--exclusive`) надёжнее индексов `--ei`: внутренний порядок бандла в Morphe не совпадает с порядком `patches-list.json`.
-- Каталог `patches-list.json` из собранного MPP содержит 21 публичный патч под SwiftKey 9.13.21.4; 8 патчей включены по умолчанию. Цель совместимости бандла — только 9.13.21.4.
-- JVM-тесты расширения: команда `gradlew.bat buildAndroid :extensions:swiftkey:test --console=plain`.
-- Живая проверка на Redmi Note 7 (Android 15, USB): выполнена 2026-12-17 на дефолтной сборке (8 патчей, обычный пакет). Печать с клавиатуры работает (текст виден в поле заметки Google Keep); экран настроек GigaAM открывается, обе модели установлены из сохранённых данных приложения, переключатели движка (ONNX/GGUF) и режима (стриминг/«После остановки») работают в обе стороны; голосовая панель открывается и слушает (индикатор микрофона, «Говорите сейчас»/«Слушаю...»). Диктовка прогнана агентом через TTS того же телефона (громкоговоритель → микрофон): в стриминге ONNX и в режиме «После остановки» GGUF распознанные фрагменты дошли до поля ввода — обе ветки вставки (стриминг и stop-путь) работают; точность источника низкая из-за акустической петли одного устройства, живую речь человека нужно подтвердить отдельно. Редактор панели инструментов открывает наш экран настроек, панель буфера открывается, экран тем открывается, экран аккаунта показывает существующую сессию Microsoft и бэкап OneDrive (свежий вход в этом прогоне не выполнялся). В языках присутствует «Арабский 123 (традиционный)»: раскладка выбрана и отрисовалась вживую; после проверки арабский язык удалён — настройки пользователя возвращены. `logcat` чист (нет FATAL EXCEPTION и исключений AndroidRuntime). Клавиатура по умолчанию после проверки возвращена на GboardSamsung. Отдельным прогоном на том же Redmi проверена сборка со всеми 20 патчами (без клона, обычный пакет): дополнительные символы работают живо на русской раскладке (длинное нажатие «с» открывает ряд « " », слайд вставляет ««», на «п» — вариант тире) и на английской (добавлена временно: длинное нажатие «c» открывает тот же ряд; e/a показывают стоковые альтернативы) — английский язык после проверки удалён, остался только русский. Закреплённое из буфера работает живо: скопированы слова another/party/we, карточка another закреплена через меню «Закрепить», после нового копирования («угу») закреплённая карточка с бейджем закрепа осталась первой в панели. Экран «Настройки мода» открывается со всеми тумблерами (радужный след, рябь, водяные знаки, заглавная I, ввод двумя пальцами, журнал отладки). Клон `com.touchtype.swiftkey.modded` установлен рядом с обычным пакетом: оба пакета сосуществуют, клавиатура клона включается и печатает (символ вставлен в поле заметки). `logcat` в этом прогоне чист (только служебные строки uiautomator). Клавиатура по умолчанию после всех прогонов возвращена на GboardSamsung, `stay_on_while_plugged_in` сброшен в 0.
-- Регрессия 9.13.19.3 на этой ветке не тестировалась: APK 19.3 на машине не найден, цель ветки — только 21.4. Бандл 0.6.0 под 19.3 остался на релизной ветке.
+## Bundle 0.7.18 / 0.7.18-beta.1 (2026-12-22, SwiftKey 9.13.21.4 and Beta 9.13.22.5)
 
-## Бандл 0.6.0-gigaam-mods (2026-12-16, SwiftKey 9.13.19.3)
+Changes since 0.7.16: runtime custom layout import (`.json` / `.zip`) in Mod settings; RU/EN/ES device-language UI localization (PR #2 by `50P15`, Closes #1); "Not enough space" fix (`extractNativeLibs="false"` kept, `.so` stored uncompressed and 16 KB aligned); single-language `Kirhe` layouts restored (29 layouts: 17 RU + 12 EN); full English translation of repo/docs and Morphe Manager author credits.
 
-- Каталог `patches-list.json` из собранного MPP содержит 21 публичный патч под SwiftKey 9.13.19.3; 8 патчей включены по умолчанию.
-- JVM-тесты расширения: 18/18 (см. раздел 0.6.0 в CHANGELOG); команда `gradlew.bat buildAndroid :extensions:swiftkey:test --console=plain`.
-- Каталог, полученный из собранного MPP, совпал с сохранённым `patches-list.json` (проверяется `git diff --exit-code -- patches-list.json`).
-- Русский интерфейс и экспорт логов: проверено живо на Redmi Note 7 и Vivo V2419A (кнопка «Экспорт логов» создаёт файл лога).
-- Вход в Microsoft без проверки браузера: живо проверено на Redmi на обычном пакете `com.touchtype.swiftkey` — диалог ошибки браузера исчез, аккаунт подхватился, бэкап в OneDrive прошёл. На клоне (`com.touchtype.swiftkey.modded`) сервер Microsoft отклонил запрос до ввода пароля (redirect_uri не зарегистрирован) — это ограничение сервера, а не патча.
-- 66 тем: живо проверено на Redmi и Vivo (применились темы Blue и Hidden Gems).
-- Дополнительные символы: файлы патча сверены скриптом с донором байт-в-байт (568/568 раскладок совпали); живо на Redmi проверена русская раскладка (С открывает ряд «», П вставляет —). Английская раскладка включена в набор, но живо не проверялась.
-- x86/x86_64 сборки: проверены только по составу (собраны, библиотек GigaAM нет по дизайну); на эмуляторе не гонялись.
-- Диктовка GigaAM: обе модели (ONNX и GGUF) и оба режима (стриминг и «После остановки») проверялись при разработке на Redmi с проверкой появления текста в поле ввода; повторный прогон нужен для каждой новой сборки.
+- `gradlew.bat buildAndroid :extensions:swiftkey:test --no-daemon`: BUILD SUCCESSFUL on both `main` (`0.7.18`) and `beta` (`0.7.18-beta.1`), including `I18nTest` and `ToolbarSettingsActivityTest` (RU / EN / ES).
+- Morphe `--validate --bytecode-mode FULL`:
+  - `main` standalone (`com.touchtype.swiftkey`): **24/24**, `success=true`, `failedPatches=[]`, `171 125 399 B`;
+  - `main` clone (`com.touchtype.swiftkey.modded`): **25/25**, `success=true`, `failedPatches=[]`, `171 125 399 B`;
+  - `beta` (`com.touchtype.swiftkey.beta`, `9.13.22.5` lean): **24/24**, `success=true`, `failedPatches=[]`, `173 005 321 B`.
+- Packaging checks: `arm64-v8a` only, `assets/ggml-small-q4_1.bin` absent, `extractNativeLibs="false"`, all `.so`, `resources.arsc` and `res/raw/fx_*` stored (`ZIP_STORED`), `zipalign -P 16 -f 4`, signed with the same keystore.
+- Live check on MuMu emulator (Android 15, portrait 1080x1920): runtime `.json` and `.zip` layout import (`tufi_kirhe_arrows.zip`, RU + EN Kirhe arrows) imported in one tap, survived `force-stop` restart, typing + `< >` arrows + long-press hints verified, one-tap Reset restored built-in layout; all mod entries on home screen localized in Russian (`Настройки мода`, `Буфер обмена с Mac`, `Настройка панели`).
+- Live check on physical **Vivo V2419A** (Android 17, OriginOS 7, ADB): `standalone`, `clone` and `beta` installed via `adb install -r` (`Success`); Russian home screen and **"Звук и вибрация"** verified; `clone` and `beta` `GigaAmSettingsActivity` launch cleanly; both **GGUF** (`GigaAM-Dev`) and **ONNX** (`GigaAM v4`) open the dictation panel and actively listen (`Говорите сейчас` + Android mic indicator) with zero `AndroidRuntime` errors.
+
+## Bundle 0.7.16 / 0.7.16-beta.1 (2026-12-21, SwiftKey 9.13.21.4 and Beta 9.13.22.5)
+
+Change 0.7.16 vs 0.7.15: `Kirhe` keeps only paired layouts — the regular RU+EN/EN+RU pair and the arrow pair; the four single-language Kirhe layouts were removed (25 custom layouts: RU15 + EN10). A separate pair with arrows at the top right of the digits (the former 0.7.18) was cancelled by the owner and never published.
+
+- Morphe `--validate --bytecode-mode FULL`: main **24/24** (`com.touchtype.swiftkey`) and **25/25** (`com.touchtype.swiftkey.modded`) on stock 9.13.21.4; beta **24/24** (`com.touchtype.swiftkey.beta`) on stock beta 9.13.22.5 (APKMirror bundle, only base + arm64 + en/ru + xxhdpi merged: 44.7 MB, `res/raw-*/lp.zip` exactly en+ru), `failed=0`.
+- Extension JVM tests and catalog generation: `gradlew.bat buildAndroid :extensions:swiftkey:test --console=plain` — passed (main and beta worktree).
+- APK contents: `arm64-v8a` only, `resources.arsc` and all 13 `res/raw/fx_*` stored (`ZIP_STORED`), `.so` compressed (`DEFLATED`), `assets/ggml-small-q4_1.bin` absent, same signing key (`5b9cb820...`). Sizes: main standalone/clone 95 042 199 B each, beta 98 683 401 B; `.mpp` main 59 673 689 B, beta 59 677 114 B.
+- Live check on the MuMu emulator (both builds — main standalone and beta):
+  - `Kirhe RU+EN` by default: the `En` button switches to the English layout with the English bottom row without jumping, back via `Ru` too; digits `0–9` scaled down, `-` normal;
+  - **"Sound & vibration"** section opens without errors; `logcat`: `Registered 25 custom layouts`, `Resolved 25/25`, `AndroidRuntime:E` clean (only the service SIGSEGV of uiautomator);
+  - Vivo was not restarted in this run (install is blocked by an OriginOS confirmation on screen); for main, install and settings opening on Vivo are confirmed in the 0.7.15 round.
+- Not checked in this run: live GigaAM voice dictation (ONNX/GGUF, dictation code unchanged in 0.7.16; fully exercised in 0.7.15 on Vivo). The stock banner "Enabled languages: Russian" is left as is (appears once before OK/language change, not suppressed).
+
+## Bundle 0.7.15-gigaam-mods (2026-12-21, SwiftKey 9.13.21.4)
+
+- Morphe `--validate --bytecode-mode FULL` on the compact original APK 9.13.21.4 (`base` + `arm64-v8a` + `ru`/`en`/`uk` + `xxhdpi`/`xxxhdpi`, without `Camera` and extra `LanguagesBundled`): **24/24** (`com.touchtype.swiftkey`) and **25/25** (`com.touchtype.swiftkey.modded`), `failed=0`.
+- Extension JVM tests and catalog generation: `gradlew.bat buildAndroid :extensions:swiftkey:test --console=plain` — passed.
+- Contents of both built APKs (`80.3 MB` each): `arm64-v8a` only, `resources.arsc` and all 13 `res/raw/fx_*` stored (`ZIP_STORED`), `.so` compressed (`DEFLATED`, `extractNativeLibs=true`), `assets/ggml-small-q4_1.bin` absent, `res/raw/punctuation_default.json` contains rules for `-`, `—` and `–`, same signing key (`5b9cb820...`).
+- Live check on the MuMu emulator (Android 15, `1440x3120`):
+  - the `En` / `Ru` button switches `Kirhe RU+EN (arrows)` ↔ `Kirhe EN+RU (arrows)` both ways;
+  - digits `0–9` scaled down (`0.78`), the `-` key in `Kirhe` renders correctly both with and without hint watermarks;
+  - typing into the "Try your settings" field produced the exact string `'hi-a hi-a hi — hi — hi – hi'` (hyphen without spaces and with auto-space removed, em dash `—` and en dash `–` with single spaces on both sides, no doubling);
+  - **"Sound & vibration"** section opens without errors; the `clone` (`com.touchtype.swiftkey.modded`) starts alongside the original; `logcat` (`AndroidRuntime:E`) clean.
+- Not checked in this run: physical Vivo device (disconnected by the owner), live GigaAM voice dictation (ONNX/GGUF, dictation code unchanged), `beta` branch.
+
+## Bundle 0.7.11-gigaam-mods (2026-12-18, SwiftKey 9.13.21.4)
+
+- Morphe `--validate --bytecode-mode FULL` on the original 9.13.21.4 APK: all **24/24** (regular package `com.touchtype.swiftkey`) and **25/25** (clone `com.touchtype.swiftkey.modded`) patches apply without errors (`failed=0`).
+- Extension JVM tests and catalog generation: `gradlew.bat buildAndroid :extensions:swiftkey:test generatePatchesList --console=plain` — passed.
+- Contents of both built APKs (`v0.7.11`, 100.5 MB each): `arm64-v8a` only, `libsherpa-onnx-jni.so` and `libtranscribe_jni.so` present, stock model `assets/ggml-small-q4_1.bin` stripped (`hasWhisper=0`), all 13 `res/raw/fx_*` and `resources.arsc` stored (`ZIP_STORED`), same signing key (`5b9cb820...`).
+- Live check on Redmi Note 7: clone `SwiftKey-GigaAM-9.13.21.4-mods-0.7.11-clone-signed.apk` installed over `0.7.9` with the same key; space-bar swipe with `Kirhe (RU+EN)` and `Kureichyk (EN)` selected cycles exactly 2 layouts without the extra stock `RUSSIAN_WIN`; **"Sound & vibration"** opens without errors (`Sound profile` available); `logcat` (`AndroidRuntime:E`) clean.
+
+## Bundle 0.7.10-gigaam-mods (2026-12-17, SwiftKey 9.13.21.4)
+
+- Morphe `--validate --bytecode-mode FULL` on the original 9.13.21.4 APK: all **25/25** patches apply without errors (`failed=0`).
+- Extension JVM tests: `gradlew.bat buildAndroid :extensions:swiftkey:test --console=plain` — passed.
+- Built APKs (`0.7.9` regular and clone, ~100.5 MB): `arm64-v8a` only, `libsherpa-onnx-jni.so` and `libtranscribe_jni.so` present, stock model `assets/ggml-small-q4_1.bin` stripped (`hasWhisper=0`), all `res/raw/fx_*` stored (`ZIP_STORED`), 67th theme `black_glossy_tight` added under `assets/themes/` (130 files, entry in `themelist.json`).
+- `.mpp` manifest (`0.7.10`): `Name: SwiftKey GigaAM Offline Voice & Mods`, `Author: ElectroUndead (based on M1zir, gusruben, Tanh, kureichyk)`, `Version: 0.7.10`. The remote source `raw.githubusercontent.com/.../patches-bundle.json` was verified on Redmi Note 7 and Vivo (Morphe Manager loaded `0.7.10`).
+- Live check on Redmi Note 7: clone `0.7.9` installed over `0.7.8` with the same key, theme **`Black Glossy Tight`** selected and rendered cleanly, 29 custom layouts (`Kirhe`, `Llerik`, etc.) and the `123` panel with BB-codes work, **"Sound & vibration"** opens without errors, `logcat` (`AndroidRuntime:E`) clean.
+
+## Bundle 0.7.1-gigaam-mods (2026-12-17, SwiftKey 9.13.21.4)
+
+- Morphe `--validate --bytecode-mode FULL` on the original 9.13.21.4 APK: all 21 patches apply (run with all patches enabled); the default set — 8/8 applies in a default run. Enabling patches by name (`-e` + `--exclusive`) is more reliable than `--ei` indexes: Morphe's internal bundle order differs from `patches-list.json`.
+- The `patches-list.json` catalog from the built MPP contains 21 public patches for SwiftKey 9.13.21.4; 8 patches enabled by default. Compatibility target is 9.13.21.4 only.
+- Extension JVM tests: `gradlew.bat buildAndroid :extensions:swiftkey:test --console=plain`.
+- Live check on Redmi Note 7 (Android 15, USB), 2026-12-17 on the default build (8 patches, regular package): typing works (text visible in a Google Keep note); the GigaAM settings screen opens, both models are installed from saved app data, engine (ONNX/GGUF) and mode (streaming / "On stop") toggles work both ways; the voice panel opens and listens (mic indicator, "Speak now"/"Listening..."). Dictation was driven by the agent through the phone's TTS (speaker → mic): in ONNX streaming and GGUF "On stop" the recognized fragments reached the input field — both insertion branches (streaming and stop path) work; accuracy of the source is low due to the single-device acoustic loop, real human speech needs separate confirmation. The toolbar editor opens our settings screen, the clipboard panel opens, the themes screen opens, the account screen shows an existing Microsoft session and OneDrive backup (no fresh sign-in in this run). "Arabic 123 (legacy)" is present in Languages: the layout was selected and rendered live; the Arabic language was removed afterwards and user settings restored. `logcat` clean (no FATAL EXCEPTION or AndroidRuntime exceptions). The default keyboard was returned to GboardSamsung after the check. A separate run on the same Redmi validated the build with all 20 patches (no clone, regular package): extra symbols work live on the Russian layout (long-press "с" opens the " " row, slide inserts "«", "п" offers the dash variant) and on English (added temporarily: long-press "c" opens the same row; e/a show stock alternatives) — English was removed afterwards, only Russian stayed. Pinned clipboard works live: copied the words another/party/we, pinned the another card via the "Pin" menu, after copying again ("угу") the pinned card with the pin badge stayed first in the panel. "Mod settings" opens with all toggles (rainbow trail, ripple, watermarks, Capital I, two-finger input, debug log). The `com.touchtype.swiftkey.modded` clone installed alongside the regular package: both coexist, the clone keyboard enables and types (character inserted into the note field). `logcat` clean in this run (only uiautomator service lines). After all runs the default keyboard was returned to GboardSamsung, `stay_on_while_plugged_in` reset to 0.
+- Regression on 9.13.19.3 was not tested on this branch: the 19.3 APK is not on the machine, the branch targets 21.4 only. Bundle 0.6.0 for 19.3 stayed on the release branch.
+
+## Bundle 0.6.0-gigaam-mods (2026-12-16, SwiftKey 9.13.19.3)
+
+- The `patches-list.json` catalog from the built MPP contains 21 public patches for SwiftKey 9.13.19.3; 8 enabled by default.
+- Extension JVM tests: 18/18 (see the 0.6.0 section in CHANGELOG); command `gradlew.bat buildAndroid :extensions:swiftkey:test --console=plain`.
+- The catalog from the built MPP matched the committed `patches-list.json` (checked by `git diff --exit-code -- patches-list.json`).
+- Russian UI and log export: verified live on Redmi Note 7 and Vivo V2419A ("Export logs" creates a log file).
+- Microsoft sign-in without browser check: verified live on Redmi on the regular `com.touchtype.swiftkey` package — the browser error dialog disappeared, the account was picked up, OneDrive backup succeeded. On the clone (`com.touchtype.swiftkey.modded`) Microsoft's server rejected the request before the password (`redirect_uri` not registered) — a server limitation, not a patch bug.
+- 66 themes: verified live on Redmi and Vivo (Blue and Hidden Gems applied).
+- Extra symbols: patch files compared with the donor byte for byte (568/568 layouts matched); live on Redmi checked the Russian layout (С opens the «» row, П inserts —). The English layout is included but was not verified live.
+- x86/x86_64 builds: verified by contents only (built, no GigaAM libraries by design); not run on an emulator.
+- GigaAM dictation: both models (ONNX and GGUF) and both modes (streaming and "On stop") were checked during development on Redmi with text appearing in the input field; a rerun is needed for each new build.
 
 ## Version 0.4.0 (2026-11-24)
 

@@ -3785,7 +3785,6 @@ Glass ring on the chat's avatar	Vòng kính quanh ảnh đoạn chat
 Hold a message with text and tap Translate. Google Translate's pop-up opens over the chat, or, without the Translate app, Google Translate on the web translates it into Tamil.	Giữ một tin nhắn có chữ và nhấn Dịch. Cửa sổ Google Dịch mở trên đoạn chat, hoặc nếu không có ứng dụng Dịch, Google Dịch trên web sẽ dịch sang tiếng Tamil.
 Imported %1$d mapping entries. Restart Instagram to show names in MetaConfig.	Đã nhập %1$d mục ánh xạ. Khởi động lại Instagram để hiện tên trong MetaConfig.
 Instagram	Instagram
-Invisible Share touch area	Vùng chạm Chia sẻ vô hình
 No app can translate this	Không có ứng dụng nào dịch được
 Open MetaConfig directly when long pressing Home.	Mở thẳng MetaConfig khi nhấn giữ Trang chủ.
 Puts a ring of glass round the profile picture in a chat's top bar.	Thêm vòng kính quanh ảnh đại diện ở thanh trên cùng của đoạn chat.
@@ -3865,3 +3864,35 @@ Settings Meta can see	Cài đặt mà Meta có thể thấy
 Every switch with the red ! in one list, each with the category it's in.	Mọi công tắc có dấu ! màu đỏ trong một danh sách, kèm danh mục chứa nó.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	Khoảng cách trên thanh tab
+Fully clear sheets	Bảng trong suốt hoàn toàn
+With Glass share and comments sheets on, the share sheet turns fully see-through, so the reel behind shows as it plays, with a blur behind the button row alone. Names turn white, and the search bar and the round buttons turn to clear glass. Comments and menus keep Instagram's own look.	Khi bật bảng chia sẻ và bình luận dạng kính, bảng Chia sẻ trở nên trong suốt hoàn toàn, nên thấy reel phía sau đang phát, chỉ làm mờ phía sau hàng nút. Tên chuyển sang màu trắng, thanh tìm kiếm và các nút tròn thành kính trong. Bình luận và menu giữ nguyên giao diện của Instagram.
+Ask before each save	Hỏi trước mỗi lần lưu
+A box asks for the file's name and folder before a save starts. What you pick is for that save only. Leave the name empty for the usual one. Profile pictures save without asking.	Một hộp hỏi tên và thư mục của tệp trước khi lưu. Lựa chọn chỉ áp dụng cho lần lưu đó. Để trống tên để dùng tên thường lệ. Ảnh đại diện được lưu mà không hỏi.
+Ask for videos	Hỏi với video
+Reels, feed videos, stories and chat videos.	Reels, video trên bảng tin, tin và video trong đoạn chat.
+Ask for photos	Hỏi với ảnh
+Feed photos, covers, stories and chat photos. A post with several pages asks once and numbers them.	Ảnh trên bảng tin, ảnh bìa, tin và ảnh trong đoạn chat. Bài viết có nhiều trang chỉ hỏi một lần rồi đánh số.
+Ask for audio	Hỏi với âm thanh
+A reel's sound, whole songs and voice messages. The folders you pick for them are kept apart from the ones for photos and videos.	Âm thanh của reel, cả bài hát và tin nhắn thoại. Thư mục bạn chọn cho chúng được giữ riêng với thư mục ảnh và video.
+Ask only when you hold Download	Chỉ hỏi khi bạn giữ nút Tải xuống
+A tap on a Download icon saves at once. Press and hold the icon to get the box. Saves from a menu don't ask.	Chạm vào biểu tượng tải xuống sẽ lưu ngay. Nhấn giữ biểu tượng để mở hộp. Lưu từ menu thì không hỏi.
+Save as	Lưu thành
+Leave empty for the usual name	Để trống để dùng tên thường lệ
+Each page gets its number at the end of the name.	Mỗi trang có số của nó ở cuối tên.
+Folder	Thư mục
+Type a folder name	Nhập tên thư mục
+Save Instants	Lưu Instants
+Lists the Instants your friends send as Instagram loads them, so you can save one to your phone. They stay listed for up to a week, or until Instagram's link to them runs out. The list stays on this phone.	Liệt kê các Instants bạn bè gửi khi Instagram tải chúng, để bạn lưu về điện thoại. Chúng ở trong danh sách tối đa một tuần, hoặc đến khi liên kết của Instagram hết hạn. Danh sách chỉ nằm trên điện thoại này.
+Clear the Instants list	Xóa danh sách Instants
+Takes every Instant off the list. The ones you saved stay on your phone.	Bỏ mọi Instants khỏi danh sách. Những cái bạn đã lưu vẫn còn trên điện thoại.
+Gallery photos in Instants	Ảnh thư viện trong Instants
+Adds a gallery button to the Instants camera. Pick a photo, pinch and drag to frame it, then tap the shutter to send it. Tap the X to go back to the camera. Photos only, not videos.	Thêm nút thư viện vào camera Instants. Chọn một ảnh, chụm và kéo để căn khung, rồi chạm nút chụp để gửi. Chạm X để quay lại camera. Chỉ ảnh, không có video.
+Instants to save	Instants để lưu
+Nothing here yet. With Save Instants on, the Instants your friends send show up here as Instagram loads them.	Chưa có gì ở đây. Khi bật Lưu Instants, các Instants bạn bè gửi sẽ hiện ở đây khi Instagram tải chúng.
+Tap to see and save them. On the list: %1$d.	Chạm để xem và lưu. Trong danh sách: %1$d.
+Instants list cleared.	Đã xóa danh sách Instants.
+Couldn't clear the Instants list. Try again.	Không xóa được danh sách Instants. Hãy thử lại.
+Tap one to save it. Hold it to take it off the list.	Chạm vào một mục để lưu. Giữ để bỏ khỏi danh sách.
+Video, %s	Video, %s
+Photo, %s	Ảnh, %s
+Pick a photo from your gallery	Chọn một ảnh từ thư viện

@@ -5559,7 +5559,10 @@ public class GlassTabBarTest {
             }
             swiped.remove(swiped.size() - 1);
             int held = swiped.size();
-            for (int round = 0; round < 10 && held > 0; round++) {
+            // A weak map drops its dead keys only once the collector has queued them, a moment after they're cleared,
+            // so the map is waited for as the pages are.
+            Map<?, ?> bands = ReflectionHelpers.getField(host.glass(), "bands");
+            for (int round = 0; round < 50 && (held > 0 || bands.size() > 1); round++) {
                 System.gc();
                 Thread.sleep(20);
                 held = 0;
@@ -5568,7 +5571,7 @@ public class GlassTabBarTest {
                 }
             }
             assertEquals("reels swiped past and still held, of " + swiped.size(), 0, held);
-            assertTrue("bands remembered", ((Map<?, ?>) ReflectionHelpers.getField(host.glass(), "bands")).size() <= 1);
+            assertTrue("bands remembered: " + bands.size(), bands.size() <= 1);
         } finally {
             GlassTabBar.idForTests(GlassTabBar.REELS_ROOT, null);
             GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, null);

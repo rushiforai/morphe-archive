@@ -83,8 +83,8 @@ private val ADD_ON_PREFERENCES = buildString {
     }
     category("tr_warp_category", "Cloudflare WARP") {
         switch(
-            "tr_warp_enabled", false, "開 YouTube 時走 WARP",
-            "YouTube 在前景時只有 YouTube 走 WARP，退到背景時改回原本的網路。第一次會詢問 VPN 權限",
+            "tr_warp_enabled", false, "用 Wi-Fi 開 YouTube 時走 WARP",
+            "連 Wi-Fi 且 YouTube 在前景時，只有 YouTube 走 WARP。用行動網路或退到背景時走原本的網路。第一次會詢問 VPN 權限",
             "YouTube 一律走原本的網路",
         )
     }

@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-19T19:18:03",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **Discord - Complete Quests automatically:** Fixed Discord signing you out while it worked on Play and Activity Quests, which it reported as Discord for Windows\n* **Discord - Unlock Nitro themes:** Fixed the switch turning itself off after Discord fully restarts once you had picked a gradient theme ([#181](https://github.com/VenusIsJaded/Venus-Patches/issues/181))\n\n### \ud83d\udd27 Improvements\n\n* **Discord - Complete Quests automatically:** Removed the Play Quests option; Play, Stream and Activity Quests that only count on a computer are now skipped\n",
-  "download_url": "https://github.com/skmedix/Neptune-Patches/releases/download/v1.22.4-dev.1/patches-1.22.4-dev.1.mpp",
-  "page_url": "https://github.com/skmedix/Neptune-Patches/releases/tag/v1.22.4-dev.1",
+  "created_at": "2026-12-22T17:08:16",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **Discord:** Fixed Discord crashing when you came back to it while one of its videos was closing\n",
+  "download_url": "https://github.com/skmedix/Neptune-Patches/releases/download/v1.22.4-dev.2/patches-1.22.4-dev.2.mpp",
+  "page_url": "https://github.com/skmedix/Neptune-Patches/releases/tag/v1.22.4-dev.2",
   "signature_download_url": "",
-  "version": "1.22.4-dev.1"
+  "version": "1.22.4-dev.2"
 }

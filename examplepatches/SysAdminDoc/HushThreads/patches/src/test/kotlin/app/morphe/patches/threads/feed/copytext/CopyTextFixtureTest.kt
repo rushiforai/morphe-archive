@@ -10,7 +10,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -66,8 +65,8 @@ class CopyTextFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val where = build.name
             val context = context(build)
-            val overrides = context.longPressOverrides()
-            val flag = context.selectionFlag()
+            val overrides = longPressOverrides()
+            val flag = selectionFlag()
             // The post's text and its link preview, each in a lambda of its own.
             assertEquals("$where: ${overrides.map { "${it.method.definingClass}@${it.guard}" }}", 2, overrides.size)
             assertEquals(where, 2, overrides.map { it.method.definingClass }.distinct().size)
@@ -167,14 +166,14 @@ class CopyTextFixtureTest {
     fun `a selection flag written over before PostText copies it is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val flag = context.selectionFlag()
+            val flag = selectionFlag()
             val register = flag.method.parameterRegisterNumber(flag.parameter)
             context.mutable(flag.method).addInstructions(flag.copy, "const/4 v0, 0x1\nmove/16 v$register, v0")
             val error = assertThrows(build.name, PatchException::class.java) { copyTextPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("writes over parameter ${flag.parameter}"))
             assertFalse(build.name, context.mutable(flag.method).body().any { it.calls(SELECTION) })
             // Refused before any lambda changed too.
-            for (override in context.longPressOverrides()) {
+            for (override in longPressOverrides()) {
                 assertFalse(build.name, context.mutable(override.method).body().any { it.calls(LONG_PRESS) })
             }
         }
@@ -184,16 +183,16 @@ class CopyTextFixtureTest {
     fun `a jump straight to an override check is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val overrides = context.longPressOverrides()
+            val overrides = longPressOverrides()
             val method = overrides.first().method
             // In front of everything, a jump that lands on the check without the read before it.
-            method.addInstructionsWithLabels(0, "goto :check", ExternalLabel("check", method.getInstruction(overrides.first().guard)))
+            method.addInstructions(0, "goto :check", ExternalLabel("check", method.getInstruction(overrides.first().guard)))
             val error = assertThrows(build.name, PatchException::class.java) { copyTextPatch.execute(context) }
             assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("not only from the read"))
             for (override in overrides) {
                 assertFalse(build.name, context.mutable(override.method).body().any { it.calls(LONG_PRESS) })
             }
-            assertFalse(build.name, context.selectionFlag().method.body().any { it.calls(SELECTION) })
+            assertFalse(build.name, selectionFlag().method.body().any { it.calls(SELECTION) })
         }
     }
 
@@ -210,11 +209,11 @@ class CopyTextFixtureTest {
                 null, null, ImmutableMethodImplementation(20, emptyList(), null, null),
             ),
         ).apply {
-            addInstructionsWithLabels(0, "const/4 v0, 0x0\nmove-object/from16 v17, v0\nif-eqz v17, :none\nreturn-void\n:none\nreturn-void")
+            addInstructions(0, "const/4 v0, 0x0\nmove-object/from16 v17, v0\nif-eqz v17, :none\nreturn-void\n:none\nreturn-void")
         }
         val action = ImmutableFieldReference("Lfixture/Override;", "press", "Lkotlin/jvm/functions/Function0;")
         val override = LongPressOverride(method, read = 1, guard = 2, register = 17, action = action, free = 1, low = 2)
-        method.addInstructionsWithLabels(2, override.hook(), ExternalLabel("threads", method.getInstruction(2)))
+        method.addInstructions(2, override.hook(), ExternalLabel("threads", method.getInstruction(2)))
         val body = method.body()
 
         assertEquals("nothing left out", 5 + 6, body.size)

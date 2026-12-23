@@ -1,3 +1,13 @@
+## [1.19.0](https://github.com/Prisoner-24601/custom-morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* Comments menu item and Keyboard top comments shortcut work with Morphe Patches 2.5 and newer ([9d90f1e](https://github.com/Prisoner-24601/custom-morphe-patches/commit/9d90f1eb7de8a3adf45ac14f304747f4fc406d44))
+
+### ✨ New Features
+
+* Remove the Fix downloads and Keyboard fullscreen shortcut patches, which Morphe Patches 2.7 replaces ([b0c7c1e](https://github.com/Prisoner-24601/custom-morphe-patches/commit/b0c7c1e58313c32259bc9c7c5367c9732b24e698))
+
 ## [1.18.0](https://github.com/Prisoner-24601/custom-morphe-patches/compare/v1.17.0...v1.18.0) (2026-12-22)
 
 ### ✨ New Features

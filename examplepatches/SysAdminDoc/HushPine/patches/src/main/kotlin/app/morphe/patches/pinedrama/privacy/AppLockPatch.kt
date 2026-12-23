@@ -4,20 +4,16 @@
  */
 package app.morphe.patches.pinedrama.privacy
 
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.pinedrama.interaction.blockauthor.sessionPlaybackBridgePatch
 import app.morphe.patches.pinedrama.misc.extension.HostApplicationAttachBaseContextFingerprint
+import app.morphe.patches.pinedrama.misc.extension.afterHostAttach
 import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.pinedrama.misc.settings.settingsPatch
 import app.morphe.util.addInstruction
-import app.morphe.util.getReference
-import app.morphe.util.indexOfFirstInstruction
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val APP_LOCK = "Lapp/morphe/extension/pinedrama/privacy/AppLock;"
 
@@ -27,22 +23,7 @@ private const val APP_LOCK = "Lapp/morphe/extension/pinedrama/privacy/AppLock;"
  * anchors on the same call, so a build that moved it fails there too. The method has to be the
  * application's own, so p0 is the application the callbacks are registered on.
  */
-internal fun appLockInstallIndex(method: Method): Int {
-    if (AccessFlags.STATIC.isSet(method.accessFlags)) {
-        throw PatchException("App lock: the host application's attachBaseContext is static, so it has no application to follow.")
-    }
-    val superCall = method.indexOfFirstInstruction {
-        getReference<MethodReference>()?.let { reference ->
-            reference.definingClass == "Landroid/app/Application;" &&
-                reference.name == "attachBaseContext" &&
-                reference.parameterTypes.map { it.toString() } == listOf("Landroid/content/Context;")
-        } == true
-    }
-    if (superCall < 0) {
-        throw PatchException("App lock: the host application no longer calls Application.attachBaseContext, so there is nowhere to start from.")
-    }
-    return superCall + 1
-}
+internal fun appLockInstallIndex(method: Method): Int = method.afterHostAttach("App lock")
 
 @Suppress("unused")
 val appLockPatch = bytecodePatch(

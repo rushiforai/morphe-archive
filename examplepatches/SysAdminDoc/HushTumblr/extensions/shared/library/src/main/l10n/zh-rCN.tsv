@@ -1,0 +1,795 @@
+# Simplified Chinese for HushTumblr: the English key, a tab, the translation. One row per string.
+# After editing, run python scripts/gen-l10n.py from the repository root.
+%1$d item in that file isn't a setting this version of HushTumblr knows, so it'll be left out.	该文件中有 %1$d 项不是此版本 HushTumblr 认识的设置，因此不会导入.
+%1$d items in that file aren't settings this version of HushTumblr knows, so they'll be left out.	该文件中有 %1$d 项不是此版本 HushTumblr 认识的设置，因此不会导入.
+%1$d setting will change.	将更改 %1$d 项设置.
+%1$d settings will change.	将更改 %1$d 项设置.
+%1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s。这是修补时设定的，“暂停”无法将其关闭。要排除它的影响，请去掉该补丁后重新修补.
+%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s。这些是修补时设定的，“暂停”无法将其关闭。要排除其中一项的影响，请去掉其后括号中的补丁，再重新修补.
+A diagnostic report is already being saved.	诊断报告正在保存中.
+A file named %1$s in %2$s paused HushTumblr.	%2$s 中名为 %1$s 的文件让 HushTumblr 暂停了.
+About	关于
+Android 11 and older don't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 及更低版本不会说明哪些链接在此打开。点按可打开此应用的设置，然后进入“默认打开”.
+Back	返回
+Cancel	取消
+Clear diagnostic data	清除诊断数据
+Copy link	复制链接
+Copy quick report	复制简要报告
+Couldn't copy the link. Try again.	无法复制链接。请重试.
+Couldn't import the settings, and couldn't put back the ones you had. Check the settings on this screen.	无法导入设置，也无法恢复你原来的设置。请检查此页面上的设置.
+Couldn't import the settings. Nothing was changed.	无法导入设置。未做任何更改.
+Couldn't open that file. Nothing was changed.	无法打开该文件。未做任何更改.
+Couldn't open the file picker. Try again.	无法打开文件选择器。请重试.
+Couldn't put back the diagnostic data. Try again.	无法恢复诊断数据。请重试.
+Couldn't save the settings file. Try again.	无法保存设置文件。请重试.
+Couldn't start that. Try again in a moment.	无法开始该操作。请稍后重试.
+Couldn't start the report export. Try again shortly.	无法开始导出报告。请稍后重试.
+Couldn't turn HushTumblr back on. Try again.	无法重新开启 HushTumblr。请重试.
+Debug logging	调试日志
+Diagnostic data cleared. Tap again to put it back.	诊断数据已清除。再次点按即可恢复.
+Diagnostic data put back.	诊断数据已恢复.
+Diagnostic report copied to the clipboard.	诊断报告已复制到剪贴板.
+Clears the saved log and patch check results that a report would include.	清除已保存的日志和补丁检查结果（报告中会包含这些内容）.
+Every switch but Debug logging acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.	除“调试日志”外，所有开关都视为关闭，修补时设定的内容仍然有效。你的设置保持不变.
+Export diagnostic report	导出诊断报告
+Export settings	导出设置
+Link copied	链接已复制
+Turns off every HushTumblr switch except Debug logging the next time Tumblr starts. What you chose when you patched stays, and your choices are saved.	下次启动 Tumblr 时，关闭除“调试日志”外的所有 HushTumblr 开关。修补时选择的内容会保留，你的选择也会保存.
+Save your settings to a file, including word lists and tab order. These choices apply to all accounts in this Tumblr app. Pause, Debug logging and release checks aren't included.	将你的设置保存到文件，包括词语列表和标签页顺序。这些选择适用于此 Tumblr 应用中的所有帐户。不包括“暂停”“调试日志”和新版本检查.
+Settings exported. The app holding the file wouldn't let HushTumblr read it back, so it wasn't checked.	设置已导出。存放该文件的应用不允许 HushTumblr 读回文件，因此未能核对.
+The app holding that file is taking too long, so HushTumblr stopped waiting. Nothing was changed.	存放该文件的应用响应太慢，HushTumblr 已停止等待。未做任何更改.
+The app holding the last settings file still hasn't answered. Try again later.	存放上一个设置文件的应用仍未响应。请稍后重试.
+The app holding the settings file is taking too long, so HushTumblr stopped waiting. That app may still finish saving it, so check the file before you rely on it.	存放设置文件的应用响应太慢，HushTumblr 已停止等待。该应用可能仍会完成保存，使用前请先检查该文件.
+The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	无法移除文件 %1$s。请从 %2$s 中将其删除，然后再次点按“继续”.
+The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.	设置文件已保存，但读回的内容与写入的不一致。请重新保存为新文件.
+Until you resume, every switch but Debug logging acts as if it were off. Changes made when you patched stay in.	在你点按“继续”之前，除“调试日志”外的所有开关都视为关闭。修补时所做的更改仍然有效.
+Full report saved to %1$s	完整报告已保存到 %1$s
+GPL-3.0, with the notices of the projects this is built on	GPL-3.0，并附有本项目所基于的各个项目的声明
+HushTumblr is on	HushTumblr 已开启
+HushTumblr is paused	HushTumblr 已暂停
+HushTumblr settings	HushTumblr 设置
+HushTumblr settings couldn't open	无法打开 HushTumblr 设置
+Import	导入
+Import settings	导入设置
+Importing settings	正在导入设置
+Licenses	许可证
+Links	链接
+OK	确定
+Pause HushTumblr	暂停 HushTumblr
+Reading the settings file	正在读取设置文件
+Retry	重试
+Save full report	保存完整报告
+# The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
+Check for new HushTumblr releases	检查 HushTumblr 新版本
+Once a day, when Tumblr starts, checks GitHub for a newer HushTumblr and tells you at the top of these settings. Nothing is downloaded.	每天一次，在 Tumblr 启动时到 GitHub 检查是否有更新的 HushTumblr，并在这些设置的顶部告诉你。不会下载任何内容.
+Check now	立即检查
+Asks GitHub for the newest release right now, even with the switch above off.	立即向 GitHub 查询最新版本，即使上面的开关已关闭.
+Checking GitHub now.	正在检查 GitHub.
+HushTumblr %1$s is out. Update it in Morphe Manager.	HushTumblr %1$s 已发布。请在 Morphe Manager 中更新.
+You have the newest HushTumblr release.	你使用的已是最新版 HushTumblr.
+The newest HushTumblr release is %1$s.	最新的 HushTumblr 版本是 %1$s.
+Couldn't reach GitHub. Try again later.	无法连接到 GitHub。请稍后重试.
+Couldn't save the release check. Try again.	新版本检查未能保存。请重试.
+GitHub is turning away checks from this network for now. Try again later.	GitHub 暂时拒绝来自此网络的检查。请稍后重试.
+GitHub sent back something HushTumblr couldn't read. Try again later.	GitHub 返回了 HushTumblr 无法读取的内容。请稍后重试.
+Saving the settings file	正在保存设置文件
+Set when you patched	修补时已设定
+Settings couldn't open	无法打开设置
+Settings couldn't refresh completely. Reopen settings and try again.	设置未能完全刷新。请重新打开设置后再试.
+Settings exported.	设置已导出.
+Settings imported. %1$d setting changed.	设置已导入。更改了 %1$d 项设置.
+Settings imported. %1$d settings changed.	设置已导入。更改了 %1$d 项设置.
+Source code and issues	源代码和问题反馈
+Stays in while paused	暂停时仍然有效
+Tap to turn it back on.	点按即可重新开启.
+That file is too large to be a settings file. Nothing was changed.	该文件太大，不可能是设置文件。未做任何更改.
+That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	该文件不是可读的文本，可能在传输过程中损坏了。未做任何更改.
+That file lists a setting twice, so there's no telling which value to use. Nothing was changed.	该文件中有一项设置出现了两次，无法判断该用哪个值。未做任何更改.
+That isn't a HushTumblr settings file. Nothing was changed.	这不是 HushTumblr 的设置文件。未做任何更改.
+That settings file holds a value HushTumblr can't read. Nothing was changed.	该设置文件中有 HushTumblr 无法读取的值。未做任何更改.
+That settings file is damaged or only partly downloaded. Nothing was changed.	该设置文件已损坏或未下载完整。未做任何更改.
+That settings file was written by a newer HushTumblr than this one. Nothing was changed.	该设置文件来自比当前版本更新的 HushTumblr。未做任何更改.
+The diagnostic report couldn't be saved yet. Try again in a moment.	诊断报告暂时无法保存。请稍后重试.
+The diagnostic report couldn't be saved. Try again.	无法保存诊断报告。请重试.
+The file %1$s couldn't be removed. Delete it from %2$s to turn HushTumblr back on.	无法移除文件 %1$s。请从 %2$s 中将其删除，以重新开启 HushTumblr.
+The setting couldn't finish updating. Its saved value is shown.	该设置未能完成更新，当前显示的是已保存的值.
+There's no diagnostic data to clear.	没有可清除的诊断数据.
+There's no diagnostic data to put back.	没有可恢复的诊断数据.
+This phone has no file picker, so there's no way to choose a file here.	此手机没有文件选择器，无法在这里选择文件.
+Version	版本
+Record patch activity and show errors for a bug report. Leave off during normal use.	记录补丁活动并显示错误，便于提交错误报告。平时请保持关闭.
+You paused HushTumblr.	你已暂停 HushTumblr.
+Your settings already match that file, so nothing will change.	你的设置已与该文件一致，不会有任何更改.
+Copy a short report to the clipboard.	将简要报告复制到剪贴板.
+Settings imported.	设置已导入.
+No app on this phone can open the link. The address is %1$s.	此手机上没有可打开该链接的应用。链接地址是 %1$s.
+Pause, backup and diagnostics	暂停、备份和诊断
+Updates	更新
+Jump to a section	跳转到指定部分
+Go straight to one group of settings. Back returns to where you were.	直接前往某一组设置。返回时会回到原来的位置.
+# context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
+Support HushTumblr	支持 HushTumblr
+No matching settings	没有匹配的设置
+%1$d setting found	找到 %1$d 项设置
+%1$d settings found	找到 %1$d 项设置
+Try a different word or clear the search.	换个词试试，或清除搜索内容.
+Search settings	搜索设置
+Clear search	清除搜索内容
+Your switches are working.	你的开关正在生效.
+Pause	暂停
+Resume	继续
+Undo	撤消
+# context: Links section, the Supported links row. It reads Android's own per-app selection of Tumblr's web addresses (Android 12 and later) and opens Android's Open by default page for this app. Use the phone's own names for Open supported links, Open by default and App info.
+Supported links	支持的链接
+Opening supported links is off for this app in Android's settings. Tap to turn it on.	在 Android 设置中，此应用的“打开支持的链接”已关闭。点按即可开启.
+Android didn't say which links open here. Tap to check in Android's settings.	Android 没有说明哪些链接在此打开。点按可前往 Android 设置查看.
+Selecting links by hand	手动选择链接
+Restart Tumblr to apply this change.	重启 Tumblr 以应用此更改.
+Android verified this app for Tumblr's web addresses, so their links open here.	Android 已验证此应用可打开 Tumblr 的网址，因此这些链接会在此打开.
+Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.	无法打开此应用的 Android 设置。请从 Tumblr 图标进入“应用信息”，再进入“默认打开”.
+HushTumblr %1$s on Tumblr %2$s	HushTumblr %1$s，运行于 Tumblr %2$s
+HushTumblr %1$s supports Tumblr %2$s.	HushTumblr %1$s 支持 Tumblr %2$s.
+HushTumblr pauses when Tumblr restarts.	HushTumblr 会在 Tumblr 重启后暂停.
+HushTumblr turns back on when Tumblr restarts.	HushTumblr 会在 Tumblr 重启后重新开启.
+It supports Tumblr %1$s.	它支持 Tumblr %1$s.
+None of Tumblr's web addresses are selected for this app, so their links open elsewhere. Tap to select them in Android's settings.	此应用未选择任何 Tumblr 网址，因此这些链接会在别处打开。点按可前往 Android 设置进行选择.
+Only some of Tumblr's web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.	此应用只选择了部分 Tumblr 网址，其余网址的链接会在别处打开。点按可前往 Android 设置进行选择.
+Saved. Restart Tumblr to apply this change.	已保存。重启 Tumblr 以应用此更改.
+# context: Immutable hook coverage shown when a patch has missing targets.
+This build doesn't include the parts that handle %1$s.	此安装包缺少处理以下内容的部分：%1$s.
+This build handles %1$s. It's missing the parts for %2$s.	此安装包可处理：%1$s。缺少处理以下内容的部分：%2$s.
+Tumblr crashed or froze within a minute of starting three times in a row, so HushTumblr paused itself.	Tumblr 连续三次在启动后一分钟内崩溃或卡死，因此 HushTumblr 已自动暂停.
+Tumblr's web addresses are selected for this app in Android's settings, so their links open here.	在 Android 设置中，此应用已选择 Tumblr 的网址，因此这些链接会在此打开.
+Try again, or go back to Tumblr.	请重试，或返回 Tumblr.
+Release notes	版本说明
+Read HushTumblr releases on GitHub. Nothing is downloaded here.	在 GitHub 上查看 HushTumblr 的各个版本。此处不会下载任何内容.
+Update instructions	更新方法
+Open the installation steps on GitHub.	在 GitHub 上打开安装步骤.
+Your choices are saved. Tap Resume, then restart Tumblr.	你的选择已保存。点按“继续”，然后重启 Tumblr.
+No HushTumblr release is out yet.	HushTumblr 还没有发布任何版本.
+Accounts	帐户
+Every switch here applies to all the accounts in this Tumblr app, not only the one you have open.	这里的每个开关都适用于此 Tumblr 应用中的所有帐户，而不只是当前打开的帐户.
+Privacy	隐私
+Disable analytics	禁用数据分析
+Firebase and Google Analytics collection is turned off	Firebase 和 Google Analytics 的数据收集已关闭
+Hide advertising ID	隐藏广告 ID
+Sanitize sharing links	清理分享链接
+Remove ad tracking permissions	移除广告跟踪权限
+Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.	Tumblr 无法再使用 Google 的广告 ID 权限或 Android 的广告服务。这是修补时设定的。如需恢复，请去掉此补丁后重新修补.
+Tumblr's access to the ad ID and Android's ad services is removed	Tumblr 对广告 ID 和 Android 广告服务的访问权限已移除
+Spoof signature for Google sign-in	为 Google 登录伪装签名
+Tells Android this is the original Tumblr, so Google sign-in can work with microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	让 Android 认为这是原版 Tumblr，这样 Google 登录就能配合 microG-RE 或 XSpoofSignatures 模块使用。原装的 Google Play 服务会忽略它。这是修补时设定的。如需移除，请去掉此补丁后重新修补.
+Tumblr's original signature is added to the app	已在应用中加入 Tumblr 的原始签名
+%1$s (%2$s to %3$s)	%1$s（从 %2$s 改为 %3$s）
+Your choice is saved, but this build doesn't include the patch for it.	你的选择已保存，但此安装包不包含对应的补丁.
+Undoing import	正在撤消导入
+Import undone. Your earlier settings are back.	已撤消导入。你之前的设置已恢复.
+Undo ended because a saved setting changed.	由于某项已保存的设置发生了更改，无法再撤消.
+There's no import to undo.	没有可撤消的导入.
+Couldn't undo the import. Your imported settings are unchanged.	无法撤消导入。你导入的设置保持不变.
+Couldn't undo the import or restore the imported settings. Check the settings on this screen.	无法撤消导入，也无法恢复导入的设置。请检查此页面上的设置.
+Restore the settings from before the last import. Editing a setting or restarting Tumblr ends Undo.	恢复上次导入之前的设置。修改设置或重启 Tumblr 后，将无法再撤消.
+Undo import	撤消导入
+Choose a settings file. Review each setting's name and old and new values before importing. Your choices apply to all accounts in this Tumblr app.	选择一个设置文件。导入前请查看每项设置的名称、旧值和新值。你的选择适用于此 Tumblr 应用中的所有帐户.
+On	开启
+Off	关闭
+Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	复制简要报告，或将完整报告保存到 %1$s。链接、ID、Cookie 和登录令牌不会包含在内。分享前请检查是否有其他私密文字.
+Save the full report in %1$s.	将完整报告保存到 %1$s.
+Fix push notifications	修复推送通知
+Setup and backup guide	安装与备份指南
+Optional help with sign-in, supported links, patch choices and backups.	关于登录、支持的链接、补丁选择和备份的可选帮助.
+Installed patches and switches	已安装的补丁和开关
+Pick the patches in Morphe Manager when you patch the app. The switches here only control patches that are in your build. Changing a switch doesn't add or remove a patch. Pause keeps your saved choices, but anything set while patching stays in the app.	修补应用时，在 Morphe Manager 中选择补丁。这里的开关只控制你的安装包中已有的补丁。切换开关不会添加或移除补丁。暂停会保留你已保存的选择，但修补时设定的内容会留在应用中.
+Sign in to your existing account	登录你的现有帐户
+Tumblr password help	Tumblr 密码帮助
+Android may not trust a patched app's links on its own. You can choose the web addresses in Android's Open by default settings.	Android 默认可能不信任由修补后的应用打开链接。你可以在 Android 的“默认打开”设置中选择网址.
+Open link settings	打开链接设置
+Back up before changing builds	更换安装包前先备份
+An update signed with the same key keeps the app's data. A build signed with a different key can't update this one, and Android may refuse to install an older version. If an update is refused, keep the installed app and its data.	使用相同密钥签名的更新会保留应用数据。使用不同密钥签名的安装包无法更新当前应用，Android 也可能拒绝安装旧版本。如果更新被拒绝，请保留已安装的应用及其数据.
+Tumblr's data export is separate from Export settings. To get a copy of your personal data, sign in on Tumblr's website with the account you're already using and ask for it in Settings, under Privacy. Tumblr's apps can't make that request. Exporting a blog's posts is a different Tumblr feature with its own help article.	Tumblr 的数据导出与“导出设置”是两回事。要获取你的个人数据副本，请用你正在使用的帐户登录 Tumblr 网站，在“设置”的“隐私”中提出申请。Tumblr 的应用无法提交该申请。导出博客的帖子是 Tumblr 的另一项功能，有单独的帮助文章.
+Tumblr data export help	Tumblr 数据导出帮助
+Couldn't open the setup guide. Try again.	无法打开安装与备份指南。请重试.
+# context: Tumblr's own settings, named on the HushTumblr page so the reader can find them.
+Tumblr's own settings	Tumblr 自带的设置
+Finding them	在哪里找到它们
+Notifications	通知
+In Tumblr: %1$s	在 Tumblr 中：%1$s
+# context: a row on the Tumblr's own settings page: a short name for one of Tumblr's controls, then what it covers.
+Dashboard order and suggestions	首页顺序和推荐
+Whether Following puts the best posts first, and which suggested posts Tumblr adds to your dashboard.	“关注”是否优先显示最佳帖子，以及 Tumblr 会在你的首页添加哪些推荐帖子.
+Autoplay	自动播放
+Whether GIFs and videos play by themselves: always, only on Wi-Fi or never.	GIF 动图和视频是否自动播放：始终、仅在连接 Wi-Fi 时，或从不.
+Post dates	帖子日期
+Tumblr's own switch for hiding the date on every post.	Tumblr 自带的开关，用于隐藏每个帖子的日期.
+Filtered tags and words	过滤的标签和词语
+Tags and post content Tumblr hides for your account on every device, and its mature content choices.	Tumblr 在所有设备上为你的帐户隐藏的标签和帖子内容，以及你对成人内容的选择.
+Color palette	调色板
+Tumblr's color themes. Dark background color only changes the dark ones.	Tumblr 的颜色主题。“深色背景色”只会改变其中的深色主题.
+Push notifications	推送通知
+Which activity sends you a notification, for every blog or for one.	哪些动态会向你发送通知，可针对所有博客或某个博客设置.
+# Rows added for HushTumblr.
+Ad tracking	广告跟踪
+Android sends tumblr.com links to a patched Tumblr only after you select those addresses for it. Selecting them sends their links here. Your other link settings stay as they are.	只有在你为修补后的 Tumblr 选择这些网址后，Android 才会把 tumblr.com 链接交给它打开。选择后，这些网址的链接会在此打开。你的其他链接设置保持不变.
+Export settings saves HushTumblr's settings, including word lists and tab order. It doesn't include your Tumblr account, posts, downloaded files, local mute list or Morphe Manager's signing key. Keep the settings file and a backup of Manager's signing key somewhere you can find them.	“导出设置”会保存 HushTumblr 的设置，包括词语列表和标签页顺序。不包括你的 Tumblr 帐户、帖子、已下载的文件、本机屏蔽列表或 Morphe Manager 的签名密钥。请将设置文件和 Manager 签名密钥的备份存放在容易找到的地方.
+If you joined through Google or don't know your Tumblr password, ask for a password reset on Tumblr's login screen. Enter the email already linked to that account, then use the reset link sent to your email to set a Tumblr password. It's separate from your Google password.	如果你是通过 Google 注册的，或者不知道自己的 Tumblr 密码，请在 Tumblr 的登录页面申请重置密码。输入已关联该帐户的电子邮件地址，然后通过邮件中的重置链接设置 Tumblr 密码。它与你的 Google 密码是分开的.
+Lets a patched Tumblr sign up for push notifications when Google would turn it away.	让修补后的 Tumblr 在本会被 Google 拒绝时，仍能注册推送通知.
+Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't change any of these.	点按帐户标签页上的齿轮图标，即可打开 Tumblr 的设置。HushTumblr 不会更改其中任何一项.
+Push alerts	推送提醒
+Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you deleted your ad ID in Android settings.	Tumblr 及其内置的广告公司只能看到一个空的广告 ID，且广告跟踪受限，就像你在 Android 设置中删除了广告 ID 一样.
+Links you share or copy leave out the share tag Tumblr adds to them. They still open the same post.	你分享或复制的链接不会带上 Tumblr 添加的分享标记，但仍会打开同一个帖子.
+Use the email on your Tumblr account and a Tumblr password. Google sign-in may not work, because this patched app is signed with a different key. Push notifications haven't been tested.	请使用你 Tumblr 帐户的电子邮件地址和 Tumblr 密码登录。Google 登录可能无法使用，因为这个修补后的应用是用不同的密钥签名的。推送通知尚未经过测试.
+# context: the Feed page and its Hide ads switch.
+Feed	信息流
+Hide ads	隐藏广告
+Takes ads and paid Blaze posts out of your dashboard and other feeds. Once Tumblr restarts, it stops asking for ads and its ad networks don't start.	从首页和其他信息流中移除广告和付费的 Blaze（热推）帖子。Tumblr 重启后，不再请求广告，其广告网络也不会启动.
+Keep Blaze posts	保留 Blaze 帖子
+When ads are hidden, keep posts people paid to promote with Blaze. Other ads and post filters still apply.	隐藏广告时，保留用户付费通过 Blaze（热推）推广的帖子。其他广告仍会隐藏，帖子过滤也仍然有效.
+# context: the Disable analytics switch on the Privacy page.
+Stops Tumblr's own tracking and ad measurement, and keeps LiveRamp's tracker from starting. Crashlytics crash reports stay off while this is on. Firebase and Google's analytics collection stay off until you patch again without it.	阻止 Tumblr 自己的跟踪和广告衡量，并阻止 LiveRamp 的跟踪器启动。开启此项时，Crashlytics 崩溃报告也会保持关闭。Firebase 和 Google 的分析数据收集会一直关闭，直到你去掉此补丁后重新修补.
+# context: the Hide the ad-free banner switch on the Feed page.
+Hide the ad-free banner	隐藏无广告浏览横幅
+Hides the dashboard banner that asks you to pay for Ad-Free Browsing.	隐藏首页上请你付费使用无广告浏览的横幅.
+# context: the Interface page and its Hide Tumblr TV switch. Tumblr TV is Tumblr's product name.
+Interface	界面
+Hide Tumblr TV	隐藏 Tumblr TV
+Takes the Tumblr TV tab out of the bottom bar, and keeps sign-up from sending you there.	从底部栏移除 Tumblr TV 标签页，并避免注册时被带到那里.
+# context: the Hide the Communities tab switch on the Interface page. Communities is Tumblr's name for its group spaces.
+Hide the Communities tab	隐藏“社区”标签页
+Takes the Communities tab out of the bottom bar and stops Communities tips in the post editor.	从底部栏移除“社区”标签页，并不再在帖子编辑器中显示社区提示.
+# context: the Hide Blaze prompts switch on the Interface page. Blaze is Tumblr's paid post promotion.
+Hide Blaze prompts	隐藏 Blaze 推广提示
+Hides the Blaze buttons and banners, the nudge to promote a post after you share it, and Blaze in post menus and the share sheet.	隐藏 Blaze（热推）按钮和横幅、分享帖子后的推广提示，以及帖子菜单和分享面板中的 Blaze.
+# context: the Skip review prompts switch on the Interface page. It stops Tumblr's rate-this-app pop-up.
+# context: the Skip review prompts switch on the Interface page. It stops Tumblr's "What do you think of the Tumblr app?" pop-up.
+Skip review prompts	跳过评价提示
+# context: optional prompts on the Interface page. Subscriptions and deliberate gift purchases keep Tumblr's controls.
+Hide blog notification reminders	隐藏博客通知提醒
+Hides the pop-up suggesting you turn on notifications for a blog. Your subscriptions and notification settings stay as they are.	隐藏建议你为某个博客开启通知的弹窗。你的订阅和通知设置保持不变.
+Hide gift purchase popups	隐藏礼物购买弹窗
+Hides the pop-up suggesting you buy a gift for a blog. You can still open gifting yourself.	隐藏建议你为某个博客购买礼物的弹窗。你仍可自行打开赠送功能.
+Line between posts	帖子之间的分隔线
+Draws a thin line in the gap between posts, so it's easier to see where one ends and the next begins.	在帖子之间的空隙中画一条细线，更容易看出一个帖子到哪里结束、下一个从哪里开始.
+# context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
+Pause animated avatars	暂停动态头像
+Shows a still picture for blogs with a moving avatar.	对使用动态头像的博客显示静态图片.
+# context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
+Text size	文字大小
+Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	在手机字体大小的基础上，将 Tumblr 的文字调大或调小。在下方选择大小.
+Size	大小
+%1$s of your phone's text size. Tap to change.	手机文字大小的 %1$s。点按即可更改.
+Couldn't save the size. Try again.	无法保存大小。请重试.
+# context: the More images per post switch on the Interface page (the post editor's image limit), and the name the settings backup preview gives the Text size row's percentage.
+More images per post	每个帖子可添加更多图片
+Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	每个帖子最多可添加 30 张图片（与 Tumblr 网站一致），而不是 10 张.
+Fix hard-to-read text	修复难以看清的文字
+# context: a switch on the Interface page. It takes away the fonts and colors a post's author picked.
+Plain post text	统一帖子文字样式
+# context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
+Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	用应用的字体和颜色显示帖子文字，不再使用作者选择的手写体、衬线体、对话字体和颜色。链接和代码保持不变.
+# context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	使用较大的文字时，让热门话题下的相关标签完整显示（Tumblr 会将其切掉一半），并让帖子下方的计数保持在一行，空间不足时会略微缩小，避免最后几位数字换到第二行。在博客中搜索时，还会加深输入框的底色，让文字在明亮的页头上也能看清。屏幕顶部的标签页名称放不下时，该行会变高.
+Dark search bar and Follow button	深色搜索栏和“关注”按钮
+Dark search bar	深色搜索栏
+Turns the white search bar on Explore dark.	将“发现”页的白色搜索栏变为深色.
+Hide the Search Tumblr label	隐藏“搜索 Tumblr”文字
+Takes the Search Tumblr text off Explore's search bar and leaves the icon.	移除“发现”页搜索栏上的“搜索 Tumblr”文字，只保留图标.
+Dark Follow button on blogs	博客页的深色“关注”按钮
+Turns the white Follow button at the top of a blog dark.	将博客顶部的白色“关注”按钮变为深色.
+Text size percentage	文字大小百分比
+App font	应用字体
+Replaces Tumblr's own font with your phone's font, or a font file you choose below. Fonts a post's author picked stay as they are.	用手机的字体或你在下方选择的字体文件替换 Tumblr 自带的字体。帖子作者选择的字体保持不变.
+Choose a font file	选择字体文件
+Choose another file	选择其他文件
+Uses your phone's font. Tap to pick a .ttf or .otf file.	使用手机的字体。点按可选择 .ttf 或 .otf 文件.
+Using %1$s. Tap to pick another.	正在使用 %1$s。点按可选择其他文件.
+Use the phone's font	使用手机的字体
+Forgets the chosen font file.	不再使用所选的字体文件.
+Font file saved.	字体文件已保存.
+Font file saved. Turn on App font to use it.	字体文件已保存。开启“应用字体”即可使用.
+Back to the phone's font.	已恢复为手机的字体.
+Couldn't change the font. Try again.	无法更改字体。请重试.
+Couldn't read that file. Try again.	无法读取该文件。请重试.
+That isn't a font file. Nothing changed.	这不是字体文件。未做任何更改.
+That file is too big to be a font.	该文件太大，不可能是字体.
+Blog notification reminder	博客通知提醒
+Gift purchase popup	礼物购买弹窗
+# context: a part of Hide Blaze prompts, named on the status card when a build has or lacks it. The flame under your own posts, Blaze in post menus and the share sheet, and Promote in community posts.
+Blaze buttons on posts	帖子上的 Blaze 按钮
+Stops the pop-up that asks what you think of the Tumblr app and then asks for a rating or feedback.	不再弹出询问你对 Tumblr 应用的看法、随后请你评分或反馈的窗口.
+# context: the Turn off screenshot sharing switch on the Interface page. Tumblr watches for screenshots and offers to save the post as an image.
+Turn off screenshot sharing	关闭截屏分享
+Stops Tumblr watching for screenshots and offering to save the post as an image.	不让 Tumblr 监测截屏，也不再提示将帖子保存为图片.
+# context: the Disable update prompts switch on the Updates page. Tumblr asks Google Play for a newer version and opens Play's update prompt.
+Disable update prompts	禁用更新提示
+Stops Tumblr asking Google Play for a newer Tumblr and showing Play's update prompt.	不让 Tumblr 向 Google Play 查询新版 Tumblr，也不再显示 Play 的更新提示.
+# context: the three suggestion card switches on the Feed page. Watch it is the name of Tumblr TV's rows in the dashboard; keep it in English.
+Hide suggested blogs	隐藏推荐博客
+Takes the blogs Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	从首页和其他信息流中移除 Tumblr 推荐你关注的博客及其标题.
+Hide suggested communities	隐藏推荐社区
+Takes the communities Tumblr suggests you join, and their headings, out of your dashboard and other feeds.	从首页和其他信息流中移除 Tumblr 推荐你加入的社区及其标题.
+Hide suggested tags	隐藏推荐标签
+Takes the tags Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	从首页和其他信息流中移除 Tumblr 推荐你关注的标签及其标题.
+# context: the Hide the followed tags row switch on the Feed page. The row is the tag cards (Changes on Tumblr, Staff Picks, Trending) Tumblr's server puts near the top of the dashboard, under a heading it words several ways (Have you seen these lately?, Need more? Try these, Find something new and others); German users see Hast du die schon gesehen?. Keep Staff Picks and Trending as Tumblr names them, and quote a heading only in the words Tumblr shows in your language.
+Hide the followed tags row	隐藏已关注标签的卡片行
+Takes the row of tag cards like Staff Picks and Trending, and its heading, out of your dashboard. Tumblr gives that row different headings, like Have you seen these lately?	从首页移除“官博精选”“热门”等标签卡片行及其标题。Tumblr 给这一行起的标题并不固定.
+Hide Watch it rows	隐藏“Watch it”行
+Takes Tumblr TV's Watch it rows and video hub cards, and their headings, out of your dashboard and other feeds.	从首页和其他信息流中移除 Tumblr TV 的“Watch it”行、视频中心卡片及其标题.
+# context: the Hide More posts like this switch on the Interface page. More posts like this is the heading Tumblr shows over related posts under a post you open; use the words Tumblr shows in your language.
+Hide More posts like this	隐藏“更多类似帖子”
+Takes the More posts like this grid out from under a post you open, along with its heading.	移除你打开的帖子下方的“更多类似帖子”网格及其标题.
+# context: the Hide Featured posts switch on the Feed page. Featured is the header Tumblr shows over posts its own staff promote; use the word Tumblr shows in your language.
+Hide Featured posts	隐藏精选帖子
+Takes the posts Tumblr's staff feature under a Featured header out of your dashboard and other feeds.	从首页和其他信息流中移除 Tumblr 工作人员以“精选”为标题推荐的帖子.
+# context: the Posts page and its two switches. Posts is the page's title in HushTumblr settings; Follow is the label on Tumblr's own button, so use the word Tumblr shows in your language.
+Posts	帖子
+Hide hashtags	隐藏帖子标签
+Hide the Follow button	隐藏“关注”按钮
+Takes the Follow button out of the header of posts from blogs you don't follow yet.	对于你尚未关注的博客，移除其帖子页头中的“关注”按钮.
+Takes the tags off the bottom of posts in your dashboard and other feeds, and keeps the source link.	移除首页和其他信息流中帖子底部的标签，保留来源链接.
+# context: a switch on the Posts page. A tag is a hashtag under a post, and tapping it opens a search. The blog's tag search is the screen blog.tumblr.com/tagged/<tag> shows, only that blog's posts.
+Tags open the blog's tag search	点按标签时在该博客内搜索
+Tapping a tag under a post searches that blog's posts for the tag, in the dashboard, other feeds and a post opened by itself.	点按帖子下方的标签时，会在该博客的帖子中搜索这个标签。适用于首页、其他信息流和单独打开的帖子.
+# context: the switch for Tumblr's Premium diamond and TumblrMart button on the Interface page. TumblrMart and Premium are Tumblr's names; keep them. The last two are parts named in "This build handles %1$s."
+Hide the diamond and TumblrMart	隐藏钻石图标和 TumblrMart
+Hides the Premium diamond on your dashboard, Explore and notifications when you return to them. Open screens keep their TumblrMart button until Tumblr restarts.	返回首页、“发现”和通知时，隐藏其中的 Premium（高级版）钻石图标。已打开的页面会保留 TumblrMart（Tumblr 超市）按钮，直到 Tumblr 重启.
+the Premium diamond	Premium 钻石图标
+TumblrMart buttons	TumblrMart 按钮
+# context: the footer under a post, with its like, reblog, comment, share and Save buttons and their counts. Use the words Tumblr shows in your language for notes and for each button.
+Hide note counts	隐藏热度计数
+Takes the like, reblog and comment counts off the footer under posts and off a post's notes, and keeps the buttons.	移除帖子底部以及帖子热度中的喜欢、转发和评论计数，保留按钮.
+One notes count	合并热度计数
+Shows a post's notes as one count beside the comment button, in place of the separate reply, reblog and like counts.	在“评论”按钮旁将帖子的热度显示为一个总数，取代分开的回复、转发和喜欢计数.
+Hide the like button	隐藏“喜欢”按钮
+Takes the like button out of the footer under posts, and the reactions off community posts.	移除帖子底部的“喜欢”按钮，以及社区帖子上的表情反应.
+Hide the reblog button	隐藏“转发”按钮
+Takes the reblog button out of the footer under posts.	移除帖子底部的“转发”按钮.
+Hide the comment button	隐藏“评论”按钮
+Takes the comment button out of the footer under posts.	移除帖子底部的“评论”按钮.
+Hide the share button	隐藏“分享”按钮
+Takes the share button out of the footer under posts.	移除帖子底部的“分享”按钮.
+Hide the Save button	隐藏“保存”按钮
+Takes the Save button out of the footer under posts, when Tumblr shows one.	当 Tumblr 显示“保存”按钮时，将其从帖子底部移除.
+# context: the bottom bar's unread badges, the small dots and numbers on the Dashboard, Communities and Notifications tabs, one switch per tab. Use Tumblr's own names for the tabs in your language.
+Hide unread dots	隐藏未读圆点
+Hide the Dashboard count	隐藏“首页”计数
+Hides the unread count on the bottom bar's Dashboard tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	隐藏底部栏“首页”标签页及其侧边菜单条目上的未读计数。已经显示的计数会在 Tumblr 下次更新计数时消失.
+Hide the Communities count	隐藏“社区”计数
+Hides the unread count on the bottom bar's Communities tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	隐藏底部栏“社区”标签页及其侧边菜单条目上的未读计数。已经显示的计数会在 Tumblr 下次更新计数时消失.
+Hide the Notifications count	隐藏“通知”计数
+Hides the unread count on the bottom bar's Notifications tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	隐藏底部栏“通知”标签页及其侧边菜单条目上的未读计数。已经显示的计数会在 Tumblr 下次更新计数时消失.
+# Post filters on the Feed page, and the word list
+Hide reblogs	隐藏转发
+Takes reblogs out of your dashboard and other feeds, and keeps the posts people made themselves.	从首页和其他信息流中移除转发，保留用户自己发布的帖子.
+Hide video posts	隐藏视频帖子
+Takes posts with a video anywhere in them, the reblogged part included, out of your dashboard and other feeds.	从首页和其他信息流中移除任何位置含有视频的帖子，转发的内容也计算在内.
+Hide photo posts	隐藏图片帖子
+Takes posts with pictures and no video, the reblogged part included, out of your dashboard and other feeds.	从首页和其他信息流中移除含有图片但没有视频的帖子，转发的内容也计算在内.
+Hide text posts	隐藏文字帖子
+Takes posts with no pictures or video, the reblogged part included, out of your dashboard and other feeds.	从首页和其他信息流中移除既没有图片也没有视频的帖子，转发的内容也计算在内.
+Hide posts with these words	隐藏含有这些词语的帖子
+Takes posts out of your feeds when a hidden word matches one of the selected fields below.	当下方所选的任一匹配范围中出现要隐藏的词语时，从信息流中移除该帖子.
+Hide filtered posts	隐藏被过滤的帖子
+Takes the posts Tumblr covers for your filtered tags and words out of your feeds.	将 Tumblr 因你过滤的标签和词语而遮盖的帖子从信息流中移除.
+Words to hide	要隐藏的词语
+One word or phrase a line	每行一个词语或短语
+Changes are saved only when you tap Save.	只有点按“保存”后，更改才会保存.
+Words saved	词语已保存
+Save	保存
+The list is empty. Tap to add words or phrases.	列表为空。点按可添加词语或短语.
+Looks for: %1$s	查找的词语：%1$s
+# context: Dark background color turns the background of Tumblr's Dark Mode palette (Settings > Appearance) black, or a dark color chosen when the app was patched. Use Tumblr's own name for the Dark Mode palette in your language.
+Dark background color	深色背景色
+Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.	让新打开的“夜间模式”页面变为黑色，或修补时选择的深色。已打开的页面会保留原来的颜色，直到 Tumblr 重启.
+Match my wallpaper	匹配我的壁纸
+Takes the dark background from your wallpaper's colors in place of the one picked when patching. Needs Android 12 or newer and Dark background color on. A new wallpaper shows after Tumblr restarts.	从你的壁纸取色作为深色背景，取代修补时选择的颜色。需要 Android 12 或更高版本，并开启“深色背景色”。更换壁纸后，需重启 Tumblr 才会显示新颜色.
+# context: Interface page, a switch under Dark background color. A blog's header image is the wide picture a blog sets at the top of its page, above the avatar and name; use Tumblr's own word for it in your language. Dark background color is the switch above, named as it is translated here.
+Hide blog header images	隐藏博客页头图像
+Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.	不显示博客页面顶部的图像（包括你自己的博客），并将头像和名称上移。该处会显示页面的颜色，开启“深色背景色”时为黑色.
+# context: the bottom bar's tabs. Hide the Explore tab and Hide the Notifications tab take one tab's button off the bar; Reorder the bottom bar puts the tabs in an order chosen in a list where a tap moves a tab one place up. Use Tumblr's own names for the tabs in your language.
+Hide the Explore tab	隐藏“发现”标签页
+Takes the Explore and search button off the bottom bar.	从底部栏移除“发现”（搜索）按钮.
+Hide the Notifications tab	隐藏“通知”标签页
+Takes the Notifications button off the bottom bar.	从底部栏移除“通知”按钮.
+Reorder the bottom bar	调整底部栏顺序
+Puts the bottom bar's tabs in the order set below.	按下方设置的顺序排列底部栏的标签页.
+Start on another tab	启动时打开其他标签页
+Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	从图标启动 Tumblr 时，打开下方选择的标签页。链接和通知仍会打开各自对应的页面.
+Start tab	启动标签页
+Couldn't save the tab. Try again.	无法保存该标签页。请重试.
+Tab order	标签页顺序
+Tap a tab to move it up	点按标签页可将其上移
+Tumblr's order	Tumblr 的顺序
+The bottom bar keeps Tumblr's order.	底部栏保持 Tumblr 的顺序.
+Tabs go in this order: %1$s.	标签页按此顺序排列：%1$s.
+Dashboard	首页
+Explore	发现
+Tumblr TV	Tumblr TV
+Communities	社区
+Account	帐户
+# context: with Hide note counts on, these stand in for "3 comments" on a community post's comment button and for "12 notes" at the top of a post's notes, and Like is what TalkBack reads for a comment's like button in place of "5 likes". Tumblr's own word is used when the app has one; these are the fallback. Use Tumblr's own words in your language.
+Comments	评论
+Notes	热度
+Like	喜欢
+# context: the import preview of a settings file. The first is what an empty Words to hide list reads as; the second names Words to hide or Tab order when the file's value for it can't be used.
+None	无
+%1$s: the value in that file can't be used, so it'll be left out.	%1$s：该文件中的值无法使用，因此不会导入.
+Your saved lists are too large for a settings backup. Shorten them before exporting. The existing file wasn't changed.	你保存的列表太大，无法放入设置备份。请先缩短列表再导出。现有文件未更改.
+This list is too large for a settings backup. Shorten it before saving. Your draft is still here.	此列表太大，无法放入设置备份。请先缩短再保存。你的草稿仍在这里.
+Couldn't save the words. Your earlier list is unchanged. Try again.	无法保存词语。你之前的列表未更改。请重试.
+Couldn't save the tab order. Your earlier order is unchanged. Try again.	无法保存标签页顺序。你之前的顺序未更改。请重试.
+%1$s moved to position %2$d of %3$d.	%1$s 已移至第 %2$d 位，共 %3$d 位.
+%1$s is already first.	%1$s 已在第一位.
+Filter activity notifications	过滤动态通知
+Hide ask notifications	隐藏提问通知
+Hide boop notifications	隐藏啵啵通知
+# context: a switch on the Notifications page. Mutuals are blogs you follow that follow you back.
+Activity only from mutuals	仅显示互粉的动态
+# context: the switch above. The button is Tumblr's own filter button on the Activity screen.
+Hides likes, reblogs, replies, follows, mentions, asks and boops from everyone else. Anonymous asks go too, but they're still in your inbox. The button above the list says when this is on.	隐藏其他所有人的喜欢、转发、回复、关注、提到、提问和啵啵。匿名提问也会隐藏，但仍在你的收件箱中。开启时，列表上方的按钮会注明.
+# context: the next two rows are a switch on the Notifications page. Mute notifications is the choice in Tumblr's own post menu, so use the words Tumblr shows in your language.
+Hide activity on muted posts	隐藏已屏蔽帖子的动态
+Hides likes, reblogs, replies and reactions on posts where you've picked Tumblr's Mute notifications, and on your own posts you've muted locally. By itself, Tumblr's choice only stops push notifications.	隐藏你在 Tumblr 中选择了“停用通知”的帖子，以及你在本机屏蔽的自己帖子上的喜欢、转发、回复和反应。仅靠 Tumblr 的选项只会停止推送通知.
+# context: on the filter button above the activity list. %1$s is Tumblr's name for the filter in use, like All activity.
+%1$s, only mutuals	%1$s，仅互粉
+Hide follow notifications	隐藏关注通知
+Hide likes	隐藏喜欢通知
+Hide mention notifications	隐藏提到通知
+Hide reblog notifications	隐藏转发通知
+Hide reply notifications	隐藏回复通知
+Hides these from newly loaded activity pages. Push notifications keep Tumblr's settings.	在新加载的动态页面中隐藏这些内容。推送通知仍遵循 Tumblr 的设置.
+Keep tagged reblogs	保留带标签的转发
+When reblogs are hidden, keep ones with tags. Other post filters still apply.	隐藏转发时，保留带有标签的转发。其他帖子过滤仍然有效.
+Keep reblogs with added content	保留附加了内容的转发
+When reblogs are hidden, keep ones where the reblogger added something of their own. Other post filters still apply.	隐藏转发时，保留转发者附加了自己内容的转发。其他帖子过滤仍然有效.
+# context: an option under Hide reblogs on the Feed page, and its summary
+Keep reblogs in communities	保留社区中的转发
+When reblogs are hidden, keep ones shared to a community. Other post filters still apply.	隐藏转发时，保留分享到社区的转发。其他帖子过滤仍然有效.
+Hide your own reblogs	隐藏你自己的转发
+Takes the reblogs you made out of your dashboard. Your blog and the rest of Tumblr still show them.	从首页移除你转发的帖子。你的博客和 Tumblr 的其他位置仍会显示.
+Hide your own posts	隐藏你自己的帖子
+Takes all of your own posts, originals and reblogs, out of your dashboard. Your blog, Drafts, Queue and single-post views still show them.	从首页移除你自己的所有帖子，包括原创和转发。你的博客、草稿、队列和单个帖子页面仍会显示.
+# context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
+Hide reblogs of your posts	隐藏他人对你帖子的转发
+Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	从首页移除其他人对你帖子的转发。你的博客和 Tumblr 的其他位置仍会显示.
+# context: a switch on the Feed page and the one under it. A repeated reblog is another blog's reblog of a post your dashboard has already shown.
+Hide repeated reblogs	隐藏重复的转发
+When several blogs you follow reblog the same post, your dashboard shows the first one and skips the rest until you refresh. Reblogs with something added stay.	当你关注的多个博客转发同一个帖子时，首页只显示第一个，其余的会跳过，直到你刷新。附加了内容的转发会保留.
+Hide repeats with comments too	也隐藏带评论的重复转发
+When repeated reblogs are hidden, hide the ones where the blogger added something as well.	隐藏重复的转发时，博主附加了内容的重复转发也会隐藏.
+# context: a switch on the Feed page and the one under it. A seen post is one you scrolled past on your dashboard before.
+Dim seen posts	淡化看过的帖子
+Posts you scrolled past on your dashboard are dimmed the next time it loads. The list of what you've seen stays on this phone, for up to 30 days.	你在首页上滑过的帖子，会在首页下次加载时淡化显示。看过的帖子记录只保存在此手机上，最多保留 30 天.
+Hide seen posts instead	改为隐藏看过的帖子
+With Dim seen posts on, a refresh leaves them out. Posts still there from your last visit stay dimmed until you refresh.	开启“淡化看过的帖子”时，刷新后不再显示看过的帖子。上次浏览后仍留在页面上的帖子会保持淡化，直到你刷新.
+# context: a row under the switch above. It empties the list of posts you've seen, not the posts.
+Clear seen posts	清除看过的帖子记录
+Nothing to clear yet.	暂无可清除的内容.
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as seen.	清除此手机标记为看过的 %1$s 个帖子的记录.
+Seen posts cleared. Tap again to put them back.	看过的帖子记录已清除。再次点按即可恢复.
+Hide liked posts	隐藏喜欢过的帖子
+Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	从首页移除你已经喜欢过的帖子。你的喜欢列表和 Tumblr 的其他位置仍会显示.
+Hide followed blogs in For you	在“为你”中隐藏已关注的博客
+Takes posts from blogs you follow out of the For you tab. Following still shows them.	从“为你”标签页移除你已关注博客的帖子。“关注”中仍会显示.
+Match current post text	匹配当前帖子正文
+Match reblog trail text	匹配转发链文字
+Match current post tags	匹配当前帖子标签
+Match post summaries	匹配帖子摘要
+# context: switch under Hide posts with these words. A long press on a tag under a post adds it to the Words to hide list.
+Touch and hold a tag to hide it	长按标签将其隐藏
+Adds the tag under a post to Words to hide, with an Undo. Works while Match current post tags is on. A tap still opens the tag.	将帖子下方的标签添加到“要隐藏的词语”，并可撤消。需开启“匹配当前帖子标签”。点按仍会打开标签.
+# context: the lines after a long press on a tag; %1$s is the tag, such as #cats
+%1$s is already in your words to hide	%1$s 已在“要隐藏的词语”中
+Couldn't save the word. Your list may be full.	无法保存该词语。你的列表可能已满.
+Hiding posts with %1$s from now on	从现在起隐藏含有 %1$s 的帖子
+%1$s isn't hidden anymore	不再隐藏 %1$s
+Couldn't undo that. Edit Words to hide instead.	无法撤消。请改为编辑“要隐藏的词语”.
+Hidden and allowed words use the same selected fields. Other post filters still apply.	要隐藏的词语和允许的词语使用相同的匹配范围。其他帖子过滤仍然有效.
+Allowed words	允许的词语
+Allowed words keep a post when the word filter would hide it. Other filters still apply.	当词语过滤要隐藏某个帖子时，允许的词语会让它保留。其他过滤仍然有效.
+Match whole words or phrases in the fields you chose. Case doesn't matter.	在你选择的范围中匹配完整的词语或短语。不区分大小写.
+Show post timestamps	显示帖子时间
+Shows Tumblr's own timestamps on newly drawn post cards.	在新加载的帖子卡片上显示 Tumblr 自带的时间.
+Restart Tumblr to apply these settings.	重启 Tumblr 以应用这些设置.
+Visible image descriptions	显示图像描述
+Shows author-provided image descriptions below images.	在图片下方显示作者提供的图像描述.
+photo image descriptions	单张图片的图像描述
+gallery image descriptions	图集的图像描述
+Mute posts locally	在本机屏蔽帖子
+Add posts to a private list from their menu. Originals and their reblogs stay hidden for this account. On the dashboard, the menu can also hide one blog's reblogs or originals.	通过帖子的菜单将帖子添加到私密列表。原帖及其转发会对此帐户保持隐藏。在首页上，还可通过菜单隐藏某个博客的转发或原创帖子.
+Mute this post locally	在本机屏蔽此帖子
+Manage muted posts	管理已屏蔽的帖子
+Unmute posts or clear this account's private list	取消屏蔽帖子，或清空此帐户的私密列表
+Couldn't update muted posts	无法更新已屏蔽的帖子
+Post muted locally	帖子已在本机屏蔽
+Muted posts restored	已屏蔽的帖子列表已恢复
+Muted posts aren't available for this account yet	此帐户暂时无法使用帖子屏蔽
+Stored only on this device for this Tumblr account. Tap a row to remove it. Up to 500 posts and blog rules are kept per account.	仅存储在此设备上，且只用于此 Tumblr 帐户。点按某一行即可移除。每个帐户最多保留 500 个帖子和博客规则.
+This device keeps muted post lists for eight accounts. When a ninth account mutes a post, the list that's gone longest without a change is deleted.	此设备最多保存八个帐户的屏蔽列表。当第九个帐户屏蔽帖子时，最久没有更改的列表会被删除.
+Post	帖子
+Clear muted posts	清空已屏蔽的帖子
+Export JSON	导出 JSON
+Import JSON	导入 JSON
+Import muted posts	导入已屏蔽的帖子
+Paste JSON exported from Manage muted posts. Entries merge into this account's list.	粘贴从“管理已屏蔽的帖子”导出的 JSON。条目会合并到此帐户的列表中.
+Paste exported JSON	粘贴导出的 JSON
+That doesn't look like a valid muted posts backup.	这似乎不是有效的已屏蔽帖子备份.
+Copied %1$d muted entries as JSON for this account.	已将此帐户的 %1$d 条屏蔽记录复制为 JSON.
+Couldn't copy muted posts. Try again.	无法复制已屏蔽的帖子。请重试.
+Imported %1$d muted entries for this account.	已为此帐户导入 %1$d 条屏蔽记录.
+All entries in that backup are already on this account's list.	该备份中的所有条目都已在此帐户的列表中.
+Import would exceed the 500-entry limit for this account. Nothing was changed.	导入后会超过此帐户 500 条的上限。未做任何更改.
+Post unmuted	已取消屏蔽帖子
+Muted posts cleared	已屏蔽的帖子列表已清空
+Reveal allowed mature content	直接显示允许查看的成人内容
+Removes the tap-to-reveal blur only when Tumblr confirms this account may view the content.	仅当 Tumblr 确认此帐户可以查看该内容时，才移除需点按才能显示的模糊效果.
+Show mutual markers	显示互粉标记
+Marks blogs that follow your primary blog when you follow them.	为与你的主博客互相关注的博客显示标记.
+Mutual	互粉
+Done	完成
+No muted posts or blog rules. Use a post's menu to add one on this device.	没有已屏蔽的帖子或博客规则。可通过帖子菜单在此设备上添加.
+Updating muted posts	正在更新已屏蔽的帖子
+Couldn't restore muted posts. Try again.	无法恢复已屏蔽的帖子列表。请重试.
+Couldn't read this account's muted posts. Nothing was changed or deleted.	无法读取此帐户已屏蔽的帖子。未更改或删除任何内容.
+Reading muted posts	正在读取已屏蔽的帖子
+The active account changed. Reopen Manage muted posts to see its list.	当前帐户已切换。请重新打开“管理已屏蔽的帖子”查看其列表.
+Unmute post %1$s	取消屏蔽帖子 %1$s
+Saving changes	正在保存更改
+Saving the setting	正在保存设置
+Clearing diagnostic data	正在清除诊断数据
+Putting diagnostic data back	正在恢复诊断数据
+Couldn't clear the diagnostic data. Try again.	无法清除诊断数据。请重试.
+Couldn't update this feed. The post is still muted locally.	无法更新此信息流。该帖子仍在本机屏蔽中.
+Hide reblogs from %1$s	隐藏 %1$s 的转发
+Hide originals from %1$s	隐藏 %1$s 的原创帖子
+Hiding reblogs from %1$s	已隐藏 %1$s 的转发
+Hiding originals from %1$s	已隐藏 %1$s 的原创帖子
+Blog rule removed	博客规则已移除
+Reblogs from %1$s	%1$s 的转发
+Originals from %1$s	%1$s 的原创帖子
+Show reblogs from %1$s again	重新显示 %1$s 的转发
+Show originals from %1$s again	重新显示 %1$s 的原创帖子
+Couldn't update this feed. The blog rule is still saved.	无法更新此信息流。博客规则仍已保存.
+Unmute post	取消屏蔽帖子
+Status	状态
+Ads, reblogs and word filters	广告、转发和词语过滤
+Details and post actions	详情和帖子操作
+Tabs, counts and appearance	标签页、计数和外观
+Tracking and app permissions	跟踪和应用权限
+Choose where Tumblr links open	选择 Tumblr 链接在哪里打开
+Activity filters and push alerts	动态过滤和推送提醒
+Controls managed by Tumblr	由 Tumblr 管理的选项
+Release checks and update help	新版本检查和更新帮助
+Pause, save and troubleshoot	暂停、保存和排查问题
+Version, help and project details	版本、帮助和项目详情
+Report a problem	报告问题
+Opens a GitHub report with your versions and settings filled in. Add what happened.	打开已填好你的版本和设置的 GitHub 报告。请补充发生了什么.
+Couldn't update muted posts. Try again.	无法更新已屏蔽的帖子。请重试.
+# context: the Share video links switch on the Posts page, and its summary
+Share video links	分享视频链接
+Long-press a video in a post to share or copy its link, or save it.	长按帖子中的视频，可分享或复制其链接，或保存视频.
+# context: the Fit full-screen videos switch on the Interface page, and its summary. Tall means taller than it is wide
+Fit full-screen videos	全屏视频完整显示
+Shows tall videos whole when you open them full screen, instead of cutting off the sides.	全屏打开竖屏视频时显示完整画面，不再裁掉两侧.
+# context: the Full screen stays on the blog switch on the Interface page, and its summary. Full screen is the viewer a photo or video post opens in; related posts are the ones Tumblr picks from other blogs
+Full screen stays on the blog	全屏浏览只看当前博客
+When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.	全屏打开某个博客的帖子时，滑动会按顺序浏览该博客的帖子，而不是其他博客的相关帖子.
+# context: the Tap to play feed videos switch on the Interface page, and its summary. A stopped video is one not playing right now
+Tap to play feed videos	点按播放信息流视频
+Tap a stopped video in your feed to play it right there. Tap it again while it plays to open it full screen.	点按信息流中未播放的视频，即可原地播放。播放时再次点按会全屏打开.
+# context: the Sharper images switch on the Posts page, and its summary
+Sharper images	更清晰的图片
+Loads images in posts at a higher resolution. Uses more data.	以更高分辨率加载帖子中的图片。会消耗更多流量.
+# context: the Collapse long posts switch on the Posts page, and its summary
+Collapse long posts	收起长帖
+Cuts long posts with a Read more row, at the length below. Tap it to open the whole post.	按下方选择的长度截断长帖，并显示“继续阅读”行。点按它可打开整个帖子.
+# context: the Collapsed post length row under that switch: its title, the lengths a tap moves through, its summary and the note when a save fails
+Collapsed post length	收起后的帖子长度
+About 5 lines	约 5 行
+About 10 lines	约 10 行
+About half a screen	约半屏
+About a screen	约一屏
+About two screens	约两屏
+%1$s. Tap to change.	%1$s。点按即可更改.
+Couldn't save the length. Try again.	无法保存长度。请重试.
+# context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
+Unfold long text	展开长文字
+Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	直接显示完整的帖子，而不是“继续阅读”或“查看帖子”，并显示博客说明、Tumblr TV 说明文字和回复预览的全文.
+# context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
+Share video link	分享视频链接
+Copy video link	复制视频链接
+Video link	视频链接
+Video link copied	视频链接已复制
+No app can share this link	没有可分享此链接的应用
+Save video	保存视频
+Saving to Downloads	正在保存到“下载”
+Video saved to Downloads	视频已保存到“下载”
+# context: a switch on the Posts page.
+Download all photos	下载全部图片
+# context: a switch on the Posts page, named after XKit's Quick Tags. A tag set is a named list of tags the person saved.
+Quick tags	快捷标签
+# context: the switch above.
+Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	在给帖子添加标签的页面上，加一行你自己的标签组。点按一次即可添加整组标签.
+# context: the row under Quick tags that opens the list of sets.
+Your tag sets	你的标签组
+# context: that row's summary with nothing in it.
+The list is empty. Tap to add a set, or save one from the tag screen.	列表为空。点按可添加标签组，或在添加标签的页面保存一组.
+# context: that row's summary. %1$s is the names of the sets with commas between them.
+Your sets: %1$s	你的标签组：%1$s
+# context: the label of the box the sets are typed in, one a line. Keep the colon and the commas, since that's the form the app reads.
+Name: tag, tag, tag	名称: 标签, 标签, 标签
+# context: above that box.
+Each line is a set: its name, a colon, then its tags with commas between them.	每行一个标签组：先写名称，再写冒号，然后写标签，标签之间用逗号隔开.
+# context: under that box when a line can't be read. The end is an example, so use words that fit your language.
+Each line needs a name, a colon and up to 30 tags, like art: my art, sketches.	每行需要一个名称、一个冒号和最多 30 个标签，例如 绘画: 我的画, 速写.
+# context: a toast after saving that box.
+Tag sets saved	标签组已保存
+# context: what a screen reader says for a set's button on Tumblr's tag screen. %1$s is the set's name.
+Add the tags in %1$s	添加“%1$s”中的标签
+# context: the last button in that row. It keeps the post's tags as a new set.
+Save these tags	保存这些标签
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Not every tag fit.	帖子的标签已满。部分标签未能添加.
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Take a tag off first.	帖子的标签已满。请先移除一个标签.
+# context: a toast after tapping a set.
+The post has those tags already.	帖子已有这些标签.
+# context: a toast after tapping Save these tags on a post with none.
+Add a tag or two first, then save them as a set.	请先添加一两个标签，再将它们保存为标签组.
+# context: a toast after tapping Save these tags.
+Couldn't save the tags. Your list may be full.	无法保存标签。你的列表可能已满.
+# context: a toast after tapping Save these tags. %1$s is the name of the set that has the same tags.
+You have those tags as %1$s	你已有相同的标签组“%1$s”
+# context: a toast after tapping Save these tags. %1$s is the new set's name, its first tag.
+Saved as %1$s. You can rename it in HushTumblr settings.	已保存为“%1$s”。你可以在 HushTumblr 设置中重命名.
+Adds a choice to the menu you get when you long-press a photo, to save every photo in the post at once.	在长按图片时出现的菜单中添加一个选项，可一次保存帖子中的所有图片.
+Name photos after the blog and post	按博客和帖子命名图片
+# context: Download all photos is the switch above it.
+Photos saved with Download all photos get names like staff_7654321_2.png: the blog, the post's number and the photo's place in it.	通过“下载全部图片”保存的图片会使用类似 staff_7654321_2.png 的名称：博客、帖子编号，以及图片在帖子中的位置.
+# context: a row under Download all photos, and the title of its list: the phone folder saved photos and videos go to.
+Save folder	保存文件夹
+# context: %1$s is a folder's name, or Downloads.
+Download all photos and saved videos go to %1$s. Tap to change.	用“下载全部图片”保存的图片，以及单独保存的视频，都会存放到“%1$s”。点按即可更改.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't save to %1$s anymore, so files go to Downloads. Tap to pick a folder again.	Tumblr 无法再保存到“%1$s”，因此文件会存放到“下载”。点按可重新选择文件夹.
+# context: the phone's own Download folder.
+Downloads	下载
+Choose a folder	选择文件夹
+# context: stands in for a folder's name when the phone doesn't give one, as in Saving photos to your folder.
+your folder	所选文件夹
+This phone has no folder picker, so files keep going to Downloads.	此手机没有文件夹选择器，因此文件仍会存放到“下载”.
+Couldn't open the folder picker. Try again.	无法打开文件夹选择器。请重试.
+Couldn't use that folder. Try another one.	无法使用该文件夹。请换一个试试.
+# context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
+Download all %1$d photos	下载全部 %1$d 张图片
+# context: %1$s is a folder's name.
+Saving to %1$s	正在保存到“%1$s”
+# context: %1$s is a folder's name.
+Video saved to %1$s	视频已保存到“%1$s”
+Saving photos to Downloads	正在将图片保存到“下载”
+# context: %1$s is a folder's name.
+Saving photos to %1$s	正在将图片保存到“%1$s”
+Photos saved to Downloads	图片已保存到“下载”
+# context: %1$s is a folder's name.
+Photos saved to %1$s	图片已保存到“%1$s”
+Couldn't save the photos	无法保存图片
+# context: shown when a save is tapped again while its files are still on their way.
+Already saving	正在保存中
+Already saved	已经保存过了
+# context: some of the photos couldn't be downloaded.
+Saved %1$d of %2$d photos	已保存 %1$d 张图片，共 %2$d 张
+Couldn't save the video	无法保存视频
+ad networks at launch	启动时的广告网络
+Explore's sponsored header	“发现”页的赞助页头
+long reblog trail entries	较长的转发链条目
+# context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
+counts under a post	帖子下方的计数
+tabs across the top	顶部的标签页
+opening a cut post in place	原地打开被截断的帖子
+LiveRamp at launch	启动时的 LiveRamp
+Crashlytics at launch	启动时的 Crashlytics
+# context: the Try it on a post part of the Words to hide and Allowed words editors. Post text, Reblog trail text, Tags and Summary label its fields and fill the field names in the result lines (%2$s and %4$s). %1$s in the Not matched line is a Match switch's title, %1$s and %3$s in the result lines are the matched words.
+Try it on a post	用一个帖子试试
+Nothing you type here is saved.	你在这里输入的内容不会保存.
+Post text	帖子正文
+Reblog trail text	转发链文字
+Tags	标签
+Summary	摘要
+Not matched while %1$s is off	关闭“%1$s”时不会匹配
+Split tags with commas	用逗号分隔标签
+Clear the example	清除示例
+No fields are selected to match, so the word filter keeps every post.	未选择任何匹配范围，因此词语过滤会保留所有帖子.
+There are no words to hide yet, so the word filter keeps every post.	还没有要隐藏的词语，因此词语过滤会保留所有帖子.
+Type part of a post above to see what the word filter does with it.	在上方输入帖子的部分内容，看看词语过滤会如何处理.
+The word filter would hide this post for “%1$s” in %2$s.	词语过滤会隐藏此帖子，因为%2$s中有“%1$s”.
+The word filter would keep this post. “%1$s” in %2$s would hide it, but the allowed word “%3$s” in %4$s keeps it.	词语过滤会保留此帖子。%2$s中的“%1$s”本会将其隐藏，但%4$s中允许的词语“%3$s”让它得以保留.
+The word filter would keep this post. None of the words to hide are in the selected fields.	词语过滤会保留此帖子。所选范围中没有任何要隐藏的词语.
+Other filters can still hide it.	其他过滤仍可能将其隐藏.
+Hide posts with these words is off, so the word filter hides nothing yet.	“隐藏含有这些词语的帖子”已关闭，因此词语过滤暂时不会隐藏任何内容.
+HushTumblr is paused, so the word filter hides nothing right now.	HushTumblr 已暂停，因此词语过滤目前不会隐藏任何内容.
+Hide the side menu	隐藏侧边菜单
+the side menu's rows	侧边菜单中的条目
+Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	保留首页的经典页头，取代带有菜单按钮的新页头。菜单仍然存在时，其中不会显示你已隐藏的标签页和 TumblrMart.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard, Explore, tag pages and search results; a community's own page keeps its posts. Hide community posts in the second summary is the first option's title.
+Hide community posts	隐藏社区帖子
+Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.	从首页、“发现”、标签详情页和搜索结果中移除所有分享到社区的帖子。社区自己的页面仍会显示其帖子.
+Hide posts from communities you haven't joined	隐藏你未加入的社区的帖子
+Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.	从首页、“发现”、标签详情页和搜索结果中移除你未加入的社区的帖子，保留你已加入的社区的帖子。开启“隐藏社区帖子”时，此项没有额外作用.
+# context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
+Text posts only from blogs you follow	仅显示已关注博客的文字帖子
+Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	首页上只保留来自你关注的博客、你自己的博客和你所在社区的文字帖子。无需开启“隐藏文字帖子”.
+Hide text posts in communities	隐藏社区中的文字帖子
+Takes text posts shared to a community out of your dashboard and keeps the community's photo and video posts.	从首页移除分享到社区的文字帖子，保留社区的图片和视频帖子.
+# context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
+Hide Join buttons	隐藏“加入”按钮
+Takes the Join button out of the header of community posts in your feeds.	从信息流中社区帖子的页头移除“加入”按钮.
+# context: title of the notice card at the top of the settings main page
+About your Tumblr account	关于你的 Tumblr 帐户
+# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Tumblr 的条款不允许使用像这样经过修改的应用版本，但到目前为止，我们还没有看到任何 Tumblr 帐户因使用 HushTumblr 而被停用或封禁的报告。带有红色 ! 的开关会改变应用向 Automattic（Tumblr 背后的公司）发送的信息，因此对方能看出这些开关何时开启.
+# context: button on the warning card and in a setting's help sheet; one tap closes it
+Got it	知道了
+# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
+Version %1$s for Tumblr %2$s	版本 %1$s，适用于 Tumblr %2$s
+# context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
+Content	内容
+# context: name of a group of categories on the settings main page: how Tumblr looks
+Look	外观
+# context: name of a group of categories on the settings main page: the app itself (links, updates, backup, about)
+App	应用
+# context: row on the settings main page; a tap shows every setting in one long list instead of by category
+Show all settings as a list	以列表显示所有设置
+# context: row at the top of the long list of settings; a tap goes back to the categories
+Show settings by category	按类别显示设置
+# context: row on the settings main page; a tap shows the categories as tiles, two to a row
+Show categories as a grid	以网格显示类别
+# context: row on the settings main page; a tap shows the categories as a list again
+Show categories as rows	以列表显示类别
+# context: row near the end of the settings main page; a tap opens steps for a suspended Tumblr account
+If your account gets suspended	如果你的帐户被停用
+# context: title over the steps for a suspended account
+What to do	该怎么做
+# context: steps for a suspended account: put the Google Play version of Tumblr back, then appeal
+Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.	从 Google Play 换回官方 Tumblr，然后通过 Tumblr 邮件中的链接或其帮助中心提出申诉.
+# context: row under the steps for a suspended account; a tap opens help.tumblr.com in a browser
+Open Tumblr's help center	打开 Tumblr 帮助中心
+# context: summary of the help center row
+Search there for suspended accounts to find how to appeal.	在其中搜索被停用的帐户，了解如何申诉.
+# context: last row of a category's settings page; a tap puts that page's switches back the way they started
+Reset to defaults	恢复默认设置
+# context: message on the bar with Undo after Reset to defaults
+Settings on this page are back to their defaults.	此页面上的设置已恢复为默认值.
+# context: line under Reset to defaults when nothing on the page needed to change
+Everything here is already at its default.	这里的所有设置都已是默认值.
+# context: green button under the settings while a change waits for Tumblr to restart; a tap restarts Tumblr
+Tap to apply changes	点按以应用更改
+# context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
+Coffee Ko-fi donate	咖啡 Ko-fi 捐赠 捐款 打赏 赞助
+# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+Tumblr can see this.	Tumblr 能看到这项更改.
+# context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
+Picture: %1$s, %2$s, then %3$s	图示：%1$s，先是“%2$s”，然后是“%3$s”
+Don't count photos	不计算图片
+When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	收起长帖时，图片不计入长度，因此只根据文字来截断帖子.
+Open replies without the keyboard	打开回复时不弹出键盘
+Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	打开帖子的回复时不弹出键盘。想输入时，点按回复框即可.
+Hide the For you tab	隐藏“为你”标签页
+Takes For you out of the tabs at the top of your dashboard.	从首页顶部的标签页中移除“为你”.
+# context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.
+Hide the dashboard tab row	隐藏首页的标签页栏
+Takes the row of tabs off the top of your dashboard. You can still swipe sideways from tab to tab.	移除首页顶部的一排标签页。你仍可左右滑动切换标签页.
+Hide the HushTumblr shortcut	隐藏 HushTumblr 快捷方式
+Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	从长按 Tumblr 图标时打开的菜单中移除 HushTumblr 设置。你仍可通过 Tumblr 标志、“首页”标签页和 Tumblr 的设置打开此页面.
+Hide people shortcuts	隐藏联系人快捷方式
+Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	从长按 Tumblr 图标时打开的菜单中移除 Tumblr 添加的联系人。分享面板的建议中也不再显示他们.
+# context: switch under Sharper images on the Posts page that loads a still frame for animated GIFs in feeds
+Pause feed GIFs	暂停信息流中的 GIF 动图
+Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates.	当 Tumblr 提供静态画面时，信息流中的 GIF 动图会以静态画面加载。全屏查看时仍会播放动画.
+# context: row under Hide reblogs on the Feed page to keep reblogs from listed blogs
+Always show reblogs from these blogs	始终显示这些博客的转发
+One blog name a line	每行一个博客名称
+When reblogs are hidden, keep reblogs from these blogs. Other post filters still apply.	隐藏转发时，保留这些博客的转发。其他帖子过滤仍然有效.
+Enter valid Tumblr blog names, one a line.	请输入有效的 Tumblr 博客名称，每行一个.
+Blogs saved	博客已保存
+The list is empty. Tap to add blog names.	列表为空。点按可添加博客名称.
+Always shows reblogs from: %1$s	始终显示以下博客的转发：%1$s

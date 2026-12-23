@@ -1,3 +1,205 @@
+## [1.20.0](https://github.com/RashKash103/sync-up/compare/v1.19.0...v1.20.0) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* A Glass thread no longer redraws for as long as it is open, which ran the battery down ([f6e0326](https://github.com/RashKash103/sync-up/commit/f6e0326a180c8bef2eab74ba4507df15b01d0726))
+* A navigation button carrying an action is no longer drawn as the chosen one, so Inbox on the Posts button is not shaded while the feed is showing (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([bb4f9d6](https://github.com/RashKash103/sync-up/commit/bb4f9d6216ba0e4855a6c3b89134616bd906259d))
+* A see-through floating button's shadow is drawn evenly, rather than as a lighter cut-cornered shape inside it (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([0a99609](https://github.com/RashKash103/sync-up/commit/0a99609d410617e01612ecd437683b262639662a))
+* A sheet taller than the screen keeps its rounded foot ([e2d606a](https://github.com/RashKash103/sync-up/commit/e2d606a5e4ce48c0a5dcf18c3a5dee625a45daa5)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* Closed threads, subreddit windows, and the viewer are let go of, rather than kept in memory until the app runs out and crashes ([44c646f](https://github.com/RashKash103/sync-up/commit/44c646f072dfad2e6c1812737e79c20c3a55c633))
+* Draw a flair's emoji as pictures in the flair list, and load the list from the subreddit's posts where Reddit refuses it, saying so where its posts carry no flairs ([96bc49b](https://github.com/RashKash103/sync-up/commit/96bc49b9c5773d9d5fefe581ca2a7410ba30d297))
+* Draw no split on a sort chip that has no arrow, where a search's Relevance chip was cut through its last letter ([410952d](https://github.com/RashKash103/sync-up/commit/410952dce330ab90452c299dded317d4a96c8317))
+* Fold a thread in Expressive without its corners snapping, its replies leaving a box behind, or the replies dropping before they fold, and keep indent lines out of a thread's rounded ends (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([7b5f86e](https://github.com/RashKash103/sync-up/commit/7b5f86e931e52af55147e418b7298ab0fe60974c))
+* Glass's opacity is easier to see, and set beside its preview ([51e232d](https://github.com/RashKash103/sync-up/commit/51e232db2d199566c5195cee9729a38170c6805a)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* In the Expressive viewer, the video's slider rises clear of the details panel as it is pulled up, and the row of actions at the panel's foot has room under it ([4e11984](https://github.com/RashKash103/sync-up/commit/4e11984ad894d195ba6f3e27ea6b0f8cba481fc0))
+* Keep the feed's header collapsed or open as it was when a fold or a rotation rebuilds the screen ([5013a67](https://github.com/RashKash103/sync-up/commit/5013a67ededd61433efd6dade12e1d707d009660))
+* Screenshots work while a problem is recorded ([95882f7](https://github.com/RashKash103/sync-up/commit/95882f766db4b235d92994bec9ca7f13cd0c74c5))
+* Show a posted comment straight away, where some of Reddit's answers made the app take it for a failure and leave it out until the thread was refreshed (Fixes [#83](https://github.com/RashKash103/sync-up/issues/83)) ([486a283](https://github.com/RashKash103/sync-up/commit/486a283ce449df6a793afa262f57bdf4006203aa))
+* The floating button and its actions take the color of the bar beside them, not one left over from a screen already gone (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([1ded52a](https://github.com/RashKash103/sync-up/commit/1ded52a6b2be96599da58868aaa78cf8cfcee483))
+* The floating button arrives with the floating bar ([a7f8b44](https://github.com/RashKash103/sync-up/commit/a7f8b449b259ed3b5e1c8b0936ca40b9a5881d5d)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button in the tablet side bar takes the shading of a chosen button, and the avatar and every icon down the side bar are evenly spaced (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([d8a8cc4](https://github.com/RashKash103/sync-up/commit/d8a8cc4489fd7189a83eb97895112a6b37cc00db))
+* The floating button stays beside the floating bar while the feed refreshes, rather than flickering up to where Sync keeps it (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([a285e9b](https://github.com/RashKash103/sync-up/commit/a285e9b3b8d4b99add1af593a6982f48cc4817d7))
+* The floating button stays on the screen with Autohide FAB off ([a6b9ca3](https://github.com/RashKash103/sync-up/commit/a6b9ca3142c44178890aa38e2e7fd7d3fcee19b4)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button, sheets, and settings rows in the Glass style ([65d1b80](https://github.com/RashKash103/sync-up/commit/65d1b8039dce9acfcdd29cfc3c028abe9cb7fd10)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button's actions leave the screen whole as the bar hides ([e7667ef](https://github.com/RashKash103/sync-up/commit/e7667efb0901fe9723a0e897e7e8e76fd5a85f18)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button's icon stays full size beside the floating bar, and the button no longer switches between its own background and the bar's (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([c67661e](https://github.com/RashKash103/sync-up/commit/c67661ed90b8ef28e26bcc3ef53fd46b1b2ae170))
+* The Glass colors preview shows one pane or two ([a8b00fa](https://github.com/RashKash103/sync-up/commit/a8b00fa4b02a5a1187721cb2697d55bf2e3942a0))
+* The navigation pill is glass in the Glass style ([9546756](https://github.com/RashKash103/sync-up/commit/9546756aafaededb65a0d890d758b032a34744af))
+* The pill's album counter fits when stacked, and moving with the pill starts previews ([eef43ac](https://github.com/RashKash103/sync-up/commit/eef43ac76abe1715f82a4c6024d4f2a8a13610b3))
+
+### ✨ New Features
+
+* A heavy wave as a post opens, Tilt, and Bar background on the Glass page ([cb005d8](https://github.com/RashKash103/sync-up/commit/cb005d83a7f8ca2919a6eec8719cc181a33c8af2)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* A side bar sized to its buttons and placed where Sync puts its rail, Settings on it as a choice, every color following a switch of mode, and the video controls in the app's mode (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([b3aa3ac](https://github.com/RashKash103/sync-up/commit/b3aa3ac18a31650ef2ff8e524320ef9dd19378ce))
+* A switch to hide the pane handles' dots and gaps, so the panes look as Sync draws them and still drag (Refs [#80](https://github.com/RashKash103/sync-up/issues/80)) ([456b633](https://github.com/RashKash103/sync-up/commit/456b63336d6627316d294ace79153d8de4c85f21))
+* An app font, and font families for each view ([0c78bf9](https://github.com/RashKash103/sync-up/commit/0c78bf9e494d64a53c575be86d00a822943ca7ea))
+* An Expressive style, Material 3 Expressive across the whole app, chosen under Settings → Style beside Stock and Glass (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([56f8690](https://github.com/RashKash103/sync-up/commit/56f869074a9050d01da469611bfcb8ca0313452e))
+* Colorful viewer backgrounds everywhere ([2ed1512](https://github.com/RashKash103/sync-up/commit/2ed15127a8451845393e1edfc4e2c59a0b130f3a))
+* Customize the comment navigation bar: one pill or separate pieces, horizontal or vertical, three sizes, the floating button's colors, and Top and Refresh buttons (Refs [#82](https://github.com/RashKash103/sync-up/issues/82)) ([e081e84](https://github.com/RashKash103/sync-up/commit/e081e841246a3a2a23276495a3f51c0ba924be65))
+* Floating bottom bar and rail, and glass behind the bar and the floating button ([a56435f](https://github.com/RashKash103/sync-up/commit/a56435ff9357bbdb86750ee337225e10f11b3f6f)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* Glass look ([eebaf5f](https://github.com/RashKash103/sync-up/commit/eebaf5fe30dcdc64049373b3bbb3c607ef2ff2ae))
+* Hold a pane handle to lock its size, and hold it again to unlock it (Refs [#80](https://github.com/RashKash103/sync-up/issues/80)) ([f4e9343](https://github.com/RashKash103/sync-up/commit/f4e9343dcd19ff530887f4ebf38e427a08940aa2))
+* Icon sets ([b39caa1](https://github.com/RashKash103/sync-up/commit/b39caa13f193fdfd560905ba6d8848047a51ff10))
+* In Expressive, a comment's actions and every view's vote buttons are a connected group, comments and settings rows have more room, replies step in, sheets keep the navigation bar see-through, and a post's controls look alike in every view (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([11c3812](https://github.com/RashKash103/sync-up/commit/11c3812203e7a1e9f8d0619d6c2ab4543a1e54a6))
+* Join a thread's replies into one block with a faint line between comments in Expressive, and stop collapsing a long thread leaving the space below it blank until the next thread popped in (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([73a4d5a](https://github.com/RashKash103/sync-up/commit/73a4d5aded631a21d2250e335c2b0c8d5c737b2c))
+* Load full-size ImgBB pictures, which ImgBB served to Sync as a blurry 176px thumbnail ([265db9c](https://github.com/RashKash103/sync-up/commit/265db9cf83a9538d9861bafcded2800ee0753f99))
+* Order the comment navigation bar's buttons by dragging, separate them with lines, give Refresh the floating button's icon, and bring the bar in whole as a thread opens; sort posts from the bottom bar or the floating button and comments from the comment bar, with every sort in Expressive a dropdown from the button pressed (Refs [#82](https://github.com/RashKash103/sync-up/issues/82), Refs [#84](https://github.com/RashKash103/sync-up/issues/84)) ([8ba506d](https://github.com/RashKash103/sync-up/commit/8ba506ddc4fdecfe21230770e3fdda3c7268cbad))
+* Order the whole side bar button as its stack reads on a phone, with a choice to reverse it; keep collapsed threads apart in Expressive; offer Glass sheets along the bottom of the screen; and drop every menu down from the button pressed, in every style (Refs [#78](https://github.com/RashKash103/sync-up/issues/78), Refs [#84](https://github.com/RashKash103/sync-up/issues/84)) ([1d7b384](https://github.com/RashKash103/sync-up/commit/1d7b384c45562a8ee38534c2e1f123bf1367b846))
+* Preset colors in Sync's color picker ([7db9340](https://github.com/RashKash103/sync-up/commit/7db934059bd8749b579bf52c15ca76185340d0c8))
+* Resizable panes and a side bar that widens to show its names, in tablet mode (Refs [#80](https://github.com/RashKash103/sync-up/issues/80)) ([84df77b](https://github.com/RashKash103/sync-up/commit/84df77b766983d988fe56bd6ebd3b8291885e96e))
+* Sizes for the floating bar and button, matching icons, and glass as opaque as the panes ([3a94894](https://github.com/RashKash103/sync-up/commit/3a948949047ccf2e14f7048a866dba7d53136422)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* Styles, with Glass colors of its own and more of Sync drawn as glass ([37e84e1](https://github.com/RashKash103/sync-up/commit/37e84e14884ecbd99cebe776e05904a48b073798))
+* The floating button above the bar, in a row drawn as the bar is (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([b42d3c6](https://github.com/RashKash103/sync-up/commit/b42d3c65771613063373dd63ac65fad4d94e6cd3))
+* The floating button as the floating bar's sibling, or joined into it ([29a64c2](https://github.com/RashKash103/sync-up/commit/29a64c296d1c11632de5e5571804135840088f3f)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button in the side bar in tablet mode, as a switch of its own (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([f4b0917](https://github.com/RashKash103/sync-up/commit/f4b091771556559baf97217a4a357e4003ccbb31))
+* The video controls evenly spaced in a pane rounded about them, Buttons only by default, and the scrub bar clear of the buttons (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([721d761](https://github.com/RashKash103/sync-up/commit/721d761d44c61dd9da862a558bd7dad1d68e1877))
+* Views per feed ([a4d20aa](https://github.com/RashKash103/sync-up/commit/a4d20aa659a643e2765d0964a71f48018e9bf6b3))
+
+## [1.20.0-dev.15](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.14...v1.20.0-dev.15) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Fold a thread in Expressive without its corners snapping, its replies leaving a box behind, or the replies dropping before they fold, and keep indent lines out of a thread's rounded ends (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([7b5f86e](https://github.com/RashKash103/sync-up/commit/7b5f86e931e52af55147e418b7298ab0fe60974c))
+
+## [1.20.0-dev.14](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.13...v1.20.0-dev.14) (2026-12-22)
+
+### ✨ New Features
+
+* Join a thread's replies into one block with a faint line between comments in Expressive, and stop collapsing a long thread leaving the space below it blank until the next thread popped in (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([73a4d5a](https://github.com/RashKash103/sync-up/commit/73a4d5aded631a21d2250e335c2b0c8d5c737b2c))
+
+## [1.20.0-dev.13](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.12...v1.20.0-dev.13) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* Draw a flair's emoji as pictures in the flair list, and load the list from the subreddit's posts where Reddit refuses it, saying so where its posts carry no flairs ([96bc49b](https://github.com/RashKash103/sync-up/commit/96bc49b9c5773d9d5fefe581ca2a7410ba30d297))
+* Draw no split on a sort chip that has no arrow, where a search's Relevance chip was cut through its last letter ([410952d](https://github.com/RashKash103/sync-up/commit/410952dce330ab90452c299dded317d4a96c8317))
+* Keep the feed's header collapsed or open as it was when a fold or a rotation rebuilds the screen ([5013a67](https://github.com/RashKash103/sync-up/commit/5013a67ededd61433efd6dade12e1d707d009660))
+
+### ✨ New Features
+
+* Order the whole side bar button as its stack reads on a phone, with a choice to reverse it; keep collapsed threads apart in Expressive; offer Glass sheets along the bottom of the screen; and drop every menu down from the button pressed, in every style (Refs [#78](https://github.com/RashKash103/sync-up/issues/78), Refs [#84](https://github.com/RashKash103/sync-up/issues/84)) ([1d7b384](https://github.com/RashKash103/sync-up/commit/1d7b384c45562a8ee38534c2e1f123bf1367b846))
+
+## [1.20.0-dev.12](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.11...v1.20.0-dev.12) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* Show a posted comment straight away, where some of Reddit's answers made the app take it for a failure and leave it out until the thread was refreshed (Fixes [#83](https://github.com/RashKash103/sync-up/issues/83)) ([486a283](https://github.com/RashKash103/sync-up/commit/486a283ce449df6a793afa262f57bdf4006203aa))
+
+### ✨ New Features
+
+* Order the comment navigation bar's buttons by dragging, separate them with lines, give Refresh the floating button's icon, and bring the bar in whole as a thread opens; sort posts from the bottom bar or the floating button and comments from the comment bar, with every sort in Expressive a dropdown from the button pressed (Refs [#82](https://github.com/RashKash103/sync-up/issues/82), Refs [#84](https://github.com/RashKash103/sync-up/issues/84)) ([8ba506d](https://github.com/RashKash103/sync-up/commit/8ba506ddc4fdecfe21230770e3fdda3c7268cbad))
+
+## [1.20.0-dev.11](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.10...v1.20.0-dev.11) (2026-12-21)
+
+### ✨ New Features
+
+* In Expressive, a comment's actions and every view's vote buttons are a connected group, comments and settings rows have more room, replies step in, sheets keep the navigation bar see-through, and a post's controls look alike in every view (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([11c3812](https://github.com/RashKash103/sync-up/commit/11c3812203e7a1e9f8d0619d6c2ab4543a1e54a6))
+* Load full-size ImgBB pictures, which ImgBB served to Sync as a blurry 176px thumbnail ([265db9c](https://github.com/RashKash103/sync-up/commit/265db9cf83a9538d9861bafcded2800ee0753f99))
+
+## [1.20.0-dev.10](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.9...v1.20.0-dev.10) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* In the Expressive viewer, the video's slider rises clear of the details panel as it is pulled up, and the row of actions at the panel's foot has room under it ([4e11984](https://github.com/RashKash103/sync-up/commit/4e11984ad894d195ba6f3e27ea6b0f8cba481fc0))
+
+## [1.20.0-dev.9](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.8...v1.20.0-dev.9) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* A navigation button carrying an action is no longer drawn as the chosen one, so Inbox on the Posts button is not shaded while the feed is showing (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([bb4f9d6](https://github.com/RashKash103/sync-up/commit/bb4f9d6216ba0e4855a6c3b89134616bd906259d))
+* The floating button in the tablet side bar takes the shading of a chosen button, and the avatar and every icon down the side bar are evenly spaced (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([d8a8cc4](https://github.com/RashKash103/sync-up/commit/d8a8cc4489fd7189a83eb97895112a6b37cc00db))
+
+### ✨ New Features
+
+* An Expressive style, Material 3 Expressive across the whole app, chosen under Settings → Style beside Stock and Glass (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([56f8690](https://github.com/RashKash103/sync-up/commit/56f869074a9050d01da469611bfcb8ca0313452e))
+* Customize the comment navigation bar: one pill or separate pieces, horizontal or vertical, three sizes, the floating button's colors, and Top and Refresh buttons (Refs [#82](https://github.com/RashKash103/sync-up/issues/82)) ([e081e84](https://github.com/RashKash103/sync-up/commit/e081e841246a3a2a23276495a3f51c0ba924be65))
+
+## [1.20.0-dev.8](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.7...v1.20.0-dev.8) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* A Glass thread no longer redraws for as long as it is open, which ran the battery down ([f6e0326](https://github.com/RashKash103/sync-up/commit/f6e0326a180c8bef2eab74ba4507df15b01d0726))
+
+## [1.20.0-dev.7](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.6...v1.20.0-dev.7) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* Closed threads, subreddit windows, and the viewer are let go of, rather than kept in memory until the app runs out and crashes ([44c646f](https://github.com/RashKash103/sync-up/commit/44c646f072dfad2e6c1812737e79c20c3a55c633))
+
+## [1.20.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.5...v1.20.0-dev.6) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* A see-through floating button's shadow is drawn evenly, rather than as a lighter cut-cornered shape inside it (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([0a99609](https://github.com/RashKash103/sync-up/commit/0a99609d410617e01612ecd437683b262639662a))
+* The floating button stays beside the floating bar while the feed refreshes, rather than flickering up to where Sync keeps it (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([a285e9b](https://github.com/RashKash103/sync-up/commit/a285e9b3b8d4b99add1af593a6982f48cc4817d7))
+* The floating button's icon stays full size beside the floating bar, and the button no longer switches between its own background and the bar's (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([c67661e](https://github.com/RashKash103/sync-up/commit/c67661ed90b8ef28e26bcc3ef53fd46b1b2ae170))
+
+## [1.20.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.4...v1.20.0-dev.5) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* The floating button and its actions take the color of the bar beside them, not one left over from a screen already gone (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([1ded52a](https://github.com/RashKash103/sync-up/commit/1ded52a6b2be96599da58868aaa78cf8cfcee483))
+
+### ✨ New Features
+
+* A switch to hide the pane handles' dots and gaps, so the panes look as Sync draws them and still drag (Refs [#80](https://github.com/RashKash103/sync-up/issues/80)) ([456b633](https://github.com/RashKash103/sync-up/commit/456b63336d6627316d294ace79153d8de4c85f21))
+* Hold a pane handle to lock its size, and hold it again to unlock it (Refs [#80](https://github.com/RashKash103/sync-up/issues/80)) ([f4e9343](https://github.com/RashKash103/sync-up/commit/f4e9343dcd19ff530887f4ebf38e427a08940aa2))
+
+## [1.20.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.3...v1.20.0-dev.4) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* A sheet taller than the screen keeps its rounded foot ([e2d606a](https://github.com/RashKash103/sync-up/commit/e2d606a5e4ce48c0a5dcf18c3a5dee625a45daa5)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+
+### ✨ New Features
+
+* A heavy wave as a post opens, Tilt, and Bar background on the Glass page ([cb005d8](https://github.com/RashKash103/sync-up/commit/cb005d83a7f8ca2919a6eec8719cc181a33c8af2)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* A side bar sized to its buttons and placed where Sync puts its rail, Settings on it as a choice, every color following a switch of mode, and the video controls in the app's mode (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([b3aa3ac](https://github.com/RashKash103/sync-up/commit/b3aa3ac18a31650ef2ff8e524320ef9dd19378ce))
+* Resizable panes and a side bar that widens to show its names, in tablet mode (Refs [#80](https://github.com/RashKash103/sync-up/issues/80)) ([84df77b](https://github.com/RashKash103/sync-up/commit/84df77b766983d988fe56bd6ebd3b8291885e96e))
+* Sizes for the floating bar and button, matching icons, and glass as opaque as the panes ([3a94894](https://github.com/RashKash103/sync-up/commit/3a948949047ccf2e14f7048a866dba7d53136422)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button above the bar, in a row drawn as the bar is (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([b42d3c6](https://github.com/RashKash103/sync-up/commit/b42d3c65771613063373dd63ac65fad4d94e6cd3))
+* The floating button in the side bar in tablet mode, as a switch of its own (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([f4b0917](https://github.com/RashKash103/sync-up/commit/f4b091771556559baf97217a4a357e4003ccbb31))
+* The video controls evenly spaced in a pane rounded about them, Buttons only by default, and the scrub bar clear of the buttons (Refs [#78](https://github.com/RashKash103/sync-up/issues/78)) ([721d761](https://github.com/RashKash103/sync-up/commit/721d761d44c61dd9da862a558bd7dad1d68e1877))
+
+## [1.20.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.2...v1.20.0-dev.3) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* The floating button stays on the screen with Autohide FAB off ([a6b9ca3](https://github.com/RashKash103/sync-up/commit/a6b9ca3142c44178890aa38e2e7fd7d3fcee19b4)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+
+## [1.20.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.20.0-dev.1...v1.20.0-dev.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* Glass's opacity is easier to see, and set beside its preview ([51e232d](https://github.com/RashKash103/sync-up/commit/51e232db2d199566c5195cee9729a38170c6805a)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button arrives with the floating bar ([a7f8b44](https://github.com/RashKash103/sync-up/commit/a7f8b449b259ed3b5e1c8b0936ca40b9a5881d5d)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button, sheets, and settings rows in the Glass style ([65d1b80](https://github.com/RashKash103/sync-up/commit/65d1b8039dce9acfcdd29cfc3c028abe9cb7fd10)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The floating button's actions leave the screen whole as the bar hides ([e7667ef](https://github.com/RashKash103/sync-up/commit/e7667efb0901fe9723a0e897e7e8e76fd5a85f18)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* The Glass colors preview shows one pane or two ([a8b00fa](https://github.com/RashKash103/sync-up/commit/a8b00fa4b02a5a1187721cb2697d55bf2e3942a0))
+* The navigation pill is glass in the Glass style ([9546756](https://github.com/RashKash103/sync-up/commit/9546756aafaededb65a0d890d758b032a34744af))
+
+### ✨ New Features
+
+* The floating button as the floating bar's sibling, or joined into it ([29a64c2](https://github.com/RashKash103/sync-up/commit/29a64c296d1c11632de5e5571804135840088f3f)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+
+## [1.20.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.19.0...v1.20.0-dev.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* Screenshots work while a problem is recorded ([95882f7](https://github.com/RashKash103/sync-up/commit/95882f766db4b235d92994bec9ca7f13cd0c74c5))
+* The pill's album counter fits when stacked, and moving with the pill starts previews ([eef43ac](https://github.com/RashKash103/sync-up/commit/eef43ac76abe1715f82a4c6024d4f2a8a13610b3))
+
+### ✨ New Features
+
+* An app font, and font families for each view ([0c78bf9](https://github.com/RashKash103/sync-up/commit/0c78bf9e494d64a53c575be86d00a822943ca7ea))
+* Colorful viewer backgrounds everywhere ([2ed1512](https://github.com/RashKash103/sync-up/commit/2ed15127a8451845393e1edfc4e2c59a0b130f3a))
+* Floating bottom bar and rail, and glass behind the bar and the floating button ([a56435f](https://github.com/RashKash103/sync-up/commit/a56435ff9357bbdb86750ee337225e10f11b3f6f)), closes [#78](https://github.com/RashKash103/sync-up/issues/78)
+* Glass look ([eebaf5f](https://github.com/RashKash103/sync-up/commit/eebaf5fe30dcdc64049373b3bbb3c607ef2ff2ae))
+* Icon sets ([b39caa1](https://github.com/RashKash103/sync-up/commit/b39caa13f193fdfd560905ba6d8848047a51ff10))
+* Preset colors in Sync's color picker ([7db9340](https://github.com/RashKash103/sync-up/commit/7db934059bd8749b579bf52c15ca76185340d0c8))
+* Styles, with Glass colors of its own and more of Sync drawn as glass ([37e84e1](https://github.com/RashKash103/sync-up/commit/37e84e14884ecbd99cebe776e05904a48b073798))
+* Views per feed ([a4d20aa](https://github.com/RashKash103/sync-up/commit/a4d20aa659a643e2765d0964a71f48018e9bf6b3))
+
 ## [1.19.0](https://github.com/RashKash103/sync-up/compare/v1.18.1...v1.19.0) (2026-12-15)
 
 ### 🐛 Bug Fixes

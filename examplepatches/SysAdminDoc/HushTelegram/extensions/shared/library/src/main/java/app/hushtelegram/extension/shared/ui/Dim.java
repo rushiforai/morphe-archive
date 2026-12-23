@@ -25,8 +25,9 @@ public final class Dim {
     private Dim() {} // Prevent instantiation.
 
     private static final DisplayMetrics METRICS = Resources.getSystem().getDisplayMetrics();
-    public static final int SCREEN_WIDTH = METRICS.widthPixels;
-    public static final int SCREEN_HEIGHT = METRICS.heightPixels;
+
+    /** The widest a dialog gets, in dp, so its lines stay readable on a tablet or an unfolded phone. */
+    private static final int WIDEST_DIALOG = 560;
 
     // DP constants (density-independent pixels).
     public static final int dp1  = dp(1);
@@ -65,7 +66,7 @@ public final class Dim {
      * @return The pixel value corresponding to the percentage of screen height.
      */
     public static int pctHeight(int percent) {
-        return (SCREEN_HEIGHT * percent) / 100;
+        return (screen().heightPixels * percent) / 100;
     }
 
     /**
@@ -75,18 +76,24 @@ public final class Dim {
      * @return The pixel value corresponding to the percentage of screen width.
      */
     public static int pctWidth(int percent) {
-        return (SCREEN_WIDTH * percent) / 100;
+        return (screen().widthPixels * percent) / 100;
     }
 
     /**
-     * Converts a percentage of the screen's portrait width (min side) to pixels.
+     * Converts a percentage of the screen's portrait width (min side) to pixels, up to 560dp.
      *
      * @param percent The percentage (0–100).
      * @return The pixel value.
      */
     public static int pctPortraitWidth(int percent) {
-        final int portraitWidth = Math.min(SCREEN_WIDTH, SCREEN_HEIGHT);
-        return (int) (portraitWidth * (percent / 100.0f));
+        final DisplayMetrics screen = screen();
+        final int portraitWidth = Math.min(screen.widthPixels, screen.heightPixels);
+        return Math.min((int) (portraitWidth * (percent / 100.0f)), dp(WIDEST_DIALOG));
+    }
+
+    /** The screen as it is now: turning or unfolding a phone changes it while the app runs. */
+    private static DisplayMetrics screen() {
+        return Resources.getSystem().getDisplayMetrics();
     }
 
     /**

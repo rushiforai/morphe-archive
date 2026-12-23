@@ -55,7 +55,7 @@ val operaRemoveSponsoredSpeedDialPatch = patch(
             "SELECT * FROM domain_data" to "SELECT * FROM domain_data WHERE 0",
         )
 
-        var patched = 0
+        val matches = mutableMapOf<String, Int>()
         for ((originalSql, emptySql) in sqlReplacements) {
             string(originalSql).matchAllMethodIndicesForEach(requireMatches = false) { index ->
                 val register = getInstruction<OneRegisterInstruction>(index).registerA
@@ -67,17 +67,15 @@ val operaRemoveSponsoredSpeedDialPatch = patch(
                         ImmutableStringReference(emptySql),
                     ),
                 )
-                patched++
+                matches[originalSql] = matches.getOrDefault(originalSql, 0) + 1
             }
         }
 
-        if (patched != sqlReplacements.size) {
-            throw PatchException(
-                "Expected exactly ${sqlReplacements.size} suggested-sites SQL constants, " +
-                    "found $patched. Is this an unsupported Opera version?",
-            )
+        val invalid = invalidMatchCounts(sqlReplacements.keys, matches)
+        if (invalid.isNotEmpty()) {
+            throw PatchException("Expected one match per target. Unexpected counts: $invalid")
         }
 
-        println("Opera sponsored Speed Dial: neutralized $patched SQL query(ies).")
+        println("Opera sponsored Speed Dial: neutralized ${matches.size} SQL query(ies).")
     }
 }

@@ -57,6 +57,8 @@ Download button on reels	Download-Button bei Reels
 Download failed. Try again in a moment.	Download fehlgeschlagen. Versuch es gleich erneut.
 Download feed and Watch videos	Videos aus Feed und Watch herunterladen
 Save any photo	Jedes Foto speichern
+Open photos at full size	Fotos in voller Größe öffnen
+Opens photos at the biggest size Facebook has instead of about your screen's size, so you can zoom in further. Uses more data.	Öffnet Fotos in der größten Version, die Facebook hat, statt etwa in Bildschirmgröße. So kannst du weiter hineinzoomen. Verbraucht mehr Daten.
 Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest size. Off or paused, Facebook decides again.	Zeigt Foto speichern bei jedem Foto, das du öffnest, auch wenn das Speichern ausgeschaltet ist, und speichert die größte Größe. Bei Aus oder Pause entscheidet wieder Facebook.
 Download to phone	Aufs Handy herunterladen
 Downloading	Wird heruntergeladen
@@ -438,8 +440,8 @@ Hide chat list promotions	Hinweisbanner in der Chatliste ausblenden
 Hides the banners at the top of Chats, like the one asking you to turn on notifications.	Blendet die Banner oben in den Chats aus, etwa das, das dich bittet, Benachrichtigungen einzuschalten.
 # context: switch title under Chats; Meta AI is Meta's assistant and keeps its name; the button sits beside the search box at the top of Chats and on Chats' search screen
 Hide the Meta AI button in Chats	Meta-AI-Schaltfläche in den Chats ausblenden
-# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list
-Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The search box stays, and so do your chats with Meta AI.	Entfernt die Meta-AI-Schaltfläche neben dem Suchfeld in den Chats, oben in der Liste und auf dem Suchbildschirm. Das Suchfeld bleibt, und deine Chats mit Meta AI auch.
+# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list; Muse is Meta's agent, a brand name kept as is, with a round button and a chat of its own
+Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The Muse button and chat go too. The search box stays, and so do your chats with Meta AI.	Entfernt die Meta-AI-Schaltfläche neben dem Suchfeld in den Chats, oben in der Liste und auf dem Suchbildschirm. Die Muse-Schaltfläche und der Muse-Chat verschwinden auch. Das Suchfeld bleibt, und deine Chats mit Meta AI auch.
 # context: switch title under Chats; on, Facebook's Messenger icon opens the Messenger app
 Open the Messenger app	Messenger-App öffnen
 # context: summary of that switch; Messenger is the app's name, Chats is Facebook's own chat screen as named above
@@ -531,6 +533,15 @@ Open every reply thread	Alle Antwort-Threads öffnen
 Comments show their replies right away, so there's no View replies to tap.	Kommentare zeigen ihre Antworten sofort, ein Tippen auf „Antworten ansehen“ ist nicht nötig.
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	Ganze Antwort-Threads laden
+Open missing replies on the web	Fehlende Antworten im Web öffnen
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, right in the app. You're signed out there, so it works for public posts.	Wenn du auf „Antworten ansehen“ tippst und Facebook keine zurückschickt, öffnet sich der Kommentar auf der Website von Facebook, direkt in der App. Dort bist du abgemeldet, deshalb klappt es bei öffentlichen Beiträgen.
+Facebook sent no replies. Opened on the web.	Keine Antworten von Facebook. Im Web geöffnet.
+# context: a toast after a tap on View replies led to a post that a visitor who is not signed in may not see
+Only public posts show replies on the web.	Im Web nur Antworten zu öffentlichen Beiträgen.
+# context: a toast after View replies came up empty; Android System WebView is the name of an app in the Play Store
+No replies. Update Android System WebView.	Keine Antworten. Android System WebView updaten.
+# context: the title over Facebook's website when it opens inside the app for missing replies; the reader is not signed in on it
+Facebook's website, signed out	Website von Facebook, abgemeldet
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Ein geöffneter Antwort-Thread lädt beim Scrollen weiter, ohne dass du für weitere Antworten tippen musst.
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
@@ -2366,6 +2377,22 @@ Most liked	Meiste Reaktionen
 Of the reels Facebook has loaded, the ones with the most reactions play first.	Von den Reels, die Facebook geladen hat, laufen die mit den meisten Reaktionen zuerst.
 Of the reels Facebook has loaded, the newest posted play first.	Von den Reels, die Facebook geladen hat, laufen die zuletzt geposteten zuerst.
 Reels order will be set to %1$s.	Die Reihenfolge der Reels wird auf %1$s gesetzt.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	Standard-Reihenfolge in Gruppen
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	Gruppen öffnen sich in der Reihenfolge unten. Eine Gruppe, in der du eine andere gewählt hast, behält deine.
+# context: title of the list below that switch
+Group order	Reihenfolge in Gruppen
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	Neueste Aktivitäten
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	Neue Beiträge
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	Gruppen öffnen sich in der Reihenfolge, die Facebook wählt.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	Gruppen öffnen sich sortiert nach %1$s, wenn die Gruppe das anbietet.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	Die Reihenfolge in Gruppen wird auf %1$s gesetzt.
 Cast button on feed videos	Cast-Taste bei Feed-Videos
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	Fügt Feed-Videos eine Cast-Taste hinzu. Sie übergibt das Video an eine Cast-App, die du hast, etwa Web Video Caster, die es an deinen Fernseher sendet. Facebook selbst kann nicht mehr casten.
 Cast this video	Dieses Video casten
@@ -2851,9 +2878,9 @@ Blocked accounts	Blockierte Konten
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Blockierte Personen erscheinen auf der Seite Blockieren in den Facebook-Einstellungen ohne Profilbild. Öffne die Seite neu, wenn sie schon offen ist.
 Hide Up next on videos	Als Nächstes bei Videos ausblenden
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Nimmt die Leiste ALS NÄCHSTES mit dem nächsten Video unten von einem Video weg, das du aus dem Feed öffnest, samt dem leeren Platz dafür, sodass die Fortschrittsleiste unten bleibt. Eine Änderung gilt ab dem nächsten Video, das du öffnest.
-Icons look soft. Repatch with the 120-480dpi bundle.	Symbole unscharf. Patche mit dem 120-480dpi-Bundle.
+Icons look soft. Repatch with the arm64-v8a bundle.	Symbole unscharf. Patche mit dem arm64-v8a-Bundle.
 Icons look soft on this screen	Symbole wirken auf diesem Bildschirm unscharf
-The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	Das Facebook, das du gepatcht hast, hat keine Bilder für diesen Bildschirm, daher werden einige Symbole vergrößert. Patche Facebook erneut aus dem Bundle (arm64-v8a) (120-480dpi) von APKMirror, das Bilder für jeden Bildschirm hat.
+The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every screen.	Das Facebook, das du gepatcht hast, hat keine Bilder für diesen Bildschirm, daher werden einige Symbole vergrößert. Patche Facebook erneut aus dem Bundle arm64-v8a von APKMirror, das Bilder für jeden Bildschirm hat.
 Let each post come back once	Jeden Beitrag einmal zurückkommen lassen
 A post you scrolled past shows up one more time, and scrolling past it again hides it. Fewer posts go missing after a quick scroll.	Ein Beitrag, an dem du vorbeigescrollt bist, erscheint noch einmal, und wenn du wieder an ihm vorbeiscrollst, wird er ausgeblendet. So gehen nach schnellem Scrollen weniger Beiträge verloren.
 There's no Facebook link in what you shared.	In dem, was du geteilt hast, ist kein Facebook-Link.
@@ -2906,6 +2933,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	Wenn „Suchleiste bei Storys“ an ist, verblasst die Leiste ein paar Sekunden nach dem Start der Story oder deiner letzten Berührung. Eine Berührung oder eine Pause holt sie zurück.
 Clean mode	Clean-Modus
 Clean mode button on reels	Clean-Modus-Taste bei Reels
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	„Nicht interessiert“-Taste bei Reels
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	Fügt neben Reels eine Taste „Nicht interessiert“ hinzu. Sie macht dasselbe wie „Nicht interessiert“ von Facebook, wenn du ein Reel gedrückt hältst, samt „Rückgängig“.
 Faint Clean mode button	Blasse Clean-Modus-Taste
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	Die Taste von Facebook zum Verlassen des Clean-Modus wird blass angezeigt, sodass der Text im Video darunter lesbar bleibt. Ein Tippen darauf funktioniert weiterhin.
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	Fügt den Tasten an der Seite eines Reels eine Clean-Modus-Taste hinzu. Tippe darauf, um sie auszublenden, und der Clean-Modus bleibt beim Wischen an. Facebooks eigene Clean-Modus-Taste holt sie zurück.
@@ -3093,6 +3124,12 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: title of that row's list of checkboxes
 Hide from the 3-dot menus of posts, reels and stories	In den Drei-Punkte-Menüs von Beiträgen, Reels und Stories ausblenden
 Stories: %1$s	Stories: %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	Gedrückthalten: %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	Ausblenden
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	Reels-Ton
 Mute	Stummschalten
 Save photo or video	Foto oder Video speichern
 Create a story	Story erstellen
@@ -3209,7 +3246,7 @@ Copy photo	Foto kopieren
 Long press to copy feed photos	Newsfeed-Fotos durch langes Drücken kopieren
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
 With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	Wenn „Jedes Foto speichern“ an ist, bietet langes Drücken auf ein Foto im Newsfeed „Foto kopieren“ an. Das legt das Foto in die Zwischenablage, damit du es in einen Chat oder eine andere App einfügen kannst.
-# context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
+# context: names of the places ticked in the lists Where your words work and Where link posts are hidden, shown where changed settings are listed; Home, the Reels tab and Pages are Facebook's own names for them
 Your words on Home	Deine Wörter auf der Startseite
 Your words on the Reels tab	Deine Wörter im Reels-Tab
 Your words in groups	Deine Wörter in Gruppen
@@ -3218,14 +3255,29 @@ Link posts on Home	Link-Beiträge auf der Startseite
 Link reels on the Reels tab	Link-Reels im Reels-Tab
 Link posts in groups	Link-Beiträge in Gruppen
 Link posts on profiles and Pages	Link-Beiträge auf Profilen und Seiten
-Posts on Home, the feed Facebook opens on.	Beiträge auf der Startseite, dem Feed, mit dem Facebook öffnet.
-Reels on the Reels tab, going by their captions.	Reels im Reels-Tab, nach ihrer Beschreibung.
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	Beiträge im Feed einer Gruppe, im Gruppen-Tab und in den Beiträgen eines Mitglieds in einer Gruppe. Beiträge, die auf einen Admin warten, bleiben.
-Posts on people's profiles and on Pages.	Beiträge auf Profilen von Personen und auf Seiten.
-# context: the search results switches under Hide posts with words you choose and Hide link posts, which start off; search results is Facebook's own name for the page a search opens
+# context: the search results place of those two lists, which starts off; search results is Facebook's own name for the page a search opens
 Your words in search results	Deine Wörter in Suchergebnissen
 Link posts in search results	Link-Beiträge in Suchergebnissen
-Posts in search results. Off to begin with, so what you search for still shows.	Beiträge in Suchergebnissen. Anfangs aus, damit das, wonach du suchst, weiter angezeigt wird.
+# context: the same for the list Where AI posts are hidden; AI posts are the ones Facebook marked or their creator labeled as made with AI
+AI posts on Home	KI-Beiträge auf der Startseite
+AI posts in groups	KI-Beiträge in Gruppen
+AI posts on profiles and Pages	KI-Beiträge auf Profilen und Seiten
+AI posts in search results	KI-Beiträge in Suchergebnissen
+# context: titles of the three rows that open a list of places to tick, for the words, link posts and AI posts filters
+Where your words work	Wo deine Wörter gelten
+Where link posts are hidden	Wo Link-Beiträge ausgeblendet werden
+Where AI posts are hidden	Wo KI-Beiträge ausgeblendet werden
+# context: places in those lists, next to News feed and Groups; the Reels tab, profiles and Pages are Facebook's own
+Reels tab	Reels-Tab
+Profiles and Pages	Profile und Seiten
+Search results	Suchergebnisse
+# context: note under those lists and in the row's summary; "stay" means the posts are still shown
+Facebook seldom marks posts in search results, so most of those stay.	Facebook markiert Beiträge in Suchergebnissen selten, deshalb bleiben die meisten davon.
+Reels go by their captions, and posts waiting for a group admin stay.	Reels gehen nach ihrer Beschreibung, und Beiträge, die auf einen Gruppenadmin warten, bleiben.
+# context: summary of such a row with nothing ticked
+No place picked, so nothing is hidden.	Kein Ort ausgewählt, also wird nichts ausgeblendet.
+# context: summary of such a row; the placeholder is the ticked places joined as a list, such as News feed and Groups
+Hides them in: %s.	Blendet sie hier aus: %s.
 # context: title of the list under Video quality that picks how much of a video loads before it starts and while it plays
 Video buffer	Videopuffer
 # context: the three sizes in the Video buffer list, from the least loaded ahead to the most
@@ -3647,6 +3699,18 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	eBay-Angebote in Marketplace ausblenden
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Blendet die Angebote, die Facebook von eBay holt, im Marketplace-Feed und in Suchergebnissen aus. Angebote, die Leute auf Facebook einstellen, bleiben.
+# context: a switch under Marketplace; made-up prices are numbers like $1 or $1,234 that sellers type when they do not want to say the price
+Hide made-up prices in Marketplace	Fantasiepreise in Marketplace ausblenden
+# context: summary of Hide made-up prices in Marketplace; the numbers are examples, keep the digits
+Hides listings priced at numbers sellers put in when they won't say the price, like $1, $123, $1,234 or $1,111, from Marketplace's feed and search results. Free listings stay.	Blendet Angebote mit Zahlen aus, die Verkäufer eintragen, wenn sie den Preis nicht nennen wollen, etwa $1, $123, $1.234 oder $1.111, im Marketplace-Feed und in Suchergebnissen. Kostenlose Angebote bleiben.
+# context: a switch under Marketplace; it hides listings whose price is Free
+Hide free listings in Marketplace	Kostenlose Angebote in Marketplace ausblenden
+# context: summary of Hide free listings in Marketplace; Free stuff is Facebook's own shortcut in Marketplace, described here in words since Facebook's own wording per language isn't known; the top price is the highest price in the search filter
+Hides listings marked Free from Marketplace's feed and search results. They still show when you open Free stuff, search for something free or set the top price to zero.	Blendet kostenlose Angebote im Marketplace-Feed und in Suchergebnissen aus. Sie erscheinen weiterhin, wenn du die Seite mit kostenlosen Artikeln öffnest, nach etwas Kostenlosem suchst oder den Höchstpreis auf null setzt.
+# context: a switch under Marketplace; your words are the ones in the Words to hide list
+Hide listings with your words	Angebote mit deinen Wörtern ausblenden
+# context: summary of Hide listings with your words; Words to hide, News feed and Words that keep a post are named as the settings name them
+Hides listings whose title has a word from your Words to hide list in News feed. Words that keep a post keep a listing too.	Blendet Angebote aus, deren Titel ein Wort aus deiner Liste „Wörter zum Ausblenden“ im Newsfeed enthält. Wörter, bei denen ein Beitrag bleibt, behalten auch ein Angebot.
 # context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
 Hide the Discover button in Groups	Schaltfläche „Entdecken“ in Gruppen ausblenden
 # context: summary under the Hide the Discover button in Groups switch
@@ -3683,6 +3747,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	Reihenfolge im Drei-Punkte-Menü von Reels
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Wie bei Facebook. Tippe, um die Einträge zu wählen, die oben stehen, in deiner Reihenfolge.
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	Auch die Tasten, die beim Gedrückthalten eines Reels erscheinen, folgen dieser Reihenfolge.
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Oben, in dieser Reihenfolge: %1$s. Jeder Eintrag bleibt in seinem Teil des Menüs, der Rest behält die Reihenfolge von Facebook.
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
@@ -3861,3 +3927,28 @@ Keep story order	Reihenfolge der Storys beibehalten
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Neue Storys kommen ans Ende, bis du die Startseite zum Aktualisieren nach unten ziehst oder Facebook neu startest. Deine Story-Prioritäten gelten weiterhin.
 Local profile badge	Lokales Profilabzeichen
 Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Beim nächsten Öffnen deines Profils siehst du einen blauen Haken neben deinem Namen. Nur du siehst ihn auf diesem Handy. Dein Konto wird dadurch nicht verifiziert.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Verknüpfung zu Stories
+Stories isn't available in this build.	Stories gibt es in dieser Version nicht.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Fügt Stories, eine Seite nur mit Storys, zum Menü hinzu, das beim langen Drücken des Facebook-Symbols erscheint, wenn Platz ist, sowie eine Zeile Stories unter Einstellungen und Privatsphäre. Vorhandene Verknüpfungen bleiben.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Fügt Stories, eine Seite nur mit Storys, zum Menü hinzu, das beim langen Drücken des Facebook-Symbols erscheint, wenn Platz ist. Vorhandene Verknüpfungen bleiben.
+Facebook opens on a page with only stories. Back goes to Home.	Facebook startet mit einer Seite nur mit Storys. Zurück führt zur Startseite.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Meine Stelle in der Story-Leiste behalten
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	Die Story-Leiste auf der Startseite bleibt beim Schließen einer Story dort, wo du warst. Ein Tipp auf Startseite oder Herunterziehen zum Aktualisieren führt weiterhin an den Anfang.
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	Abdeckung sensibler Inhalte überspringen
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Fotos und Videos, die Facebook hinter einem Warnhinweis versteckt, siehst du sofort, ohne erst zu tippen. Videos können von selbst starten. Beiträge mit Altersgrenze oder Faktencheck bleiben verdeckt.
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	Verkäufer ausblenden
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	Öffne in Marketplace ein Angebot von jemandem und wähle die Person dann hier aus, damit ihre Angebote nicht mehr im Feed und in Suchergebnissen erscheinen.
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	Öffne zuerst ein Angebot in Marketplace.
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	Deine Liste der ausgeblendeten Marketplace-Verkäufer ist dann leer.
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	Deine Liste der ausgeblendeten Marketplace-Verkäufer enthält dann %1$d Verkäufer.
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	Deine Liste der ausgeblendeten Marketplace-Verkäufer enthält dann %1$d Verkäufer.

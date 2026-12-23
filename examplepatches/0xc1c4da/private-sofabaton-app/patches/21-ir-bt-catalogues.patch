@@ -1,0 +1,1840 @@
+--- a/decoded/smali_classes4/aa0.smali
++++ b/decoded/smali_classes4/aa0.smali
+@@ -56,6 +56,14 @@
+     .line 8
+     .line 9
+     .line 10
++    const-string p1, "ir"
++    invoke-static {p0, p1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     sget p1, Lwww/romateck/com/x/ui/activity/device/add/remotetec/TecTestActivity;->OooO0oo:I
+ 
+     .line 11
+@@ -82,6 +90,14 @@
+ 
+     .line 23
+     :pswitch_0
++    const-string p1, "ir"
++    invoke-static {p0, p1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :catalogue_yes
++    return-void
++
++    :catalogue_yes
++
+     sget p1, Lwww/romateck/com/x/ui/activity/device/add/remotetec/TecTestActivity;->OooO0oo:I
+ 
+     .line 24
+--- a/decoded/smali_classes4/d30.smali
++++ b/decoded/smali_classes4/d30.smali
+@@ -12,6 +12,20 @@
+     .locals 4
+ 
+     .line 1
++    # Shared by initial brand search and the error callback's retry loop.
++    invoke-virtual {p0}, Lpl0;->getV()Lpj;
++    move-result-object v0
++    check-cast v0, Lwww/romateck/com/x/ui/activity/device/add/ir/SelectBrandActivity;
++    if-eqz v0, :catalogue_stop
++    const-string v1, "ir"
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result v1
++    if-nez v1, :catalogue_active
++    :catalogue_stop
++    return-void
++
++    :catalogue_active
++
+     sget-object v0, Lwww/thl/mvp/base/Urls;->GETALLBRANDS:Ljava/lang/String;
+ 
+     .line 2
+@@ -117,7 +131,7 @@
+     .line 51
+     .line 52
+     .line 53
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 54
+     .line 55
+--- a/decoded/smali_classes4/ee.smali
++++ b/decoded/smali_classes4/ee.smali
+@@ -781,6 +781,13 @@
+ 
+     .line 360
+     :cond_f
++    invoke-static {p0}, Lorg/local/x2/Catalogue;->ensureKookong(Landroid/content/Context;)Z
++    move-result p1
++    if-nez p1, :legacy_match_ready
++    return-void
++
++    :legacy_match_ready
++
+     new-instance p1, Lwww/thl/mvp/base/LoadingDialog;
+ 
+     .line 361
+@@ -988,6 +995,20 @@
+ 
+     .line 456
+     :cond_12
++    const-string p1, "ir"
++    invoke-static {p0, p1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :catalogue_match
++    return-void
++
++    :catalogue_match
++    invoke-static {p0}, Lorg/local/x2/Catalogue;->ensureKookong(Landroid/content/Context;)Z
++    move-result p1
++    if-nez p1, :match_ready
++    return-void
++
++    :match_ready
++
+     new-instance p1, Lwww/thl/mvp/base/LoadingDialog;
+ 
+     .line 457
+@@ -1060,6 +1081,8 @@
+     .line 491
+     :catch_3
+     move-exception p0
++    invoke-virtual {p1}, Lwww/thl/mvp/base/LoadingDialog;->dismiss()V
++
+ 
+     .line 492
+     invoke-virtual {p0}, Ljava/lang/Throwable;->printStackTrace()V
+@@ -1184,6 +1207,14 @@
+ 
+     .line 548
+     :cond_16
++    const-string p1, "ir"
++    invoke-static {p0, p1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :catalogue_next
++    return-void
++
++    :catalogue_next
++
+     iget-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/ir/IrTestKeyActivity;->OooOOO0:Lcom/hzy/tvmao/KKSingleMatchManager;
+ 
+     .line 549
+@@ -2224,6 +2255,7 @@
+     .line 1052
+     .line 1053
+     check-cast p1, Lwww/romateck/com/x/ui/activity/device/edit/key/FixKeyDialog;
++    iget-object v6, p1, Lwww/romateck/com/x/ui/activity/device/edit/key/FixKeyDialog;->catalogue:Ljava/lang/String;
+ 
+     .line 1054
+     .line 1055
+@@ -2247,6 +2279,13 @@
+ 
+     .line 1064
+     .line 1065
++    invoke-static {p1, v6}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_repair
++    return-void
++
++    :catalogue_repair
++
+     sget v0, Lwww/romateck/com/x/ui/activity/device/edit/key/KeyEditActivity;->OooOO0:I
+ 
+     .line 1066
+@@ -2433,7 +2472,7 @@
+     .line 1156
+     .line 1157
+     .line 1158
+-    invoke-virtual {p0, p1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {p0, p1, v6}, Lorg/local/x2/Catalogue;->execute(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;Ljava/lang/String;)V
+ 
+     .line 1159
+     .line 1160
+--- a/decoded/smali_classes4/fe.smali
++++ b/decoded/smali_classes4/fe.smali
+@@ -1260,6 +1260,14 @@
+ 
+     .line 607
+     .line 608
++    const-string v0, "ir"
++    invoke-static {v10, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     iget-object v0, v10, Lwww/romateck/com/x/ui/activity/device/add/ir/IrTestKeyActivity;->OooOOO0:Lcom/hzy/tvmao/KKSingleMatchManager;
+ 
+     .line 609
+--- a/decoded/smali_classes4/h50.smali
++++ b/decoded/smali_classes4/h50.smali
+@@ -426,6 +426,14 @@
+ 
+     .line 183
+     .line 184
++    const-string p1, "ir"
++    invoke-static {p0, p1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+ 
+     .line 185
+--- a/decoded/smali_classes4/o000O00O.smali
++++ b/decoded/smali_classes4/o000O00O.smali
+@@ -2542,6 +2542,14 @@
+ 
+     .line 1225
+     .line 1226
++    const-string p1, "ir"
++    invoke-static {p0, p1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result p1
++    if-nez p1, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     sget p1, Lwww/romateck/com/x/ui/activity/device/add/remotetec/ChooseBrandActivity;->OooOO0O:I
+ 
+     .line 1227
+--- a/decoded/smali_classes4/o50.smali
++++ b/decoded/smali_classes4/o50.smali
+@@ -1416,6 +1416,13 @@
+ 
+     .line 678
+     :cond_d
++    invoke-static {v0}, Lorg/local/x2/Catalogue;->ensureKookong(Landroid/content/Context;)Z
++    move-result v1
++    if-nez v1, :legacy_match_ready
++    return-void
++
++    :legacy_match_ready
++
+     new-instance v1, Lwww/thl/mvp/base/LoadingDialog;
+ 
+     .line 679
+@@ -1571,6 +1578,14 @@
+ 
+     .line 750
+     .line 751
++    const-string v1, "ir"
++    invoke-static {v0, v1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v1
++    if-nez v1, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     sget v1, Lwww/romateck/com/x/ui/activity/device/add/remotetec/TecTestTipActivity;->OooO0O0:I
+ 
+     .line 752
+@@ -2300,641 +2315,8 @@
+ 
+     .line 1105
+     :pswitch_18
+-    move-object v9, v8
+-
+-    .line 1106
+-    check-cast v0, Lwww/romateck/com/x/ui/activity/survey/SubmitActivity;
+-
+-    .line 1107
+-    .line 1108
+-    sget v1, Lwww/romateck/com/x/ui/activity/survey/SubmitActivity;->OooO0Oo:I
+-
+-    .line 1109
+-    .line 1110
+-    new-instance v1, Ljava/util/ArrayList;
+-
+-    .line 1111
+-    .line 1112
+-    invoke-direct {v1}, Ljava/util/ArrayList;-><init>()V
+-
+-    .line 1113
+-    .line 1114
+-    .line 1115
+-    iget-object v7, v0, Lwww/romateck/com/x/ui/activity/survey/SubmitActivity;->OooO0O0:Lwww/romateck/com/x/bean/survey/Survey;
+-
+-    .line 1116
+-    .line 1117
+-    invoke-virtual {v7}, Lwww/romateck/com/x/bean/survey/Survey;->getQuestions()Ljava/util/List;
+-
+-    .line 1118
+-    .line 1119
+-    .line 1120
+-    move-result-object v7
+-
+-    .line 1121
+-    invoke-interface {v7}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+-
+-    .line 1122
+-    .line 1123
+-    .line 1124
+-    move-result-object v7
+-
+-    .line 1125
+-    :goto_12
+-    invoke-interface {v7}, Ljava/util/Iterator;->hasNext()Z
+-
+-    .line 1126
+-    .line 1127
+-    .line 1128
+-    move-result v8
+-
+-    .line 1129
+-    if-eqz v8, :cond_22
+-
+-    .line 1130
+-    .line 1131
+-    invoke-interface {v7}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+-
+-    .line 1132
+-    .line 1133
+-    .line 1134
+-    move-result-object v8
+-
+-    .line 1135
+-    check-cast v8, Lwww/romateck/com/x/bean/survey/SurveyQuestion;
+-
+-    .line 1136
+-    .line 1137
+-    invoke-virtual {v8}, Lwww/romateck/com/x/bean/survey/SurveyQuestion;->getOptions()Ljava/util/List;
+-
+-    .line 1138
+-    .line 1139
+-    .line 1140
+-    move-result-object v10
+-
+-    .line 1141
+-    new-instance v11, Ljava/lang/StringBuffer;
+-
+-    .line 1142
+-    .line 1143
+-    invoke-direct {v11}, Ljava/lang/StringBuffer;-><init>()V
+-
+-    .line 1144
+-    .line 1145
+-    .line 1146
+-    new-instance v12, Ljava/util/ArrayList;
+-
+-    .line 1147
+-    .line 1148
+-    invoke-direct {v12}, Ljava/util/ArrayList;-><init>()V
+-
+-    .line 1149
+-    .line 1150
+-    .line 1151
+-    new-instance v13, Ljava/util/ArrayList;
+-
+-    .line 1152
+-    .line 1153
+-    invoke-direct {v13}, Ljava/util/ArrayList;-><init>()V
+-
+-    .line 1154
+-    .line 1155
+-    .line 1156
+-    invoke-interface {v10}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+-
+-    .line 1157
+-    .line 1158
+-    .line 1159
+-    move-result-object v10
+-
+-    .line 1160
+-    :goto_13
+-    invoke-interface {v10}, Ljava/util/Iterator;->hasNext()Z
+-
+-    .line 1161
+-    .line 1162
+-    .line 1163
+-    move-result v14
+-
+-    .line 1164
+-    if-eqz v14, :cond_1d
+-
+-    .line 1165
+-    .line 1166
+-    invoke-interface {v10}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+-
+-    .line 1167
+-    .line 1168
+-    .line 1169
+-    move-result-object v14
+-
+-    .line 1170
+-    check-cast v14, Lwww/romateck/com/x/bean/survey/SurveyOption;
+-
+-    .line 1171
+-    .line 1172
+-    iget-boolean v15, v14, Lwww/romateck/com/x/bean/survey/SurveyOption;->isChoose:Z
+-
+-    .line 1173
+-    .line 1174
+-    move-object/from16 p1, v7
+-
+-    .line 1175
+-    .line 1176
+-    if-eqz v15, :cond_1b
+-
+-    .line 1177
+-    .line 1178
+-    invoke-virtual {v14}, Lwww/romateck/com/x/bean/survey/SurveyOption;->getOptionId()J
+-
+-    .line 1179
+-    .line 1180
+-    .line 1181
+-    move-result-wide v6
+-
+-    .line 1182
+-    invoke-virtual {v11, v6, v7}, Ljava/lang/StringBuffer;->append(J)Ljava/lang/StringBuffer;
+-
+-    .line 1183
+-    .line 1184
+-    .line 1185
+-    invoke-virtual {v11, v5}, Ljava/lang/StringBuffer;->append(Ljava/lang/String;)Ljava/lang/StringBuffer;
+-
+-    .line 1186
+-    .line 1187
+-    .line 1188
+-    iget v6, v14, Lwww/romateck/com/x/bean/survey/SurveyOption;->type:I
+-
+-    .line 1189
+-    .line 1190
+-    const/4 v7, 0x2
+-
+-    .line 1191
+-    if-ne v6, v7, :cond_1a
+-
+-    .line 1192
+-    .line 1193
+-    new-instance v6, Lwww/romateck/com/x/bean/survey/SurveyMsg;
+-
+-    .line 1194
+-    .line 1195
+-    invoke-direct {v6}, Lwww/romateck/com/x/bean/survey/SurveyMsg;-><init>()V
+-
+-    .line 1196
+-    .line 1197
+-    .line 1198
+-    move-object/from16 p0, v8
+-
+-    .line 1199
+-    .line 1200
+-    invoke-virtual {v14}, Lwww/romateck/com/x/bean/survey/SurveyOption;->getOptionId()J
+-
+-    .line 1201
+-    .line 1202
+-    .line 1203
+-    move-result-wide v7
+-
+-    .line 1204
+-    invoke-virtual {v6, v7, v8}, Lwww/romateck/com/x/bean/survey/SurveyMsg;->setOptionId(J)V
+-
+-    .line 1205
+-    .line 1206
+-    .line 1207
+-    invoke-virtual {v14}, Lwww/romateck/com/x/bean/survey/SurveyOption;->getInfo()Ljava/lang/String;
+-
+-    .line 1208
+-    .line 1209
+-    .line 1210
+-    move-result-object v7
+-
+-    .line 1211
+-    invoke-virtual {v6, v7}, Lwww/romateck/com/x/bean/survey/SurveyMsg;->setMsg(Ljava/lang/String;)V
+-
+-    .line 1212
+-    .line 1213
+-    .line 1214
+-    invoke-virtual {v12, v6}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+-
+-    .line 1215
+-    .line 1216
+-    .line 1217
+-    :goto_14
+-    const/4 v8, 0x3
+-
+-    .line 1218
+-    goto :goto_15
+-
+-    .line 1219
+-    :cond_1a
+-    move-object/from16 p0, v8
+-
+-    .line 1220
+-    .line 1221
+-    const/4 v8, 0x3
+-
+-    .line 1222
+-    if-ne v6, v8, :cond_1c
+-
+-    .line 1223
+-    .line 1224
+-    invoke-virtual {v14}, Lwww/romateck/com/x/bean/survey/SurveyOption;->getMsg()Ljava/lang/String;
+-
+-    .line 1225
+-    .line 1226
+-    .line 1227
+-    move-result-object v6
+-
+-    .line 1228
+-    const-class v7, Lwww/romateck/com/x/bean/survey/SurveyDevice;
+-
+-    .line 1229
+-    .line 1230
+-    invoke-static {v6, v7}, Lcom/alibaba/fastjson/JSON;->parseObject(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
+-
+-    .line 1231
+-    .line 1232
+-    .line 1233
+-    move-result-object v6
+-
+-    .line 1234
+-    check-cast v6, Lwww/romateck/com/x/bean/survey/SurveyDevice;
+-
+-    .line 1235
+-    .line 1236
+-    if-eqz v6, :cond_1c
+-
+-    .line 1237
+-    .line 1238
+-    invoke-virtual {v13, v6}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+-
+-    .line 1239
+-    .line 1240
+-    .line 1241
+-    goto :goto_15
+-
+-    .line 1242
+-    :cond_1b
+-    move-object/from16 p0, v8
+-
+-    .line 1243
+-    .line 1244
+-    goto :goto_14
+-
+-    .line 1245
+-    :cond_1c
+-    :goto_15
+-    move-object/from16 v8, p0
+-
+-    .line 1246
+-    .line 1247
+-    move-object/from16 v7, p1
+-
+-    .line 1248
+-    .line 1249
+-    goto :goto_13
+-
+-    .line 1250
+-    :cond_1d
+-    move-object/from16 p1, v7
+-
+-    .line 1251
+-    .line 1252
+-    move-object/from16 p0, v8
+-
+-    .line 1253
+-    .line 1254
+-    const/4 v8, 0x3
+-
+-    .line 1255
+-    new-instance v6, Lwww/romateck/com/x/bean/survey/Answer;
+-
+-    .line 1256
+-    .line 1257
+-    invoke-direct {v6}, Lwww/romateck/com/x/bean/survey/Answer;-><init>()V
+-
+-    .line 1258
+-    .line 1259
+-    .line 1260
+-    move-object/from16 v17, v9
+-
+-    .line 1261
+-    .line 1262
+-    invoke-virtual/range {p0 .. p0}, Lwww/romateck/com/x/bean/survey/SurveyQuestion;->getQuestionId()J
+-
+-    .line 1263
+-    .line 1264
+-    .line 1265
+-    move-result-wide v8
+-
+-    .line 1266
+-    invoke-virtual {v6, v8, v9}, Lwww/romateck/com/x/bean/survey/Answer;->setQuestionId(J)V
+-
+-    .line 1267
+-    .line 1268
+-    .line 1269
+-    invoke-virtual {v11}, Ljava/lang/StringBuffer;->toString()Ljava/lang/String;
+-
+-    .line 1270
+-    .line 1271
+-    .line 1272
+-    move-result-object v7
+-
+-    .line 1273
+-    invoke-virtual {v12}, Ljava/util/ArrayList;->size()I
+-
+-    .line 1274
+-    .line 1275
+-    .line 1276
+-    move-result v8
+-
+-    .line 1277
+-    if-lez v8, :cond_1f
+-
+-    .line 1278
+-    .line 1279
+-    invoke-virtual {v6, v12}, Lwww/romateck/com/x/bean/survey/Answer;->setMsg(Ljava/lang/Object;)V
+-
+-    .line 1280
+-    .line 1281
+-    .line 1282
+-    invoke-static {v7}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+-
+-    .line 1283
+-    .line 1284
+-    .line 1285
+-    move-result v8
+-
+-    .line 1286
+-    if-eqz v8, :cond_1e
+-
+-    .line 1287
+-    .line 1288
+-    move-object/from16 v7, v17
+-
+-    .line 1289
+-    .line 1290
+-    goto :goto_16
+-
+-    .line 1291
+-    :cond_1e
+-    const/4 v9, 0x1
+-
+-    .line 1292
+-    const/4 v10, 0x0
+-
+-    .line 1293
+-    invoke-static {v9, v10, v7}, Lq;->OooO0oO(IILjava/lang/String;)Ljava/lang/String;
+-
+-    .line 1294
+-    .line 1295
+-    .line 1296
+-    move-result-object v7
+-
+-    .line 1297
+-    :goto_16
+-    invoke-virtual {v6, v7}, Lwww/romateck/com/x/bean/survey/Answer;->setOptionIds(Ljava/lang/String;)V
+-
+-    .line 1298
+-    .line 1299
+-    .line 1300
+-    move-object/from16 v9, v17
+-
+-    .line 1301
+-    .line 1302
+-    :goto_17
+-    const/4 v10, 0x1
+-
+-    .line 1303
+-    const/4 v11, 0x0
+-
+-    .line 1304
+-    goto :goto_19
+-
+-    .line 1305
+-    :cond_1f
+-    invoke-virtual {v13}, Ljava/util/ArrayList;->size()I
+-
+-    .line 1306
+-    .line 1307
+-    .line 1308
+-    move-result v8
+-
+-    .line 1309
+-    if-lez v8, :cond_20
+-
+-    .line 1310
+-    .line 1311
+-    invoke-virtual {v6, v13}, Lwww/romateck/com/x/bean/survey/Answer;->setMsg(Ljava/lang/Object;)V
+-
+-    .line 1312
+-    .line 1313
+-    .line 1314
+-    move-object/from16 v9, v17
+-
+-    .line 1315
+-    .line 1316
+-    invoke-virtual {v6, v9}, Lwww/romateck/com/x/bean/survey/Answer;->setOptionIds(Ljava/lang/String;)V
+-
+-    .line 1317
+-    .line 1318
+-    .line 1319
+-    goto :goto_17
+-
+-    .line 1320
+-    :cond_20
+-    move-object/from16 v9, v17
+-
+-    .line 1321
+-    .line 1322
+-    invoke-virtual {v6, v9}, Lwww/romateck/com/x/bean/survey/Answer;->setMsg(Ljava/lang/Object;)V
+-
+-    .line 1323
+-    .line 1324
+-    .line 1325
+-    invoke-static {v7}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+-
+-    .line 1326
+-    .line 1327
+-    .line 1328
+-    move-result v8
+-
+-    .line 1329
+-    if-eqz v8, :cond_21
+-
+-    .line 1330
+-    .line 1331
+-    move-object v7, v9
+-
+-    .line 1332
+-    const/4 v10, 0x1
+-
+-    .line 1333
+-    const/4 v11, 0x0
+-
+-    .line 1334
+-    goto :goto_18
+-
+-    .line 1335
+-    :cond_21
+-    const/4 v10, 0x1
+-
+-    .line 1336
+-    const/4 v11, 0x0
+-
+-    .line 1337
+-    invoke-static {v10, v11, v7}, Lq;->OooO0oO(IILjava/lang/String;)Ljava/lang/String;
+-
+-    .line 1338
+-    .line 1339
+-    .line 1340
+-    move-result-object v7
+-
+-    .line 1341
+-    :goto_18
+-    invoke-virtual {v6, v7}, Lwww/romateck/com/x/bean/survey/Answer;->setOptionIds(Ljava/lang/String;)V
+-
+-    .line 1342
+-    .line 1343
+-    .line 1344
+-    :goto_19
+-    invoke-virtual {v1, v6}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+-
+-    .line 1345
+-    .line 1346
+-    .line 1347
+-    move-object/from16 v7, p1
+-
+-    .line 1348
+-    .line 1349
+-    goto/16 :goto_12
+-
+-    .line 1350
+-    .line 1351
+-    :cond_22
+-    const/4 v11, 0x0
+-
+-    .line 1352
+-    invoke-static {v1}, Lcom/alibaba/fastjson/JSON;->toJSONString(Ljava/lang/Object;)Ljava/lang/String;
+-
+-    .line 1353
+-    .line 1354
+-    .line 1355
+-    move-result-object v1
+-
+-    .line 1356
+-    sget-object v5, Lwww/thl/mvp/base/Urls;->PUTSURVEY:Ljava/lang/String;
+-
+-    .line 1357
+-    .line 1358
+-    invoke-static {v5}, Lcom/lzy/okgo/OkGo;->post(Ljava/lang/String;)Lcom/lzy/okgo/request/PostRequest;
+-
+-    .line 1359
+-    .line 1360
+-    .line 1361
+-    move-result-object v5
+-
+-    .line 1362
+-    sget-object v6, Ld5;->OooO00o:Ls10;
+-
+-    .line 1363
+-    .line 1364
+-    invoke-static {}, Ls10;->OooO0o0()Ljava/lang/String;
+-
+-    .line 1365
+-    .line 1366
+-    .line 1367
+-    move-result-object v6
+-
+-    .line 1368
+-    new-array v7, v11, [Z
+-
+-    .line 1369
+-    .line 1370
+-    invoke-virtual {v5, v4, v6, v7}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;Ljava/lang/String;[Z)Lcom/lzy/okgo/request/base/Request;
+-
+-    .line 1371
+-    .line 1372
+-    .line 1373
+-    move-result-object v4
+-
+-    .line 1374
+-    check-cast v4, Lcom/lzy/okgo/request/PostRequest;
+-
+-    .line 1375
+-    .line 1376
+-    iget-object v5, v0, Lwww/romateck/com/x/ui/activity/survey/SubmitActivity;->OooO0O0:Lwww/romateck/com/x/bean/survey/Survey;
+-
+-    .line 1377
+-    .line 1378
+-    iget-wide v5, v5, Lwww/romateck/com/x/bean/survey/Survey;->surveyId:J
+-
+-    .line 1379
+-    .line 1380
+-    new-array v7, v11, [Z
+-
+-    .line 1381
+-    .line 1382
+-    invoke-virtual {v4, v3, v5, v6, v7}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;J[Z)Lcom/lzy/okgo/request/base/Request;
+-
+-    .line 1383
+-    .line 1384
+-    .line 1385
+-    move-result-object v3
+-
+-    .line 1386
+-    check-cast v3, Lcom/lzy/okgo/request/PostRequest;
+-
+-    .line 1387
+-    .line 1388
+-    new-array v4, v11, [Z
+-
+-    .line 1389
+-    .line 1390
+-    invoke-virtual {v3, v2, v1, v4}, Lcom/lzy/okgo/request/base/Request;->params(Ljava/lang/String;Ljava/lang/String;[Z)Lcom/lzy/okgo/request/base/Request;
+-
+-    .line 1391
+-    .line 1392
+-    .line 1393
+-    move-result-object v1
+-
+-    .line 1394
+-    check-cast v1, Lcom/lzy/okgo/request/PostRequest;
+-
+-    .line 1395
+-    .line 1396
+-    invoke-virtual {v1, v0}, Lcom/lzy/okgo/request/base/Request;->tag(Ljava/lang/Object;)Lcom/lzy/okgo/request/base/Request;
+-
+-    .line 1397
+-    .line 1398
+-    .line 1399
+-    move-result-object v1
+-
+-    .line 1400
+-    check-cast v1, Lcom/lzy/okgo/request/PostRequest;
+-
+-    .line 1401
+-    .line 1402
+-    new-instance v2, Lm5;
+-
+-    .line 1403
+-    .line 1404
+-    const/16 v3, 0xc
+-
+-    .line 1405
+-    .line 1406
+-    invoke-direct {v2, v0, v3, v0}, Lm5;-><init>(Ljava/lang/Object;ILandroid/app/Activity;)V
+-
+-    .line 1407
+-    .line 1408
+-    .line 1409
+-    invoke-virtual {v1, v2}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
+-
+-    .line 1410
+-    .line 1411
+-    .line 1412
+     return-void
+ 
+-    .line 1413
+     :pswitch_19
+     invoke-virtual/range {p1 .. p1}, Landroid/view/View;->getContext()Landroid/content/Context;
+ 
+--- a/decoded/smali_classes4/oOOO00Oo.smali
++++ b/decoded/smali_classes4/oOOO00Oo.smali
+@@ -8,6 +8,14 @@
+     .locals 5
+ 
+     .line 1
++    const-string v0, "bt"
++    invoke-static {p1, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     sget-object v0, Lwww/thl/mvp/base/Urls;->GETBTCODEID:Ljava/lang/String;
+ 
+     .line 2
+@@ -68,7 +76,7 @@
+     .line 29
+     .line 30
+     .line 31
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeBt(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 32
+     .line 33
+--- a/decoded/smali_classes4/oOOO00o0.smali
++++ b/decoded/smali_classes4/oOOO00o0.smali
+@@ -145,6 +145,14 @@
+ 
+     .line 49
+     .line 50
++    const-string v4, "bt"
++    invoke-static {p0, v4}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v4
++    if-nez v4, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+ 
+     .line 51
+--- /dev/null
++++ b/decoded/smali_classes4/org/local/x2/Catalogue.smali
+@@ -0,0 +1,111 @@
++.class public final Lorg/local/x2/Catalogue;
++.super Ljava/lang/Object;
++.implements Lokhttp3/Interceptor;
++
++.field private static kookongReady:Z
++.field private final feature:Ljava/lang/String;
++
++.method private constructor <init>(Ljava/lang/String;)V
++    .locals 0
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++    iput-object p1, p0, Lorg/local/x2/Catalogue;->feature:Ljava/lang/String;
++    return-void
++.end method
++
++# Only these requests get the extra interceptor. OkGo queues requests and
++# recreates the raw call on timeouts, reusing the request's client. Refuse
++# a late attempt with a non-timeout error so normal onFinish cleanup runs.
++.method public intercept(Lokhttp3/Interceptor$Chain;)Lokhttp3/Response;
++    .locals 1
++    iget-object v0, p0, Lorg/local/x2/Catalogue;->feature:Ljava/lang/String;
++    invoke-static {v0}, Lorg/local/x2/FeaturePolicy;->enabled(Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :proceed
++    new-instance v0, Ljava/io/IOException;
++    invoke-direct {v0}, Ljava/io/IOException;-><init>()V
++    throw v0
++
++    :proceed
++    invoke-interface {p1}, Lokhttp3/Interceptor$Chain;->request()Lokhttp3/Request;
++    move-result-object v0
++    invoke-interface {p1, v0}, Lokhttp3/Interceptor$Chain;->proceed(Lokhttp3/Request;)Lokhttp3/Response;
++    move-result-object v0
++    return-object v0
++.end method
++
++.method public static execute(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;Ljava/lang/String;)V
++    .locals 2
++    invoke-static {}, Lcom/lzy/okgo/OkGo;->getInstance()Lcom/lzy/okgo/OkGo;
++    move-result-object v0
++    invoke-virtual {v0}, Lcom/lzy/okgo/OkGo;->getOkHttpClient()Lokhttp3/OkHttpClient;
++    move-result-object v0
++    invoke-virtual {v0}, Lokhttp3/OkHttpClient;->newBuilder()Lokhttp3/OkHttpClient$Builder;
++    move-result-object v0
++    new-instance v1, Lorg/local/x2/Catalogue;
++    invoke-direct {v1, p2}, Lorg/local/x2/Catalogue;-><init>(Ljava/lang/String;)V
++    invoke-virtual {v0, v1}, Lokhttp3/OkHttpClient$Builder;->addInterceptor(Lokhttp3/Interceptor;)Lokhttp3/OkHttpClient$Builder;
++    invoke-virtual {v0}, Lokhttp3/OkHttpClient$Builder;->build()Lokhttp3/OkHttpClient;
++    move-result-object v0
++    invoke-virtual {p0, v0}, Lcom/lzy/okgo/request/base/Request;->client(Lokhttp3/OkHttpClient;)Lcom/lzy/okgo/request/base/Request;
++    invoke-virtual {p0, p1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    return-void
++.end method
++
++.method public static executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
++    .locals 1
++    const-string v0, "ir"
++    invoke-static {p0, p1, v0}, Lorg/local/x2/Catalogue;->execute(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;Ljava/lang/String;)V
++    return-void
++.end method
++
++.method public static executeBt(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
++    .locals 1
++    const-string v0, "bt"
++    invoke-static {p0, p1, v0}, Lorg/local/x2/Catalogue;->execute(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;Ljava/lang/String;)V
++    return-void
++.end method
++
++# User actions call FeaturePolicy.allow before navigation. Recheck automatic
++# loads too: Android may restore the child screen after the toggle changed.
++.method public static active(Landroid/app/Activity;Ljava/lang/String;)Z
++    .locals 1
++
++    invoke-static {p1}, Lorg/local/x2/FeaturePolicy;->enabled(Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :done
++    invoke-virtual {p0}, Landroid/app/Activity;->finish()V
++    :done
++    return v0
++.end method
++
++# Shared SDK previously initialized on product selection. Run on the UI
++# thread only when entering a match, before displaying any progress dialog.
++.method public static ensureKookong(Landroid/content/Context;)Z
++    .locals 3
++
++    sget-boolean v0, Lorg/local/x2/Catalogue;->kookongReady:Z
++    if-nez v0, :ready
++    :try_start
++    invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
++    move-result-object v0
++    const-string v1, "E29D6228F008A9DB117591622A889B98"
++    const-string v2, "esp_email"
++    invoke-static {p0, v2}, Lwww/thl/com/utils/DataHelper;->getStringSF(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v2
++    invoke-static {v0, v1, v2}, Lcom/hzy/tvmao/KookongSDK;->init(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Z
++    :try_end
++    .catch Ljava/lang/Exception; {:try_start .. :try_end} :failed
++    const/4 v0, 0x1
++    sput-boolean v0, Lorg/local/x2/Catalogue;->kookongReady:Z
++    :ready
++    return v0
++
++    :failed
++    move-exception v0
++    sget v1, Lwww/romateck/com/x/R$string;->x_fail:I
++    const/4 v0, 0x0
++    invoke-static {p0, v1, v0}, Landroid/widget/Toast;->makeText(Landroid/content/Context;II)Landroid/widget/Toast;
++    move-result-object v1
++    invoke-virtual {v1}, Landroid/widget/Toast;->show()V
++    return v0
++.end method
+--- a/decoded/smali_classes4/www/romateck/com/x/XMainActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/XMainActivity.smali
+@@ -1158,52 +1158,7 @@
+     .line 137
+     .line 138
+     :goto_0
+-    iget-object p0, p1, Ls10;->OooO0OO:Ljava/lang/Object;
+-
+-    .line 139
+-    .line 140
+-    check-cast p0, Lwww/romateck/com/x/bean/HubBean;
+-
+-    .line 141
+-    .line 142
+-    if-eqz p0, :cond_1
+-
+-    .line 143
+-    .line 144
+-    iget-object p0, p0, Lwww/romateck/com/x/bean/HubBean;->mac:Ljava/lang/String;
+-
+-    .line 145
+-    .line 146
+-    invoke-virtual {p1}, Ls10;->OooOOO0()Z
+-
+-    .line 147
+-    .line 148
+-    .line 149
+-    move-result v0
+-
+-    .line 150
+-    if-eqz v0, :cond_1
+-
+-    .line 151
+-    .line 152
+-    invoke-virtual {p1}, Ls10;->OooOOOO()Z
+-
+-    .line 153
+-    .line 154
+-    .line 155
+-    move-result p1
+-
+-    .line 156
+-    if-nez p1, :cond_1
+-
+-    .line 157
+-    .line 158
+-    invoke-static {p0}, Lwww/thl/mvp/remotetec/RemoteTec;->init(Ljava/lang/String;)V
+-
+-    .line 159
+-    .line 160
+-    .line 161
+-    :cond_1
++    # RemoteTec registration and timestamp requests are deferred to region selection.
+     return-void
+ .end method
+ 
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/SelectDeviceTypeActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/SelectDeviceTypeActivity.smali
+@@ -291,6 +291,14 @@
+ 
+     .line 54
+     .line 55
++    const-string v0, "bt"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     sget-object p1, Lwww/romateck/com/x/ui/fragment/DeviceFragment;->OooOOoo:Ljava/util/ArrayList;
+ 
+     .line 56
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/bt/BtBrandsActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/bt/BtBrandsActivity.smali
+@@ -389,6 +389,14 @@
+ 
+     .line 1
+     invoke-super {p0, p1}, Lwww/thl/mvp/mvp/XActivity;->initData(Landroid/os/Bundle;)V
++    const-string v0, "bt"
++    invoke-static {p0, v0}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_active
++    return-void
++
++    :catalogue_active
++
+ 
+     .line 2
+     .line 3
+@@ -506,7 +514,7 @@
+     .line 59
+     .line 60
+     .line 61
+-    invoke-virtual {p0, v0}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {p0, v0}, Lorg/local/x2/Catalogue;->executeBt(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 62
+     .line 63
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/bt/x2/BtDeviceActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/bt/x2/BtDeviceActivity.smali
+@@ -278,6 +278,14 @@
+ 
+     .line 1
+     invoke-super {p0, p1}, Lwww/thl/mvp/mvp/XActivity;->initData(Landroid/os/Bundle;)V
++    const-string v0, "bt"
++    invoke-static {p0, v0}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_active
++    return-void
++
++    :catalogue_active
++
+ 
+     .line 2
+     .line 3
+@@ -335,7 +343,7 @@
+     .line 29
+     .line 30
+     .line 31
+-    invoke-virtual {p1, v0}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {p1, v0}, Lorg/local/x2/Catalogue;->executeBt(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 32
+     .line 33
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/IREmitterSettingsEActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/IREmitterSettingsEActivity.smali
+@@ -897,6 +897,14 @@
+     .line 280
+     .line 281
+     :cond_16
++    const-string v1, "ir"
++    invoke-static {p0, v1}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v1
++    if-nez v1, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+ 
+     .line 282
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/IrCheckCodeActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/IrCheckCodeActivity.smali
+@@ -1122,6 +1122,14 @@
+ 
+     .line 1
+     invoke-super {p0, p1}, Lwww/thl/mvp/mvp/XActivity;->initData(Landroid/os/Bundle;)V
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_active
++    return-void
++
++    :catalogue_active
++
+ 
+     .line 2
+     .line 3
+@@ -1624,7 +1632,7 @@
+     .line 255
+     .line 256
+     .line 257
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 258
+     .line 259
+@@ -1778,7 +1786,7 @@
+     .line 332
+     .line 333
+     .line 334
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 335
+     .line 336
+@@ -1859,6 +1867,14 @@
+ 
+     .line 8
+     .line 9
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     sget-object p1, Ld5;->OooO00o:Ls10;
+ 
+     .line 10
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/IrFillDeviceMsgActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/IrFillDeviceMsgActivity.smali
+@@ -1546,7 +1546,7 @@
+ .end method
+ 
+ .method public onClick(Landroid/view/View;)V
+-    .locals 9
++    .locals 10
+ 
+     .line 1
+     invoke-virtual {p1}, Landroid/view/View;->getId()I
+@@ -1602,6 +1602,32 @@
+ 
+     .line 27
+     :cond_0
++    # Both catalogues use decode_keys/GETCODEMSG. The intent's codeType
++    # (stored in OooO) is 3 from either BT picker, 1 from IR/emitter.
++    iget p1, p0, Lwww/romateck/com/x/ui/activity/device/add/ir/IrFillDeviceMsgActivity;->OooO:I
++    const/4 v0, 0x3
++    if-eq p1, v0, :catalogue_bt
++    const/4 v0, 0x1
++    if-ne p1, v0, :catalogue_unknown
++    const-string v0, "ir"
++    goto :catalogue_check
++
++    :catalogue_bt
++    const-string v0, "bt"
++
++    :catalogue_check
++    move-object v9, v0
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_download
++    return-void
++
++    :catalogue_unknown
++    sget v0, Lwww/romateck/com/x/R$string;->x_fail:I
++    invoke-virtual {p0, v0}, Lwww/thl/mvp/mvp/XActivity;->showShort(I)V
++    return-void
++
++    :catalogue_download
+     invoke-virtual {p0}, Lwww/thl/mvp/mvp/XActivity;->getP()Llj;
+ 
+     .line 28
+@@ -1747,7 +1773,7 @@
+     .line 99
+     .line 100
+     .line 101
+-    invoke-virtual {p0, p1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {p0, p1, v9}, Lorg/local/x2/Catalogue;->execute(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;Ljava/lang/String;)V
+ 
+     .line 102
+     .line 103
+@@ -1954,7 +1980,7 @@
+     .line 201
+     .line 202
+     .line 203
+-    invoke-virtual {p0, v0}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {p0, v0, v9}, Lorg/local/x2/Catalogue;->execute(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;Ljava/lang/String;)V
+ 
+     .line 204
+     .line 205
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/IrTestChooseTypeActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/IrTestChooseTypeActivity.smali
+@@ -260,6 +260,14 @@
+ 
+     .line 1
+     invoke-super {p0, p1}, Lwww/thl/mvp/mvp/XActivity;->initData(Landroid/os/Bundle;)V
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_active
++    return-void
++
++    :catalogue_active
++
+ 
+     .line 2
+     .line 3
+@@ -396,7 +404,7 @@
+     .line 68
+     .line 69
+     .line 70
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 71
+     .line 72
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/IrTestKeyActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/IrTestKeyActivity.smali
+@@ -607,6 +607,21 @@
+ 
+     .line 1
+     invoke-super {p0, p1}, Lwww/thl/mvp/mvp/XActivity;->initData(Landroid/os/Bundle;)V
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_active
++    return-void
++
++    :catalogue_active
++    invoke-static {p0}, Lorg/local/x2/Catalogue;->ensureKookong(Landroid/content/Context;)Z
++    move-result v0
++    if-nez v0, :match_ready
++    invoke-virtual {p0}, Landroid/app/Activity;->finish()V
++    return-void
++
++    :match_ready
++
+ 
+     .line 2
+     .line 3
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/SelectDeviceMethod2Activity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/SelectDeviceMethod2Activity.smali
+@@ -143,6 +143,14 @@
+ 
+     .line 8
+     .line 9
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+ 
+     .line 10
+@@ -176,6 +184,14 @@
+ 
+     .line 24
+     .line 25
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_remote
++    return-void
++
++    :catalogue_remote
++
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+ 
+     .line 26
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/SelectDeviceMethodActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/SelectDeviceMethodActivity.smali
+@@ -143,6 +143,14 @@
+ 
+     .line 8
+     .line 9
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+ 
+     .line 10
+@@ -176,6 +184,14 @@
+ 
+     .line 24
+     .line 25
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_remote
++    return-void
++
++    :catalogue_remote
++
+     invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
+ 
+     .line 26
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/SelectModelActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/ir/SelectModelActivity.smali
+@@ -1356,6 +1356,14 @@
+ 
+     .line 1
+     invoke-super {p0, p1}, Lwww/thl/mvp/mvp/XActivity;->initData(Landroid/os/Bundle;)V
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_active
++    return-void
++
++    :catalogue_active
++
+ 
+     .line 2
+     .line 3
+@@ -1531,7 +1539,7 @@
+     .line 88
+     .line 89
+     .line 90
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 91
+     .line 92
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/learn/LearnChooseTypeActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/learn/LearnChooseTypeActivity.smali
+@@ -306,6 +306,33 @@
+     .line 19
+     .line 20
+     :cond_0
++    const-string v0, "ir"
++    invoke-static {v0}, Lorg/local/x2/FeaturePolicy;->enabled(Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_types
++
++    # The list and logos are online. Use LearnListActivity's fallback type
++    # and follow the normal type-selection route without binding a remote logo.
++    new-instance p1, Lwww/romateck/com/x/bean/TypeBean;
++    const-string v0, "1"
++    invoke-static {p0}, Lorg/local/x2/FeaturePolicy;->genericName(Landroid/content/Context;)Ljava/lang/String;
++    move-result-object v1
++    invoke-direct {p1, v0, v1}, Lwww/romateck/com/x/bean/TypeBean;-><init>(Ljava/lang/String;Ljava/lang/String;)V
++
++    invoke-static {p0}, Ls00;->OooO0OO(Landroid/app/Activity;)Ls00;
++    move-result-object v0
++    const-class v1, Lwww/romateck/com/x/ui/activity/device/add/learn/LearnPowerActivity;
++    iput-object v1, v0, Ls00;->OooO0OO:Ljava/lang/Class;
++    const-string v1, "TypeBean"
++    invoke-virtual {v0, v1, p1}, Ls00;->OooO0oO(Ljava/lang/String;Ljava/io/Serializable;)V
++    const-string v1, "BrandBean"
++    iget-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/learn/LearnChooseTypeActivity;->OooO0oO:Lwww/romateck/com/x/bean/BrandBean;
++    invoke-virtual {v0, v1, p1}, Ls00;->OooO0oO(Ljava/lang/String;Ljava/io/Serializable;)V
++    invoke-virtual {v0}, Ls00;->OooO0O0()V
++    invoke-virtual {p0}, Landroid/app/Activity;->finish()V
++    return-void
++
++    :catalogue_types
+     invoke-virtual {p0}, Lwww/thl/mvp/mvp/XActivity;->getP()Llj;
+ 
+     .line 21
+@@ -376,7 +403,7 @@
+     .line 54
+     .line 55
+     .line 56
+-    invoke-virtual {p1, v0}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {p1, v0}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 57
+     .line 58
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/remotetec/ChooseBrandActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/remotetec/ChooseBrandActivity.smali
+@@ -970,6 +970,14 @@
+ 
+ .method public final initData(Landroid/os/Bundle;)V
+     .locals 1
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_active
++    return-void
++
++    :catalogue_active
++
+ 
+     .line 1
+     iget-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/remotetec/ChooseBrandActivity;->OooO0o:La80;
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/remotetec/ChooseDeviceTypeActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/remotetec/ChooseDeviceTypeActivity.smali
+@@ -269,6 +269,14 @@
+ 
+ .method public final initData(Landroid/os/Bundle;)V
+     .locals 1
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_active
++    return-void
++
++    :catalogue_active
++
+ 
+     .line 1
+     iget-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/remotetec/ChooseDeviceTypeActivity;->OooO0OO:La80;
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/remotetec/ChooseRegionActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/remotetec/ChooseRegionActivity.smali
+@@ -125,51 +125,6 @@
+     .line 49
+     iput-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/remotetec/ChooseRegionActivity;->OooO0OO:La80;
+ 
+-    .line 50
+-    .line 51
+-    invoke-virtual {p1}, La80;->OooO0o0()V
+-
+-    .line 52
+-    .line 53
+-    .line 54
+-    sget-object p0, Ld5;->OooO00o:Ls10;
+-
+-    .line 55
+-    .line 56
+-    iget-object p1, p0, Ls10;->OooO0OO:Ljava/lang/Object;
+-
+-    .line 57
+-    .line 58
+-    check-cast p1, Lwww/romateck/com/x/bean/HubBean;
+-
+-    .line 59
+-    .line 60
+-    if-eqz p1, :cond_0
+-
+-    .line 61
+-    .line 62
+-    iget-object p1, p1, Lwww/romateck/com/x/bean/HubBean;->mac:Ljava/lang/String;
+-
+-    .line 63
+-    .line 64
+-    invoke-virtual {p0}, Ls10;->OooOOO0()Z
+-
+-    .line 65
+-    .line 66
+-    .line 67
+-    move-result p0
+-
+-    .line 68
+-    if-eqz p0, :cond_0
+-
+-    .line 69
+-    .line 70
+-    invoke-static {p1}, Lwww/thl/mvp/remotetec/RemoteTec;->login(Ljava/lang/String;)V
+-
+-    .line 71
+-    .line 72
+-    .line 73
+-    :cond_0
+     return-void
+ .end method
+ 
+@@ -196,7 +151,35 @@
+ .end method
+ 
+ .method public final initData(Landroid/os/Bundle;)V
+-    .locals 1
++    .locals 2
++
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_active
++    return-void
++
++    :catalogue_active
++    # Preserve the SDK's original hub eligibility: login() sets local
++    # fields, init() also sends registration and timestamp requests.
++    sget-object v0, Ld5;->OooO00o:Ls10;
++    invoke-virtual {v0}, Ls10;->OooOOO0()Z
++    move-result v1
++    if-eqz v1, :regions
++    iget-object p1, v0, Ls10;->OooO0OO:Ljava/lang/Object;
++    check-cast p1, Lwww/romateck/com/x/bean/HubBean;
++    if-eqz p1, :regions
++    iget-object p1, p1, Lwww/romateck/com/x/bean/HubBean;->mac:Ljava/lang/String;
++    invoke-virtual {v0}, Ls10;->OooOOOO()Z
++    move-result v1
++    if-nez v1, :local_login
++    invoke-static {p1}, Lwww/thl/mvp/remotetec/RemoteTec;->init(Ljava/lang/String;)V
++    goto :regions
++
++    :local_login
++    invoke-static {p1}, Lwww/thl/mvp/remotetec/RemoteTec;->login(Ljava/lang/String;)V
++
++    :regions
+ 
+     .line 1
+     iget-object p1, p0, Lwww/romateck/com/x/ui/activity/device/add/remotetec/ChooseRegionActivity;->OooO0OO:La80;
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/remotetec/TecTestActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/add/remotetec/TecTestActivity.smali
+@@ -305,6 +305,14 @@
+ 
+ .method public final initData(Landroid/os/Bundle;)V
+     .locals 1
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_active
++    return-void
++
++    :catalogue_active
++
+ 
+     .line 1
+     new-instance p1, Li20;
+@@ -514,6 +522,14 @@
+ 
+     .line 91
+     .line 92
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     new-instance p1, Li20;
+ 
+     .line 93
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/edit/key/FixKeyDialog.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/edit/key/FixKeyDialog.smali
+@@ -29,6 +29,8 @@
+ 
+ .field public OooOO0o:Lym;
+ 
++.field public catalogue:Ljava/lang/String;
++
+ 
+ # direct methods
+ .method public constructor <init>()V
+@@ -970,6 +972,17 @@
+     move-result-object p1
+ 
+     .line 126
++    iget-object v0, p0, Lwww/romateck/com/x/ui/activity/device/edit/key/FixKeyDialog;->catalogue:Ljava/lang/String;
++    if-eqz v0, :catalogue_missing
++    invoke-static {v0}, Lorg/local/x2/FeaturePolicy;->enabled(Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_active
++    :catalogue_missing
++    invoke-virtual {p0}, Landroidx/fragment/app/DialogFragment;->dismissAllowingStateLoss()V
++    return-void
++
++    :catalogue_active
++
+     iget-object p2, p0, Lwww/romateck/com/x/ui/activity/device/edit/key/FixKeyDialog;->OooO0o:Ljava/lang/String;
+ 
+     .line 127
+@@ -1138,7 +1151,8 @@
+     .line 210
+     .line 211
+     .line 212
+-    invoke-virtual {p2, v0}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    iget-object v1, p0, Lwww/romateck/com/x/ui/activity/device/edit/key/FixKeyDialog;->catalogue:Ljava/lang/String;
++    invoke-static {p2, v0, v1}, Lorg/local/x2/Catalogue;->execute(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;Ljava/lang/String;)V
+ 
+     .line 213
+     .line 214
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/edit/key/KeyEditActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/device/edit/key/KeyEditActivity.smali
+@@ -989,11 +989,30 @@
+ 
+     .line 82
+     .line 83
++    # Repair is shared. Select the database of the device being edited.
++    iget-object v0, p0, Lwww/romateck/com/x/ui/activity/device/edit/key/KeyEditActivity;->OooO0oO:Lwww/romateck/com/x/bean/DeviceBean;
++    iget v0, v0, Lwww/romateck/com/x/bean/DeviceBean;->codeType:I
++    const/4 v1, 0x3
++    if-ne v0, v1, :repair_ir
++    const-string v0, "bt"
++    goto :repair_check
++
++    :repair_ir
++    const-string v0, "ir"
++
++    :repair_check
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v1
++    if-nez v1, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
+     new-instance p1, Lwww/romateck/com/x/ui/activity/device/edit/key/FixKeyDialog;
+ 
+     .line 84
+     .line 85
+     invoke-direct {p1}, Lwww/romateck/com/x/ui/activity/device/edit/key/FixKeyDialog;-><init>()V
++    iput-object v0, p1, Lwww/romateck/com/x/ui/activity/device/edit/key/FixKeyDialog;->catalogue:Ljava/lang/String;
+ 
+     .line 86
+     .line 87
+--- a/decoded/smali_classes4/www/romateck/com/x/ui/activity/share/ShareCodeActivity.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/ui/activity/share/ShareCodeActivity.smali
+@@ -303,6 +303,14 @@
+ 
+     .line 1
+     invoke-super {p0, p1}, Lwww/thl/mvp/mvp/XActivity;->initData(Landroid/os/Bundle;)V
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/Catalogue;->active(Landroid/app/Activity;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_active
++    return-void
++
++    :catalogue_active
++
+ 
+     .line 2
+     .line 3
+@@ -569,7 +577,7 @@
+     .line 132
+     .line 133
+     .line 134
+-    invoke-virtual {v1, v2}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v1, v2}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 135
+     .line 136
+@@ -670,7 +678,7 @@
+     .line 184
+     .line 185
+     .line 186
+-    invoke-virtual {p1, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {p1, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 187
+     .line 188
+--- a/decoded/smali_classes4/www/romateck/com/x/utils/DialogUtils.smali
++++ b/decoded/smali_classes4/www/romateck/com/x/utils/DialogUtils.smali
+@@ -2025,6 +2025,14 @@
+     .locals 2
+ 
+     .line 1
++    const-string v0, "ir"
++    invoke-static {p0, v0}, Lorg/local/x2/FeaturePolicy;->allow(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result v0
++    if-nez v0, :catalogue_allowed
++    return-void
++
++    :catalogue_allowed
++
+     sget-object v0, Lwww/thl/mvp/base/Urls;->GETTYPES:Ljava/lang/String;
+ 
+     .line 2
+@@ -2074,7 +2082,7 @@
+     .line 24
+     .line 25
+     .line 26
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 27
+     .line 28
+--- a/decoded/smali_classes4/www/thl/mvp/remotetec/RemoteTec.smali
++++ b/decoded/smali_classes4/www/thl/mvp/remotetec/RemoteTec.smali
+@@ -1484,7 +1484,7 @@
+     .line 95
+     .line 96
+     .line 97
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 98
+     .line 99
+@@ -1517,7 +1517,7 @@
+     .line 10
+     .line 11
+     .line 12
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 13
+     .line 14
+@@ -1765,7 +1765,7 @@
+     .line 52
+     .line 53
+     .line 54
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 55
+     .line 56
+@@ -1868,7 +1868,7 @@
+     .line 41
+     .line 42
+     .line 43
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 44
+     .line 45
+@@ -2102,7 +2102,7 @@
+     .line 34
+     .line 35
+     .line 36
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 37
+     .line 38
+@@ -2215,7 +2215,7 @@
+     .line 46
+     .line 47
+     .line 48
+-    invoke-virtual {p1, v0}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {p1, v0}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 49
+     .line 50
+@@ -2502,7 +2502,7 @@
+     .line 63
+     .line 64
+     .line 65
+-    invoke-virtual {v0, v1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {v0, v1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 66
+     .line 67
+@@ -2617,7 +2617,7 @@
+     .line 54
+     .line 55
+     .line 56
+-    invoke-virtual {p0, p1}, Lcom/lzy/okgo/request/base/Request;->execute(Lcom/lzy/okgo/callback/Callback;)V
++    invoke-static {p0, p1}, Lorg/local/x2/Catalogue;->executeIr(Lcom/lzy/okgo/request/base/Request;Lcom/lzy/okgo/callback/Callback;)V
+ 
+     .line 57
+     .line 58

@@ -6,7 +6,16 @@ public final class VideoInformation {
     public static long position;
     public static float speed = 1f;
 
-    public static String getVideoId() { return videoId; }
-    public static long getVideoTime() { return position; }
+    public static LinkageError failure;
+
+    public static String getVideoId() {
+        if (failure != null) throw failure;
+        return videoId;
+    }
+    public static Runnable onReadTime;
+    public static long getVideoTime() {
+        if (onReadTime != null) onReadTime.run();
+        return position;
+    }
     public static float getPlaybackSpeed() { return speed; }
 }

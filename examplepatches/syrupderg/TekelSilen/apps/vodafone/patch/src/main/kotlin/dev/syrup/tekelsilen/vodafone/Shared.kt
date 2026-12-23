@@ -33,13 +33,16 @@ internal val FieldTarget.descriptor get() = "$owner->$name:$type"
 /** The only method with this name in a class whose name is not obfuscated. */
 internal fun methodOf(className: String, name: String): MethodTarget = klass(className).method(name)
 
+/** Several methods of a class whose names are not obfuscated. */
+internal fun methodsOf(className: String, vararg names: String): List<MethodTarget> =
+    names.map { methodOf(className, it) }
+
 /** Makes nullable getters report that the server sent nothing, while the setting is on. */
-internal fun PatchRuntime.returnNull(className: String, vararg getters: String, setting: ToggleSetting) =
+internal fun PatchRuntime.returnNull(getters: List<MethodTarget>, setting: ToggleSetting) =
     gate(setting) {
-        getters.forEach { getter ->
-            val target = methodOf(className, getter)
-            target.alwaysReturnNull()
-            log.info("${setting.key}: ${target.descriptor} returns null.")
+        getters.forEach {
+            it.alwaysReturnNull()
+            log.info("${setting.key}: ${it.descriptor} returns null.")
         }
     }
 

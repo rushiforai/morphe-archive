@@ -95,6 +95,7 @@ public final class SettingsStatus {
     public static boolean longPressChoices() { return false; }
     public static boolean longPressView() { return false; }
     public static boolean longPressCopy() { return false; }
+    public static boolean longPressDelete() { return false; }
     public static boolean longPressStays() { return false; }
     public static boolean longPressSeeMore() { return false; }
     public static boolean longPressList() { return false; }
@@ -118,6 +119,7 @@ public final class SettingsStatus {
     public static boolean searchKeyboard() { return false; }
     public static boolean navBadge() { return false; }
     public static boolean landingTab() { return false; }
+    public static boolean messagesTab() { return false; }
     public static boolean hideHeaderButtons() { return false; }
     public static boolean headerButtons() { return false; }
     public static boolean creatorHub() { return false; }
@@ -136,6 +138,7 @@ public final class SettingsStatus {
     public static boolean transparentGestureBar() { return false; }
     public static boolean transparentStatusBar() { return false; }
     public static boolean pinUnderStatusBar() { return false; }
+    public static boolean pagesUnderStatusBar() { return false; }
     public static boolean hideCloseupButtons() { return false; }
     public static boolean closeupButtons() { return false; }
     public static boolean closeupSearchLabel() { return false; }

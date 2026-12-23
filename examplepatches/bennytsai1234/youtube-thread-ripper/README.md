@@ -8,7 +8,7 @@ playback with spoofed (non-SABR) video streams smoother:
 | **Multi-connection video download** | Splits each video byte range into 1 MiB chunks, downloads them over 8 concurrent requests on the app's own network stack (Cronet, HTTP/3), and hands the bytes to the player strictly in order. The chunk the player is waiting for gets the highest request priority, so startup is not slowed by chunks further ahead. |
 | **Video buffer preload** | Lets the player keep loading until 900 s of video is buffered or the buffer holds 250 MiB, whichever comes first. YouTube itself stops at about 21 MB, which is only 10–25 s of 4K. |
 | **Stall recovery** | Adds an option, off by default, to resume playback after a stall once 1.6 s of video is buffered instead of the app's 5 s. It may stall again sooner, so try it and keep it only if it feels better. |
-| **Cloudflare WARP while open** | Adds an option, off by default, to route YouTube, and only YouTube, through [Cloudflare WARP](https://one.one.one.one/) while it is in the foreground, and back to the normal connection when it goes to the background (other app, home, recents, screen off). For connections that are slow to YouTube at peak hours but fast through WARP. Built in: no other app needed. |
+| **Cloudflare WARP while open** | Adds an option, off by default, to route YouTube, and only YouTube, through [Cloudflare WARP](https://one.one.one.one/) while it is in the foreground on Wi-Fi, and back to the normal connection on mobile data or in the background (other app, home, recents, screen off). For connections that are slow to YouTube at peak hours but fast through WARP. Built in: no other app needed. |
 
 All patches are on by default and need no setup. Their options are in **YouTube → Settings →
 Morphe → Thread Ripper** (this screen needs the official Morphe Patches, which add the Morphe
@@ -135,7 +135,7 @@ in `scripts/device/`.
 
 **卡住後恢復（Stall recovery）**：預設關閉。開啟後，卡住時只要緩衝 1.6 秒影片就恢復播放，不用等 App 原本的 5 秒；但緩衝較薄，可能比較快又卡住，覺得有改善再留著。
 
-**WARP 連動（Cloudflare WARP while open）**：預設關閉。開啟後，YouTube 在前景時只有 YouTube 走 Cloudflare WARP，退到背景（切到別的 App、回桌面、開多工畫面、關螢幕）時改回原本的網路，背景只聽聲音就走原本的網路。適合尖峰時段直連 YouTube 很慢、走 WARP 很快的網路。WARP 直接內建在 YouTube 裡（自己實作的 WireGuard，第一次使用時比照 wgcf 註冊一組免費 WARP），不用另外裝 App；第一次會詢問 VPN 權限。Android 同時只能有一個 VPN，開 YouTube 時如果已經有別的 VPN（例如 1.1.1.1）在跑，就不會動它。
+**WARP 連動（Cloudflare WARP while open）**：預設關閉。開啟後，連 Wi-Fi 且 YouTube 在前景時，只有 YouTube 走 Cloudflare WARP；用行動網路時走原本的網路，退到背景（切到別的 App、回桌面、開多工畫面、關螢幕）時改回原本的網路，背景只聽聲音就走原本的網路。適合尖峰時段直連 YouTube 很慢、走 WARP 很快的網路。WARP 直接內建在 YouTube 裡（自己實作的 WireGuard，第一次使用時比照 wgcf 註冊一組免費 WARP），不用另外裝 App；第一次會詢問 VPN 權限。Android 同時只能有一個 VPN，開 YouTube 時如果已經有別的 VPN（例如 1.1.1.1）在跑，就不會動它。
 
 **設定**：YouTube → 設定 → Morphe → **Thread Ripper**，可調預載開關、秒數、記憶體上限、多線下載開關與連線數、卡住後恢復的開關與門檻，以及 WARP 連動開關。改完下一個影片請求就生效，不用重開 App；WARP 開關在下次 YouTube 回到前景時生效。需要和官方 Morphe Patches 一起修補（設定選單是官方補丁加的）。
 

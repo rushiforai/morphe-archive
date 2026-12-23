@@ -64,9 +64,19 @@ final class CaptionPageExecutor {
                 }
             };
 
-    private final Set<String> running = new HashSet<>();
+    private final Map<String, Job> running = new LinkedHashMap<>();
 
     private final Set<String> prefetching = new HashSet<>();
+    private long generation;
+
+    synchronized void retire() {
+        generation++;
+        cache.clear();
+        running.clear();
+        prefetching.clear();
+        worker.getQueue().clear();
+        prefetcher.getQueue().clear();
+    }
 
     synchronized List<CaptionDisplayPage> get(String key) {
         return cache.get(key);
@@ -84,7 +94,7 @@ final class CaptionPageExecutor {
      * request think this geometry cannot be planned.
      */
     synchronized void prefetch(String key, Supplier<List<CaptionDisplayPage>> plan) {
-        if (cache.containsKey(key) || running.contains(key) || !prefetching.add(key)) return;
+        if (cache.containsKey(key) || running.containsKey(key) || !prefetching.add(key)) return;
         try {
             prefetcher.execute(new Prefetch(key, plan));
         } catch (RejectedExecutionException full) {
@@ -93,6 +103,7 @@ final class CaptionPageExecutor {
     }
 
     private final class Prefetch implements Runnable {
+        final long epoch = generation;
         final String key;
         final Supplier<List<CaptionDisplayPage>> plan;
 
@@ -110,21 +121,28 @@ final class CaptionPageExecutor {
                 // Not cached: the request that really needs this geometry plans it again.
             }
             synchronized (CaptionPageExecutor.this) {
+                if (epoch != generation) return;
                 prefetching.remove(key);
                 if (!pages.isEmpty() && !cache.containsKey(key)) cache.put(key, pages);
             }
         }
     }
 
+    interface Delivery {
+        void accept(List<CaptionDisplayPage> pages, long queuedMs, long computeMs);
+    }
+
     private final class Job implements Runnable {
+        final long epoch = generation;
         final String key;
         final Supplier<List<CaptionDisplayPage>> plan;
-        final Consumer<List<CaptionDisplayPage>> ready;
+        final long submitted = System.nanoTime();
+        Delivery ready;
 
         Job(
                 String key,
                 Supplier<List<CaptionDisplayPage>> plan,
-                Consumer<List<CaptionDisplayPage>> ready) {
+                Delivery ready) {
             this.key = key;
             this.plan = plan;
             this.ready = ready;
@@ -132,6 +150,7 @@ final class CaptionPageExecutor {
 
         @Override
         public void run() {
+            long started = System.nanoTime();
             List<CaptionDisplayPage> pages = Collections.emptyList();
             try {
                 pages = Collections.unmodifiableList(new ArrayList<>(plan.get()));
@@ -139,23 +158,50 @@ final class CaptionPageExecutor {
                 // The empty plan is remembered, so the same geometry is not planned again and
                 // again.
             }
+            long finished = System.nanoTime();
+            Delivery deliver;
             synchronized (CaptionPageExecutor.this) {
+                if (epoch != generation) return;
                 running.remove(key);
                 cache.put(key, pages);
+                deliver = ready;
             }
-            ready.accept(pages);
+            deliver.accept(pages, TimeUnit.NANOSECONDS.toMillis(started - submitted),
+                    TimeUnit.NANOSECONDS.toMillis(finished - started));
         }
     }
 
     /**
-     * Plans [key] unless that is already going on; [ready] gets the plan on the planning thread.
+     * The latest subscriber receives the plan outside the monitor. A cache hit may be inline.
      */
-    synchronized void request(
-            String key,
-            Supplier<List<CaptionDisplayPage>> plan,
+    void request(String key, Supplier<List<CaptionDisplayPage>> plan,
             Consumer<List<CaptionDisplayPage>> ready) {
-        if (!running.add(key)) return;
+        request(key, plan, (pages, queued, compute) -> ready.accept(pages));
+    }
+
+    void request(String key, Supplier<List<CaptionDisplayPage>> plan, Delivery ready) {
+        List<CaptionDisplayPage> cached;
+        synchronized (this) {
+            // A job can finish between the caller's get() and this subscription.
+            cached = cache.get(key);
+            if (cached == null) {
+                subscribe(key, plan, ready);
+                return;
+            }
+        }
+        ready.accept(cached, 0, 0);
+    }
+
+    private void subscribe(String key, Supplier<List<CaptionDisplayPage>> plan, Delivery ready) {
+        // Each executor serves one visible row. Its newest guard supersedes the previous
+        // subscriber even when both ask for exactly the same measurement.
+        Job existing = running.get(key);
+        if (existing != null) {
+            existing.ready = ready;
+            return;
+        }
         Job job = new Job(key, plan, ready);
+        running.put(key, job);
         try {
             worker.execute(job);
         } catch (RejectedExecutionException full) {

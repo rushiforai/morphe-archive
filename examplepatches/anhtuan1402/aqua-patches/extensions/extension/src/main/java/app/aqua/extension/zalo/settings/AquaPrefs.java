@@ -35,7 +35,21 @@ public final class AquaPrefs {
     public static final String CHECK_PATCH_UPDATES = "check_patch_updates";
     public static final String LAST_UPDATE_CHECK_TS = "last_update_check_ts";
     public static final String IGNORED_UPDATE_VERSION = "ignored_update_version";
+    public static final String UNLOCK_ZCLOUD = "unlock_zcloud";
+    public static final String UNLOCK_ZSTYLE = "unlock_zstyle";
+    public static final String FOLDABLE_TWO_COLUMN = "foldable_two_column";
+    public static final String FOLDABLE_TWO_COLUMN_LANDSCAPE = "foldable_two_column_landscape";
+    public static final String FOLDABLE_SPLIT_RATIO = "foldable_split_ratio";
+    public static final String ZALO_APP_ICON = "zalo_app_icon";
+    public static final String ZALO_APP_ICON_SYNC_NOTIF = "zalo_app_icon_sync_notif";
+    public static final String CALL_RECORDING_ENABLED = "call_recording_enabled";
+    public static final String CALL_RECORDING_AUTO = "call_recording_auto";
+    public static final String CALL_RECORDING_FORMAT = "call_recording_format";
+    public static final String CALL_RECORDING_BITRATE = "call_recording_bitrate";
     static final String SAVED_ONLINE_SHARING = "saved_online_sharing";
+
+    public static final int CALL_FORMAT_AAC = 0;
+    public static final int CALL_FORMAT_OPUS = 1;
 
     public static final boolean DEFAULT_REACTION = true;
     public static final boolean DEFAULT_HIDE_READ_RECEIPTS = true;
@@ -59,6 +73,17 @@ public final class AquaPrefs {
     public static final boolean DEFAULT_HIDE_TIMELINE_TAB = false;
     public static final boolean DEFAULT_DISABLE_UPDATE_POPUPS = true;
     public static final boolean DEFAULT_CHECK_PATCH_UPDATES = true;
+    public static final boolean DEFAULT_UNLOCK_ZCLOUD = false;
+    public static final boolean DEFAULT_UNLOCK_ZSTYLE = true;
+    public static final boolean DEFAULT_FOLDABLE_TWO_COLUMN = true;
+    public static final boolean DEFAULT_FOLDABLE_TWO_COLUMN_LANDSCAPE = false;
+    public static final int DEFAULT_FOLDABLE_SPLIT_RATIO = 38;
+    public static final String DEFAULT_ZALO_APP_ICON = "default";
+    public static final boolean DEFAULT_ZALO_APP_ICON_SYNC_NOTIF = true;
+    public static final boolean DEFAULT_CALL_RECORDING_ENABLED = true;
+    public static final boolean DEFAULT_CALL_RECORDING_AUTO = false;
+    public static final int DEFAULT_CALL_RECORDING_FORMAT = CALL_FORMAT_AAC;
+    public static final int DEFAULT_CALL_RECORDING_BITRATE = 128;
 
     public static SharedPreferences of(Context context) {
         return context.getSharedPreferences(NAME, Context.MODE_PRIVATE);

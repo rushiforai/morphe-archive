@@ -7,6 +7,7 @@ package app.hushtelegram.extension.telegram.misc;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
+import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -116,7 +117,7 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source, K
         };
     }
 
-    /** An edit update's message: its chat, by Telegram's own reckoning, its ID, its new text and its edit time. */
+    /** An edit update's message: its chat, by Telegram's own reckoning, its ID, its new text, its edit time and its media's number. */
     static Object[] editOf(Object message) throws Exception {
         if (message == null) return null;
         Class<?> type = message.getClass();
@@ -137,7 +138,119 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source, K
             HostNames.field(type, "id").getInt(message),
             (String) HostNames.field(type, "message").get(message),
             HostNames.field(type, "edit_date").getInt(message),
+            mediaKey(message),
         };
+    }
+
+    private static Object mediaPart(Object message, String part) throws Exception {
+        Object media = HostNames.field(message.getClass(), "media").get(message);
+        return media == null ? null : HostNames.field(media.getClass(), part).get(media);
+    }
+
+    /** Telegram's own number for the message's photo or document, behind a letter for which, or empty. */
+    private static String mediaKey(Object message) throws Exception {
+        Object photo = mediaPart(message, "photo");
+        if (photo != null) return "p" + HostNames.field(photo.getClass(), "id").getLong(photo);
+        Object document = mediaPart(message, "document");
+        return document == null ? "" : "d" + HostNames.field(document.getClass(), "id").getLong(document);
+    }
+
+    /** What the edit history has to know about the stored message's photo, video or file, or null when it has none. */
+    private static EditMedia.Held held(Object message) throws Exception {
+        String key = mediaKey(message);
+        if (key.isEmpty()) return null;
+        if (key.charAt(0) == 'p') return new EditMedia.Held(key, EditMedia.PHOTO, "image/jpeg", "", 0);
+        Object document = mediaPart(message, "document");
+        String mime = (String) HostNames.field(document.getClass(), "mime_type").get(document);
+        String name = "";
+        for (Object attribute : list(document, "attributes")) {
+            Object sent = HostNames.field(attribute.getClass(), "file_name").get(attribute);
+            if (sent != null) name = (String) sent;
+        }
+        String kind = mime != null && mime.startsWith("video/") ? EditMedia.VIDEO : EditMedia.FILE;
+        return new EditMedia.Held(key, kind, mime, name, HostNames.field(document.getClass(), "size").getLong(document));
+    }
+
+    /** A photo this long on its longer side is the one Telegram's own viewer opens, so a bigger one isn't fetched. */
+    private static final int ENOUGH = 1280;
+
+    /** The photo's sizes with a file of their own, the longest first. */
+    private static List<Object> sizes(Object photo) throws Exception {
+        List<Class<?>> previews = previews(photo.getClass().getClassLoader());
+        List<Object> sizes = new ArrayList<>();
+        List<Integer> sides = new ArrayList<>();
+        for (Object size : list(photo, "sizes")) {
+            if (!downloadable(size, previews)) continue;
+            int side = side(size);
+            int at = 0;
+            while (at < sides.size() && sides.get(at) >= side) at++;
+            sizes.add(at, size);
+            sides.add(at, side);
+        }
+        return sizes;
+    }
+
+    private static int side(Object size) throws Exception {
+        return Math.max(HostNames.field(size.getClass(), "w").getInt(size), HostNames.field(size.getClass(), "h").getInt(size));
+    }
+
+    /** The shortest of [sizes] that is long enough, or the longest there is. */
+    private static Object enough(List<Object> sizes) throws Exception {
+        Object best = null;
+        for (Object size : sizes) if (best == null || side(size) >= ENOUGH) best = size;
+        return best;
+    }
+
+    @Override public EditMedia.OnPhone media(KeepEdits.Stored stored) throws Exception {
+        Object loader = call(controller, "getFileLoader");
+        if (!EditMedia.PHOTO.equals(stored.held.kind)) {
+            File file = onPhone(loader, mediaPart(stored.message, "document"));
+            return file == null ? null : new EditMedia.OnPhone(file, true);
+        }
+        List<Object> sizes = sizes(mediaPart(stored.message, "photo"));
+        for (Object size : sizes) {
+            File file = onPhone(loader, size);
+            if (file != null) return new EditMedia.OnPhone(file, side(size) >= side(enough(sizes)));
+        }
+        return null;
+    }
+
+    /** Where Telegram has [attach] whole on this phone, in its own folder or its cache, or null. */
+    private static File onPhone(Object loader, Object attach) throws Exception {
+        Class<?> type = Class.forName("org.telegram.tgnet.TLObject", true, loader.getClass().getClassLoader());
+        Method path = method(loader.getClass(), "getPathToAttach", type, boolean.class);
+        for (boolean cached : new boolean[] {false, true}) {
+            File file = (File) path.invoke(loader, attach, cached);
+            if (file != null && file.isFile() && file.length() > 0) return file;
+        }
+        return null;
+    }
+
+    /** The photo's size worth keeping, asked for the way {@link #saveMedia} asks. */
+    @Override public void fetch(KeepEdits.Stored stored) throws Exception {
+        Object photo = mediaPart(stored.message, "photo");
+        Object size = enough(sizes(photo));
+        if (size == null) return;
+        Object loader = call(controller, "getFileLoader");
+        ClassLoader classes = loader.getClass().getClassLoader();
+        Class<?> locations = Class.forName("org.telegram.messenger.ImageLocation", true, classes);
+        Object location = method(locations, "getForPhoto", Class.forName("org.telegram.tgnet.TLRPC$PhotoSize", true, classes),
+                Class.forName("org.telegram.tgnet.TLRPC$Photo", true, classes)).invoke(null, size, photo);
+        if (location == null) return;
+        method(loader.getClass(), "loadFile", locations, Object.class, String.class, int.class, int.class)
+                .invoke(loader, location, stored.message, "jpg", PRIORITY_LOW, 0);
+    }
+
+    /** A bot by its own flag, a channel by Telegram's test less the supergroups, and anything not known here by its number. */
+    @Override public KeepEdits.Kind kind(long dialogId) throws Exception {
+        if (dialogId > 0) {
+            Object user = method(controller.getClass(), "getUser", Long.class).invoke(controller, Long.valueOf(dialogId));
+            return user != null && HostNames.field(user.getClass(), "bot").getBoolean(user) ? KeepEdits.Kind.BOTS : KeepEdits.Kind.PRIVATE;
+        }
+        if (channel(dialogId) == 0) return KeepEdits.Kind.GROUPS;
+        Object chat = method(controller.getClass(), "getChat", Long.class).invoke(controller, Long.valueOf(-dialogId));
+        if (chat == null) chat = method(storage.getClass(), "getChat", long.class).invoke(storage, -dialogId);
+        return HostNames.field(chat.getClass(), "megagroup").getBoolean(chat) ? KeepEdits.Kind.GROUPS : KeepEdits.Kind.CHANNELS;
     }
 
     @Override public KeepEdits.Stored stored(long dialogId, int id) throws Exception {
@@ -154,7 +267,8 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source, K
             if (message == null) return null;
             boolean[] flags = flags(message);
             String text = (String) HostNames.field(message.getClass(), "message").get(message);
-            return new KeepEdits.Stored(text, mine || flags[0], timed || flags[1], flags[2] || chatIsProtected(dialogId));
+            return new KeepEdits.Stored(text, mine || flags[0], timed || flags[1], flags[2] || chatIsProtected(dialogId),
+                    held(message), message);
         } finally {
             method(cursor.getClass(), "dispose").invoke(cursor);
         }
@@ -182,6 +296,7 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source, K
         Object database = HostNames.getterOrField(storage, "getDatabase", "database");
         Object cursor = method(database.getClass(), "queryFinalized", String.class, Object[].class).invoke(database, sql, new Object[0]);
         ArrayList<KeepDeleted.Row> rows = new ArrayList<>();
+        boolean skipsBots = KeepDeleted.skipsBots();
         try {
             Class<?> type = cursor.getClass();
             Method next = method(type, "next");
@@ -196,7 +311,8 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source, K
                 boolean[] data = message == null ? null : flags(message);
                 // A message that can't be read is left to Telegram.
                 rows.add(new KeepDeleted.Row(dialog, id, mine || (data != null && data[0]), timed || data == null || data[1],
-                        data == null || data[2] || chatIsProtected(dialog), message, data != null && data[3]));
+                        data == null || data[2] || chatIsProtected(dialog), message, data != null && data[3],
+                        skipsBots && data != null && fromBot(message, dialog)));
             }
         } finally {
             method(cursor.getClass(), "dispose").invoke(cursor);
@@ -415,6 +531,25 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source, K
         boolean mediaTimer = media != null && HostNames.field(media.getClass(), "ttl_seconds").getInt(media) != 0;
         boolean noForwards = HostNames.field(type, "noforwards").getBoolean(message);
         return new boolean[] {mine, chatTimer || mediaTimer, noForwards, mediaTimer && !chatTimer};
+    }
+
+    /**
+     * Whether a bot sent [message] in [dialog]. Telegram leaves the sender out where the chat says
+     * who it is, which in a private chat is the other person. Someone the app knows nothing about,
+     * and anything that goes wrong, reads as a person, so the message is kept.
+     */
+    private boolean fromBot(Object message, long dialog) {
+        try {
+            Object from = HostNames.field(message.getClass(), "from_id").get(message);
+            long sender = from != null ? HostNames.field(from.getClass(), "user_id").getLong(from) : Math.max(dialog, 0);
+            if (sender <= 0) return false;
+            Object user = method(controller.getClass(), "getUser", Long.class).invoke(controller, Long.valueOf(sender));
+            if (user == null) user = method(storage.getClass(), "getUser", long.class).invoke(storage, sender);
+            return user != null && HostNames.field(user.getClass(), "bot").getBoolean(user);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "sender", failure);
+            return false;
+        }
     }
 
     /** A group or channel that doesn't allow saving or forwarding its content. */

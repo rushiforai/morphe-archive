@@ -1,0 +1,13 @@
+diff --git a/decoded/smali_classes4/g3.smali b/decoded/smali_classes4/g3.smali
+index 080c56aa..a8d79a31 100644
+--- a/decoded/smali_classes4/g3.smali
++++ b/decoded/smali_classes4/g3.smali
+@@ -101,6 +101,8 @@
+     move-result-object v0
+ 
+     .line 33
++    # SETAPISTATE removed (privacy patch)
++    return-void
+     sget-object v1, Lwww/thl/mvp/base/Urls;->SETAPISTATE:Ljava/lang/String;
+ 
+     .line 34

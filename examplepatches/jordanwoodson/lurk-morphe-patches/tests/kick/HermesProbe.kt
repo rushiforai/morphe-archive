@@ -1,6 +1,7 @@
 package io.github.jordanwoodson.patches.kick.shared
 
 import io.github.jordanwoodson.patches.kick.shared.HermesBundle.Constant
+import io.github.jordanwoodson.patches.shared.hermes.positions
 import java.io.File
 import java.security.MessageDigest
 
@@ -19,6 +20,11 @@ fun main(args: Array<String>) {
     check(shopCode.first().opcode == 0x34 && shopCode.last().let { it.opcode == 0x76 && it.offset + it.bytes.size == shop.body.size })
     check(bundle.functions.none { it.offset != shop.offset && it.body.isNotEmpty() &&
         it.offset < shop.offset + shop.body.size && shop.offset < it.offset + it.body.size })
+    // The search through the whole file finds what a plain one does, overlapping matches too.
+    val runs = ByteArray(9000) { if (it % 700 < 40) 7 else (it * 31 % 251).toByte() }
+    for (pattern in listOf(ByteArray(4) { 7 }, ByteArray(39) { 7 }, runs.copyOfRange(8900, 9000), runs.copyOfRange(0, 900), byteArrayOf(1, 2, 3, 4, 5))) {
+        check(runs.positions(pattern) == (0..runs.size - pattern.size).filter { at -> pattern.indices.all { runs[at + it] == pattern[it] } })
+    }
     val slice = bundle.function("preferencesSettingsSlice").body.size
     fun rejects(block: () -> Unit) = check(runCatching(block).isFailure)
     rejects { HermesBundle(original.copyOf().also { it[8] = 98 }) }

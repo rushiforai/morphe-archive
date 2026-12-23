@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -83,6 +84,68 @@ public class MessageFiltersTest {
         assertTrue("plain text isn't an expression", MessageFilters.matches(parsed("a.b"), "x a.b y"));
         assertFalse(MessageFilters.matches(parsed("a.b"), "axb"));
         assertTrue("slashes inside a line are text", MessageFilters.matches(parsed("1/2/3"), "on 1/2/3"));
+    }
+
+    @Test public void anAccountsNameAlsoMatchesTheLinksThatOpenIt() {
+        List<MessageFilters.Filter> filters = parsed("@Lucky_Casino");
+        for (String text : Arrays.asList("ask @lucky_casino", "https://t.me/lucky_casino", "T.ME/Lucky_Casino?start=1",
+                "see t.me/lucky_casino/42 now", "t.me/s/lucky_casino", "https://telegram.me/lucky_casino",
+                "telegram.dog/lucky_casino", "https://lucky_casino.t.me", "tg://resolve?domain=lucky_casino",
+                "tg://resolve?start=x&domain=lucky_casino&post=3", "tg:resolve?domain=lucky_casino")) {
+            assertTrue(text, MessageFilters.matches(filters, text));
+        }
+        for (String text : Arrays.asList("lucky_casino", "https://t.me/lucky_casino2", "https://best.me/lucky_casino",
+                "https://example.com/lucky_casino", "https://t.me/other", "tg://resolve?domain=other", "https://lucky_casino.example.com")) {
+            assertFalse(text, MessageFilters.matches(filters, text));
+        }
+        assertFalse("a line with more than the name is plain text", MessageFilters.matches(parsed("join @lucky_casino"), "t.me/lucky_casino"));
+        assertEquals("the line that would hide it is named", 1, MessageFilters.firstHiding(Arrays.asList("words", "@lucky_casino"), "t.me/lucky_casino"));
+    }
+
+    @Test public void aButtonOrALinkBehindWordsThatOpensTheAccountCounts() throws Exception {
+        Set<String> names = Collections.singleton("lucky_casino");
+        assertTrue("a button", MessageFilters.linksTo(names, message(null, "https://example.com", "https://t.me/Lucky_Casino?start=ad")));
+        assertTrue("a link behind words", MessageFilters.linksTo(names, message("tg://resolve?domain=lucky_casino")));
+        assertFalse("another account", MessageFilters.linksTo(names, message("https://t.me/news_desk", "https://t.me/other_bot")));
+        assertFalse("a button that goes nowhere", MessageFilters.linksTo(names, message(null, new String[] {null})));
+        assertFalse("no links at all", MessageFilters.linksTo(names, new Owner()));
+        assertFalse(MessageFilters.linksTo(names, null));
+        assertFalse("no account on the list", MessageFilters.linksTo(Collections.emptySet(), message("https://t.me/lucky_casino")));
+    }
+
+    /** Telegram's message as the filters read it, by the names its own classes use. */
+    public static class Owner {
+        public Markup reply_markup;
+        public ArrayList<Link> entities = new ArrayList<>();
+    }
+    public static class Markup { public ArrayList<Row> rows = new ArrayList<>(); }
+    public static class Row { public ArrayList<Button> buttons = new ArrayList<>(); }
+    public static class Button { public Object type; }
+    public static class Link { public String url; }
+    /** A button's type that opens nothing, like one that copies text. */
+    public static class Copies { public String copy_text = "https://t.me/lucky_casino"; }
+
+    private static Owner message(String link, String... buttons) {
+        Owner owner = new Owner();
+        // Bold text and the like come first and have no address.
+        owner.entities.add(new Link());
+        if (link != null) owner.entities.add(link(link));
+        if (buttons.length == 0) return owner;
+        owner.reply_markup = new Markup();
+        for (String url : buttons) {
+            Row row = new Row();
+            Button button = new Button();
+            button.type = url == null ? new Copies() : link(url);
+            row.buttons.add(button);
+            owner.reply_markup.rows.add(row);
+        }
+        return owner;
+    }
+
+    private static Link link(String url) {
+        Link link = new Link();
+        link.url = url;
+        return link;
     }
 
     @Test public void aFilterReadsNoFurtherThanTelegramsLongestMessage() {

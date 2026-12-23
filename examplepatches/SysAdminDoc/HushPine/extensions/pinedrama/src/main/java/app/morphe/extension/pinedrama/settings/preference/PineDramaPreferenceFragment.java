@@ -129,6 +129,12 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     private android.widget.FrameLayout barSlot;
     private SettingsSearchEntryPreference searchEntry;
     private SettingsViewTogglePreference viewToggle;
+    /** Show categories as a grid, beside the list switch while the categories show. */
+    private SettingsViewTogglePreference gridToggle;
+    /** The categories as tiles, in place of their rows while the grid is picked. */
+    private CategoryGrid categoryGrid;
+    /** The group names over the categories' cards, which the grid leaves out. */
+    private final List<Preference> groupLabels = new ArrayList<>();
     private final java.util.Map<Section, SettingsMenuPreference> sectionMenus =
             new java.util.EnumMap<>(Section.class);
     private SettingsMenuPreference aboutMenu;
@@ -136,8 +142,17 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     private final java.util.Set<Section> builtSections = java.util.EnumSet.noneOf(Section.class);
     /** The category whose page shows in place of the main page, or null on the main page. */
     private Section openPage;
-    /** The chips pinned under the bar while a category's page is open. */
+    /**
+     * The chips' pinned copy, over the top of the list: shown once the page's own chips, the row
+     * right under Search, have scrolled away, so the chips stay in reach on a long page.
+     */
     private android.widget.FrameLayout chipSlot;
+    /** The page the pinned copy was built for, so a chip tap builds it again. */
+    private Section pinnedChipsFor;
+    /** The page's chips as a row of the list, under Search. */
+    private CategoryStrip.Row chipsRow;
+    /** Tags the slot the chips' pinned copy goes in, for tests. */
+    static final String PINNED_CHIPS_TAG = "hushpine_pinned_chips";
     private RiskNoticePreference riskNotice;
     /** Reset to defaults, at the end of the open page. */
     private Preference resetRow;
@@ -524,9 +539,15 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         // translation table itself, so they are handed to it once, from here, where the
         // settings screen is being built and a context is at hand.
         savedMessage = L10n.t(context, "Saved. Restart PineDrama to apply this.");
-        AbstractPreferenceFragment.setRestartFeedbackPresenter((feedbackContext, ignored) ->
-                SettingsActionBanner.showRestart(feedbackContext,
-                        RestartPendingPreference.label(feedbackContext)));
+        // The green button pinned under the page is the restart a switch owes. A white bar with
+        // Restart now came up beside it as well, and went after a few seconds while the button
+        // stayed (S22, 12-12), so the bar is only for a page that can't show the button.
+        AbstractPreferenceFragment.setRestartFeedbackPresenter((feedbackContext, ignored) -> {
+            PineDramaPreferenceFragment open = active();
+            if (open != null && open.restartButtonShown()) return;
+            SettingsActionBanner.showRestart(feedbackContext,
+                    RestartPendingPreference.label(feedbackContext));
+        });
         app.morphe.extension.shared.settings.preference.LogBufferManager.clearedMessage =
                 L10n.t(context, "Diagnostic data cleared. Tap again to put it back.");
         app.morphe.extension.shared.settings.preference.LogBufferManager.nothingToClearMessage =
@@ -649,6 +670,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         if (context == null || pref.getKey() == null) return;
         String appended = reasonSummaries.remove(pref);
         if (appended != null) {
+            RowMarks.noteWaiting(pref, null);
             CharSequence current = pref.getSummary();
             if (current != null && current.toString().endsWith(appended)) {
                 pref.setSummary(current.toString().substring(0, current.length() - appended.length()));
@@ -680,6 +702,8 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         // read as "Video Turn on ... first." run on, so it gets its own line there too.
         boolean ownLine = body.contains("\n") || pref instanceof android.preference.ListPreference;
         String reason = body.isEmpty() ? note : (ownLine ? "\n" : " ") + note;
+        // The page keeps only this line in sight under a greyed row; its description waits behind "?".
+        RowMarks.noteWaiting(pref, note);
         if (body.endsWith(reason)) return;
         pref.setSummary(body + reason);
         reasonSummaries.put(pref, reason);
@@ -717,7 +741,10 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         return RestartBarController.restartPendingKeys();
     }
 
-    /** The list under a bar that stays put: back, the page's name and the compact status. */
+    /**
+     * The list under a bar that stays put, with the chips' pinned copy laid over the list's top
+     * and the green restart button pinned under it.
+     */
     @Override
     public View onCreateView(android.view.LayoutInflater inflater, android.view.ViewGroup container,
                              Bundle savedInstanceState) {
@@ -726,9 +753,13 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         page.setOrientation(android.widget.LinearLayout.VERTICAL);
         barSlot = new android.widget.FrameLayout(inflater.getContext());
         page.addView(barSlot, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        // Over the list rather than above it, so the copy coming and going never moves the rows.
+        android.widget.FrameLayout stack = new android.widget.FrameLayout(inflater.getContext());
+        stack.addView(rows, new android.widget.FrameLayout.LayoutParams(-1, -1));
         chipSlot = new android.widget.FrameLayout(inflater.getContext());
-        page.addView(chipSlot, new android.widget.LinearLayout.LayoutParams(-1, -2));
-        page.addView(rows, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
+        chipSlot.setTag(PINNED_CHIPS_TAG);
+        stack.addView(chipSlot, new android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.TOP));
+        page.addView(stack, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
         page.addView(restartSlot(inflater.getContext()), new android.widget.LinearLayout.LayoutParams(-1, -2));
         pinBar();
         showChips();
@@ -743,9 +774,9 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         return restartBar.createSlot(context);
     }
 
-    /** Whether the green button shows under the page. For tests. */
+    /** Whether the green button shows under this page now, so nothing else need offer a restart. */
     public boolean restartButtonShown() {
-        return restartBar.isShown();
+        return restartBar.isShown() && isAdded();
     }
 
     /** Puts the main header's bar in its slot, again if the page was built anew under it. */
@@ -759,12 +790,51 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
 
     /**
      * The bar's title: Search settings while a search is typed, else HushPine, left off while the
-     * header's own name is on screen.
+     * header's own name is on screen. A category's page has none: its bar is the back arrow alone,
+     * and the page names itself beside its tile.
      */
     private void showTitle() {
         if (barHeader == null) return;
         boolean searching = searchScreen != null && !shownSearch.isEmpty();
-        barHeader.showTitle(searching ? L10n.t(getActivity(), "Search settings") : null, headerNameShown());
+        barHeader.showTitle(searching ? L10n.t(getActivity(), "Search settings") : null,
+                openPage != null || headerNameShown());
+    }
+
+    /**
+     * The chips' pinned copy over the list's top, once the page's own chips have scrolled up out
+     * of sight, and nothing while they show or on the main page.
+     */
+    private void showPinnedChips() {
+        if (chipSlot == null) return;
+        Context context = getActivity();
+        View view = getView();
+        ListView list = view == null ? null : view.findViewById(android.R.id.list);
+        boolean pin = false;
+        if (openPage != null && list != null && chipsRow != null && list.getAdapter() != null) {
+            int at = -1;
+            for (int position = 0; position < list.getAdapter().getCount(); position++) {
+                if (list.getAdapter().getItem(position) == chipsRow) {
+                    at = position;
+                    break;
+                }
+            }
+            int first = list.getFirstVisiblePosition();
+            View top = list.getChildAt(0);
+            pin = at >= 0 && (at < first || at == first && top != null && top.getTop() < list.getPaddingTop());
+        }
+        if (!pin || context == null) {
+            if (chipSlot.getChildCount() > 0) chipSlot.removeAllViews();
+            pinnedChipsFor = null;
+            return;
+        }
+        if (chipSlot.getChildCount() > 0 && pinnedChipsFor == openPage) return;
+        chipSlot.removeAllViews();
+        chipSlot.addView(CategoryStrip.build(context, chips(context), true),
+                new android.widget.FrameLayout.LayoutParams(-1, -2));
+        pinnedChipsFor = openPage;
+        // A jump to a row scrolls inside the list's own layout pass, which has already measured
+        // this slot empty, so the chips would sit there with no height until something else moved.
+        chipSlot.post(chipSlot::requestLayout);
     }
 
     /**
@@ -792,11 +862,17 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
 
                 @Override public void onScroll(android.widget.AbsListView view, int first, int count, int total) {
                     showTitle();
+                    showPinnedChips();
                 }
             });
             SettingsUi.styleScrollableList(list);
             // Keep the inline editor focused when the list rebuilds its search results.
             list.setItemsCanFocus(true);
+            // The list itself never takes focus in touch mode (Hushfeed #696). AbsListView turns that on, and
+            // ListView's layout then pulls focus onto itself and hands it back to the search field,
+            // so the keyboard restarts its input on every layout. Gboard and SwiftKey change height
+            // when they do, the window resizes, the list lays out again, and the keyboard flickers.
+            list.setFocusableInTouchMode(false);
             list.setBackgroundColor(SettingsUi.background());
             list.setCacheColorHint(SettingsUi.background());
             list.setDivider(null);
@@ -893,7 +969,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         if (list != null && list.getAdapter() != null) {
             styledAdapter = new SettingsListAdapter(list.getAdapter(), searchRows);
             styledAdapter.setCardBreaks(this::startsCard);
-            if (openPage != null) styledAdapter.setShown(this::shownOnPage);
+            styledAdapter.setShown(this::shownOnPage);
             list.setAdapter(styledAdapter);
             // The platform reads a tap's row from its own list, which an open page filters, so
             // each tap goes on with the row's place in that list.
@@ -956,6 +1032,13 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
             styledAdapter.dispose();
             styledAdapter = null;
         }
+        // A page another one opened over (a section, the Lab) stays on the back stack with no
+        // view, and these held its whole old view tree there until it came back. The rows are
+        // the screen's and stay; the next onCreateView builds the slots and the bar's title again.
+        barSlot = null;
+        chipSlot = null;
+        restartBar.forgetViews();
+        if (masterHeader != null) masterHeader.forgetViews();
         super.onDestroyView();
     }
 
@@ -1022,9 +1105,11 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         ListView list = view == null ? null : view.findViewById(android.R.id.list);
         if (list == null || list.getAdapter() == null || list.getFirstVisiblePosition() == 0) return null;
         int first = list.getFirstVisiblePosition();
+        // The rows behind the chips' pinned copy aren't in view either.
+        int covered = chipSlot != null && chipSlot.getChildCount() > 0 ? chipSlot.getChildAt(0).getHeight() : 0;
         for (int index = 0; index < list.getChildCount(); index++) {
             Object item = list.getAdapter().getItem(first + index);
-            if (list.getChildAt(index).getTop() < 0 || !(item instanceof Preference)) continue;
+            if (list.getChildAt(index).getTop() < covered || !(item instanceof Preference)) continue;
             String key = ((Preference) item).getKey();
             if (key != null && !key.isEmpty() && key.indexOf(ROW_MARK) < 0) return key;
         }
@@ -1099,11 +1184,12 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         screen.removePreference(searchEntry);
         // The results come right under the field, and the view a tap gives means nothing there.
         if (viewToggle != null) screen.removePreference(viewToggle);
+        if (gridToggle != null) screen.removePreference(gridToggle);
         searchInput = new SettingsSearchInputPreference(context, this::updateSearchResults);
         searchInput.setKey("action_search_settings");
         searchInput.setOrder(-900);
         screen.addPreference(searchInput);
-        searchIndex = buildSearchIndex(context, FeatureGateLabRuntime.isInstalled());
+        searchIndex = searchableRows(context);
         updateSearchResults("");
         updateSearchLongClicks();
     }
@@ -1266,6 +1352,22 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         return forTests != null ? forTests : Utils.getPatchesReleaseVersion();
     }
 
+    /**
+     * The rows search looks through. In a translated language each one answers to its English name
+     * as well: Morphe lists the patches in English, and so do most posts about them, and typing
+     * one of those names found nothing (S25 in German, 2026-12-22).
+     */
+    private List<SettingsSearchController.SearchResult> searchableRows(Context context) {
+        List<SettingsSearchController.SearchResult> rows =
+                buildSearchIndex(context, FeatureGateLabRuntime.isInstalled());
+        if (L10n.isTranslated(context)) {
+            for (SettingsSearchController.SearchResult row : rows) {
+                row.alsoFoundBy(L10n.english(context, row.title));
+            }
+        }
+        return rows;
+    }
+
     private List<SettingsSearchController.SearchResult> buildSearchIndex(
             Context context, boolean featureGateLabInstalled) {
         List<SettingsSearchController.SearchResult> results = new ArrayList<>();
@@ -1399,16 +1501,51 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         }
     }
 
-    private static void scrollToPreference(ListView list, String key) {
-        SettingsRowHighlighter.scrollToPreference(list, key);
+    private void scrollToPreference(ListView list, String key) {
+        scrollToPreference(list, key, true);
     }
 
-    private static void scrollToPreference(ListView list, String key, boolean highlight) {
-        SettingsRowHighlighter.scrollToPreference(list, key, highlight);
+    /**
+     * Puts [key]'s row under whatever stays pinned over the list's top. A search result's row is
+     * flashed with some room above it; a restart's return row comes back as it was left.
+     */
+    private void scrollToPreference(ListView list, String key, boolean highlight) {
+        if (list == null) return;
+        SettingsRowHighlighter.scrollToPreference(list, key, rowTop(list, key, highlight), highlight);
     }
 
-    private static void scrollToPreference(ListView list, String key, int top, boolean highlight) {
-        SettingsRowHighlighter.scrollToPreference(list, key, top, highlight);
+    private int rowTop(ListView list, String key, boolean highlight) {
+        return pinnedChipsOver(list, key)
+                + (highlight ? SettingsUi.dp(list.getContext(), SettingsRowHighlighter.ROOM_ABOVE_DP) : 0);
+    }
+
+    /**
+     * How much of the list's top the chips' pinned copy covers once [key]'s row is scrolled there:
+     * its height when the row comes after the page's own chips, and nothing for one above them or
+     * on the main page. A row jumped to used to land right behind the copy (S25, 2026-12-22).
+     */
+    private int pinnedChipsOver(ListView list, String key) {
+        if (openPage == null || chipSlot == null || chipsRow == null || list.getAdapter() == null) return 0;
+        boolean pastChips = false;
+        for (int position = 0; position < list.getAdapter().getCount(); position++) {
+            Object item = list.getAdapter().getItem(position);
+            if (item == chipsRow) {
+                pastChips = true;
+            } else if (item instanceof Preference && key.equals(((Preference) item).getKey())) {
+                return pastChips ? Math.max(0, pinnedChipsHeight(list) - list.getPaddingTop()) : 0;
+            }
+        }
+        return 0;
+    }
+
+    /** The pinned copy's height, measured on a copy of its own while none is up yet. */
+    private int pinnedChipsHeight(ListView list) {
+        View strip = chipSlot.getChildAt(0);
+        if (strip != null && strip.getHeight() > 0) return strip.getHeight();
+        strip = CategoryStrip.build(list.getContext(), chips(list.getContext()), true);
+        strip.measure(View.MeasureSpec.makeMeasureSpec(Math.max(1, list.getWidth()), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        return strip.getMeasuredHeight();
     }
 
     static void highlightRow(ListView list, int position) {
@@ -1447,11 +1584,25 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         searchEntry.setKey("action_search_settings");
         searchEntry.setOrder(-900);
         screen.addPreference(searchEntry);
+        // Right under the search, shown only while a page is open: Search, then the chips.
+        chipsRow = new CategoryStrip.Row(context, () -> chips(getActivity()));
+        screen.addPreference(chipsRow);
         viewToggle = new SettingsViewTogglePreference(context, preference -> {
             toggleListView();
             return true;
         });
         screen.addPreference(viewToggle);
+        gridToggle = new SettingsViewTogglePreference(context, SettingsViewTogglePreference.Kind.GRID,
+                preference -> {
+                    toggleGrid();
+                    return true;
+                });
+        if (!settingsAsList()) screen.addPreference(gridToggle);
+        groupLabels.clear();
+        categoryGrid = new CategoryGrid(context, this::gridTiles);
+        // Right before the groups, which it stands in for while the grid is picked.
+        categoryGrid.setOrder(9_999);
+        screen.addPreference(categoryGrid);
 
         // Search results occupy the space between the field (-900) and the groups (10000 on).
         int order = 10000;
@@ -1463,6 +1614,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
             Preference label = SectionHeadingPreference.group(context, group.title);
             label.setOrder(order++);
             screen.addPreference(label);
+            groupLabels.add(label);
             for (Section section : sections) addMenu(screen, section).setOrder(order++);
             if (app && FeatureGateLabRuntime.isInstalled()) addFeatureGateLab(screen).setOrder(order++);
             if (app) addAbout(screen).setOrder(order++);
@@ -1501,6 +1653,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
 
     /** Where a card ends early on the main page: each row of its last part is a card of its own. */
     private boolean startsCard(Object item) {
+        // The two view switches share a small card: the list switch starts it, the grid one joins.
         return item != null && (item == reportRow || item == viewToggle || item == exportRow
                 || item == suspendedMenu || item == supportRow || item == resetRow);
     }
@@ -1538,14 +1691,16 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         if (openPage == null) return false;
         Section was = openPage;
         leavePage();
-        if (styledAdapter != null) styledAdapter.setShown(null);
+        if (styledAdapter != null) styledAdapter.setShown(this::shownOnPage);
         showChips();
         showTitle();
         // The main page comes back at the category the reader came from.
         SettingsMenuPreference menu = sectionMenus.get(was);
         View view = getView();
         ListView list = view == null ? null : view.findViewById(android.R.id.list);
-        if (list != null && menu != null) list.post(() -> scrollToPreference(list, menu.getKey(), false));
+        // In the grid, the tiles are where it came from.
+        String back = gridShown() ? CategoryGrid.KEY : menu == null ? null : menu.getKey();
+        if (list != null && back != null) list.post(() -> scrollToPreference(list, back, false));
         return true;
     }
 
@@ -1561,23 +1716,42 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         resetRow = null;
     }
 
-    /** What an open page shows: the search, its own head and its rows. */
+    /**
+     * What the list shows: on an open page the search, the chips, its own head and its rows; on
+     * the main page everything but the chips, with the grid in place of the categories' rows and
+     * their group names while it's picked.
+     */
     private boolean shownOnPage(Object item) {
         Section page = openPage;
-        if (page == null) return true;
+        if (item == chipsRow && chipsRow != null) return page != null;
+        if (item == categoryGrid && categoryGrid != null) return page == null && gridShown();
+        if (page == null) {
+            if (!gridShown()) return true;
+            return !(item instanceof SettingsMenuPreference && sectionMenus.containsValue(item)
+                    || groupLabels.contains(item));
+        }
         SettingsMenuPreference menu = sectionMenus.get(page);
         if (item == menu || item == searchEntry) return true;
         SettingsListAdapter adapter = styledAdapter;
         return adapter != null && adapter.menuOf(item) == menu;
     }
 
-    /** The chips under the bar, one per category, while a page is open; nothing on the main page. */
+    /**
+     * The chips while a page is open: a row of the list right under Search, and its pinned copy
+     * over the list once that row scrolls away. Nothing on the main page.
+     */
     private void showChips() {
-        if (chipSlot == null) return;
-        chipSlot.removeAllViews();
-        Context context = getActivity();
-        if (openPage == null || context == null) return;
+        if (chipsRow != null) chipsRow.refresh();
+        pinnedChipsFor = null;
+        if (chipSlot != null) chipSlot.removeAllViews();
+        View view = getView();
+        if (view != null) view.post(this::showPinnedChips);
+    }
+
+    /** A chip per category, the open page's outlined, each opening its page in place. */
+    private List<CategoryStrip.Chip> chips(Context context) {
         List<CategoryStrip.Chip> chips = new ArrayList<>();
+        if (context == null || openPage == null) return chips;
         for (Group group : Group.values()) {
             for (Section section : group.sections) {
                 SettingsMenuPreference menu = sectionMenus.get(section);
@@ -1586,8 +1760,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                         section.icon, section == openPage, () -> openPage(section)));
             }
         }
-        chipSlot.addView(CategoryStrip.build(context, chips),
-                new android.widget.FrameLayout.LayoutParams(-1, -2));
+        return chips;
     }
 
     /** Reset to defaults at the end of a page that has switches and choices of its own. */
@@ -1609,6 +1782,23 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     }
 
     /**
+     * The setting Reset to defaults puts back for a row: a switch, a choice, the tabs to keep or a
+     * checklist's ticks. Null for a row it leaves alone.
+     */
+    private static Setting<?> resettable(Preference row) {
+        // A checklist's row goes by a name of its own, not its setting's.
+        if (row instanceof PopupLabelChecklistPreference) return Settings.POPUP_LABEL_PICKS;
+        if (row instanceof ProfileShortcutChecklistPreference) return Settings.PROFILE_SHORTCUT_PICKS;
+        boolean choice = row instanceof android.preference.TwoStatePreference
+                || row instanceof ChoicePreference || row instanceof android.preference.ListPreference
+                || row instanceof TabSelectionPreference;
+        String key = row.getKey();
+        if (!choice || key == null || key.equals(BaseSettings.PAUSED.key)
+                || key.equals(BaseSettings.SAFE_MODE.key)) return null;
+        return Setting.getSettingFromPath(key);
+    }
+
+    /**
      * Puts this page's switches and choices back to their defaults straight away, with Undo on the
      * bar that says so. Files, typed text, backups, Pause and diagnostics stay as they are, and so
      * does a screen time budget while today's is locked.
@@ -1627,12 +1817,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         }
         java.util.Map<Setting<?>, Object> before = new java.util.LinkedHashMap<>();
         for (Preference row : allRows(menu)) {
-            boolean choice = row instanceof android.preference.TwoStatePreference
-                    || row instanceof ChoicePreference || row instanceof android.preference.ListPreference;
-            String key = row.getKey();
-            if (!choice || key == null || key.equals(BaseSettings.PAUSED.key)
-                    || key.equals(BaseSettings.SAFE_MODE.key)) continue;
-            Setting<?> setting = Setting.getSettingFromPath(key);
+            Setting<?> setting = resettable(row);
             if (setting == null || java.util.Objects.equals(setting.savedValue(), setting.defaultValue)) continue;
             before.put(setting, setting.savedValue());
         }
@@ -1693,6 +1878,38 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
             refreshRestartPending();
         }
         if (viewToggle != null) viewToggle.refresh();
+        PreferenceScreen screen = getPreferenceScreen();
+        if (gridToggle != null && screen != null) {
+            if (list) screen.removePreference(gridToggle);
+            else if (screen.findPreference(SettingsViewTogglePreference.GRID_KEY) == null) screen.addPreference(gridToggle);
+            gridToggle.refresh();
+        }
+        if (styledAdapter != null) styledAdapter.setShown(this::shownOnPage);
+    }
+
+    /** Whether the main page shows the categories as tiles now: picked, and not the list view. */
+    private boolean gridShown() {
+        return SettingsViewTogglePreference.grid();
+    }
+
+    /** The grid switch: the categories as tiles, or as rows on cards again. Saved for next time. */
+    private void toggleGrid() {
+        Settings.SETTINGS_CATEGORY_GRID.save(!Settings.SETTINGS_CATEGORY_GRID.savedValue());
+        if (gridToggle != null) gridToggle.refresh();
+        if (categoryGrid != null) categoryGrid.refresh();
+        if (styledAdapter != null) styledAdapter.setShown(this::shownOnPage);
+    }
+
+    /** The categories the grid shows, in the groups' order: every one with a page. */
+    private List<SettingsMenuPreference> gridTiles() {
+        List<SettingsMenuPreference> tiles = new ArrayList<>();
+        for (Group group : Group.values()) {
+            for (Section section : group.sections) {
+                SettingsMenuPreference menu = sectionMenus.get(section);
+                if (menu != null) tiles.add(menu);
+            }
+        }
+        return tiles;
     }
 
     /** Report a problem, after the groups: a GitHub bug report with the facts filled in. */
@@ -2150,6 +2367,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         searchScreen.removePreference(searchInput);
         searchScreen.addPreference(searchEntry);
         if (viewToggle != null) searchScreen.addPreference(viewToggle);
+        if (gridToggle != null && !settingsAsList()) searchScreen.addPreference(gridToggle);
         searchScreen = null;
         updateSearchLongClicks();
         searchInput = null;
@@ -2215,8 +2433,8 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
      * it was showing instead. A row deep in Feed screen opened at the page's top that way. Scroll
      * again after each layout until the row has been laid out on screen; later changes keep it.
      */
-    private static void scrollUntilLaidOut(ListView list, String key) {
-        SettingsRowHighlighter.scrollUntilLaidOut(list, key);
+    private void scrollUntilLaidOut(ListView list, String key) {
+        SettingsRowHighlighter.scrollUntilLaidOut(list, key, () -> rowTop(list, key, true));
     }
 
     /** Search consumes Back; expanded categories never create a navigation history. */
@@ -2261,7 +2479,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         // (Caption background said Dark after it was set to TikTok default, S25 2026-10-18).
         if (searchIndexStale && searchScreen != null) {
             searchIndexStale = false;
-            searchIndex = buildSearchIndex(getActivity(), FeatureGateLabRuntime.isInstalled());
+            searchIndex = searchableRows(getActivity());
             updateSearchResults(searchInput == null ? "" : searchInput.getQuery());
         }
         // A phone asleep over the day's start pauses this screen, so coming back is when the
@@ -2275,6 +2493,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         budgetTicks.removeCallbacks(budgetTick);
         // The new rows the person has had on screen are no longer new next time.
         NewSettingDots.commit();
+        app.morphe.extension.pinedrama.feed.GridSort.settingsClosed();
         super.onPause();
     }
 

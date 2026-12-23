@@ -12,8 +12,10 @@ import android.graphics.drawable.shapes.PathShape;
 
 import java.util.List;
 
+import app.morphe.extension.swiftkey.I18n;
+
 /**
- * Adds the "Настройки мода" entry to SwiftKey's home settings screen. The patch calls {@link #add} at the
+ * Adds the "Mod settings" entry to SwiftKey's home settings screen. The patch calls {@link #add} at the
  * end of the home fragment's onCreatePreferences, and adds the two interfaces below to androidx's
  * (obfuscated) Preference and PreferenceGroup, so this never names their members.
  */
@@ -51,7 +53,7 @@ public final class ModsHomeEntry {
         Context context = group.patch_getContext();
 
         Preference entry = (Preference) group.patch_newPreference();
-        entry.patch_setUp(KEY, "Настройки мода", icon(context), ModsSettingsScreen.intent(context));
+        entry.patch_setUp(KEY, I18n.tr("Настройки мода", "Mod settings", "Ajustes del mod"), icon(context), ModsSettingsScreen.intent(context));
 
         // The XML entries are numbered in order, so make room after the anchor. Without it the
         // entry gets the next number when added, at the end.

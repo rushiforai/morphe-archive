@@ -28,7 +28,6 @@ SHORTLIST "Overview → editor".
   - `gridBpm` (the tempo of A its beats count on, from a mix file: `mix-file.md` rule 4);
   - `speed` {out, in}: each song's speed in the playlist the mix came from (`spotify-mixes.md` rule
     10); the editor doesn't set it;
-  - `engine` (the Automix version the user saw it under; informational);
   - `savedAt`.
 
   The full shape is in `override.schema.json`.
@@ -326,17 +325,14 @@ apart). `scripts/automix_engine_audit_tests.mjs` checks it.
 
 **Snapping:** each position snaps to its own song's grid.
 - A's mix-out snaps to A's end grid (`tailGrid`); B's mix-in snaps to B's opening grid.
-- Downbeats by default (the phone; the PC's drag steps are below), beats on a long-press (phone) or
-  with Shift (extension).
+- A drag lands on whole beats (below); until 2026-12-22 the phone took downbeats, beats on a long-press.
 - With beat match Off, nothing snaps.
-- **[PC]** A drag moves in steps of about 1 s of song time from where the song was (the user's ruling
-  of 2026-12-15: the downbeat steps moved it 4 s at a time on a slow song). Beat-matched (beat match
-  not Off, a plan that isn't a crossfade, the song has a grid) a step is the whole number of that
-  song's beats nearest 1 s (at least one: 2 beats, 1.28 s, at 94 BPM; 1 beat at 60 BPM), so the two
-  songs stay in time and the offset of a nudge or an imported position is kept; otherwise exactly 1 s.
-  Shift snaps to the song's beats (free with beat match Off). A step past a limit moves one step back
-  inside; with no step inside, the song stays where the drag last had it. The position is saved as a
-  nudge is (bar, beat, `nudgeMs` and `sec`).
+- **[all]** The song follows the pointer smoothly while it is dragged. Let go, a beat-matched mix settles on
+  the nearest whole beat counted from where the song was, so the two songs stay in time and a nudge's
+  offset is kept. With Shift on the PC, or with beat match Off, it lands exactly where it is let go, to 10 ms
+  (the user, 2026-12-22, "graph moved only in 5 secs increments": like Spotify's; steps of about 1 s
+  before, downbeats before 2026-12-15). It stops at the limits below; no whole beat inside them: it stays
+  where it was.
 - Nudges are 10 ms steps (`nudgeMs`, ±2000 ms at most). A nudge past that is refused with
   "Nudges reach 2 s at most: drag the song instead".
 - A nudge stops at the window's limits (below), as a drag does: one that would leave them is refused
@@ -561,6 +557,16 @@ chose). While Auto plans the mix (no preset, or `preset: auto`, a migrated `fami
   - On a loop mix (`style: loop`, no curves of its own to read) the first change starts from Fade's
     lanes, as before.
   - Not carried over: the plan's window (it stays Auto) and B's cue jumps.
+  - **[all] The build-up** (versions.md "Auto's tools" rule 10; since 2026-12-22) is kept whole by its first
+    edit, a window edit (a drag, a nudge, a late entry) as well as a first change of its lanes: the pick gets
+    the plan's lanes, its window, its length and its roll (`cues.out`). Before, a drag saved a plain blend with
+    no roll. After that: moving A's window moves the roll with it; another length or beat match, or a window set back to Auto,
+    gives the pair back to Auto (asked first when there are drawings of the user's own); picking Auto does the
+    same and keeps the length; another preset drops the roll. A roll is told by its shape: every jump to one spot, each loop
+    half the one before. Other cue jumps (a mix file's) are edited as before. A roll's plan never trims A down.
+    A saved roll whose window isn't the one played (its mix-out has passed, a tempo or playlist speed that changes the
+    mix's length, no plain blend here) would miss the beat and the drop: Auto plans the pair instead, with a warning.
+    **[PC]** `rollEdit`, `isRoll`, `rollFits` in `src/automix/automix.js`.
 
 ## 8. Editing during a mix (question 11)
 
@@ -683,10 +689,17 @@ drawing read-only first):
   Lowpass, Highpass, Noise; Echo, Reverb, Delay, for the drawn lanes). The chosen curve is drawn bold with its points, on both decks'
   halves; the others stay as they are.
 - On the chosen curve:
-  - a click inside the frame adds a point to that deck's curve; a drag moves it; a double-click or a
-    right-click deletes it;
-  - x snaps to a quarter beat (`beat`), or 10 ms (`sec`); Shift drags free;
-  - a drag onto a neighbour's x makes a step, but never a third point at one x;
+  (made easy 2026-12-22, at the user's word [all]; Spotify's editor has points to drag on the line)
+  - pressed on a point (14 px around it) and dragged: that point moves; on the line: a new point there moves;
+    anywhere else: **freehand**, the path drawn takes the place of the points under it, in as few points as
+    draw it (2.5% of the lane's height). A click without a move adds one point;
+  - a double-click or a right-click deletes a point;
+  - a dragged point's x snaps to a quarter beat (`beat`), or 10 ms (`sec`), and the top and bottom 4% to the
+    very top and bottom; Shift drags free;
+  - a point dragged past others: they give way, and are back when it comes back before it is let go. The other
+    point of a step holds it on its side. Never a third point at one x;
+  - the points at the mix's start and end only move up and down (Shift: anywhere);
+  - **[PC]** the point under the pointer is lit, and the pointer shows what a press does;
   - a deck's last point can't be deleted from a volume drawing.
   - While a curve is chosen, the frame is for points: the window is moved with the nudges or after
     "Done" (no curve chosen).
@@ -700,6 +713,7 @@ drawing read-only first):
   the whole override from before it on the Undo list, so Undo brings the drawing back: Ctrl+Z, and
   on the PC an Undo button beside Reset to Auto while the drawing's tools are hidden. Custom keeps
   the drawings and doesn't ask; Reset to Auto is the explicit clear (§1) and doesn't ask either.
+  Reset, and an import that replaces this pair's edit, go on the Undo list whole (audit 2026-12-22 [all]).
 - Each edit is saved at once, as any other edit, so the next plan (and Preview) plays it.
 - **[PC]** The Customize section (the lane dropdowns) stays open or closed as it was left, from one
   opening of the overview to the next while the page is open (2026-12-15: it was closed at each
@@ -871,7 +885,9 @@ the overview reads from the planner.
    always in the same order back to front, low `#1432B4` (deep blue), then mid `#844C1A` (brown)
    with its outer 1 px edge `#C68434` (orange), then high `#CBC3B3` (warm grey) in front. The parts
    of each song that are not heard are dimmed to 25%: the playing song after the window, the next
-   song before it. The playing song before the window and the next song after it stay in full
+   song before it. Inside the window each song is drawn as it is heard, through its loop and its cue
+   jumps (A's roll shows the same beat again and again; drawn straight on until 2026-12-22).
+   The playing song before the window and the next song after it stay in full
    colour (Spotify's editor does the same). No grey well behind them: the card's own background.
 4. **[all] The mix window.** A lighter rounded box over both waveforms, from the mix's start to its
    end: fill white at 7.5% (`#252525` on the card), corners 8 px, no border. The beat grid inside it

@@ -5,6 +5,8 @@
  */
 package app.hushtumblr.extension.tumblr.ui;
 
+import android.app.Activity;
+import android.content.Intent;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -29,8 +31,8 @@ import app.hushtumblr.extension.tumblr.settings.Settings;
 import app.hushtumblr.extension.tumblr.settings.TextSettings;
 
 /**
- * The bottom bar's tabs: Hide the Explore tab, Hide the Notifications tab, Hide the Communities tab
- * and Reorder the bottom bar.
+ * The bottom bar's tabs: Hide the Explore tab, Hide the Notifications tab, Hide the Communities tab,
+ * Reorder the bottom bar and Start on another tab.
  *
  * <p>Tumblr builds one list of its tabs, once a run, and everything else follows it: the bar's
  * buttons are bound in its order, a tap finds its tab by the button's place in it, the pages are
@@ -85,6 +87,10 @@ public final class BottomBarTabs {
     static final String ORDER_APPLIED = "tab order applied";
     static final String BAR_ARRANGED = "bar arranged";
     static final String TAB_HIDDEN = "tab hidden";
+    static final String START_TAB_OPENED = "start tab opened";
+
+    /** The extra Tumblr's launch screen adds, true when the phone's launcher opened it. */
+    static final String FROM_LAUNCHER = "intent_extra_launched_from_launcher";
 
     /** The tabs as Tumblr last built its list, by name. Null before. */
     @Nullable
@@ -152,6 +158,47 @@ public final class BottomBarTabs {
             arrangeButtons(root);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REORDER_TABS, "bottom bar", failure);
+        }
+    }
+
+    /**
+     * Placed where Tumblr's main screen works out the tab to open on, on that screen and the
+     * dashboard's place in the tab list: the place of the tab picked in the settings, when the
+     * launcher started Tumblr. Tumblr only uses the answer when nothing else names a tab, so a
+     * notification, a link, the search shortcut and a screen brought back keep theirs. A picked tab
+     * that's hidden or missing from the list opens the dashboard. Never throws.
+     */
+    public static int startTab(@Nullable Activity activity, int dashboard) {
+        try {
+            if (activity == null || !Utils.settingsReady() || !PatchFamily.Capability.LAUNCH_TAB.installed()) return dashboard;
+            HookStatus.invoked(FamilyNames.START_TAB);
+            if (!Settings.START_TAB.get()) return dashboard;
+            Intent intent = activity.getIntent();
+            if (intent == null || !intent.getBooleanExtra(FROM_LAUNCHER, false)) return dashboard;
+            String tab = TextSettings.START_TAB_CHOICE.get();
+            if (!TextSettings.START_TABS.contains(tab)) tab = TextSettings.START_TAB_CHOICE.defaultValue;
+            List<String> list = shownOrder != null ? shownOrder : tumblrOrder;
+            int place = list == null || hidden(tab) ? -1 : list.indexOf(tab);
+            if (place < 0) return dashboard;
+            HookStatus.counted(FamilyNames.START_TAB, START_TAB_OPENED);
+            return place;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.START_TAB, "start tab", failure);
+            return dashboard;
+        }
+    }
+
+    /** Whether [tab]'s own switch takes its button off the bar. */
+    private static boolean hidden(String tab) {
+        switch (tab) {
+            case EXPLORE:
+                return PatchFamily.Capability.EXPLORE_TAB.installed() && Settings.HIDE_EXPLORE_TAB.get();
+            case NOTIFICATIONS:
+                return PatchFamily.Capability.NOTIFICATIONS_TAB.installed() && Settings.HIDE_NOTIFICATIONS_TAB.get();
+            case COMMUNITIES:
+                return PatchFamily.Capability.COMMUNITIES_TAB_BUTTON.installed() && Settings.HIDE_COMMUNITIES_TAB.get();
+            default:
+                return false;
         }
     }
 

@@ -10,15 +10,14 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.PerBuild
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.patches.threads.comments.PERMALINK_SCREEN
 import app.morphe.patches.threads.comments.RepliesParseFingerprint
+import app.morphe.patches.threads.comments.parsesReplies
 import app.morphe.patches.threads.download.TreeModelFixtures
 import app.morphe.patches.threads.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.threads.misc.extension.parameterRegisterNumber
@@ -76,7 +75,7 @@ class HideSuggestedUsersFixtureTest {
                 it.returnType == models.post && it.parameterTypes.isEmpty() && it.definingClass != models.post
             }.distinctBy { it.toString() }.single()
             val item = FixtureDex.classes(build, setOf(media.definingClass)).getValue(media.definingClass)
-            val kind = item.methods.single { it.hasString("feedItemType") }
+            val kind = itemTypeGetter(build.name, item)
             val kinds = FixtureDex.classes(build, setOf(kind.returnType)).getValue(kind.returnType)
             val rawParsers = FixtureDex.classesWhere(build, { true }) { method ->
                 method.name == "unsafeParseFromJson" && method.hasString("netego_type") &&
@@ -103,7 +102,7 @@ class HideSuggestedUsersFixtureTest {
             val chaining = FixtureDex.classesWhere(build, { true }) { it.hasString(CHAINING_PREFIX) }
             // An opened post's suggested threads are read in the parse of its page of replies, and
             // the ones Threads fetches on their own by the collector of a query of their own.
-            val permalink = FixtureDex.classes(build, setOf(PERMALINK_SCREEN)).values
+            val permalink = FixtureDex.classesWhere(build, { true }) { it.parsesReplies() }
             val fetched = RelatedThreadsFetchFixture.classes(build)
             val classes = (anchors + cache + done + item + kinds + rawParsers + wrappers.values + profile + search +
                 chaining + permalink + fetched + models.classes.values).distinctBy { it.type }
@@ -126,17 +125,18 @@ class HideSuggestedUsersFixtureTest {
     fun bothBuildsResolveTypedCardsWithoutSelectingAds() {
         for (vendor in vendors) {
             val context = context(vendor)
-            val targets = context.suggestedTargets()
+            val targets = suggestedTargets()
             // 450 added an item field ahead of the impression item, so the same store lands one name later.
             // 455 added one more ahead of both slots, and 456 one ahead of the content alone; 459 added
-            // one more ahead of all three. The wrapper's raw type stays A0L, in its own class.
+            // one more ahead of all three, and 460 dropped one ahead of the content. The wrapper's raw
+            // type stays A0L, in its own class.
             assertEquals(
-                vendor.name, listOf("A0W", "A0N", "A0L", "A0v"),
+                vendor.name, listOf("A0W", "A0N", "A0L", "A0u"),
                 listOf(targets.suggestedSlot, targets.kickstartSlot, targets.rawType, targets.content).map { it.name },
             )
-            // The row built after a follow keeps its id in the item's own public field: A18 on 457 and 459,
-            // which stores a new Integer in A17 (A17 on 456, A16 on 455).
-            assertEquals(vendor.name, targets.media.definingClass to "A18",
+            // The row built after a follow keeps its id in the item's own public field: A17 on 460, which
+            // stores new Integers in A15 and A16 (A18 on 457 and 459, A17 on 456, A16 on 455).
+            assertEquals(vendor.name, targets.media.definingClass to "A17",
                 targets.chainingId.definingClass to targets.chainingId.name)
             hideSuggestedUsersPatch.execute(context)
             val stubs = context.mutableClassDefBy(FEED_ADS).methods
@@ -372,7 +372,7 @@ class HideSuggestedUsersFixtureTest {
     fun generatedPredicateRejectsUnknownFallbackKindsMediaAndSlotlessCards() {
         for (vendor in vendors) {
             val context = context(vendor)
-            val targets = context.suggestedTargets()
+            val targets = suggestedTargets()
             hideSuggestedUsersPatch.execute(context)
             val method = context.mutableClassDefBy(FEED_ADS).methods.single { it.name == "isSuggestedUserItem" }
             fun card(kind: String, slot: FieldReference, raw: String?, media: Any? = null): Card {
@@ -401,7 +401,7 @@ class HideSuggestedUsersFixtureTest {
     fun generatedPredicateHidesTheRowThreadsBuildsAfterAFollow() {
         for (vendor in vendors) {
             val context = context(vendor)
-            val targets = context.suggestedTargets()
+            val targets = suggestedTargets()
             hideSuggestedUsersPatch.execute(context)
             val method = context.mutableClassDefBy(FEED_ADS).methods.single { it.name == "isSuggestedUserItem" }
             val owner = targets.media.definingClass
@@ -438,7 +438,7 @@ class HideSuggestedUsersFixtureTest {
     fun chainingRowKindFromAnotherSourceIsRefused() {
         for (vendor in vendors) {
             val context = context(vendor)
-            val targets = context.suggestedTargets()
+            val targets = suggestedTargets()
             val builder = vendor.classes.flatMap { it.methods }.first { method ->
                 method.hasString(CHAINING_PREFIX) && method.instructions().any { buildsItem(it, targets) }
             }
@@ -447,7 +447,7 @@ class HideSuggestedUsersFixtureTest {
             val call = code.indices.single { buildsItem(code[it], targets) }
             val types = code[call].getReference<MethodReference>()!!.parameterTypes.map(CharSequence::toString)
             val kind = code[call].namedRegisters()[types.indexOf(targets.kind.returnType) + 1]
-            mutable.addInstructionsWithLabels(call, """
+            mutable.addInstructions(call, """
                 if-eqz v$kind, :original
                 sget-object v$kind, ${targets.kickstartKind}
                 :original
@@ -461,7 +461,7 @@ class HideSuggestedUsersFixtureTest {
     fun overwrittenChainingRowIdIsRefused() {
         for (vendor in vendors) {
             val context = context(vendor)
-            val targets = context.suggestedTargets()
+            val targets = suggestedTargets()
             fun storesId(instruction: Instruction) = instruction.opcode == Opcode.IPUT_OBJECT &&
                 instruction.getReference<FieldReference>()?.toString() == targets.chainingId.toString()
             val constructor = context.mutableClassDefBy(targets.chainingId.definingClass).methods.single { method ->
@@ -482,7 +482,7 @@ class HideSuggestedUsersFixtureTest {
         for (vendor in vendors) {
             for (duplicateGetter in listOf(true, false)) {
                 val context = context(vendor)
-                val targets = context.suggestedTargets()
+                val targets = suggestedTargets()
                 if (duplicateGetter) {
                     val original = targets.kind
                     context.mutableClassDefBy(original.definingClass).methods.add(ImmutableMethod(
@@ -502,7 +502,7 @@ class HideSuggestedUsersFixtureTest {
     fun unknownActiveCardsStayDespiteAnUnusedValidSuggestionSlot() {
         for (vendor in vendors) {
             val context = context(vendor)
-            val targets = context.suggestedTargets()
+            val targets = suggestedTargets()
             hideSuggestedUsersPatch.execute(context)
             val method = context.mutableClassDefBy(FEED_ADS).methods.single { it.name == "isSuggestedUserItem" }
             val business = context.mutableClassDefBy(targets.media.definingClass).fields.single {
@@ -537,7 +537,7 @@ class HideSuggestedUsersFixtureTest {
         for (vendor in vendors) {
             for (spoiled in listOf("raw", "this", "field")) {
                 val context = context(vendor)
-                val targets = context.suggestedTargets()
+                val targets = suggestedTargets()
                 if (spoiled == "field") {
                     context.mutableClassDefBy(targets.wrapper.definingClass).instanceFields.add(targets.capturedRaw)
                 } else {
@@ -556,7 +556,7 @@ class HideSuggestedUsersFixtureTest {
     fun conditionalRawTypeSourceOverwritesAreRefused() {
         for (vendor in vendors) {
             val context = context(vendor)
-            val targets = context.suggestedTargets()
+            val targets = suggestedTargets()
             val constructor = context.mutableClassDefBy(targets.rawType.definingClass).methods.single {
                 it.name == "<init>" && it.hasString("XDTSuggestedUsers")
             }
@@ -564,7 +564,7 @@ class HideSuggestedUsersFixtureTest {
             val store = code.indices.single { code[it].opcode == Opcode.IPUT_OBJECT &&
                 code[it].getReference<FieldReference>()?.toString() == targets.rawType.toString() }
             val value = (code[store] as TwoRegisterInstruction).registerA
-            constructor.addInstructionsWithLabels(store, """
+            constructor.addInstructions(store, """
                 if-eqz v8, :original
                 const-string v$value, "$SUGGESTED_USERS"
                 :original
@@ -578,7 +578,7 @@ class HideSuggestedUsersFixtureTest {
     fun conditionalParsedTypeSubstitutionIsRefused() {
         for (vendor in vendors) {
             val context = context(vendor)
-            val targets = context.suggestedTargets()
+            val targets = suggestedTargets()
             val constructor = context.mutableClassDefBy(targets.rawType.definingClass).methods.single {
                 it.name == "<init>" && it.hasString("XDTSuggestedUsers")
             }
@@ -597,7 +597,7 @@ class HideSuggestedUsersFixtureTest {
                 parserCode[it].getReference<MethodReference>()?.toString() == constructor.toString()
             }
             val value = parserCode[call].namedRegisters()[input + 1]
-            mutable.addInstructionsWithLabels(call, """
+            mutable.addInstructions(call, """
                 if-eqz v14, :original
                 const-string v$value, "$SUGGESTED_USERS"
                 :original
@@ -641,7 +641,7 @@ class HideSuggestedUsersFixtureTest {
                 val context = context(vendor)
                 val (parser, _, read) = jsonReader(context, vendor, key)
                 val input = parser.instructions()[read].namedRegisters().last()
-                parser.addInstructionsWithLabels(read, """
+                parser.addInstructions(read, """
                     if-eqz v$input, :original
                     const/16 v$input, 0x0
                     :original
@@ -687,7 +687,7 @@ class HideSuggestedUsersFixtureTest {
                 val code = mutable.instructions()
                 val literal = code.indices.single { code[it].getReference<StringReference>()?.string == key }
                 val input = (code[literal] as OneRegisterInstruction).registerA
-                mutable.addInstructionsWithLabels(literal + 1, """
+                mutable.addInstructions(literal + 1, """
                     if-eqz v$input, :original
                     const-string v$input, "tracking_token"
                     :original
@@ -705,7 +705,7 @@ class HideSuggestedUsersFixtureTest {
         for (vendor in vendors) {
             for (nullValue in listOf(false, true)) {
                 val context = context(vendor)
-                val targets = context.suggestedTargets()
+                val targets = suggestedTargets()
                 val wrapper = targets.wrapper
                 val code = wrapper.instructions()
                 val read = code.indices.single { code[it].opcode == Opcode.IGET_OBJECT &&
@@ -713,7 +713,7 @@ class HideSuggestedUsersFixtureTest {
                 val output = (code[read] as OneRegisterInstruction).registerA
                 val replacement = if (nullValue) "const/4 v$output, 0x0"
                     else "const-string v$output, \"$SUGGESTED_USERS\""
-                wrapper.addInstructionsWithLabels(read + 1, """
+                wrapper.addInstructions(read + 1, """
                     if-eqz v$output, :original
                     $replacement
                     :original
@@ -728,7 +728,7 @@ class HideSuggestedUsersFixtureTest {
     fun overwrittenRawTypeFieldsAreRefused() {
         for (vendor in vendors) {
             val context = context(vendor)
-            val targets = context.suggestedTargets()
+            val targets = suggestedTargets()
             val constructor = context.mutableClassDefBy(targets.rawType.definingClass).methods.single {
                 it.name == "<init>" && it.hasString("XDTSuggestedUsers")
             }
@@ -748,7 +748,7 @@ class HideSuggestedUsersFixtureTest {
         for (vendor in vendors) {
             for (duplicateSlot in listOf(true, false)) {
                 val context = context(vendor)
-                val targets = context.suggestedTargets()
+                val targets = suggestedTargets()
                 if (duplicateSlot) {
                     val parser = context.mutableClassDefBy(vendor.parser).methods.single { it.name == "unsafeParseFromJson" }
                     val code = parser.instructions()

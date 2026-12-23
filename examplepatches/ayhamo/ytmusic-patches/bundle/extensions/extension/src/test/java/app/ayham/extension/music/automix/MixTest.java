@@ -60,7 +60,7 @@ public class MixTest {
 
     @Test
     public void blendKnotsAndGainsFollowThePlan() {
-        Planner.Plan p = Planner.plan(new Planner.Settings(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
+        Planner.Plan p = Planner.plan(PlannerTest.original(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
                 PlannerTest.song("b", 120, 180, 0.9), 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
         Mix m = Mix.blend(p, "a", "b", 200);
         assertEquals(p.mixOutTrackTime - Mix.HAND_LEAD, m.takeoverSong, 1e-9);
@@ -87,7 +87,7 @@ public class MixTest {
 
     @Test
     public void speedUpRampReachesTheBlendOnTheBeat() {
-        Planner.Plan p = Planner.plan(new Planner.Settings(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
+        Planner.Plan p = Planner.plan(PlannerTest.original(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
                 PlannerTest.song("b", 126, 180, 0.9), 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
         Mix m = Mix.blend(p, "a", "b", 200);
         assertEquals(p.mixOutTrackTime, m.out.trackAt(m.t0), 1e-9);
@@ -101,7 +101,7 @@ public class MixTest {
 
     @Test
     public void theIncomingDeckGlidesBackAsThePlansCurvesSay() {
-        Planner.Plan p = Planner.plan(new Planner.Settings(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
+        Planner.Plan p = Planner.plan(PlannerTest.original(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
                 PlannerTest.song("b", 126, 180, 0.9), 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
         p.rate = 1.05; // the next song stretched 5% through the blend
         Mix m = Mix.blend(p, "a", "b", 200);
@@ -175,7 +175,7 @@ public class MixTest {
 
     @Test
     public void blendBeatsCoverTheBlendOnTheOutgoingSpeed() {
-        Planner.Plan p = Planner.plan(new Planner.Settings(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
+        Planner.Plan p = Planner.plan(PlannerTest.original(), "a", "b", PlannerTest.song("a", 120, 200, 0.9),
                 PlannerTest.song("b", 120, 180, 0.9), 200, 60, 60 + PlannerTest.EARLIEST_LEAD, null);
         Mix m = Mix.blend(p, "a", "b", 200);
         assertTrue(m.beats != null && m.beats.length > 4);

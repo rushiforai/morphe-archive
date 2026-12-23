@@ -1,5 +1,8 @@
 package dev.syrup.tekelsilen.extension;
 
+import static dev.syrup.tekelsilen.extension.AppResources.dp;
+import static dev.syrup.tekelsilen.extension.AppResources.id;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
@@ -35,15 +38,13 @@ public final class WheelCard {
     private static final int RED = 0xFFE60000;
     private static final int GREEN = 0xFF008A00;
     private static final int LIGHT_GREEN = 0xFF5BC85B;
-    private static final int SECONDARY = 0xFF7E7E7E;
-    private static final int DARK_SECONDARY = 0xFFB0B0B0;
 
     /** Called when the bill component has been created. It holds a row with the bill and two small cards. */
     @Export
     public static void add(ViewGroup bill) {
         try {
             Context context = bill.getContext();
-            View smallCard = bill.findViewById(id(context, "offerCard", "id"));
+            View smallCard = bill.findViewById(id(context, "id", "offerCard"));
             View smallCards = (View) smallCard.getParent();
             LinearLayout row = (LinearLayout) smallCards.getParent();
             smallCards.setVisibility(View.GONE);
@@ -74,13 +75,13 @@ public final class WheelCard {
         wheel.setForceDarkAllowed(false);
         card.addView(wheel, new LinearLayout.LayoutParams(dp(context, 88), dp(context, 96)));
 
-        String label = context.getString(id(context, "gift_wheel", "string"));
+        String label = context.getString(id(context, "string", "gift_wheel"));
         TextView title = new TextView(context);
         title.setText(label);
         title.setTextSize(16);
         title.setTextColor(0xFF333333);
         title.setGravity(Gravity.CENTER);
-        title.setTypeface(context.getResources().getFont(id(context, "vodafone_rg_bd", "font")));
+        title.setTypeface(context.getResources().getFont(id(context, "font", "vodafone_rg_bd")));
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleParams.topMargin = dp(context, 8);
@@ -123,20 +124,12 @@ public final class WheelCard {
         }
         boolean claimed = state == WheelStatus.State.CLAIMED;
         String text = claimed ? VodafoneStrings.INSTANCE.getWheelClaimed() : VodafoneStrings.INSTANCE.getWheelReady();
-        int color = claimed ? (dark ? LIGHT_GREEN : GREEN) : RED;
+        int color = claimed ? RED : dark ? LIGHT_GREEN : GREEN;
         status.setText(text);
-        status.setTextColor(claimed ? (dark ? DARK_SECONDARY : SECONDARY) : color);
+        status.setTextColor(color);
         status.setCompoundDrawablesRelative(new Mark(card.getContext(), claimed, color), null, null, null);
         status.setVisibility(View.VISIBLE);
         card.setContentDescription(label + ", " + text);
-    }
-
-    private static int dp(Context context, int value) {
-        return Math.round(value * context.getResources().getDisplayMetrics().density);
-    }
-
-    private static int id(Context context, String name, String type) {
-        return context.getResources().getIdentifier(name, type, context.getPackageName());
     }
 
     /** A small version of the wheel on the page. The app itself has no picture of it. */

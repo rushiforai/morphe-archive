@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -102,15 +103,18 @@ public final class StorageFolder {
      * folder but is in the old one gives the old one, and Telegram opens it instead of downloading
      * it again. An older file at the wrong size is downloaded again where it is. Anything else
      * comes back as it came, so new downloads still go in the moved folder. A folder it was moved
-     * to before, under another name, counts the same way.
+     * to before, under another name, counts the same way. A kind {@link #kindFolder} keeps in
+     * Android/data asks there, and finds a file it downloaded while that kind still moved in the
+     * moved folder or one before it (#164).
      */
     public static File olderFile(File file) {
         File[] places = moved;
         if (places == null || file == null) return file;
         try {
+            int home = file.getPath().startsWith(places[0].getPath() + File.separator) ? 0 : 1;
             for (int i = 0; i < places.length; i++) {
-                if (i == 1) continue;
-                File older = olderFor(file, places[i], places[1]);
+                if (i == home) continue;
+                File older = olderFor(file, places[i], places[home]);
                 if (older == file) continue;
                 HookStatus.counted(FamilyNames.SAVE_DOWNLOADS, "older file");
                 return older;
@@ -129,6 +133,77 @@ public final class StorageFolder {
         if (!path.startsWith(root) || file.exists()) return file;
         File older = new File(from, path.substring(root.length()));
         return older.isFile() ? older : file;
+    }
+
+    /**
+     * Called on each folder ImageLoader.createMediaPaths makes inside Telegram's folder, Telegram
+     * Images, Video and the rest, right after it's made (#164). Once Telegram's folder has moved, a
+     * kind unticked in Folders to keep in shared storage is made in Telegram's own folder under
+     * Android/data instead, where Telegram keeps it without the move. Anything else, and a folder
+     * that can't be made there, comes back as it came. Read with the folder, so a change takes a
+     * restart.
+     */
+    public static File kindFolder(File folder) {
+        File[] places = moved;
+        if (places == null || folder == null) return folder;
+        HookStatus.invoked(FamilyNames.SAVE_DOWNLOADS);
+        try {
+            if (!places[1].equals(folder.getParentFile())) return folder;
+            Kind kind = Kind.of(folder.getName());
+            if (kind == null || !kindsLeftOut(Settings.STORAGE_KINDS_LEFT_OUT.get()).contains(kind)) return folder;
+            File kept = new File(places[0], folder.getName());
+            if (!kept.mkdirs() && !kept.isDirectory()) return folder;
+            HookStatus.counted(FamilyNames.SAVE_DOWNLOADS, "kept in Android/data");
+            return kept;
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.SAVE_DOWNLOADS, "kept in Android/data", t);
+            return folder;
+        }
+    }
+
+    /** Telegram's folders in the order Folders to keep in shared storage lists them, each saved by its name when unticked. */
+    public enum Kind {
+        IMAGES("Telegram Images"), VIDEO("Telegram Video"), AUDIO("Telegram Audio"), DOCUMENTS("Telegram Documents"),
+        FILES("Telegram Files"), STORIES("Telegram Stories");
+
+        /** The folder's name, as Telegram makes it and a file manager shows it. */
+        public final String folder;
+
+        Kind(String folder) {
+            this.folder = folder;
+        }
+
+        /** The kind whose folder has [name], or null for any other folder. */
+        static Kind of(String name) {
+            for (Kind kind : values()) if (kind.folder.equals(name)) return kind;
+            return null;
+        }
+    }
+
+    /** The kinds a saved Folders to keep in shared storage value keeps in Android/data. A name this build doesn't know is skipped. */
+    public static EnumSet<Kind> kindsLeftOut(String value) {
+        EnumSet<Kind> kinds = EnumSet.noneOf(Kind.class);
+        for (String name : value.split(",")) {
+            for (Kind kind : Kind.values()) if (kind.name().equals(name.trim())) kinds.add(kind);
+        }
+        return kinds;
+    }
+
+    /** The value the list saves for the kinds it keeps in Android/data, in the list's order. */
+    public static String kindsLeftOutValue(Set<Kind> kinds) {
+        StringBuilder value = new StringBuilder();
+        for (Kind kind : Kind.values()) {
+            if (!kinds.contains(kind)) continue;
+            if (value.length() > 0) value.append(',');
+            value.append(kind.name());
+        }
+        return value.toString();
+    }
+
+    /** Whether a value is one the list would save: known kinds in order, with at least one folder still moving. */
+    public static boolean allowedKindsLeftOut(String value) {
+        EnumSet<Kind> kinds = kindsLeftOut(value);
+        return kinds.size() < Kind.values().length && kindsLeftOutValue(kinds).equals(value);
     }
 
     /**

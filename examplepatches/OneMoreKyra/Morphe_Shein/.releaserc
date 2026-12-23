@@ -1,0 +1,146 @@
+{
+  "branches": [
+    "main",
+    {
+      "name": "dev",
+      "prerelease": true
+    }
+  ],
+  "plugins": [
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "releaseRules": [
+          {
+            "breaking": true,
+            "release": "major"
+          },
+          {
+            "type": "fix",
+            "release": "patch"
+          },
+          {
+            "type": "feat",
+            "release": "minor"
+          },
+          {
+            "type": "bump",
+            "release": "patch"
+          },
+          {
+            "type": "perf",
+            "release": "patch"
+          }
+        ]
+      }
+    ],
+    [
+      "@semantic-release/release-notes-generator",
+      {
+        "preset": "conventionalcommits",
+        "presetConfig": {
+          "types": [
+            {
+              "type": "feat",
+              "section": "Features"
+            },
+            {
+              "type": "fix",
+              "section": "Bug Fixes"
+            },
+            {
+              "type": "docs",
+              "section": "Documentation",
+              "hidden": true
+            },
+            {
+              "type": "chore",
+              "section": "Chores",
+              "hidden": true
+            },
+            {
+              "type": "release",
+              "section": "Release",
+              "hidden": true
+            },
+            {
+              "type": "perf",
+              "section": "Performance Improvements",
+              "hidden": true
+            },
+            {
+              "type": "refactor",
+              "section": "Code Refactoring",
+              "hidden": true
+            },
+            {
+              "type": "style",
+              "section": "Styles",
+              "hidden": true
+            },
+            {
+              "type": "test",
+              "section": "Tests",
+              "hidden": true
+            },
+            {
+              "type": "build",
+              "section": "Build System",
+              "hidden": true
+            },
+            {
+              "type": "ci",
+              "section": "Continuous Integration",
+              "hidden": true
+            },
+            {
+              "type": "bump",
+              "section": "Bump",
+              "hidden": true
+            }
+          ]
+        }
+      }
+    ],
+    [
+      "@MorpheApp/changelog",
+      {
+        "releaseJson": {
+          "path": "patches-bundle.json",
+          "downloadUrlTemplate": "https://${host}/${owner}/${repo}/releases/download/v${version}/patches-${version}.mpp",
+          "signatureUrlTemplate": "",
+          "publicKeyPath": "morphe-signing.pub"
+        }
+      }
+    ],
+    [
+      "@semantic-release/exec",
+      {
+        "prepareCmd": "sed -i 's/^version = .*/version = ${nextRelease.version}/' gradle.properties && gradle :patches:buildAndroid generatePatchesList --no-daemon && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json"
+      }
+    ],
+    [
+      "@semantic-release/exec",
+      {
+        "prepareCmd": "git add CHANGELOG.md gradle.properties patches-list.json && GIT_AUTHOR_NAME=\"Kyra\" GIT_AUTHOR_EMAIL=\"95829016+OneMoreKyra@users.noreply.github.com\" GIT_COMMITTER_NAME=\"Kyra\" GIT_COMMITTER_EMAIL=\"95829016+OneMoreKyra@users.noreply.github.com\" git commit -F - <<'MORPHE_RELEASE_MSG'\nchore: Release v${nextRelease.version} [skip ci]\n\n${nextRelease.notes}\nMORPHE_RELEASE_MSG"
+      }
+    ],
+    [
+      "@semantic-release/github",
+      {
+        "assets": [
+          {
+            "path": "patches/build/libs/patches-!(*sources*|*javadoc*).mpp?(.asc)"
+          }
+        ],
+        "successComment": false
+      }
+    ],
+    [
+      "@semantic-release/exec",
+      {
+        "successCmd": "git add patches-bundle.json && GIT_AUTHOR_NAME=\"Kyra\" GIT_AUTHOR_EMAIL=\"95829016+OneMoreKyra@users.noreply.github.com\" GIT_COMMITTER_NAME=\"Kyra\" GIT_COMMITTER_EMAIL=\"95829016+OneMoreKyra@users.noreply.github.com\" git commit -m \"chore: Publish v${nextRelease.version} in patches-bundle.json [skip ci]\" && git pull --rebase --autostash origin ${branch.name} && git push origin HEAD:${branch.name}"
+      }
+    ]
+  ]
+}

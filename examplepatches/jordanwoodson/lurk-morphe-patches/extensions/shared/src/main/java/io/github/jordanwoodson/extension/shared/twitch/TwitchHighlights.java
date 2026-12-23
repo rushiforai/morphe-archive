@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -158,11 +159,11 @@ public final class TwitchHighlights {
         ViewParent outer = row.getParent();
         if (!(outer instanceof View)) return;
         View header = (View) outer;
-        header.post(() -> {
+        header.post(Guarded.task("extensions: header", () -> {
             if (Settings.isEnabled(EXTENSIONS) && header.getVisibility() == View.VISIBLE && isEmpty(row)) {
                 header.setVisibility(View.GONE);
             }
-        });
+        }));
     }
 
     private static boolean isHeaderRow(ViewGroup row) {

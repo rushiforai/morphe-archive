@@ -49,14 +49,15 @@ public class SettingsPagesTest {
     /**
      * The home list under search: each group's name over its categories, About at the end of
      * App, then HushPine's status and the tools, with Ko-fi last. Pause HushPine leads its own
-     * page now. Feed tabs and Screen time stay off it while PineDrama has no hooks for them.
+     * page now.
      */
     private static final String[] HOME_LAYOUT = {
             "# Privacy", "Privacy", "Region",
-            "# Content", "Feed filter", "Comments", "Inbox", "Share sheet",
+            "# Content", "Feed filter", "Feed tabs", "Comments", "Inbox", "Share sheet",
             "# Media and storage", "Playback", "Downloads",
             "# Look", "Feed screen",
-            "# App", "App", "Pause and diagnostics", "Backup and restore", "About HushPine",
+            "# App", "App", "Screen time", "Pause and diagnostics", "Backup and restore",
+            "About HushPine",
             "[status card]", "Report a problem", "Export settings", "Import settings",
             "If your account gets suspended", "Support"};
     private final Map<Field, Boolean> statuses = new LinkedHashMap<>();
@@ -577,6 +578,9 @@ public class SettingsPagesTest {
     }
 
     private void captureQuietIndex(String theme) throws Exception {
+        // The risk notice is only over the rows until Got it, so the page people come back to
+        // is the one without it.
+        Settings.RISK_NOTICE_DISMISSED.save(true);
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
@@ -597,6 +601,8 @@ public class SettingsPagesTest {
             assertTrue("the saving and sharing destinations still need a scroll on a standard phone",
                     positionOf(list, "section_share") <= list.getLastVisiblePosition());
             UiCapture.save(home.getView(), "pages/" + theme + "/settings-quiet-index.png", 390, 844);
+        } finally {
+            Settings.RISK_NOTICE_DISMISSED.resetToDefault();
         }
     }
 
@@ -1280,6 +1286,43 @@ public class SettingsPagesTest {
         }
     }
 
+    @Test @Config(qualifiers = "de-rDE-w480dp-h960dp-night-mdpi", fontScale = 2f)
+    public void aPageNameUsesTheHostWidthAndGivesARecycledMenuRowItsLayoutBack() {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsMenuPreference menu = new SettingsMenuPreference(activity, "Kommentare", "",
+                    SettingsMenuPreference.Icon.COMMENTS, row -> true);
+            menu.setHero(true);
+            menu.setSelectable(false);
+            View row = menu.getView(null, null);
+            TextView title = row.findViewById(android.R.id.title);
+            View labels = (View) title.getParent();
+            View frame = row.findViewById(android.R.id.icon_frame);
+            for (int width : new int[]{480, 320, 480}) {
+                row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                row.layout(0, 0, width, row.getMeasuredHeight());
+                assertPageName(title);
+                assertEquals("Kommentare fits across the page", 1, title.getLineCount());
+                if (width == 320) {
+                    assertTrue("the tile crowds the name", frame.getBottom() <= labels.getTop());
+                } else {
+                    assertTrue("the name fits beside the tile", frame.getRight() <= labels.getLeft());
+                    assertTrue("the title grew taller than one row", row.getHeight() <= 80);
+                }
+            }
+            menu.setHero(false);
+            menu.setSelectable(true);
+            menu.setCompact(true);
+            assertSame(row, menu.getView(row, null));
+            layout(row, 320, 140);
+            assertTrue(frame.getRight() <= labels.getLeft());
+            assertEquals(android.view.Gravity.START, title.getGravity() & android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK);
+            assertEquals(View.VISIBLE, row.findViewById(android.R.id.widget_frame).getVisibility());
+        }
+    }
+
     @Test @Config(qualifiers = "de-rDE-w360dp-h800dp-night-mdpi")
     public void longGermanLabelsStayReadableAtLargeTextSize() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
@@ -1288,8 +1331,6 @@ public class SettingsPagesTest {
             var configuration = activity.getResources().getConfiguration();
             configuration.fontScale = 1.3f;
             activity.getResources().updateConfiguration(configuration, activity.getResources().getDisplayMetrics());
-            // A page's name is one line at its head, and a long translation ends in an ellipsis
-            // there rather than pushing the page down. The rows under it must stay whole.
             PineDramaPreferenceFragment page = attachSection(activity, "BACKUP");
             layout(page.getView(), 360, 800);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
@@ -1863,20 +1904,23 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         return null;
     }
 
-    /**
-     * An open page's name at its head: one line, as in every Hush package, ending in an ellipsis
-     * when a long translation runs past the screen. The whole name stays in its text, which a
-     * screen reader reads, and on the page's chip under the bar.
-     */
+    /** The page's name must be visible in full, including names longer than the space by the icon. */
     private static void assertPageName(TextView name) {
         assertNotNull(name);
-        assertNotNull(name.getLayout());
-        assertEquals("the page's name isn't one line", 1, name.getLineCount());
-        assertEquals(1, name.getMaxLines());
-        assertEquals(android.text.TextUtils.TruncateAt.END, name.getEllipsize());
-        assertTrue(name.getHeight() >= name.getCompoundPaddingTop()
-                + name.getLayout().getHeight() + name.getCompoundPaddingBottom());
-        assertTrue(name.getBottom() <= ((View) name.getParent()).getHeight());
+        assertTextFits(name);
+        android.text.Layout layout = name.getLayout();
+        String label = String.valueOf(name.getText());
+        assertEquals(label, label.length(), layout.getLineEnd(layout.getLineCount() - 1));
+        int width = name.getWidth() - name.getCompoundPaddingLeft() - name.getCompoundPaddingRight();
+        for (int line = 0; line < layout.getLineCount(); line++) {
+            assertEquals(label, 0, layout.getEllipsisCount(line));
+            assertTrue(label + " extends beyond the title", layout.getLineMax(line) <= width + 1);
+        }
+        assertNoBreakInsideAWordThatFits(name);
+        View labels = (View) name.getParent();
+        View row = (View) labels.getParent();
+        assertTrue(label, labels.getLeft() >= 0 && labels.getRight() <= row.getWidth());
+        assertTrue(label, labels.getTop() >= 0 && labels.getBottom() <= row.getHeight());
     }
 
     /** An open page's head is its tile and name only: the purpose line stays on the main page. */

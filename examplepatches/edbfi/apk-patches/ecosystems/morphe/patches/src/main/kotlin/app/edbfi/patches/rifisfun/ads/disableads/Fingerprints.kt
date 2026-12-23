@@ -6,7 +6,9 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.newInstance
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 // R8 kept the names of the app's ads package, classes and methods both.
 private const val ADS = "Lcom/andrewshu/android/reddit/ads"
@@ -25,33 +27,22 @@ internal object InitAdsSdkFingerprint : Fingerprint(
 )
 
 /**
- * MainActivity's feed and album ad helpers set up with the activity: each registers for the SDK-ready event, makes a
- * native ad loader manager and shows the consent form. Tearing one down, on the activity's end or its next setup, makes
- * an AppLovin ad loader only to destroy it, which starts the SDK.
+ * MainActivity's static initializer. It only sets three static fields, in a `try` that ignores a failure: the classes of
+ * the feed and album ad helpers, which each activity makes its own from, and a banner helper, which it only uses to
+ * remove a banner. Every reader checks for null, except where the thread list makes and fills a feed ad row's view.
  */
-internal class AdHelperLifecycleFingerprint(
-    helper: String,
-    lifecycle: String,
-) : Fingerprint(
-    definingClass = "$ADS/$helper;",
-    name = lifecycle,
-    returnType = "V",
-    parameters = listOf(),
-    custom = { method, _ -> method.hasFlags(AccessFlags.PUBLIC) },
-)
-
-/** The ad helpers' lifecycle methods [AdHelperLifecycleFingerprint] matches. */
-internal val AD_HELPER_LIFECYCLES = listOf("AdViewHelper", "ImageAlbumAdViewHelper").flatMap { helper ->
-    listOf("onCreateActivity", "onDestroyActivity").map { lifecycle -> helper to lifecycle }
-}
-
-/** Wraps an album's adapter in one that slots ads between the images. */
-internal object AlbumAdapterFingerprint : Fingerprint(
-    definingClass = "$ADS/ImageAlbumAdViewHelper;",
-    name = "newRecyclerAdapter",
+internal object AdHelpersFingerprint : Fingerprint(
+    definingClass = MAIN_ACTIVITY,
+    name = "<clinit>",
     custom = { method, _ ->
-        val parameters = method.parameterTypes
-        method.hasFlags(AccessFlags.PUBLIC) && parameters.size == 2 && parameters[0] == "Landroid/app/Activity;" && method.returnType == parameters[1]
+        val code = method.implementation?.instructions?.toList().orEmpty()
+        code.map { it.opcode } == listOf(
+            Opcode.CONST_CLASS, Opcode.SPUT_OBJECT,
+            Opcode.CONST_CLASS, Opcode.SPUT_OBJECT,
+            Opcode.CONST_CLASS, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.SPUT_OBJECT,
+            Opcode.RETURN_VOID,
+        ) && code.filter { it.opcode == Opcode.CONST_CLASS }.map { it.getReference<TypeReference>()?.type } ==
+            listOf("AdViewHelper", "ImageAlbumAdViewHelper", "BannerAdViewHelper").map { "$ADS/$it;" }
     },
 )
 
@@ -62,6 +53,23 @@ internal object AlbumAdapterFingerprint : Fingerprint(
 internal object FeedAdRowFingerprint : Fingerprint(
     filters = listOf(newInstance(NATIVE_AD_THING)),
     custom = { method, _ -> !method.definingClass.startsWith(NATIVE_AD_THING.removeSuffix(";")) },
+)
+
+/**
+ * Reads a feed ad row back from the thread list the app saved to files, whose rows it makes again by their class's name
+ * after its process ended. R8 renamed the method.
+ */
+internal object SavedAdRowFingerprint : Fingerprint(
+    definingClass = NATIVE_AD_THING,
+    returnType = "V",
+    custom = { method, _ ->
+        val input = method.parameterTypes.singleOrNull()?.toString()
+        method.hasFlags(AccessFlags.PUBLIC) &&
+            method.implementation?.instructions?.any {
+                val reference = it.getReference<MethodReference>()
+                reference != null && reference.definingClass == input && reference.returnType == "I"
+            } == true
+    },
 )
 
 /**

@@ -463,6 +463,7 @@ if "%~1"=="-version" (
 echo [diff] structural findings: 0
 exit /b $DexDiffExit
 "@
+    Write-StandIn (Join-Path $case 'javac.cmd') "@echo off`nexit /b 0`n"
     Write-StandIn (Join-Path $case 'aapt2.cmd') @"
 @echo off
 echo   E: manifest (line=2)
@@ -564,7 +565,7 @@ try {
     New-Item -ItemType Directory -Path $caseRoot | Out-Null
     # Compiled once rather than launched from source per case: the same code, a fraction of the time.
     $classes = Join-Path $caseRoot 'classes'
-    Invoke-Checked -Program $javac -Arguments @('-encoding', 'UTF-8', '-cp', $DesktopJar, '-d', $classes,
+    Invoke-Checked -Program $javac -Arguments @('-encoding', 'UTF-8', '-cp', $DesktopJar, '-sourcepath', $PSScriptRoot, '-d', $classes,
         (Join-Path $PSScriptRoot 'DexDiff.java'), (Join-Path $PSScriptRoot 'BadDexFixture.java'),
         (Join-Path $PSScriptRoot 'FeatureDexFixture.java'), (Join-Path $PSScriptRoot 'ControlFlowFixture.java')) `
         -Description 'javac for DexDiff and its fixtures'

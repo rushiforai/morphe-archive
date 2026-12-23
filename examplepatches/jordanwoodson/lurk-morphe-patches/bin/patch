@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # Build the bundle and patch an app with it. The patched APK goes to $WORK/out/.
-# Usage: bin/patch <app> [version] [--no-build] [--abi=ABI] [--install[=SERIAL]] [-- <morphe patch options>]
+# Usage: bin/patch <app> [version] [--no-build] [--abi=ABI] [--install[=SERIAL]] [--out=FILE] [-- <morphe patch options>]
 # Morphe options, for example: -e "Patch name" (enable), -d "Patch name" (disable), --exclusive, -f
 # --abi picks the stored variant of the version with native libraries for that ABI (arm64-v8a for
 # the phone, x86_64 for the emulator). Installing to an emulator-* serial picks x86_64 by itself when
 # such a variant is stored; otherwise the emulator runs ARM code through its translation layer.
+# --out writes the APK there instead, for runs beside each other (bin/test-single-patches).
 source "$(dirname "$0")/lib/common.sh"
 
-slug="" version="" build=1 abi="" install=() extra=()
+slug="" version="" build=1 abi="" install=() out="" extra=()
 while (($#)); do
     case "$1" in
         --no-build) build="" ;;
         --abi=*) abi="${1#--abi=}" ;;
+        --out=*) out="${1#--out=}" ;;
         --install) install=(--install) ;;
         --install=*) install=("--install=${1#--install=}") ;;
         --) shift; extra=("$@"); break ;;
@@ -20,7 +22,7 @@ while (($#)); do
     esac
     shift
 done
-[[ -n "$slug" ]] || die "usage: bin/patch <app> [version] [--no-build] [--abi=ABI] [--install[=SERIAL]] [-- <morphe options>]"
+[[ -n "$slug" ]] || die "usage: bin/patch <app> [version] [--no-build] [--abi=ABI] [--install[=SERIAL]] [--out=FILE] [-- <morphe options>]"
 [[ -f "$MORPHE_DESKTOP_JAR" ]] || die "Morphe Desktop missing: run bin/bootstrap"
 version="$(app_version "$slug" "$version")"
 default_input="$(app_input "$slug" "$version")"
@@ -35,8 +37,10 @@ elif [[ "${install[0]:-}" == --install=emulator-* ]]; then
     fi
 fi
 # A variant chosen by ABI gets its own output name, so the phone's and the emulator's builds coexist.
-out="$WORK/out/$slug-$version-patched.apk"
-[[ "$input" == "$default_input" ]] || out="$WORK/out/$slug-$version-$(apk_py abis "$input" | tr ' ' '+')-patched.apk"
+if [[ -z "$out" ]]; then
+    out="$WORK/out/$slug-$version-patched.apk"
+    [[ "$input" == "$default_input" ]] || out="$WORK/out/$slug-$version-$(apk_py abis "$input" | tr ' ' '+')-patched.apk"
+fi
 
 if [[ -n "$build" ]]; then
     mpp="$("$ROOT/bin/build")"
@@ -45,7 +49,7 @@ else
     [[ -n "$mpp" ]] || die "no built bundle: run without --no-build"
 fi
 
-mkdir -p "$WORK/out" "$WORK/tmp" "$MORPHE_DATA_DIR"
+mkdir -p "$WORK/out" "$(dirname "$out")" "$WORK/tmp" "$MORPHE_DATA_DIR"
 low_space_note 2000 "patching copies the input, unpacks it and writes an APK of up to 300 MB"
 # Morphe extracts APKM components beside its input even with -t. Isolate both
 # that extraction and its explicit temporary files, including overlapping runs.

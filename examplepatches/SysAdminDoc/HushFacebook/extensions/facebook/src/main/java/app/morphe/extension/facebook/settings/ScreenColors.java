@@ -45,6 +45,7 @@ import app.morphe.extension.facebook.theme.ForceDarkMode;
 import app.morphe.extension.facebook.theme.MaterialYouSwitch;
 import app.morphe.extension.facebook.theme.MaterialYouTheme;
 import app.morphe.extension.facebook.theme.TonePalette;
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.settings.preference.ImmediateAction;
 
 /**
@@ -791,6 +792,10 @@ final class ScreenColors {
                     - dp(window.getDecorView(), 32), dp(window.getDecorView(), 560));
             window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
+        // The picked Settings language's way, like the page. Android sets the window's own direction
+        // again as the dialog comes up, so this goes on what is inside it.
+        View content = dialog.findViewById(android.R.id.content);
+        if (content != null) L10n.setDirection(content);
         @SuppressWarnings("DiscouragedApi")
         int titleId = dialog.getContext().getResources().getIdentifier("alertTitle", "id", "android");
         TextView title = titleId == 0 ? null : dialog.findViewById(titleId);
@@ -813,6 +818,8 @@ final class ScreenColors {
         for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
             Button button = dialog.getButton(which);
             if (button == null) continue;
+            // Android's strip of buttons goes by the app's language and takes nothing from the dialog.
+            if (button.getParent() instanceof View) L10n.setDirection((View) button.getParent());
             paintAction(button, which == AlertDialog.BUTTON_POSITIVE);
             // The framework button's own insets: the 48dp touch height keeps a 36dp fill, clear of
             // the dialog's edge like every Material button.
@@ -879,6 +886,7 @@ final class ScreenColors {
         field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         field.setMinHeight(dp(field, 48));
         field.setHighlightColor(half(accent));
+        L10n.setBoxSide(field);
         // Android 9 can't swap the cursor or handles, so they keep the framework's colour there.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
         Drawable cursor = field.getTextCursorDrawable();

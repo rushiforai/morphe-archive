@@ -21,7 +21,7 @@
 
 | Файл | Описание | Ссылка |
 |---|---|---|
-| `patches-1.3.0.mpp` | Бандл патчей Morphe для FreeZona World | [Скачать](https://github.com/PerfLite/morphe-patches-zona/releases/latest/download/patches-1.3.0.mpp) |
+| `patches-1.3.2.mpp` | Бандл патчей Morphe для FreeZona World | [Скачать](https://github.com/PerfLite/morphe-patches-zona/releases/latest/download/patches-1.3.2.mpp) |
 
 > Старые версии и список изменений: [Релизы](https://github.com/PerfLite/morphe-patches-zona/releases)
 

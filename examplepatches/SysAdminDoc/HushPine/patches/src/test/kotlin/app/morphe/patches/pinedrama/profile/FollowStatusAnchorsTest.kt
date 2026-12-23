@@ -61,6 +61,24 @@ class FollowStatusAnchorsTest {
         }
     }
 
+    /** 48.3.3 draws a profile's @username from an item of its own, and the label never came up there. */
+    @Test
+    fun `the newer header's username item binds once and leads to the view and the profile`() {
+        Fixtures.forEachDeclared { apk ->
+            val classes = classesOf(apk)
+            val item = classes[USERNAME_ITEM] ?: throw AssertionError("${apk.name}: no $USERNAME_ITEM")
+            assertTrue("${apk.name}: the username item isn't a $PROFILE_ITEM", extends(classes, item, PROFILE_ITEM))
+            val bind = item.methods.filter { UsernameItemBindFingerprint.takes(it, item) }
+            assertEquals("${apk.name}: username binds", 1, bind.size)
+            assertTrue("${apk.name}: ${bind[0].name} has no two free registers", bind[0].implementation!!.registerCount - 1 >= 2)
+            val view = bind[0].boundViewField()
+            assertNotNull("${apk.name}: ${bind[0].name} reads no single view field", view)
+            val base = classes.getValue(PROFILE_ITEM)
+            assertTrue("${apk.name}: $view isn't the base's", base.fields.any { it.name == view && it.type == "Landroid/view/View;" })
+            assertNotNull("${apk.name}: no single common info getter", base.commonInfoGetter())
+        }
+    }
+
     @Test
     fun `the profile info and the account name the relation both ways`() {
         Fixtures.forEachDeclared { apk ->
@@ -87,7 +105,8 @@ class FollowStatusAnchorsTest {
         val root = File("src/main/kotlin").takeIf { it.isDirectory } ?: File("patches/src/main/kotlin")
         val source = File(root, "app/morphe/patches/pinedrama/profile/ShowFollowStatusPatch.kt").readText()
         for (call in listOf("onHeaderText(\${ANDROID_VIEW}Ljava/lang/Object;)V",
-            "onRelationCell(\${ANDROID_VIEW}Ljava/lang/Object;)V", "move-object/from16 v0, p0", "enableFollowStatus()V")) {
+            "onRelationCell(\${ANDROID_VIEW}Ljava/lang/Object;)V", "move-object/from16 v0, p0", "enableFollowStatus()V",
+            "handOverHeaderText(PROFILE_ITEM,", "handOverHeaderText(BASE_UI_COMPONENT,")) {
             assertTrue("the patch never names $call", source.contains(call))
         }
         assertTrue("the flag goes in after both hooks",

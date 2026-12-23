@@ -20,6 +20,8 @@ import java.util.regex.Pattern;
 public final class OpenGraph {
     /** How much of a page to read, at most: the preview image is named in its head. */
     public static final int MAX_HEAD_BYTES = 256 * 1024;
+    // Most heads are far smaller than the most read, so the buffer starts at this and doubles.
+    private static final int FIRST_HEAD_BYTES = 32 * 1024;
 
     // The meta tags that name a page's preview image, best first.
     private static final String[] IMAGE_TAGS = {"og:image", "og:image:secure_url", "og:image:url", "twitter:image", "twitter:image:src"};
@@ -207,11 +209,12 @@ public final class OpenGraph {
      * that slow is refused.
      */
     public static byte[] readHead(InputStream in, int maxBytes, long deadlineMs) throws IOException {
-        byte[] head = new byte[maxBytes];
+        byte[] head = new byte[Math.min(FIRST_HEAD_BYTES, maxBytes)];
         int size = 0;
         while (size < maxBytes) {
             if (System.currentTimeMillis() > deadlineMs) throw new Refused("The page took too long to load");
-            int read = in.read(head, size, maxBytes - size);
+            if (size == head.length) head = Arrays.copyOf(head, Math.min(size * 2, maxBytes));
+            int read = in.read(head, size, head.length - size);
             if (read == -1) break;
             int from = Math.max(0, size - 6);
             size += read;

@@ -164,6 +164,19 @@ public final class SplashLogo {
         return context != null && splash.stock(context) != 0;
     }
 
+    /**
+     * Whether a logo was picked when patching, so the launch theme itself carries it and it can show
+     * with the switch off. The switch's row says so in such a build.
+     */
+    public static boolean pickedWhenPatching(Context context) {
+        try {
+            return splash.stock(context) != 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CUSTOM_SPLASH_LOGO, "picked logo", failure);
+            return false;
+        }
+    }
+
     /** Has {@link #follow} run for [activity] on a background thread, so no frame waits on Android. */
     static void followLater(Activity activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;

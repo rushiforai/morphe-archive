@@ -21,6 +21,8 @@ import app.hushtelegram.extension.shared.Utils;
  * then in its database on Telegram's storage queue, and only one found there goes to Telegram, as
  * the {@code tg://openmessage} link its notifications open. Nothing is asked of Telegram's servers,
  * and the ID stays out of the log.
+ *
+ * <p>Pack creator looks a person up here too, by the ID a sticker pack carries.
  */
 public final class OpenById {
     private OpenById() {}
@@ -31,14 +33,16 @@ public final class OpenById {
     static final String CHAT_LINK = "tg://openmessage?chat_id=";
     private static final Pattern NUMBER = Pattern.compile("-?[0-9]{1,16}");
 
-    /** What was typed, read as an ID: the number Telegram keeps, and whether it can only be a chat. */
+    /** An ID to look for: the number Telegram keeps, and whether it can only be a chat or only a person. */
     static final class Wanted {
         final long id;
         final boolean chatOnly;
+        final boolean personOnly;
 
-        Wanted(long id, boolean chatOnly) {
+        Wanted(long id, boolean chatOnly, boolean personOnly) {
             this.id = id;
             this.chatOnly = chatOnly;
+            this.personOnly = personOnly;
         }
     }
 
@@ -79,10 +83,10 @@ public final class OpenById {
         String text = kept.toString();
         if (!NUMBER.matcher(text).matches()) return null;
         long value = Long.parseLong(text);
-        if (value > 0) return new Wanted(value, false);
+        if (value > 0) return new Wanted(value, false, false);
         if (value == 0) return null;
         long id = value <= CHANNEL_BASE ? CHANNEL_BASE - value : -value;
-        return id > 0 ? new Wanted(id, true) : null;
+        return id > 0 ? new Wanted(id, true, false) : null;
     }
 
     /**
@@ -93,7 +97,16 @@ public final class OpenById {
      */
     public static boolean find(int account, @Nullable String typed, Found found) {
         Wanted wanted = parse(typed);
-        if (wanted == null || account < 0) return false;
+        return wanted != null && look(account, wanted, found);
+    }
+
+    /** {@link #find} for the person [id] only: a chat with the same number never answers for them. */
+    public static boolean findPerson(int account, long id, Found found) {
+        return id > 0 && look(account, new Wanted(id, false, true), found);
+    }
+
+    private static boolean look(int account, Wanted wanted, Found found) {
+        if (account < 0) return false;
         Tables through = tables;
         try {
             through.post(account, () -> {
@@ -120,7 +133,7 @@ public final class OpenById {
     @Nullable
     static String link(Tables in, int account, Wanted wanted) throws ReflectiveOperationException {
         if (!wanted.chatOnly && in.user(account, wanted.id)) return USER_LINK + wanted.id;
-        if (in.chat(account, wanted.id)) return CHAT_LINK + wanted.id;
+        if (!wanted.personOnly && in.chat(account, wanted.id)) return CHAT_LINK + wanted.id;
         return null;
     }
 

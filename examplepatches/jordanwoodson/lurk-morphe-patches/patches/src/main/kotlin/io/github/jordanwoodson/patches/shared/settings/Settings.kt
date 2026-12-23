@@ -58,7 +58,10 @@ internal class SwitchSetting(
     val keepWhenPaused: Boolean = false,
 ) : Setting(key, title, summary, section, default.toString(), parent, restart)
 
-/** One of [choices] (label to value). Injected code reads the value as a number with [intValue]. */
+/**
+ * One of [choices] (label to value). Injected code reads the value as a number with [intValue]. Choosing the value
+ * [fontFile] asks for a font file, which the extension keeps (FontFile).
+ */
 internal class ChoiceSetting(
     key: String,
     title: String,
@@ -68,9 +71,11 @@ internal class ChoiceSetting(
     val choices: List<Pair<String, String>>,
     restart: Boolean = false,
     parent: String? = null,
+    val fontFile: String? = null,
 ) : Setting(key, title, summary, section, default, parent, restart) {
     init {
         require(choices.any { it.second == default }) { "$key: default $default is not a choice" }
+        require(fontFile == null || choices.any { it.second == fontFile }) { "$key: $fontFile is not a choice" }
     }
 }
 
@@ -182,10 +187,12 @@ internal class SettingsScreen(private val app: String) {
                 fields += "choices" to setting.choices.joinToString(",", "[", "]") { (label, value) ->
                     "[${label.json()},${value.json()}]"
                 }
+                if (setting.fontFile != null) fields += "font" to setting.fontFile.json()
             }
             fields.joinToString(",", "{", "}") { (name, value) -> "${name.json()}:$value" }
         }
-        return "{\"name\":\"Lurk\",\"version\":${bundleVersion().json()},\"app\":${app.json()},\"settings\":[$entries]}"
+        val notes = releaseNotes(bundledNotes(), app).joinToString(",", "[", "]") { it.json() }
+        return "{\"name\":\"Lurk\",\"version\":${bundleVersion().json()},\"app\":${app.json()},\"notes\":$notes,\"settings\":[$entries]}"
     }
 }
 
@@ -201,6 +208,30 @@ internal fun String.json() = buildString {
     }
     append('"')
 }
+
+/** This version's section of the changelog, which the build puts in the bundle (patches/build.gradle.kts). */
+private fun bundledNotes(): String =
+    SettingsScreen::class.java.classLoader.getResourceAsStream("lurk/whats-new.md")?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
+
+/**
+ * The changes in [changelog], a section as release.py writes it, that someone who uses [app] notices: the lines
+ * under the app's name and under Shared, as plain text: a dialog would show Markdown's marks as they are.
+ */
+internal fun releaseNotes(changelog: String, app: String): List<String> {
+    var wanted = false
+    return changelog.lines().mapNotNull { line ->
+        if (line.startsWith("### ")) wanted = line.removePrefix("### ").trim() in setOf(app, "Shared")
+        line.takeIf { wanted && it.startsWith("* ") }?.removePrefix("* ")?.replace(COMMIT_LINK, "")
+            ?.replace(LINK) { it.groupValues[1] }?.replace("**", "")?.replace("`", "")?.trim()
+            ?.replaceFirstChar { it.uppercase() }?.ifEmpty { null }
+    }
+}
+
+/** ` ([4472170](https://github.com/.../commit/...))` at the end of a changelog line. */
+private val COMMIT_LINK = Regex("""\s*\(\[[0-9a-f]{7,}]\([^)]*\)\)""")
+
+/** `[#12](https://github.com/.../issues/12)`, which release.py makes of an issue's number. */
+private val LINK = Regex("""\[([^]]*)]\([^)]*\)""")
 
 /** The Version from this bundle's jar manifest, or "" when it can't be read. */
 private fun bundleVersion(): String = runCatching {

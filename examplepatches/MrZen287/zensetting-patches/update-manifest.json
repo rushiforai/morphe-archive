@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T04:56:33Z",
+  "updated_at": "2026-12-22T08:19:10Z",
   "big_update": {
     "notes": "- Sửa tài khoản OA\n- Thêm tuỳ chọn bong bóng chat\n- Tinh chỉnh hệ thống\n\n### Chọn tệp cài đặt\n\nDành cho Android ARM64, nền Zalo 26.12.01. Chọn **arm64.apk** cho bản chính, **clone-arm64.apk** cho bản thứ hai hoặc **.mpp** nếu tự vá bằng Morphe.",
     "mpp_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.4/patches-2.8.0.4.mpp",
@@ -11,17 +11,28 @@
     "apk_main_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.4/Zen-Zalo-26.12.01-2.8.0.4-arm64.apk"
   },
   "hotfix": {
-    "version": "2.8.0.1",
-    "min_base_version": "2.8.0.0",
-    "max_base_version": "2.8.0.0",
-    "reload_mode": "restart",
+    "version": "2.8.0.7",
+    "min_base_version": "2.8.0.4",
+    "max_base_version": "2.8.0.4",
+    "reload_mode": "live",
     "format": "zfix",
-    "dex_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.0/zen-hotfix-2.8.0.1.zfix",
-    "sha256": "11eeee6980d9f9f7eaf27328cffe99cc3445d2be673f737956a784513d7a2dc1",
-    "size": 27309,
-    "notes": "• Sửa thanh tiêu đề bị cắt trên màn hình gập.\n• Thu gọn ô soạn khi xuống dòng và giữ khoảng cách với thanh Aa trên các giao diện Zen.\n• Đánh dấu thẻ có sẵn khi phân loại hội thoại. Có thể thêm thẻ hoặc gỡ phần lưu trong Zen."
+    "dex_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.4/zen-hotfix-2.8.0.7.zfix",
+    "sha256": "32b19e8384549b8c7374129f0ddc04079cb30fe380f619813057b76b4b23bada",
+    "size": 12232,
+    "notes": "- Khôi phục nút cuộn xuống cuối hội thoại ở giữa khung chat, ngang tâm và ẩn hiện cùng bánh răng 2.0.\n- Sửa lỗi dòng đang nhắn tin hiện thoáng qua ở cuối cuộc trò chuyện. Chỉ báo gõ vẫn hiện trên ảnh đại diện.\n- Khi bật báo cuộc gọi cho đồng hồ Huawei, tên người gọi có thể hiện trên màn hình khóa điện thoại để đồng hồ nhận được tên.\n- Đăng được video dài hơn lên Nhật ký: Zen tự hạ mức nén theo độ dài video."
   },
   "hotfixes": [
+    {
+      "version": "2.8.0.1",
+      "min_base_version": "2.8.0.0",
+      "max_base_version": "2.8.0.0",
+      "reload_mode": "restart",
+      "format": "zfix",
+      "dex_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.0/zen-hotfix-2.8.0.1.zfix",
+      "sha256": "11eeee6980d9f9f7eaf27328cffe99cc3445d2be673f737956a784513d7a2dc1",
+      "size": 27309,
+      "notes": "• Sửa thanh tiêu đề bị cắt trên màn hình gập.\n• Thu gọn ô soạn khi xuống dòng và giữ khoảng cách với thanh Aa trên các giao diện Zen.\n• Đánh dấu thẻ có sẵn khi phân loại hội thoại. Có thể thêm thẻ hoặc gỡ phần lưu trong Zen."
+    },
     {
       "version": "2.7.0.5",
       "min_base_version": "2.7.0.0",

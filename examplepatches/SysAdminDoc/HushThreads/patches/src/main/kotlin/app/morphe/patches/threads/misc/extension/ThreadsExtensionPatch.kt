@@ -13,7 +13,8 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patches.shared.misc.extension.EXTENSION_CLASS_DESCRIPTOR
 import app.morphe.patches.shared.misc.extension.sharedExtensionPatch
@@ -48,7 +49,7 @@ internal object SoLoaderInitFingerprint : Fingerprint(
  * an APK with compressed libraries, before any patch runs, and those variants crash on launch while
  * SoLoader still tries to read them straight out of the APK.
  */
-val threadsExtensionPatch = bytecodePatch {
+val threadsExtensionPatch = patch {
     dependsOn(sharedExtensionPatch(extensionName = "threads", isYouTubeOrYouTubeMusic = false))
 
     execute {

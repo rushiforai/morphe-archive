@@ -1,12 +1,18 @@
 // The building blocks of a plugin's settings screens: Crack's components (crack.ts) put together
 // the way its own settings screens put them together, so a screen reads as rows and sections.
-import { crack, type Color, findStepSlider, type TouchEvent } from './crack.ts';
-import { Fragment, h, native, type Node, useRef, useState } from './react.ts';
+import { crack, findStepSlider } from './crack.ts';
+import type { GestureResponderEvent } from 'react-native';
+import type { Color } from './crack.ts';
+import { Fragment, h, native, useEffect, useRef, useState } from './react.ts';
+import type { Node } from './react.ts';
 
 /** A choice as [label, value]. */
-export type Option = [label: string, value: string];
+export type Option<Value extends string = string> = [label: string, value: Value];
 /** Choices under a heading. */
-export type OptionGroup = [heading: string, options: Option[]];
+export type OptionGroup<Value extends string = string> = [
+  heading: string,
+  options: Array<Option<Value>>,
+];
 
 /** A block of related rows with a heading, closed by a divider as in Crack's settings. */
 export function Section(props: { title?: string; children?: Node }) {
@@ -94,7 +100,9 @@ export function TextRow(props: {
   // The value changed from outside, such as a format choice filling in the prefix.
   if (seen !== props.value) {
     setSeen(props.value);
-    if (text !== props.value) setText(props.value);
+    if (text !== props.value) {
+      setText(props.value);
+    }
   }
   const accessibilityLabel = props.label || props.placeholder;
   const state = props.disabled ? 'disabled' : 'enabled';
@@ -153,7 +161,9 @@ export function NumberRow(props: {
   // The value changed from outside, such as a preset.
   if (seen !== props.value) {
     setSeen(props.value);
-    if (parseInt(text, 10) !== props.value) setText(String(props.value));
+    if (Number.parseInt(text, 10) !== props.value) {
+      setText(String(props.value));
+    }
   }
   return (
     <View row items="center" gap={12}>
@@ -169,10 +179,16 @@ export function NumberRow(props: {
           textAlign="right"
           onChangeText={(next) => {
             setText(next);
-            const value = parseInt(next, 10);
-            if (isNaN(value)) return;
-            if (props.min !== undefined && value < props.min) return;
-            if (props.max !== undefined && value > props.max) return;
+            const value = Number.parseInt(next, 10);
+            if (Number.isNaN(value)) {
+              return;
+            }
+            if (props.min !== undefined && value < props.min) {
+              return;
+            }
+            if (props.max !== undefined && value > props.max) {
+              return;
+            }
             props.onChange(value);
           }}
         />
@@ -182,19 +198,19 @@ export function NumberRow(props: {
 }
 
 /** One choice out of a list, as Crack's dropdown. */
-export function SelectRow(props: {
+export function SelectRow<Value extends string>(props: {
   label: string;
   desc?: string;
-  value: string;
-  options?: Option[];
-  groups?: OptionGroup[];
-  onChange(value: string): void;
+  value: Value;
+  options?: Array<Option<Value>>;
+  groups?: Array<OptionGroup<Value>>;
+  onChange(value: Value): void;
 }) {
   const { Select, Typo, View } = crack();
-  const groups: OptionGroup[] = props.groups || [['', props.options || []]];
-  const current = groups
-    .flatMap(([, options]) => options)
-    .find(([, value]) => value === props.value);
+  const groups: Array<OptionGroup<Value>> = props.groups || [['', props.options || []]];
+  const optionOf = (value: string) =>
+    groups.flatMap(([, options]) => options).find(([, each]) => each === value);
+  const current = optionOf(props.value);
   return (
     <View gap={8}>
       <Label label={props.label} desc={props.desc} />
@@ -202,7 +218,10 @@ export function SelectRow(props: {
       <Select.Root
         currentOption={{ value: props.value, label: current ? current[0] : props.value }}
         onChange={(option) => {
-          if (option.value !== props.value) props.onChange(option.value);
+          const picked = optionOf(option.value);
+          if (picked && picked[1] !== props.value) {
+            props.onChange(picked[1]);
+          }
         }}
       >
         <Select.Trigger />
@@ -233,25 +252,25 @@ const THUMB = 18;
 /** How far a finger moves sideways before it drags the slider: less than Android's scroll views wait for. */
 const DRAG_START = 4;
 
-interface SliderRowProps {
+interface SliderRowProps<Value extends string> {
   label: string;
   desc?: string;
-  value: string;
-  options: Option[];
-  onChange(value: string): void;
+  value: Value;
+  options: Array<Option<Value>>;
+  onChange(value: Value): void;
 }
 
 /** With more steps than this, every other stop has a dot in place of its label, so none overlap. */
 const MOST_LABELED = 6;
 
 /** One choice out of a few in order, on Crack's slider with a stop for each. A Crack without the slider gets a dropdown. */
-export function SliderRow(props: SliderRowProps) {
+export function SliderRow<Value extends string>(props: SliderRowProps<Value>) {
   const StepSlider = findStepSlider();
   return StepSlider ? <StopSlider {...props} StepSlider={StepSlider} /> : <SelectRow {...props} />;
 }
 
-function StopSlider(
-  props: SliderRowProps & { StepSlider: NonNullable<ReturnType<typeof findStepSlider>> },
+function StopSlider<Value extends string>(
+  props: SliderRowProps<Value> & { StepSlider: NonNullable<ReturnType<typeof findStepSlider>> },
 ) {
   const { Typo, View } = crack();
   const { options, StepSlider } = props;
@@ -263,7 +282,9 @@ function StopSlider(
   // The value changed from outside, such as a model that does not take the one before.
   if (seen !== props.value) {
     setSeen(props.value);
-    if (value !== props.value) setValue(props.value);
+    if (value !== props.value) {
+      setValue(props.value);
+    }
   }
   const last = options.length - 1;
   const chosen = options.findIndex(([, each]) => each === value);
@@ -271,21 +292,25 @@ function StopSlider(
   const shown = dragged === null && chosen < 0 ? value : (options[at]?.[0] ?? value);
 
   /** The stop nearest to a finger. */
-  const under = ({ nativeEvent }: TouchEvent): number => {
+  const under = ({ nativeEvent }: GestureResponderEvent): number => {
     const length = width.current - THUMB;
-    if (length <= 0) return at;
+    if (length <= 0) {
+      return at;
+    }
     const from = nativeEvent.pageX - touch.current.left - THUMB / 2;
     return Math.max(0, Math.min(last, Math.round((from / length) * last)));
   };
-  const drag = (event: TouchEvent) => setDragged(under(event));
+  const drag = (event: GestureResponderEvent) => setDragged(under(event));
   const choose = (stop: number) => {
     setDragged(null);
     const next = options[Math.max(0, Math.min(last, stop))][1];
-    if (next === value) return;
+    if (next === value) {
+      return;
+    }
     setValue(next);
     props.onChange(next);
   };
-  const release = (event: TouchEvent) => choose(under(event));
+  const release = (event: GestureResponderEvent) => choose(under(event));
 
   return (
     <View gap={8}>
@@ -380,9 +405,12 @@ function Chevron(props: { direction: keyof typeof CHEVRONS }) {
 export function Spinner() {
   const { ActivityIndicator } = native();
   const { View } = crack();
-  const theme = palace.modules.lookupModule(palace.modules.withProps('Typo', 'useColors'))[0] as
-    | { useColors(): { colors: Record<Color, string> } }
-    | undefined;
+  const [theme] = palace.modules.lookupModule(
+    palace.modules.withProps<{ useColors(): { colors: Record<Color, string> } }>(
+      'Typo',
+      'useColors',
+    ),
+  );
   const color = theme?.useColors().colors.lineGray1;
   return (
     <View width={24} height={24} items="center" justify="center">
@@ -445,6 +473,126 @@ export function Stat(props: { label: string; value: string; ok: boolean }) {
         numberOfLines={1}
       >
         {props.value}
+      </Typo>
+    </View>
+  );
+}
+
+/** One row of what `Details` shows under its text: plain text or small chips, under an optional quote. */
+export interface Detail {
+  label: string;
+  value: string | ReadonlyArray<string>;
+  quote?: string;
+}
+
+/** A text with a box of labeled rows about it underneath. */
+export function Details(props: { body: string; details: ReadonlyArray<Detail> }) {
+  const { Typo, View } = crack();
+  return (
+    <View gap={12} pb={8}>
+      <Typo size="sm">{props.body}</Typo>
+      <View bg="secondary" rounded={12} ph={14} pv={12} gap={8}>
+        {props.details.map((detail, index) => (
+          <View key={index} row gap={14}>
+            <Typo size="xs" fontColor="mutedForeground" style={{ width: 84 }}>
+              {detail.label}
+            </Typo>
+            <View flex gap={2}>
+              {detail.quote ? (
+                <View style={{ borderLeftWidth: 2, paddingLeft: 8 }} borderColor="border">
+                  <Typo size="xs">{`“${detail.quote}”`}</Typo>
+                </View>
+              ) : null}
+              {typeof detail.value === 'string' ? (
+                <Typo
+                  size="xs"
+                  weight={detail.quote ? undefined : 'medium'}
+                  fontColor={detail.quote ? 'mutedForeground' : undefined}
+                >
+                  {detail.value}
+                </Typo>
+              ) : (
+                <View row gap={4} style={{ flexWrap: 'wrap' }}>
+                  {detail.value.map((chip) => (
+                    <View key={chip} border rounded={6} ph={6}>
+                      <Typo size="xs">{chip}</Typo>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The height a medium dialog keeps for itself around its content, in dp: a two-line title, a
+ * two-line description, the buttons, the panel's padding and gaps, and a margin above and below.
+ */
+const DIALOG_CHROME = 320;
+/** The least a dialog's content shows before it scrolls, on a screen too short for the rest. */
+const DIALOG_CONTENT_MIN = 120;
+
+/**
+ * A labeled text and its details, as a medium dialog's content. It grows as tall as the screen
+ * leaves room for under the dialog's title and above its buttons, then scrolls, with its
+ * scrollbar showing that there is more.
+ */
+export function DetailsDialogContent(props: {
+  label: string;
+  body: string;
+  details?: ReadonlyArray<Detail>;
+}) {
+  const { Typo, View } = crack();
+  const { ScrollView, useWindowDimensions } = native();
+  const { height } = useWindowDimensions();
+  return (
+    <ScrollView
+      persistentScrollbar
+      style={{ maxHeight: Math.max(DIALOG_CONTENT_MIN, height - DIALOG_CHROME) }}
+    >
+      <View gap={4}>
+        <Typo size="xs" fontColor="mutedForeground">
+          {props.label}
+        </Typo>
+        {props.details ? (
+          <Details body={props.body} details={props.details} />
+        ) : (
+          <Typo size="sm">{props.body}</Typo>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+const PULSE_MS = 500;
+
+/** A pulsing note of work a plugin does in the background. The first of a row keeps to its right end. */
+export function BusyPill(props: { label: string; first: boolean }) {
+  const { Typo, View } = crack();
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setOn(!on), PULSE_MS);
+    return () => clearTimeout(timer);
+  }, [on]);
+  return (
+    <View
+      pointerEvents="none"
+      row
+      items="center"
+      gap={6}
+      border
+      borderColor="border"
+      rounded={12}
+      bg="card"
+      style={{ marginLeft: props.first ? 'auto' : 0, paddingHorizontal: 10, paddingVertical: 4 }}
+    >
+      <View width={8} height={8} rounded={4} bg="green" style={{ opacity: on ? 1 : 0.35 }} />
+      <Typo size="xs" leading="none" fontColor="mutedForeground" numberOfLines={1}>
+        {props.label}
       </Typo>
     </View>
   );

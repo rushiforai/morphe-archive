@@ -17,6 +17,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -24,6 +26,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.morphe.extension.hushthreads.ads.RepostSettings;
+import app.morphe.extension.hushthreads.comments.CommentSettings;
+import app.morphe.extension.hushthreads.download.SaveSettings;
+import app.morphe.extension.hushthreads.misc.ShareDomain;
+import app.morphe.extension.hushthreads.misc.SimRegions;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -31,7 +38,7 @@ import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.SettingsJson;
 
 /**
- * Keeps a switch nobody touched on the value it had when a later build changes its default.
+ * Keeps a setting nobody touched on the value it had when a later build changes its default.
  *
  * <p>A switch left at its default isn't stored, so it reads the default of whichever build runs,
  * and a new default would turn it without a word. So the main process keeps a receipt in the
@@ -55,6 +62,12 @@ import app.morphe.extension.shared.settings.SettingsJson;
  * <p>The two steps are apart because {@link PatchFamily}, which knows the families, loads
  * {@link Settings}: the switches' own loading can't ask it without the two classes loading each
  * other, which two threads could do at once and wait on each other forever.
+ *
+ * <p>The settings that aren't switches (the save folder, the SIM region and the rest) are declared
+ * outside {@link Settings}, so for the same reason they're compared in the second step. What
+ * Threads read of one before its start finished keeps this build's default until the next start.
+ * The receipt names their defaults apart from the switches', where a build from before it had them
+ * doesn't look.
  */
 public final class SettingsUpgrade {
     /** The receipt's key in the settings store. */
@@ -67,6 +80,8 @@ public final class SettingsUpgrade {
     static final String SCHEMA_NAME = "schema";
     static final String FAMILIES_NAME = "families";
     static final String DEFAULTS_NAME = "defaults";
+    /** The defaults of the settings that aren't switches, each as the text the store would hold. */
+    static final String VALUES_NAME = "values";
 
     private static final SettingsJson.Limits LIMITS = new SettingsJson.Limits(3, 256, 64, 64, MAX_BYTES);
 
@@ -96,7 +111,7 @@ public final class SettingsUpgrade {
             // Nothing may have read a switch by the end of Threads' start, and then the switches
             // haven't loaded or been compared. PatchFamily loads them, so ask it first.
             Set<PatchFamily> families = PatchFamily.inThisBuild();
-            if (!earlierDefaultsSaved) {
+            if (!earlierDefaultsSaved || !keepEarlierValues(store(), values().keySet())) {
                 Logger.printInfo(() -> "Settings upgrade: the receipt waits until the earlier defaults are saved");
                 return;
             }
@@ -141,7 +156,7 @@ public final class SettingsUpgrade {
                     editor.putBoolean(entry.getKey().key, entry.getValue());
                     settled.put(entry.getKey().key, entry.getKey().defaultValue);
                 }
-                editor.putString(RECEIPT, Receipt.write(earlier.families, settled));
+                editor.putString(RECEIPT, Receipt.write(earlier.families, settled, earlier.values));
                 if (!editor.commit()) throw new IllegalStateException("The settings store refused the commit");
             } catch (RuntimeException failure) {
                 // Nothing changes. The receipt stays, so the next start tries again.
@@ -157,8 +172,72 @@ public final class SettingsUpgrade {
     }
 
     /**
+     * The same for the settings that aren't switches: each of [settings] that isn't stored gets the
+     * default the receipt in [store] names, when that isn't its default now and this build still
+     * has it. For the main process only.
+     *
+     * @return false when the commit failed and nothing changed.
+     */
+    static boolean keepEarlierValues(SharedPreferences store, Collection<Setting<?>> settings) {
+        // Every setting's save holds this lock, so none lands between the look and the commit.
+        synchronized (Setting.class) {
+            Receipt earlier = Receipt.parse(receiptText(store));
+            if (earlier == null) return true;
+            Map<Setting<?>, String> kept = new LinkedHashMap<>();
+            Map<String, String> settled = new LinkedHashMap<>(earlier.values);
+            for (Setting<?> setting : settings) {
+                String before = earlier.values.get(setting.key);
+                String now = storedText(setting.defaultValue);
+                if (before == null || before.equals(now) || store.contains(setting.key) || !canHold(setting, before)) continue;
+                kept.put(setting, before);
+                settled.put(setting.key, now);
+            }
+            if (kept.isEmpty()) return true;
+            try {
+                SharedPreferences.Editor editor = store.edit();
+                for (Map.Entry<Setting<?>, String> entry : kept.entrySet()) {
+                    editor.putString(entry.getKey().key, entry.getValue());
+                }
+                editor.putString(RECEIPT, Receipt.write(earlier.families, earlier.defaults, settled));
+                if (!editor.commit()) throw new IllegalStateException("The settings store refused the commit");
+            } catch (RuntimeException failure) {
+                Logger.printException(() -> "Settings upgrade: couldn't keep the earlier values", failure);
+                return false;
+            }
+            for (Map.Entry<Setting<?>, String> entry : kept.entrySet()) {
+                Setting.privateSetValueFromString(entry.getKey(), entry.getValue());
+            }
+            Logger.printInfo(() -> "Settings upgrade: kept the earlier default of " + kept.size() + " settings that aren't switches");
+            return true;
+        }
+    }
+
+    /** What the settings store holds for [value], a setting's that isn't a switch. */
+    private static String storedText(Object value) {
+        return value instanceof Enum ? ((Enum<?>) value).name() : value.toString();
+    }
+
+    /** Whether [setting] can hold [text] in this build: a choice or a number has to be one it still knows. */
+    private static boolean canHold(Setting<?> setting, String text) {
+        if (setting.defaultValue instanceof Enum) {
+            for (Object choice : ((Enum<?>) setting.defaultValue).getDeclaringClass().getEnumConstants()) {
+                if (((Enum<?>) choice).name().equals(text)) return true;
+            }
+            return false;
+        }
+        if (setting.defaultValue instanceof Integer) {
+            try {
+                Integer.parseInt(text);
+            } catch (NumberFormatException notANumber) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Replaces the receipt in [store] with this [build]'s families and the defaults of the
-     * switches this install has had, and writes nothing when that's what it holds already.
+     * settings this install has had, and writes nothing when that's what it holds already.
      *
      * @return whether the store holds this build's receipt now.
      */
@@ -177,11 +256,19 @@ public final class SettingsUpgrade {
                 defaults.put(setting.key, setting.defaultValue);
             }
         }
+        Map<String, String> values = new LinkedHashMap<>();
+        for (Map.Entry<Setting<?>, Set<PatchFamily>> entry : values().entrySet()) {
+            Setting<?> setting = entry.getKey();
+            if (!Collections.disjoint(build, entry.getValue()) || store.contains(setting.key)
+                    || (earlier != null && earlier.values.containsKey(setting.key))) {
+                values.put(setting.key, storedText(setting.defaultValue));
+            }
+        }
         List<String> families = new ArrayList<>();
         for (PatchFamily family : PatchFamily.values()) {
             if (build.contains(family)) families.add(family.name());
         }
-        String receipt = Receipt.write(families, defaults);
+        String receipt = Receipt.write(families, defaults, values);
         if (receipt.equals(text)) return true;
         if (earlier != null) {
             logFamilies(earlier.families, build);
@@ -207,6 +294,22 @@ public final class SettingsUpgrade {
         for (PatchFamily family : PatchFamily.values()) {
             for (BooleanSetting setting : family.switches) all.put(setting, family);
         }
+        return all;
+    }
+
+    /** Every setting the receipt can hold that isn't a switch, with the families that read it. */
+    static Map<Setting<?>, Set<PatchFamily>> values() {
+        Map<Setting<?>, Set<PatchFamily>> all = new LinkedHashMap<>();
+        all.put(CommentSettings.FILTER_COMMENT_PATTERNS, EnumSet.of(PatchFamily.FILTER_COMMENTS, PatchFamily.FILTER_FEED_POSTS));
+        all.put(RepostSettings.ACCOUNTS, EnumSet.of(PatchFamily.HIDE_REPOSTS));
+        Set<PatchFamily> save = EnumSet.of(PatchFamily.SAVE_MEDIA);
+        all.put(SaveSettings.DOWNLOAD_QUALITY, save);
+        all.put(SaveSettings.SAVE_FOLDER, save);
+        all.put(SaveSettings.FILENAME_TEMPLATE, save);
+        all.put(SaveSettings.REPLY_LIMIT, save);
+        all.put(SaveSettings.REPLY_DEPTH, save);
+        all.put(SimRegions.REGION, EnumSet.of(PatchFamily.SPOOF_SIM_REGION));
+        all.put(ShareDomain.DOMAIN, EnumSet.of(PatchFamily.SANITIZE_SHARING_LINKS));
         return all;
     }
 
@@ -252,10 +355,13 @@ public final class SettingsUpgrade {
         /** Family names as the build wrote them, ones this build doesn't know included. */
         final Set<String> families;
         final Map<String, Boolean> defaults;
+        /** Empty for a receipt from before it named the settings that aren't switches. */
+        final Map<String, String> values;
 
-        private Receipt(Set<String> families, Map<String, Boolean> defaults) {
+        private Receipt(Set<String> families, Map<String, Boolean> defaults, Map<String, String> values) {
             this.families = families;
             this.defaults = defaults;
+            this.values = values;
         }
 
         /** The receipt [text] holds, or null when there's none, or none this build can read. */
@@ -267,8 +373,10 @@ public final class SettingsUpgrade {
                 Object schema = root.opt(SCHEMA_NAME);
                 Object families = root.opt(FAMILIES_NAME);
                 Object defaults = root.opt(DEFAULTS_NAME);
+                Object others = root.has(VALUES_NAME) ? root.opt(VALUES_NAME) : new JSONObject();
                 if (!(schema instanceof Integer) || (Integer) schema != SCHEMA
-                        || !(families instanceof JSONArray) || !(defaults instanceof JSONObject)) {
+                        || !(families instanceof JSONArray) || !(defaults instanceof JSONObject)
+                        || !(others instanceof JSONObject)) {
                     return null;
                 }
                 Set<String> names = new LinkedHashSet<>();
@@ -278,32 +386,43 @@ public final class SettingsUpgrade {
                     if (!(name instanceof String)) return null;
                     names.add((String) name);
                 }
-                Map<String, Boolean> values = new LinkedHashMap<>();
+                Map<String, Boolean> switches = new LinkedHashMap<>();
                 JSONObject table = (JSONObject) defaults;
                 for (Iterator<String> keys = table.keys(); keys.hasNext(); ) {
                     String key = keys.next();
                     Object value = table.opt(key);
                     if (!(value instanceof Boolean)) return null;
-                    values.put(key, (Boolean) value);
+                    switches.put(key, (Boolean) value);
                 }
-                return new Receipt(names, values);
+                Map<String, String> values = new LinkedHashMap<>();
+                JSONObject texts = (JSONObject) others;
+                for (Iterator<String> keys = texts.keys(); keys.hasNext(); ) {
+                    String key = keys.next();
+                    Object value = texts.opt(key);
+                    if (!(value instanceof String)) return null;
+                    values.put(key, (String) value);
+                }
+                return new Receipt(names, switches, values);
             } catch (IOException | JSONException | RuntimeException unreadable) {
                 return null;
             }
         }
 
-        static String write(Collection<String> familyNames, Map<String, Boolean> defaults) {
+        static String write(Collection<String> familyNames, Map<String, Boolean> defaults, Map<String, String> values) {
             try {
                 JSONArray families = new JSONArray();
                 for (String name : familyNames) families.put(name);
-                JSONObject values = new JSONObject();
+                JSONObject switches = new JSONObject();
                 for (Map.Entry<String, Boolean> entry : defaults.entrySet()) {
-                    values.put(entry.getKey(), entry.getValue().booleanValue());
+                    switches.put(entry.getKey(), entry.getValue().booleanValue());
                 }
+                JSONObject others = new JSONObject();
+                for (Map.Entry<String, String> entry : values.entrySet()) others.put(entry.getKey(), entry.getValue());
                 return new JSONObject()
                         .put(SCHEMA_NAME, SCHEMA)
                         .put(FAMILIES_NAME, families)
-                        .put(DEFAULTS_NAME, values)
+                        .put(DEFAULTS_NAME, switches)
+                        .put(VALUES_NAME, others)
                         .toString();
             } catch (JSONException impossible) {
                 throw new IllegalStateException(impossible);

@@ -115,6 +115,11 @@ def verify(patched_root, stock_root):
     assert len(activities) == 1, f'{target} is not declared once'
     activity = activities[0]
     assert not any(is_launcher(f) for f in activity.findall('intent-filter')), f'{name} is still a launcher entry'
+    # Clone app gives a second install its own links: a scheme or host that is the package name follows the new one.
+    for data in stock_activity.iter('data'):
+        for attribute in ('scheme', 'host'):
+            if data.get(A + attribute) == stock_package:
+                data.set(A + attribute, manifest.get('package'))
     kept = [shape(f) for f in stock_activity.findall('intent-filter') if not is_launcher(f)]
     assert [shape(f) for f in activity.findall('intent-filter')] == kept, f'{name} lost or changed a link filter'
     launcher_filters = [shape(f) for f in stock_activity.findall('intent-filter') if is_launcher(f)]

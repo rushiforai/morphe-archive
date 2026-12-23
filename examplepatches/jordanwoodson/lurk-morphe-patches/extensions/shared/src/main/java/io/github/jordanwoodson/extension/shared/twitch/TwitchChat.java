@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -90,10 +91,15 @@ public final class TwitchChat {
     /** Injection point: the text of a message that was deleted before it was shown, or null for the placeholder. */
     public static SpannedString deletedBody(SpannedString body) {
         if (body == null || !Settings.isEnabled(SHOW_DELETED)) return null;
-        SpannableStringBuilder text = new SpannableStringBuilder(body);
-        text.setSpan(new DeletedSpan(), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        Logger.d("chat: kept a message deleted before it was shown");
-        return new SpannedString(text);
+        try {
+            SpannableStringBuilder text = new SpannableStringBuilder(body);
+            text.setSpan(new DeletedSpan(), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            Logger.d("chat: kept a message deleted before it was shown");
+            return new SpannedString(text);
+        } catch (RuntimeException e) {
+            Guarded.failed("chat: deleted message", e);
+            return null;
+        }
     }
 
     /**
@@ -102,10 +108,15 @@ public final class TwitchChat {
      */
     public static Spanned deletedLine(SpannedString line, int bodyStart) {
         if (line == null || bodyStart < 0 || bodyStart > line.length() || !Settings.isEnabled(SHOW_DELETED)) return null;
-        SpannableStringBuilder text = new SpannableStringBuilder(line);
-        text.setSpan(new DeletedSpan(), bodyStart, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        Logger.d("chat: kept a deleted message");
-        return text;
+        try {
+            SpannableStringBuilder text = new SpannableStringBuilder(line);
+            text.setSpan(new DeletedSpan(), bodyStart, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            Logger.d("chat: kept a deleted message");
+            return text;
+        } catch (RuntimeException e) {
+            Guarded.failed("chat: deleted message", e);
+            return null;
+        }
     }
 
     /** Injection point: whether a moderator's clear of the whole chat is ignored. Timeouts and bans still apply. */

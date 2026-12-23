@@ -13,6 +13,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -47,6 +48,7 @@ internal fun hookBubbles(row: List<MutableMethod>): List<MutableMethod> {
     edited += hookSentTextPaint(caption.one("y2", listOf(MESSAGE, STRING, "I", "Z"), "Lhl4;"))
 
     // Phase 2: runs.
+    edited += hookRunEnd()
     edited += hookAvatarRule(row.one("y", listOf(MESSAGE, GROUPING), "Z"))
     edited += hookAvatarRebindCheck(row.one("L", listOf(MESSAGE, GROUPING), "Z"))
     edited += hookAvatarPosition(row.one("l1", listOf("I", "Z"), "V"))
@@ -326,6 +328,43 @@ private fun hookAvatarRule(method: MutableMethod): MutableMethod {
         return v0
         """,
     )
+    return method
+}
+
+/**
+ * `fr4.a0()` groups the messages, newest first, and keeps "the older message ends a run" (its `sy3.f`) for the
+ * next round: another sender, or more than 30 minutes apart. A system line ("X changed the chat background")
+ * has a sender too, so it would join the run and take the avatar, which it does not draw. Zalo's own rule for
+ * `sy3.g`, `p0(a, b)` = "b can be in one run with a", is false for every such line; asked with the line itself
+ * as both arguments (same sender), it tells the extension to end the run there.
+ */
+private fun hookRunEnd(): MutableMethod {
+    val method = mutableClassDefBy("Lfr4;").methods.toList().one("a0", emptyList(), "V")
+    val instructions = method.instructionList()
+    val gap = instructions.withIndex().single { (_, instruction) ->
+        (instruction as? WideLiteralInstruction)?.wideLiteral == 1_800_000L
+    }.index
+    val equals = (gap until instructions.size).first {
+        methodOf(instructions[it])?.let { call -> call.definingClass == "Ljava/lang/String;" && call.name == "equals" } == true
+    }
+    // The newer message is the first one whose sender is read.
+    val message = (gap..equals).first { fieldOf(instructions[it])?.let { field -> field.definingClass == MESSAGE && field.name == "c" } == true }
+        .let { (instructions[it] as TwoRegisterInstruction).registerB }
+    val adapter = (instructions.single { methodOf(it)?.let { call -> call.definingClass == "Lfr4;" && call.name == "s0" } == true }
+        as FiveRegisterInstruction).registerC
+    val free = (instructions[equals + 1] as OneRegisterInstruction).registerA
+    val store = (equals until instructions.size).first { instructions[it].opcode == Opcode.MOVE_FROM16 }
+    check(store - equals < 10) { "fr4.a0: the run end is not stored after the sender check" }
+    val (kept, value) = (instructions[store] as TwoRegisterInstruction).let { it.registerA to it.registerB }
+    check(listOf(free, value, message, adapter).distinct().size == 4) { "fr4.a0: unexpected registers" }
+    // After the store, which both outcomes branch to.
+    method.addInstructions(store + 1, """
+        invoke-virtual {v$adapter, v$message, v$message}, Lfr4;->p0($MESSAGE$MESSAGE)Z
+        move-result v$free
+        invoke-static {v$value, v$free}, $MODERN_CHAT->runEnds(ZZ)Z
+        move-result v$value
+        move/from16 v$kept, v$value
+    """.trimIndent())
     return method
 }
 

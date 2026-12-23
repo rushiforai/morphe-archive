@@ -376,284 +376,35 @@ public class AutomaticClearDisplayTest {
         assertEquals(List.of(false, true, false, false, true), events);
     }
 
+    @Test public void withNoDelayEachVideoClearsAsItStartsAndARestoreStaysWithItsVideo() {
+        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
+        List<Boolean> events = new ArrayList<>();
+        RememberClearDisplayPatch.firstFrame("one", () -> true, events::add);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+
+        RememberClearDisplayPatch.firstFrame("two", () -> true, events::add);
+        assertEquals(List.of(false, true, false), events);
+        assertFalse(RememberClearDisplayPatch.isClearDisplayNow());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(List.of(false, true, false, true), events);
+
+        // Restore display, or any change PineDrama makes itself, holds for that video.
+        RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 2));
+        RememberClearDisplayPatch.firstFrame("two", () -> true, events::add);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse("the restore didn't stick", RememberClearDisplayPatch.isClearDisplayNow());
+        // The next video is cleared again.
+        RememberClearDisplayPatch.firstFrame("three", () -> true, events::add);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+    }
+
     /**
      * Switched off while it had the controls hidden: PineDrama shows them on the next video by
      * itself (S22, 2026-09-23), and the live state has to say so, or the tab strip hide keeps
      * PineDrama's top strip away with the feature off. Once shown, later videos ask nothing more.
      */
-    /**
-     * With no delay the next video is cleared as soon as it starts, but PineDrama's clear mode
-     * belongs to one video, so between the swipe and that clear the incoming one would show its
-     * controls (#84). The cleared state carries across the swipe until something asks for the
-     * controls back.
-     */
-    @Test public void withNoDelayTheClearCarriesAcrossTheSwipe() {
-        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
-        List<Boolean> events = new ArrayList<>();
-        assertFalse(RememberClearDisplayPatch.isCarryingClear());
-        RememberClearDisplayPatch.firstFrame("one", () -> true, events::add);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
-        assertTrue("the automatic clear isn't carried", RememberClearDisplayPatch.isCarryingClear());
-
-        RememberClearDisplayPatch.firstFrame("two", () -> true, events::add);
-        assertEquals(List.of(false, true, false), events);
-        assertFalse(RememberClearDisplayPatch.isClearDisplayNow());
-        assertTrue("the swipe dropped the carried clear", RememberClearDisplayPatch.isCarryingClear());
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertEquals(List.of(false, true, false, true), events);
-        assertTrue(RememberClearDisplayPatch.isCarryingClear());
-
-        // Restore display, or any change PineDrama makes itself, ends it.
-        RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 2));
-        assertFalse("a manual restore kept the controls away", RememberClearDisplayPatch.isCarryingClear());
-        RememberClearDisplayPatch.firstFrame("two", () -> true, events::add);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertFalse("the restore didn't stick", RememberClearDisplayPatch.isClearDisplayNow());
-        assertFalse(RememberClearDisplayPatch.isCarryingClear());
-        // The next video is cleared again, as before, and carries again.
-        RememberClearDisplayPatch.firstFrame("three", () -> true, events::add);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
-        assertTrue(RememberClearDisplayPatch.isCarryingClear());
-    }
-
-    /**
-     * A video opened from search after the controls were brought back on the feed (which a
-     * search starts with, since Clear display hides the search button) showed them for about half
-     * a second, until its player's first progress report started its clear (S22 2026-10-12, #84).
-     * A newly opened page carries the clear from its first draw, the way a cold start does.
-     */
-    @Test public void aNewlyOpenedPageCarriesTheClearAfterARestoreOnTheFeed() {
-        SettingsStatus.automaticClearDisplayEnabled = true;
-        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
-        List<Boolean> events = new ArrayList<>();
-        RememberClearDisplayPatch.firstFrame("feed", () -> true, events::add);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 2));
-        assertFalse(RememberClearDisplayPatch.isCarryingClear());
-
-        RememberClearDisplayPatch.onPageOpened(null);
-        assertTrue("the result's controls show until its clear lands", RememberClearDisplayPatch.isCarryingClear());
-        RememberClearDisplayPatch.firstFrame("result", () -> true, events::add);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
-        assertTrue(RememberClearDisplayPatch.isCarryingClear());
-    }
-
-    /**
-     * Back on the video whose controls were brought back, with a page's start window still open
-     * because that page never played anything: the window's focus coming back runs the video's
-     * first frame again, and the controls stay up.
-     */
-    @Test public void aStartWindowEndsBackOnTheRestoredVideo() {
-        SettingsStatus.automaticClearDisplayEnabled = true;
-        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
-        List<Boolean> events = new ArrayList<>();
-        RememberClearDisplayPatch.firstFrame("one", () -> true, events::add);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 2));
-
-        RememberClearDisplayPatch.onPageOpened(null);
-        RememberClearDisplayPatch.firstFrame("one", () -> true, events::add);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertFalse("the restore was undone", RememberClearDisplayPatch.isClearDisplayNow());
-        assertFalse("the controls stayed away", RememberClearDisplayPatch.isCarryingClear());
-    }
-
-    /**
-     * Backing out of a page before its clear landed gives the controls of the video behind it
-     * back at once, not after the page's limit, and only that page leaving does (review of
-     * 1fe6863a9).
-     */
-    @Test public void aPageLeftBeforeItsClearLandsEndsItsWindow() {
-        SettingsStatus.automaticClearDisplayEnabled = true;
-        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
-        List<Boolean> events = new ArrayList<>();
-        RememberClearDisplayPatch.firstFrame("feed", () -> true, events::add);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 2));
-        try (var page = Robolectric.buildActivity(android.app.Activity.class).setup();
-             var other = Robolectric.buildActivity(android.app.Activity.class).setup()) {
-            RememberClearDisplayPatch.onPageOpened(page.get());
-            assertTrue(RememberClearDisplayPatch.isCarryingClear());
-            RememberClearDisplayPatch.onPageLeft(other.get());
-            assertTrue("another screen pausing ended the page's window", RememberClearDisplayPatch.isCarryingClear());
-            RememberClearDisplayPatch.onPageLeft(page.get());
-            assertFalse("the feed's restored controls stayed hidden", RememberClearDisplayPatch.isCarryingClear());
-        }
-    }
-
-    /** A page whose post never plays (a photo post reports nothing) gets its controls back soon. */
-    @Test public void aPageThatNeverPlaysGetsItsControlsBackAfterItsLimit() {
-        SettingsStatus.automaticClearDisplayEnabled = true;
-        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
-        RememberClearDisplayPatch.onPageOpened(null);
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RememberClearDisplayPatch.PAGE_LIMIT_MS - 100));
-        assertTrue(RememberClearDisplayPatch.isCarryingClear());
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
-        assertFalse("the page's controls stayed away", RememberClearDisplayPatch.isCarryingClear());
-    }
-
-    /**
-     * Backing out of a cleared video page posts no exit, so the live state still says cleared as
-     * the next page opens, and PineDrama's top bar showed over its first frames (Favorites, S22
-     * 2026-10-27, #84). The new page counts as uncleared until a clear lands on it, it goes, or
-     * its limit passes.
-     */
-    @Test public void aPageOpenedAfterAClearedOneIsUnclearedUntilItsOwnClearLands() {
-        SettingsStatus.automaticClearDisplayEnabled = true;
-        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
-        List<Boolean> events = new ArrayList<>();
-        RememberClearDisplayPatch.firstFrame("liked", () -> true, events::add);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
-        assertFalse(RememberClearDisplayPatch.isPageUncleared());
-
-        try (var page = Robolectric.buildActivity(android.app.Activity.class).setup()) {
-            RememberClearDisplayPatch.onPageOpened(page.get());
-            assertTrue("the last page's clear stood in for this one's",
-                    RememberClearDisplayPatch.isPageUncleared());
-            assertTrue(RememberClearDisplayPatch.isCarryingClear());
-            RememberClearDisplayPatch.firstFrame("favorite", () -> true, events::add);
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
-            assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
-            assertFalse("its own clear landed", RememberClearDisplayPatch.isPageUncleared());
-
-            RememberClearDisplayPatch.onPageOpened(page.get());
-            RememberClearDisplayPatch.onPageLeft(page.get());
-            assertFalse("the page went", RememberClearDisplayPatch.isPageUncleared());
-        }
-        RememberClearDisplayPatch.onPageOpened(null);
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RememberClearDisplayPatch.PAGE_LIMIT_MS));
-        assertFalse("a page that never clears keeps its top bar after the limit",
-                RememberClearDisplayPatch.isPageUncleared());
-    }
-
-    /** With a delay the controls show first anyway, so a new page carries nothing. */
-    @Test public void aPageOpenedWithADelayCarriesNothing() {
-        SettingsStatus.automaticClearDisplayEnabled = true;
-        RememberClearDisplayPatch.onPageOpened(null);
-        assertFalse(RememberClearDisplayPatch.isCarryingClear());
-        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
-        assertTrue(RememberClearDisplayPatch.isCarryingClear());
-    }
-
-    /**
-     * A remembered Clear display lands on each video as it starts, so it carries the way the
-     * automatic path does: a video opened from Favorites showed its controls for about a second
-     * until its clear landed (#84).
-     */
-    @Test public void aRememberedClearCarriesUntilItsTurnedOff() {
-        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
-        Settings.CLEAR_DISPLAY.save(true);
-        try {
-            RememberClearDisplayPatch.firstFrame("one", () -> true, value -> true);
-            assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
-            assertTrue("the remembered clear isn't carried", RememberClearDisplayPatch.isCarryingClear());
-
-            // A clear PineDrama didn't take carries nothing.
-            RememberClearDisplayPatch.firstFrame("two", () -> true, value -> false);
-            assertFalse(RememberClearDisplayPatch.isCarryingClear());
-            RememberClearDisplayPatch.firstFrame("three", () -> true, value -> true);
-            assertTrue(RememberClearDisplayPatch.isCarryingClear());
-
-            // Restore display saves the choice off, and nothing carries from there.
-            RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 2));
-            assertFalse(Settings.CLEAR_DISPLAY.get());
-            assertFalse(RememberClearDisplayPatch.isCarryingClear());
-        } finally {
-            Settings.CLEAR_DISPLAY.resetToDefault();
-        }
-    }
-
-    /**
-     * Before the first video of a cold start, a choice that clears each video as it starts keeps
-     * the tabs and the buttons away already. They showed under PineDrama's spinner and on the first
-     * video for about a second (#84). A feed that never loads gets them back.
-     */
-    @Test public void aColdStartCarriesTheSavedClearUntilTheFirstVideo() {
-        SettingsStatus.automaticClearDisplayEnabled = true;
-        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
-        Settings.CLEAR_DISPLAY.save(true);
-        try {
-            RememberClearDisplayPatch.resetForTests();
-            assertTrue("a cold start showed the controls", RememberClearDisplayPatch.isCarryingClear());
-            RememberClearDisplayPatch.firstFrame("first", () -> true, value -> true);
-            assertTrue(RememberClearDisplayPatch.isCarryingClear());
-
-            // A first video PineDrama wouldn't clear ends it.
-            RememberClearDisplayPatch.resetForTests();
-            assertTrue(RememberClearDisplayPatch.isCarryingClear());
-            RememberClearDisplayPatch.firstFrame("refused", () -> true, value -> false);
-            assertFalse(RememberClearDisplayPatch.isCarryingClear());
-
-            // So does a LIVE preview or an ad, which PineDrama never clears.
-            RememberClearDisplayPatch.resetForTests();
-            RememberClearDisplayPatch.firstFrame(null, () -> true, value -> true);
-            assertFalse(RememberClearDisplayPatch.isCarryingClear());
-
-            // A feed that never loads gets its tabs back.
-            RememberClearDisplayPatch.resetForTests();
-            assertTrue(RememberClearDisplayPatch.isCarryingClear());
-            Shadows.shadowOf(Looper.getMainLooper())
-                    .idleFor(Duration.ofMillis(RememberClearDisplayPatch.START_LIMIT_MS));
-            assertFalse("a feed that never loaded kept its tabs away", RememberClearDisplayPatch.isCarryingClear());
-
-            // Nothing is carried without a choice that clears each video as it starts.
-            Settings.CLEAR_DISPLAY.save(false);
-            RememberClearDisplayPatch.resetForTests();
-            assertFalse(RememberClearDisplayPatch.isCarryingClear());
-            Settings.AUTOMATIC_CLEAR_DISPLAY.save(true);
-            Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(1000);
-            assertFalse("carried at the start with a delay chosen", RememberClearDisplayPatch.isCarryingClear());
-            Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
-            assertTrue(RememberClearDisplayPatch.isCarryingClear());
-
-            // And a bundle without the automatic patch never carries at the start.
-            SettingsStatus.automaticClearDisplayEnabled = false;
-            RememberClearDisplayPatch.resetForTests();
-            assertFalse(RememberClearDisplayPatch.isCarryingClear());
-        } finally {
-            Settings.CLEAR_DISPLAY.resetToDefault();
-        }
-    }
-
-    @Test public void theCarriedClearNeedsNoDelayTheSwitchAndNoHold() {
-        org.robolectric.util.ReflectionHelpers.callStaticMethod(app.morphe.extension.pinedrama.wellbeing.SessionBudget.class, "awaitWritesForTests");
-        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
-        List<Boolean> events = new ArrayList<>();
-        RememberClearDisplayPatch.firstFrame("one", () -> true, events::add);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertTrue(RememberClearDisplayPatch.isCarryingClear());
-
-        // A delay means the reader wants a look at the controls first.
-        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(1000);
-        assertFalse("carried with a delay chosen", RememberClearDisplayPatch.isCarryingClear());
-        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
-        assertTrue(RememberClearDisplayPatch.isCarryingClear());
-
-        // Switched off, the next video shows its controls and nothing carries.
-        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
-        assertFalse("carried with the switch off", RememberClearDisplayPatch.isCarryingClear());
-        RememberClearDisplayPatch.firstFrame("two", () -> true, events::add);
-        Settings.AUTOMATIC_CLEAR_DISPLAY.save(true);
-        assertFalse("switching off didn't end the carry", RememberClearDisplayPatch.isCarryingClear());
-
-        RememberClearDisplayPatch.firstFrame("three", () -> true, events::add);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertTrue(RememberClearDisplayPatch.isCarryingClear());
-        try {
-            lockTheDay();
-            assertFalse("carried under the daily hold", RememberClearDisplayPatch.isCarryingClear());
-            RememberClearDisplayPatch.leaveForHold();
-            unlockTheDay();
-            assertFalse("the hold didn't end the carry", RememberClearDisplayPatch.isCarryingClear());
-        } finally {
-            unlockTheDay();
-        }
-    }
-
     @Test public void switchingTheAutomaticPathOffShowsTheControlsOnTheNextVideo() {
         List<Boolean> events = new ArrayList<>();
         RememberClearDisplayPatch.firstFrame("one", () -> true, events::add);
@@ -814,7 +565,6 @@ public class AutomaticClearDisplayTest {
                 RememberClearDisplayPatch.firstFrame("kind" + kind, () -> true, value -> true);
                 RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, kind));
                 assertTrue("type " + kind + " saved the remembered clear off", Settings.CLEAR_DISPLAY.get());
-                assertFalse(RememberClearDisplayPatch.isCarryingClear());
             }
             // A tap that leaves clear mode is the reader's.
             RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 2));

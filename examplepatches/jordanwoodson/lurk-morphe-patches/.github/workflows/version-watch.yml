@@ -1,7 +1,9 @@
 name: Watch for new app versions
 
 # Weekly: asks Morphe's API (the one Manager's download button uses) whether a version after each app's
-# target can be downloaded yet, and opens one issue per version found. See bin/manager-link --newer.
+# target can be downloaded yet, and opens one issue per version found. See bin/manager-link --newer. Closes
+# those issues once the target has reached their version, or a later version of the app has its own.
+# Checks that Kick's live chat page still has everything Lurk relies on: Kick changes it without an app update.
 # Then compares the pinned Morphe artifacts with the published ones, which Dependabot can't see, and keeps
 # one issue listing those that are behind. See bin/morphe-versions.
 # Each script exits non-zero when its source didn't answer, and its output goes to a file before anything
@@ -42,6 +44,34 @@ jobs:
 
           Next: store that file with \`bin/apk-add\`, run \`bin/bump $app $version\`, and follow \"Version bumps\" in docs/development.md."
           done < "$RUNNER_TEMP/newer.txt"
+
+      - name: Close the issues of versions that no longer matter
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/close-old-bumps.sh
+
+      - name: Check Kick's chat page
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          status=0
+          python3 -I tests/kick/refresh_chat_page_contract.py --check > "$RUNNER_TEMP/page.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/page.txt"
+          if (( status == 0 )); then exit 0; fi
+          # Without a MISSING line the page couldn't be read: fail the run, there is nothing to report yet.
+          grep -q '^MISSING ' "$RUNNER_TEMP/page.txt"
+          title="kick: the chat page no longer has something Lurk relies on"
+          if gh issue list --state open --search "in:title \"$title\"" --json title --jq '.[].title' | grep -Fxq "$title"; then
+            echo "Already reported: $title"
+            exit 0
+          fi
+          {
+            echo "\`tests/kick/refresh_chat_page_contract.py --check\` compared Kick's live chat page with \`tests/kick/chat-page-contract.json\`:"
+            echo
+            grep -E '^(MISSING|live script|classes )' "$RUNNER_TEMP/page.txt" | cut -c1-1000 | sed 's/^/- /'
+          } > "$RUNNER_TEMP/page.md"
+          gh issue create --title "$title" --body-file "$RUNNER_TEMP/page.md"
 
       # Morphe's Gradle plugin, patcher and library are on GitHub Packages, which GITHUB_TOKEN can read.
       # One issue carries the list: it is updated while open, and once closed a new one is opened only

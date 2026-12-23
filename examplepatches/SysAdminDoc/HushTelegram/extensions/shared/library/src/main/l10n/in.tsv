@@ -158,32 +158,14 @@ Saved. Restart Telegram to apply this change.	Tersimpan. Mulai ulang Telegram un
 Restart Telegram to apply this change	Mulai ulang Telegram untuk menerapkan perubahan ini
 # context: the same row with several changes waiting; %1$d is how many
 Restart Telegram to apply %1$d changes	Mulai ulang Telegram untuk menerapkan %1$d perubahan
-# context: the restart row's summary; the settings screen comes back on the page it was on
-Telegram closes and reopens on this page.	Telegram ditutup lalu dibuka lagi di halaman ini.
 # context: home page row just above Support; a tap opens a new bug report on GitHub in a browser
 Report a problem	Laporkan masalah
 # context: that row's summary
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Membuka laporan GitHub dengan versi dan pengaturan Anda yang sudah terisi. Tambahkan apa yang terjadi.
-# context: row on the Settings backup page, and the title of the dialog it opens
-Quick setups	Penyiapan cepat
-# context: that row's summary
-Turn on a set of switches in one tap, or put every switch back the way it started.	Nyalakan sekumpulan sakelar dengan sekali ketuk, atau kembalikan semua sakelar seperti semula.
 # context: Row on the Look and feel page that switches how the HushTelegram settings pages are drawn: each group of rows on a rounded card with an outline, or plain rows with a thin line between them. Its line says which look is on and what a tap changes it to.
 Settings look	Tampilan pengaturan
 Cards. Tap for plain rows.	Kartu. Ketuk untuk baris polos.
 Plain rows. Tap for cards.	Baris polos. Ketuk untuk kartu.
-# context: Quick setups choice that turns on the switches that hide ads, suggestions and nags
-Quiet	Tenang
-# context: what Quiet does, under its name
-Hides ads, suggestions, stories, promotions and nags.	Menyembunyikan iklan, saran, cerita, promosi, dan pengingat yang mengganggu.
-# context: what the Privacy choice does, under its name; the phone number is the person's own, covered where Telegram shows it
-Stops usage reports, strips tracking from links and covers your own phone number on screen.	Menghentikan laporan penggunaan, menghapus pelacakan dari tautan, dan menutupi nomor telepon Anda sendiri di layar.
-# context: Quick setups choice that puts every feature switch back to its starting value
-Back to defaults	Kembali ke bawaan
-# context: what Back to defaults does, under its name
-Puts every feature switch back the way it started.	Mengembalikan setiap sakelar fitur seperti semula.
-# context: toast after a Quick setups choice (Quiet, Privacy or Back to defaults) found every switch it sets already set that way, so nothing changed
-Already set that way.	Sudah diatur seperti itu.
 Ads in channels and search	Iklan di saluran dan pencarian
 Ads in channels	Iklan di saluran
 Ads in search	Iklan di pencarian
@@ -307,6 +289,21 @@ A message you start but don't send stays on this phone and stops syncing to your
 Keep searches on this phone	Simpan pencarian di ponsel ini
 # context: Summary under that switch. Chats, Channels, Apps and Posts are tabs in Telegram's search, and the media tabs are Media, Links, Files, Music and Voice, so use Telegram's own words for those tabs in your language. Public accounts means people, bots and channels found by username.
 What you type in the main search isn't sent to Telegram, except in the Posts tab. The Chats tab finds your chats and contacts on this phone, plus recent searches, but not messages or public accounts. Channels, Apps, the media tabs and chat or date filters don't search for typed text. Search inside a chat still goes to Telegram.	Yang Anda ketik di pencarian utama tidak dikirim ke Telegram, kecuali di tab Postingan. Tab Obrolan menemukan obrolan dan kontak Anda di ponsel ini, serta pencarian terbaru, tetapi tidak menemukan pesan atau akun publik. Channel, Aplikasi, tab media, serta filter obrolan atau tanggal tidak mencari teks yang Anda ketik. Pencarian di dalam obrolan tetap dikirim ke Telegram.
+# context: a switch (#139). Operators are words like from:@name typed in the search bar; regex is a regular expression
+Search operators and regex	Operator pencarian dan regex
+search operators	operator pencarian
+# context: the summary of that switch, in three parts. from:, type:, ext:, after:, before: and the kinds after type: are typed as they are in every language; keep them in English. Regex and Match case are the two buttons below
+Message search takes from:@name, type:photo (or video, voice, round, music, gif, sticker, file, link, forwarded), ext:pdf, after:2026-01-31, before:2026-02-28, -word and "exact phrase". Search bars get a Regex and a Match case button.	Pencarian pesan menerima from:@nama, type:photo (atau video, voice, round, music, gif, sticker, file, link, forwarded), ext:pdf, after:2026-01-31, before:2026-02-28, -kata dan "frasa persis". Bilah pencarian mendapat tombol Regex dan Cocokkan huruf besar-kecil.
+Telegram's server handles the words, the dates, one type and, inside a chat, the sender. This phone checks the rest on the results as they load, in file names and link addresses too. Regex and searches without a word also look through messages saved on this phone.	Server Telegram menangani kata, tanggal, satu jenis dan, di dalam obrolan, pengirimnya. Ponsel ini memeriksa sisanya pada hasil yang dimuat, termasuk nama file dan alamat tautan. Regex dan pencarian tanpa kata juga memeriksa pesan yang tersimpan di ponsel ini.
+While Keep searches on this phone is on, the main search still finds no messages.	Selama Simpan pencarian di ponsel ini aktif, pencarian utama tetap tidak menemukan pesan.
+# context: a small button in the search bar, read by a screen reader; it shows .*
+Regex	Regex
+# context: a small button in the search bar, read by a screen reader; it shows Aa. On, capital and small letters have to match
+Match case	Cocokkan huruf besar-kecil
+# context: a toast about a regular expression typed in the search bar; two lines of 28 characters
+That pattern can't be read. Check its brackets.	Pola tidak terbaca. Periksa tanda kurungnya.
+# context: the same, for one that would hold up the phone
+That pattern is too slow to use. Try a simpler one.	Pola itu terlalu lambat. Coba yang lebih sederhana.
 # context: Extra line under Telegram's "No results" message in the Chats tab of search, shown while Keep searches on this phone is on. It explains why nothing from Telegram's server turned up.
 Only chats and contacts on this phone were searched.	Hanya obrolan dan kontak di ponsel ini yang dicari.
 Draft link previews	Pratinjau tautan di draf
@@ -381,6 +378,12 @@ Use system font	Gunakan font sistem
 Bold, italic and code text use your phone's font instead of Telegram's built-in one. Restart Telegram to see the change.	Teks tebal, miring, dan kode memakai font ponsel Anda, bukan font bawaan Telegram. Mulai ulang Telegram untuk melihat perubahannya.
 AMOLED black	Hitam AMOLED
 Night and Dark themes use pure black screens. Message bubbles and menus keep their colors. Restart Telegram to see the change.	Tema Malam dan Gelap memakai layar hitam pekat. Gelembung pesan dan menu tetap berwarna. Mulai ulang Telegram untuk melihat perubahannya.
+# context: Switch title on the Look and feel page under AMOLED black, off by default. Android calls the same thing dynamic color or wallpaper colors: the phone picks an accent palette from the home screen wallpaper.
+Dynamic colors	Warna dinamis
+# context: Summary under that switch. Built-in themes are Telegram's Classic, Day, Dark, Night and Arctic. The ones you installed are .attheme files.
+Telegram's built-in themes use the colors your phone takes from its wallpaper. Themes you installed keep their own. Restart Telegram to see the change.	Tema bawaan Telegram memakai warna yang diambil ponsel Anda dari wallpaper-nya. Tema yang Anda pasang tetap memakai warnanya sendiri. Mulai ulang Telegram untuk melihat perubahannya.
+# context: That switch's summary on Android 11 and older, where the row is greyed out.
+Needs Android 12 or newer.	Memerlukan Android 12 atau yang lebih baru.
 Hide translate bar	Sembunyikan bilah terjemahan
 Chats in another language stop showing the translate bar at the top. Translate moves to the chat's menu, and a chat you're translating keeps its bar.	Obrolan dalam bahasa lain tidak lagi menampilkan bilah terjemahan di bagian atas. Terjemahkan pindah ke menu obrolan, dan obrolan yang sedang Anda terjemahkan tetap menampilkan bilahnya.
 # context: Conversations page switch title, below Hide translate bar. It hides the bar under a chat's top bar that shows the pinned message (Telegram's PinnedMessage strings).
@@ -429,6 +432,18 @@ Message times with seconds	Waktu pesan dengan detik
 Each message's time includes seconds, like 9:41:27 PM, so messages sent close together are easy to tell apart.	Waktu setiap pesan menyertakan detik, misalnya 21.41.27, sehingga pesan yang dikirim berdekatan mudah dibedakan.
 Allow chat blur on slower phones	Izinkan blur obrolan di ponsel yang lebih lambat
 Telegram only blurs chat headers and panels on fast phones. This lets any phone do it, once Blur in chat is on under Power saving.	Telegram hanya mengaburkan header dan panel obrolan di ponsel yang cepat. Ini memungkinkan ponsel apa pun melakukannya, setelah Blur di obrolan aktif di bawah Penghemat daya.
+# context: Switch title on the Look and feel page, under Allow chat blur on slower phones. Makes Telegram rate the phone as a slow one.
+Treat this phone as a slower one	Anggap ponsel ini lebih lambat
+# context: Summary under Treat this phone as a slower one. Power saving is Telegram's own page (key PowerUsage); Allow chat blur on slower phones is the HushTelegram switch just above.
+Telegram does less, as on a slow phone. Animated stickers and emoji play at 30 frames a second, the camera uses a lower resolution, and Power saving starts from its low preset until you change it. Allow chat blur on slower phones still keeps the blur. Restart Telegram to see the change.	Telegram bekerja lebih ringan, seperti di ponsel lambat. Stiker dan emoji animasi diputar 30 bingkai per detik, kamera memakai resolusi lebih rendah, dan Penghemat daya mulai dari preset rendahnya sampai Anda mengubahnya. Izinkan blur obrolan di ponsel yang lebih lambat tetap mempertahankan blur. Mulai ulang Telegram untuk melihat perubahannya.
+# context: Switch title on the Look and feel page, under Treat this phone as a slower one. Caps the screen's refresh rate while Telegram is open.
+Limit the screen to 60 Hz	Batasi layar ke 60 Hz
+# context: Summary under Limit the screen to 60 Hz.
+Telegram asks the screen for 60 Hz instead of its top rate. It uses less battery, and scrolling looks less smooth. Restart Telegram to see the change.	Telegram meminta layar berjalan di 60 Hz, bukan laju tertingginya. Baterai lebih hemat, dan gulir terlihat kurang mulus. Mulai ulang Telegram untuk melihat perubahannya.
+# context: Lowercase noun phrase in a status line. It names the part of Allow chat blur on slower phones that makes Telegram rate the phone as a slow one (the Treat this phone as a slower one switch).
+the phone's speed rating	peringkat kecepatan ponsel
+# context: Lowercase noun phrase in a status line. It names the part of Allow chat blur on slower phones that caps the screen at 60 Hz (the Limit the screen to 60 Hz switch).
+the 60 Hz limit	batas 60 Hz
 Play voice messages one at a time	Putar pesan suara satu per satu
 When a voice or video message ends, the next one doesn't start by itself.	Saat pesan suara atau video selesai, pesan berikutnya tidak mulai sendiri.
 # context: Playback page switch title, under Play voice messages one at a time and independent of it. When on, voice and round video messages can't be started while the phone's lock screen shows.
@@ -451,10 +466,46 @@ Voice messages in the music player	Pesan suara di pemutar musik
 While a voice message plays, tapping the bar above the chat opens the full music player, where you can drag to skip around, instead of jumping to the message.	Saat pesan suara diputar, mengetuk bilah di atas obrolan membuka pemutar musik penuh, tempat Anda bisa menggeser untuk melompat, bukan melompat ke pesannya.
 Silence people outside your contacts	Senyapkan orang di luar kontak Anda
 Private messages from people not in your contacts still show a notification, but without sound or vibration. Bots, reminders and login codes keep their sound.	Pesan pribadi dari orang yang tidak ada di kontak Anda tetap menampilkan notifikasi, tetapi tanpa suara atau getaran. Bot, pengingat, dan kode masuk tetap bersuara.
+# context: Read notifications (#168). Title of a switch on the Notifications page. It shows a silent notification when someone reads a message you sent.
+Tell me when my message is read	Beri tahu saya saat pesan saya dibaca
+# context: Summary under Tell me when my message is read. Saved Messages is Telegram's own chat with yourself, so use Telegram's name for it.
+A silent notification says who read your message, and a tap opens the chat. Not while that chat is on screen, and never for Saved Messages, bots or channels. It shows once Telegram is connected.	Notifikasi senyap memberi tahu siapa yang membaca pesan Anda, dan ketukan membuka obrolannya. Tidak muncul saat obrolan itu ada di layar, dan tidak pernah untuk Pesan Tersimpan, bot, atau channel. Notifikasi muncul setelah Telegram terhubung.
+# context: Title of a second switch right under Tell me when my message is read. It adds groups.
+Tell me in groups too	Beri tahu saya di grup juga
+# context: Summary under Tell me in groups too. It names the switch above it, so use the same words as that title.
+Works with Tell me when my message is read on. A group's notification comes with its first reader and doesn't say who that was.	Berfungsi saat Beri tahu saya saat pesan saya dibaca aktif. Notifikasi grup muncul begitu ada pembaca pertama dan tidak menyebutkan siapa orangnya.
+# context: Title of a third switch under Tell me when my message is read. With it on, only the chats you picked count.
+Only tell me in chats I pick	Hanya di obrolan yang saya pilih
+# context: Summary under Only tell me in chats I pick. It names the switch above it and the menu item Tell me when read (a few rows down), so use the same words as both.
+Works with Tell me when my message is read on. Open a chat and pick it with Tell me when read in the menu at its top. Each account keeps its own picks.	Berfungsi saat Beri tahu saya saat pesan saya dibaca aktif. Buka obrolan dan pilih dengan Beri tahu saat dibaca di menu bagian atasnya. Setiap akun menyimpan pilihannya sendiri.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Silence people outside your contacts that tells you when your messages are read (#168)
+notifications when your messages are read	notifikasi saat pesan Anda dibaca
+# context: Text of the notification for Tell me when my message is read when no name can be shown (Telegram is locked with its passcode, or the account has no name).
+Your message was read	Pesan Anda telah dibaca
+# context: Text of that notification for a group. %1$s is the group's name.
+Someone in %1$s read your message	Seseorang di %1$s membaca pesan Anda
+# context: Text of that notification for a private chat. %1$s is the person's name.
+%1$s read your message	%1$s membaca pesan Anda
+# context: Name of the notification category in Android's own settings that holds the notifications of Tell me when my message is read.
+Read messages	Pesan dibaca
+# context: Item in the menu at the top of a chat, for Only tell me in chats I pick (#168). A tap picks this chat. Keep it short.
+Tell me when read	Beri tahu saat dibaca
+# context: The same menu item when the chat is already picked. A tap takes the pick back. Keep it short.
+Stop telling me when read	Jangan beri tahu saat dibaca
+# context: Toast after a tap on Tell me when read. At most 80 characters.
+You'll be told when this chat reads your messages.	Anda akan diberi tahu saat obrolan ini membaca pesan Anda.
+# context: Toast after a tap on Stop telling me when read. At most 80 characters.
+You won't be told when this chat reads your messages.	Anda tidak akan diberi tahu saat obrolan ini membaca pesan Anda.
 Disable pull to archive	Nonaktifkan tarik ke arsip
 Pulling down the chat list no longer opens the archive. Use Archived chats in the list's menu instead. Restart Telegram to see the change.	Menarik daftar obrolan ke bawah tidak lagi membuka arsip. Gunakan Obrolan yang diarsipkan di menu daftar. Mulai ulang Telegram untuk melihat perubahannya.
 Start the camera on the rear lens	Mulai kamera dengan lensa belakang
 The camera in the attachment menu always opens on the rear lens, not the lens you used last. You can still flip it.	Kamera di menu lampiran selalu terbuka dengan lensa belakang, bukan lensa yang terakhir Anda pakai. Anda tetap bisa menggantinya.
+# context: Conversations page switch title under Start the camera on the rear lens. When on, photos taken with Telegram's own camera skip Android's shutter sound.
+Mute the camera shutter	Bisukan suara rana kamera
+# context: Summary under Mute the camera shutter. A story is Telegram's own story (key Story). Some countries' laws make phones play the shutter sound, and there Android refuses to turn it off.
+Photos you take with Telegram's camera, in the attachment menu or for a story, make no shutter sound. Phones sold where the law requires the sound still play it.	Foto yang Anda ambil dengan kamera Telegram, di menu lampiran atau untuk cerita, tidak mengeluarkan suara rana. Ponsel yang dijual di tempat yang hukumnya mewajibkan suara itu tetap memutarnya.
+# context: Lowercase noun phrase in a status line. It names the part of Start the camera on the rear lens that turns off the shutter sound of photos.
+the camera's shutter sound	suara rana kamera
 Hide gallery camera tile	Sembunyikan kotak kamera galeri
 The attachment menu's photo grid starts with your photos instead of a live camera tile. A chat picks this up the next time you open it.	Kisi foto di menu lampiran dimulai dengan foto Anda, bukan kotak kamera langsung. Obrolan akan menerapkannya saat Anda membukanya lagi.
 Hide time on stickers	Sembunyikan waktu pada stiker
@@ -465,8 +516,8 @@ Hide blocked users in groups	Sembunyikan pengguna yang diblokir di grup
 Messages from people you've blocked are left out of groups and supergroups you open, and don't notify you. Nothing is deleted. Private chats and channel posts stay as they are.	Pesan dari orang yang Anda blokir dilewati di grup dan supergrup yang Anda buka, dan tidak memberi notifikasi. Tidak ada yang dihapus. Obrolan pribadi dan kiriman kanal tidak berubah.
 # context: a switch under Hide blocked users in groups (#127). With it on, a person's profile menu (the three dots on their profile) offers Ignore in groups, and the people ignored are left out of groups on this phone only
 Ignore list for groups	Daftar abaikan untuk grup
-# context: that switch's summary. Ignore in groups is the profile menu row it adds, translated the same as that row
-A person's profile menu gets Ignore in groups. What they write in groups and supergroups is left out, with their media, joins and quotes in replies, and it doesn't notify you. Nobody is blocked or told, and the list stays on this phone.	Menu profil seseorang mendapat Abaikan di grup. Yang ia tulis di grup dan supergrup dilewati, beserta medianya, saat ia bergabung, dan kutipannya di balasan, dan tidak memberi notifikasi. Tidak ada yang diblokir atau diberi tahu, dan daftarnya tetap di ponsel ini.
+# context: that switch's summary. Ignore in groups is the profile menu row it adds, translated the same as that row. The long press is on a person's picture beside their message in a group, which then offers Ignore in this group
+A person's profile menu gets Ignore in groups, and a long press on their picture in a group can ignore them there alone. What they write in groups and supergroups is left out, with their media, joins, quotes in replies, reactions and typing, and it doesn't notify you. Nobody is blocked or told, and the list stays on this phone.	Menu profil seseorang mendapat Abaikan di grup, dan menekan lama fotonya di grup bisa mengabaikannya di grup itu saja. Yang ia tulis di grup dan supergrup dilewati, beserta medianya, saat ia bergabung, kutipannya di balasan, reaksinya, dan status mengetiknya, dan tidak memberi notifikasi. Tidak ada yang diblokir atau diberi tahu, dan daftarnya tetap di ponsel ini.
 # context: the Ignored users row under Ignore list for groups, which lists the people ignored
 Ignored users	Pengguna yang diabaikan
 # context: title of the list the Ignored users row opens. A tap on a person takes them off the list at once
@@ -484,6 +535,36 @@ Stop ignoring in groups	Berhenti mengabaikan di grup
 Ignored in groups	Diabaikan di grup
 # context: short message after Stop ignoring in groups, or after a tap in the Ignored users list. Two short lines at most
 No longer ignored	Tidak diabaikan lagi
+# context: an item in a group's menu at the top (the three dots in the chat's top bar) with Ignore list for groups on. It opens the people ignored in that group, and a tap takes one off
+Ignored in this group	Diabaikan di grup ini
+# context: short message after Ignored in this group when nobody is ignored in that group. Two short lines at most
+Nobody is ignored in this group	Tidak ada yang diabaikan di grup ini
+# context: a line under a person in the Ignored users list when they're ignored in one group only; %1$s is that group's name
+Only in %1$s	Hanya di %1$s
+# context: the same line when this phone doesn't know the group's name
+Only in one group	Hanya di satu grup
+# context: a line under a person in a group's Ignored in this group list when they're ignored in every group, not that one alone
+In all groups	Di semua grup
+# context: a row in the menu a long press on a person's picture beside their message in a group opens. A tap ignores them in that group only
+Ignore in this group	Abaikan di grup ini
+# context: the next row in that menu. A tap puts them on the ignore list for every group, the same as Ignore in groups
+Ignore in all groups	Abaikan di semua grup
+# context: short message after Ignore in this group. Two short lines at most
+Now ignored in this group	Kini diabaikan di grup ini
+# context: a line in the settings import preview, how many people are ignored in one group only before and after the import
+Ignored in one group	Diabaikan di satu grup
+# context: a row in the menu that opens on a long press of someone's picture in a group, under Ignore in this group (#177). Hides that person's voice and round video messages in this group only, the rest of their messages still show
+Hide their voice messages here	Sembunyikan pesan suaranya di sini
+# context: Toast after tapping Hide their voice messages here
+Voice messages hidden here	Pesan suara disembunyikan di sini
+# context: A line under a person's name on the Ignored users list, for someone whose voice and round video messages are hidden in one group while their other messages show
+Voice messages only	Hanya pesan suara
+# context: Toast after removing a voice messages only entry from the Ignored users list
+Voice messages show again	Pesan suara ditampilkan lagi
+# context: a line in the settings import preview, how many people have their voice messages hidden in a group before and after the import
+Voice messages hidden in groups	Pesan suara disembunyikan di grup
+# context: What a settings import would change: how many people's pictures are hidden, before and after.
+Hidden profile pictures	Foto profil tersembunyi
 # context: Count of people on the ignore list in the settings import preview, one person
 %1$d person	%1$d orang
 # context: Count of people on the ignore list in the settings import preview, more than one
@@ -525,12 +606,67 @@ Kept messages are removed %1$d days after they were deleted.	Pesan yang disimpan
 Never	Tidak pernah
 # context: a third switch under Keep deleted messages. Turned on, the text a message had before someone else edited it is kept on the phone.
 Keep edit history	Simpan riwayat edit
-# context: that switch's summary. "Message details" is HushTelegram's own message menu item, translated the same as that row.
-Keeps the text a message had before someone else edited it, on this phone only. Message details in the message's menu shows it.	Menyimpan teks pesan sebelum orang lain mengeditnya, hanya di ponsel ini. Detail pesan di menu pesan menampilkannya.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep deleted messages that keeps the text from before an edit.
 earlier text of edited messages	teks lama dari pesan yang diedit
 # context: an action row under Keep edit history; a tap forgets every earlier text that switch kept
 Clear edit history	Hapus riwayat edit
+# context: the summary of that row. An amount like "3 messages now, 2.1 MB." can follow it.
+Forgets the earlier text and media this phone kept for edited messages, in every account.	Melupakan teks dan media lama yang disimpan ponsel ini untuk pesan yang diedit, di setiap akun.
+# context: added after that summary: how many messages have a history and the space it takes, such as 2.1 MB
+%1$d message now, %2$s.	Sekarang %1$d pesan, %2$s.
+%1$d messages now, %2$s.	Sekarang %1$d pesan, %2$s.
+# context: the summary of the Keep edit history switch. Edit history is a button in the Message details dialog.
+Keeps the text and photo a message had before someone else edited it, on this phone only. Edit history in Message details shows them.	Menyimpan teks dan foto pesan sebelum orang lain mengeditnya, hanya di ponsel ini. Riwayat edit di Detail pesan menampilkannya.
+# context: a sentence added after that summary, on builds that can show the bar. The bar is under an edited message and says View 2 edits.
+So does the View edits bar under the message.	Begitu juga bilah edit di bawah pesan.
+# context: the title of the dialog that lists what a message was before each edit, and the button that opens it
+Edit history	Riwayat edit
+# context: a bar under an edited message, in the place Telegram shows View 2 replies. A tap opens the edit history.
+View %1$d edit	Lihat %1$d edit
+View %1$d edits	Lihat %1$d edit
+# context: a line above each earlier version in the edit history. %1$s is a date and time.
+Before the edit at %1$s	Sebelum diedit (%1$s)
+# context: a line in Message details. %1$s is a date and time, %2$s is Photo, Video, File or a file name: the media an edit replaced.
+Replaced at %1$s: %2$s	Diganti (%1$s): %2$s
+# context: the edit history of a message that has none any more
+There's no edit history to show.	Tidak ada riwayat edit untuk ditampilkan.
+# context: a photo, video or file in the edit history whose copy isn't there. %1$s is Photo, Video, File or a file name.
+%1$s (no copy on this phone)	%1$s (tidak ada salinan di ponsel ini)
+# context: one file, where Photo or Video would stand
+File	File
+# context: a row under Keep edit history: which photos, videos and files are kept when an edit replaces them
+Replaced media to keep	Media yang diganti untuk disimpan
+# context: a choice of that row
+Photos only	Hanya foto
+# context: a choice of that row: photos, videos and files, each no larger than this
+All media up to %1$d MB	Semua media hingga %1$d MB
+# context: that row's summary
+Photos only. Videos and files aren't kept.	Hanya foto. Video dan file tidak disimpan.
+# context: that row's summary
+Photos, and videos and files up to %1$d MB each.	Foto, serta video dan file hingga %1$d MB per file.
+# context: a row under Keep edit history that lists kinds of chats to tick
+Where to keep edits	Tempat menyimpan edit
+# context: that row's summary with every kind ticked
+All chats	Semua chat
+# context: that row's summary with no kind ticked. The chats are picked in the row Always keep edits in.
+Only chats you pick	Hanya chat yang Anda pilih
+# context: a row that lists the chats to tick; a ticked chat keeps edits whatever kind it is
+Always keep edits in	Selalu simpan edit di
+# context: a row that lists the chats to tick; a ticked chat keeps no edits
+Never keep edits in	Jangan pernah simpan edit di
+# context: a row whose choices are Never, 24 hours, 7 days and 30 days
+Remove edit history after	Hapus riwayat edit setelah
+# context: a row that lists the chats to tick; the row Remove edit history after skips a ticked chat
+Never remove edits from	Jangan pernah hapus edit dari
+# context: a length of time in a list of choices, and in "Edit history is removed after %1$s."
+%1$d hour	%1$d jam
+%1$d hours	%1$d jam
+# context: the summary of Remove edit history after, on Never
+Edit history stays until you clear it.	Riwayat edit tetap ada sampai Anda menghapusnya.
+# context: the summary of Remove edit history after. %1$s is a length of time, such as 24 hours or 7 days.
+Edit history is removed after %1$s.	Riwayat edit dihapus setelah %1$s.
+# context: Noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the bar under an edited message that says View 2 edits.
+View edits bar under edited messages	bilah edit di bawah pesan yang diedit
 # context: a fourth switch under Keep deleted messages (#9). Turned on, view-once and self-destructing (timed) media someone sends you stays in the chat after it's opened, with no timer. Secret chats stay excluded. Same terms as Also save view-once and timed media.
 Keep view-once and timed media	Simpan media sekali lihat dan berwaktu
 # context: that switch's summary. "The sender doesn't see them opened" means the sender's app never shows the media as opened or played.
@@ -557,7 +693,6 @@ chats you're removed from	obrolan tempat Anda dikeluarkan
 You were removed. This is what's saved on this phone.	Anda dikeluarkan. Ini yang tersimpan di ponsel ini.
 # context: Name of the list Keep chats you're removed from keeps, in the import preview line "%1$s: %2$s to %3$s", where the counts follow
 Chats you were removed from	Obrolan tempat Anda dikeluarkan
-Forgets the earlier text this phone kept for edited messages, in every account.	Melupakan teks lama yang disimpan ponsel ini untuk pesan yang diedit, di setiap akun.
 # context: the notice after that tap when nothing was kept. A toast: two short lines at most.
 There's no edit history to clear.	Tidak ada riwayat edit untuk dihapus.
 # context: the notice after that tap, with how many messages had earlier text. A toast: two short lines at most.
@@ -610,6 +745,12 @@ the record button recording round video only	tombol rekam yang hanya merekam vid
 Ask before sending a message	Tanya dulu sebelum mengirim pesan
 # context: Summary of the Ask before sending a message switch. Send and Cancel are the dialog's buttons; silent messages are the ones sent without sound from the send button's menu
 Asks Send or Cancel before the send button or the keyboard's send key sends what you typed. Cancel leaves the text as it was. Scheduled and silent messages, edits and forwards go out without asking.	Menanyakan Kirim atau Batal sebelum tombol kirim atau tombol kirim di keyboard mengirim yang Anda ketik. Batal membiarkan teksnya seperti semula. Pesan terjadwal dan senyap, suntingan, serta terusan terkirim tanpa bertanya.
+# context: what a build can lose of the switch below, named in the diagnostic report.
+asking before a tapped command goes out	pertanyaan sebelum perintah yang diketuk terkirim
+# context: Title of a switch on the Conversations page. A command is a word such as /start that a bot answers. Telegram shows it as a link in a message, and one tap sends it.
+Ask before sending a tapped command	Tanya dulu sebelum mengirim perintah yang diketuk
+# context: that switch's summary. Send and Cancel are the question's two buttons.
+Asks Send or Cancel before a /command you tap in a message goes into the chat. Holding it still writes it in the message box, and picks from the bot's menu go out without asking.	Menanyakan Kirim atau Batal sebelum /perintah yang Anda ketuk di sebuah pesan masuk ke obrolan. Menahannya tetap menuliskannya di kotak pesan, dan pilihan dari menu bot terkirim tanpa bertanya.
 Ask before starting a call	Tanya dulu sebelum memulai panggilan
 Asks Call or Cancel before the call button in a chat or on a profile starts a call.	Menanyakan Panggil atau Batal sebelum tombol panggilan di obrolan atau profil memulai panggilan.
 # context: Title of the switch on the Conversations page (#79) that asks before you join a group's voice chat or a channel's live stream
@@ -633,6 +774,10 @@ Call	Panggil
 Send message	Kirim pesan
 # context: The question in that dialog, above its Send and Cancel buttons
 Send this message to this chat?	Kirim pesan ini ke obrolan ini?
+# context: Title of the question before a tapped command goes out.
+Send command	Kirim perintah
+# context: that question. %1$s is the command, such as /start.
+Send %1$s to this chat?	Kirim %1$s ke obrolan ini?
 # context: Title of the dialog that asks before you join a group's voice chat (#79)
 Join voice chat	Gabung obrolan suara
 # context: The question in that dialog, above its Join and Cancel buttons
@@ -957,7 +1102,12 @@ This field is too long. Use %1$d characters or fewer.	Kolom ini terlalu panjang.
 Couldn't copy that. Try again.	Tidak bisa disalin. Coba lagi.
 Couldn't complete that action. Try again.	Tindakan tidak bisa diselesaikan. Coba lagi.
 Stop translating this chat	Berhenti menerjemahkan chat ini
-(Translated. Open the message menu for the original.)	(Diterjemahkan. Buka menu pesan untuk melihat aslinya.)
+# context: A one-word note in italics under a message the outside service translated. As short as it can be.
+Translated	Diterjemahkan
+# context: A switch under Translate into, on the outside translation rows.
+Mark translated messages	Tandai pesan yang diterjemahkan
+# context: That switch's summary. Translated is the note above; Show original is the message menu's item.
+Puts a small Translated under each message shown in another language. Show original in the message's menu brings the first text back either way. A message already on screen changes the next time you open its chat.	Menaruh tulisan kecil Diterjemahkan di bawah setiap pesan yang ditampilkan dalam bahasa lain. Tampilkan asli di menu pesan tetap mengembalikan teks awalnya. Pesan yang sudah ada di layar berubah saat Anda membuka obrolannya lagi.
 Adds Repeat under Forward in a message's menu. It sends the same message again to the chat. Not shown in protected or secret chats.	Menambahkan Ulangi di bawah Teruskan pada menu pesan. Mengirim pesan yang sama lagi ke chat. Tidak muncul di chat terlindungi atau rahasia.
 Adds Copy photo to a downloaded photo's menu, so you can paste the picture into another app. Not shown in protected or secret chats.	Menambahkan Salin foto ke menu foto yang sudah diunduh agar bisa ditempel ke aplikasi lain. Tidak muncul di chat terlindungi atau rahasia.
 Adds Message details to a message's menu. It shows IDs, send and edit times, where it was forwarded from, and file info.	Menambahkan Detail pesan ke menu pesan. Menampilkan ID, waktu kirim dan edit, asal penerusan, serta info file.
@@ -1018,27 +1168,6 @@ A switch you turn on or off shows up here until you put it back.	Sakelar yang An
 Every switch is the way it started.	Semua sakelar masih seperti semula.
 %1$d switch differs from how it started. Open to flip it back.	%1$d sakelar berbeda dari semula. Buka untuk mengembalikannya.
 %1$d switches differ from how they started. Open to flip any of them back.	%1$d sakelar berbeda dari semula. Buka untuk mengembalikan salah satunya.
-# context: Quick setups dialog, the last card. It shows after a choice changed switches and puts those switches back the way they were
-Undo the last setup	Urungkan penyiapan terakhir
-# context: toast after a Quick setups choice changed switches, pointing at the undo card in the Quick setups dialog; %1$d is how many, first for exactly one and then for any other count
-Changed %1$d setting. Undo it from Quick setups.	%1$d pengaturan diubah. Urungkan dari Penyiapan cepat.
-Changed %1$d settings. Undo them from Quick setups.	%1$d pengaturan diubah. Urungkan dari Penyiapan cepat.
-# context: toast after a Quick setups choice changed nothing because some switches couldn't take the change just then, for example while a settings import writes; %1$d is how many
-Nothing changed. %1$d switch couldn't change now.	Tidak ada yang berubah. %1$d sakelar tidak bisa diubah sekarang.
-Nothing changed. %1$d switches couldn't change now.	Tidak ada yang berubah. %1$d sakelar tidak bisa diubah sekarang.
-# context: toast after Undo the last setup; %1$d is how many switches went back the way they were
-Put back %1$d switch	%1$d sakelar dikembalikan
-Put back %1$d switches	%1$d sakelar dikembalikan
-# context: Undo the last setup card, under its name: what the last Quick setups choice did. %1$s is a list of switch titles joined the language's own way; %1$d counts switches. The last sentence says Undo turns switches back but can't bring back what a switch deleted as it changed
-Turned on: %1$s.	Dinyalakan: %1$s.
-Turned off: %1$s.	Dimatikan: %1$s.
-%1$d other switch was already set.	%1$d sakelar lain sudah seperti itu.
-%1$d other switches were already set.	%1$d sakelar lain sudah seperti itu.
-%1$d switch couldn't change.	%1$d sakelar tidak bisa diubah.
-%1$d switches couldn't change.	%1$d sakelar tidak bisa diubah.
-%1$d switch you changed since stays as you set it.	%1$d sakelar yang Anda ubah setelahnya tetap seperti yang Anda atur.
-%1$d switches you changed since stay as you set them.	%1$d sakelar yang Anda ubah setelahnya tetap seperti yang Anda atur.
-Only switches go back. Anything a switch already cleared, like chats' translate choices, stays cleared.	Hanya sakelar yang dikembalikan. Apa pun yang sudah dihapus sakelar, seperti pilihan terjemahan chat, tetap terhapus.
 # context: Headings that split the Notification status on this phone dialog into three parts: what Android allows on this phone, the push service Telegram signs up with, and what Telegram's servers answered for each signed-in account
 On this phone	Di ponsel ini
 Push service	Layanan push
@@ -1068,6 +1197,16 @@ Couldn't open app info. Open Android settings.	Info aplikasi tidak bisa dibuka. 
 Couldn't try it now. Try again in a moment.	Tidak dapat dicoba sekarang. Coba lagi sebentar lagi.
 # context: Second switch under Faster downloads on the Playback page. Data Saver is Android's own setting (use Android's name for it); metered means a network Android counts as paid per use, like mobile data
 Hold automatic downloads on Data Saver	Tahan unduhan otomatis saat Penghemat Data aktif
+Ultra lite mode	Mode ultraringan
+For a slow or costly connection. Profile photos, pictures, stickers and custom emoji stay as placeholders, and videos, files, voice messages and stories load only when you open them. Channels and big groups outside your essential chats update when you open them, and only essential chats notify you. Turn it off and everything is back the way you had it.	Untuk koneksi yang lambat atau mahal. Foto profil, gambar, stiker, dan emoji khusus tetap berupa pengganti, sedangkan video, file, pesan suara, dan cerita baru dimuat saat Anda membukanya. Kanal dan grup besar di luar obrolan penting diperbarui saat Anda membukanya, dan hanya obrolan penting yang memberi notifikasi. Matikan dan semuanya kembali seperti semula.
+Essential chats	Obrolan penting
+With Ultra lite mode on, these still update in the background and notify you. Calls and login codes always get through. What you missed elsewhere shows as unread, without a late notification. Telegram also sends new messages from private chats and small groups to a connected phone, and the phone can't turn that down.	Saat Mode ultraringan aktif, obrolan ini tetap diperbarui di latar belakang dan memberi notifikasi. Panggilan dan kode masuk selalu sampai. Yang terlewat di tempat lain tampil sebagai belum dibaca, tanpa notifikasi susulan. Telegram juga mengirim pesan baru dari obrolan pribadi dan grup kecil ke ponsel yang terhubung, dan ponsel tidak bisa menolaknya.
+Ultra lite mode button	Tombol Mode ultraringan
+A leaf at the top of the chat list turns Ultra lite mode on and off with a tap. It's filled while the mode is on.	Daun di bagian atas daftar obrolan menyalakan dan mematikan Mode ultraringan dengan sekali ketuk. Daunnya terisi penuh saat mode aktif.
+Ultra lite mode on	Mode ultraringan aktif
+Ultra lite mode off	Mode ultraringan nonaktif
+Ultra lite mode is on. Pictures and downloads wait for a tap.	Mode ultraringan aktif. Gambar dan unduhan menunggu ketukan.
+ultra lite mode	mode ultraringan
 While Android's Data Saver is on and the network is metered, Telegram doesn't start photos, videos, files, voice messages, music or stories downloading on its own, and stops the ones in its download queue. What you tap still downloads.	Selama Penghemat Data Android aktif dan jaringannya berkuota, Telegram tidak mulai mengunduh foto, video, file, pesan suara, musik, atau cerita dengan sendirinya, dan menghentikan unduhan yang ada di antreannya. Yang Anda ketuk tetap diunduh.
 # context: Under Hold automatic downloads on Data Saver, what Android reports when the page opens. One of these four, then one of the three network lines
 Android's Data Saver is on.	Penghemat Data Android aktif.
@@ -1093,6 +1232,12 @@ Open links without asking	Buka tautan tanpa bertanya
 A link hidden behind text, or a bot's link button, opens on the first tap without Telegram's Open Link question. An address that could pass for another site still asks first. Open links externally still decides where it opens.	Tautan yang tersembunyi di balik teks, atau tombol tautan bot, terbuka pada ketukan pertama tanpa pertanyaan Buka Tautan dari Telegram. Alamat yang bisa menyamar sebagai situs lain tetap bertanya dulu. Buka tautan di luar aplikasi tetap menentukan tempat tautan dibuka.
 # context: names the switch above in a list of what this build can't do or what failed, lowercase, like 'Mini App and web page location'.
 opening links without asking	membuka tautan tanpa bertanya
+# context: Links page switch title, under Open links without asking, off by default. Instant View is Telegram's own name for its reading view (Telegram key OpenLocalInstantView, each language's applied text).
+Open links in Instant View	Buka tautan di Tampilan Instan
+# context: that switch's summary. Telegram's own browser is the one inside the app. Open links externally is a switch above it on the same page, so use the same words as its title.
+An article you open in Telegram's own browser turns into an Instant View once its page has loaded. Go back to see the web page. Other pages stay as they are. This and Open links externally can't both be on.	Artikel yang dibuka di browser Telegram beralih ke Tampilan Instan begitu halamannya selesai dimuat. Kembali untuk melihat halaman webnya. Halaman lain tetap seperti semula. Ini dan Buka tautan di luar aplikasi tidak bisa aktif bersamaan.
+# context: names the switch above in a list of what this build can't do or what failed, lowercase, like 'opening links without asking'.
+opening links in Instant View	membuka tautan di Tampilan Instan
 # context: Third choice in the Export diagnostic report dialog, after Copy quick report and Save full report, and the title of the preview dialog it opens. Short, like the other two choices
 Preview the report	Lihat laporan dulu
 # context: Line under the Preview the report choice. The preview shows the report and lets you untick its parts before Copy or Save
@@ -1215,6 +1360,22 @@ Keep Telegram's files in internal storage	Simpan file Telegram di penyimpanan in
 New photos, videos and files Telegram downloads go to the folder below in Internal storage, where file managers and other apps can open them, instead of Android/data. Files downloaded before stay where they are, and Telegram still opens them from there. Needs All files access and a restart.	Foto, video, dan file baru yang diunduh Telegram masuk ke folder di bawah ini di Penyimpanan internal, tempat pengelola file dan aplikasi lain bisa membukanya, bukan ke Android/data. File yang diunduh sebelumnya tetap di tempatnya, dan Telegram tetap membukanya dari sana. Perlu Akses semua file dan mulai ulang.
 # context: Row under the switch that names the folder Telegram's files go in. A folder inside the phone's Internal storage.
 Folder in internal storage	Folder di penyimpanan internal
+# context: Playback page row title under Folder in internal storage, and the title of the list it opens. Each ticked Telegram folder (Telegram Images, Telegram Video and the rest) moves to internal storage with Keep Telegram's files in internal storage; an unticked one stays in Telegram's private folder.
+Folders to keep in shared storage	Folder di penyimpanan bersama
+# context: First sentence of the summary under Folders to keep in shared storage when every folder is ticked.
+Every folder moves to internal storage.	Semua folder pindah ke penyimpanan internal.
+# context: First sentence of the summary under Folders to keep in shared storage when some folders are unticked. %1$s is the ticked folder names, like Telegram Images and Telegram Video, which stay as they are. Android/data is a folder name on the phone, keep it as it is.
+Moves to internal storage: %1$s. The rest stays in Android/data, where only Telegram can open it.	Pindah ke penyimpanan internal: %1$s. Sisanya tetap di Android/data, tempat hanya Telegram yang bisa membukanya.
+# context: Second sentence of the summary under Folders to keep in shared storage. Telegram's own Save to Gallery copies a photo or video to the phone's gallery whether or not its folder is ticked.
+Photos and videos you save to the gallery are copied there either way.	Foto dan video yang Anda simpan ke galeri tetap disalin ke sana.
+# context: Label in the settings import preview for Folders to keep in shared storage when every folder is ticked.
+Every folder	Semua folder
+# context: Toast when Save is tapped in the Folders to keep in shared storage list with nothing ticked.
+Tick at least one folder.	Centang minimal satu folder.
+# context: Toast when the Folders to keep in shared storage list couldn't save.
+Couldn't save the folders. Try again in a moment.	Folder tidak dapat disimpan. Coba lagi sebentar lagi.
+# context: Lowercase noun phrase in a status line. It names the part of Save downloaded files that keeps unticked Telegram folders out of internal storage.
+the choice of folders in shared storage	pilihan folder di penyimpanan bersama
 # context: The row's summary, a folder path. Translate Internal storage as Android's Files app does and keep %1$s, the folder's name.
 Internal storage/%1$s	Penyimpanan internal/%1$s
 # context: Hint in the box where the folder's name is typed.
@@ -1600,6 +1761,18 @@ Tapping a video in a chat opens it in a player app like VLC or MX Player. Videos
 audio track and subtitle choice	memilih trek audio dan subtitel
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that opens videos in a player app
 opening videos in another app	membuka video di aplikasi lain
+# context: a switch under Keep videos muted on volume keys, on the Playback page (#121). With it on, a video someone sent as a file (a document, not as a video) plays in Telegram's own player while it loads instead of downloading first
+Play video files in Telegram	Putar file video di Telegram
+# context: that switch's summary. MP4, MOV, MKV and WebM are file formats, keep them. The arrow is the download button on the video in the chat
+A video sent as a file (MP4, MOV, MKV or WebM) shows as a video in the chat, and tapping it plays it in Telegram's player while it loads. Its arrow still saves it. Telegram's auto-download rules for videos apply to it.	Video yang dikirim sebagai file (MP4, MOV, MKV, atau WebM) tampil sebagai video di obrolan, dan mengetuknya akan memutarnya di pemutar Telegram selagi dimuat. Panahnya tetap menyimpannya. Aturan unduh otomatis video Telegram juga berlaku untuknya.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that plays videos sent as files in Telegram's own player
+video files playing in Telegram's player	memutar file video di pemutar Telegram
+# context: Title of a switch on the Playback page.
+Pause videos when you leave Telegram	Jeda video saat kamu meninggalkan Telegram
+# context: Summary of that switch. A round video is Telegram's round video message.
+A round video, or a video playing with sound in a chat, pauses when you switch apps or lock your phone, and stays paused until you tap it. Voice messages and music keep playing.	Video bulat, atau video yang diputar dengan suara di chat, dijeda saat kamu berpindah aplikasi atau mengunci ponsel, dan tetap dijeda sampai kamu mengetuknya. Pesan suara dan musik tetap diputar.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that pauses a video when you leave the app.
+pausing videos when you leave Telegram	menjeda video saat kamu meninggalkan Telegram
 # context: a short toast. The phone has no app that can open the video, so it opens in Telegram's own viewer instead.
 No app can play this video	Tidak ada aplikasi untuk memutar video ini
 # context: a short toast. The video couldn't be sent to the player app while it downloads, so it opens in Telegram's own viewer instead.
@@ -1646,6 +1819,18 @@ Stop tracking	Berhenti melacak
 Rename on this phone	Ganti nama di ponsel ini
 # context: Summary under the Rename on this phone switch (#104). Rename on this phone is the menu item's own label
 A profile's menu and the chat list's long press menu get Rename on this phone. The name you give a person, bot, group or channel shows in place of theirs everywhere in Telegram on this phone. Telegram and the other person never see it.	Menu profil dan menu tekan lama di daftar chat mendapat Ganti nama di ponsel ini. Nama yang Anda berikan untuk orang, bot, grup, atau kanal tampil menggantikan namanya di seluruh Telegram di ponsel ini. Telegram dan orang tersebut tidak pernah melihatnya.
+# context: Title of the switch that adds the menu row below.
+Hide a person's profile picture	Sembunyikan foto profil seseorang
+# context: Summary of that switch. The letters on a colored circle are what Telegram shows for someone without a picture.
+A person's profile menu gets Hide profile picture. You then see their first letters on a colored circle instead of their picture, everywhere Telegram shows it, on the account you picked it on. Only this phone changes. Undo it from the same menu.	Menu profil seseorang mendapat Sembunyikan foto profil. Setelah itu Anda melihat huruf awal namanya di lingkaran berwarna sebagai pengganti fotonya, di mana pun Telegram menampilkannya, di akun tempat Anda memilihnya. Hanya ponsel ini yang berubah. Batalkan dari menu yang sama.
+# context: A row in the menu of a person's profile. It puts their first letters in place of their picture on this phone.
+Hide profile picture	Sembunyikan foto profil
+# context: The same row for a person whose picture is hidden now.
+Show profile picture	Tampilkan foto profil
+# context: A short message after tapping Hide profile picture.
+Profile picture hidden	Foto profil disembunyikan
+# context: A short message after tapping Show profile picture.
+Profile picture is back	Foto profil tampil lagi
 # context: Label of the one text field in the Rename on this phone dialog, which holds the name to show
 Name	Nama
 # context: Note at the top of the Rename on this phone dialog
@@ -1666,6 +1851,8 @@ Names given on this phone	Nama yang diberikan di ponsel ini
 %1$d names	%1$d nama
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that shows names given on this phone
 names given on this phone	nama yang diberikan di ponsel ini
+# context: what a build can lose of the switch below, named in the diagnostic report.
+hiding a person's profile picture	menyembunyikan foto profil seseorang
 # context: Profiles section switch title, under Show user and chat IDs, off by default. When on, a long press on the name at the top of a person's, bot's, group's or channel's profile copies it, and the profile's three-dot menu gets Copy name (#145).
 Copy profile names	Salin nama profil
 # context: that switch's summary when this build has the long press. Copy name is the menu row the switch adds to a profile's three-dot menu.
@@ -1815,6 +2002,16 @@ No browser could open %1$s.	Tidak ada browser yang bisa membuka %1$s.
 Send photos and videos in the best quality	Kirim foto dan video dengan kualitas terbaik
 Photos go out in HD and videos at their own size and quality, without touching the quality button first. You can still lower one before sending. Only sending as a file keeps a photo exactly as it is.	Foto terkirim dalam HD dan video dengan ukuran serta kualitas aslinya, tanpa menyentuh tombol kualitas dulu. Kamu masih bisa menurunkannya sebelum mengirim. Hanya mengirim sebagai file yang menjaga foto persis seperti aslinya.
 photos and videos in their best quality	foto dan video dalam kualitas terbaik
+Watch stories in the best quality	Tonton cerita dengan kualitas terbaik
+# context: Summary under Watch stories in the best quality. Telegram keeps up to two copies of a story video and picks one by connection speed.
+On a slow or roaming connection Telegram plays a smaller copy of a story video when there is one. This keeps the best copy your account is offered, which uses more data. The full-size version is still part of Telegram Premium.	Saat koneksi lambat atau roaming, Telegram memutar salinan video cerita yang lebih kecil jika ada. Ini mempertahankan salinan terbaik yang diterima akunmu, yang memakai lebih banyak data. Versi ukuran penuh tetap bagian dari Telegram Premium.
+Post stories in the best quality	Posting cerita dengan kualitas terbaik
+# context: Summary under Post stories in the best quality.
+Your story videos go out at the highest bitrate Telegram uses for stories, and photos at 1080 x 1920 even when the picture is small. Telegram still limits story videos to 720 x 1280. Uploads get bigger.	Video ceritamu terkirim dengan bitrate tertinggi yang dipakai Telegram untuk cerita, dan foto dalam 1080 x 1920 walaupun gambarnya kecil. Telegram tetap membatasi video cerita hingga 720 x 1280. Unggahan jadi lebih besar.
+# context: A part of the patch named in a coverage note, lower case.
+stories in their best quality	cerita dalam kualitas terbaik
+# context: A part of the patch named in a coverage note, lower case.
+posting stories in the best quality	memposting cerita dengan kualitas terbaik
 # context: Never send an uncropped photo. A switch on Conversations, on by default, and the toast shown when Telegram's photo editor can't finish a crop and stays open.
 Never send an uncropped photo	Jangan pernah kirim foto yang belum dipotong
 When Telegram can't finish a crop, the editor stays open and asks you to try again, so the part you cropped out never gets sent. Covers photos and profile pictures. Videos crop as usual.	Saat Telegram tidak bisa menyelesaikan pemotongan, editor tetap terbuka dan memintamu mencoba lagi, jadi bagian yang kamu potong tidak pernah terkirim. Berlaku untuk foto dan foto profil. Video dipotong seperti biasa.
@@ -2049,6 +2246,30 @@ Dates on your profile songs	Tanggal di lagu profil Anda
 Songs you add to your profile from now on show the day you added them, after the artist. The days are kept on this phone only.	Lagu yang Anda tambahkan ke profil mulai sekarang menampilkan hari Anda menambahkannya, setelah nama artis. Tanggalnya hanya disimpan di ponsel ini.
 # context: Lowercase noun phrase naming Dates on your profile songs (#71) in the patch status list
 dates on your profile songs	tanggal di lagu profil
+# context: Item in the music player's menu (the three dots), and the title of the list it opens. The timer pauses the player after a while, for falling asleep to music
+Sleep timer	Timer tidur
+# context: The Sleep timer menu item and list title while the timer runs. %d is the minutes left, 1 to 60; min is short for minutes
+Sleep timer: %d min left	Timer tidur: sisa %d mnt
+# context: The Sleep timer menu item and list title while it waits for the track playing to end
+Sleep timer: end of track	Timer tidur: akhir trek
+# context: A row in the Sleep timer list. %d is 5, 15, 30, 45 or 60
+%d minutes	%d menit
+# context: A row in the Sleep timer list: pause when the song or voice message playing is over
+End of this track	Akhir trek ini
+# context: The last row in the Sleep timer list while the timer runs
+Turn off timer	Matikan timer
+# context: Short message after the sleep timer is turned off
+Sleep timer off	Timer tidur mati
+# context: Short message after a time is picked in the Sleep timer list: the player will pause. %d is 5, 15, 30, 45 or 60
+Pausing in %d minutes	Dijeda dalam %d menit
+# context: Short message after End of this track is picked in the Sleep timer list
+Pausing when this track ends	Dijeda saat trek ini berakhir
+# context: Switch on the Playback page
+Sleep timer in the music player	Timer tidur di pemutar musik
+# context: Summary of the Sleep timer in the music player switch. Sleep timer is the name of the menu item it adds
+The music player's menu gets Sleep timer. It pauses music and voice messages after 5 to 60 minutes, or when the track playing ends.	Menu pemutar musik mendapat Timer tidur. Timer ini menjeda musik dan pesan suara setelah 5 sampai 60 menit, atau saat trek yang diputar berakhir.
+# context: Lowercase noun phrase naming Sleep timer in the music player in the patch status list
+sleep timer in the music player	timer tidur di pemutar musik
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that asks before a typed message goes out (#79)
 asking before a typed message goes out	pertanyaan sebelum pesan yang diketik terkirim
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that asks before you join a voice chat or live stream (#79)
@@ -2077,6 +2298,20 @@ Not in secret chats	Tidak di obrolan rahasia
 This chat doesn't allow saving	Obrolan ini melarang penyimpanan
 # context: Toast once the Screenshot button's picture is saved. Pictures is the phone's pictures folder. Two short lines at most.
 Screenshot saved to Pictures	Tangkapan layar disimpan ke Gambar
+# context: Title of a switch right under Screenshot selected messages (#130). The screenshot is the picture that switch's button saves.
+Hide names and photos in the screenshot	Sembunyikan nama dan foto di tangkapan layar
+# context: Summary of that switch. Person 1, Person 2 and Me are the labels drawn in the picture, worded like the two rows below. Screenshot selected messages is the title of the switch above it.
+The saved picture shows Person 1, Person 2 and Me instead of names, and plain circles instead of profile photos. Phone numbers and usernames are blocked out. The chat itself doesn't change. Works while Screenshot selected messages is on.	Gambar yang disimpan menampilkan Orang 1, Orang 2, dan Saya sebagai ganti nama, serta lingkaran polos sebagai ganti foto profil. Nomor telepon dan nama pengguna ditutup. Chat itu sendiri tidak berubah. Berfungsi selama Tangkapan layar pesan terpilih aktif.
+# context: Drawn in the saved picture where your own name would be. Keep it as short as you can.
+Me	Saya
+# context: Drawn in the saved picture where someone's name would be. %1$d is a number, the same one for the same person. Keep it as short as you can.
+Person %1$d	Orang %1$d
+# context: Toast when the picture can't be made without the names, so nothing is saved. Two short lines at most.
+Can't hide the names in these messages	Nama di pesan ini tidak bisa disembunyikan
+# context: Toast after the picture is saved without some of the messages, since their names couldn't be hidden. Two short lines at most.
+Some messages were left out	Beberapa pesan tidak disertakan
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names hiding names in the pictures the Screenshot button saves.
+hiding names in those screenshots	menyembunyikan nama di tangkapan layar itu
 
 # context: Title of a settings row and of its dialog: type a user, group or channel ID and that chat opens
 Open a chat by ID	Buka chat lewat ID
@@ -2141,6 +2376,48 @@ Internal storage	Penyimpanan internal
 Save recordings as Opus	Simpan rekaman sebagai Opus
 Files about half the size, ending in .ogg. Some older players can't open them.	File sekitar setengah ukurannya, berakhiran .ogg. Beberapa pemutar lama tidak bisa membukanya.
 Notify when a call is saved	Beri tahu saat panggilan disimpan
+# context: A switch among the call settings, below Record calls and Record button on calls. With it on, the picture of video chats, live streams and video calls is recorded along with the sound
+Record video too	Rekam videonya juga
+# context: Description of the switch Record video too. On stage means the video shown large on Telegram's video chat screen. %1$s is a folder path such as Movies/Telegram calls. Record button is the round button from Record button on calls
+Saves the camera or shared screen that's on stage with the call's sound in one .mp4. With several on and none on stage, you pick one. The record button shows on every call, and Opus isn't used. Files go to %1$s, or the folder you picked.	Menyimpan kamera atau layar yang dibagikan di panggung bersama suara panggilan dalam satu .mp4. Jika ada beberapa dan tidak ada di panggung, Anda memilih satu. Tombol rekam muncul di setiap panggilan, dan Opus tidak dipakai. File masuk ke %1$s, atau folder pilihan Anda.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names recording the picture of calls
+call video recording	perekaman video panggilan
+# context: Title of a list on the video chat screen after tapping the record button while several people have a camera or a shared screen on. Each row is one of them
+Video to record	Video yang direkam
+# context: The last row of the list Video to record: record what's said without any picture
+Sound only	Suara saja
+# context: A row in the list Video to record. %1$s is the name of the person, group or channel whose camera it is
+%1$s, camera	%1$s, kamera
+# context: A row in the list Video to record. %1$s is the name of the person, group or channel who is sharing their screen
+%1$s, shared screen	%1$s, layar yang dibagikan
+# context: A short message when the picture of a call can't be recorded. The recording of its sound carries on or was saved
+Couldn't record the video. The sound is still saved.	Video tidak bisa direkam. Suaranya tetap disimpan.
+# context: A short message during a call that's recorded with its picture, when the phone's storage is nearly full. The picture recorded so far is kept
+The phone is almost full. Only the sound is still recorded.	Ponsel hampir penuh. Hanya suara yang masih direkam.
+# context: A switch among the call settings. While it's on, what you say in calls, voice chats and live streams goes out in another voice, picked in the row below
+Change my voice in calls	Ubah suara saya saat panggilan
+# context: Description of the switch Change my voice in calls. The voice below is the row Voice in calls. The voice chat menu is Telegram's three-dot menu on the voice chat screen
+Everyone else in calls, voice chats and live streams hears you in the voice below. Turn this on before you join. The voice chat menu has a row that turns it off for that call.	Semua orang lain dalam panggilan, obrolan suara, dan siaran langsung mendengar Anda dengan suara di bawah. Aktifkan sebelum bergabung. Menu obrolan suara punya baris yang menonaktifkannya untuk panggilan itu.
+# context: A row under Change my voice in calls. It names the voice, such as Woman or Robot, and a tap lists the voices. Also that list's title
+Voice in calls	Suara saat panggilan
+# context: A row under Voice in calls. It says how much higher or lower the chosen voice is made, and a tap lists the choices. Also that list's title
+Pitch in calls	Nada suara saat panggilan
+# context: A choice in the Pitch in calls list, between the higher and the lower ones: the chosen voice as it is
+The voice's own pitch	Nada asli suara itu
+# context: A choice in the Pitch in calls list. %1$d is a number from 1 to 6, in semitones
+Higher by %1$d	Lebih tinggi %1$d
+# context: A choice in the Pitch in calls list. %1$d is a number from 1 to 6, in semitones
+Lower by %1$d	Lebih rendah %1$d
+# context: A row in Telegram's menu on the voice chat and live stream screen. %1$s is the voice the others hear, such as Woman or Robot. A tap turns the voice off for this call
+Voice changer: %1$s	Pengubah suara: %1$s
+# context: The same row in the voice chat menu once the voice is off for this call. A tap turns it back on
+Voice changer: off	Pengubah suara: nonaktif
+# context: A short message after tapping the voice chat menu's Voice changer row while it was off
+Others in this call hear your changed voice	Peserta lain mendengar suara Anda yang diubah
+# context: A short message after tapping the voice chat menu's Voice changer row while it was on
+Others in this call hear your own voice	Peserta lain mendengar suara asli Anda
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the voice changer for calls
+call voice changer	pengubah suara saat panggilan
 A tap on the notification plays the recording. Its buttons share it or send it to your Saved Messages.	Ketuk notifikasi untuk memutar rekaman. Tombolnya membagikan rekaman atau mengirimnya ke Pesan Tersimpan Anda.
 Call recordings	Rekaman panggilan
 Call recording saved	Rekaman panggilan disimpan
@@ -2302,12 +2579,40 @@ APK and EXE files get their own icon in chats and in Shared media. Once download
 file icons and thumbnails in chats	ikon dan thumbnail file di chat
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Save downloaded files that draws file icons in a chat's Shared media page
 file icons and thumbnails in Shared media	ikon dan thumbnail file di media bersama
+# context: names a part of the patch in a list of what this build has or is missing
+file types and search in Shared media	jenis file dan pencarian di media bersama
+# context: a switch on the Playback page. With it on, a row of type buttons and a search box sit over the Files tab of a chat's shared media.
+Sort files by type	Urutkan file menurut jenis
+# context: that switch's summary. Files is Telegram's own label for the tab (key SharedFilesTab2).
+The Files tab in a chat's shared media gets a search box and buttons for documents, ebooks, archives, APKs, playlists and other files. Picking a type loads older files until there are enough to fill the screen.	Tab File di media bersama sebuah chat mendapat kotak pencarian dan tombol untuk dokumen, ebook, arsip, APK, playlist, dan file lainnya. Saat kamu memilih satu jenis, file yang lebih lama dimuat sampai layar terisi.
+# context: a button over the Files tab of a chat's shared media: files of every type. Documents, Ebooks, Archives, APKs, Playlists and Other are the buttons next to it.
+All	Semua
+# context: a button over the Files tab: epub, mobi, azw3, fb2 and djvu files
+Ebooks	Ebook
+# context: a button over the Files tab: zip, rar, 7z, tar and gz files
+Archives	Arsip
+# context: a button over the Files tab: Android app files
+APKs	APK
+# context: a button over the Files tab: m3u, m3u8 and pls files
+Playlists	Playlist
+# context: a button over the Files tab: every file that isn't one of the types next to it
+Other	Lainnya
+# context: the hint in the search box over the Files tab
+Search files	Cari file
+# context: shown in place of the list when the Files tab has nothing of the picked type or nothing the search found
+No files found	File tidak ditemukan
 # context: Playback page switch under Save downloaded files, off by default (#79). With it on, a file Telegram already has on the phone shows as downloaded instead of with a download button.
 Recognize files you already have	Kenali file yang sudah kamu punya
 # context: Line under the Recognize files you already have switch. Keep Telegram's files in internal storage is the name of another switch on the same page, so use its translation.
 A file Telegram already downloaded, in another account for example, shows as downloaded here too when its folders hold one with the same name and size. With Keep Telegram's files in internal storage on, files from before a reinstall count too.	File yang sudah diunduh Telegram, misalnya di akun lain, juga tampil sebagai terunduh di sini jika foldernya berisi file dengan nama dan ukuran yang sama. Dengan Simpan file Telegram di penyimpanan internal aktif, file dari sebelum instal ulang juga dihitung.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Save downloaded files that shows files already on the phone as downloaded.
 how files you already have show up	cara file yang sudah kamu punya ditampilkan
+# context: Playback page switch under Save downloaded files, off by default. Two different documents can have the same file name and size; with it on, each one keeps its own file on the phone.
+Keep files with the same name apart	Pisahkan file dengan nama yang sama
+# context: Line under the Keep files with the same name apart switch. report (1).pdf is an example of the name Telegram gives the second file; keep it as it is.
+When a document has the same name and size as one you already downloaded, Telegram opens that first file for both. With this on, it downloads too and is saved with a number after its name, like report (1).pdf.	Jika sebuah dokumen punya nama dan ukuran yang sama dengan yang sudah kamu unduh, Telegram membuka file pertama untuk keduanya. Jika ini aktif, dokumen itu ikut diunduh dan disimpan dengan nomor di belakang namanya, seperti report (1).pdf.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Save downloaded files that keeps two files with one name apart.
+files that share a name	file dengan nama yang sama
 # context: Switch title on the Look and feel page under AMOLED black, off by default (#88). It shows a picture from the gallery behind Telegram's list screens.
 Picture behind the lists	Gambar di balik daftar
 # context: Summary of Picture behind the lists. Settings is Telegram's own Settings screen; built-in themes are the ones Telegram ships (Day, Classic, Night, Dark), not a theme installed from a file.
@@ -2317,9 +2622,14 @@ Background picture	Gambar latar
 # context: Summary of the Background picture row before a picture is picked. Must fit two short lines.
 No picture yet. Tap to pick one.	Belum ada gambar. Ketuk untuk memilih.
 # context: Summary of the Background picture row once a picture is saved. %1$s is a percentage like 40%. Must fit two short lines.
-Dimmed by %1$s. Tap to change it.	Diredupkan %1$s. Ketuk untuk mengubahnya.
-# context: Title of the dialog that lists how much the background picture is dimmed (20%, 40%, 60%, 80%).
-Dim the picture	Redupkan gambar
+Picture dimmed by %1$s. A lower number is clearer. Tap to change it.	Gambar diredupkan %1$s. Angka lebih kecil lebih jelas. Ketuk untuk mengubahnya.
+# context: The same summary when the picture isn't dimmed at all.
+Picture not dimmed. Tap to change it.	Gambar tidak diredupkan. Ketuk untuk mengubahnya.
+# context: Title of the dialog that lists how much the background picture is dimmed, from not at all to 80%.
+How much to dim the picture	Seberapa redup gambarnya
+# context: Choices in that dialog. Dimmed says what the number does: people read a bare 80% as the picture's quality.
+Not dimmed	Tidak diredupkan
+Dimmed by %1$s	Diredupkan %1$s
 # context: Toast when the dim picked for the background picture could not be saved. Must fit two short toast lines.
 Couldn't save the dim. Try again in a moment.	Redup tidak tersimpan. Coba lagi sebentar lagi.
 # context: Button in the Dim the picture dialog that opens the gallery to pick a different background picture.
@@ -2376,6 +2686,66 @@ Banner picture zoom	Zoom gambar banner
 the chat list banner	banner daftar obrolan
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Bookmark in the message menu and the Bookmarks page
 bookmarking messages	menyimpan markah pesan
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Remind me in the message menu
+reminders about messages	pengingat pesan
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Delete my messages here in a group's menu
+deleting your messages in a group	penghapusan pesanmu di grup
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Unblock all button on the list of blocked users
+unblocking everyone at once	pembukaan blokir semua sekaligus
+# context: Item in a group's menu at the top, and the title of its switch and of the question it asks. It deletes every message you sent in that group, for everyone
+Delete my messages here	Hapus pesan saya di sini
+# context: Summary of the Delete my messages here switch. Delete my messages here is the menu item and Stop the button that ends it (use their translations)
+A group's menu at the top gets Delete my messages here. It counts the messages you sent in the group, asks first, then deletes them for everyone, a page at a time. It ends when you tap Stop, or when Telegram asks it to wait.	Menu di atas grup mendapat Hapus pesan saya di sini. Pesan yang kamu kirim di grup dihitung, kamu ditanya dulu, lalu pesan itu dihapus untuk semua orang, halaman demi halaman. Prosesnya berakhir saat kamu mengetuk Hentikan, atau saat Telegram meminta menunggu.
+# context: The question before Delete my messages here starts. %1$s is the group's name and %2$d how many messages you sent there. Topics are the group's own, when it has any
+Your messages in %1$s: %2$d. They're deleted for everyone, in all of its topics, and nobody can bring them back.	Pesanmu di %1$s: %2$d. Semuanya dihapus untuk semua orang, di semua topiknya, dan tidak ada yang bisa mengembalikannya.
+# context: Button that says yes to Delete my messages here
+Delete	Hapus
+# context: Button that puts away the small window showing how far a job is. The job goes on
+Hide	Sembunyikan
+# context: Short message when your messages in a group couldn't be counted. Must fit two short toast lines
+Couldn't count your messages. Try again.	Pesanmu gagal dihitung. Coba lagi.
+# context: Short message, or a line under how far it got: Telegram's server asked for a pause, and the job ended there. Must fit two short toast lines
+Telegram asked to wait. Try again later.	Telegram minta menunggu. Coba lagi nanti.
+# context: Short message when you never sent anything in the group. Must fit two short toast lines
+You have no messages here.	Kamu tidak punya pesan di sini.
+# context: How far Delete my messages here got: %1$d deleted of %2$d. Must fit two short toast lines
+Deleted %1$d of %2$d.	%1$d dari %2$d dihapus.
+# context: Said after how far it got, when some of your messages are too old for Telegram to delete for everyone. Must fit two short toast lines
+The rest can't be deleted for everyone.	Sisanya tak bisa dihapus untuk semua.
+# context: Said after how far a job got: Telegram's server turned the request down. Must fit two short toast lines
+Telegram refused, so it stopped there.	Telegram menolak, jadi berhenti di situ.
+# context: Said after how far a job got: no answer came from Telegram's server. Must fit two short toast lines
+Telegram didn't answer, so it stopped there.	Telegram tak menjawab, jadi berhenti.
+# context: Said after how far a job got: another account is signed in now. Must fit two short toast lines
+The account changed, so it stopped there.	Akun berganti, jadi berhenti di situ.
+# context: Said after how far a job got, for any other failure. Must fit two short toast lines
+Something went wrong, so it stopped there.	Ada masalah, jadi berhenti di situ.
+# context: Title of the switch on the Conversations page that adds the Unblock all button to Telegram's list of blocked users
+Unblock all button	Tombol Buka semua blokir
+# context: Summary of the Unblock all button switch. Unblock all is the button and Stop the one that ends it (use their translations)
+Telegram's list of blocked users gets an Unblock all button. It counts them, asks first, then unblocks them one at a time. It ends when you tap Stop, or when Telegram asks it to wait.	Daftar pengguna yang diblokir di Telegram mendapat tombol Buka semua blokir. Mereka dihitung, kamu ditanya dulu, lalu blokirnya dibuka satu per satu. Prosesnya berakhir saat kamu mengetuk Hentikan, atau saat Telegram meminta menunggu.
+# context: Button on Telegram's list of blocked users, and the title of the question it asks
+Unblock all	Buka semua blokir
+# context: The question before Unblock all starts. %1$d is how many users and channels are blocked
+Blocked now: %1$d. They're unblocked one at a time. To block them again, you'd have to add each one yourself.	Diblokir sekarang: %1$d. Blokirnya dibuka satu per satu. Untuk memblokir mereka lagi, kamu harus menambahkannya sendiri satu per satu.
+# context: Button that says yes to Unblock all
+Unblock	Buka blokir
+# context: Short message when the list of blocked users is empty. Must fit two short toast lines
+Nobody is blocked.	Tidak ada yang diblokir.
+# context: How far Unblock all got: %1$d unblocked of %2$d. Must fit two short toast lines
+Unblocked %1$d of %2$d.	%1$d dari %2$d dibuka.
+# context: Said after how far Unblock all got, when the list held some that Telegram gave no details of. Must fit two short toast lines
+Telegram doesn't know the rest.	Telegram tidak mengenal sisanya.
+# context: Item in a message's long-press menu. It asks for a time, and the message is sent to your Saved Messages then
+Remind me	Ingatkan saya
+# context: Short message once a reminder about a message is scheduled. Saved Messages is Telegram's own chat (use its translation). Must fit two short toast lines
+Reminder set in Saved Messages	Pengingat ada di Pesan Tersimpan
+# context: Short message when the reminder couldn't be scheduled. Must fit two short toast lines
+Couldn't set the reminder. Try again.	Pengingat gagal dibuat. Coba lagi.
+# context: Title of the switch on the Conversations page that adds Remind me to a message's long-press menu. Remind me is the menu item (use its translation)
+Add Remind me to the message menu	Tambahkan Ingatkan saya ke menu pesan
+# context: Summary of the Add Remind me to the message menu switch. Saved Messages is Telegram's own chat (use its translation)
+Pick a time, and Telegram sends the message to your Saved Messages then, as one of its scheduled messages. From a group or channel that doesn't allow saving, only a link is sent. Secret chats don't have it.	Pilih waktu, lalu Telegram mengirim pesan itu ke Pesan Tersimpan Anda pada saat itu, sebagai salah satu pesan terjadwalnya. Dari grup atau channel yang tidak mengizinkan penyimpanan, hanya tautan yang dikirim. Obrolan rahasia tidak memilikinya.
 # context: Item in a message's long-press menu. It saves a bookmark of that message on this phone only, to open again later from the Bookmarks page
 Bookmark	Simpan markah
 # context: Item in a message's long-press menu when that message already has a bookmark. It removes the bookmark from this phone
@@ -2434,6 +2804,16 @@ Show when forwards were first sent	Tampilkan kapan pesan terusan pertama dikirim
 A forwarded message's header also shows the date and time it was first sent, after Forwarded from. The date comes with the message, so nothing more is asked of Telegram.	Judul pesan yang diteruskan juga menampilkan tanggal dan waktu pesan itu pertama kali dikirim, setelah Diteruskan dari. Tanggalnya ikut bersama pesan, jadi tidak ada lagi yang diminta dari Telegram.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that shows when a forwarded message was first sent
 forward dates	tanggal pesan terusan
+# context: File sizes on media (#169). Title of a switch under Show user and chat IDs. It prints the file size on photos, videos, GIFs, voice messages, round videos and music in a chat.
+Show file sizes on media	Tampilkan ukuran file pada media
+# context: Summary under that switch. The top corner is the corner of the picture; the length is the time a voice message, round video or song lasts, which Telegram prints next to it. Telegram stays as it is.
+Photos, videos and GIFs show their file size in the top corner, every item of an album included. Voice messages, round videos and music show it after their length. The size comes with the message, so nothing is downloaded or asked of Telegram.	Foto, video, dan GIF menampilkan ukuran filenya di sudut atas, termasuk setiap item dalam album. Pesan suara, video bulat, dan musik menampilkannya setelah durasinya. Ukurannya ikut bersama pesan, jadi tidak ada yang diunduh atau diminta dari Telegram.
+# context: Title of a second switch right under Show file sizes on media (#169). It adds the size to stickers as well.
+Show file sizes on stickers too	Tampilkan ukuran file pada stiker juga
+# context: Summary under Show file sizes on stickers too. It names the switch above it, so use the same words as that title.
+Works with Show file sizes on media on.	Berfungsi saat Tampilkan ukuran file pada media aktif.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that prints file sizes on media (#169)
+file sizes on media	ukuran file pada media
 # context: Title of a row under the Use system font switch (#79). A tap picks a font file (.ttf or .otf) from the phone, or changes or removes the one picked
 Font file	File font
 # context: Summary under the Font file row when no font file is picked yet. Use system font is the switch above it
@@ -2520,6 +2900,60 @@ Edit a copy	Edit salinan
 Add Edit a copy to the message menu	Tambahkan Edit salinan ke menu pesan
 # context: Summary under the Edit a copy switch in HushTelegram settings
 Opens a photo from a chat in Telegram's photo editor, where you can draw, add text or blur parts. Sending it sends the edited copy to the chat. The photo in the chat stays as it was.	Membuka foto dari chat di editor foto Telegram, tempat kamu bisa menggambar, menambahkan teks, atau mengaburkan bagian. Saat dikirim, salinan yang sudah diedit masuk ke chat. Foto di chat tetap seperti semula.
+# context: Item in a voice message's or round video's long-press menu. The phone's own offline speech recognizer writes out what is said, and the text shows under the message. Nothing is sent. Also the label of copied text
+Read as text	Baca sebagai teks
+# context: The same menu item while the message is being read. It stops the reading
+Stop reading	Berhenti membaca
+# context: The same menu item once the message has its text, or a line saying why it has none. It opens a list with Copy text, Open text, Read again, Language and Remove text. Also that list's title
+Text options	Opsi teks
+# context: A row in Text options that copies what the voice message said
+Copy text	Salin teks
+# context: A row in Text options that shows the whole text in a dialog
+Open text	Buka teks
+# context: A row in Text options that reads the voice message again
+Read again	Baca lagi
+# context: A row in Text options. %1$s is the language the recognizer listens for, or "Same as the phone"
+Language: %1$s	Bahasa: %1$s
+# context: A row in Text options that takes the text from under the message and deletes it from the phone
+Remove text	Hapus teks
+# context: Title of the list of languages the phone's offline speech recognizer knows
+Language	Bahasa
+# context: The first choice in that list, the phone's own language
+Same as the phone	Sama dengan ponsel
+# context: Small line under a voice message while the phone's own speech recognizer is reading it
+Reading on this phone...	Sedang dibaca di ponsel ini...
+# context: Small line above the text under a voice message, and the title of the dialog with the whole text. "Read" is the past participle: it was read by this phone, not by a server
+Read on this phone	Dibaca di ponsel ini
+# context: Under a voice message the recognizer heard no words in
+No words found.	Tidak ada kata yang ditemukan.
+# context: Under a voice message when the phone's offline recognizer doesn't know the language. "Text options" is the menu item above
+This phone can't read that language offline. Pick another one in Text options.	Ponsel ini tidak bisa membaca bahasa itu secara offline. Pilih yang lain di Opsi teks.
+# context: Under a voice message when the language has to be downloaded first. Android downloads it, not HushTelegram
+That language isn't on this phone yet. Android is getting it. Read again in a minute.	Bahasa itu belum ada di ponsel ini. Android sedang mengunduhnya. Baca lagi sebentar lagi.
+# context: Under a voice message when reading it failed
+Couldn't read this message. Try again.	Pesan ini tidak bisa dibaca. Coba lagi.
+# context: Toast. Android only allows speech recognition to apps with the microphone permission, even when the sound comes from a file. The microphone isn't used
+Android asks for the microphone first. It stays off here.	Android meminta mikrofon dulu. Di sini mikrofon tetap mati.
+# context: Toast after tapping Read as text on Android 12 or older
+This needs Android 13 or newer.	Ini butuh Android 13 atau yang lebih baru.
+# context: Toast. The phone only has a speech recognizer that works over the internet, so HushTelegram doesn't use it
+This phone only reads speech online. Nothing was sent.	Ponsel ini hanya mengenali ucapan secara online. Tidak ada yang dikirim.
+# context: Toast. The phone has no speech recognizer at all
+This phone has no offline speech recognition.	Ponsel ini tidak punya pengenalan ucapan offline.
+# context: Toast when the phone's speech recognizer didn't answer which languages it has
+This phone won't list its languages. Try again.	Ponsel ini tidak menampilkan daftar bahasanya. Coba lagi.
+# context: Toast after picking a language Android has to download first
+Android is getting that language. Read again in a minute.	Android sedang mengunduh bahasa itu. Baca lagi sebentar lagi.
+# context: Toast when Android refused to download the language
+Couldn't get that language. Try again.	Bahasa itu tidak bisa diunduh. Coba lagi.
+# context: Switch title in HushTelegram settings that adds Read as text to a voice message's long-press menu
+Add Read as text to the message menu	Tambahkan Baca sebagai teks ke menu pesan
+# context: Summary under that switch
+Adds Read as text to a downloaded voice message or round video. The phone's own offline speech recognizer writes it out, and the text shows under the message. Nothing is sent, and the texts stay on this phone for 90 days. Needs Android 13 or newer.	Menambahkan Baca sebagai teks ke pesan suara atau video bulat yang sudah diunduh. Pengenalan ucapan offline milik ponsel menuliskannya, dan teksnya tampil di bawah pesan. Tidak ada yang dikirim, dan teksnya tersimpan di ponsel ini selama 90 hari. Butuh Android 13 atau yang lebih baru.
+# context: A line in the settings import preview: the language Read as text listens for, before and after the import
+Read as text language	Bahasa Baca sebagai teks
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Read as text in the message menu
+reading voice messages as text	membaca pesan suara sebagai teks
 # context: Switch title in HushTelegram settings that adds Send photo to the menu of the link preview above the message box
 Add Send photo to the link preview menu	Tambahkan Kirim foto ke menu pratinjau tautan
 # context: Summary under the Send photo switch for the link preview menu in HushTelegram settings
@@ -2578,6 +3012,14 @@ Typed once, the duress passcode looks wrong. Typed again, it deletes for good. I
 Typed twice, the duress passcode deletes for good.	Diketik dua kali, akun dihapus selamanya.
 # context: Lowercase noun phrase naming the Duress passcode switch (#79) in the patch status list
 duress passcode	kode sandi darurat
+# context: Switch title on the Privacy page, off by default. Photos sent through Telegram's File choice go out unchanged, hidden details included; with this on, HushTelegram sends a copy without them
+Clean photos sent as files	Bersihkan foto yang dikirim sebagai file
+# context: Summary of Clean photos sent as files. The hidden details are the ones a camera writes into the file (Exif): place, time, camera model, serial number. Extra HDR brightness is what makes highlights glow on an HDR screen; the motion clip is the short video of a motion photo or live photo
+A photo you send as a file (JPEG, PNG, WebP or HEIC) loses its location, camera model and other hidden details first. The picture stays the same, but a JPEG's extra HDR brightness and motion clip go too. A photo that can't be cleaned isn't sent.	Foto yang Anda kirim sebagai file (JPEG, PNG, WebP, atau HEIC) dibersihkan dulu dari lokasi, model kamera, dan detail tersembunyi lainnya. Gambarnya tetap sama, tetapi kecerahan HDR tambahan dan klip gerak pada JPEG ikut hilang. Foto yang tidak bisa dibersihkan tidak dikirim.
+# context: Toast when Clean photos sent as files couldn't read a photo to the end, so the send was stopped. Must fit two toast lines of 28 characters
+Couldn't clean this photo, so it wasn't sent.	Foto gagal dibersihkan, jadi tidak dikirim.
+# context: Lowercase noun phrase naming the Clean photos sent as files switch in the patch status list
+photos sent as files	foto yang dikirim sebagai file
 # context: Title of a switch under Free proxies on the Chat list page, and the feature's name in Export settings and the patch status list. V2Ray is a proxy tool; VMess, VLESS, Trojan and Shadowsocks are its kinds of servers
 V2Ray-style servers	Server bergaya V2Ray
 # context: Summary under the V2Ray-style servers switch. The proxy runs inside the app on the phone; Telegram's proxy list is Telegram's own Proxy Settings list
@@ -2699,6 +3141,14 @@ Telegram's %1$s	%1$s seperti Telegram
 sticker size in the sticker panel	ukuran stiker di panel stiker
 # context: Lowercase noun phrase in a status line. It names the part of Change sticker size that sets how many stickers the sticker panel's Recently Used section (key RecentStickers) shows.
 how many recent stickers the panel shows	jumlah stiker Terakhir Digunakan yang ditampilkan panel
+# context: Look and feel page row title and its dialog's title, under Change sticker size (#166). It picks the most Telegram's cache of downloaded photos, videos and files may hold before Telegram's automatic cleanup deletes the oldest ones. Telegram's own Storage Usage page has a slider for the same thing (key MaxCacheSize).
+Cache size limit	Batas ukuran cache
+# context: The Cache size limit row's summary. %1$s is the size picked: Telegram's size (the row above the sizes, meaning Telegram's own slider decides), 300 MB to 20 GB, or No limit. The cache size slider is the slider on Telegram's own Storage Usage page (key MaxCacheSize).
+%1$s. Once Telegram's cache of downloaded media grows past this size, its automatic cleanup deletes the files used longest ago. While a size is picked here, Telegram's own cache size slider offers these sizes and shows the pick.	%1$s. Setelah cache media unduhan Telegram melebihi ukuran ini, pembersihan otomatisnya menghapus file yang paling lama tidak dipakai. Selama ada ukuran yang dipilih di sini, penggeser ukuran cache milik Telegram menawarkan ukuran-ukuran ini dan menampilkan pilihannya.
+# context: A choice in the Cache size limit dialog, its summary and Telegram's own cache size slider: the cache may grow as big as it likes. Telegram's slider shows its own word for this (key NoLimit, which some languages apply as the ∞ sign to fit); use a word here.
+No limit	Tanpa batas
+# context: Lowercase noun phrase in a status line. It names the part of Change sticker size that sets the most Telegram's media cache may hold (#166).
+the cache size limit	batas ukuran cache
 # context: Switch title under Save downloaded files, shown only in a patched Plus Messenger (#125). It brings back Plus Messenger's own storage folder rows, which Plus's Play build hides.
 Plus's own storage folder settings	Setelan folder penyimpanan milik Plus
 # context: Summary under that switch. Plus Settings, Use external main folder, Use Telegram data path and Move Files Now are Plus Messenger's own labels, which Plus shows in English only: keep them in English. Shared Media is Telegram's applied label for this language (translations.telegram.org key SharedMedia). Internal storage and Android/data are folder places: translate Internal storage as Android's Files app does, keep Android/data as it is. All files access is Android's name for the special app access page.
@@ -2719,6 +3169,8 @@ Add View JSON to message and profile menus	Tambahkan Lihat JSON ke menu pesan da
 A message's menu gets View JSON, and so does the menu on a person's, bot's, group's or channel's profile when Show user and chat IDs is in. It shows the Telegram data this phone holds for it, IDs, flags, entities, media and rights included, with a search box, Copy and Share as a .json file.	Menu pesan mendapat Lihat JSON, begitu juga menu di profil orang, bot, grup, atau saluran saat Tampilkan ID pengguna dan chat terpasang. Ini menampilkan data Telegram yang disimpan ponsel ini untuknya, termasuk ID, flag, entitas, media, dan hak, dengan kotak pencarian, Salin, dan Bagikan sebagai file .json.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names View JSON in the message and profile menus.
 showing a message's or profile's JSON	menampilkan JSON pesan atau profil
+# context: what a build can lose of the switch below, named in the diagnostic report.
+reloading a message	memuat ulang pesan
 # context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group; Telegram key EditAdminChangeGroupInfo, applied value from translations.telegram.org (English where the language has none)
 Change Group Info	Ubah Info Grup
 # context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a channel; Telegram key EditAdminChangeChannelInfo, applied value from translations.telegram.org (English where the language has none)
@@ -2840,6 +3292,14 @@ Search this chat	Cari di obrolan ini
 This chat's media	Media obrolan ini
 # context: Lowercase-start noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Add Repeat to the message menu that adds the floating Search and Media buttons in chats
 floating Search and Media buttons in chats	tombol Cari dan Media mengambang di obrolan
+# context: One More row in a message's long-press menu (#171). A switch on the Conversations page under Add Repeat to the message menu, with its summary. HushTelegram's own items leave the menu for a second page of the same popup, which a row named More opens (use the translation of More two rows down). HushTelegram and Telegram stay as they are.
+Group HushTelegram's items under More	Kelompokkan item HushTelegram di bawah Lainnya
+# context: The summary of that switch.
+Keeps a message's menu short. The items HushTelegram adds go on a second page that one More row opens. Telegram's own items stay where they are, and a single added item stays in the menu.	Menjaga menu pesan tetap pendek. Item yang ditambahkan HushTelegram pindah ke halaman kedua yang dibuka lewat baris Lainnya. Item milik Telegram tetap di tempatnya, dan jika hanya ada satu item tambahan, item itu tetap di menu.
+# context: The row in a message's long-press menu that opens HushTelegram's items on a second page (#171). One short word, as a menu row reads.
+More	Lainnya
+# context: Lowercase-start noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Add Repeat to the message menu that puts HushTelegram's menu items under one More row.
+grouping message menu items under More	pengelompokan item menu pesan di bawah Lainnya
 # context: Switch under Free proxies on the Chat list page (#163), with its summary. While Android says Telegram's network is a VPN, HushTelegram turns Telegram's own Use proxy off, then back on with the same proxy once the VPN is gone. "Proxy" is the server Telegram connects through, as on Telegram's proxy screen
 Turn off the proxy while a VPN is on	Matikan proxy selama VPN aktif
 While Telegram's connection goes through a VPN, the proxy in use is turned off, and the same proxy comes back on once the VPN is gone. If you change the proxy yourself in between, it stays the way you left it.	Selama koneksi Telegram lewat VPN, proxy yang dipakai dimatikan, dan proxy yang sama dinyalakan lagi setelah VPN hilang. Kalau kamu mengubah proxy sendiri di antaranya, proxy tetap seperti yang kamu atur.
@@ -2852,8 +3312,518 @@ Check all proxies now	Periksa semua proxy sekarang
 Checking proxies	Memeriksa proxy
 # context: Lowercase-start noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Check all now button that Free proxies adds to Telegram's proxy screen
 Check all now button	tombol Periksa semua sekarang
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the IPv4 or IPv6 row
+connecting over IPv4 or IPv6 first	koneksi lewat IPv4 atau IPv6 dulu
+# context: Row under Free proxies on the Chat list page and the title of its three choices: which kind of internet address Telegram connects over first. IPv4 and IPv6 stay as they are
+IPv4 or IPv6	IPv4 atau IPv6
+# context: First of the three choices for IPv4 or IPv6: Telegram picks for itself, as it does without HushTelegram
+Telegram's own choice	Pilihan Telegram sendiri
+# context: Second of the three choices for IPv4 or IPv6
+IPv4 first	IPv4 dulu
+# context: Third of the three choices for IPv4 or IPv6
+IPv6 first	IPv6 dulu
+# context: Summary of the IPv4 or IPv6 row while Telegram picks for itself
+Telegram picks which one it connects over.	Telegram memilih sendiri mana yang dipakai.
+# context: Summary of the IPv4 or IPv6 row with IPv4 first picked
+Telegram connects over IPv4 when your network has it, and tries IPv6 when that doesn't answer.	Telegram terhubung lewat IPv4 kalau jaringanmu punya, dan mencoba IPv6 kalau tidak ada jawaban.
+# context: Summary of the IPv4 or IPv6 row with IPv6 first picked
+Telegram connects over IPv6 when your network has it, and tries IPv4 when that doesn't answer.	Telegram terhubung lewat IPv6 kalau jaringanmu punya, dan mencoba IPv4 kalau tidak ada jawaban.
 # context: Chat list page switch title, under Always show Downloads button (#147), with its summary. When on, the search field at the top of the chat list stays put while the list scrolls, and the folder tabs under it stay too. The story bar is the one in Hide Stories' summary; use the same words for it
 Keep the search field showing	Tetap tampilkan kolom pencarian
 The search field at the top of the chat list stays in place while you scroll, and so do the folder tabs under it. The story bar still folds away as you scroll.	Kolom pencarian di bagian atas daftar obrolan tetap di tempatnya saat Anda menggulir, begitu juga tab folder di bawahnya. Bilah cerita tetap menutup seperti biasa saat Anda menggulir.
 # context: Lowercase-start noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Hide Contacts tab that keeps the chat list's search field showing while the list scrolls
 keeping the search field showing	kolom pencarian yang selalu tampil
+Hide News tab	Sembunyikan tab Berita
+Removes the News tab from the bottom bar and puts Chats back first so swiping opens the side menu. Restart Telegram to see the change.	Menghapus tab Berita dari bilah bawah dan mengembalikan Obrolan ke posisi pertama agar usapan membuka menu samping. Mulai ulang Telegram untuk melihat perubahan.
+News tab	tab Berita
+Classic channel bottom bar	Bilah bawah saluran klasik
+Shows the classic Join and Mute buttons at the bottom of channels instead of the News menu, with Add to News in the chat menu. A channel picks this up the next time you open it.	Menampilkan tombol klasik Gabung dan Bisukan di bagian bawah saluran alih-alih menu Berita, dengan Tambah ke Berita di menu obrolan. Saluran menerapkannya saat dibuka lagi.
+classic channel bottom bar	bilah bawah saluran klasik
+Add to News	Tambah ke Berita
+Remove from News	Hapus dari Berita
+# context: short message when the Passkeys row in Telegram's Privacy and Security is tapped after the account's last passkey was deleted; Telegram's label for that row is its string Passkey
+This account has no passkeys.	Akun ini tidak punya passkey.
+# context: Switch title on the Conversations page (#134), with its summary. A bot can have topics, separate threads like the ones in a group with topics; use Telegram's word for topics. With it on, tapping such a bot opens the list of its topics first
+Open bot topics as a list	Buka topik bot sebagai daftar
+# context: Summary of Open bot topics as a list. View as messages and View as topics are menu items; Telegram keys TopicViewAsMessages and TopicViewAsTopics, applied values from translations.telegram.org
+A bot with topics opens on the full list of them, with unread counts, times and previews. View as messages in the list's menu keeps that bot as a chat, and View as topics in the chat's menu brings the list back.	Bot yang punya topik terbuka di daftar lengkapnya, dengan jumlah belum dibaca, waktu, dan pratinjau. Lihat sebagai pesan di menu daftar membuat bot itu tetap sebagai chat, dan Lihat sebagai topik di menu chat mengembalikan daftarnya.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of My messages that opens a bot with topics on the list of them
+the topic list for bots	daftar topik untuk bot
+# context: Title of a switch under My messages. It adds the menu item Jump to first message to a chat's menu at the top.
+Jump to the first message	Lompat ke pesan pertama
+# context: Summary of that switch. "Jump to first message" is the menu item, translated in its own row below. Topic is a group's topic. Oldest you can see: a group can hide its history from new members.
+A chat's menu at the top gets Jump to first message. It goes to the oldest message you can see there, in private chats, groups, channels and topics. Secret chats don't get it.	Menu di atas chat mendapat Lompat ke pesan pertama. Menu ini membuka pesan terlama yang bisa kamu lihat di sana, di chat pribadi, grup, kanal, dan topik. Chat rahasia tidak mendapatkannya.
+# context: Item in a chat's menu at the top.
+Jump to first message	Lompat ke pesan pertama
+# context: Toast. Keep it short.
+Couldn't go to the first message.	Tidak bisa ke pesan pertama.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of My messages that jumps to a chat's first message
+jumping to the first message	lompat ke pesan pertama
+# context: Item in the menu at the top of a chat with a bot that has topics; it opens the list of them. Telegram key TopicViewAsTopics, applied value from translations.telegram.org
+View as topics	Lihat sebagai topik
+# context: Toast when View as topics is tapped for a bot that hasn't got any
+This bot has no topics yet.	Bot ini belum punya topik.
+# context: Toast when Telegram didn't switch a bot between its chat and its list of topics
+Couldn't switch the view. Try again.	Tampilan tidak bisa diganti. Coba lagi.
+# context: Title of the notice card under the header on the settings main page, about what Telegram can see and account risk.
+About your account	Tentang akunmu
+# context: Text of the "About your account" notice on the settings main page. The red ! is the red exclamation mark icon drawn on some switches; keep the ! as is.
+HushTelegram is a changed version of Telegram's app. So far we haven't seen any reports of Telegram accounts being banned for using these patches. Switches with a red ! change what the app tells Telegram, so Telegram can see when they're on. Leave those off if you'd rather keep that private.	HushTelegram adalah versi aplikasi Telegram yang diubah. Sejauh ini kami belum melihat laporan akun Telegram yang diblokir karena memakai patch ini. Sakelar dengan tanda ! merah mengubah apa yang dikirim aplikasi ke Telegram, jadi Telegram bisa melihat saat sakelar itu hidup. Biarkan mati jika kamu ingin hal itu tetap pribadi.
+# context: Button on the "About your account" notice that hides the notice for good.
+Got it	Mengerti
+# context: Red line under the description of a switch marked with a red !, saying Telegram's servers can tell the switch is on.
+Telegram can see this.	Telegram bisa melihat ini.
+# context: Line under the HushTelegram name in the settings header. %1$s is the patches' version, %2$s the Telegram version they were made for.
+Version %1$s for Telegram %2$s	Versi %1$s untuk Telegram %2$s
+# context: Group label on the settings main page, over Chat list, Conversations, Notifications and Links.
+Content	Konten
+# context: Group label on the settings main page, over Playback.
+Media and storage	Media dan penyimpanan
+# context: Group label on the settings main page, over Look and feel.
+Look	Tampilan
+# context: Group label on the settings main page, over the rows about HushTelegram itself: Updates, Ways in, Pause, Diagnostics, About.
+App	Aplikasi
+# context: Button under the search on the settings main page while every setting shows as one long list; it goes back to the category rows.
+Show settings by category	Tampilkan pengaturan per kategori
+# context: Row near the bottom of the settings main page that shows every setting on one long page.
+Show all settings as a list	Tampilkan semua pengaturan sebagai daftar
+# context: Row near the bottom of the settings main page that shows the categories as tiles.
+Show categories as a grid	Tampilkan kategori sebagai kisi
+# context: The same row while the categories show as tiles; it goes back to one category per row.
+Show categories as rows	Tampilkan kategori sebagai baris
+# context: Row near the bottom of the settings main page; a tap shows the steps under it.
+If your account gets suspended	Jika akunmu ditangguhkan
+# context: Summary of "If your account gets suspended".
+What to do and how to appeal	Apa yang harus dilakukan dan cara mengajukan banding
+# context: Screen reader state of "If your account gets suspended" while its steps show.
+Expanded	Diperluas
+# context: Screen reader state of "If your account gets suspended" while its steps are hidden.
+Collapsed	Diciutkan
+# context: A step under "If your account gets suspended". @SpamBot is the name of Telegram's own bot; keep it as is.
+If you can't message people who aren't your contacts, open @SpamBot in Telegram. It says what's limited and lets you appeal.	Jika kamu tidak bisa mengirim pesan ke orang yang bukan kontakmu, buka @SpamBot di Telegram. Bot itu memberi tahu apa yang dibatasi dan memungkinkanmu mengajukan banding.
+# context: A step under "If your account gets suspended".
+If you can't sign in, follow the steps on Telegram's sign-in screen and write to Telegram's support from there.	Jika kamu tidak bisa masuk, ikuti langkah di layar masuk Telegram dan hubungi dukungan Telegram dari sana.
+# context: A step under "If your account gets suspended".
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Jangan buat akun baru selagi menunggu, dan abaikan siapa pun yang menawarkan untuk mengembalikan akunmu dengan bayaran.
+# context: The last step under "If your account gets suspended". The red ! is the red exclamation mark icon drawn on some switches; keep the ! as is.
+When you're back in, you can turn off the switches marked with a red ! to play it safe.	Setelah bisa masuk lagi, kamu bisa mematikan sakelar bertanda ! merah agar lebih aman.
+# context: Row under the steps of "If your account gets suspended"; it opens Telegram's page about limited and banned accounts in the browser.
+Open Telegram's help page	Buka halaman bantuan Telegram
+# context: Green bar under the settings page while a change waits for Telegram to close and reopen.
+Tap to apply changes	Ketuk untuk menerapkan perubahan
+# context: Row at the bottom of a settings page that turns that page's switches back to how they started.
+Reset to defaults	Setel ulang ke bawaan
+# context: Message on the bar with Undo after "Reset to defaults".
+This page is back to its defaults.	Halaman ini kembali ke setelan bawaan.
+# context: Toast when "Reset to defaults" finds nothing to change.
+This page is already at its defaults.	Halaman ini sudah memakai setelan bawaan.
+# context: Toast after Undo puts a page's switches back the way they were before "Reset to defaults".
+Settings restored.	Pengaturan dipulihkan.
+# context: Screen reader action on a switch row that opens the sheet with its description.
+Show description	Tampilkan deskripsi
+# context: Label under the right-hand picture in a switch's help sheet, showing the screen with the switch on. Pairs with the existing "Off".
+On	Hidup
+# context: What a screen reader says for the picture in a switch's help sheet. %1$s is the switch's title, %2$s is "Off" and %3$s is "On".
+Picture: %1$s, %2$s, then %3$s	Gambar: %1$s, %2$s, lalu %3$s
+# context: a switch on the Conversations page; Telegram's own label is SendWithoutSound
+Send without sound	Kirim tanpa suara
+# context: under Send without sound; Telegram's own label is SendWithoutSound, and the bell is the one in a channel's message box
+Everything you send arrives without a sound for the other person, as if you'd picked Send without sound each time. In a channel you post in, the bell in the message box still decides, and starts out silent.	Semua yang Anda kirim sampai ke orang lain tanpa suara, seolah Anda selalu memilih Kirim Tanpa Suara. Di kanal tempat Anda memposting, lonceng di kotak pesan tetap menentukan, dan awalnya tanpa suara.
+# context: names a part of the patch in a list of what this build has or is missing
+sending everything without a sound	pengiriman semuanya tanpa suara
+# context: a switch on the Look and feel page, about chat wallpapers
+Ignore wallpapers others set	Abaikan wallpaper dari orang lain
+# context: under Ignore wallpapers others set
+A wallpaper the other person picked for your chat, or one an admin set for a group or channel, doesn't show. Your own wallpaper shows instead, and nothing changes for them. Applies to chats you open after turning it on.	Wallpaper yang dipilih orang lain untuk obrolan Anda, atau yang dipasang admin untuk grup atau kanal, tidak ditampilkan. Sebagai gantinya tampil wallpaper Anda sendiri, dan tidak ada yang berubah bagi mereka. Berlaku untuk obrolan yang Anda buka setelah mengaktifkannya.
+# context: names a part of the patch in a list of what this build has or is missing
+ignoring wallpapers others set	pengabaian wallpaper dari orang lain
+# context: a switch on the Look and feel page, about the colored block above a reply
+Plain replies and quotes	Balasan dan kutipan polos
+# context: under Plain replies and quotes
+Replies, quotes and link previews use your theme's color instead of the one each person or channel picked for their name. The two-color stripes and the emoji behind them go away too.	Balasan, kutipan, dan pratinjau tautan memakai warna tema Anda, bukan warna yang dipilih tiap orang atau kanal untuk namanya. Garis dua warna dan emoji di belakangnya juga hilang.
+# context: names a part of the patch in a list of what this build has or is missing
+plain replies and quotes	balasan dan kutipan polos
+# context: a switch on the Conversations page, zalgo is text with towers of marks above and below each letter
+Filter zalgo text	Saring teks zalgo
+# context: under Filter zalgo text
+Some messages pile marks on every letter until they run over the messages around them. This leaves the extra marks out and keeps normal accents. Messages you sent aren't changed. Applies to chats you open after turning it on.	Sebagian pesan menumpuk tanda di setiap huruf sampai menutupi pesan di sekitarnya. Ini membuang tanda yang berlebihan dan membiarkan aksen biasa. Pesan yang Anda kirim tidak berubah. Berlaku untuk obrolan yang dibuka setelah ini dinyalakan.
+# context: names a part of the patch in a list of what this build has or is missing
+filtering zalgo text	penyaringan teks zalgo
+# context: a row under Hide reactions under messages and Hide the reaction picker. A tap lists private chats, groups and channels to tick.
+Where to hide reactions	Tempat menyembunyikan reaksi
+# context: that row's summary while every kind of chat is ticked. It names the two switches above it.
+Every chat. Goes for the reactions under messages and the picker.	Semua obrolan. Berlaku untuk reaksi di bawah pesan dan pemilih reaksi.
+# context: the same summary while only some are ticked. %1$s is one or two of Private chats, Groups and Channels.
+Only %1$s. Goes for the reactions under messages and the picker.	Hanya %1$s. Berlaku untuk reaksi di bawah pesan dan pemilih reaksi.
+# context: a kind of chat to tick in that list, Telegram's own label for them (key NotificationsPrivateChats)
+Private chats	Obrolan Pribadi
+# context: every kind of chat, in the line that shows what a settings file changes
+Every chat	Semua obrolan
+# context: a toast when Save is tapped with no kind of chat ticked
+Tick at least one kind of chat.	Centang minimal satu jenis obrolan.
+# context: names a part of the patch in a list of what this build has or is missing
+choosing where reactions are hidden	pilihan tempat menyembunyikan reaksi
+# context: switches on the Look and feel page that hide a button at the end of the message box. This one is the gift Telegram shows in some private chats
+Hide gift button	Sembunyikan tombol hadiah
+# context: under Hide gift button
+The gift next to the message box goes away in private chats. You can still send one from someone's profile. A chat picks this up the next time you open it.	Hadiah di samping kotak pesan hilang di obrolan pribadi. Anda tetap bisa mengirimnya dari profil seseorang. Obrolan akan menerapkannya saat Anda membukanya lagi.
+# context: a switch on the Look and feel page. The button shows a slash and lists a bot's commands
+Hide bot commands button	Sembunyikan tombol perintah bot
+# context: under Hide bot commands button. Quick replies are the saved replies of a Telegram Business account
+The / button next to the message box goes away. Typing / still lists the bot commands or your quick replies, and a bot's own keyboard button stays. A chat picks this up the next time you open it.	Tombol / di samping kotak pesan hilang. Mengetik / tetap menampilkan perintah bot atau balasan cepat Anda, dan tombol keyboard milik bot tetap ada. Obrolan akan menerapkannya saat Anda membukanya lagi.
+# context: a switch on the Look and feel page. The bell sets whether posts in your channel go out without sound
+Hide channel bell	Sembunyikan lonceng kanal
+# context: under Hide channel bell
+In channels you post in, the bell next to the message box goes away and keeps the setting it had. Holding the send button still sends one post without sound. A channel picks this up the next time you open it.	Di kanal tempat Anda memposting, lonceng di samping kotak pesan hilang dan setelannya tetap seperti sebelumnya. Menahan tombol kirim tetap bisa mengirim satu postingan tanpa suara. Kanal akan menerapkannya saat Anda membukanya lagi.
+# context: names a part of the patch in a list of what this build has or is missing
+hiding buttons next to the message box	penyembunyian tombol di samping kotak pesan
+# context: a switch on the Look and feel page, under Profiles. A pack is a set of stickers or custom emoji somebody made
+Show who made a sticker pack	Tampilkan pembuat paket stiker
+# context: under Show who made a sticker pack. Pack creator is the row the menu gets
+A sticker or emoji pack's menu gets Pack creator. It opens a chat with the account that made the pack when Telegram already knows them on this phone, and copies their ID when it doesn't. Nothing is asked of Telegram. Telegram's own packs don't get it.	Menu paket stiker atau emoji mendapat Pembuat paket. Menu ini membuka obrolan dengan akun yang membuat paket itu jika Telegram sudah mengenalnya di ponsel ini, dan menyalin ID-nya jika belum. Tidak ada yang diminta ke Telegram. Paket milik Telegram sendiri tidak mendapatkannya.
+# context: a row in the menu of a sticker or emoji pack. Tapping it opens a chat with the account that made the pack
+Pack creator	Pembuat paket
+# context: a toast after Pack creator, when Telegram has never seen the account that made the pack. It must fit two lines of 28 characters
+Unknown on this phone. ID copied	Belum dikenal di ponsel ini. ID disalin
+# context: names a part of the patch in a list of what this build has or is missing
+sticker pack creators	pembuat paket stiker
+# context: Row in a message's long-press menu and item in the bar over selected messages (#133). It lists the person's own prompts and asks an AI service they set up themselves. Also the title of that list.
+Ask assistant	Tanya asisten
+# context: Switch title on the Messages page that adds Ask assistant to the message menu (#133). Written the way Ask assistant itself is.
+Add Ask assistant to the message menu	Tambahkan Tanya asisten ke menu pesan
+# context: that switch's summary. Summarize, Explain and Fact-check are the three prompts it starts with, written here the way their own rows translate them. "The service you set up below" is the Assistant service row under the switch.
+Runs a prompt like Summarize, Explain or Fact-check on a message, or on several you select. The text goes to the service you set up below and nowhere else. Only you see the answer, and you can copy it or put it in the message box. Not in secret chats.	Menjalankan prompt seperti Ringkas, Jelaskan, atau Cek fakta pada satu pesan atau beberapa pesan yang kamu pilih. Teksnya hanya dikirim ke layanan yang kamu atur di bawah. Hanya kamu yang melihat jawabannya, dan kamu bisa menyalinnya atau menaruhnya di kotak pesan. Tidak di obrolan rahasia.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Ask assistant in the message menu (#133).
+asking your own assistant about messages	bertanya kepada asistenmu sendiri tentang pesan
+# context: Row under Ask assistant (#133), its dialog's title and the title of its editor. It holds the AI services the person added themselves, each with an address, a model and a key.
+Assistant service	Layanan asisten
+# context: Row under Ask assistant (#133), its dialog's title and the title of its editor. It holds the prompts the message menu lists.
+Assistant prompts	Prompt asisten
+# context: Short toast when Ask assistant was tapped for messages without any words, at most two short lines
+There's no text in that	Tidak ada teks di situ
+# context: Short toast when the messages picked for Ask assistant hold too much text, at most two short lines
+That's too much text. Select fewer messages.	Teksnya terlalu banyak. Pilih lebih sedikit pesan.
+# context: Short toast when Ask assistant was tapped before any service was added in HushTelegram settings, at most two short lines
+Add an assistant service in settings first	Tambahkan dulu layanan di pengaturan
+# context: Line in the Assistant service editor after Fetch models, when the service answered with an empty list. The name goes in the Model field.
+The service lists no models. Type the name yourself.	Layanan ini tidak mencantumkan model. Ketik namanya sendiri.
+# context: Line on the answer sheet or in the service editor. %1$d is an HTTP status number, such as 404 or 500.
+The service answered with error %1$d.	Layanan menjawab dengan kesalahan %1$d.
+# context: Line on the answer sheet or in the service editor when what came back held no usable answer
+No answer came back. Try again.	Tidak ada jawaban. Coba lagi.
+# context: Line under an answer on the answer sheet that broke off before its end. What did arrive is still shown.
+The answer stopped early.	Jawabannya terputus sebelum selesai.
+# context: Line on the answer sheet or in the service editor when the service at the person's address didn't answer
+Couldn't reach the service. Check its address.	Layanan tidak bisa dihubungi. Periksa alamatnya.
+# context: Under the Base URL field of the Assistant service editor when the address can't be used. "This phone" is a server running on the phone itself (localhost), "your own network" the home or office network.
+Start with https://. Plain http:// only works for this phone or an IP address on your own network.	Awali dengan https://. Alamat http:// biasa hanya bisa untuk ponsel ini atau alamat IP di jaringanmu sendiri.
+# context: Under the API key field of the Assistant service editor when the key holds a space or a letter outside plain English ones
+The key can't hold spaces or special letters.	Kunci tidak boleh berisi spasi atau huruf khusus.
+# context: Name of the first starter prompt, a row in the Ask assistant list
+Summarize	Ringkas
+# context: The words of that prompt, sent to the AI service with the messages. The person can edit them. Written in the language the answer should be in.
+Summarize these messages in a few short points. Keep names, dates and decisions.	Ringkas pesan-pesan ini dalam bahasa Indonesia menjadi beberapa poin singkat. Pertahankan nama, tanggal, dan keputusan.
+# context: Name of the second starter prompt, a row in the Ask assistant list
+Explain	Jelaskan
+# context: The words of that prompt, sent to the AI service with the messages. The person can edit them. Written in the language the answer should be in.
+Explain what these messages mean in plain words, including any slang, jargon or references.	Jelaskan dalam bahasa Indonesia yang sederhana arti pesan-pesan ini, termasuk slang, istilah, dan rujukan di dalamnya.
+# context: Name of the third starter prompt, a row in the Ask assistant list
+Fact-check	Cek fakta
+# context: The words of that prompt, sent to the AI service with the messages. The person can edit them. Written in the language the answer should be in.
+List the factual claims in these messages. Say for each one if it looks true, false or unclear, and why.	Sebutkan dalam bahasa Indonesia klaim fakta di pesan-pesan ini. Untuk tiap klaim, katakan apakah tampak benar, salah, atau tidak jelas, dan alasannya.
+# context: Summary of the Assistant service row before any service was added
+None yet. Tap to add one with its address and your own key.	Belum ada. Ketuk untuk menambahkan layanan dengan alamat dan kuncimu sendiri.
+# context: Button in the Assistant service list. It opens the editor for the service that's checked.
+Edit	Edit
+# context: Button in the Assistant service list and the title of the editor it opens for a new service
+Add a service	Tambahkan layanan
+# context: First field in the Assistant service editor: what the person calls the service. It may stay empty.
+Name (optional)	Nama (opsional)
+# context: Field in the Assistant service editor for the address of the service, the name AI services use for it in their own settings
+Base URL	URL dasar
+# context: Text above the fields of the Assistant service editor. /v1/chat/completions is a technical path and stays as it is.
+Any service that takes /v1/chat/completions works, one on your own computer too. Messages go there only when you pick a prompt, and voice messages only when you have it read them. The key stays on this phone and never goes in a settings file. Leave it empty if the service needs none.	Layanan apa pun yang menerima /v1/chat/completions bisa dipakai, juga yang ada di komputermu sendiri. Pesan hanya dikirim ke sana saat kamu memilih prompt, dan pesan suara hanya saat kamu memintanya dibaca. Kunci tetap di ponsel ini dan tidak pernah masuk ke file pengaturan. Kosongkan jika layanan tidak memerlukannya.
+# context: Button in the Assistant service editor that asks the service which AI models it offers and lists them
+Fetch models	Ambil daftar model
+# context: Short toast after a saved service or prompt was removed, at most two short lines
+Removed.	Dihapus.
+# context: Button in the Assistant prompts list and the title of the editor it opens for a new prompt
+Add a prompt	Tambahkan prompt
+# context: Field in the prompt editor for the instructions sent to the AI service with the messages
+Prompt	Prompt
+# context: Text above the fields of the prompt editor
+The name shows in the message menu. The prompt goes to your service with the messages you picked.	Nama ini muncul di menu pesan. Prompt dikirim ke layananmu bersama pesan yang kamu pilih.
+# context: Under the Name field of the prompt editor when it was left empty
+Type a name.	Ketik nama.
+# context: Under the Prompt field of the prompt editor when it was left empty
+Type a prompt.	Ketik prompt.
+# context: Line under the title of the answer sheet. %1$s is the name the person gave the AI service, or its host name.
+From %1$s. Only you can see this.	Dari %1$s. Hanya kamu yang melihat ini.
+# context: Button on the answer sheet. It puts the answer in the chat's message box as a draft and sends nothing.
+Put in the message box	Taruh di kotak pesan
+# context: Text on the answer sheet the first time messages would go to an address, above a Send button. %1$s is the host name of the AI service the person added.
+The text you picked leaves this phone and goes to %1$s, the service you set up. With more than one message, the senders' names go too. What the service does with it is up to whoever runs it.	Teks yang kamu pilih keluar dari ponsel ini dan dikirim ke %1$s, layanan yang kamu atur. Jika lebih dari satu pesan, nama pengirimnya ikut dikirim. Apa yang dilakukan layanan itu dengannya terserah pengelolanya.
+# context: Title of the switch under Duress passcode on HushTelegram's Privacy page (#136). With it on, the duress passcode opens Telegram with only some of the signed-in accounts, picked in the row below it, and the others stay hidden until the real passcode is typed
+Decoy accounts	Akun pengalih
+# context: Summary of the Decoy accounts switch. The duress passcode opens Telegram as usual but with only the picked accounts, nothing is logged out or deleted, the others are hidden and silent until the person's real Telegram passcode is typed, and a fingerprint unlock leaves things the way the last typed passcode left them
+With this on, the duress passcode opens Telegram with only the accounts you pick below, and nothing is logged out or deleted. The others stay hidden, with no notifications and no ringing calls, until your Telegram passcode is typed. A fingerprint keeps whichever of the two was used last.	Jika ini aktif, kode sandi darurat membuka Telegram hanya dengan akun yang kamu pilih di bawah, dan tidak ada yang dikeluarkan atau dihapus. Akun lainnya tetap tersembunyi, tanpa notifikasi dan tanpa dering panggilan, sampai kode sandi Telegram-mu diketik. Sidik jari mempertahankan yang terakhir dipakai dari keduanya.
+# context: Title of the row under the Decoy accounts switch that opens a list of the signed-in accounts to tick, also that list's title. The ticked ones are the only accounts the duress passcode shows
+Accounts to keep showing	Akun yang tetap tampil
+# context: Summary of the Accounts to keep showing row while none is ticked. Until one is, Telegram's lock screen treats the duress passcode as a wrong one
+None picked yet. Until you pick one, the duress passcode looks wrong.	Belum ada yang dipilih. Sebelum kamu memilih, kode sandi darurat tampak salah.
+# context: Summary of the What the duress passcode does row while Decoy accounts is on: its log-out and delete choices wait, and the passcode opens the accounts ticked in the row below
+Opens the accounts picked below. Nothing is logged out or deleted.	Membuka akun yang dipilih di bawah. Tidak ada yang dikeluarkan atau dihapus.
+# context: Short toast when Decoy accounts is switched on while the Duress passcode switch above it is off. Must fit two toast lines of 28 characters
+Turn on Duress passcode first.	Aktifkan dulu kode sandi darurat.
+# context: Message at the top of the Set duress passcode dialog while Decoy accounts is on
+Typing this on Telegram's lock screen opens only the accounts you picked. Pick one that's different from your Telegram passcode.	Mengetiknya di layar kunci Telegram hanya membuka akun yang kamu pilih. Pilih yang berbeda dari kode sandi Telegram-mu.
+# context: Lowercase noun phrase naming the Decoy accounts switch (#136) in the patch status list
+decoy accounts	akun pengalih
+# context: Message menu item in groups and channels, and the title of the box it opens. The box holds the message's first line, and what the person keeps becomes a keyword filter for Hide messages by keyword
+Filter these words	Filter kata-kata ini
+# context: A row in the menu you get by tapping or holding a message. It asks the server for that message again.
+Reload this message	Muat ulang pesan ini
+# context: Title of the switch that adds that row.
+Add Reload this message to the message menu	Tambahkan Muat ulang pesan ini ke menu pesan
+# context: that switch's summary.
+Asks Telegram for a message again, so an edit, view count or reactions the app missed show up. It marks nothing read. If the message was deleted, you're told and it stays as it is. Not in secret chats.	Meminta pesan sekali lagi dari Telegram, sehingga suntingan, jumlah tayangan, atau reaksi yang terlewat oleh aplikasi muncul. Tidak ada yang ditandai sudah dibaca. Jika pesannya sudah dihapus, Anda diberi tahu dan pesan itu tetap seperti semula. Tidak di obrolan rahasia.
+# context: Toast after the row worked. Keep it short.
+Message reloaded	Pesan dimuat ulang
+# context: Toast when the server no longer has the message. The copy on the phone is left as it is. Keep it short.
+This message isn't on the server anymore	Pesan ini sudah tidak ada di server
+# context: Title of the switch that adds Filter these words to a message's menu. Use the same words as the item itself
+Add Filter these words to the message menu	Tambahkan Filter kata-kata ini ke menu pesan
+# context: Description of that switch. Hide messages by keyword is another switch on the same page: use its translated name
+Adds Filter these words to other people's messages in groups and channels. Keep the part you don't want to see again, and it joins your keyword filters. Works with Hide messages by keyword on.	Menambahkan Filter kata-kata ini ke pesan orang lain di grup dan kanal. Sisakan bagian yang tidak ingin Anda lihat lagi, lalu bagian itu masuk ke filter kata kunci Anda. Berfungsi saat Sembunyikan pesan berdasarkan kata kunci aktif.
+# context: Label over the text field in the Filter these words box
+Words to hide	Kata yang disembunyikan
+# context: Text at the top of the Filter these words box, opened on a group message
+Group messages with these words in them are left out on this phone. Keep only the part you don't want to see.	Pesan grup yang memuat kata-kata ini tidak ditampilkan di ponsel ini. Sisakan hanya bagian yang tidak ingin Anda lihat.
+# context: The same text, opened on a channel's post
+Channel posts with these words in them are left out on this phone. Keep only the part you don't want to see.	Kiriman kanal yang memuat kata-kata ini tidak ditampilkan di ponsel ini. Sisakan hanya bagian yang tidak ingin Anda lihat.
+# context: Under the field when Save is tapped with nothing typed
+Type the words to hide.	Ketik kata yang ingin disembunyikan.
+# context: Under the field when a line in slashes, which makes it a regular expression, is broken or too slow
+That can't be used as a filter. Take off the slashes.	Itu tidak bisa dipakai sebagai filter. Hapus garis miringnya.
+# context: Toast after the filter is saved
+Filter added.	Filter ditambahkan.
+# context: Row under Use system font, and the title of its list: which font code in messages is drawn in
+Code font	Font kode
+# context: Under the Code font row; %1$s is the choice below
+%1$s, used for code in messages while Use system font is on.	%1$s, dipakai untuk kode dalam pesan selama Gunakan font sistem aktif.
+# context: Code font choice: the phone's own fixed-width font
+Your phone's monospace	Font monospace ponsel Anda
+# context: Code font choice: the font file that comes with Telegram; Roboto Mono is a name
+Telegram's Roboto Mono	Roboto Mono milik Telegram
+# context: Code font choice: a fixed-width font with serifs, like an old typewriter
+Typewriter	Mesin tik
+# context: Switch title on the Conversations page, under Show deleted in red
+Fade deleted messages	Pudarkan pesan yang dihapus
+# context: Under the Fade deleted messages switch: the bubble is drawn half transparent
+A kept message's whole bubble shows at half strength, so you can tell it apart at a glance. A chat that's open changes once you open it again. Works with Keep deleted messages on.	Seluruh gelembung pesan yang disimpan tampil setengah transparan, jadi mudah dikenali sekilas. Obrolan yang sedang terbuka berubah setelah Anda membukanya lagi. Berfungsi saat Simpan pesan yang dihapus aktif.
+# context: Switch title under Keep my messages too: deleted messages that a bot sent aren't kept
+Leave out messages from bots	Lewati pesan dari bot
+# context: Under the Leave out messages from bots switch
+A message a bot sent goes when it's deleted, the way Telegram does it. Bots often clean up after themselves, so this keeps those out of your chats. Messages already kept stay. Works with Keep deleted messages on.	Pesan yang dikirim bot hilang saat dihapus, seperti cara Telegram. Bot sering membersihkan pesannya sendiri, jadi pesan itu tidak tertinggal di obrolan Anda. Pesan yang sudah disimpan tetap ada. Berfungsi saat Simpan pesan yang dihapus aktif.
+# context: Row title: the word a kept message shows next to its time in place of deleted
+Your word for deleted	Kata Anda untuk dihapus
+# context: Row title: the word an edited message shows next to its time in place of Telegram's own (EditedMessage)
+Your word for edited	Kata Anda untuk diedit
+# context: Under Your word for edited; %1$s is the word typed in
+Edited messages say %1$s next to their time, on this phone only. Tap to change it.	Pesan yang diedit menampilkan %1$s di samping waktunya, hanya di ponsel ini. Ketuk untuk mengubahnya.
+# context: Under Your word for edited while no word is typed in
+Type what an edited message says next to its time in place of Telegram's word. Only this phone shows it.	Ketik apa yang ditampilkan pesan yang diedit di samping waktunya sebagai ganti kata dari Telegram. Hanya ponsel ini yang menampilkannya.
+# context: Under Your word for deleted; %1$s is the word typed in
+Kept messages say %1$s next to their time. Tap to change it.	Pesan yang disimpan menampilkan %1$s di samping waktunya. Ketuk untuk mengubahnya.
+# context: Under Your word for deleted while no word is typed in; deleted is the label a kept message carries
+Type what a kept message says next to its time in place of deleted.	Ketik apa yang ditampilkan pesan yang disimpan di samping waktunya sebagai ganti dihapus.
+# context: Hint in the empty box of the editors for both words
+A word or an emoji	Kata atau emoji
+# context: In the editor of Your word for edited, above the box
+Shown next to the time of a message Telegram marks as edited. Only this phone shows it, and it works with Keep deleted messages off too. Leave it empty to keep Telegram's word. A chat that's open changes once you open it again.	Tampil di samping waktu pesan yang ditandai Telegram sebagai diedit. Hanya ponsel ini yang menampilkannya, dan tetap berfungsi saat Simpan pesan yang dihapus nonaktif. Kosongkan untuk tetap memakai kata dari Telegram. Obrolan yang sedang terbuka berubah setelah Anda membukanya lagi.
+# context: In the editor of Your word for deleted, above the box
+Shown next to the time of a message Keep deleted messages kept. Leave it empty to say deleted. A chat that's open changes once you open it again.	Tampil di samping waktu pesan yang disimpan oleh Simpan pesan yang dihapus. Kosongkan agar tertulis dihapus. Obrolan yang sedang terbuka berubah setelah Anda membukanya lagi.
+# context: Short message when either word couldn't be saved
+Couldn't save the word. Try again in a moment.	Kata tidak tersimpan. Coba lagi sebentar lagi.
+# context: Part of a list in the patch report: what this build is missing
+kept messages drawn faded	pesan yang disimpan tampil pudar
+# context: Part of a list in the patch report: what this build is missing
+your own word for edited	kata Anda sendiri untuk diedit
+# context: Part of a list in the patch report: what this build is missing
+leaving bot messages out	melewati pesan dari bot
+# context: a switch on the Look and feel page, under Hide channel bell. AI buttons are Telegram's own, they open its AI text editor
+Hide AI buttons	Sembunyikan tombol AI
+# context: under Hide AI buttons. Rewrite with AI and Enhance are the names Telegram gives two of its buttons. A caption is the text under a photo or video you send
+Telegram's AI buttons go away from the message box, captions and the format editor, and so do Rewrite with AI on the send button and Enhance on voice recordings and dictation. Everything else about writing, dictating and sending stays the same. A chat picks this up the next time you open it.	Tombol AI Telegram hilang dari kotak pesan, keterangan, dan editor format, begitu juga tulis ulang dengan AI pada tombol kirim serta penyempurnaan pada rekaman suara dan dikte. Hal lain saat menulis, mendikte, dan mengirim tetap sama. Obrolan akan menerapkannya saat Anda membukanya lagi.
+# context: names a part of the patch in a list of what this build has or is missing
+hiding Telegram's AI buttons	menyembunyikan tombol AI Telegram
+# context: a switch on the Conversations page, under Stop pull to next topic. The pinned message bar is the bar under a chat's top bar (Telegram's PinnedMessage strings)
+Go back after a pinned message	Kembali setelah pesan yang disematkan
+# context: under Go back after a pinned message. Back is the phone's back button or gesture. The down button is Telegram's round button with an arrow at the bottom right of a chat
+After a tap on the pinned message bar moves the chat, Back takes you to where you were, once. The down button does too.	Setelah ketukan pada bilah pesan yang disematkan memindahkan obrolan, Kembali membawa Anda sekali ke tempat semula. Tombol panah ke bawah juga begitu.
+# context: names a part of the patch in a list of what this build has or is missing
+going back after a pinned message	kembali setelah pesan yang disematkan
+# context: a switch under Hide blocked users in groups and Ignore list for groups. Hidden people are the ones those two leave out of a group
+Hide replies to hidden people	Sembunyikan balasan ke orang yang disembunyikan
+# context: under Hide replies to hidden people. Someone left out is a person hidden by one of the two switches above it
+What others in a group write in reply to someone left out is left out too, and doesn't notify you. Your own messages stay. A reply can still show while this phone hasn't loaded the message it answers.	Yang ditulis orang lain di grup sebagai balasan ke orang yang dilewati juga dilewati dan tidak memberi notifikasi. Pesan Anda sendiri tetap ada. Balasan masih bisa muncul selama ponsel ini belum memuat pesan yang dibalas.
+# context: names a part of the patch in a list of what this build has or is missing
+hiding replies to hidden people	menyembunyikan balasan ke orang yang disembunyikan
+# context: Privacy page switch. It keeps the whole app out of screenshots, screen recordings, casts and the recent apps list
+Hide Telegram from screenshots	Sembunyikan Telegram dari tangkapan layar
+# context: the line under Hide Telegram from screenshots. Allow screenshots is the switch Allow screenshots in chats that don't allow saving
+Screenshots are blocked, and screen recordings, casts, shared screens and the recent apps list show a blank screen instead of Telegram. It overrides Allow screenshots. Notifications and the keyboard aren't covered.	Tangkapan layar diblokir, dan rekaman layar, transmisi, layar yang dibagikan, serta daftar aplikasi terbaru menampilkan layar kosong, bukan Telegram. Ini mengalahkan Izinkan tangkapan layar. Notifikasi dan keyboard tidak ikut disembunyikan.
+# context: names a part of the patch in a list of what this build has or is missing
+hiding Telegram from screenshots	menyembunyikan Telegram dari tangkapan layar
+# context: Hide messages by keyword, in the list editor's help text. @username is a Telegram account name written alone on a filter line
+A line that's only an @username also hides messages with a link or button that opens it.	Baris yang hanya berisi @username juga menyembunyikan pesan dengan tautan atau tombol yang membukanya.
+# context: Playback page row and the title of its list. How fast files may download while the phone is on Wi-Fi
+Download speed limit on Wi-Fi	Batas kecepatan unduh di Wi-Fi
+# context: Playback page row and the title of its list. How fast files may download while the phone is on mobile data
+Download speed limit on mobile data	Batas kecepatan unduh di data seluler
+# context: the line under Download speed limit on Wi-Fi. %1$s is the picked speed, like 512 KB/s, or No limit
+%1$s. All downloads together stay under this speed. A video or song you're playing and small pictures like profile photos aren't held back.	%1$s. Semua unduhan bersama-sama tetap di bawah kecepatan ini. Video atau lagu yang sedang diputar dan gambar kecil seperti foto profil tidak ditahan.
+# context: the line under Download speed limit on mobile data, right below the Wi-Fi row. %1$s is the picked speed, or No limit
+%1$s. Works the same way while you're on mobile data.	%1$s. Bekerja dengan cara yang sama saat kamu memakai data seluler.
+# context: names a part of the patch in a list of what this build has or is missing
+the download speed limit	batas kecepatan unduh
+# context: Toast after the first Back in a text editor with unsaved changes. A second Back closes it without saving. Two short lines at most
+Go back again to drop your changes.	Kembali sekali lagi untuk membuang perubahan.
+# context: Shown in place of the language list while no language matches what was typed in Search languages
+No matching languages	Tidak ada bahasa yang cocok
+# context: an item in Export settings' list of what the file leaves out, after 'Left out of the file:'
+the chats and accounts you picked	obrolan dan akun yang Anda pilih
+# context: an item in Export settings' list of what the file leaves out, after 'Left out of the file:'
+the pictures you picked	gambar yang Anda pilih
+# context: stands in for a chat's name in Forwarding rules, like 'A hidden chat to Bob', while the hidden chats ask for a passcode
+A hidden chat	Chat tersembunyi
+# context: Conversations page switch under Ask assistant (#133). With it on, photos and text files go to the AI service along with the text
+Let Ask assistant see pictures and files	Izinkan Tanya asisten melihat gambar dan file
+# context: the line under Let Ask assistant see pictures and files. A model here is an AI model; some only take text
+Photos and text files like .txt, .csv or .json go to your service with the text when you tap a prompt. Up to 10 pictures at a time, made smaller first and without their location and camera details. Your model has to be one that reads pictures. View-once and timed media never goes.	Foto dan file teks seperti .txt, .csv, atau .json dikirim ke layananmu bersama teksnya saat kamu mengetuk prompt. Hingga 10 gambar sekaligus, diperkecil dulu dan tanpa lokasi serta detail kameranya. Modelmu harus bisa membaca gambar. Media sekali lihat dan berbatas waktu tidak pernah dikirim.
+# context: Text on the answer sheet the first time pictures or files would go to an address, above a Send button. %1$s is the host name of the AI service the person added
+The pictures or files you picked leave this phone with their text and go to %1$s, the service you set up. With more than one message, the senders' names go too. What the service does with it is up to whoever runs it.	Gambar atau file yang kamu pilih keluar dari ponsel ini bersama teksnya dan dikirim ke %1$s, layanan yang kamu atur. Jika lebih dari satu pesan, nama pengirimnya ikut dikirim. Apa yang dilakukan layanan itu dengannya terserah pengelolanya.
+# context: toast when more than 10 pictures are selected for Ask assistant. Two lines of 28 characters at most
+Select 10 pictures or fewer.	Pilih paling banyak 10 gambar.
+# context: toast over the list of prompts when some of the selected pictures or files are not on the phone yet, so they do not go. Two lines of 28 characters at most
+Left out what isn't downloaded	Yang belum diunduh dilewati
+# context: on the answer sheet when the file of the picture asked about is damaged
+That picture couldn't be opened.	Gambar itu tidak bisa dibuka.
+# context: on the answer sheet when the AI service refuses a question with pictures. %1$d is the HTTP status, like 400. A model here is an AI model
+The service answered with error %1$d. Its model may not read pictures.	Layanan menjawab dengan kesalahan %1$d. Modelnya mungkin tidak bisa membaca gambar.
+# context: Conversations page switch title, under Mention by ID, with its list below it. A short text the person picks (omw) turns into a longer one (On my way) as they type.
+Text replacements	Pengganti teks
+# context: the line under Text replacements
+A short text from your list turns into the longer one when you type a space, a new line or punctuation after it in the message box or a caption. Backspace right after puts back what you typed.	Teks pendek dari daftar Anda berubah menjadi teks panjangnya saat Anda mengetik spasi, baris baru, atau tanda baca setelahnya di kotak pesan atau keterangan. Backspace tepat setelahnya mengembalikan yang Anda ketik.
+# context: The row under Text replacements that opens its list, and that editor's title
+Replacement list	Daftar pengganti
+# context: Under Replacement list while it has nothing in it. omw -> On my way is an example: keep the arrow, the example text may be translated.
+Empty. Add one per line, like omw -> On my way.	Kosong. Tambahkan satu per baris, misalnya omw -> On my way.
+# context: Under Replacement list, %1$s is how many it has
+Replacements: %1$s	Pengganti: %1$s
+# context: The hint in the empty Replacement list box
+One per line, like omw -> On my way	Satu per baris, misalnya omw -> On my way
+# context: Above the Replacement list box. %1$s is a backslash and the letter n, typed as those two characters.
+Each line is a short text, an arrow and what it becomes. %1$s in the longer text starts a new line. A short text has no spaces and can't start with @, # or /. Lines that aren't like that are left out.	Setiap baris berisi teks pendek, panah, dan teks penggantinya. %1$s di teks panjang memulai baris baru. Teks pendek tanpa spasi dan tidak boleh diawali @, #, atau /. Baris lain dilewati.
+# context: Toast when the typed Replacement list is too long to keep. Two short lines at most.
+The list is too long. Take some out.	Daftar terlalu panjang. Hapus beberapa.
+# context: Toast when the Replacement list couldn't be written. Two short lines at most.
+Couldn't save the list. Try again.	Daftar gagal disimpan. Coba lagi.
+# context: Toast after Save on Replacement list, %1$s is how many lines weren't a replacement
+Lines left out: %1$s.	Baris yang dilewati: %1$s.
+# context: names a part of the patch in a list of what this build has or is missing
+text replacements	pengganti teks
+# context: Conversations page switch title, under Text replacements. Telegram counts characters only near the limit; this counts from the first one.
+Count characters from the start	Hitung karakter sejak awal
+# context: the line under Count characters from the start
+The message box and captions show how many characters you've used from the first one. Near the limit Telegram's own countdown takes over.	Kotak pesan dan keterangan menampilkan jumlah karakter yang Anda pakai sejak karakter pertama. Mendekati batas, hitungan mundur Telegram mengambil alih.
+# context: names a part of the patch in a list of what this build has or is missing
+early length counter	compteur de caractères anticipé
+# context: Conversations page switch title, under Count characters from the start. Adds Undo and Redo to the menu with Cut, Copy and Paste.
+Undo and redo in the text menu	Urungkan dan ulangi di menu teks
+# context: the line under Undo and redo in the text menu
+Tap the cursor or hold a word in the message box or a caption to find them. They bring back text with its formatting, even a message you just sent or cleared, but never in another chat.	Ketuk kursor atau tahan sebuah kata di kotak pesan atau keterangan untuk menemukannya. Keduanya mengembalikan teks beserta formatnya, bahkan pesan yang baru Anda kirim atau hapus, tetapi tidak pernah di obrolan lain.
+# context: Item in the message box's text menu, next to Undo. Puts back what Undo took away.
+Redo	Ulangi
+# context: names a part of the patch in a list of what this build has or is missing
+undo and redo	urungkan dan ulangi
+# context: Button in the selection bar when messages are picked: their text goes in the message box as one draft
+Combine into my message box	Gabungkan ke kotak pesan saya
+# context: Toast when a chat is read only
+You can't write in this chat	Anda tidak bisa menulis di chat ini
+Add Combine to the selection bar	Tambahkan Gabungkan ke bilah pilihan
+Puts the text of the messages you select in the message box as one draft, oldest first and each on its own line, after anything you typed. Nothing is sent or deleted. Not in secret chats.	Menaruh teks pesan yang Anda pilih di kotak pesan sebagai satu draf, yang terlama lebih dulu dan masing-masing di barisnya sendiri, setelah yang sudah Anda ketik. Tidak ada yang dikirim atau dihapus. Tidak di chat rahasia.
+# context: names a part of the patch in a list of what this build has or is missing
+combining messages in the message box	menggabungkan pesan
+# context: Item in the message box's text menu, next to Cut and Copy. %1$s is the service's name, such as Google.
+Translate with %1$s	Terjemahkan dengan %1$s
+# context: Item in the same menu and a button after a translation took the typed text's place: the first text comes back
+Put back my text	Kembalikan teks saya
+# context: Title of the sheet that shows the translation of what was typed
+Your text, translated	Teks Anda, diterjemahkan
+# context: Under that title. %1$s is the service's name. Use this is the button below.
+From %1$s. Your text changes only if you tap Use this.	Dari %1$s. Teks Anda hanya berubah jika Anda mengetuk Pakai ini.
+# context: Line in that sheet that opens the language list. %1$s is a language.
+Into %1$s. Tap to change.	Bahasa: %1$s. Ketuk untuk mengubah.
+# context: Button in that sheet: the translation takes the typed text's place
+Use this	Pakai ini
+Some of your formatting didn't come through.	Sebagian format teks Anda tidak ikut.
+The translation is the same as your text.	Terjemahannya sama dengan teks Anda.
+The spoiler in your text can't be kept private, so nothing was sent.	Spoiler di teks Anda tidak bisa dirahasiakan, jadi tidak ada yang dikirim.
+The service changed words that have to stay as they are. Try again.	Layanan mengubah kata yang harus tetap sama. Coba lagi.
+Your text changed, so it stays as it is.	Teks Anda berubah, jadi dibiarkan apa adanya.
+That's too much text. Shorten it and try again.	Teksnya terlalu panjang. Pendekkan lalu coba lagi.
+Stopped. Your text is as you left it.	Dihentikan. Teks Anda tidak berubah.
+Translate what I type	Terjemahkan yang saya ketik
+Adds Translate to the message box's text menu while Translate with an outside service is on. Tap the cursor or hold a word to find it. You see the translation before it replaces anything. Not in secret chats.	Menambahkan Terjemahkan ke menu teks kotak pesan selama Terjemahkan dengan layanan luar aktif. Ketuk kursor atau tahan sebuah kata untuk menemukannya. Anda melihat terjemahannya sebelum menggantikan apa pun. Tidak di obrolan rahasia.
+Translate what I type into	Terjemahkan yang saya ketik ke
+# context: In a backup's preview, where a language would be: nobody has picked one
+Not picked yet	Belum dipilih
+# context: names a part of the patch in a list of what this build has or is missing
+translating typed text	menerjemahkan teks yang diketik
+# context: The name of a translation service somebody can pick, next to Google: the Translator app installed on the phone. It fills in for a name such as Google in "Translate with %1$s"
+Translator app	aplikasi Translator
+The Translator app on this phone. Tap to change it.	Aplikasi Translator di ponsel ini. Ketuk untuk menggantinya.
+Or let Translator do it, a free app by David Ventura you install yourself from its GitHub page (0.8.8 or newer). It translates on the phone, in the languages you download in it. Bold and other formatting may not come through. It's still another developer's app, so it can read the text you translate, keep it in its own log and use the internet.	Atau serahkan ke Translator, aplikasi gratis buatan David Ventura yang Anda pasang sendiri dari halaman GitHub-nya (0.8.8 atau lebih baru). Aplikasi ini menerjemahkan di ponsel, dengan bahasa yang Anda unduh di dalamnya. Huruf tebal dan format lain mungkin tidak ikut. Tetap saja ini aplikasi pengembang lain, jadi bisa membaca teks yang Anda terjemahkan, menyimpannya di log sendiri, dan memakai internet.
+Use the Translator app	Pakai aplikasi Translator
+The Translator app does it from now on.	Mulai sekarang aplikasi Translator yang menerjemahkan.
+The Translator app isn't installed	Aplikasi Translator belum terpasang
+This isn't the Translator app HushTelegram expects	Ini bukan aplikasi Translator yang diharapkan
+Update the Translator app to 0.8.8 or newer	Perbarui aplikasi Translator ke 0.8.8 atau lebih baru
+The Translator app doesn't have that language	Aplikasi Translator tidak punya bahasa itu
+Get both languages in the Translator app first	Unduh dulu kedua bahasa di aplikasi Translator
+The Translator app didn't answer. Try again.	Aplikasi Translator tidak menjawab. Coba lagi.
+# context: Conversations page switch under Add Read as text to the message menu (#124). With it on, the person's own AI service writes voice messages out, and the phone's recognizer doesn't
+Read voice messages with your AI service	Baca pesan suara dengan layanan AI-mu
+# context: the line under Read voice messages with your AI service. Read as text and Assistant service are names of a menu item and a settings row, as translated elsewhere
+Read as text sends the sound to a service you set up under Assistant service, so it works on any phone and in more languages. Give the service a model for voice messages first. Of a round video only the sound goes. Secret chats and chats that don't allow saving are still read on the phone.	Baca sebagai teks mengirim suaranya ke layanan yang kamu atur di Layanan asisten, jadi bisa dipakai di ponsel apa pun dan dalam lebih banyak bahasa. Beri dulu layanan itu model untuk pesan suara. Dari video bulat hanya suaranya yang dikirim. Chat rahasia dan chat yang tidak mengizinkan penyimpanan tetap dibaca di ponsel.
+# context: dialog the first time a voice message would go to an address, above a Send button. %1$s is the host name of the AI service the person added
+The voice messages you read as text leave this phone and go to %1$s, the service you set up. Of a round video only the sound goes. What the service does with it is up to whoever runs it.	Pesan suara yang kamu baca sebagai teks keluar dari ponsel ini dan dikirim ke %1$s, layanan yang kamu atur. Dari video bulat hanya suaranya yang dikirim. Apa yang dilakukan layanan itu dengannya terserah pengelolanya.
+# context: small line under a voice message while the AI service works on it
+Your AI service is reading...	Layanan AI-mu sedang membaca...
+# context: small line above the text of a voice message that the AI service wrote
+Read by your AI service	Dibaca oleh layanan AI-mu
+# context: toast when the AI service has no model for voice messages yet. A model here is an AI model. Two lines of 28 characters at most
+Add a voice model to your service in settings	Tambahkan model suara ke layananmu di pengaturan
+# context: name of a field in the editor of an AI service. A model here is an AI model that turns speech into text
+Model for voice messages (optional)	Model untuk pesan suara (opsional)
+# context: under a voice message, or as an answer from the AI service, when the file is bigger than the service takes
+This message is too long for the service.	Pesan ini terlalu panjang untuk layanan itu.
+# context: under a voice message when the AI service turns it down. %1$d is the HTTP status, like 400
+The service answered with error %1$d. It may not read voice messages.	Layanan menjawab dengan kesalahan %1$d. Mungkin layanan itu tidak bisa membaca pesan suara.
+# context: Conversations page switch under Add Ask assistant to the message menu (#133). It adds Ask assistant to the menu a long press on a chat in the chat list opens
+Ask assistant about unread messages	Tanya asisten tentang pesan yang belum dibaca
+# context: the line under Ask assistant about unread messages. Ask assistant is the name of the menu item, as translated elsewhere
+Long press a chat in the chat list, tap the three dots and pick Ask assistant. The text of its unread messages goes to your service, the newest first when not all of it fits, and the chat stays unread. Not in secret chats, groups with topics or chats that don't allow saving.	Tekan lama sebuah obrolan di daftar obrolan, ketuk tiga titik, lalu pilih Tanya asisten. Teks pesannya yang belum dibaca dikirim ke layananmu, yang terbaru lebih dulu jika tidak semuanya muat, dan obrolan itu tetap belum dibaca. Tidak di obrolan rahasia, grup dengan topik, atau obrolan yang melarang penyimpanan.
+# context: in the Ask assistant sheet the first time a chat's unread messages would go to an address, above a Send button. %1$s is the host name of the AI service the person added
+This chat's unread messages leave this phone with their senders' names and go to %1$s, the service you set up. What the service does with them is up to whoever runs it.	Pesan yang belum dibaca di obrolan ini keluar dari ponsel ini beserta nama pengirimnya dan dikirim ke %1$s, layanan yang kamu atur. Apa yang dilakukan layanan itu dengannya terserah pengelolanya.
+# context: small line in the Ask assistant sheet when a chat holds more unread text than one question takes. %1$d is how many of the newest messages went along
+Only the newest %1$d unread messages fit.	Hanya %1$d pesan terbaru yang belum dibaca yang muat.
+# context: in the Ask assistant sheet when Telegram's server gave no answer for the chat's unread messages
+Telegram didn't answer. Try again.	Telegram tidak menjawab. Coba lagi.
+# context: names a part of a patch in the settings status, after a phrase like "not in this build:"
+asking your own assistant about unread messages	bertanya kepada asistenmu sendiri tentang pesan yang belum dibaca
+# context: names a part of a patch in the settings status, after a phrase like "not in this build:". The menu that opens at the top when a chat is held in the chat list
+the chat list's long press menu	menu tekan lama di daftar obrolan
+# context: names a part of a patch in the settings status, after a phrase like "not in this build:". The font code in messages is drawn in
+the font for code	font untuk kode

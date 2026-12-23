@@ -12,17 +12,18 @@ export const EMBEDDING_SCHEMA_VERSION = 2;
 const summaryText = (entry: LoreEntry, level: 'full' | 'compact' | 'micro') =>
   summaryAt(entry.summary, level);
 
-const joined = (value: string[] | undefined) => (value || []).join(' ');
+const joined = (value: Array<string> | undefined) => (value || []).join(' ');
 
-function squeeze(parts: (string | undefined)[]): string {
+function squeeze(parts: Array<string | undefined>): string {
   return parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 }
 
 function flattenCallState(entry: LoreEntry): string {
-  const parts: string[] = [];
+  const parts: Array<string> = [];
   Object.entries(entry.callState || {}).forEach(([pair, value]) => {
-    if (typeof value === 'string') parts.push(`${pair} ${value}`);
-    else
+    if (typeof value === 'string') {
+      parts.push(`${pair} ${value}`);
+    } else {
       parts.push(
         [
           pair,
@@ -35,6 +36,7 @@ function flattenCallState(entry: LoreEntry): string {
           .filter(Boolean)
           .join(' '),
       );
+    }
   });
   Object.entries(entry.call || {}).forEach(([pair, term]) => parts.push(`${pair} ${term}`));
   return parts.join(' ');
@@ -79,8 +81,12 @@ function timelineEmbeddingText(entry: LoreEntry): string {
 }
 
 export function buildEmbeddingText(entry: LoreEntry, field: EmbeddingField = 'summary'): string {
-  if (field === 'condition') return entry.cond || entry.detail?.condition || '';
-  if (isTimelineEvent(entry)) return timelineEmbeddingText(entry);
+  if (field === 'condition') {
+    return entry.cond || entry.detail?.condition || '';
+  }
+  if (isTimelineEvent(entry)) {
+    return timelineEmbeddingText(entry);
+  }
   const detail = entry.detail || {};
   const parties = entry.parties || detail.parties || [];
   const { sceneLabel, relativeOrder, observedRecency, eventTurn } = entry.timeline || {};

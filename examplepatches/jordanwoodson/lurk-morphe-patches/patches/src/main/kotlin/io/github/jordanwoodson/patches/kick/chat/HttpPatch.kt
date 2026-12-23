@@ -20,15 +20,21 @@ private val OKHTTP_API = mapOf(
     "Lokhttp3/Interceptor\$Chain;" to listOf("request()Lokhttp3/Request;", "proceed(Lokhttp3/Request;)Lokhttp3/Response;"),
     "Lokhttp3/OkHttpClient\$Builder;" to listOf("addInterceptor(Lokhttp3/Interceptor;)Lokhttp3/OkHttpClient\$Builder;"),
     "Lokhttp3/Request;" to listOf("url()Lokhttp3/HttpUrl;", "method()Ljava/lang/String;"),
-    "Lokhttp3/HttpUrl;" to listOf("host()Ljava/lang/String;", "encodedPath()Ljava/lang/String;"),
-    "Lokhttp3/Response;" to listOf("isSuccessful()Z", "peekBody(J)Lokhttp3/ResponseBody;"),
-    "Lokhttp3/ResponseBody;" to listOf("string()Ljava/lang/String;"),
+    "Lokhttp3/HttpUrl;" to listOf("host()Ljava/lang/String;", "encodedPath()Ljava/lang/String;",
+        "queryParameter(Ljava/lang/String;)Ljava/lang/String;"),
+    "Lokhttp3/Response;" to listOf("isSuccessful()Z", "code()I", "peekBody(J)Lokhttp3/ResponseBody;", "body()Lokhttp3/ResponseBody;",
+        "newBuilder()Lokhttp3/Response\$Builder;"),
+    "Lokhttp3/Response\$Builder;" to listOf("body(Lokhttp3/ResponseBody;)Lokhttp3/Response\$Builder;",
+        "build()Lokhttp3/Response;"),
+    "Lokhttp3/ResponseBody;" to listOf("string()Ljava/lang/String;", "contentType()Lokhttp3/MediaType;", "close()V",
+        "create(Lokhttp3/MediaType;Ljava/lang/String;)Lokhttp3/ResponseBody;"),
 )
 
 /**
  * Every HTTP client React Native makes for Kick starts from OkHttpClientProvider.createClientBuilder(), so an
  * interceptor added there sees the app's own API requests. KickHttp adds one to the clients built while 7TV emotes
- * (it reads channel responses) or Guest chat (it refuses chat sends) is on; both patches depend on this one.
+ * (it reads channel responses) or Guest chat (it refuses chat sends) is on, and to every client when Hide streams is
+ * in (it shortens lists); the three patches depend on this one.
  */
 internal val kickHttpPatch = bytecodePatch {
     compatibleWith(COMPATIBILITY_KICK)

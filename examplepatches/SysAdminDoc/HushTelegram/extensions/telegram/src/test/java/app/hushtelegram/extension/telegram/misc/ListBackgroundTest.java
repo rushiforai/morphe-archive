@@ -30,6 +30,7 @@ import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.shared.settings.HushTelegramPause;
 import app.hushtelegram.extension.shared.settings.PauseForTests;
+import app.hushtelegram.extension.telegram.settings.FamilyNames;
 import app.hushtelegram.extension.telegram.settings.Settings;
 
 import org.junit.After;
@@ -210,12 +211,70 @@ public class ListBackgroundTest {
     }
 
     @Test public void theDimRowOffersAFewStepsAndABackupTakesOnlyThose() {
-        assertArrayEquals(new int[]{20, 40, 60, 80}, ListBackground.DIM_STEPS);
+        assertArrayEquals(new int[]{0, 10, 20, 40, 60, 80}, ListBackground.DIM_STEPS);
+        assertTrue("the picture as it is", ListBackground.dimOffered(0));
+        assertTrue(ListBackground.dimOffered(10));
         assertTrue(ListBackground.dimOffered(40));
         assertTrue(ListBackground.dimOffered(80));
-        assertFalse(ListBackground.dimOffered(0));
         assertFalse(ListBackground.dimOffered(50));
         assertFalse(ListBackground.dimOffered(90));
+    }
+
+    /** Stand-in ids for chats_pinnedOverlay and chats_tabletSelectedOverlay, after the pages. */
+    private static final int PINNED = 5, TABLET_OPEN = 6;
+    /** The tints Telegram's day and night themes lay over a pinned chat's row. */
+    private static final int DAY_TINT = 0x08000000, NIGHT_TINT = 0x0BFFFFFF;
+
+    /**
+     * Pinned chats, and the chat open beside the list on a tablet, get a see-through tint over their
+     * row (#176). Over a marked row the tint leaves a color the keyer doesn't know, so those rows
+     * stayed solid. While the picture shows, each tint comes back with no alpha and draws nothing,
+     * so the rows show the picture like the rest; their text and icons keep their own colors.
+     */
+    @Test public void whileThePictureShowsTheRowTintsDrawNothing() {
+        ListBackground.ids = new int[]{WHITE, GRAY, SECTION, PINNED, TABLET_OPEN};
+        ListBackground.refreshing();
+        assertEquals("off, Telegram's tint", DAY_TINT, ListBackground.mark(PINNED, DAY_TINT));
+        assertEquals(NIGHT_TINT, ListBackground.mark(TABLET_OPEN, NIGHT_TINT));
+
+        on();
+        ListBackground.refreshing();
+        assertEquals(0x00000000, ListBackground.mark(PINNED, DAY_TINT));
+        assertEquals(0x00FFFFFF, ListBackground.mark(PINNED, NIGHT_TINT));
+        assertEquals(0x00FFFFFF, ListBackground.mark(TABLET_OPEN, NIGHT_TINT));
+        // The row under the tint keeps its marker, and every other color stays.
+        assertEquals(0xFFFFFFFC, ListBackground.mark(WHITE, DAY_WHITE));
+        assertEquals(DAY_BAR, ListBackground.mark(ACTION_BAR, DAY_BAR));
+        assertEquals("a tint never becomes what the keyer looks for", 0xFFFFFFFC, ListBackground.marked(0));
+        assertTrue(String.join("\n", HookStatus.report()).contains("row tints left out over the picture"));
+
+        // A pause, or the switch going off, brings Telegram's tints back.
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        ListBackground.refreshing();
+        assertEquals(DAY_TINT, ListBackground.mark(PINNED, DAY_TINT));
+        PauseForTests.resume();
+        ListBackground.refreshing();
+        assertEquals(0x00000000, ListBackground.mark(PINNED, DAY_TINT));
+        Settings.LIST_BACKGROUND.save(false);
+        ListBackground.refreshing();
+        assertEquals(NIGHT_TINT, ListBackground.mark(TABLET_OPEN, NIGHT_TINT));
+    }
+
+    /** A tint Telegram doesn't know is left alone, and unpatched each tint is reported missing with the pages. */
+    @Test public void theRowTintsAreLookedUpWithThePages() {
+        on();
+        ListBackground.ids = new int[]{WHITE, GRAY, SECTION, -1, TABLET_OPEN};
+        ListBackground.refreshing();
+        assertEquals(DAY_TINT, ListBackground.mark(PINNED, DAY_TINT));
+        assertEquals(0x00FFFFFF, ListBackground.mark(TABLET_OPEN, NIGHT_TINT));
+        assertEquals(0xFFFFFFFC, ListBackground.mark(WHITE, DAY_WHITE));
+
+        ListBackground.ids = null;
+        ListBackground.refreshing();
+        // The report names only the first miss of a patch, so read the whole list.
+        String missing = String.join("\n", HookStatus.missing(FamilyNames.AMOLED_BLACK));
+        assertTrue(missing, missing.contains("chats_pinnedOverlay") && missing.contains("chats_tabletSelectedOverlay"));
+        assertEquals(DAY_TINT, ListBackground.mark(PINNED, DAY_TINT));
     }
 
     /** Android 11 has no runtime shaders, so a holder never gets an effect even with the markers on. */
@@ -290,10 +349,29 @@ public class ListBackgroundTest {
             assertEquals("drawn by no view", white, ListBackground.fade(new ColorDrawable(0), white));
             assertEquals("not a drawable", white, ListBackground.fade(new Object(), white));
 
+            // A header in a page color is drawn plain there, and every other header keeps its blur.
+            Paint over = new Paint();
+            over.setColor(white);
+            assertFalse(ListBackground.glass(bar, over, 1));
+            assertFalse("a screen's own drawer, which is no view", ListBackground.glass(new Object(), over, 1));
+            assertTrue(String.join("\n", HookStatus.report()).contains("header blurs left out over the picture 2"));
+            assertFalse("blur off stays off", ListBackground.glass(sheet, over, 0));
+            assertTrue("outside the holder", ListBackground.glass(sheet, over, 1));
+            over.setAlpha(178);
+            assertFalse("whatever its alpha", ListBackground.glass(bar, over, 1));
+            for (int color : new int[]{DAY_BAR, DAY_WHITE, between}) {
+                over.setColor(color);
+                assertTrue("not a page color: " + Integer.toHexString(color), ListBackground.glass(bar, over, 1));
+            }
+            assertTrue("no paint", ListBackground.glass(bar, null, 1));
+            over.setColor(white);
+
             Settings.LIST_BACKGROUND.save(false);
             ListBackground.changed();
             assertFalse(marked());
             assertEquals("off", white, ListBackground.fade(fade, white));
+            assertTrue("off", ListBackground.glass(bar, over, 1));
+            assertFalse("off", ListBackground.glass(bar, over, 0));
             ListBackground.dress(holder);
             assertFalse(ListBackground.dressed(holder));
         }
@@ -371,6 +449,45 @@ public class ListBackgroundTest {
         paint.setShader(deeper);
         canvasRunningShaders(shown).drawRect(0, 0, width, height, paint);
         assertNear(composite(blue, white, white, 80, 0x66), shown.getPixel(1, 1));
+    }
+
+    /**
+     * "Not dimmed" means the picture itself, on rows, the gray between them and section headers
+     * alike (#173). Each page used to keep its own tint at every pick, so rows stayed 40% page color
+     * at 0%. The tint grows with the pick up to 40%, and from there it's what it always was.
+     */
+    @Test @Config(sdk = 33) @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void notDimmedShowsThePictureItselfAndALowerPickIsAlwaysClearer() {
+        on();
+        ListBackground.refreshing();
+        int[] marked = {ListBackground.mark(WHITE, DAY_WHITE), ListBackground.mark(GRAY, DAY_GRAY),
+                ListBackground.mark(SECTION, DAY_SECTION)};
+        int size = 12, blue = 0xFF0000FF;
+        Bitmap drawn = Bitmap.createBitmap(size, 4, Bitmap.Config.ARGB_8888);
+        for (int x = 0; x < size; x++) for (int y = 0; y < 4; y++) drawn.setPixel(x, y, marked[x / 4]);
+        Bitmap picture = Bitmap.createBitmap(size, 4, Bitmap.Config.ARGB_8888);
+        picture.eraseColor(blue);
+        BitmapShader content = new BitmapShader(drawn, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        content.setFilterMode(BitmapShader.FILTER_MODE_NEAREST);
+
+        int[] last = {-1, -1, -1};
+        for (int dim : ListBackground.DIM_STEPS) {
+            RuntimeShader keyer = ListBackground.keyer(picture, size, 4, dim);
+            keyer.setInputShader("content", content);
+            Bitmap shown = Bitmap.createBitmap(size, 4, Bitmap.Config.ARGB_8888);
+            Paint paint = new Paint();
+            paint.setShader(keyer);
+            canvasRunningShaders(shown).drawRect(0, 0, size, 4, paint);
+            for (int page = 0; page < 3; page++) {
+                int pixel = shown.getPixel(page * 4 + 1, 1);
+                String what = ListBackground.PAGES[page] + " at " + dim + "%";
+                if (dim == 0) assertNear(what, blue, pixel);
+                if (dim >= 40) assertNear(what, composite(blue, marked[0], marked[page], dim, ListBackground.KEEP[page]), pixel);
+                // The picture has no red and every page color has a lot, so red is how much is laid over it.
+                assertTrue(what + " covers more than the pick below it", Color.red(pixel) > last[page]);
+                last[page] = Color.red(pixel);
+            }
+        }
     }
 
     /**

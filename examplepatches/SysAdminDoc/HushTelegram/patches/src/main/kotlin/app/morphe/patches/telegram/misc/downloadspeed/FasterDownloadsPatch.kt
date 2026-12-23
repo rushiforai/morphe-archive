@@ -56,8 +56,12 @@ val fasterDownloadsPatch = bytecodePatch(
         "while Android's Data Saver is on and the network is metered. A third, Faster uploads, keeps four times as many " +
         "upload pieces in flight. A fourth, Download manager, runs downloads one at a time in the order you asked and " +
         "adds a Downloads row to the side menu. A fifth, Send photos and videos in the best quality, sends photos in HD " +
-        "and videos at their own size unless you lower one first. All five start off. Turn them on in HushTelegram " +
-        "settings > Playback.",
+        "and videos at their own size unless you lower one first. A sixth, Watch stories in the best quality, keeps " +
+        "Telegram from dropping to a smaller copy of a story on a slow or roaming connection. A seventh, Post stories in " +
+        "the best quality, sends your stories at the highest settings Telegram already uses. An eighth, Ultra lite mode, " +
+        "keeps pictures and automatic downloads waiting for a tap, with channel updates and notifications only from the " +
+        "chats you pick as essential. There's also a download speed limit, one for Wi-Fi and one for mobile data. All of " +
+        "it starts off. Turn it on in HushTelegram settings > Playback.",
     default = true,
 ) {
     category("Playback")
@@ -67,6 +71,9 @@ val fasterDownloadsPatch = bytecodePatch(
         val plan = resolveFasterDownloads()
         requireDataSaverRuntime()
         val saver = resolveDataSaverDownloads()
+        requireStatusMethod("ultraLite")
+        // The mode holds automatic downloads where the Data Saver hold does, so it needs those places too.
+        val lite = if (saver.missing == null) resolveUltraLite() else UltraLitePlan.missing(saver.missing)
         // Uploads come second: a build without them keeps faster downloads.
         requireStatusMethod("fasterUploads")
         val uploads = try {
@@ -80,6 +87,27 @@ val fasterDownloadsPatch = bytecodePatch(
             resolveBestQuality().also { it.rehearse() }
         } catch (unfit: PatchException) {
             patchLog.warning("Faster downloads: ${unfit.message}. Photos and videos keep Telegram's quality.")
+            null
+        }
+        requireStatusMethod("bestQualityStories")
+        val stories = try {
+            resolveStoryCopies().also { it.rehearse() }
+        } catch (unfit: PatchException) {
+            patchLog.warning("Faster downloads: ${unfit.message}. Stories keep the copy Telegram picks.")
+            null
+        }
+        requireStatusMethod("bestQualityStoryPosts")
+        val storyPosts = try {
+            resolveStoryPosts().also { it.rehearse() }
+        } catch (unfit: PatchException) {
+            patchLog.warning("Faster downloads: ${unfit.message}. Stories you post keep Telegram's quality.")
+            null
+        }
+        requireStatusMethod("speedLimit")
+        val limit = try {
+            resolveSpeedLimit().also { it.rehearse(this) }
+        } catch (unfit: PatchException) {
+            patchLog.warning("Faster downloads: ${unfit.message}. Downloads get no speed limit.")
             null
         }
         requireDownloadManagerRuntime()
@@ -96,6 +124,12 @@ val fasterDownloadsPatch = bytecodePatch(
         } else {
             patchLog.warning("Faster downloads: ${saver.missing}. The patch goes on without holding automatic downloads on Data Saver.")
         }
+        if (lite.missing == null) {
+            lite.apply()
+            enableCapability("ultraLite")
+        } else {
+            patchLog.warning("Faster downloads: ${lite.missing}. The patch goes on without Ultra lite mode.")
+        }
         uploads?.let {
             it.insert()
             enableCapability("fasterUploads")
@@ -103,6 +137,18 @@ val fasterDownloadsPatch = bytecodePatch(
         quality?.let {
             it.insert()
             enableCapability("bestQualityMedia")
+        }
+        stories?.let {
+            it.insert()
+            enableCapability("bestQualityStories")
+        }
+        storyPosts?.let {
+            it.insert()
+            enableCapability("bestQualityStoryPosts")
+        }
+        limit?.let {
+            it.apply(this)
+            enableCapability("speedLimit")
         }
         if (manager.missing == null) {
             manager.apply()

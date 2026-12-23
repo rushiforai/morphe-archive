@@ -1,0 +1,7 @@
+<resources>
+    <string name="x2_generic_ir_name">红外设备</string>
+    <string name="x2_databases">在线数据库</string>
+    <string name="x2_databases_info">在线搜索设备并下载遥控码。离线时仍可学习红外指令。</string>
+    <string name="x2_ir_database">红外线 (IR) 数据库</string>
+    <string name="x2_bt_database">蓝牙数据库</string>
+</resources>

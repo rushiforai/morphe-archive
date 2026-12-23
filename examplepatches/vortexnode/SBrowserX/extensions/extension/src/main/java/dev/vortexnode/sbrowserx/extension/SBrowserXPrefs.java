@@ -155,6 +155,9 @@ public final class SBrowserXPrefs {
     public static final String FEATURE_UPDATE_DIALOG_163 = "feat_update_dialog_163";
     public static final String FEATURE_RESTART_DIALOG_163 = "feat_restart_dialog_163";
     public static final String FEATURE_EXT_DOWNLOADER_163 = "feat_ext_downloader_163";
+    public static final String FEATURE_TILE_FILL_STYLE_164 = "feat_tile_fill_style_164";
+    public static final String FEATURE_AMOLED_164 = "feat_amoled_164";
+    public static final String FEATURE_TRANSLATE_164 = "feat_translate_164";
 
     private static final String[] ALL_FEATURES = new String[] {
             FEATURE_WEBRTC,
@@ -193,7 +196,10 @@ public final class SBrowserXPrefs {
             FEATURE_WEBAPK_OPT_163,
             FEATURE_UPDATE_DIALOG_163,
             FEATURE_RESTART_DIALOG_163,
-            FEATURE_EXT_DOWNLOADER_163
+            FEATURE_EXT_DOWNLOADER_163,
+            FEATURE_TILE_FILL_STYLE_164,
+            FEATURE_AMOLED_164,
+            FEATURE_TRANSLATE_164
     };
 
     private static final String[] HUB_FEATURES = new String[] {
@@ -1078,7 +1084,10 @@ public final class SBrowserXPrefs {
                 || isFeatureNew(context, FEATURE_RESTART_DIALOG_163)
                 || isFeatureNew(context, FEATURE_UPDATE_DIALOG_163)
                 || isFeatureNew(context, FEATURE_WEBAPK_OPT_163)
-                || isFeatureNew(context, FEATURE_MATERIAL_YOU);
+                || isFeatureNew(context, FEATURE_MATERIAL_YOU)
+                || isFeatureNew(context, FEATURE_TILE_FILL_STYLE_164)
+                || isFeatureNew(context, FEATURE_AMOLED_164)
+                || isFeatureNew(context, FEATURE_TRANSLATE_164);
     }
 
     public static boolean isFeatureNew(Context context, String featureId) {

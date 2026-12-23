@@ -1946,7 +1946,7 @@ public final class RefreshPullGuard {
                 canvas.drawRect(0f, 0f, w, h, sheenPaint);
             } else {
                 int alpha = drewHardwareGlass
-                        ? Color.alpha(LiquidGlassDock.computeDockWashColor(dark, frost))
+                        ? Color.alpha(LiquidGlassDock.computeDockWashColor(dark, frost, LiquidGlassDock.isPremiumGlassEnabled()))
                         : Math.round((0.58f + 0.30f * frost) * 215f);
                 fillPaint.setColor(dark
                         ? Color.argb(alpha, 16, 19, 24)
@@ -2439,10 +2439,15 @@ public final class RefreshPullGuard {
 
             if (elevatedFrost) {
                 // High-contrast frosted tint so white/dark popup text stays razor sharp over captions
+                boolean premium = LiquidGlassDock.isPremiumGlassEnabled();
                 bodyFillPaint.setShader(null);
                 int alpha = dark
-                        ? Math.round((drewHardwareGlass ? (0.60f + 0.16f * frost) : (0.86f + 0.08f * frost)) * 255f)
-                        : Math.round((drewHardwareGlass ? (0.72f + 0.14f * frost) : (0.90f + 0.06f * frost)) * 255f);
+                        ? Math.round((drewHardwareGlass
+                                ? ((premium ? 0.50f : 0.60f) + 0.16f * frost)
+                                : (0.86f + 0.08f * frost)) * 255f)
+                        : Math.round((drewHardwareGlass
+                                ? ((premium ? 0.62f : 0.72f) + 0.14f * frost)
+                                : (0.90f + 0.06f * frost)) * 255f);
                 bodyFillPaint.setColor(dark
                         ? Color.argb(Math.min(242, alpha), 14, 16, 22)
                         : Color.argb(Math.min(245, alpha), 245, 247, 251));
@@ -2459,7 +2464,9 @@ public final class RefreshPullGuard {
                 canvas.drawRect(surfaceRect, bodyFillPaint);
             } else {
                 bodyFillPaint.setShader(null);
-                bodyFillPaint.setColor(LiquidGlassDock.computeDockWashColor(dark, frost));
+                bodyFillPaint.setColor(LiquidGlassDock.computeDockWashColor(
+                        dark, frost, LiquidGlassDock.isPremiumGlassEnabled()
+                ));
                 canvas.drawRect(surfaceRect, bodyFillPaint);
             }
             canvas.restoreToCount(clipSave);
@@ -2646,9 +2653,10 @@ public final class RefreshPullGuard {
             // Apply real Gaussian blur to the PADDED backdropNode first so captions behind
             // the popup dissolve smoothly with zero edge clamp artifacts and ZERO blur outside!
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                boolean premium = LiquidGlassDock.isPremiumGlassEnabled();
                 float blurPx = elevatedFrost
-                        ? Math.min(pad * 0.9f, (13f + 9f * frost) * density)
-                        : (6f + 14f * frost);
+                        ? Math.min(pad * 0.9f, ((premium ? 10f : 13f) + (premium ? 8f : 9f) * frost) * density)
+                        : (premium ? (4f + 10f * frost) : (6f + 14f * frost));
                 backdropNode.setRenderEffect(Api31SurfaceBlurBridge.createBlur(blurPx));
             }
 
@@ -2680,7 +2688,7 @@ public final class RefreshPullGuard {
                     && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                     && shaderBridge instanceof Api33SurfaceShaderBridge) {
                 RenderEffect effect = ((Api33SurfaceShaderBridge) shaderBridge).createEffect(
-                        w, h, radiusPx, frost, rim, darkMode
+                        w, h, radiusPx, frost, rim, darkMode, LiquidGlassDock.isPremiumGlassEnabled(), density
                 );
                 if (effect != null) {
                     glassNode.setRenderEffect(effect);
@@ -2707,12 +2715,14 @@ public final class RefreshPullGuard {
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private static final class Api33SurfaceShaderBridge {
         @Nullable
-        private final RuntimeShader shader = compile();
+        private final RuntimeShader shader = compile(LiquidGlassDock.LIQUID_GLASS_REFRACTION_AGSL);
+        @Nullable
+        private RuntimeShader premiumShader;
 
         @Nullable
-        private static RuntimeShader compile() {
+        private static RuntimeShader compile(String source) {
             try {
-                return new RuntimeShader(LiquidGlassDock.LIQUID_GLASS_REFRACTION_AGSL);
+                return new RuntimeShader(source);
             } catch (Throwable t) {
                 Logger.printException(() -> "RefreshPullGuard: failed compiling AGSL shader", t);
                 return null;
@@ -2726,15 +2736,42 @@ public final class RefreshPullGuard {
                 float radiusPx,
                 float frost,
                 float rim,
-                boolean darkMode
+                boolean darkMode,
+                boolean premiumGlass,
+                float density
         ) {
+            float clampedFrost = Math.max(0f, Math.min(1f, frost));
+            float clampedRim = Math.max(0f, Math.min(1f, rim));
+            if (premiumGlass) {
+                if (premiumShader == null) {
+                    premiumShader = compile(LiquidGlassDock.LIQUID_GLASS_PREMIUM_REFRACTION_AGSL);
+                }
+                if (premiumShader != null) {
+                    float d = Math.max(1f, density);
+                    premiumShader.setFloatUniform("uSize", (float) width, (float) height);
+                    premiumShader.setFloatUniform("uRadius", radiusPx);
+                    premiumShader.setFloatUniform("uExpand", 0f);
+                    premiumShader.setFloatUniform("uFrost", clampedFrost);
+                    premiumShader.setFloatUniform("uRim", clampedRim);
+                    premiumShader.setFloatUniform("uFlat", 0f);
+                    premiumShader.setFloatUniform("uLensHeight", (11f + 9f * clampedFrost) * d);
+                    premiumShader.setFloatUniform("uLensAmount", (22f + 14f * clampedFrost) * d);
+                    premiumShader.setFloatUniform("uDispersion", 1.65f);
+                    if (darkMode) {
+                        premiumShader.setFloatUniform("uInk", 1f, 1f, 1f, 1f);
+                    } else {
+                        premiumShader.setFloatUniform("uInk", 0.12f, 0.15f, 0.21f, 1f);
+                    }
+                    return RenderEffect.createRuntimeShaderEffect(premiumShader, "contents");
+                }
+            }
             if (shader == null) return null;
             shader.setFloatUniform("uSize", (float) width, (float) height);
             shader.setFloatUniform("uRadius", radiusPx);
             shader.setFloatUniform("uAccent", 1f, 1f, 1f, 1f);
             shader.setFloatUniform("uExpand", 0f);
-            shader.setFloatUniform("uFrost", Math.max(0f, Math.min(1f, frost)));
-            shader.setFloatUniform("uRim", Math.max(0f, Math.min(1f, rim)));
+            shader.setFloatUniform("uFrost", clampedFrost);
+            shader.setFloatUniform("uRim", clampedRim);
             shader.setFloatUniform("uFlat", 0f);
             if (darkMode) {
                 shader.setFloatUniform("uInk", 1f, 1f, 1f, 1f);

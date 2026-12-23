@@ -42,15 +42,20 @@ import java.util.Collections;
 import java.util.GregorianCalendar;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.SettingsContextRule;
+import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
+import app.hushtelegram.extension.shared.settings.BooleanSetting;
 import app.hushtelegram.extension.shared.settings.HushTelegramPause;
 import app.hushtelegram.extension.shared.settings.PauseForTests;
+import app.hushtelegram.extension.telegram.settings.PatchFamily;
+import app.hushtelegram.extension.telegram.settings.PatchFamilyForTests;
 import app.hushtelegram.extension.telegram.settings.Settings;
 
 @RunWith(RobolectricTestRunner.class)
@@ -93,7 +98,49 @@ public class CallRecorderTest {
         }
     }
 
+    /** A film that lists what it's told and answers with [filmed]. */
+    private final class FakeFilm implements CallRecorder.Film {
+        final File sound;
+        final List<String> told = new ArrayList<>();
+
+        FakeFilm(File sound) {
+            this.sound = sound;
+        }
+
+        @Override public void heard(long at, long written) {
+            told.add(at + " " + written);
+        }
+
+        @Override public void paused() {
+            told.add("paused");
+        }
+
+        @Override public File finish(File finished) throws IOException {
+            assertEquals(sound, finished);
+            assertTrue("the sound is whole by then", finished.isFile());
+            told.add("finish");
+            if (failFilms) throw new IOException("muxer stopped");
+            if (!filmed) return null;
+            File whole = new File(finished.getParentFile(), finished.getName().replace(".m4a", "-whole.mp4"));
+            try (FileOutputStream out = new FileOutputStream(whole)) {
+                out.write(new byte[]{4, 5});
+            }
+            return whole;
+        }
+
+        @Override public void abandon() {
+            told.add("abandon");
+        }
+    }
+
     private CallRecorder.Outputs realOutputs;
+    private CallRecorder.Films realFilms;
+    private Executor realFinisher;
+    private boolean filmsCalls;
+    private boolean filmed = true;
+    private boolean failFilms;
+    private boolean failFilmSaves;
+    private final List<FakeFilm> films = new ArrayList<>();
     private CallRecorder.Saver realSaver;
     private CallRecorder.Cleaner realCleaner;
     private Supplier<CallPeer> realReader;
@@ -125,6 +172,15 @@ public class CallRecorderTest {
 
     @Before public void setUp() {
         realOutputs = CallRecorder.outputs;
+        realFilms = CallRecorder.films;
+        realFinisher = CallRecorder.finisher;
+        CallRecorder.finisher = Runnable::run;
+        CallRecorder.films = sound -> {
+            if (!filmsCalls) return null;
+            FakeFilm film = new FakeFilm(sound);
+            films.add(film);
+            return film;
+        };
         realSaver = CallRecorder.saver;
         realCleaner = CallRecorder.cleaner;
         realOpusEncoder = CallRecorder.opusEncoder;
@@ -146,6 +202,7 @@ public class CallRecorderTest {
         };
         CallRecorder.saver = (Context context, File file, String name) -> {
             if (failSaves) throw new IOException("storage full");
+            if (failFilmSaves && name.endsWith(".mp4")) throw new IOException("no room for a video");
             savedNames.add(name);
             savedFileThere.add(file.isFile());
             return new CallRecordings.Saved(FOLDER, SAVED_AT, CallRecordings.MIME);
@@ -169,6 +226,7 @@ public class CallRecorderTest {
         Settings.RECORD_CALLS_KEEP_DAYS.resetToDefault();
         Settings.RECORD_CALLS_NOTIFY.resetToDefault();
         Settings.RECORD_CALLS_OPUS.resetToDefault();
+        Settings.RECORD_CALLS_VIDEO.resetToDefault();
         RecordChats.save(Collections.emptySet());
         RecordChats.forget();
     }
@@ -176,6 +234,8 @@ public class CallRecorderTest {
     @After public void tearDown() {
         CallRecorder.resetForTests();
         CallRecorder.outputs = realOutputs;
+        CallRecorder.films = realFilms;
+        CallRecorder.finisher = realFinisher;
         CallRecorder.saver = realSaver;
         CallRecorder.cleaner = realCleaner;
         CallRecorder.opusEncoder = realOpusEncoder;
@@ -523,6 +583,23 @@ public class CallRecorderTest {
         assertFalse(CallRecorder.recordingThisCall());
     }
 
+    @Test public void aCallThatCouldBeRecordedStaysOnAudioTheRecorderCanHear() {
+        // Nothing asks for the call's audio: Telegram's choice stands, whichever it is.
+        assertEquals(CallRecorder.NATIVE_DEVICE, CallRecorder.audioDevice(CallRecorder.NATIVE_DEVICE));
+        assertEquals(CallRecorder.JAVA_DEVICE, CallRecorder.audioDevice(CallRecorder.JAVA_DEVICE));
+        for (BooleanSetting wants : Arrays.asList(Settings.RECORD_CALLS, Settings.RECORD_CALL_BUTTON)) {
+            wants.save(true);
+            assertEquals(wants.key, CallRecorder.JAVA_DEVICE, CallRecorder.audioDevice(CallRecorder.NATIVE_DEVICE));
+            assertEquals(wants.key, CallRecorder.JAVA_DEVICE, CallRecorder.audioDevice(CallRecorder.JAVA_DEVICE));
+            // An answer this build doesn't know isn't touched.
+            for (int other : new int[] {0, 3, -1}) assertEquals(wants.key, other, CallRecorder.audioDevice(other));
+            PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+            assertEquals(wants.key, CallRecorder.NATIVE_DEVICE, CallRecorder.audioDevice(CallRecorder.NATIVE_DEVICE));
+            PauseForTests.resume();
+            wants.resetToDefault();
+        }
+    }
+
     @Test public void theFileIsNamedAfterWhoTheCallIsWith() {
         Settings.RECORD_CALLS.save(true);
         peer = ALEX;
@@ -704,5 +781,146 @@ public class CallRecorderTest {
     @Test public void android9StaysOnAacWhateverTheSwitchSays() {
         Settings.RECORD_CALLS_OPUS.save(true);
         assertEquals(CallRecordings.Format.AAC, CallRecorder.format());
+    }
+
+    private static File[] scratchLeft() {
+        File[] left = new File(Utils.getContext().getCacheDir(), CallRecordings.SCRATCH).listFiles();
+        return left == null ? new File[0] : left;
+    }
+
+    @Test public void aFilmedCallIsSavedAsOneVideoWithAacSound() {
+        Settings.RECORD_CALLS.save(true);
+        Settings.RECORD_CALLS_OPUS.save(true);
+        filmsCalls = true;
+        AudioTrack track = track(CallMixer.RATE);
+        play(track, 101, 1000);
+        String toast = hangUp();
+        assertEquals("Opus can't go in an .mp4", Collections.singletonList(CallRecordings.Format.AAC), formats);
+        assertEquals(Collections.singletonList("Telegram call 2026-10-30 21-15.mp4"), savedNames);
+        assertEquals(Collections.singletonList(true), savedFileThere);
+        assertTrue(toast, toast.startsWith("Call saved to "));
+        assertCounted(CallRecorder.SAVED, 1);
+        assertCounted(CallVideo.FILMED, 1);
+        assertEquals("the scratch files are gone", 0, scratchLeft().length);
+
+        List<String> told = films.get(0).told;
+        assertEquals("told of every block, then ended once", 102, told.size());
+        assertEquals("finish", told.get(101));
+        long before = -1;
+        for (int i = 0; i < 101; i++) {
+            String[] heard = told.get(i).split(" ");
+            assertEquals(10_000 + 10 * i, Long.parseLong(heard[0]));
+            long written = Long.parseLong(heard[1]);
+            assertTrue(told.toString(), written >= before);
+            before = written;
+        }
+        assertTrue("the film runs on the sound's clock", before > CallMixer.RATE * 8 / 10);
+    }
+
+    @Test public void theFilmIsToldOfAPauseAndCountsNoSoundWhileItLasts() {
+        Settings.RECORD_CALLS.save(true);
+        filmsCalls = true;
+        AudioTrack track = track(CallMixer.RATE);
+        play(track, 101, 1000);
+        CallRecorder.drainForTests(now);
+        CallRecorder.pause(true);
+        play(track, 50, 1000);
+        CallRecorder.drainForTests(now);
+        List<String> told = films.get(0).told;
+        assertEquals(151, told.size());
+        assertEquals(50, Collections.frequency(told, "paused"));
+        assertEquals("paused", told.get(150));
+        hangUp();
+        assertEquals(1, savedNames.size());
+    }
+
+    @Test public void aFilmThatGoesWrongStillSavesTheSound() {
+        Settings.RECORD_CALLS.save(true);
+        filmsCalls = true;
+        AudioTrack track = track(CallMixer.RATE);
+        // No video came all call: that's not a fault.
+        filmed = false;
+        play(track, 101, 1000);
+        hangUp();
+        assertFalse(report(), report().contains("threw"));
+        now += 60_000;
+        wallNow += 60_000;
+        failFilms = true;
+        play(track, 101, 1000);
+        hangUp();
+        now += 60_000;
+        wallNow += 60_000;
+        filmed = true;
+        failFilms = false;
+        failFilmSaves = true;
+        play(track, 101, 1000);
+        hangUp();
+        assertEquals(Arrays.asList("Telegram call 2026-10-30 21-15.m4a", "Telegram call 2026-10-30 21-16.m4a",
+                "Telegram call 2026-10-30 21-17.m4a"), savedNames);
+        assertEquals(Arrays.asList(true, true, true), savedFileThere);
+        assertCounted(CallRecorder.SAVED, 3);
+        assertFalse(report(), report().contains(CallVideo.FILMED));
+        assertTrue(report(), report().contains("call video finish"));
+        assertTrue("the save too: " + report(), report().contains("2 missing"));
+        assertEquals(0, scratchLeft().length);
+    }
+
+    @Test public void aCallTooShortToKeepAndOneWhoseSoundFailsLetTheFilmGo() {
+        Settings.RECORD_CALLS.save(true);
+        filmsCalls = true;
+        AudioTrack track = track(CallMixer.RATE);
+        play(track, 20, 1000);
+        hangUp();
+        assertEquals("abandon", films.get(0).told.get(films.get(0).told.size() - 1));
+        now += 60_000;
+        failWrites = true;
+        play(track, 101, 1000);
+        hangUp();
+        assertEquals("abandon", films.get(1).told.get(films.get(1).told.size() - 1));
+        for (FakeFilm film : films) assertEquals(1, Collections.frequency(film.told, "abandon"));
+        assertTrue(savedNames.isEmpty());
+    }
+
+    @Test public void theNextCallLeavesAFilmThatsStillBeingPutTogetherAlone() {
+        Settings.RECORD_CALLS.save(true);
+        filmsCalls = true;
+        List<Runnable> waiting = new ArrayList<>();
+        CallRecorder.finisher = waiting::add;
+        AudioTrack track = track(CallMixer.RATE);
+        play(track, 101, 1000);
+        hangUp();
+        assertTrue(savedNames.isEmpty());
+        now += 60_000;
+        wallNow += 60_000;
+        play(track, 101, 1000);
+        CallRecorder.drainForTests(now);
+        assertEquals("the second call records meanwhile", 2, opened.size());
+        assertTrue("the first call's sound is still there", opened.get(0).file.isFile());
+        waiting.remove(0).run();
+        assertEquals(Collections.singletonList("Telegram call 2026-10-30 21-15.mp4"), savedNames);
+        hangUp();
+        waiting.remove(0).run();
+        assertEquals(2, savedNames.size());
+        assertEquals(0, scratchLeft().length);
+    }
+
+    @Test public void theVideoSwitchAloneRecordsNothingUntilTheButtonIsTapped() {
+        PatchFamilyForTests.installed(PatchFamily.Capability.CALL_VIDEO_RECORDING);
+        try {
+            Settings.RECORD_CALLS_VIDEO.save(true);
+            filmsCalls = true;
+            AudioTrack track = track(CallMixer.RATE);
+            play(track, 101, 1000);
+            hangUp();
+            assertTrue(opened.isEmpty());
+            now += 60_000;
+            CallRecorder.choose(true);
+            play(track, 101, 1000);
+            hangUp();
+            assertEquals(1, savedNames.size());
+            assertTrue(savedNames.get(0), savedNames.get(0).endsWith(".mp4"));
+        } finally {
+            PatchFamilyForTests.resetCapabilities();
+        }
     }
 }

@@ -84,7 +84,7 @@ public final class ImageClientTest {
     @Test
     public void failsLinksNothingAnswers() {
         String[] links = {
-            // Fix Imgur makes Glide load an album's cover from Imgur instead; without it, this reaches the client.
+            // Fix Imgur's part answers it; without that patch, nothing does.
             "imgur-album-AbC1234",
             "https://gfycat.com/SomeName",
             "https://user:pass@example.org/",

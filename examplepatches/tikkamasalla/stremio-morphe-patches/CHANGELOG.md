@@ -1,3 +1,15 @@
+## [1.9.0](https://github.com/tikkamasalla/stremio-morphe-patches/compare/v1.8.2...v1.9.0) (2026-12-23)
+
+### New Features
+
+* theme-song fingerprints, single-jump opening skip, credits text reader, faster detection ([730a926](https://github.com/tikkamasalla/stremio-morphe-patches/commit/730a92641a465fd4ea8a4f27286c9dcb69160e71))
+
+## [1.9.0-dev.1](https://github.com/tikkamasalla/stremio-morphe-patches/compare/v1.8.2...v1.9.0-dev.1) (2026-12-23)
+
+### New Features
+
+* theme-song fingerprints, single-jump opening skip, credits text reader, faster detection ([730a926](https://github.com/tikkamasalla/stremio-morphe-patches/commit/730a92641a465fd4ea8a4f27286c9dcb69160e71))
+
 ## [1.8.2](https://github.com/tikkamasalla/stremio-morphe-patches/compare/v1.8.1...v1.8.2) (2026-11-12)
 
 ### Bug Fixes

@@ -8,11 +8,13 @@ import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.IntFunction;
 
 import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.Logger;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
+import app.hushtelegram.extension.shared.settings.Setting;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
 import app.hushtelegram.extension.telegram.settings.Settings;
 
@@ -116,19 +118,25 @@ public final class AccountGuard {
         return receiveOnly(account);
     }
 
-    /** Powers an account off or on, and asks Telegram's native layer to follow. */
-    public static void setPoweredOff(int account, boolean off) {
-        Settings.POWERED_OFF_ACCOUNTS.save(withMember(Settings.POWERED_OFF_ACCOUNTS.get(), account, off));
+    /** Powers an account off or on, and asks Telegram's native layer to follow. Answers whether it was saved. */
+    public static boolean setPoweredOff(int account, boolean off) {
+        if (!Settings.POWERED_OFF_ACCOUNTS.save(withMember(Settings.POWERED_OFF_ACCOUNTS.savedValue(), account, off))) return false;
         followNative(account, off && Settings.POWER_OFF_ACCOUNTS.get());
+        return true;
     }
 
     /** The master switch changed: every listed account is paused when it is on and resumed when it is off. */
     public static void masterChanged(boolean on) {
-        for (int account : Accounts.parse(Settings.POWERED_OFF_ACCOUNTS.get())) followNative(account, on);
+        for (int account : Accounts.parse(Settings.POWERED_OFF_ACCOUNTS.savedValue())) followNative(account, on);
     }
 
+    /** Telegram's connection manager for an account. A field so tests can hand in their own. */
+    static IntFunction<Object> connections = Accounts::connections;
+
     private static void followNative(int account, boolean off) {
-        Object manager = Accounts.connections(account);
+        // A paused start took no account off the network, so there's nothing to take off or put back.
+        if (Setting.isPaused()) return;
+        Object manager = connections.apply(account);
         if (manager == null) return;
         try {
             Class<?> type = manager.getClass();
@@ -151,7 +159,7 @@ public final class AccountGuard {
      * since a powered-off or receive-only one would refuse that request, and both lists empty.
      */
     static void releaseAll() {
-        Set<Integer> off = Accounts.parse(Settings.POWERED_OFF_ACCOUNTS.get());
+        Set<Integer> off = Accounts.parse(Settings.POWERED_OFF_ACCOUNTS.savedValue());
         Settings.RECEIVE_ONLY_ACCOUNTS.save("");
         Settings.POWERED_OFF_ACCOUNTS.save("");
         if (Settings.POWER_OFF_ACCOUNTS.get()) for (int account : off) followNative(account, false);
@@ -159,15 +167,15 @@ public final class AccountGuard {
 
     /** Duress passcode (#79) on the open account only: that one account is ordinary again, the others as they were. */
     static void release(int account) {
-        boolean wasOff = Accounts.parse(Settings.POWERED_OFF_ACCOUNTS.get()).contains(account);
-        Settings.RECEIVE_ONLY_ACCOUNTS.save(withMember(Settings.RECEIVE_ONLY_ACCOUNTS.get(), account, false));
-        Settings.POWERED_OFF_ACCOUNTS.save(withMember(Settings.POWERED_OFF_ACCOUNTS.get(), account, false));
+        boolean wasOff = Accounts.parse(Settings.POWERED_OFF_ACCOUNTS.savedValue()).contains(account);
+        Settings.RECEIVE_ONLY_ACCOUNTS.save(withMember(Settings.RECEIVE_ONLY_ACCOUNTS.savedValue(), account, false));
+        Settings.POWERED_OFF_ACCOUNTS.save(withMember(Settings.POWERED_OFF_ACCOUNTS.savedValue(), account, false));
         if (wasOff && Settings.POWER_OFF_ACCOUNTS.get()) followNative(account, false);
     }
 
-    /** Makes an account receive-only or ordinary again. */
-    public static void setReceiveOnly(int account, boolean on) {
-        Settings.RECEIVE_ONLY_ACCOUNTS.save(withMember(Settings.RECEIVE_ONLY_ACCOUNTS.get(), account, on));
+    /** Makes an account receive-only or ordinary again. Answers whether it was saved. */
+    public static boolean setReceiveOnly(int account, boolean on) {
+        return Settings.RECEIVE_ONLY_ACCOUNTS.save(withMember(Settings.RECEIVE_ONLY_ACCOUNTS.savedValue(), account, on));
     }
 
     static String withMember(String list, int account, boolean member) {
@@ -178,7 +186,7 @@ public final class AccountGuard {
     }
 
     private static boolean poweredOff(int account) {
-        String list = Settings.POWERED_OFF_ACCOUNTS.get();
+        String list = Settings.POWERED_OFF_ACCOUNTS.savedValue();
         if (!list.equals(parsedFrom)) {
             poweredOff = Accounts.parse(list);
             parsedFrom = list;
@@ -187,7 +195,7 @@ public final class AccountGuard {
     }
 
     private static boolean receiveOnly(int account) {
-        String list = Settings.RECEIVE_ONLY_ACCOUNTS.get();
+        String list = Settings.RECEIVE_ONLY_ACCOUNTS.savedValue();
         if (!list.equals(receiveFrom)) {
             receiveOnly = Accounts.parse(list);
             receiveFrom = list;

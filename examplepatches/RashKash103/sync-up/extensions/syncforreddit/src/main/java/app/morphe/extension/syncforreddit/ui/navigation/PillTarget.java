@@ -33,7 +33,7 @@ import app.morphe.extension.shared.Logger;
  * pill goes. Where two are shown at once, as a tablet shows a feed beside a post, the one under
  * the pill is the one it moves.
  */
-abstract class PillTarget {
+public abstract class PillTarget {
     enum Kind { FEED, COMMENTS, ALBUM, VIEWER }
 
     final Kind kind;
@@ -225,7 +225,7 @@ abstract class PillTarget {
 
     /** The holder a row of a list was bound through, found by its type in the row's params. */
     @Nullable
-    static tb.a holderOf(View row) {
+    public static tb.a holderOf(View row) {
         Object params = row.getLayoutParams();
         for (Class<?> level = params == null ? null : params.getClass();
              level != null && level != Object.class; level = level.getSuperclass()) {
@@ -249,7 +249,7 @@ abstract class PillTarget {
      * Opens a row's post the way tapping it does: in the viewer where it is a picture, a video,
      * or an album and {@code media} is asked for, and otherwise its comments.
      */
-    static boolean openPost(tb.a holder, boolean media, boolean postToo) {
+    public static boolean openPost(tb.a holder, boolean media, boolean postToo) {
         try {
             // A comment's row, here or on a profile, shares the holder's base, and what it is
             // bound to is a comment: only a post's own row may open in the viewer.
@@ -301,7 +301,7 @@ abstract class PillTarget {
     }
 
     @Nullable
-    private static View firstOfClass(View view, String simpleName) {
+    static View firstOfClass(View view, String simpleName) {
         if (view.getClass().getSimpleName().equals(simpleName)) {
             return view;
         }
@@ -322,7 +322,7 @@ abstract class PillTarget {
      * its own, so the listener field is found by its type up the class hierarchy, never by name.
      */
     @Nullable
-    private static SwipeRefreshLayout.j refreshListener(View view) {
+    static SwipeRefreshLayout.j refreshListener(View view) {
         for (View at = view; at != null;
              at = at.getParent() instanceof View ? (View) at.getParent() : null) {
             if (!(at instanceof SwipeRefreshLayout)) {
@@ -358,7 +358,7 @@ abstract class PillTarget {
      * only ever asks where the laid-out rows are.
      */
     static final class Feed extends PillTarget {
-        private static final Map<View, ValueAnimator> moving = new WeakHashMap<>();
+        private static final Map<View, ValueAnimator> moving = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
         /** How long a move that reached the end of the loaded posts waits for more. */
         private static final long WAIT_FOR_POSTS_MS = 4000;
@@ -376,13 +376,13 @@ abstract class PillTarget {
          * Lists found to have nothing above them that collapses, so that being at the top of
          * one is not taken for a header still to be put away.
          */
-        private static final Map<View, Boolean> NO_HEADER = new WeakHashMap<>();
+        private static final Map<View, Boolean> NO_HEADER = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
         /**
          * Where each list is scrolled to with its first post at the top, learnt as the first
          * step down lands there or as Up finds nothing above it.
          */
-        private static final Map<View, Integer> FIRST_AT = new WeakHashMap<>();
+        private static final Map<View, Integer> FIRST_AT = new app.morphe.extension.syncforreddit.ui.ScreenMap<>();
 
         private final RecyclerView list;
 
@@ -750,6 +750,7 @@ abstract class PillTarget {
                     if (nested) {
                         list.stopNestedScroll();
                     }
+                    settled(list);
                     if (past == 0) {
                         finishWhenLoaded(row, status);
                     } else {
@@ -913,8 +914,29 @@ abstract class PillTarget {
                     if (nested) {
                         list.stopNestedScroll();
                     }
+                    settled(list);
                 }
             });
+        }
+
+        /**
+         * Tells Sync the feed has come to rest, as a finger lifting does, so the post the pill
+         * moved to starts its preview. Sync does this when the list's scroll state returns to
+         * rest, which moving it by hand never sets. Again a moment later, for a move that goes
+         * on to line the post up.
+         */
+        private void settled(View list) {
+            Runnable look = () -> {
+                if (list instanceof com.laurencedawson.reddit_sync.ui.views.recycler.PostsRecyclerView) {
+                    try {
+                        ((com.laurencedawson.reddit_sync.ui.views.recycler.PostsRecyclerView) list).p2();
+                    } catch (Throwable ignored) {
+                        // Only the preview is lost.
+                    }
+                }
+            };
+            list.post(look);
+            list.postDelayed(look, 400);
         }
 
         private void move(int by, boolean across, boolean nested) {

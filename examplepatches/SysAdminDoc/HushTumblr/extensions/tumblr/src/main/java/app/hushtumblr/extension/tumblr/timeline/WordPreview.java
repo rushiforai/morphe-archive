@@ -113,7 +113,8 @@ public final class WordPreview {
             List<String> tags = new ArrayList<>();
             // A # splits only where a tag starts: at the beginning, or after a space of any kind,
             // a comma or a #.
-            if (typed != null) for (String entry : typed.split("[,\\n\\r]|(?<![^\\s\\p{Z},#])#")) {
+            if (typed != null) for (String entry : typed.split(
+                    PostRules.LIST_BREAKS + "|(?<![^\\s\\p{Z},，、#])#")) {
                 String tag = entry.trim();
                 if (!tag.isEmpty()) tags.add(tag);
             }
@@ -129,6 +130,12 @@ public final class WordPreview {
         @Nullable
         @Override
         public String hushRebloggedFrom() {
+            return null;
+        }
+
+        @Nullable
+        @Override
+        public String hushBlogName() {
             return null;
         }
 

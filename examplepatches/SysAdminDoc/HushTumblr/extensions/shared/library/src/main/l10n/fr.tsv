@@ -1,0 +1,795 @@
+# French for HushTumblr: the English key, a tab, the translation. One row per string.
+# After editing, run python scripts/gen-l10n.py from the repository root.
+%1$d item in that file isn't a setting this version of HushTumblr knows, so it'll be left out.	%1$d élément de ce fichier n'est pas un réglage connu de cette version de HushTumblr, il sera donc ignoré.
+%1$d items in that file aren't settings this version of HushTumblr knows, so they'll be left out.	%1$d éléments de ce fichier ne sont pas des réglages connus de cette version de HushTumblr, ils seront donc ignorés.
+%1$d setting will change.	%1$d réglage va changer.
+%1$d settings will change.	%1$d réglages vont changer.
+%1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. Choisi lors du patch, donc Pause ne peut pas le désactiver. Pour l'écarter, patchez à nouveau sans ce patch.
+%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s. Choisis lors du patch, donc Pause ne peut pas les désactiver. Pour en écarter un, patchez à nouveau sans le patch indiqué entre parenthèses à côté.
+A diagnostic report is already being saved.	Un rapport de diagnostic est déjà en cours d'enregistrement.
+A file named %1$s in %2$s paused HushTumblr.	Un fichier nommé %1$s dans %2$s a mis HushTumblr en pause.
+About	À propos
+Android 11 and older don't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 et les versions plus anciennes n'indiquent pas quels liens s'ouvrent ici. Appuyez pour ouvrir les paramètres de cette appli, puis « Ouvrir par défaut ».
+Back	Retour
+Cancel	Annuler
+Clear diagnostic data	Effacer les données de diagnostic
+Copy link	Copier le lien
+Copy quick report	Copier le rapport rapide
+Couldn't copy the link. Try again.	Impossible de copier le lien. Réessayez.
+Couldn't import the settings, and couldn't put back the ones you had. Check the settings on this screen.	Impossible d'importer les réglages et de remettre ceux que vous aviez. Vérifiez les réglages sur cet écran.
+Couldn't import the settings. Nothing was changed.	Impossible d'importer les réglages. Rien n'a été modifié.
+Couldn't open that file. Nothing was changed.	Impossible d'ouvrir ce fichier. Rien n'a été modifié.
+Couldn't open the file picker. Try again.	Impossible d'ouvrir le sélecteur de fichiers. Réessayez.
+Couldn't put back the diagnostic data. Try again.	Impossible de rétablir les données de diagnostic. Réessayez.
+Couldn't save the settings file. Try again.	Impossible d'enregistrer le fichier de réglages. Réessayez.
+Couldn't start that. Try again in a moment.	Lancement impossible. Réessayez dans un instant.
+Couldn't start the report export. Try again shortly.	Impossible de lancer l'exportation du rapport. Réessayez dans un instant.
+Couldn't turn HushTumblr back on. Try again.	Impossible de réactiver HushTumblr. Réessayez.
+Debug logging	Journal de débogage
+Diagnostic data cleared. Tap again to put it back.	Données de diagnostic effacées. Appuyez à nouveau pour les rétablir.
+Diagnostic data put back.	Données de diagnostic rétablies.
+Diagnostic report copied to the clipboard.	Rapport de diagnostic copié dans le presse-papiers.
+Clears the saved log and patch check results that a report would include.	Efface le journal enregistré et les résultats de vérification des patchs qui figureraient dans un rapport.
+Every switch but Debug logging acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.	Toutes les options sauf « Journal de débogage » se comportent comme si elles étaient désactivées, et ce qui a été choisi lors du patch reste en place. Vos réglages ne changent pas.
+Export diagnostic report	Exporter le rapport de diagnostic
+Export settings	Exporter les réglages
+Link copied	Lien copié
+Turns off every HushTumblr switch except Debug logging the next time Tumblr starts. What you chose when you patched stays, and your choices are saved.	Désactive toutes les options de HushTumblr sauf « Journal de débogage » au prochain démarrage de Tumblr. Ce que vous avez choisi lors du patch reste en place, et vos choix sont conservés.
+Save your settings to a file, including word lists and tab order. These choices apply to all accounts in this Tumblr app. Pause, Debug logging and release checks aren't included.	Enregistrez vos réglages dans un fichier, listes de mots et ordre des onglets compris. Ces choix s'appliquent à tous les comptes de cette appli Tumblr. Pause, « Journal de débogage » et la recherche de nouvelles versions ne sont pas inclus.
+Settings exported. The app holding the file wouldn't let HushTumblr read it back, so it wasn't checked.	Réglages exportés. L'appli qui contient le fichier n'a pas laissé HushTumblr le relire, il n'a donc pas été vérifié.
+The app holding that file is taking too long, so HushTumblr stopped waiting. Nothing was changed.	L'appli qui contient ce fichier met trop de temps à répondre, HushTumblr a donc cessé d'attendre. Rien n'a été modifié.
+The app holding the last settings file still hasn't answered. Try again later.	L'appli qui contient le dernier fichier de réglages n'a toujours pas répondu. Réessayez plus tard.
+The app holding the settings file is taking too long, so HushTumblr stopped waiting. That app may still finish saving it, so check the file before you rely on it.	L'appli qui contient le fichier de réglages met trop de temps à répondre, HushTumblr a donc cessé d'attendre. Elle peut encore terminer l'enregistrement, vérifiez donc le fichier avant de vous y fier.
+The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	Impossible de supprimer le fichier %1$s. Supprimez-le de %2$s, puis appuyez à nouveau sur Reprendre.
+The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.	Le fichier de réglages a été enregistré, mais sa relecture ne correspond pas à ce qui a été écrit. Enregistrez-le à nouveau dans un nouveau fichier.
+Until you resume, every switch but Debug logging acts as if it were off. Changes made when you patched stay in.	Tant que vous n'avez pas repris, toutes les options sauf « Journal de débogage » se comportent comme si elles étaient désactivées. Les modifications faites lors du patch restent en place.
+Full report saved to %1$s	Rapport complet enregistré dans %1$s
+GPL-3.0, with the notices of the projects this is built on	GPL-3.0, avec les mentions des projets sur lesquels cette appli s'appuie
+HushTumblr is on	HushTumblr est actif
+HushTumblr is paused	HushTumblr est en pause
+HushTumblr settings	Réglages de HushTumblr
+HushTumblr settings couldn't open	Impossible d'ouvrir les réglages de HushTumblr
+Import	Importer
+Import settings	Importer les réglages
+Importing settings	Importation des réglages
+Licenses	Licences
+Links	Liens
+OK	OK
+Pause HushTumblr	Mettre HushTumblr en pause
+Reading the settings file	Lecture du fichier de réglages
+Retry	Réessayer
+Save full report	Enregistrer le rapport complet
+# The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
+Check for new HushTumblr releases	Rechercher les nouvelles versions de HushTumblr
+Once a day, when Tumblr starts, checks GitHub for a newer HushTumblr and tells you at the top of these settings. Nothing is downloaded.	Une fois par jour, au démarrage de Tumblr, vérifie sur GitHub si un HushTumblr plus récent existe et vous l'indique en haut de ces réglages. Rien n'est téléchargé.
+Check now	Vérifier maintenant
+Asks GitHub for the newest release right now, even with the switch above off.	Demande tout de suite à GitHub la dernière version, même si l'option ci-dessus est désactivée.
+Checking GitHub now.	Vérification sur GitHub en cours.
+HushTumblr %1$s is out. Update it in Morphe Manager.	HushTumblr %1$s est sorti. Mettez-le à jour dans Morphe Manager.
+You have the newest HushTumblr release.	Vous avez la dernière version de HushTumblr.
+The newest HushTumblr release is %1$s.	La dernière version de HushTumblr est la %1$s.
+Couldn't reach GitHub. Try again later.	Impossible de joindre GitHub. Réessayez plus tard.
+Couldn't save the release check. Try again.	Impossible d'enregistrer la recherche de nouvelles versions. Réessayez.
+GitHub is turning away checks from this network for now. Try again later.	GitHub refuse les vérifications depuis ce réseau pour l'instant. Réessayez plus tard.
+GitHub sent back something HushTumblr couldn't read. Try again later.	GitHub a renvoyé une réponse que HushTumblr n'a pas pu lire. Réessayez plus tard.
+Saving the settings file	Enregistrement du fichier de réglages
+Set when you patched	Choisi lors du patch
+Settings couldn't open	Impossible d'ouvrir les réglages
+Settings couldn't refresh completely. Reopen settings and try again.	Les réglages n'ont pas pu être actualisés entièrement. Rouvrez-les et réessayez.
+Settings exported.	Réglages exportés.
+Settings imported. %1$d setting changed.	Réglages importés. %1$d réglage a changé.
+Settings imported. %1$d settings changed.	Réglages importés. %1$d réglages ont changé.
+Source code and issues	Code source et signalements
+Stays in while paused	Reste actif pendant la pause
+Tap to turn it back on.	Appuyez pour le réactiver.
+That file is too large to be a settings file. Nothing was changed.	Ce fichier est trop volumineux pour être un fichier de réglages. Rien n'a été modifié.
+That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	Ce fichier n'est pas du texte lisible, il a peut-être été endommagé en chemin. Rien n'a été modifié.
+That file lists a setting twice, so there's no telling which value to use. Nothing was changed.	Ce fichier contient deux fois le même réglage, impossible donc de savoir quelle valeur utiliser. Rien n'a été modifié.
+That isn't a HushTumblr settings file. Nothing was changed.	Ce n'est pas un fichier de réglages HushTumblr. Rien n'a été modifié.
+That settings file holds a value HushTumblr can't read. Nothing was changed.	Ce fichier de réglages contient une valeur que HushTumblr ne peut pas lire. Rien n'a été modifié.
+That settings file is damaged or only partly downloaded. Nothing was changed.	Ce fichier de réglages est endommagé ou n'a été téléchargé qu'en partie. Rien n'a été modifié.
+That settings file was written by a newer HushTumblr than this one. Nothing was changed.	Ce fichier de réglages vient d'une version de HushTumblr plus récente que celle-ci. Rien n'a été modifié.
+The diagnostic report couldn't be saved yet. Try again in a moment.	Le rapport de diagnostic n'a pas encore pu être enregistré. Réessayez dans un instant.
+The diagnostic report couldn't be saved. Try again.	Impossible d'enregistrer le rapport de diagnostic. Réessayez.
+The file %1$s couldn't be removed. Delete it from %2$s to turn HushTumblr back on.	Impossible de supprimer le fichier %1$s. Supprimez-le de %2$s pour réactiver HushTumblr.
+The setting couldn't finish updating. Its saved value is shown.	La mise à jour du réglage n'a pas pu se terminer. Sa valeur enregistrée est affichée.
+There's no diagnostic data to clear.	Il n'y a aucune donnée de diagnostic à effacer.
+There's no diagnostic data to put back.	Il n'y a aucune donnée de diagnostic à rétablir.
+This phone has no file picker, so there's no way to choose a file here.	Ce téléphone n'a pas de sélecteur de fichiers, il est donc impossible de choisir un fichier ici.
+Version	Version
+Record patch activity and show errors for a bug report. Leave off during normal use.	Enregistre l'activité des patchs et affiche les erreurs pour un rapport de bug. À laisser désactivé en temps normal.
+You paused HushTumblr.	Vous avez mis HushTumblr en pause.
+Your settings already match that file, so nothing will change.	Vos réglages correspondent déjà à ce fichier, rien ne changera donc.
+Copy a short report to the clipboard.	Copiez un rapport court dans le presse-papiers.
+Settings imported.	Réglages importés.
+No app on this phone can open the link. The address is %1$s.	Aucune appli de ce téléphone ne peut ouvrir le lien. Voici l'adresse : %1$s.
+Pause, backup and diagnostics	Pause, sauvegarde et diagnostic
+Updates	Mises à jour
+Jump to a section	Aller à une section
+Go straight to one group of settings. Back returns to where you were.	Allez directement à un groupe de réglages. Retour vous ramène là où vous étiez.
+# context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
+Support HushTumblr	Soutenir HushTumblr
+No matching settings	Aucun réglage correspondant
+%1$d setting found	%1$d réglage trouvé
+%1$d settings found	%1$d réglages trouvés
+Try a different word or clear the search.	Essayez un autre mot ou effacez la recherche.
+Search settings	Rechercher dans les réglages
+Clear search	Effacer la recherche
+Your switches are working.	Vos options fonctionnent.
+Pause	Pause
+Resume	Reprendre
+Undo	Annuler
+# context: Links section, the Supported links row. It reads Android's own per-app selection of Tumblr's web addresses (Android 12 and later) and opens Android's Open by default page for this app. Use the phone's own names for Open supported links, Open by default and App info.
+Supported links	Liens compatibles
+Opening supported links is off for this app in Android's settings. Tap to turn it on.	L'ouverture des liens compatibles est désactivée pour cette appli dans les paramètres Android. Appuyez pour l'activer.
+Android didn't say which links open here. Tap to check in Android's settings.	Android n'a pas indiqué quels liens s'ouvrent ici. Appuyez pour vérifier dans les paramètres Android.
+Selecting links by hand	Sélectionner les liens à la main
+Restart Tumblr to apply this change.	Redémarrez Tumblr pour appliquer ce changement.
+Android verified this app for Tumblr's web addresses, so their links open here.	Android a vérifié cette appli pour les adresses web de Tumblr, leurs liens s'ouvrent donc ici.
+Android's settings for this app didn't open. Open App info from Tumblr's icon, then Open by default.	Les paramètres Android de cette appli ne se sont pas ouverts. Ouvrez « Infos sur l'appli » depuis l'icône de Tumblr, puis « Ouvrir par défaut ».
+HushTumblr %1$s on Tumblr %2$s	HushTumblr %1$s sur Tumblr %2$s
+HushTumblr %1$s supports Tumblr %2$s.	HushTumblr %1$s est prévu pour Tumblr %2$s.
+HushTumblr pauses when Tumblr restarts.	HushTumblr se met en pause au redémarrage de Tumblr.
+HushTumblr turns back on when Tumblr restarts.	HushTumblr se réactive au redémarrage de Tumblr.
+It supports Tumblr %1$s.	Il est prévu pour Tumblr %1$s.
+None of Tumblr's web addresses are selected for this app, so their links open elsewhere. Tap to select them in Android's settings.	Aucune adresse web de Tumblr n'est sélectionnée pour cette appli, leurs liens s'ouvrent donc ailleurs. Appuyez pour les sélectionner dans les paramètres Android.
+Only some of Tumblr's web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.	Seules certaines adresses web de Tumblr sont sélectionnées pour cette appli, et les liens vers les autres s'ouvrent ailleurs. Appuyez pour les sélectionner dans les paramètres Android.
+Saved. Restart Tumblr to apply this change.	Enregistré. Redémarrez Tumblr pour appliquer ce changement.
+# context: Immutable hook coverage shown when a patch has missing targets.
+This build doesn't include the parts that handle %1$s.	Cette version de l'appli ne contient pas ce qui gère : %1$s.
+This build handles %1$s. It's missing the parts for %2$s.	Cette version de l'appli gère : %1$s. Il lui manque ce qui gère : %2$s.
+Tumblr crashed or froze within a minute of starting three times in a row, so HushTumblr paused itself.	Tumblr a planté ou s'est figé dans la minute suivant son démarrage trois fois de suite, HushTumblr s'est donc mis en pause.
+Tumblr's web addresses are selected for this app in Android's settings, so their links open here.	Les adresses web de Tumblr sont sélectionnées pour cette appli dans les paramètres Android, leurs liens s'ouvrent donc ici.
+Try again, or go back to Tumblr.	Réessayez, ou revenez à Tumblr.
+Release notes	Notes de version
+Read HushTumblr releases on GitHub. Nothing is downloaded here.	Consultez les versions de HushTumblr sur GitHub. Rien n'est téléchargé ici.
+Update instructions	Instructions de mise à jour
+Open the installation steps on GitHub.	Ouvrez les étapes d'installation sur GitHub.
+Your choices are saved. Tap Resume, then restart Tumblr.	Vos choix sont enregistrés. Appuyez sur Reprendre, puis redémarrez Tumblr.
+No HushTumblr release is out yet.	Aucune version de HushTumblr n'est encore sortie.
+Accounts	Comptes
+Every switch here applies to all the accounts in this Tumblr app, not only the one you have open.	Chaque option s'applique ici à tous les comptes de cette appli Tumblr, pas seulement à celui qui est ouvert.
+Privacy	Confidentialité
+Disable analytics	Désactiver les statistiques d'utilisation
+Firebase and Google Analytics collection is turned off	La collecte de Firebase et de Google Analytics est désactivée
+Hide advertising ID	Masquer l'identifiant publicitaire
+Sanitize sharing links	Nettoyer les liens de partage
+Remove ad tracking permissions	Retirer les autorisations de suivi publicitaire
+Tumblr can no longer use Google's ad ID permission or Android's ad services. This was set when you patched. Patch again without it to bring them back.	Tumblr ne peut plus utiliser l'autorisation d'identifiant publicitaire de Google ni les services publicitaires d'Android. Cela a été choisi lors du patch. Patchez à nouveau sans ce patch pour les rétablir.
+Tumblr's access to the ad ID and Android's ad services is removed	L'accès de Tumblr à l'identifiant publicitaire et aux services publicitaires d'Android est retiré
+Spoof signature for Google sign-in	Simuler la signature pour la connexion Google
+Tells Android this is the original Tumblr, so Google sign-in can work with microG-RE or the XSpoofSignatures module. Stock Google Play services ignores it. This was set when you patched. Patch again without it to take it out.	Indique à Android que c'est le Tumblr d'origine, pour que la connexion Google puisse marcher avec microG-RE ou le module XSpoofSignatures. Les services Google Play standard n'en tiennent pas compte. Cela a été choisi lors du patch. Patchez à nouveau sans ce patch pour l'enlever.
+Tumblr's original signature is added to the app	La signature d'origine de Tumblr est ajoutée à l'appli
+%1$s (%2$s to %3$s)	%1$s (de %2$s à %3$s)
+Your choice is saved, but this build doesn't include the patch for it.	Votre choix est enregistré, mais cette version de l'appli ne contient pas le patch correspondant.
+Undoing import	Annulation de l'importation
+Import undone. Your earlier settings are back.	Importation annulée. Vos réglages précédents sont de retour.
+Undo ended because a saved setting changed.	L'annulation n'est plus possible, car un réglage enregistré a changé.
+There's no import to undo.	Il n'y a aucune importation à annuler.
+Couldn't undo the import. Your imported settings are unchanged.	Impossible d'annuler l'importation. Vos réglages importés restent inchangés.
+Couldn't undo the import or restore the imported settings. Check the settings on this screen.	Impossible d'annuler l'importation ou de rétablir les réglages importés. Vérifiez les réglages sur cet écran.
+Restore the settings from before the last import. Editing a setting or restarting Tumblr ends Undo.	Rétablissez les réglages d'avant la dernière importation. Ce n'est plus possible après avoir modifié un réglage ou redémarré Tumblr.
+Undo import	Annuler l'importation
+Choose a settings file. Review each setting's name and old and new values before importing. Your choices apply to all accounts in this Tumblr app.	Choisissez un fichier de réglages. Avant d'importer, vérifiez le nom de chaque réglage, son ancienne valeur et la nouvelle. Vos choix s'appliquent à tous les comptes de cette appli Tumblr.
+On	Activé
+Off	Désactivé
+Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	Copiez un rapport rapide ou enregistrez le rapport complet dans %1$s. Les liens, identifiants, cookies et jetons de connexion en sont exclus. Vérifiez qu'il ne contient pas d'autre texte privé avant de le partager.
+Save the full report in %1$s.	Enregistrez le rapport complet dans %1$s.
+Fix push notifications	Réparer les notifications push
+Setup and backup guide	Guide d'installation et de sauvegarde
+Optional help with sign-in, supported links, patch choices and backups.	Aide facultative pour la connexion, les liens compatibles, le choix des patchs et les sauvegardes.
+Installed patches and switches	Patchs installés et options
+Pick the patches in Morphe Manager when you patch the app. The switches here only control patches that are in your build. Changing a switch doesn't add or remove a patch. Pause keeps your saved choices, but anything set while patching stays in the app.	Choisissez les patchs dans Morphe Manager quand vous patchez l'appli. Les options d'ici ne contrôlent que les patchs présents dans votre version. Changer une option n'ajoute ni ne retire aucun patch. Pause conserve vos choix, mais tout ce qui a été choisi lors du patch reste dans l'appli.
+Sign in to your existing account	Se connecter à un compte existant
+Tumblr password help	Aide sur le mot de passe Tumblr
+Android may not trust a patched app's links on its own. You can choose the web addresses in Android's Open by default settings.	Android peut ne pas faire confiance d'emblée aux liens d'une appli patchée. Vous pouvez choisir les adresses web dans les paramètres « Ouvrir par défaut » d'Android.
+Open link settings	Ouvrir les paramètres des liens
+Back up before changing builds	Sauvegarder avant de changer de version
+An update signed with the same key keeps the app's data. A build signed with a different key can't update this one, and Android may refuse to install an older version. If an update is refused, keep the installed app and its data.	Une mise à jour signée avec la même clé conserve les données de l'appli. Une version signée avec une autre clé ne peut pas mettre celle-ci à jour, et Android peut refuser d'installer une version plus ancienne. Si une mise à jour est refusée, gardez l'appli installée et ses données.
+Tumblr's data export is separate from Export settings. To get a copy of your personal data, sign in on Tumblr's website with the account you're already using and ask for it in Settings, under Privacy. Tumblr's apps can't make that request. Exporting a blog's posts is a different Tumblr feature with its own help article.	L'exportation des données de Tumblr n'a rien à voir avec « Exporter les réglages ». Pour obtenir une copie de vos données personnelles, connectez-vous sur le site de Tumblr avec le compte que vous utilisez déjà et demandez-la dans Réglages, sous Confidentialité. Les applis Tumblr ne permettent pas cette demande. L'exportation des billets d'un blog est une autre fonction de Tumblr, avec son propre article d'aide.
+Tumblr data export help	Aide sur l'exportation des données Tumblr
+Couldn't open the setup guide. Try again.	Impossible d'ouvrir le guide d'installation. Réessayez.
+# context: Tumblr's own settings, named on the HushTumblr page so the reader can find them.
+Tumblr's own settings	Les réglages de Tumblr
+Finding them	Où les trouver
+Notifications	Notifications
+In Tumblr: %1$s	Dans Tumblr : %1$s
+# context: a row on the Tumblr's own settings page: a short name for one of Tumblr's controls, then what it covers.
+Dashboard order and suggestions	Ordre et suggestions du tableau de bord
+Whether Following puts the best posts first, and which suggested posts Tumblr adds to your dashboard.	Pour placer ou non les meilleurs billets en tête d'Abonnements, et choisir les billets suggérés que Tumblr ajoute à votre tableau de bord.
+Autoplay	Lecture automatique
+Whether GIFs and videos play by themselves: always, only on Wi-Fi or never.	Pour lire les GIF et les vidéos automatiquement : toujours, en Wi-Fi seulement ou jamais.
+Post dates	Dates des billets
+Tumblr's own switch for hiding the date on every post.	L'option de Tumblr pour masquer la date de tous les billets.
+Filtered tags and words	Tags et mots filtrés
+Tags and post content Tumblr hides for your account on every device, and its mature content choices.	Les tags et les textes que Tumblr masque pour votre compte sur tous vos appareils, et ses choix pour le contenu adulte.
+Color palette	Palette de couleurs
+Tumblr's color themes. Dark background color only changes the dark ones.	Les thèmes de couleurs de Tumblr. « Couleur de fond sombre » ne change que les thèmes sombres.
+Push notifications	Notifications push
+Which activity sends you a notification, for every blog or for one.	L'activité qui vous envoie une notification, pour tous vos blogs ou pour un seul.
+# Rows added for HushTumblr.
+Ad tracking	Suivi publicitaire
+Android sends tumblr.com links to a patched Tumblr only after you select those addresses for it. Selecting them sends their links here. Your other link settings stay as they are.	Android n'envoie les liens tumblr.com vers un Tumblr patché qu'une fois ces adresses sélectionnées pour lui. Si vous les sélectionnez, leurs liens s'ouvrent ici. Vos autres paramètres de liens ne changent pas.
+Export settings saves HushTumblr's settings, including word lists and tab order. It doesn't include your Tumblr account, posts, downloaded files, local mute list or Morphe Manager's signing key. Keep the settings file and a backup of Manager's signing key somewhere you can find them.	« Exporter les réglages » enregistre les réglages de HushTumblr, listes de mots et ordre des onglets compris. Cela ne comprend pas votre compte Tumblr, vos billets, les fichiers téléchargés, la liste locale des billets en sourdine ni la clé de signature de Morphe Manager. Gardez le fichier de réglages et une sauvegarde de la clé de signature de Manager dans un endroit facile à retrouver.
+If you joined through Google or don't know your Tumblr password, ask for a password reset on Tumblr's login screen. Enter the email already linked to that account, then use the reset link sent to your email to set a Tumblr password. It's separate from your Google password.	Si vous avez créé votre compte avec Google ou si vous ne connaissez pas votre mot de passe Tumblr, demandez à le réinitialiser sur l'écran de connexion de Tumblr. Saisissez l'adresse e-mail déjà associée à ce compte, puis utilisez le lien reçu par e-mail pour définir un mot de passe Tumblr. Il est distinct de votre mot de passe Google.
+Lets a patched Tumblr sign up for push notifications when Google would turn it away.	Permet à un Tumblr patché de s'inscrire aux notifications push même quand Google le refuserait.
+Open Tumblr's settings from the gear on your account tab. HushTumblr doesn't change any of these.	Ouvrez les réglages de Tumblr avec la roue dentée de votre onglet Compte. HushTumblr ne modifie aucun de ces réglages.
+Push alerts	Alertes push
+Tumblr and the ad companies inside it see an empty advertising ID with ad tracking limited, as if you deleted your ad ID in Android settings.	Tumblr et les régies publicitaires qu'il contient voient un identifiant publicitaire vide avec suivi limité, comme si vous aviez supprimé votre identifiant publicitaire dans les paramètres Android.
+Links you share or copy leave out the share tag Tumblr adds to them. They still open the same post.	Les liens que vous partagez ou copiez n'ont plus le marqueur de partage que Tumblr leur ajoute. Ils ouvrent toujours le même billet.
+Use the email on your Tumblr account and a Tumblr password. Google sign-in may not work, because this patched app is signed with a different key. Push notifications haven't been tested.	Utilisez l'adresse e-mail de votre compte Tumblr et un mot de passe Tumblr. La connexion Google risque de ne pas marcher, car cette appli patchée est signée avec une autre clé. Les notifications push n'ont pas été testées.
+# context: the Feed page and its Hide ads switch.
+Feed	Flux
+Hide ads	Masquer les publicités
+Takes ads and paid Blaze posts out of your dashboard and other feeds. Once Tumblr restarts, it stops asking for ads and its ad networks don't start.	Retire les publicités et les billets Blaze payants de votre tableau de bord et des autres flux. Une fois Tumblr redémarré, il ne demande plus de publicités et ses régies publicitaires ne se lancent plus.
+Keep Blaze posts	Garder les billets Blaze
+When ads are hidden, keep posts people paid to promote with Blaze. Other ads and post filters still apply.	Quand les publicités sont masquées, garde les billets dont la promotion avec Blaze a été payée. Les autres publicités restent masquées et les filtres de billets s'appliquent toujours.
+# context: the Disable analytics switch on the Privacy page.
+Stops Tumblr's own tracking and ad measurement, and keeps LiveRamp's tracker from starting. Crashlytics crash reports stay off while this is on. Firebase and Google's analytics collection stay off until you patch again without it.	Arrête le suivi et la mesure publicitaire de Tumblr, et empêche le traceur de LiveRamp de se lancer. Les rapports de plantage Crashlytics restent désactivés tant que cette option est activée. La collecte de Firebase et de Google Analytics reste désactivée tant que vous ne patchez pas à nouveau sans ce patch.
+# context: the Hide the ad-free banner switch on the Feed page.
+Hide the ad-free banner	Masquer la bannière sans pub
+Hides the dashboard banner that asks you to pay for Ad-Free Browsing.	Masque la bannière du tableau de bord qui vous propose de payer pour naviguer sans pub.
+# context: the Interface page and its Hide Tumblr TV switch. Tumblr TV is Tumblr's product name.
+Interface	Interface
+Hide Tumblr TV	Masquer Tumblr TV
+Takes the Tumblr TV tab out of the bottom bar, and keeps sign-up from sending you there.	Retire l'onglet Tumblr TV de la barre du bas et évite que l'inscription vous y envoie.
+# context: the Hide the Communities tab switch on the Interface page. Communities is Tumblr's name for its group spaces.
+Hide the Communities tab	Masquer l'onglet Communautés
+Takes the Communities tab out of the bottom bar and stops Communities tips in the post editor.	Retire l'onglet Communautés de la barre du bas et supprime les conseils sur les communautés dans l'éditeur de billets.
+# context: the Hide Blaze prompts switch on the Interface page. Blaze is Tumblr's paid post promotion.
+Hide Blaze prompts	Masquer les incitations Blaze
+Hides the Blaze buttons and banners, the nudge to promote a post after you share it, and Blaze in post menus and the share sheet.	Masque les boutons et bannières Blaze, l'invitation à promouvoir un billet après l'avoir partagé, et Blaze dans les menus des billets et le menu de partage.
+# context: the Skip review prompts switch on the Interface page. It stops Tumblr's rate-this-app pop-up.
+# context: the Skip review prompts switch on the Interface page. It stops Tumblr's "What do you think of the Tumblr app?" pop-up.
+Skip review prompts	Passer les demandes d'avis
+# context: optional prompts on the Interface page. Subscriptions and deliberate gift purchases keep Tumblr's controls.
+Hide blog notification reminders	Masquer les rappels de notifications de blog
+Hides the pop-up suggesting you turn on notifications for a blog. Your subscriptions and notification settings stay as they are.	Masque la fenêtre qui vous suggère d'activer les notifications d'un blog. Vos souscriptions et vos réglages de notifications ne changent pas.
+Hide gift purchase popups	Masquer les fenêtres d'achat de cadeaux
+Hides the pop-up suggesting you buy a gift for a blog. You can still open gifting yourself.	Masque la fenêtre qui vous suggère d'acheter un cadeau pour un blog. Vous pouvez toujours en offrir un vous-même.
+Line between posts	Ligne entre les billets
+Draws a thin line in the gap between posts, so it's easier to see where one ends and the next begins.	Trace une fine ligne entre les billets, pour mieux voir où l'un finit et où le suivant commence.
+# context: a switch on the Interface page. Tumblr sells moving avatars; this shows the still version of them.
+Pause animated avatars	Figer les avatars animés
+Shows a still picture for blogs with a moving avatar.	Affiche une image fixe pour les blogs qui ont un avatar animé.
+# context: the Text size switch on the Interface page and the Size row under it, whose summary names a percentage of the phone's own text size, such as 115%.
+Text size	Taille du texte
+Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Agrandit ou réduit le texte de Tumblr par rapport à la taille de police de votre téléphone. Choisissez la taille ci-dessous.
+Size	Taille
+%1$s of your phone's text size. Tap to change.	%1$s de la taille du texte de votre téléphone. Appuyez pour changer.
+Couldn't save the size. Try again.	Impossible d'enregistrer la taille. Réessayez.
+# context: the More images per post switch on the Interface page (the post editor's image limit), and the name the settings backup preview gives the Text size row's percentage.
+More images per post	Plus d'images par billet
+Lets you add up to 30 images to a post, as Tumblr's website does, instead of 10.	Vous permet d'ajouter jusqu'à 30 images à un billet, comme sur le site de Tumblr, au lieu de 10.
+Fix hard-to-read text	Corriger les textes difficiles à lire
+# context: a switch on the Interface page. It takes away the fonts and colors a post's author picked.
+Plain post text	Texte des billets sans mise en forme
+# context: the switch above. Tumblr lets an author pick a script font (Lucille), a serif font (Quote) and a typewriter font (Chat) for a paragraph.
+Shows post text in the app's font and color instead of the script, serif and chat fonts and the colors its author picked. Links and code stay as they are.	Affiche le texte des billets avec la police et la couleur de l'appli, au lieu des polices manuscrite, à empattements et machine à écrire, et des couleurs choisies par l'auteur. Les liens et le code ne changent pas.
+# context: summary under the Fix hard-to-read text switch on the Interface page; the counts are the numbers beside the comment, reblog and like buttons under a post
+Fits the related tags under a trending topic at bigger text sizes, where Tumblr cuts them in half, and keeps the counts under a post on one line, a little smaller when there's no room, so their last digits don't wrap onto a second line. It also shades the box you type in when you search a blog so the words show over a bright header. The row of tabs across the top of a screen grows when their names don't fit.	Fait tenir les tags associés sous un sujet tendance quand le texte est agrandi, là où Tumblr les coupe en deux, et garde les compteurs sous un billet sur une seule ligne, un peu plus petits s'il manque de place, pour que leurs derniers chiffres ne passent pas à la ligne. Assombrit aussi le champ de saisie quand vous cherchez dans un blog, pour que les mots ressortent sur un en-tête clair. La rangée d'onglets en haut d'un écran s'agrandit quand leurs noms ne tiennent pas.
+Dark search bar and Follow button	Barre de recherche et bouton S'abonner sombres
+Dark search bar	Barre de recherche sombre
+Turns the white search bar on Explore dark.	Rend sombre la barre de recherche blanche d'Explorer.
+Hide the Search Tumblr label	Masquer le texte Chercher sur Tumblr
+Takes the Search Tumblr text off Explore's search bar and leaves the icon.	Retire le texte « Chercher sur Tumblr » de la barre de recherche d'Explorer et laisse l'icône.
+Dark Follow button on blogs	Bouton S'abonner sombre sur les blogs
+Turns the white Follow button at the top of a blog dark.	Rend sombre le bouton S'abonner blanc en haut d'un blog.
+Text size percentage	Pourcentage de la taille du texte
+App font	Police de l'appli
+Replaces Tumblr's own font with your phone's font, or a font file you choose below. Fonts a post's author picked stay as they are.	Remplace la police de Tumblr par celle de votre téléphone, ou par un fichier de police que vous choisissez ci-dessous. Les polices choisies par l'auteur d'un billet ne changent pas.
+Choose a font file	Choisir un fichier de police
+Choose another file	Choisir un autre fichier
+Uses your phone's font. Tap to pick a .ttf or .otf file.	Utilise la police de votre téléphone. Appuyez pour choisir un fichier .ttf ou .otf.
+Using %1$s. Tap to pick another.	Utilise %1$s. Appuyez pour en choisir un autre.
+Use the phone's font	Utiliser la police du téléphone
+Forgets the chosen font file.	Oublie le fichier de police choisi.
+Font file saved.	Fichier de police enregistré.
+Font file saved. Turn on App font to use it.	Fichier de police enregistré. Activez « Police de l'appli » pour l'utiliser.
+Back to the phone's font.	Retour à la police du téléphone.
+Couldn't change the font. Try again.	Impossible de changer la police. Réessayez.
+Couldn't read that file. Try again.	Impossible de lire ce fichier. Réessayez.
+That isn't a font file. Nothing changed.	Ce n'est pas un fichier de police. Rien n'a changé.
+That file is too big to be a font.	Ce fichier est trop volumineux pour être une police.
+Blog notification reminder	Rappel de notifications de blog
+Gift purchase popup	Fenêtre d'achat de cadeau
+# context: a part of Hide Blaze prompts, named on the status card when a build has or lacks it. The flame under your own posts, Blaze in post menus and the share sheet, and Promote in community posts.
+Blaze buttons on posts	Boutons Blaze sur les billets
+Stops the pop-up that asks what you think of the Tumblr app and then asks for a rating or feedback.	Bloque la fenêtre qui vous demande ce que vous pensez de l'appli Tumblr, puis une note ou un avis.
+# context: the Turn off screenshot sharing switch on the Interface page. Tumblr watches for screenshots and offers to save the post as an image.
+Turn off screenshot sharing	Désactiver le partage des captures d'écran
+Stops Tumblr watching for screenshots and offering to save the post as an image.	Empêche Tumblr de guetter les captures d'écran et de proposer d'enregistrer le billet en image.
+# context: the Disable update prompts switch on the Updates page. Tumblr asks Google Play for a newer version and opens Play's update prompt.
+Disable update prompts	Désactiver les invitations à mettre à jour
+Stops Tumblr asking Google Play for a newer Tumblr and showing Play's update prompt.	Empêche Tumblr de demander à Google Play une version plus récente et d'afficher l'invitation de mise à jour de Play.
+# context: the three suggestion card switches on the Feed page. Watch it is the name of Tumblr TV's rows in the dashboard; keep it in English.
+Hide suggested blogs	Masquer les blogs suggérés
+Takes the blogs Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Retire de votre tableau de bord et des autres flux les blogs que Tumblr vous suggère de suivre, avec leurs titres.
+Hide suggested communities	Masquer les communautés suggérées
+Takes the communities Tumblr suggests you join, and their headings, out of your dashboard and other feeds.	Retire de votre tableau de bord et des autres flux les communautés que Tumblr vous suggère de rejoindre, avec leurs titres.
+Hide suggested tags	Masquer les tags suggérés
+Takes the tags Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Retire de votre tableau de bord et des autres flux les tags que Tumblr vous suggère de suivre, avec leurs titres.
+# context: the Hide the followed tags row switch on the Feed page. The row is the tag cards (Changes on Tumblr, Staff Picks, Trending) Tumblr's server puts near the top of the dashboard, under a heading it words several ways (Have you seen these lately?, Need more? Try these, Find something new and others); German users see Hast du die schon gesehen?. Keep Staff Picks and Trending as Tumblr names them, and quote a heading only in the words Tumblr shows in your language.
+Hide the followed tags row	Masquer la rangée des tags suivis
+Takes the row of tag cards like Staff Picks and Trending, and its heading, out of your dashboard. Tumblr gives that row different headings, like Have you seen these lately?	Retire de votre tableau de bord la rangée de cartes de tags, comme Sélection Tumblr et Tendances, avec son titre. Tumblr donne à cette rangée des titres variés.
+Hide Watch it rows	Masquer les rangées Watch it
+Takes Tumblr TV's Watch it rows and video hub cards, and their headings, out of your dashboard and other feeds.	Retire de votre tableau de bord et des autres flux les rangées Watch it de Tumblr TV et les cartes du centre vidéo, avec leurs titres.
+# context: the Hide More posts like this switch on the Interface page. More posts like this is the heading Tumblr shows over related posts under a post you open; use the words Tumblr shows in your language.
+Hide More posts like this	Masquer les billets similaires
+Takes the More posts like this grid out from under a post you open, along with its heading.	Retire la grille de billets similaires sous un billet que vous ouvrez, avec son titre.
+# context: the Hide Featured posts switch on the Feed page. Featured is the header Tumblr shows over posts its own staff promote; use the word Tumblr shows in your language.
+Hide Featured posts	Masquer les billets Recommandés
+Takes the posts Tumblr's staff feature under a Featured header out of your dashboard and other feeds.	Retire de votre tableau de bord et des autres flux les billets que l'équipe de Tumblr met en avant sous l'en-tête Recommandés.
+# context: the Posts page and its two switches. Posts is the page's title in HushTumblr settings; Follow is the label on Tumblr's own button, so use the word Tumblr shows in your language.
+Posts	Billets
+Hide hashtags	Masquer les hashtags
+Hide the Follow button	Masquer le bouton S'abonner
+Takes the Follow button out of the header of posts from blogs you don't follow yet.	Retire le bouton S'abonner de l'en-tête des billets des blogs auxquels vous n'êtes pas encore abonné.
+Takes the tags off the bottom of posts in your dashboard and other feeds, and keeps the source link.	Retire les tags au bas des billets dans votre tableau de bord et les autres flux, et garde le lien de la source.
+# context: a switch on the Posts page. A tag is a hashtag under a post, and tapping it opens a search. The blog's tag search is the screen blog.tumblr.com/tagged/<tag> shows, only that blog's posts.
+Tags open the blog's tag search	Les tags ouvrent la recherche du blog
+Tapping a tag under a post searches that blog's posts for the tag, in the dashboard, other feeds and a post opened by itself.	Appuyer sur un tag sous un billet cherche ce tag dans les billets de ce blog, dans le tableau de bord, les autres flux et un billet ouvert seul.
+# context: the switch for Tumblr's Premium diamond and TumblrMart button on the Interface page. TumblrMart and Premium are Tumblr's names; keep them. The last two are parts named in "This build handles %1$s."
+Hide the diamond and TumblrMart	Masquer le diamant et TumblrMart
+Hides the Premium diamond on your dashboard, Explore and notifications when you return to them. Open screens keep their TumblrMart button until Tumblr restarts.	Masque le diamant Premium sur votre tableau de bord, Explorer et les notifications quand vous y revenez. Les écrans ouverts gardent leur bouton TumblrMart jusqu'au redémarrage de Tumblr.
+the Premium diamond	le diamant Premium
+TumblrMart buttons	les boutons TumblrMart
+# context: the footer under a post, with its like, reblog, comment, share and Save buttons and their counts. Use the words Tumblr shows in your language for notes and for each button.
+Hide note counts	Masquer les compteurs de notes
+Takes the like, reblog and comment counts off the footer under posts and off a post's notes, and keeps the buttons.	Retire les compteurs de coups de cœur, de reblogs et de commentaires de la barre sous les billets et des notes d'un billet, et garde les boutons.
+One notes count	Un seul compteur de notes
+Shows a post's notes as one count beside the comment button, in place of the separate reply, reblog and like counts.	Affiche les notes d'un billet en un seul compteur à côté du bouton Commenter, au lieu de compteurs séparés pour les commentaires, les reblogs et les coups de cœur.
+Hide the like button	Masquer le bouton J'aime
+Takes the like button out of the footer under posts, and the reactions off community posts.	Retire le bouton J'aime de la barre sous les billets, et les réactions des billets de communauté.
+Hide the reblog button	Masquer le bouton Rebloguer
+Takes the reblog button out of the footer under posts.	Retire le bouton Rebloguer de la barre sous les billets.
+Hide the comment button	Masquer le bouton Commenter
+Takes the comment button out of the footer under posts.	Retire le bouton Commenter de la barre sous les billets.
+Hide the share button	Masquer le bouton Partager
+Takes the share button out of the footer under posts.	Retire le bouton Partager de la barre sous les billets.
+Hide the Save button	Masquer le bouton Enregistrer
+Takes the Save button out of the footer under posts, when Tumblr shows one.	Retire le bouton Enregistrer de la barre sous les billets, quand Tumblr en affiche un.
+# context: the bottom bar's unread badges, the small dots and numbers on the Dashboard, Communities and Notifications tabs, one switch per tab. Use Tumblr's own names for the tabs in your language.
+Hide unread dots	Masquer les pastilles de non-lus
+Hide the Dashboard count	Masquer le compteur du Tableau de bord
+Hides the unread count on the bottom bar's Dashboard tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Masque le nombre de non-lus sur l'onglet Tableau de bord de la barre du bas et sur sa ligne du menu latéral. S'il est déjà affiché, il disparaît quand Tumblr actualise ses compteurs.
+Hide the Communities count	Masquer le compteur des Communautés
+Hides the unread count on the bottom bar's Communities tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Masque le nombre de non-lus sur l'onglet Communautés de la barre du bas et sur sa ligne du menu latéral. S'il est déjà affiché, il disparaît quand Tumblr actualise ses compteurs.
+Hide the Notifications count	Masquer le compteur des Notifications
+Hides the unread count on the bottom bar's Notifications tab and its row in the side menu. One already showing goes when Tumblr next updates its counts.	Masque le nombre de non-lus sur l'onglet Notifications de la barre du bas et sur sa ligne du menu latéral. S'il est déjà affiché, il disparaît quand Tumblr actualise ses compteurs.
+# Post filters on the Feed page, and the word list
+Hide reblogs	Masquer les reblogs
+Takes reblogs out of your dashboard and other feeds, and keeps the posts people made themselves.	Retire les reblogs de votre tableau de bord et des autres flux, et garde les billets créés par les gens eux-mêmes.
+Hide video posts	Masquer les billets vidéo
+Takes posts with a video anywhere in them, the reblogged part included, out of your dashboard and other feeds.	Retire de votre tableau de bord et des autres flux les billets qui contiennent une vidéo, y compris dans la partie rebloguée.
+Hide photo posts	Masquer les billets photo
+Takes posts with pictures and no video, the reblogged part included, out of your dashboard and other feeds.	Retire de votre tableau de bord et des autres flux les billets avec des images et sans vidéo, partie rebloguée comprise.
+Hide text posts	Masquer les billets texte
+Takes posts with no pictures or video, the reblogged part included, out of your dashboard and other feeds.	Retire de votre tableau de bord et des autres flux les billets sans image ni vidéo, partie rebloguée comprise.
+Hide posts with these words	Masquer les billets contenant ces mots
+Takes posts out of your feeds when a hidden word matches one of the selected fields below.	Retire de vos flux les billets où un mot à masquer correspond à l'un des champs sélectionnés ci-dessous.
+Hide filtered posts	Masquer les billets filtrés
+Takes the posts Tumblr covers for your filtered tags and words out of your feeds.	Retire de vos flux les billets que Tumblr recouvre à cause de vos tags et mots filtrés.
+Words to hide	Mots à masquer
+One word or phrase a line	Un mot ou une expression par ligne
+Changes are saved only when you tap Save.	Les modifications ne sont enregistrées que si vous appuyez sur Enregistrer.
+Words saved	Mots enregistrés
+Save	Enregistrer
+The list is empty. Tap to add words or phrases.	La liste est vide. Appuyez pour ajouter des mots ou des expressions.
+Looks for: %1$s	Recherche : %1$s
+# context: Dark background color turns the background of Tumblr's Dark Mode palette (Settings > Appearance) black, or a dark color chosen when the app was patched. Use Tumblr's own name for the Dark Mode palette in your language.
+Dark background color	Couleur de fond sombre
+Makes newly opened Dark Mode screens black, or the dark color picked when patching. Open screens keep their colors until Tumblr restarts.	Rend noirs les écrans du Mode sombre nouvellement ouverts, ou leur donne la couleur sombre choisie lors du patch. Les écrans ouverts gardent leurs couleurs jusqu'au redémarrage de Tumblr.
+Match my wallpaper	Assortir à mon fond d'écran
+Takes the dark background from your wallpaper's colors in place of the one picked when patching. Needs Android 12 or newer and Dark background color on. A new wallpaper shows after Tumblr restarts.	Tire le fond sombre des couleurs de votre fond d'écran au lieu de celle choisie lors du patch. Nécessite Android 12 ou plus récent et l'option « Couleur de fond sombre » activée. Un nouveau fond d'écran est pris en compte après le redémarrage de Tumblr.
+# context: Interface page, a switch under Dark background color. A blog's header image is the wide picture a blog sets at the top of its page, above the avatar and name; use Tumblr's own word for it in your language. Dark background color is the switch above, named as it is translated here.
+Hide blog header images	Masquer les images d'en-tête des blogs
+Leaves the picture off the top of a blog's page, yours included, and moves the avatar and name up. The page's color shows there, black with Dark background color on.	Enlève l'image en haut de la page d'un blog, le vôtre compris, et remonte l'avatar et le nom. La couleur de la page s'affiche à la place, noire si « Couleur de fond sombre » est activé.
+# context: the bottom bar's tabs. Hide the Explore tab and Hide the Notifications tab take one tab's button off the bar; Reorder the bottom bar puts the tabs in an order chosen in a list where a tap moves a tab one place up. Use Tumblr's own names for the tabs in your language.
+Hide the Explore tab	Masquer l'onglet Explorer
+Takes the Explore and search button off the bottom bar.	Retire de la barre du bas le bouton Explorer, qui sert aussi à la recherche.
+Hide the Notifications tab	Masquer l'onglet Notifications
+Takes the Notifications button off the bottom bar.	Retire le bouton Notifications de la barre du bas.
+Reorder the bottom bar	Réorganiser la barre du bas
+Puts the bottom bar's tabs in the order set below.	Range les onglets de la barre du bas dans l'ordre défini ci-dessous.
+Start on another tab	Démarrer sur un autre onglet
+Opens Tumblr on the tab picked below when you start it from its icon. Links and notifications still open where they lead.	Ouvre Tumblr sur l'onglet choisi ci-dessous quand vous le lancez depuis son icône. Les liens et les notifications s'ouvrent toujours au bon endroit.
+Start tab	Onglet de démarrage
+Couldn't save the tab. Try again.	Impossible d'enregistrer l'onglet. Réessayez.
+Tab order	Ordre des onglets
+Tap a tab to move it up	Appuyez sur un onglet pour le faire monter
+Tumblr's order	Ordre de Tumblr
+The bottom bar keeps Tumblr's order.	La barre du bas garde l'ordre de Tumblr.
+Tabs go in this order: %1$s.	Les onglets suivent cet ordre : %1$s.
+Dashboard	Tableau de bord
+Explore	Explorer
+Tumblr TV	Tumblr TV
+Communities	Communautés
+Account	Compte
+# context: with Hide note counts on, these stand in for "3 comments" on a community post's comment button and for "12 notes" at the top of a post's notes, and Like is what TalkBack reads for a comment's like button in place of "5 likes". Tumblr's own word is used when the app has one; these are the fallback. Use Tumblr's own words in your language.
+Comments	Commentaires
+Notes	Notes
+Like	J'aime
+# context: the import preview of a settings file. The first is what an empty Words to hide list reads as; the second names Words to hide or Tab order when the file's value for it can't be used.
+None	Aucun
+%1$s: the value in that file can't be used, so it'll be left out.	%1$s : la valeur de ce fichier est inutilisable, elle sera donc ignorée.
+Your saved lists are too large for a settings backup. Shorten them before exporting. The existing file wasn't changed.	Vos listes enregistrées sont trop longues pour une sauvegarde des réglages. Raccourcissez-les avant d'exporter. Le fichier existant n'a pas été modifié.
+This list is too large for a settings backup. Shorten it before saving. Your draft is still here.	Cette liste est trop longue pour une sauvegarde des réglages. Raccourcissez-la avant d'enregistrer. Votre brouillon est toujours là.
+Couldn't save the words. Your earlier list is unchanged. Try again.	Impossible d'enregistrer les mots. Votre liste précédente reste inchangée. Réessayez.
+Couldn't save the tab order. Your earlier order is unchanged. Try again.	Impossible d'enregistrer l'ordre des onglets. Votre ordre précédent reste inchangé. Réessayez.
+%1$s moved to position %2$d of %3$d.	Onglet %1$s déplacé en position %2$d sur %3$d.
+%1$s is already first.	L'onglet %1$s est déjà en premier.
+Filter activity notifications	Filtrer les notifications du Trafic
+Hide ask notifications	Masquer les notifications de questions
+Hide boop notifications	Masquer les notifications de boops
+# context: a switch on the Notifications page. Mutuals are blogs you follow that follow you back.
+Activity only from mutuals	Trafic des mutus uniquement
+# context: the switch above. The button is Tumblr's own filter button on the Activity screen.
+Hides likes, reblogs, replies, follows, mentions, asks and boops from everyone else. Anonymous asks go too, but they're still in your inbox. The button above the list says when this is on.	Masque les coups de cœur, reblogs, commentaires, abonnements, mentions, questions et boops de toutes les autres personnes. Les questions anonymes disparaissent aussi, mais elles restent dans votre boîte de réception. Le bouton au-dessus de la liste indique quand cette option est activée.
+# context: the next two rows are a switch on the Notifications page. Mute notifications is the choice in Tumblr's own post menu, so use the words Tumblr shows in your language.
+Hide activity on muted posts	Masquer le Trafic des billets en sourdine
+Hides likes, reblogs, replies and reactions on posts where you've picked Tumblr's Mute notifications, and on your own posts you've muted locally. By itself, Tumblr's choice only stops push notifications.	Masque les coups de cœur, reblogs, commentaires et réactions sur les billets pour lesquels vous avez choisi « Désactiver les notifications » dans Tumblr, et sur vos propres billets mis en sourdine localement. À lui seul, le choix de Tumblr n'arrête que les notifications push.
+# context: on the filter button above the activity list. %1$s is Tumblr's name for the filter in use, like All activity.
+%1$s, only mutuals	%1$s, mutus seulement
+Hide follow notifications	Masquer les notifications d'abonnement
+Hide likes	Masquer les coups de cœur
+Hide mention notifications	Masquer les notifications de mention
+Hide reblog notifications	Masquer les notifications de reblog
+Hide reply notifications	Masquer les notifications de commentaire
+Hides these from newly loaded activity pages. Push notifications keep Tumblr's settings.	Masque ces notifications dans les pages du Trafic nouvellement chargées. Les notifications push suivent toujours les réglages de Tumblr.
+Keep tagged reblogs	Garder les reblogs avec des tags
+When reblogs are hidden, keep ones with tags. Other post filters still apply.	Quand les reblogs sont masqués, garde ceux qui ont des tags. Les autres filtres de billets s'appliquent toujours.
+Keep reblogs with added content	Garder les reblogs avec un ajout
+When reblogs are hidden, keep ones where the reblogger added something of their own. Other post filters still apply.	Quand les reblogs sont masqués, garde ceux où la personne qui reblogue a ajouté quelque chose. Les autres filtres de billets s'appliquent toujours.
+# context: an option under Hide reblogs on the Feed page, and its summary
+Keep reblogs in communities	Garder les reblogs dans les communautés
+When reblogs are hidden, keep ones shared to a community. Other post filters still apply.	Quand les reblogs sont masqués, garde ceux partagés dans une communauté. Les autres filtres de billets s'appliquent toujours.
+Hide your own reblogs	Masquer vos propres reblogs
+Takes the reblogs you made out of your dashboard. Your blog and the rest of Tumblr still show them.	Retire vos reblogs de votre tableau de bord. Ils restent visibles sur votre blog et dans le reste de Tumblr.
+Hide your own posts	Masquer vos propres billets
+Takes all of your own posts, originals and reblogs, out of your dashboard. Your blog, Drafts, Queue and single-post views still show them.	Retire tous vos billets, originaux et reblogs, de votre tableau de bord. Ils restent visibles sur votre blog, dans Brouillons et File d'attente, et quand un billet est ouvert seul.
+# context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
+Hide reblogs of your posts	Masquer les reblogs de vos billets
+Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	Retire de votre tableau de bord les reblogs de vos billets faits par d'autres. Ils restent visibles sur votre blog et dans le reste de Tumblr.
+# context: a switch on the Feed page and the one under it. A repeated reblog is another blog's reblog of a post your dashboard has already shown.
+Hide repeated reblogs	Masquer les reblogs répétés
+When several blogs you follow reblog the same post, your dashboard shows the first one and skips the rest until you refresh. Reblogs with something added stay.	Quand plusieurs blogs que vous suivez rebloguent le même billet, votre tableau de bord affiche le premier et saute les autres jusqu'à ce que vous actualisiez. Les reblogs avec un ajout restent.
+Hide repeats with comments too	Masquer aussi les répétitions commentées
+When repeated reblogs are hidden, hide the ones where the blogger added something as well.	Quand les reblogs répétés sont masqués, masque aussi ceux où le blog a ajouté quelque chose.
+# context: a switch on the Feed page and the one under it. A seen post is one you scrolled past on your dashboard before.
+Dim seen posts	Estomper les billets déjà vus
+Posts you scrolled past on your dashboard are dimmed the next time it loads. The list of what you've seen stays on this phone, for up to 30 days.	Les billets que vous avez fait défiler sur votre tableau de bord sont estompés au chargement suivant. La liste de ce que vous avez vu reste sur ce téléphone, 30 jours au plus.
+Hide seen posts instead	Masquer plutôt les billets déjà vus
+With Dim seen posts on, a refresh leaves them out. Posts still there from your last visit stay dimmed until you refresh.	Quand « Estomper les billets déjà vus » est activé, une actualisation les retire. Ceux qui sont encore là depuis votre dernière visite restent estompés jusqu'à ce que vous actualisiez.
+# context: a row under the switch above. It empties the list of posts you've seen, not the posts.
+Clear seen posts	Effacer les billets déjà vus
+Nothing to clear yet.	Rien à effacer pour l'instant.
+# context: %1$s is a number, like 1,204.
+Forgets the %1$s posts this phone has marked as seen.	Oublie les billets que ce téléphone a marqués comme vus (%1$s).
+Seen posts cleared. Tap again to put them back.	Billets déjà vus effacés. Appuyez à nouveau pour les rétablir.
+Hide liked posts	Masquer les billets aimés
+Takes the posts you've already liked out of your dashboard. Your likes and the rest of Tumblr still show them.	Retire de votre tableau de bord les billets que vous avez déjà aimés. Ils restent visibles dans vos coups de cœur et dans le reste de Tumblr.
+Hide followed blogs in For you	Masquer les blogs suivis dans Pour vous
+Takes posts from blogs you follow out of the For you tab. Following still shows them.	Retire de l'onglet Pour vous les billets des blogs que vous suivez. Ils restent visibles dans Abonnements.
+Match current post text	Chercher dans le texte du billet actuel
+Match reblog trail text	Chercher dans le texte du fil de reblogs
+Match current post tags	Chercher dans les tags du billet actuel
+Match post summaries	Chercher dans les résumés des billets
+# context: switch under Hide posts with these words. A long press on a tag under a post adds it to the Words to hide list.
+Touch and hold a tag to hide it	Appuyer longuement sur un tag pour le masquer
+Adds the tag under a post to Words to hide, with an Undo. Works while Match current post tags is on. A tap still opens the tag.	Ajoute le tag sous un billet à « Mots à masquer », avec la possibilité d'annuler. Fonctionne quand « Chercher dans les tags du billet actuel » est activé. Un appui simple ouvre toujours le tag.
+# context: the lines after a long press on a tag; %1$s is the tag, such as #cats
+%1$s is already in your words to hide	%1$s est déjà dans vos mots à masquer
+Couldn't save the word. Your list may be full.	Impossible d'enregistrer le mot. Votre liste est peut-être pleine.
+Hiding posts with %1$s from now on	Les billets avec %1$s seront désormais masqués
+%1$s isn't hidden anymore	%1$s n'est plus masqué
+Couldn't undo that. Edit Words to hide instead.	Impossible d'annuler. Modifiez plutôt « Mots à masquer ».
+Hidden and allowed words use the same selected fields. Other post filters still apply.	Les mots masqués et les mots autorisés utilisent les mêmes champs sélectionnés. Les autres filtres de billets s'appliquent toujours.
+Allowed words	Mots autorisés
+Allowed words keep a post when the word filter would hide it. Other filters still apply.	Les mots autorisés gardent un billet que le filtre de mots masquerait. Les autres filtres s'appliquent toujours.
+Match whole words or phrases in the fields you chose. Case doesn't matter.	Cherche des mots entiers ou des expressions dans les champs que vous avez choisis, sans tenir compte des majuscules.
+Show post timestamps	Afficher la date et l'heure des billets
+Shows Tumblr's own timestamps on newly drawn post cards.	Affiche les dates et heures de Tumblr sur les billets nouvellement affichés.
+Restart Tumblr to apply these settings.	Redémarrez Tumblr pour appliquer ces réglages.
+Visible image descriptions	Descriptions d'images visibles
+Shows author-provided image descriptions below images.	Affiche sous les images les descriptions fournies par leur auteur.
+photo image descriptions	les descriptions des photos
+gallery image descriptions	les descriptions des images de galerie
+Mute posts locally	Mettre des billets en sourdine localement
+Add posts to a private list from their menu. Originals and their reblogs stay hidden for this account. On the dashboard, the menu can also hide one blog's reblogs or originals.	Ajoutez des billets à une liste privée depuis leur menu. Les originaux et leurs reblogs restent masqués pour ce compte. Sur le tableau de bord, le menu peut aussi masquer les reblogs ou les originaux d'un blog.
+Mute this post locally	Mettre ce billet en sourdine localement
+Manage muted posts	Gérer les billets en sourdine
+Unmute posts or clear this account's private list	Retirez des billets de la sourdine ou videz la liste privée de ce compte
+Couldn't update muted posts	Impossible de mettre à jour les billets en sourdine
+Post muted locally	Billet mis en sourdine localement
+Muted posts restored	Billets en sourdine rétablis
+Muted posts aren't available for this account yet	Les billets en sourdine ne sont pas encore disponibles pour ce compte
+Stored only on this device for this Tumblr account. Tap a row to remove it. Up to 500 posts and blog rules are kept per account.	Conservé uniquement sur cet appareil pour ce compte Tumblr. Appuyez sur une ligne pour la retirer. Jusqu'à 500 billets et règles de blog sont conservés par compte.
+This device keeps muted post lists for eight accounts. When a ninth account mutes a post, the list that's gone longest without a change is deleted.	Cet appareil conserve les listes de billets en sourdine de huit comptes. Quand un neuvième compte met un billet en sourdine, la liste restée le plus longtemps sans changement est supprimée.
+Post	Billet
+Clear muted posts	Vider la liste en sourdine
+Export JSON	Exporter en JSON
+Import JSON	Importer du JSON
+Import muted posts	Importer des billets en sourdine
+Paste JSON exported from Manage muted posts. Entries merge into this account's list.	Collez le JSON exporté depuis « Gérer les billets en sourdine ». Les entrées s'ajoutent à la liste de ce compte.
+Paste exported JSON	Coller le JSON exporté
+That doesn't look like a valid muted posts backup.	Cela ne ressemble pas à une sauvegarde valide de billets en sourdine.
+Copied %1$d muted entries as JSON for this account.	Entrées en sourdine copiées en JSON pour ce compte : %1$d.
+Couldn't copy muted posts. Try again.	Impossible de copier les billets en sourdine. Réessayez.
+Imported %1$d muted entries for this account.	Entrées en sourdine importées pour ce compte : %1$d.
+All entries in that backup are already on this account's list.	Toutes les entrées de cette sauvegarde sont déjà dans la liste de ce compte.
+Import would exceed the 500-entry limit for this account. Nothing was changed.	L'importation dépasserait la limite de 500 entrées pour ce compte. Rien n'a été modifié.
+Post unmuted	Billet retiré de la sourdine
+Muted posts cleared	Liste en sourdine vidée
+Reveal allowed mature content	Afficher le contenu adulte autorisé
+Removes the tap-to-reveal blur only when Tumblr confirms this account may view the content.	Retire le flou qu'il faut toucher pour voir le contenu, seulement quand Tumblr confirme que ce compte y a accès.
+Show mutual markers	Afficher les repères de mutus
+Marks blogs that follow your primary blog when you follow them.	Marque les blogs qui suivent votre blog principal quand vous les suivez aussi.
+Mutual	Mutu
+Done	OK
+No muted posts or blog rules. Use a post's menu to add one on this device.	Aucun billet en sourdine ni règle de blog. Utilisez le menu d'un billet pour en ajouter sur cet appareil.
+Updating muted posts	Mise à jour des billets en sourdine
+Couldn't restore muted posts. Try again.	Impossible de rétablir les billets en sourdine. Réessayez.
+Couldn't read this account's muted posts. Nothing was changed or deleted.	Impossible de lire les billets en sourdine de ce compte. Rien n'a été modifié ni supprimé.
+Reading muted posts	Lecture des billets en sourdine
+The active account changed. Reopen Manage muted posts to see its list.	Le compte actif a changé. Rouvrez « Gérer les billets en sourdine » pour voir sa liste.
+Unmute post %1$s	Retirer le billet %1$s de la sourdine
+Saving changes	Enregistrement des modifications
+Saving the setting	Enregistrement du réglage
+Clearing diagnostic data	Effacement des données de diagnostic
+Putting diagnostic data back	Rétablissement des données de diagnostic
+Couldn't clear the diagnostic data. Try again.	Impossible d'effacer les données de diagnostic. Réessayez.
+Couldn't update this feed. The post is still muted locally.	Impossible d'actualiser ce flux. Le billet est toujours en sourdine localement.
+Hide reblogs from %1$s	Masquer les reblogs de %1$s
+Hide originals from %1$s	Masquer les originaux de %1$s
+Hiding reblogs from %1$s	Reblogs de %1$s masqués
+Hiding originals from %1$s	Originaux de %1$s masqués
+Blog rule removed	Règle de blog retirée
+Reblogs from %1$s	Reblogs de %1$s
+Originals from %1$s	Originaux de %1$s
+Show reblogs from %1$s again	Afficher à nouveau les reblogs de %1$s
+Show originals from %1$s again	Afficher à nouveau les originaux de %1$s
+Couldn't update this feed. The blog rule is still saved.	Impossible d'actualiser ce flux. La règle de blog est toujours enregistrée.
+Unmute post	Retirer le billet de la sourdine
+Status	Statut
+Ads, reblogs and word filters	Publicités, reblogs et filtres de mots
+Details and post actions	Détails et actions des billets
+Tabs, counts and appearance	Onglets, compteurs et apparence
+Tracking and app permissions	Suivi et autorisations de l'appli
+Choose where Tumblr links open	Choisir où s'ouvrent les liens Tumblr
+Activity filters and push alerts	Filtres du Trafic et alertes push
+Controls managed by Tumblr	Commandes gérées par Tumblr
+Release checks and update help	Nouvelles versions et aide à la mise à jour
+Pause, save and troubleshoot	Pause, sauvegarde et dépannage
+Version, help and project details	Version, aide et détails du projet
+Report a problem	Signaler un problème
+Opens a GitHub report with your versions and settings filled in. Add what happened.	Ouvre un signalement GitHub avec vos versions et vos réglages déjà remplis. Ajoutez ce qui s'est passé.
+Couldn't update muted posts. Try again.	Impossible de mettre à jour les billets en sourdine. Réessayez.
+# context: the Share video links switch on the Posts page, and its summary
+Share video links	Partager les liens des vidéos
+Long-press a video in a post to share or copy its link, or save it.	Appuyez longuement sur une vidéo dans un billet pour partager ou copier son lien, ou pour l'enregistrer.
+# context: the Fit full-screen videos switch on the Interface page, and its summary. Tall means taller than it is wide
+Fit full-screen videos	Ajuster les vidéos en plein écran
+Shows tall videos whole when you open them full screen, instead of cutting off the sides.	Affiche les vidéos verticales en entier quand vous les ouvrez en plein écran, au lieu de couper les côtés.
+# context: the Full screen stays on the blog switch on the Interface page, and its summary. Full screen is the viewer a photo or video post opens in; related posts are the ones Tumblr picks from other blogs
+Full screen stays on the blog	Rester sur le blog en plein écran
+When you open a blog's post full screen, swiping goes on through that blog's posts in order, instead of related posts from elsewhere.	Quand vous ouvrez le billet d'un blog en plein écran, balayer l'écran fait défiler les billets de ce blog dans l'ordre, au lieu de billets similaires venus d'ailleurs.
+# context: the Tap to play feed videos switch on the Interface page, and its summary. A stopped video is one not playing right now
+Tap to play feed videos	Appuyer pour lire les vidéos du flux
+Tap a stopped video in your feed to play it right there. Tap it again while it plays to open it full screen.	Appuyez sur une vidéo arrêtée dans votre flux pour la lire sur place. Appuyez à nouveau pendant la lecture pour l'ouvrir en plein écran.
+# context: the Sharper images switch on the Posts page, and its summary
+Sharper images	Images plus nettes
+Loads images in posts at a higher resolution. Uses more data.	Charge les images des billets dans une résolution plus élevée. Consomme plus de données.
+# context: the Collapse long posts switch on the Posts page, and its summary
+Collapse long posts	Réduire les longs billets
+Cuts long posts with a Read more row, at the length below. Tap it to open the whole post.	Coupe les longs billets avec une ligne « Afficher davantage », à la longueur choisie ci-dessous. Appuyez dessus pour ouvrir le billet entier.
+# context: the Collapsed post length row under that switch: its title, the lengths a tap moves through, its summary and the note when a save fails
+Collapsed post length	Longueur des billets réduits
+About 5 lines	Environ 5 lignes
+About 10 lines	Environ 10 lignes
+About half a screen	Environ un demi-écran
+About a screen	Environ un écran
+About two screens	Environ deux écrans
+%1$s. Tap to change.	%1$s. Appuyez pour changer.
+Couldn't save the length. Try again.	Impossible d'enregistrer la longueur. Réessayez.
+# context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
+Unfold long text	Déplier les longs textes
+Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	Affiche les billets entiers au lieu de « Afficher davantage » ou « Voir le billet », ainsi que le texte complet des descriptions de blogs, des légendes de Tumblr TV et des aperçus de commentaires.
+# context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
+Share video link	Partager le lien de la vidéo
+Copy video link	Copier le lien de la vidéo
+Video link	Lien de la vidéo
+Video link copied	Lien de la vidéo copié
+No app can share this link	Aucune appli ne peut partager ce lien
+Save video	Enregistrer la vidéo
+Saving to Downloads	Ajout dans Téléchargements
+Video saved to Downloads	Vidéo dans Téléchargements
+# context: a switch on the Posts page.
+Download all photos	Télécharger toutes les photos
+# context: a switch on the Posts page, named after XKit's Quick Tags. A tag set is a named list of tags the person saved.
+Quick tags	Tags rapides
+# context: the switch above.
+Adds a row of your own tag sets to the screen where you tag a post. One tap puts a whole set on it.	Ajoute une rangée de vos propres groupes de tags à l'écran où vous taguez un billet. Un seul appui ajoute tout un groupe.
+# context: the row under Quick tags that opens the list of sets.
+Your tag sets	Vos groupes de tags
+# context: that row's summary with nothing in it.
+The list is empty. Tap to add a set, or save one from the tag screen.	La liste est vide. Appuyez pour ajouter un groupe, ou enregistrez-en un depuis l'écran des tags.
+# context: that row's summary. %1$s is the names of the sets with commas between them.
+Your sets: %1$s	Vos groupes : %1$s
+# context: the label of the box the sets are typed in, one a line. Keep the colon and the commas, since that's the form the app reads.
+Name: tag, tag, tag	Nom : tag, tag, tag
+# context: above that box.
+Each line is a set: its name, a colon, then its tags with commas between them.	Chaque ligne est un groupe : son nom, deux-points, puis ses tags séparés par des virgules.
+# context: under that box when a line can't be read. The end is an example, so use words that fit your language.
+Each line needs a name, a colon and up to 30 tags, like art: my art, sketches.	Chaque ligne doit contenir un nom, deux-points et 30 tags au plus, par exemple art : mes dessins, croquis.
+# context: a toast after saving that box.
+Tag sets saved	Groupes de tags enregistrés
+# context: what a screen reader says for a set's button on Tumblr's tag screen. %1$s is the set's name.
+Add the tags in %1$s	Ajouter les tags du groupe %1$s
+# context: the last button in that row. It keeps the post's tags as a new set.
+Save these tags	Enregistrer ces tags
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Not every tag fit.	Le billet est plein. Certains tags n'ont pas pu être ajoutés.
+# context: a toast. Tumblr allows 30 tags on a post.
+The post is full. Take a tag off first.	Le billet est plein. Retirez d'abord un tag.
+# context: a toast after tapping a set.
+The post has those tags already.	Le billet a déjà ces tags.
+# context: a toast after tapping Save these tags on a post with none.
+Add a tag or two first, then save them as a set.	Ajoutez d'abord un ou deux tags, puis enregistrez-les en groupe.
+# context: a toast after tapping Save these tags.
+Couldn't save the tags. Your list may be full.	Impossible d'enregistrer les tags. Votre liste est peut-être pleine.
+# context: a toast after tapping Save these tags. %1$s is the name of the set that has the same tags.
+You have those tags as %1$s	Vous avez déjà ces tags sous le nom %1$s
+# context: a toast after tapping Save these tags. %1$s is the new set's name, its first tag.
+Saved as %1$s. You can rename it in HushTumblr settings.	Enregistré sous le nom %1$s. Vous pouvez le renommer dans les réglages de HushTumblr.
+Adds a choice to the menu you get when you long-press a photo, to save every photo in the post at once.	Ajoute au menu qui s'ouvre quand vous appuyez longuement sur une photo un choix pour enregistrer d'un coup toutes les photos du billet.
+Name photos after the blog and post	Nommer les photos selon le blog et le billet
+# context: Download all photos is the switch above it.
+Photos saved with Download all photos get names like staff_7654321_2.png: the blog, the post's number and the photo's place in it.	Les photos enregistrées avec « Télécharger toutes les photos » reçoivent des noms comme staff_7654321_2.png : le blog, le numéro du billet et la place de la photo dans celui-ci.
+# context: a row under Download all photos, and the title of its list: the phone folder saved photos and videos go to.
+Save folder	Dossier d'enregistrement
+# context: %1$s is a folder's name, or Downloads.
+Download all photos and saved videos go to %1$s. Tap to change.	Les photos de « Télécharger toutes les photos » et les vidéos enregistrées vont dans %1$s. Appuyez pour changer.
+# context: %1$s is the name of a folder that's gone or that Android closed to Tumblr.
+Tumblr can't save to %1$s anymore, so files go to Downloads. Tap to pick a folder again.	Tumblr ne peut plus enregistrer dans %1$s, les fichiers vont donc dans Téléchargements. Appuyez pour choisir à nouveau un dossier.
+# context: the phone's own Download folder.
+Downloads	Téléchargements
+Choose a folder	Choisir un dossier
+# context: stands in for a folder's name when the phone doesn't give one, as in Saving photos to your folder.
+your folder	votre dossier
+This phone has no folder picker, so files keep going to Downloads.	Ce téléphone n'a pas de sélecteur de dossiers, les fichiers continuent donc d'aller dans Téléchargements.
+Couldn't open the folder picker. Try again.	Impossible d'ouvrir le sélecteur de dossiers. Réessayez.
+Couldn't use that folder. Try another one.	Impossible d'utiliser ce dossier. Essayez-en un autre.
+# context: a choice in Tumblr's own photo menu, under Download photo. %1$d is 2 or more.
+Download all %1$d photos	Télécharger les %1$d photos
+# context: %1$s is a folder's name.
+Saving to %1$s	Enregistrement dans %1$s
+# context: %1$s is a folder's name.
+Video saved to %1$s	Vidéo enregistrée dans %1$s
+Saving photos to Downloads	Enregistrement des photos dans Téléchargements
+# context: %1$s is a folder's name.
+Saving photos to %1$s	Enregistrement des photos dans %1$s
+Photos saved to Downloads	Photos enregistrées dans Téléchargements
+# context: %1$s is a folder's name.
+Photos saved to %1$s	Photos enregistrées dans %1$s
+Couldn't save the photos	Impossible d'enregistrer les photos
+# context: shown when a save is tapped again while its files are still on their way.
+Already saving	Enregistrement déjà en cours
+Already saved	Déjà enregistré
+# context: some of the photos couldn't be downloaded.
+Saved %1$d of %2$d photos	Photos enregistrées : %1$d sur %2$d
+Couldn't save the video	Vidéo non enregistrée
+ad networks at launch	les régies publicitaires au lancement
+Explore's sponsored header	l'en-tête sponsorisé d'Explorer
+long reblog trail entries	les longues entrées des fils de reblogs
+# context: a part of Fix hard-to-read text named in "This build handles %1$s. It's missing the parts for %2$s."; the numbers beside the buttons under a post
+counts under a post	les compteurs sous un billet
+tabs across the top	les onglets en haut de l'écran
+opening a cut post in place	l'ouverture sur place d'un billet coupé
+LiveRamp at launch	LiveRamp au lancement
+Crashlytics at launch	Crashlytics au lancement
+# context: the Try it on a post part of the Words to hide and Allowed words editors. Post text, Reblog trail text, Tags and Summary label its fields and fill the field names in the result lines (%2$s and %4$s). %1$s in the Not matched line is a Match switch's title, %1$s and %3$s in the result lines are the matched words.
+Try it on a post	Essayer sur un billet
+Nothing you type here is saved.	Rien de ce que vous saisissez ici n'est enregistré.
+Post text	Texte du billet
+Reblog trail text	Texte du fil de reblogs
+Tags	Tags
+Summary	Résumé
+Not matched while %1$s is off	Pas de recherche ici tant que « %1$s » est désactivé
+Split tags with commas	Séparez les tags par des virgules
+Clear the example	Effacer l'exemple
+No fields are selected to match, so the word filter keeps every post.	Aucun champ n'est sélectionné, le filtre de mots garde donc tous les billets.
+There are no words to hide yet, so the word filter keeps every post.	Il n'y a pas encore de mots à masquer, le filtre de mots garde donc tous les billets.
+Type part of a post above to see what the word filter does with it.	Saisissez une partie d'un billet ci-dessus pour voir ce qu'en fait le filtre de mots.
+The word filter would hide this post for “%1$s” in %2$s.	Le filtre de mots masquerait ce billet à cause de « %1$s » dans le champ %2$s.
+The word filter would keep this post. “%1$s” in %2$s would hide it, but the allowed word “%3$s” in %4$s keeps it.	Le filtre de mots garderait ce billet. « %1$s » dans le champ %2$s le masquerait, mais le mot autorisé « %3$s » dans le champ %4$s le garde.
+The word filter would keep this post. None of the words to hide are in the selected fields.	Le filtre de mots garderait ce billet. Aucun des mots à masquer ne figure dans les champs sélectionnés.
+Other filters can still hide it.	D'autres filtres peuvent quand même le masquer.
+Hide posts with these words is off, so the word filter hides nothing yet.	« Masquer les billets contenant ces mots » est désactivé, le filtre de mots ne masque donc rien pour l'instant.
+HushTumblr is paused, so the word filter hides nothing right now.	HushTumblr est en pause, le filtre de mots ne masque donc rien en ce moment.
+Hide the side menu	Masquer le menu latéral
+the side menu's rows	les lignes du menu latéral
+Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	Garde l'en-tête classique du tableau de bord à la place du nouveau avec un bouton de menu. Tant que le menu reste, il n'affiche pas les onglets que vous avez masqués, ni TumblrMart si vous l'avez masqué.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard, Explore, tag pages and search results; a community's own page keeps its posts. Hide community posts in the second summary is the first option's title.
+Hide community posts	Masquer les billets des communautés
+Takes every post shared to a community out of your dashboard, Explore, tag pages and search results. A community's own page still shows its posts.	Retire de votre tableau de bord, d'Explorer, des pages de tags et des résultats de recherche tous les billets partagés dans une communauté. La page d'une communauté affiche toujours ses billets.
+Hide posts from communities you haven't joined	Masquer les billets des communautés que vous n'avez pas rejointes
+Takes posts from communities you aren't in out of your dashboard, Explore, tag pages and search results, and keeps the ones you joined. Adds nothing while Hide community posts is on.	Retire de votre tableau de bord, d'Explorer, des pages de tags et des résultats de recherche les billets des communautés dont vous ne faites pas partie, et garde ceux des communautés que vous avez rejointes. N'ajoute rien tant que « Masquer les billets des communautés » est activé.
+# context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
+Text posts only from blogs you follow	Billets texte des blogs suivis uniquement
+Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	Parmi les billets texte, ne garde sur votre tableau de bord que ceux des blogs que vous suivez, de vos propres blogs et des communautés dont vous faites partie. Fonctionne sans « Masquer les billets texte ».
+Hide text posts in communities	Masquer les billets texte des communautés
+Takes text posts shared to a community out of your dashboard and keeps the community's photo and video posts.	Retire de votre tableau de bord les billets texte partagés dans une communauté et garde ses billets photo et vidéo.
+# context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
+Hide Join buttons	Masquer les boutons Rejoindre
+Takes the Join button out of the header of community posts in your feeds.	Retire le bouton Rejoindre de l'en-tête des billets de communauté dans vos flux.
+# context: title of the notice card at the top of the settings main page
+About your Tumblr account	À propos de votre compte Tumblr
+# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Les conditions de Tumblr n'autorisent pas les versions modifiées de son appli comme celle-ci, mais jusqu'ici nous n'avons vu aucun signalement de compte Tumblr suspendu ou banni pour avoir utilisé HushTumblr. Les options marquées d'un ! rouge changent ce que l'appli transmet à Automattic, l'entreprise derrière Tumblr, qui peut donc voir quand elles sont activées.
+# context: button on the warning card and in a setting's help sheet; one tap closes it
+Got it	Compris
+# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
+Version %1$s for Tumblr %2$s	Version %1$s pour Tumblr %2$s
+# context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
+Content	Contenu
+# context: name of a group of categories on the settings main page: how Tumblr looks
+Look	Apparence
+# context: name of a group of categories on the settings main page: the app itself (links, updates, backup, about)
+App	Appli
+# context: row on the settings main page; a tap shows every setting in one long list instead of by category
+Show all settings as a list	Afficher tous les réglages en liste
+# context: row at the top of the long list of settings; a tap goes back to the categories
+Show settings by category	Afficher les réglages par catégorie
+# context: row on the settings main page; a tap shows the categories as tiles, two to a row
+Show categories as a grid	Afficher les catégories en grille
+# context: row on the settings main page; a tap shows the categories as a list again
+Show categories as rows	Afficher les catégories en lignes
+# context: row near the end of the settings main page; a tap opens steps for a suspended Tumblr account
+If your account gets suspended	Si votre compte est suspendu
+# context: title over the steps for a suspended account
+What to do	Que faire
+# context: steps for a suspended account: put the Google Play version of Tumblr back, then appeal
+Go back to Tumblr from Google Play, then appeal through the link in Tumblr's email or its help center.	Revenez au Tumblr de Google Play, puis faites appel avec le lien reçu dans l'e-mail de Tumblr ou via son centre d'aide.
+# context: row under the steps for a suspended account; a tap opens help.tumblr.com in a browser
+Open Tumblr's help center	Ouvrir le centre d'aide de Tumblr
+# context: summary of the help center row
+Search there for suspended accounts to find how to appeal.	Cherchez-y les comptes suspendus pour savoir comment faire appel.
+# context: last row of a category's settings page; a tap puts that page's switches back the way they started
+Reset to defaults	Rétablir les valeurs par défaut
+# context: message on the bar with Undo after Reset to defaults
+Settings on this page are back to their defaults.	Les réglages de cette page ont retrouvé leurs valeurs par défaut.
+# context: line under Reset to defaults when nothing on the page needed to change
+Everything here is already at its default.	Tout est déjà à sa valeur par défaut ici.
+# context: green button under the settings while a change waits for Tumblr to restart; a tap restarts Tumblr
+Tap to apply changes	Appuyez pour appliquer les changements
+# context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
+Coffee Ko-fi donate	Café Ko-fi don soutenir
+# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+Tumblr can see this.	Tumblr peut le voir.
+# context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
+Picture: %1$s, %2$s, then %3$s	Image : %1$s, %2$s, puis %3$s
+Don't count photos	Ne pas compter les photos
+When long posts are collapsed, photos don't count toward the length, so a post is cut for its text alone.	Quand les longs billets sont réduits, les photos ne comptent pas dans la longueur, un billet n'est donc coupé que pour son texte.
+Open replies without the keyboard	Ouvrir les commentaires sans le clavier
+Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Ouvre les commentaires d'un billet avec le clavier fermé. Appuyez sur le champ de commentaire quand vous voulez écrire.
+Hide the For you tab	Masquer l'onglet Pour vous
+Takes For you out of the tabs at the top of your dashboard.	Retire Pour vous des onglets en haut de votre tableau de bord.
+# context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.
+Hide the dashboard tab row	Masquer les onglets du tableau de bord
+Takes the row of tabs off the top of your dashboard. You can still swipe sideways from tab to tab.	Retire la rangée d'onglets en haut de votre tableau de bord. Vous pouvez toujours balayer sur le côté pour passer d'un onglet à l'autre.
+Hide the HushTumblr shortcut	Masquer le raccourci HushTumblr
+Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Retire les réglages de HushTumblr du menu qui s'ouvre quand vous appuyez longuement sur l'icône de Tumblr. Le logo Tumblr, l'onglet Accueil et les réglages de Tumblr ouvrent toujours cet écran.
+Hide people shortcuts	Masquer les raccourcis vers des personnes
+Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	Retire les personnes que Tumblr ajoute au menu qui s'ouvre quand vous appuyez longuement sur l'icône de Tumblr. Elles disparaissent aussi des suggestions du menu de partage.
+# context: switch under Sharper images on the Posts page that loads a still frame for animated GIFs in feeds
+Pause feed GIFs	Figer les GIF du flux
+Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates.	Charge une image fixe pour les GIF animés des flux quand Tumblr en a une. Ils restent animés en plein écran.
+# context: row under Hide reblogs on the Feed page to keep reblogs from listed blogs
+Always show reblogs from these blogs	Toujours afficher les reblogs de ces blogs
+One blog name a line	Un nom de blog par ligne
+When reblogs are hidden, keep reblogs from these blogs. Other post filters still apply.	Quand les reblogs sont masqués, garde ceux de ces blogs. Les autres filtres de billets s'appliquent toujours.
+Enter valid Tumblr blog names, one a line.	Saisissez des noms de blogs Tumblr valides, un par ligne.
+Blogs saved	Blogs enregistrés
+The list is empty. Tap to add blog names.	La liste est vide. Appuyez pour ajouter des noms de blogs.
+Always shows reblogs from: %1$s	Affiche toujours les reblogs de : %1$s

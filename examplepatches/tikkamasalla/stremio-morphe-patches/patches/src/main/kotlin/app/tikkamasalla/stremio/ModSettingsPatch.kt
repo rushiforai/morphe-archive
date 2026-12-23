@@ -2,25 +2,55 @@ package app.tikkamasalla.stremio
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.tikkamasalla.stremio.introskip.Constants
-import app.tikkamasalla.stremio.introskip.hookReturnObject
+import app.tikkamasalla.stremio.introskip.MainActivityOnCreateFingerprint
+import app.tikkamasalla.stremio.introskip.wrapScreen
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val ACTIVITY_NAME = "app.tikkamasalla.stremio.ModSettingsActivity"
 private const val MOD_SETTINGS = "Lapp/tikkamasalla/stremio/ModSettingsActivity;"
+private const val SETTINGS_FRAGMENT = "Lcom/stremio/tv/views/settings/SettingsFragment;"
+private const val WRAP_SETTINGS = "$MOD_SETTINGS->wrapSettingsScreen(Landroid/view/View;)Landroid/view/View;"
+private const val HOOK_STATUS = "Lapp/tikkamasalla/stremio/introskip/HookStatus;"
+private const val MAIN_ACTIVITY = "Lcom/stremio/tv/MainActivity;"
+private const val LEANBACK_SETTINGS = "Landroidx/leanback/preference/LeanbackSettingsFragmentCompat;"
 
 /**
- * TV SettingsFragment's view factory: SettingsFragment.onCreateView (1.10.x), obfuscated name `y` in
- * 1.12.0. The only method there that takes a LayoutInflater and returns a View. Absent in 1.6.12
- * (a Leanback fragment without its own factory), which keeps its preference rows.
+ * Holding Back anywhere outside the player opens the Mod settings: the entry that no Stremio screen can hide.
+ * It needs only the TV MainActivity (named in the manifest) and Android's own Activity.onKeyLongPress, which
+ * the framework calls for Back wherever a normal Back press works. No Stremio build overrides it.
  */
-object SettingsScreenViewFingerprint : Fingerprint(
-    definingClass = "Lcom/stremio/tv/views/settings/SettingsFragment;",
-    returnType = "Landroid/view/View;",
-    custom = { method, _ -> method.parameterTypes.firstOrNull()?.toString() == "Landroid/view/LayoutInflater;" },
-)
+private fun BytecodePatchContext.openOnLongBack() {
+    val activity = mutableClassDefBy(MAIN_ACTIVITY)
+    check(activity.methods.none { it.name == "onKeyLongPress" }) { "MainActivity has its own onKeyLongPress" }
+    val parameters = listOf("I", "Landroid/view/KeyEvent;").map { ImmutableMethodParameter(it, null, null) }
+    val longPress = ImmutableMethod(
+        MAIN_ACTIVITY, "onKeyLongPress", parameters, "Z", AccessFlags.PUBLIC.value, null, null,
+        MutableMethodImplementation(4), // v0, this, key code, event
+    ).toMutable()
+    longPress.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static {p0, p1}, $MOD_SETTINGS->onLongPress(Landroid/app/Activity;I)Z
+            move-result v0
+            if-nez v0, :handled
+            invoke-super {p0, p1, p2}, Landroid/app/Activity;->onKeyLongPress(ILandroid/view/KeyEvent;)Z
+            move-result v0
+            :handled
+            return v0
+        """.trimIndent(),
+    )
+    activity.methods.add(longPress)
+}
 
 /** Phone (2.x) launcher activity; the shortcut is installed from its onCreate. */
 object PhoneMainActivityOnCreateFingerprint : Fingerprint(
@@ -66,18 +96,24 @@ val modSettingsManifestPatch = resourcePatch(
             filter.appendChild(category)
             activity.appendChild(filter)
             application.appendChild(activity)
+            // CR-2b: test switch for `adb shell am broadcast`. The sender must hold DUMP: the shell does, installed apps do not.
+            val receiver = doc.createElement("receiver")
+            receiver.setAttributeNS(ANDROID_NS, "android:name", "app.tikkamasalla.stremio.introskip.TestSourcesReceiver")
+            receiver.setAttributeNS(ANDROID_NS, "android:exported", "true")
+            receiver.setAttributeNS(ANDROID_NS, "android:permission", "android.permission.DUMP")
+            application.appendChild(receiver)
         }
     }
 }
 
 /**
  * One "Mod settings" screen for every setting of the patches, reachable on the Compose TV builds
- * (a row at the top of Stremio's Settings) and on phone 2.x (launcher shortcut and App info).
+ * (a row at the top of Stremio's Settings, or hold Back) and on phone 2.x (launcher shortcut and App info).
  * The older Preference-based rows of 1.6.12 stay where they are.
  */
 val modSettingsPatch = bytecodePatch(
     name = "Mod settings",
-    description = "Adds one Mod settings screen with every setting of these patches: from Stremio Settings on TV 1.10.4/1.12.0, from the launcher shortcut or App info on phone 2.x.",
+    description = "Adds one Mod settings screen with every setting of these patches: from the top of Stremio Settings or by holding Back on TV 1.10.4 and newer, from the launcher shortcut or App info on phone 2.x.",
     default = true,
 ) {
     dependsOn(modSettingsManifestPatch)
@@ -85,29 +121,24 @@ val modSettingsPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        val log = java.util.logging.Logger.getLogger("ModSettingsPatch")
-        var hooked = 0
-        // TV: the settings screen gets a focusable entry row on top of Stremio's own list.
-        try {
-            hookReturnObject(
-                SettingsScreenViewFingerprint.method,
-                "$MOD_SETTINGS->wrapSettingsScreen(Landroid/view/View;)Landroid/view/View;",
-                replace = true,
-            )
-            hooked++
-        } catch (_: Exception) {
-            log.info("TV SettingsFragment view factory not found: no Settings entry row in this build")
+        val onTv = classDefByOrNull(MAIN_ACTIVITY) != null || classDefByOrNull(SETTINGS_FRAGMENT) != null
+        // 1.6.12 has every row in Stremio's own (Leanback) settings and keeps them; it gets no other entry.
+        if (onTv && classDefByOrNull(SETTINGS_FRAGMENT)?.superclass != LEANBACK_SETTINGS) {
+            tryHook("settings screen") { wrapScreen(SETTINGS_FRAGMENT, WRAP_SETTINGS) } ?: inactive("Mod settings row in Stremio Settings")
+            tryHook("MainActivity.onKeyLongPress") { openOnLongBack() } ?: inactive("Hold Back for the Mod settings")
         }
         // Phone: a dynamic launcher shortcut (long press the icon).
-        try {
+        val shortcut = tryHook("phone main activity") {
             PhoneMainActivityOnCreateFingerprint.method.addInstructions(
                 0,
                 "invoke-static {p0}, $MOD_SETTINGS->installShortcut(Landroid/app/Activity;)V",
             )
-            hooked++
-        } catch (_: Exception) {
-            log.info("Phone MainActivity.onCreate not found: no launcher shortcut in this build")
         }
-        if (hooked == 0) log.warning("Mod settings: no entry point found; the screen is reachable from App info only")
+        if (!onTv && shortcut == null) inactive("Mod settings shortcut of the app icon")
+        // The list of what does not work in this version, in the device log at every app start.
+        val start = if (onTv) MainActivityOnCreateFingerprint else PhoneMainActivityOnCreateFingerprint
+        tryHook("feature list at app start") {
+            start.method.addInstructions(0, "invoke-static/range {p0 .. p0}, $HOOK_STATUS->onAppStart(Landroid/app/Activity;)V")
+        }
     }
 }

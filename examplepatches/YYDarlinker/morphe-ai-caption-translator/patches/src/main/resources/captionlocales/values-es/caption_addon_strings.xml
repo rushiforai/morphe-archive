@@ -102,6 +102,9 @@
     <string name="cap_size_tier_xl" formatted="false">"Máximo"</string>
     <string name="cap_size_tier_xs" formatted="false">"Mínimo"</string>
     <string name="cap_style" formatted="false">"Estilo de subtítulos"</string>
+    <string name="cap_follow_official" formatted="false">"Seguir la apariencia de subtítulos de Morphe"</string>
+    <string name="cap_follow_official_summary" formatted="false">"Los subtítulos con IA usan automáticamente los ajustes de apariencia de Morphe"</string>
+    <string name="cap_restore_follow_position" formatted="false">"Volver a la posición de Morphe"</string>
     <string name="cap_switch_failed" formatted="false">"No se pudo cambiar; se ha restaurado el modo anterior"</string>
     <string name="cap_test_api" formatted="false">"Probar API"</string>
     <string name="cap_translation" formatted="false">"Traducción"</string>
@@ -124,5 +127,9 @@
     <string name="cap_model_choices" formatted="false">"Elegir modelo"</string>
     <string name="cap_close" formatted="false">"Cerrar"</string>
     <string name="cap_reset" formatted="false">"Restablecer"</string>
-    <string name="cap_profile_default_name" formatted="false">"Perfil %d"</string>
+    <string name="cap_profile_default_name" formatted="false">"Perfil %s"</string>
+    <string name="cap_translation_config" formatted="false">"Configuración de traducción"</string>
+    <string name="cap_position_restored" formatted="false">"Se restauró la posición predeterminada de los subtítulos."</string>
+    <string name="cap_follow_android" formatted="false">"Estilo de subtítulos de Android"</string>
+    <string name="cap_follow_android_summary" formatted="false">"Los subtítulos de IA usan el estilo y la escala de fuente de Android."</string>
 </resources>

@@ -1,9 +1,15 @@
 package io.github.jordanwoodson.extension.shared.kick;
 
+import android.graphics.Color;
 import android.os.Build;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
+
+import java.lang.ref.WeakReference;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -24,6 +30,9 @@ public final class KickSystemBars {
     static final int TRANSPARENT = 1;
     static final int BLACK = 2;
 
+    /** The windows, by their outermost view, that are looked at again whenever they come to the front. */
+    private static final Set<View> WATCHED = Collections.newSetFromMap(new WeakHashMap<>());
+
     private KickSystemBars() {
     }
 
@@ -34,12 +43,51 @@ public final class KickSystemBars {
      */
     public static void navigationBar(Window window) {
         try {
-            // Window.setNavigationBarContrastEnforced is Android 10's, and Kick's minimum.
+            // The sheet and Window.setNavigationBarContrastEnforced came with Android 10; Kick runs on 7.
             if (window == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
-            int style = Settings.getInt(KEY);
-            if (style != TRANSPARENT && style != BLACK) return;
-            window.setNavigationBarContrastEnforced(style == BLACK);
-            lightButtons(window);
+            if (!restyled()) return;
+            apply(window);
+            watch(window);
+        } catch (RuntimeException e) {
+            Logger.d("system navigation bar: " + e);
+        }
+    }
+
+    private static boolean restyled() {
+        int style = Settings.getInt(KEY);
+        return style == TRANSPARENT || style == BLACK;
+    }
+
+    /** React Native has made the bar's colour transparent by now, but the sheet only goes, or shows, on that colour. */
+    @SuppressWarnings("deprecation")
+    private static void apply(Window window) {
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        window.setNavigationBarContrastEnforced(Settings.getInt(KEY) == BLACK);
+        lightButtons(window);
+    }
+
+    /**
+     * Styles the window again each time it comes to the front, in case something put its bar back: on a Samsung
+     * phone with Android 17 the light sheet stayed (issue 127), which Android 17 itself doesn't do. The log says what
+     * the window had.
+     */
+    private static void watch(Window window) {
+        View decor = window.peekDecorView();
+        if (decor == null || !WATCHED.add(decor)) return;
+        WeakReference<Window> watched = new WeakReference<>(window);
+        decor.getViewTreeObserver().addOnWindowFocusChangeListener(focused -> {
+            Window current = watched.get();
+            if (focused && current != null) again(current);
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void again(Window window) {
+        try {
+            if (!restyled()) return;
+            Logger.d("system navigation bar: choice " + Settings.getInt(KEY) + ", contrast " + window.isNavigationBarContrastEnforced()
+                    + ", color #" + Integer.toHexString(window.getNavigationBarColor()) + ", " + Build.MANUFACTURER + " " + Build.VERSION.SDK_INT);
+            apply(window);
         } catch (RuntimeException e) {
             Logger.d("system navigation bar: " + e);
         }

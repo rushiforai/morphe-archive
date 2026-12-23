@@ -39,6 +39,9 @@ Tick an item off only once you have checked it, not when you believe it holds.
   register after Sync may have reused it.
 - [ ] **Nothing names okio.** It is in the app under another name.
 - [ ] **No toasts.** Use `Logger.printInfo`, not `printException`.
+- [ ] **A weak map keyed by a view, a screen, or a window is a `ScreenMap`**, and a
+      `SyncUpSettings.whenChanged` listener that holds a view passes the view as its owner.
+      Otherwise a value that leads back to its key keeps the screen in memory for good.
 - [ ] **`./gradlew :extensions:syncforreddit:lintRelease` passes.** The app runs from API 23, and
   only lint catches a call that does not exist there.
 
@@ -110,6 +113,24 @@ address of anything the reader runs or typed in themselves.
 
 - [ ] **The README's *What the patches do* section describes it**, under its category's heading.
 - [ ] **What was learnt goes in [CLAUDE.md](../CLAUDE.md)**, so it is not found out again.
+- [ ] **A setting a style locks (`StyleLocks.declare`) cannot be changed while locked.** Tap the
+  locked row on a device: nothing may open. A row with its own tap handler (`Preference.A0`) asks
+  `StyleLocks.locked(key)` at the top of the handler, as the font's and the icon set's do; turning
+  the row off alone does not stop that handler, which is how both shipped pressable. Then lift the
+  lock and tap again: it must open.
+- [ ] **It is tested in every released style** (Stock, Glass, and Expressive), light and dark, if it draws
+  anything. A new thing drawn works in every style, dressed by each style that dresses what is
+  around it, unless it is a feature of one style alone. See
+  [Every change, in every style](styles.md#every-change-in-every-style).
+- [ ] **A new font follows [fonts.md](fonts.md)**: its license and reserved name checked, its
+  overhang measured, `normalize_fonts.py` run, its family added **at the end** of `IDS` and
+  `Fonts.FAMILIES` (its number) and wherever it reads best in `ORDER` and `FontPicker` (where it
+  is shown), and `test/check_fonts.py` passing.
+- [ ] **A new icon set or replaced icon follows [icon-sets.md](icon-sets.md)**: its license file
+  read, every concept covered, filled where Sync fills it.
+- [ ] **If it changes what the Glass style draws, or how, [styles.md](styles.md) says so**: a new
+  surface under *What a style has to cover*, a new trap under *Traps*. That guide is what the
+  next style is built from.
 - [ ] **Every list of three or more in text it shows has the Oxford comma.**
 - [ ] **Everything it shows uses US spelling**: *color*, *behavior*, *gray*, *-ize*.
 - [ ] **Commits are semantic.** A diagnostic goes on `chore:` or `build(Needs bump):` and is

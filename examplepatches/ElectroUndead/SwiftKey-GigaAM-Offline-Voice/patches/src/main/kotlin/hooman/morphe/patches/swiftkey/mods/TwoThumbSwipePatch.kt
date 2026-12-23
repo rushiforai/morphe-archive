@@ -179,8 +179,8 @@ private fun BytecodePatchContext.addNintypeData() {
 
 @Suppress("unused")
 val twoThumbSwipePatch = bytecodePatch(
-    name = "Ввод двумя пальцами",
-    description = "Режим ввода двумя пальцами: ввод в стиле Nintype (порт его декодера) на буквенных клавишах SwiftKey — нажатия и свайпы любым большим пальцем, включается и выключается кнопкой на панели или в меню Настройки → Настройки мода. Выключенный режим — штатный SwiftKey.",
+    name = "Two-finger input",
+    description = "Two-finger input mode: Nintype-style input (a port of its decoder) on SwiftKey letter keys — taps and swipes with either thumb, toggled by a button on the toolbar or in Settings → Mod settings. When off, stock SwiftKey.",
     default = false,
 ) {
     compatibleWith(swiftKeyCompatibility)

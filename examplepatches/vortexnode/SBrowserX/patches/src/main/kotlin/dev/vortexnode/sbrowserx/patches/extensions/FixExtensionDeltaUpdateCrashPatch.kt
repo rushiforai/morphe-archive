@@ -1,6 +1,7 @@
 package dev.vortexnode.sbrowserx.patches.extensions
 
 import app.morphe.patcher.patch.resourcePatch
+import dev.vortexnode.sbrowserx.shared.BinaryPatchUtils
 import dev.vortexnode.sbrowserx.shared.Constants.COMPATIBILITY_SBROWSER
 import java.io.RandomAccessFile
 
@@ -35,57 +36,6 @@ private val ZUCCHINI_SKIP_ARM64 = byteArrayOf(
     0x89.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x17.toByte(),
 )
 
-private fun hexToBytes(hex: String): ByteArray {
-    val len = hex.length / 2
-    val out = ByteArray(len)
-    for (i in 0 until len) {
-        out[i] = hex.substring(i * 2, i * 2 + 2).toInt(16).toByte()
-    }
-    return out
-}
-
-private fun findPatternStreaming(raf: RandomAccessFile, pattern: ByteArray): List<Long> {
-    val chunkSize = 4 * 1024 * 1024
-    val overlap = pattern.size - 1
-    val buffer = ByteArray(chunkSize + overlap)
-    val hits = mutableListOf<Long>()
-
-    raf.seek(0L)
-    var filePos = 0L
-    var carried = 0
-
-    while (true) {
-        val read = raf.read(buffer, carried, chunkSize)
-        if (read <= 0) break
-        val total = carried + read
-        val limit = total - pattern.size
-        var i = 0
-        while (i <= limit) {
-            if (buffer[i] == pattern[0]) {
-                var matched = true
-                for (j in 1 until pattern.size) {
-                    if (buffer[i + j] != pattern[j]) {
-                        matched = false
-                        break
-                    }
-                }
-                if (matched) {
-                    hits.add(filePos - carried + i)
-                }
-            }
-            i++
-        }
-        filePos += read
-        if (total >= overlap) {
-            System.arraycopy(buffer, total - overlap, buffer, 0, overlap)
-            carried = overlap
-        } else {
-            carried = total
-        }
-    }
-    return hits
-}
-
 internal val fixExtensionDeltaUpdateCrashPatch = resourcePatch {
     compatibleWith(COMPATIBILITY_SBROWSER)
 
@@ -95,23 +45,25 @@ internal val fixExtensionDeltaUpdateCrashPatch = resourcePatch {
             return@execute
         }
 
-        val puffSig = hexToBytes(PUFF_BRANCH_SIG_HEX)
-        val zuccSig = hexToBytes(ZUCCHINI_BRANCH_SIG_HEX)
+        val puffSig = BinaryPatchUtils.hexToBytes(PUFF_BRANCH_SIG_HEX)
+        val zuccSig = BinaryPatchUtils.hexToBytes(ZUCCHINI_BRANCH_SIG_HEX)
         RandomAccessFile(libFile, "rw").use { raf ->
-            val hitsPuff = findPatternStreaming(raf, puffSig)
+            val (hitsPuff, hitsZucc) = BinaryPatchUtils.findAllPatternsStreaming(
+                raf,
+                listOf(puffSig, zuccSig),
+            )
             if (hitsPuff.size == 1) {
                 raf.seek(hitsPuff[0] + 8L)
                 raf.write(PUFF_SKIP_ARM64)
-            } else if (hitsPuff.size > 1) {
-                error("Ambiguous MakePipeline puff signature in libterrace.so (${hitsPuff.size} matches)")
+            } else {
+                error("MakePipeline puff signature mismatch in libterrace.so (${hitsPuff.size} matches)")
             }
 
-            val hitsZucc = findPatternStreaming(raf, zuccSig)
             if (hitsZucc.size == 1) {
                 raf.seek(hitsZucc[0] + 8L)
                 raf.write(ZUCCHINI_SKIP_ARM64)
-            } else if (hitsZucc.size > 1) {
-                error("Ambiguous MakePipeline zucchini signature in libterrace.so (${hitsZucc.size} matches)")
+            } else {
+                error("MakePipeline zucchini signature mismatch in libterrace.so (${hitsZucc.size} matches)")
             }
         }
     }

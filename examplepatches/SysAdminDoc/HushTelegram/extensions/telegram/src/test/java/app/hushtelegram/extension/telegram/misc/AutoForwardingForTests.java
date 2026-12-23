@@ -90,6 +90,8 @@ public final class AutoForwardingForTests {
         public final List<Long> folders = new ArrayList<>();
         /** Chats you can't post in. */
         public final List<Long> readOnly = new ArrayList<>();
+        /** Chats you've left, or only looked at. */
+        public final List<Long> left = new ArrayList<>();
         /** Each forward as "account: messages to destination", then what it hides, if anything. */
         public final List<String> sent = new ArrayList<>();
         public long now = 1_000_000L;
@@ -140,6 +142,7 @@ public final class AutoForwardingForTests {
         @Override public boolean secret(long dialog) { return secret.contains(dialog); }
         @Override public boolean folder(long dialog) { return folders.contains(dialog); }
         @Override public boolean canPost(int account, long id) { return !readOnly.contains(id); }
+        @Override public boolean joined(int account, long id) { return !left.contains(id); }
         @Override public String peerName(int account, long id) { return names.get(id); }
         @Override public long now() { return now; }
 

@@ -46,7 +46,7 @@ import org.junit.experimental.categories.Category
  */
 @Category(FixtureTests::class)
 class FixHardToReadTextFixtureTest {
-    private val flags = listOf("fixHardToReadText", "readableText", "readableCounts")
+    private val flags = listOf("fixHardToReadText", "readableText", "readableCounts", "readableTabs")
 
     private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + slice(build))
 
@@ -128,6 +128,36 @@ class FixHardToReadTextFixtureTest {
             assertEquals("${build.name}: a search screen was edited before the refusal",
                 boxSteps, boxes.map { opcodes(it.method) })
             assertFlags(context, 0)
+        }
+    }
+
+    @Test fun `the row of tabs goes to the extension as its host gets it, and nothing else moves`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            val setter = context.resolveTabRowSetter()
+            assertEquals(TAB_HOST, setter.definingClass)
+            val steps = opcodes(setter)
+            fixHardToReadTextPatch.execute(context)
+            val built = setter.instructionList()
+            val called = built[0].methodRef()!!
+            assertEquals(Opcode.INVOKE_STATIC_RANGE, built[0].opcode)
+            assertEquals(TAB_ROW_HOOK, "${called.definingClass}->${called.name}(${called.parameterTypes.joinToString("")})${called.returnType}")
+            assertEquals("${build.name}: the hook takes the row, the setter's one parameter",
+                setter.implementation!!.registerCount - 1, (built[0] as RegisterRangeInstruction).startRegister)
+            assertEquals("${build.name}: the setter keeps every step of its own", steps, opcodes(setter, setOf(0)))
+            assertFlags(context, 1)
+        }
+    }
+
+    @Test fun `a host that keeps its row of tabs another way loses only that part`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            val setter = context.resolveTabRowSetter()
+            val store = setter.instructionList().indexOfFirst { it.opcode == Opcode.IPUT_OBJECT }
+            setter.replaceInstruction(store, "nop")
+            fixHardToReadTextPatch.execute(context)
+            assertTrue("${build.name}: the setter was edited", setter.instructionList().none { it.opcode == Opcode.INVOKE_STATIC_RANGE })
+            assertFlags(context, mapOf("fixHardToReadText" to 1, "readableText" to 1, "readableCounts" to 1, "readableTabs" to 0))
         }
     }
 
@@ -215,7 +245,7 @@ class FixHardToReadTextFixtureTest {
 
             assertEquals("${build.name}: the count was edited", countSteps, opcodes(plan.count.method))
             assertEquals("${build.name}: BasicText was edited", textSteps, opcodes(text.method))
-            assertFlags(context, mapOf("fixHardToReadText" to 1, "readableText" to 1, "readableCounts" to 0))
+            assertFlags(context, mapOf("fixHardToReadText" to 1, "readableText" to 1, "readableCounts" to 0, "readableTabs" to 1))
         }
     }
 
@@ -249,7 +279,7 @@ class FixHardToReadTextFixtureTest {
             val companions = FixtureDex.classes(build, interfaces.values
                 .flatMap { it.methods }.filter { it.name == "<clinit>" }
                 .flatMap { it.instructionList() }.mapNotNull { it.fieldRef()?.type }.toSet())
-            val views = FixtureDex.classes(build, setOf(TAG_CAROUSEL, BLOG_SEARCH, BLOG_SEARCH_TYPING))
+            val views = FixtureDex.classes(build, setOf(TAG_CAROUSEL, BLOG_SEARCH, BLOG_SEARCH_TYPING, TAB_HOST))
             (noted + interfaces.values + companions.values + views.values).distinctBy { it.type }
         }
     }

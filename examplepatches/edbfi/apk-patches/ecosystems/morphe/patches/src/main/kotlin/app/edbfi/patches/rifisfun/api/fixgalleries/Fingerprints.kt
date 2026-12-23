@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.api.fixgalleries
 
+import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -34,3 +35,11 @@ internal class GalleryParserFingerprint(loader: String) :
                 method.implementation?.instructions?.any { it.getReference<TypeReference>()?.type == "$GALLERY_PACKAGE/GalleryInfoApiListingWrapper;" } == true
         },
     )
+
+/** The extension's stand-in for the class of the gallery viewer's request. */
+internal object ViewerRequestFingerprint : Fingerprint(
+    definingClass = "$EXTENSION/Galleries;",
+    name = "viewerRequest",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+)

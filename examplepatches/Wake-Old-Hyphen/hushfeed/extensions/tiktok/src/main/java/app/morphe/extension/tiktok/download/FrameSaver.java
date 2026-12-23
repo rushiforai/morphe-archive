@@ -70,6 +70,11 @@ public final class FrameSaver {
         void read(PlayerLayers.Layer layer, Bitmap into, Copied copied);
     }
 
+    /** Takes a {@link #still}, or null when the view had no frame to give. On the main thread. */
+    public interface StillReader {
+        void read(Bitmap still);
+    }
+
     /** Finds the player's own layer under a SurfaceView, or null when it draws into the view. */
     interface LayerFinder {
         PlayerLayers.Layer under(SurfaceView view);
@@ -250,6 +255,87 @@ public final class FrameSaver {
         } catch (RuntimeException | OutOfMemoryError error) {
             Logger.printInfo(() -> "Could not read the video's frame: " + error);
             return null;
+        }
+    }
+
+    /**
+     * Reads the frame {@code video}, a TextureView or a SurfaceView, shows now, scaled down to
+     * {@code width} by {@code height}. The player's own layer goes first, as it does for a save.
+     */
+    public static void still(View video, int width, int height, StillReader reader) {
+        if (video instanceof TextureView) {
+            reader.read(textureFrame((TextureView) video, new int[]{width, height}));
+            return;
+        }
+        if (!(video instanceof SurfaceView) || Build.VERSION.SDK_INT < 24) {
+            reader.read(null);
+            return;
+        }
+        SurfaceView surface = (SurfaceView) video;
+        Bitmap still = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        PlayerLayers.Layer layer = layerFinder.under(surface);
+        if (layer == null) {
+            still(still, (frame, copied) -> surfaceReader.read(surface, frame, copied), copied -> reader.read(copied ? still : null));
+            return;
+        }
+        still(still, (frame, copied) -> layerReader.read(layer, frame, copied), copied -> {
+            if (copied) {
+                reader.read(still);
+                return;
+            }
+            still(still, (frame, again) -> surfaceReader.read(surface, frame, again),
+                    again -> reader.read(again ? still : null));
+        });
+    }
+
+    /**
+     * Reads the frame on screen in {@code activity} for something other than a save, no side
+     * longer than {@code longest}. Goes down the video views the way a save does, and answers
+     * null once every one of them had nothing.
+     */
+    public static void onScreen(Activity activity, Object aweme, int longest, StillReader reader) {
+        Window window = activity == null ? null : activity.getWindow();
+        View root = window == null ? null : window.peekDecorView();
+        onScreen(root == null ? new ArrayList<>() : PictureInPicture.videoViews(root), 0, aweme, longest, reader);
+    }
+
+    private static void onScreen(List<View> videos, int index, Object aweme, int longest, StillReader reader) {
+        if (index >= videos.size()) {
+            reader.read(null);
+            return;
+        }
+        View video = videos.get(index);
+        int[] buffer = null;
+        if (video instanceof SurfaceView) {
+            PlayerLayers.Layer layer = layerFinder.under((SurfaceView) video);
+            buffer = layer == null ? surfaceBuffer((SurfaceView) video) : new int[]{layer.width, layer.height};
+        }
+        int[] size = frameSize(aweme, video, buffer);
+        StillReader next = still -> {
+            if (still != null) reader.read(still);
+            else onScreen(videos, index + 1, aweme, longest, reader);
+        };
+        if (size == null) {
+            next.read(null);
+            return;
+        }
+        float scale = Math.min(1f, (float) longest / Math.max(size[0], size[1]));
+        int width = Math.max(1, Math.round(size[0] * scale));
+        int height = Math.max(1, Math.round(size[1] * scale));
+        try {
+            still(video, width, height, next);
+        } catch (OutOfMemoryError full) {
+            Logger.printInfo(() -> "No room for a frame of " + width + "x" + height);
+            next.read(null);
+        }
+    }
+
+    private static void still(Bitmap into, Copy copy, Copied copied) {
+        try {
+            copy.into(into, copied);
+        } catch (RuntimeException refused) {
+            Logger.printInfo(() -> "The video's surface couldn't be read: " + refused);
+            copied.copied(false);
         }
     }
 
